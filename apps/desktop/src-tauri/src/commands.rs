@@ -5,17 +5,18 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 
-use cartouche_files::{Code, Error, Expect, Grants, Id};
+use cartouche_files::{Code, Error, Expect, Grants, Id, Recent};
 use serde::{Deserialize, Serialize};
 use tauri::image::Image;
 use tauri::ipc::Channel;
-use tauri::{State, WebviewWindow};
+use tauri::{AppHandle, State, WebviewWindow};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_dialog::{
     DialogExt, FileDialogBuilder, FilePath, MessageDialogButtons, MessageDialogKind,
 };
 
 use crate::close::Unsaved;
+use crate::menu::{Item, MenuClicks};
 use crate::requests::Requests;
 
 /// `HostError` as the web part gets it.
@@ -76,6 +77,20 @@ pub struct Output {
 }
 
 type Granted<'a> = State<'a, Mutex<Grants>>;
+type Recents<'a> = State<'a, Mutex<Recent>>;
+
+#[derive(Serialize)]
+pub struct RecentEntry {
+    id: String,
+    name: String,
+}
+
+/// A list that cannot be written is no reason to fail what the user asked for.
+fn remember(recent: &Recents, path: &Path) {
+    if let Err(error) = recent.lock().unwrap().add(path) {
+        eprintln!("The list of recent files was not written: {error}");
+    }
+}
 
 fn path_of(grants: &Granted, id: Id) -> Result<PathBuf, Failure> {
     Ok(grants.lock().unwrap().path(id)?.to_path_buf())
@@ -130,6 +145,7 @@ fn chosen(path: Option<FilePath>) -> Result<Option<PathBuf>, Failure> {
 pub async fn open_files(
     window: WebviewWindow,
     grants: Granted<'_>,
+    recent: Recents<'_>,
     filters: Vec<Filter>,
     multiple: bool,
 ) -> Result<Option<Vec<Opened>>, Failure> {
@@ -148,7 +164,9 @@ pub async fn open_files(
     };
     let mut opened = Vec::new();
     for path in picked {
-        opened.push(open(&grants, path.into_path().map_err(other)?)?);
+        let path = path.into_path().map_err(other)?;
+        opened.push(open(&grants, path.clone())?);
+        remember(&recent, &path);
     }
     Ok(Some(opened))
 }
@@ -181,6 +199,7 @@ pub async fn save_file(
 pub async fn save_file_as(
     window: WebviewWindow,
     grants: Granted<'_>,
+    recent: Recents<'_>,
     suggested_name: String,
     content: String,
 ) -> Result<Option<Saved>, Failure> {
@@ -190,6 +209,7 @@ pub async fn save_file_as(
     cartouche_files::refuse_json(&path)?;
     let stamp = cartouche_files::write(&path, content.as_bytes(), Expect::Anything)?;
     let name = name_of(&path);
+    remember(&recent, &path);
     let id = grants.lock().unwrap().grant(path);
     Ok(Some(Saved { id, name, stamp }))
 }
@@ -256,15 +276,62 @@ pub fn watch_open_requests(requests: State<Requests>, listener: Channel<()>) {
 pub async fn take_open_requests(
     requests: State<'_, Requests>,
     grants: Granted<'_>,
+    recent: Recents<'_>,
 ) -> Result<Vec<Requested>, Failure> {
     Ok(requests
         .take()
         .into_iter()
-        .map(|path| match open(&grants, path) {
-            Ok(opened) => Requested::Opened(opened),
+        .map(|path| match open(&grants, path.clone()) {
+            Ok(opened) => {
+                remember(&recent, &path);
+                Requested::Opened(opened)
+            }
             Err(failure) => Requested::Failed(failure),
         })
         .collect())
+}
+
+#[tauri::command]
+pub fn recent_files(recent: Recents) -> Vec<RecentEntry> {
+    let entries = recent.lock().unwrap().entries();
+    entries
+        .into_iter()
+        .map(|(id, name)| RecentEntry { id, name })
+        .collect()
+}
+
+/// A file of the list, which holds only what the user chose before. One that is gone is taken off.
+#[tauri::command]
+pub async fn open_recent(
+    grants: Granted<'_>,
+    recent: Recents<'_>,
+    id: String,
+) -> Result<Opened, Failure> {
+    let path = recent.lock().unwrap().path(&id)?;
+    match open(&grants, path.clone()) {
+        Ok(opened) => {
+            remember(&recent, &path);
+            Ok(opened)
+        }
+        Err(failure) => {
+            if failure.code == Code::NotFound.as_str()
+                && let Err(error) = recent.lock().unwrap().remove(&path)
+            {
+                eprintln!("The list of recent files was not written: {error}");
+            }
+            Err(failure)
+        }
+    }
+}
+
+#[tauri::command]
+pub fn watch_menu(clicks: State<MenuClicks>, listener: Channel<String>) {
+    clicks.listen(listener);
+}
+
+#[tauri::command]
+pub fn set_menu(app: AppHandle, items: Vec<Item>) -> Result<(), Failure> {
+    crate::menu::show(&app, items).map_err(other)
 }
 
 #[tauri::command]

@@ -12,6 +12,10 @@ const COMMANDS: &[&str] = &[
     "copy_text",
     "copy_image",
     "set_unsaved",
+    "recent_files",
+    "open_recent",
+    "watch_menu",
+    "set_menu",
 ];
 
 fn main() {

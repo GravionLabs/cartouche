@@ -17,6 +17,21 @@ export interface DesktopSaved {
   readonly stamp: string;
 }
 
+/** A command of the editor as the native menu shows it. */
+export interface DesktopMenuItem {
+  readonly id: string;
+  readonly label: string;
+  readonly shortcut?: string;
+  readonly enabled: boolean;
+  readonly group: string;
+}
+
+/** A file of the recent ones; `id` says nothing about its path. */
+export interface DesktopRecent {
+  readonly id: string;
+  readonly name: string;
+}
+
 /** What a command fails with; the codes are those of `HostError`. */
 export interface DesktopFailure {
   readonly code: string;
@@ -53,6 +68,13 @@ export interface DesktopCommands {
   copyImage(png: readonly number[]): Promise<void>;
   /** Whether closing has to ask first. */
   setUnsaved(unsaved: boolean): Promise<void>;
+  /** The newest first. */
+  recentFiles(): Promise<readonly DesktopRecent[]>;
+  /** Fails with `not-found` for a file that is gone, which is then off the list. */
+  openRecent(id: string): Promise<DesktopFile>;
+  /** Calls `clicked` with the id of a command chosen in the menu; registered once. */
+  watchMenu(clicked: (id: string) => void): Promise<void>;
+  setMenu(items: readonly DesktopMenuItem[]): Promise<void>;
 }
 
 export function tauriCommands(): DesktopCommands {
@@ -72,5 +94,13 @@ export function tauriCommands(): DesktopCommands {
     copyText: (text) => invoke('copy_text', { text }),
     copyImage: (png) => invoke('copy_image', { png }),
     setUnsaved: (unsaved) => invoke('set_unsaved', { unsaved }),
+    recentFiles: () => invoke('recent_files'),
+    openRecent: (id) => invoke('open_recent', { id }),
+    watchMenu: (clicked) => {
+      const listener = new Channel<string>();
+      listener.onmessage = clicked;
+      return invoke('watch_menu', { listener });
+    },
+    setMenu: (items) => invoke('set_menu', { items }),
   };
 }

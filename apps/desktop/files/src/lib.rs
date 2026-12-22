@@ -3,10 +3,18 @@
 
 mod error;
 mod grants;
+mod menu;
 mod read;
+mod recent;
+mod requested;
+mod window;
 mod write;
 
 pub use error::{Code, Error};
 pub use grants::{Grants, Id};
+pub use menu::{Command, Entry, Menu, Native, QUIT, accelerator, menu_bar};
 pub use read::{Document, read, stamp};
+pub use recent::{LIMIT, Recent};
+pub use requested::requested_paths;
+pub use window::{Area, Geometry};
 pub use write::{Expect, export_path, refuse_json, write};

@@ -66,6 +66,11 @@ export interface FileRef {
   readonly name: string;
   /** Set when this file cannot be written in place; it is then saved with `saveAs`. */
   readonly readOnly?: boolean;
+  /**
+   * Equal for two refs of the same file, so that a file that is open already is not opened again. Left out by a host
+   * that cannot tell.
+   */
+  readonly key?: string;
 }
 
 export interface SaveOptions {
@@ -140,9 +145,14 @@ export interface ClipboardContent {
   readonly image?: Uint8Array;
 }
 
+/** The part of the menu a command belongs to; `Recent` are the files to open again. */
+export type MenuGroup = 'File' | 'Recent' | 'Edit' | 'View' | 'Documents' | 'Help';
+
 export interface MenuCommand {
   readonly id: string;
   readonly label: string;
+  readonly group: MenuGroup;
+  /** As a `Shortcut` has its keys, e.g. `Mod+Shift+S`. The page listens for it too; it runs once. */
   readonly shortcut?: string;
   readonly enabled?: boolean;
   run(): void;
@@ -200,7 +210,10 @@ export interface Host {
    */
   onOpenRequest(open: (file: OpenedFile) => void, failed?: (error: HostError) => void): () => void;
 
-  /** The newest first. */
+  /**
+   * The files the user opened or saved before, the newest first, at most ten. `openRecent` opens only these; one that
+   * is gone fails with `not-found` and is taken off the list.
+   */
   recentFiles(): Promise<readonly RecentFile[]>;
   openRecent(file: RecentFile): Promise<OpenedFile | null>;
   /** Present exactly with the ability `drafts`. */

@@ -113,6 +113,27 @@
     }
     <p>No document is open.</p>
     <cx-file-actions />
+    @if (recent.files().length > 0) {
+      <section class="recent" aria-labelledby="cx-recent">
+        <h2 id="cx-recent">Recent files</h2>
+        <ul>
+          @for (file of recent.files(); track file.id) {
+            <li>
+              <button
+                hx-button
+                type="button"
+                variant="text"
+                severity="secondary"
+                data-recent
+                (click)="files.openRecent(file)"
+              >
+                {{ file.name }}
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
   </div>
 }
 <cx-shortcuts-dialog [shortcuts]="shortcuts()" />
