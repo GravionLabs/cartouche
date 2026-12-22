@@ -138,6 +138,18 @@ describe('sequence inspector', () => {
     expect(fragment()).toMatchObject({ else: [{ messages: [] }] });
   });
 
+  it('offers critical for a fragment, and further branches for it', async () => {
+    await select('@messages[2]');
+    await change('operator', 'critical');
+    await click('[data-add-branch]');
+
+    expect(head()).toEqual(['Fragment', 'critical [yes]']);
+    expect(fragment()).toMatchObject({
+      fragment: 'critical',
+      else: [{ label: 'no' }, { messages: [] }],
+    });
+  });
+
   it('edits the text and place of a note', async () => {
     await select('@notes[0]');
     expect(head()).toEqual(['Note', 'a store']);

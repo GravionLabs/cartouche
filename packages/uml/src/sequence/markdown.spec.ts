@@ -27,6 +27,26 @@ describe('renderSequenceDiagramMarkdown', () => {
     expect(page).toContain('| Payment provider | 5 | An external service. |');
   });
 
+  it('names the options of a critical', () => {
+    const message = { from: 'a', to: 'a', kind: 'sync' } as const;
+    const page = renderSequenceDiagramMarkdown(
+      {
+        ...sequenceDiagramKind.create('A'),
+        messages: [
+          {
+            fragment: 'critical',
+            label: 'connect',
+            messages: [{ id: 'm', ...message }],
+            else: [{ label: 'timeout', messages: [{ id: 'n', ...message }] }],
+          },
+        ],
+      },
+      options,
+    );
+    expect(page).toContain('| critical: connect |');
+    expect(page).toContain('| critical option: timeout |');
+  });
+
   it('says so when there is nothing to list', () => {
     expect(renderSequenceDiagramMarkdown(sequenceDiagramKind.create('A'), options)).toBe(
       '# A\n\n![A: An empty sequence diagram.](order.svg)\n\n## Messages\n\nNone.\n\n## Notes\n\nNone.\n',

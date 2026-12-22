@@ -1,6 +1,6 @@
 ---
 name: cartouche
-description: Write, check and export UML class diagrams and sequence diagrams as YAML files (*.uml.yaml) with the cartouche command. Use when the user wants to draw, design, document, review or check a class diagram or a sequence diagram kept in git, lint a *.uml.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
+description: Write, check, compare and export UML class diagrams and sequence diagrams as YAML files (*.uml.yaml) with the cartouche command. Use when the user wants to draw, design, document, review or check a class diagram or a sequence diagram kept in git, lint a *.uml.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
 license: MIT OR Apache-2.0
 compatibility: Needs the cartouche command (Node 22.17 or later); the skill says how to install it.
 ---
@@ -98,6 +98,16 @@ cartouche convert diagram.mmd --to yaml --out docs/diagram.uml.yaml
 
 What it leaves out is named on standard error; tell the user, then lint the result. Sequence diagrams are not read.
 
+### diff
+
+`cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
+
+Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
+review a change of a diagram: `git show main:docs/order.uml.yaml | cartouche diff - docs/order.uml.yaml`. Changed
+positions are only counted unless `--positions` is given. Keep the ids of elements, as they are what is matched.
+
+Exit codes: `0` no difference, `1` a difference (`0` with `--exit-zero`), `2` error, such as two different kinds.
+
 ## Rules for both formats
 
 - `kind`, `version: 1` and `name` are required. An unknown field is an error.
@@ -176,8 +186,8 @@ the layout.
 - A participant has `id`, `name` and `kind`: `actor`, `participant`, `boundary`, `control`, `entity`, `database`.
 - A message has `id`, `from`, `to`, `kind` and may have `text` and `activate`. Kinds: `sync`, `async`, `reply`,
   `create`, `destroy`. A `reply` answers an earlier `sync` in the other direction.
-- A fragment stands in the list of messages and has no `id`: `fragment` (`alt`, `opt`, `loop`, `par`, `break`),
-  `label`, `messages`, and for further branches `else` (each with `label` and `messages`). Fragments nest.
+- A fragment stands in the list of messages and has no `id`: `fragment` (`alt`, `opt`, `loop`, `par`, `break`, `critical`),
+  `label`, `messages`, and for further branches `else` (each with `label` and `messages`). The options of a `critical` are its `else` branches. Fragments nest.
 - A note has `on` (a participant), `text`, and may have `after` (a message).
 
 ```yaml

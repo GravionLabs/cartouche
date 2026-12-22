@@ -5,14 +5,14 @@ import * as fc from 'fast-check';
 import { CARDINALITIES, ER_DIAGRAM_KIND, ER_DIAGRAM_VERSION, type ErDiagram } from './model';
 import { nonEmpty, record, reference, text, uniquely } from './testing-arbitraries';
 
-const color: fc.Arbitrary<NodeColor> = fc.oneof(
+export const color: fc.Arbitrary<NodeColor> = fc.oneof(
   fc.constantFrom(...NODE_COLORS),
   fc.stringMatching(/^#[0-9a-fA-F]{6}$/).map((value) => value as NodeColor),
 );
 const coordinate = fc.oneof(fc.integer({ min: -2000, max: 2000 }), fc.maxSafeInteger());
 const point = record({ x: coordinate, y: coordinate }, ['x', 'y']);
 const set = fc.constant(true);
-const cardinality = fc.constantFrom(...CARDINALITIES);
+export const cardinality = fc.constantFrom(...CARDINALITIES);
 
 const attribute = record(
   { name: nonEmpty, type: text, key: set, foreign: set, unique: set, optional: set },

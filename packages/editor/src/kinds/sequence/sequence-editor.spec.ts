@@ -376,6 +376,15 @@ describe('sequence diagram editor', () => {
     expect(store.canUndo()).toBe(false);
   });
 
+  it('offers a critical fragment', async () => {
+    await show();
+    await select('first', 'second');
+
+    await click('[data-wrap="critical"]');
+
+    expect(messages()[0]).toMatchObject({ fragment: 'critical' });
+  });
+
   it('nests frames, each of which can be selected', async () => {
     await show();
     await select('inside');

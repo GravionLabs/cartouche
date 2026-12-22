@@ -238,6 +238,33 @@ describe('layoutSequenceDiagram', () => {
     },
   );
 
+  it('goes on with an activation that only options of a `critical` end', () => {
+    const { bar, arrow } = afterCall(
+      {
+        fragment: 'critical',
+        messages: [message('work', 'b', 'c')],
+        else: [{ messages: [reply('early')] }],
+      },
+      reply('late'),
+    );
+    expect(bar).toBe(arrow('late'));
+  });
+
+  it('lets an option of a `critical` reply to a call of its first branch', () => {
+    const { activations, routes } = layoutSequenceDiagram(
+      aDiagram([
+        {
+          fragment: 'critical',
+          messages: [message('call', 'a', 'b', { activate: true })],
+          else: [{ messages: [message('failed', 'b', 'a', { kind: 'reply' })] }],
+        },
+        message('done', 'b', 'a', { kind: 'reply' }),
+      ]),
+    );
+    expect(activations).toHaveLength(1);
+    expect(activations[0]!.rect.y + activations[0]!.rect.height).toBe(routes.get('done')![0]!.y);
+  });
+
   it('ends an activation that any branch of a `par` ends', () => {
     const cases: [SequenceItem, string][] = [
       [message('other', 'a', 'c'), 'done'],

@@ -59,7 +59,11 @@ const OWN_KEYS = '[role=tab], [role=menu], [role^=menuitem], [role=separator], d
             <p class="count">Before the first message</p>
           }
           @if (walk.choice()) {
-            <p>Choose a branch of the alt that follows.</p>
+            @if (walk.choice()?.fragment === 'critical') {
+              <p>Choose an option of the critical fragment, or go on without one.</p>
+            } @else {
+              <p>Choose a branch of the alt that follows.</p>
+            }
           } @else if (!walk.canNext()) {
             <p>This is the end.</p>
           }
@@ -69,7 +73,7 @@ const OWN_KEYS = '[role=tab], [role=menu], [role^=menuitem], [role=separator], d
         <div class="choices" role="group" aria-label="Branches">
           @for (branch of choice.branches; track $index) {
             <button hx-button type="button" data-branch (click)="choose($index)">
-              {{ branch ? '[' + branch + ']' : 'Branch ' + ($index + 1) }}
+              {{ choiceName(choice.fragment, branch, $index) }}
             </button>
           }
         </div>
@@ -196,6 +200,13 @@ export class WalkthroughPanel {
     effect(() => {
       if (!this.walk.choice()) untracked(() => this.keepFocus());
     });
+  }
+
+  protected choiceName(fragment: string, label: string | undefined, index: number): string {
+    const critical = fragment === 'critical';
+    if (critical && index === 0) return 'No option';
+    if (label) return `[${label}]`;
+    return critical ? `Option ${index}` : `Branch ${index + 1}`;
   }
 
   protected choose(branch: number): void {

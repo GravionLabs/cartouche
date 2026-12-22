@@ -10,7 +10,11 @@ export {
   locatePath,
   openDocument,
   readDocumentKind,
+  type DiagramDiff,
   type DiagramKind,
+  type DiffOptions,
+  type ElementChange,
+  type FieldChange,
   type DiagramLayout,
   type DocumentPath,
   type ExportOptions,
@@ -31,6 +35,8 @@ export {
 } from '@gravionlabs/cartouche-format';
 export {
   classDiagramKind,
+  diffClassDiagrams,
+  diffSequenceDiagrams,
   layoutClassDiagram,
   parseClassDiagram,
   renderClassDiagramMarkdown,
@@ -63,5 +69,6 @@ export {
   type SequenceItem,
   type Visibility,
 } from '@gravionlabs/cartouche-uml';
+export { diffDocuments, DiffError, type DiffInput, type DocumentDiff } from './diff';
 export { kindRegistry } from './kinds';
 export { lintDocument, type LocatedFinding } from './lint';

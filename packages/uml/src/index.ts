@@ -1,4 +1,5 @@
 export { classDiagramKind } from './class/kind';
+export { diffClassDiagrams } from './class/diff';
 export { renderClassDiagramMarkdown } from './class/markdown';
 export { renderClassDiagramMermaid } from './class/mermaid';
 export { readClassDiagramMermaid } from './class/mermaid-read';
@@ -68,6 +69,7 @@ export {
 export { validateClassDiagram, type ClassFinding, type ClassFindingCode } from './class/validate';
 export { textSize, THEMES, type SvgTheme } from '@gravionlabs/cartouche-drawing';
 export { sequenceDiagramKind } from './sequence/kind';
+export { diffSequenceDiagrams } from './sequence/diff';
 export { renderSequenceDiagramMarkdown } from './sequence/markdown';
 export { renderSequenceDiagramMermaid } from './sequence/mermaid';
 export {

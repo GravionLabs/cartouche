@@ -158,6 +158,20 @@ describe('renderSequenceDiagramSvg', () => {
     );
   });
 
+  it('draws a critical with its name and the conditions of its options', () => {
+    const svg = renderSequenceDiagramSvg(
+      aDiagram([
+        {
+          fragment: 'critical',
+          messages: [message('m', 'a', 'b')],
+          else: [{ label: 'timeout', messages: [] }],
+        },
+      ]),
+    );
+    expect(textOf(svg, 'critical')).toBeDefined();
+    expect(textOf(svg, '[timeout]')).toBeDefined();
+  });
+
   it('draws the notes with every line of their text', () => {
     const svg = renderSequenceDiagramSvg(
       aDiagram([message('m', 'a', 'b')], { notes: [{ on: 'a', after: 'm', text: 'one\ntwo' }] }),
