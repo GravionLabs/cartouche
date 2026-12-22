@@ -1,4 +1,5 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderClassDiagramDiffSvg } from './compare';
 import { diffClassDiagrams } from './diff';
 import { type ClassDiagramLayout, layoutClassDiagram } from './layout';
 import { renderClassDiagramMarkdown } from './markdown';
@@ -44,6 +45,7 @@ export const classDiagramKind: DiagramKind<ClassDiagram, ClassDiagramLayout> = {
   },
 
   diff: diffClassDiagrams,
+  diffSvg: renderClassDiagramDiffSvg,
 
   svg: renderClassDiagramSvg,
   importers: [classDiagramMermaidImporter],
