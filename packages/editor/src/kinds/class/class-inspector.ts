@@ -8,6 +8,11 @@ import {
   changeRelation,
   addAttribute,
   addMethod,
+  addValue,
+  changeValue,
+  ENUMERATION_STEREOTYPES,
+  moveValue,
+  removeValue,
   type Changes,
   type Class,
   type ClassDiagram,
@@ -98,6 +103,11 @@ export class ClassInspector {
     computation: () => new Map(),
   });
 
+  /** Whether the class has a list of values: an enumeration, or one that has some already. */
+  protected hasValues({ stereotype, values }: Class): boolean {
+    return values !== undefined || ENUMERATION_STEREOTYPES.includes(stereotype ?? '');
+  }
+
   protected nameOf(classId: string): string {
     return this.diagram().classes.find((c) => c.id === classId)?.name ?? classId;
   }
@@ -130,6 +140,24 @@ export class ClassInspector {
 
   protected setNotes(id: string, text: string): void {
     this.setClass(id, { notes: text.split('\n').map((note) => note.trim()) });
+  }
+
+  protected addValue(classId: string, field: HTMLInputElement): void {
+    this.store.apply((model) => addValue(model, classId, field.value.trim()));
+    field.value = '';
+  }
+
+  protected setValue(classId: string, index: number, field: HTMLInputElement): void {
+    this.store.apply((model) => changeValue(model, classId, index, field.value.trim()));
+    field.value = this.diagram().classes.find((c) => c.id === classId)?.values?.[index] ?? '';
+  }
+
+  protected moveValue(classId: string, from: number, to: number): void {
+    this.store.apply((model) => moveValue(model, classId, from, to));
+  }
+
+  protected removeValue(classId: string, index: number): void {
+    this.store.apply((model) => removeValue(model, classId, index));
   }
 
   protected setPackage(id: string, changes: Changes<Package>): void {

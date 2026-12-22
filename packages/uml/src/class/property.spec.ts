@@ -51,6 +51,7 @@ const classValue = (packages: readonly string[]) =>
       package: reference(packages),
       stereotype: nonEmpty,
       abstract: fc.constant(true),
+      values: fc.array(nonEmpty, { minLength: 1, maxLength: 3 }),
       attributes: list(
         record({ visibility, name: nonEmpty, type: text }, ['visibility', 'name', 'type']),
       ),

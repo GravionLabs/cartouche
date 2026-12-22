@@ -53,6 +53,7 @@ function classEntry(c: Class): object {
     package: c.package,
     stereotype: c.stereotype,
     abstract: c.abstract || undefined,
+    values: c.values?.length ? c.values : undefined,
     attributes: c.attributes.map(attributeEntry),
     methods: c.methods.map(methodEntry),
     notes: c.notes,

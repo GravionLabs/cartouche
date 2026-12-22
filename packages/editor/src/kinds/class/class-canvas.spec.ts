@@ -175,6 +175,21 @@ describe('class diagram editor', () => {
     expect([...controls['panels'].keys()]).not.toContain(minimap);
   });
 
+  it('shows the values of an enumeration below the name, without a visibility', async () => {
+    const sample = parseClassDiagram(SAMPLE);
+    await open({
+      ...sample,
+      classes: sample.classes.map((c) =>
+        c.id === 'order' ? { ...c, stereotype: 'enumeration', values: ['PAID', 'OPEN'] } : c,
+      ),
+    });
+    const order = node('Order');
+
+    expect(texts(order, '.values li')).toEqual(['PAID', 'OPEN']);
+    expect(order.querySelector('.values .visibility')).toBeNull();
+    expect(order.querySelector('.head + .part')!.classList).toContain('values');
+  });
+
   describe('the legend', () => {
     const details = () => element.querySelector<HTMLDetailsElement>('cx-relation-legend details')!;
     const fold = async () => {

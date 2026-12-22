@@ -58,6 +58,7 @@
         "package": { "type": "string" },
         "stereotype": { "type": "string" },
         "abstract": { "type": "boolean" },
+        "values": { "type": "array", "items": { "$ref": "#/$defs/requiredText" } },
         "attributes": { "type": "array", "items": { "$ref": "#/$defs/attribute" } },
         "methods": { "type": "array", "items": { "$ref": "#/$defs/method" } },
         "notes": { "type": "array", "items": { "$ref": "#/$defs/requiredText" } },

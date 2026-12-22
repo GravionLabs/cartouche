@@ -32,6 +32,8 @@ const DIRECTIONS: Record<Direction, string> = {
  * Mermaid cannot express, or this text leaves out:
  *
  * - the ids of elements
+ * - values as such, which are members without a visibility; only those of a class with the
+ *   stereotype `enumeration` or `enum` are read back as values
  * - positions, sizes, spacing and colors
  * - the layer and description of a package, and a package without classes
  * - `abstract` as a style of the name; it is written as the annotation `abstract`, after the
@@ -84,6 +86,7 @@ function classLines(c: Class, alias: string, indent: string): string[] {
   );
   const body = [
     ...(annotations.length > 0 ? [`<<${annotations.join(', ')}>>`] : []),
+    ...(c.values ?? []).map(valueLine),
     ...c.attributes.map(
       ({ visibility, name, type }) =>
         // Without a type, a space in a name would be read as `Type name`.
@@ -107,6 +110,16 @@ function relationLine({ kind, label, multiplicity }: Relation, from: string, to:
     .filter(Boolean)
     .join(' ');
   return label ? `${line} : ${text(label)}` : line;
+}
+
+/**
+ * A value of an enumeration: a member without a visibility. A space would make it `Type name`, and
+ * a sign at its start a visibility.
+ */
+function valueLine(value: string): string {
+  return attributeName(value)
+    .replace(/ /g, '#32;')
+    .replace(/^[+-]/, (sign) => `#${sign.charCodeAt(0)};`);
 }
 
 /** `=` would start a default value. */

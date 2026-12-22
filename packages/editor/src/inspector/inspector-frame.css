@@ -139,6 +139,16 @@ cx-inspector-frame .row {
   gap: var(--h-space-1);
 }
 
+/* A value of an enumeration: move up, move down, remove. */
+cx-inspector-frame .row.value {
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+}
+
+cx-inspector-frame .icon-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 cx-inspector-frame .icon-button {
   display: grid;
   flex: none;

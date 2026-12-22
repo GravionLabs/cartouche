@@ -56,6 +56,57 @@
           </div>
         </cx-inspector-section>
 
+        @if (hasValues(c)) {
+          <cx-inspector-section title="Values" [count]="c.values?.length">
+            @for (value of c.values; track $index; let i = $index; let last = $last) {
+              <div class="row value">
+                <input
+                  #text
+                  name="value"
+                  aria-label="Value"
+                  spellcheck="false"
+                  [value]="value"
+                  (change)="setValue(c.id, i, text)"
+                />
+                <button
+                  type="button"
+                  class="icon-button"
+                  [attr.aria-label]="'Move ' + value + ' up'"
+                  [disabled]="i === 0"
+                  (click)="moveValue(c.id, i, i - 1)"
+                >
+                  <cx-icon name="directionUp" />
+                </button>
+                <button
+                  type="button"
+                  class="icon-button"
+                  [attr.aria-label]="'Move ' + value + ' down'"
+                  [disabled]="last"
+                  (click)="moveValue(c.id, i, i + 1)"
+                >
+                  <cx-icon name="directionDown" />
+                </button>
+                <button
+                  type="button"
+                  class="icon-button"
+                  [attr.aria-label]="'Remove ' + value"
+                  (click)="removeValue(c.id, i)"
+                >
+                  <cx-icon name="close" />
+                </button>
+              </div>
+            }
+            <input
+              #addingValue
+              name="new-value"
+              aria-label="Add a value"
+              placeholder="Value, then Enter"
+              spellcheck="false"
+              (keydown.enter)="addValue(c.id, addingValue)"
+            />
+          </cx-inspector-section>
+        }
+
         <cx-inspector-section title="Members" [count]="c.attributes.length + c.methods.length">
           @for (attribute of c.attributes; track $index; let i = $index) {
             <div class="member">
