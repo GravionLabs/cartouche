@@ -1,5 +1,6 @@
 import { computed, inject, Injectable } from '@angular/core';
-import { type Finding, SEVERITIES, type Severity } from '@gravionlabs/cartouche-format';
+// The severities alone, as in `document-store.ts`.
+import { type Finding, SEVERITIES, type Severity } from '@gravionlabs/cartouche-format/finding';
 import { DocumentStore } from './document-store';
 
 const WORDS: Record<Severity, readonly [string, string]> = {

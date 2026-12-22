@@ -17,9 +17,10 @@
   @if (loading()) {
     <p class="overlay">Loading editor…</p>
   } @else if (failed()) {
-    <p class="overlay" role="alert">
-      The editor could not be loaded. Check your connection and reload the page.
-    </p>
+    <div class="overlay" role="alert">
+      <p>The editor could not be loaded. Check your connection and try again.</p>
+      <button type="button" class="where" data-retry (click)="load()">Try again</button>
+    </div>
   }
 </div>
 

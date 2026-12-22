@@ -4,6 +4,7 @@ import {
   computed,
   inject,
   Injectable,
+  outputBinding,
   signal,
 } from '@angular/core';
 import { HxButton } from '@gravionlabs/helix-ui';
@@ -11,13 +12,15 @@ import { DocumentRegistry } from '../documents/document-registry';
 import { type DiagramEditorKind, EDITOR_KINDS } from '../documents/editor-kind';
 import { DocumentFiles } from './document-files';
 import { Icon } from './icon';
-import { type NewChoice, NewDialog } from './new-dialog';
+import { LazyPart } from './lazy-part';
+import type { NewChoice } from './new-dialog';
+import { NEW_DIALOG } from './new-dialog-loader';
 
 /** Makes new documents, and keeps why the last one could not be made. */
 @Injectable({ providedIn: 'root' })
 export class NewDocuments {
   private readonly registry = inject(DocumentRegistry);
-  private readonly failed = signal<string | null>(null);
+  private readonly failed = signal<{ readonly text: string; retry(): void } | null>(null);
   readonly failure = this.failed.asReadonly();
 
   async create(editor: DiagramEditorKind): Promise<void> {
@@ -25,7 +28,7 @@ export class NewDocuments {
     try {
       await this.registry.create(editor);
     } catch (error) {
-      this.fail(editor, error);
+      this.fail(editor, error, () => void this.create(editor));
     }
   }
 
@@ -35,16 +38,17 @@ export class NewDocuments {
     if (!sample) return;
     this.failed.set(null);
     try {
-      const { model } = editor.kind.parse(await sample.load());
+      const { kind } = await editor.load();
+      const { model } = kind.parse(await sample.load());
       await this.registry.open(editor, { model, name: sample.name });
     } catch (error) {
-      this.fail(editor, error);
+      this.fail(editor, error, () => void this.createSample(editor));
     }
   }
 
-  private fail(editor: DiagramEditorKind, error: unknown): void {
+  private fail(editor: DiagramEditorKind, error: unknown, retry: () => void): void {
     console.error(error);
-    this.failed.set(`The ${editor.kind.label} could not be created.`);
+    this.failed.set({ text: `The ${editor.label} could not be created.`, retry });
   }
 }
 
@@ -55,7 +59,7 @@ export class NewDocuments {
  */
 @Component({
   selector: 'cx-file-actions',
-  imports: [HxButton, Icon, NewDialog],
+  imports: [HxButton, Icon, LazyPart],
   template: `
     @if (kinds.length > 0) {
       <button
@@ -72,13 +76,11 @@ export class NewDocuments {
       </button>
     }
     @if (choosing()) {
-      @defer (on immediate) {
-        <cx-new-dialog (chosen)="create($event)" (closed)="choosing.set(false)" />
-      } @error {
-        <p role="alert">
-          The dialog could not be loaded. Check your connection and reload the page.
-        </p>
-      }
+      <cx-lazy
+        [load]="newDialog"
+        [bindings]="dialogBindings"
+        message="The dialog could not be loaded."
+      />
     }
     @if (files.available) {
       <button
@@ -139,6 +141,11 @@ export class FileActions {
   protected readonly kinds = inject(EDITOR_KINDS);
   private readonly documents = inject(NewDocuments);
   protected readonly choosing = signal(false);
+  protected readonly newDialog = inject(NEW_DIALOG);
+  protected readonly dialogBindings = [
+    outputBinding<NewChoice>('chosen', (choice) => this.create(choice)),
+    outputBinding('closed', () => this.choosing.set(false)),
+  ];
   protected readonly files = inject(DocumentFiles);
   private readonly registry = inject(DocumentRegistry);
   protected readonly active = this.registry.active;

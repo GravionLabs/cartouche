@@ -3,6 +3,8 @@
 :host {
   display: flex;
   flex-direction: column;
+  /* Set by the shell, where the panel is resized. */
+  width: var(--cx-source-width);
   min-width: 0;
   min-height: 0;
   background: var(--h-surface-card);

@@ -29,6 +29,8 @@ const earlier = (id: string, text = content('x'), savedAt = '2026-01-01T10:00:00
 });
 
 describe('DraftStore with MemoryHost', () => {
+  const editor = { ...boxEditor, load: async () => ({ ...(await boxEditor.load()), kind }) };
+
   let host: MemoryHost;
   let storage: DraftStorage;
   let registry: DocumentRegistry;
@@ -40,7 +42,7 @@ describe('DraftStore with MemoryHost', () => {
     host = new MemoryHost();
     storage = host.drafts!;
     TestBed.configureTestingModule({
-      providers: [{ provide: HOST, useValue: host }, provideEditorKinds({ ...boxEditor, kind })],
+      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(editor)],
     });
   });
 
@@ -60,7 +62,7 @@ describe('DraftStore with MemoryHost', () => {
     await settle();
   };
   const create = async () => {
-    const document = await registry.create({ ...boxEditor, kind });
+    const document = await registry.create(editor);
     await settle();
     return document;
   };
