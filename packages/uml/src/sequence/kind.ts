@@ -12,7 +12,7 @@ import { validateSequenceDiagram } from './validate';
 /** Sequence diagrams for the registry of a program. */
 export const sequenceDiagramKind: DiagramKind<SequenceDiagram, SequenceDiagramLayout> = {
   id: SEQUENCE_DIAGRAM_KIND,
-  label: 'Sequence diagram',
+  label: 'sequence diagram',
   filePatterns: ['*.uml.yaml'],
 
   create: (name) => ({

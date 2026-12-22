@@ -22,6 +22,7 @@
     "@foblex/flow": "^19.5.0",
     "@gravionlabs/cartouche-editor": "workspace:*",
     "@gravionlabs/cartouche-format": "workspace:*",
+    "@gravionlabs/cartouche-uml": "workspace:*",
     "@gravionlabs/helix-app": "^23.9.0",
     "@gravionlabs/helix-ui": "^23.9.0",
     "@ngrx/signals": "^22.0.1",
