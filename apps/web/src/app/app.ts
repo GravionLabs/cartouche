@@ -1,36 +1,38 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { FileActions, Icon, type IconName } from '@gravionlabs/cartouche-editor';
+import {
+  FileActions,
+  Icon,
+  type IconName,
+  Theme,
+  THEME_CHOICES,
+  type ThemeChoice,
+} from '@gravionlabs/cartouche-editor';
 import { HxAppShell, HxAppToolbar } from '@gravionlabs/helix-app/frame';
-import { HxButton, HxColorMode, HxTheme } from '@gravionlabs/helix-ui';
 import { QuestionDialog } from './host/question-dialog';
 
-const NEXT_MODE: Record<HxColorMode, HxColorMode> = {
-  system: 'light',
-  light: 'dark',
-  dark: 'system',
-};
-
-/** What the theme button shows: the mode it switches to. */
-const SWITCH_TO: Record<HxColorMode, { readonly label: string; readonly icon: IconName }> = {
+const THEMES: Record<ThemeChoice, { readonly label: string; readonly icon: IconName }> = {
   system: { label: 'System theme', icon: 'systemTheme' },
   light: { label: 'Light theme', icon: 'lightTheme' },
   dark: { label: 'Dark theme', icon: 'darkTheme' },
+  'high-contrast': { label: 'High contrast', icon: 'contrastTheme' },
 };
 
 @Component({
   selector: 'app-root',
-  imports: [HxAppShell, HxAppToolbar, HxButton, FileActions, Icon, QuestionDialog, RouterOutlet],
+  imports: [HxAppShell, HxAppToolbar, FileActions, Icon, QuestionDialog, RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
-  private readonly theme = inject(HxTheme);
+  protected readonly theme = inject(Theme);
 
-  protected readonly next = computed(() => SWITCH_TO[NEXT_MODE[this.theme.mode()]]);
+  protected readonly choices = THEME_CHOICES.map((value) => ({ value, ...THEMES[value] }));
+  protected readonly icon = computed(() => THEMES[this.theme.choice()].icon);
 
-  protected switchTheme(): void {
-    this.theme.setMode(NEXT_MODE[this.theme.mode()]);
+  protected chooseTheme(value: string): void {
+    const choice = THEME_CHOICES.find((candidate) => candidate === value);
+    if (choice) this.theme.choose(choice);
   }
 }
