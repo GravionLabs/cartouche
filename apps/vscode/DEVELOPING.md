@@ -51,6 +51,7 @@ and opens a sample with it. Nothing attaches the file to a release or publishes 
 | Try it | build, then `code --extensionDevelopmentPath="$PWD/apps/vscode" samples` |
 | Unit tests | `pnpm --filter cartouche-vscode test`: the extension host with Vitest, the webview with `ng test`, among them the contract tests of `Host` |
 | Tests in VS Code | build, then `pnpm --filter cartouche-vscode e2e`; `-g <name>` runs one |
+| Pictures of the [guide page](../../docs/guide/vscode.md) | `pnpm --filter cartouche-vscode capture` builds and takes them anew with [a script](capture/); Linux with `xvfb-run`, elsewhere as the tests in VS Code |
 
 ## Tests in a real VS Code
 
