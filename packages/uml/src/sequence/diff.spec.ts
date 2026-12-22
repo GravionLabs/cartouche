@@ -40,16 +40,78 @@ describe('diffSequenceDiagrams', () => {
         element: 'participant',
         name: expect.any(String),
         id: expect.any(String),
-        fields: [{ field: 'order', old: expect.any(Number), new: expect.any(Number) }],
+        fields: [{ field: 'order', old: expect.any(String), new: expect.any(String) }],
       },
       {
         change: 'changed',
         element: 'message',
         name: 'bye',
         id: 'bye',
-        fields: [{ field: 'order', old: 3, new: 1 }],
+        fields: [{ field: 'order', old: 'after alt in stock', new: 'first' }],
       },
     ]);
+  });
+
+  describe('a swap beside an added or a removed sibling', () => {
+    const participants = (...ids: string[]): SequenceDiagram => ({
+      ...base,
+      participants: ids.map((id) => ({ id, name: id.toUpperCase(), kind: 'actor' })),
+      messages: [],
+      notes: [],
+    });
+    const messages = (...ids: string[]): SequenceDiagram => ({
+      ...base,
+      messages: ids.map(message),
+      notes: [],
+    });
+    const orderOf = (from: SequenceDiagram, to: SequenceDiagram) =>
+      diffSequenceDiagrams(from, to).changes.filter(({ change }) => change === 'changed');
+    const moved = (element: string, name: string, id: string, old: string, now: string) => ({
+      change: 'changed',
+      element,
+      name,
+      id,
+      fields: [{ field: 'order', old, new: now }],
+    });
+
+    it('shows the move of a participant, with one added', () => {
+      expect(orderOf(participants('a', 'b'), participants('x', 'b', 'a'))).toEqual([
+        moved('participant', 'B', 'b', 'after A', 'first'),
+      ]);
+    });
+
+    it('shows the move of a participant, with one removed', () => {
+      expect(orderOf(participants('x', 'a', 'b'), participants('b', 'a'))).toEqual([
+        moved('participant', 'B', 'b', 'after A', 'first'),
+      ]);
+    });
+
+    it('shows the move of a message, with one added', () => {
+      expect(orderOf(messages('m1', 'm2'), messages('m0', 'm2', 'm1'))).toEqual([
+        moved('message', 'm2', 'm2', 'after m1', 'first'),
+      ]);
+    });
+
+    it('shows the move of a message, with one removed', () => {
+      expect(orderOf(messages('m0', 'm1', 'm2'), messages('m2', 'm1'))).toEqual([
+        moved('message', 'm2', 'm2', 'after m1', 'first'),
+      ]);
+    });
+
+    it('tells two neighbors with the same text apart', () => {
+      const of = (...ids: string[]): SequenceDiagram => ({
+        ...base,
+        messages: ids.map((id) => ({ ...message(id), text: id === 'm' ? 'move' : 'same' })),
+        notes: [],
+      });
+
+      expect(orderOf(of('p', 'm', 'q', 'r'), of('p', 'q', 'm', 'r'))).toEqual([
+        moved('message', 'same', 'q', 'after move', 'after same'),
+      ]);
+      expect(orderOf(of('p', 'm', 'q', 'r', 's'), of('p', 'q', 'r', 'm', 's'))).toEqual([
+        moved('message', 'move', 'm', 'after same', 'after another same'),
+      ]);
+    });
   });
 
   it('lists added, removed and changed participants, messages and notes', () => {

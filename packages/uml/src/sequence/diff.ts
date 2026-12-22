@@ -33,6 +33,7 @@ function participants(from: SequenceDiagram, to: SequenceDiagram): ElementChange
   const { removed, added, kept } = pair(from.participants, to.participants, ({ id }) => id);
   const order = reordered(
     kept.map(([old, now]) => [from.participants.indexOf(old), to.participants.indexOf(now)]),
+    kept.map(([, now]) => now.name),
   );
   return [
     ...removed.map(({ id, name }) => entry('removed', 'participant', name, id)),
@@ -119,7 +120,10 @@ function items(from: SequenceDiagram, to: SequenceDiagram): ElementChange[] {
     const siblings = stayed
       .filter(([, next]) => list(next) === key)
       .sort(([a], [b]) => a.index - b.index);
-    for (const [i, change] of reordered(siblings.map(([a, b]) => [a.index, b.index]))) {
+    for (const [i, change] of reordered(
+      siblings.map(([a, b]) => [a.index, b.index]),
+      siblings.map(([, b]) => itemName(b.item)),
+    )) {
       order.set(siblings[i]![1], change);
     }
   }
@@ -269,9 +273,14 @@ function notes(from: SequenceDiagram, to: SequenceDiagram): ElementChange[] {
 
 /**
  * The `order` field of the fewest entries that have to move to get from the old order to the new
- * one, by their index in `indexes`: pairs of old and new index, both counted from 1 in the result.
+ * one, by their index in `indexes`: pairs of old and new index. It names the entry that stayed which
+ * the moved one follows, in the old and in the new order. Places would not do: added and removed
+ * siblings shift them too, so a moved entry can have the same one twice.
  */
-function reordered(indexes: readonly (readonly number[])[]): Map<number, FieldChange[]> {
+function reordered(
+  indexes: readonly (readonly number[])[],
+  names: readonly string[],
+): Map<number, FieldChange[]> {
   const byOld = indexes.map((_, i) => i).sort((a, b) => indexes[a]![0]! - indexes[b]![0]!);
   // The longest run that keeps its order stays; the others moved.
   const runs: number[][] = [];
@@ -284,10 +293,23 @@ function reordered(indexes: readonly (readonly number[])[]): Map<number, FieldCh
     runs.push([...best, i]);
   });
   const stay = new Set(runs.reduce((a, b) => (b.length > a.length ? b : a), []));
+  /** The last entry that stayed before this one, in the old (0) or the new (1) order. */
+  const follows = (i: number, side: 0 | 1) =>
+    [...stay]
+      .filter((other) => indexes[other]![side]! < indexes[i]![side]!)
+      .sort((a, b) => indexes[b]![side]! - indexes[a]![side]!)[0];
+  const words = (i: number | undefined) => (i === undefined ? 'first' : `after ${names[i]!}`);
   return new Map(
     byOld
       .filter((i) => !stay.has(i))
-      .map((i) => [i, [{ field: 'order', old: indexes[i]![0]! + 1, new: indexes[i]![1]! + 1 }]]),
+      .map((i) => {
+        // Never the same entry: else the moved one could have stayed between the same two.
+        const old = words(follows(i, 0));
+        const next = follows(i, 1);
+        // Another entry with the same name.
+        const now = words(next) === old ? `after another ${names[next!]!}` : words(next);
+        return [i, [{ field: 'order', old, new: now }]];
+      }),
   );
 }
 
