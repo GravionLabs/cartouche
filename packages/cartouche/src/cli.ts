@@ -67,12 +67,21 @@ function filesOf(patterns: readonly string[]): string[] {
   const files = patterns.flatMap((pattern) => {
     if (existsSync(pattern)) return [pattern];
     const matches = globSync(pattern, { exclude: ['**/node_modules/**'] })
-      .filter((match) => statSync(match).isFile())
+      .filter(isFileOrUnreadable)
       .sort();
     if (matches.length === 0) throw new UsageError(`No file matches "${pattern}".`);
     return matches;
   });
   return [...new Set(files)];
+}
+
+/** False for a directory and the like. What cannot be stat-ed stays in: `read` reports it. */
+function isFileOrUnreadable(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return true;
+  }
 }
 
 function read(file: string): string {

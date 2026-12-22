@@ -8,6 +8,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -82,6 +83,8 @@ beforeAll(() => {
   writeFileSync(join(project, 'info.uml.yaml'), INFO);
   writeFileSync(join(project, 'unknown.uml.yaml'), 'name: x\nkind: state-diagram\n');
   writeFileSync(join(project, 'syntax.uml.yaml'), 'kind: class-diagram\nname: [\n');
+  mkdirSync(join(project, 'links'));
+  symlinkSync(join(project, 'nowhere'), join(project, 'links', 'dangling.uml.yaml'));
 });
 
 afterAll(() => {
@@ -187,6 +190,17 @@ describe('cartouche lint', () => {
     expect(status).toBe(2);
     expect(stdout).toBe('');
     expect(stderr).toContain('Usage: cartouche lint');
+  });
+
+  it.each([
+    ['by its path', 'links/dangling.uml.yaml'],
+    ['by a glob', 'links/*.yaml'],
+  ])('exits 2 for a broken symlink named %s', (_, pattern) => {
+    const { status, stdout, stderr } = cartouche('lint', 'broken.uml.yaml', pattern);
+
+    expect(status).toBe(2);
+    expect(stdout).toBe('');
+    expect(stderr).toContain('cartouche: Cannot read "links/dangling.uml.yaml": ENOENT');
   });
 
   it('prints its usage for --help', () => {
