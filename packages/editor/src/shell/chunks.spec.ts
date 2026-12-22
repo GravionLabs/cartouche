@@ -16,7 +16,7 @@ import { SourcePanel } from '../source/source-panel';
 import { DocumentFiles } from './document-files';
 import { NewDialog } from './new-dialog';
 import { NEW_DIALOG } from './new-dialog-loader';
-import { Shell } from './shell';
+import { TestingProgram } from './testing-program';
 import { SOURCE_PANEL } from './source-panel-loader';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
@@ -30,7 +30,7 @@ const lost = () => Promise.reject(new TypeError('Failed to fetch dynamically imp
 
 describe('chunks that are loaded later', () => {
   let host: MemoryHost;
-  let fixture: ComponentFixture<Shell>;
+  let fixture: ComponentFixture<TestingProgram>;
   let element: HTMLElement;
   let registry: DocumentRegistry;
   // A text says of which kind it is, which that of a box diagram does not.
@@ -77,7 +77,7 @@ describe('chunks that are loaded later', () => {
       ],
     });
     registry = TestBed.inject(DocumentRegistry);
-    fixture = TestBed.createComponent(Shell);
+    fixture = TestBed.createComponent(TestingProgram);
     element = fixture.nativeElement;
     await settle();
   });

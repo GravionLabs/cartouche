@@ -4,25 +4,22 @@
   <ng-container *ngComponentOutlet="demoNotice" />
 }
 <hx-app-shell [collapsed]="true">
-  <hx-app-toolbar slot="toolbar">
+  <hx-app-toolbar class="cx-compact" slot="toolbar">
     <div class="start" slot="start">
       <div class="brand">
         <img class="logo" src="icon.svg" alt="" width="28" height="28" />
         <span>Cartouche</span>
       </div>
-      <cx-file-actions />
+      <div class="actions">
+        <cx-file-actions />
+        <cx-export-action />
+      </div>
     </div>
     <div class="end" slot="end">
       <cx-document-messages />
-      <div class="theme">
-        <cx-icon [name]="icon()" />
-        <select #select aria-label="Theme" (change)="chooseTheme(select.value)">
-          @for (choice of choices; track choice.value) {
-            <option [value]="choice.value" [selected]="choice.value === theme.choice()">
-              {{ choice.label }}
-            </option>
-          }
-        </select>
+      <div class="view">
+        <app-theme-menu />
+        <cx-view-actions [document]="active()" />
       </div>
     </div>
   </hx-app-toolbar>

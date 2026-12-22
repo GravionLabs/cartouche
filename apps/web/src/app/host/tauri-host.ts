@@ -77,9 +77,18 @@ export class TauriHost implements Host {
     this.drafts = web.drafts;
   }
 
-  async open({ filters, multiple = false }: OpenOptions): Promise<readonly OpenedFile[] | null> {
+  async open({
+    filters,
+    multiple = false,
+    failed,
+  }: OpenOptions): Promise<readonly OpenedFile[] | null> {
     const files = await this.call(this.commands.openFiles(filters, multiple));
-    return files && files.map(opened);
+    if (!files) return null;
+    return files.flatMap((file) => {
+      if (!('code' in file)) return [opened(file)];
+      failed?.(hostError(file));
+      return [];
+    });
   }
 
   async save(ref: FileRef, content: string, options?: SaveOptions): Promise<FileRef> {

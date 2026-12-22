@@ -1,4 +1,4 @@
-import { count, sentence } from '../alternative';
+import { count, sentence } from '@gravionlabs/cartouche-drawing';
 import type { ClassDiagram } from './model';
 
 /**

@@ -108,6 +108,17 @@ fn open(grants: &Granted, path: PathBuf) -> Result<Opened, Failure> {
     })
 }
 
+/// Reads a file the user asked for; one that cannot be read does not stop the others.
+fn requested(grants: &Granted, recent: &Recents, path: PathBuf) -> Requested {
+    match open(grants, path.clone()) {
+        Ok(opened) => {
+            remember(recent, &path);
+            Requested::Opened(opened)
+        }
+        Err(failure) => Requested::Failed(failure),
+    }
+}
+
 /// What a dialog filters by: `*.uml.yaml` → `uml.yaml`; macOS knows only the last part.
 fn extension(pattern: &str) -> &str {
     let ending = pattern.trim_start_matches(['*', '.']);
@@ -148,7 +159,7 @@ pub async fn open_files(
     recent: Recents<'_>,
     filters: Vec<Filter>,
     multiple: bool,
-) -> Result<Option<Vec<Opened>>, Failure> {
+) -> Result<Option<Vec<Requested>>, Failure> {
     let mut builder = dialog(&window);
     for filter in &filters {
         let extensions: Vec<&str> = filter.patterns.iter().map(|p| extension(p)).collect();
@@ -165,8 +176,7 @@ pub async fn open_files(
     let mut opened = Vec::new();
     for path in picked {
         let path = path.into_path().map_err(other)?;
-        opened.push(open(&grants, path.clone())?);
-        remember(&recent, &path);
+        opened.push(requested(&grants, &recent, path));
     }
     Ok(Some(opened))
 }
@@ -281,13 +291,7 @@ pub async fn take_open_requests(
     Ok(requests
         .take()
         .into_iter()
-        .map(|path| match open(&grants, path.clone()) {
-            Ok(opened) => {
-                remember(&recent, &path);
-                Requested::Opened(opened)
-            }
-            Err(failure) => Requested::Failed(failure),
-        })
+        .map(|path| requested(&grants, &recent, path))
         .collect())
 }
 

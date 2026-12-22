@@ -1,47 +1,43 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, linkedSignal } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import {
   DocumentMessages,
+  DocumentRegistry,
   ErrorBanner,
+  ExportAction,
   FileActions,
-  Icon,
-  type IconName,
   LazyPart,
   Theme,
-  THEME_CHOICES,
-  type ThemeChoice,
+  ViewActions,
 } from '@gravionlabs/cartouche-editor';
 import { HxAppShell, HxAppToolbar } from '@gravionlabs/helix-app/frame';
 import { DEMO_NOTICE } from './demo/demo-notice-token';
 import { BrowserHost } from './host/browser-host';
 import { QUESTION_DIALOG } from './host/question-dialog-loader';
-
-const THEMES: Record<ThemeChoice, { readonly label: string; readonly icon: IconName }> = {
-  system: { label: 'System theme', icon: 'systemTheme' },
-  light: { label: 'Light theme', icon: 'lightTheme' },
-  dark: { label: 'Dark theme', icon: 'darkTheme' },
-  'high-contrast': { label: 'High contrast', icon: 'contrastTheme' },
-};
+import { ThemeMenu } from './theme-menu';
 
 @Component({
   selector: 'app-root',
   imports: [
     DocumentMessages,
     ErrorBanner,
+    ExportAction,
     FileActions,
     HxAppShell,
     HxAppToolbar,
-    Icon,
     LazyPart,
     NgComponentOutlet,
     RouterOutlet,
+    ThemeMenu,
+    ViewActions,
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
+  /** Applies the remembered theme at the start. */
   protected readonly theme = inject(Theme);
   private readonly host = inject(BrowserHost);
   protected readonly demoNotice = inject(DEMO_NOTICE);
@@ -53,11 +49,5 @@ export class App {
   });
   protected readonly questionDialog = inject(QUESTION_DIALOG);
 
-  protected readonly choices = THEME_CHOICES.map((value) => ({ value, ...THEMES[value] }));
-  protected readonly icon = computed(() => THEMES[this.theme.choice()].icon);
-
-  protected chooseTheme(value: string): void {
-    const choice = THEME_CHOICES.find((candidate) => candidate === value);
-    if (choice) this.theme.choose(choice);
-  }
+  protected readonly active = inject(DocumentRegistry).active;
 }

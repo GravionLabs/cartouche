@@ -5,14 +5,13 @@ import {
   computed,
   DestroyRef,
   DOCUMENT,
-  ElementRef,
   inject,
   input,
   inputBinding,
   outputBinding,
   viewChild,
 } from '@angular/core';
-import { HxButton, HxTooltip } from '@gravionlabs/helix-ui';
+import { HxButton } from '@gravionlabs/helix-ui';
 import { CanvasControls } from '../canvas/canvas-controls';
 import { CoversCanvas } from '../canvas/covers-canvas';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
@@ -27,7 +26,6 @@ import { DocumentTabs } from './document-tabs';
 import { DraftBanner } from './draft-banner';
 import { FileChangeBanner } from './file-change-banner';
 import { FileActions, NewDocuments } from './file-actions';
-import { Icon } from './icon';
 import { LazyPart } from './lazy-part';
 import { followWithMenu } from './menu-commands';
 import { RecentFiles } from './recent-files';
@@ -39,12 +37,13 @@ import { EditorToolbar } from './toolbar';
 /**
  * The frame of the editor: the tabs, the editor of the document shown, the card with its name and
  * description and the toolbar over its canvas with the menus of the layout, the grid and the
- * problems, the export menu and, when it is opened, the source panel. Only that editor is mounted,
+ * problems and, when it is opened, the source panel. Only that editor is mounted,
  * with the injector of its document. It fills its parent and knows no kind of diagram. It listens
  * for the shortcuts of the file actions and `?`, which shows all of them, and opens what the host
  * asks it to, e.g. dropped files. Above the editor it offers the drafts of an earlier session and,
- * for a file that others have changed, to reload it. The other messages about a document are not its
- * part: a program shows `DocumentMessages` in its header.
+ * for a file that others have changed, to reload it. The other messages about a document and the
+ * actions on it are not its part: a program shows `DocumentMessages`, `FileActions`, `ExportAction`
+ * and `ViewActions` in its header.
  */
 @Component({
   selector: 'cx-shell',
@@ -58,8 +57,6 @@ import { EditorToolbar } from './toolbar';
     FileActions,
     FileChangeBanner,
     HxButton,
-    HxTooltip,
-    Icon,
     LazyPart,
     NgComponentOutlet,
     ShortcutsDialog,
@@ -72,18 +69,14 @@ import { EditorToolbar } from './toolbar';
 })
 export class Shell {
   private readonly registry = inject(DocumentRegistry);
-  private readonly toggle = viewChild<unknown, ElementRef<HTMLButtonElement>>('sourceToggle', {
-    read: ElementRef,
-  });
   private readonly lazy = viewChild<LazyPart>('sourceLazy');
 
   protected readonly sourcePanel = inject(SOURCE_PANEL);
-  protected readonly exportMenu = () => import('./export-menu').then((m) => m.ExportMenu);
   protected readonly toolbarMenus = () => import('./toolbar-menus').then((m) => m.ToolbarMenus);
   protected readonly menuBindings = [inputBinding('document', () => this.shown()[0])];
   protected readonly panelBindings = [
     inputBinding('document', () => this.shown()[0]),
-    outputBinding('closed', () => this.closeSource()),
+    outputBinding('closed', () => this.source.close()),
   ];
 
   protected readonly source = inject(SourcePanelState);
@@ -182,10 +175,5 @@ export class Shell {
 
   protected selectionOf(document: OpenDocument) {
     return document.injector.get(Selection);
-  }
-
-  protected closeSource(): void {
-    this.source.setOpen(false);
-    this.toggle()?.nativeElement.focus();
   }
 }

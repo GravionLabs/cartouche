@@ -10,7 +10,7 @@ import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { SVG_TO_PNG, svgToPng } from './png';
-import { Shell } from './shell';
+import { TestingProgram } from './testing-program';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -57,7 +57,7 @@ const editor = {
 };
 
 describe('Shell menus', () => {
-  let fixture: ComponentFixture<Shell>;
+  let fixture: ComponentFixture<TestingProgram>;
   let element: HTMLElement;
   let registry: DocumentRegistry;
   let host: MemoryHost;
@@ -86,7 +86,7 @@ describe('Shell menus', () => {
       ],
     });
     registry = TestBed.inject(DocumentRegistry);
-    fixture = TestBed.createComponent(Shell);
+    fixture = TestBed.createComponent(TestingProgram);
     element = fixture.nativeElement;
     await settle();
   };
@@ -204,6 +204,38 @@ describe('Shell menus', () => {
     });
   });
 
+  describe('the look of the menu buttons', () => {
+    beforeEach(() => setUp());
+
+    const button = (id: string) => element.querySelector<HTMLElement>(`[data-action=${id}]`)!;
+
+    it('marks the grid button while the grid is shown, and says so in its name', async () => {
+      await open('Boxes', 'fine');
+      expect(button('grid').hasAttribute('data-on')).toBe(true);
+      expect(button('grid').getAttribute('aria-label')).toBe('Grid: shown, normal');
+
+      await click('[data-action=grid]');
+      expect(button('grid').getAttribute('aria-expanded')).toBe('true');
+      await click('[data-grid=shown]');
+
+      expect(button('grid').hasAttribute('data-on')).toBe(false);
+      expect(button('grid').getAttribute('aria-label')).toBe('Grid: hidden');
+    });
+
+    it('shows a check mark without findings, and a warning sign with their number', async () => {
+      const sign = () => button('problems').querySelector('path')!.getAttribute('d');
+      const document = await open('Boxes', 'fine');
+      const ok = sign();
+      expect(button('problems').querySelector('.count')).toBeNull();
+
+      document.store.apply(() => ({ title: 'Boxes', boxes: ['bad'] }));
+      await settle();
+
+      expect(sign()).not.toBe(ok);
+      expect(button('problems').querySelector('.count')!.textContent).toBe('1');
+    });
+  });
+
   describe('export', () => {
     const rows = () => [...element.querySelectorAll<HTMLElement>('cx-export-menu li')];
     const offered = () =>
@@ -235,6 +267,20 @@ describe('Shell menus', () => {
       expect(element.querySelector('.messages')?.textContent).toContain(
         'Broken could not be made: No luck.',
       );
+    });
+
+    it.each([
+      ['Order 2.0', 'Order 2.0'],
+      ['order.uml.yaml', 'order'],
+      ['order.boxes', 'order'],
+    ])('names the exports of %s without a file %s', async (name, baseName) => {
+      await setUp();
+      await registry.open(editor, { model: { title: name, boxes: ['x'] }, name });
+      await settle();
+
+      await click('[data-action=export]');
+
+      expect(offered()[0]?.[0]).toBe(`${baseName}.svg`);
     });
 
     it('downloads and copies the chosen file', async () => {

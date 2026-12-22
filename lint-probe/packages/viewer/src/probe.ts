@@ -1,3 +1,4 @@
+import '@gravionlabs/cartouche-er';
 import '@gravionlabs/cartouche-format';
 import '@gravionlabs/cartouche-uml';
 import '@gravionlabs/cartouche-editor'; // forbidden
@@ -7,3 +8,4 @@ import '@angular/core'; // forbidden
 import '@foblex/flow'; // forbidden
 import '../../uml/src/index'; // forbidden
 import './element';
+import '@gravionlabs/cartouche-drawing'; // forbidden

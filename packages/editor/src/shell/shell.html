@@ -1,33 +1,12 @@
 @if (shown().length > 0) {
-  <div class="bar">
+  <div class="bar cx-compact">
     <cx-document-tabs />
-    <button
-      #sourceToggle
-      class="source-toggle"
-      hx-button
-      type="button"
-      variant="text"
-      severity="secondary"
-      [attr.aria-pressed]="source.open()"
-      hx-tooltip="Show the diagram as text"
-      (click)="source.setOpen(!source.open())"
-    >
-      <cx-icon name="code" />
-      Source
-    </button>
-    @for (document of shown(); track document.id) {
-      <cx-lazy
-        [load]="exportMenu"
-        [bindings]="menuBindings"
-        message="The export menu could not be loaded."
-      />
-    }
   </div>
 }
 <cx-draft-banner />
 <cx-file-change-banner />
 @if (failure(); as failed) {
-  <p class="error" role="alert">
+  <p class="error cx-compact" role="alert">
     {{ failed.text }}
     <button hx-button type="button" variant="text" data-retry (click)="failed.retry()">
       Try again
@@ -35,7 +14,7 @@
   </p>
 }
 @if (files.messages().length > 0) {
-  <div class="messages">
+  <div class="messages cx-compact">
     <div>
       @for (message of files.messages(); track $index) {
         <p role="alert">

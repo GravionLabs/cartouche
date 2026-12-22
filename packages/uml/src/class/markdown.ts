@@ -1,5 +1,5 @@
+import { escape, heading, table } from '@gravionlabs/cartouche-drawing/markdown';
 import type { ExportOptions } from '@gravionlabs/cartouche-format';
-import { escape, heading, table } from '../markdown';
 import { describeClassDiagram } from './describe';
 import type { Attribute, ClassDiagram, Method } from './model';
 

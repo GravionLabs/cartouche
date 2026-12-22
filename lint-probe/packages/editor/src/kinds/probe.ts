@@ -16,3 +16,4 @@ globalThis.showDirectoryPicker(); // forbidden
 URL.createObjectURL(new Blob()); // forbidden
 window.__TAURI__.invoke(); // forbidden
 new Blob(['text']); // allowed
+import '@gravionlabs/cartouche-drawing'; // forbidden

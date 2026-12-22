@@ -1,5 +1,6 @@
 import {
   _electron,
+  expect,
   type ElectronApplication,
   type FrameLocator,
   type Page,
@@ -109,8 +110,26 @@ export function diagram(window: Page): FrameLocator {
 
 /** Runs a command by its title in the command palette. */
 export async function command(window: Page, title: string): Promise<void> {
+  // A picker that is still closing is the same element.
+  await expect(window.locator('.quick-input-widget')).toBeHidden();
   await window.keyboard.press('F1');
   const input = window.locator('.quick-input-widget input');
   await input.fill(`>${title}`);
   await window.locator('.quick-input-list .monaco-list-row', { hasText: title }).first().click();
+}
+
+/** Picks an entry in the picker a command has opened over a diagram, which then has the focus again. */
+export async function pick(window: Page, label: string): Promise<void> {
+  await window.locator('.quick-input-widget input').fill(label);
+  await window.locator('.quick-input-list .monaco-list-row', { hasText: label }).first().click();
+  await expect(window.locator('.quick-input-widget')).toBeHidden();
+  // VS Code gives the focus back to the frame of the webview at once, and to the page inside by a
+  // message. A command palette opened between the two is closed when the page takes the focus.
+  await expect
+    .poll(() =>
+      diagram(window)
+        .locator('html')
+        .evaluate(() => document.hasFocus()),
+    )
+    .toBe(true);
 }

@@ -57,7 +57,8 @@ interface Entry {
       (click)="entries() === null ? show() : close()"
     >
       <cx-icon name="download" />
-      Export
+      <span class="cx-label">Export</span>
+      <cx-icon class="arrow" name="menuArrow" />
     </button>
     @if (entries(); as list) {
       <section class="panel" role="dialog" aria-label="Export">
@@ -146,7 +147,8 @@ export class ExportMenu {
     const { store } = this.document();
     const { kind } = store;
     const model = store.model();
-    const baseName = baseNameOf(store.file()?.name ?? store.name(), kind.filePatterns);
+    const file = store.file();
+    const baseName = baseNameOf(file?.name ?? store.name(), kind.filePatterns, file !== null);
     const entries: Entry[] = [];
     try {
       const svg = kind.svg(model, { theme: 'light' });
@@ -239,10 +241,14 @@ function entry(label: string, file: OutputFile): Entry {
   };
 }
 
-/** The name without the ending of the kind, or else without its last extension. */
-function baseNameOf(name: string, patterns: readonly string[]): string {
+/**
+ * The name without the ending of the kind. Else a file loses its last extension, but the name of a
+ * document without a file, such as `Order 2.0`, only an ending of YAML or JSON.
+ */
+function baseNameOf(name: string, patterns: readonly string[], isFile: boolean): string {
   const ending = patterns
     .map((pattern) => pattern.replace(/^\*/, ''))
     .find((candidate) => name.endsWith(candidate) && name.length > candidate.length);
-  return ending ? name.slice(0, -ending.length) : name.replace(/(?<=.)\.[^.]*$/, '');
+  if (ending) return name.slice(0, -ending.length);
+  return name.replace(isFile ? /(?<=.)\.[^.]*$/ : /(?<=.)(\.uml)?\.(ya?ml|json)$/i, '');
 }

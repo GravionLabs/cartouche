@@ -1,3 +1,4 @@
+import '@gravionlabs/cartouche-er';
 import '@gravionlabs/cartouche-format';
 import '@gravionlabs/cartouche-uml';
 import '@gravionlabs/cartouche-editor';
@@ -5,3 +6,4 @@ import '@gravionlabs/cartouche-editor-protocol'; // forbidden
 import '@gravionlabs/cartouche'; // forbidden
 window.showOpenFilePicker(); // allowed, a host lives here
 import '@gravionlabs/cartouche-viewer'; // forbidden
+import '@gravionlabs/cartouche-drawing'; // forbidden

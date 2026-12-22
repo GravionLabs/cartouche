@@ -1,4 +1,5 @@
 import '@gravionlabs/cartouche-format';
+import '@gravionlabs/cartouche-er'; // forbidden
 import '@gravionlabs/cartouche-uml'; // forbidden
 import '@gravionlabs/cartouche-editor';
 import '@gravionlabs/cartouche-editor-protocol'; // forbidden
@@ -17,3 +18,4 @@ URL.createObjectURL(new Blob()); // forbidden
 window.__TAURI__.invoke(); // forbidden
 new Blob(['text']); // allowed
 import '@gravionlabs/cartouche-viewer'; // forbidden
+import '@gravionlabs/cartouche-drawing'; // forbidden

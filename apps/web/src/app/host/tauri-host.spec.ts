@@ -78,7 +78,9 @@ function fakeCommands() {
       if (takeCancel()) return null;
       const opened = picked.slice(0, multiple ? undefined : 1);
       opened.forEach(remember);
-      return opened.map(read);
+      return opened.map((name) =>
+        disk.has(name) ? read(name) : { code: 'not-found', message: `${name} is gone.` },
+      );
     },
     readFile: async (id) => read(nameOf(id)),
     saveFile: async (id, content, expected) => {

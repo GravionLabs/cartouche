@@ -1,5 +1,5 @@
-import { alternativeText } from '../alternative';
-import { accessibility, text } from '../mermaid';
+import { alternativeText } from '@gravionlabs/cartouche-drawing';
+import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
 import { describeSequenceDiagram } from './describe';
 import {
   type FragmentKind,

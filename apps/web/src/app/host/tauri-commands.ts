@@ -48,11 +48,14 @@ export interface DesktopOutput {
  * {@link DesktopFailure}.
  */
 export interface DesktopCommands {
-  /** Shows the open dialog of the system; `null` when cancelled. */
+  /**
+   * Shows the open dialog of the system; `null` when cancelled. A picked file that cannot be read is
+   * a failure, whose message names it.
+   */
   openFiles(
     filters: readonly FileFilter[],
     multiple: boolean,
-  ): Promise<readonly DesktopFile[] | null>;
+  ): Promise<readonly (DesktopFile | DesktopFailure)[] | null>;
   /** The file as it is now; fails with `not-found` if it is gone. */
   readFile(id: number): Promise<DesktopFile>;
   /** Writes only if the file still has the stamp `expected`; `null` writes whatever is there. */
