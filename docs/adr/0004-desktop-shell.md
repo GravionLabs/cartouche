@@ -1,6 +1,6 @@
 # ADR 0004: The desktop shell is Tauri
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-22
 - Issues: #16, #2, #1
 - Builds on: [ADR 0001](0001-stack-workspace-and-packages.md)

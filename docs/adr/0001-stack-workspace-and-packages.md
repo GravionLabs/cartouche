@@ -1,6 +1,6 @@
 # ADR 0001: Stack, workspace and packages
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-22
 - Issues: #10, #2, #1
 
