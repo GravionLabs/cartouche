@@ -1,0 +1,180 @@
+// Large diagrams for the benchmarks and their tests, the same on every run.
+
+import {
+  CLASS_DIAGRAM_KIND,
+  CLASS_DIAGRAM_VERSION,
+  type Class,
+  type ClassDiagram,
+  type Package,
+  type Relation,
+  type RelationKind,
+} from '../class/model';
+import {
+  MESSAGE_KINDS,
+  PARTICIPANT_KINDS,
+  SEQUENCE_DIAGRAM_KIND,
+  SEQUENCE_DIAGRAM_VERSION,
+  type Note,
+  type Participant,
+  type SequenceDiagram,
+  type SequenceItem,
+} from '../sequence/model';
+
+/** A small seeded random number generator (mulberry32): the same seed gives the same numbers. */
+function seededRandom(seed: number): (below: number) => number {
+  let a = seed >>> 0;
+  return (below) => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * below);
+  };
+}
+
+/**
+ * A class diagram of `count` classes in packages of ten, each with 4 attributes and 3 methods, and
+ * 1.3 relations per class of all kinds. A relation goes from a class to any earlier one, so
+ * inheritance has no cycle; every 10th class is an interface, which the realizations
+ * point to. There are no positions: the layout places everything.
+ */
+export function largeClassDiagram(count: number, seed = 1): ClassDiagram {
+  const random = seededRandom(seed);
+
+  const packages: Package[] = Array.from({ length: Math.ceil(count / 10) }, (_, i) => ({
+    id: `pkg-${i + 1}`,
+    name: `Package${i + 1}`,
+    layer: ['domain', 'application', 'infrastructure'][i % 3]!,
+  }));
+
+  const classes: Class[] = Array.from({ length: count }, (_, i) => ({
+    id: `class-${i + 1}`,
+    name: `Class${i + 1}`,
+    package: `pkg-${Math.floor(i / 10) + 1}`,
+    ...(i % 10 === 0 ? { stereotype: 'interface' } : {}),
+    attributes: Array.from({ length: 4 }, (_, a) => ({
+      visibility: a === 0 ? ('+' as const) : ('-' as const),
+      name: `attribute${a + 1}`,
+      type: ['string', 'number', 'Date', `Class${random(count) + 1}`][a]!,
+    })),
+    methods: Array.from({ length: 3 }, (_, m) => ({
+      visibility: m === 2 ? ('#' as const) : ('+' as const),
+      name: `method${m + 1}`,
+      params: m === 0 ? '' : 'id: string, count: number',
+      returns: m === 2 ? '' : 'void',
+    })),
+    ...(i % 20 === 7 ? { notes: [`Class ${i + 1} is one of many.`] } : {}),
+  }));
+
+  const kinds: readonly RelationKind[] = [
+    'association',
+    'dependency',
+    'inheritance',
+    'aggregation',
+    'composition',
+  ];
+  const relations: Relation[] = Array.from({ length: Math.round(count * 1.3) }, (_, i) => {
+    // Every class but the first has a relation; the further ones start anywhere.
+    const from = i < count - 1 ? i + 1 : 1 + random(count - 1);
+    let to = random(from);
+    const realization = i % 9 === 4;
+    if (realization) to -= to % 10;
+    const kind = realization ? 'realization' : kinds[random(kinds.length)]!;
+    return {
+      id: `relation-${i + 1}`,
+      kind,
+      from: `class-${from + 1}`,
+      to: `class-${to + 1}`,
+      ...(i % 4 === 0 ? { label: `uses ${i + 1}` } : {}),
+      ...(kind === 'composition' || kind === 'aggregation'
+        ? { multiplicity: { from: '1', to: '0..*' } }
+        : {}),
+    };
+  });
+
+  return {
+    kind: CLASS_DIAGRAM_KIND,
+    version: CLASS_DIAGRAM_VERSION,
+    name: `Large class diagram (${count} classes)`,
+    packages,
+    classes,
+    relations,
+  };
+}
+
+/**
+ * A sequence diagram of `count` messages between 12 participants. Calls and their replies come in
+ * turn; in every 20 messages there is an `alt` with a `loop` around an `opt`, and a `par`, and
+ * there is a note after every 10th message.
+ */
+export function largeSequenceDiagram(count: number, seed = 1): SequenceDiagram {
+  const random = seededRandom(seed);
+  const [sync, async, reply] = MESSAGE_KINDS;
+
+  const participants: Participant[] = Array.from({ length: 12 }, (_, i) => ({
+    id: `participant-${i + 1}`,
+    name: `Participant ${i + 1}`,
+    kind: PARTICIPANT_KINDS[i % PARTICIPANT_KINDS.length]!,
+  }));
+  const participant = (i: number) => participants[i]!.id;
+
+  const notes: Note[] = [];
+  let made = 0;
+  /** The next `length` messages, or fewer when `count` is reached. */
+  const run = (length: number): SequenceItem[] => {
+    const items: SequenceItem[] = [];
+    let call: { from: string; to: string } | undefined;
+    for (let i = 0; i < length && made < count; i++) {
+      const id = `message-${++made}`;
+      const from = random(participants.length);
+      const to = participant((from + 1 + random(participants.length - 1)) % participants.length);
+      if (call) {
+        items.push({ id, from: call.to, to: call.from, text: `result ${made}`, kind: reply });
+        call = undefined;
+      } else if (made % 7 === 0) {
+        items.push({ id, from: participant(from), to, text: `event${made}`, kind: async });
+      } else {
+        call = { from: participant(from), to };
+        items.push({
+          id,
+          ...call,
+          text: `call${made}(id)`,
+          kind: sync,
+          ...(made % 3 === 0 ? { activate: true } : {}),
+        });
+      }
+      if (made % 10 === 0) notes.push({ on: to, after: id, text: `Note after ${id}` });
+    }
+    return items;
+  };
+
+  const messages: SequenceItem[] = [];
+  while (made < count) {
+    messages.push(...run(4));
+    if (made >= count) break;
+    messages.push({
+      fragment: 'alt',
+      label: 'found',
+      messages: [
+        ...run(2),
+        {
+          fragment: 'loop',
+          label: 'for each line',
+          messages: [...run(2), { fragment: 'opt', label: 'changed', messages: run(2) }],
+        },
+      ],
+      else: [{ label: 'not found', messages: run(4) }],
+    });
+    if (made >= count) break;
+    messages.push({ fragment: 'par', messages: run(3), else: [{ messages: run(3) }] });
+  }
+
+  return {
+    kind: SEQUENCE_DIAGRAM_KIND,
+    version: SEQUENCE_DIAGRAM_VERSION,
+    name: `Large sequence diagram (${count} messages)`,
+    participants,
+    messages,
+    notes,
+  };
+}
