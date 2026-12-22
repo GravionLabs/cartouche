@@ -1,0 +1,189 @@
+/**
+ * The contract between the editor and what it runs in (ADR 0003): files, menus and everything else the surroundings
+ * offer. The editor knows no concrete host.
+ *
+ * What a host cannot do is answered in three ways: it never can, then the ability is missing from `abilities` and a
+ * call anyway fails with {@link HostUnsupportedError}; the user cancelled, then the answer is `null` (or `false`); it
+ * failed this time, then the call fails with a {@link HostError}.
+ */
+
+/**
+ * Every ability a host can offer:
+ *
+ * - `files`: `open`, `saveAs`, `exportFiles`
+ * - `save-in-place`: `save`
+ * - `watch`: `watch`
+ * - `recent-files`: `recentFiles`, `openRecent`
+ * - `drafts`: `drafts`
+ * - `clipboard-image`: `copy` with an image (text can always be copied)
+ * - `native-menu`: `setCommands`
+ * - `open-requests`: `onOpenRequest`
+ * - `document-session`: `session`; the host owns the document
+ */
+export const HOST_ABILITIES = [
+  'files',
+  'save-in-place',
+  'watch',
+  'recent-files',
+  'drafts',
+  'clipboard-image',
+  'native-menu',
+  'open-requests',
+  'document-session',
+] as const;
+
+export type HostAbility = (typeof HOST_ABILITIES)[number];
+
+export type HostErrorCode = 'denied' | 'not-found' | 'changed-on-disk' | 'no-space' | 'other';
+
+/** It failed this time. */
+export class HostError extends Error {
+  override readonly name = 'HostError';
+
+  constructor(
+    readonly code: HostErrorCode,
+    message: string = code,
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
+  }
+}
+
+/** The host never can: the ability is missing from `abilities`. */
+export class HostUnsupportedError extends Error {
+  override readonly name = 'HostUnsupportedError';
+
+  constructor(readonly ability: HostAbility) {
+    super(`The host does not offer "${ability}".`);
+  }
+}
+
+/**
+ * A file the user opened or saved. It is opaque: only the host that made it can use it, and it remembers the state of
+ * the file when it was read or written.
+ */
+export interface FileRef {
+  readonly name: string;
+}
+
+export interface OpenedFile {
+  readonly ref: FileRef;
+  readonly content: string;
+}
+
+export interface FileFilter {
+  /** Shown in the dialog. */
+  readonly description: string;
+  /** As `DiagramKind.filePatterns`, e.g. `*.uml.yaml`. */
+  readonly patterns: readonly string[];
+}
+
+export interface OpenOptions {
+  readonly filters: readonly FileFilter[];
+  readonly multiple?: boolean;
+}
+
+/** A generated file, e.g. an export. */
+export interface OutputFile {
+  readonly name: string;
+  readonly mediaType: string;
+  readonly content: string | Uint8Array;
+}
+
+export interface RecentFile {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** The unsaved state of one document. */
+export interface Draft {
+  readonly id: string;
+  readonly name: string;
+  readonly content: string;
+  /** ISO 8601. */
+  readonly savedAt: string;
+}
+
+export interface DraftStorage {
+  list(): Promise<readonly Draft[]>;
+  /** Replaces the draft with the same id. */
+  write(draft: Draft): Promise<void>;
+  remove(id: string): Promise<void>;
+}
+
+export interface Question {
+  readonly title: string;
+  readonly message: string;
+  readonly answers: readonly { readonly id: string; readonly label: string }[];
+}
+
+export interface ClipboardContent {
+  readonly text?: string;
+  /** A PNG; needs the ability `clipboard-image`. */
+  readonly image?: Uint8Array;
+}
+
+export interface MenuCommand {
+  readonly id: string;
+  readonly label: string;
+  readonly shortcut?: string;
+  readonly enabled?: boolean;
+  run(): void;
+}
+
+export interface SessionDocument {
+  readonly text: string;
+  readonly version: number;
+}
+
+/** A document the host owns: undo, saving and the unsaved state belong to the host. */
+export interface DocumentSession {
+  read(): Promise<SessionDocument>;
+  /** Reports changes that did not come from `edit`; returns how to stop. */
+  onChange(changed: (document: SessionDocument) => void): () => void;
+  /**
+   * Replaces the text, made on `version`; resolves to the new document. Fails with `changed-on-disk` if the document
+   * has another version by now.
+   */
+  edit(text: string, version: number): Promise<SessionDocument>;
+}
+
+/** Names something only some hosts offer, typed by what it gives. */
+export class HostExtensionToken<X> {
+  /** Carries the type only. */
+  declare protected readonly type?: X;
+
+  constructor(readonly description: string) {}
+}
+
+export interface Host {
+  readonly abilities: ReadonlySet<HostAbility>;
+
+  /** Lets the user pick files; `null` when cancelled. */
+  open(options: OpenOptions): Promise<readonly OpenedFile[] | null>;
+  /** Writes in place and resolves to the new ref. Fails with `changed-on-disk` if the file has changed since `ref`. */
+  save(ref: FileRef, content: string): Promise<FileRef>;
+  /** Asks where to save; `null` when cancelled. */
+  saveAs(suggestedName: string, content: string): Promise<FileRef | null>;
+  /** Saves generated files, asking where; `false` when cancelled. */
+  exportFiles(files: readonly OutputFile[]): Promise<boolean>;
+  /** Calls `changed` when others change the file; returns how to stop. */
+  watch(ref: FileRef, changed: () => void): () => void;
+  /** Files the surroundings ask to open (file manager, second start); returns how to stop. */
+  onOpenRequest(open: (file: OpenedFile) => void): () => void;
+
+  /** The newest first. */
+  recentFiles(): Promise<readonly RecentFile[]>;
+  openRecent(file: RecentFile): Promise<OpenedFile | null>;
+  /** Present exactly with the ability `drafts`. */
+  readonly drafts?: DraftStorage;
+
+  /** Resolves to the id of the chosen answer, or `null` when cancelled. */
+  confirm(question: Question): Promise<string | null>;
+  copy(content: ClipboardContent): Promise<void>;
+  setCommands(commands: readonly MenuCommand[]): void;
+
+  /** Present exactly with the ability `document-session`. */
+  readonly session?: DocumentSession;
+  extension<X>(token: HostExtensionToken<X>): X | undefined;
+}
