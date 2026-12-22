@@ -1,0 +1,9 @@
+// The kinds of this program: registered once, here (ADR 0001).
+
+import { classDiagramKind, sequenceDiagramKind } from '@gravionlabs/cartouche-uml';
+
+/** The example of `docs/examples` that is drawn for each kind, and how its pictures are called. */
+export const EXAMPLES = [
+  { file: 'order-domain.uml.yaml', kind: classDiagramKind, alt: 'A class diagram of orders' },
+  { file: 'place-order.uml.yaml', kind: sequenceDiagramKind, alt: 'How an order is placed' },
+] as const;

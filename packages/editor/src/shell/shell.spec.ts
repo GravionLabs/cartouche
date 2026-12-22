@@ -15,6 +15,7 @@ import { addBox, BoxCanvas, boxEditor, type Boxes } from '../documents/testing-k
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
+import { CODE_EDITOR_FACTORY, type CodeEditorOptions } from '../source/code-editor';
 import { Shell } from './shell';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
@@ -28,10 +29,30 @@ describe('Shell', () => {
   let fixture: ComponentFixture<Shell>;
   let element: HTMLElement;
   let registry: DocumentRegistry;
+  let host: MemoryHost;
+  let typing: CodeEditorOptions | undefined;
 
   beforeEach(async () => {
+    host = new MemoryHost();
+    typing = undefined;
+    const codeEditor = async (_: HTMLElement, options: CodeEditorOptions) => {
+      typing = options;
+      const ignore = () => {};
+      return {
+        setText: ignore,
+        showError: ignore,
+        mark: ignore,
+        scrollTo: ignore,
+        reveal: ignore,
+        destroy: ignore,
+      };
+    };
     TestBed.configureTestingModule({
-      providers: [{ provide: HOST, useValue: new MemoryHost() }, provideEditorKinds(boxEditor)],
+      providers: [
+        { provide: HOST, useValue: host },
+        { provide: CODE_EDITOR_FACTORY, useValue: codeEditor },
+        provideEditorKinds(boxEditor),
+      ],
     });
     registry = TestBed.inject(DocumentRegistry);
     fixture = TestBed.createComponent(Shell);
@@ -257,6 +278,19 @@ describe('Shell', () => {
     localStorage.clear();
   });
 
+  it('saves what was just typed in the source panel', async () => {
+    localStorage.clear();
+    await create();
+    element.querySelector<HTMLButtonElement>('.source-toggle')!.click();
+    await vi.waitFor(() => expect(typing).toBeDefined());
+
+    typing!.onChange('Typed\nz');
+    press('s', { ctrlKey: true });
+
+    await vi.waitFor(() => expect(host.readFile('Untitled.boxes')).toBe('Typed\nz'));
+    localStorage.clear();
+  });
+
   it('adds what the kind contributes, in the order of the groups', async () => {
     const run = vi.fn<() => void>();
     const enabled = signal(false);
@@ -294,5 +328,36 @@ describe('Shell', () => {
     await settle();
     action('delete').click();
     expect(run).toHaveBeenCalledOnce();
+  });
+
+  it('offers the drafts of an earlier session, and restores or discards them', async () => {
+    const draft = (name: string) => ({
+      id: name,
+      name,
+      content: 'unused',
+      savedAt: '2026-01-01T10:00:00Z',
+    });
+    await host.drafts!.write(draft('a.boxes'));
+    host.breakDraft('broken');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(boxEditor)],
+    });
+    fixture = TestBed.createComponent(Shell);
+    element = fixture.nativeElement;
+    await settle();
+
+    const banner = () => element.querySelector('cx-draft-banner section');
+    expect(banner()?.textContent).toContain('Unsaved changes to a.boxes');
+    expect(banner()?.textContent).toContain('A saved draft could not be read');
+    expect(banner()?.querySelectorAll('[data-draft=restore]')).toHaveLength(1);
+
+    for (const button of banner()!.querySelectorAll<HTMLButtonElement>('[data-draft=discard]')) {
+      button.click();
+    }
+    await settle();
+
+    expect(banner()).toBeNull();
+    await expect(host.drafts!.list()).resolves.toEqual([]);
   });
 });

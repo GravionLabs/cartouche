@@ -1,0 +1,299 @@
+import { TestBed } from '@angular/core/testing';
+import { HostError, type OpenedFile } from '@gravionlabs/cartouche-editor';
+import { describeHostContract, type HostHarness } from '@gravionlabs/cartouche-editor/testing';
+import { BrowserHost } from './browser-host';
+import { QuestionDialog } from './question-dialog';
+
+const failure = (name: string) => new DOMException(name, name);
+
+/** A disk with the two ways of a browser to it: the File System Access API, or upload and download. */
+function world(fileSystem: boolean) {
+  const disk = new Map<string, string>();
+  const undo: (() => void)[] = [];
+  let picked: string[] = [];
+  let cancel = false;
+  let writeFailure: string | undefined;
+  const takeCancel = () => [cancel, (cancel = false)][0];
+  const takeFailure = () => {
+    const name = writeFailure;
+    writeFailure = undefined;
+    if (name) throw failure(name);
+  };
+
+  const stub = <T extends object>(target: T, key: string, value: unknown) => {
+    const before = Object.getOwnPropertyDescriptor(target, key);
+    Object.defineProperty(target, key, { configurable: true, writable: true, value });
+    undo.push(() => {
+      if (before) Object.defineProperty(target, key, before);
+      else delete (target as Record<string, unknown>)[key];
+    });
+  };
+
+  const fileOf = (name: string) => {
+    const content = disk.get(name);
+    if (content === undefined) throw failure('NotFoundError');
+    return { name, text: async () => content } as unknown as File;
+  };
+  const handle = (name: string) => ({
+    kind: 'file' as const,
+    name,
+    getFile: async () => fileOf(name),
+    createWritable: async () => {
+      let written = '';
+      return {
+        write: async (data: string) => {
+          takeFailure();
+          written = data;
+        },
+        close: async () => void disk.set(name, written),
+        abort: async () => {},
+      };
+    },
+  });
+
+  const downloads = new Map<string, Blob>();
+  if (fileSystem) {
+    stub(window, 'showOpenFilePicker', async () => {
+      if (takeCancel()) throw failure('AbortError');
+      return picked.map(handle);
+    });
+    stub(window, 'showSaveFilePicker', async (options: { suggestedName: string }) => {
+      if (takeCancel()) throw failure('AbortError');
+      return handle(options.suggestedName);
+    });
+  } else {
+    stub(HTMLInputElement.prototype, 'click', function (this: HTMLInputElement) {
+      if (takeCancel()) return void this.dispatchEvent(new Event('cancel'));
+      const files = (this.multiple ? picked : picked.slice(0, 1)).map(fileOf);
+      Object.defineProperty(this, 'files', { value: files });
+      this.dispatchEvent(new Event('change'));
+    });
+    stub(URL, 'createObjectURL', (blob: Blob) => {
+      takeFailure();
+      const url = `blob:${downloads.size}`;
+      downloads.set(url, blob);
+      return url;
+    });
+    stub(URL, 'revokeObjectURL', () => {});
+    stub(HTMLAnchorElement.prototype, 'click', function (this: HTMLAnchorElement) {
+      downloaded.set(this.download, downloads.get(this.getAttribute('href')!)!);
+    });
+  }
+  const downloaded = new Map<string, Blob>();
+  stub(navigator, 'clipboard', { writeText: async () => {} });
+
+  return {
+    disk,
+    downloaded,
+    handle,
+    fileOf,
+    pick: (...names: string[]) => (picked = names),
+    cancel: () => (cancel = true),
+    fail: (name: string) => (writeFailure = name),
+    dispose: () => undo.reverse().forEach((restore) => restore()),
+  };
+}
+
+/** A drag of files, which jsdom cannot make itself. */
+function drag(type: 'dragover' | 'drop', items: readonly object[], types = ['Files']): Event {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'dataTransfer', { value: { types, items, dropEffect: 'none' } });
+  document.body.dispatchEvent(event);
+  return event;
+}
+
+function harness(fileSystem: boolean): HostHarness {
+  localStorage.clear();
+  const fake = world(fileSystem);
+  const host = TestBed.runInInjectionContext(() => new BrowserHost());
+  return {
+    host,
+    savesWithoutDialog: !fileSystem,
+    writeFile: (name, content) => void fake.disk.set(name, content),
+    readFile: async (name) => (await fake.downloaded.get(name)?.text()) ?? fake.disk.get(name),
+    pickNext: fake.pick,
+    cancelNextDialog: () => {
+      fake.cancel();
+      queueMicrotask(() => host.answer(null));
+    },
+    answerNext: (id) => queueMicrotask(() => host.answer(id)),
+    failNextWrite: () => void fake.fail('QuotaExceededError'),
+    requestOpen: (name) =>
+      void drag('drop', [{ kind: 'file', getAsFile: () => fake.fileOf(name) }]),
+    changeDocument: () => {},
+    dispose: fake.dispose,
+  };
+}
+
+describeHostContract(
+  'BrowserHost with the File System Access API',
+  ['files', 'save-in-place', 'open-requests', 'drafts'],
+  () => harness(true),
+);
+describeHostContract(
+  'BrowserHost with upload and download',
+  ['files', 'open-requests', 'drafts'],
+  () => harness(false),
+);
+
+describe('BrowserHost', () => {
+  const filters = [{ description: 'Diagrams', patterns: ['*.uml.yaml'] }];
+  let fake: ReturnType<typeof world>;
+
+  beforeEach(() => localStorage.clear());
+  afterEach(() => fake.dispose());
+
+  const setUp = (fileSystem = true) => {
+    fake = world(fileSystem);
+    return TestBed.inject(BrowserHost);
+  };
+  const open = async (host: BrowserHost) => {
+    fake.disk.set('a', 'one');
+    fake.pick('a');
+    return (await host.open({ filters }))![0]!;
+  };
+
+  it('neither recreates a removed file nor hides that it is gone', async () => {
+    const host = setUp();
+    const { ref } = await open(host);
+    fake.disk.delete('a');
+
+    await expect(host.save(ref, 'two', { overwrite: true })).rejects.toMatchObject({
+      code: 'not-found',
+    });
+    expect(fake.disk.has('a')).toBe(false);
+  });
+
+  it('says that it was not allowed to write', async () => {
+    const host = setUp();
+    const { ref } = await open(host);
+    fake.fail('NotAllowedError');
+
+    await expect(host.save(ref, 'two')).rejects.toMatchObject({ code: 'denied' });
+    expect(fake.disk.get('a')).toBe('one');
+  });
+
+  it('keeps drafts across a restart and lists a damaged one without losing the others', async () => {
+    const draft = { id: '1', name: 'a.uml.yaml', content: 'one', savedAt: '2026-01-01T00:00:00Z' };
+    await setUp().drafts.write(draft);
+    localStorage.setItem('cartouche-draft:2', '{');
+    localStorage.setItem('cartouche-draft:3', 'null');
+    localStorage.setItem('cartouche-theme', 'dark');
+    TestBed.resetTestingModule();
+
+    const found = await TestBed.inject(BrowserHost).drafts.list();
+
+    expect(found).toHaveLength(3);
+    expect(found).toContainEqual(draft);
+    expect(found).toContainEqual({ id: '2', error: 'The stored entry is damaged.' });
+    expect(found).toContainEqual({ id: '3', error: 'The stored entry is damaged.' });
+  });
+
+  it('says that there is no space for a draft', async () => {
+    const host = setUp();
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw failure('QuotaExceededError');
+    });
+
+    await expect(
+      host.drafts.write({ id: '1', name: 'a', content: 'one', savedAt: '' }),
+    ).rejects.toMatchObject({ code: 'no-space' });
+    full.mockRestore();
+  });
+
+  it('marks an uploaded file as not writable in place', async () => {
+    const host = setUp(false);
+
+    expect((await open(host)).ref.readOnly).toBe(true);
+  });
+
+  it('keeps the browser from showing a dragged file, and leaves other drags alone', () => {
+    const host = setUp();
+    const stop = host.onOpenRequest(() => {});
+
+    expect(drag('dragover', []).defaultPrevented).toBe(true);
+    expect(drag('drop', []).defaultPrevented).toBe(true);
+    expect(drag('dragover', [], ['text/plain']).defaultPrevented).toBe(false);
+    stop();
+    expect(drag('dragover', []).defaultPrevented).toBe(false);
+  });
+
+  it('gives a dropped file a ref that saves in place', async () => {
+    const host = setUp();
+    fake.disk.set('a', 'one');
+    const opened: OpenedFile[] = [];
+    const stop = host.onOpenRequest((file) => opened.push(file));
+
+    drag('drop', [
+      {
+        kind: 'file',
+        getAsFile: () => null,
+        getAsFileSystemHandle: async () => fake.handle('a'),
+      },
+    ]);
+    await vi.waitFor(() => expect(opened).toHaveLength(1));
+    await host.save(opened[0]!.ref, 'two');
+
+    expect(fake.disk.get('a')).toBe('two');
+    stop();
+  });
+
+  it('reports a dropped file it cannot read and reads the others', async () => {
+    const host = setUp();
+    fake.disk.set('a', 'one');
+    const opened = vi.fn<(file: OpenedFile) => void>();
+    const failed = vi.fn<(error: HostError) => void>();
+    const stop = host.onOpenRequest(opened, failed);
+
+    drag('drop', [
+      { kind: 'file', getAsFile: () => fake.fileOf('a') },
+      {
+        kind: 'file',
+        getAsFile: () => null,
+        getAsFileSystemHandle: async () => ({ kind: 'directory', name: 'folder' }),
+      },
+    ]);
+
+    await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce());
+    expect(failed.mock.lastCall?.[0].message).toBe('folder is a folder.');
+    expect(opened).toHaveBeenCalledOnce();
+    stop();
+  });
+});
+
+describe('QuestionDialog', () => {
+  const question = (title: string) => ({
+    title,
+    message: 'Sure?',
+    answers: [{ id: 'yes', label: 'Yes' }],
+  });
+
+  async function render() {
+    const fixture = TestBed.createComponent(QuestionDialog);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    return { fixture, element, dialog: element.querySelector('dialog')! };
+  }
+
+  it('shows one question after the other and resolves each with its answer', async () => {
+    const host = TestBed.inject(BrowserHost);
+    const { fixture, element, dialog } = await render();
+    expect(dialog.open).toBe(false);
+
+    const first = host.confirm(question('First'));
+    const second = host.confirm(question('Second'));
+    await fixture.whenStable();
+    expect(dialog.open).toBe(true);
+    expect(element.querySelector('h2')?.textContent).toBe('First');
+
+    element.querySelector('button')!.click();
+    await expect(first).resolves.toBe('yes');
+    await fixture.whenStable();
+    expect(element.querySelector('h2')?.textContent).toBe('Second');
+
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    await expect(second).resolves.toBeNull();
+    await fixture.whenStable();
+    expect(dialog.open).toBe(false);
+  });
+});

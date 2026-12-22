@@ -4,7 +4,6 @@ import {
   HostUnsupportedError,
   type ClipboardContent,
   type DocumentSession,
-  type Draft,
   type DraftStorage,
   type FileRef,
   type Host,
@@ -17,7 +16,9 @@ import {
   type OutputFile,
   type Question,
   type RecentFile,
+  type SaveOptions,
   type SessionDocument,
+  type StoredDraft,
 } from './host';
 
 class MemoryFileRef implements FileRef {
@@ -52,6 +53,8 @@ export class MemoryHost implements Host {
   clipboard: ClipboardContent | undefined;
   commands: readonly MenuCommand[] = [];
 
+  private readonly storedDrafts = new Map<string, StoredDraft>();
+  private draftFailure: HostErrorCode | undefined;
   private readonly files = new Map<string, { content: string; revision: number }>();
   private revision = 0;
   private readonly recent: string[] = [];
@@ -75,7 +78,7 @@ export class MemoryHost implements Host {
       this.store(name, content);
     }
     this.document = { text: options.document ?? '', version: 1 };
-    if (this.abilities.has('drafts')) this.drafts = memoryDrafts();
+    if (this.abilities.has('drafts')) this.drafts = this.createDrafts();
     if (this.abilities.has('document-session')) this.session = this.createSession();
   }
 
@@ -111,6 +114,11 @@ export class MemoryHost implements Host {
     this.extensions.set(token, value);
   }
 
+  /** Puts a draft that cannot be read into the storage. */
+  breakDraft(id: string, error = 'The draft is damaged.'): void {
+    this.storedDrafts.set(id, { id, error });
+  }
+
   // The test as the user and the disk.
 
   /** What the user picks in the next open dialog. */
@@ -137,6 +145,10 @@ export class MemoryHost implements Host {
     this.writeFailure = code;
   }
 
+  failNextDraftWrite(code: HostErrorCode = 'no-space'): void {
+    this.draftFailure = code;
+  }
+
   // The host.
 
   async open(options: OpenOptions): Promise<readonly OpenedFile[] | null> {
@@ -149,11 +161,12 @@ export class MemoryHost implements Host {
     return opened;
   }
 
-  async save(ref: FileRef, content: string): Promise<FileRef> {
+  async save(ref: FileRef, content: string, options?: SaveOptions): Promise<FileRef> {
     this.require('save-in-place');
     const current = this.files.get(ref.name);
     if (!current) throw new HostError('not-found', `${ref.name} does not exist.`);
-    if (!(ref instanceof MemoryFileRef) || ref.revision !== current.revision) {
+    const stale = !(ref instanceof MemoryFileRef) || ref.revision !== current.revision;
+    if (stale && !options?.overwrite) {
       throw new HostError('changed-on-disk', `${ref.name} changed on disk.`);
     }
     this.failIfArranged();
@@ -263,6 +276,19 @@ export class MemoryHost implements Host {
     for (const watcher of this.watchers) if (watcher.name === name) watcher.changed();
   }
 
+  private createDrafts(): DraftStorage {
+    return {
+      list: async () => [...this.storedDrafts.values()],
+      write: async (draft) => {
+        const code = this.draftFailure;
+        this.draftFailure = undefined;
+        if (code) throw new HostError(code, `The write failed: ${code}.`);
+        this.storedDrafts.set(draft.id, draft);
+      },
+      remove: async (id) => void this.storedDrafts.delete(id),
+    };
+  }
+
   private createSession(): DocumentSession {
     return {
       read: async () => this.document,
@@ -280,13 +306,4 @@ export class MemoryHost implements Host {
       },
     };
   }
-}
-
-function memoryDrafts(): DraftStorage {
-  const drafts = new Map<string, Draft>();
-  return {
-    list: async () => [...drafts.values()],
-    write: async (draft) => void drafts.set(draft.id, draft),
-    remove: async (id) => void drafts.delete(id),
-  };
 }

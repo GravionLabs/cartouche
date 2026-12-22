@@ -130,6 +130,9 @@ export function createCodeMirrorEditor(
           blur: () => {
             options.onBlur();
           },
+          // A dropped file is opened by the host, which listens on the page; CodeMirror would insert
+          // its text here as well. `true` skips CodeMirror's own handler, the event still bubbles.
+          drop: (event) => event.dataTransfer?.types.includes('Files') ?? false,
         }),
       ],
     }),

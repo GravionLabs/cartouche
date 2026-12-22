@@ -8,6 +8,7 @@ export {
   type OpenDocument,
 } from './documents/document-registry';
 export { DocumentStore, HISTORY_LIMIT } from './documents/document-store';
+export { DRAFT_PAUSE, DraftStore } from './documents/draft-store';
 export {
   EDITOR_KINDS,
   provideEditorKinds,
@@ -19,6 +20,7 @@ export {
 export { DocumentView, Selection, type Viewport } from './documents/view-state';
 export { HOST } from './host/host-token';
 export { classDiagramEditor } from './kinds/class/class-diagram-editor';
+export { DocumentFiles, type FileMessage } from './shell/document-files';
 export {
   Theme,
   THEME_CHOICES,
@@ -51,5 +53,8 @@ export {
   type OutputFile,
   type Question,
   type RecentFile,
+  type SaveOptions,
   type SessionDocument,
+  type StoredDraft,
+  type UnreadableDraft,
 } from './host/host';

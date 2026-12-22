@@ -92,6 +92,11 @@ export class SourcePanel implements OnInit {
     this.sync = new SourceSync(store, injector.get(SourceDraft));
   }
 
+  /** Reads a text that was just typed now instead of after the pause. */
+  flush(): void {
+    this.sync.flush();
+  }
+
   protected reveal(line: number, column: number): void {
     this.editor()?.reveal(line, column);
   }
