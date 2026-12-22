@@ -30,11 +30,6 @@ globalThis.ResizeObserver ??= class {
   disconnect(): void {}
 };
 
-// Nor elementsFromPoint, which f-flow asks where a line was dropped.
-if (!('elementsFromPoint' in document)) {
-  Object.assign(document, { elementsFromPoint: () => [] });
-}
-
 const parse = async (text: string) => (await classDiagramEditor.load()).kind.parse(text).model;
 
 const THEMES: readonly ThemeName[] = ['light', 'dark', 'high-contrast'];

@@ -19,11 +19,6 @@ globalThis.ResizeObserver ??= class {
   disconnect(): void {}
 };
 
-// Nor elementsFromPoint, which f-flow asks where a line was dropped.
-if (!('elementsFromPoint' in document)) {
-  Object.assign(document, { elementsFromPoint: () => [] });
-}
-
 const SAMPLE = `kind: class-diagram
 version: 1
 name: Orders
