@@ -1,0 +1,83 @@
+import type { DocumentPath } from './errors';
+import type { Finding } from './finding';
+import type { Rect } from './point';
+
+/** What the shell needs to know of a layout; a kind adds what its own canvas needs. */
+export interface DiagramLayout {
+  /** The smallest rectangle around the diagram. */
+  readonly bounds: Rect;
+  /** The rectangle of each element, by its id. */
+  readonly elements: ReadonlyMap<string, Rect>;
+}
+
+export interface SvgOptions {
+  /** `light` when not set. */
+  readonly theme?: 'light' | 'dark';
+}
+
+/** A file that an exporter writes. */
+export interface OutputFile {
+  readonly name: string;
+  readonly mediaType: string;
+  readonly content: string | Uint8Array;
+}
+
+export interface Exporter<T> {
+  readonly id: string;
+  /** For menus. */
+  readonly label: string;
+  export(model: T): readonly OutputFile[] | Promise<readonly OutputFile[]>;
+}
+
+/** A file that an importer reads. */
+export interface InputFile {
+  readonly name: string;
+  readonly content: string;
+}
+
+export interface Imported<T> {
+  readonly model: T;
+  /** What the user should know about the reading, e.g. what was converted. */
+  readonly notes: readonly string[];
+}
+
+export interface Importer<T> {
+  readonly id: string;
+  /** For menus. */
+  readonly label: string;
+  /** The files it reads, for dialogs. */
+  readonly filePatterns: readonly string[];
+  import(files: readonly InputFile[]): Imported<T> | Promise<Imported<T>>;
+}
+
+/**
+ * The part of a kind of diagram that needs no framework (ADR 0003). The model `T` is immutable;
+ * whoever holds it through this contract compares it by identity and never looks inside.
+ */
+export interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
+  /** The value of the field `kind` of its documents. */
+  readonly id: string;
+  /** For menus and dialogs. */
+  readonly label: string;
+  /** For dialogs only, never to choose the reader. */
+  readonly filePatterns: readonly string[];
+  /**
+   * Whether a document without the field `kind` is one of this kind, judged by its content
+   * (ADR 0002, rule 5). Only for formats older than Cartouche.
+   */
+  claims?(document: unknown): boolean;
+
+  create(name: string): T;
+  /** @throws DiagramFormatError */
+  parse(text: string): Imported<T>;
+  serialize(model: T): string;
+  validate(model: T): readonly Finding[];
+  layout(model: T): L;
+
+  pathOf(model: T, elementId: string): DocumentPath | undefined;
+  elementAt(model: T, path: DocumentPath): string | undefined;
+
+  svg(model: T, options: SvgOptions): string;
+  readonly exporters: readonly Exporter<T>[];
+  readonly importers?: readonly Importer<T>[];
+}

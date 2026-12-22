@@ -1,0 +1,17 @@
+declare const id: string;
+
+export const equal = id === 'class-diagram'; // concrete kind
+export const unequal = 'sequence-diagram' !== id; // concrete kind
+export const template = id === `class-diagram`; // concrete kind
+export const listed = ['sequence-diagram'].includes(id); // concrete kind
+export function choose(): boolean {
+  switch (id) {
+    case 'class-diagram': // concrete kind
+      return true;
+    default:
+      return false;
+  }
+}
+
+export const other = id === 'class-diagrams';
+export const file = './class-diagram';

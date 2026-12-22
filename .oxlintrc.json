@@ -21,7 +21,10 @@
     "lint-probe/packages/**",
     "lint-probe/apps/**"
   ],
+  // Own rules; the ids of the known kinds of diagrams are the option of `no-concrete-kind`.
+  "jsPlugins": ["./lint/cartouche.mjs"],
   "rules": {
+    "cartouche/no-concrete-kind": ["error", { "kinds": ["class-diagram", "sequence-diagram"] }],
     "no-var": "error",
     "prefer-const": "error",
     "no-unused-vars": "error",
@@ -364,6 +367,21 @@
             ]
           }
         ]
+      }
+    },
+    // Where a concrete kind may be named (ADR 0003): its own package and editor folder, tests, and the file of each
+    // program that registers the kinds, which is named `kinds.ts`.
+    {
+      "files": [
+        "packages/uml/**",
+        "packages/editor/src/kinds/**",
+        "**/*.spec.ts",
+        "**/*.test.ts",
+        "apps/*/src/**/kinds.ts",
+        "packages/cartouche/src/**/kinds.ts"
+      ],
+      "rules": {
+        "cartouche/no-concrete-kind": "off"
       }
     }
   ]

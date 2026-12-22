@@ -16,6 +16,16 @@ export {
   type SourceRange,
 } from './errors';
 export { SEVERITIES, type Finding, type Severity } from './finding';
+export type {
+  DiagramKind,
+  DiagramLayout,
+  Exporter,
+  Imported,
+  Importer,
+  InputFile,
+  OutputFile,
+  SvgOptions,
+} from './kind';
 export {
   layoutGraph,
   type Graph,
@@ -25,6 +35,8 @@ export {
   type LayoutOptions,
 } from './layout';
 export { locatePath } from './locate';
+export { openDocument, readDocumentKind, type OpenedDocument } from './open';
 export { roundPoint, type Point, type Rect, type Size } from './point';
 export { YAML_LIMITS, readYaml } from './read';
+export { createKindRegistry, type KindRegistry } from './registry';
 export { omitUnset, writeYaml } from './write';
