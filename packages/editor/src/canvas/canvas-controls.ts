@@ -9,8 +9,8 @@ import type { Canvas } from './canvas';
 export class CanvasControls {
   private readonly current = signal<Canvas | null>(null);
   readonly canvas = this.current.asReadonly();
-  private readonly panels = new Set<Element>();
-  private readonly topPanels = new Set<Element>();
+  /** The panels over the canvas, and whether Fit keeps the diagram clear of each. */
+  private readonly panels = new Map<Element, boolean>();
 
   register(canvas: Canvas): void {
     this.current.set(canvas);
@@ -20,34 +20,33 @@ export class CanvasControls {
     if (this.current() === canvas) this.current.set(null);
   }
 
-  /** A panel that floats over the canvas and hides what is under it. */
-  cover(panel: Element): void {
-    this.panels.add(panel);
+  /**
+   * A panel that floats over the canvas and hides what is under it. Fit keeps the diagram clear of
+   * it, unless `fit` is false.
+   */
+  cover(panel: Element, fit = true): void {
+    this.panels.set(panel, fit);
   }
 
   uncover(panel: Element): void {
     this.panels.delete(panel);
-    this.topPanels.delete(panel);
-  }
-
-  /** A panel that floats at the top: it hides what is under it, and Fit keeps the diagram below. */
-  coverTop(panel: Element): void {
-    this.topPanels.add(panel);
   }
 
   /** Where the panels of {@link cover} are now, in the coordinates of the window. */
   covered(): DOMRect[] {
-    return rects(this.panels);
+    return rects([...this.panels.keys()]);
   }
 
-  /** As {@link covered}, for the panels of {@link coverTop}. */
-  coveredTop(): DOMRect[] {
-    return rects(this.topPanels);
+  /** As {@link covered}, for the panels Fit keeps clear of, without the given one. */
+  keptClear(except?: Element): DOMRect[] {
+    return rects(
+      [...this.panels].flatMap(([panel, fit]) => (fit && panel !== except ? [panel] : [])),
+    );
   }
 }
 
-function rects(panels: ReadonlySet<Element>): DOMRect[] {
-  return [...panels]
+function rects(panels: readonly Element[]): DOMRect[] {
+  return panels
     .map((panel) => panel.getBoundingClientRect())
     .filter(({ width, height }) => width > 0 && height > 0);
 }

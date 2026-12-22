@@ -1,4 +1,4 @@
-import { FIT_ROOM, fitBelow, fitPadding, fitTop } from './fit-padding';
+import { FIT_ROOM, fitAround, fitPadding, inTheWay } from './fit-padding';
 
 describe('fitPadding', () => {
   const area = { width: 848, height: 660 };
@@ -29,50 +29,75 @@ describe('fitPadding', () => {
     expect(fitPadding(area, { width: 0, height: 0 })).toEqual(plain);
     expect(fitPadding({ width: 0, height: 0 }, { width: 0, height: 0 })).toEqual(plain);
   });
+});
 
-  it('keeps more room at the top only for a panel that reaches further than the room', () => {
-    expect(fitTop(100, [])).toBe(FIT_ROOM.y);
-    expect(fitTop(100, [{ bottom: 158 }])).toBe(FIT_ROOM.y);
-    expect(fitTop(100, [{ bottom: 300 }])).toBe(208);
+describe('inTheWay', () => {
+  const area = { width: 1000, height: 600 };
+
+  it('is a panel that reaches into the room a centered fit leaves to the diagram', () => {
+    expect(inTheWay(area, [])).toBe(false);
+    expect(inTheWay(area, [{ x: 16, y: 16, width: 288, height: 40 }])).toBe(false);
+    expect(inTheWay(area, [{ x: 700, y: 16, width: 284, height: 400 }])).toBe(true);
   });
 });
 
-describe('fitBelow', () => {
+describe('fitAround', () => {
   const area = { width: 1430, height: 795 };
   const diagram = { x: 40, y: 20, width: 1800, height: 900 };
   /** Where the fitted diagram is on the canvas. */
-  const shown = (top: number) => {
-    const { scale, position } = fitBelow(area, diagram, top);
-    const y = position.y + diagram.y * scale;
+  const shown = (panels: Parameters<typeof fitAround>[2], of = diagram) => {
+    const { scale, position } = fitAround(area, of, panels);
+    const x = position.x + of.x * scale;
+    const y = position.y + of.y * scale;
     return {
       scale,
-      left: position.x + diagram.x * scale,
+      left: x,
       top: y,
-      bottom: area.height - y - diagram.height * scale,
+      right: x + of.width * scale,
+      bottom: y + of.height * scale,
     };
   };
+  const above = (bottom: number) => [{ x: 0, y: 0, width: area.width, height: bottom }];
 
-  it('keeps the room of the panel at the top only', () => {
-    const view = shown(300);
+  it('keeps the diagram below a panel over the width, with the room at the bottom', () => {
+    for (const bottom of [300, 450]) {
+      const view = shown(above(bottom));
 
-    expect(view.scale).toBeCloseTo((795 - 300 - FIT_ROOM.y) / 900);
-    expect(view.top).toBeCloseTo(300);
-    expect(view.bottom).toBeCloseTo(FIT_ROOM.y);
-    expect(view.left).toBeCloseTo((1430 - 1800 * view.scale) / 2);
-  });
-
-  it('keeps the diagram below a panel that reaches below half of the canvas', () => {
-    const view = shown(450);
-
-    expect(view.scale).toBeCloseTo((795 - 450 - FIT_ROOM.y) / 900);
-    expect(view.top).toBeCloseTo(450);
-    expect(view.bottom).toBeCloseTo(FIT_ROOM.y);
+      expect(view.top).toBeCloseTo(bottom + 8);
+      expect(view.bottom).toBeCloseTo(area.height - FIT_ROOM.y);
+      expect((view.left + view.right) / 2).toBeCloseTo(area.width / 2);
+    }
   });
 
   it('gives up the room at the bottom when the panel leaves none for it', () => {
-    const view = shown(750);
+    const view = shown(above(742));
 
     expect(view.scale).toBeCloseTo(45 / 900);
     expect(view.top).toBeCloseTo(750);
+  });
+
+  it('keeps the diagram beside panels at the sides', () => {
+    const view = shown([
+      { x: 16, y: 16, width: 150, height: 760 },
+      { x: 1100, y: 16, width: 314, height: 700 },
+    ]);
+
+    expect(view.left).toBeGreaterThanOrEqual(166 + 8 - 1e-9);
+    expect(view.right).toBeLessThanOrEqual(1100 - 8 + 1e-9);
+  });
+
+  it('keeps a small diagram in the middle, as far as the panels allow', () => {
+    const small = { x: 0, y: 0, width: 200, height: 100 };
+    const middle = shown([{ x: 1100, y: 16, width: 314, height: 700 }], small);
+
+    expect(middle.scale).toBe(1);
+    expect((middle.left + middle.right) / 2).toBeCloseTo(area.width / 2);
+    expect(shown([{ x: 700, y: 16, width: 714, height: 700 }], small).right).toBeCloseTo(692);
+  });
+
+  it('does not heed panels that leave no room beside or below them', () => {
+    const view = shown([{ x: 0, y: 0, width: area.width, height: area.height }]);
+
+    expect(view.scale).toBeCloseTo((area.height - 2 * FIT_ROOM.y) / 900);
   });
 });

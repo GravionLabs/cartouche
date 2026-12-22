@@ -1,4 +1,5 @@
 <cx-canvas
+  #canvas
   label="Class diagram"
   [groups]="groups()"
   [nodes]="nodes()"
@@ -9,6 +10,7 @@
   (relinked)="onRelinked($event)"
   (moved)="onMoved($event)"
   (deleteRequested)="onDelete($event)"
+  (showing)="legend()?.arrange()"
 >
   <ng-template cxGroup [cxGroupOf]="groups()" let-group>
     <div class="package-head">
@@ -100,7 +102,7 @@
   />
 }
 @if (connections().length) {
-  <cx-relation-legend cxCoversCanvas />
+  <cx-relation-legend cxCoversCanvas [canvas]="canvas" />
 }
 @if (empty()) {
   <div class="empty-diagram">

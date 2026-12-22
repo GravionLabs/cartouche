@@ -105,10 +105,9 @@ describe('DiagramDetails', () => {
     const rect = { width: 10, height: 10 } as DOMRect;
     element.getBoundingClientRect = () => rect;
 
-    expect(controls.coveredTop()).toEqual([rect]);
-    expect(controls.covered()).toEqual([]);
+    expect(controls.keptClear()).toEqual([rect]);
     fixture.destroy();
-    expect(controls.coveredTop()).toEqual([]);
+    expect(controls.covered()).toEqual([]);
   });
 
   it('tells what stands at the top left how much room it takes', async () => {
@@ -130,10 +129,16 @@ describe('DiagramDetails', () => {
     const parent = document.createElement('div');
     parent.append(card);
     await own.whenStable();
-    Object.defineProperties(card, { offsetTop: { value: 16 }, offsetHeight: { value: 42 } });
+    Object.defineProperties(card, {
+      offsetTop: { value: 16 },
+      offsetHeight: { value: 42 },
+      offsetLeft: { value: 16 },
+      offsetWidth: { value: 288 },
+    });
 
     resized();
     expect(parent.style.getPropertyValue('--cx-top-left-taken')).toBe('58px');
+    expect(parent.style.getPropertyValue('--cx-top-left-wide')).toBe('304px');
     own.destroy();
     expect(parent.style.getPropertyValue('--cx-top-left-taken')).toBe('');
     vi.unstubAllGlobals();

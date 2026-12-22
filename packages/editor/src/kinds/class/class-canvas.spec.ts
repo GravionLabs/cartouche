@@ -12,6 +12,7 @@ import { HOST } from '../../host/host-token';
 import { MemoryHost } from '../../host/memory-host';
 import { Shell } from '../../shell/shell';
 import { classDiagramEditor } from './class-diagram-editor';
+import { LEGEND_STORAGE_KEY } from './relation-legend';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -166,14 +167,92 @@ describe('class diagram editor', () => {
     const controls = document.injector.get(CanvasControls);
     const legend = element.querySelector('cx-relation-legend')!;
     const minimap = element.querySelector('f-minimap')!;
-    expect([...controls['panels']]).toEqual(expect.arrayContaining([legend, minimap]));
+    expect([...controls['panels'].keys()]).toEqual(expect.arrayContaining([legend, minimap]));
 
     document.store.apply((diagram) => ({ ...(diagram as ClassDiagram), relations: [] }));
     await settle();
 
-    expect([...controls['panels']]).not.toContain(legend);
+    expect([...controls['panels'].keys()]).not.toContain(legend);
     fixture.destroy();
-    expect([...controls['panels']]).not.toContain(minimap);
+    expect([...controls['panels'].keys()]).not.toContain(minimap);
+  });
+
+  describe('the legend', () => {
+    const details = () => element.querySelector<HTMLDetailsElement>('cx-relation-legend details')!;
+    const fold = async () => {
+      details().querySelector('summary')!.click();
+      await settle();
+    };
+
+    afterEach(() => {
+      localStorage.removeItem(LEGEND_STORAGE_KEY);
+      vi.restoreAllMocks();
+    });
+
+    it('starts unfolded where it does not make the diagram smaller', async () => {
+      await open();
+
+      expect(details().open).toBe(true);
+    });
+
+    it('starts folded where unfolded it would make the diagram smaller', async () => {
+      const shrinks = vi.spyOn(Canvas.prototype, 'shrinks').mockReturnValue(true);
+
+      await open();
+
+      expect(shrinks).toHaveBeenCalledWith(element.querySelector('cx-relation-legend'));
+      expect(details().open).toBe(false);
+      expect(localStorage.getItem(LEGEND_STORAGE_KEY)).toBeNull();
+    });
+
+    it('decides too when it comes with the first relation', async () => {
+      const document = await open({ ...parseClassDiagram(SAMPLE), relations: [] });
+      vi.spyOn(Canvas.prototype, 'shrinks').mockReturnValue(true);
+
+      document.store.apply(() => parseClassDiagram(SAMPLE));
+      await settle();
+
+      await until(() => expect(details().open).toBe(false));
+    });
+
+    it('keeps what the user chooses, over what the room says', async () => {
+      await open();
+      await fold();
+
+      expect(details().open).toBe(false);
+      expect(localStorage.getItem(LEGEND_STORAGE_KEY)).toBe('folded');
+
+      await fold();
+
+      expect(details().open).toBe(true);
+      expect(localStorage.getItem(LEGEND_STORAGE_KEY)).toBe('open');
+    });
+
+    it.each([
+      ['folded', false],
+      ['open', true],
+    ])('starts as the user left it: %s', async (choice, unfolded) => {
+      localStorage.setItem(LEGEND_STORAGE_KEY, choice);
+      vi.spyOn(Canvas.prototype, 'shrinks').mockReturnValue(unfolded);
+
+      await open();
+
+      expect(details().open).toBe(unfolded);
+    });
+
+    it('does not move the diagram when it is folded and unfolded', async () => {
+      await open();
+      const view = () => inside().transform;
+      const inside = () =>
+        fixture.debugElement.query(By.directive(FCanvasComponent))
+          .componentInstance as FCanvasComponent;
+      const before = structuredClone(view());
+
+      await fold();
+      await fold();
+
+      expect(view()).toEqual(before);
+    });
   });
 
   it('names every element for screen readers', async () => {

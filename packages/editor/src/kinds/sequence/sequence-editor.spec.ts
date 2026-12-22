@@ -179,7 +179,7 @@ describe('sequence diagram editor', () => {
   it('tells the canvas what floats over it, as long as it is there', async () => {
     await show();
     const controls = open.injector.get(CanvasControls);
-    const panels = () => [...controls['panels']];
+    const panels = () => [...controls['panels'].keys()];
     const minimap = element.querySelector('f-minimap')!;
     expect(panels()).toContain(minimap);
 

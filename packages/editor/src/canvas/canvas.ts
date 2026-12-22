@@ -58,7 +58,7 @@ import {
 import { CoversCanvas } from './covers-canvas';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from './canvas-node-template';
 import { alongRoute, ROUTED, routedBuilder, sideOf } from './connection-lines';
-import { FIT_ROOM, fitBelow, fitPadding, fitTop } from './fit-padding';
+import { fitAround, fitPadding, inTheWay } from './fit-padding';
 import { freeArea } from './free-area';
 import { GridPreference } from './grid-preference';
 
@@ -145,6 +145,8 @@ export class Canvas implements OnDestroy {
   readonly relinked = output<CanvasRelink>();
   /** The delete key was pressed; the ids of the selected elements. */
   readonly deleteRequested = output<readonly string[]>();
+  /** The diagram is drawn and about to be shown for the first time by this canvas. */
+  readonly showing = output<void>();
 
   protected readonly nodeTemplate = contentChild(CanvasNodeTemplate);
   protected readonly groupTemplate = contentChild(CanvasGroupTemplate);
@@ -324,19 +326,48 @@ export class Canvas implements OnDestroy {
     }
     const area = this.element.nativeElement.getBoundingClientRect();
     const size = this.diagramSize();
-    const top = fitTop(area.top, this.controls?.coveredTop() ?? []);
-    if (top === FIT_ROOM.y) {
+    const panels = this.panelsInTheWay(area);
+    if (!inTheWay(area, panels)) {
       this.canvas().fitToScreen(fitPadding(area, size), move, true, 1);
       return;
     }
+    const { scale, position } = fitAround(area, { ...this.diagramOrigin(), ...size }, panels);
+    this.canvas().transform.scale = scale;
+    this.moveTo(position, move);
+  }
+
+  /** Whether the diagram has been shown, so that {@link showing} comes no more. */
+  shown(): boolean {
+    return this.rendered();
+  }
+
+  /** Whether Fit shows the diagram smaller because of this panel. */
+  shrinks(panel: Element): boolean {
+    if (this.isEmpty()) return false;
+    const area = this.element.nativeElement.getBoundingClientRect();
+    const diagram = { ...this.diagramOrigin(), ...this.diagramSize() };
+    const scale = (except?: Element) =>
+      fitAround(area, diagram, this.panelsInTheWay(area, except)).scale;
+    return scale() < scale(panel) - 1e-6;
+  }
+
+  /** The panels Fit keeps clear of, relative to the canvas. */
+  private panelsInTheWay(area: DOMRect, except?: Element): Rect[] {
+    return (this.controls?.keptClear(except) ?? []).map((panel) => ({
+      x: panel.left - area.left,
+      y: panel.top - area.top,
+      width: panel.width,
+      height: panel.height,
+    }));
+  }
+
+  /** The top left corner of the nodes and groups. */
+  private diagramOrigin(): { x: number; y: number } {
     const positions = [...this.nodes(), ...this.groups()].map(({ position }) => position);
-    const origin = {
+    return {
       x: Math.min(...positions.map(({ x }) => x)),
       y: Math.min(...positions.map(({ y }) => y)),
     };
-    const { scale, position } = fitBelow(area, { ...origin, ...size }, top);
-    this.canvas().transform.scale = scale;
-    this.moveTo(position, move);
   }
 
   /**
@@ -364,7 +395,7 @@ export class Canvas implements OnDestroy {
     const view = this.element.nativeElement.getBoundingClientRect();
     // Not laid out: there is nothing to judge by.
     if (view.width === 0 || view.height === 0) return;
-    const covered = [...(this.controls?.covered() ?? []), ...(this.controls?.coveredTop() ?? [])];
+    const covered = this.controls?.covered() ?? [];
     const { position, scaledPosition } = canvas.transform;
     const scale = canvas.getScale();
     const width = rect.width * scale;
@@ -472,6 +503,7 @@ export class Canvas implements OnDestroy {
   }
 
   protected onRendered(): void {
+    this.showing.emit();
     const viewport = this.view?.viewport;
     if (viewport) this.restore(viewport);
     else if (!this.isEmpty()) this.fit(false);
