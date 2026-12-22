@@ -99,6 +99,11 @@ cx-diagram-details {
   pointer-events: none;
 }
 
+/* With nothing to show there is no panel. */
+.inspector:not(:has(cx-inspector-frame)) {
+  display: none;
+}
+
 /* The host element of a kind's inspector lets its frame shrink, so that the content scrolls. */
 .inspector ::ng-deep > * {
   display: flex;

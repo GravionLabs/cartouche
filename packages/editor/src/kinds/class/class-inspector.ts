@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
-import { DIRECTIONS, SPACINGS } from '@gravionlabs/cartouche-format';
 import {
   type Attribute,
   changeAttribute,
@@ -31,9 +30,8 @@ import { Icon } from '../../shell/icon';
 import { removeElements } from './class-changes';
 import { RELATION_KIND_TEXTS } from './relation-kinds';
 
-// Material Icons (Apache 2.0): "schema", "crop_square", "folder", "trending_flat", "select_all".
+// Material Icons (Apache 2.0): "crop_square", "folder", "trending_flat", "select_all".
 const ICONS = {
-  diagram: 'M14 9v2h-3V9H8.5V7H11V1H4v6h2.5v2H4v6h2.5v2H4v6h7v-6H8.5v-2H11v-2h3v2h7V9z',
   class:
     'M18 4H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H6V6h12v12z',
   package:
@@ -47,13 +45,13 @@ const ICONS = {
 const ADDED = 'added';
 
 type Shown =
-  | { readonly type: 'diagram' }
+  | { readonly type: 'none' }
   | { readonly type: 'class'; readonly element: Class }
   | { readonly type: 'package'; readonly element: Package }
   | { readonly type: 'relation'; readonly element: Relation }
   | { readonly type: 'several'; readonly count: number };
 
-/** The fields of the selected class, relation or package, or of the diagram when nothing is. */
+/** The fields of the selected class, relation or package; nothing when nothing is. */
 @Component({
   selector: 'cx-class-inspector',
   imports: [ColorSwatches, Icon, InspectorFrame, InspectorSection],
@@ -67,8 +65,6 @@ export class ClassInspector {
   protected readonly icons = ICONS;
   protected readonly kinds = RELATION_KINDS;
   protected readonly kindTexts = RELATION_KIND_TEXTS;
-  protected readonly directions = DIRECTIONS;
-  protected readonly spacings = SPACINGS;
   protected readonly formatAttribute = formatAttribute;
   protected readonly formatMethod = formatMethod;
   protected readonly added = ADDED;
@@ -87,13 +83,13 @@ export class ClassInspector {
       return r ? [{ type: 'relation', element: r }] : [];
     });
     if (found.length > 1) return { type: 'several', count: found.length };
-    return found[0] ?? { type: 'diagram' };
+    return found[0] ?? { type: 'none' };
   });
 
   /** What is shown, as a list: another element gets fields of its own. */
   protected readonly key = computed(() => {
     const shown = this.shown();
-    return [shown.type === 'diagram' || shown.type === 'several' ? shown.type : shown.element.id];
+    return [shown.type === 'none' || shown.type === 'several' ? shown.type : shown.element.id];
   });
 
   /** Why lines of members could not be read, by member; gone with another selection. */
@@ -122,30 +118,6 @@ export class ClassInspector {
 
   // A field that was emptied although it is needed, gets its value back: the model does not change,
   // so the binding would not.
-
-  protected setDiagramName(field: HTMLInputElement): void {
-    const name = field.value.trim();
-    if (name) this.store.apply((model) => (model.name === name ? model : { ...model, name }));
-    field.value = this.diagram().name;
-  }
-
-  protected setDiagram(changes: {
-    readonly description?: string;
-    readonly direction?: string;
-    readonly spacing?: string;
-  }): void {
-    this.store.apply((model) => {
-      const next: Record<string, unknown> = { ...model };
-      let differs = false;
-      for (const [key, value] of Object.entries(changes)) {
-        if ((next[key] ?? '') === value) continue;
-        differs = true;
-        if (value) next[key] = value;
-        else delete next[key];
-      }
-      return differs ? (next as unknown as ClassDiagram) : model;
-    });
-  }
 
   protected setClass(id: string, changes: Changes<Class>): void {
     this.store.apply((model) => changeClass(model, id, changes));
