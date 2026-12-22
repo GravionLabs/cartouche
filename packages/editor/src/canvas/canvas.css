@@ -32,7 +32,7 @@ cx-canvas f-flow {
   --ff-minimap-border-color: var(--h-content-border-color);
   --ff-minimap-node-color: color-mix(in srgb, var(--h-text-muted-color) 55%, transparent);
   --ff-minimap-node-selected-color: var(--h-primary-color);
-  --ff-minimap-view-color: var(--h-highlight-background);
+  --ff-minimap-view-color: color-mix(in srgb, var(--h-primary-color) 14%, transparent);
   --ff-minimap-view-border-color: var(--h-primary-color);
   --ff-minimap-border-radius: var(--h-content-border-radius);
   --ff-minimap-shadow: var(--h-overlay-popover-shadow);
