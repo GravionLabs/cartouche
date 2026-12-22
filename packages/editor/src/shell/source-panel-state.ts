@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 
 export const SOURCE_MIN_WIDTH = 280;
 const DEFAULT_WIDTH = 440;
@@ -9,14 +9,19 @@ const WIDTH = 'cartouche.source-width';
 @Injectable({ providedIn: 'root' })
 export class SourcePanelState {
   private readonly opened = signal(recall(OPEN) === '1');
-  private readonly wide = signal(
+  private readonly wanted = signal(
     Math.max(SOURCE_MIN_WIDTH, Number(recall(WIDTH)) || DEFAULT_WIDTH),
   );
+  /** What the window has room for, as `SourceResizer` last measured it. */
+  private readonly room = signal(Infinity);
 
   private toggle?: HTMLElement;
 
   readonly open = this.opened.asReadonly();
-  readonly width = this.wide.asReadonly();
+  /** Never narrower than {@link SOURCE_MIN_WIDTH}, even if the room is. */
+  readonly maxWidth = computed(() => Math.max(SOURCE_MIN_WIDTH, this.room()));
+  /** As wide as chosen, as far as there is room: a larger window gets the chosen width back. */
+  readonly width = computed(() => Math.min(this.wanted(), this.maxWidth()));
 
   setOpen(open: boolean): void {
     this.opened.set(open);
@@ -37,10 +42,13 @@ export class SourcePanelState {
     this.toggle?.focus();
   }
 
-  /** Never narrower than {@link SOURCE_MIN_WIDTH}, even if that is more than `max`. */
-  resize(width: number, max: number): void {
-    this.wide.set(Math.round(Math.max(SOURCE_MIN_WIDTH, Math.min(width, max))));
-    remember(WIDTH, String(this.wide()));
+  limit(width: number): void {
+    this.room.set(Math.floor(width));
+  }
+
+  resize(width: number): void {
+    this.wanted.set(Math.round(Math.max(SOURCE_MIN_WIDTH, Math.min(width, this.maxWidth()))));
+    remember(WIDTH, String(this.wanted()));
   }
 }
 

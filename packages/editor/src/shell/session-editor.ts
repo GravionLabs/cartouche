@@ -22,6 +22,7 @@ import { ShortcutsDialog } from '../shortcuts/shortcuts-dialog';
 import { kindShortcuts, mayRun, SHORTCUTS, shortcutOf } from '../shortcuts/shortcuts';
 import { DiagramDetails } from './diagram-details';
 import { LazyPart } from './lazy-part';
+import { TOOLBAR_MENUS } from './menu-loaders';
 import { SOURCE_PANEL } from './source-panel-loader';
 import { SourcePanelState } from './source-panel-state';
 import { SourceResizer } from './source-resizer';
@@ -74,7 +75,7 @@ export class SessionEditor {
   private readonly lazy = viewChild<LazyPart>('sourceLazy');
 
   protected readonly sourcePanel = inject(SOURCE_PANEL);
-  protected readonly toolbarMenus = () => import('./toolbar-menus').then((m) => m.ToolbarMenus);
+  protected readonly toolbarMenus = inject(TOOLBAR_MENUS);
   protected readonly menuBindings = [inputBinding('document', () => this.shown()[0])];
   protected readonly panelBindings = [
     inputBinding('document', () => this.shown()[0]),

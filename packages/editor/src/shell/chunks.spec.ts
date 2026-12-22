@@ -14,10 +14,13 @@ import { MemoryHost } from '../host/memory-host';
 import { CODE_EDITOR_FACTORY, type CodeEditorFactory } from '../source/code-editor';
 import { SourcePanel } from '../source/source-panel';
 import { DocumentFiles } from './document-files';
+import { ExportMenu } from './export-menu';
+import { EXPORT_MENU, TOOLBAR_MENUS } from './menu-loaders';
 import { NewDialog } from './new-dialog';
 import { NEW_DIALOG } from './new-dialog-loader';
 import { TestingProgram } from './testing-program';
 import { SOURCE_PANEL } from './source-panel-loader';
+import { ToolbarMenus } from './toolbar-menus';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -44,6 +47,8 @@ describe('chunks that are loaded later', () => {
   const editor: DiagramEditorKind<Boxes> = { ...boxEditor, load };
   const panel = vi.fn<() => Promise<typeof SourcePanel>>(async () => SourcePanel);
   const dialog = vi.fn<() => Promise<typeof NewDialog>>(async () => NewDialog);
+  const toolbarMenus = vi.fn<() => Promise<typeof ToolbarMenus>>(async () => ToolbarMenus);
+  const exportMenu = vi.fn<() => Promise<typeof ExportMenu>>(async () => ExportMenu);
   const codeEditor = vi.fn<CodeEditorFactory>(async () => ({
     setText: () => {},
     showError: () => {},
@@ -59,6 +64,8 @@ describe('chunks that are loaded later', () => {
     load.mockReset().mockImplementation(boxes);
     panel.mockClear();
     dialog.mockClear();
+    toolbarMenus.mockClear();
+    exportMenu.mockClear();
     codeEditor.mockClear();
     host = new MemoryHost({ files: { 'a.boxes': text('t') } });
     await host.drafts!.write({
@@ -73,6 +80,8 @@ describe('chunks that are loaded later', () => {
         provideEditorKinds(editor),
         { provide: SOURCE_PANEL, useValue: panel },
         { provide: NEW_DIALOG, useValue: dialog },
+        { provide: TOOLBAR_MENUS, useValue: toolbarMenus },
+        { provide: EXPORT_MENU, useValue: exportMenu },
         { provide: CODE_EDITOR_FACTORY, useValue: codeEditor },
       ],
     });
@@ -213,6 +222,33 @@ describe('chunks that are loaded later', () => {
 
     await click('.source-toggle');
     expect(element.querySelector('cx-source-panel')).toBeNull();
+  });
+
+  it.each([
+    {
+      menu: 'the menus of the toolbar',
+      loader: toolbarMenus,
+      said: 'The menus of the toolbar could not be loaded.',
+      shown: 'cx-toolbar-menus cx-grid-menu',
+    },
+    {
+      menu: 'the export menu',
+      loader: exportMenu,
+      said: 'The export menu could not be loaded.',
+      shown: 'cx-export-menu [data-action=export]',
+    },
+  ])('says that $menu could not be loaded, and loads it when tried again', async (part) => {
+    part.loader.mockImplementationOnce(lost);
+
+    await create();
+
+    expect(element.querySelector('cx-lazy [role=alert]')?.textContent).toContain(part.said);
+    expect(element.querySelector(part.shown)).toBeNull();
+
+    await click('cx-lazy [data-retry]');
+
+    expect(element.querySelector('cx-lazy [role=alert]')).toBeNull();
+    expect(element.querySelector(part.shown)).not.toBeNull();
   });
 
   it('loads the text editor of the source panel again when tried again', async () => {

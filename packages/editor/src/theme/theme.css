@@ -23,6 +23,11 @@
   --cx-card-border-color: var(--h-surface-500);
   --cx-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
   --cx-unsaved-color: #fbbf24;
+  /* The pressed ground of Helix is too light for the text on it. */
+  --h-button-outlined-secondary-active-background: var(
+    --h-button-outlined-secondary-hover-background
+  );
+  --h-button-outlined-primary-active-background: var(--h-button-outlined-primary-hover-background);
   --cx-float-shadow: 0 4px 14px rgb(0 0 0 / 55%), 0 1px 3px rgb(0 0 0 / 40%);
 }
 
@@ -54,6 +59,18 @@
   --h-button-text-secondary-active-background: #333333;
   /* A dark shadow does not show on black: a light glow does. */
   --cx-float-shadow: 0 0 12px rgb(255 255 255 / 35%);
+}
+
+/*
+ * WCAG 1.4.11: the line around a button is 3:1 against its ground. Helix takes a pale or a dark
+ * shade of the color for outlined buttons; here it is the color of their text. The cards of samples
+ * in the dialog of New are outlined with `--cx-button-border-color`.
+ */
+:root,
+:root.app-dark {
+  --h-button-outlined-primary-border-color: var(--h-button-outlined-primary-color);
+  --h-button-outlined-secondary-border-color: var(--h-button-outlined-secondary-color);
+  --cx-button-border-color: var(--h-text-muted-color);
 }
 
 /*
