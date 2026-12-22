@@ -2,6 +2,15 @@ export { classDiagramKind } from './class/kind';
 export { renderClassDiagramMarkdown } from './class/markdown';
 export { renderClassDiagramMermaid } from './class/mermaid';
 export {
+  CLASS_MARKERS,
+  CLASS_RELATION_STYLES,
+  classMarkerDefs,
+  type ClassMarker,
+  type ClassMarkerName,
+  type RelationStyle,
+} from './class/markers';
+export { renderClassDiagramSvg } from './class/svg';
+export {
   CLASS_DIAGRAM_KIND,
   CLASS_DIAGRAM_VERSION,
   RELATION_KINDS,

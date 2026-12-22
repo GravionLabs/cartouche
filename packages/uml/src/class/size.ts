@@ -24,21 +24,33 @@ export function textSize(text: string): Size {
   };
 }
 
+export interface Compartment {
+  readonly part: 'head' | 'attributes' | 'methods' | 'notes';
+  readonly texts: readonly string[];
+}
+
+/** The measures of the card of a class that its size is made of, for whoever draws it. */
+export const CARD = { line: LINE, paddingX: PADDING_X, paddingY: PADDING_Y } as const;
+
 /**
- * The size of the box of a class: a head with stereotype and name, then one compartment each for
- * attributes, methods and notes; an empty compartment is left out.
+ * The parts of the box of a class from top to bottom: a head with stereotype and name, then one
+ * compartment each for attributes, methods and notes; an empty compartment is left out.
  */
+export function classCompartments(c: Class): readonly Compartment[] {
+  const compartments: Compartment[] = [
+    { part: 'head', texts: [...(c.stereotype ? [`«${c.stereotype}»`] : []), c.name] },
+    { part: 'attributes', texts: c.attributes.map(attributeText) },
+    { part: 'methods', texts: c.methods.map(methodText) },
+    { part: 'notes', texts: c.notes ?? [] },
+  ];
+  return compartments.filter(({ texts }) => texts.length > 0);
+}
+
+/** The size of the box of a class. */
 export function classSize(c: Class): Size {
-  const compartments = [
-    [...(c.stereotype ? [`«${c.stereotype}»`] : []), c.name],
-    c.attributes.map(attributeText),
-    c.methods.map(methodText),
-    c.notes ?? [],
-  ]
-    .filter((texts) => texts.length > 0)
-    .map((texts) => textSize(texts.join('\n')));
+  const sizes = classCompartments(c).map(({ texts }) => textSize(texts.join('\n')));
   return {
-    width: Math.max(MIN_WIDTH, ...compartments.map(({ width }) => width + 2 * PADDING_X)),
-    height: compartments.reduce((sum, { height }) => sum + height + 2 * PADDING_Y, 0),
+    width: Math.max(MIN_WIDTH, ...sizes.map(({ width }) => width + 2 * PADDING_X)),
+    height: sizes.reduce((sum, { height }) => sum + height + 2 * PADDING_Y, 0),
   };
 }

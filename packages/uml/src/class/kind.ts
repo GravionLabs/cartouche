@@ -5,14 +5,12 @@ import { renderClassDiagramMermaid } from './mermaid';
 import { CLASS_DIAGRAM_KIND, CLASS_DIAGRAM_VERSION, type ClassDiagram } from './model';
 import { parseClassDiagram } from './parse';
 import { serializeClassDiagram } from './serialize';
+import { renderClassDiagramSvg } from './svg';
 import { validateClassDiagram } from './validate';
 
 const LISTS = ['packages', 'classes', 'relations'] as const;
 
-/**
- * Class diagrams for the registry of a program. It reads, writes, validates and lays out; `svg`
- * (#24) fails until it exists.
- */
+/** Class diagrams for the registry of a program. */
 export const classDiagramKind: DiagramKind<ClassDiagram, ClassDiagramLayout> = {
   id: CLASS_DIAGRAM_KIND,
   label: 'Class diagram',
@@ -43,9 +41,7 @@ export const classDiagramKind: DiagramKind<ClassDiagram, ClassDiagramLayout> = {
     return known && typeof index === 'number' ? model[known][index]?.id : undefined;
   },
 
-  svg: () => {
-    throw new Error('Class diagrams cannot be drawn yet');
-  },
+  svg: renderClassDiagramSvg,
   exporters: [
     {
       id: 'mermaid',
