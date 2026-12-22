@@ -212,10 +212,10 @@ describe('Canvas', () => {
       };
       const flowSelects = (id: string) =>
         inside(FDraggableDirective).fSelectionChange.emit(new FSelectionChangeEvent([id], [], []));
-      const input = (type: string) =>
+      const input = (type: string, init: KeyboardEventInit = { key: 'x' }) =>
         element
           .querySelector('f-flow')!
-          .dispatchEvent(new KeyboardEvent(type, { key: 'x', bubbles: true }));
+          .dispatchEvent(new KeyboardEvent(type, { bubbles: true, ...init }));
       function reducedMotion(matches: boolean): void {
         vi.stubGlobal('matchMedia', () => ({ matches }));
       }
@@ -295,6 +295,20 @@ describe('Canvas', () => {
         drawFrames();
 
         expect(at()).toEqual({ x: -530, y: 160 });
+      });
+
+      it.each<[string, KeyboardEventInit]>([
+        ['a modifier', { key: 'Control', ctrlKey: true }],
+        ['a repeating modifier', { key: 'Shift', shiftKey: true, repeat: true }],
+        ['a repeating key', { key: 'x', repeat: true }],
+      ])('never moves for a click while %s is held', (_, held) => {
+        input('pointerdown');
+        input('keydown', held);
+        flowSelects('far');
+        TestBed.tick();
+        drawFrames();
+
+        expect(at()).toEqual({ x: 0, y: 0 });
       });
 
       it('never moves for a click', () => {

@@ -63,6 +63,9 @@ import { GridPreference } from './grid-preference';
 /** The radius of the corners of a line with a path. */
 const CORNER = 8;
 
+/** Held with a click; they select nothing themselves. */
+const MODIFIERS = new Set(['Alt', 'AltGraph', 'Control', 'Meta', 'Shift']);
+
 /** A point of a node where a line ends: a connector of its own, so that lines do not share one. */
 interface Anchor extends CanvasPoint {
   readonly id: string;
@@ -270,7 +273,11 @@ export class Canvas implements OnDestroy {
     });
     // Before f-flow handles them, which says at once what a key has selected.
     const element = this.element.nativeElement;
-    element.addEventListener('keydown', () => (this.byKeyboard = true), true);
+    // A held key repeats while a pointer is down, and f-flow reports a click only when it is up.
+    const onKey = ({ key, repeat }: KeyboardEvent) => {
+      if (!repeat && !MODIFIERS.has(key)) this.byKeyboard = true;
+    };
+    element.addEventListener('keydown', onKey, true);
     element.addEventListener('pointerdown', () => (this.byKeyboard = false), true);
   }
 
