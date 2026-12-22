@@ -1,9 +1,9 @@
 // How much room the texts of the relations between two classes need, for whoever places the cards.
 
+import { textSize } from '@gravionlabs/cartouche-drawing';
 import type { Size } from '@gravionlabs/cartouche-format';
 import { CLASS_MARKERS, CLASS_RELATION_STYLES } from './markers';
 import type { Relation } from './model';
-import { textSize } from './size';
 
 /** How far from its end a multiplicity starts, along a line that runs across and one that runs down. */
 export const MULTIPLICITY_ALONG = { across: 20, down: 5 } as const;

@@ -1,13 +1,12 @@
 // Where the lines and texts of the relations go, once: the SVG and the canvas draw the same.
 
+import { distance, toward, textSize } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect, Size } from '@gravionlabs/cartouche-format';
-import { distance, toward } from '../svg/markup';
 import { type Ends, orthogonal } from '../svg/orthogonal';
 import type { ClassDiagramLayout } from './layout';
 import { CLASS_MARKERS, CLASS_RELATION_STYLES } from './markers';
 import type { ClassDiagram, Relation } from './model';
 import { MULTIPLICITY_ALONG } from './room';
-import { textSize } from './size';
 
 /** The radius of the corners of a line. */
 export const CORNER = 8;

@@ -1,4 +1,4 @@
-import type { NodeColor, SvgOptions } from '@gravionlabs/cartouche-format';
+import type { SvgOptions } from '@gravionlabs/cartouche-format';
 
 // The Helix tokens (`tokens.css` of `@gravionlabs/helix-ui`), written out: an exported file has no
 // CSS variables to resolve, so it must carry plain colors.
@@ -37,23 +37,5 @@ export const THEMES: Readonly<Record<NonNullable<SvgOptions['theme']>, SvgTheme>
   },
 };
 
-/** `--h-<name>-500`, the same in light and dark. */
-const PALETTE: Readonly<Record<string, string>> = {
-  red: '#c76e67',
-  orange: '#d48c67',
-  amber: '#d9aa73',
-  green: '#74b881',
-  teal: '#6eaea3',
-  blue: '#6187c5',
-  purple: '#9973c7',
-  pink: '#c87195',
-} satisfies Record<Exclude<NodeColor, `#${string}`>, string>;
-
 /** `--h-font-family-sans` */
 export const FONT = "'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif";
-
-/** The plain color of an accent; the primary one without. */
-export function accentColor(color: NodeColor | undefined, theme: SvgTheme): string {
-  if (!color) return theme.primary;
-  return color.startsWith('#') ? color : (PALETTE[color] ?? theme.primary);
-}

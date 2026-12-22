@@ -1,4 +1,4 @@
-import { count, sentence } from '../alternative';
+import { count, sentence } from '@gravionlabs/cartouche-drawing';
 import { sequenceElements } from './elements';
 import { layoutSequenceDiagram } from './layout';
 import { messageIds, type SequenceDiagram } from './model';

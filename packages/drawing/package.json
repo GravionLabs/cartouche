@@ -1,0 +1,25 @@
+{
+  "name": "@gravionlabs/cartouche-drawing",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "description": "What every drawn diagram needs: the frame of an SVG, themes, text sizes, text alternatives and escaping. No framework.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./markdown": "./src/markdown.ts",
+    "./mermaid": "./src/mermaid.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@gravionlabs/cartouche-format": "workspace:*"
+  }
+}
