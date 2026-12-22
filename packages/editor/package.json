@@ -6,7 +6,8 @@
   "description": "The editor: canvas, tabs, inspector, source panel (Angular).",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/host/testing.ts"
   },
   "scripts": {
     "test": "ng test --no-watch",

@@ -1,11 +1,11 @@
-// The import directions of ADR 0001 are only as good as the rule that checks them: an update of oxlint that drops or
-// changes the rule would pass `oxlint` in silence. The files below this directory mirror the workspace. Each line
+// The import directions of ADR 0001 and the walls around the editor (ADR 0003) are only as good as the rules that check
+// them: an update of oxlint that drops or changes a rule would pass `oxlint` in silence. The files below this directory mirror the workspace. Each line
 // marked `// forbidden` must be reported, every other line must not.
 import { spawnSync } from 'node:child_process';
 import { globSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const RULE = 'no-restricted-imports';
+const RULES = ['no-restricted-imports', 'no-restricted-globals', 'no-restricted-properties'];
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const oxlint = fileURLToPath(new URL('../node_modules/oxlint/bin/oxlint', import.meta.url));
 
@@ -48,16 +48,16 @@ try {
 }
 const reported = new Set(
   diagnostics
-    .filter((d) => d.code?.includes(RULE))
+    .filter((d) => RULES.some((rule) => d.code?.includes(rule)))
     .map((d) => `${d.filename.replaceAll('\\', '/')}:${d.labels[0].span.line}`),
 );
 
 const missing = [...expected].filter((line) => !reported.has(line));
 const extra = [...reported].filter((line) => !expected.has(line));
 if (expected.size === 0 || missing.length > 0 || extra.length > 0) {
-  console.error(`lint probe: ${RULE} does not hold the import directions of ADR 0001`);
+  console.error(`lint probe: the rules ${RULES.join(', ')} do not hold`);
   for (const line of missing) console.error(`  not reported: ${line}`);
   for (const line of extra) console.error(`  reported, but allowed: ${line}`);
   process.exit(1);
 }
-console.log(`lint probe: ${expected.size} forbidden imports reported, the allowed ones pass`);
+console.log(`lint probe: ${expected.size} forbidden lines reported, the allowed ones pass`);

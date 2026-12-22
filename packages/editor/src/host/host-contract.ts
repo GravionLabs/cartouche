@@ -1,0 +1,278 @@
+/**
+ * The contract tests of {@link Host}: every host runs them. A host that leaves an ability out skips its tests and has
+ * to refuse the calls instead.
+ */
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  HostError,
+  HostExtensionToken,
+  HostUnsupportedError,
+  type FileRef,
+  type Host,
+  type HostAbility,
+  type OpenedFile,
+} from './host';
+
+/**
+ * A host with the world around it, so that the tests can play the user and the other programs. A harness implements
+ * what the abilities of its host need; the rest is never called.
+ */
+export interface HostHarness {
+  readonly host: Host;
+  /** Creates or changes a file as another program would. */
+  writeFile(name: string, content: string): void | Promise<void>;
+  readFile(name: string): string | undefined | Promise<string | undefined>;
+  /** What the user picks in the next open dialog. */
+  pickNext(...names: string[]): void;
+  /** The user cancels the next dialog. */
+  cancelNextDialog(): void;
+  answerNext(id: string): void;
+  failNextWrite(code: 'no-space'): void;
+  requestOpen(name: string): void | Promise<void>;
+  /** Changes the document of the session as another editor would. */
+  changeDocument(text: string): void | Promise<void>;
+  dispose?(): void | Promise<void>;
+}
+
+const FILTERS = [{ description: 'Diagrams', patterns: ['*.uml.yaml'] }];
+const A = 'a.uml.yaml';
+const B = 'b.uml.yaml';
+
+export function describeHostContract(
+  name: string,
+  abilities: readonly HostAbility[],
+  create: () => HostHarness | Promise<HostHarness>,
+): void {
+  const has = (ability: HostAbility) => abilities.includes(ability);
+
+  describe(`Host contract: ${name}`, () => {
+    let harness: HostHarness;
+    let host: Host;
+
+    beforeEach(async () => {
+      harness = await create();
+      host = harness.host;
+    });
+
+    afterEach(async () => {
+      await harness.dispose?.();
+    });
+
+    async function openFile(file: string, content: string): Promise<OpenedFile> {
+      await harness.writeFile(file, content);
+      harness.pickNext(file);
+      const [opened] = (await host.open({ filters: FILTERS })) ?? [];
+      if (!opened) throw new Error(`${file} was not opened`);
+      return opened;
+    }
+
+    const failsWith = (call: Promise<unknown>, code: HostError['code']) =>
+      expect(call).rejects.toSatisfy((e) => e instanceof HostError && e.code === code);
+
+    it('offers the abilities it is tested with', () => {
+      expect([...host.abilities].sort()).toEqual([...abilities].sort());
+      expect(host.drafts !== undefined).toBe(has('drafts'));
+      expect(host.session !== undefined).toBe(has('document-session'));
+    });
+
+    it('resolves a question to the chosen answer, or to null when cancelled', async () => {
+      const question = { title: 'T', message: 'M', answers: [{ id: 'yes', label: 'Yes' }] };
+      harness.answerNext('yes');
+      await expect(host.confirm(question)).resolves.toBe('yes');
+      harness.cancelNextDialog();
+      await expect(host.confirm(question)).resolves.toBeNull();
+    });
+
+    it('copies text', async () => {
+      await expect(host.copy({ text: 'x' })).resolves.toBeUndefined();
+    });
+
+    it('knows no extension nobody offers', () => {
+      expect(host.extension(new HostExtensionToken<string>('unknown'))).toBeUndefined();
+    });
+
+    describe.skipIf(!has('files'))('files', () => {
+      it('opens the file the user picks', async () => {
+        const opened = await openFile(A, 'one');
+        expect(opened.ref.name).toBe(A);
+        expect(opened.content).toBe('one');
+      });
+
+      it('opens several files only when asked to', async () => {
+        await harness.writeFile(A, 'a');
+        await harness.writeFile(B, 'b');
+        harness.pickNext(A, B);
+        const opened = await host.open({ filters: FILTERS, multiple: true });
+        expect(opened?.map((file) => file.content)).toEqual(['a', 'b']);
+      });
+
+      it('answers a cancelled dialog with null or false and writes nothing', async () => {
+        harness.cancelNextDialog();
+        await expect(host.open({ filters: FILTERS })).resolves.toBeNull();
+        harness.cancelNextDialog();
+        await expect(host.saveAs(A, 'x')).resolves.toBeNull();
+        harness.cancelNextDialog();
+        await expect(
+          host.exportFiles([{ name: 'a.svg', mediaType: 'image/svg+xml', content: '<svg/>' }]),
+        ).resolves.toBe(false);
+        expect(await harness.readFile(A)).toBeUndefined();
+      });
+
+      it('saves as a new file', async () => {
+        const ref = await host.saveAs(A, 'new');
+        expect(ref?.name).toBe(A);
+        expect(await harness.readFile(A)).toBe('new');
+      });
+
+      it('exports files', async () => {
+        await expect(
+          host.exportFiles([{ name: 'a.svg', mediaType: 'image/svg+xml', content: '<svg/>' }]),
+        ).resolves.toBe(true);
+      });
+
+      it('reports a failed write and leaves the file as it was', async () => {
+        await harness.writeFile(A, 'old');
+        harness.failNextWrite('no-space');
+        await failsWith(host.saveAs(A, 'new'), 'no-space');
+        expect(await harness.readFile(A)).toBe('old');
+      });
+    });
+
+    describe.skipIf(!has('save-in-place'))('save in place', () => {
+      it('writes the file and gives a ref that saves again', async () => {
+        const { ref } = await openFile(A, 'one');
+        const saved = await host.save(ref, 'two');
+        await host.save(saved, 'three');
+        expect(await harness.readFile(A)).toBe('three');
+      });
+
+      it('does not overwrite a file that changed on disk', async () => {
+        const { ref } = await openFile(A, 'one');
+        await harness.writeFile(A, 'theirs');
+        await failsWith(host.save(ref, 'mine'), 'changed-on-disk');
+        expect(await harness.readFile(A)).toBe('theirs');
+      });
+
+      it('reports a failed write, keeps the file and lets the same ref try again', async () => {
+        const { ref } = await openFile(A, 'one');
+        harness.failNextWrite('no-space');
+        await failsWith(host.save(ref, 'two'), 'no-space');
+        expect(await harness.readFile(A)).toBe('one');
+        await host.save(ref, 'two');
+        expect(await harness.readFile(A)).toBe('two');
+      });
+    });
+
+    describe.skipIf(!has('watch'))('watch', () => {
+      it('reports changes by others until stopped', async () => {
+        const { ref } = await openFile(A, 'one');
+        const changed = vi.fn<() => void>();
+        const stop = host.watch(ref, changed);
+        await harness.writeFile(A, 'two');
+        await vi.waitFor(() => expect(changed).toHaveBeenCalled());
+        stop();
+        changed.mockClear();
+        await harness.writeFile(A, 'three');
+        expect(changed).not.toHaveBeenCalled();
+      });
+    });
+
+    describe.skipIf(!has('open-requests'))('open requests', () => {
+      it('passes on requested files until stopped', async () => {
+        await harness.writeFile(A, 'one');
+        const open = vi.fn<(file: OpenedFile) => void>();
+        const stop = host.onOpenRequest(open);
+        await harness.requestOpen(A);
+        await vi.waitFor(() => expect(open).toHaveBeenCalledOnce());
+        expect(open.mock.lastCall?.[0].content).toBe('one');
+        stop();
+        await harness.requestOpen(A);
+        expect(open).toHaveBeenCalledOnce();
+      });
+    });
+
+    describe.skipIf(!has('recent-files'))('recent files', () => {
+      it('lists opened files once, the newest first, and opens them again', async () => {
+        await openFile(A, 'a');
+        await openFile(B, 'b');
+        await openFile(A, 'a');
+        const recent = await host.recentFiles();
+        expect(recent.map((file) => file.name)).toEqual([A, B]);
+        await expect(host.openRecent(recent[1]!)).resolves.toMatchObject({ content: 'b' });
+      });
+    });
+
+    describe.skipIf(!has('drafts'))('drafts', () => {
+      it('writes, replaces and removes drafts by id', async () => {
+        const drafts = host.drafts!;
+        const draft = { id: '1', name: A, content: 'one', savedAt: '2026-01-01T00:00:00Z' };
+        await drafts.write(draft);
+        await drafts.write({ ...draft, content: 'two' });
+        await expect(drafts.list()).resolves.toEqual([{ ...draft, content: 'two' }]);
+        await drafts.remove('1');
+        await expect(drafts.list()).resolves.toEqual([]);
+      });
+    });
+
+    describe.skipIf(!has('clipboard-image'))('clipboard image', () => {
+      it('copies an image', async () => {
+        await expect(host.copy({ image: new Uint8Array([1]) })).resolves.toBeUndefined();
+      });
+    });
+
+    describe.skipIf(!has('native-menu'))('native menu', () => {
+      it('takes commands', () => {
+        expect(() => host.setCommands([{ id: 'x', label: 'X', run: () => {} }])).not.toThrow();
+      });
+    });
+
+    describe.skipIf(!has('document-session'))('document session', () => {
+      it('takes an edit made on the current version', async () => {
+        const session = host.session!;
+        const { version } = await session.read();
+        const edited = await session.edit('mine', version);
+        expect(edited.text).toBe('mine');
+        expect(edited.version).not.toBe(version);
+        await expect(session.read()).resolves.toEqual(edited);
+      });
+
+      it('reports changes by others and refuses an edit made on an old version', async () => {
+        const session = host.session!;
+        const { version } = await session.read();
+        const changed = vi.fn<() => void>();
+        const stop = session.onChange(changed);
+        await harness.changeDocument('theirs');
+        await vi.waitFor(() => expect(changed).toHaveBeenCalled());
+        await failsWith(session.edit('mine', version), 'changed-on-disk');
+        await expect(session.read()).resolves.toMatchObject({ text: 'theirs' });
+        stop();
+        changed.mockClear();
+        await harness.changeDocument('again');
+        expect(changed).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('what it never can', () => {
+      const ref: FileRef = { name: A };
+      const refused: readonly (readonly [HostAbility, string, () => unknown])[] = [
+        ['files', 'open', () => host.open({ filters: FILTERS })],
+        ['files', 'saveAs', () => host.saveAs(A, 'x')],
+        ['files', 'exportFiles', () => host.exportFiles([])],
+        ['save-in-place', 'save', () => host.save(ref, 'x')],
+        ['watch', 'watch', () => host.watch(ref, () => {})],
+        ['open-requests', 'onOpenRequest', () => host.onOpenRequest(() => {})],
+        ['recent-files', 'recentFiles', () => host.recentFiles()],
+        ['recent-files', 'openRecent', () => host.openRecent({ id: A, name: A })],
+        ['clipboard-image', 'copy of an image', () => host.copy({ image: new Uint8Array() })],
+        ['native-menu', 'setCommands', () => host.setCommands([])],
+      ];
+
+      for (const [ability, label, call] of refused) {
+        it.skipIf(has(ability))(`refuses ${label}`, async () => {
+          // Some calls throw at once, the others reject.
+          await expect(async () => await call()).rejects.toThrow(HostUnsupportedError);
+        });
+      }
+    });
+  });
+}

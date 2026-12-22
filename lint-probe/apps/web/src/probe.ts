@@ -3,3 +3,4 @@ import '@gravionlabs/cartouche-uml';
 import '@gravionlabs/cartouche-editor';
 import '@gravionlabs/cartouche-editor-protocol'; // forbidden
 import '@gravionlabs/cartouche'; // forbidden
+window.showOpenFilePicker(); // allowed, a host lives here
