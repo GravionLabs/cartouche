@@ -35,12 +35,12 @@ export class CanvasControls {
     this.topPanels.add(panel);
   }
 
-  /** Where the panels at the right are now, in the coordinates of the window. */
+  /** Where the panels of {@link cover} are now, in the coordinates of the window. */
   covered(): DOMRect[] {
     return rects(this.panels);
   }
 
-  /** As {@link covered}, for the panels at the top. */
+  /** As {@link covered}, for the panels of {@link coverTop}. */
   coveredTop(): DOMRect[] {
     return rects(this.topPanels);
   }

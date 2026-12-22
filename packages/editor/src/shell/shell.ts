@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { HxButton, HxTooltip } from '@gravionlabs/helix-ui';
 import { CanvasControls } from '../canvas/canvas-controls';
+import { CoversCanvas } from '../canvas/covers-canvas';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
@@ -43,6 +44,7 @@ import { EditorToolbar } from './toolbar';
   selector: 'cx-shell',
   // The source panel and the menus are chunks of their own, loaded by `LazyPart`.
   imports: [
+    CoversCanvas,
     DiagramDetails,
     DocumentTabs,
     DraftBanner,

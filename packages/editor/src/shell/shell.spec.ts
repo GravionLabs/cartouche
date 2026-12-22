@@ -8,6 +8,7 @@ import {
   FSelectionChangeEvent,
   FZoomDirective,
 } from '@foblex/flow';
+import { CanvasControls } from '../canvas/canvas-controls';
 import { DocumentRegistry } from '../documents/document-registry';
 import { DocumentStore } from '../documents/document-store';
 import { type CommandContribution, provideEditorKinds } from '../documents/editor-kind';
@@ -194,6 +195,24 @@ describe('Shell', () => {
     ]);
     // Undo and redo, the problems and the view.
     expect(element.querySelectorAll('cx-editor-toolbar .divider')).toHaveLength(2);
+  });
+
+  it('tells the canvas of a document that its toolbar floats over it', async () => {
+    const panels = (id: string) => [
+      ...registry
+        .documents()
+        .find((document) => document.id === id)!
+        .injector.get(CanvasControls)['panels'],
+    ];
+    const toolbar = () => element.querySelector('cx-editor-toolbar')!;
+    const first = await create();
+    expect(panels(first.id)).toContain(toolbar());
+
+    const gone = toolbar();
+    const second = await create();
+
+    expect(panels(second.id)).toContain(toolbar());
+    expect(panels(first.id)).not.toContain(gone);
   });
 
   it('shows the shortcut in the tooltip', async () => {

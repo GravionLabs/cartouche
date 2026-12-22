@@ -1,7 +1,16 @@
 import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { FCanvasComponent, FConnectionComponent, FZoomDirective } from '@foblex/flow';
+import {
+  FCanvasComponent,
+  FConnectionComponent,
+  FDraggableDirective,
+  FFlowComponent,
+  FSelectionChangeEvent,
+  FZoomDirective,
+} from '@foblex/flow';
+import { DocumentStore } from '../documents/document-store';
+import { Selection } from '../documents/view-state';
 import { Canvas } from './canvas';
 import styles from './canvas.css' with { loader: 'text' };
 import { CanvasControls } from './canvas-controls';
@@ -19,10 +28,25 @@ interface Box extends CanvasNode {
   readonly title: string;
 }
 
+const model = signal({});
+
+/** `near` is beside the panel of the tests below, `far` and the group `g` are under it. */
+const LAYOUT = {
+  elements: new Map([
+    ['near', { x: 100, y: 100, width: 160, height: 80 }],
+    ['far', { x: 800, y: 100, width: 160, height: 80 }],
+    ['g', { x: 800, y: 100, width: 160, height: 80 }],
+  ]),
+};
+
 @Component({
   imports: [Canvas, CanvasNodeTemplate],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [CanvasControls],
+  providers: [
+    CanvasControls,
+    Selection,
+    { provide: DocumentStore, useValue: { model, kind: { layout: () => LAYOUT } } },
+  ],
   template: `
     <cx-canvas [nodes]="nodes()" [groups]="groups()" [connections]="connections()">
       <ng-template cxNode [cxNodeOf]="nodes()" let-node>
@@ -180,6 +204,28 @@ describe('Canvas', () => {
       expect(canvas.transform.position).toEqual({ x: 350 - 880, y: 300 - 140 });
     });
 
+    it('keeps clear of panels at other sides too', () => {
+      const canvas = underPanel();
+      const toolbar = document.createElement('div');
+      vi.spyOn(toolbar, 'getBoundingClientRect').mockReturnValue(box(0, 500, 700, 100));
+      fixture.debugElement.query(By.directive(Canvas)).injector.get(CanvasControls).cover(toolbar);
+
+      fixture.componentInstance.canvas().reveal({ x: 100, y: 550, width: 160, height: 80 }, false);
+
+      expect(canvas.transform.position).toEqual({ x: 350 - 180, y: 250 - 590 });
+    });
+
+    it('keeps clear of a panel at the top, as the card with the details', () => {
+      const canvas = underPanel();
+      const card = document.createElement('div');
+      vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(box(0, 0, 700, 100));
+      fixture.debugElement.query(By.directive(Canvas)).injector.get(CanvasControls).coverTop(card);
+
+      fixture.componentInstance.canvas().reveal({ x: 100, y: 50, width: 160, height: 80 }, false);
+
+      expect(canvas.transform.position).toEqual({ x: 350 - 180, y: 350 - 90 });
+    });
+
     it('uses the whole width when the panel leaves too little room', () => {
       const canvas = underPanel(box(100, 0, 900, 600));
 
@@ -207,7 +253,128 @@ describe('Canvas', () => {
 
       element.querySelector<HTMLElement>('.f-group')!.focus();
 
-      expect(canvas.transform.position).toEqual({ x: -530, y: 160 });
+      await vi.waitFor(() => expect(canvas.transform.position).toEqual({ x: -530, y: 160 }));
+    });
+
+    describe('selection', () => {
+      let frames: FrameRequestCallback[];
+      let canvas: FCanvasComponent;
+      const at = () => canvas.transform.position;
+      const selection = () =>
+        fixture.debugElement.query(By.directive(Canvas)).injector.get(Selection);
+      const drawFrames = () => {
+        while (frames.length) frames.shift()!(0);
+      };
+      const flowSelects = (id: string) =>
+        inside(FDraggableDirective).fSelectionChange.emit(new FSelectionChangeEvent([id], [], []));
+      const input = (type: string, init: KeyboardEventInit = { key: 'x' }) =>
+        element
+          .querySelector('f-flow')!
+          .dispatchEvent(new KeyboardEvent(type, { bubbles: true, ...init }));
+      function reducedMotion(matches: boolean): void {
+        vi.stubGlobal('matchMedia', () => ({ matches }));
+      }
+
+      beforeEach(async () => {
+        canvas = underPanel();
+        // Drawn: f-flow does not report that in jsdom by itself.
+        inside(FFlowComponent).fFullRendered.emit('flow');
+        await fixture.whenStable();
+        frames = [];
+        vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame));
+      });
+
+      afterEach(() => vi.unstubAllGlobals());
+
+      async function selectElsewhere(...ids: string[]): Promise<void> {
+        selection().set(ids);
+        TestBed.tick();
+        drawFrames();
+      }
+
+      it('brings an element selected elsewhere into the free area, with a movement', async () => {
+        const animate = vi.spyOn(canvas, 'redrawWithAnimation');
+
+        await selectElsewhere('far');
+
+        expect(at()).toEqual({ x: -530, y: 160 });
+        expect(animate).toHaveBeenCalled();
+      });
+
+      it('moves without animation where motion is to be reduced', async () => {
+        reducedMotion(true);
+        const animate = vi.spyOn(canvas, 'redrawWithAnimation');
+
+        await selectElsewhere('far');
+
+        expect(at()).toEqual({ x: -530, y: 160 });
+        expect(animate).not.toHaveBeenCalled();
+      });
+
+      it('does not animate when the model changed together with the selection', async () => {
+        const animate = vi.spyOn(canvas, 'redrawWithAnimation');
+
+        model.set({});
+        await selectElsewhere('far');
+
+        expect(at()).toEqual({ x: -530, y: 160 });
+        expect(animate).not.toHaveBeenCalled();
+      });
+
+      it('animates again once a change has been drawn', async () => {
+        const animate = vi.spyOn(canvas, 'redrawWithAnimation');
+        model.set({});
+        TestBed.tick();
+        drawFrames();
+
+        await selectElsewhere('far');
+
+        expect(animate).toHaveBeenCalled();
+      });
+
+      it('leaves the view for one that is completely visible', async () => {
+        await selectElsewhere('near');
+
+        expect(at()).toEqual({ x: 0, y: 0 });
+      });
+
+      it('leaves the view when several are selected at once', async () => {
+        await selectElsewhere('far', 'g');
+
+        expect(at()).toEqual({ x: 0, y: 0 });
+      });
+
+      it('brings an element selected with the keyboard into view', () => {
+        input('keydown');
+        flowSelects('far');
+        drawFrames();
+
+        expect(at()).toEqual({ x: -530, y: 160 });
+      });
+
+      it.each<[string, KeyboardEventInit]>([
+        ['a modifier', { key: 'Control', ctrlKey: true }],
+        ['a repeating modifier', { key: 'Shift', shiftKey: true, repeat: true }],
+        ['a repeating key', { key: 'x', repeat: true }],
+      ])('never moves for a click while %s is held', (_, held) => {
+        input('pointerdown');
+        input('keydown', held);
+        flowSelects('far');
+        TestBed.tick();
+        drawFrames();
+
+        expect(at()).toEqual({ x: 0, y: 0 });
+      });
+
+      it('never moves for a click', () => {
+        input('keydown');
+        input('pointerdown');
+        flowSelects('far');
+        TestBed.tick();
+        drawFrames();
+
+        expect(at()).toEqual({ x: 0, y: 0 });
+      });
     });
 
     it('waits two frames for an element that was just added, and does not animate', () => {
