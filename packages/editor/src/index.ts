@@ -31,6 +31,7 @@ export {
   type CommandContribution,
   type CommandGroup,
   type LayoutContribution,
+  type ArrangeContribution,
 } from './documents/editor-kind';
 export { DocumentFindings, type ElementMark } from './documents/findings';
 export { DocumentView, Selection, type Viewport } from './documents/view-state';

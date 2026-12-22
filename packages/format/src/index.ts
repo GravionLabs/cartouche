@@ -6,6 +6,8 @@ export {
   SPACING_GAPS,
   isHorizontal,
   isReversed,
+  type Alignment,
+  type Axis,
   type Direction,
   type Spacing,
 } from './direction';
