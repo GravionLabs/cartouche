@@ -25,7 +25,7 @@ The project starts from [Ariadne](https://github.com/GravionLabs/ariadne), an ed
 | Application frame | `@gravionlabs/helix-app` | toolbar, activity bar, panels, status bar and settings of a desktop-like app; used by Nixe, Poimen and MCP Studio |
 | Desktop bindings | `@gravionlabs/helix-tauri` | platform, app version and updater |
 | Source panel | CodeMirror | small enough to load on demand; proven in Ariadne |
-| Layout | dagre (`@dagrejs/dagre`) | runs without a browser |
+| Layout | dagre (`@dagrejs/dagre`); since [ADR 0006](0006-own-layered-layout.md) a rewrite of it | runs without a browser |
 | YAML | `yaml` | keeps positions in the text, which errors and the source panel need |
 | Packages | pnpm workspace | strict dependencies between packages |
 | Tests | Vitest | the same runner for all packages |
