@@ -2,7 +2,7 @@
 
 Guidance for humans and coding agents working in this repository. Generated text (docs, issues, commits, code) is written in US English.
 
-Cartouche is a UML diagram editor for class and sequence diagrams kept as YAML files. There are the web app, the desktop app, the command `cartouche`, the viewer and the skill for coding agents. There is also a VS Code extension, still unpublished, and nothing else is published yet.
+Cartouche is a UML diagram editor for class and sequence diagrams kept as YAML files. There are the web app, the desktop app, the command `cartouche`, the viewer and the skill for coding agents. There is also a VS Code extension, still unpublished; of the rest only the site is published, by `.github/workflows/pages.yml`.
 
 ## Layout
 
