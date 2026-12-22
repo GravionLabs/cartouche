@@ -1,0 +1,131 @@
+/* The lines of a canvas, their ends and texts, and the dots they are drawn from. */
+/* The states of a line: normal, under the pointer, selected. The theme of f-flow styles lines too,
+   so these rules name more to weigh more. */
+cx-canvas .f-flow f-connection.f-connection .f-connection-path,
+cx-canvas .f-flow f-connection.f-connection marker path {
+  stroke: var(--h-text-muted-color);
+  stroke-width: 1.5px;
+}
+
+cx-canvas .f-flow f-connection.f-connection.cx-dashed .f-connection-path {
+  stroke-dasharray: 6 4;
+}
+
+cx-canvas .f-flow f-connection.f-connection marker .cx-marker-none path {
+  fill: none;
+}
+
+cx-canvas .f-flow f-connection.f-connection marker .cx-marker-hollow path {
+  fill: var(--h-surface-card);
+}
+
+cx-canvas .f-flow f-connection.f-connection marker .cx-marker-line path {
+  fill: var(--h-text-muted-color);
+}
+
+cx-canvas .f-flow f-connection.f-connection:hover .f-connection-path,
+cx-canvas .f-flow f-connection.f-connection:hover marker path {
+  stroke: var(--h-text-color);
+}
+
+cx-canvas .f-flow f-connection.f-connection:hover .f-connection-path {
+  stroke-width: 2px;
+}
+
+cx-canvas .f-flow f-connection.f-connection:hover marker .cx-marker-line path {
+  fill: var(--h-text-color);
+}
+
+cx-canvas .f-flow f-connection.f-connection.f-selected .f-connection-path,
+cx-canvas .f-flow f-connection.f-connection.f-selected marker path {
+  stroke: var(--h-primary-color);
+}
+
+cx-canvas .f-flow f-connection.f-connection.f-selected .f-connection-path {
+  stroke-width: 2.5px;
+}
+
+cx-canvas .f-flow f-connection.f-connection.f-selected marker .cx-marker-line path {
+  fill: var(--h-primary-color);
+}
+
+/* f-flow moves what it places away from the ends of a line; a point without a size stays put. */
+cx-canvas .f-flow .f-connection .cx-line-place.f-connection-content {
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  /* Over all lines, so that none runs through a text. */
+  z-index: 1;
+}
+
+cx-canvas .cx-line-text {
+  position: absolute;
+  padding: 0 var(--h-space-1);
+  font-size: var(--h-font-size-xs);
+  line-height: 18px;
+  white-space: pre;
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-content-border-color);
+  border-radius: var(--h-border-radius-sm);
+}
+
+cx-canvas f-connection:hover .cx-line-text {
+  border-color: var(--h-text-muted-color);
+}
+
+cx-canvas f-connection.f-selected .cx-line-text {
+  border-color: var(--h-primary-color);
+}
+
+/* The handles at the ends show on a selected line, which can then be moved. */
+cx-canvas .f-flow f-connection.f-connection .f-connection-drag-handle {
+  fill: transparent;
+  stroke: transparent;
+}
+
+cx-canvas .f-flow f-connection.f-connection.f-selected .f-connection-drag-handle {
+  fill: color-mix(in srgb, var(--h-primary-color) 24%, transparent);
+  stroke: var(--h-primary-color);
+  stroke-width: 2px;
+  cursor: move;
+}
+
+/* Where a line ends on a node: nothing to see. The theme of f-flow draws every connector, so these
+   two say their class twice to weigh more. */
+cx-canvas .f-flow .f-node .cx-anchor.cx-anchor.cx-anchor {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  transform: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+/* The dot a line is drawn from, as Ariadne's connectors: shows on hover, focus and selection. */
+cx-canvas .f-flow .f-node .cx-port.cx-port.cx-port {
+  position: absolute;
+  top: calc(50% - 6px);
+  right: -6px;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  transform: none;
+  cursor: crosshair;
+  background: var(--h-surface-card);
+  border: 2px solid var(--h-primary-color);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+cx-canvas .f-flow .f-node:hover .cx-port.cx-port.cx-port,
+cx-canvas .f-flow .f-node:focus-visible .cx-port.cx-port.cx-port,
+cx-canvas .f-flow .f-node.f-selected .cx-port.cx-port.cx-port {
+  opacity: 1;
+}

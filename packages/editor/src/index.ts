@@ -1,7 +1,17 @@
 export { Canvas } from './canvas/canvas';
 export { CanvasGroupTemplate, CanvasNodeTemplate } from './canvas/canvas-node-template';
 export type { CanvasGroupContext, CanvasNodeContext } from './canvas/canvas-node-template';
-export type { CanvasConnection, CanvasGroup, CanvasMove, CanvasNode } from './canvas/canvas-model';
+export type {
+  CanvasConnection,
+  CanvasGroup,
+  CanvasLink,
+  CanvasMarker,
+  CanvasMove,
+  CanvasNode,
+  CanvasPoint,
+  CanvasRelink,
+  CanvasText,
+} from './canvas/canvas-model';
 export {
   DocumentRegistry,
   type OpenContent,

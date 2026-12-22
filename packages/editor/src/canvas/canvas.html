@@ -1,11 +1,14 @@
 <f-flow
   fDraggable
   [attr.aria-label]="label()"
-  [fCreateConnectionTrigger]="noNewConnection"
+  [fCreateConnectionTrigger]="startsAtPort"
+  [fConnectionWaypointsTrigger]="noWaypoints"
   [fDropToGroup]="false"
   (fFullRendered)="onRendered()"
   (fSelectionChange)="onSelectionChange($event)"
   (fMoveNodes)="onMove($event)"
+  (fCreateConnection)="onCreateConnection($event)"
+  (fReassignConnection)="onReassign($event)"
   (fDeleteSelected)="onDelete($event)"
 >
   <f-background>
@@ -14,13 +17,65 @@
   <f-line-alignment />
   <f-selection-area />
   <f-canvas fZoom [fZoomMinimum]="0.05" [fZoomMaximum]="2">
-    @for (connection of connections(); track connection.id) {
+    <f-connection-for-create class="cx-draft" fType="segment" fBehavior="floating" [fRadius]="8" />
+    @for (connection of lines(); track connection.id) {
       <f-connection
         [fConnectionId]="connection.id"
-        [fSourceId]="connection.sourceId"
-        [fTargetId]="connection.targetId"
-        [fBehavior]="behavior"
-      />
+        [fSourceId]="connection.source"
+        [fTargetId]="connection.target"
+        [fSourceSide]="connection.sourceSide"
+        [fTargetSide]="connection.targetSide"
+        [fType]="connection.type"
+        [fBehavior]="connection.behavior"
+        [fReassignableStart]="true"
+        [class.cx-dashed]="connection.dashed"
+        [attr.aria-label]="connection.label"
+      >
+        @if (connection.start; as marker) {
+          <svg
+            fMarker
+            type="f-connection-marker-start-all-states"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            class="cx-marker"
+            [class]="'cx-marker-' + marker.fill"
+            [attr.data-marker]="marker.name"
+            [width]="marker.width"
+            [height]="marker.height"
+            [refX]="marker.refX"
+            [refY]="marker.refY"
+            [attr.viewBox]="'0 0 ' + marker.width + ' ' + marker.height"
+          >
+            <path [attr.d]="marker.path" />
+          </svg>
+        }
+        @if (connection.finish; as marker) {
+          <svg
+            fMarker
+            type="f-connection-marker-end-all-states"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            class="cx-marker"
+            [class]="'cx-marker-' + marker.fill"
+            [attr.data-marker]="marker.name"
+            [width]="marker.width"
+            [height]="marker.height"
+            [refX]="marker.refX"
+            [refY]="marker.refY"
+            [attr.viewBox]="'0 0 ' + marker.width + ' ' + marker.height"
+          >
+            <path [attr.d]="marker.path" />
+          </svg>
+        }
+        @if (connection.waypoints; as waypoints) {
+          <f-connection-waypoints [waypoints]="waypoints" [visibility]="false" />
+        }
+        @for (text of connection.texts; track text.key) {
+          <span class="cx-line-place" fConnectionContent [position]="text.position">
+            <span class="cx-line-text" [style.transform]="text.transform">{{ text.text }}</span>
+          </span>
+        }
+      </f-connection>
     }
     @for (group of groups(); track group.id) {
       <div
@@ -56,6 +111,26 @@
       >
         @if (nodeTemplate(); as content) {
           <ng-container *ngTemplateOutlet="content.template; context: { $implicit: node }" />
+        }
+        @for (anchor of anchors().get(node.id); track anchor.id) {
+          <span
+            class="cx-anchor"
+            fConnector
+            [fConnectorType]="anchor.type"
+            [fConnectorId]="anchor.id"
+            [style.left.px]="anchor.x"
+            [style.top.px]="anchor.y"
+            aria-hidden="true"
+          ></span>
+        }
+        @if (connectable()) {
+          <span
+            class="cx-port"
+            fConnector
+            fConnectorType="source"
+            [fConnectorId]="portId(node.id)"
+            aria-hidden="true"
+          ></span>
         }
       </div>
     }

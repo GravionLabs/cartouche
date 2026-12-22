@@ -2,6 +2,11 @@
   label="Class diagram"
   [groups]="groups()"
   [nodes]="nodes()"
+  [connections]="connections()"
+  [markers]="markers"
+  [connectable]="true"
+  (connectRequested)="onConnect($event)"
+  (relinked)="onRelinked($event)"
   (moved)="onMoved($event)"
   (deleteRequested)="onDelete($event)"
 >
@@ -55,6 +60,17 @@
     </div>
   </ng-template>
 </cx-canvas>
+@if (drawn(); as link) {
+  <cx-relation-choice
+    [from]="link.from"
+    [to]="link.to"
+    (chosen)="onKind($event)"
+    (cancelled)="onCancel()"
+  />
+}
+@if (connections().length) {
+  <cx-relation-legend />
+}
 @if (empty()) {
   <div class="empty-diagram">
     <p>This class diagram is empty.</p>

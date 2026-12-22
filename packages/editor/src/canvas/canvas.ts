@@ -4,6 +4,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  computed,
   contentChild,
   effect,
   ElementRef,
@@ -17,11 +18,15 @@ import {
 } from '@angular/core';
 import {
   EFConnectionBehavior,
+  EFConnectionConnectableSide,
+  F_CONNECTION_BUILDERS,
   FCanvasComponent,
+  FCreateConnectionEvent,
   FDeleteSelectedEvent,
   FFlowComponent,
   FFlowModule,
   FMoveNodesEvent,
+  FReassignConnectionEvent,
   FSelectionChangeEvent,
   FZoomDirective,
   provideFFlow,
@@ -29,14 +34,35 @@ import {
 } from '@foblex/flow';
 import { DocumentView, Selection, Viewport } from '../documents/view-state';
 import { CanvasControls } from './canvas-controls';
-import { CanvasConnection, CanvasGroup, CanvasMove, CanvasNode } from './canvas-model';
+import {
+  CanvasConnection,
+  CanvasGroup,
+  CanvasLink,
+  CanvasMarker,
+  CanvasMove,
+  CanvasNode,
+  CanvasPoint,
+  CanvasRelink,
+} from './canvas-model';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from './canvas-node-template';
+import { alongRoute, ROUTED, routedBuilder, sideOf } from './connection-lines';
 import { fitPadding } from './fit-padding';
+
+/** The radius of the corners of a line. */
+const CORNER = 8;
+
+/** A point of a node where a line ends: a connector of its own, so that lines do not share one. */
+interface Anchor extends CanvasPoint {
+  readonly id: string;
+  readonly type: 'source' | 'target';
+}
 
 /**
  * The drawing area: a grid that pans (drag) and zooms (wheel, pinch, toolbar), with the nodes and
  * connections it is given. It fills its parent and knows no kind of diagram. Nodes and groups can
  * be dragged and, with the keyboard, reached, grabbed (Space) and moved; it only reports the move.
+ * The same with lines: drawn from the dot of a node to another node, or an end of a selected one
+ * dragged elsewhere, they are only reported.
  *
  * In the injector of a document it keeps zoom, position and selection there, and comes back as it
  * was left.
@@ -46,8 +72,11 @@ import { fitPadding } from './fit-padding';
   imports: [FFlowModule, NgTemplateOutlet],
   templateUrl: './canvas.html',
   // Arrows, Space to move, Delete and select all; off in f-flow unless asked for.
-  providers: [provideFFlow(withA11y())],
-  styleUrl: './canvas.css',
+  providers: [
+    provideFFlow(withA11y()),
+    { provide: F_CONNECTION_BUILDERS, useValue: { [ROUTED]: routedBuilder(CORNER) } },
+  ],
+  styleUrls: ['./canvas.css', './canvas-lines.css'],
   host: { '(document:pointerup)': 'attach()', '(document:pointercancel)': 'attach()' },
   // The styles reach the elements f-flow draws; every rule starts with `cx-canvas`.
   encapsulation: ViewEncapsulation.None,
@@ -57,19 +86,103 @@ export class Canvas implements OnDestroy {
   readonly nodes = input<readonly CanvasNode[]>([]);
   readonly connections = input<readonly CanvasConnection[]>([]);
   readonly groups = input<readonly CanvasGroup[]>([]);
+  /** The ends of lines the connections name. */
+  readonly markers = input<Readonly<Record<string, CanvasMarker>>>({});
+  /** Nodes show a dot to draw a line from. */
+  readonly connectable = input(false);
   /** The name of the drawing area for screen readers. */
   readonly label = input('Diagram');
 
   /** Nodes and groups were dragged or moved with the keyboard, all of one gesture at once. */
   readonly moved = output<readonly CanvasMove[]>();
+  /** A line was drawn from a node to a node, with the pointer or the key `c`. */
+  readonly connectRequested = output<CanvasLink>();
+  /** An end of a connection was dragged to another node. */
+  readonly relinked = output<CanvasRelink>();
   /** The delete key was pressed; the ids of the selected elements. */
   readonly deleteRequested = output<readonly string[]>();
 
   protected readonly nodeTemplate = contentChild(CanvasNodeTemplate);
   protected readonly groupTemplate = contentChild(CanvasGroupTemplate);
-  /** Connections are not drawn by dragging yet; a drag on a node moves it. */
-  protected readonly noNewConnection = () => false;
-  protected readonly behavior = EFConnectionBehavior.FLOATING;
+  /** Only from the dot of a node; a drag anywhere else on a node moves it. */
+  protected readonly startsAtPort = (event: Event) =>
+    (event.target as Element).closest('.cx-port') !== null;
+  protected readonly noWaypoints = () => false;
+
+  /** The connections with what the template needs of their routes. */
+  protected readonly lines = computed(() =>
+    this.connections().map((connection) => {
+      const { id, sourceId, targetId, route } = connection;
+      const markers = this.markers();
+      const end = (name: string | undefined) =>
+        name !== undefined && markers[name] ? { name, ...markers[name] } : undefined;
+      const start = end(connection.startMarker);
+      const finish = end(connection.endMarker);
+      // A straight line has no route to measure along: its texts sit in its middle.
+      const texts = (connection.texts ?? []).map((text) => {
+        const { position, dx, dy } = route
+          ? alongRoute(route, text.position)
+          : { position: 0.5, dx: 0, dy: 0 };
+        return {
+          ...text,
+          position,
+          transform: `translate(${dx}px, ${dy}px) translate(-50%, -50%)`,
+        };
+      });
+      if (!route) {
+        return {
+          ...connection,
+          texts,
+          start,
+          finish,
+          source: sourceId,
+          target: targetId,
+          type: 'straight',
+          behavior: EFConnectionBehavior.FLOATING,
+          sourceSide: EFConnectionConnectableSide.DEFAULT,
+          targetSide: EFConnectionConnectableSide.DEFAULT,
+          waypoints: undefined,
+        };
+      }
+      return {
+        ...connection,
+        texts,
+        start,
+        finish,
+        source: anchorId(id, 'source', sourceId),
+        target: anchorId(id, 'target', targetId),
+        type: ROUTED,
+        behavior: EFConnectionBehavior.FIXED_CENTER,
+        sourceSide: sideOf(route[0]!, route[1]!),
+        targetSide: sideOf(route[route.length - 1]!, route[route.length - 2]!),
+        waypoints: route.map(({ x, y }) => ({ x, y })),
+      };
+    }),
+  );
+
+  /** The ends of the lines at each node, from its top left corner. */
+  protected readonly anchors = computed(() => {
+    const nodes = new Map(this.nodes().map((node) => [node.id, node]));
+    const anchors = new Map<string, Anchor[]>();
+    for (const { id, sourceId, targetId, route } of this.connections()) {
+      if (!route) continue;
+      for (const [nodeId, type, at] of [
+        [sourceId, 'source', route[0]!],
+        [targetId, 'target', route[route.length - 1]!],
+      ] as const) {
+        const node = nodes.get(nodeId);
+        if (!node) continue;
+        const anchor: Anchor = {
+          id: anchorId(id, type, nodeId),
+          type,
+          x: at.x - node.position.x,
+          y: at.y - node.position.y,
+        };
+        anchors.set(nodeId, [...(anchors.get(nodeId) ?? []), anchor]);
+      }
+    }
+    return anchors;
+  });
 
   private readonly canvas = viewChild.required(FCanvasComponent);
   private readonly zoom = viewChild.required(FZoomDirective);
@@ -213,6 +326,40 @@ export class Canvas implements OnDestroy {
     this.selection?.set([id]);
   }
 
+  protected onCreateConnection({ sourceId, targetId }: FCreateConnectionEvent): void {
+    const source = this.nodeOf(sourceId);
+    const target = this.nodeOf(targetId);
+    if (source !== undefined && target !== undefined) {
+      this.connectRequested.emit({ sourceId: source, targetId: target });
+    }
+  }
+
+  /** An end dropped on nothing stays where it was. */
+  protected onReassign(event: FReassignConnectionEvent): void {
+    const connection = this.connections().find(({ id }) => id === event.connectionId);
+    if (!connection) return;
+    const source = this.nodeOf(event.nextSourceId) ?? connection.sourceId;
+    const target = this.nodeOf(event.nextTargetId) ?? connection.targetId;
+    if (source === connection.sourceId && target === connection.targetId) return;
+    this.relinked.emit({ id: connection.id, sourceId: source, targetId: target });
+  }
+
+  /** The node a connector is of. */
+  private nodeOf(connectorId: string | undefined): string | undefined {
+    if (connectorId === undefined) return undefined;
+    const holds = (id: string) =>
+      connectorId === id ||
+      connectorId === portId(id) ||
+      this.anchors()
+        .get(id)
+        ?.some((anchor) => anchor.id === connectorId);
+    return this.nodes().find(({ id }) => holds(id))?.id;
+  }
+
+  protected portId(id: string): string {
+    return portId(id);
+  }
+
   protected onDelete(event: FDeleteSelectedEvent): void {
     this.deleteRequested.emit([...event.nodeIds, ...event.groupIds, ...event.connectionIds]);
   }
@@ -238,6 +385,11 @@ export class Canvas implements OnDestroy {
     );
   }
 }
+
+const portId = (nodeId: string): string => `${nodeId}~port`;
+/** With the node, as the anchor at a new node is made before that at the old one is gone. */
+const anchorId = (connectionId: string, type: Anchor['type'], nodeId: string): string =>
+  `${connectionId}~${type}~${nodeId}`;
 
 function prefersReducedMotion(): boolean {
   return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
