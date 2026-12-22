@@ -1,10 +1,8 @@
+import { textSize } from '@gravionlabs/cartouche-drawing';
 import type { Size } from '@gravionlabs/cartouche-format';
 import type { Attribute, Class, Method } from './model';
 
-// A fixed estimate instead of measuring: editor, SVG and command line have to agree, and only one of
-// them has a DOM. In pixels.
-const CHARACTER = 8;
-const LINE = 18;
+// The room a class takes, from the fixed estimate of `textSize`. In pixels.
 const PADDING_X = 12;
 const PADDING_Y = 8;
 const MIN_WIDTH = 160;
@@ -15,22 +13,17 @@ export const attributeText = ({ visibility, name, type }: Attribute): string =>
 export const methodText = ({ visibility, name, params, returns }: Method): string =>
   `${visibility} ${name}(${params})${returns ? `: ${returns}` : ''}`;
 
-/** The room a text of one or more lines takes. Characters are counted as code points. */
-export function textSize(text: string): Size {
-  const lines = text.split('\n');
-  return {
-    width: Math.max(...lines.map((line) => Array.from(line).length)) * CHARACTER,
-    height: lines.length * LINE,
-  };
-}
-
 export interface Compartment {
   readonly part: 'head' | 'attributes' | 'methods' | 'notes';
   readonly texts: readonly string[];
 }
 
 /** The measures of the card of a class that its size is made of, for whoever draws it. */
-export const CARD = { line: LINE, paddingX: PADDING_X, paddingY: PADDING_Y } as const;
+export const CARD = {
+  line: textSize('x').height,
+  paddingX: PADDING_X,
+  paddingY: PADDING_Y,
+} as const;
 
 /**
  * The parts of the box of a class from top to bottom: a head with stereotype and name, then one

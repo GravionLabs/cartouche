@@ -1,10 +1,19 @@
+import {
+  textSize,
+  alternativeText,
+  svgDocument,
+  type Marker,
+  markerAttribute,
+  markerDefs,
+  OPEN_ARROW,
+  num,
+  roundedPath,
+  textElement,
+  textLines,
+  type SvgTheme,
+  THEMES,
+} from '@gravionlabs/cartouche-drawing';
 import type { DocumentPath, Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
-import { textSize } from '../class/size';
-import { alternativeText } from '../alternative';
-import { svgDocument } from '../svg/document';
-import { type Marker, markerAttribute, markerDefs, OPEN_ARROW } from '../svg/markers';
-import { num, roundedPath, textElement, textLines } from '../svg/markup';
-import { type SvgTheme, THEMES } from '../svg/theme';
 import { describeSequenceDiagram } from './describe';
 import { sequenceElements } from './elements';
 import { layoutSequenceDiagram, type SequenceDiagramLayout } from './layout';

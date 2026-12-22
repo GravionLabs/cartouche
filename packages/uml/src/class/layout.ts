@@ -1,3 +1,4 @@
+import { textSize } from '@gravionlabs/cartouche-drawing';
 import {
   type DiagramLayout,
   type GraphEdge,
@@ -11,7 +12,7 @@ import {
 } from '@gravionlabs/cartouche-format';
 import type { Class, ClassDiagram, Package, Relation } from './model';
 import { textRoom } from './room';
-import { classSize, textSize } from './size';
+import { classSize } from './size';
 
 /** Room between the border of a package and its classes; at the top also for its name. */
 export const PACKAGE_PADDING = 24;

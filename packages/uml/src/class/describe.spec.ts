@@ -1,7 +1,6 @@
 import { type ClassDiagram, classDiagramKind, parseClassDiagram } from '@gravionlabs/cartouche-uml';
 import { describe, expect, it } from 'vitest';
 import sample from '../../../../docs/examples/order-domain.uml.yaml?raw';
-import { alternativeText } from '../alternative';
 import { describeClassDiagram } from './describe';
 
 const aDiagram = (classes: number, relations: number, packages: number): ClassDiagram => ({
@@ -47,18 +46,5 @@ describe('describeClassDiagram', () => {
     expect(describeClassDiagram(diagram)).toBe(
       `${diagram.classes.length} classes and ${diagram.relations.length} relations in ${diagram.packages.length} packages.`,
     );
-  });
-});
-
-describe('alternativeText', () => {
-  it('puts the description before the sentence, on one line', () => {
-    expect(alternativeText({ description: ' Orders\n\nand\ttheir lines.\n' }, '1 class.')).toBe(
-      'Orders and their lines. 1 class.',
-    );
-  });
-
-  it('is the sentence without a description', () => {
-    expect(alternativeText({}, '1 class.')).toBe('1 class.');
-    expect(alternativeText({ description: '  \n' }, '1 class.')).toBe('1 class.');
   });
 });

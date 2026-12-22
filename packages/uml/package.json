@@ -25,6 +25,7 @@
     "yaml": "^2.9.1"
   },
   "dependencies": {
+    "@gravionlabs/cartouche-drawing": "workspace:*",
     "@gravionlabs/cartouche-format": "workspace:*"
   }
 }
