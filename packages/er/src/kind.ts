@@ -10,7 +10,7 @@ import { validateErDiagram } from './validate';
 
 const LISTS = ['entities', 'relationships'] as const;
 
-/** What entity-relationship diagrams offer of their kind. No program registers it yet. */
+/** What entity-relationship diagrams offer of their kind. */
 export const erDiagramKind: DiagramKind<ErDiagram, ErDiagramLayout> = {
   id: ER_DIAGRAM_KIND,
   label: 'entity-relationship diagram',

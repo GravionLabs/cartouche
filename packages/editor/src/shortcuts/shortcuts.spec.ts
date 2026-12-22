@@ -57,6 +57,8 @@ describe('the list of shortcuts', () => {
   it('leaves what only class diagrams have to their own list', () => {
     expect(CLASS_SHORTCUTS.map((shortcut) => keyText(shortcut, false))).toEqual([
       'N',
+      'A',
+      'M',
       'C',
       'Ctrl+↑, Ctrl+↓, Ctrl+←, Ctrl+→',
       'Alt+↑, Alt+↓, Alt+←, Alt+→',

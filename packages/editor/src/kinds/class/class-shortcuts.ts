@@ -5,6 +5,17 @@ export const ADD_BESIDE = shortcut('add-beside', 'Edit', 'Add a class beside the
   'N',
 ]);
 
+export const ADD_ATTRIBUTE = shortcut(
+  'add-attribute',
+  'Edit',
+  'Add an attribute to the selected class',
+  ['A'],
+);
+
+export const ADD_METHOD = shortcut('add-method', 'Edit', 'Add a method to the selected class', [
+  'M',
+]);
+
 export const MOVE_CLASS = shortcut(
   'move-class',
   'Edit',
@@ -22,6 +33,8 @@ export const DUPLICATE = shortcut(
 
 export const CLASS_SHORTCUTS = [
   ADD_BESIDE,
+  ADD_ATTRIBUTE,
+  ADD_METHOD,
   // The drawing area listens for this one and the next, where it is `connectable`.
   shortcut('relate', 'Edit', 'Draw a relation from the selected class', ['C']),
   shortcut(

@@ -16,8 +16,10 @@ A field you type in keeps its own keys: only Open, Save and Save as work there t
 A class diagram can be drawn with the keyboard alone, and each step is announced to screen readers. The keys below that select, relate and move act while the diagram has the focus.
 
 - `N` adds a class beside the selected one (to the right, or where there is room), in the same package, and starts renaming it. `Enter` confirms the name; one undo removes the class again.
+- `A` adds an attribute and `M` a method to the selected class: an empty field opens on the card. `Enter` adds the line and opens the next one, `Enter` on an empty field or `Esc` ends.
+- `Tab` goes from the diagram to the bar below the selected class, and from its last button on to the packages.
 - `C` starts a relation from the selected class. The arrow keys choose the target, `Enter` opens the choice of the kind, `Esc` ends without a change.
-- `Home` and `End` select the first and the last element, `Tab` reaches the packages.
+- `Home` and `End` select the first and the last element, `Tab` reaches the packages (with a class selected, after its bar).
 
 ## Moving with the keyboard
 
@@ -61,6 +63,8 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 | `Ctrl+A` | Select everything | Outside fields | All |
 | `Esc` | Clear the selection | Outside fields | All |
 | `N` | Add a class beside the selected one | Outside fields | Class |
+| `A` | Add an attribute to the selected class | Outside fields | Class |
+| `M` | Add a method to the selected class | Outside fields | Class |
 | `C` | Draw a relation from the selected class | Outside fields | Class |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Class |
 | `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected class by one grid step | Outside fields | Class |
