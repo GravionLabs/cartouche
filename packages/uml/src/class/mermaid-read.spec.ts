@@ -102,10 +102,48 @@ describe('readClassDiagramMermaid', () => {
     ['A <.. B', 'dependency', 'B', 'A'],
     ['A -- B', 'association', 'A', 'B'],
     ['A--B', 'association', 'A', 'B'],
+    ['A --<| B', 'inheritance', 'A', 'B'],
+    ['A |>-- B', 'inheritance', 'B', 'A'],
+    ['A ..<| B', 'realization', 'A', 'B'],
+    ['A |>.. B', 'realization', 'B', 'A'],
+    ['A ..< B', 'dependency', 'A', 'B'],
+    ['A >.. B', 'dependency', 'B', 'A'],
   ])('reads %s', async (line, kind, from, to) => {
     const { model, notes } = await readValid(line);
     expect(model.relations).toEqual([{ id: `${from}-${to}`, kind, from, to }]);
     expect(notes).toEqual([]);
+  });
+
+  const arrowhead = 'Associations are drawn without their arrowhead.';
+  const twoWay = 'Arrows with two ends keep only one of them.';
+
+  it.each([
+    ['A --> B', 'association', 'A', 'B', [arrowhead]],
+    ['A <-- B', 'association', 'B', 'A', [arrowhead]],
+    ['A --< B', 'association', 'A', 'B', [arrowhead]],
+    ['A >-- B', 'association', 'B', 'A', [arrowhead]],
+    ['A <--> B', 'association', 'A', 'B', [arrowhead, twoWay]],
+    ['A >--> B', 'association', 'A', 'B', [arrowhead, twoWay]],
+    ['A <|--|> B', 'inheritance', 'B', 'A', [twoWay]],
+    ['A |>--|> B', 'inheritance', 'B', 'A', [twoWay]],
+    ['A <|--<| B', 'inheritance', 'B', 'A', [twoWay]],
+  ])('reads %s and names what it leaves out', async (line, kind, from, to, expected) => {
+    const { model, notes } = await readValid(line);
+    expect(model.relations).toEqual([{ id: `${from}-${to}`, kind, from, to }]);
+    expect(notes).toHaveLength(expected.length);
+    expect(notes).toEqual(expect.arrayContaining(expected));
+  });
+
+  it('reads every pair of heads that Mermaid takes', async () => {
+    const heads = ['', '<|', '|>', '<', '>', '*', 'o'];
+    for (const left of heads) {
+      for (const right of heads) {
+        for (const line of ['--', '..']) {
+          const { model } = await readValid(`A ${left}${line}${right} B`);
+          expect(model.relations).toHaveLength(1);
+        }
+      }
+    }
   });
 
   it('keeps labels, and each multiplicity at its class', async () => {
@@ -401,6 +439,8 @@ describe('Mermaid, property-based', () => {
       '..',
       '<|',
       '|>',
+      '<',
+      '>',
       '*',
       'o',
       '$',

@@ -72,7 +72,8 @@ const SPACE = /[ \t\f\v\u00a0\ufeff]*/y;
 const NAME = /(?:[\p{L}\p{M}\p{N}_]|[-.](?=[\p{L}\p{N}_]))+/uy;
 const QUOTED = /"([^"]*)"/y;
 const BACKTICKED = /`([^`]+)`/y;
-const ARROW = /(<\||<|\*|o(?=--|\.\.)|\(\))?(--|\.\.)(\|>|>|\*|o|\(\))?/y;
+// Mermaid takes each head on either side; the side, not the way it points, says which end has it.
+const ARROW = /(<\||\|>|<|>|\*|o(?=--|\.\.)|\(\))?(--|\.\.)(<\||\|>|<|>|\*|o|\(\))?/y;
 
 interface Draft {
   readonly key: string;
@@ -706,7 +707,7 @@ class Reader {
       // A triangle points at `to`, a diamond sits at `from`.
       return { kind, reversed: mark === '|' ? atHead : !atHead };
     }
-    const reversed = head === '<' && !tail;
+    const reversed = head !== '' && !tail;
     if (dashed) {
       if (!head && !tail) this.found.add('dashed');
       return { kind: 'dependency', reversed };
