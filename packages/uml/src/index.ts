@@ -9,6 +9,12 @@ export {
   type ClassMarkerName,
   type RelationStyle,
 } from './class/markers';
+export {
+  CORNER as CLASS_RELATION_CORNER,
+  drawClassRelations,
+  type ClassRelationDrawing,
+  type RelationText,
+} from './class/relations';
 export { renderClassDiagramSvg } from './class/svg';
 export {
   CLASS_DIAGRAM_KIND,
@@ -119,3 +125,4 @@ export {
   type Place,
   type SequenceChanges,
 } from './sequence/edits';
+export { textSize } from './class/size';
