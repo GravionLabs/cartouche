@@ -65,8 +65,6 @@ export class SessionSync {
   private field: HTMLInputElement | HTMLTextAreaElement | undefined;
   /** The last draft the host was told, to tell it only of another one. */
   private drafted: string | null = null;
-  /** The model the last change was reported for. */
-  private observed: unknown;
 
   private reader: Reader | undefined;
   /** The newest document of the host that is known. */
@@ -150,10 +148,6 @@ export class SessionSync {
 
   /** The model of the document may be another one now. */
   changed(): void {
-    const model = this.open()?.store.model();
-    // A preview of typed text must not count as a change.
-    if (model === this.observed) return;
-    this.observed = model;
     this.modelChanged();
     this.report();
   }

@@ -101,6 +101,28 @@ test('keeps a change when the tab is moved, closed and opened again', async () =
   await expect(nameIn(window)).toHaveValue('Moved');
 });
 
+test('renames a participant in place on the canvas of a sequence diagram', async () => {
+  const file = KINDS[1]!.file;
+  code = await startVsCode(file);
+  const { window } = code;
+  // By its text: the canvas moves what is selected behind the other heads.
+  const head = (name: string) =>
+    diagram(window).locator('cx-sequence-canvas .head', { hasText: name });
+  await head('AuthService').click();
+  await window.keyboard.press('F2');
+  const field = diagram(window).locator('textarea.rename');
+  await expect(field).toBeFocused();
+
+  await window.keyboard.type('Typed name');
+  await expect(field).toHaveValue('Typed name');
+  await window.keyboard.press('Enter');
+
+  await expect(field).toHaveCount(0);
+  await expect(head('Typed name')).toBeVisible();
+  await window.keyboard.press(`${MOD}+s`);
+  await expect.poll(() => read(file)).toContain('name: Typed name');
+});
+
 /** Ways to make a change right before the tab is closed, from a tab without unsaved changes. */
 const LATE = [
   { how: 'entered with Enter', change: (window: Page) => rename(window, 'Late') },

@@ -291,6 +291,77 @@ describe('SessionEditor', () => {
     expect(drafts).toEqual([expect.stringContaining('name: New\n'), null]);
   });
 
+  describe('with text typed on the canvas of a sequence diagram', () => {
+    const original = [
+      'kind: sequence-diagram',
+      'version: 1',
+      'name: S',
+      'participants:',
+      '  - { id: a, name: A, kind: actor }',
+      'messages:',
+      '  - { id: m1, from: a, to: a, kind: sync, text: Ask }',
+      '  - { fragment: loop, label: again, messages: [{ id: m2, from: a, to: a, kind: sync }] }',
+      'notes:',
+      '  - { on: a, text: Aside }',
+      '',
+    ].join('\n');
+    let drafts: (string | null)[];
+
+    const typeIn = async (field: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+      field.value = value;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle();
+    };
+    const renameField = () => element.querySelector<HTMLTextAreaElement>('textarea.rename');
+
+    beforeEach(async () => {
+      await start(original);
+      drafts = [];
+      session.session.draft = (draft) => void drafts.push(draft);
+    });
+
+    it.each([
+      ['a participant', 'a'],
+      ['a message', 'm1'],
+      ['a fragment', '@messages[1]'],
+      ['a note', '@notes[0]'],
+    ])('keeps the field of %s open and tells the host of the text', async (_, id) => {
+      const sequence = fixture.debugElement.query(By.directive(SequenceCanvas));
+      sequence.injector.get(Selection).set([id]);
+      await settle();
+      press('F2');
+      await settle();
+      const field = renameField()!;
+
+      await typeIn(field, 'N');
+      await typeIn(field, 'New');
+
+      expect(renameField() === field).toBe(true);
+      expect(field.value).toBe('New');
+      expect(drafts).toEqual([expect.stringMatching(/: N\b/), expect.stringMatching(/: New\b/)]);
+      expect(session.edits).toEqual([]);
+
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await sent();
+      expect(renameField()).toBeNull();
+      expect(session.edits).toEqual([{ text: drafts[1], version: 1 }]);
+    });
+
+    it('keeps the form of a new message open', async () => {
+      element.querySelector<HTMLButtonElement>('.plus')!.click();
+      await settle();
+      const form = element.querySelector('.new-message')!;
+      const name = element.querySelector<HTMLInputElement>('cx-diagram-details input')!;
+
+      await typeIn(form.querySelector('input')!, 'Hello');
+      await typeIn(name, 'Other');
+
+      expect(drafts).toEqual([expect.stringContaining('name: Other\n')]);
+      expect(element.querySelector('.new-message') === form).toBe(true);
+      expect(form.querySelector('input')!.value).toBe('Hello');
+    });
+  });
+
   it('tells the host of a change before it is sent', async () => {
     await start(text('T', 'a'));
     const drafts: (string | null)[] = [];

@@ -1,4 +1,4 @@
-import { ApplicationRef, DestroyRef } from '@angular/core';
+import { ApplicationRef, computed, DestroyRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DocumentRegistry, type OpenDocument } from './document-registry';
 import { DocumentStore, HISTORY_LIMIT } from './document-store';
@@ -60,6 +60,39 @@ describe('DocumentRegistry', () => {
 
     store(second).undo();
     expect(boxes(first)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('previews edits without a change that anyone could see', async () => {
+    const document = store(await create());
+    document.apply(addBox('c'));
+    document.undo();
+    document.setError('as before');
+    const before = document.model();
+    const seen = vi.fn<() => void>();
+    const watch = computed(() => (seen(), document.model()));
+    watch();
+
+    const tried = document.preview(() => {
+      expect(document.previewing).toBe(true);
+      document.apply(addBox('d'));
+      document.apply(addBox('e'));
+      document.undo();
+      document.setError('tried');
+    });
+
+    expect(tried.boxes).toEqual(['a', 'b', 'd']);
+    expect(document.previewing).toBe(false);
+    expect(watch()).toBe(before);
+    expect(seen).toHaveBeenCalledOnce();
+    expect(document.error()).toBe('as before');
+    expect(document.canUndo()).toBe(false);
+    expect(document.canRedo()).toBe(true);
+    expect(() =>
+      document.preview(() => {
+        throw new Error('failed');
+      }),
+    ).toThrow('failed');
+    expect(document.previewing).toBe(false);
   });
 
   it('undoes and redoes, and is unsaved exactly while the model differs', async () => {
