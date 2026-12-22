@@ -1,4 +1,4 @@
-# ADR 0006: Additions to version 1 of the UML formats
+# ADR 0007: Additions to version 1 of the UML formats
 
 - Status: Proposed
 - Date: 2026-12-22

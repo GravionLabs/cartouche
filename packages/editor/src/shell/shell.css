@@ -5,23 +5,9 @@
   min-height: 0;
 }
 
-.bar {
-  display: flex;
-  align-items: center;
-}
-
 cx-document-tabs {
-  flex: 1;
+  display: block;
   min-width: 0;
-}
-
-.source-toggle {
-  flex: none;
-  margin-inline: var(--h-space-2);
-}
-
-.source-toggle[aria-pressed='true'] {
-  background: var(--h-highlight-background);
 }
 
 /* 24 px wide to be hit (WCAG 2.5.8) and 1 px of the row; only a line of 5 px shows. */

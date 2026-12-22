@@ -17,7 +17,7 @@ import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { CODE_EDITOR_FACTORY, type CodeEditorOptions } from '../source/code-editor';
-import { Shell } from './shell';
+import { TestingProgram } from './testing-program';
 import { shortcut } from '../shortcuts/shortcuts';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
@@ -28,7 +28,7 @@ globalThis.ResizeObserver ??= class {
 };
 
 describe('Shell', () => {
-  let fixture: ComponentFixture<Shell>;
+  let fixture: ComponentFixture<TestingProgram>;
   let element: HTMLElement;
   let registry: DocumentRegistry;
   let host: MemoryHost;
@@ -57,7 +57,7 @@ describe('Shell', () => {
       ],
     });
     registry = TestBed.inject(DocumentRegistry);
-    fixture = TestBed.createComponent(Shell);
+    fixture = TestBed.createComponent(TestingProgram);
     element = fixture.nativeElement;
     await settle();
   });
@@ -308,6 +308,25 @@ describe('Shell', () => {
     expect(fit).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps the row of the tabs for the tabs', async () => {
+    await create();
+
+    const row = element.querySelector('cx-shell .bar')!;
+    expect([...row.children].map((child) => child.tagName.toLowerCase())).toEqual([
+      'cx-document-tabs',
+    ]);
+  });
+
+  it('disables Export without a document', async () => {
+    const button = () => element.querySelector<HTMLButtonElement>('[data-action=export]')!;
+    expect(button().disabled).toBe(true);
+    expect(element.querySelector('.source-toggle')).toBeNull();
+
+    await create();
+
+    await vi.waitFor(() => expect(button().disabled).toBe(false));
+  });
+
   it('opens the source panel for every document, and keeps its width', async () => {
     localStorage.clear();
     const first = await create();
@@ -335,6 +354,7 @@ describe('Shell', () => {
     panel()!.querySelector<HTMLButtonElement>('[aria-label="Close source"]')!.click();
     await settle();
     expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(toggle());
     localStorage.clear();
   });
 
@@ -543,7 +563,7 @@ describe('Shell', () => {
     TestBed.configureTestingModule({
       providers: [{ provide: HOST, useValue: host }, provideEditorKinds(boxEditor)],
     });
-    fixture = TestBed.createComponent(Shell);
+    fixture = TestBed.createComponent(TestingProgram);
     element = fixture.nativeElement;
     await settle();
 

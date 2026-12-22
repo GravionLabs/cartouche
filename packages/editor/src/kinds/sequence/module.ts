@@ -64,11 +64,12 @@ function commands(): readonly CommandContribution[] {
     },
     {
       id: 'walkthrough',
-      label: 'Start walkthrough',
+      label: 'Walkthrough',
       icon: WALKTHROUGH_ICON,
-      group: 'layout',
-      enabled: walkthrough.available,
-      run: () => walkthrough.start(),
+      group: 'bar',
+      enabled: computed(() => walkthrough.active() || walkthrough.available()),
+      pressed: walkthrough.active,
+      run: () => (walkthrough.active() ? walkthrough.end() : walkthrough.start()),
     },
   ];
 }
