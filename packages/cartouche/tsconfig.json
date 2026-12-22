@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The library runs in a browser, in Node and in an extension host: neither DOM nor Node.
+    "lib": ["ES2022"],
+    "types": [],
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts"],
+  // The command and what only it uses, checked by tsconfig.node.json.
+  "exclude": ["src/cli.ts", "src/export.ts", "src/png.ts"]
+}

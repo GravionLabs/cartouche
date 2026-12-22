@@ -1,0 +1,71 @@
+// A member of a class as one line, as a card shows it: `+name: Type` or `+pay(amount: Money): void`.
+
+import { type Attribute, type Method, VISIBILITIES, type Visibility } from './model';
+
+export type MemberLine =
+  | { readonly attribute: Attribute }
+  | { readonly method: Method }
+  /** Why the line cannot be read. */
+  | { readonly error: string };
+
+/** A member from its line; without a visibility it is public. */
+export function parseMemberLine(line: string): MemberLine {
+  let rest = line.trim();
+  let visibility: Visibility = '+';
+  const first = VISIBILITIES.find((sign) => rest.startsWith(sign));
+  if (first) {
+    visibility = first;
+    rest = rest.slice(1).trim();
+  }
+  const colon = rest.indexOf(':');
+  const open = rest.indexOf('(');
+  // A `(` after the colon belongs to the type of an attribute, e.g. `() => void`.
+  if (open >= 0 && (colon < 0 || open < colon)) {
+    const close = closing(rest, open);
+    if (close === undefined) return { error: 'The ")" of the parameters is missing.' };
+    const name = rest.slice(0, open).trim();
+    const problem = nameProblem(name);
+    if (problem) return { error: problem };
+    const after = rest.slice(close + 1).trim();
+    if (after && !after.startsWith(':')) {
+      return { error: 'Only ": Type" may follow the parameters.' };
+    }
+    const returns = after.slice(1).trim();
+    if (after && !returns) return { error: 'The return type after ":" is missing.' };
+    const params = rest.slice(open + 1, close).trim();
+    return { method: { visibility, name, params, returns } };
+  }
+  const name = (colon < 0 ? rest : rest.slice(0, colon)).trim();
+  const problem = nameProblem(name);
+  if (problem) return { error: problem };
+  const type = colon < 0 ? '' : rest.slice(colon + 1).trim();
+  if (colon >= 0 && !type) return { error: 'The type after ":" is missing.' };
+  return { attribute: { visibility, name, type } };
+}
+
+export function formatAttribute({ visibility, name, type }: Attribute): string {
+  return `${visibility}${name}${type ? `: ${type}` : ''}`;
+}
+
+export function formatMethod({ visibility, name, params, returns }: Method): string {
+  return `${visibility}${name}(${params})${returns ? `: ${returns}` : ''}`;
+}
+
+/** Where the `(` at `open` is closed. */
+function closing(text: string, open: number): number | undefined {
+  let depth = 0;
+  for (let at = open; at < text.length; at++) {
+    if (text[at] === '(') depth++;
+    else if (text[at] === ')' && --depth === 0) return at;
+  }
+  return undefined;
+}
+
+function nameProblem(name: string): string | undefined {
+  if (!name) return 'The name is missing.';
+  // Type parameters may hold spaces: `map<K, V>`.
+  const bare = name.replace(/<.*>/, '');
+  if (/\s/.test(bare)) return 'A name has no spaces; is a ":" or "(" missing?';
+  if (bare.includes(')')) return 'The "(" of the parameters is missing.';
+  return undefined;
+}

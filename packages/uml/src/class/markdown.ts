@@ -1,0 +1,66 @@
+import { escape, heading, table } from '@gravionlabs/cartouche-drawing/markdown';
+import type { ExportOptions } from '@gravionlabs/cartouche-format';
+import { describeClassDiagram } from './describe';
+import type { Attribute, ClassDiagram, Method } from './model';
+
+/**
+ * A documentation page of the diagram: its name and description, the picture, a table of the classes
+ * and one of the relations.
+ *
+ * The picture is referred to as `<baseName>.svg`, next to the page. This function and the Markdown
+ * exporter do not write that file; whoever wants the picture has to draw it there.
+ *
+ * A relation to an unknown class, or a class in an unknown package, shows the id marked as unknown.
+ */
+export function renderClassDiagramMarkdown(
+  diagram: ClassDiagram,
+  { baseName }: ExportOptions,
+): string {
+  const classNames = new Map(diagram.classes.map(({ id, name }) => [id, name]));
+  const packageNames = new Map(diagram.packages.map(({ id, name }) => [id, name]));
+  const named = (names: ReadonlyMap<string, string>, id: string) => {
+    const name = names.get(id);
+    return name === undefined ? `${escape(id)} (unknown)` : escape(name);
+  };
+
+  const blocks = heading(diagram, baseName, describeClassDiagram(diagram));
+
+  blocks.push('## Classes');
+  blocks.push(
+    table(
+      ['Class', 'Package', 'Stereotype', 'Attributes', 'Methods', 'Notes'],
+      diagram.classes.map((c) => [
+        c.abstract ? `${escape(c.name)} (abstract)` : escape(c.name),
+        c.package === undefined ? '' : named(packageNames, c.package),
+        escape(c.stereotype ?? ''),
+        c.attributes.map(attribute).join('<br>'),
+        c.methods.map(method).join('<br>'),
+        (c.notes ?? []).map(escape).join('<br>'),
+      ]),
+    ),
+  );
+
+  blocks.push('## Relations');
+  blocks.push(
+    table(
+      ['From', 'Relation', 'To', 'Label', 'From multiplicity', 'To multiplicity'],
+      diagram.relations.map((r) => [
+        named(classNames, r.from),
+        r.kind,
+        named(classNames, r.to),
+        escape(r.label ?? ''),
+        escape(r.multiplicity?.from ?? ''),
+        escape(r.multiplicity?.to ?? ''),
+      ]),
+    ),
+  );
+  return `${blocks.join('\n\n')}\n`;
+}
+
+function attribute({ visibility, name, type }: Attribute): string {
+  return `${escape(visibility)} ${escape(name)}${type && `: ${escape(type)}`}`;
+}
+
+function method({ visibility, name, params, returns }: Method): string {
+  return `${escape(visibility)} ${escape(name)}(${escape(params)})${returns && `: ${escape(returns)}`}`;
+}

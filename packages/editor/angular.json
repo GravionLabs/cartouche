@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "packageManager": "pnpm",
+    "analytics": false
+  },
+  "projects": {
+    "editor": {
+      "projectType": "library",
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "cx",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "tsConfig": "tsconfig.json"
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "buildTarget": "editor:build",
+            "tsConfig": "tsconfig.json",
+            "setupFiles": ["src/testing/setup.ts"]
+          }
+        }
+      }
+    }
+  }
+}

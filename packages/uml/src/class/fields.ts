@@ -1,0 +1,35 @@
+// The fields of each mapping of the file, in the order they are written. The reader refuses any other,
+// and a test keeps the JSON Schema in step with these lists.
+
+export const FIELDS = {
+  diagram: [
+    'kind',
+    'version',
+    'name',
+    'description',
+    'direction',
+    'spacing',
+    'packages',
+    'classes',
+    'relations',
+  ],
+  package: ['id', 'name', 'layer', 'description', 'position', 'size'],
+  class: [
+    'id',
+    'name',
+    'package',
+    'stereotype',
+    'abstract',
+    'attributes',
+    'methods',
+    'notes',
+    'color',
+    'position',
+  ],
+  attribute: ['visibility', 'name', 'type'],
+  method: ['visibility', 'name', 'params', 'returns'],
+  relation: ['id', 'kind', 'from', 'to', 'label', 'multiplicity'],
+  multiplicity: ['from', 'to'],
+  point: ['x', 'y'],
+  size: ['width', 'height'],
+} as const;

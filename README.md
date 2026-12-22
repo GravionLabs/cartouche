@@ -2,9 +2,121 @@
 
 # Cartouche
 
-A UML diagram editor. A cartouche is the title block in the corner of a technical drawing: it says what the sheet shows.
+A UML diagram editor for class and sequence diagrams that are kept in git as small YAML files, next to the code they describe. You draw in the browser or write the YAML, check it on the command line and export a picture. A cartouche is the title block in the corner of a technical drawing: it says what the sheet shows.
 
-**Status: early.** The repository holds the project setup only; there is no code yet. Class diagrams come first.
+[**Website**](https://gravionlabs.github.io/cartouche/) · [**Try it online**](https://gravionlabs.github.io/cartouche/app/) · [**Guide**](docs/guide/README.md) · [**Getting started**](#getting-started) · [**Coding agents**](docs/guide/agents.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/guide/class-inspector-dark.png">
+  <img src="docs/images/guide/class-inspector-light.png" alt="A class diagram in the editor, with the inspector of the class Order">
+</picture>
+
+**Status: early.** Only the [website](https://gravionlabs.github.io/cartouche/) with the web app as a demo is published: there is no package on npm and no container image yet. To run Cartouche yourself, build it from a clone of this repository.
+
+## What works today
+
+| Part | What it does |
+| :-- | :-- |
+| Class diagrams | [file format](docs/specs/class-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output |
+| Sequence diagrams | [file format](docs/specs/sequence-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output |
+| Web app | [online](https://gravionlabs.github.io/cartouche/app/) as a demo, or on your machine: draw and edit both kinds, see below |
+| Desktop app | the editor as a [Tauri app](docs/desktop.md) that opens and saves files directly; you build it yourself, there is no installer yet |
+| Command line | `cartouche lint`, `export` and `convert` (YAML and JSON); [usage](packages/cartouche/README.md) |
+| Viewer | the read-only element `<cartouche-diagram>` for web pages, with an Angular component; [usage](packages/cartouche/README.md#viewer) |
+| Coding agents | a [skill and a Claude Code plugin](docs/guide/agents.md) to write, check and export diagrams |
+| Self-hosting | the web app as a container image that you [build yourself](docs/self-hosting.md) |
+
+## The editor
+
+- New diagrams from empty ones or from [samples](samples/); open and save YAML files, also open their JSON form.
+- Several documents in tabs, each with its own undo and redo; unsaved work is kept as a draft and is open again at the next start.
+- In class diagrams: add, move and delete classes and packages, draw relations, and edit everything in the inspector. A class diagram can be [drawn with the keyboard alone](docs/guide/shortcuts.md#drawing-a-class-diagram).
+- In sequence diagrams: add, reorder and delete participants and messages, work with fragments and notes, rename in place and edit in the inspector.
+- A source panel with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid and Markdown.
+- Light, dark, high contrast or system theme.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/guide/sequence-fragment-dark.png">
+  <img src="docs/images/guide/sequence-fragment-light.png" alt="A sequence diagram in the editor, with loop, alt and opt fragments">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/guide/source-panel-dark.png">
+  <img src="docs/images/guide/source-panel-light.png" alt="A class diagram next to its YAML in the source panel">
+</picture>
+
+## Planned
+
+- the package on npm and a published container image;
+- a VS Code extension.
+
+The work is tracked in [Epic #1](https://github.com/GravionLabs/cartouche/issues/1).
+
+## The class diagram format
+
+One `*.uml.yaml` file holds one diagram:
+
+```yaml
+kind: class-diagram
+version: 1
+name: Order domain
+classes:
+  - id: order
+    name: Order
+    attributes:
+      - visibility: "-"
+        name: total
+        type: Money
+    methods:
+      - visibility: +
+        name: checkout
+        returns: void
+  - id: line
+    name: OrderLine
+relations:
+  - id: order-lines
+    kind: composition
+    from: order
+    to: line
+    multiplicity:
+      to: 1..*
+```
+
+Positions are optional: a class without one is placed by the automatic layout. All fields are described in the [format of class diagrams](docs/specs/class-diagram-format.md); [order-domain.uml.yaml](docs/examples/order-domain.uml.yaml) is a larger example.
+
+## Getting started
+
+You need Node.js 26 and [pnpm](https://pnpm.io/installation).
+
+```sh
+git clone https://github.com/GravionLabs/cartouche.git
+cd cartouche
+pnpm install
+pnpm start
+```
+
+The web app is then served at `http://localhost:4200`.
+
+For the command line, build first:
+
+```sh
+pnpm build
+node packages/cartouche/dist/cli.js lint docs/examples/*.uml.yaml
+```
+
+## Self-hosting
+
+`docker compose up -d` builds and runs the web app on your own machine, at `http://localhost:8080`; see [self-hosting](docs/self-hosting.md).
+
+## The site
+
+`pnpm run pages` builds the public site from `docs/` and joins it with the web app into `dist/pages`. The workflow [pages.yml](.github/workflows/pages.yml) publishes it at <https://gravionlabs.github.io/cartouche/> on a push to `main`, while the repository variable `DEPLOY_PAGES` is `true`.
+
+## More
+
+- [Contributing](CONTRIBUTING.md)
+- [Architecture decisions](docs/adr/)
+- [Security policy](SECURITY.md)
 
 ## License
 

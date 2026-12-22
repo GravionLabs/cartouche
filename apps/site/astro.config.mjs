@@ -1,0 +1,58 @@
+// The public site: Astro Starlight with the Helix theme, reading `docs/` in place.
+// Adapted from apps/site/astro.config.mjs of GravionLabs/ariadne at 58d8016.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { unified } from '@astrojs/markdown-remark';
+import starlight from '@astrojs/starlight';
+import helixStarlight from '@gravionlabs/helix-starlight';
+import { defineConfig } from 'astro/config';
+import starlightLinksValidator from 'starlight-links-validator';
+import { siteAssets } from './src/lib/assets';
+import { lintedExamples } from './src/lib/examples';
+import { remarkSite } from './src/lib/remark-site';
+import { REPO_URL } from './src/lib/repo-links';
+import { baseOf, isApp, NAV, sidebarOf } from './src/lib/sidebar';
+
+const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
+// `/<repository>/` on GitHub Pages.
+const base = baseOf(process.env['SITE_BASE']);
+const readme = readFileSync(new URL('../../docs/guide/README.md', import.meta.url), 'utf8');
+
+export default defineConfig({
+  site: 'https://gravionlabs.github.io',
+  base,
+  // Each page is the `index.html` of its folder, which every static server finds.
+  trailingSlash: 'always',
+  markdown: {
+    // Astro 7 defaults to Sätteri; remark plugins need the unified processor. Quotes and dashes stay
+    // as written.
+    processor: unified({ remarkPlugins: [[remarkSite, { repoRoot, base }]], smartypants: false }),
+  },
+  integrations: [
+    starlight({
+      title: 'Cartouche',
+      description:
+        'UML class and sequence diagrams as small YAML files, kept in git next to the code they describe.',
+      favicon: '/logo.svg',
+      social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
+      // Resolved against the path of a page from this folder (`../../docs/…`).
+      editLink: { baseUrl: `${REPO_URL}/edit/main/apps/site/` },
+      sidebar: sidebarOf(readme),
+      components: { Hero: './src/components/Hero.astro' },
+      plugins: [
+        // The navy of the icon; on dark ground a lighter step of it.
+        helixStarlight({
+          brand: { light: '#2b3f9e', dark: '#8e9ff0' },
+          logo: '../../assets/icon/icon.svg',
+          nav: [...NAV, { text: 'GitHub', link: REPO_URL }],
+          footer: 'Released under the MIT or Apache-2.0 license.',
+        }),
+        // A link that leads nowhere fails the build. The web app is not a page of this site: it is
+        // put next to it after the build.
+        starlightLinksValidator({ exclude: ({ link }) => isApp(link, base) }),
+      ],
+    }),
+    siteAssets(repoRoot),
+    lintedExamples(repoRoot),
+  ],
+});

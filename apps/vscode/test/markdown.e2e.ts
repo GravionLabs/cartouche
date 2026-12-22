@@ -1,0 +1,59 @@
+import { expect, test } from '@playwright/test';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { command, diagram, startVsCode, type VsCode } from './vscode';
+
+const PAGE = `# Models
+
+![observer](observer.uml.yaml)
+
+![from the folder](/observer.uml.yaml)
+
+\`\`\`uml
+kind: class-diagram
+version: 1
+name: Fenced
+classes:
+  - id: a
+    name: Order
+\`\`\`
+
+\`\`\`uml
+kind: nothing
+\`\`\`
+
+The end.
+`;
+
+let code: VsCode;
+
+test.afterEach(async () => {
+  expect(code.violations).toEqual([]);
+  await code.close();
+});
+
+test('draws diagrams in the Markdown preview and follows the saved file', async () => {
+  code = await startVsCode('models.md', {}, { 'models.md': PAGE });
+  const { window, folder } = code;
+  await command(window, 'Markdown: Open Preview');
+  const preview = diagram(window);
+
+  // One picture of each diagram is shown: the one for the theme.
+  const shown = preview.locator('.cartouche-uml img:visible');
+  await expect(shown).toHaveCount(3);
+  const dark = await preview.locator('body.vscode-dark').count();
+  for (const picture of await shown.all()) {
+    await expect(picture).toHaveClass(`cartouche-uml-${dark ? 'dark' : 'light'}`);
+    await expect
+      .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+  }
+  await expect(preview.locator('.cartouche-uml-error')).toContainText(
+    'UML diagram, line 1: Unknown kind "nothing"',
+  );
+  await expect(preview.getByText('The end.')).toBeVisible();
+
+  const file = join(folder, 'observer.uml.yaml');
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/^name: .*$/m, 'name: Changed'));
+  await expect(shown.first()).toHaveAttribute('alt', /^Changed\. /);
+});

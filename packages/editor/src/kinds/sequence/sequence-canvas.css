@@ -1,0 +1,376 @@
+:host {
+  display: block;
+  height: 100%;
+  position: relative;
+}
+
+/* The nodes draw themselves; f-flow only places them. */
+::ng-deep .cx-seq-participant.f-node,
+::ng-deep .cx-seq-message.f-node,
+::ng-deep .cx-seq-note.f-node {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.head {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: pre;
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border: 1px solid var(--cx-card-border-color);
+  border-radius: var(--cx-card-radius);
+  box-shadow: var(--cx-card-shadow);
+}
+
+::ng-deep .cx-seq-participant:hover .head {
+  border-color: var(--h-text-muted-color);
+}
+
+::ng-deep .cx-seq-participant.f-selected .head {
+  border-color: var(--h-primary-color);
+  box-shadow: 0 0 0 2px var(--h-primary-color);
+}
+
+.icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: var(--h-primary-color);
+  stroke-width: 1.5;
+}
+
+.lifeline,
+.activation,
+.cross {
+  position: absolute;
+  pointer-events: none;
+}
+
+.lifeline {
+  top: 100%;
+  left: 50%;
+  border-left: 1px dashed var(--h-text-muted-color);
+}
+
+.activation {
+  box-sizing: border-box;
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-text-muted-color);
+}
+
+.cross {
+  left: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  stroke: var(--h-text-color);
+  stroke-width: 2;
+}
+
+.message {
+  position: relative;
+  border-radius: var(--h-content-border-radius);
+  cursor: grab;
+}
+
+.text {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 2px;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre;
+  color: var(--h-text-color);
+  background: var(--h-surface-panel);
+}
+
+.text:empty {
+  display: none;
+}
+
+.text.beside {
+  transform: none;
+}
+
+::ng-deep .cx-seq-message:hover .message {
+  box-shadow: 0 0 0 1px var(--h-content-border-color);
+}
+
+::ng-deep .cx-seq-message.f-selected .message {
+  box-shadow: 0 0 0 2px var(--h-primary-color);
+}
+
+.empty {
+  position: absolute;
+  inset: 45% 0 auto;
+  margin: 0;
+  text-align: center;
+  color: var(--h-text-muted-color);
+  pointer-events: none;
+}
+
+/* Frames: each tints what lies under it, so a nested one is darker than the one around it. */
+::ng-deep .f-flow .f-group {
+  border: 1px solid var(--h-text-muted-color);
+  outline: none;
+}
+
+::ng-deep .f-flow .f-group.f-selected {
+  border-color: var(--h-primary-color);
+  box-shadow: 0 0 0 2px var(--h-primary-color);
+}
+
+::ng-deep .f-flow .f-group:focus-visible {
+  border-color: var(--h-focus-ring-color);
+  box-shadow: 0 0 0 2px var(--h-focus-ring-color);
+}
+
+.operator-line,
+.divider .condition,
+.note-text {
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre;
+}
+
+.operator-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--h-space-2);
+}
+
+.operator {
+  padding: 0 var(--h-space-2);
+  font-weight: 700;
+  background: var(--h-surface-card);
+  border-right: 1px solid var(--h-text-muted-color);
+  border-bottom: 1px solid var(--h-text-muted-color);
+  border-radius: var(--h-content-border-radius) 0 var(--h-content-border-radius) 0;
+}
+
+.divider {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px dashed var(--h-text-muted-color);
+}
+
+.divider .condition {
+  display: block;
+  width: fit-content;
+  padding: 4px var(--h-space-2) 0;
+}
+
+.note-text {
+  display: block;
+}
+
+.note {
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 7px;
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-content-border-color);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+
+::ng-deep .cx-seq-note.f-selected .note,
+::ng-deep .cx-seq-note:focus-visible .note {
+  border: 2px solid var(--h-primary-color);
+  padding: 6px;
+}
+
+::ng-deep .cx-seq-note:focus-visible .note {
+  border-color: var(--h-focus-ring-color);
+}
+
+.actions {
+  position: absolute;
+  /* Over the card with the name of the diagram, where the canvas is narrow. */
+  z-index: 1;
+  top: var(--h-space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--h-space-2);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--h-space-4));
+  padding: var(--h-space-2) var(--h-space-3);
+  font-size: var(--h-font-size-sm);
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-content-border-color);
+  border-radius: var(--h-content-border-radius);
+  box-shadow: var(--h-overlay-popover-shadow);
+}
+
+.add-note {
+  display: flex;
+  gap: var(--h-space-2);
+}
+
+.add-note input,
+.new-message input,
+.new-message select {
+  font: inherit;
+  padding: var(--h-space-1) var(--h-space-2);
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-form-field-border-color);
+  border-radius: var(--h-content-border-radius);
+}
+
+.refusal {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+  color: var(--h-text-color);
+}
+
+/* At the left, as the panel of the inspector floats at the right, and below the diagram details. */
+.new-message {
+  top: calc(var(--cx-top-left-taken, 0px) + var(--h-space-3));
+  left: var(--h-space-3);
+  transform: none;
+}
+
+.new-message label {
+  display: flex;
+  align-items: center;
+  gap: var(--h-space-1);
+}
+
+/* A strip over each lifeline, where the drag of a new message starts and ends. */
+.lifeline-hit {
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 8px);
+  width: 16px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.lifeline-hit:hover {
+  background: color-mix(in srgb, var(--h-primary-color) 14%, transparent);
+}
+
+.plus {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  padding: 0;
+  font: 700 12px/11px sans-serif;
+  color: var(--h-primary-color);
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-primary-color);
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0.45;
+}
+
+.plus:hover,
+.plus:focus-visible {
+  opacity: 1;
+}
+
+.draft-line {
+  position: absolute;
+  border-top: 2px dashed var(--h-primary-color);
+  pointer-events: none;
+}
+
+.draft-line::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: 0;
+  border-block: 5px solid transparent;
+  border-left: 8px solid var(--h-primary-color);
+}
+
+.draft-line.back::after {
+  right: auto;
+  left: 0;
+  border-left: 0;
+  border-right: 8px solid var(--h-primary-color);
+}
+
+.rename {
+  box-sizing: border-box;
+  min-width: 96px;
+  max-width: 100%;
+  padding: 0 var(--h-space-1);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  resize: none;
+  field-sizing: content;
+  color: var(--h-form-field-color);
+  background: var(--h-form-field-background);
+  border: 1px solid var(--h-focus-ring-color);
+  border-radius: var(--h-border-radius-md);
+}
+
+.rename.floating {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: none;
+}
+
+/* A walkthrough: the current message and its participants stand out, later ones are faded. */
+::ng-deep .cx-walk-later {
+  opacity: 0.25;
+}
+
+::ng-deep .cx-seq-participant.cx-walk-current .head {
+  border-color: var(--h-primary-color);
+  background: var(--h-highlight-background);
+  box-shadow: 0 0 0 2px var(--h-primary-color);
+}
+
+::ng-deep .cx-seq-message.cx-walk-current .message {
+  /* Translucent: the line of the message runs below this box. */
+  background: color-mix(in srgb, var(--h-primary-color) 10%, transparent);
+  box-shadow: 0 0 0 2px var(--h-primary-color);
+}
+
+::ng-deep .cx-seq-message.cx-walk-current .text {
+  font-weight: 700;
+  background: transparent;
+}
+
+/* The name of a participant whose head is not in view. */
+.pinned {
+  position: absolute;
+  transform: translateX(-50%);
+  padding: var(--h-space-1) var(--h-space-2);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: pre;
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border: 2px solid var(--h-primary-color);
+  border-radius: var(--h-content-border-radius);
+  pointer-events: none;
+}

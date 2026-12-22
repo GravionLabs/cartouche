@@ -1,0 +1,29 @@
+{
+  "name": "@gravionlabs/cartouche-format",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "description": "What every kind of diagram shares: YAML, errors, findings, layout helpers and the registry of kinds. No framework.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./errors": "./src/errors.ts",
+    "./finding": "./src/finding.ts",
+    "./color": "./src/color.ts",
+    "./png-size": "./src/png-size.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.saga.json"
+  },
+  "devDependencies": {
+    "@dagrejs/dagre": "^3.1.5",
+    "fast-check": "^4.11.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  }
+}

@@ -1,0 +1,140 @@
+# Format of class diagrams, version 1
+
+To draw such a diagram in the editor, see [class diagrams](../guide/class-diagrams.md) in the guide.
+
+A class diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [class-diagram.schema.json](class-diagram.schema.json) describes the same fields for editors; [order-domain.uml.yaml](../examples/order-domain.uml.yaml) is a sample.
+
+```yaml
+kind: class-diagram
+version: 1
+name: Order domain
+packages:
+  - id: pkg-domain
+    name: Domain
+classes:
+  - id: order
+    name: Order
+    package: pkg-domain
+    attributes:
+      - visibility: "-"
+        name: total
+        type: Money
+    methods:
+      - visibility: +
+        name: checkout
+        returns: void
+  - id: line
+    name: OrderLine
+relations:
+  - id: order-lines
+    kind: composition
+    from: order
+    to: line
+    multiplicity:
+      to: 1..*
+```
+
+## Fields
+
+The fields are written in the order of these tables. An unknown field is an error; only a top-level `$schema` is accepted, ignored and not written.
+
+### Diagram
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `kind` | yes | `class-diagram` |
+| `version` | yes | `1` |
+| `name` | yes | text |
+| `description` | no | text |
+| `direction` | no | `top-bottom`, `bottom-top`, `left-right`, `right-left` |
+| `spacing` | no | `compact`, `normal`, `spacious` |
+| `packages` | no | list of packages |
+| `classes` | no | list of classes |
+| `relations` | no | list of relations |
+
+### Package
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `name` | yes | text |
+| `layer` | no | text, e.g. `domain` |
+| `description` | no | text |
+| `position` | no | `x` and `y`, the top-left corner |
+| `size` | no | `width` and `height`, not negative |
+
+### Class
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `name` | yes | text |
+| `package` | no | the `id` of a package |
+| `stereotype` | no | text without the guillemets, e.g. `interface` |
+| `abstract` | no | `true` or `false`; `false` is not written |
+| `attributes` | no | list of `visibility` (required), `name` (required), `type` |
+| `methods` | no | list of `visibility` (required), `name` (required), `params`, `returns` |
+| `notes` | no | list of texts, none of them empty |
+| `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
+| `position` | no | `x` and `y`, the top-left corner |
+
+`visibility` is `+` (public), `-` (private), `#` (protected) or `~` (package). Write `"-"`, `"#"` and `"~"` in quotes: without them YAML reads something else. `params` is the text between the parentheses, e.g. `"id: string, count: number"`.
+
+### Relation
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `kind` | yes | `association`, `dependency`, `inheritance`, `aggregation`, `composition`, `realization` |
+| `from` | yes | the `id` of a class |
+| `to` | yes | the `id` of a class |
+| `label` | no | text |
+| `multiplicity` | no | `from` and `to`, texts such as `"1"` or `0..*`; a number has to be quoted |
+
+`from` of an inheritance is the subclass and of a realization the implementing class; `from` of an aggregation or composition is the whole.
+
+## Reading
+
+- A document is read completely or not at all. An error names the path of the value, e.g. `classes[2].methods[0].visibility`.
+- The `id` of a package, class or relation is unique in the whole document.
+- Whether `package`, `from` and `to` name something that exists is not a matter of the format: such a diagram opens, and validation reports it.
+- An optional text that is empty is the same as an absent one.
+- A newer `version` is refused with a request to update Cartouche.
+
+## Validation
+
+A diagram that can be read may still have mistakes. They are findings: they name the element by its `id` and the place in the document by its path, and they never stop a diagram from opening or being saved.
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| `from` or `to` of a relation is no class | error | `unknown-class` | `relations[i].from` or `.to` |
+| `package` of a class is no package | error | `unknown-package` | `classes[i].package` |
+| classes inherit from each other in a cycle, or a class from itself | error | `inheritance-cycle` | `relations[i]` |
+| two classes of a package have the same name | warning | `duplicate-class-name` | `classes[i].name` of each but the first |
+| a realization leads to a class without the stereotype `interface` | warning | `realization-of-non-interface` | `relations[i]` |
+| a package has no classes | info | `empty-package` | `packages[i]` |
+
+Classes without a `package` are not compared by name. Classes that are all tied into one another by inheritance give one finding, at the first of their relations.
+
+## Writing
+
+The same diagram always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out. Positions and sizes are whole numbers. Comments, anchors and `$schema` are not kept.
+
+## JSON
+
+A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 0005](../adr/0005-embeddable-viewer-and-json.md)). The file that is kept stays `*.uml.yaml`; a tool that writes a JSON copy names it `*.uml.json`.
+
+```json
+{
+  "kind": "class-diagram",
+  "version": 1,
+  "name": "Order"
+}
+```
+
+- **The same document.** A JSON document has the keys, values and version of the YAML one, so the fields above and [class-diagram.schema.json](class-diagram.schema.json) describe it too.
+- **Reading.** JSON is read as YAML 1.2, which contains it, with the same checks and limits. The content decides, never the file name. An error in the syntax has its line and column, and so has every finding of `cartouche lint`.
+- **Writing** has one fixed form: UTF-8 without byte order mark, two spaces of indentation, a line break (`\n`) after each line and at the end, keys and lists in the order of the YAML form, unset and empty optional fields left out, no `$schema`, strings escaped as `JSON.stringify` does. The same diagram always gives the same bytes.
+- **Comments** of a YAML file are not in its JSON copy.
+
+`cartouche convert` writes one form from the other, `cartouche export --to json` and the export menu of the editor write the copy. The editor opens JSON and always saves YAML: it never writes into a `*.json` file.

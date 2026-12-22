@@ -1,0 +1,18 @@
+{
+  "name": "cartouche",
+  "owner": {
+    "name": "GravionLabs",
+    "url": "https://github.com/GravionLabs"
+  },
+  "metadata": {
+    "description": "Cartouche: UML class and sequence diagrams, for coding agents."
+  },
+  "plugins": [
+    {
+      "name": "cartouche",
+      "source": "./",
+      "description": "Write, check and export UML class and sequence diagrams (*.uml.yaml) with the cartouche command.",
+      "category": "development"
+    }
+  ]
+}

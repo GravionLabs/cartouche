@@ -1,0 +1,140 @@
+# @gravionlabs/cartouche
+
+UML class and sequence diagrams in YAML.
+
+A diagram file is `*.uml.yaml`. Every command also takes its JSON form, `*.uml.json`, for exchange with APIs and tools.
+
+```sh
+cartouche lint [--format text|json] <files or globs>
+```
+
+Prints the findings with file and line. Exit codes: `0` no errors, `1` errors, `2` wrong use.
+
+```sh
+cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]
+```
+
+Writes one diagram to `--out`, without it to standard output. An existing file is replaced only with `--force`. Exit
+codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
+
+- `svg` and `png` draw the picture; `--theme` chooses its colors, `light` when not set.
+- `png` needs no browser and has twice the size of the SVG. It is drawn with the font Inter that comes with the
+  package (OFL-1.1), never with fonts of the system, so it is the same everywhere. A character that Inter lacks, such
+  as a Chinese one, is missing in the picture. The longest side is at most 16384 px; a larger diagram is reduced,
+  which the command reports on standard error.
+- `md` is a page that shows the picture as `<name>.svg` next to it, `<name>` being that of `--out`, else of the input.
+  Export the SVG under that name.
+- `json` is the JSON copy of the diagram, the same as `convert --to json`.
+
+```sh
+cartouche convert <file> --to yaml|json [--out <path>] [--force]
+```
+
+Writes one diagram in the other form, to `--out` or to standard output, always in the fixed form of the format: nothing
+of the diagram is lost, but comments, anchors and `$schema` are not kept. An existing file is replaced only with
+`--force`; a `*.yaml` file never gets JSON and a `*.json` file never YAML. Exit codes: as for `export`.
+
+```sh
+cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
+```
+
+Says what changed between two diagrams of one kind, one line per element. `-` reads one of them from standard input:
+`git show main:shop.uml.yaml | cartouche diff - shop.uml.yaml`. Exit codes: `0` no difference, `1` a difference (`0`
+with `--exit-zero`), `2` wrong use, an unreadable diagram or two different kinds.
+
+Elements are matched by id, members of a class by their name, fragments and notes of a sequence diagram by what they
+hold. The order of participants, messages and fragments counts; that of packages, classes, members and relations does
+not. Changed positions of classes and packages, and sizes of packages, are only counted, unless `--positions` is given.
+
+`--format json` gives the same as data:
+
+```json
+{
+  "kind": "class-diagram",
+  "changes": [
+    { "change": "added", "element": "class", "name": "Invoice", "id": "invoice" },
+    {
+      "change": "changed",
+      "element": "attribute",
+      "name": "Order.total",
+      "id": "order",
+      "fields": [{ "field": "type", "old": "number", "new": "Money" }]
+    }
+  ],
+  "positionsChanged": 2
+}
+```
+
+| Field | Is |
+| :-- | :-- |
+| `kind` | the kind of both diagrams |
+| `changes[].change` | `added`, `removed` or `changed` |
+| `changes[].element` | `diagram`, `package`, `class`, `attribute`, `method`, `relation`, `participant`, `message`, `fragment` or `note` |
+| `changes[].name` | what a reader knows it by: a name, `Class.member`, the label or ends of a relation, the text of a message or note |
+| `changes[].id` | the element id; of the class for a member, of the old diagram for a removed element, none for `diagram`; a fragment or note has one made of its place, such as `@messages[2]` |
+| `changes[].fields` | for `changed`: `field`, `old` and `new`; `null` for a value that is not set |
+| `positionsChanged` | the number of elements whose position or size differs, listed or not |
+
+A field is one of the file, or `order` (for a participant, message or fragment that moved: what it follows among the
+participants, or in its list of messages, as `first` or `after <name>`, counting only those that did not move; `after
+another <name>` where old and new have the same words), `branches` (the new
+order of the branches of a fragment, as their old numbers from 1, the first branch included) or `within` (the fragment,
+and branch, that holds a message or fragment; where old and new have the same words, the new one starts with `another`
+or ends with `(another branch)`).
+
+The package also exports the functions behind the command, among them `openDocument`, `kindRegistry` and `lintDocument`.
+
+## Viewer
+
+`@gravionlabs/cartouche/viewer` shows a diagram read-only, with zoom, pan and selection, as the custom element
+`<cartouche-diagram>`. It needs no framework.
+
+```js
+import { defineCartoucheDiagram } from '@gravionlabs/cartouche/viewer';
+
+defineCartoucheDiagram();
+```
+
+```html
+<cartouche-diagram src="shop.uml.yaml" theme="auto"></cartouche-diagram>
+```
+
+`src` is loaded with `fetch`. Set the property `fetcher`, `(url, signal) => Promise<string>`, to load it in another way.
+
+## Angular
+
+`@gravionlabs/cartouche/viewer/angular` is the same element as a standalone component. It supports **Angular 22**, with
+or without zone.js; `@angular/core` and `@angular/common` are optional peer dependencies, so only an app that uses this
+entry needs them.
+
+```ts
+import { provideHttpClient } from '@angular/common/http';
+import { CartoucheDiagram, provideCartoucheViewer } from '@gravionlabs/cartouche/viewer/angular';
+
+bootstrapApplication(App, {
+  // The settings are optional: `theme` is that of every diagram without one of its own.
+  providers: [provideHttpClient(), provideCartoucheViewer({ theme: 'auto' })],
+});
+
+@Component({
+  imports: [CartoucheDiagram],
+  template: `<cartouche-diagram [src]="url" (loaded)="..." (failed)="..." (selected)="..." />`,
+})
+class Page {}
+```
+
+| Input | Type | Is |
+| :-- | :-- | :-- |
+| `src` | `string \| null` | the address of a diagram file, loaded with the app's `HttpClient`, so interceptors and sign-in apply |
+| `source` | `string \| null` | the text of a diagram; wins over `src` |
+| `theme` | `'light' \| 'dark' \| 'auto' \| null` | the colors; `auto`, the default, follows `prefers-color-scheme` |
+| `selection` | `string \| null` | the id of the picked element |
+
+| Output | Type | Element's event |
+| :-- | :-- | :-- |
+| `loaded` | `DiagramLoadDetail` | `load` |
+| `failed` | `ViewerError` | `error` |
+| `selected` | `DiagramSelectDetail` | `select` |
+
+The host of the component is the element itself, so its `--cartouche-*` CSS properties are set on `cartouche-diagram`.
+On a server nothing is loaded or drawn; the browser does that.

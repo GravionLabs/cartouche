@@ -1,0 +1,59 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "packageManager": "pnpm",
+    "analytics": false
+  },
+  "projects": {
+    "webview": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src/webview",
+      "prefix": "cxv",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/webview/main.ts",
+            "index": "src/webview/index.html",
+            "tsConfig": "tsconfig.webview.json",
+            "outputPath": { "base": "dist/webview", "browser": "" },
+            "styles": [
+              "node_modules/@gravionlabs/helix-ui/tokens.css",
+              "node_modules/@gravionlabs/helix-ui/core.css",
+              "node_modules/@gravionlabs/cartouche-editor/src/theme/theme.css",
+              "node_modules/@foblex/flow/styles/default.scss",
+              "src/webview/styles.css"
+            ]
+          },
+          "configurations": {
+            "production": {
+              // Inlined critical styles need an inline event handler, which the policy of the
+              // webview forbids.
+              "optimization": {
+                "scripts": true,
+                "styles": { "minify": true, "inlineCritical": false },
+                "fonts": false
+              },
+              "outputHashing": "none"
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "buildTarget": "webview:build:development",
+            "tsConfig": "tsconfig.webview.json",
+            "include": ["**/*.spec.ts"]
+          }
+        }
+      }
+    }
+  }
+}

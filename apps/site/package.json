@@ -1,0 +1,30 @@
+{
+  "name": "@gravionlabs/cartouche-site",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "description": "The public site: docs/ as a website (Astro Starlight), published with the web app under /app/.",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "typecheck": "astro sync && tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@gravionlabs/cartouche-uml": "workspace:*"
+  },
+  "devDependencies": {
+    "@astrojs/markdown-remark": "^7.3.10",
+    "@astrojs/starlight": "~0.43.2",
+    "@gravionlabs/cartouche": "workspace:*",
+    "@gravionlabs/helix-starlight": "23.10.2",
+    "@types/node": "^26.6.0",
+    "astro": "^7.4.14",
+    "starlight-links-validator": "^0.27.1",
+    "typescript": "~6.0.3",
+    "unist-util-visit": "^5.2.0",
+    "vitest": "^5.1.2"
+  }
+}

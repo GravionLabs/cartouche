@@ -1,0 +1,23 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The commands of this app for its window, and nothing of Tauri or a plugin (docs/desktop.md)",
+  "windows": ["main"],
+  "permissions": [
+    "allow-open-files",
+    "allow-read-file",
+    "allow-save-file",
+    "allow-save-file-as",
+    "allow-export-files",
+    "allow-file-stamp",
+    "allow-watch-open-requests",
+    "allow-take-open-requests",
+    "allow-copy-text",
+    "allow-copy-image",
+    "allow-set-unsaved",
+    "allow-recent-files",
+    "allow-open-recent",
+    "allow-watch-menu",
+    "allow-set-menu"
+  ]
+}

@@ -1,0 +1,156 @@
+// Copied and adapted from Ariadne (https://github.com/GravionLabs/ariadne):
+// apps/web/src/app/editor/source-sync.ts.
+
+import { computed, signal } from '@angular/core';
+import {
+  type DiagramFormatError,
+  hasYamlComments,
+  locatePath,
+  pathAt,
+  type SourceRange,
+} from '@gravionlabs/cartouche-format';
+import type { DocumentStore } from '../documents/document-store';
+import type { SourceDraft } from '../documents/view-state';
+
+/** The pause after the last keystroke before the text is read. */
+export const SOURCE_DEBOUNCE_MS = 300;
+
+/** What is wrong with the text, at the place it is. */
+export interface SourceError {
+  readonly message: string;
+  /** 1-based, like the column. */
+  readonly line: number;
+  readonly column: number;
+}
+
+export type SourceStatus =
+  /** The diagram is what the text says. */
+  | { readonly kind: 'synced' }
+  /** The text changed and has not been read yet. */
+  | { readonly kind: 'pending' }
+  /** The text is not a document; the diagram stays as it was. */
+  | { readonly kind: 'error'; readonly error: SourceError };
+
+/**
+ * Keeps the text of the source panel and a {@link DocumentStore} in step.
+ *
+ * - Diagram to text: after a change of the model that did not come from the text, the text becomes
+ *   that of the new model. The owner reports changes with {@link modelChanged}.
+ * - Text to diagram: the text is read after a short pause. A valid one is applied as one undo step,
+ *   an invalid one is reported and changes nothing.
+ *
+ * A model that came from the text never rewrites it, so the user's typing is left alone.
+ */
+export class SourceSync<T = unknown> {
+  /** The model the text stands for. */
+  private seen: T;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly current;
+  private readonly state = signal<SourceStatus>({ kind: 'synced' });
+
+  readonly text;
+  readonly status = this.state.asReadonly();
+  /** Comments are not kept (ADR 0002, rule 11). */
+  readonly commented;
+
+  constructor(
+    private readonly store: DocumentStore<T>,
+    private readonly draft?: SourceDraft,
+  ) {
+    this.seen = store.model();
+    const kept = draft?.kept?.model === this.seen ? draft.kept.text : null;
+    this.current = signal(kept ?? store.kind.serialize(this.seen));
+    this.text = this.current.asReadonly();
+    this.commented = computed(() => hasYamlComments(this.current()));
+    if (kept !== null) this.apply();
+  }
+
+  /** The user changed the text. */
+  edit(text: string): void {
+    if (text === this.current()) return;
+    this.current.set(text);
+    this.state.set({ kind: 'pending' });
+    this.cancel();
+    this.timer = setTimeout(() => this.apply(), SOURCE_DEBOUNCE_MS);
+  }
+
+  /** The text the model does not say, as it is not valid or not read yet; if there is one. */
+  unapplied(): string | undefined {
+    // Once the model is another one, the text is about to be replaced by it.
+    return this.state().kind === 'synced' || this.store.model() !== this.seen
+      ? undefined
+      : this.current();
+  }
+
+  /** Reads a pending text now instead of after the pause. */
+  flush(): void {
+    if (this.timer !== undefined) this.apply();
+  }
+
+  /** The model of the store may be another one now. */
+  modelChanged(): void {
+    const model = this.store.model();
+    if (model === this.seen) return;
+    this.cancel();
+    this.seen = model;
+    const kept = this.draft?.kept?.model === model ? this.draft.kept.text : null;
+    this.current.set(kept ?? this.store.kind.serialize(model));
+    this.state.set({ kind: 'synced' });
+  }
+
+  /** Applies what is pending and keeps a text that says more than the model. */
+  close(): void {
+    this.flush();
+    this.modelChanged();
+    if (!this.draft) return;
+    const text = this.current();
+    this.draft.kept =
+      text === this.store.kind.serialize(this.seen)
+        ? null
+        : { text, model: this.seen, invalid: this.state().kind === 'error' };
+  }
+
+  /** Where the elements are in the text; none while the text and the diagram differ. */
+  rangesOf(ids: readonly string[]): readonly SourceRange[] {
+    if (this.state().kind !== 'synced') return [];
+    return ids.flatMap((id) => {
+      const path = this.store.kind.pathOf(this.seen, id);
+      const range = path && locatePath(this.current(), path);
+      return range ? [range] : [];
+    });
+  }
+
+  /** The element at a place of the text; none while the text and the diagram differ. */
+  elementAt(line: number, column: number): string | undefined {
+    if (this.state().kind !== 'synced') return undefined;
+    const path = pathAt(this.current(), line, column);
+    return path ? this.store.kind.elementAt(this.seen, path) : undefined;
+  }
+
+  private cancel(): void {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+  }
+
+  private apply(): void {
+    this.cancel();
+    // The diagram changed under a pending text, which is then about an older one.
+    if (this.store.model() !== this.seen) {
+      this.modelChanged();
+      return;
+    }
+    const error = this.store.tryReplaceText(this.current());
+    if (error) {
+      this.state.set({ kind: 'error', error: this.locate(error) });
+      return;
+    }
+    this.store.setError(null);
+    this.seen = this.store.model();
+    this.state.set({ kind: 'synced' });
+  }
+
+  private locate({ message, path, range }: DiagramFormatError): SourceError {
+    const at = range ?? locatePath(this.current(), path);
+    return { message, line: at?.line ?? 1, column: at?.column ?? 1 };
+  }
+}

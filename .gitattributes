@@ -1,0 +1,8 @@
+# LF on every platform, so files compared byte for byte are equal on Windows too.
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.icns binary
+*.woff2 binary
+*.ttf binary

@@ -1,0 +1,39 @@
+{
+  "name": "Cartouche",
+  // The context is the root of the repository: the Dockerfile reads package.json.
+  "build": { "dockerfile": "Dockerfile", "context": ".." },
+  // Docker gives a container 64 MB of /dev/shm; Chromium and VS Code in the tests crash with that.
+  "runArgs": ["--shm-size=1g"],
+  "init": true,
+  "workspaceFolder": "/workspaces/cartouche",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/cartouche,type=bind",
+  // The dependencies live in volumes: faster than a bind mount on macOS and Windows, and the binaries of the
+  // host are not mixed with those of Linux. pnpm keeps a node_modules in each project of the workspace:
+  // a new package or app gets a line here.
+  "mounts": [
+    "source=cartouche-modules-${devcontainerId},target=/workspaces/cartouche/node_modules,type=volume",
+    "source=cartouche-modules-desktop-${devcontainerId},target=/workspaces/cartouche/apps/desktop/node_modules,type=volume",
+    "source=cartouche-modules-site-${devcontainerId},target=/workspaces/cartouche/apps/site/node_modules,type=volume",
+    "source=cartouche-modules-vscode-${devcontainerId},target=/workspaces/cartouche/apps/vscode/node_modules,type=volume",
+    "source=cartouche-modules-web-${devcontainerId},target=/workspaces/cartouche/apps/web/node_modules,type=volume",
+    "source=cartouche-modules-cartouche-${devcontainerId},target=/workspaces/cartouche/packages/cartouche/node_modules,type=volume",
+    "source=cartouche-modules-drawing-${devcontainerId},target=/workspaces/cartouche/packages/drawing/node_modules,type=volume",
+    "source=cartouche-modules-editor-${devcontainerId},target=/workspaces/cartouche/packages/editor/node_modules,type=volume",
+    "source=cartouche-modules-editor-protocol-${devcontainerId},target=/workspaces/cartouche/packages/editor-protocol/node_modules,type=volume",
+    "source=cartouche-modules-er-${devcontainerId},target=/workspaces/cartouche/packages/er/node_modules,type=volume",
+    "source=cartouche-modules-format-${devcontainerId},target=/workspaces/cartouche/packages/format/node_modules,type=volume",
+    "source=cartouche-modules-uml-${devcontainerId},target=/workspaces/cartouche/packages/uml/node_modules,type=volume",
+    "source=cartouche-modules-viewer-${devcontainerId},target=/workspaces/cartouche/packages/viewer/node_modules,type=volume",
+    // The store of pnpm, outside the repository: otherwise pnpm may put it next to node_modules.
+    "source=cartouche-pnpm-store-${devcontainerId},target=/home/node/.pnpm-store,type=volume"
+  ],
+  "containerEnv": { "pnpm_config_store_dir": "/home/node/.pnpm-store" },
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  // 4200: the web app (`pnpm start`).
+  "forwardPorts": [4200],
+  "customizations": {
+    "vscode": {
+      "extensions": ["oxc.oxc-vscode", "angular.ng-template", "redhat.vscode-yaml"]
+    }
+  }
+}

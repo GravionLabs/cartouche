@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.angular
+**/.astro
+**/.env*
+**/*.log
+.git
+.github
+.agents
+.claude
+.worktrees
+**/target

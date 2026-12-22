@@ -1,0 +1,27 @@
+// The webview and its specs.
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "lib": ["ES2022", "DOM"],
+    "types": ["vitest/globals"],
+    "noEmit": true,
+    // Without this the test build treats the editor as an external package and does not compile its
+    // templates.
+    "paths": {
+      "@gravionlabs/cartouche-editor": ["../../packages/editor/src/index.ts"],
+      "@gravionlabs/cartouche-editor/kinds/sequence": [
+        "../../packages/editor/src/kinds/sequence/index.ts"
+      ],
+      "@gravionlabs/cartouche-editor/testing": ["../../packages/editor/src/host/testing.ts"]
+    }
+  },
+  "angularCompilerOptions": {
+    "strictTemplates": true,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true
+  },
+  "include": ["src/webview/**/*.ts", "../../packages/editor/src/**/*.ts"],
+  "exclude": ["../../packages/editor/src/**/*.spec.ts"]
+}

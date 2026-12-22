@@ -1,0 +1,128 @@
+import {
+  type EnvironmentProviders,
+  InjectionToken,
+  type Provider,
+  type Signal,
+  type Type,
+} from '@angular/core';
+import type { DiagramKind, Direction, Spacing } from '@gravionlabs/cartouche-format';
+import type { Shortcut } from '../shortcuts/shortcuts';
+
+/** The editor part of a kind of diagram (ADR 0003). */
+export interface DiagramEditorKind<T = unknown> {
+  /** `id`, `label` and `filePatterns` of the kind, which the editor needs before the chunk is loaded. */
+  readonly id: string;
+  readonly label: string;
+  readonly filePatterns: readonly string[];
+  /** Those of the importers of the kind: the files it reads that are not documents of its own. */
+  readonly importPatterns?: readonly string[];
+  /** A lazy chunk; loaded before the first document of the kind is made or a file is read. */
+  load(): Promise<DiagramEditorModule<T>>;
+  /** What the kind is for, on its card in the dialog for new documents. */
+  readonly description?: string;
+  /** Documents to start from; the dialog offers them beside the empty one. */
+  readonly samples?: readonly DiagramSample[];
+}
+
+export interface DiagramSample {
+  /** The name of its file in `samples/` without `.uml.yaml`, unique across the kinds. */
+  readonly id: string;
+  /** The title in the dialog, and the name of the document made from it. */
+  readonly name: string;
+  /** What the sample shows, in one sentence. */
+  readonly description: string;
+  /** The text of the document, loaded when it is chosen. */
+  load(): Promise<string>;
+}
+
+export interface DiagramEditorModule<T = unknown> {
+  /** Reading, writing, layout and drawing of the kind, which are part of the chunk. */
+  readonly kind: DiagramKind<T>;
+  /** Gets the `DocumentStore`, the `Selection` and the `Host` by injection, as the inspector does. */
+  readonly canvas: Type<unknown>;
+  readonly inspector: Type<unknown>;
+  /** One set per open document. */
+  readonly providers: readonly (Provider | EnvironmentProviders)[];
+  /**
+   * The actions of the kind in the toolbar. Called once per open document, in its injector, so it can
+   * inject the `DocumentStore`, the `Selection` and the providers above.
+   */
+  commands?(): readonly CommandContribution[];
+  /**
+   * The shortcuts only this kind has, which its canvas listens for; the dialog of the shortcuts
+   * lists them for its documents. Those of its commands need not be repeated here.
+   */
+  readonly shortcuts?: readonly Shortcut[];
+  /**
+   * How the user arranges a document of the kind, for the layout menu of the toolbar; a kind without
+   * leaves it out. Called as `commands` is.
+   */
+  layout?(): LayoutContribution;
+  /**
+   * The name and description of a document, for the card over the canvas; a kind without leaves it
+   * out. Called as `commands` is.
+   */
+  details?(): DetailsContribution;
+}
+
+/** The name and description of one document. Each call that changes one is one undo step. */
+export interface DetailsContribution {
+  readonly name: Signal<string>;
+  /** Empty when there is none. */
+  readonly description: Signal<string>;
+  /** An empty name changes nothing. */
+  setName(name: string): void;
+  /** An empty text removes the description. */
+  setDescription(description: string): void;
+}
+
+/** The direction and spacing of one document. Each call that changes it is one undo step. */
+export interface LayoutContribution {
+  readonly direction: Signal<Direction>;
+  readonly spacing: Signal<Spacing>;
+  /** Some position is given, so "lay out anew" has something to clear. */
+  readonly arranged: Signal<boolean>;
+  setDirection(direction: Direction): void;
+  setSpacing(spacing: Spacing): void;
+  /** Clears the given positions. */
+  layOutAnew(): void;
+}
+
+/**
+ * Where a command sits: `edit`, `layout` and `problems` in the toolbar over the canvas, `edit` before
+ * undo and redo; `bar` in the bar of the document, before "Source" (`ViewActions`).
+ */
+export type CommandGroup = 'edit' | 'layout' | 'problems' | 'bar';
+
+/** One action a kind adds, e.g. delete or a walkthrough. */
+export interface CommandContribution {
+  /**
+   * Unique in the toolbar; `undo`, `redo`, `zoom-in`, `zoom-out`, `fit`, `full-screen` and
+   * `shortcuts` are taken. The command `delete` gets the keys of deleting the selection.
+   */
+  readonly id: string;
+  /** The name of the button, also shown in its tooltip. */
+  readonly label: string;
+  /** The `d` of a 24×24 SVG path. */
+  readonly icon: string;
+  readonly group: CommandGroup;
+  /**
+   * Keys joined by `+`, e.g. `Mod+D` or `N`. The toolbar listens for them, and the tooltip and the
+   * dialog of the shortcuts show them. Not for the group `bar`.
+   */
+  readonly shortcut?: string;
+  /** Always enabled when left out. */
+  readonly enabled?: Signal<boolean>;
+  /** For a command of the group `bar` that switches something on and off: it is on. */
+  readonly pressed?: Signal<boolean>;
+  run(): void;
+}
+
+/** The kinds the editor offers; empty unless a program registers some. */
+export const EDITOR_KINDS = new InjectionToken<readonly DiagramEditorKind[]>('EditorKinds', {
+  factory: () => [],
+});
+
+export function provideEditorKinds(...kinds: readonly DiagramEditorKind[]): Provider {
+  return { provide: EDITOR_KINDS, useValue: kinds };
+}

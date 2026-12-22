@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "sortPackageJson": false,
+  "associations": [{ "files": ["**/*.html"], "language": "angular-html" }],
+  "ignorePatterns": [
+    "**/dist",
+    "**/node_modules",
+    "**/.astro",
+    ".angular",
+    ".worktrees",
+    ".agents/**",
+    ".claude/**",
+    "pnpm-lock.yaml",
+    // Copies of Ariadne, kept as they are (SOURCE.txt).
+    "testdata/saga-kind/packages/**",
+    "testdata/saga-kind/*.saga.yaml",
+    // Prose keeps its own line breaks and tables.
+    "**/*.md",
+    "**/*.toml",
+    // Written by the serializers, and compared with them byte for byte.
+    "**/*.uml.yaml"
+  ]
+}

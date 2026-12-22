@@ -1,0 +1,88 @@
+# The desktop app
+
+`apps/desktop` is a [Tauri 2](https://tauri.app) app around the build of the web app ([ADR 0004](adr/0004-desktop-shell.md)). It opens and saves files directly, has a native menu, keeps the recent files and the size and place of its window.
+
+## Build and run
+
+Needed: Node.js and pnpm as for the rest of the workspace, Rust, and the [system libraries of Tauri](https://tauri.app/start/prerequisites/) (on Debian and Ubuntu among them `libwebkit2gtk-4.1-dev`).
+
+```sh
+pnpm install
+pnpm --filter @gravionlabs/cartouche-desktop start   # runs the app with the development server
+pnpm --filter @gravionlabs/cartouche-desktop build   # builds apps/desktop/src-tauri/target/release/cartouche-desktop
+```
+
+There is no installer yet. `pnpm build` of the workspace leaves the desktop app out; the gate checks its Rust format and the crate for files, not that the app compiles.
+
+## Parts
+
+| Path | What |
+| :-- | :-- |
+| `apps/desktop/files/` | the crate `cartouche-files`, without Tauri: which files may be touched, reading and writing them, the recent files, the arrangement of the menu, the place of the window |
+| `apps/desktop/src-tauri/` | the app: commands, dialogs, drop, the menu, the window, the question before closing |
+| `apps/web/src/app/host/tauri-host.ts` | `TauriHost`, loaded only inside Tauri |
+
+## Which files the app can reach
+
+The web part cannot name a path. A file gets a number when the user chooses it in a dialog of the system, drops it on the window, starts the app with it (`cartouche-desktop diagram.uml.yaml`, also while the app runs: there is one app, and it opens the file) or opens it in the file manager, and the commands take that number. An unknown number is refused. The numbers last as long as the app runs. An export of several files writes plain file names into the folder chosen, and asks before it replaces one.
+
+The last ten files opened or saved under a new name are kept in the file `recent-files` in the configuration folder of the app, so that the menu and the empty page offer them after a restart too. The web part names one by an id from that list; only a file on it can be opened this way. One that is gone is taken off the list.
+
+Drafts of unsaved documents are kept in the storage of the web view, as in a browser.
+
+## Opening from the file manager
+
+A file opened while the app runs gets a tab; one that is open already comes to the front. Until there are installers (#49), the app is not registered with any system. A diagram is a `*.uml.yaml` file, and most systems know only the last part, `.yaml`. Cartouche does not make itself the program for every YAML file.
+
+- **macOS.** The app bundle offers itself for YAML files as an alternative, never as the default: [`tauri.macos.conf.json`](../apps/desktop/src-tauri/tauri.macos.conf.json). Build it with `pnpm --filter @gravionlabs/cartouche-desktop exec tauri build --bundles app --config '{"bundle":{"active":true}}'` and move `Cartouche.app` from `src-tauri/target/release/bundle/macos/` to Applications. To open one diagram by a double click, select it in the Finder, choose File → Get Info, pick Cartouche under "Open with" and do **not** press "Change All…". Right click → Open With does it once.
+- **Linux.** The system can tell `*.uml.yaml` from other YAML files. Declare the type and make Cartouche its program:
+
+  ```sh
+  xdg-mime install --mode user apps/desktop/linux/cartouche-uml.xml
+  cp apps/desktop/linux/cartouche.desktop ~/.local/share/applications/   # expects cartouche-desktop on the PATH
+  xdg-mime default cartouche.desktop application/x-cartouche-uml+yaml
+  ```
+
+- **Windows.** It knows only the last part. Choose right click → Open with → Choose another app → `cartouche-desktop.exe` and "Just once", or drop the file on the window.
+
+## Menu and window
+
+The menu has the commands of the editor, with the keys of those that use `Ctrl` (`Cmd` on macOS); keys without it stay with the page, as a menu would take them from text fields. On macOS the menu of the app comes first; elsewhere "Quit" ends the menu "File". Cut, copy, paste and select all are the items of the system.
+
+The size and place of the window are kept in the file `window` beside the recent files. A window whose top edge would be on no screen comes to the middle of the main one.
+
+## Writing
+
+The new content goes into a new file beside the old one, which then takes its place in one step. A crash leaves the old file intact; it may leave a hidden `.cartouche-*.tmp` beside it.
+
+- The permissions of the file are kept, and on Unix the owner and group as far as the system allows. A file that is write-protected, or that the user may not write (as one of another user), is not replaced; the editor offers to save it elsewhere.
+- A symbolic link stays one; the file it points to is replaced.
+- As it is a new file, other hard links keep the old content, and extended attributes and access control lists of the file are not carried over.
+
+## Permissions
+
+The capability [`main.json`](../apps/desktop/src-tauri/capabilities/main.json) grants the window these commands of the app and nothing else: no permission of Tauri itself or of a plugin. The dialog and clipboard plugins are used only from Rust.
+
+| Permission | Lets the web part |
+| :-- | :-- |
+| `allow-open-files` | show the open dialog and read what the user picks |
+| `allow-read-file` | read a file the user chose again, as after a change by another program |
+| `allow-save-file` | write a file the user chose |
+| `allow-save-file-as` | show the save dialog and write there |
+| `allow-export-files` | show a save or folder dialog and write generated files there |
+| `allow-file-stamp` | see whether a file the user chose has changed |
+| `allow-watch-open-requests` | hear that files were dropped or given at the start |
+| `allow-take-open-requests` | read those files |
+| `allow-copy-text` | put text on the clipboard |
+| `allow-copy-image` | put a picture on the clipboard |
+| `allow-set-unsaved` | say whether closing has to ask |
+| `allow-recent-files` | list the names of the recent files |
+| `allow-open-recent` | read a file of that list |
+| `allow-watch-menu` | hear which command of the menu was chosen |
+| `allow-set-menu` | say which commands the menu shows |
+
+The content security policy is on ([`tauri.conf.json`](../apps/desktop/src-tauri/tauri.conf.json)): scripts, styles, pictures and fonts come from the app only, and nothing is loaded from the network. Inline styles are allowed, as Angular and f-flow set them at run time.
+
+## Closing
+
+With unsaved documents, closing the window or quitting asks first. On macOS the menu item "Quit" closes the window for that reason. Quitting through the Dock, logging out and shutting down on macOS end the app without the question; the unsaved diagrams are open again at the next start.

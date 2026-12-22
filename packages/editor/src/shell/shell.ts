@@ -1,0 +1,183 @@
+import { NgComponentOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  DOCUMENT,
+  inject,
+  input,
+  inputBinding,
+  outputBinding,
+  viewChild,
+} from '@angular/core';
+import { HxButton } from '@gravionlabs/helix-ui';
+import { CanvasControls } from '../canvas/canvas-controls';
+import { CoversCanvas } from '../canvas/covers-canvas';
+import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
+import { DraftStore } from '../documents/draft-store';
+import { Selection } from '../documents/view-state';
+import { HOST } from '../host/host-token';
+import { KeyRuns } from '../shortcuts/key-runs';
+import { ShortcutsDialog } from '../shortcuts/shortcuts-dialog';
+import { kindShortcuts, mayRun, SHORTCUTS, shortcutOf } from '../shortcuts/shortcuts';
+import { DiagramDetails } from './diagram-details';
+import { DocumentFiles } from './document-files';
+import { DocumentTabs } from './document-tabs';
+import { DraftBanner } from './draft-banner';
+import { FileChangeBanner } from './file-change-banner';
+import { FileActions, NewDocuments } from './file-actions';
+import { LazyPart } from './lazy-part';
+import { followWithMenu } from './menu-commands';
+import { RecentFiles } from './recent-files';
+import { TOOLBAR_MENUS } from './menu-loaders';
+import { SOURCE_PANEL } from './source-panel-loader';
+import { SourcePanelState } from './source-panel-state';
+import { SourceResizer } from './source-resizer';
+import { EditorToolbar } from './toolbar';
+
+/**
+ * The frame of the editor: the tabs, the editor of the document shown, the card with its name and
+ * description and the toolbar over its canvas with the menus of the layout, the grid and the
+ * problems and, when it is opened, the source panel. Only that editor is mounted,
+ * with the injector of its document. It fills its parent and knows no kind of diagram. It listens
+ * for the shortcuts of the file actions and `?`, which shows all of them, and opens what the host
+ * asks it to, e.g. dropped files. The unsaved documents of an earlier session are open again at the
+ * start. Above the editor it says so and, for a file that others have changed, offers to reload it. The other messages about a document and the
+ * actions on it are not its part: a program shows `DocumentMessages`, `FileActions`, `ExportAction`
+ * and `ViewActions` in its header.
+ */
+@Component({
+  selector: 'cx-shell',
+  // The source panel and the menus are chunks of their own, loaded by `LazyPart`.
+  imports: [
+    CoversCanvas,
+    DiagramDetails,
+    DocumentTabs,
+    DraftBanner,
+    EditorToolbar,
+    FileActions,
+    FileChangeBanner,
+    HxButton,
+    LazyPart,
+    NgComponentOutlet,
+    ShortcutsDialog,
+    SourceResizer,
+  ],
+  templateUrl: './shell.html',
+  styleUrl: './shell.css',
+  host: { '(document:keydown)': 'onKey($event)' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Shell {
+  private readonly registry = inject(DocumentRegistry);
+  private readonly lazy = viewChild<LazyPart>('sourceLazy');
+
+  protected readonly sourcePanel = inject(SOURCE_PANEL);
+  protected readonly toolbarMenus = inject(TOOLBAR_MENUS);
+  protected readonly menuBindings = [inputBinding('document', () => this.shown()[0])];
+  protected readonly panelBindings = [
+    inputBinding('document', () => this.shown()[0]),
+    outputBinding('closed', () => this.source.close()),
+  ];
+
+  protected readonly source = inject(SourcePanelState);
+
+  /** The address of the icon of the program, shown while no document is open. */
+  readonly icon = input<string>();
+
+  /** The active document as a list, so that another document gets another editor. */
+  protected readonly shown = computed(() => {
+    const active = this.registry.active();
+    return active ? [active] : [];
+  });
+  /** Why a new document could not be made. */
+  protected readonly failure = inject(NewDocuments).failure;
+
+  protected readonly files = inject(DocumentFiles);
+  /** Until the drafts are open, the page without a document would only flash. */
+  protected readonly restored = inject(DraftStore).ready;
+  private readonly document = inject(DOCUMENT);
+  private readonly dialog = viewChild.required(ShortcutsDialog);
+  private readonly tabs = viewChild(DocumentTabs);
+  private readonly runs = inject(KeyRuns);
+  protected readonly recent = inject(RecentFiles);
+
+  /** The shared shortcuts this host has. */
+  private readonly shared = SHORTCUTS.filter(
+    ({ group }) => group !== 'File' || this.files.available,
+  );
+
+  /**
+   * What the dialog shows: the shared ones and those of the kind of the active document; without a
+   * document only what works then.
+   */
+  protected readonly shortcuts = computed(() => {
+    const active = this.registry.active();
+    if (!active) return this.shared.filter(({ withoutDocument }) => withoutDocument);
+    return [...this.shared, ...(active.module.shortcuts ?? []), ...kindShortcuts(active.commands)];
+  });
+
+  constructor() {
+    const host = inject(HOST);
+    if (host.abilities.has('open-requests')) {
+      const stop = host.onOpenRequest(
+        (file) => void this.files.receive(file),
+        (error) => this.files.report(error.message),
+      );
+      inject(DestroyRef).onDestroy(stop);
+    }
+    void this.recent.refresh();
+    if (host.abilities.has('native-menu')) {
+      followWithMenu({
+        open: () => void this.files.open(),
+        save: () => this.save(false),
+        saveAs: () => this.save(true),
+        closeTab: (id) => void this.tabs()?.close(id),
+        help: () => this.showShortcuts(),
+      });
+    }
+  }
+
+  /**
+   * Open, Save and Save as, also while the user types: the browser's own dialogs for these keys
+   * never show. And `?`, outside fields.
+   */
+  protected onKey(event: KeyboardEvent): void {
+    const shortcut = shortcutOf(event, this.shared);
+    if (!shortcut || (shortcut.group !== 'File' && shortcut.id !== 'shortcuts')) return;
+    event.preventDefault();
+    // Not while a question is asked.
+    if (!mayRun(event, shortcut, this.document) || !this.runs.claim(shortcut.id, 'key')) return;
+    if (shortcut.id === 'shortcuts') {
+      this.showShortcuts();
+    } else if (shortcut.id === 'open') {
+      void this.files.open();
+    } else {
+      this.save(shortcut.id === 'save-as');
+    }
+  }
+
+  private save(as: boolean): void {
+    // What was just typed in the source panel is saved too.
+    (this.lazy()?.instance() as { flush(): void } | undefined)?.flush();
+    if (as) void this.files.saveAs();
+    else void this.files.save();
+  }
+
+  protected showShortcuts(): void {
+    this.dialog().open();
+  }
+
+  protected controlsOf(document: OpenDocument) {
+    return document.injector.get(CanvasControls);
+  }
+
+  protected canvasOf(document: OpenDocument) {
+    return this.controlsOf(document).canvas();
+  }
+
+  protected selectionOf(document: OpenDocument) {
+    return document.injector.get(Selection);
+  }
+}

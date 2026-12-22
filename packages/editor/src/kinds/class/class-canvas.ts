@@ -1,0 +1,379 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  DOCUMENT,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+  ViewEncapsulation,
+} from '@angular/core';
+import type { NodeColor } from '@gravionlabs/cartouche-format';
+import {
+  CLASS_MARKERS,
+  CLASS_RELATION_STYLES,
+  type Class,
+  type ClassDiagram,
+  drawClassRelations,
+  layoutClassDiagram,
+  type RelationKind,
+} from '@gravionlabs/cartouche-uml';
+import { HxButton } from '@gravionlabs/helix-ui';
+import { Canvas } from '../../canvas/canvas';
+import type {
+  CanvasConnection,
+  CanvasGroup,
+  CanvasLink,
+  CanvasMove,
+  CanvasNode,
+  CanvasRelink,
+} from '../../canvas/canvas-model';
+import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import { CoversCanvas } from '../../canvas/covers-canvas';
+import { DocumentStore } from '../../documents/document-store';
+import { Selection } from '../../documents/view-state';
+import { GridPreference } from '../../canvas/grid-preference';
+import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
+import {
+  addClassBeside,
+  addNewClass,
+  moveElements,
+  moveRelation,
+  nudgeClass,
+  relate,
+  removeElements,
+  renameElement,
+} from './class-changes';
+import { ADD_BESIDE, MOVE_CLASS } from './class-shortcuts';
+import { RelationChoice } from './relation-choice';
+import { RELATION_KIND_TEXTS } from './relation-kinds';
+import { RelationLegend } from './relation-legend';
+
+interface ClassNode extends CanvasNode {
+  readonly source: Class;
+  readonly width: number;
+  readonly accent: string;
+}
+
+interface PackageGroup extends CanvasGroup {
+  readonly name: string;
+  /** Empty when it says nothing the name does not. */
+  readonly layer: string;
+}
+
+const RENAME = shortcutById('rename')!;
+
+/** The canvas of a class diagram: packages with their classes as cards, and their relations. */
+@Component({
+  selector: 'cx-class-canvas',
+  imports: [
+    Canvas,
+    CanvasGroupTemplate,
+    CanvasNodeTemplate,
+    CoversCanvas,
+    HxButton,
+    RelationChoice,
+    RelationLegend,
+  ],
+  templateUrl: './class-canvas.html',
+  styleUrl: './class-canvas.css',
+  // The styles reach the elements f-flow draws; every rule starts with `cx-class-canvas`.
+  encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown)': 'startRename($event)' },
+})
+export class ClassCanvas {
+  private readonly store = inject<DocumentStore<ClassDiagram>>(DocumentStore);
+  private readonly selection = inject(Selection);
+  private readonly document = inject(DOCUMENT);
+  private readonly canvas = viewChild.required(Canvas);
+  protected readonly legend = viewChild(RelationLegend);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly grid = inject(GridPreference);
+  private readonly nameField = viewChild<ElementRef<HTMLInputElement>>('nameField');
+
+  /** The class or package whose name is being typed on the canvas. */
+  protected readonly renaming = signal<string | undefined>(undefined);
+
+  /** What a screen reader is told; the canvas says itself what is selected and connected. */
+  protected readonly announcement = signal('');
+
+  /** The model right after a class was added by key: its name then belongs to the same step. */
+  private added: ClassDiagram | undefined;
+
+  constructor() {
+    // Before the canvas, which takes an arrow with Alt for one without.
+    const onKey = (event: KeyboardEvent) => this.onDiagramKey(event);
+    this.document.addEventListener('keydown', onKey, true);
+    inject(DestroyRef).onDestroy(() => this.document.removeEventListener('keydown', onKey, true));
+    effect(() => {
+      const field = this.nameField()?.nativeElement;
+      // The canvas has brought it into view; the browser would scroll the drawing area instead.
+      field?.focus({ preventScroll: true });
+      field?.select();
+    });
+  }
+
+  private readonly layout = computed(() => layoutClassDiagram(this.store.model()));
+
+  protected readonly groups = computed<readonly PackageGroup[]>(() => {
+    const { elements } = this.layout();
+    return this.store.model().packages.map((p) => {
+      const { x, y, width, height } = elements.get(p.id)!;
+      return {
+        id: p.id,
+        position: { x, y },
+        size: { width, height },
+        label: `Package ${p.name}`,
+        name: p.name,
+        layer: p.layer && p.layer.toLowerCase() !== p.name.toLowerCase() ? p.layer : '',
+      };
+    });
+  });
+
+  protected readonly nodes = computed<readonly ClassNode[]>(() => {
+    const { elements } = this.layout();
+    const { classes, packages } = this.store.model();
+    const names = new Map(packages.map((p) => [p.id, p.name]));
+    return classes.map((c) => {
+      const { x, y, width } = elements.get(c.id)!;
+      const within = c.package === undefined ? undefined : names.get(c.package);
+      return {
+        id: c.id,
+        position: { x, y },
+        parentId: within === undefined ? undefined : c.package,
+        label: [
+          `${c.abstract ? 'Abstract class' : 'Class'} ${c.name}`,
+          c.stereotype,
+          within === undefined ? undefined : `in package ${within}`,
+        ]
+          .filter(Boolean)
+          .join(', '),
+        source: c,
+        width,
+        accent: accentOf(c.color),
+      };
+    });
+  });
+
+  protected readonly markers = CLASS_MARKERS;
+
+  /** The relations as the SVG draws them: the same lines, texts in the same places. */
+  protected readonly connections = computed<readonly CanvasConnection[]>(() => {
+    const diagram = this.store.model();
+    const { relations, texts } = drawClassRelations(diagram, this.layout());
+    const names = new Map(diagram.classes.map((c) => [c.id, c.name]));
+    return relations.map(({ relation: { id, kind, from, to }, points }) => {
+      const own = texts.filter((text) => text.relationId === id);
+      const { start, end, dashed } = CLASS_RELATION_STYLES[kind];
+      return {
+        id,
+        sourceId: from,
+        targetId: to,
+        path: points,
+        dashed,
+        startMarker: start,
+        endMarker: end,
+        label: [
+          `${RELATION_KIND_TEXTS[kind].name} from ${names.get(from)} to ${names.get(to)}`,
+          ...own.map((t) => (t.role === 'label' ? t.text : `${t.role} ${t.text}`)),
+        ].join(', '),
+        texts: own.map(({ role, text, box }) => ({
+          key: role,
+          text,
+          position: { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+        })),
+      };
+    });
+  });
+
+  /** A line that was drawn and waits for its kind. */
+  protected readonly drawn = signal<(CanvasLink & { from: string; to: string }) | undefined>(
+    undefined,
+  );
+
+  protected readonly empty = computed(() => {
+    const { classes, packages } = this.store.model();
+    return classes.length === 0 && packages.length === 0;
+  });
+
+  protected startRename(event: KeyboardEvent): void {
+    const shortcut = shortcutOf(event, [RENAME]);
+    if (!shortcut || !mayRun(event, shortcut, this.document)) return;
+    const [id, ...more] = this.selection.ids();
+    const { classes, packages } = this.store.model();
+    if (id === undefined || more.length > 0) return;
+    if (![...classes, ...packages].some((e) => e.id === id)) return;
+    event.preventDefault();
+    this.canvas().reveal(this.layout().elements.get(id)!, false);
+    this.renaming.set(id);
+  }
+
+  /** N and Alt with an arrow, from the diagram or from nowhere in particular. */
+  private onDiagramKey(event: KeyboardEvent): void {
+    const shortcut = shortcutOf(event, [ADD_BESIDE, MOVE_CLASS]);
+    const target = event.target as Node;
+    if (!shortcut || !this.inDiagram(target)) return;
+    // Neither a selection step of the canvas nor the browser's Back.
+    event.preventDefault();
+    event.stopPropagation();
+    // While a relation waits for its target, the arrows and the selection belong to it.
+    if (!mayRun(event, shortcut, this.document) || this.canvas().connecting()) return;
+    const [id, ...more] = this.selection.ids();
+    const selected = this.store.model().classes.find((c) => c.id === id);
+    if (!selected || more.length > 0) return;
+    if (shortcut === ADD_BESIDE) this.addBeside(selected);
+    else this.nudge(selected.id, event.key);
+  }
+
+  private inDiagram(target: Node): boolean {
+    return target === this.document.body || this.element.nativeElement.contains(target);
+  }
+
+  private addBeside(beside: Class): void {
+    let id: string | undefined;
+    this.store.apply((model) => {
+      const result = addClassBeside(model, beside.id);
+      id = result.id;
+      return result.diagram;
+    });
+    if (id === undefined) return;
+    this.added = this.store.model();
+    this.selection.set([id]);
+    this.canvas().revealWhenDrawn(this.layout().elements.get(id)!);
+    // Only then the field: the flow sorts a new card among the others, which takes its focus.
+    this.canvas().afterSorted(() => this.renaming.set(id));
+    const name = this.nameOf(id);
+    this.announce(`${name} added beside ${beside.name}. Type its name, then press Enter.`);
+  }
+
+  private nudge(id: string, key: string): void {
+    const direction = key.slice('Arrow'.length).toLowerCase();
+    const step = this.grid.gap();
+    const by = {
+      x: direction === 'left' ? -step : direction === 'right' ? step : 0,
+      y: direction === 'up' ? -step : direction === 'down' ? step : 0,
+    };
+    const before = this.store.model().classes.find((c) => c.id === id)!.package;
+    this.store.apply((model) => nudgeClass(model, id, by));
+    this.canvas().reveal(this.layout().elements.get(id)!, false);
+    const { classes, packages } = this.store.model();
+    const after = classes.find((c) => c.id === id)!.package;
+    const within = packages.find((p) => p.id === after)?.name;
+    const moved = `${this.nameOf(id)} moved ${direction}`;
+    if (after === before) this.announce(moved);
+    else this.announce(`${moved}, ${within ? `into package ${within}` : 'out of its package'}`);
+  }
+
+  private nameOf(id: string): string {
+    const { classes, packages } = this.store.model();
+    return [...classes, ...packages].find((element) => element.id === id)?.name ?? '';
+  }
+
+  private announce(message: string): void {
+    // The same words again are only read after a change of the text.
+    this.announcement.update((last) => (last === message ? `${message}\u00a0` : message));
+  }
+
+  /** Enter and leaving the field keep the name, Escape does not. */
+  protected onRenameKey(event: KeyboardEvent, id: string): void {
+    const field = event.target as HTMLInputElement;
+    // Save and Open go on to the editor, with the name as typed.
+    if ((event.ctrlKey || event.metaKey) && ['s', 'o'].includes(event.key.toLowerCase())) {
+      this.rename(id, field.value);
+      return;
+    }
+    // Arrows, space and delete are for the text, not for the canvas.
+    event.stopPropagation();
+    if (event.key !== 'Enter' && event.key !== 'Escape') return;
+    event.preventDefault();
+    // A package takes the focus itself; a class cannot, the flow had it before.
+    const back = field.closest<HTMLElement>('.f-group') ?? field.closest<HTMLElement>('f-flow');
+    if (event.key === 'Enter') this.rename(id, field.value);
+    else {
+      this.renaming.set(undefined);
+      this.added = undefined;
+      this.announce(`Name kept: ${this.nameOf(id)}`);
+    }
+    // The focus goes back to what was renamed.
+    back?.focus({ preventScroll: true });
+  }
+
+  /** As {@link rename}, but the field stays. */
+  protected previewRename(id: string, name: string): void {
+    this.store.apply((model) => renameElement(model, id, name));
+  }
+
+  protected rename(id: string, name: string): void {
+    if (this.renaming() !== id) return;
+    this.renaming.set(undefined);
+    const change = (model: ClassDiagram) => renameElement(model, id, name);
+    // Only while nothing else has happened since the class was added.
+    if (this.added === this.store.model()) this.store.amend(change);
+    else this.store.apply(change);
+    this.added = undefined;
+    this.announce(`Named ${this.nameOf(id)}`);
+  }
+
+  protected onMoved(moves: readonly CanvasMove[]): void {
+    this.store.apply((model) => moveElements(model, moves));
+  }
+
+  protected onDelete(ids: readonly string[]): void {
+    this.store.apply((model) => removeElements(model, ids));
+    this.selection.clear();
+  }
+
+  protected onConnect(link: CanvasLink): void {
+    const { classes } = this.store.model();
+    const from = classes.find((c) => c.id === link.sourceId)?.name;
+    const to = classes.find((c) => c.id === link.targetId)?.name;
+    if (from !== undefined && to !== undefined) this.drawn.set({ ...link, from, to });
+  }
+
+  protected onKind(kind: RelationKind): void {
+    const link = this.drawn();
+    this.drawn.set(undefined);
+    if (!link) return;
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = relate(model, link, kind);
+      added = result.id;
+      return result.diagram;
+    });
+    if (added === undefined) return;
+    this.selection.set([added]);
+    const relation = `${RELATION_KIND_TEXTS[kind].name} from ${link.from} to ${link.to}`;
+    this.announce(`${relation} added`);
+  }
+
+  protected onCancel(): void {
+    this.drawn.set(undefined);
+    this.announce('No relation added');
+  }
+
+  protected onRelinked(change: CanvasRelink): void {
+    this.store.apply((model) => moveRelation(model, change));
+  }
+
+  protected addClass(): void {
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = addNewClass(model);
+      added = result.id;
+      return result.diagram;
+    });
+    if (added === undefined) return;
+    this.selection.set([added]);
+    this.canvas().fitWhenDrawn();
+  }
+}
+
+/** The color of the accent bar, as the SVG draws it; the primary one without. */
+function accentOf(color: NodeColor | undefined): string {
+  if (!color) return 'var(--h-primary-color)';
+  return color.startsWith('#') ? color : `var(--h-${color}-500)`;
+}

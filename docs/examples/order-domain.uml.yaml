@@ -1,0 +1,142 @@
+kind: class-diagram
+version: 1
+name: Order domain
+description: Orders and their payment, in three layers.
+direction: top-bottom
+packages:
+  - id: pkg-domain
+    name: Domain
+    layer: domain
+    description: Business entities and value objects.
+    position:
+      x: 40
+      y: 40
+    size:
+      width: 780
+      height: 560
+  - id: pkg-application
+    name: Application
+    layer: application
+    description: Use cases and the contracts they need.
+  - id: pkg-infrastructure
+    name: Infrastructure
+    layer: infrastructure
+classes:
+  - id: aggregate
+    name: AggregateRoot
+    package: pkg-domain
+    abstract: true
+    attributes:
+      - visibility: "#"
+        name: id
+        type: string
+    methods:
+      - visibility: "#"
+        name: record
+        params: "event: DomainEvent"
+        returns: void
+  - id: order
+    name: Order
+    package: pkg-domain
+    attributes:
+      - visibility: "-"
+        name: status
+        type: OrderStatus
+      - visibility: "-"
+        name: total
+        type: Money
+    methods:
+      - visibility: +
+        name: addLine
+        params: "productId: string, quantity: number"
+        returns: void
+      - visibility: +
+        name: checkout
+        returns: void
+    notes:
+      - Aggregate root
+    color: blue
+    position:
+      x: 80
+      y: 260
+  - id: order-line
+    name: OrderLine
+    package: pkg-domain
+    attributes:
+      - visibility: "-"
+        name: productId
+        type: string
+      - visibility: "-"
+        name: quantity
+        type: number
+    methods:
+      - visibility: +
+        name: subtotal
+        returns: Money
+  - id: money
+    name: Money
+    package: pkg-domain
+    stereotype: value object
+    attributes:
+      - visibility: +
+        name: amount
+        type: number
+      - visibility: +
+        name: currency
+        type: string
+    color: "#8a2be2"
+  - id: order-repository
+    name: OrderRepository
+    package: pkg-application
+    stereotype: interface
+    methods:
+      - visibility: +
+        name: save
+        params: "order: Order"
+        returns: Promise<void>
+  - id: place-order
+    name: PlaceOrder
+    package: pkg-application
+    methods:
+      - visibility: +
+        name: execute
+        params: "command: PlaceOrderCommand"
+        returns: Promise<string>
+  - id: sql-order-repository
+    name: SqlOrderRepository
+    package: pkg-infrastructure
+    attributes:
+      - visibility: "~"
+        name: connection
+relations:
+  - id: order-is-aggregate
+    kind: inheritance
+    from: order
+    to: aggregate
+  - id: order-lines
+    kind: composition
+    from: order
+    to: order-line
+    label: lines
+    multiplicity:
+      from: "1"
+      to: 1..*
+  - id: order-total
+    kind: aggregation
+    from: order
+    to: money
+    multiplicity:
+      to: "1"
+  - id: line-price
+    kind: association
+    from: order-line
+    to: money
+    label: unit price
+  - id: place-order-uses-repository
+    kind: dependency
+    from: place-order
+    to: order-repository
+  - id: sql-realizes-repository
+    kind: realization
+    from: sql-order-repository
+    to: order-repository

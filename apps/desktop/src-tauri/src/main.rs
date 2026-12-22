@@ -1,0 +1,96 @@
+// No console window beside the app on Windows.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod close;
+mod commands;
+mod menu;
+mod requests;
+mod window;
+
+use std::sync::Mutex;
+
+use cartouche_files::{Recent, requested_paths};
+use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
+
+fn main() {
+    let folder = std::env::current_dir().unwrap_or_default();
+    let started_with = requested_paths(std::env::args_os().skip(1), &folder);
+    let app = tauri::Builder::default()
+        // First, so that a second start ends before anything else happens.
+        .plugin(tauri_plugin_single_instance::init(
+            |app, arguments, folder| {
+                let arguments = arguments.into_iter().skip(1).map(Into::into);
+                let paths = requested_paths(arguments, folder.as_ref());
+                app.state::<requests::Requests>().add(paths);
+                window::bring_to_front(app);
+            },
+        ))
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .manage(Mutex::new(cartouche_files::Grants::default()))
+        .manage(close::Unsaved::default())
+        .manage(requests::Requests::starting_with(started_with))
+        .manage(menu::MenuClicks::default())
+        .invoke_handler(tauri::generate_handler![
+            commands::open_files,
+            commands::read_file,
+            commands::save_file,
+            commands::save_file_as,
+            commands::export_files,
+            commands::file_stamp,
+            commands::watch_open_requests,
+            commands::take_open_requests,
+            commands::copy_text,
+            commands::copy_image,
+            commands::set_unsaved,
+            commands::recent_files,
+            commands::open_recent,
+            commands::watch_menu,
+            commands::set_menu,
+        ])
+        .setup(|app| {
+            let config = app.path().app_config_dir()?;
+            app.manage(Mutex::new(Recent::load(config.join("recent-files"))));
+            window::restore(app.handle(), config.join("window"));
+            menu::setup(app.handle())?;
+            Ok(())
+        })
+        .on_window_event(|window, event| match event {
+            WindowEvent::Resized(_) | WindowEvent::Moved(_) => window::note(window),
+            WindowEvent::CloseRequested { api, .. } if close::unsaved(window.app_handle()) => {
+                window::save(window.app_handle());
+                api.prevent_close();
+                close::ask(window.app_handle());
+            }
+            WindowEvent::CloseRequested { .. } => window::save(window.app_handle()),
+            WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
+                window.state::<requests::Requests>().add(paths.clone());
+            }
+            _ => {}
+        })
+        .build(tauri::generate_context!())
+        .expect("error while running Cartouche");
+
+    app.run(|app, event| {
+        // macOS hands over files as an event, also those the app was started with.
+        #[cfg(target_os = "macos")]
+        if let RunEvent::Opened { urls } = &event {
+            let paths = urls.iter().filter_map(|url| url.to_file_path().ok());
+            app.state::<requests::Requests>().add(paths.collect());
+            window::bring_to_front(app);
+        }
+        // Also after "Close without saving", which ends the app without closing the window.
+        if let RunEvent::Exit = event {
+            window::save(app);
+        }
+        // Without a code the user asked to quit; the app's own exit has one.
+        if let RunEvent::ExitRequested {
+            api, code: None, ..
+        } = event
+            && close::unsaved(app)
+        {
+            api.prevent_exit();
+            close::ask(app);
+        }
+    });
+}

@@ -1,0 +1,99 @@
+kind: sequence-diagram
+version: 1
+name: Place order
+description: A customer places an order, which is paid and confirmed.
+participants:
+  - id: customer
+    name: Customer
+    kind: actor
+  - id: web
+    name: Web shop
+    kind: boundary
+  - id: checkout
+    name: PlaceOrder
+    kind: control
+  - id: order
+    name: Order
+    kind: entity
+  - id: db
+    name: Orders
+    kind: database
+  - id: payment
+    name: Payment provider
+    kind: participant
+messages:
+  - id: submit
+    from: customer
+    to: web
+    text: submit order
+    kind: sync
+    activate: true
+  - id: place
+    from: web
+    to: checkout
+    text: place(cart)
+    kind: sync
+    activate: true
+  - id: new-order
+    from: checkout
+    to: order
+    text: new Order(cart)
+    kind: create
+  - fragment: loop
+    label: for each line
+    messages:
+      - id: add-line
+        from: checkout
+        to: order
+        text: addLine(line)
+        kind: sync
+  - id: charge
+    from: checkout
+    to: payment
+    text: charge(total)
+    kind: sync
+  - id: charge-result
+    from: payment
+    to: checkout
+    text: result
+    kind: reply
+  - fragment: alt
+    label: payment accepted
+    messages:
+      - id: save
+        from: checkout
+        to: db
+        text: save(order)
+        kind: sync
+      - fragment: opt
+        label: newsletter wanted
+        messages:
+          - id: subscribe
+            from: checkout
+            to: web
+            text: subscribe(customer)
+            kind: async
+    else:
+      - label: payment refused
+        messages:
+          - id: discard
+            from: checkout
+            to: order
+            text: discard
+            kind: destroy
+  - id: placed
+    from: checkout
+    to: web
+    text: outcome
+    kind: reply
+  - id: shown
+    from: web
+    to: customer
+    text: confirmation or refusal
+    kind: reply
+notes:
+  - on: customer
+    text: The cart is already filled.
+  - on: payment
+    after: charge
+    text: An external service.

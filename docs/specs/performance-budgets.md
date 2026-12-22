@@ -1,0 +1,65 @@
+# Performance budgets
+
+How fast the core functions of Cartouche must stay on large diagrams, and how that is checked. A change that makes one of them much slower fails the gate.
+
+## Core functions
+
+`pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh`, so CI runs it too. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`.
+
+`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid and Markdown exporters at 500. The diagrams come from `packages/uml/src/testing/large.ts`, the same on every run:
+
+- **Class diagrams:** packages of ten classes, 7 members per class (4 attributes, 3 methods), 1.3 relations per class of all six kinds between random classes, no positions.
+- **Sequence diagrams:** 12 participants, calls with their replies, `alt`, `loop`, `opt` and `par` fragments nested three deep, a note after every tenth message.
+
+Each measurement is the median of 5 runs after 2 warm-up runs and prints one `perf:` line with its number. Above its budget it fails; above 70 % of it it passes with a warning (`::warning`, shown on the CI run).
+
+## Browser
+
+`apps/web/e2e/large-diagram.spec.ts` opens a class diagram of 200 classes (the generator above) in the built web app in Chromium, and then drags a class. The browser tests are a step of `scripts/verify.sh` of their own, not part of `pnpm perf`. They warn and fail like the benchmarks, and the rules below hold for them.
+
+- **Open:** from choosing the file until every class is drawn; one measurement.
+- **Move:** from pressing the pointer on a class, over the drag, until the moved class is drawn; the median of 3.
+
+The budgets leave room for slow machines: the headless browser draws without a graphics card, and the highest numbers were seen with all cores busy.
+
+## Rules
+
+- A budget is three times the highest median seen on CI or a developer machine, rounded up to 10 ms, and at least 50 ms.
+- **A budget is never raised only to make a check pass.** A function that got slower is made faster again. A budget changes when what is measured changes on purpose (a generator, a function that now does more); the pull request says why and gives the new numbers.
+
+## Budgets
+
+Milliseconds, set on 2026-12-22. "Seen" is the highest median of the runs on a developer machine (12 cores, with a load average of 20 to 50 from other work) and on CI (`ubuntu-24.04`); the budget is in bold. `layout` and `svg` of class diagrams were made faster later that day ([#144](https://github.com/GravionLabs/cartouche/issues/144)); their numbers are the highest of repeated runs on the developer machine (load average 9 to 20).
+
+### Class diagrams
+
+| Function | 50: seen / budget | 200: seen / budget | 500: seen / budget |
+| :-- | --: | --: | --: |
+| parse | 93 / **280** | 209 / **630** | 467 / **1410** |
+| serialize | 11 / **50** | 41 / **130** | 138 / **420** |
+| validate | 0.1 / **50** | 0.1 / **50** | 0.5 / **50** |
+| layout | 2.9 / **50** | 16 / **50** | 102 / **310** |
+| svg | 7.2 / **50** | 30 / **90** | 160 / **480** |
+| Mermaid | – | – | 14 / **50** |
+| Markdown | – | – | 5 / **50** |
+
+### Sequence diagrams
+
+| Function | 50: seen / budget | 200: seen / budget | 500: seen / budget |
+| :-- | --: | --: | --: |
+| parse | 14 / **50** | 83 / **250** | 135 / **410** |
+| serialize | 7 / **50** | 8.7 / **50** | 31 / **100** |
+| validate | 0.3 / **50** | 0.5 / **50** | 1 / **50** |
+| layout | 0.5 / **50** | 5.9 / **50** | 2.1 / **50** |
+| svg | 1.1 / **50** | 2 / **50** | 4.3 / **50** |
+| Mermaid | – | – | 1.1 / **50** |
+| Markdown | – | – | 1 / **50** |
+
+### Browser
+
+Milliseconds, set on 2026-12-22.
+
+| Action | 200: seen / budget |
+| :-- | --: |
+| open | 2613 / **7840** |
+| move | 2589 / **7770** |

@@ -1,0 +1,406 @@
+/**
+ * The automatic accessibility checks, after Ariadne's `a11y.spec.ts` at commit 58d8016: axe on every
+ * view of the editor in every theme, and the size of the targets. What only a person can check is in
+ * `docs/specs/accessibility-checklist.md`.
+ */
+import { ApplicationRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { DocumentRegistry, type OpenDocument } from './documents/document-registry';
+import { provideEditorKinds } from './documents/editor-kind';
+import { Selection } from './documents/view-state';
+import type { Draft } from './host/host';
+import { HOST } from './host/host-token';
+import { MemoryHost } from './host/memory-host';
+import { classDiagramEditor } from './kinds/class/class-diagram-editor';
+import { AppErrors } from './shell/app-errors';
+import { DocumentFiles } from './shell/document-files';
+import { DocumentMessages } from './shell/document-messages';
+import { ErrorBanner } from './shell/error-banner';
+import { FileActions } from './shell/file-actions';
+import { TestingProgram } from './shell/testing-program';
+import { CODE_EDITOR_FACTORY } from './source/code-editor';
+import { axeFindings, smallTargets } from './testing/axe';
+import themeCss from './theme/theme.css' with { loader: 'text' };
+import { Theme, type ThemeName } from './theme/theme';
+
+// jsdom has no ResizeObserver; f-flow uses it to track node sizes.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
+
+// Nor elementsFromPoint, which f-flow asks where a line was dropped.
+if (!('elementsFromPoint' in document)) {
+  Object.assign(document, { elementsFromPoint: () => [] });
+}
+
+const parse = async (text: string) => (await classDiagramEditor.load()).kind.parse(text).model;
+
+const THEMES: readonly ThemeName[] = ['light', 'dark', 'high-contrast'];
+
+const SAMPLE = `kind: class-diagram
+version: 1
+name: Orders
+packages:
+  - id: domain
+    name: Domain
+classes:
+  - id: order
+    name: Order
+    package: domain
+    attributes:
+      - { visibility: "-", name: total, type: Money }
+    methods:
+      - { visibility: "+", name: add, params: "line: Line", returns: void }
+  - id: line
+    name: Line
+relations:
+  - id: has
+    kind: composition
+    from: order
+    to: line
+`;
+
+async function openEditor(drafts: readonly Draft[] = []) {
+  const host = new MemoryHost();
+  // Drafts are looked for once, when the editor starts.
+  for (const draft of drafts) await host.drafts!.write(draft);
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: HOST, useValue: host },
+      {
+        provide: CODE_EDITOR_FACTORY,
+        useValue: async () => ({
+          setText: () => {},
+          showError: () => {},
+          mark: () => {},
+          scrollTo: () => {},
+          reveal: () => {},
+          destroy: () => {},
+        }),
+      },
+      provideEditorKinds(classDiagramEditor),
+    ],
+  });
+  const fixture = TestBed.createComponent(TestingProgram);
+  const element: HTMLElement = fixture.nativeElement;
+  // In the page, as a program has it: axe checks the whole body.
+  document.body.append(element);
+  const registry = TestBed.inject(DocumentRegistry);
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await TestBed.inject(ApplicationRef).whenStable();
+  };
+  await settle();
+  const click = async (selector: string) => {
+    element.querySelector<HTMLElement>(selector)!.click();
+    await settle();
+  };
+  const open = async (model?: Awaited<ReturnType<typeof parse>>): Promise<OpenDocument> => {
+    const opened = await registry.open(classDiagramEditor, {
+      model: model ?? (await parse(SAMPLE)),
+      name: 'Orders',
+    });
+    await settle();
+    return opened;
+  };
+  const select = async (...ids: string[]) => {
+    registry.active()!.injector.get(Selection).set(ids);
+    await settle();
+  };
+  return { fixture, element, settle, click, open, select };
+}
+
+type Editor = Awaited<ReturnType<typeof openEditor>>;
+
+/** A view: what shows it, and what must be on the page then. */
+interface View {
+  readonly name: string;
+  readonly shown: string;
+  /** What an earlier session left behind. */
+  readonly drafts?: readonly Draft[];
+  readonly show: (editor: Editor) => Promise<unknown>;
+}
+
+const sample = async (e: Editor) => {
+  await e.open();
+};
+
+const selected = (...ids: string[]) => {
+  return async (e: Editor) => {
+    await e.open();
+    await e.select(...ids);
+  };
+};
+
+const VIEWS: readonly View[] = [
+  { name: 'the shell without a document', shown: '.empty cx-file-actions', show: async () => {} },
+  {
+    name: 'the new diagram dialog',
+    shown: 'cx-new-dialog dialog[open]',
+    show: (e) => e.click('[data-file=new]'),
+  },
+  {
+    name: 'the tabs of several documents, one of them unsaved',
+    shown: '.hx-tab-bar-tab-modified',
+    show: async (e) => {
+      await e.open();
+      const second = await e.open();
+      second.store.apply((model) => ({ ...(model as object), name: 'Changed' }));
+      await e.settle();
+    },
+  },
+  { name: 'a class diagram', shown: '.class-card', show: sample },
+  {
+    name: 'the reopened drafts of an earlier session, one of them unreadable',
+    shown: 'cx-draft-banner [data-draft=close]',
+    drafts: [SAMPLE, SAMPLE, 'nonsense'].map((content, at) => ({
+      id: `draft-${at}`,
+      name: `Orders ${at}`,
+      content,
+      savedAt: '2026-12-22T12:00:00.000Z',
+    })),
+    show: async (e) => {
+      expect(e.element.querySelector('cx-draft-banner [data-draft=delete]')).not.toBeNull();
+    },
+  },
+  {
+    name: 'the message about a file that could not be opened',
+    shown: '.messages [data-retry]',
+    show: async (e) => {
+      TestBed.inject(DocumentFiles).report('"a.uml.yaml" could not be opened.', () => {});
+      await e.settle();
+    },
+  },
+  {
+    name: 'the details of the diagram, with the description unfolded',
+    shown: 'cx-diagram-details textarea',
+    show: async (e) => {
+      await e.open();
+      await e.click('cx-diagram-details .toggle');
+    },
+  },
+  {
+    name: 'an empty class diagram',
+    shown: '.empty-diagram button',
+    show: async (e) => e.open(await parse('kind: class-diagram\nversion: 1\nname: Empty\n')),
+  },
+  {
+    name: 'the inspector of a class',
+    shown: 'cx-inspector-frame [name=stereotype]',
+    show: selected('order'),
+  },
+  {
+    name: 'the inspector with a member that cannot be read',
+    shown: 'cx-inspector-frame [role=alert]',
+    show: async (e) => {
+      await selected('order')(e);
+      const field = e.element.querySelector<HTMLInputElement>('[name=member]')!;
+      field.value = '(';
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await e.settle();
+    },
+  },
+  {
+    name: 'the inspector of a relation',
+    shown: 'cx-inspector-frame [name=multiplicity-to]',
+    show: selected('has'),
+  },
+  {
+    name: 'the inspector of a package',
+    shown: 'cx-inspector-frame [name=layer]',
+    show: selected('domain'),
+  },
+  {
+    name: 'the inspector of several elements',
+    shown: 'cx-inspector-frame footer',
+    show: selected('order', 'line'),
+  },
+  {
+    name: 'a name being typed on the canvas',
+    shown: 'cx-class-canvas .rename',
+    show: async (e) => {
+      await selected('order')(e);
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+      await e.settle();
+    },
+  },
+  {
+    name: 'the choice of the kind of a relation',
+    shown: 'cx-relation-choice dialog[open]',
+    show: async (e) => {
+      await e.open();
+      e.fixture.debugElement
+        .query(By.css('cx-canvas'))
+        .triggerEventHandler('connectRequested', { sourceId: 'line', targetId: 'order' });
+      await e.settle();
+    },
+  },
+  {
+    name: 'the export menu',
+    shown: 'cx-export-menu [role=dialog] li',
+    show: async (e) => {
+      await e.open();
+      await e.click('[data-action=export]');
+    },
+  },
+  {
+    name: 'the layout menu',
+    shown: 'cx-layout-menu [role=menu]',
+    show: async (e) => {
+      await e.open();
+      await e.click('[data-action=layout]');
+    },
+  },
+  {
+    name: 'the grid menu',
+    shown: 'cx-grid-menu [role=menu]',
+    show: async (e) => {
+      await e.open();
+      await e.click('[data-action=grid]');
+    },
+  },
+  {
+    name: 'the problems menu',
+    shown: 'cx-problems-menu .finding',
+    show: async (e) => {
+      const model = await parse(SAMPLE);
+      // Relations to a class that is not there: something to point out.
+      await e.open({ ...model, relations: model.relations.map((r) => ({ ...r, to: 'gone' })) });
+      await e.click('[data-action=problems]');
+    },
+  },
+  {
+    name: 'the keyboard shortcuts dialog',
+    shown: 'cx-shortcuts-dialog dialog[open]',
+    show: async (e) => {
+      await e.open();
+      await e.click('[data-action=shortcuts]');
+    },
+  },
+  {
+    name: 'the source panel',
+    shown: 'cx-source-panel .status',
+    show: async (e) => {
+      await e.open();
+      await e.click('.source-toggle');
+    },
+  },
+  {
+    name: 'a notice and an error about the document',
+    shown: '.pill.error',
+    show: async (e) => {
+      const { store } = await e.open();
+      store.setNotice('A notice.');
+      store.setError('An error.');
+      const messages = TestBed.createComponent(DocumentMessages);
+      document.body.append(messages.nativeElement);
+      await e.settle();
+    },
+  },
+  {
+    name: 'the banner of an unexpected error',
+    shown: '.banner [role=alert]',
+    show: async (e) => {
+      await e.open();
+      TestBed.inject(AppErrors).report(new Error('Broken.'));
+      const banner = TestBed.createComponent(ErrorBanner);
+      document.body.append(banner.nativeElement);
+      await e.settle();
+    },
+  },
+];
+
+const style = document.createElement('style');
+
+beforeAll(() => {
+  style.textContent = themeCss;
+  document.head.append(style);
+});
+afterAll(() => style.remove());
+beforeEach(() => localStorage.clear());
+afterEach(() => {
+  TestBed.resetTestingModule();
+  document.body.replaceChildren();
+});
+
+describe.each(THEMES)('accessibility, %s theme', (theme) => {
+  it.each(VIEWS)('has no axe findings in $name', async ({ show, shown, drafts }) => {
+    const editor = await openEditor(drafts);
+    TestBed.inject(Theme).choose(theme);
+    await editor.settle();
+    await show(editor);
+    expect(document.documentElement.classList.contains('app-dark')).toBe(theme !== 'light');
+    // What is checked is really there: an axe run over an empty page finds nothing.
+    expect(document.querySelector(shown)).not.toBeNull();
+    expect(await axeFindings()).toEqual([]);
+  });
+});
+
+describe('WCAG 2.2: 2.4.3 focus order', () => {
+  const close = {
+    Escape: (dialog: HTMLElement) =>
+      dialog.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true })),
+    Cancel: (dialog: HTMLElement) =>
+      dialog.querySelector<HTMLButtonElement>('.actions button')!.click(),
+    'a choice': (dialog: HTMLElement) =>
+      dialog.querySelector<HTMLButtonElement>('[data-start=empty]')!.click(),
+  };
+
+  it.each(Object.keys(close) as (keyof typeof close)[])(
+    'returns the focus to New after %s in the new diagram dialog',
+    async (way) => {
+      const editor = await openEditor();
+      // As in the header of a program: it stays when a document is open.
+      const header = TestBed.createComponent(FileActions);
+      document.body.append(header.nativeElement);
+      await editor.settle();
+      const opener = (header.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        '[data-file=new]',
+      )!;
+      opener.focus();
+      opener.click();
+      await editor.settle();
+      const dialog = document.querySelector<HTMLElement>('cx-new-dialog')!;
+      dialog.querySelector<HTMLButtonElement>('button')!.focus();
+
+      close[way](dialog);
+      await editor.settle();
+
+      expect(document.querySelector('cx-new-dialog')).toBeNull();
+      expect(document.activeElement).toBe(opener);
+    },
+  );
+});
+
+describe('WCAG 2.2: 2.5.8 target size', () => {
+  it.each(VIEWS)('has targets of at least 24×24 px in $name', async ({ show, shown, drafts }) => {
+    const editor = await openEditor(drafts);
+    await show(editor);
+    expect(document.querySelector(shown)).not.toBeNull();
+    expect(smallTargets()).toEqual([]);
+  });
+
+  // Targets that are not elements of the list: only their style can be read.
+  it('gives the line handles of the canvas and the resizer of the source panel room', async () => {
+    const editor = await openEditor();
+    await editor.open();
+    await editor.click('.source-toggle');
+    const css = [...document.querySelectorAll('style')].map((s) => s.textContent).join('\n');
+    expect(css).toMatch(/\.cx-dot[^{}]*::?after\s*\{[^}]*inset:\s*-8px/);
+    // `apps/web/e2e/line-handles.spec.ts` measures what is left of it beside the node.
+    expect(css).toMatch(/\.f-selected \.f-connection-drag-handle\s*\{[^}]*stroke-width:\s*28px/);
+    expect(getComputedStyle(document.querySelector('.resizer')!).width).toBe('24px');
+  });
+
+  it('notices a target that a style makes smaller', () => {
+    const own = document.createElement('style');
+    own.textContent = '.tiny { min-width: 0; min-height: 0; width: 16px; height: 16px; }';
+    document.head.append(own);
+    document.body.innerHTML = '<button class="tiny" aria-label="Tiny"></button>';
+    expect(smallTargets()).toEqual(['button.tiny "Tiny" 16×16']);
+    own.remove();
+  });
+});

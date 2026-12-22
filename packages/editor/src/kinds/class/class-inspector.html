@@ -1,0 +1,270 @@
+@for (id of key(); track id) {
+  @let now = shown();
+  @switch (now.type) {
+    @case ('class') {
+      @let c = now.element;
+      <cx-inspector-frame
+        [icon]="icons.class"
+        [kind]="c.abstract ? 'Abstract class' : 'Class'"
+        [name]="c.name"
+        closable
+        deleteLabel="Delete class"
+        (closed)="close()"
+        (deleted)="remove()"
+      >
+        <cx-inspector-section title="Details">
+          <label class="field">
+            <span>Name</span>
+            <input #name name="name" [value]="c.name" (change)="setClassName(c.id, name)" />
+          </label>
+          <label class="field">
+            <span>Stereotype</span>
+            <input
+              #stereotype
+              name="stereotype"
+              placeholder="e.g. interface"
+              [value]="c.stereotype ?? ''"
+              (change)="setClass(c.id, { stereotype: stereotype.value.trim() })"
+            />
+          </label>
+          <label class="check">
+            <input
+              #abstract
+              type="checkbox"
+              name="abstract"
+              [checked]="c.abstract ?? false"
+              (change)="setClass(c.id, { abstract: abstract.checked })"
+            />
+            Abstract
+          </label>
+          <label class="field">
+            <span>Package</span>
+            <select
+              #within
+              name="package"
+              (change)="setClass(c.id, { package: within.value || undefined })"
+            >
+              <option value="" [selected]="!c.package">None</option>
+              @for (p of diagram().packages; track p.id) {
+                <option [value]="p.id" [selected]="c.package === p.id">{{ p.name }}</option>
+              }
+            </select>
+          </label>
+          <div class="field">
+            <span>Color</span>
+            <cx-color-swatches [value]="c.color" (chosen)="setClass(c.id, { color: $event })" />
+          </div>
+        </cx-inspector-section>
+
+        <cx-inspector-section title="Members" [count]="c.attributes.length + c.methods.length">
+          @for (attribute of c.attributes; track $index; let i = $index) {
+            <div class="member">
+              <div class="row">
+                <input
+                  #line
+                  name="attribute"
+                  aria-label="Attribute"
+                  spellcheck="false"
+                  [value]="formatAttribute(attribute)"
+                  [attr.aria-invalid]="errors().has(attribute) || null"
+                  (change)="setMember(c.id, 'attributes', i, attribute, line.value)"
+                />
+                <button
+                  type="button"
+                  class="icon-button"
+                  [attr.aria-label]="'Remove ' + attribute.name"
+                  (click)="removeMember(c.id, 'attributes', i)"
+                >
+                  <cx-icon name="close" />
+                </button>
+              </div>
+              @if (errors().get(attribute); as error) {
+                <p class="error" role="alert">{{ error }}</p>
+              }
+            </div>
+          }
+          @for (method of c.methods; track $index; let i = $index) {
+            <div class="member">
+              <div class="row">
+                <input
+                  #line
+                  name="method"
+                  aria-label="Method"
+                  spellcheck="false"
+                  [value]="formatMethod(method)"
+                  [attr.aria-invalid]="errors().has(method) || null"
+                  (change)="setMember(c.id, 'methods', i, method, line.value)"
+                />
+                <button
+                  type="button"
+                  class="icon-button"
+                  [attr.aria-label]="'Remove ' + method.name"
+                  (click)="removeMember(c.id, 'methods', i)"
+                >
+                  <cx-icon name="close" />
+                </button>
+              </div>
+              @if (errors().get(method); as error) {
+                <p class="error" role="alert">{{ error }}</p>
+              }
+            </div>
+          }
+          <div class="member">
+            <input
+              #adding
+              name="member"
+              aria-label="Add a member"
+              placeholder="+name: Type, then Enter"
+              spellcheck="false"
+              [attr.aria-invalid]="errors().has(added) || null"
+              (input)="setError(added, undefined)"
+              (keydown.enter)="addMember(c.id, adding)"
+            />
+            @if (errors().get(added); as error) {
+              <p class="error" role="alert">{{ error }}</p>
+            }
+          </div>
+        </cx-inspector-section>
+
+        <cx-inspector-section title="Notes" [count]="c.notes?.length">
+          <label class="field">
+            <span>One note per line</span>
+            <textarea
+              #notes
+              name="notes"
+              rows="3"
+              [value]="(c.notes ?? []).join('\n')"
+              (change)="setNotes(c.id, notes.value)"
+            ></textarea>
+          </label>
+        </cx-inspector-section>
+      </cx-inspector-frame>
+    }
+    @case ('relation') {
+      @let r = now.element;
+      <cx-inspector-frame
+        [icon]="icons.relation"
+        [kind]="kindTexts[r.kind].name"
+        [name]="nameOf(r.from) + ' → ' + nameOf(r.to)"
+        closable
+        deleteLabel="Delete relation"
+        (closed)="close()"
+        (deleted)="remove()"
+      >
+        <cx-inspector-section title="Details">
+          <label class="field">
+            <span>Kind</span>
+            <select #kind name="kind" (change)="setKind(r.id, kind.value)">
+              @for (option of kinds; track option) {
+                <option [value]="option" [selected]="r.kind === option">
+                  {{ kindTexts[option].name }}
+                </option>
+              }
+            </select>
+          </label>
+          <div class="pair">
+            <label class="field">
+              <span>From</span>
+              <select #from name="from" (change)="setRelation(r.id, { from: from.value })">
+                @for (c of diagram().classes; track c.id) {
+                  <option [value]="c.id" [selected]="r.from === c.id">{{ c.name }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              <span>To</span>
+              <select #to name="to" (change)="setRelation(r.id, { to: to.value })">
+                @for (c of diagram().classes; track c.id) {
+                  <option [value]="c.id" [selected]="r.to === c.id">{{ c.name }}</option>
+                }
+              </select>
+            </label>
+          </div>
+          <label class="field">
+            <span>Label</span>
+            <input
+              #label
+              name="label"
+              [value]="r.label ?? ''"
+              (change)="setRelation(r.id, { label: label.value.trim() })"
+            />
+          </label>
+          <div class="pair">
+            <label class="field">
+              <span>Multiplicity at start</span>
+              <input
+                #atFrom
+                name="multiplicity-from"
+                placeholder="e.g. 1"
+                [value]="r.multiplicity?.from ?? ''"
+                (change)="setMultiplicity(r, 'from', atFrom.value)"
+              />
+            </label>
+            <label class="field">
+              <span>Multiplicity at end</span>
+              <input
+                #atTo
+                name="multiplicity-to"
+                placeholder="e.g. 0..*"
+                [value]="r.multiplicity?.to ?? ''"
+                (change)="setMultiplicity(r, 'to', atTo.value)"
+              />
+            </label>
+          </div>
+        </cx-inspector-section>
+      </cx-inspector-frame>
+    }
+    @case ('package') {
+      @let p = now.element;
+      <cx-inspector-frame
+        [icon]="icons.package"
+        kind="Package"
+        [name]="p.name"
+        closable
+        deleteLabel="Delete package"
+        (closed)="close()"
+        (deleted)="remove()"
+      >
+        <cx-inspector-section title="Details" [count]="classesIn(p.id)">
+          <label class="field">
+            <span>Name</span>
+            <input #name name="name" [value]="p.name" (change)="setPackageName(p.id, name)" />
+          </label>
+          <label class="field">
+            <span>Layer</span>
+            <input
+              #layer
+              name="layer"
+              placeholder="e.g. domain"
+              [value]="p.layer ?? ''"
+              (change)="setPackage(p.id, { layer: layer.value.trim() })"
+            />
+          </label>
+          <label class="field">
+            <span>Description</span>
+            <textarea
+              #description
+              name="description"
+              rows="3"
+              [value]="p.description ?? ''"
+              (change)="setPackage(p.id, { description: description.value.trim() })"
+            ></textarea>
+          </label>
+        </cx-inspector-section>
+      </cx-inspector-frame>
+    }
+    @case ('several') {
+      <cx-inspector-frame
+        [icon]="icons.several"
+        kind="Selection"
+        [name]="now.count + ' elements'"
+        closable
+        deleteLabel="Delete selection"
+        (closed)="close()"
+        (deleted)="remove()"
+      >
+        <p>Select one element to edit it.</p>
+      </cx-inspector-frame>
+    }
+  }
+}

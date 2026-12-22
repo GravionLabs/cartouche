@@ -1,0 +1,113 @@
+import { Ajv2020 } from 'ajv/dist/2020';
+import { describe, expect, it } from 'vitest';
+import { readYaml } from '@gravionlabs/cartouche-format';
+import {
+  FRAGMENT_KINDS,
+  MESSAGE_KINDS,
+  PARTICIPANT_KINDS,
+  parseSequenceDiagram,
+} from '@gravionlabs/cartouche-uml';
+import classSample from '../../../../docs/examples/order-domain.uml.yaml?raw';
+import sample from '../../../../docs/examples/place-order.uml.yaml?raw';
+import classSchema from '../../../../docs/specs/class-diagram.schema.json';
+import schema from '../../../../docs/specs/sequence-diagram.schema.json';
+import umlSchema from '../../../../docs/specs/uml.schema.json';
+import { FIELDS } from './fields';
+
+const validate = new Ajv2020().compile(schema);
+// The references of the schema for all kinds are file names beside it.
+const validateUml = new Ajv2020()
+  .addSchema(classSchema, 'class-diagram.schema.json')
+  .addSchema(schema, 'sequence-diagram.schema.json')
+  .compile(umlSchema);
+
+const reads = (text: string): boolean => {
+  try {
+    parseSequenceDiagram(text);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const HEAD = { kind: 'sequence-diagram', version: 1, name: 'A' };
+const PARTICIPANT = { id: 'a', name: 'A', kind: 'actor' };
+const MESSAGE = { id: 'm', from: 'a', to: 'a', kind: 'sync' };
+const withParticipant = (fields: object) => ({
+  ...HEAD,
+  participants: [{ ...PARTICIPANT, ...fields }],
+});
+const withMessage = (fields: object) => ({ ...HEAD, messages: [{ ...MESSAGE, ...fields }] });
+const withFragment = (fields: object) => ({
+  ...HEAD,
+  messages: [{ fragment: 'alt', ...fields }],
+});
+const withNote = (fields: object) => ({ ...HEAD, notes: [{ on: 'a', text: 't', ...fields }] });
+
+describe('the JSON Schema of sequence diagrams', () => {
+  it('has the fields of the reader', () => {
+    const { $defs, properties } = schema;
+    const of = (definition: { properties: object }) => Object.keys(definition.properties);
+    expect(Object.keys(properties)).toEqual(['$schema', ...FIELDS.diagram]);
+    for (const name of ['participant', 'message', 'fragment', 'branch', 'note'] as const) {
+      expect({ [name]: of($defs[name]) }).toEqual({ [name]: FIELDS[name] });
+    }
+  });
+
+  it('has the values of the reader', () => {
+    const { $defs } = schema;
+    expect($defs.participant.properties.kind.enum).toEqual(PARTICIPANT_KINDS);
+    expect($defs.message.properties.kind.enum).toEqual(MESSAGE_KINDS);
+    expect($defs.fragment.properties.fragment.enum).toEqual(FRAGMENT_KINDS);
+  });
+
+  it('accepts the sample', () => {
+    expect(validate(readYaml(sample))).toBe(true);
+  });
+
+  it.each<[string, object]>([
+    ['the head', HEAD],
+    ['a $schema', { ...HEAD, $schema: 'x' }],
+    ['a participant', withParticipant({})],
+    ['a message', withMessage({ text: '', activate: false })],
+    ['a fragment without messages', withFragment({ label: '' })],
+    ['nested fragments', withFragment({ else: [{ messages: [{ fragment: 'par' }] }] })],
+    ['a note', withNote({ after: '' })],
+  ])('and the reader both accept %s', (_what, document) => {
+    expect(validate(document)).toBe(true);
+    expect(validateUml(document)).toBe(true);
+    expect(reads(JSON.stringify(document))).toBe(true);
+  });
+
+  it.each<[string, object]>([
+    ['no kind', { version: 1, name: 'A' }],
+    ['another version', { ...HEAD, version: 2 }],
+    ['an empty name', { ...HEAD, name: '' }],
+    ['an unknown field', { ...HEAD, other: 1 }],
+    ['null for a list', { ...HEAD, messages: null }],
+    ['a participant without kind', withParticipant({ kind: undefined })],
+    ['an unknown kind of participant', withParticipant({ kind: 'queue' })],
+    ['a message without target', withMessage({ to: undefined })],
+    ['an unknown kind of message', withMessage({ kind: 'call' })],
+    ['a text as activate', withMessage({ activate: 'yes' })],
+    ['a message with a fragment field', withMessage({ fragment: 'opt' })],
+    ['an unknown kind of fragment', withFragment({ fragment: 'ref' })],
+    ['an unknown field of a branch', withFragment({ else: [{ other: 1 }] })],
+    ['a note without text', withNote({ text: undefined })],
+    ['an empty anchor of a note', withNote({ on: '' })],
+  ])('and the reader both refuse %s', (_what, document) => {
+    const json = JSON.stringify(document);
+    expect(validate(JSON.parse(json))).toBe(false);
+    expect(validateUml(JSON.parse(json))).toBe(false);
+    expect(reads(json)).toBe(false);
+  });
+});
+
+describe('the JSON Schema of all UML diagrams', () => {
+  it('picks the schema by "kind"', () => {
+    expect(validateUml(readYaml(classSample))).toBe(true);
+    expect(validateUml(readYaml(sample))).toBe(true);
+    expect(validateUml({ kind: 'other', version: 1, name: 'A' })).toBe(false);
+    expect(validateUml({ ...HEAD, classes: [] })).toBe(false);
+  });
+});

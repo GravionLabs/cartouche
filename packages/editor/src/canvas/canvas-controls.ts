@@ -1,0 +1,61 @@
+import { Injectable, signal } from '@angular/core';
+import type { Canvas } from './canvas';
+
+/**
+ * The way from the frame of the editor to the canvas of a document: a `cx-canvas` in the injector of
+ * the document registers itself here. Each document has its own.
+ */
+@Injectable()
+export class CanvasControls {
+  private readonly current = signal<Canvas | null>(null);
+  readonly canvas = this.current.asReadonly();
+  /** The panels over the canvas, and whether Fit keeps the diagram clear of each. */
+  private readonly panels = new Map<Element, boolean>();
+  /** Those of {@link panels} that a selection opens. */
+  private readonly opened = new Set<Element>();
+
+  register(canvas: Canvas): void {
+    this.current.set(canvas);
+  }
+
+  unregister(canvas: Canvas): void {
+    if (this.current() === canvas) this.current.set(null);
+  }
+
+  /**
+   * A panel that floats over the canvas and hides what is under it. Fit keeps the diagram clear of
+   * it, unless `fit` is false. `bySelection` marks one that a selection opens.
+   */
+  cover(panel: Element, fit = true, bySelection = false): void {
+    this.panels.set(panel, fit);
+    if (bySelection) this.opened.add(panel);
+  }
+
+  uncover(panel: Element): void {
+    this.panels.delete(panel);
+    this.opened.delete(panel);
+  }
+
+  /** Where the panels of {@link cover} are now, in the coordinates of the window. */
+  covered(): DOMRect[] {
+    return rects([...this.panels.keys()]);
+  }
+
+  /** As {@link covered}, for the panels a selection has opened. */
+  coveredBySelection(): DOMRect[] {
+    return rects([...this.opened]);
+  }
+
+  /** As {@link covered}, for the panels Fit keeps clear of, without the given one. */
+  keptClear(except?: Element): DOMRect[] {
+    return rects(
+      [...this.panels].flatMap(([panel, fit]) => (fit && panel !== except ? [panel] : [])),
+    );
+  }
+}
+
+function rects(panels: readonly Element[]): DOMRect[] {
+  return panels
+    .map((panel) => panel.getBoundingClientRect())
+    .filter(({ width, height }) => width > 0 && height > 0);
+}

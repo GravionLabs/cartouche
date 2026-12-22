@@ -2,13 +2,68 @@
 
 Guidance for humans and coding agents working in this repository. Generated text (docs, issues, commits, code) is written in US English.
 
-Cartouche is a UML diagram editor. There is no code yet; class diagrams come first.
+Cartouche is a UML diagram editor for class and sequence diagrams kept as YAML files. There are the web app, the desktop app, the command `cartouche`, the viewer and the skill for coding agents. There is also a VS Code extension, still unpublished; of the rest only the site is published, by `.github/workflows/pages.yml`.
+
+## Layout
+
+The stack, the packages and the allowed imports are decided in [ADR 0001](docs/adr/0001-stack-workspace-and-packages.md). A directory appears with the issue that needs it.
+
+| Path | What |
+| :-- | :-- |
+| `packages/format/` | YAML, errors, findings, layout helpers, registry of kinds; no framework |
+| `packages/drawing/` | what every drawn diagram needs: the frame of an SVG, themes, text sizes, text alternatives, escaping; imports `format` only; no framework |
+| `packages/uml/` | class and sequence diagrams: model, format, validation, layout, drawing; no framework |
+| `packages/er/` | entity-relationship diagrams: model and format; no framework |
+| `packages/editor/` | the editor: canvas, tabs, inspector, source panel (Angular) |
+| `packages/editor-protocol/` | messages between the VS Code extension and its webview |
+| `packages/viewer/` | the read-only custom element `<cartouche-diagram>`; no framework, only its Angular wrapper in `src/angular/` |
+| `packages/cartouche/` | the published package `@gravionlabs/cartouche` and the command `cartouche` |
+| `apps/web/`, `apps/vscode/`, `apps/desktop/`, `apps/site/` | the web app, the [extension](apps/vscode/DEVELOPING.md), the desktop app ([Tauri](docs/desktop.md)), the public site |
+| `samples/` | diagrams to start from, listed by the new dialog and the site; a new one is also added to the `samples.ts` of its kind in `packages/editor/src/kinds/` |
+| `skills/cartouche/`, `.claude-plugin/` | the skill for coding agents and the Claude Code plugin; a change of a format or of the command changes the skill |
+| `lint/` | own lint rules; `lint-probe/` proves that they hold |
+| `docs/adr/` | decisions |
+| `testdata/saga-kind/` | copy of Ariadne's saga core, the test of `DiagramKind` with a third kind; see its `SOURCE.txt` |
+
+## Commands
+
+Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
+
+| Command | Does |
+| :-- | :-- |
+| `scripts/verify.sh` | the gate, the same as in CI: install, format, lint, typecheck, build, test, browser tests, Rust, performance budgets |
+| `pnpm install` | installs the workspace |
+| `pnpm start` | serves the web app at `http://localhost:4200`; `/dev/cards?count=500` draws cards to measure the canvas |
+| `pnpm --filter @gravionlabs/cartouche-desktop start`, `build` | runs the [desktop app](docs/desktop.md), builds it without an installer; needs Rust and the system libraries, so `pnpm build` leaves it out |
+| `pnpm run pages` | builds the public site and the web app into `dist/pages`, under `/cartouche/` |
+| `scripts/test-image.sh` | builds and starts the container image of the web app and checks it; skipped without Docker, not part of the gate |
+| `pnpm format` | formats all files except Markdown; `pnpm format:check` only checks |
+| `pnpm lint` | oxlint, then the lint probe |
+| `pnpm typecheck`, `pnpm build`, `pnpm test` | run in every package that has the script |
+| `pnpm --filter @gravionlabs/cartouche-web e2e` | the [browser tests](apps/web/e2e/) against the built app (`pnpm build` first); once before: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium` |
+| `pnpm --filter cartouche-vscode e2e` | the tests of the extension in a real VS Code (`pnpm build` first); Linux with `xvfb-run`, elsewhere [see here](apps/vscode/DEVELOPING.md) |
+| `pnpm --filter @gravionlabs/cartouche-web capture` | takes the [pictures of the guide](docs/images/guide/) anew with [a script](apps/web/capture/); needs the Chromium of the browser tests, and `ffmpeg` for the GIF, which is skipped without it |
+| `pnpm perf` | the benchmarks (`*.perf.ts`) against [their budgets](docs/specs/performance-budgets.md); `pnpm test` does not run them |
+| `pnpm --filter @gravionlabs/cartouche-format test` | the tests of one package |
+
+A new package or app:
+
+- has the scripts `typecheck`, `test` and, when it is built, `build`; the gate and CI then include it without a change;
+- lists every package it imports in its own `package.json`, those of the workspace as `workspace:*`;
+- keeps to the import directions of ADR 0001. They are the `overrides` of `.oxlintrc.json`; `lint-probe/` proves that they hold. A new directory gets an override and a probe file there.
+
+An Angular app that imports components of a workspace package maps that package to its source in `paths` of its `tsconfig.json`; without it the test build does not compile their templates.
+
+A dependency younger than 7 days is not installed (`minimumReleaseAge`), and an install script has to be allowed in `pnpm-workspace.yaml`.
 
 ## Rules
 
+- Run `scripts/verify.sh` before a commit. Every change of code comes with tests.
 - Work goes into `release/next`, never straight into `main`. Cut a branch `<type>/<nr>-<slug>` from `release/next` and open the pull request into `release/next`. `main` only receives the release pull request, as a merge commit.
 - Decisions are recorded in `docs/adr/`.
 - The icon is `assets/icon/icon.svg`; at 16 px use `assets/icon/icon-16.svg`.
+- The editor shell knows no concrete kind of diagram and no concrete host: a kind registers through `DiagramKind`, files and menus go through `Host` ([ADR 0003](docs/adr/0003-diagram-kind-and-host.md)).
+- The id of a concrete kind is written only in `packages/uml/`, `packages/er/`, `packages/editor/src/kinds/`, tests and the `kinds.ts` of a program that registers the kinds; the lint rule `cartouche/no-concrete-kind` checks it. A new kind adds its id to the options of the rule in `.oxlintrc.json`.
 
 ## Issue and PR conventions
 

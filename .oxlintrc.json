@@ -1,0 +1,500 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "vitest"],
+  "categories": {
+    "correctness": "error"
+  },
+  "options": {
+    "typeAware": true
+  },
+  "env": {
+    "builtin": true
+  },
+  // The probes break the rules on purpose; lint-probe/check.mjs lints them.
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/.angular/**",
+    "**/.agents/**",
+    "**/.claude/**",
+    "**/.worktrees/**",
+    "lint-probe/packages/**",
+    "lint-probe/apps/**",
+    // Copies of Ariadne, kept as they are (SOURCE.txt).
+    "testdata/saga-kind/packages/**"
+  ],
+  // Own rules; the ids of the known kinds of diagrams are the option of `no-concrete-kind`.
+  "jsPlugins": ["./lint/cartouche.mjs"],
+  "rules": {
+    "cartouche/no-concrete-kind": [
+      "error",
+      { "kinds": ["class-diagram", "sequence-diagram", "er-diagram"] }
+    ],
+    "no-var": "error",
+    "prefer-const": "error",
+    "no-unused-vars": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/await-thenable": "error",
+    "typescript/no-misused-promises": "error",
+    "vitest/no-focused-tests": "error"
+  },
+  // Who may import whom: the table of ADR 0001. The last entry that matches a file wins.
+  "overrides": [
+    {
+      "files": ["packages/format/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-er|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^(@angular|@foblex|@ngrx|@tauri-apps)/|^vscode$",
+                "message": "This package has no framework and no shell (ADR 0001)."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/drawing/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-uml|@gravionlabs/cartouche-er|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^(@angular|@foblex|@ngrx|@tauri-apps)/|^vscode$",
+                "message": "This package has no framework and no shell (ADR 0001)."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/uml/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-er|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^(@angular|@foblex|@ngrx|@tauri-apps)/|^vscode$",
+                "message": "This package has no framework and no shell (ADR 0001)."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/er/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-uml|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^(@angular|@foblex|@ngrx|@tauri-apps)/|^vscode$",
+                "message": "This package has no framework and no shell (ADR 0001)."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/editor-protocol/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-format|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-er|@gravionlabs/cartouche-editor|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^(@angular|@foblex|@ngrx|@tauri-apps)/|^vscode$",
+                "message": "This package has no framework and no shell (ADR 0001)."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/cartouche/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^(@angular|@foblex|@ngrx|@tauri-apps)/|^vscode$",
+                "message": "This package has no framework and no shell (ADR 0001)."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/viewer/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^(@angular|@foblex|@ngrx|@tauri-apps)/|^vscode$",
+                "message": "The viewer has no framework and no shell (ADR 0005)."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    // The Angular wrapper of the viewer, the only place of the published package that knows Angular (ADR 0005).
+    {
+      "files": ["packages/viewer/src/angular/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^(@foblex|@ngrx|@tauri-apps)/|^vscode$",
+                "message": "The viewer needs no part of the editor and no shell (ADR 0005)."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/editor/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-er|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^@tauri-apps/|^@gravionlabs/helix-tauri(/|$)|^vscode$|^vscode-webview(/|$)",
+                "message": "The editor reaches files and menus only through Host (ADR 0003)."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/editor/src/kinds/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^@tauri-apps/|^@gravionlabs/helix-tauri(/|$)|^vscode$|^vscode-webview(/|$)",
+                "message": "The editor reaches files and menus only through Host (ADR 0003)."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    // The editor, its kinds included, has no file access and no shell of its own (ADR 0003).
+    {
+      "files": ["packages/editor/**"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "showOpenFilePicker",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "name": "showSaveFilePicker",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "name": "showDirectoryPicker",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "name": "FileReader",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "name": "FileSystemHandle",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "name": "FileSystemFileHandle",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "name": "FileSystemDirectoryHandle",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "name": "FileSystemWritableFileStream",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "name": "acquireVsCodeApi",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "name": "__TAURI__",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "name": "__TAURI_INTERNALS__",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "property": "showOpenFilePicker",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "property": "showSaveFilePicker",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "property": "showDirectoryPicker",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "property": "createObjectURL",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "property": "FileReader",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "property": "acquireVsCodeApi",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "property": "__TAURI__",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          },
+          {
+            "property": "__TAURI_INTERNALS__",
+            "message": "The editor reaches files and menus only through Host (ADR 0003)."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/vscode/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-editor|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^(@angular|@foblex|@ngrx)/",
+                "message": "The extension host runs without a browser; Angular is for the webview (ADR 0001)."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/vscode/src/webview/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^vscode$",
+                "message": "The webview has no VS Code API but its messages (ADR 0001)."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/desktop/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-format|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-er|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/site/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    // Where a concrete kind may be named (ADR 0003): its own package and editor folder, tests, and the file of each
+    // program that registers the kinds, which is named `kinds.ts`.
+    {
+      "files": [
+        "packages/uml/**",
+        "packages/er/**",
+        "packages/editor/src/kinds/**",
+        "**/*.spec.ts",
+        "**/*.test.ts",
+        "apps/*/src/**/kinds.ts",
+        "packages/cartouche/src/**/kinds.ts",
+        "packages/viewer/src/**/kinds.ts"
+      ],
+      "rules": {
+        "cartouche/no-concrete-kind": "off"
+      }
+    }
+  ]
+}

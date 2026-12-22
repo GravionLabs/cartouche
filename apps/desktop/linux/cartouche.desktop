@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Cartouche
+Exec=cartouche-desktop %F
+MimeType=application/x-cartouche-uml+yaml;
+Categories=Development;

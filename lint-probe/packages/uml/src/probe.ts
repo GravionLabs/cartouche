@@ -1,0 +1,12 @@
+import '@gravionlabs/cartouche-format';
+import '@gravionlabs/cartouche-drawing';
+import '@gravionlabs/cartouche-uml';
+import '@gravionlabs/cartouche-er'; // forbidden
+import '@gravionlabs/cartouche-editor'; // forbidden
+import '@gravionlabs/cartouche-editor-protocol'; // forbidden
+import '@gravionlabs/cartouche'; // forbidden
+import '@angular/core'; // forbidden
+import '@tauri-apps/api'; // forbidden
+import '../../format/src/index'; // forbidden
+import './class/model';
+import '@gravionlabs/cartouche-viewer'; // forbidden

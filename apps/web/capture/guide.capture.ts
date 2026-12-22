@@ -1,0 +1,172 @@
+// The pictures of the guide, one test for each, named after its pictures. The samples are the
+// diagrams of `docs/examples`.
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Locator, Page } from '@playwright/test';
+import {
+  expect,
+  gif,
+  hasFfmpeg,
+  openApp,
+  openDiagram,
+  settle,
+  shots,
+  test,
+  unhover,
+} from './helpers';
+
+const sample = (name: string) =>
+  readFileSync(join(import.meta.dirname, '../../../docs/examples', name), 'utf8');
+
+const classNamed = (page: Page, name: string) =>
+  page
+    .locator('cx-class-canvas .f-node')
+    .filter({ has: page.locator('.name', { hasText: new RegExp(`^${name}$`) }) });
+
+async function openClassDiagram(page: Page, appUrl: string, content?: string): Promise<void> {
+  await openApp(page, appUrl);
+  await openDiagram(page, 'order-domain.uml.yaml', content ?? sample('order-domain.uml.yaml'));
+}
+
+/** The middle of an element, once it stays where it is. */
+async function middle(locator: Locator): Promise<{ x: number; y: number }> {
+  await locator.click({ trial: true });
+  const box = (await locator.boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Draws a line from the dot of a class to another class; the app then asks for the kind. */
+async function drawRelation(page: Page, from: Locator, to: Locator): Promise<void> {
+  await from.hover();
+  const start = await middle(from.locator('.cx-dot'));
+  const end = await middle(to);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 10 });
+  await page.mouse.up();
+  await page.locator('dialog button[data-kind="association"]').waitFor();
+}
+
+test('start-page', async ({ page, appUrl }) => {
+  await openApp(page, appUrl);
+  await unhover(page);
+  await shots(page, 'start-page');
+});
+
+test('new-dialog', async ({ page, appUrl }) => {
+  await openApp(page, appUrl);
+  await page.locator('[data-file="new"]').first().click();
+  await page.getByRole('button', { name: 'Empty class diagram' }).waitFor();
+  await unhover(page);
+  await shots(page, 'new-dialog');
+});
+
+test('class-inspector', async ({ page, appUrl }) => {
+  await openClassDiagram(page, appUrl);
+  await classNamed(page, 'Order').click();
+  await expect(page.locator('aside.inspector input').first()).toBeVisible();
+  await unhover(page);
+  await shots(page, 'class-inspector');
+});
+
+test('relation-choice', async ({ page, appUrl }) => {
+  await openClassDiagram(page, appUrl);
+  await drawRelation(page, classNamed(page, 'PlaceOrder'), classNamed(page, 'Order'));
+  await shots(page, 'relation-choice');
+});
+
+test('sequence-fragment', async ({ page, appUrl }) => {
+  await openApp(page, appUrl);
+  await openDiagram(page, 'place-order.uml.yaml', sample('place-order.uml.yaml'));
+  await expect(page.locator('.operator', { hasText: 'alt' })).toBeVisible();
+  await shots(page, 'sequence-fragment');
+});
+
+test('source-panel', async ({ page, appUrl }) => {
+  await openClassDiagram(page, appUrl);
+  await page.locator('.source-toggle').click();
+  await page.locator('.cm-content').waitFor();
+  await unhover(page);
+  await shots(page, 'source-panel');
+});
+
+test('problems', async ({ page, appUrl }) => {
+  // The sample with two mistakes: a relation to a class that is not there, and a name used twice.
+  const broken = sample('order-domain.uml.yaml')
+    .replace('    to: order-repository\n', '    to: order-store\n')
+    .replace('    name: OrderLine\n', '    name: Order\n');
+  await openClassDiagram(page, appUrl, broken);
+  await page.locator('[data-action="problems"]').click();
+  await page.locator('[role="dialog"][aria-label="Problems"] button').first().waitFor();
+  await unhover(page);
+  await shots(page, 'problems');
+});
+
+test('export-menu', async ({ page, appUrl }) => {
+  await openClassDiagram(page, appUrl);
+  await page.locator('[data-action="export"]').click();
+  await page.locator('[data-export="save"]').first().waitFor();
+  await unhover(page);
+  await shots(page, 'export-menu');
+});
+
+test('draw-a-class-diagram', async ({ browser, appUrl }) => {
+  const missing = 'ffmpeg is not installed: the GIF draw-a-class-diagram.gif is skipped.';
+  if (!hasFfmpeg()) console.warn(missing);
+  test.skip(!hasFfmpeg(), missing);
+
+  await gif(browser, 'draw-a-class-diagram', async (page, frame) => {
+    const canvas = page.locator('cx-class-canvas');
+    const classes = canvas.locator('.f-node');
+    const still = async (holdMs?: number) => {
+      await unhover(page);
+      await settle(page);
+      await frame(holdMs);
+    };
+    const rename = async (node: Locator, name: string) => {
+      await node.click();
+      await page.keyboard.press('F2');
+      const field = canvas.getByRole('textbox', { name: 'Name' });
+      await field.fill(name);
+      await frame();
+      await field.press('Enter');
+      await still();
+    };
+
+    await openApp(page, appUrl);
+    await still(900);
+    await page.locator('[data-file="new"]').first().click();
+    await still();
+    await page.getByRole('button', { name: 'Empty class diagram' }).click();
+    await expect(canvas.getByText('This class diagram is empty.')).toBeVisible();
+    await still();
+    await canvas.getByRole('button', { name: 'Add class' }).click();
+    await still();
+    await rename(classes, 'Order');
+    await page.locator('[data-action="add-class"]').click();
+    await still();
+    await rename(classes.filter({ hasNot: page.getByText('Order', { exact: true }) }), 'OrderLine');
+    await drawRelation(page, classNamed(page, 'Order'), classNamed(page, 'OrderLine'));
+    await frame(1200);
+    await page.locator('dialog button[data-kind="composition"]').click();
+    await still(2000);
+  });
+});
+
+test('sequence-message', async ({ page, appUrl }) => {
+  await openApp(page, appUrl);
+  await openDiagram(page, 'place-order.uml.yaml', sample('place-order.uml.yaml'));
+  await page.getByRole('button', { name: /^Add a message at place 2 of/ }).click();
+  await page.getByRole('textbox', { name: 'Message text' }).fill('check stock');
+  await unhover(page);
+  await shots(page, 'sequence-message');
+});
+
+test('shortcuts', async ({ page, appUrl }) => {
+  await openClassDiagram(page, appUrl);
+  await page.keyboard.press('?');
+  await page.locator('dialog[open]').waitFor();
+  await unhover(page);
+  await shots(page, 'shortcuts');
+});

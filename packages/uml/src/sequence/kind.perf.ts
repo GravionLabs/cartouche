@@ -1,0 +1,29 @@
+// Budgets in milliseconds: docs/specs/performance-budgets.md, which says how to set one.
+
+import { benchmark } from '../testing/benchmark';
+import { largeSequenceDiagram } from '../testing/large';
+import { sequenceDiagramKind } from './kind';
+
+benchmark(sequenceDiagramKind, '50 messages', largeSequenceDiagram(50), {
+  parse: 50,
+  serialize: 50,
+  validate: 50,
+  layout: 50,
+  svg: 50,
+});
+benchmark(sequenceDiagramKind, '200 messages', largeSequenceDiagram(200), {
+  parse: 250,
+  serialize: 50,
+  validate: 50,
+  layout: 50,
+  svg: 50,
+});
+benchmark(sequenceDiagramKind, '500 messages', largeSequenceDiagram(500), {
+  parse: 410,
+  serialize: 100,
+  validate: 50,
+  layout: 50,
+  svg: 50,
+  mermaid: 50,
+  markdown: 50,
+});

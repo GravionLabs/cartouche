@@ -1,0 +1,100 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { checkExamples, examplesOf } from '../src/lib/examples';
+import { guidePages } from '../src/lib/sidebar';
+
+const repo = fileURLToPath(new URL('../../..', import.meta.url));
+const example = (text: string) => [{ source: 'docs/guide/x.md', line: 10, text }];
+
+describe('the examples of a page', () => {
+  it('are its YAML and JSON blocks, with their line', () => {
+    const page = [
+      'Text',
+      '```yaml',
+      'kind: a',
+      '```',
+      '```sh',
+      'cartouche lint x',
+      '```',
+      '  ~~~JSON',
+      '  {',
+      '    "kind": "b"',
+      '  }',
+      '  ~~~',
+    ].join('\n');
+    expect(examplesOf(page)).toEqual([
+      { line: 3, text: 'kind: a\n' },
+      { line: 9, text: '{\n  "kind": "b"\n}\n' },
+    ]);
+  });
+
+  it('are not the text of another block', () => {
+    expect(examplesOf('````markdown\n```yaml\nkind: a\n```\n````\n')).toEqual([]);
+  });
+});
+
+describe('the check of the examples', () => {
+  it('passes what the pages show now', () => {
+    expect(checkExamples(repo)).toBeGreaterThan(8);
+  });
+
+  it('fails at the line of the page', () => {
+    const broken = 'kind: class-diagram\nversion: 1\nname: x\ncolour: red\n';
+    expect(() => checkExamples(repo, example(broken))).toThrow(
+      /docs\/guide\/x\.md:13:\d+: error format/,
+    );
+  });
+
+  it('fails on a warning too', () => {
+    const twice = [
+      'kind: class-diagram',
+      'version: 1',
+      'name: x',
+      'packages:',
+      '  - id: p',
+      '    name: P',
+      'classes:',
+      '  - id: a',
+      '    name: A',
+      '    package: p',
+      '  - id: b',
+      '    name: A',
+      '    package: p',
+      '',
+    ].join('\n');
+    expect(() => checkExamples(repo, example(twice))).toThrow('warning duplicate-class-name');
+  });
+
+  it('says how to build the command when it is missing', () => {
+    const empty = mkdtempSync(join(tmpdir(), 'no-cli-'));
+    expect(() => checkExamples(empty, [])).toThrow('build it first');
+    rmSync(empty, { recursive: true });
+  });
+});
+
+describe('the guide', () => {
+  const readme = readFileSync(join(repo, 'docs/guide/README.md'), 'utf8');
+
+  it('has a page for each diagram, the command line, the keys and accessibility', () => {
+    expect(guidePages(readme).map(({ link }) => link)).toEqual(
+      expect.arrayContaining(
+        ['class-diagrams', 'sequence-diagrams', 'command-line', 'shortcuts', 'accessibility'].map(
+          (page) => `/guide/${page}/`,
+        ),
+      ),
+    );
+  });
+
+  it('shows every picture of the editor in light and dark', () => {
+    for (const { link } of guidePages(readme)) {
+      const page = readFileSync(join(repo, 'docs', `${link.replace(/^\/|\/$/g, '')}.md`), 'utf8');
+      const named = (theme: string) =>
+        [...page.matchAll(new RegExp(`images/guide/([\\w-]+)-${theme}\\.png`, 'g'))].map(
+          ([, name]) => name,
+        );
+      expect(named('dark')).toEqual(named('light'));
+    }
+  });
+});

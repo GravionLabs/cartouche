@@ -1,0 +1,43 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the large class diagrams > of 50 classes have the same layout and SVG as before > 50 classes 1`] = `
+{
+  "layout": "1d1c3848528c73",
+  "svg": "1f01050cb16f1e",
+}
+`;
+
+exports[`the large class diagrams > of 200 classes have the same layout and SVG as before > 200 classes 1`] = `
+{
+  "layout": "12a043d889b2e5",
+  "svg": "b59cc1ddef67a",
+}
+`;
+
+exports[`the large class diagrams > of 200 classes without packages have the same layout and SVG as before > 200 classes without packages 1`] = `
+{
+  "layout": "4ac3247fae79f",
+  "svg": "7fbb54389c6af",
+}
+`;
+
+exports[`the large class diagrams > of 200 classes, bottom to top have the same layout and SVG as before > 200 classes, bottom to top 1`] = `
+{
+  "layout": "1426909c97de6a",
+  "svg": "15019f4e28b62c",
+}
+`;
+
+exports[`the large class diagrams > of 200 classes, left to right have the same layout and SVG as before > 200 classes, left to right 1`] = `
+{
+  "layout": "1a6e20498f7eb2",
+  "svg": "ad00e3f7e6e34",
+}
+`;
+
+exports[`the large class diagrams > of 500 classes have the same layout and SVG as before > 500 classes 1`] = `
+{
+  "layout": "19b0ae159d012a",
+  "svg": "eca287c827a75",
+}
+`;

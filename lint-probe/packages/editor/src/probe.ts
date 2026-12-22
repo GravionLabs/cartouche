@@ -1,0 +1,21 @@
+import '@gravionlabs/cartouche-format';
+import '@gravionlabs/cartouche-er'; // forbidden
+import '@gravionlabs/cartouche-uml'; // forbidden
+import '@gravionlabs/cartouche-editor';
+import '@gravionlabs/cartouche-editor-protocol'; // forbidden
+import '@gravionlabs/cartouche'; // forbidden
+import '@angular/core';
+import '@tauri-apps/api'; // forbidden
+import '@gravionlabs/helix-tauri'; // forbidden
+import 'vscode'; // forbidden
+
+showOpenFilePicker(); // forbidden
+new FileReader(); // forbidden
+acquireVsCodeApi(); // forbidden
+window.showSaveFilePicker(); // forbidden
+globalThis.showDirectoryPicker(); // forbidden
+URL.createObjectURL(new Blob()); // forbidden
+window.__TAURI__.invoke(); // forbidden
+new Blob(['text']); // allowed
+import '@gravionlabs/cartouche-viewer'; // forbidden
+import '@gravionlabs/cartouche-drawing'; // forbidden

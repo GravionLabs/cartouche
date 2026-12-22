@@ -1,0 +1,17 @@
+// The tests read files as text, which the Angular build offers with `with { loader: 'text' }`.
+declare module '*.js' {
+  const text: string;
+  export default text;
+}
+declare module '*.css' {
+  const text: string;
+  export default text;
+}
+declare module '*.html' {
+  const text: string;
+  export default text;
+}
+declare module '*.uml.yaml' {
+  const text: string;
+  export default text;
+}

@@ -1,0 +1,521 @@
+import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import {
+  FCanvasComponent,
+  FConnectionComponent,
+  FDraggableDirective,
+  FFlowComponent,
+  FSelectionChangeEvent,
+  FZoomDirective,
+} from '@foblex/flow';
+import { DocumentStore } from '../documents/document-store';
+import { Selection } from '../documents/view-state';
+import { Canvas } from './canvas';
+import styles from './canvas.css' with { loader: 'text' };
+import { CanvasControls } from './canvas-controls';
+import { CanvasConnection, CanvasGroup, CanvasNode } from './canvas-model';
+import { CanvasNodeTemplate } from './canvas-node-template';
+
+// jsdom has no ResizeObserver; f-flow uses it to track node sizes.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
+
+interface Box extends CanvasNode {
+  readonly title: string;
+}
+
+const model = signal({});
+
+/** `near` is beside the panel of the tests below, `far` and the group `g` are under it. */
+const LAYOUT = {
+  elements: new Map([
+    ['near', { x: 100, y: 100, width: 160, height: 80 }],
+    ['far', { x: 800, y: 100, width: 160, height: 80 }],
+    ['g', { x: 800, y: 100, width: 160, height: 80 }],
+  ]),
+};
+
+@Component({
+  imports: [Canvas, CanvasNodeTemplate],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [
+    CanvasControls,
+    Selection,
+    { provide: DocumentStore, useValue: { model, kind: { layout: () => LAYOUT } } },
+  ],
+  template: `
+    <cx-canvas [nodes]="nodes()" [groups]="groups()" [connections]="connections()">
+      <ng-template cxNode [cxNodeOf]="nodes()" let-node>
+        <span class="title">{{ node.title }}</span>
+      </ng-template>
+    </cx-canvas>
+  `,
+})
+class TestHost {
+  readonly nodes = signal<readonly Box[]>([]);
+  readonly groups = signal<readonly CanvasGroup[]>([]);
+  readonly connections = signal<readonly CanvasConnection[]>([]);
+  readonly canvas = viewChild.required(Canvas);
+}
+
+describe('Canvas', () => {
+  let fixture: ComponentFixture<TestHost>;
+  let element: HTMLElement;
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(TestHost);
+    element = fixture.nativeElement;
+    await fixture.whenStable();
+  });
+
+  const all = (selector: string) => element.querySelectorAll(selector);
+  const inside = <T>(token: new (...args: never[]) => T): T =>
+    fixture.debugElement.query(By.directive(token)).injector.get(token);
+  async function showTwoBoxes(): Promise<void> {
+    fixture.componentInstance.nodes.set([
+      { id: 'a', title: 'Order', position: { x: 0, y: 0 } },
+      { id: 'b', title: 'Item', position: { x: 300, y: 0 } },
+    ]);
+    fixture.componentInstance.connections.set([{ id: 'a-b', sourceId: 'a', targetId: 'b' }]);
+    await fixture.whenStable();
+  }
+
+  it('is an empty grid that can be dragged and zoomed', () => {
+    expect(all('f-flow')).toHaveLength(1);
+    expect(all('button')).toHaveLength(0);
+    expect(all('f-background pattern')).toHaveLength(1);
+    expect(all('[fNode], .f-node')).toHaveLength(0);
+    expect(all('f-connection')).toHaveLength(0);
+    expect(inside(FZoomDirective).isEnabled()).toBe(true);
+  });
+
+  it('draws the nodes through the template, and the connections', async () => {
+    await showTwoBoxes();
+
+    expect([...all('.f-node .title')].map((e) => e.textContent)).toEqual(['Order', 'Item']);
+    expect(all('f-connection')).toHaveLength(1);
+  });
+
+  it('takes a press anywhere on the handle of a selected line for one on its center', async () => {
+    await showTwoBoxes();
+    const line: FConnectionComponent = fixture.debugElement.query(
+      By.css('f-connection'),
+    ).componentInstance;
+    const handle = line.fDragHandleEnd();
+    const center = handle.point;
+    const press = () =>
+      handle.hostElement.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, clientX: 500, clientY: 400 }),
+      );
+
+    press();
+    expect(handle.point).toBe(center);
+
+    line.markAsSelected();
+    press();
+    expect(handle.point).toEqual({ x: 500, y: 400 });
+    document.dispatchEvent(new PointerEvent('pointerup'));
+    expect(handle.point).toBe(center);
+  });
+
+  it('leaves the browser no area to scroll when a field in it is focused or typed into', () => {
+    // jsdom does not scroll, so the rule itself is checked.
+    const rule = /cx-canvas,\s*cx-canvas \.f-flow \{\s*overflow: clip;/;
+    expect(styles).toMatch(rule);
+    expect(styles).not.toMatch(/overflow: (hidden|auto|scroll)/);
+  });
+
+  it('zooms in and out', () => {
+    const zoom = inside(FZoomDirective);
+    const zoomIn = vi.spyOn(zoom, 'zoomIn').mockImplementation(() => {});
+    const zoomOut = vi.spyOn(zoom, 'zoomOut').mockImplementation(() => {});
+
+    fixture.componentInstance.canvas().zoomIn();
+    fixture.componentInstance.canvas().zoomOut();
+
+    expect(zoomIn).toHaveBeenCalledOnce();
+    expect(zoomOut).toHaveBeenCalledOnce();
+  });
+
+  it('fits the diagram with room for the toolbar, at most at 100 %', async () => {
+    await showTwoBoxes();
+    const canvas = inside(FCanvasComponent);
+    const fit = vi.spyOn(canvas, 'fitToScreen').mockImplementation(() => {});
+
+    fixture.componentInstance.canvas().fit();
+
+    expect(fit).toHaveBeenCalledWith({ x: 48, y: 160 }, true, true, 1);
+  });
+
+  it('tells the point of the diagram under a point of a panned and zoomed view', () => {
+    const view = fixture.debugElement.query(By.directive(Canvas)).nativeElement as Element;
+    vi.spyOn(view, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 100, y: 50, width: 1000, height: 600 }),
+    );
+    const canvas = inside(FCanvasComponent);
+    canvas.setScale(2);
+    canvas.transform.position = { x: 30, y: 20 };
+    canvas.transform.scaledPosition = { x: 10, y: 5 };
+
+    expect(fixture.componentInstance.canvas().toCanvas(340, 275)).toEqual({ x: 100, y: 100 });
+  });
+
+  it('fits the diagram below a panel at the top that reaches below half of the canvas', async () => {
+    await showTwoBoxes();
+    const canvas = fixture.debugElement.query(By.directive(Canvas));
+    vi.spyOn(canvas.nativeElement as Element, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ width: 1000, height: 600 }),
+    );
+    const card = document.createElement('div');
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ width: 1000, height: 392 }),
+    );
+    canvas.injector.get(CanvasControls).cover(card);
+    const flow = inside(FCanvasComponent);
+    const fit = vi.spyOn(flow, 'fitToScreen');
+
+    fixture.componentInstance.canvas().fit(false);
+
+    const top = Math.min(...fixture.componentInstance.nodes().map(({ position }) => position.y));
+    expect(flow.transform.position.y + top * flow.getScale()).toBeGreaterThanOrEqual(400);
+    expect(fit).not.toHaveBeenCalled();
+  });
+
+  it('says whether a panel makes the fitted diagram smaller, and ignores those not kept clear', async () => {
+    await showTwoBoxes();
+    const canvas = fixture.debugElement.query(By.directive(Canvas));
+    vi.spyOn(canvas.nativeElement as Element, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ width: 1000, height: 600 }),
+    );
+    const panel = (width: number, height: number) => {
+      const element = document.createElement('div');
+      vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(
+        DOMRect.fromRect({ width, height }),
+      );
+      return element;
+    };
+    const controls = canvas.injector.get(CanvasControls);
+    const low = panel(1000, 590);
+    const aside = panel(900, 600);
+    controls.cover(aside, false);
+
+    expect(controls.keptClear()).toEqual([]);
+
+    controls.cover(low);
+    // The boxes have no size in jsdom, so only the panels and the room decide.
+    const measured = fixture.componentInstance.canvas() as unknown as {
+      diagramSize(): { width: number; height: number };
+    };
+    vi.spyOn(measured, 'diagramSize').mockReturnValue({ width: 500, height: 300 });
+
+    expect(fixture.componentInstance.canvas().shrinks(low)).toBe(true);
+    expect(fixture.componentInstance.canvas().shrinks(aside)).toBe(false);
+  });
+
+  describe('reveal', () => {
+    const box = (x: number, y: number, width: number, height: number) =>
+      DOMRect.fromRect({ x, y, width, height });
+
+    /** A canvas of 1000×600 with a panel over its right 300 px. */
+    function underPanel(panel = box(700, 0, 300, 600)): FCanvasComponent {
+      const canvas = fixture.debugElement.query(By.directive(Canvas));
+      vi.spyOn(canvas.nativeElement as Element, 'getBoundingClientRect').mockReturnValue(
+        box(0, 0, 1000, 600),
+      );
+      const aside = document.createElement('aside');
+      vi.spyOn(aside, 'getBoundingClientRect').mockReturnValue(panel);
+      canvas.injector.get(CanvasControls).cover(aside);
+      return inside(FCanvasComponent);
+    }
+
+    it('leaves the view when the element is beside the panel', () => {
+      const canvas = underPanel();
+
+      fixture.componentInstance.canvas().reveal({ x: 100, y: 100, width: 160, height: 80 }, false);
+
+      expect(canvas.transform.position).toEqual({ x: 0, y: 0 });
+    });
+
+    it('centers an element the panel hides beside the panel', () => {
+      const canvas = underPanel();
+
+      fixture.componentInstance.canvas().reveal({ x: 800, y: 100, width: 160, height: 80 }, false);
+
+      expect(canvas.transform.position).toEqual({ x: 350 - 880, y: 300 - 140 });
+    });
+
+    it('keeps clear of panels at other sides too', () => {
+      const canvas = underPanel();
+      const toolbar = document.createElement('div');
+      vi.spyOn(toolbar, 'getBoundingClientRect').mockReturnValue(box(0, 500, 700, 100));
+      fixture.debugElement.query(By.directive(Canvas)).injector.get(CanvasControls).cover(toolbar);
+
+      fixture.componentInstance.canvas().reveal({ x: 100, y: 550, width: 160, height: 80 }, false);
+
+      expect(canvas.transform.position).toEqual({ x: 350 - 180, y: 250 - 590 });
+    });
+
+    it('keeps clear of a panel at the top, as the card with the details', () => {
+      const canvas = underPanel();
+      const card = document.createElement('div');
+      vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(box(0, 0, 700, 100));
+      fixture.debugElement.query(By.directive(Canvas)).injector.get(CanvasControls).cover(card);
+
+      fixture.componentInstance.canvas().reveal({ x: 100, y: 50, width: 160, height: 80 }, false);
+
+      expect(canvas.transform.position).toEqual({ x: 350 - 180, y: 350 - 90 });
+    });
+
+    it('uses the whole width when the panel leaves too little room', () => {
+      const canvas = underPanel(box(100, 0, 900, 600));
+
+      fixture.componentInstance.canvas().reveal({ x: 800, y: 100, width: 160, height: 80 }, false);
+
+      expect(canvas.transform.position).toEqual({ x: 500 - 880, y: 300 - 140 });
+    });
+
+    it('shows the top left corner of an element larger than the view', () => {
+      const canvas = underPanel();
+
+      fixture.componentInstance
+        .canvas()
+        .reveal({ x: 800, y: 100, width: 1600, height: 900 }, false);
+
+      expect(canvas.transform.position).toEqual({ x: -800, y: -100 });
+    });
+
+    it('brings a group reached with the keyboard into view', async () => {
+      fixture.componentInstance.groups.set([
+        { id: 'g', position: { x: 800, y: 100 }, size: { width: 160, height: 80 } },
+      ]);
+      await fixture.whenStable();
+      // The first fit comes first, as in the browser.
+      await vi.waitFor(() => expect(fixture.componentInstance.canvas().shown()).toBe(true));
+      const canvas = underPanel();
+      canvas.transform.position = { x: 0, y: 0 };
+
+      element.querySelector<HTMLElement>('.f-group')!.focus();
+
+      await vi.waitFor(() => expect(canvas.transform.position).toEqual({ x: -530, y: 160 }));
+    });
+
+    describe('selection', () => {
+      let frames: FrameRequestCallback[];
+      let canvas: FCanvasComponent;
+      const at = () => canvas.transform.position;
+      const selection = () =>
+        fixture.debugElement.query(By.directive(Canvas)).injector.get(Selection);
+      const drawFrames = () => {
+        while (frames.length) frames.shift()!(0);
+      };
+      const flowSelects = (id: string) =>
+        inside(FDraggableDirective).fSelectionChange.emit(new FSelectionChangeEvent([id], [], []));
+      const input = (type: string, init: KeyboardEventInit = { key: 'x' }) =>
+        element
+          .querySelector('f-flow')!
+          .dispatchEvent(new KeyboardEvent(type, { bubbles: true, ...init }));
+      function reducedMotion(matches: boolean): void {
+        vi.stubGlobal('matchMedia', () => ({ matches }));
+      }
+
+      beforeEach(async () => {
+        canvas = underPanel();
+        // Drawn: f-flow does not report that in jsdom by itself.
+        inside(FFlowComponent).fFullRendered.emit('flow');
+        await fixture.whenStable();
+        frames = [];
+        vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame));
+      });
+
+      afterEach(() => vi.unstubAllGlobals());
+
+      async function selectElsewhere(...ids: string[]): Promise<void> {
+        selection().set(ids);
+        TestBed.tick();
+        drawFrames();
+      }
+
+      /** A click, or a drag when it ends elsewhere, that selects the element. */
+      function press(id: string, to = 0): void {
+        const flow = element.querySelector('f-flow')!;
+        flow.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 0 }));
+        flowSelects(id);
+        flow.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientX: to }));
+        TestBed.tick();
+        drawFrames();
+      }
+
+      /** The panel of {@link underPanel}, as one that a selection opens. */
+      function opensWithSelection(): void {
+        const controls = fixture.debugElement
+          .query(By.directive(Canvas))
+          .injector.get(CanvasControls);
+        const panel = document.createElement('aside');
+        vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue(box(700, 0, 300, 600));
+        controls.cover(panel, true, true);
+      }
+
+      it('shows a clicked element that the panel it opens would cover', () => {
+        opensWithSelection();
+
+        press('far');
+
+        expect(at()).toEqual({ x: -530, y: 160 });
+      });
+
+      it('leaves the view at a click beside that panel, and after a drag under it', () => {
+        opensWithSelection();
+
+        press('near');
+        press('far', 100);
+
+        expect(at()).toEqual({ x: 0, y: 0 });
+      });
+
+      it('leaves the view at a click under a panel that is there anyway', () => {
+        press('far');
+
+        expect(at()).toEqual({ x: 0, y: 0 });
+      });
+
+      it('brings an element selected elsewhere into the free area, with a movement', async () => {
+        const animate = vi.spyOn(canvas, 'redrawWithAnimation');
+
+        await selectElsewhere('far');
+
+        expect(at()).toEqual({ x: -530, y: 160 });
+        expect(animate).toHaveBeenCalled();
+      });
+
+      it('moves without animation where motion is to be reduced', async () => {
+        reducedMotion(true);
+        const animate = vi.spyOn(canvas, 'redrawWithAnimation');
+
+        await selectElsewhere('far');
+
+        expect(at()).toEqual({ x: -530, y: 160 });
+        expect(animate).not.toHaveBeenCalled();
+      });
+
+      it('does not animate when the model changed together with the selection', async () => {
+        const animate = vi.spyOn(canvas, 'redrawWithAnimation');
+
+        model.set({});
+        await selectElsewhere('far');
+
+        expect(at()).toEqual({ x: -530, y: 160 });
+        expect(animate).not.toHaveBeenCalled();
+      });
+
+      it('animates again once a change has been drawn', async () => {
+        const animate = vi.spyOn(canvas, 'redrawWithAnimation');
+        model.set({});
+        TestBed.tick();
+        drawFrames();
+
+        await selectElsewhere('far');
+
+        expect(animate).toHaveBeenCalled();
+      });
+
+      it('leaves the view for one that is completely visible', async () => {
+        await selectElsewhere('near');
+
+        expect(at()).toEqual({ x: 0, y: 0 });
+      });
+
+      it('leaves the view when several are selected at once', async () => {
+        await selectElsewhere('far', 'g');
+
+        expect(at()).toEqual({ x: 0, y: 0 });
+      });
+
+      it('brings an element selected with the keyboard into view', () => {
+        input('keydown');
+        flowSelects('far');
+        drawFrames();
+
+        expect(at()).toEqual({ x: -530, y: 160 });
+      });
+
+      it.each<[string, KeyboardEventInit]>([
+        ['a modifier', { key: 'Control', ctrlKey: true }],
+        ['a repeating modifier', { key: 'Shift', shiftKey: true, repeat: true }],
+        ['a repeating key', { key: 'x', repeat: true }],
+      ])('never moves for a click while %s is held', (_, held) => {
+        input('pointerdown');
+        input('keydown', held);
+        flowSelects('far');
+        TestBed.tick();
+        drawFrames();
+
+        expect(at()).toEqual({ x: 0, y: 0 });
+      });
+
+      it('never moves for a click', () => {
+        input('keydown');
+        input('pointerdown');
+        flowSelects('far');
+        TestBed.tick();
+        drawFrames();
+
+        expect(at()).toEqual({ x: 0, y: 0 });
+      });
+    });
+
+    it('waits two frames for an element that was just added, and does not animate', () => {
+      const frames: FrameRequestCallback[] = [];
+      vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame));
+      const canvas = underPanel();
+      const animate = vi.spyOn(canvas, 'redrawWithAnimation');
+
+      fixture.componentInstance
+        .canvas()
+        .revealWhenDrawn({ x: 800, y: 100, width: 160, height: 80 });
+      frames.shift()!(0);
+      expect(canvas.transform.position).toEqual({ x: 0, y: 0 });
+      frames.shift()!(0);
+
+      expect(canvas.transform.position).toEqual({ x: -530, y: 160 });
+      expect(animate).not.toHaveBeenCalled();
+      vi.unstubAllGlobals();
+    });
+  });
+
+  it.each<[string, (canvas: Canvas) => void]>([
+    ['fit', (canvas) => canvas.fitWhenDrawn()],
+    ['reveal', (canvas) => canvas.revealWhenDrawn({ x: 800, y: 100, width: 160, height: 80 })],
+  ])('does not %s once drawn when it was destroyed before', async (method, start) => {
+    await showTwoBoxes();
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame));
+    onTestFinished(() => void vi.unstubAllGlobals());
+    const canvas = fixture.componentInstance.canvas();
+    const move = vi.spyOn(canvas, method as 'fit' | 'reveal');
+
+    start(canvas);
+    expect(frames).toHaveLength(1);
+    fixture.destroy();
+    while (frames.length > 0) frames.shift()!(0);
+
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('goes back to the start view when there is nothing to fit', () => {
+    const canvas = inside(FCanvasComponent);
+    const fit = vi.spyOn(canvas, 'fitToScreen');
+    canvas.setScale(1.5);
+    canvas.transform.position = { x: 120, y: 80 };
+
+    fixture.componentInstance.canvas().fit(false);
+
+    expect(canvas.getScale()).toBe(1);
+    expect(canvas.getPosition()).toEqual({ x: 0, y: 0 });
+    expect(canvas.hostElement.style.transform).toBe('matrix(1, 0, 0, 1, 0, 0)');
+    expect(fit).not.toHaveBeenCalled();
+  });
+});

@@ -1,0 +1,51 @@
+---
+// The samples of `samples/`, each with its picture. Not a page of `docs`: the list is the folder.
+import { resolve } from 'node:path';
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { REPO_BRANCH, REPO_URL } from '../lib/repo-links';
+import { readSamples, SAMPLE_GROUPS } from '../lib/samples';
+
+// The build runs in the folder of the site.
+const samples = readSamples(resolve(process.cwd(), '../..'));
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const headings = SAMPLE_GROUPS.map(({ kind, heading }) => ({
+  depth: 2,
+  slug: kind,
+  text: heading,
+}));
+---
+
+<StarlightPage frontmatter={{ title: 'Samples', editUrl: false }} headings={headings}>
+  <p>
+    Diagrams to start from. The <em>New diagram</em> dialog of the{' '}
+    <a href={`${base}/app/`}>editor</a> lists the same ones.
+  </p>
+  {SAMPLE_GROUPS.map(({ kind, heading }) => (
+    <section>
+      <h2 id={kind}>{heading}</h2>
+      {samples
+        .filter((sample) => sample.kind === kind)
+        .map(({ id, title, description }) => (
+          <article>
+            <h3 id={id}>{title}</h3>
+            <p>{description}</p>
+            <img
+              class="dark:sl-hidden"
+              src={`${base}/images/samples/${id}-light.svg`}
+              alt={title}
+            />
+            <img
+              class="light:sl-hidden"
+              src={`${base}/images/samples/${id}-dark.svg`}
+              alt={title}
+            />
+            <p>
+              <a href={`${base}/app/?sample=${id}`}>Open in the editor</a>
+              {' · '}
+              <a href={`${REPO_URL}/blob/${REPO_BRANCH}/samples/${id}.uml.yaml`}>{id}.uml.yaml</a>
+            </p>
+          </article>
+        ))}
+    </section>
+  ))}
+</StarlightPage>

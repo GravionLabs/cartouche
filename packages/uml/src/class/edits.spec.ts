@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addAttribute,
+  addClass,
+  addMethod,
+  addPackage,
+  addRelation,
+  changeAttribute,
+  changeClass,
+  changeMethod,
+  changePackage,
+  changeRelation,
+  type ClassDiagram,
+  clearPositions,
+  moveClass,
+  parseClassDiagram,
+  removeAttribute,
+  removeClass,
+  removeMethod,
+  removePackage,
+  removeRelation,
+  serializeClassDiagram,
+  setClassPackage,
+} from '@gravionlabs/cartouche-uml';
+
+/** Frozen all the way down, so that an edit that writes into its input fails. */
+const freeze = <T>(value: T): T => {
+  if (typeof value === 'object' && value !== null) {
+    Object.values(value).forEach(freeze);
+    Object.freeze(value);
+  }
+  return value;
+};
+
+const diagram: ClassDiagram = freeze({
+  kind: 'class-diagram',
+  version: 1,
+  name: 'A',
+  packages: [{ id: 'p', name: 'P', position: { x: 0, y: 0 }, size: { width: 9, height: 9 } }],
+  classes: [
+    {
+      id: 'a',
+      name: 'A',
+      package: 'p',
+      attributes: [{ visibility: '-', name: 'id', type: 'string' }],
+      methods: [{ visibility: '+', name: 'run', params: '', returns: '' }],
+      position: { x: 1, y: 2 },
+    },
+    { id: 'b', name: 'B', attributes: [], methods: [] },
+  ],
+  relations: [{ id: 'r', kind: 'association', from: 'a', to: 'b' }],
+});
+
+const first = (d: ClassDiagram) => d.classes[0]!;
+
+describe('edits of a class diagram', () => {
+  it('adds with ids unique across packages, classes and relations', () => {
+    let next = addPackage(diagram, { name: 'Q' });
+    next = addClass(next, { name: 'C', package: 'package-1' });
+    next = addRelation(next, { kind: 'dependency', from: 'class-1', to: 'a' });
+    expect(next.packages.at(-1)).toEqual({ id: 'package-1', name: 'Q' });
+    expect(next.classes.at(-1)).toEqual({
+      id: 'class-1',
+      name: 'C',
+      package: 'package-1',
+      attributes: [],
+      methods: [],
+    });
+    expect(next.relations.at(-1)!.id).toBe('relation-1');
+    expect(addClass(next, { name: 'D' }).classes.at(-1)!.id).toBe('class-2');
+  });
+
+  it('takes no id that another kind of element has or that is only referred to', () => {
+    const next = addClass(
+      {
+        ...diagram,
+        packages: [{ id: 'class-1', name: 'P' }],
+        relations: [{ id: 'r', kind: 'association', from: 'class-2', to: 'a' }],
+      },
+      { name: 'C' },
+    );
+    expect(next.classes.at(-1)!.id).toBe('class-3');
+  });
+
+  it('changes and removes optional fields', () => {
+    const next = changeClass(diagram, 'a', { stereotype: 'entity', abstract: true, package: '' });
+    expect(first(next)).toMatchObject({ stereotype: 'entity', abstract: true });
+    expect(first(next)).not.toHaveProperty('package');
+    expect(first(changeClass(next, 'a', { abstract: false }))).not.toHaveProperty('abstract');
+    expect(changePackage(diagram, 'p', { layer: 'domain' }).packages[0]!.layer).toBe('domain');
+    const labelled = changeRelation(diagram, 'r', { label: 'uses', multiplicity: { to: '1' } });
+    expect(labelled.relations[0]).toMatchObject({ label: 'uses', multiplicity: { to: '1' } });
+    expect(
+      changeRelation(labelled, 'r', { multiplicity: { to: '' } }).relations[0],
+    ).not.toHaveProperty('multiplicity');
+  });
+
+  it('removes a class with its relations', () => {
+    const next = removeClass(diagram, 'b');
+    expect(next.classes.map(({ id }) => id)).toEqual(['a']);
+    expect(next.relations).toEqual([]);
+  });
+
+  it('removes a package and keeps its classes', () => {
+    const next = removePackage(diagram, 'p');
+    expect(next.packages).toEqual([]);
+    expect(next.classes).toHaveLength(2);
+    expect(first(next)).not.toHaveProperty('package');
+  });
+
+  it('removes a relation', () => {
+    expect(removeRelation(diagram, 'r').relations).toEqual([]);
+  });
+
+  it('adds, changes and removes members', () => {
+    const attribute = { visibility: '+', name: 'n', type: '' } as const;
+    expect(first(addAttribute(diagram, 'a', attribute)).attributes).toHaveLength(2);
+    expect(first(changeAttribute(diagram, 'a', 0, { type: undefined })).attributes[0]!.type).toBe(
+      '',
+    );
+    expect(first(removeAttribute(diagram, 'a', 0)).attributes).toEqual([]);
+    const method = { visibility: '#', name: 'm', params: 'x: number', returns: 'void' } as const;
+    expect(first(addMethod(diagram, 'a', method)).methods.at(-1)).toEqual(method);
+    expect(first(changeMethod(diagram, 'a', 0, { returns: 'void' })).methods[0]!.returns).toBe(
+      'void',
+    );
+    expect(first(removeMethod(diagram, 'a', 0)).methods).toEqual([]);
+  });
+
+  it('moves a class to whole pixels and sets its package', () => {
+    expect(first(moveClass(diagram, 'a', { x: 3.6, y: -0.4 })).position).toEqual({ x: 4, y: 0 });
+    expect(setClassPackage(diagram, 'b', 'p').classes[1]!.package).toBe('p');
+    expect(first(setClassPackage(diagram, 'a', undefined))).not.toHaveProperty('package');
+  });
+
+  it('clears positions and package sizes', () => {
+    const next = clearPositions(diagram);
+    expect(first(next)).not.toHaveProperty('position');
+    expect(next.packages[0]).toEqual({ id: 'p', name: 'P' });
+    expect(clearPositions(next)).toBe(next);
+  });
+
+  it('returns the same object when nothing changes', () => {
+    const unchanged = [
+      addPackage(diagram, { name: '' }),
+      addClass(diagram, { name: '' }),
+      addRelation(diagram, { kind: 'association', from: 'a', to: 'gone' }),
+      changePackage(diagram, 'p', { name: 'P', size: { width: 9, height: 9 } }),
+      changeClass(diagram, 'a', { name: '', abstract: false, notes: [] }),
+      changeClass(diagram, 'gone', { name: 'X' }),
+      changeRelation(diagram, 'r', { from: 'gone' }),
+      changeRelation(diagram, 'r', { kind: 'association', label: '' }),
+      removePackage(diagram, 'gone'),
+      removeClass(diagram, 'gone'),
+      removeRelation(diagram, 'gone'),
+      moveClass(diagram, 'a', { x: 1.2, y: 2 }),
+      setClassPackage(diagram, 'a', 'p'),
+      setClassPackage(diagram, 'a', 'gone'),
+      addClass(diagram, { name: 'N', package: 'gone' }),
+      changeClass(diagram, 'a', { package: 'gone' }),
+      changeClass(diagram, 'a', { attributes: undefined, methods: undefined }),
+      addAttribute(diagram, 'gone', { visibility: '+', name: 'n', type: '' }),
+      changeAttribute(diagram, 'a', 0, { name: 'id' }),
+      removeAttribute(diagram, 'a', 7),
+      addMethod(diagram, 'a', { visibility: '+', name: '', params: '', returns: '' }),
+      changeMethod(diagram, 'a', 7, { name: 'x' }),
+      removeMethod(diagram, 'b', 0),
+    ];
+    for (const result of unchanged) expect(result).toBe(diagram);
+  });
+
+  it('keeps the member lists of a class, which it needs', () => {
+    const lists = { attributes: undefined, methods: undefined };
+    expect(addClass(diagram, { name: 'N', ...lists }).classes.at(-1)).toMatchObject({
+      attributes: [],
+      methods: [],
+    });
+    expect(first(changeClass(diagram, 'a', { name: 'X', ...lists }))).toEqual({
+      ...first(diagram),
+      name: 'X',
+    });
+    expect(first(changeClass(diagram, 'a', { attributes: [] })).attributes).toEqual([]);
+  });
+
+  it('gives diagrams that can be written and read again', () => {
+    let next = addClass(diagram, { name: 'C', notes: ['', 'n'], color: undefined });
+    next = addRelation(next, {
+      kind: 'composition',
+      from: 'a',
+      to: 'class-1',
+      multiplicity: {},
+    });
+    expect(parseClassDiagram(serializeClassDiagram(next))).toEqual(next);
+  });
+});

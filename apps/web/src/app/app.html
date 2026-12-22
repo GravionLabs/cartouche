@@ -1,0 +1,30 @@
+<!-- First, so that it is rendered before what may fail. -->
+<cx-error-banner />
+@if (demoNotice) {
+  <ng-container *ngComponentOutlet="demoNotice" />
+}
+<hx-app-shell [collapsed]="true">
+  <hx-app-toolbar class="cx-compact" slot="toolbar">
+    <div class="start" slot="start">
+      <div class="brand">
+        <img class="logo" src="icon.svg" alt="" width="28" height="28" />
+        <span>Cartouche</span>
+      </div>
+      <div class="actions">
+        <cx-file-actions />
+        <cx-export-action />
+      </div>
+    </div>
+    <div class="end" slot="end">
+      <cx-document-messages />
+      <div class="view">
+        <app-theme-menu />
+        <cx-view-actions [document]="active()" />
+      </div>
+    </div>
+  </hx-app-toolbar>
+  <router-outlet />
+</hx-app-shell>
+@if (asked()) {
+  <cx-lazy [load]="questionDialog" message="The question could not be shown." />
+}

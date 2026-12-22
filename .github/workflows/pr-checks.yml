@@ -6,7 +6,7 @@ name: PR checks
 
 on:
   pull_request:
-    branches: [main, "release/**"]
+    branches: [main, 'release/**']
     types: [opened, edited, synchronize, reopened, labeled, unlabeled, ready_for_review]
 
 permissions: {}

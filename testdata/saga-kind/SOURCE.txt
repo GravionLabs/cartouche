@@ -1,0 +1,15 @@
+Parts of Ariadne, https://github.com/GravionLabs/ariadne, copied for the test of the contract DiagramKind
+(GravionLabs/cartouche#19). Licensed MIT OR Apache-2.0, see LICENSE-MIT and LICENSE-APACHE.
+
+Commit: 58d8016414153d1d95d87b334252690f5e75b6d6
+
+Unchanged copies:
+  packages/core/src/    diagram.ts diagram-yaml.ts layout.ts messages.ts node-info.ts path.ts source-location.ts
+                        validation.ts walkthrough.ts
+  packages/export/src/  describe.ts mermaid.ts svg.ts text.ts
+  order.saga.yaml       from samples/sagas/order/OrderStateMachine.saga.yaml
+  LICENSE-MIT, LICENSE-APACHE
+
+Not from Ariadne: packages/*/src/index.ts (names only the files above), adapter.ts and raw.d.ts.
+
+The copies are not formatted or linted here; do not edit them. To update them, copy again and change the commit.

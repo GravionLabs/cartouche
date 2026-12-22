@@ -1,0 +1,55 @@
+<div class="head">
+  <span class="title"><cx-icon name="code" /> Source</span>
+  <span class="note">YAML, as saved</span>
+  <button
+    type="button"
+    class="icon-button"
+    aria-label="Close source"
+    title="Close source"
+    (click)="closed.emit()"
+  >
+    <cx-icon name="close" />
+  </button>
+</div>
+
+<div class="body" [attr.inert]="document().store.locked() ? '' : null">
+  <div #editor class="editor"></div>
+  @if (loading()) {
+    <p class="overlay">Loading editor…</p>
+  } @else if (failed()) {
+    <div class="overlay" role="alert">
+      <p>The editor could not be loaded. Check your connection and try again.</p>
+      <button type="button" class="where" data-retry (click)="load()">Try again</button>
+    </div>
+  }
+</div>
+
+@if (sync.commented()) {
+  <p class="comments" role="status">Comments are not kept: the file is written from the diagram.</p>
+}
+
+<div class="status" role="status" [attr.data-kind]="sync.status().kind">
+  <span class="dot"></span>
+  @if (sync.status(); as status) {
+    @switch (status.kind) {
+      @case ('synced') {
+        Valid: the diagram matches the text
+      }
+      @case ('pending') {
+        Applying…
+      }
+      @case ('error') {
+        <button
+          type="button"
+          class="where"
+          title="Go to the problem"
+          (click)="reveal(status.error.line, status.error.column)"
+        >
+          Line {{ status.error.line }}:{{ status.error.column }}
+        </button>
+        <span class="message">{{ status.error.message }}</span>
+        <span class="keep">The diagram keeps its last valid state.</span>
+      }
+    }
+  }
+</div>

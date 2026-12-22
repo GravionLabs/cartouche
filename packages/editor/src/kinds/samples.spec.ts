@@ -1,0 +1,41 @@
+/// <reference types="node" />
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { classDiagramEditor } from './class/class-diagram-editor';
+import { sequenceEditor } from './sequence';
+
+// The tests run in the folder of the package.
+const folder = resolve(process.cwd(), '../../samples');
+const names = readdirSync(folder).filter((name) => name.endsWith('.uml.yaml'));
+const read = (name: string) => readFileSync(resolve(folder, name), 'utf8');
+const files = names.map(read);
+const editors = [classDiagramEditor, sequenceEditor];
+
+describe('the samples the new dialog lists', () => {
+  it('are all files of samples/', async () => {
+    const listed = await Promise.all(
+      editors.flatMap(({ samples }) => samples!.map((s) => s.load())),
+    );
+
+    expect([...listed].sort()).toEqual([...files].sort());
+  });
+
+  // The id is what a link names (`?sample=<id>`), and the site builds those links from the files.
+  it('have the name of their file as id', async () => {
+    const samples = editors.flatMap((editor) => editor.samples!);
+
+    expect(samples.map(({ id }) => `${id}.uml.yaml`).sort()).toEqual([...names].sort());
+    for (const sample of samples) {
+      expect(await sample.load()).toBe(read(`${sample.id}.uml.yaml`));
+    }
+  });
+
+  it.each(editors)('have the title and description of their file: $label', async (editor) => {
+    const { kind } = await editor.load();
+    for (const sample of editor.samples!) {
+      const { model } = kind.parse(await sample.load());
+
+      expect(model).toMatchObject({ name: sample.name, description: sample.description });
+    }
+  });
+});

@@ -1,0 +1,20 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--h-font-family-sans);
+  color: var(--h-text-color);
+  background: var(--h-surface-panel);
+}
+
+app-root {
+  display: block;
+  height: 100%;
+}
+
+/* helix-app never shrinks the end of its toolbar: a long message would push the rest out of the window. */
+app-root .hx-app-toolbar-end {
+  flex: 0 1 auto;
+  min-width: 0;
+}

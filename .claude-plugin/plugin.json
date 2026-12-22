@@ -1,0 +1,11 @@
+{
+  "name": "cartouche",
+  "description": "Write, check and export UML class and sequence diagrams (*.uml.yaml) with the cartouche command.",
+  "author": {
+    "name": "GravionLabs",
+    "url": "https://github.com/GravionLabs"
+  },
+  "repository": "https://github.com/GravionLabs/cartouche",
+  "license": "MIT OR Apache-2.0",
+  "keywords": ["uml", "class-diagram", "sequence-diagram", "diagram"]
+}

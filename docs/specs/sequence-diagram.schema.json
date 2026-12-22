@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cartouche sequence diagram, version 1",
+  "description": "A *.uml.yaml file, or its JSON copy *.uml.json. See sequence-diagram-format.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "version", "name"],
+  "properties": {
+    "$schema": {},
+    "kind": { "const": "sequence-diagram" },
+    "version": { "const": 1 },
+    "name": { "$ref": "#/$defs/requiredText" },
+    "description": { "type": "string" },
+    "participants": { "type": "array", "items": { "$ref": "#/$defs/participant" } },
+    "messages": { "$ref": "#/$defs/messages" },
+    "notes": { "type": "array", "items": { "$ref": "#/$defs/note" } }
+  },
+  "$defs": {
+    "requiredText": { "type": "string", "minLength": 1 },
+    "messages": {
+      "type": "array",
+      "items": { "anyOf": [{ "$ref": "#/$defs/message" }, { "$ref": "#/$defs/fragment" }] }
+    },
+    "participant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "kind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "name": { "$ref": "#/$defs/requiredText" },
+        "kind": {
+          "enum": ["actor", "participant", "boundary", "control", "entity", "database"]
+        }
+      }
+    },
+    "message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "from", "to", "kind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "from": { "$ref": "#/$defs/requiredText" },
+        "to": { "$ref": "#/$defs/requiredText" },
+        "text": { "type": "string" },
+        "kind": { "enum": ["sync", "async", "reply", "create", "destroy"] },
+        "activate": { "type": "boolean" }
+      }
+    },
+    "fragment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fragment"],
+      "properties": {
+        "fragment": { "enum": ["alt", "opt", "loop", "par", "break"] },
+        "label": { "type": "string" },
+        "messages": { "$ref": "#/$defs/messages" },
+        "else": { "type": "array", "items": { "$ref": "#/$defs/branch" } }
+      }
+    },
+    "branch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": { "type": "string" },
+        "messages": { "$ref": "#/$defs/messages" }
+      }
+    },
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["on", "text"],
+      "properties": {
+        "on": { "$ref": "#/$defs/requiredText" },
+        "after": { "type": "string" },
+        "text": { "$ref": "#/$defs/requiredText" }
+      }
+    }
+  }
+}

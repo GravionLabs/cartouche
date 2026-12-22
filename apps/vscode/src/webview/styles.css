@@ -1,0 +1,61 @@
+/*
+ * Canvas, text, font and focus ring are those of VS Code; the rest is the theme of Cartouche. The
+ * tokens are set on `<html>`, where Helix derives others from them; `:not(#_)` outweighs the themes.
+ */
+:root:not(#_) {
+  --h-surface-panel: var(--vscode-editor-background);
+  --h-text-color: var(--vscode-editor-foreground);
+  --h-font-family-sans: var(--vscode-font-family);
+  --h-form-field-color: var(--vscode-editor-foreground);
+
+  /* The focus ring, also where Helix and the canvas do not take it from `--h-focus-ring-color`. */
+  --h-focus-ring-color: var(--vscode-focusBorder);
+  --h-form-field-focus-border-color: var(--vscode-focusBorder);
+  --h-button-primary-focus-ring-color: var(--vscode-focusBorder);
+  --h-button-secondary-focus-ring-color: var(--vscode-focusBorder);
+  --h-button-success-focus-ring-color: var(--vscode-focusBorder);
+  --h-button-info-focus-ring-color: var(--vscode-focusBorder);
+  --h-button-warn-focus-ring-color: var(--vscode-focusBorder);
+  --h-button-help-focus-ring-color: var(--vscode-focusBorder);
+  --h-button-danger-focus-ring-color: var(--vscode-focusBorder);
+  --h-button-contrast-focus-ring-color: var(--vscode-focusBorder);
+  --cx-card-focus-color: var(--vscode-focusBorder);
+  --cx-focus-halo-color: transparent;
+}
+
+/* With the keyboard the focus stays on the flow: what is selected then shows where it is. */
+cx-canvas .f-flow:focus-visible :is(.f-node, .f-group, f-connection).f-selected {
+  --h-primary-color: var(--vscode-focusBorder);
+}
+
+/* What has no rule of its own has the ring of the browser or of the default styles of VS Code. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline-color: var(--vscode-focusBorder);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--h-font-family-sans);
+  color: var(--h-text-color);
+  background: var(--h-surface-panel);
+}
+
+cxv-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+cxv-root cx-session-editor {
+  flex: 1;
+  min-height: 0;
+}

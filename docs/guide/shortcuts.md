@@ -1,0 +1,82 @@
+# Keyboard shortcuts
+
+Press `?` in the editor, or use the button with the keyboard in the bottom toolbar, to see this list. On macOS, Cmd replaces Ctrl and Option replaces Alt.
+
+The column Diagram says where a shortcut works: in every kind of diagram, or only in class or sequence diagrams. The dialog lists those of the open diagram.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/shortcuts-dark.png">
+  <img src="../images/guide/shortcuts-light.png" alt="The dialog with the keyboard shortcuts of a class diagram">
+</picture>
+
+A field you type in keeps its own keys: only Open, Save and Save as work there too. No shortcut acts while a dialog is open.
+
+## Drawing a class diagram
+
+A class diagram can be drawn with the keyboard alone, and each step is announced to screen readers. The keys below that select, relate and move act while the diagram has the focus.
+
+- `N` adds a class beside the selected one (to the right, or where there is room), in the same package, and starts renaming it. `Enter` confirms the name; one undo removes the class again.
+- `C` starts a relation from the selected class. The arrow keys choose the target, `Enter` opens the choice of the kind, `Esc` ends without a change.
+- `Home` and `End` select the first and the last element, `Tab` reaches the packages.
+
+## Moving with the keyboard
+
+In both kinds of diagram `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. While you type a new message, `Enter` adds it and `Esc` ends without one.
+
+## Walking through a sequence diagram
+
+The button **Walkthrough** in the top bar (in VS Code above the diagram) goes through a sequence diagram message by message, for a review or a presentation. The current message and its participants are highlighted, earlier messages stay visible and later ones are faded. Fragments are entered in order and a `loop` runs once; at an `alt` you choose the branch. Nothing can be edited meanwhile; the button, `Esc` or **End walkthrough** ends it. Each step is announced to screen readers.
+
+## File
+
+| Keys | Does | Where | Diagram |
+| :-- | :-- | :-- | :-- |
+| `Ctrl+O` | Open a diagram | Everywhere | All |
+| `Ctrl+S` | Save | Everywhere | All |
+| `Ctrl+Shift+S` | Save as | Everywhere | All |
+
+## Documents
+
+| Keys | Does | Where | Diagram |
+| :-- | :-- | :-- | :-- |
+| `Alt+1` to `Alt+8` | Show the tab with that number | Outside fields | All |
+| `Alt+9` | Show the last tab | Outside fields | All |
+| `Alt+PageUp` | Show the previous tab | Outside fields | All |
+| `Alt+PageDown` | Show the next tab | Outside fields | All |
+| `Alt+W` | Close the tab | Outside fields | All |
+
+## Edit
+
+| Keys | Does | Where | Diagram |
+| :-- | :-- | :-- | :-- |
+| `Ctrl+Z` | Undo | Outside fields | All |
+| `Ctrl+Shift+Z`, `Ctrl+Y` | Redo | Outside fields | All |
+| `Delete`, `Backspace` | Delete the selection | Outside fields | All |
+| `F2` | Rename the selection | Outside fields | All |
+| `↑`, `↓`, `←`, `→` | Select the nearest element | Outside fields | All |
+| `Ctrl+A` | Select everything | Outside fields | All |
+| `Esc` | Clear the selection | Outside fields | All |
+| `N` | Add a class beside the selected one | Outside fields | Class |
+| `C` | Draw a relation from the selected class | Outside fields | Class |
+| `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Class |
+| `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected class by one grid step | Outside fields | Class |
+
+## View
+
+| Keys | Does | Where | Diagram |
+| :-- | :-- | :-- | :-- |
+| `+` | Zoom in | Outside fields | All |
+| `-` | Zoom out | Outside fields | All |
+| `0` | Fit to screen | Outside fields | All |
+| `F` | Full screen | Outside fields | All |
+| `←` | Walkthrough: previous message | Outside fields | Sequence |
+| `→` | Walkthrough: next message | Outside fields | Sequence |
+| `↑`, `Home` | Walkthrough: go to the start | Outside fields | Sequence |
+| `↓`, `End` | Walkthrough: go to the end | Outside fields | Sequence |
+| `Esc` | End the walkthrough | Outside fields | Sequence |
+
+## Help
+
+| Keys | Does | Where | Diagram |
+| :-- | :-- | :-- | :-- |
+| `?` | Keyboard shortcuts | Outside fields | All |

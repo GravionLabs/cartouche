@@ -1,0 +1,85 @@
+// The canvas itself is `@gravionlabs/cartouche-editor/canvas`: it brings f-flow, which the start of a
+// program does not need.
+export type { CanvasGroupContext, CanvasNodeContext } from './canvas/canvas-node-template';
+export type {
+  CanvasConnection,
+  CanvasGroup,
+  CanvasLink,
+  CanvasMarker,
+  CanvasMove,
+  CanvasNode,
+  CanvasPoint,
+  CanvasPort,
+  CanvasRelink,
+  CanvasSide,
+  CanvasText,
+} from './canvas/canvas-model';
+export {
+  DocumentRegistry,
+  type OpenContent,
+  type OpenDocument,
+} from './documents/document-registry';
+export { DocumentStore, HISTORY_LIMIT } from './documents/document-store';
+export { DRAFT_PAUSE, DraftStore, type FailedDraft } from './documents/draft-store';
+export {
+  EDITOR_KINDS,
+  provideEditorKinds,
+  type DiagramEditorKind,
+  type DiagramEditorModule,
+  type DiagramSample,
+  type DetailsContribution,
+  type CommandContribution,
+  type CommandGroup,
+  type LayoutContribution,
+} from './documents/editor-kind';
+export { DocumentFindings, type ElementMark } from './documents/findings';
+export { DocumentView, Selection, type Viewport } from './documents/view-state';
+export { HOST } from './host/host-token';
+export { AppErrorHandler, AppErrors, type AppError } from './shell/app-errors';
+export { classDiagramEditor } from './kinds/class/class-diagram-editor';
+export { DocumentFiles, type FileMessage } from './shell/document-files';
+export { DocumentMessages } from './shell/document-messages';
+export { ErrorBanner } from './shell/error-banner';
+export {
+  Theme,
+  THEME_CHOICES,
+  THEME_STORAGE_KEY,
+  type ThemeChoice,
+  type ThemeName,
+} from './theme/theme';
+export { DocumentTabs } from './shell/document-tabs';
+export { SVG_TO_PNG, type Png, type SvgToPng } from './shell/png';
+export { ExportAction } from './shell/export-action';
+export { FileActions, NewDocuments } from './shell/file-actions';
+export { Icon, type IconName } from './shell/icon';
+export { LazyPart } from './shell/lazy-part';
+export { SessionEditor } from './shell/session-editor';
+export { Shell } from './shell/shell';
+export { EditorToolbar } from './shell/toolbar';
+export { ViewActions } from './shell/view-actions';
+export {
+  HOST_ABILITIES,
+  HostError,
+  HostExtensionToken,
+  HostUnsupportedError,
+  type ClipboardContent,
+  type DocumentSession,
+  type Draft,
+  type DraftStorage,
+  type FileFilter,
+  type FileRef,
+  type Host,
+  type HostAbility,
+  type HostErrorCode,
+  type MenuCommand,
+  type MenuGroup,
+  type OpenOptions,
+  type OpenedFile,
+  type OutputFile,
+  type Question,
+  type RecentFile,
+  type SaveOptions,
+  type SessionDocument,
+  type StoredDraft,
+  type UnreadableDraft,
+} from './host/host';

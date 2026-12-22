@@ -1,0 +1,57 @@
+# Developing the VS Code extension
+
+A custom text editor for `*.uml.yaml`. The file stays a text document of VS Code, which owns undo, redo, saving and
+the unsaved state.
+
+The Markdown preview of VS Code draws a ```` ```uml ```` fence and an image link to a `*.uml.yaml` file
+(`![orders](../models/orders.uml.yaml)`; a link that starts with `/` is seen from the workspace folder). It reads only
+files inside the workspace and draws a changed file once it is saved.
+
+| Part | Where |
+| :-- | :-- |
+| Extension host | `src/*.ts`, bundled by `build.mjs` into `dist/extension.js` |
+| Webview | `src/webview/`: the editor of `packages/editor` with `VsCodeHost`, built by `ng build` into `dist/webview` |
+| Markdown preview | `src/markdown-uml.ts`, a plugin of markdown-it; `media/markdown.css` picks the light or dark picture |
+| Messages between them | [`packages/editor-protocol`](../../packages/editor-protocol/src/index.ts) |
+
+## Problems, schema and commands
+
+| What | Where |
+| :-- | :-- |
+| Problems panel: the findings of the open files, as `cartouche lint` has them | `src/yaml-diagnostics.ts`, `src/yaml-problems.ts` |
+| Schema for `*.uml.yaml` (`yamlValidation`), copied from `docs/specs/` by `build.mjs` | `dist/schema/` |
+| New Diagram… | `src/new-diagram.ts` |
+| Show as Text or Diagram, open one beside the other, `cartouche.defaultView` | `src/views.ts` |
+| Export Diagram…: SVG, PNG and what the kind offers; a file is written whole or not at all | `src/export-*.ts`, `src/png.ts`, `src/write-file.ts` |
+
+The custom editor stays the default editor of `*.uml.yaml`. With `cartouche.defaultView` set to `text` it gives way to
+the text when VS Code opens a file anew. A switch from the text, by a command of the extension or by "Reopen Editor
+With", keeps the diagram. VS Code does not say why it opens an editor, so "Open With" on a file that is not open yet,
+and a diagram tab restored after a restart, show the text first.
+
+## Commands
+
+| What | How |
+| :-- | :-- |
+| Build | `pnpm --filter cartouche-vscode build` |
+| Try it | build, then `code --extensionDevelopmentPath="$PWD/apps/vscode" samples` |
+| Unit tests | `pnpm --filter cartouche-vscode test`: the extension host with Vitest, the webview with `ng test`, among them the contract tests of `Host` |
+| Tests in VS Code | build, then `pnpm --filter cartouche-vscode e2e`; `-g <name>` runs one |
+
+## Tests in a real VS Code
+
+[`test/`](test/) starts VS Code with the built extension and drives its window with Playwright: it opens a sample of
+each kind, changes, saves and undoes it, changes the text beside it, moves and closes the tab, and shows a page with
+diagrams in the Markdown preview. They fail on anything a webview's content security policy refuses. The first run downloads the pinned VS Code into `.vscode-test/`; set
+`CARTOUCHE_VSCODE_PATH` to the binary of another one.
+
+The gate runs them on Linux under `xvfb-run` (package `xvfb`), so that no window opens.
+
+**On a Mac** (and on Windows) the gate skips them and says so, because they would open windows. To run them there,
+allow the windows and leave the mouse and keyboard alone while they run:
+
+```sh
+CARTOUCHE_VSCODE_WINDOWS=1 pnpm --filter cartouche-vscode e2e
+```
+
+They have only run on Linux so far.

@@ -1,0 +1,99 @@
+# Command line
+
+The command `cartouche` checks diagrams, draws, converts and compares them, without a browser. Use it in CI and in documentation builds.
+
+## Install
+
+Nothing is in a package registry yet, so build the command from a clone (Node 26 and [pnpm](https://pnpm.io/installation) to build, Node 22.17 or later to run):
+
+```sh
+git clone https://github.com/GravionLabs/cartouche.git
+cd cartouche
+pnpm install
+pnpm --filter @gravionlabs/cartouche build
+cd packages/cartouche
+npm pack
+npm install -g ./gravionlabs-cartouche-*.tgz
+```
+
+Inside the clone, `node packages/cartouche/dist/cli.js` works without installing. `cartouche --help` prints the usage.
+
+## Check
+
+```sh
+cartouche lint [--format text|json] <files or globs>
+cartouche lint "docs/**/*.uml.yaml"
+```
+
+Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--format json` gives `{ "findings": [...] }` for other tools. A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation) and [sequence diagrams](../specs/sequence-diagram-format.md#validation).
+
+| Exit code | Meaning |
+| :-- | :-- |
+| `0` | no errors; there may be warnings and infos |
+| `1` | errors |
+| `2` | wrong use, such as a file that does not exist |
+
+## Export
+
+```sh
+cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]
+cartouche export shop.uml.yaml --to svg --out shop.svg
+```
+
+- Without `--out` the result goes to standard output. An existing file is replaced only with `--force`.
+- `--theme` sets the colors of `svg` and `png`; `light` when not set.
+- `png` has twice the size of the SVG, and at most 16384 px per side. It is drawn with the font Inter that comes with the command, so a character that Inter lacks is missing.
+- `md` is a page that shows the picture as `<name>.svg` next to it, where `<name>` is that of `--out`, or of the input. Export the SVG under the same name.
+
+`export` does not validate; run `lint` first. It ends with `0` when the file was written, `1` when the diagram cannot be read or drawn, `2` on wrong use.
+
+## Convert to JSON and back
+
+```sh
+cartouche convert <file> --to yaml|json [--out <path>] [--force]
+```
+
+Between YAML and JSON nothing of the diagram is lost, but comments, anchors and `$schema` are not kept. A `*.yaml` file never gets JSON and a `*.json` file never YAML. The exit codes are those of `export`.
+
+### Mermaid
+
+`convert` also reads a Mermaid class diagram: a `*.mmd` or `*.mermaid` file, or a `*.md` or `*.markdown` file with exactly one Mermaid block.
+
+```sh
+cartouche convert diagram.mmd --to yaml --out diagram.uml.yaml
+```
+
+What Cartouche has no place for is left out and named on standard error; [the guide](class-diagrams.md#from-mermaid) lists it. A syntax error is reported with its line and column and ends with `1`, as does a Markdown file with no or several Mermaid blocks.
+
+## Compare
+
+```sh
+cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
+git show main:shop.uml.yaml | cartouche diff - shop.uml.yaml
+```
+
+Says in words what changed, so that a review need not read the YAML diff:
+
+```text
+added class "Invoice"
+changed attribute "Order.total": type "number" → "Money"
+2 positions changed
+```
+
+Elements are matched by their id, so a renamed class is one change, and a changed id is a removed and an added element. The order of participants and messages counts; that of classes does not. `--positions` lists changed positions instead of counting them. The data of `--format json` is described in the [README of the package](../../packages/cartouche/README.md).
+
+| Exit code | Meaning |
+| :-- | :-- |
+| `0` | no difference; with `--exit-zero` also a difference |
+| `1` | a difference |
+| `2` | wrong use, an unreadable diagram or two different kinds |
+
+## In GitHub Actions
+
+After the install steps above:
+
+```sh
+cartouche lint "docs/**/*.uml.yaml"
+```
+
+The step fails when a diagram has errors.

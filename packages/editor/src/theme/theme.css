@@ -1,0 +1,128 @@
+/*
+ * What the themes add to the tokens of `@gravionlabs/helix-ui` (`tokens.css`, included before this).
+ * `Theme` sets the classes. `theme-contrast.spec.ts` checks the colors against WCAG AA.
+ */
+/*
+ * The `--cx-card-*` are what every card over or on the canvas has in common. `--cx-float-*` frame what
+ * floats over the canvas, the toolbar and the minimap, and set it off from the canvas.
+ */
+:root {
+  color-scheme: light;
+  --cx-card-border-color: var(--h-surface-300);
+  --cx-card-radius: var(--h-border-radius-lg);
+  --cx-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+  /* The dot of unsaved changes. */
+  --cx-unsaved-color: #b45309;
+  --cx-float-radius: 12px;
+  --cx-float-border-color: var(--h-form-field-border-color);
+  --cx-float-shadow: 0 4px 12px rgb(0 0 0 / 12%), 0 1px 3px rgb(0 0 0 / 10%);
+}
+
+:root.app-dark {
+  color-scheme: dark;
+  --cx-card-border-color: var(--h-surface-500);
+  --cx-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --cx-unsaved-color: #fbbf24;
+  /* The pressed ground of Helix is too light for the text on it. */
+  --h-button-outlined-secondary-active-background: var(
+    --h-button-outlined-secondary-hover-background
+  );
+  --h-button-outlined-primary-active-background: var(--h-button-outlined-primary-hover-background);
+  --cx-float-shadow: 0 4px 14px rgb(0 0 0 / 55%), 0 1px 3px rgb(0 0 0 / 40%);
+}
+
+/* High contrast is the dark set with black grounds, white lines and a yellow main color. */
+:root.app-dark.app-high-contrast {
+  --h-surface-panel: #000000;
+  --h-surface-card: #000000;
+  --h-surface-overlay: #000000;
+  --h-surface-frame: #000000;
+  --h-surface-hover: #262626;
+  --h-text-color: #ffffff;
+  --h-text-hover-color: #ffffff;
+  --h-text-muted-color: #e0e0e0;
+  --h-text-hover-muted-color: #ffffff;
+  --h-border-panel: #ffffff;
+  --cx-card-border-color: #ffffff;
+  --h-form-field-background: #000000;
+  --h-form-field-border-color: #ffffff;
+  --h-form-field-color: #ffffff;
+  --h-primary-color: #ffd60a;
+  --h-primary-contrast-color: #000000;
+  --h-primary-hover-color: #ffe566;
+  --h-primary-active-color: #fff0a3;
+  --h-highlight-background: #3d3300;
+  --h-highlight-color: #ffffff;
+  --h-tabbar-background: #000000;
+  --h-button-text-secondary-color: #ffffff;
+  --h-button-text-secondary-hover-background: #262626;
+  --h-button-text-secondary-active-background: #333333;
+  /* A dark shadow does not show on black: a light glow does. */
+  --cx-float-shadow: 0 0 12px rgb(255 255 255 / 35%);
+}
+
+/*
+ * WCAG 1.4.11: the line around a button is 3:1 against its ground. Helix takes a pale or a dark
+ * shade of the color for outlined buttons; here it is the color of their text. The cards of samples
+ * in the dialog of New are outlined with `--cx-button-border-color`.
+ */
+:root,
+:root.app-dark {
+  --h-button-outlined-primary-border-color: var(--h-button-outlined-primary-color);
+  --h-button-outlined-secondary-border-color: var(--h-button-outlined-secondary-color);
+  --cx-button-border-color: var(--h-text-muted-color);
+}
+
+/*
+ * The compact buttons of the top bar, the tab row and the messages below it, in the proportions of
+ * Ariadne. `.cx-compact` marks such an area. The dialog of New is rendered inside the bar but is no
+ * part of it, so the rules leave it out; the custom properties are set on the buttons, as it would
+ * inherit them from the area.
+ */
+.cx-compact .hx-button:not(cx-new-dialog *) {
+  --h-button-gap: 6px;
+  --h-button-padding-x: 10px;
+  --h-button-padding-y: 0;
+  --h-button-icon-only-width: 32px;
+  --h-button-text-secondary-color: var(--h-text-color);
+  height: 32px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cx-compact .hx-button:not(cx-new-dialog *) cx-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* A quiet button has a muted icon until the pointer is on it. */
+.cx-compact .hx-button-text.hx-button-secondary:not(cx-new-dialog *) cx-icon {
+  color: var(--h-text-muted-color);
+}
+
+.cx-compact .hx-button-text.hx-button-secondary:not(cx-new-dialog *):hover cx-icon {
+  color: inherit;
+}
+
+/*
+ * WCAG 2.2, 2.5.8: a target is at least 24 by 24 px. `:where` has no specificity, so any rule may
+ * make a control larger; `a11y.spec.ts` fails for one that makes it smaller. A check box keeps its
+ * size: the label around it is the target.
+ */
+:where(
+  button,
+  a[href],
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea,
+  summary,
+  [role='button'],
+  [role='tab'],
+  [role^='menuitem'],
+  [role='separator'][tabindex],
+  label:has(> input[type='checkbox'], > input[type='radio'])
+) {
+  min-width: 24px;
+  min-height: 24px;
+}

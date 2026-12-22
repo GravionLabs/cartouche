@@ -1,0 +1,150 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+cx-document-tabs {
+  display: block;
+  min-width: 0;
+}
+
+/* 24 px wide to be hit (WCAG 2.5.8) and 1 px of the row; only a line of 5 px shows. */
+.resizer {
+  position: relative;
+  flex: none;
+  width: 24px;
+  margin: 0 -11.5px;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.resizer::after {
+  content: '';
+  position: absolute;
+  inset: 0 9.5px;
+}
+
+.resizer:hover,
+.resizer:focus-visible {
+  outline: none;
+}
+
+.resizer:hover::after {
+  background: var(--h-primary-color);
+}
+
+.resizer:focus-visible::after {
+  background: var(--h-focus-ring-color);
+}
+
+.editor {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.canvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Over the inspector, which reaches down to where a second row of the toolbar and its menus are. */
+cx-editor-toolbar {
+  position: absolute;
+  bottom: var(--h-space-4);
+  left: 50%;
+  z-index: 3;
+  max-width: calc(100% - 2 * var(--h-space-4));
+  transform: translateX(-50%);
+}
+
+/*
+ * At the top left, as wide as the inspector at the right leaves room for, with 7rem between them for
+ * a small panel of the canvas.
+ */
+cx-diagram-details {
+  position: absolute;
+  top: var(--h-space-4);
+  left: var(--h-space-4);
+  z-index: 1;
+  width: clamp(12rem, calc(100% - 26rem - 3 * var(--h-space-4)), 18rem);
+}
+
+/* A panel that floats over the canvas, above the toolbar; as high as its content. */
+.inspector {
+  position: absolute;
+  top: var(--h-space-4);
+  right: var(--h-space-4);
+  bottom: calc(var(--h-space-4) + 4rem);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  width: min(19rem, calc(100% - 2 * var(--h-space-4)));
+  pointer-events: none;
+}
+
+/* With nothing to show there is no panel. */
+.inspector:not(:has(cx-inspector-frame)) {
+  display: none;
+}
+
+/* The host element of a kind's inspector lets its frame shrink, so that the content scrolls. */
+.inspector ::ng-deep > * {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.inspector ::ng-deep cx-inspector-frame {
+  pointer-events: auto;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--h-space-3);
+  margin: auto;
+  padding: var(--h-space-4);
+  color: var(--h-text-muted-color);
+  text-align: center;
+}
+
+.empty p {
+  margin: 0;
+}
+
+.recent h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.recent ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.error {
+  margin: 0;
+  padding: var(--h-space-2) var(--h-space-4);
+  border-bottom: 1px solid var(--h-content-border-color);
+}
+
+.messages {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--h-space-3);
+  padding: var(--h-space-2) var(--h-space-4);
+  border-bottom: 1px solid var(--h-content-border-color);
+}
+
+.messages p {
+  margin: 0;
+}

@@ -1,0 +1,65 @@
+kind: sequence-diagram
+version: 1
+name: Sign in
+description: A user signs in; the password is checked and a session is created, or the attempt is refused.
+participants:
+  - id: user
+    name: User
+    kind: actor
+  - id: page
+    name: Sign-in page
+    kind: boundary
+  - id: auth
+    name: AuthService
+    kind: control
+  - id: users
+    name: Users
+    kind: database
+messages:
+  - id: enter
+    from: user
+    to: page
+    text: name and password
+    kind: sync
+    activate: true
+  - id: sign-in
+    from: page
+    to: auth
+    text: signIn(name, password)
+    kind: sync
+    activate: true
+  - id: find
+    from: auth
+    to: users
+    text: findByName(name)
+    kind: sync
+  - id: found
+    from: users
+    to: auth
+    text: user record
+    kind: reply
+  - fragment: alt
+    label: password matches
+    messages:
+      - id: session
+        from: auth
+        to: page
+        text: session token
+        kind: reply
+    else:
+      - label: wrong name or password
+        messages:
+          - id: refused
+            from: auth
+            to: page
+            text: refused
+            kind: reply
+  - id: show
+    from: page
+    to: user
+    text: start page or error
+    kind: reply
+notes:
+  - on: auth
+    after: found
+    text: Compares a hash, never the password itself.

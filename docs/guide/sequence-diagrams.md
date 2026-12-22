@@ -1,0 +1,84 @@
+# Sequence diagrams
+
+The sequence diagram editor draws participants, the messages between them, fragments and notes. The file holds no coordinates: the order of participants and messages is the layout. See [the format of sequence diagrams](../specs/sequence-diagram-format.md).
+
+## Start a diagram
+
+Choose **New…**, then **Empty** sequence diagram or one of the samples.
+
+## Participants
+
+The name and description of the diagram are in the card at the top left of the canvas. The inspector on the right appears when something is selected.
+
+**Add participant** in the toolbar below the canvas adds one. Rename it with `F2`, choose its kind (actor, participant, boundary, control, entity or database) in the inspector, and drag it to another place from left to right.
+
+## Messages
+
+- Drag from a lifeline to another lifeline, or to itself; the message is made at the height where you let go.
+- Or press a **+** between two rows to add a message at that place.
+
+Choose sender and receiver, type the text and press `Enter`. `Esc` adds nothing.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/sequence-message-dark.png">
+  <img src="../images/guide/sequence-message-light.png" alt="A new message being added between two rows, with fields for sender, receiver and text">
+</picture>
+
+In the inspector a message has a kind (synchronous, asynchronous, reply, create or destroy) and **Activates the receiver**. Drag a message up or down to change the order.
+
+## Fragments and notes
+
+Select messages that follow each other, then pick **alt**, **opt**, **loop**, **par** or **break** after **Put into**. Select a fragment to change its operator or condition, to add further branches, or to **Dissolve fragment**, which keeps its messages.
+
+To add a note, select one participant or message, type the text and press **Add note**.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/sequence-fragment-dark.png">
+  <img src="../images/guide/sequence-fragment-light.png" alt="A sequence diagram with loop, alt and opt fragments">
+</picture>
+
+## Check, save and export
+
+**Problems**, **Source**, **Save** and **Export** work as for [class diagrams](class-diagrams.md#check). A sequence diagram has no layout menu.
+
+## Write it by hand
+
+A call, its answer and a condition:
+
+```yaml
+kind: sequence-diagram
+version: 1
+name: Sign in
+participants:
+  - id: user
+    name: User
+    kind: actor
+  - id: auth
+    name: Auth
+    kind: control
+messages:
+  - id: sign-in
+    from: user
+    to: auth
+    text: sign in
+    kind: sync
+    activate: true
+  - fragment: alt
+    label: password is right
+    messages:
+      - id: welcome
+        from: auth
+        to: user
+        text: welcome
+        kind: reply
+    else:
+      - label: password is wrong
+        messages:
+          - id: refused
+            from: auth
+            to: user
+            text: try again
+            kind: reply
+```
+
+Every field is listed in [the format of sequence diagrams](../specs/sequence-diagram-format.md).

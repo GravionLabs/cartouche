@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Neither DOM nor Node: the package runs in a browser, in Node and in an extension host.
+    "lib": ["ES2022"],
+    "types": [],
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts"],
+  // Checked by tsconfig.saga.json.
+  "exclude": ["src/saga-kind.spec.ts"]
+}
