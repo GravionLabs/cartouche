@@ -2,7 +2,7 @@
 
 Guidance for humans and coding agents working in this repository. Generated text (docs, issues, commits, code) is written in US English.
 
-Cartouche is a UML diagram editor for the web, VS Code and the desktop. There is no code yet; class diagrams come first, then sequence diagrams.
+Cartouche is a UML diagram editor for the web, VS Code and the desktop. So far there is the workspace with its tools; class diagrams come first, then sequence diagrams.
 
 ## Layout
 
@@ -18,8 +18,30 @@ The stack, the packages and the allowed imports are decided in [ADR 0001](docs/a
 | `apps/web/`, `apps/vscode/`, `apps/desktop/`, `apps/site/` | the web app, the extension, the desktop app, the public site |
 | `docs/adr/` | decisions |
 
+## Commands
+
+Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
+
+| Command | Does |
+| :-- | :-- |
+| `scripts/verify.sh` | the gate, the same as in CI: install, format, lint, typecheck, build, test |
+| `pnpm install` | installs the workspace |
+| `pnpm format` | formats all files except Markdown; `pnpm format:check` only checks |
+| `pnpm lint` | oxlint, then the lint probe |
+| `pnpm typecheck`, `pnpm build`, `pnpm test` | run in every package that has the script |
+| `pnpm --filter @gravionlabs/cartouche-format test` | the tests of one package |
+
+A new package or app:
+
+- has the scripts `typecheck`, `test` and, when it is built, `build`; the gate and CI then include it without a change;
+- lists every package it imports in its own `package.json`, those of the workspace as `workspace:*`;
+- keeps to the import directions of ADR 0001. They are the `overrides` of `.oxlintrc.json`; `lint-probe/` proves that they hold. A new directory gets an override and a probe file there.
+
+A dependency younger than 7 days is not installed (`minimumReleaseAge`), and an install script has to be allowed in `pnpm-workspace.yaml`.
+
 ## Rules
 
+- Run `scripts/verify.sh` before a commit. Every change of code comes with tests.
 - Work goes into `release/next`, never straight into `main`. Cut a branch `<type>/<nr>-<slug>` from `release/next` and open the pull request into `release/next`. `main` only receives the release pull request, as a merge commit.
 - Decisions are recorded in `docs/adr/`.
 - The icon is `assets/icon/icon.svg`; at 16 px use `assets/icon/icon-16.svg`.

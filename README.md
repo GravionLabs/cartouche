@@ -4,7 +4,7 @@
 
 A UML diagram editor. A cartouche is the title block in the corner of a technical drawing: it says what the sheet shows.
 
-**Status: early.** The repository holds the project setup only; there is no code yet. Class diagrams come first, then sequence diagrams. The plan is [Epic #1](https://github.com/GravionLabs/cartouche/issues/1); decisions are in [docs/adr](docs/adr/).
+**Status: early.** The repository holds the workspace and its tools; there is no editor yet. Class diagrams come first, then sequence diagrams. The plan is [Epic #1](https://github.com/GravionLabs/cartouche/issues/1); decisions are in [docs/adr](docs/adr/).
 
 ## License
 
