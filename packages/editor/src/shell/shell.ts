@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { HxButton, HxTooltip } from '@gravionlabs/helix-ui';
 import { CanvasControls } from '../canvas/canvas-controls';
+import { CoversCanvas } from '../canvas/covers-canvas';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
 import { HOST } from '../host/host-token';
 import { SourcePanel } from '../source/source-panel';
@@ -39,6 +40,7 @@ import { EditorToolbar } from './toolbar';
   selector: 'cx-shell',
   // `SourcePanel` and the menus are only used in `@defer` blocks, so they are chunks of their own.
   imports: [
+    CoversCanvas,
     DocumentTabs,
     DraftBanner,
     EditorToolbar,
@@ -118,7 +120,11 @@ export class Shell {
   }
 
   protected canvasOf(document: OpenDocument) {
-    return document.injector.get(CanvasControls).canvas();
+    return this.controlsOf(document).canvas();
+  }
+
+  protected controlsOf(document: OpenDocument): CanvasControls {
+    return document.injector.get(CanvasControls);
   }
 
   protected closeSource(): void {

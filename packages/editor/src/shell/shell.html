@@ -58,6 +58,7 @@
         />
       </aside>
       <cx-editor-toolbar
+        [cxCoversCanvas]="controlsOf(document)"
         [canvas]="canvasOf(document)"
         [store]="document.store"
         [commands]="document.commands"

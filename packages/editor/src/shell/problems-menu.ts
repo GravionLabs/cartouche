@@ -101,10 +101,10 @@ export class ProblemsMenu {
 
   protected pick({ elementId }: Finding): void {
     if (elementId === undefined) return;
-    const { injector, store } = this.document();
+    const { injector } = this.document();
     injector.get(Selection).set([elementId]);
-    const rect = store.kind.layout(store.model()).elements.get(elementId);
-    if (rect) injector.get(CanvasControls).canvas()?.reveal(rect);
+    // Also for one that was selected already and is out of view since.
+    injector.get(CanvasControls).canvas()?.revealElement(elementId);
     this.open.set(false);
     this.toggle().nativeElement.focus();
   }

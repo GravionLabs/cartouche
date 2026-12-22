@@ -329,7 +329,8 @@ describe('class inspector', () => {
 
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
 
-    expect(reveal).toHaveBeenCalledExactlyOnceWith(
+    // At once and without motion, unlike the reveal of the selection before.
+    expect(reveal).toHaveBeenLastCalledWith(
       layoutClassDiagram(model()).elements.get('order'),
       false,
     );

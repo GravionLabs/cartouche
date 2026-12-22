@@ -30,6 +30,7 @@ import type {
   CanvasRelink,
 } from '../../canvas/canvas-model';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import {
@@ -63,6 +64,7 @@ interface PackageGroup extends CanvasGroup {
     Canvas,
     CanvasGroupTemplate,
     CanvasNodeTemplate,
+    CoversCanvas,
     HxButton,
     RelationChoice,
     RelationLegend,

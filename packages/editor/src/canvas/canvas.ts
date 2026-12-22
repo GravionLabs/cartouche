@@ -39,6 +39,7 @@ import {
   withA11y,
 } from '@foblex/flow';
 import type { Rect } from '@gravionlabs/cartouche-format';
+import { DocumentStore } from '../documents/document-store';
 import { DocumentFindings } from '../documents/findings';
 import { DocumentView, Selection, Viewport } from '../documents/view-state';
 import { CanvasControls } from './canvas-controls';
@@ -52,9 +53,11 @@ import {
   CanvasPoint,
   CanvasRelink,
 } from './canvas-model';
+import { CoversCanvas } from './covers-canvas';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from './canvas-node-template';
 import { alongRoute, ROUTED, routedBuilder, sideOf } from './connection-lines';
 import { fitPadding } from './fit-padding';
+import { freeArea } from './free-area';
 import { GridPreference } from './grid-preference';
 
 /** The radius of the corners of a line with a path. */
@@ -76,6 +79,9 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
  *
  * The grid is as {@link GridPreference} says.
  *
+ * An element selected from elsewhere or with the keyboard is brought into view; a click never moves
+ * the canvas.
+ *
  * In the injector of a document it keeps zoom, position and selection there, and comes back as it
  * was left. It marks the elements the document has findings about.
  *
@@ -85,7 +91,7 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
  */
 @Component({
   selector: 'cx-canvas',
-  imports: [FFlowModule, NgTemplateOutlet],
+  imports: [CoversCanvas, FFlowModule, NgTemplateOutlet],
   templateUrl: './canvas.html',
   styleUrls: ['./canvas.css', './canvas-lines.css'],
   host: {
@@ -230,6 +236,7 @@ export class Canvas implements OnDestroy {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly controls = inject(CanvasControls, { optional: true });
   private readonly findings = inject(DocumentFindings, { optional: true });
+  private readonly store = inject(DocumentStore, { optional: true });
   private readonly changes = inject(ChangeDetectorRef);
   private readonly rendered = signal(false);
   /** The nodes f-flow does not know to be in their group while a pointer is down on a node. */
@@ -238,6 +245,11 @@ export class Canvas implements OnDestroy {
   protected pointerOnGroup = false;
   /** The selection the flow shows, as far as the canvas knows. */
   private selected: readonly string[] = [];
+  /** Whether the last input on the canvas was a key, not a pointer. */
+  private byKeyboard = false;
+  /** Not for the selection the canvas starts with: it keeps the view that was left. */
+  private followSelection = false;
+  private destroyed = false;
 
   constructor() {
     // After the render: the frame has read the signal by the time the canvas is made.
@@ -245,11 +257,19 @@ export class Canvas implements OnDestroy {
     // Shows a selection that was made elsewhere, or that was left here before.
     effect(() => {
       const ids = this.selection?.ids();
-      if (ids && this.rendered()) this.select(ids);
+      if (!ids || !this.rendered()) return;
+      const added = this.select(ids);
+      if (this.followSelection) this.revealOnly(added);
+      this.followSelection = true;
     });
+    // Before f-flow handles them, which says at once what a key has selected.
+    const element = this.element.nativeElement;
+    element.addEventListener('keydown', () => (this.byKeyboard = true), true);
+    element.addEventListener('pointerdown', () => (this.byKeyboard = false), true);
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.controls?.unregister(this);
     // A canvas that never drew has nothing worth keeping.
     if (!this.view || !this.rendered()) return;
@@ -279,13 +299,28 @@ export class Canvas implements OnDestroy {
   }
 
   /**
-   * Centers an element, given in canvas coordinates, unless all of it is in view already. What a
-   * panel floating over the canvas hides is not in view, and the element is centered beside it. Of
-   * an element larger than the view it shows the top left corner, where the name is.
+   * Reveals the element with this id, by its rectangle in the layout of the document. It waits for
+   * what the selection opens, e.g. the inspector, and does nothing if it is selected no more.
+   */
+  revealElement(id: string): void {
+    whenDrawn(() => {
+      if (this.destroyed || !this.store) return;
+      if (this.selection && !this.selection.ids().includes(id)) return;
+      const rect = this.store.kind.layout(this.store.model()).elements.get(id);
+      if (rect) this.reveal(rect);
+    });
+  }
+
+  /**
+   * Centers an element, given in canvas coordinates, in the free area of the view, unless all of it
+   * is in view already. What a panel floating over the canvas hides is not in view. Of an element
+   * larger than the free area it shows the top left corner, where the name is.
    */
   reveal(rect: Rect, animated = true): void {
     const canvas = this.canvas();
     const view = this.element.nativeElement.getBoundingClientRect();
+    // Not laid out: there is nothing to judge by.
+    if (view.width === 0 || view.height === 0) return;
     const covered = this.controls?.covered() ?? [];
     const { position, scaledPosition } = canvas.transform;
     const scale = canvas.getScale();
@@ -309,12 +344,16 @@ export class Canvas implements OnDestroy {
     ) {
       return;
     }
-    // The panels are at the right. Where one leaves too little room, the whole width is used.
-    const beside = Math.min(view.width, ...covered.map((panel) => panel.left - view.left));
-    const free = beside >= width ? beside : view.width;
+    const panels = covered.map((panel) => ({
+      x: panel.left - view.left,
+      y: panel.top - view.top,
+      width: panel.width,
+      height: panel.height,
+    }));
+    const free = freeArea(view, panels, { width, height });
     canvas.transform.position = {
-      x: Math.max((free - width) / 2, 0) - rect.x * scale,
-      y: Math.max((view.height - height) / 2, 0) - rect.y * scale,
+      x: free.x + Math.max((free.width - width) / 2, 0) - rect.x * scale,
+      y: free.y + Math.max((free.height - height) / 2, 0) - rect.y * scale,
     };
     canvas.transform.scaledPosition = { x: 0, y: 0 };
     if (animated && !prefersReducedMotion()) canvas.redrawWithAnimation();
@@ -382,8 +421,15 @@ export class Canvas implements OnDestroy {
   }
 
   protected onSelectionChange(event: FSelectionChangeEvent): void {
+    const before = this.selected;
     this.selected = [...event.nodeIds, ...event.groupIds, ...event.connectionIds];
     this.selection?.set(this.selected);
+    if (this.byKeyboard) this.revealOnly(this.selected.filter((id) => !before.includes(id)));
+  }
+
+  /** Follows a selection of one more element; of several, none is the one to look at. */
+  private revealOnly(added: readonly string[]): void {
+    if (added.length === 1) this.revealElement(added[0]!);
   }
 
   protected isEmpty(): boolean {
@@ -425,8 +471,7 @@ export class Canvas implements OnDestroy {
     this.selected = [id];
     this.selection?.set([id]);
     // The browser cannot scroll to it, see canvas.css.
-    const group = this.groups().find((g) => g.id === id);
-    if (group) this.reveal({ ...group.position, ...group.size });
+    this.revealElement(id);
   }
 
   protected onCreateConnection({ sourceId, targetId }: FCreateConnectionEvent): void {
@@ -475,9 +520,11 @@ export class Canvas implements OnDestroy {
     canvas.redraw();
   }
 
-  private select(ids: readonly string[]): void {
+  /** Shows the selection in the flow and returns what it did not show yet. */
+  private select(ids: readonly string[]): readonly string[] {
     if (ids.length === this.selected.length && ids.every((id, i) => id === this.selected[i]))
-      return;
+      return [];
+    const added = ids.filter((id) => !this.selected.includes(id));
     this.selected = ids;
     const among = (elements: readonly { readonly id: string }[]) =>
       elements.map((element) => element.id).filter((id) => ids.includes(id));
@@ -486,6 +533,7 @@ export class Canvas implements OnDestroy {
       among(this.connections()),
       false,
     );
+    return added;
   }
 }
 
