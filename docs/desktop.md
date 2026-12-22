@@ -85,4 +85,4 @@ The content security policy is on ([`tauri.conf.json`](../apps/desktop/src-tauri
 
 ## Closing
 
-With unsaved documents, closing the window or quitting asks first. On macOS the menu item "Quit" closes the window for that reason. Quitting through the Dock, logging out and shutting down on macOS end the app without the question; the drafts are offered at the next start.
+With unsaved documents, closing the window or quitting asks first. On macOS the menu item "Quit" closes the window for that reason. Quitting through the Dock, logging out and shutting down on macOS end the app without the question; the unsaved diagrams are open again at the next start.

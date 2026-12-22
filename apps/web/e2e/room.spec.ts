@@ -23,6 +23,9 @@ test('a width of a larger window leaves the canvas 320 px', async ({ page }) => 
   await page.evaluate(() => localStorage.setItem('cartouche.source-width', '2000'));
   await page.reload();
   await openFile(page, 'orders.uml.yaml', await readFile(SAMPLE, 'utf8'));
+  // The inspector comes with a selection.
+  await page.locator('cx-class-canvas .class-card').first().click();
+  await expect(page.locator('cx-inspector-frame')).toBeVisible();
   await page.locator('.source-toggle').click();
   await expect(page.locator('cx-source-panel')).toBeVisible();
 

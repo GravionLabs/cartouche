@@ -62,7 +62,6 @@ export class DocumentStore<T = unknown> {
   readonly kind = this.init.kind;
   /** Names the draft of this document; unlike `id` it differs from those of earlier sessions. */
   readonly draftId = this.init.draftId ?? newDraftId();
-  readonly restored = this.init.draftId !== undefined;
 
   private readonly state = signalState<State>({
     name: this.init.name,
@@ -111,6 +110,13 @@ export class DocumentStore<T = unknown> {
   readonly edited = computed(() => this.state.model() !== this.state.saved());
   /** Whether closing would lose something: changes made here, or the file is gone. */
   readonly dirty = computed(() => this.edited() || this.state.missing());
+  /** Unsaved from the start and as it was then, such as an untouched sample: nothing was done. */
+  readonly pristine = computed(
+    () =>
+      this.state.saved() === NOT_SAVED &&
+      !this.state.missing() &&
+      this.state.model() === this.init.model,
+  );
   readonly canUndo = computed(() => !this.locked() && this.state.past().length > 0);
   readonly canRedo = computed(() => !this.locked() && this.state.future().length > 0);
 
