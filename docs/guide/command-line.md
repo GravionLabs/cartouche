@@ -97,7 +97,7 @@ Draws the new diagram with what was removed put back, so that both states are in
 | removed | red | minus | dashed |
 | changed | amber | wave | solid |
 
-The rest is muted, and a legend below the drawing names the signs. In a class card a changed attribute or method is marked by itself, in a sequence diagram a single message. A removed element stands where it was; without a position, or when something new stands there now, the layout places it. A removed message has no effect on activations and lifelines. The text alternative of the picture lists the changes. Without a difference the picture is that of `export`. A class that only moved is not marked.
+The rest is muted, and a legend below the drawing names the signs. In a class card a changed attribute or method is marked by itself, in a sequence diagram a single message. A removed element stands where it was; without a position, or when something new stands there now, the layout places it. Where a card that shows its removed members would cover something, what is below it or to its right moves on to make room. A removed message has no effect on activations and lifelines. The text alternative of the picture lists the changes. Without a difference the picture is that of `export`. A class that only moved is not marked.
 
 `--out`, `--theme` and `--force` work as for `export`; `--format` and `--positions` belong to the words. The exit codes are the same as without `--to`: the picture is written also when the command ends with `1`.
 

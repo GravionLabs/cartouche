@@ -1,13 +1,15 @@
 // Two states of a class diagram in one drawing. What was removed is put back into the new diagram,
-// where it stays at its old position; then both are laid out together.
+// where it stays at its old position unless something new stands there; then both are laid out
+// together, and what a card with removed members would cover makes room for it.
 
 import type { Rect, SvgOptions } from '@gravionlabs/cartouche-format';
-import { changeSummary, type Mark } from '../comparison';
+import { BADGE, changeSummary, type Mark } from '../comparison';
 import { fieldChanges, merge, pair } from '../diff';
 import { attributeSignature, diffClassDiagrams, matchMembers, methodSignature } from './diff';
-import { layoutClassDiagram } from './layout';
+import { layoutClassDiagram, PACKAGE_HEAD } from './layout';
 import type { Attribute, Class, ClassDiagram, Method, Package, Relation } from './model';
 import { classSize } from './size';
+import { spread } from './spread';
 import { drawClassDiagram, renderClassDiagramSvg } from './svg';
 
 /** The {@link DiagramKind.diffSvg} of class diagrams. */
@@ -127,7 +129,13 @@ function together(
       (r) => ({ ...r, id: renamed.get(r)!, from: at(r.from), to: at(r.to) }),
     ),
   };
-  return { diagram: withoutCovered(diagram, to, marks), marks };
+  const clear = withoutCovered(diagram, to, marks);
+  const room = spread(clear, new Map(to.classes.map((c) => [c.id, c])));
+  for (const [old, now] of room.moved) {
+    const mark = marks.get(old);
+    if (mark) marks.set(now, mark);
+  }
+  return { diagram: room.diagram, marks };
 }
 
 /** The members of a kept class with the removed ones, each marked. */
@@ -156,8 +164,9 @@ function members<T extends Attribute | Method>(
 }
 
 /**
- * A removed class cannot stand where it was when something of the new diagram stands there now: it
- * gives up its position, and the layout finds it a place.
+ * A removed class or package cannot stand where it was when something of the new diagram stands there
+ * now: it gives up its position, and the layout finds it a place. A removed package takes its removed
+ * classes with it.
  */
 function withoutCovered(
   diagram: ClassDiagram,
@@ -165,18 +174,55 @@ function withoutCovered(
   marks: Map<object, Mark>,
 ): ClassDiagram {
   const layout = layoutClassDiagram(to);
-  const there = to.classes.map((c) => layout.elements.get(c.id)!);
+  const cards = to.classes.map((c) => layout.elements.get(c.id)!);
+  const packages = to.packages.map((p) => layout.elements.get(p.id)!);
   const overlaps = (a: Rect, b: Rect) =>
     a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-  return {
+  const free = <T extends Class | Package>(value: T): T => {
+    const { position: _, ...rest } = value;
+    marks.set(rest, 'removed');
+    return rest as T;
+  };
+
+  const clear: ClassDiagram = {
     ...diagram,
     classes: diagram.classes.map((c) => {
       if (marks.get(c) !== 'removed' || !c.position) return c;
       const room = { ...c.position, ...classSize(c) };
-      if (!there.some((rect) => overlaps(room, rect))) return c;
-      const { position: _, ...free } = c;
-      marks.set(free, 'removed');
-      return free;
+      return cards.some((rect) => overlaps(room, rect)) ? free(c) : c;
     }),
+  };
+
+  const drawn = layoutClassDiagram(clear);
+  const covered = new Set(
+    clear.packages
+      .filter((p) => {
+        if (marks.get(p) !== 'removed') return false;
+        if (!p.position && !clear.classes.some((c) => c.package === p.id && c.position)) {
+          return false;
+        }
+        const room = drawn.elements.get(p.id)!;
+        // A card inside a package is as usual; one over its sign or name is not.
+        const head = {
+          x: room.x - BADGE,
+          y: room.y - BADGE,
+          width: room.width + BADGE,
+          height: PACKAGE_HEAD + BADGE,
+        };
+        return (
+          packages.some((rect) => overlaps(room, rect)) ||
+          cards.some((rect) => overlaps(head, rect))
+        );
+      })
+      .map(({ id }) => id),
+  );
+  return {
+    ...clear,
+    packages: clear.packages.map((p) => (covered.has(p.id) ? free(p) : p)),
+    classes: clear.classes.map((c) =>
+      marks.get(c) === 'removed' && c.position && c.package !== undefined && covered.has(c.package)
+        ? free(c)
+        : c,
+    ),
   };
 }
