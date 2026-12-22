@@ -395,8 +395,10 @@ describe('class inspector', () => {
     await click('cx-editor-toolbar [data-action="add-class"]');
 
     const added = model().classes.at(-1)!.id;
-    expect(later).toHaveBeenCalledWith(layoutClassDiagram(model()).elements.get(added));
-    expect(reveal).toHaveBeenCalledWith(expect.anything(), false);
+    const rect = layoutClassDiagram(model()).elements.get(added);
+    expect(later).toHaveBeenCalledWith(rect);
+    // Drawn two frames on, which a busy machine may reach after `settle`.
+    await vi.waitFor(() => expect(reveal).toHaveBeenCalledWith(rect, false), { timeout: 4000 });
   });
 
   it('lays out anew as one undo step', async () => {
