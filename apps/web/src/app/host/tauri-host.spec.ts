@@ -1,0 +1,284 @@
+import { ApplicationRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
+import {
+  classDiagramEditor,
+  DocumentRegistry,
+  HOST,
+  HostError,
+  type OpenedFile,
+} from '@gravionlabs/cartouche-editor';
+import { describeHostContract, type HostHarness } from '@gravionlabs/cartouche-editor/testing';
+import { appConfig } from '../app.config';
+import { BrowserHost } from './browser-host';
+import { desktopProviders } from './desktop';
+import { provideTauriHost } from './provide-tauri-host';
+import {
+  type DesktopCommands,
+  type DesktopFailure,
+  type DesktopFile,
+  tauriCommands,
+} from './tauri-commands';
+import { TauriHost } from './tauri-host';
+
+/** The Rust part with its disk and dialogs, as far as the web part sees it. */
+function fakeCommands() {
+  const disk = new Map<string, string>();
+  const names: string[] = [];
+  let picked: string[] = [];
+  let cancel = false;
+  let writeFailure: DesktopFailure | undefined;
+  let waiting: (() => void) | undefined;
+  let requested: string[] = [];
+  const takeCancel = () => [cancel, (cancel = false)][0];
+
+  const fail = (code: string): never => {
+    throw { code, message: code } satisfies DesktopFailure;
+  };
+  const grant = (name: string) => {
+    if (!names.includes(name)) names.push(name);
+    return names.indexOf(name);
+  };
+  const nameOf = (id: number) => names[id] ?? fail('denied');
+  const stamp = (content: string) => `${content.length}-${content}`;
+  const read = (name: string): DesktopFile => {
+    const content = disk.get(name) ?? fail('not-found');
+    return { id: grant(name), name, content, stamp: stamp(content), readOnly: false };
+  };
+  const write = (name: string, content: string) => {
+    const failure = writeFailure;
+    writeFailure = undefined;
+    if (failure) throw failure;
+    disk.set(name, content);
+    return { id: grant(name), name, stamp: stamp(content) };
+  };
+
+  const setUnsaved = vi.fn<DesktopCommands['setUnsaved']>(async () => {});
+  const commands: DesktopCommands = {
+    openFiles: async (_filters, multiple) => {
+      if (takeCancel()) return null;
+      return picked.slice(0, multiple ? undefined : 1).map(read);
+    },
+    readFile: async (id) => read(nameOf(id)),
+    saveFile: async (id, content, expected) => {
+      const name = nameOf(id);
+      const current = disk.get(name) ?? fail('not-found');
+      if (expected !== null && stamp(current) !== expected) fail('changed-on-disk');
+      return write(name, content);
+    },
+    saveFileAs: async (suggestedName, content) =>
+      takeCancel() ? null : write(suggestedName, content),
+    exportFiles: async () => !takeCancel(),
+    fileStamp: async (id) => {
+      const content = disk.get(nameOf(id));
+      return content === undefined ? null : stamp(content);
+    },
+    watchOpenRequests: async (listener) => {
+      waiting = listener;
+      if (requested.length > 0) listener();
+    },
+    takeOpenRequests: async () => {
+      const taken = requested;
+      requested = [];
+      return taken.map((name) =>
+        disk.has(name) ? read(name) : { code: 'not-found', message: `${name} is gone.` },
+      );
+    },
+    copyText: async () => {},
+    copyImage: async () => {},
+    setUnsaved,
+  };
+
+  return {
+    commands,
+    setUnsaved,
+    disk,
+    pick: (...next: string[]) => (picked = next),
+    cancel: () => (cancel = true),
+    failNextWrite: (code: string) => (writeFailure = { code, message: code }),
+    requestOpen: (name: string) => {
+      requested.push(name);
+      waiting?.();
+    },
+  };
+}
+
+const PAUSE = 5;
+
+function create() {
+  localStorage.clear();
+  const fake = fakeCommands();
+  const browser = TestBed.runInInjectionContext(() => new BrowserHost());
+  return { fake, browser, host: new TauriHost(fake.commands, browser, PAUSE) };
+}
+
+function harness(): HostHarness {
+  const { fake, browser, host } = create();
+  return {
+    host,
+    writeFile: (name, content) => void fake.disk.set(name, content),
+    readFile: (name) => fake.disk.get(name),
+    pickNext: fake.pick,
+    cancelNextDialog: () => {
+      fake.cancel();
+      queueMicrotask(() => browser.answer(null));
+    },
+    answerNext: (id) => queueMicrotask(() => browser.answer(id)),
+    failNextWrite: (code) => void fake.failNextWrite(code),
+    requestOpen: fake.requestOpen,
+    changeDocument: () => {},
+  };
+}
+
+describeHostContract(
+  'TauriHost',
+  ['files', 'save-in-place', 'watch', 'drafts', 'clipboard-image', 'open-requests'],
+  harness,
+);
+
+describe('TauriHost', () => {
+  const filters = [{ description: 'Diagrams', patterns: ['*.uml.yaml'] }];
+  const later = () => new Promise((done) => setTimeout(done, PAUSE * 8));
+
+  async function open(fake: ReturnType<typeof fakeCommands>, host: TauriHost) {
+    fake.disk.set('a', 'one');
+    fake.pick('a');
+    return (await host.open({ filters }))![0]!;
+  }
+
+  it('does not report its own saving as a change, but a later change by others', async () => {
+    const { fake, host } = create();
+    const { ref } = await open(fake, host);
+    const changed = vi.fn<() => void>();
+    const stop = host.watch(ref, changed);
+
+    await host.save(ref, 'two');
+    await later();
+    expect(changed).not.toHaveBeenCalled();
+
+    fake.disk.set('a', 'theirs');
+    await vi.waitFor(() => expect(changed).toHaveBeenCalledOnce());
+    // Back to what was written here is a change as well.
+    fake.disk.set('a', 'two');
+    await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(2));
+    stop();
+  });
+
+  it('reports a removed file once', async () => {
+    const { fake, host } = create();
+    const { ref } = await open(fake, host);
+    const changed = vi.fn<() => void>();
+    const stop = host.watch(ref, changed);
+
+    fake.disk.delete('a');
+    await later();
+
+    expect(changed).toHaveBeenCalledOnce();
+    stop();
+  });
+
+  it('passes on files that waited before anyone listened, and why one cannot be read', async () => {
+    const { fake, host } = create();
+    fake.disk.set('a', 'one');
+    fake.requestOpen('a');
+    fake.requestOpen('gone');
+    const opened = vi.fn<(file: OpenedFile) => void>();
+    const failed = vi.fn<(error: HostError) => void>();
+
+    const stop = host.onOpenRequest(opened, failed);
+
+    await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce());
+    expect(failed.mock.lastCall?.[0]).toMatchObject({ code: 'not-found' });
+    expect(opened).toHaveBeenCalledOnce();
+    stop();
+  });
+
+  it('keeps the message of a failed command, also one of Tauri itself', async () => {
+    const { fake, host } = create();
+    fake.commands.saveFileAs = () => Promise.reject('command not allowed');
+
+    await expect(host.saveAs('a', 'x')).rejects.toMatchObject({
+      code: 'other',
+      message: 'command not allowed',
+    });
+  });
+
+  it('exports text as UTF-8 bytes', async () => {
+    const { fake, host } = create();
+    const exported = vi.fn<DesktopCommands['exportFiles']>(async () => true);
+    fake.commands.exportFiles = exported;
+
+    await host.exportFiles([{ name: 'a.md', mediaType: 'text/markdown', content: 'é' }]);
+
+    expect(exported).toHaveBeenCalledWith([{ name: 'a.md', content: [0xc3, 0xa9] }]);
+  });
+});
+
+describe('tauriCommands', () => {
+  afterEach(() => clearMocks());
+
+  it('calls the commands of the Rust part with their arguments', async () => {
+    const calls: [string, unknown][] = [];
+    mockIPC((command, args) => void calls.push([command, args]));
+    const commands = tauriCommands();
+
+    await commands.openFiles([], true);
+    await commands.readFile(1);
+    await commands.saveFile(1, 'x', null);
+    await commands.saveFileAs('a', 'x');
+    await commands.exportFiles([]);
+    await commands.fileStamp(1);
+    await commands.takeOpenRequests();
+    await commands.copyText('x');
+    await commands.copyImage([1]);
+    await commands.setUnsaved(true);
+
+    expect(calls).toEqual([
+      ['open_files', { filters: [], multiple: true }],
+      ['read_file', { id: 1 }],
+      ['save_file', { id: 1, content: 'x', expected: null }],
+      ['save_file_as', { suggestedName: 'a', content: 'x' }],
+      ['export_files', { files: [] }],
+      ['file_stamp', { id: 1 }],
+      ['take_open_requests', {}],
+      ['copy_text', { text: 'x' }],
+      ['copy_image', { png: [1] }],
+      ['set_unsaved', { unsaved: true }],
+    ]);
+  });
+});
+
+describe('the desktop app', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('loads its host only inside Tauri', async () => {
+    const load = vi.fn<() => Promise<{ provideTauriHost: typeof provideTauriHost }>>(async () => ({
+      provideTauriHost,
+    }));
+
+    await expect(desktopProviders({}, load)).resolves.toEqual([]);
+    expect(load).not.toHaveBeenCalled();
+    await expect(
+      desktopProviders({ __TAURI_INTERNALS__: {} }, async () => ({
+        provideTauriHost: () => provideTauriHost(fakeCommands().commands),
+      })),
+    ).resolves.toHaveLength(1);
+  });
+
+  it('takes the place of the browser and says whether closing has to ask', async () => {
+    const { commands, setUnsaved } = fakeCommands();
+    TestBed.configureTestingModule({
+      providers: [...appConfig.providers, provideTauriHost(commands)],
+    });
+    const settle = () => TestBed.inject(ApplicationRef).whenStable();
+    expect(TestBed.inject(HOST)).toBeInstanceOf(TauriHost);
+
+    const document = await TestBed.inject(DocumentRegistry).create(classDiagramEditor);
+    await settle();
+    expect(setUnsaved).toHaveBeenLastCalledWith(false);
+
+    document.store.apply((model) => ({ ...(model as object) }));
+    await settle();
+    expect(setUnsaved).toHaveBeenLastCalledWith(true);
+  });
+});

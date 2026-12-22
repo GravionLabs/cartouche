@@ -1,0 +1,210 @@
+import {
+  type ClipboardContent,
+  type DraftStorage,
+  type FileRef,
+  type Host,
+  type HostAbility,
+  HostError,
+  type HostErrorCode,
+  type HostExtensionToken,
+  HostUnsupportedError,
+  type OpenedFile,
+  type OpenOptions,
+  type OutputFile,
+  type Question,
+  type SaveOptions,
+} from '@gravionlabs/cartouche-editor';
+import type { BrowserHost } from './browser-host';
+import type { DesktopCommands, DesktopFile, DesktopSaved } from './tauri-commands';
+
+/** How often a watched file is looked at, in milliseconds. */
+export const WATCH_PAUSE = 1000;
+
+class TauriFileRef implements FileRef {
+  constructor(
+    readonly name: string,
+    readonly id: number,
+    /** The state of the file when it was read or written. */
+    readonly stamp: string,
+    readonly readOnly = false,
+  ) {}
+}
+
+interface Listener {
+  readonly open: (file: OpenedFile) => void;
+  readonly failed?: (error: HostError) => void;
+}
+
+/**
+ * The host of the desktop app. Files go through the commands of its Rust part; questions and drafts
+ * are those of the web view, as in the browser.
+ */
+export class TauriHost implements Host {
+  readonly abilities: ReadonlySet<HostAbility> = new Set<HostAbility>([
+    'files',
+    'save-in-place',
+    'watch',
+    'drafts',
+    'clipboard-image',
+    'open-requests',
+  ]);
+  readonly drafts: DraftStorage;
+
+  /** The stamps of the files written here, which are no changes by others. */
+  private readonly written = new Map<number, string>();
+  /** The files that are being written now, by the number of writes. */
+  private readonly writing = new Map<number, number>();
+  private readonly listeners = new Set<Listener>();
+  private listening: Promise<void> | undefined;
+
+  constructor(
+    private readonly commands: DesktopCommands,
+    private readonly web: Pick<BrowserHost, 'drafts' | 'confirm'>,
+    private readonly pause = WATCH_PAUSE,
+  ) {
+    this.drafts = web.drafts;
+  }
+
+  async open({ filters, multiple = false }: OpenOptions): Promise<readonly OpenedFile[] | null> {
+    const files = await this.call(this.commands.openFiles(filters, multiple));
+    return files && files.map(opened);
+  }
+
+  async save(ref: FileRef, content: string, options?: SaveOptions): Promise<FileRef> {
+    const { id, stamp } = ref as TauriFileRef;
+    this.writing.set(id, (this.writing.get(id) ?? 0) + 1);
+    try {
+      const expected = options?.overwrite ? null : stamp;
+      return this.saved(await this.call(this.commands.saveFile(id, content, expected)));
+    } finally {
+      this.writing.set(id, this.writing.get(id)! - 1);
+    }
+  }
+
+  async saveAs(suggestedName: string, content: string): Promise<FileRef | null> {
+    const saved = await this.call(this.commands.saveFileAs(suggestedName, content));
+    return saved && this.saved(saved);
+  }
+
+  async exportFiles(files: readonly OutputFile[]): Promise<boolean> {
+    const encoder = new TextEncoder();
+    return this.call(
+      this.commands.exportFiles(
+        files.map(({ name, content }) => ({
+          name,
+          content: Array.from(typeof content === 'string' ? encoder.encode(content) : content),
+        })),
+      ),
+    );
+  }
+
+  /** The system is asked again and again: the files are few and small. */
+  watch(ref: FileRef, changed: () => void): () => void {
+    const { id, stamp } = ref as TauriFileRef;
+    let seen: string | null = stamp;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const look = async () => {
+      // A file that cannot be looked at now is looked at again later.
+      const current = await this.commands.fileStamp(id).catch(() => undefined);
+      if (stopped) return;
+      // While it is written here, the new state is not yet known as our own.
+      if (current !== undefined && current !== seen && !this.writing.get(id)) {
+        seen = current;
+        if (current !== this.written.get(id)) {
+          this.written.delete(id);
+          changed();
+        }
+      }
+      if (!stopped) timer = setTimeout(look, this.pause);
+    };
+    timer = setTimeout(look, this.pause);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }
+
+  async read(ref: FileRef): Promise<OpenedFile> {
+    return opened(await this.call(this.commands.readFile((ref as TauriFileRef).id)));
+  }
+
+  /** Files the app was started with and files dropped on its window. */
+  onOpenRequest(open: (file: OpenedFile) => void, failed?: (error: HostError) => void): () => void {
+    const listener = { open, failed };
+    this.listeners.add(listener);
+    const report = (error: unknown) => failed?.(hostError(error));
+    if (this.listening) void this.deliver().catch(report);
+    else {
+      this.listening = this.commands.watchOpenRequests(() => void this.deliver().catch(report));
+      void this.listening.catch(report);
+    }
+    return () => void this.listeners.delete(listener);
+  }
+
+  confirm(question: Question): Promise<string | null> {
+    return this.web.confirm(question);
+  }
+
+  async copy({ text, image }: ClipboardContent): Promise<void> {
+    if (image) await this.call(this.commands.copyImage(Array.from(image)));
+    else if (text !== undefined) await this.call(this.commands.copyText(text));
+  }
+
+  recentFiles(): never {
+    throw new HostUnsupportedError('recent-files');
+  }
+
+  openRecent(): never {
+    throw new HostUnsupportedError('recent-files');
+  }
+
+  setCommands(): never {
+    throw new HostUnsupportedError('native-menu');
+  }
+
+  extension<X>(_token: HostExtensionToken<X>): X | undefined {
+    return undefined;
+  }
+
+  /** Takes the waiting files, but only while someone opens them. */
+  private async deliver(): Promise<void> {
+    if (this.listeners.size === 0) return;
+    for (const file of await this.commands.takeOpenRequests()) {
+      for (const { open, failed } of this.listeners) {
+        if ('code' in file) failed?.(hostError(file));
+        else open(opened(file));
+      }
+    }
+  }
+
+  private saved({ id, name, stamp }: DesktopSaved): FileRef {
+    this.written.set(id, stamp);
+    return new TauriFileRef(name, id, stamp);
+  }
+
+  private async call<T>(command: Promise<T>): Promise<T> {
+    try {
+      return await command;
+    } catch (error) {
+      throw hostError(error);
+    }
+  }
+}
+
+function opened({ id, name, content, stamp, readOnly }: DesktopFile): OpenedFile {
+  return { ref: new TauriFileRef(name, id, stamp, readOnly), content };
+}
+
+const CODES: readonly HostErrorCode[] = ['denied', 'not-found', 'changed-on-disk', 'no-space'];
+
+/** A command fails with `{ code, message }`, Tauri itself with a text. */
+function hostError(error: unknown): HostError {
+  if (error instanceof HostError) return error;
+  const { code, message } = (error ?? {}) as { code?: string; message?: string };
+  return new HostError(
+    CODES.find((known) => known === code) ?? 'other',
+    message ?? (typeof error === 'string' ? error : 'The file could not be accessed.'),
+    { cause: error },
+  );
+}

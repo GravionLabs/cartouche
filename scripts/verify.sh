@@ -26,6 +26,20 @@ if [ -n "${CI:-}" ]; then
   pnpm --filter @gravionlabs/cartouche-web exec playwright install --only-shell chromium
 fi
 pnpm -r --workspace-concurrency=1 --if-present run e2e
+step "Rust of the desktop app"
+# The crate for files has its own tests and needs no system libraries; of the app around it only the format is checked,
+# as building it needs the web view of the system.
+if command -v cargo >/dev/null; then
+  cargo fmt --check --manifest-path apps/desktop/files/Cargo.toml
+  cargo fmt --check --manifest-path apps/desktop/src-tauri/Cargo.toml
+  cargo clippy --locked --all-targets --manifest-path apps/desktop/files/Cargo.toml -- -D warnings
+  cargo test --locked --manifest-path apps/desktop/files/Cargo.toml
+elif [ -n "${CI:-}" ]; then
+  echo "error: Rust is not installed" >&2
+  exit 1
+else
+  echo "skipped: Rust is not installed, so cargo fmt, clippy and test did not run"
+fi
 # Last: the benchmarks measure time, so everything that can fail for another reason has run before.
 step "performance budgets"
 pnpm run perf
