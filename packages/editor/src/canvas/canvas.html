@@ -165,9 +165,11 @@
           <ng-container *ngTemplateOutlet="content.template; context: { $implicit: node }" />
         }
         @for (anchor of anchors().get(node.id); track anchor.id) {
+          <!-- Disabled: a line is drawn or moved to the node, not to where another one ends. -->
           <span
             class="cx-anchor"
             fConnector
+            fConnectorDisabled
             [fConnectorType]="anchor.type"
             [fConnectorId]="anchor.id"
             [style.left.px]="anchor.x"
