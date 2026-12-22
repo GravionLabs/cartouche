@@ -178,6 +178,13 @@ export function itRoundTrips<Model>(
 }
 
 /**
+ * A place in a file or a document, from 0 to below 1, every part of it equally often. `fc.double` is
+ * spread over the representable numbers, nearly all of them next to 0, and the bias of fast-check
+ * prefers the ends of a range.
+ */
+const position = fc.noBias(fc.integer({ min: 0, max: 999_999 })).map((n) => n / 1_000_000);
+
+/**
  * The whole contract of a reader for bad input: a model, or a `DiagramFormatError`.
  * `head` is the start of a document of the kind, `fields` the names of all its fields.
  */
@@ -256,14 +263,25 @@ export function itRefusesBadInput<Model>(
   });
 
   const valid = models.map(serialize);
-  const fraction = fc.double({ min: 0, max: 1, noNaN: true, maxExcluded: true });
+
+  it('picks the position to change evenly, so that inner lines and nested values are hit', () => {
+    const tenths = Array<number>(10).fill(0);
+    fc.assert(
+      fc.property(position, (where) => {
+        tenths[Math.floor(where * 10)]! += 1;
+      }),
+      RUNS,
+    );
+    // 30 are expected in each.
+    for (const hits of tenths) expect(hits).toBeGreaterThan(5);
+  });
 
   it('gives a model or a format error for a file with a line deleted, doubled or cut', () => {
     fc.assert(
       fc.property(
         valid,
-        fraction,
-        fraction,
+        position,
+        position,
         fc.constantFrom('delete', 'double', 'cut line', 'cut file'),
         (file, where, column, how) => {
           const lines = file.split('\n');
@@ -282,7 +300,7 @@ export function itRefusesBadInput<Model>(
 
   it('gives a model or a format error for a file with a value replaced', () => {
     fc.assert(
-      fc.property(valid, fraction, value, (file, where, replacement) => {
+      fc.property(valid, position, value, (file, where, replacement) => {
         const changed = stringify(replaceValue(parse(file), where, replacement));
         expect(outcomes).toContain(outcome(changed));
       }),
