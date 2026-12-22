@@ -234,6 +234,19 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the search field with its hits',
+    shown: 'cx-find [role=search]',
+    show: async (e) => {
+      await e.open();
+      await e.click('[data-action=find]');
+      const field = e.element.querySelector<HTMLInputElement>('cx-find input')!;
+      field.value = 'o';
+      field.dispatchEvent(new Event('input'));
+      await e.settle();
+      expect(e.element.querySelector('cx-find [role=status]')!.textContent).toContain('hits');
+    },
+  },
+  {
     name: 'the export menu',
     shown: 'cx-export-menu [role=dialog] li',
     show: async (e) => {
