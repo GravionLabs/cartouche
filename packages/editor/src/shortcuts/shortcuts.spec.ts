@@ -43,6 +43,11 @@ describe('the list of shortcuts', () => {
       'Ctrl+Shift+Z, Ctrl+Y',
       'Delete, Backspace',
       'F2',
+      'N',
+      'C',
+      '↑, ↓, ←, →',
+      'Ctrl+↑, Ctrl+↓, Ctrl+←, Ctrl+→',
+      'Alt+↑, Alt+↓, Alt+←, Alt+→',
       'Ctrl+A',
       'Esc',
     ]);

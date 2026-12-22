@@ -11,6 +11,7 @@ import {
   ElementRef,
   HostAttributeToken,
   inject,
+  Injector,
   input,
   OnDestroy,
   output,
@@ -29,6 +30,7 @@ import {
   FCanvasComponent,
   FConnectionComponent,
   FCreateConnectionEvent,
+  FCreateConnectionSession,
   FDeleteSelectedEvent,
   FFlowComponent,
   FFlowModule,
@@ -240,6 +242,9 @@ export class Canvas implements OnDestroy {
   private readonly zoom = viewChild.required(FZoomDirective);
   private readonly flow = viewChild.required(FFlowComponent);
   private readonly flowLines = viewChildren(FConnectionComponent);
+  private readonly connection = viewChild.required(FFlowComponent, {
+    read: FCreateConnectionSession,
+  });
 
   private readonly view = inject(DocumentView, { optional: true });
   private readonly selection = inject(Selection, { optional: true });
@@ -248,6 +253,7 @@ export class Canvas implements OnDestroy {
   private readonly findings = inject(DocumentFindings, { optional: true });
   private readonly store = inject(DocumentStore, { optional: true });
   private readonly changes = inject(ChangeDetectorRef);
+  private readonly injector = inject(Injector);
   private readonly rendered = signal(false);
   /** The nodes f-flow does not know to be in their group while a pointer is down on a node. */
   protected readonly detached = signal<ReadonlySet<string>>(new Set());
@@ -300,6 +306,11 @@ export class Canvas implements OnDestroy {
       position: { x: position.x + scaledPosition.x, y: position.y + scaledPosition.y },
       scale,
     };
+  }
+
+  /** Whether a line is being drawn, by key or pointer, and waits for its end. */
+  connecting(): boolean {
+    return this.connection().isActive;
   }
 
   zoomIn(): void {
@@ -419,6 +430,16 @@ export class Canvas implements OnDestroy {
    */
   revealWhenDrawn(rect: Rect): void {
     whenDrawn(() => this.reveal(rect, false));
+  }
+
+  /**
+   * Runs once the flow has sorted a node that was just added among the others. Sorting moves
+   * elements, which takes the focus from a field in one. f-flow says nothing about it: it sorts two
+   * frames after the node is drawn, and asks for its first one only after this has.
+   */
+  afterSorted(then: () => void): void {
+    const sorted = () => whenDrawn(() => requestAnimationFrame(then));
+    afterNextRender(sorted, { injector: this.injector });
   }
 
   /** The bounds of the nodes and groups at 100 %. */

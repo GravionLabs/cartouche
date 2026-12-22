@@ -9,10 +9,12 @@ import { By } from '@angular/platform-browser';
 import { DocumentRegistry, type OpenDocument } from './documents/document-registry';
 import { provideEditorKinds } from './documents/editor-kind';
 import { Selection } from './documents/view-state';
+import type { Draft } from './host/host';
 import { HOST } from './host/host-token';
 import { MemoryHost } from './host/memory-host';
 import { classDiagramEditor } from './kinds/class/class-diagram-editor';
 import { AppErrors } from './shell/app-errors';
+import { DocumentFiles } from './shell/document-files';
 import { DocumentMessages } from './shell/document-messages';
 import { ErrorBanner } from './shell/error-banner';
 import { Shell } from './shell/shell';
@@ -60,10 +62,13 @@ relations:
     to: line
 `;
 
-async function openEditor() {
+async function openEditor(drafts: readonly Draft[] = []) {
+  const host = new MemoryHost();
+  // Drafts are looked for once, when the editor starts.
+  for (const draft of drafts) await host.drafts!.write(draft);
   TestBed.configureTestingModule({
     providers: [
-      { provide: HOST, useValue: new MemoryHost() },
+      { provide: HOST, useValue: host },
       {
         provide: CODE_EDITOR_FACTORY,
         useValue: async () => ({
@@ -113,6 +118,8 @@ type Editor = Awaited<ReturnType<typeof openEditor>>;
 interface View {
   readonly name: string;
   readonly shown: string;
+  /** What an earlier session left behind. */
+  readonly drafts?: readonly Draft[];
   readonly show: (editor: Editor) => Promise<unknown>;
 }
 
@@ -145,6 +152,25 @@ const VIEWS: readonly View[] = [
     },
   },
   { name: 'a class diagram', shown: '.class-card', show: sample },
+  {
+    name: 'the found drafts of an earlier session',
+    shown: 'cx-draft-banner [data-draft=restore-all]',
+    drafts: ['Orders', 'Payments'].map((name) => ({
+      id: name,
+      name,
+      content: SAMPLE,
+      savedAt: '2026-12-22T12:00:00.000Z',
+    })),
+    show: async () => {},
+  },
+  {
+    name: 'the message about a file that could not be opened',
+    shown: '.messages [data-retry]',
+    show: async (e) => {
+      TestBed.inject(DocumentFiles).report('"a.uml.yaml" could not be opened.', () => {});
+      await e.settle();
+    },
+  },
   {
     name: 'the details of the diagram, with the description unfolded',
     shown: 'cx-diagram-details textarea',
@@ -306,8 +332,8 @@ afterEach(() => {
 });
 
 describe.each(THEMES)('accessibility, %s theme', (theme) => {
-  it.each(VIEWS)('has no axe findings in $name', async ({ show, shown }) => {
-    const editor = await openEditor();
+  it.each(VIEWS)('has no axe findings in $name', async ({ show, shown, drafts }) => {
+    const editor = await openEditor(drafts);
     TestBed.inject(Theme).choose(theme);
     await editor.settle();
     await show(editor);
@@ -319,8 +345,8 @@ describe.each(THEMES)('accessibility, %s theme', (theme) => {
 });
 
 describe('WCAG 2.2: 2.5.8 target size', () => {
-  it.each(VIEWS)('has targets of at least 24×24 px in $name', async ({ show, shown }) => {
-    const editor = await openEditor();
+  it.each(VIEWS)('has targets of at least 24×24 px in $name', async ({ show, shown, drafts }) => {
+    const editor = await openEditor(drafts);
     await show(editor);
     expect(document.querySelector(shown)).not.toBeNull();
     expect(smallTargets()).toEqual([]);

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   DOCUMENT,
   effect,
   ElementRef,
@@ -34,11 +35,14 @@ import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-nod
 import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
+import { GridPreference } from '../../canvas/grid-preference';
 import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
 import {
+  addClassBeside,
   addNewClass,
   moveElements,
   moveRelation,
+  nudgeClass,
   relate,
   removeElements,
   renameElement,
@@ -60,6 +64,8 @@ interface PackageGroup extends CanvasGroup {
 }
 
 const RENAME = shortcutById('rename')!;
+const ADD_BESIDE = shortcutById('add-beside')!;
+const MOVE_CLASS = shortcutById('move-class')!;
 
 /** The canvas of a class diagram: packages with their classes as cards, and their relations. */
 @Component({
@@ -85,12 +91,24 @@ export class ClassCanvas {
   private readonly selection = inject(Selection);
   private readonly document = inject(DOCUMENT);
   private readonly canvas = viewChild.required(Canvas);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly grid = inject(GridPreference);
   private readonly nameField = viewChild<ElementRef<HTMLInputElement>>('nameField');
 
   /** The class or package whose name is being typed on the canvas. */
   protected readonly renaming = signal<string | undefined>(undefined);
 
+  /** What a screen reader is told; the canvas says itself what is selected and connected. */
+  protected readonly announcement = signal('');
+
+  /** The model right after a class was added by key: its name then belongs to the same step. */
+  private added: ClassDiagram | undefined;
+
   constructor() {
+    // Before the canvas, which takes an arrow with Alt for one without.
+    const onKey = (event: KeyboardEvent) => this.onDiagramKey(event);
+    this.document.addEventListener('keydown', onKey, true);
+    inject(DestroyRef).onDestroy(() => this.document.removeEventListener('keydown', onKey, true));
     effect(() => {
       const field = this.nameField()?.nativeElement;
       // The canvas has brought it into view; the browser would scroll the drawing area instead.
@@ -194,6 +212,72 @@ export class ClassCanvas {
     this.renaming.set(id);
   }
 
+  /** N and Alt with an arrow, from the diagram or from nowhere in particular. */
+  private onDiagramKey(event: KeyboardEvent): void {
+    const shortcut = shortcutOf(event, [ADD_BESIDE, MOVE_CLASS]);
+    const target = event.target as Node;
+    if (!shortcut || !this.inDiagram(target)) return;
+    // Neither a selection step of the canvas nor the browser's Back.
+    event.preventDefault();
+    event.stopPropagation();
+    // While a relation waits for its target, the arrows and the selection belong to it.
+    if (!mayRun(event, shortcut, this.document) || this.canvas().connecting()) return;
+    const [id, ...more] = this.selection.ids();
+    const selected = this.store.model().classes.find((c) => c.id === id);
+    if (!selected || more.length > 0) return;
+    if (shortcut === ADD_BESIDE) this.addBeside(selected);
+    else this.nudge(selected.id, event.key);
+  }
+
+  private inDiagram(target: Node): boolean {
+    return target === this.document.body || this.element.nativeElement.contains(target);
+  }
+
+  private addBeside(beside: Class): void {
+    let id: string | undefined;
+    this.store.apply((model) => {
+      const result = addClassBeside(model, beside.id);
+      id = result.id;
+      return result.diagram;
+    });
+    if (id === undefined) return;
+    this.added = this.store.model();
+    this.selection.set([id]);
+    this.canvas().revealWhenDrawn(this.layout().elements.get(id)!);
+    // Only then the field: the flow sorts a new card among the others, which takes its focus.
+    this.canvas().afterSorted(() => this.renaming.set(id));
+    const name = this.nameOf(id);
+    this.announce(`${name} added beside ${beside.name}. Type its name, then press Enter.`);
+  }
+
+  private nudge(id: string, key: string): void {
+    const direction = key.slice('Arrow'.length).toLowerCase();
+    const step = this.grid.gap();
+    const by = {
+      x: direction === 'left' ? -step : direction === 'right' ? step : 0,
+      y: direction === 'up' ? -step : direction === 'down' ? step : 0,
+    };
+    const before = this.store.model().classes.find((c) => c.id === id)!.package;
+    this.store.apply((model) => nudgeClass(model, id, by));
+    this.canvas().reveal(this.layout().elements.get(id)!, false);
+    const { classes, packages } = this.store.model();
+    const after = classes.find((c) => c.id === id)!.package;
+    const within = packages.find((p) => p.id === after)?.name;
+    const moved = `${this.nameOf(id)} moved ${direction}`;
+    if (after === before) this.announce(moved);
+    else this.announce(`${moved}, ${within ? `into package ${within}` : 'out of its package'}`);
+  }
+
+  private nameOf(id: string): string {
+    const { classes, packages } = this.store.model();
+    return [...classes, ...packages].find((element) => element.id === id)?.name ?? '';
+  }
+
+  private announce(message: string): void {
+    // The same words again are only read after a change of the text.
+    this.announcement.update((last) => (last === message ? `${message}\u00a0` : message));
+  }
+
   /** Enter and leaving the field keep the name, Escape does not. */
   protected onRenameKey(event: KeyboardEvent, id: string): void {
     const field = event.target as HTMLInputElement;
@@ -209,7 +293,11 @@ export class ClassCanvas {
     // A package takes the focus itself; a class cannot, the flow had it before.
     const back = field.closest<HTMLElement>('.f-group') ?? field.closest<HTMLElement>('f-flow');
     if (event.key === 'Enter') this.rename(id, field.value);
-    else this.renaming.set(undefined);
+    else {
+      this.renaming.set(undefined);
+      this.added = undefined;
+      this.announce(`Name kept: ${this.nameOf(id)}`);
+    }
     // The focus goes back to what was renamed.
     back?.focus({ preventScroll: true });
   }
@@ -217,7 +305,12 @@ export class ClassCanvas {
   protected rename(id: string, name: string): void {
     if (this.renaming() !== id) return;
     this.renaming.set(undefined);
-    this.store.apply((model) => renameElement(model, id, name));
+    const change = (model: ClassDiagram) => renameElement(model, id, name);
+    // Only while nothing else has happened since the class was added.
+    if (this.added === this.store.model()) this.store.amend(change);
+    else this.store.apply(change);
+    this.added = undefined;
+    this.announce(`Named ${this.nameOf(id)}`);
   }
 
   protected onMoved(moves: readonly CanvasMove[]): void {
@@ -246,11 +339,15 @@ export class ClassCanvas {
       added = result.id;
       return result.diagram;
     });
-    if (added !== undefined) this.selection.set([added]);
+    if (added === undefined) return;
+    this.selection.set([added]);
+    const relation = `${RELATION_KIND_TEXTS[kind].name} from ${link.from} to ${link.to}`;
+    this.announce(`${relation} added`);
   }
 
   protected onCancel(): void {
     this.drawn.set(undefined);
+    this.announce('No relation added');
   }
 
   protected onRelinked(change: CanvasRelink): void {
