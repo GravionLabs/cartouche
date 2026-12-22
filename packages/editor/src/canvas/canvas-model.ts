@@ -3,7 +3,7 @@ export interface CanvasNode {
   readonly id: string;
   /** The top left corner in canvas coordinates. */
   readonly position: { readonly x: number; readonly y: number };
-  /** The id of the group the node is in; it moves with the group. */
+  /** The id of the group the node is in; it moves with the group and can be dragged out of it. */
   readonly parentId?: string;
   /** The name of the node for screen readers. */
   readonly label?: string;

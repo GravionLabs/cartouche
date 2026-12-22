@@ -283,6 +283,79 @@ describe('class diagram editor', () => {
     expect(rect(document, 'order')).not.toEqual(order);
   });
 
+  /** A drag with the mouse, through the events f-flow listens to. */
+  const drag = async (target: Element, by: { x: number; y: number }) => {
+    const fire = (on: EventTarget, type: string, x: number, y: number) =>
+      on.dispatchEvent(
+        new MouseEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          buttons: 1,
+          clientX: x,
+          clientY: y,
+        }),
+      );
+    fire(target, 'pointerdown', 10, 10);
+    fire(target, 'mousedown', 10, 10);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    // The first move past the threshold starts the drag, the next one drags.
+    fire(document, 'mousemove', 20, 20);
+    fire(document, 'mousemove', 10 + by.x, 10 + by.y);
+    fire(document, 'pointerup', 10 + by.x, 10 + by.y);
+    await settle();
+  };
+
+  it('drags a class out of its package and into another one', async () => {
+    const document = await open();
+    const { x, y } = rect(document, 'order');
+
+    await drag(node('Order').querySelector('.class-card')!, { x: 2100 - x, y: 100 - y });
+
+    expect(classOf(document, 'order').position).toEqual({ x: 2100, y: 100 });
+    expect(classOf(document, 'order').package).toBe('other');
+  });
+
+  it('takes the classes along when their package is dragged, also after a drag of one', async () => {
+    const document = await open();
+    await drag(node('Order').querySelector('.class-card')!, { x: 8, y: 8 });
+    const order = rect(document, 'order');
+    const line = rect(document, 'line');
+
+    await drag(element.querySelector('.f-group .package-head')!, { x: 400, y: 800 });
+
+    expect(classOf(document, 'order').position).toEqual({ x: order.x + 400, y: order.y + 800 });
+    expect(classOf(document, 'line').position).toEqual({ x: line.x + 400, y: line.y + 800 });
+    expect(classOf(document, 'order').package).toBe('domain');
+  });
+
+  it('moves the classes of a package that is moved with the keyboard', async () => {
+    const document = await open();
+    const domain = rect(document, 'domain');
+    const order = rect(document, 'order');
+    element.querySelector<HTMLElement>('.f-group')!.focus();
+    await settle();
+
+    await press(' ');
+    await press('ArrowDown');
+    element.querySelector('f-flow')!.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
+    await settle();
+
+    const by = rect(document, 'domain').y - domain.y;
+    expect(by).toBeGreaterThan(0);
+    expect(rect(document, 'order')).toEqual({ ...order, y: order.y + by });
+    expect(classOf(document, 'order').package).toBe('domain');
+  });
+
+  it('shows a line break of a text as a row of its own, as the SVG does', async () => {
+    await open(
+      parseClassDiagram(SAMPLE.replace('[Aggregate root]', '["Aggregate root\\nsecond line"]')),
+    );
+    const note = node('Order').querySelector('.notes li')!;
+
+    expect(note.textContent).toBe('Aggregate root\nsecond line');
+    expect(getComputedStyle(note).whiteSpace).toBe('pre');
+  });
+
   it('offers the first class in an empty diagram', async () => {
     await registry.create(classDiagramEditor);
     await settle();

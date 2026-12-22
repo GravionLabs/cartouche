@@ -99,6 +99,14 @@ cx-class-canvas .head {
   flex-direction: column;
 }
 
+/* A line break in a text makes a row, as in the SVG; the card has room for it. */
+cx-class-canvas .head span,
+cx-class-canvas .name,
+cx-class-canvas li span,
+cx-class-canvas .notes li {
+  white-space: pre;
+}
+
 cx-class-canvas .stereotype,
 cx-class-canvas .visibility,
 cx-class-canvas .notes {

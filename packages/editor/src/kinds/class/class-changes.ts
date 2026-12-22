@@ -21,7 +21,7 @@ import type { CanvasMove } from '../../canvas/canvas-model';
  */
 export function moveElements(diagram: ClassDiagram, moves: readonly CanvasMove[]): ClassDiagram {
   const { elements } = layoutClassDiagram(diagram);
-  const moved = moves.filter(({ id, position }) => {
+  const moved = [...moves, ...carried(diagram, elements, moves)].filter(({ id, position }) => {
     const rect = elements.get(id);
     return rect && (Math.round(position.x) !== rect.x || Math.round(position.y) !== rect.y);
   });
@@ -48,6 +48,26 @@ export function moveElements(diagram: ClassDiagram, moves: readonly CanvasMove[]
     if (target !== undefined || known) next = setClassPackage(next, id, target);
   }
   return next;
+}
+
+/**
+ * The classes of a moved package that are not among the moves, moved as far as their package: f-flow
+ * reports only the package for a move with the keyboard.
+ */
+function carried(
+  diagram: ClassDiagram,
+  elements: ReadonlyMap<string, Rect>,
+  moves: readonly CanvasMove[],
+): CanvasMove[] {
+  const targets = new Map(moves.map(({ id, position }) => [id, position]));
+  return diagram.classes.flatMap(({ id, package: within }) => {
+    const target = within === undefined ? undefined : targets.get(within);
+    if (target === undefined || targets.has(id)) return [];
+    const from = elements.get(within!);
+    if (!from || !diagram.packages.some((p) => p.id === within)) return [];
+    const { x, y } = elements.get(id)!;
+    return [{ id, position: { x: x + target.x - from.x, y: y + target.y - from.y } }];
+  });
 }
 
 /** Removes the classes, with their relations, and the packages; classes of a removed package stay. */

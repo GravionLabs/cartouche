@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   contentChild,
   effect,
@@ -47,6 +48,7 @@ import { fitPadding } from './fit-padding';
   // Arrows, Space to move, Delete and select all; off in f-flow unless asked for.
   providers: [provideFFlow(withA11y())],
   styleUrl: './canvas.css',
+  host: { '(document:pointerup)': 'attach()', '(document:pointercancel)': 'attach()' },
   // The styles reach the elements f-flow draws; every rule starts with `cx-canvas`.
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,7 +79,10 @@ export class Canvas implements OnDestroy {
   private readonly selection = inject(Selection, { optional: true });
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly controls = inject(CanvasControls, { optional: true });
+  private readonly changes = inject(ChangeDetectorRef);
   private readonly rendered = signal(false);
+  /** The nodes f-flow does not know to be in their group while a pointer is down on a node. */
+  protected readonly detached = signal<ReadonlySet<string>>(new Set());
   /** Set while a pointer is down on a group, whose focus is then not a choice by keyboard. */
   protected pointerOnGroup = false;
   /** The selection the flow shows, as far as the canvas knows. */
@@ -170,6 +175,30 @@ export class Canvas implements OnDestroy {
 
   protected isEmpty(): boolean {
     return this.nodes().length === 0 && this.groups().length === 0;
+  }
+
+  /**
+   * f-flow keeps the drag of a node inside the box of its group, so a press on a node takes the
+   * nodes out of their groups, except those of a group that is dragged along. A drag of a group
+   * finds them in it, so they move with it.
+   *
+   * f-flow reads the parent at `mousedown`, which follows at once: the change is drawn here.
+   */
+  protected onNodePointerDown(id: string, event: PointerEvent): void {
+    const along = this.selected.includes(id) || event.ctrlKey || event.metaKey || event.shiftKey;
+    const stays = (parentId: string) => along && this.selected.includes(parentId);
+    this.detached.set(
+      new Set(
+        this.nodes()
+          .filter(({ parentId }) => parentId !== undefined && !stays(parentId))
+          .map((node) => node.id),
+      ),
+    );
+    this.changes.detectChanges();
+  }
+
+  protected attach(): void {
+    if (this.detached().size > 0) this.detached.set(new Set());
   }
 
   protected onMove(event: FMoveNodesEvent): void {

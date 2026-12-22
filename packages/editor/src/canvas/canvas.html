@@ -49,7 +49,8 @@
         fConnectorType="source-target"
         [fConnectorId]="node.id"
         [fNodeId]="node.id"
-        [fNodeParentId]="node.parentId"
+        (pointerdown)="onNodePointerDown(node.id, $event)"
+        [fNodeParentId]="detached().has(node.id) ? null : node.parentId"
         [fNodePosition]="node.position"
         [attr.aria-label]="node.label"
       >
