@@ -79,6 +79,46 @@ for (const viewport of [
   });
 }
 
+/** One package, high enough that the room at the top decides how large it is shown. */
+const ONE_PACKAGE = `kind: class-diagram
+version: 1
+name: One package
+packages:
+  - id: domain
+    name: Domain
+    position: { x: 40, y: 40 }
+    size: { width: 1000, height: 900 }
+classes:
+  - { id: order, name: Order, package: domain, position: { x: 80, y: 120 } }
+  - { id: line, name: OrderLine, package: domain, position: { x: 600, y: 600 } }
+relations:
+  - { id: holds, kind: association, from: order, to: line }
+`;
+
+for (const width of [800, 700]) {
+  test(`on a narrow canvas of a window ${width} px wide the folded legend costs no room`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openFile(page, 'one-package.uml.yaml', ONE_PACKAGE);
+    await expect(page.locator('cx-class-canvas .f-node')).toHaveCount(2);
+    await expect(legend(page)).not.toHaveAttribute('open');
+    await places(page);
+    expect(await covered(page)).toEqual([]);
+    // Neither the card nor the inspector hides the legend.
+    await legend(page).locator('summary').click({ trial: true });
+
+    const fitted = async () => {
+      await page.locator('[data-action="fit"]').click();
+      await places(page);
+      return (await page.locator('cx-class-canvas .f-group').boundingBox())!.width;
+    };
+    const withLegend = await fitted();
+    await page.addStyleTag({ content: 'cx-relation-legend { display: none }' });
+    expect(withLegend).toBeCloseTo(await fitted(), 1);
+  });
+}
+
 test('the legend starts folded without room, and keeps what the user chooses', async ({ page }) => {
   // Low enough for the unfolded legend to take width the diagram needs.
   await page.setViewportSize({ width: 1100, height: 800 });

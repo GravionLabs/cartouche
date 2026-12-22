@@ -64,8 +64,18 @@ export const LEGEND_STORAGE_KEY = 'cartouche-relation-legend';
       border-radius: var(--h-content-border-radius);
       box-shadow: var(--h-overlay-popover-shadow);
     }
-    /* No room beside the card: the inspector would hide the legend. */
+    /*
+     * On a narrow canvas the inspector would hide part of the unfolded legend beside the card, so it
+     * goes below. Folded it stays beside: below the card it would take room from the diagram.
+     */
     @container (max-width: 50rem) {
+      :host:has(details[open]) {
+        top: calc(var(--cx-top-left-taken, 0px) + var(--h-space-4));
+        left: var(--h-space-4);
+      }
+    }
+    /* Not even the folded legend fits between the card and the inspector. */
+    @container (max-width: 40.5rem) {
       :host {
         top: calc(var(--cx-top-left-taken, 0px) + var(--h-space-4));
         left: var(--h-space-4);

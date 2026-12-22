@@ -58,13 +58,16 @@ cx-editor-toolbar {
   transform: translateX(-50%);
 }
 
-/* At the top left, as wide as the inspector at the right leaves room for. */
+/*
+ * At the top left, as wide as the inspector at the right leaves room for, with 7rem between them for
+ * a small panel of the canvas.
+ */
 cx-diagram-details {
   position: absolute;
   top: var(--h-space-4);
   left: var(--h-space-4);
   z-index: 1;
-  width: clamp(12rem, calc(100% - 19rem - 3 * var(--h-space-4)), 18rem);
+  width: clamp(12rem, calc(100% - 26rem - 3 * var(--h-space-4)), 18rem);
 }
 
 /* A panel that floats over the canvas, above the toolbar; as high as its content. */
