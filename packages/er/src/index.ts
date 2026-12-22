@@ -15,3 +15,11 @@ export {
 } from './model';
 export { parseErDiagram } from './parse';
 export { serializeErDiagram, serializeErDiagramJson } from './serialize';
+export { layoutErDiagram, type ErDiagramLayout } from './layout';
+export { ER_MARKERS, erMarkerDefs, type ErMarkerName } from './markers';
+export {
+  drawErRelationships,
+  type ErRelationshipDrawing,
+  type RelationshipText,
+} from './relations';
+export { renderErDiagramSvg } from './svg';

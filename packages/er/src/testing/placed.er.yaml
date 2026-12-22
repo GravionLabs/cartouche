@@ -1,0 +1,53 @@
+kind: er-diagram
+version: 1
+name: Placed
+entities:
+  - id: author
+    name: Author
+    position:
+      x: 0
+      y: 0
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+  - id: book
+    name: Book
+    position:
+      x: 320
+      y: 200
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: title
+        type: text
+  - id: publisher
+    name: Publisher
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+  - id: series
+    name: Series
+relationships:
+  - id: writes
+    from: author
+    to: book
+    label: writes
+    cardinality:
+      from: many
+      to: zero-or-many
+  - id: publishes
+    from: publisher
+    to: series
+    label: runs
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: lost
+    from: publisher
+    to: nobody
+    cardinality:
+      from: one
+      to: one
