@@ -73,12 +73,22 @@ export function positionX(
     if (delta) xs.forEach((x, v) => (xs[v] = x! + delta));
   });
 
-  const result: (number | undefined)[] = Array.from({ length: count });
+  const result = byNode(count);
   alignments[0].forEach((_, v) => {
     const [, a, b] = alignments.map((xs) => xs[v] ?? 0).sort((p, q) => p - q);
     result[v] = (a + b) / 2;
   });
   return result;
+}
+
+/**
+ * A coordinate per node, with a hole for a node in no layer (one may lose its place in the ordering), which
+ * `forEach` then leaves out, as dagre leaves out a key it never set.
+ */
+function byNode(count: number): (number | undefined)[] {
+  const values: (number | undefined)[] = [];
+  values.length = count;
+  return values;
 }
 
 function extreme(
@@ -197,7 +207,7 @@ function compact(
     });
   }
 
-  const xs: (number | undefined)[] = Array.from({ length: count });
+  const xs = byNode(count);
   const pass = (next: readonly Map<number, number>[], place: (v: number) => void): void => {
     const stack = [...blocks];
     const visited = Array.from({ length: count }, () => false);
@@ -223,8 +233,7 @@ function compact(
     if (x !== Infinity) xs[v] = Math.max(xs[v] ?? 0, x);
   });
 
-  const result: (number | undefined)[] = Array.from({ length: count });
+  const result = byNode(count);
   for (const layer of layers) layer.forEach((v) => (result[v] = xs[root[v]] ?? 0));
-  // Without holes for the nodes of no layer: what follows goes over the placed ones only.
   return result;
 }
