@@ -1,0 +1,56 @@
+# Contributing to Cartouche
+
+[README.md](README.md) says what Cartouche is and what works today. [AGENTS.md](AGENTS.md) holds the rules in full, for people and coding agents alike; this page is the way in. Report a vulnerability privately, as the [security policy](SECURITY.md) says, never in a public issue.
+
+Docs, issues, commits and code are written in US English.
+
+## Setup
+
+You need Node.js 26 and [pnpm](https://pnpm.io/installation); pnpm switches to the version in `package.json` by itself.
+
+```sh
+pnpm install
+pnpm start      # the web app at http://localhost:4200
+```
+
+The other commands, also for a single package, are listed in [AGENTS.md](AGENTS.md#commands).
+
+## The workspace
+
+| Path | What |
+| :-- | :-- |
+| `packages/format/` | what every kind of diagram shares; no framework |
+| `packages/uml/` | class and sequence diagrams; no framework |
+| `packages/editor/` | the editor (Angular) |
+| `apps/web/` | the web app |
+| `lint/`, `lint-probe/` | own lint rules and the proof that they hold |
+| `docs/adr/` | decisions |
+
+Further packages and apps appear with the issues that need them. [ADR 0001](docs/adr/0001-stack-workspace-and-packages.md) decides the stack, the packages and who may import whom; lint checks the imports.
+
+## The gate
+
+Every change of code comes with tests. Before a commit, run
+
+```sh
+scripts/verify.sh
+```
+
+It installs, checks the format, parses the SVG files (with `python3`), lints, type-checks, builds and tests. CI runs the same script. `pnpm format` fixes the format of all files except Markdown.
+
+## Issues, branches and pull requests
+
+- Work is planned in GitHub issues as Epic → Feature → PBI, linked as native sub-issues, with dependencies as "blocked by". Titles carry the level, e.g. `[PBI] feat(scope): …`.
+- One branch and one pull request per PBI. Cut `<type>/<nr>-<slug>` from `release/next` and open the pull request into `release/next`.
+- Commits and the pull request title follow [Conventional Commits](https://www.conventionalcommits.org/); they decide the next version.
+- The body of the pull request says `Closes #<PBI>`.
+- `main` only receives the release pull request from `release/next`, as a merge commit.
+
+## Decisions
+
+Decisions are recorded in [docs/adr](docs/adr/). Read these before you change what they decide:
+
+- [0001: stack, workspace and packages](docs/adr/0001-stack-workspace-and-packages.md)
+- [0002: the document format of UML diagrams](docs/adr/0002-uml-document-format.md)
+- [0003: the contracts `DiagramKind` and `Host`](docs/adr/0003-diagram-kind-and-host.md)
+- [0004: the desktop shell is Tauri](docs/adr/0004-desktop-shell.md)

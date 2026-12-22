@@ -2,9 +2,81 @@
 
 # Cartouche
 
-A UML diagram editor. A cartouche is the title block in the corner of a technical drawing: it says what the sheet shows.
+A UML diagram editor for class and sequence diagrams that are kept in git as small YAML files, next to the code they describe. It is planned for the web, VS Code and the desktop. A cartouche is the title block in the corner of a technical drawing: it says what the sheet shows.
 
-**Status: early.** The repository holds the workspace and its tools; there is no editor yet. Class diagrams come first, then sequence diagrams. The plan is [Epic #1](https://github.com/GravionLabs/cartouche/issues/1); decisions are in [docs/adr](docs/adr/).
+**Status: early.** You cannot draw or open a diagram in the app yet. The file formats and much of the logic behind the editor exist and are tested.
+
+## What works today
+
+| Part | State |
+| :-- | :-- |
+| Class diagrams | [file format](docs/specs/class-diagram-format.md), reading and writing, validation, automatic layout, edits of the model, Mermaid and Markdown output |
+| Sequence diagrams | [file format](docs/specs/sequence-diagram-format.md), reading and writing, validation |
+| Editor | building blocks: a canvas, document tabs with undo and redo for each document |
+| Web app | runs locally: an empty editor frame with a light, dark or system theme |
+
+The logic is in packages of this repository; nothing is published to a package registry.
+
+## Planned
+
+- editing class diagrams, then sequence diagrams, in the editor;
+- opening and saving files in the browser;
+- SVG output;
+- a command line to check and export diagrams;
+- a VS Code extension and a desktop app.
+
+The work is tracked in [Epic #1](https://github.com/GravionLabs/cartouche/issues/1).
+
+## The class diagram format
+
+One `*.uml.yaml` file holds one diagram:
+
+```yaml
+kind: class-diagram
+version: 1
+name: Order domain
+classes:
+  - id: order
+    name: Order
+    attributes:
+      - visibility: "-"
+        name: total
+        type: Money
+    methods:
+      - visibility: +
+        name: checkout
+        returns: void
+  - id: line
+    name: OrderLine
+relations:
+  - id: order-lines
+    kind: composition
+    from: order
+    to: line
+    multiplicity:
+      to: 1..*
+```
+
+Positions are optional: a class without one is placed by the automatic layout. All fields are described in the [format of class diagrams](docs/specs/class-diagram-format.md); [order-domain.uml.yaml](docs/examples/order-domain.uml.yaml) is a larger example.
+
+## Getting started
+
+You need Node.js 26 and [pnpm](https://pnpm.io/installation).
+
+```sh
+git clone https://github.com/GravionLabs/cartouche.git
+cd cartouche
+pnpm install
+pnpm start
+```
+
+The web app is then served at `http://localhost:4200`.
+
+## More
+
+- [Contributing](CONTRIBUTING.md)
+- [Architecture decisions](docs/adr/)
+- [Security policy](SECURITY.md)
 
 ## License
 
