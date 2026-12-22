@@ -64,7 +64,14 @@ function world(fileSystem: boolean) {
   } else {
     stub(HTMLInputElement.prototype, 'click', function (this: HTMLInputElement) {
       if (takeCancel()) return void this.dispatchEvent(new Event('cancel'));
-      const files = (this.multiple ? picked : picked.slice(0, 1)).map(fileOf);
+      const files = (this.multiple ? picked : picked.slice(0, 1)).map((name) =>
+        disk.has(name)
+          ? fileOf(name)
+          : ({
+              name,
+              text: async () => Promise.reject(failure('NotFoundError')),
+            } as unknown as File),
+      );
       Object.defineProperty(this, 'files', { value: files });
       this.dispatchEvent(new Event('change'));
     });
@@ -210,6 +217,49 @@ describe('BrowserHost', () => {
     expect(fake.disk.get('a.uml.json')).toBe('{}');
   });
 
+  it('names a dropped file it cannot read, with the reason', async () => {
+    const host = setUp();
+    const failed = vi.fn<(error: HostError) => void>();
+    const stop = host.onOpenRequest(() => {}, failed);
+
+    drag('drop', [
+      {
+        kind: 'file',
+        getAsFile: () => ({ name: 'gone.uml.yaml' }),
+        getAsFileSystemHandle: async () => fake.handle('gone.uml.yaml'),
+      },
+    ]);
+
+    await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce());
+    expect(failed.mock.lastCall?.[0]).toMatchObject({
+      code: 'not-found',
+      message: '"gone.uml.yaml" could not be opened: The file no longer exists.',
+    });
+    stop();
+  });
+
+  it.each([
+    ['shop.uml.yaml', '.uml.yaml'],
+    ['shop.architecture.yaml', '.yaml'],
+    ['shop.abcdefghij.yaml', '.abcdefghij.yaml'],
+    ['shop.abcdefghijk.yaml', '.yaml'],
+    ['Order 2.0.svg', '.svg'],
+    ['shop.abcdefghijklmnop', undefined],
+  ])('saves %s with the ending %s', async (name, ending) => {
+    fake = world(true);
+    const picker = vi.fn<(options: { types?: unknown }) => Promise<unknown>>(async () =>
+      fake.handle(name),
+    );
+    // The browser rejects a longer ending, so the picker must never get one.
+    Object.defineProperty(window, 'showSaveFilePicker', { configurable: true, value: picker });
+    const saved = await TestBed.inject(BrowserHost).saveAs(name, 'x');
+
+    expect(saved?.name).toBe(name);
+    expect(picker.mock.lastCall?.[0].types).toEqual(
+      ending && [{ description: `*${ending}`, accept: { 'application/yaml': [ending] } }],
+    );
+  });
+
   it('marks an uploaded file as not writable in place', async () => {
     const host = setUp(false);
 
@@ -264,7 +314,7 @@ describe('BrowserHost', () => {
     ]);
 
     await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce());
-    expect(failed.mock.lastCall?.[0].message).toBe('folder is a folder.');
+    expect(failed.mock.lastCall?.[0].message).toBe('"folder" could not be opened: It is a folder.');
     expect(opened).toHaveBeenCalledOnce();
     stop();
   });

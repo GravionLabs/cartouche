@@ -35,8 +35,10 @@ const ITEMS = '[role^=menuitem]';
       variant="text"
       severity="secondary"
       iconOnly
+      class="tool"
       aria-haspopup="menu"
       [attr.data-action]="action()"
+      [attr.data-on]="on() ? '' : null"
       [attr.aria-expanded]="open()"
       [attr.aria-label]="summary()"
       [hx-tooltip]="summary()"
@@ -51,7 +53,7 @@ const ITEMS = '[role^=menuitem]';
       </div>
     }
   `,
-  styleUrl: './toolbar-menu.css',
+  styleUrls: ['./tool-button.css', './toolbar-menu.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ToolbarMenu {
@@ -61,6 +63,8 @@ export class ToolbarMenu {
   readonly summary = input.required<string>();
   readonly icon = input.required<IconName>();
   readonly action = input.required<string>();
+  /** The setting behind the menu is on; `summary` has to say so. */
+  readonly on = input(false);
 
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);

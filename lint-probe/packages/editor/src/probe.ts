@@ -17,3 +17,4 @@ URL.createObjectURL(new Blob()); // forbidden
 window.__TAURI__.invoke(); // forbidden
 new Blob(['text']); // allowed
 import '@gravionlabs/cartouche-viewer'; // forbidden
+import '@gravionlabs/cartouche-drawing'; // forbidden

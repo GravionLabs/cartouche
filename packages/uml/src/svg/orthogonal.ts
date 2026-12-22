@@ -1,5 +1,5 @@
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
-import { distance } from './markup';
+import { distance } from '@gravionlabs/cartouche-drawing';
 
 /** How far a line that goes around something runs straight out of a side before it turns. */
 const STUBS = [12, 24];

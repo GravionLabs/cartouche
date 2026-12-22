@@ -1,15 +1,25 @@
+import {
+  alternativeText,
+  num,
+  roundedPath,
+  textElement,
+  textLines,
+  type TextStyle,
+  MARGIN,
+  svgDocument,
+  markerAttribute,
+  type SvgTheme,
+  THEMES,
+  textSize,
+} from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
-import { alternativeText } from '../alternative';
-import { num, roundedPath, textElement, textLines, type TextStyle } from '../svg/markup';
-import { MARGIN, svgDocument } from '../svg/document';
-import { markerAttribute } from '../svg/markers';
-import { accentColor, type SvgTheme, THEMES } from '../svg/theme';
+import { accentColor } from './color';
 import { describeClassDiagram } from './describe';
 import { layoutClassDiagram } from './layout';
 import { classMarkerDefs, CLASS_RELATION_STYLES } from './markers';
 import type { Class, ClassDiagram, Package, Relation } from './model';
 import { CORNER, drawClassRelations, type RelationText } from './relations';
-import { CARD, classCompartments, textSize } from './size';
+import { CARD, classCompartments } from './size';
 
 const RADIUS = 6;
 const ACCENT = 3;

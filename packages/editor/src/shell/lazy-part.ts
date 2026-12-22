@@ -24,7 +24,7 @@ import { loadChunk } from '../documents/load-reader';
   imports: [HxButton],
   template: `
     @if (failed()) {
-      <p role="alert">
+      <p class="cx-compact" role="alert">
         {{ message() }} Check your connection and try again.
         <button hx-button type="button" variant="text" data-retry (click)="retry()">
           Try again

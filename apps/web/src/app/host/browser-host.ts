@@ -91,7 +91,11 @@ export class BrowserHost implements Host {
   /** The question to show now. */
   readonly asked = () => this.queue()[0]?.question ?? null;
 
-  async open({ filters, multiple = false }: OpenOptions): Promise<readonly OpenedFile[] | null> {
+  async open({
+    filters,
+    multiple = false,
+    failed,
+  }: OpenOptions): Promise<readonly OpenedFile[] | null> {
     const patterns = filters.flatMap((filter) => filter.patterns);
     const fileSystem = this.fileSystem;
     try {
@@ -102,10 +106,10 @@ export class BrowserHost implements Host {
         const handles = await cancelled(
           fileSystem.showOpenFilePicker({ multiple, ...(types.length > 0 && { types }) }),
         );
-        return handles && (await Promise.all(handles.map(readHandle)));
+        return handles && (await readEach(handles, readHandle, failed));
       }
       const files = await this.upload(patterns, multiple);
-      return files && (await Promise.all(files.map(readUpload)));
+      return files && (await readEach(files, readUpload, failed));
     } catch (error) {
       throw hostError(error);
     }
@@ -191,11 +195,11 @@ export class BrowserHost implements Host {
         }));
       void (async () => {
         for (const { file, handle } of dropped) {
+          let name = file?.name;
           try {
             const found = await handle;
-            if (found?.kind === 'directory') {
-              throw new HostError('other', `${found.name} is a folder.`);
-            }
+            name = found?.name ?? name;
+            if (found?.kind === 'directory') throw new HostError('other', 'It is a folder.');
             const opened = found
               ? await readHandle(found)
               : file
@@ -203,7 +207,7 @@ export class BrowserHost implements Host {
                 : undefined;
             if (opened && !stopped) open(opened);
           } catch (error) {
-            if (!stopped) failed?.(hostError(error));
+            if (!stopped) failed?.(unread(name, error));
           }
         }
       })();
@@ -263,7 +267,10 @@ export class BrowserHost implements Host {
     suggestedName: string,
     mediaType: string,
   ): Promise<FileHandle | null> {
-    const ending = /(\.[a-z0-9]+\.yaml|\.[a-z0-9]+)$/i.exec(suggestedName)?.[0];
+    // The last two parts of a YAML file, or else the last one, as far as the browser takes it.
+    const ending = [/\.[a-z0-9]+\.yaml$/i, /\.[a-z0-9]+$/i]
+      .map((pattern) => pattern.exec(suggestedName)?.[0])
+      .find((found) => found !== undefined && found.length <= MAX_ENDING);
     return cancelled(
       fileSystem.showSaveFilePicker({
         suggestedName,
@@ -298,6 +305,9 @@ export class BrowserHost implements Host {
     setTimeout(() => URL.revokeObjectURL(url));
   }
 }
+
+/** A save picker throws for a longer ending, the dot included. */
+const MAX_ENDING = 16;
 
 const DRAFT_PREFIX = 'cartouche-draft:';
 
@@ -359,6 +369,27 @@ async function readHandle(handle: FileHandle): Promise<OpenedFile> {
 
 async function readUpload(file: File): Promise<OpenedFile> {
   return { ref: new BrowserFileRef(file.name), content: await file.text() };
+}
+
+/** Reads all at once and keeps their order; one that cannot be read does not stop the others. */
+async function readEach<T extends { readonly name: string }>(
+  sources: readonly T[],
+  read: (source: T) => Promise<OpenedFile>,
+  failed: OpenOptions['failed'],
+): Promise<OpenedFile[]> {
+  const results = await Promise.allSettled(sources.map(read));
+  return results.flatMap((result, at) => {
+    if (result.status === 'fulfilled') return [result.value];
+    failed?.(unread(sources[at]!.name, result.reason));
+    return [];
+  });
+}
+
+/** Why a file could not be read, with its name. */
+function unread(name: string | undefined, error: unknown): HostError {
+  const { code, message } = hostError(error);
+  const what = name === undefined ? 'A file' : `"${name}"`;
+  return new HostError(code, `${what} could not be opened: ${message}`, { cause: error });
 }
 
 /**

@@ -1,5 +1,5 @@
+import { escape, heading, table } from '@gravionlabs/cartouche-drawing/markdown';
 import type { ExportOptions } from '@gravionlabs/cartouche-format';
-import { escape, heading, table } from '../markdown';
 import { describeSequenceDiagram } from './describe';
 import { isFragment, type SequenceDiagram, type SequenceItem } from './model';
 

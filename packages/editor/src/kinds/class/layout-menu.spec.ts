@@ -33,8 +33,9 @@ describe('LayoutMenu', () => {
       model: start,
       name: 'Orders',
     });
-    await settle();
-    await settle();
+    const canvas = () => injector.get(CanvasControls).canvas();
+    // The first fit comes with the first drawing; it is not one of a choice in the menu.
+    await vi.waitFor(() => expect(canvas()?.shown()).toBe(true), { timeout: 4000 });
     fit.mockClear();
     const choose = async (selector: string) => {
       await shell.click('[data-action=layout]');
@@ -43,8 +44,9 @@ describe('LayoutMenu', () => {
     };
     const current = () => store.model() as ClassDiagram;
     const text = () => classDiagramKind.serialize(current());
-    const canvas = () => injector.get(CanvasControls).canvas();
-    return { ...shell, store, current, text, choose, fit, canvas };
+    /** The fit comes once the new layout is drawn, two frames on. */
+    const fitted = () => vi.waitFor(() => expect(fit).toHaveBeenCalled(), { timeout: 4000 });
+    return { ...shell, store, current, text, choose, fit, fitted, canvas };
   };
   const checked = (element: HTMLElement) =>
     [...element.querySelectorAll('[role=menuitemradio][aria-checked=true] .name')].map((name) =>
@@ -77,12 +79,12 @@ describe('LayoutMenu', () => {
     ['[data-spacing=compact]', 'spacing: compact'],
     ['[data-spacing=spacious]', 'spacing: spacious'],
   ])('stores %s in the file, as one undo step, and fits the view', async (selector, line) => {
-    const { store, text, choose, fit, find } = await setUp();
+    const { store, text, choose, fitted, find } = await setUp();
 
     await choose(selector);
 
     expect(text()).toContain(line);
-    expect(fit).toHaveBeenCalled();
+    await fitted();
     expect(find('cx-layout-menu [role=menu]')).toBeNull();
     store.undo();
     expect(store.model()).toBe(model);
@@ -115,7 +117,7 @@ describe('LayoutMenu', () => {
   });
 
   it('lays out anew without asking, as one undo step, and fits the view', async () => {
-    const { store, current, choose, fit, find, click } = await setUp();
+    const { store, current, choose, fitted, find, click } = await setUp();
 
     await click('[data-action=layout]');
     expect(find('[data-layout=anew]')!.getAttribute('aria-disabled')).toBeNull();
@@ -125,7 +127,7 @@ describe('LayoutMenu', () => {
     expect(current().classes.some((c) => c.position)).toBe(false);
     expect(current().packages.some((p) => p.position || p.size)).toBe(false);
     expect(document.querySelector('dialog[open]')).toBeNull();
-    expect(fit).toHaveBeenCalled();
+    await fitted();
     store.undo();
     expect(store.model()).toBe(model);
     expect(store.canUndo()).toBe(false);

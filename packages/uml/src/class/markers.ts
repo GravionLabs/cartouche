@@ -1,4 +1,4 @@
-import { type Marker, markerDefs, OPEN_ARROW } from '../svg/markers';
+import { type Marker, markerDefs, OPEN_ARROW } from '@gravionlabs/cartouche-drawing';
 import type { RelationKind } from './model';
 
 // The ends of the relations of UML, once: the SVG and the canvas draw the same.
