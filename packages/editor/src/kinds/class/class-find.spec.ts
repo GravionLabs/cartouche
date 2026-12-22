@@ -165,6 +165,33 @@ describe('finding an element of a class diagram', () => {
     expect(selected()).toEqual(['order']);
   });
 
+  it.each(['Escape', 'the close button'])(
+    'keeps the selection when %s closes a search begun on a package',
+    async (how) => {
+      await start(parseClassDiagram(SAMPLE));
+      const group = element.querySelector<HTMLElement>('cx-canvas .f-group')!;
+      group.focus();
+      await settle();
+      expect(selected()).toEqual(['domain']);
+      await ctrlF(group);
+      await type('total');
+      press(field()!, 'Enter');
+      await settle();
+      expect(selected()).toEqual(['order']);
+      const reveal = vi.spyOn(Canvas.prototype, 'revealElement');
+
+      if (how === 'Escape') press(field()!, 'Escape');
+      else element.querySelector<HTMLElement>('cx-find [data-find=close]')!.click();
+      await settle();
+
+      expect(field()).toBeNull();
+      expect(selected()).toEqual(['order']);
+      expect(document.activeElement).toBe(element.querySelector('cx-canvas f-flow'));
+      expect(reveal).not.toHaveBeenCalled();
+      reveal.mockRestore();
+    },
+  );
+
   it('leaves the key to the source panel', async () => {
     await start(parseClassDiagram(SAMPLE));
     element

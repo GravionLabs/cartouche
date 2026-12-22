@@ -197,7 +197,9 @@ export class Find {
 
   protected close(): void {
     this.shown.set(false);
-    if (this.opener?.isConnected) this.opener.focus({ preventScroll: true });
+    // Not back to an element of the canvas: the focus selects a group and brings it into view.
+    const back = this.opener?.closest<HTMLElement>('f-flow') ?? this.opener;
+    if (back?.isConnected) back.focus({ preventScroll: true });
     else this.field()?.nativeElement.blur();
   }
 
