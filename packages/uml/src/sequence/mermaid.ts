@@ -1,0 +1,154 @@
+import { text } from '../mermaid';
+import {
+  type FragmentKind,
+  isFragment,
+  type Message,
+  type MessageKind,
+  type Note,
+  type Participant,
+  type ParticipantKind,
+  type SequenceDiagram,
+  type SequenceItem,
+} from './model';
+
+/** The arrow of each kind of message; `create` and `destroy` have a statement of their own. */
+const ARROWS: Record<MessageKind, string> = {
+  sync: '->>',
+  async: '-)',
+  reply: '-->>',
+  create: '->>',
+  destroy: '->>',
+};
+
+/** The word between the branches of a fragment, where Mermaid has one. */
+const BRANCHES: Partial<Record<FragmentKind, string>> = { alt: 'else', par: 'and' };
+
+/**
+ * The diagram as a Mermaid `sequenceDiagram`. Participants are named `p0`, `p1`, … in the text and
+ * labelled with their names. A kind of participant other than `participant` and `actor` needs a
+ * Mermaid with typed participants; the tests use Mermaid 12.
+ *
+ * A message with `activate` starts an activation of its receiver, which ends after the next `reply`
+ * of that participant, before its destruction, or else at the end.
+ *
+ * Mermaid cannot express, or this text leaves out:
+ *
+ * - the name and description of the diagram
+ * - the ids of elements
+ * - further branches of `opt`, `loop` and `break`; each is written as a block of its own after the
+ *   fragment
+ * - a message from or to an unknown participant, and a note on one, which would otherwise invent one
+ * - `create` for a participant that already took part, or that creates itself, and a second `destroy`
+ *   of a participant; each is written as an ordinary message
+ * - the place of a created participant among the others, which follows from where it is created
+ * - line breaks within a name or text, which become spaces
+ *
+ * A note that follows an unknown message is written at the end.
+ */
+export function renderSequenceDiagramMermaid(diagram: SequenceDiagram): string {
+  const participants = new Map(
+    diagram.participants.map((p, i) => [p.id, { ...p, alias: `p${i}` }]),
+  );
+  /** Who has a message or note so far, and therefore cannot be created any more. */
+  const seen = new Set<string>();
+  const created = new Set<string>();
+  const destroyed = new Set<string>();
+  /** How many activations of each participant are open. */
+  const active = new Map<string, number>();
+  const body: string[] = [];
+
+  const deactivate = (id: string, indent: string, count = 1) => {
+    const open = active.get(id) ?? 0;
+    const ended = Math.min(open, count);
+    for (let i = 0; i < ended; i++) {
+      body.push(`${indent}deactivate ${participants.get(id)!.alias}`);
+    }
+    active.set(id, open - ended);
+  };
+
+  const note = ({ on, text: value }: Note, indent: string) => {
+    const participant = participants.get(on);
+    if (!participant) return;
+    seen.add(on);
+    body.push(`${indent}note over ${participant.alias}: ${text(value)}`);
+  };
+
+  const notes = diagram.notes ?? [];
+  const notesAfter = (id: string | undefined, indent: string) => {
+    for (const n of notes) if (n.after === id) note(n, indent);
+  };
+
+  const message = ({ id, from, to, text: value, kind, activate }: Message, indent: string) => {
+    const sender = participants.get(from);
+    const receiver = participants.get(to);
+    if (sender && receiver) {
+      // Mermaid wants `create` and `destroy` directly before their message.
+      if (kind === 'create' && from !== to && !seen.has(to)) {
+        created.add(to);
+        seen.add(from);
+        body.push(`${indent}create ${declaration(receiver, receiver.alias)}`);
+      } else if (kind === 'destroy' && !destroyed.has(to)) {
+        destroyed.add(to);
+        deactivate(to, indent, Infinity);
+        body.push(`${indent}destroy ${receiver.alias}`);
+      }
+      seen.add(from).add(to);
+      const label = value ? ` ${text(value)}` : '';
+      body.push(`${indent}${sender.alias}${ARROWS[kind]}${receiver.alias}:${label}`);
+      if (kind === 'reply') deactivate(from, indent);
+      if (activate && !destroyed.has(to)) {
+        active.set(to, (active.get(to) ?? 0) + 1);
+        body.push(`${indent}activate ${receiver.alias}`);
+      }
+    }
+    notesAfter(id, indent);
+  };
+
+  const walk = (items: readonly SequenceItem[], indent: string): void => {
+    for (const item of items) {
+      if (!isFragment(item)) {
+        message(item, indent);
+        continue;
+      }
+      const { fragment } = item;
+      const separator = BRANCHES[fragment];
+      const open = (word: string, label: string | undefined) =>
+        body.push(`${indent}${word}${label ? ` ${text(label)}` : ''}`);
+      open(fragment, item.label);
+      walk(item.messages, `${indent}  `);
+      for (const branch of item.else ?? []) {
+        if (!separator) body.push(`${indent}end`);
+        open(separator ?? fragment, branch.label);
+        walk(branch.messages, `${indent}  `);
+      }
+      body.push(`${indent}end`);
+    }
+  };
+
+  notesAfter(undefined, '  ');
+  walk(diagram.messages, '  ');
+  const messages = new Set(messageIds(diagram.messages));
+  for (const n of notes) if (n.after !== undefined && !messages.has(n.after)) note(n, '  ');
+  for (const id of active.keys()) deactivate(id, '  ', Infinity);
+
+  const head = [...participants.values()]
+    .filter(({ id }) => !created.has(id))
+    .map((p) => `  ${declaration(p, p.alias)}`);
+  return `${['sequenceDiagram', ...head, ...body].join('\n')}\n`;
+}
+
+function messageIds(items: readonly SequenceItem[]): string[] {
+  return items.flatMap((item) =>
+    isFragment(item)
+      ? [item, ...(item.else ?? [])].flatMap((branch) => messageIds(branch.messages))
+      : [item.id],
+  );
+}
+
+function declaration({ name, kind }: Participant, alias: string): string {
+  const plain: ParticipantKind[] = ['actor', 'participant'];
+  const head = plain.includes(kind)
+    ? `${kind} ${alias}`
+    : `participant ${alias}@{ "type": "${kind}" }`;
+  return `${head} as ${text(name)}`;
+}

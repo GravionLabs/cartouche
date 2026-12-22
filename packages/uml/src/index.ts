@@ -45,6 +45,8 @@ export {
 export { layoutClassDiagram, type ClassDiagramLayout } from './class/layout';
 export { validateClassDiagram, type ClassFinding, type ClassFindingCode } from './class/validate';
 export { sequenceDiagramKind } from './sequence/kind';
+export { renderSequenceDiagramMarkdown } from './sequence/markdown';
+export { renderSequenceDiagramMermaid } from './sequence/mermaid';
 export {
   FRAGMENT_KINDS,
   MESSAGE_KINDS,
