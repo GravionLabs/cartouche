@@ -19,8 +19,11 @@ export {
 } from './documents/editor-kind';
 export { DocumentView, Selection, type Viewport } from './documents/view-state';
 export { HOST } from './host/host-token';
+export { AppErrorHandler, AppErrors, type AppError } from './shell/app-errors';
 export { classDiagramEditor } from './kinds/class/class-diagram-editor';
 export { DocumentFiles, type FileMessage } from './shell/document-files';
+export { DocumentMessages } from './shell/document-messages';
+export { ErrorBanner } from './shell/error-banner';
 export {
   Theme,
   THEME_CHOICES,
