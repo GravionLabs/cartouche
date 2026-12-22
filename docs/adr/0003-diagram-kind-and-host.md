@@ -1,0 +1,153 @@
+# ADR 0003: The contracts DiagramKind and Host
+
+- Status: Proposed
+- Date: 2026-12-22
+- Issues: #12, #2, #1
+- Builds on: [ADR 0001](0001-stack-workspace-and-packages.md), [ADR 0002](0002-uml-document-format.md)
+
+## Context
+
+The core has to stay free of two things: of concrete kinds of diagrams, so that Ariadne's sagas can join later without a rebuild, and of concrete shells, so that one editor runs in a browser, in VS Code and in Tauri.
+
+In Ariadne both are mixed in. Its shell, drafts and source panel are written for the saga model. `FileStorage` and `EditorHost` are a good start for the shells, but the file dialogs know `*.saga.yaml`, and the messages to VS Code contain "go to C# code".
+
+## Decision
+
+Two contracts. The interfaces below show the shape; names of helper types may change while they are implemented, the division may not.
+
+### `DiagramKind`: the part without a framework (`packages/format`)
+
+```ts
+interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
+  readonly id: string;                         // the value of `kind`
+  readonly label: string;                      // for menus and dialogs
+  readonly filePatterns: readonly string[];    // for dialogs only, never to choose the reader
+  claims?(document: unknown): boolean;         // documents without `kind`, ADR 0002
+
+  create(name: string): T;
+  parse(text: string): { model: T; notes: readonly string[] };  // throws DiagramFormatError
+  serialize(model: T): string;
+  validate(model: T): readonly Finding[];
+  layout(model: T): L;
+
+  pathOf(model: T, elementId: string): DocumentPath | undefined;
+  elementAt(model: T, path: DocumentPath): string | undefined;
+
+  svg(model: T, options: SvgOptions): string;
+  readonly exporters: readonly Exporter<T>[];
+  readonly importers?: readonly Importer<T>[];
+}
+```
+
+- `T` is immutable. The shell stores it, compares it by identity and never looks inside.
+- `DiagramLayout` has the bounds of the diagram and the rectangle of each element by id. That is enough for the shell to fit the view and to show an element. A kind adds what its own canvas needs.
+- `pathOf` and `elementAt` connect diagram, source panel and findings.
+- `svg` is a function of its own and synchronous, because the Markdown preview of VS Code cannot wait. PNG is made from it by the shell.
+- An `Exporter` has an id, a label and a function that returns one or more files, now or later. Mermaid and Markdown are exporters.
+- An `Importer` names the files it reads and returns a model with notes.
+
+`createKindRegistry(kinds)` holds the kinds of a program. `openDocument(text, registry)` is the only way from a text to a model.
+
+### `DiagramEditorKind`: the editor part (`packages/editor`)
+
+```ts
+interface DiagramEditorKind<T> {
+  readonly kind: DiagramKind<T>;
+  load(): Promise<DiagramEditorModule>;        // a lazy chunk
+}
+
+interface DiagramEditorModule {
+  readonly canvas: Type<unknown>;
+  readonly inspector: Type<unknown>;
+  readonly providers: readonly (Provider | EnvironmentProviders)[];  // one set per open document
+  readonly panels?: readonly PanelContribution[];
+  readonly commands?: readonly CommandContribution[];
+}
+```
+
+- The shell loads the module before it creates the injector of a document. The canvas and the inspector get the `DocumentStore<T>`, the selection and the `Host` by injection.
+- Undo, saved state, drafts, tabs, source panel, problems and the export menu belong to the shell and work only through the contract.
+- `panels` and `commands` are the place for what only one kind offers.
+
+### `Host`
+
+```ts
+type HostAbility =
+  | 'files' | 'save-in-place' | 'watch' | 'recent-files' | 'drafts'
+  | 'clipboard-image' | 'native-menu' | 'open-requests' | 'document-session';
+
+interface Host {
+  readonly abilities: ReadonlySet<HostAbility>;
+
+  open(options: OpenOptions): Promise<readonly OpenedFile[] | null>;
+  save(ref: FileRef, content: string): Promise<FileRef>;
+  saveAs(suggestedName: string, content: string): Promise<FileRef | null>;
+  exportFiles(files: readonly OutputFile[]): Promise<boolean>;
+  watch(ref: FileRef, changed: () => void): () => void;
+  onOpenRequest(open: (file: OpenedFile) => void): () => void;  // file manager, second start
+
+  recentFiles(): Promise<readonly RecentFile[]>;
+  openRecent(file: RecentFile): Promise<OpenedFile | null>;
+  readonly drafts?: DraftStorage;
+
+  confirm(question: Question): Promise<string | null>;          // the id of the chosen answer
+  copy(content: ClipboardContent): Promise<void>;
+  setCommands(commands: readonly MenuCommand[]): void;
+
+  readonly session?: DocumentSession;
+  extension<X>(token: HostExtensionToken<X>): X | undefined;
+}
+```
+
+**How a host says what it cannot do:**
+
+| Case | Answer |
+| :-- | :-- |
+| It never can | the ability is missing from `abilities`; the shell does not offer the action. A call anyway fails with `HostUnsupportedError`. |
+| The user cancelled | `null` (or `false`), no error |
+| It failed this time | `HostError` with a code: `denied`, `not-found`, `changed-on-disk`, `no-space`, `other` |
+
+- `FileRef` is opaque and remembers the state of the file when it was read. `save` fails with `changed-on-disk` if the file has changed since; the shell then asks.
+- **VS Code owns the document itself.** It has the ability `document-session` instead of `files`: `DocumentSession` gives the text with a version, reports changes and takes an edit together with the version it was made on. Undo, saving and the unsaved state then belong to VS Code, and the shell turns its own off.
+- Hosts: `BrowserHost` and `TauriHost` in `apps/web` (the second is loaded only inside Tauri), `VsCodeHost` in the webview of `apps/vscode`, `MemoryHost` in `packages/editor` for tests. One set of contract tests runs against all of them and skips what `abilities` leaves out.
+
+### No branch on a concrete kind or shell
+
+Checked by lint, with a probe file for each rule that proves that it fires:
+
+- **`cartouche/no-concrete-kind`**: a small own plugin for oxlint. It reports the ids of the known kinds as text (`'class-diagram'`, `'sequence-diagram'`) outside `packages/uml`, `packages/editor/src/kinds/`, tests and the registration file of each program.
+- **`no-restricted-imports`**: `packages/editor` imports `packages/uml` only below `src/kinds/`, and never `@tauri-apps/*`, the VS Code API or the browser host.
+
+### Check against the saga features of Ariadne
+
+| Feature | Where it attaches | Fits |
+| :-- | :-- | :-- |
+| Reading old files without `kind` | `claims`, and `notes` of `parse` for what was converted | yes |
+| Layout without stored positions | `layout`, as in sequence diagrams | yes |
+| Import from C# (tree-sitter, loaded late) | `importers`; asynchronous, several files | yes |
+| Generating C# (several files) | `exporters`; several files, `Host.exportFiles` | yes |
+| Comparing with the C# code (drift) | a command of the kind; reads the source through a host extension | yes, with an extension |
+| "Go to code" in VS Code | a command of the kind; the jump is a host extension that only `VsCodeHost` offers | yes, with an extension |
+| Walkthrough and paths | `panels`, with a store in `providers`; the canvas of the kind highlights | yes |
+| Live view of a running saga | `panels` and the canvas of the kind; the data comes from a service in `providers` | yes in the editor |
+| Viewer that other apps embed | not covered: it is a component of its own, without the shell | open |
+
+The embeddable viewer uses only `DiagramKind.svg` and `layout` and needs no contract of the shell. Whether Cartouche offers one is a later decision.
+
+This table is an argument on paper. #19 proves the framework-free part with the real saga core; a gap found there changes this ADR.
+
+## Consequences
+
+- A new kind is one package, one folder below `src/kinds/` and one line in the registration of each program.
+- The shell cannot offer something special for one kind, however small. The kind has to do it through `panels` or `commands`.
+- `T` is unknown to the shell, so the registry needs one place where the type is given up. That place is in `packages/format` and tested.
+- The own lint plugin is code to maintain.
+- Host extensions could become a way around the contract. An extension needed by two kinds becomes part of `Host`.
+
+## Alternatives
+
+- **A branch per kind in the shell.** Less to write for two kinds; every further kind would touch every part of the shell. This is what makes the change hard in Ariadne.
+- **One general graph model for all kinds.** One canvas and one inspector for everything, but a sequence diagram is not a graph of boxes, and rules such as "inheritance has no cycle" would have no home.
+- **Plugins loaded at run time.** Nobody has asked for kinds from others; it would make the contract public and bring questions of trust.
+- **A `Host` with optional methods instead of `abilities`.** Shorter, but the shell could not tell "never" from "not yet known", and tests could not read what a host promises.
+- **Only `DiagramKind`, with each shell writing its own file handling.** Three times the code where a mistake loses files.
