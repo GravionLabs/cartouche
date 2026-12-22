@@ -340,5 +340,8 @@ test('follows the theme of VS Code, when it changes and at the start', async () 
   );
   await expect.poll(() => shadowOf(selected)).toContain(ring);
   // VS Code is where a theme is chosen.
-  await expect(page.getByRole('combobox', { name: 'Theme' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Theme:/ })).toHaveCount(0);
+  // Without a top bar, the walkthrough and the source panel are in the editor.
+  await expect(page.getByRole('button', { name: 'Walkthrough' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Source', exact: true })).toBeVisible();
 });

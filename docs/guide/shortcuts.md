@@ -25,7 +25,7 @@ In both kinds of diagram `Space` picks up the selected element, the arrow keys m
 
 ## Walking through a sequence diagram
 
-The button Start walkthrough in the toolbar goes through a sequence diagram message by message, for a review or a presentation. The current message and its participants are highlighted, earlier messages stay visible and later ones are faded. Fragments are entered in order and a `loop` runs once; at an `alt` you choose the branch. Nothing can be edited meanwhile. Each step is announced to screen readers.
+The button **Walkthrough** in the top bar (in VS Code above the diagram) goes through a sequence diagram message by message, for a review or a presentation. The current message and its participants are highlighted, earlier messages stay visible and later ones are faded. Fragments are entered in order and a `loop` runs once; at an `alt` you choose the branch. Nothing can be edited meanwhile; the button, `Esc` or **End walkthrough** ends it. Each step is announced to screen readers.
 
 ## File
 

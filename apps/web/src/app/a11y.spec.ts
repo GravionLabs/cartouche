@@ -40,7 +40,7 @@ async function open(question: boolean) {
 }
 
 const VIEWS = [
-  { name: 'the header', question: false, shown: 'select[aria-label=Theme]' },
+  { name: 'the header', question: false, shown: 'app-theme-menu button' },
   { name: 'a question', question: true, shown: 'app-question-dialog dialog[open]' },
 ];
 

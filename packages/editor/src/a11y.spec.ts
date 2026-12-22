@@ -17,7 +17,7 @@ import { AppErrors } from './shell/app-errors';
 import { DocumentFiles } from './shell/document-files';
 import { DocumentMessages } from './shell/document-messages';
 import { ErrorBanner } from './shell/error-banner';
-import { Shell } from './shell/shell';
+import { TestingProgram } from './shell/testing-program';
 import { CODE_EDITOR_FACTORY } from './source/code-editor';
 import { axeFindings, smallTargets } from './testing/axe';
 import themeCss from './theme/theme.css' with { loader: 'text' };
@@ -83,7 +83,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
       provideEditorKinds(classDiagramEditor),
     ],
   });
-  const fixture = TestBed.createComponent(Shell);
+  const fixture = TestBed.createComponent(TestingProgram);
   const element: HTMLElement = fixture.nativeElement;
   // In the page, as a program has it: axe checks the whole body.
   document.body.append(element);
