@@ -2,14 +2,15 @@ import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
 import { ER_DIAGRAM_KIND, ER_DIAGRAM_VERSION, type ErDiagram } from './model';
 import { parseErDiagram } from './parse';
 import { serializeErDiagram, serializeErDiagramJson } from './serialize';
+import { validateErDiagram } from './validate';
 
 const LISTS = ['entities', 'relationships'] as const;
 
 /**
- * What entity-relationship diagrams offer of their kind so far. Validation, layout and drawing are
+ * What entity-relationship diagrams offer of their kind so far. Layout and drawing are
  * missing, so no program can register it yet.
  */
-export const erDiagramKind: Omit<DiagramKind<ErDiagram>, 'validate' | 'layout' | 'svg'> = {
+export const erDiagramKind: Omit<DiagramKind<ErDiagram>, 'layout' | 'svg'> = {
   id: ER_DIAGRAM_KIND,
   label: 'entity-relationship diagram',
   filePatterns: ['*.er.yaml', '*.er.json'],
@@ -23,6 +24,7 @@ export const erDiagramKind: Omit<DiagramKind<ErDiagram>, 'validate' | 'layout' |
   }),
   parse: (text) => ({ model: parseErDiagram(text), notes: [] }),
   serialize: serializeErDiagram,
+  validate: validateErDiagram,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
