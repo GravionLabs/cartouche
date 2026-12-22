@@ -18,6 +18,7 @@ The stack, the packages and the allowed imports are decided in [ADR 0001](docs/a
 | `apps/web/`, `apps/vscode/`, `apps/desktop/`, `apps/site/` | the web app, the extension, the desktop app, the public site |
 | `lint/` | own lint rules; `lint-probe/` proves that they hold |
 | `docs/adr/` | decisions |
+| `testdata/saga-kind/` | copy of Ariadne's saga core, the test of `DiagramKind` with a third kind; see its `SOURCE.txt` |
 
 ## Commands
 

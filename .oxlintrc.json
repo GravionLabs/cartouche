@@ -19,7 +19,9 @@
     "**/.claude/**",
     "**/.worktrees/**",
     "lint-probe/packages/**",
-    "lint-probe/apps/**"
+    "lint-probe/apps/**",
+    // Copies of Ariadne, kept as they are (SOURCE.txt).
+    "testdata/saga-kind/packages/**"
   ],
   // Own rules; the ids of the known kinds of diagrams are the option of `no-concrete-kind`.
   "jsPlugins": ["./lint/cartouche.mjs"],

@@ -2,6 +2,9 @@ import type { DocumentPath } from './errors';
 import type { Finding } from './finding';
 import type { Rect } from './point';
 
+// An element id is whatever a kind calls an element, unique among all elements of a model: nodes and
+// lines share one name space. The shell never looks inside one; it need not be an id of the file.
+
 /** What the shell needs to know of a layout; a kind adds what its own canvas needs. */
 export interface DiagramLayout {
   /** The smallest rectangle around the diagram. */
@@ -11,8 +14,10 @@ export interface DiagramLayout {
 }
 
 export interface SvgOptions {
-  /** `light` when not set. */
+  /** `light` when not set. A kind without a dark drawing draws its light one. */
   readonly theme?: 'light' | 'dark';
+  /** Put before every `id` in the SVG, so that several drawings on one page do not clash. */
+  readonly idPrefix?: string;
 }
 
 /** A file that an exporter writes. */
@@ -22,11 +27,16 @@ export interface OutputFile {
   readonly content: string | Uint8Array;
 }
 
+export interface ExportOptions {
+  /** The name of the document's file without extensions, to name the files after. */
+  readonly baseName: string;
+}
+
 export interface Exporter<T> {
   readonly id: string;
   /** For menus. */
   readonly label: string;
-  export(model: T): readonly OutputFile[] | Promise<readonly OutputFile[]>;
+  export(model: T, options: ExportOptions): readonly OutputFile[] | Promise<readonly OutputFile[]>;
 }
 
 /** A file that an importer reads. */
