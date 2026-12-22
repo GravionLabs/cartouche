@@ -1,0 +1,90 @@
+# Cartouche in VS Code
+
+The VS Code extension opens `*.uml.yaml` files as diagrams, next to the text. The file stays a normal text document of VS Code, so save, undo, redo, git and "Reopen Editor With" work as always.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/vscode-beside-text-dark.png">
+  <img alt="VS Code with a class diagram of the observer pattern on the left and its YAML on the right" src="../images/guide/vscode-beside-text-light.png">
+</picture>
+
+## Install
+
+The extension is not in a marketplace and no release carries it yet, so build its file from a clone (Node 26 and [pnpm](https://pnpm.io/installation)). It needs VS Code 1.100 or newer.
+
+```sh
+git clone https://github.com/GravionLabs/cartouche.git
+cd cartouche
+pnpm install
+pnpm --filter cartouche-vscode package 0.1.0
+```
+
+This writes `apps/vscode/vsix/cartouche-vscode-0.1.0.vsix`; a version 0.x is a pre-release. Install it, either
+
+- in a terminal: `code --install-extension apps/vscode/vsix/cartouche-vscode-0.1.0.vsix`, or
+- in VS Code: Extensions view → "…" menu → **Install from VSIX…** and pick the file.
+
+There are no automatic updates: to update, install a newer file over the old one. To remove it, uninstall "Cartouche" in the Extensions view.
+
+## Edit beside the text
+
+Open a `*.uml.yaml` file, or start one with **Cartouche: New Diagram…** (also in the context menu of a folder in the Explorer). The diagram opens first; the buttons at the top right of the editor switch to the text or open it to the side. Diagram and text show the same document: a change in one is in the other at once, and one change in the diagram is one undo step. Draw as in the editor in the browser: see [class diagrams](class-diagrams.md), [sequence diagrams](sequence-diagrams.md) and the [keyboard shortcuts](shortcuts.md). The diagram follows the color theme of VS Code.
+
+## Problems
+
+The findings of the open files are in the **Problems** panel, on their lines; they are those of [`cartouche lint`](command-line.md#check), and they are checked while you type. A file that cannot be read as a diagram is listed there too.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/vscode-problems-dark.png">
+  <img alt="The YAML of a class diagram above the Problems panel, which lists an unknown class in a relation as an error and a class name used twice as a warning" src="../images/guide/vscode-problems-light.png">
+</picture>
+
+For completion and validation against the schema while you edit the text, also install the [Red Hat YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml); Cartouche contributes the schema for it.
+
+## Commands
+
+All are in the Command Palette, under "Cartouche".
+
+| Command | Does |
+| :-- | :-- |
+| **New Diagram…** | asks for the kind and the file, writes an empty diagram and opens it |
+| **Show as Text** | replaces the diagram with the text |
+| **Show as Diagram** | replaces the text with the diagram |
+| **Open Text to the Side** | opens the text beside the diagram |
+| **Open Diagram to the Side** | opens the diagram beside the text |
+| **Export Diagram…** | writes the diagram in another format, see [Exports](#exports) |
+
+## Settings
+
+| Setting | Values | Does |
+| :-- | :-- | :-- |
+| `cartouche.defaultView` | `diagram` (default), `text` | what a `*.uml.yaml` file opens as |
+
+With `text`, a diagram that you open with "Open With" while the file is not open yet, and a diagram tab restored after a restart, show the text first.
+
+## Exports
+
+**Cartouche: Export Diagram…** asks for the format (SVG, PNG, Mermaid, Markdown or JSON) and then where to save the file. It exports the document as it is in VS Code, also with unsaved changes; SVG and PNG use the light colors. The Markdown page shows the picture as `<name>.svg` next to it, so export the SVG under the same name.
+
+## Markdown preview
+
+The Markdown preview of VS Code draws a diagram from a fenced block with the language `uml`, or from an image link to a `*.uml.yaml` file:
+
+````markdown
+```uml
+kind: class-diagram
+version: 1
+name: Order lines
+classes:
+  - id: order
+    name: Order
+```
+
+![sign in](sign-in.uml.yaml)
+````
+
+A link that starts with `/` is seen from the workspace folder. Only files inside the workspace are read, and a changed file is drawn once it is saved.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/vscode-markdown-preview-dark.png">
+  <img alt="A Markdown file beside its preview, which draws a class diagram from a fenced block and a sequence diagram from a linked file" src="../images/guide/vscode-markdown-preview-light.png">
+</picture>

@@ -2,6 +2,7 @@
 # the schemas, the fonts and the WebAssembly of the PNG export) and `media`. Everything else stays out.
 src/**
 test/**
+capture/**
 scripts/**
 vsix/**
 test-results/**

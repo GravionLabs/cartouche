@@ -37,6 +37,8 @@ const SETTINGS = {
 
 export interface VsCode {
   readonly window: Page;
+  /** Of Electron, for what only it can do, as sizing the window. */
+  readonly application: ElectronApplication;
   /** The folder that is open, with copies of the samples. */
   readonly folder: string;
   /** Where the installed extensions are. */
@@ -104,6 +106,7 @@ export async function startVsCode(
   await window.locator('.explorer-viewlet').getByRole('treeitem', { name: file }).dblclick();
   return {
     window,
+    application,
     folder,
     extensions,
     violations,
