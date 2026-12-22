@@ -4,6 +4,11 @@ Press `?` in the editor, or use the button with the keyboard in the bottom toolb
 
 The column Diagram says where a shortcut works: in every kind of diagram, or only in class or sequence diagrams. The dialog lists those of the open diagram.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/shortcuts-dark.png">
+  <img src="../images/guide/shortcuts-light.png" alt="The dialog with the keyboard shortcuts of a class diagram">
+</picture>
+
 A field you type in keeps its own keys: only Open, Save and Save as work there too. No shortcut acts while a dialog is open.
 
 ## Drawing a class diagram
@@ -13,6 +18,10 @@ A class diagram can be drawn with the keyboard alone, and each step is announced
 - `N` adds a class beside the selected one (to the right, or where there is room), in the same package, and starts renaming it. `Enter` confirms the name; one undo removes the class again.
 - `C` starts a relation from the selected class. The arrow keys choose the target, `Enter` opens the choice of the kind, `Esc` ends without a change.
 - `Home` and `End` select the first and the last element, `Tab` reaches the packages.
+
+## Moving with the keyboard
+
+In both kinds of diagram `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. While you type a new message, `Enter` adds it and `Esc` ends without one.
 
 ## Walking through a sequence diagram
 

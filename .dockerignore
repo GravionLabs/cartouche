@@ -9,3 +9,4 @@
 .agents
 .claude
 .worktrees
+**/target

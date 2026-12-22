@@ -1,5 +1,7 @@
 # Format of class diagrams, version 1
 
+To draw such a diagram in the editor, see [class diagrams](../guide/class-diagrams.md) in the guide.
+
 A class diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [class-diagram.schema.json](class-diagram.schema.json) describes the same fields for editors; [order-domain.uml.yaml](../examples/order-domain.uml.yaml) is a sample.
 
 ```yaml
