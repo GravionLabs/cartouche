@@ -230,8 +230,12 @@ describe('Shell menus', () => {
       await click('[data-file="a.svg"] [data-export=copy]');
 
       expect(host.clipboard).toEqual({ text: '<svg id="drawing"/>' });
-      expect(element.textContent).toContain('"a.svg" was copied to the clipboard.');
-      expect(rows()).toHaveLength(0);
+      expect(element.querySelector('[role=status]')?.textContent?.trim()).toBe(
+        'a.svg was copied to the clipboard.',
+      );
+      expect(
+        element.querySelector('[data-file="a.svg"] [data-export=copy]')?.textContent?.trim(),
+      ).toBe('Copied');
     });
 
     it('reports a file that could not be saved', async () => {

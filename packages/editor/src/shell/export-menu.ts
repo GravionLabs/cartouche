@@ -90,12 +90,17 @@ interface Entry {
                   [attr.aria-label]="'Copy ' + entry.name"
                   (click)="copy(entry, entry.text)"
                 >
-                  Copy
+                  {{ copied() === entry.name ? 'Copied' : 'Copy' }}
                 </button>
               }
             </li>
           }
         </ul>
+        <span class="announce" role="status">
+          @if (copied(); as name) {
+            {{ name }} was copied to the clipboard.
+          }
+        </span>
       </section>
     }
   `,
@@ -116,6 +121,8 @@ export class ExportMenu {
   protected readonly canSave = this.host.abilities.has('files');
   /** `null` while the menu is closed. */
   protected readonly entries = signal<readonly Entry[] | null>(null);
+  /** The name of the file copied last, while the menu stays open. */
+  protected readonly copied = signal<string | null>(null);
   /** Counts openings and closings, so that a late exporter does not open a closed menu. */
   private generation = 0;
 
@@ -130,6 +137,7 @@ export class ExportMenu {
   protected close(): void {
     this.generation++;
     this.entries.set(null);
+    this.copied.set(null);
   }
 
   protected async show(): Promise<void> {
@@ -177,10 +185,11 @@ export class ExportMenu {
   }
 
   protected async copy(chosen: Entry, text: string): Promise<void> {
-    this.done();
+    this.files.dismiss();
+    this.copied.set(null);
     try {
       await this.host.copy({ text });
-      this.files.report(`"${chosen.name}" was copied to the clipboard.`, 'status');
+      this.copied.set(chosen.name);
     } catch (error) {
       this.failed(`"${chosen.name}" could not be copied`, error);
     }

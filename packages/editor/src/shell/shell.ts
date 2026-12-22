@@ -35,7 +35,7 @@ import { EditorToolbar } from './toolbar';
  */
 @Component({
   selector: 'cx-shell',
-  // `SourcePanel` and `ExportMenu` are only used in `@defer` blocks, so they are chunks of their own.
+  // `SourcePanel` and the menus are only used in `@defer` blocks, so they are chunks of their own.
   imports: [
     DocumentTabs,
     DraftBanner,

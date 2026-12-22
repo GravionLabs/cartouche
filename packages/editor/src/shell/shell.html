@@ -53,7 +53,9 @@
         [store]="document.store"
         [commands]="document.commands"
       >
-        <cx-problems-menu [document]="document" />
+        @defer (on immediate) {
+          <cx-problems-menu [document]="document" />
+        }
       </cx-editor-toolbar>
     </div>
     <aside class="inspector" aria-label="Inspector">
