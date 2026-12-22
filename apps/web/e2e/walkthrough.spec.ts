@@ -1,5 +1,6 @@
 // The walkthrough of a sequence diagram, against a real layout: what is in view and what stands out.
 
+import type { Page } from '@playwright/test';
 import { expect, openFile, test } from './fixtures';
 
 const messages = Array.from(
@@ -64,6 +65,36 @@ ${NAMES.map((name, i) => `  - { id: p${i + 1}, name: ${name}, kind: participant 
   - { id: across, from: p1, to: p12, text: across, kind: sync }
 `;
 
+/** Each participant is shown by its head or, where that is not in view, by its name. */
+async function expectClear(page: Page, names: readonly string[]): Promise<void> {
+  const canvas = page.locator('cx-sequence-canvas');
+  const panel = page.locator('cx-walkthrough-panel cx-inspector-frame');
+  await expect(async () => {
+    const covering = (await panel.boundingBox())!;
+    const area = (await canvas.boundingBox())!;
+    for (const name of names) {
+      const pinned = canvas.locator('.pinned').filter({ hasText: new RegExp(`^${name}$`) });
+      const head = canvas.locator('.cx-seq-participant .head').filter({
+        has: page.getByText(name, { exact: true }),
+      });
+      const shown = (await pinned.count()) > 0 ? pinned : head;
+      // A name goes when its head comes into view: then not waited for, but looked at anew.
+      const box = (await shown.boundingBox({ timeout: 500 }))!;
+      const boxes = `${name}: ${JSON.stringify({ box, area, panel: covering })}`;
+      expect(box.x, boxes).toBeGreaterThanOrEqual(area.x);
+      expect(box.y, boxes).toBeGreaterThanOrEqual(area.y);
+      expect(box.x + box.width, boxes).toBeLessThanOrEqual(area.x + area.width);
+      expect(box.y + box.height, boxes).toBeLessThanOrEqual(area.y + area.height);
+      const under =
+        box.x < covering.x + covering.width &&
+        box.x + box.width > covering.x &&
+        box.y < covering.y + covering.height &&
+        box.y + box.height > covering.y;
+      expect(under, `under the panel, ${boxes}`).toBe(false);
+    }
+  }).toPass();
+}
+
 for (const width of [1280, 800]) {
   test(`keeps the participants of a message across a wide diagram clear, at ${width}px`, async ({
     page,
@@ -78,29 +109,10 @@ for (const width of [1280, 800]) {
     const panel = page.locator('cx-walkthrough-panel cx-inspector-frame');
     await expect(panel).toBeVisible();
 
-    // Each of the two is shown by its head or, where that is not in view, by its name.
-    await expect(async () => {
-      const covering = (await panel.boundingBox())!;
-      const area = (await canvas.boundingBox())!;
-      for (const name of [NAMES[0]!, NAMES[11]!]) {
-        const pinned = canvas.locator('.pinned').filter({ hasText: new RegExp(`^${name}$`) });
-        const head = canvas.locator('.cx-seq-participant .head').filter({
-          has: page.getByText(name, { exact: true }),
-        });
-        const shown = (await pinned.count()) > 0 ? pinned : head;
-        // A name goes when its head comes into view: then not waited for, but looked at anew.
-        const box = (await shown.boundingBox({ timeout: 500 }))!;
-        expect(box.x, name).toBeGreaterThanOrEqual(area.x);
-        expect(box.y, name).toBeGreaterThanOrEqual(area.y);
-        expect(box.x + box.width, name).toBeLessThanOrEqual(area.x + area.width);
-        expect(box.y + box.height, name).toBeLessThanOrEqual(area.y + area.height);
-        const under =
-          box.x < covering.x + covering.width &&
-          box.x + box.width > covering.x &&
-          box.y < covering.y + covering.height &&
-          box.y + box.height > covering.y;
-        expect(under, `${name} under the panel`).toBe(false);
-      }
-    }).toPass();
+    await expectClear(page, [NAMES[0]!, NAMES[11]!]);
+
+    // The window gets narrower after the step: the panel then covers more of the diagram.
+    await page.setViewportSize({ width: width - 200, height: 720 });
+    await expectClear(page, [NAMES[0]!, NAMES[11]!]);
   });
 }

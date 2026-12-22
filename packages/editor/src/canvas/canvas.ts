@@ -250,8 +250,11 @@ export class Canvas implements OnDestroy {
   protected readonly grid = inject(GridPreference);
 
   private readonly views = signal(0);
-  /** Changes whenever the diagram is panned or zoomed, for what follows it with {@link toView}. */
-  readonly viewChanges = this.views.asReadonly();
+  /**
+   * Changes whenever the diagram is panned or zoomed, or the canvas or a panel over it gets another
+   * size, for what follows these with {@link toView} and {@link placeClear}.
+   */
+  readonly viewChanges = computed((): number => this.views() + (this.controls?.sizeChanges() ?? 0));
 
   private readonly canvas = viewChild.required(FCanvasComponent);
   private readonly zoom = viewChild.required(FZoomDirective);
@@ -296,7 +299,10 @@ export class Canvas implements OnDestroy {
 
   constructor() {
     // After the render: the frame has read the signal by the time the canvas is made.
-    afterNextRender(() => this.controls?.register(this));
+    afterNextRender(() => {
+      this.controls?.register(this);
+      this.controls?.watch(this.element.nativeElement);
+    });
     effect(() => {
       const model = this.store?.model();
       if (model !== this.drawn) whenDrawn(() => (this.drawn = model));
@@ -362,6 +368,7 @@ export class Canvas implements OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.controls?.unwatch(this.element.nativeElement);
     this.controls?.unregister(this);
     // A canvas that never drew has nothing worth keeping.
     if (!this.view || !this.rendered()) return;

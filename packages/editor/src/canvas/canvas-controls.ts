@@ -13,6 +13,22 @@ export class CanvasControls {
   private readonly panels = new Map<Element, boolean>();
   /** Those of {@link panels} that a selection opens. */
   private readonly opened = new Set<Element>();
+  private readonly resizes = signal(0);
+  /** Changes when the canvas or a panel over it gets another size. */
+  readonly sizeChanges = this.resizes.asReadonly();
+  private observer?: ResizeObserver;
+
+  /** Has {@link sizeChanges} follow the size of this element. */
+  watch(element: Element): void {
+    // Absent where nothing is laid out, as in jsdom.
+    if (!globalThis.ResizeObserver) return;
+    this.observer ??= new ResizeObserver(() => this.resizes.update((n) => n + 1));
+    this.observer.observe(element, { box: 'border-box' });
+  }
+
+  unwatch(element: Element): void {
+    this.observer?.unobserve(element);
+  }
 
   register(canvas: Canvas): void {
     this.current.set(canvas);
@@ -28,10 +44,12 @@ export class CanvasControls {
    */
   cover(panel: Element, fit = true, bySelection = false): void {
     this.panels.set(panel, fit);
+    this.watch(panel);
     if (bySelection) this.opened.add(panel);
   }
 
   uncover(panel: Element): void {
+    this.unwatch(panel);
     this.panels.delete(panel);
     this.opened.delete(panel);
   }
