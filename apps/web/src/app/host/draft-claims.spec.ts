@@ -54,4 +54,16 @@ describe('claims of drafts without locks', () => {
     await expect(claim).resolves.toBe(true);
     vi.useRealTimers();
   });
+
+  it('gives a draft to the lower token of a window created while another asks', async () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValueOnce(0.9).mockReturnValueOnce(0.1);
+    const view = { navigator: {}, BroadcastChannel };
+    const first = windowWith(view).claim('late');
+    await new Promise((resolve) => setTimeout(resolve, CLAIM_WAIT / 5));
+    // It has not heard the question of the first window.
+    const second = windowWith(view).claim('late');
+
+    await expect(Promise.all([first, second])).resolves.toEqual([false, true]);
+    random.mockRestore();
+  });
 });

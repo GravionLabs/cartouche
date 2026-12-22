@@ -68,6 +68,9 @@ function asked(channel: BroadcastChannel): Claims {
       if (own?.token === token) own.lost();
     } else if (mine.has(id) || (own && own.token < token)) {
       channel.postMessage({ type: 'taken', id, token } satisfies Message);
+    } else if (own && token < own.token) {
+      // The other window may have started after this one asked, so it cannot say no itself.
+      own.lost();
     }
   });
   return {
