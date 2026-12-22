@@ -5,7 +5,11 @@ import {
   type FrameLocator,
   type Page,
 } from '@playwright/test';
-import { downloadAndUnzipVSCode } from '@vscode/test-electron';
+import {
+  downloadAndUnzipVSCode,
+  resolveCliArgsFromVSCodeExecutablePath,
+} from '@vscode/test-electron';
+import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -35,6 +39,8 @@ export interface VsCode {
   readonly window: Page;
   /** The folder that is open, with copies of the samples. */
   readonly folder: string;
+  /** Where the installed extensions are. */
+  readonly extensions: string;
   /** What the webview reported against its content security policy. */
   readonly violations: readonly string[];
   close(): Promise<void>;
@@ -42,12 +48,14 @@ export interface VsCode {
 
 /**
  * A VS Code of its own, with the built extension, showing one file. `files` are written into the
- * workspace beside the samples, by name.
+ * workspace beside the samples, by name. With `vsix`, that file is installed into VS Code and the
+ * extension runs as installed, not from this folder.
  */
 export async function startVsCode(
   file: string,
   settings: Readonly<Record<string, unknown>> = {},
   files: Readonly<Record<string, string>> = {},
+  vsix?: string,
 ): Promise<VsCode> {
   const executablePath =
     process.env['CARTOUCHE_VSCODE_PATH'] ??
@@ -62,6 +70,9 @@ export async function startVsCode(
   const user = join(root, 'user-data', 'User');
   mkdirSync(user, { recursive: true });
   writeFileSync(join(user, 'settings.json'), JSON.stringify({ ...SETTINGS, ...settings }));
+  const extensions = join(root, 'extensions');
+  const profile = [`--user-data-dir=${join(root, 'user-data')}`, `--extensions-dir=${extensions}`];
+  if (vsix) install(executablePath, profile, vsix);
 
   const application: ElectronApplication = await _electron.launch({
     executablePath,
@@ -69,12 +80,10 @@ export async function startVsCode(
       '--no-sandbox',
       '--disable-gpu',
       '--disable-updates',
-      '--disable-extensions',
       '--skip-welcome',
       '--skip-release-notes',
-      `--extensionDevelopmentPath=${extension}`,
-      `--user-data-dir=${join(root, 'user-data')}`,
-      `--extensions-dir=${join(root, 'extensions')}`,
+      ...(vsix ? [] : ['--disable-extensions', `--extensionDevelopmentPath=${extension}`]),
+      ...profile,
       folder,
     ],
   });
@@ -83,15 +92,20 @@ export async function startVsCode(
   window.on('console', (message) => {
     if (/content security policy/i.test(message.text())) violations.push(message.text());
   });
-  // A file named on the command line opens before the extension is known, as plain text. This notice
-  // of VS Code comes once the extensions are.
-  await window
-    .getByText('All installed extensions are temporarily disabled.', { exact: true })
-    .waitFor();
+  // A file named on the command line opens before the extension is known, as plain text.
+  if (vsix) {
+    await offered(window, 'Cartouche: New Diagram…');
+  } else {
+    // This notice of VS Code comes once the extensions are known.
+    await window
+      .getByText('All installed extensions are temporarily disabled.', { exact: true })
+      .waitFor();
+  }
   await window.locator('.explorer-viewlet').getByRole('treeitem', { name: file }).dblclick();
   return {
     window,
     folder,
+    extensions,
     violations,
     close: async () => {
       // Closing the window would ask about unsaved changes; this ends VS Code at once.
@@ -101,6 +115,35 @@ export async function startVsCode(
       rmSync(root, { recursive: true, force: true });
     },
   };
+}
+
+function install(executablePath: string, profile: readonly string[], vsix: string): void {
+  const [cli, ...args] = resolveCliArgsFromVSCodeExecutablePath(executablePath, {
+    reuseMachineInstall: true,
+  });
+  const env = { ...process.env };
+  delete env['ELECTRON_RUN_AS_NODE'];
+  execFileSync(cli!, [...args, ...profile, '--install-extension', vsix], {
+    env,
+    stdio: 'pipe',
+    shell: process.platform === 'win32',
+  });
+}
+
+/** Waits until the command palette offers a command, which it does once its extension is known. */
+async function offered(window: Page, title: string): Promise<void> {
+  await window.locator('.explorer-viewlet').waitFor();
+  await expect(async () => {
+    await window.keyboard.press('Escape');
+    await expect(window.locator('.quick-input-widget')).toBeHidden({ timeout: 1000 });
+    await window.keyboard.press('F1');
+    await window.locator('.quick-input-widget input').fill(`>${title}`);
+    await expect(
+      window.locator('.quick-input-list .monaco-list-row', { hasText: title }),
+    ).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await window.keyboard.press('Escape');
+  await expect(window.locator('.quick-input-widget')).toBeHidden();
 }
 
 /** The page inside the webview of the editor that is shown. */

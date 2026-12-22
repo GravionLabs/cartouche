@@ -1,0 +1,37 @@
+# Cartouche
+
+Edit UML class and sequence diagrams that are kept as YAML files (`*.uml.yaml`), as diagrams, next to the text.
+
+- A `*.uml.yaml` file opens as a diagram. The file stays a text document of VS Code, so undo, redo and saving work as
+  usual, and you can show the text instead or beside the diagram.
+- **Cartouche: New Diagram…** starts a diagram.
+- **Cartouche: Export Diagram…** writes SVG, PNG and the other formats of the kind of diagram.
+- Findings of the open files show in the Problems panel, and the YAML is checked against the schema of the format.
+- The Markdown preview draws ```` ```uml ```` fences and image links to `*.uml.yaml` files.
+
+The setting `cartouche.defaultView` decides whether a file opens as a diagram or as text.
+
+## Install
+
+The extension is not in a marketplace. Install it from its file, `cartouche-vscode-<version>.vsix`; it needs VS Code
+1.100 or newer:
+
+```sh
+code --install-extension cartouche-vscode-<version>.vsix
+```
+
+Or in VS Code: open the Extensions view, choose **…** and then **Install from VSIX…**, and pick the file.
+
+To make the file yourself, run this in a clone of the repository (Node.js 26 and pnpm); it is written to
+`apps/vscode/vsix/`:
+
+```sh
+pnpm install
+pnpm --filter cartouche-vscode package <version>
+```
+
+A version 0.x is a pre-release.
+
+## License
+
+MIT or Apache-2.0, at your option. The source is at <https://github.com/GravionLabs/cartouche>.
