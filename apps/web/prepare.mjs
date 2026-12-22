@@ -1,5 +1,6 @@
 // What the app needs before it is built, served or tested: the icons, and the parts of the Helix
 // styles that are used.
+import { NODE_COLORS } from '@gravionlabs/cartouche-format/color';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import './copy-icons.mjs';
@@ -29,7 +30,9 @@ const theirs = [
   ...sources(`${helix}/helix-ui/fesm2022`, ['.mjs']),
   ...sources(`${helix}/helix-app/fesm2022`, ['.mjs']),
 ];
-const tokens = pruneTokens(read(`${helix}/helix-ui/tokens.css`), [...ours, ...theirs]);
+// The editor builds the name of the color of a node at run time, so no source writes it out.
+const accents = NODE_COLORS.map((color) => `--h-${color}-500`);
+const tokens = pruneTokens(read(`${helix}/helix-ui/tokens.css`), [...ours, ...theirs, ...accents]);
 
 mkdirSync(path('src/generated'), { recursive: true });
 writeFileSync(path('src/generated/helix-core.css'), core);
