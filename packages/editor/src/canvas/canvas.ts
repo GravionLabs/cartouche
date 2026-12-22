@@ -54,7 +54,7 @@ import {
 } from './canvas-model';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from './canvas-node-template';
 import { alongRoute, ROUTED, routedBuilder, sideOf } from './connection-lines';
-import { fitPadding } from './fit-padding';
+import { FIT_ROOM, fitBelow, fitPadding, fitTop } from './fit-padding';
 import { GridPreference } from './grid-preference';
 
 /** The radius of the corners of a line with a path. */
@@ -278,7 +278,21 @@ export class Canvas implements OnDestroy {
       this.reset(move);
       return;
     }
-    this.canvas().fitToScreen(this.padding(), move, true, 1);
+    const area = this.element.nativeElement.getBoundingClientRect();
+    const size = this.diagramSize();
+    const top = fitTop(area.top, this.controls?.coveredTop() ?? []);
+    if (top === FIT_ROOM.y) {
+      this.canvas().fitToScreen(fitPadding(area, size), move, true, 1);
+      return;
+    }
+    const positions = [...this.nodes(), ...this.groups()].map(({ position }) => position);
+    const origin = {
+      x: Math.min(...positions.map(({ x }) => x)),
+      y: Math.min(...positions.map(({ y }) => y)),
+    };
+    const { scale, position } = fitBelow(area, { ...origin, ...size }, top);
+    this.canvas().transform.scale = scale;
+    this.moveTo(position, move);
   }
 
   /**
@@ -289,7 +303,8 @@ export class Canvas implements OnDestroy {
   reveal(rect: Rect, animated = true): void {
     const canvas = this.canvas();
     const view = this.element.nativeElement.getBoundingClientRect();
-    const covered = this.controls?.covered() ?? [];
+    const sides = this.controls?.covered() ?? [];
+    const covered = [...sides, ...(this.controls?.coveredTop() ?? [])];
     const { position, scaledPosition } = canvas.transform;
     const scale = canvas.getScale();
     const width = rect.width * scale;
@@ -312,17 +327,17 @@ export class Canvas implements OnDestroy {
     ) {
       return;
     }
-    // The panels are at the right. Where one leaves too little room, the whole width is used.
-    const beside = Math.min(view.width, ...covered.map((panel) => panel.left - view.left));
+    // Only panels at the right narrow the view: an element is centered below one at the top. Where
+    // one leaves too little room, the whole width is used.
+    const beside = Math.min(view.width, ...sides.map((panel) => panel.left - view.left));
     const free = beside >= width ? beside : view.width;
-    canvas.transform.position = {
-      x: Math.max((free - width) / 2, 0) - rect.x * scale,
-      y: Math.max((view.height - height) / 2, 0) - rect.y * scale,
-    };
-    canvas.transform.scaledPosition = { x: 0, y: 0 };
-    if (animated && !prefersReducedMotion()) canvas.redrawWithAnimation();
-    else canvas.redraw();
-    canvas.emitCanvasChangeEvent();
+    this.moveTo(
+      {
+        x: Math.max((free - width) / 2, 0) - rect.x * scale,
+        y: Math.max((view.height - height) / 2, 0) - rect.y * scale,
+      },
+      animated && !prefersReducedMotion(),
+    );
   }
 
   protected severityOf(id: string): string | null {
@@ -348,14 +363,15 @@ export class Canvas implements OnDestroy {
     whenDrawn(() => this.reveal(rect, false));
   }
 
-  private padding(): { x: number; y: number } {
+  /** The bounds of the nodes and groups at 100 %. */
+  private diagramSize(): { width: number; height: number } {
     const element = this.element.nativeElement;
     const boxes = [...element.querySelectorAll('.f-node, .f-group')].map((node) =>
       node.getBoundingClientRect(),
     );
     const span = (from: number[], to: number[]) =>
       (Math.max(...to) - Math.min(...from)) / this.canvas().getScale();
-    return fitPadding(element.getBoundingClientRect(), {
+    return {
       width: span(
         boxes.map((box) => box.left),
         boxes.map((box) => box.right),
@@ -364,17 +380,22 @@ export class Canvas implements OnDestroy {
         boxes.map((box) => box.top),
         boxes.map((box) => box.bottom),
       ),
-    });
+    };
+  }
+
+  private moveTo(position: { x: number; y: number }, animated: boolean): void {
+    const canvas = this.canvas();
+    canvas.transform.position = position;
+    canvas.transform.scaledPosition = { x: 0, y: 0 };
+    if (animated) canvas.redrawWithAnimation();
+    else canvas.redraw();
+    canvas.emitCanvasChangeEvent();
   }
 
   /** 100 % at the origin. The reset of f-flow does nothing without nodes. */
   private reset(animated: boolean): void {
-    const canvas = this.canvas();
-    canvas.resetScale();
-    canvas.transform.position = { x: 0, y: 0 };
-    if (animated) canvas.redrawWithAnimation();
-    else canvas.redraw();
-    canvas.emitCanvasChangeEvent();
+    this.canvas().resetScale();
+    this.moveTo({ x: 0, y: 0 }, animated);
   }
 
   protected onRendered(): void {

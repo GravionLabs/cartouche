@@ -10,6 +10,7 @@ export class CanvasControls {
   private readonly current = signal<Canvas | null>(null);
   readonly canvas = this.current.asReadonly();
   private readonly panels = new Set<Element>();
+  private readonly topPanels = new Set<Element>();
 
   register(canvas: Canvas): void {
     this.current.set(canvas);
@@ -26,12 +27,27 @@ export class CanvasControls {
 
   uncover(panel: Element): void {
     this.panels.delete(panel);
+    this.topPanels.delete(panel);
   }
 
-  /** Where the panels are now, in the coordinates of the window. */
-  covered(): DOMRect[] {
-    return [...this.panels]
-      .map((panel) => panel.getBoundingClientRect())
-      .filter(({ width, height }) => width > 0 && height > 0);
+  /** A panel that floats at the top: it hides what is under it, and Fit keeps the diagram below. */
+  coverTop(panel: Element): void {
+    this.topPanels.add(panel);
   }
+
+  /** Where the panels at the right are now, in the coordinates of the window. */
+  covered(): DOMRect[] {
+    return rects(this.panels);
+  }
+
+  /** As {@link covered}, for the panels at the top. */
+  coveredTop(): DOMRect[] {
+    return rects(this.topPanels);
+  }
+}
+
+function rects(panels: ReadonlySet<Element>): DOMRect[] {
+  return [...panels]
+    .map((panel) => panel.getBoundingClientRect())
+    .filter(({ width, height }) => width > 0 && height > 0);
 }

@@ -9,6 +9,7 @@ import { CanvasControls } from '../../canvas/canvas-controls';
 import { DocumentStore } from '../../documents/document-store';
 import type { DiagramEditorModule } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
+import { diagramDetails } from '../diagram-details';
 import { ClassCanvas } from './class-canvas';
 import { ClassInspector } from './class-inspector';
 import {
@@ -32,6 +33,7 @@ export const classDiagramModule: DiagramEditorModule<ClassDiagram> = {
   canvas: ClassCanvas,
   inspector: ClassInspector,
   providers: [],
+  details: diagramDetails,
   layout: () => {
     const store = inject<DocumentStore<ClassDiagram>>(DocumentStore);
     return {
