@@ -108,7 +108,9 @@ export class WalkthroughStore {
 
   /** To the last message that can be reached without another choice. */
   toEnd(): void {
-    this.move(this.walk().steps.length - 1);
+    // Not by `move`: a chosen branch without messages lies behind the last one and stays chosen.
+    const position = this.walk().steps.length - 1;
+    this.state.update((state) => state && { ...state, position });
   }
 
   /** Takes a branch of the `alt` that follows and goes to its first message. */

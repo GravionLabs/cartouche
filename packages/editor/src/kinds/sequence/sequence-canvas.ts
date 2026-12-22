@@ -1,4 +1,5 @@
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -12,6 +13,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import type { Rect } from '@gravionlabs/cartouche-format';
 import {
   FRAGMENT_KINDS,
   type FragmentKind,
@@ -69,6 +71,16 @@ const SELF_STUB = 32;
 const RENAME = shortcutById('rename')!;
 /** Room above the current message for the names that stay at the top. */
 const NAME_ROOM = 48;
+/** Around the names that stay at the top, in px. */
+const NAME_GAP = 8;
+
+/** The name of a participant, by its center and top from the corner of the canvas. */
+interface PinnedName {
+  readonly id: string;
+  readonly name: string;
+  readonly x: number;
+  readonly y: number;
+}
 
 /** The canvas of a sequence diagram: frames, heads with their lifelines, messages and notes. */
 @Component({
@@ -99,22 +111,10 @@ export class SequenceCanvas {
   });
 
   /**
-   * The names of the participants of the current message whose heads are above the view, where
-   * their lifelines are.
+   * The names of the participants of the current message whose heads are not wholly in view, near
+   * the top above their lifelines, where no panel covers them.
    */
-  protected readonly pinned = computed(() => {
-    const message = this.walkthrough.current()?.message;
-    if (!message) return [];
-    const canvas = this.canvas();
-    canvas.viewChanges();
-    const layout = this.layout();
-    return this.store.model().participants.flatMap(({ id, name }) => {
-      if (id !== message.from && id !== message.to) return [];
-      const line = layout.lifelines.get(id)!;
-      const { x, y } = canvas.toView({ x: line.x, y: line.top });
-      return y < 0 ? [{ id, name, x }] : [];
-    });
-  });
+  protected readonly pinned = signal<readonly PinnedName[]>([]);
 
   protected readonly fragmentKinds = FRAGMENT_KINDS;
   protected readonly reach = LIFELINE_REACH;
@@ -210,16 +210,39 @@ export class SequenceCanvas {
       if (walked && !active) untracked(() => this.focusFlow());
       walked = active;
     });
+    // After the render: the names keep clear of the panels as they are now.
+    afterRenderEffect(() => {
+      const message = this.walkthrough.current()?.message;
+      this.canvas().viewChanges();
+      this.layout();
+      untracked(() => this.pinned.set(message ? this.namesToPin(message) : []));
+    });
     inject(DestroyRef).onDestroy(() => this.stopDrag?.());
   }
 
-  /** The message with the lifelines of its participants. */
+  private namesToPin({ from, to }: Message): PinnedName[] {
+    const layout = this.layout();
+    const canvas = this.canvas();
+    const taken: Rect[] = [];
+    return this.store.model().participants.flatMap(({ id, name }) => {
+      const head = layout.elements.get(id)!;
+      if ((id !== from && id !== to) || !canvas.isHidden(head)) return [];
+      // The label is no larger than the head at 100 %, but for its border.
+      const size = { width: head.width + 8, height: name.split('\n').length * 20 + 12 };
+      const line = canvas.toView({ x: layout.lifelines.get(id)!.x, y: 0 });
+      const place = canvas.placeClear(size, { x: line.x, y: NAME_GAP }, taken);
+      taken.push({ ...size, x: place.x - size.width / 2, y: place.y });
+      return [{ id, name, ...place }];
+    });
+  }
+
+  /** The message with the heads and lifelines of its participants, across. */
   private revealMessage({ id, from, to }: Message): void {
     const layout = this.layout();
     const box = layout.elements.get(id)!;
-    const xs = [from, to].map((participant) => layout.lifelines.get(participant)!.x);
-    const left = Math.min(box.x, ...xs);
-    const right = Math.max(box.x + box.width, ...xs);
+    const heads = [from, to].map((participant) => layout.elements.get(participant)!);
+    const left = Math.min(box.x, ...heads.map(({ x }) => x)) - NAME_GAP;
+    const right = Math.max(box.x + box.width, ...heads.map(({ x, width }) => x + width)) + NAME_GAP;
     this.canvas().revealWhenDrawn(
       {
         x: left,

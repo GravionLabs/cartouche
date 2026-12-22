@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { type SequenceDiagram, type WalkContext } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
+import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { mayRun, shortcutOf } from '../../shortcuts/shortcuts';
@@ -35,9 +36,10 @@ const OWN_KEYS = '[role=tab], [role=menu], [role^=menuitem], [role=separator], d
  */
 @Component({
   selector: 'cx-walkthrough-panel',
-  imports: [HxButton, InspectorFrame],
+  imports: [CoversCanvas, HxButton, InspectorFrame],
   template: `
     <cx-inspector-frame
+      cxCoversCanvas
       [icon]="icon"
       kind="Walkthrough"
       [name]="diagram().name"

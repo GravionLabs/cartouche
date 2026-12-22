@@ -151,6 +151,53 @@ describe('walkthrough of a sequence diagram', () => {
     expect(all('[data-branch]')).toHaveLength(2);
   });
 
+  it.each([
+    ['at the end of the diagram', ''],
+    [
+      'before another alt',
+      `  - fragment: alt
+    label: left
+    messages:
+      - { id: left, from: a, to: b, text: left, kind: sync }
+    else:
+      - label: right
+        messages: []
+`,
+    ],
+  ])('keeps the choice of an empty branch on going to the end, %s', async (_, after) => {
+    store.takeOver(
+      parseSequenceDiagram(`kind: sequence-diagram
+version: 1
+name: Empty branch
+participants:
+  - { id: a, name: Alice, kind: actor }
+  - { id: b, name: Bob, kind: participant }
+messages:
+  - { id: first, from: a, to: b, text: hello, kind: sync }
+  - fragment: alt
+    label: yes
+    messages:
+      - { id: ok, from: a, to: b, text: ok, kind: sync }
+    else:
+      - label: no
+        messages: []
+${after}`),
+    );
+    await fixture.whenStable();
+    await start();
+    all('[data-branch]')[1]!.click();
+    await fixture.whenStable();
+    const offered = () => all('[data-branch]').map((e) => e.textContent!.trim());
+    const before = offered();
+
+    await press('End');
+    await press('ArrowDown');
+
+    expect(offered()).toEqual(before);
+    expect(current()).toEqual(['hello']);
+    expect(said()).toContain(after ? 'Choose a branch' : 'This is the end.');
+  });
+
   it('edits nothing meanwhile', async () => {
     store.apply((model) => ({ ...model, name: 'Changed' }));
     await fixture.whenStable();

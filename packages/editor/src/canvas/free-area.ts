@@ -27,6 +27,43 @@ export function freeArea(
   );
 }
 
+/**
+ * The factor, at most 1, to shrink something of this size by so that a usable free area of the view
+ * holds it. Without a usable one, what makes it as narrow as the view.
+ */
+export function shrinkToFree(
+  view: { readonly width: number; readonly height: number },
+  panels: readonly Rect[],
+  size: { readonly width: number; readonly height: number },
+): number {
+  const factors = freeRects(view, panels)
+    .filter((a) => a.width >= view.width * USABLE && a.height >= view.height * USABLE)
+    .map((a) => Math.min(1, a.width / size.width, a.height / size.height));
+  return factors.length > 0 ? Math.max(...factors) : Math.min(1, view.width / size.width);
+}
+
+/**
+ * The center and top nearest to `at` where a box of this size lies in the view and under no panel;
+ * `at` itself where there is no such place.
+ */
+export function nearestFree(
+  view: { readonly width: number; readonly height: number },
+  panels: readonly Rect[],
+  size: { readonly width: number; readonly height: number },
+  at: { readonly x: number; readonly y: number },
+): { x: number; y: number } {
+  const within = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+  const away = (place: { x: number; y: number }) =>
+    Math.abs(place.x - at.x) + Math.abs(place.y - at.y);
+  const places = freeRects(view, panels)
+    .filter((a) => a.width >= size.width && a.height >= size.height)
+    .map((a) => ({
+      x: within(at.x, a.x + size.width / 2, a.x + a.width - size.width / 2),
+      y: within(at.y, a.y, a.y + a.height - size.height),
+    }));
+  return places.sort((a, b) => away(a) - away(b))[0] ?? { ...at };
+}
+
 /** The rectangles of a view of this size that no panel overlaps, the largest ones among them. */
 export function freeRects(
   view: { readonly width: number; readonly height: number },

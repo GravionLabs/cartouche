@@ -62,7 +62,7 @@ import { CoversCanvas } from './covers-canvas';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from './canvas-node-template';
 import { alongRoute, ROUTED, routedBuilder, sideOf } from './connection-lines';
 import { fitAround, fitPadding, inTheWay } from './fit-padding';
-import { freeArea } from './free-area';
+import { freeArea, nearestFree, shrinkToFree } from './free-area';
 import { GridPreference } from './grid-preference';
 
 /** The radius of the corners of a line with a path. */
@@ -377,9 +377,48 @@ export class Canvas implements OnDestroy {
     return scale() < scale(panel) - 1e-6;
   }
 
+  /**
+   * Whether a part of an element, given in canvas coordinates, is outside the view or under a panel.
+   * False while the canvas is not laid out.
+   */
+  isHidden(rect: Rect): boolean {
+    const view = this.element.nativeElement.getBoundingClientRect();
+    if (view.width === 0 || view.height === 0) return false;
+    const from = this.toView(rect);
+    const to = this.toView({ x: rect.x + rect.width, y: rect.y + rect.height });
+    return (
+      from.x < 0 ||
+      from.y < 0 ||
+      to.x > view.width ||
+      to.y > view.height ||
+      this.panelsAt(view, this.controls?.covered() ?? []).some(
+        (p) => from.x < p.x + p.width && to.x > p.x && from.y < p.y + p.height && to.y > p.y,
+      )
+    );
+  }
+
+  /**
+   * The center and top, from the top left corner of the canvas, nearest to `at` where a label of
+   * this size lies under no panel and under none of the `taken` places.
+   */
+  placeClear(
+    size: { readonly width: number; readonly height: number },
+    at: CanvasPoint,
+    taken: readonly Rect[] = [],
+  ): CanvasPoint {
+    const view = this.element.nativeElement.getBoundingClientRect();
+    const panels = this.panelsAt(view, this.controls?.covered() ?? []);
+    return nearestFree(view, [...panels, ...taken], size, at);
+  }
+
   /** The panels Fit keeps clear of, relative to the canvas. */
   private panelsInTheWay(area: DOMRect, except?: Element): Rect[] {
-    return (this.controls?.keptClear(except) ?? []).map((panel) => ({
+    return this.panelsAt(area, this.controls?.keptClear(except) ?? []);
+  }
+
+  /** Panels in the coordinates of the window, relative to the canvas. */
+  private panelsAt(area: DOMRect, panels: readonly DOMRect[]): Rect[] {
+    return panels.map((panel) => ({
       x: panel.left - area.left,
       y: panel.top - area.top,
       width: panel.width,
@@ -442,7 +481,7 @@ export class Canvas implements OnDestroy {
    * Centers an element, given in canvas coordinates, in the free area of the view, unless all of it
    * is in view already. What a panel floating over the canvas hides is not in view. Of an element
    * larger than the free area it shows the top left corner, where the name is, unless `shrink` is
-   * set, which zooms out until it is as narrow as the view.
+   * set, which zooms out until a free area holds it.
    */
   reveal(rect: Rect, animated = true, shrink = false): void {
     const canvas = this.canvas();
@@ -452,9 +491,12 @@ export class Canvas implements OnDestroy {
     const covered = this.controls?.covered() ?? [];
     const { position, scaledPosition } = canvas.transform;
     let scale = canvas.getScale();
-    const narrower = shrink ? Math.min(1, view.width / (rect.width * scale)) : 1;
-    if (narrower < 1) {
-      scale *= narrower;
+    const panels = this.panelsAt(view, covered);
+    const factor = shrink
+      ? shrinkToFree(view, panels, { width: rect.width * scale, height: rect.height * scale })
+      : 1;
+    if (factor < 1) {
+      scale *= factor;
       canvas.transform.scale = scale;
     }
     const width = rect.width * scale;
@@ -468,7 +510,9 @@ export class Canvas implements OnDestroy {
         view.top + top < panel.bottom &&
         view.top + top + height > panel.top,
     );
+    // A new zoom is drawn only by moving.
     if (
+      factor === 1 &&
       !hidden &&
       left >= 0 &&
       top >= 0 &&
@@ -477,12 +521,6 @@ export class Canvas implements OnDestroy {
     ) {
       return;
     }
-    const panels = covered.map((panel) => ({
-      x: panel.left - view.left,
-      y: panel.top - view.top,
-      width: panel.width,
-      height: panel.height,
-    }));
     const free = freeArea(view, panels, { width, height });
     this.moveTo(
       {

@@ -174,7 +174,9 @@
   <p class="empty">This sequence diagram has no participants yet.</p>
 }
 @for (name of pinned(); track name.id) {
-  <span class="pinned" aria-hidden="true" [style.left.px]="name.x">{{ name.name }}</span>
+  <span class="pinned" aria-hidden="true" [style.left.px]="name.x" [style.top.px]="name.y">{{
+    name.name
+  }}</span>
 }
 @if (walkthrough.active()) {
   <!-- Nothing is edited meanwhile. -->

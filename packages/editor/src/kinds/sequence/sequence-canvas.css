@@ -352,10 +352,9 @@
   background: transparent;
 }
 
-/* The name of a participant whose head is above the view. */
+/* The name of a participant whose head is not in view. */
 .pinned {
   position: absolute;
-  top: calc(var(--cx-top-left-taken, 0px) + var(--h-space-2));
   transform: translateX(-50%);
   padding: var(--h-space-1) var(--h-space-2);
   font-size: 13px;

@@ -1,4 +1,4 @@
-import { freeArea } from './free-area';
+import { freeArea, nearestFree, shrinkToFree } from './free-area';
 
 const view = { width: 1000, height: 600 };
 const size = { width: 160, height: 80 };
@@ -54,5 +54,33 @@ describe('freeArea', () => {
 
   it('ignores what a panel has outside the view', () => {
     expect(freeArea(view, [rect(1100, 0, 300, 600)], size)).toEqual(rect(0, 0, 1000, 600));
+  });
+});
+
+describe('shrinkToFree', () => {
+  const view = { width: 1000, height: 600 };
+  const panel = { x: 700, y: 0, width: 300, height: 600 };
+
+  it('leaves what a free area holds', () => {
+    expect(shrinkToFree(view, [panel], { width: 700, height: 100 })).toBe(1);
+  });
+
+  it('shrinks to the width beside a panel', () => {
+    expect(shrinkToFree(view, [panel], { width: 1400, height: 100 })).toBe(0.5);
+  });
+});
+
+describe('nearestFree', () => {
+  const view = { width: 1000, height: 600 };
+  const panel = { x: 700, y: 0, width: 300, height: 600 };
+  const size = { width: 100, height: 40 };
+
+  it('keeps a free place', () => {
+    expect(nearestFree(view, [panel], size, { x: 300, y: 8 })).toEqual({ x: 300, y: 8 });
+  });
+
+  it('moves out from under a panel and into the view', () => {
+    expect(nearestFree(view, [panel], size, { x: 900, y: 8 })).toEqual({ x: 650, y: 8 });
+    expect(nearestFree(view, [panel], size, { x: -200, y: 8 })).toEqual({ x: 50, y: 8 });
   });
 });
