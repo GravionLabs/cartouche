@@ -19,6 +19,7 @@ import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { ShortcutsDialog } from '../shortcuts/shortcuts-dialog';
 import { kindShortcuts, mayRun, SHORTCUTS, shortcutOf } from '../shortcuts/shortcuts';
+import { DiagramDetails } from './diagram-details';
 import { DocumentFiles } from './document-files';
 import { DocumentTabs } from './document-tabs';
 import { DraftBanner } from './draft-banner';
@@ -30,18 +31,19 @@ import { SOURCE_MIN_WIDTH, SourcePanelState } from './source-panel-state';
 import { EditorToolbar } from './toolbar';
 
 /**
- * The frame of the editor: the tabs, the editor of the document shown, the toolbar over its canvas
- * with the menus of the layout, the grid and the problems, the export menu and, when it is opened,
- * the source panel. Only that editor is mounted, with the injector of its document. It fills its
- * parent and knows no kind of diagram. It listens for the shortcuts of the file actions and `?`,
- * which shows all of them, and opens what the host asks it to, e.g. dropped files. Above the editor
- * it offers the drafts of an earlier session. The messages about a document are not its part: a
- * program shows `DocumentMessages` in its header.
+ * The frame of the editor: the tabs, the editor of the document shown, the card with its name and
+ * description and the toolbar over its canvas with the menus of the layout, the grid and the
+ * problems, the export menu and, when it is opened, the source panel. Only that editor is mounted,
+ * with the injector of its document. It fills its parent and knows no kind of diagram. It listens
+ * for the shortcuts of the file actions and `?`, which shows all of them, and opens what the host
+ * asks it to, e.g. dropped files. Above the editor it offers the drafts of an earlier session. The
+ * messages about a document are not its part: a program shows `DocumentMessages` in its header.
  */
 @Component({
   selector: 'cx-shell',
   // The source panel and the menus are chunks of their own, loaded by `LazyPart`.
   imports: [
+    DiagramDetails,
     DocumentTabs,
     DraftBanner,
     EditorToolbar,
@@ -136,8 +138,12 @@ export class Shell {
     this.dialog().open();
   }
 
+  protected controlsOf(document: OpenDocument) {
+    return document.injector.get(CanvasControls);
+  }
+
   protected canvasOf(document: OpenDocument) {
-    return document.injector.get(CanvasControls).canvas();
+    return this.controlsOf(document).canvas();
   }
 
   protected selectionOf(document: OpenDocument) {

@@ -194,6 +194,8 @@
 
 .actions {
   position: absolute;
+  /* Over the card with the name of the diagram, where the canvas is narrow. */
+  z-index: 1;
   top: var(--h-space-3);
   left: 50%;
   transform: translateX(-50%);

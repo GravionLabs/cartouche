@@ -4,6 +4,7 @@ import { sequenceDiagramKind, type SequenceDiagram } from '@gravionlabs/cartouch
 import { DocumentStore } from '../../documents/document-store';
 import type { CommandContribution, DiagramEditorModule } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
+import { diagramDetails } from '../diagram-details';
 import { removeElements } from './edits';
 import { SequenceCanvas } from './sequence-canvas';
 import { SequenceInspector } from './sequence-inspector';
@@ -36,5 +37,6 @@ export const sequenceModule: DiagramEditorModule<SequenceDiagram> = {
   canvas: SequenceCanvas,
   inspector: SequenceInspector,
   providers: [],
+  details: diagramDetails,
   commands,
 };
