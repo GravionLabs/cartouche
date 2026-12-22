@@ -17,8 +17,8 @@ const USAGE = `Usage: cartouche lint [--format text|json] <files or globs>
        cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
 
 A diagram file is YAML or JSON.
-convert also reads a Mermaid class diagram (*.mmd, *.mermaid, or the one Mermaid block of a *.md
-file); what it leaves out is named on standard error.
+convert also reads a Mermaid class or sequence diagram (*.mmd, *.mermaid, or the one Mermaid block
+of a *.md file); what it leaves out is named on standard error.
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
 export writes one diagram to --out, without it to standard output. --theme is for svg and png.
 convert writes one diagram in the other form; comments of a YAML file are not kept.

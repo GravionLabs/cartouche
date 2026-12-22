@@ -12,7 +12,7 @@ const MARKDOWN = /\.(md|markdown)$/i;
 
 /** Whether the name is one of a file to import, which is not a diagram of Cartouche. */
 export function isImported(name: string, registry: KindRegistry = kindRegistry): boolean {
-  return MARKDOWN.test(name) || importerOf(name, registry) !== undefined;
+  return MARKDOWN.test(name) || importersOf(name, registry).length > 0;
 }
 
 /** A diagram of Cartouche in YAML, and what the user should know about the reading. */
@@ -33,24 +33,26 @@ export async function importDocument(
   registry: KindRegistry = kindRegistry,
 ): Promise<ImportedDocument> {
   const markdown = MARKDOWN.test(name);
-  const found = importerOf(markdown ? 'block.mmd' : name, registry);
-  if (!found) throw new DiagramFormatError(`There is no importer for "${name}".`);
-  const { model, notes } = await found.importer.import([
-    { name, content: markdown ? mermaidBlock(content) : content },
-  ]);
+  const candidates = importersOf(markdown ? 'block.mmd' : name, registry);
+  if (candidates.length === 0) throw new DiagramFormatError(`There is no importer for "${name}".`);
+  const files = [{ name, content: markdown ? mermaidBlock(content) : content }];
+  // The content tells apart importers of files with the same names; else the first says why not.
+  const found =
+    candidates.find(({ importer }) => importer.accepts?.(files) === true) ?? candidates[0]!;
+  const { model, notes } = await found.importer.import(files);
   return { yaml: found.kind.serialize(model), notes };
 }
 
-function importerOf(name: string, registry: KindRegistry) {
+function importersOf(name: string, registry: KindRegistry) {
   const lower = name.toLowerCase();
-  for (const kind of registry.all()) {
-    // A pattern is `*` and an ending.
-    const importer = kind.importers?.find(({ filePatterns }) =>
-      filePatterns.some((pattern) => lower.endsWith(pattern.slice(1))),
-    );
-    if (importer) return { kind, importer };
-  }
-  return undefined;
+  return registry.all().flatMap((kind) =>
+    (kind.importers ?? [])
+      // A pattern is `*` and an ending.
+      .filter(({ filePatterns }) =>
+        filePatterns.some((pattern) => lower.endsWith(pattern.slice(1))),
+      )
+      .map((importer) => ({ kind, importer })),
+  );
 }
 
 /**

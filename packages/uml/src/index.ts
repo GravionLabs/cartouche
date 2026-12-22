@@ -77,6 +77,7 @@ export { sequenceDiagramKind } from './sequence/kind';
 export { diffSequenceDiagrams } from './sequence/diff';
 export { renderSequenceDiagramMarkdown } from './sequence/markdown';
 export { renderSequenceDiagramMermaid } from './sequence/mermaid';
+export { readSequenceDiagramMermaid } from './sequence/mermaid-read';
 export {
   PARTICIPANT_ICONS,
   SEQUENCE_MESSAGE_STYLES,

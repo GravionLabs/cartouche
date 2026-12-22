@@ -5,6 +5,7 @@ import { sequenceElements } from './elements';
 import { layoutSequenceDiagram, type SequenceDiagramLayout } from './layout';
 import { renderSequenceDiagramMarkdown } from './markdown';
 import { renderSequenceDiagramMermaid } from './mermaid';
+import { sequenceDiagramMermaidImporter } from './mermaid-read';
 import { SEQUENCE_DIAGRAM_KIND, SEQUENCE_DIAGRAM_VERSION, type SequenceDiagram } from './model';
 import { parseSequenceDiagram } from './parse';
 import { serializeSequenceDiagram, serializeSequenceDiagramJson } from './serialize';
@@ -49,6 +50,7 @@ export const sequenceDiagramKind: DiagramKind<SequenceDiagram, SequenceDiagramLa
   diff: diffSequenceDiagrams,
 
   svg: renderSequenceDiagramSvg,
+  importers: [sequenceDiagramMermaidImporter],
   exporters: [
     {
       id: 'mermaid',
