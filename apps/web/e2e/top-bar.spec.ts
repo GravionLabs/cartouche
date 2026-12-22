@@ -78,6 +78,18 @@ test('the dot of unsaved changes is amber and leaves the width of the tab', asyn
   expect((await tab.boundingBox())!.width).toBe(width);
 });
 
+/** A trial click only needs the middle of a control; the whole of it has to be in the window. */
+async function expectInside(page: Page, width: number): Promise<void> {
+  const controls = page.locator('hx-app-toolbar').locator('button, select');
+  for (const control of await controls.all()) {
+    const box = (await control.boundingBox())!;
+    const name = `${width}: ${await control.evaluate((element) => element.outerHTML.slice(0, 80))}`;
+    expect(box.x, name).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, name).toBeLessThanOrEqual(width);
+    expect(box.width, name).toBeGreaterThanOrEqual(24);
+  }
+}
+
 test('a narrow window hides labels step by step and keeps every button', async ({ page }) => {
   await open(page);
   const shown = async () => {
@@ -92,6 +104,7 @@ test('a narrow window hides labels step by step and keeps every button', async (
     [999, ['open', 'save']],
     [799, []],
     [360, []],
+    [320, []],
   ] as const) {
     await page.setViewportSize({ width, height: 700 });
     expect(await shown(), `${width}`).toEqual(labels);
@@ -101,7 +114,87 @@ test('a narrow window hides labels step by step and keeps every button', async (
       expect((await button(page, id).boundingBox())!.height).toBe(32);
     }
     await page.getByRole('combobox', { name: 'Theme' }).click({ trial: true });
+    await expectInside(page, width);
+    expect((await page.locator('hx-app-toolbar').boundingBox())!.height, `${width}`).toBe(52);
   }
   await expect(page.getByRole('button', { name: 'Save as…' })).toHaveAttribute('title', /Save as/);
   await expect(page.getByRole('button', { name: 'New…' })).toHaveAttribute('title', 'New');
+});
+
+// So wide that its PNG is reduced, which the bar then says in a notice.
+const WIDE = `kind: class-diagram
+version: 1
+name: Wide
+classes:
+  - id: left
+    name: Left
+    position:
+      x: 0
+      y: 0
+  - id: right
+    name: Right
+    position:
+      x: 40000
+      y: 0
+`;
+
+test('a narrow bar with a notice and an error keeps every button in reach', async ({ page }) => {
+  await openFile(page, NAME, WIDE);
+  await page.locator('[data-action=export]').click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: /^Download .*\.png$/ }).click();
+  await download;
+  await expect(page.locator('cx-document-messages .notice')).toBeVisible();
+  // Saving fails; the app logs why, which the fixture would take for an error of the page.
+  await page.evaluate(() => {
+    console.error = () => {};
+    URL.createObjectURL = () => {
+      throw new Error('no room');
+    };
+  });
+  await button(page, 'save-as').click();
+  await expect(page.locator('cx-document-messages .error')).toBeVisible();
+
+  for (const width of [1280, 800, 600, 599, 360, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expectInside(page, width);
+    for (const id of ACTIONS) await button(page, id).click({ trial: true });
+    await page.getByRole('combobox', { name: 'Theme' }).click({ trial: true });
+    for (const name of ['Close notice', 'Close error']) {
+      await page.getByRole('button', { name }).click({ trial: true });
+    }
+  }
+});
+
+test('the dialog of New looks the same from the bar and from the page', async ({ page }) => {
+  const looks = async () => {
+    const dialog = page.locator('cx-new-dialog dialog');
+    await expect(dialog).toBeVisible();
+    await page.mouse.move(0, 0);
+    const of = (locator: Locator) =>
+      locator.evaluate((element) => {
+        const computed = getComputedStyle(element);
+        const { width, height } = element.getBoundingClientRect();
+        return [
+          width,
+          height,
+          ...['font-size', 'font-weight', 'padding', 'column-gap', 'color'].map((property) =>
+            computed.getPropertyValue(property),
+          ),
+        ];
+      });
+    const result = [];
+    for (const part of await dialog.locator('h2, h3, p, button').all()) result.push(await of(part));
+    const cancel = dialog.getByRole('button', { name: 'Cancel' });
+    await cancel.hover();
+    result.push([await style(cancel, 'background-color')]);
+    await cancel.click();
+    return result;
+  };
+
+  await page.locator('.empty [data-file=new]').click();
+  const fromPage = await looks();
+  await open(page);
+  await button(page, 'new').click();
+  expect(await looks()).toEqual(fromPage);
 });

@@ -73,6 +73,8 @@ export interface NewChoice {
   styles: `
     dialog {
       width: min(36rem, 90vw);
+      /* Opened from the top bar, the dialog is inside it and would take its small text. */
+      font-size: 1rem;
       color: var(--h-text-color);
       background: var(--h-surface-card);
       border: 1px solid var(--h-content-border-color);

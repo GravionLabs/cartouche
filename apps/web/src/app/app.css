@@ -13,12 +13,24 @@ hx-app-shell {
 /* helix-app's bar is a 26 px title bar, too low for the logo and the buttons. Ariadne's is 52 px. */
 hx-app-toolbar {
   height: 52px;
-  /* In light, the theme's hover color of a text button is the color of this bar. */
+}
+
+/*
+ * In light, the theme's hover color of a text button is the color of this bar. Set on the buttons of
+ * the bar, not on the bar, so that the dialog of New, which is inside it, does not inherit it.
+ */
+hx-app-toolbar ::ng-deep .hx-button:not(cx-new-dialog *) {
   --h-button-text-secondary-hover-background: color-mix(
     in srgb,
     var(--h-text-color) 6%,
     transparent
   );
+}
+
+/* The messages give way in a narrow window: helix-app keeps the end of the bar at its full width. */
+hx-app-toolbar ::ng-deep .hx-app-toolbar-end {
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .start {
@@ -94,6 +106,63 @@ hx-app-toolbar cx-file-actions {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/*
+ * Where the bar has no room for the messages, they get a row of their own below it, and the theme
+ * field takes what the buttons leave.
+ */
+@media (width < 600px) {
+  hx-app-toolbar {
+    flex-wrap: wrap;
+    column-gap: var(--h-space-2);
+    height: auto;
+    min-height: 52px;
+    padding-block: var(--h-space-1);
+  }
+
+  hx-app-toolbar ::ng-deep .hx-app-toolbar-centre {
+    display: none;
+  }
+
+  hx-app-toolbar ::ng-deep .hx-app-toolbar-end,
+  .end {
+    display: contents;
+  }
+
+  .end cx-document-messages {
+    order: 1;
+    flex: 0 0 100%;
+    justify-content: flex-end;
+  }
+
+  .theme {
+    flex: 1 1 0;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
+  .theme select {
+    min-width: 0;
+  }
+}
+
+@media (width < 420px) {
+  .start {
+    gap: var(--h-space-1);
+  }
+
+  .brand {
+    padding-inline: 0;
+  }
+
+  cx-file-actions:not(:empty) {
+    padding-inline-start: var(--h-space-1);
+  }
+
+  .theme cx-icon {
+    display: none;
   }
 }
 
