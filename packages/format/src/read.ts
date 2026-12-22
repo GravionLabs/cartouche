@@ -51,22 +51,29 @@ export function parseYaml(text: string): {
   try {
     checkDepth(text);
     const lines = new LineCounter();
-    const document = parseDocument(text, {
-      lineCounter: lines,
-      logLevel: 'error',
-      resolveKnownTags: false,
-      // The check of the library compares each key with all before it; `checkKeys` replaces it.
-      uniqueKeys: false,
-    });
+    const document = withoutStackTraces(() =>
+      parseDocument(text, {
+        lineCounter: lines,
+        logLevel: 'error',
+        resolveKnownTags: false,
+        // The library would build a code frame from the whole line for every error: quadratic.
+        prettyErrors: false,
+        // The check of the library compares each key with all before it; `checkKeys` replaces it.
+        uniqueKeys: false,
+      }),
+    );
     const problem = document.errors[0] ?? document.warnings[0];
     if (problem) {
-      // The first line has the reason and the position; the rest is a code frame.
-      const reason = problem.message.split('\n')[0]!.replace(/:$/, '');
-      throw new DiagramFormatError(
-        `Not valid YAML: ${reason}`,
-        [],
-        rangeOf(lines, problem.pos[0], problem.pos[1]),
-      );
+      const [from, to] = problem.pos;
+      const range = from < 0 ? undefined : rangeOf(lines, from, to);
+      const where = range ? ` at line ${range.line}, column ${range.column}` : '';
+      const reason = problem.message.split('\n')[0]!;
+      throw new DiagramFormatError(`Not valid YAML: ${reason}${where}`, [], range);
+    }
+    // `%YAML 1.1` switches to a schema with dates, bytes, sets and other words for true.
+    const { version } = document.directives!.yaml;
+    if (version !== '1.2') {
+      throw new DiagramFormatError(`Not valid YAML: version ${version} is not read, only 1.2`);
     }
     checkNodes(document, lines);
     const value: unknown = document.toJS({ maxAliasCount: YAML_LIMITS.maxAliases });
@@ -76,6 +83,21 @@ export function parseYaml(text: string): {
     if (e instanceof DiagramFormatError) throw e;
     // Whatever the parser throws, e.g. an alias without an anchor or too many aliases.
     throw new DiagramFormatError(`Not valid YAML: ${(e as Error).message.split('\n')[0]}`);
+  }
+}
+
+/**
+ * The library keeps an `Error` for every mistake, millions in a hostile text, and their stack
+ * traces exhaust the memory.
+ */
+function withoutStackTraces<T>(parse: () => T): T {
+  const errors = Error as { stackTraceLimit?: number };
+  const limit = errors.stackTraceLimit;
+  errors.stackTraceLimit = 0;
+  try {
+    return parse();
+  } finally {
+    errors.stackTraceLimit = limit;
   }
 }
 
@@ -149,7 +171,9 @@ function checkNodes(document: Document, lines: LineCounter): void {
         if (!isScalar(key)) {
           throw new DiagramFormatError('Not valid YAML: a key must be a plain value', [], at);
         }
-        const name = String(key.value);
+        // The name that `toJS` gives the property: a null key becomes the empty one.
+        const plain: unknown = key.value ?? '';
+        const name = String(plain);
         if (seen.has(name)) {
           const where = at ? ` at line ${at.line}, column ${at.column}` : '';
           throw new DiagramFormatError(

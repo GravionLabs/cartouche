@@ -1,3 +1,7 @@
+// Copied and adapted from Ariadne (https://github.com/GravionLabs/ariadne):
+// packages/core/src/diagram.ts and packages/core/src/layout.ts
+// at commit 58d8016414153d1d95d87b334252690f5e75b6d6.
+
 /** A place on the canvas, in pixels. */
 export interface Point {
   readonly x: number;

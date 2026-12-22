@@ -23,6 +23,11 @@ describe('readYaml', () => {
     expect(readYaml('')).toBeNull();
   });
 
+  it('keeps a null key apart from "null", and allows the directive of version 1.2', () => {
+    expect(readYaml('~: a\n"null": b\n')).toEqual({ '': 'a', null: 'b' });
+    expect(readYaml('%YAML 1.2\n---\ny: 2020-01-01\n')).toEqual({ y: '2020-01-01' });
+  });
+
   it('resolves a few aliases', () => {
     expect(readYaml('a: &x {b: 1}\nc: *x\n')).toEqual({ a: { b: 1 }, c: { b: 1 } });
   });
@@ -42,11 +47,32 @@ describe('syntax errors', () => {
     ['an alias without an anchor', 'a: *nope\n', /alias/i],
     ['a key twice', 'a: 1\nb: 2\na: 3\n', /the key "a" appears twice at line 3, column 1/],
     ['two keys that are one', '1: a\n"1": b\n', /the key "1" appears twice/],
+    ['a null key and an empty one', '~: a\n"": b\n', /the key "" appears twice/],
+    ['the version 1.1', '%YAML 1.1\n---\na: !!binary aGk=\n', /version 1\.1/],
+    ['the version 1.1 for plain words', '%YAML 1.1\n---\ny: 2020-01-01\n', /version 1\.1/],
     ['a mapping as a key', '? {a: 1}\n: b\n', /a key must be a plain value/],
     ['an unclosed string', 'a: "b\n', /^Not valid YAML: /],
   ])('refuses %s', (_what, text, message) => {
     expect(refusal(text).message).toMatch(message);
   });
+});
+
+describe('many syntax errors on one long line', () => {
+  const size = 1_000_000;
+
+  it.each([
+    ['commas', `[${','.repeat(size)}]`],
+    ['closing brackets', ']'.repeat(size)],
+    ['commas in a mapping', `{${','.repeat(size)}}`],
+    ['question marks', `[${'? '.repeat(size / 2)}`],
+    ['anchors', `[${'&a '.repeat(size / 3)}`],
+  ])(
+    'are refused in linear time: %s',
+    (_what, text) => {
+      expect(refusal(text).range).toMatchObject({ line: 1 });
+    },
+    30_000,
+  );
 });
 
 describe('the limit of the size', () => {
