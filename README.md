@@ -6,7 +6,7 @@ A UML diagram editor for class and sequence diagrams that are kept in git as sma
 
 [**Website**](https://gravionlabs.github.io/cartouche/) · [**Try the editor**](https://gravionlabs.github.io/cartouche/app/) · [**Guide**](docs/guide/README.md)
 
-**Status: early.** The web app creates, opens, shows and saves class and sequence diagrams. In a class diagram you can move and delete classes and packages, in a sequence diagram reorder and delete participants and messages, put messages into fragments or take them out, and add and remove notes. In a class diagram you can also draw relations, and edit everything in the inspector: classes with their members, relations, packages and the diagram. New elements of sequence diagrams are mostly written in the source panel. The file formats and much of the logic behind the editor exist and are tested.
+**Status: early.** The web app creates, opens, shows and saves class and sequence diagrams. In a class diagram you can move and delete classes and packages, in a sequence diagram reorder and delete participants and messages, put messages into fragments or take them out, and add and remove notes. In a class diagram you can also draw relations, and edit everything in the inspector: classes with their members, relations, packages and the diagram. In a sequence diagram you can also add participants, draw messages from lifeline to lifeline or with a plus between two rows, rename in place with F2, and edit participants, messages, fragments and notes in the inspector. The file formats and much of the logic behind the editor exist and are tested.
 
 ## What works today
 
@@ -21,7 +21,6 @@ The logic is in packages of this repository; nothing is published to a package r
 
 ## Planned
 
-- more of sequence diagrams in the editor: new messages and editing of texts;
 - SVG output;
 - a command line to check and export diagrams;
 - a VS Code extension and a desktop app.

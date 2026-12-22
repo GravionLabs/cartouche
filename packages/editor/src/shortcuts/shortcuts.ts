@@ -67,7 +67,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   shortcut('redo', 'Edit', 'Redo', ['Mod+Shift+Z', 'Mod+Y'], REPEATS),
   // The key that macOS calls Delete is Backspace.
   shortcut('delete', 'Edit', 'Delete the selection', ['Delete', 'Backspace']),
-  shortcut('rename', 'Edit', 'Rename the selected class or package', ['F2']),
+  shortcut('rename', 'Edit', 'Rename the selection', ['F2']),
   shortcut('add-beside', 'Edit', 'Add a class beside the selected one', ['N']),
   // The canvas itself listens for this one and for the arrows without Alt.
   shortcut('relate', 'Edit', 'Draw a relation from the selected class', ['C']),

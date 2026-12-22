@@ -6,15 +6,13 @@ import {
   PARTICIPANT_ICONS,
   SEQUENCE_MESSAGE_STYLES,
   textSize,
-  type Message,
   type MessageKind,
   type ParticipantKind,
   type SequenceDiagram,
-  type SequenceItem,
 } from '@gravionlabs/cartouche-uml';
 import type { Rect } from '@gravionlabs/cartouche-format';
 import type { CanvasConnection, CanvasGroup, CanvasNode } from '../../canvas/canvas-model';
-import { fragmentsOf, notesOf } from './edits';
+import { fragmentsOf, messagesIn, notesOf } from './edits';
 
 /** Room below the arrow of a message, so that the line lies inside its node. */
 const BELOW = 6;
@@ -96,7 +94,7 @@ export function buildScene(diagram: SequenceDiagram): Scene {
   const layout = layoutSequenceDiagram(diagram);
   const names = new Map(diagram.participants.map(({ id, name }) => [id, name]));
   // What has no place, because it names something unknown, is not shown.
-  const messages = messagesOf(diagram.messages).filter(({ id }) => layout.routes.has(id));
+  const messages = messagesIn(diagram.messages).filter(({ id }) => layout.routes.has(id));
 
   const frames = fragmentsOf(diagram);
   const groups = frames.map(({ fragment, elementId }): FrameGroup => {
@@ -233,14 +231,6 @@ export function buildScene(diagram: SequenceDiagram): Scene {
 
   return { groups, nodes: [...participants, ...nodes, ...notes], connections };
 }
-
-/** All messages in the order of the file. */
-const messagesOf = (items: readonly SequenceItem[]): Message[] =>
-  items.flatMap((item) =>
-    isFragment(item)
-      ? [item, ...(item.else ?? [])].flatMap((branch) => messagesOf(branch.messages))
-      : [item],
-  );
 
 /** Whether a fragment holds another one, however deep. */
 const holds = (outer: Fragment, inner: Fragment): boolean =>

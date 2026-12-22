@@ -345,6 +345,18 @@ export class Canvas implements OnDestroy {
     this.moveTo(position, move);
   }
 
+  /** The point of the diagram under a point of the window. */
+  toCanvas(clientX: number, clientY: number): CanvasPoint {
+    const canvas = this.canvas();
+    const view = this.element.nativeElement.getBoundingClientRect();
+    const { position, scaledPosition } = canvas.transform;
+    const scale = canvas.getScale();
+    return {
+      x: (clientX - view.left - position.x - scaledPosition.x) / scale,
+      y: (clientY - view.top - position.y - scaledPosition.y) / scale,
+    };
+  }
+
   /**
    * Reveals the element with this id, by its rectangle in the layout of the document. It waits for
    * what the selection opens, e.g. the inspector, and does nothing if it is selected no more.
@@ -421,7 +433,10 @@ export class Canvas implements OnDestroy {
 
   /** Fits once nodes that were just added have been drawn and measured. */
   fitWhenDrawn(): void {
-    whenDrawn(() => this.fit(false));
+    whenDrawn(() => {
+      if (this.destroyed) return;
+      this.fit(false);
+    });
   }
 
   /**
@@ -429,7 +444,10 @@ export class Canvas implements OnDestroy {
    * lines behind when the view moves while it measures a new layout.
    */
   revealWhenDrawn(rect: Rect): void {
-    whenDrawn(() => this.reveal(rect, false));
+    whenDrawn(() => {
+      if (this.destroyed) return;
+      this.reveal(rect, false);
+    });
   }
 
   /**

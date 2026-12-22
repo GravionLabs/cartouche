@@ -37,7 +37,7 @@ A class diagram can be drawn with the keyboard alone, and each step is announced
 | `Ctrl+Z` | Undo | Outside fields |
 | `Ctrl+Shift+Z`, `Ctrl+Y` | Redo | Outside fields |
 | `Delete`, `Backspace` | Delete the selection | Outside fields |
-| `F2` | Rename the selected class or package | Outside fields |
+| `F2` | Rename the selection | Outside fields |
 | `N` | Add a class beside the selected one | Outside fields |
 | `C` | Draw a relation from the selected class | Outside fields |
 | `↑`, `↓`, `←`, `→` | Select the nearest element | Outside fields |

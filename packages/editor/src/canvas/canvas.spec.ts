@@ -151,6 +151,19 @@ describe('Canvas', () => {
     expect(fit).toHaveBeenCalledWith({ x: 48, y: 160 }, true, true, 1);
   });
 
+  it('tells the point of the diagram under a point of a panned and zoomed view', () => {
+    const view = fixture.debugElement.query(By.directive(Canvas)).nativeElement as Element;
+    vi.spyOn(view, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 100, y: 50, width: 1000, height: 600 }),
+    );
+    const canvas = inside(FCanvasComponent);
+    canvas.setScale(2);
+    canvas.transform.position = { x: 30, y: 20 };
+    canvas.transform.scaledPosition = { x: 10, y: 5 };
+
+    expect(fixture.componentInstance.canvas().toCanvas(340, 275)).toEqual({ x: 100, y: 100 });
+  });
+
   it('fits the diagram below a panel at the top that reaches below half of the canvas', async () => {
     await showTwoBoxes();
     const canvas = fixture.debugElement.query(By.directive(Canvas));
@@ -394,6 +407,25 @@ describe('Canvas', () => {
       expect(animate).not.toHaveBeenCalled();
       vi.unstubAllGlobals();
     });
+  });
+
+  it.each<[string, (canvas: Canvas) => void]>([
+    ['fit', (canvas) => canvas.fitWhenDrawn()],
+    ['reveal', (canvas) => canvas.revealWhenDrawn({ x: 800, y: 100, width: 160, height: 80 })],
+  ])('does not %s once drawn when it was destroyed before', async (method, start) => {
+    await showTwoBoxes();
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame));
+    onTestFinished(() => void vi.unstubAllGlobals());
+    const canvas = fixture.componentInstance.canvas();
+    const move = vi.spyOn(canvas, method as 'fit' | 'reveal');
+
+    start(canvas);
+    expect(frames).toHaveLength(1);
+    fixture.destroy();
+    while (frames.length > 0) frames.shift()!(0);
+
+    expect(move).not.toHaveBeenCalled();
   });
 
   it('goes back to the start view when there is nothing to fit', () => {

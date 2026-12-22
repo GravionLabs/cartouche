@@ -1,7 +1,13 @@
 // What the canvas does to a sequence diagram, as pure functions on the edits of the core. A drop
 // only ever changes an order: no coordinate reaches the model.
 import {
+  addMessage,
   addNote,
+  addParticipant,
+  changeFragment,
+  changeMessage,
+  changeNote,
+  changeParticipant,
   dissolveFragment,
   isFragment,
   layoutSequenceDiagram,
@@ -21,7 +27,7 @@ import {
   type SequenceDiagramLayout,
   type SequenceItem,
 } from '@gravionlabs/cartouche-uml';
-import type { CanvasMove } from '../../canvas/canvas-model';
+import type { CanvasMove, CanvasPoint } from '../../canvas/canvas-model';
 
 /**
  * Removes the participants, messages and notes with these element ids. A frame is dissolved: what it
@@ -257,3 +263,158 @@ function placeAt(
 
 const branchOf = (fragment: Fragment, branch: number): readonly SequenceItem[] =>
   branch === 0 ? fragment.messages : fragment.else![branch - 1]!.messages;
+
+/** A participant, or another one, with a name no participant has. */
+export function addNewParticipant(diagram: SequenceDiagram): {
+  diagram: SequenceDiagram;
+  id?: string;
+} {
+  const names = new Set(diagram.participants.map(({ name }) => name));
+  let name = 'Participant';
+  for (let n = 2; names.has(name); n++) name = `Participant${n}`;
+  const next = addParticipant(diagram, { name, kind: 'participant' });
+  return { diagram: next, id: next.participants.at(-1)?.id };
+}
+
+/** The sender and receiver of a new message. */
+export interface Ends {
+  readonly from: string;
+  readonly to: string;
+}
+
+/** A new synchronous message at a place, and its id; nothing changes for an unknown end. */
+export function createMessage(
+  diagram: SequenceDiagram,
+  { from, to }: Ends,
+  text: string,
+  place: Place,
+): { diagram: SequenceDiagram; id?: string } {
+  const next = addMessage(diagram, { from, to, kind: 'sync', text: text.trim() }, place);
+  if (next === diagram) return { diagram };
+  const known = new Set(messagesIn(diagram.messages).map(({ id }) => id));
+  return { diagram: next, id: messagesIn(next.messages).find(({ id }) => !known.has(id))?.id };
+}
+
+/**
+ * The name of a participant, the text of a message or note, or the first condition of a frame.
+ * A participant keeps its name rather than getting an empty one.
+ */
+export function renameElement(diagram: SequenceDiagram, id: string, text: string): SequenceDiagram {
+  const value = text.trim();
+  if (diagram.participants.some((p) => p.id === id)) {
+    return changeParticipant(diagram, id, { name: value });
+  }
+  if (notesOf(diagram).some(({ elementId }) => elementId === id)) {
+    return changeNote(diagram, id, { text: value });
+  }
+  if (fragmentsOf(diagram).some(({ elementId }) => elementId === id)) {
+    return changeFragment(diagram, id, { label: value });
+  }
+  return changeMessage(diagram, id, { text: value });
+}
+
+/** How far below the end of a lifeline a message can still be dropped on it. */
+export const LIFELINE_REACH = 40;
+/** How far beside a lifeline a point still means it. */
+const LIFELINE_NEAR = 32;
+
+/** The participant whose lifeline is at this point of the diagram. */
+export function lifelineAt(layout: SequenceDiagramLayout, point: CanvasPoint): string | undefined {
+  let found: { id: string; far: number } | undefined;
+  for (const [id, { x, top, bottom }] of layout.lifelines) {
+    const far = Math.abs(point.x - x);
+    if (far > LIFELINE_NEAR || point.y < top || point.y > bottom + LIFELINE_REACH) continue;
+    if (!found || far < found.far) found = { id, far };
+  }
+  return found?.id;
+}
+
+/** The place among the messages for a new one whose arrow is at this height. */
+export function placeAtHeight(diagram: SequenceDiagram, y: number): Place {
+  const layout = layoutSequenceDiagram(diagram);
+  const frames = fragmentsOf(diagram).map(({ elementId }) => elementId);
+  const arrows = new Map([...layout.routes].map(([id, route]) => [id, route[0]!.y]));
+  // No message has an empty id, so none is left out.
+  return placeAt(diagram, layout, frames, arrows, '', y);
+}
+
+/** A place between two rows, where a message can be added. */
+export interface Gap {
+  readonly place: Place & { readonly index: number };
+  /** The height in the diagram. */
+  readonly y: number;
+  /**
+   * The ends offered for a message here: the answer to the one before, if there is one between
+   * participants.
+   */
+  readonly ends: Ends;
+}
+
+/** Half of the room between two rows. */
+const HALF_ROW = 8;
+
+/** Where messages can be added: before and after the entries of every list. */
+export function gapsOf(diagram: SequenceDiagram, layout: SequenceDiagramLayout): readonly Gap[] {
+  const [first, second = first] = diagram.participants;
+  if (!first || !second) return [];
+  const ids = new Map(fragmentsOf(diagram).map(({ fragment, elementId }) => [fragment, elementId]));
+  const notes = notesOf(diagram);
+  const gaps: Gap[] = [];
+  const usual: Ends = { from: first.id, to: second.id };
+  const participants = new Set(diagram.participants.map(({ id }) => id));
+
+  /** The height an entry takes; undefined for one that has no place. */
+  const extent = (item: SequenceItem): { top: number; bottom: number } | undefined => {
+    if (isFragment(item)) {
+      const box = layout.elements.get(ids.get(item)!);
+      return box && { top: box.y, bottom: box.y + box.height };
+    }
+    const box = layout.elements.get(item.id);
+    if (!box) return undefined;
+    const below = notes
+      .filter(({ note }) => note.after === item.id)
+      .flatMap(({ elementId }) => {
+        const rect = layout.elements.get(elementId);
+        return rect ? [rect.y + rect.height] : [];
+      });
+    const arrow = layout.routes.get(item.id)!.at(-1)!.y;
+    return { top: box.y, bottom: Math.max(arrow, ...below) };
+  };
+
+  const walk = (
+    items: readonly SequenceItem[],
+    list: Omit<Place, 'index'>,
+    empty: number,
+  ): void => {
+    let ends = usual;
+    let bottom: number | undefined;
+    items.forEach((item, index) => {
+      const at = extent(item);
+      if (at) {
+        gaps.push({ place: { ...list, index }, y: at.top - HALF_ROW, ends });
+        bottom = at.bottom;
+      }
+      if (!isFragment(item)) {
+        const answerable = participants.has(item.from) && participants.has(item.to);
+        ends = answerable ? { from: item.to, to: item.from } : usual;
+        return;
+      }
+      const elementId = ids.get(item)!;
+      const box = layout.elements.get(elementId)!;
+      const lines = [...(layout.dividers.get(elementId) ?? []), box.y + box.height];
+      [item, ...(item.else ?? [])].forEach(({ messages }, branch) =>
+        walk(messages, { fragment: elementId, branch }, lines[branch]! - HALF_ROW),
+      );
+    });
+    const y = bottom === undefined ? empty : bottom + HALF_ROW;
+    gaps.push({ place: { ...list, index: items.length }, y, ends });
+  };
+
+  const heads = Math.max(...[...layout.lifelines.values()].map(({ top }) => top));
+  walk(diagram.messages, {}, heads + 2 * HALF_ROW);
+  return gaps;
+}
+
+/** All messages in the order of the file. */
+export const messagesIn = (items: readonly SequenceItem[]): Message[] =>
+  everything(items).filter((item): item is Message => !isFragment(item));
