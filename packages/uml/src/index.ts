@@ -59,6 +59,7 @@ export {
 } from './class/edits';
 export { layoutClassDiagram, type ClassDiagramLayout } from './class/layout';
 export { validateClassDiagram, type ClassFinding, type ClassFindingCode } from './class/validate';
+export { THEMES, type SvgTheme } from './svg/theme';
 export { sequenceDiagramKind } from './sequence/kind';
 export { renderSequenceDiagramMarkdown } from './sequence/markdown';
 export { renderSequenceDiagramMermaid } from './sequence/mermaid';

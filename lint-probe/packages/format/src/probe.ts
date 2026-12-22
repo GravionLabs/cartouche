@@ -5,3 +5,4 @@ import '@gravionlabs/cartouche-editor-protocol'; // forbidden
 import '@gravionlabs/cartouche'; // forbidden
 import '@angular/core'; // forbidden
 import '@tauri-apps/api'; // forbidden
+import '@gravionlabs/cartouche-viewer'; // forbidden

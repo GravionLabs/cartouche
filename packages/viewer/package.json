@@ -1,0 +1,31 @@
+{
+  "name": "@gravionlabs/cartouche-viewer",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "description": "A read-only viewer for Cartouche diagrams: the <cartouche-diagram> custom element. No framework.",
+  "type": "module",
+  "sideEffects": [
+    "./src/define.ts",
+    "./dist/cartouche-viewer.js"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@gravionlabs/cartouche-format": "workspace:*",
+    "@gravionlabs/cartouche-uml": "workspace:*"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
