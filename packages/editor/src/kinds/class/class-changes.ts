@@ -133,6 +133,51 @@ export function addNewClass(diagram: ClassDiagram): { diagram: ClassDiagram; id?
   return { diagram: next, id: next.classes.at(-1)?.id };
 }
 
+/** The room left between a class and one added beside it. */
+const BESIDE_GAP = 40;
+
+/**
+ * A new class to the right of another one and in its package, past whatever is in the way there.
+ * Like a move, it first stores where everything is, so that nothing else is arranged anew.
+ */
+export function addClassBeside(
+  diagram: ClassDiagram,
+  beside: string,
+): { diagram: ClassDiagram; id?: string } {
+  const source = diagram.classes.find((c) => c.id === beside);
+  if (!source) return { diagram };
+  const { elements } = layoutClassDiagram(diagram);
+  const within = diagram.packages.find((p) => p.id === source.package)?.id;
+  const next = addClass(pinned(diagram, elements), {
+    name: freeName('Class', diagram.classes),
+    package: within,
+  });
+  const id = next.classes.at(-1)!.id;
+  const from = elements.get(beside)!;
+  const { width, height } = layoutClassDiagram(next).elements.get(id)!;
+  const obstacles = [...diagram.classes, ...diagram.packages]
+    .filter((element) => element.id !== within)
+    .map((element) => elements.get(element.id)!)
+    .sort((a, b) => a.x - b.x);
+  let x = from.x + from.width + BESIDE_GAP;
+  for (const other of obstacles) {
+    const inTheWay =
+      other.x < x + width &&
+      other.x + other.width > x &&
+      other.y < from.y + height &&
+      other.y + other.height > from.y;
+    if (inTheWay) x = other.x + other.width + BESIDE_GAP;
+  }
+  return { diagram: moveClass(next, id, { x, y: from.y }), id };
+}
+
+/** A class moved by a distance, as if dragged there. */
+export function nudgeClass(diagram: ClassDiagram, id: string, by: Point): ClassDiagram {
+  if (!diagram.classes.some((c) => c.id === id)) return diagram;
+  const { x, y } = layoutClassDiagram(diagram).elements.get(id)!;
+  return moveElements(diagram, [{ id, position: { x: x + by.x, y: y + by.y } }]);
+}
+
 /** An empty package with a name no package has. */
 export function addNewPackage(diagram: ClassDiagram): { diagram: ClassDiagram; id?: string } {
   const next = addPackage(diagram, { name: freeName('Package', diagram.packages) });

@@ -11,6 +11,7 @@ import {
   ElementRef,
   HostAttributeToken,
   inject,
+  Injector,
   input,
   OnDestroy,
   output,
@@ -234,6 +235,7 @@ export class Canvas implements OnDestroy {
   private readonly controls = inject(CanvasControls, { optional: true });
   private readonly findings = inject(DocumentFindings, { optional: true });
   private readonly changes = inject(ChangeDetectorRef);
+  private readonly injector = inject(Injector);
   private readonly rendered = signal(false);
   /** The nodes f-flow does not know to be in their group while a pointer is down on a node. */
   protected readonly detached = signal<ReadonlySet<string>>(new Set());
@@ -346,6 +348,16 @@ export class Canvas implements OnDestroy {
    */
   revealWhenDrawn(rect: Rect): void {
     whenDrawn(() => this.reveal(rect, false));
+  }
+
+  /**
+   * Runs once the flow has sorted a node that was just added among the others. Sorting moves
+   * elements, which takes the focus from a field in one. f-flow says nothing about it: it sorts two
+   * frames after the node is drawn, and asks for its first one only after this has.
+   */
+  afterSorted(then: () => void): void {
+    const sorted = () => whenDrawn(() => requestAnimationFrame(then));
+    afterNextRender(sorted, { injector: this.injector });
   }
 
   private padding(): { x: number; y: number } {

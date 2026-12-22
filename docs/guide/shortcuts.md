@@ -4,6 +4,14 @@ Press `?` in the editor, or use the button with the keyboard in the bottom toolb
 
 A field you type in keeps its own keys: only Open, Save and Save as work there too. No shortcut acts while a dialog is open.
 
+## Drawing a class diagram
+
+A class diagram can be drawn with the keyboard alone, and each step is announced to screen readers. The keys below that select, relate and move act while the diagram has the focus.
+
+- `N` adds a class in the same package and starts renaming it. `Enter` confirms the name; one undo removes the class again.
+- `C` starts a relation from the selected class. The arrow keys choose the target, `Enter` opens the choice of the kind, `Esc` ends without a change.
+- `Home` and `End` select the first and the last element, `Tab` reaches the packages.
+
 ## File
 
 | Keys | Does | Where |
@@ -30,6 +38,11 @@ A field you type in keeps its own keys: only Open, Save and Save as work there t
 | `Ctrl+Shift+Z`, `Ctrl+Y` | Redo | Outside fields |
 | `Delete`, `Backspace` | Delete the selection | Outside fields |
 | `F2` | Rename the selected class or package | Outside fields |
+| `N` | Add a class beside the selected one | Outside fields |
+| `C` | Draw a relation from the selected class | Outside fields |
+| `↑`, `↓`, `←`, `→` | Select the nearest element | Outside fields |
+| `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields |
+| `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected class by one grid step | Outside fields |
 | `Ctrl+A` | Select everything | Outside fields |
 | `Esc` | Clear the selection | Outside fields |
 

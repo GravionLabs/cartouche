@@ -102,6 +102,18 @@ export class DocumentStore<T = unknown> {
     this.keepText();
   }
 
+  /**
+   * Changes the model within the last undo step, for an edit that completes the one before, such as
+   * the name of an element just added. An edit that returns the model it got changes nothing.
+   */
+  amend(change: (model: T) => T): void {
+    const before = this.model();
+    const next = change(before);
+    if (next === before) return;
+    patchState(this.state, { model: next, future: [], error: null });
+    this.keepText();
+  }
+
   undo(): void {
     const { past, future, model } = this.snapshot();
     if (past.length === 0) return;

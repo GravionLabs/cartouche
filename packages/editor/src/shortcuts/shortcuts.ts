@@ -37,6 +37,14 @@ const shortcut = (
   more: Partial<Pick<Shortcut, 'where' | 'range' | 'repeats'>> = {},
 ): Shortcut => ({ id, group, name, keys, where: 'outside-fields', ...more });
 
+const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+const ARROW_CAPS: Readonly<Record<string, string>> = {
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+};
+
 const FILE = { where: 'everywhere' } as const;
 const REPEATS = { repeats: true } as const;
 
@@ -60,6 +68,24 @@ export const SHORTCUTS: readonly Shortcut[] = [
   // The key that macOS calls Delete is Backspace.
   shortcut('delete', 'Edit', 'Delete the selection', ['Delete', 'Backspace']),
   shortcut('rename', 'Edit', 'Rename the selected class or package', ['F2']),
+  shortcut('add-beside', 'Edit', 'Add a class beside the selected one', ['N']),
+  // The canvas itself listens for this one and for the arrows without Alt.
+  shortcut('relate', 'Edit', 'Draw a relation from the selected class', ['C']),
+  shortcut('select-nearest', 'Edit', 'Select the nearest element', ARROWS, REPEATS),
+  shortcut(
+    'follow-relation',
+    'Edit',
+    'Follow a relation',
+    ARROWS.map((arrow) => `Mod+${arrow}`),
+    REPEATS,
+  ),
+  shortcut(
+    'move-class',
+    'Edit',
+    'Move the selected class by one grid step',
+    ARROWS.map((arrow) => `Alt+${arrow}`),
+    REPEATS,
+  ),
   shortcut('select-all', 'Edit', 'Select everything', ['Mod+A']),
   shortcut('clear-selection', 'Edit', 'Clear the selection', ['Escape']),
   shortcut('zoom-in', 'View', 'Zoom in', ['+'], REPEATS),
@@ -116,7 +142,7 @@ export function keyCaps(keys: string, mac: boolean): string[] {
     ...(mod ? [mac ? 'Cmd' : 'Ctrl'] : []),
     ...(alt ? [mac ? 'Option' : 'Alt'] : []),
     ...(shift ? ['Shift'] : []),
-    key === 'Escape' ? 'Esc' : key,
+    key === 'Escape' ? 'Esc' : (ARROW_CAPS[key] ?? key),
   ];
 }
 

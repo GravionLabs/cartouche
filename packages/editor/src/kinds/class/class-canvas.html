@@ -90,6 +90,7 @@
     </div>
   </ng-template>
 </cx-canvas>
+<p class="announcement" role="status">{{ announcement() }}</p>
 @if (drawn(); as link) {
   <cx-relation-choice
     [from]="link.from"
