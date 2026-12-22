@@ -151,6 +151,31 @@ describe('file actions of the shell', () => {
     expect(store().file()?.name).toBe('b.boxes');
   });
 
+  it('opens, saves and saves as with the shortcuts from a field', async () => {
+    await setUp();
+    const input = document.body.appendChild(document.createElement('input'));
+    const pressInField = async (key: string, shiftKey = false) => {
+      const init = { key, shiftKey, ctrlKey: true, bubbles: true, cancelable: true };
+      const event = new KeyboardEvent('keydown', init);
+      input.dispatchEvent(event);
+      await settle();
+      return event;
+    };
+
+    host.pickNext(FILE);
+    expect((await pressInField('o')).defaultPrevented).toBe(true);
+    expect(store().name()).toBe(FILE);
+
+    await change();
+    expect((await pressInField('s')).defaultPrevented).toBe(true);
+    expect(host.readFile(FILE)).toBe(text('a', 'b'));
+
+    host.saveNextAs('b.boxes');
+    expect((await pressInField('S', true)).defaultPrevented).toBe(true);
+    expect(host.readFile('b.boxes')).toBe(text('a', 'b'));
+    input.remove();
+  });
+
   it('suggests the ending of the kind for a new document', async () => {
     await setUp();
     await registry.create(editor);

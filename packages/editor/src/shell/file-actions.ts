@@ -10,6 +10,7 @@ import {
 import { HxButton } from '@gravionlabs/helix-ui';
 import { DocumentRegistry } from '../documents/document-registry';
 import { type DiagramEditorKind, EDITOR_KINDS } from '../documents/editor-kind';
+import { isMac, keyText, shortcutById } from '../shortcuts/shortcuts';
 import { DocumentFiles } from './document-files';
 import { Icon } from './icon';
 import { LazyPart } from './lazy-part';
@@ -89,7 +90,7 @@ export class NewDocuments {
         variant="text"
         severity="secondary"
         data-file="open"
-        [attr.title]="'Open (' + mod + '+O)'"
+        [attr.title]="titles.open"
         (click)="files.open()"
       >
         <cx-icon name="open" />
@@ -102,7 +103,7 @@ export class NewDocuments {
           data-file="save"
           [variant]="dirty() ? 'filled' : 'text'"
           [severity]="dirty() ? 'primary' : 'secondary'"
-          [attr.title]="'Save (' + mod + '+S)'"
+          [attr.title]="titles.save"
           (click)="files.save()"
         >
           <cx-icon name="save" />
@@ -114,7 +115,7 @@ export class NewDocuments {
           variant="text"
           severity="secondary"
           data-file="save-as"
-          [attr.title]="'Save as (' + mod + '+Shift+S)'"
+          [attr.title]="titles.saveAs"
           (click)="files.saveAs()"
         >
           <cx-icon name="saveAs" />
@@ -150,12 +151,18 @@ export class FileActions {
   private readonly registry = inject(DocumentRegistry);
   protected readonly active = this.registry.active;
   protected readonly dirty = computed(() => this.active()?.store.dirty() ?? false);
-  protected readonly mod = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '')
-    ? '⌘'
-    : 'Ctrl';
+  protected readonly titles = {
+    open: title('Open', 'open'),
+    save: title('Save', 'save'),
+    saveAs: title('Save as', 'save-as'),
+  };
 
   protected create({ editor, sample }: NewChoice): void {
     this.choosing.set(false);
     void (sample ? this.documents.createSample(editor) : this.documents.create(editor));
   }
+}
+
+function title(label: string, id: string): string {
+  return `${label} (${keyText(shortcutById(id)!, isMac())})`;
 }

@@ -87,7 +87,7 @@ Changed with #110: the editor part holds no `DiagramKind` itself, so that readin
 - The shell loads the module before it creates the injector of a document. The canvas and the inspector get the `DocumentStore<T>`, the selection and the `Host` by injection.
 - Undo, saved state, drafts, tabs, source panel, problems and the export menu belong to the shell and work only through the contract.
 - `panels` and `commands` are the place for what only one kind offers.
-- `commands` adds buttons to the floating toolbar over the canvas (#73). The shell calls it once per open document, in its injector. The toolbar holds undo, redo, zoom, fit and full screen for every kind; the groups keep Ariadne's order: `edit` (delete and the like, before undo and redo), `layout`, `problems`, then the view. A kind listens for its own shortcuts.
+- `commands` adds buttons to the floating toolbar over the canvas (#73). The shell calls it once per open document, in its injector. The toolbar holds undo, redo, zoom, fit and full screen for every kind; the groups keep Ariadne's order: `edit` (delete and the like, before undo and redo), `layout`, `problems`, then the view. The `shortcut` of a command joins the one list of shortcuts (#77): the toolbar listens for it, and the tooltip and the dialog of `?` show it. A command `delete` gets the keys for deleting the selection.
 - `layout` gives direction, spacing and "lay out anew" of a document (#78). The shell shows the layout menu for a kind that has it. The grid menu is the same for every kind; the grid is a choice on the device.
 - The toolbar reaches the canvas of a document through `CanvasControls`, where a `cx-canvas` registers itself. A canvas that is not a `cx-canvas` has no zoom and fit.
 

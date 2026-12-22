@@ -1,6 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { FCanvasComponent, FZoomDirective } from '@foblex/flow';
 import { classDiagramKind, parseClassDiagram, type ClassDiagram } from '@gravionlabs/cartouche-uml';
 import { Canvas } from '../../canvas/canvas';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
@@ -246,6 +247,26 @@ describe('class diagram editor', () => {
     expect(model(document).packages.map((p) => p.id)).toEqual(['other']);
     expect(classOf(document, 'order').package).toBeUndefined();
     expect(model(document).classes).toHaveLength(3);
+  });
+
+  it('zooms one step, or fits once, for a key pressed in the canvas', async () => {
+    await open();
+    const inside = <T>(token: new (...args: never[]) => T): T =>
+      fixture.debugElement.query(By.directive(token)).injector.get(token);
+    const zoom = inside(FZoomDirective);
+    const zoomIn = vi.spyOn(zoom, 'zoomIn').mockImplementation(() => {});
+    const zoomOut = vi.spyOn(zoom, 'zoomOut').mockImplementation(() => {});
+    const reset = vi.spyOn(zoom, 'reset').mockImplementation(() => {});
+    const fit = vi.spyOn(inside(FCanvasComponent), 'fitToScreen').mockImplementation(() => {});
+
+    await press('+');
+    expect(zoomIn).toHaveBeenCalledOnce();
+    await press('-');
+    expect(zoomOut).toHaveBeenCalledOnce();
+    await press('0');
+    expect(fit).toHaveBeenCalledOnce();
+    expect(reset).not.toHaveBeenCalled();
+    expect(zoomIn).toHaveBeenCalledOnce();
   });
 
   it('stores the position of a moved class as one undo step, and nothing else moves', async () => {

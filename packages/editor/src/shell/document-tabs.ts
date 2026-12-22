@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DOCUMENT,
   ElementRef,
   inject,
   Injector,
@@ -10,17 +11,26 @@ import {
 import { HxTabBar } from '@gravionlabs/helix-ui';
 import { DocumentRegistry } from '../documents/document-registry';
 import { HOST } from '../host/host-token';
+import {
+  alternativeOf,
+  mayRun,
+  type Shortcut,
+  shortcutOf,
+  SHORTCUTS,
+} from '../shortcuts/shortcuts';
 
 const DISCARD = 'discard';
+const TAB_SHORTCUTS = SHORTCUTS.filter(({ group }) => group === 'Documents');
 
 /**
  * One tab per open document, with its name and a mark for unsaved changes. The keyboard works as in
- * `hx-tab-bar`: arrows, Home and End change the tab, Delete closes it. What is put inside sits at
- * the end of the bar.
+ * `hx-tab-bar`: arrows, Home and End change the tab, Delete closes it. Its shortcuts change and close
+ * the tab from anywhere outside a field. What is put inside sits at the end of the bar.
  */
 @Component({
   selector: 'cx-document-tabs',
   imports: [HxTabBar],
+  host: { '(document:keydown)': 'onKey($event)' },
   template: `
     <hx-tab-bar
       ariaLabel="Open documents"
@@ -63,6 +73,7 @@ export class DocumentTabs {
   private readonly host = inject(HOST);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly page = inject(DOCUMENT);
   private readonly asking = new Set<string>();
 
   protected readonly tabs = computed(() =>
@@ -75,6 +86,32 @@ export class DocumentTabs {
 
   protected activate(id: string | null): void {
     if (id !== null) this.registry.activate(id);
+  }
+
+  protected onKey(event: KeyboardEvent): void {
+    const shortcut = shortcutOf(event, TAB_SHORTCUTS);
+    if (!shortcut || this.page.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    if (mayRun(event, shortcut, this.page)) this.run(shortcut, event);
+  }
+
+  private run(shortcut: Shortcut, event: KeyboardEvent): void {
+    const documents = this.registry.documents();
+    const active = this.registry.activeId();
+    const at = documents.findIndex((document) => document.id === active);
+    const show = (index: number) => this.activate(documents[index]?.id ?? null);
+    switch (shortcut.id) {
+      case 'tab-number':
+        return show(alternativeOf(event, shortcut));
+      case 'tab-last':
+        return show(documents.length - 1);
+      case 'tab-previous':
+        return show((at - 1 + documents.length) % documents.length);
+      case 'tab-next':
+        return show((at + 1) % documents.length);
+      case 'tab-close':
+        if (active !== null) void this.close(active);
+    }
   }
 
   /** A document with unsaved changes is only closed when the user agrees to lose them. */

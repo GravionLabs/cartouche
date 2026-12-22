@@ -81,6 +81,8 @@
         [canvas]="canvasOf(document)"
         [store]="document.store"
         [commands]="document.commands"
+        [selection]="selectionOf(document)"
+        (help)="showShortcuts()"
       >
         <cx-lazy
           [load]="toolbarMenus"
@@ -118,3 +120,4 @@
     <cx-file-actions />
   </div>
 }
+<cx-shortcuts-dialog [shortcuts]="shortcuts()" />
