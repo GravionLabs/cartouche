@@ -58,7 +58,9 @@ relationships:
 
   it('writes a JSON copy named *.er.json that reads back as the same model', async () => {
     const read = parseErDiagram(sample);
-    const [file] = await erDiagramKind.exporters[0]!.export(read, { baseName: 'shop' });
+    const [file] = await erDiagramKind.exporters
+      .find((e) => e.id === 'json')!
+      .export(read, { baseName: 'shop' });
     const content = file!.content as string;
 
     expect(file).toMatchObject({ name: 'shop.er.json', mediaType: 'application/json' });
