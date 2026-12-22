@@ -10,7 +10,8 @@ import mermaid from 'mermaid';
 import { describe, expect, it } from 'vitest';
 import sample from '../../../../docs/examples/order-domain.uml.yaml?raw';
 
-const SPECIAL = 'a "b" \'c\' <d> & #e; #quot; `f` \\g ~h~ *i* $j$ %% {k} (l) [m]: n | o';
+const SPECIAL =
+  'a "b" \'c\' <d> & #e; #quot; `f` \\g ~h~ *i* $j$ %% {k} (l) [m]: n | o __init__ _x_';
 
 interface Member {
   memberType: string;
@@ -148,6 +149,69 @@ describe('renderClassDiagramMermaid', () => {
     expect(classes[0]?.members[1]?.[0]).toBe('method');
     expect(relations[0]?.title).toBe(SPECIAL);
     expect(text).toContain('second line"');
+  });
+
+  it('writes `_` as a code, so that Mermaid does not read it as Markdown', () => {
+    const text = renderClassDiagramMermaid({
+      ...classDiagramKind.create('A'),
+      classes: [
+        {
+          id: 'a',
+          name: '__init__',
+          attributes: [],
+          methods: [{ visibility: '+', name: '_x_', params: '', returns: '' }],
+          notes: ['_n_'],
+        },
+      ],
+      relations: [{ id: 'r', kind: 'association', from: 'a', to: 'a', label: '_l_' }],
+    });
+    expect(text).toContain('class c0["#95;#95;init#95;#95;"]');
+    expect(text).toContain('+#95;x#95;()');
+    expect(text).toContain('note for c0 "#95;n#95;"');
+    expect(text).toContain('c0 -- c0 : #95;l#95;');
+  });
+
+  it.each(['TB', 'BT', 'LR', 'RL'])(
+    'keeps a text with `direction %s` from being read as a statement',
+    async (direction) => {
+      const value = `direction ${direction}`;
+      const text = renderClassDiagramMermaid({
+        ...classDiagramKind.create('A'),
+        classes: [
+          {
+            id: 'a',
+            name: value,
+            attributes: [],
+            methods: [{ visibility: '+', name: value, params: '', returns: '' }],
+            notes: [`Text ${value} is supported`],
+          },
+        ],
+        relations: [{ id: 'r', kind: 'association', from: 'a', to: 'a', label: value }],
+      });
+      const { classes, relations } = await read(text);
+      expect(classes.map((c) => c.label)).toEqual([value]);
+      expect(classes[0]?.members).toEqual([['method', `+${value}()`]]);
+      expect(relations.map((r) => r.title)).toEqual([value]);
+      expect(text).toContain(`note for c0 "Text direction#32;${direction} is supported"`);
+    },
+  );
+
+  it('keeps the codes of a member on a line that Mermaid takes for a style', async () => {
+    const params = 'rules:Map<string,Rule>';
+    const text = renderClassDiagramMermaid({
+      ...classDiagramKind.create('A'),
+      classes: ['restyle', 'classDef'].map((name) => ({
+        id: name,
+        name,
+        attributes: [],
+        methods: [{ visibility: '+', name, params, returns: '' }],
+      })),
+    });
+    const { classes } = await read(text);
+    expect(classes.map((c) => c.members[0]?.[1])).toEqual([
+      `+restyle(${params})`,
+      `+classDef(${params})`,
+    ]);
   });
 
   it('leaves out a relation to an unknown class and ignores an unknown package', async () => {
