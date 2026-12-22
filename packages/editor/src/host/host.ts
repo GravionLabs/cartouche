@@ -93,6 +93,8 @@ export interface FileFilter {
 export interface OpenOptions {
   readonly filters: readonly FileFilter[];
   readonly multiple?: boolean;
+  /** Hears of each picked file that could not be read; its message names the file and the reason. */
+  readonly failed?: (error: HostError) => void;
 }
 
 /** A generated file, e.g. an export. */
@@ -192,7 +194,10 @@ export class HostExtensionToken<X> {
 export interface Host {
   readonly abilities: ReadonlySet<HostAbility>;
 
-  /** Lets the user pick files; `null` when cancelled. */
+  /**
+   * Lets the user pick files; `null` when cancelled. Resolves to the files that could be read; each
+   * other one goes to `options.failed`.
+   */
   open(options: OpenOptions): Promise<readonly OpenedFile[] | null>;
   /**
    * Writes in place and resolves to the new ref, only after the file is written. Fails with `changed-on-disk` if the
