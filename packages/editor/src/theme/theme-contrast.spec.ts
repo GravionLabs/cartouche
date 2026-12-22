@@ -187,6 +187,14 @@ describe.each(Object.keys(SELECTORS) as ThemeName[])('outlined buttons of the %s
     expect(failures(severity, 'border-color', 3)).toEqual([]);
   });
 
+  // The name and the meaning of an option in the dialog for the kind of a relation, while it is
+  // hovered or has visible focus.
+  it('has a text that reads on a highlighted option', () => {
+    expect(
+      contrast(of, '--h-text-color', '--h-highlight-background', '--h-surface-card'),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
   // The filled button and the cards of samples of the dialog of New.
   it.each(['--h-button-primary-border-color', '--cx-button-border-color'])(
     'outlines the other buttons of a dialog with %s',
