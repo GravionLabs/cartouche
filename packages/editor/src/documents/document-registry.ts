@@ -14,7 +14,7 @@ import {
 import { CanvasControls } from '../canvas/canvas-controls';
 import { DOCUMENT_INIT, type DocumentInit, DocumentStore } from './document-store';
 import type { CommandContribution, DiagramEditorKind, DiagramEditorModule } from './editor-kind';
-import { DocumentView, Selection } from './view-state';
+import { DocumentView, Selection, SourceDraft } from './view-state';
 
 /** One open document. Its stores live in `injector` and die with it. */
 export interface OpenDocument {
@@ -103,6 +103,7 @@ export class DocumentRegistry {
         DocumentStore,
         Selection,
         DocumentView,
+        SourceDraft,
         CanvasControls,
         ...module.providers,
       ],

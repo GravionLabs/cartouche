@@ -5,6 +5,44 @@
   min-height: 0;
 }
 
+.bar {
+  display: flex;
+  align-items: center;
+}
+
+cx-document-tabs {
+  flex: 1;
+  min-width: 0;
+}
+
+.source-toggle {
+  flex: none;
+  margin-inline: var(--h-space-2);
+}
+
+.source-toggle[aria-pressed='true'] {
+  background: var(--h-highlight-background);
+}
+
+.resizer {
+  flex: none;
+  width: 5px;
+  margin: 0 -2px;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.resizer:hover,
+.resizer:focus-visible {
+  outline: none;
+  background: var(--h-primary-color);
+}
+
+cx-source-panel {
+  flex: 0 1 auto;
+}
+
 .editor {
   display: flex;
   flex: 1;

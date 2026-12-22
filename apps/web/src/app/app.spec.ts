@@ -39,29 +39,42 @@ describe('App', () => {
     element.remove();
   });
 
-  it('switches from the system theme to light, dark and back, and says so on the button', async () => {
+  it('offers the four themes and applies and remembers the chosen one', async () => {
     const element = await render();
-    const button = element.querySelector('button.theme') as HTMLButtonElement;
-    const click = async () => {
-      button.click();
+    const select = element.querySelector('select[aria-label="Theme"]') as HTMLSelectElement;
+    const choose = async (value: string) => {
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
       await TestBed.inject(ApplicationRef).whenStable();
     };
+    const classes = () => [...document.documentElement.classList];
 
-    expect(button.textContent?.trim()).toBe('Light theme');
-    expect(button.querySelector('cx-icon svg')).not.toBeNull();
-    await click();
-    expect(button.textContent?.trim()).toBe('Dark theme');
-    expect(document.documentElement.classList).not.toContain('app-dark');
-    await click();
-    expect(button.textContent?.trim()).toBe('System theme');
-    expect(document.documentElement.classList).toContain('app-dark');
-    await click();
-    expect(button.textContent?.trim()).toBe('Light theme');
+    expect([...select.options].map((option) => option.textContent?.trim())).toEqual([
+      'System theme',
+      'Light theme',
+      'Dark theme',
+      'High contrast',
+    ]);
+    expect(select.value).toBe('system');
+    await choose('high-contrast');
+    expect(classes()).toEqual(['app-dark', 'app-high-contrast']);
+    expect(localStorage.getItem('cartouche-theme')).toBe('high-contrast');
+    await choose('dark');
+    expect(classes()).toEqual(['app-dark']);
+    await choose('light');
+    expect(classes()).toEqual([]);
+  });
+
+  it('shows the remembered choice', async () => {
+    localStorage.setItem('cartouche-theme', 'dark');
+    const element = await render();
+
+    expect(element.querySelector('select')?.value).toBe('dark');
   });
 
   it('shows no action that does not exist', async () => {
     const element = await render();
 
-    expect(element.querySelectorAll('hx-app-toolbar button')).toHaveLength(1);
+    expect(element.querySelectorAll('hx-app-toolbar button')).toHaveLength(0);
   });
 });

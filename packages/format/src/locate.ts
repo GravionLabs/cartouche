@@ -35,3 +35,48 @@ export function locatePath(text: string, path: DocumentPath): SourceRange | null
   }
   return range ? rangeOf(parsed.lines, range[0], range[1]) : null;
 }
+
+/**
+ * The path of the innermost value at a place in a text, line and column 1-based; the way back of
+ * {@link locatePath}. A key, and what comes before an entry on its line, belongs to the entry. The
+ * empty path when the place is in no entry; `null` for a text that cannot be read.
+ */
+export function pathAt(text: string, line: number, column: number): DocumentPath | null {
+  let parsed: ReturnType<typeof parseYaml>;
+  try {
+    parsed = parseYaml(text);
+  } catch {
+    return null;
+  }
+  const start = parsed.lines.lineStarts[line - 1];
+  if (start === undefined) return [];
+  const offset = start + column - 1;
+  const path: (string | number)[] = [];
+  let node: unknown = parsed.document.contents;
+  while (isMap(node) || isSeq(node)) {
+    const entries: { step: string | number; first: unknown; last: unknown }[] = isMap(node)
+      ? node.items.map(({ key, value }) => ({
+          step: isScalar(key) ? String(key.value) : '',
+          first: key,
+          last: value ?? key,
+        }))
+      : node.items.map((item, index) => ({ step: index, first: item, last: item }));
+    let entry: (typeof entries)[number] | undefined;
+    for (const candidate of entries) {
+      const { first } = candidate;
+      if (!isNode(first) || !first.range || entryStart(text, first.range[0]) > offset) break;
+      entry = candidate;
+    }
+    if (!entry || !isNode(entry.last) || !entry.last.range || offset > entry.last.range[1]) break;
+    path.push(entry.step);
+    node = entry.last;
+  }
+  return path;
+}
+
+/** The start of an entry with its indentation and the dash of a list. */
+function entryStart(text: string, start: number): number {
+  let at = start;
+  while (at > 0 && ' \t-'.includes(text[at - 1]!)) at--;
+  return at;
+}

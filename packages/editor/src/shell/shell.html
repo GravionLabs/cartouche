@@ -1,5 +1,21 @@
 @if (shown().length > 0) {
-  <cx-document-tabs />
+  <div class="bar">
+    <cx-document-tabs />
+    <button
+      #sourceToggle
+      class="source-toggle"
+      hx-button
+      type="button"
+      variant="text"
+      severity="secondary"
+      [attr.aria-pressed]="source.open()"
+      hx-tooltip="Show the diagram as text"
+      (click)="source.setOpen(!source.open())"
+    >
+      <cx-icon name="code" />
+      Source
+    </button>
+  </div>
 }
 @if (failure(); as message) {
   <p class="error" role="alert">{{ message }}</p>
@@ -8,7 +24,7 @@
   @if (document.store.error(); as message) {
     <p class="error" role="alert">{{ message }}</p>
   }
-  <div class="editor">
+  <div #body class="editor">
     <div class="canvas">
       <ng-container
         *ngComponentOutlet="
@@ -32,6 +48,30 @@
         "
       />
     </aside>
+    @if (source.open()) {
+      <div
+        class="resizer"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize the source panel"
+        tabindex="0"
+        [attr.aria-valuenow]="source.width()"
+        [attr.aria-valuemin]="minWidth"
+        (pointerdown)="startResize($event)"
+        (keydown)="resizeKey($event)"
+      ></div>
+      @defer (on immediate) {
+        <cx-source-panel
+          [document]="document"
+          [style.width.px]="source.width()"
+          (closed)="closeSource()"
+        />
+      } @error {
+        <p class="error" role="alert">
+          The source panel could not be loaded. Check your connection and reload the page.
+        </p>
+      }
+    }
   </div>
 } @empty {
   <div class="empty">

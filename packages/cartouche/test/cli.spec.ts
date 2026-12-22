@@ -65,7 +65,6 @@ function installDependencies(from: string, manifest: string, modules: string): v
 }
 
 beforeAll(() => {
-  execFileSync('pnpm', ['run', 'build'], { cwd: packageDir, stdio: 'pipe' });
   project = mkdtempSync(join(tmpdir(), 'cartouche-'));
   const packed = execFileSync('npm', ['pack', '--json', '--pack-destination', project], {
     cwd: packageDir,
@@ -177,7 +176,7 @@ describe('cartouche lint', () => {
 
   it.each([
     ['no command', []],
-    ['an unknown command', ['export', 'valid.uml.yaml']],
+    ['an unknown command', ['convert', 'valid.uml.yaml']],
     ['no files', ['lint']],
     ['an unknown option', ['lint', '--fix', 'valid.uml.yaml']],
     ['an unknown format', ['lint', '--format', 'xml', 'valid.uml.yaml']],
@@ -219,6 +218,21 @@ describe('the package', () => {
     for (const file of ['LICENSE-APACHE', 'LICENSE-MIT']) {
       expect(readFileSync(join(installed, file), 'utf8')).not.toBe('');
     }
+  });
+
+  it('draws a PNG with what an install has', () => {
+    const { status, stderr } = cartouche(
+      'export',
+      'valid.uml.yaml',
+      '--to',
+      'png',
+      '--out',
+      'v.png',
+    );
+
+    expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
+    expect(readFileSync(join(project, 'v.png')).subarray(1, 4).toString()).toBe('PNG');
+    expect(readFileSync(join(installed, 'dist', 'fonts', 'LICENSE'), 'utf8')).not.toBe('');
   });
 
   it('offers its functions to other programs', () => {
