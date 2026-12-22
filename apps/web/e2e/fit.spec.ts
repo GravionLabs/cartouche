@@ -198,7 +198,8 @@ classes:
 
   const inspector = page.locator('cx-inspector-frame');
   await expect(inspector).toBeVisible();
-  expect(await places(page)).not.toBe(before);
+  // The view waits for a second click before it moves.
+  await expect.poll(() => places(page)).not.toBe(before);
   const panel = (await inspector.boundingBox())!;
   const shown = (await right.boundingBox())!;
   // It would have been under the panel, and is not now.

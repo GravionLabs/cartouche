@@ -329,9 +329,13 @@ describe('Canvas', () => {
         await fixture.whenStable();
         frames = [];
         vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame));
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       });
 
-      afterEach(() => vi.unstubAllGlobals());
+      afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+      });
 
       async function selectElsewhere(...ids: string[]): Promise<void> {
         selection().set(ids);
@@ -350,28 +354,85 @@ describe('Canvas', () => {
       }
 
       /** The panel of {@link underPanel}, as one that a selection opens. */
-      function opensWithSelection(): void {
+      function opensWithSelection(): HTMLElement {
         const controls = fixture.debugElement
           .query(By.directive(Canvas))
           .injector.get(CanvasControls);
         const panel = document.createElement('aside');
         vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue(box(700, 0, 300, 600));
         controls.cover(panel, true, true);
+        return panel;
+      }
+
+      /** An event of the pointer on the canvas, at this place of the window. */
+      const pointer = (type: string, clientX: number, clientY = 0) =>
+        element
+          .querySelector('f-flow')!
+          .dispatchEvent(new MouseEvent(type, { bubbles: true, clientX, clientY }));
+
+      /** A click at a point under the panel. */
+      function clickUnderPanel(): void {
+        pointer('pointerdown', 750, 100);
+        flowSelects('far');
+        pointer('pointerup', 750, 100);
+        TestBed.tick();
+        drawFrames();
       }
 
       it('shows a clicked element that the panel it opens would cover', () => {
         opensWithSelection();
 
         press('far');
+        vi.advanceTimersByTime(499);
+        // A second click may still come: nothing moves yet.
+        expect(at()).toEqual({ x: 0, y: 0 });
+        vi.advanceTimersByTime(1);
 
         expect(at()).toEqual({ x: -530, y: 160 });
       });
+
+      it('waits for a second press that still holds before it moves the view', () => {
+        opensWithSelection();
+
+        press('far');
+        pointer('pointerdown', 0);
+        vi.advanceTimersByTime(500);
+        expect(at()).toEqual({ x: 0, y: 0 });
+        pointer('pointerup', 0);
+
+        expect(at()).toEqual({ x: -530, y: 160 });
+      });
+
+      it('lets a second press at the clicked point through the panel, for a while', () => {
+        const panel = opensWithSelection();
+
+        clickUnderPanel();
+        expect(panel.style.pointerEvents).toBe('none');
+        vi.advanceTimersByTime(500);
+
+        expect(panel.style.pointerEvents).toBe('');
+      });
+
+      it.each(['pointermove', 'pointerdown'])(
+        'gives the panel its presses back at a %s elsewhere',
+        (type) => {
+          const panel = opensWithSelection();
+
+          clickUnderPanel();
+          pointer(type, 752, 100);
+          expect(panel.style.pointerEvents).toBe('none');
+          pointer(type, 800, 100);
+
+          expect(panel.style.pointerEvents).toBe('');
+        },
+      );
 
       it('leaves the view at a click beside that panel, and after a drag under it', () => {
         opensWithSelection();
 
         press('near');
         press('far', 100);
+        vi.advanceTimersByTime(500);
 
         expect(at()).toEqual({ x: 0, y: 0 });
       });

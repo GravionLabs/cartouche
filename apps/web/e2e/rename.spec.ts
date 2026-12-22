@@ -91,3 +91,61 @@ test('edit the texts of a sequence diagram with a double click', async ({ page }
   await canvas.locator('.head .name').filter({ hasText: 'Guest' }).dblclick();
   await expect(field).toHaveCount(0);
 });
+
+const WIDE_CLASSES = `kind: class-diagram
+version: 1
+name: Wide
+classes:
+  - { id: left, name: Left, position: { x: 0, y: 200 } }
+  - { id: right, name: Right, position: { x: 1400, y: 200 } }
+`;
+
+const WIDE_SEQUENCE = `kind: sequence-diagram
+version: 1
+name: Wide
+participants:
+  - { id: a, name: Alpha, kind: control }
+  - { id: b, name: Bravo, kind: control }
+  - { id: c, name: Charlie, kind: control }
+  - { id: d, name: Delta, kind: control }
+  - { id: e, name: Echo, kind: control }
+  - { id: f, name: Foxtrot, kind: control }
+  - { id: g, name: Golf, kind: control }
+  - { id: h, name: Right, kind: control }
+messages:
+  - { id: go, from: a, to: h, text: go, kind: sync }
+`;
+
+// Where the click opens the inspector over the name. A person's two clicks leave it the time to do
+// so, which `dblclick()` of Playwright does not.
+for (const [kind, file, content] of [
+  ['class', 'wide.uml.yaml', WIDE_CLASSES],
+  ['sequence', 'wide.sequence.yaml', WIDE_SEQUENCE],
+] as const) {
+  for (const width of [1280, 1600]) {
+    test(`a slow double click renames under the inspector: ${kind}, ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openFile(page, file, content);
+      const canvas = page.locator(`cx-${kind}-canvas`);
+      const name = canvas.locator('.name', { hasText: 'Right' });
+      const field = canvas.getByRole('textbox', { name: 'Name' });
+      const box = (await name.boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+
+      await page.mouse.click(x, y);
+      // It has opened over the name.
+      const inspector = page.locator('cx-inspector-frame');
+      await expect(inspector).toBeVisible();
+      const panel = (await inspector.boundingBox())!;
+      expect(x).toBeGreaterThan(panel.x);
+      await page.waitForTimeout(150);
+      await page.mouse.down({ clickCount: 2 });
+      await page.mouse.up({ clickCount: 2 });
+
+      await expect(field).toBeFocused();
+    });
+  }
+}
