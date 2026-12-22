@@ -28,10 +28,7 @@ export function removeElements(diagram: SequenceDiagram, ids: readonly string[])
 export function dropNodes(diagram: SequenceDiagram, moves: readonly CanvasMove[]): SequenceDiagram {
   const layout = layoutSequenceDiagram(diagram);
   const participants = reorderParticipants(diagram, layout, moves);
-  // From the top, so that several messages keep their order.
-  return [...moves]
-    .sort((a, b) => a.position.y - b.position.y)
-    .reduce((next, move) => dropMessage(next, layout, move), participants);
+  return dropMessages(participants, layout, moves);
 }
 
 function reorderParticipants(
@@ -50,43 +47,74 @@ function reorderParticipants(
     .reduce((next, { id }, index) => moveParticipant(next, id, index), diagram);
 }
 
-/** `layout` is that of the diagram as it was shown when the message was dragged. */
-function dropMessage(
+/**
+ * `diagram` has the messages as they were shown when they were dragged, and `layout` is that of this
+ * view. Each message is put by the height it was dropped at, one after the other.
+ */
+function dropMessages(
   diagram: SequenceDiagram,
   layout: SequenceDiagramLayout,
-  { id, position }: CanvasMove,
+  moves: readonly CanvasMove[],
 ): SequenceDiagram {
-  const route = layout.routes.get(id);
-  const box = layout.elements.get(id);
-  if (!route || !box) return diagram;
-  const y = route[0]!.y + position.y - box.y;
-  if (y === route[0]!.y) return diagram;
-  return moveMessage(diagram, id, placeAt(diagram, layout, id, y));
+  const drops = moves.flatMap(({ id, position }) => {
+    const route = layout.routes.get(id);
+    const box = layout.elements.get(id);
+    if (!route || !box) return [];
+    const y = route[0]!.y + position.y - box.y;
+    return y === route[0]!.y ? [] : [{ id, y }];
+  });
+  // The heights of the arrows that are where they belong: a dropped one only once it is put.
+  const arrows = new Map([...layout.routes].map(([id, route]) => [id, route[0]!.y]));
+  for (const { id } of drops) arrows.delete(id);
+  const frames = fragmentsOf(diagram).map(({ elementId }) => elementId);
+
+  // From the top, so that several messages keep their order.
+  return drops
+    .sort((a, b) => a.y - b.y)
+    .reduce((next, { id, y }) => {
+      const place = placeAt(next, layout, frames, arrows, id, y);
+      arrows.set(id, y);
+      return moveMessage(next, id, place);
+    }, diagram);
+}
+
+/** The frames of a diagram with their element ids, in the order of the file. */
+function fragmentsOf(
+  diagram: SequenceDiagram,
+): { readonly fragment: Fragment; readonly elementId: string }[] {
+  return sequenceElements(diagram).flatMap(({ elementId, path }) => {
+    const value = path.reduce<unknown>(
+      (at, step) => (at as Record<string | number, unknown>)[step],
+      diagram,
+    ) as SequenceItem;
+    return path[0] === 'messages' && isFragment(value) ? [{ fragment: value, elementId }] : [];
+  });
 }
 
 /**
  * The place for a message whose arrow is at the height `y`: in the innermost frame around that
  * height, behind the entries above it.
+ *
+ * Element ids of frames are paths and change when a message leaves the list above one, so `layout`
+ * knows each frame by its id in `frames`. Moving messages keeps the frames and their order.
  */
-export function placeAt(
+function placeAt(
   diagram: SequenceDiagram,
   layout: SequenceDiagramLayout,
+  frames: readonly string[],
+  arrows: ReadonlyMap<string, number>,
   id: string,
   y: number,
 ): Place {
-  // The layout knows the diagram it was made from; a fragment is found again by its identity.
-  const elementIds = new Map<unknown, string>(
-    sequenceElements(diagram).map(({ elementId, path }) => [
-      path.reduce<unknown>(
-        (value, step) => (value as Record<string | number, unknown>)[step],
-        diagram,
-      ),
-      elementId,
+  const ids = new Map(
+    fragmentsOf(diagram).map(({ fragment, elementId }, i) => [
+      fragment,
+      { now: elementId, shown: frames[i]! },
     ]),
   );
   const middle = (item: SequenceItem): number | undefined => {
-    if (!isFragment(item)) return layout.routes.get(item.id)?.[0]?.y;
-    const box = layout.elements.get(elementIds.get(item)!);
+    if (!isFragment(item)) return arrows.get(item.id);
+    const box = layout.elements.get(ids.get(item)!.shown);
     return box && box.y + box.height / 2;
   };
 
@@ -94,11 +122,11 @@ export function placeAt(
     const others = items.filter((item) => isFragment(item) || item.id !== id);
     for (const item of others) {
       if (!isFragment(item)) continue;
-      const fragment = elementIds.get(item)!;
-      const box = layout.elements.get(fragment);
+      const { now, shown } = ids.get(item)!;
+      const box = layout.elements.get(shown);
       if (!box || y <= box.y || y >= box.y + box.height) continue;
-      const branch = (layout.dividers.get(fragment) ?? []).filter((line) => line < y).length;
-      return within(branchOf(item, branch), { fragment, branch });
+      const branch = (layout.dividers.get(shown) ?? []).filter((line) => line < y).length;
+      return within(branchOf(item, branch), { fragment: now, branch });
     }
     const index = others.findIndex((item) => (middle(item) ?? -Infinity) > y);
     return { ...place, index: index < 0 ? others.length : index };

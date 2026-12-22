@@ -73,6 +73,20 @@ describe('dropNodes', () => {
     ]);
   });
 
+  it('drops several messages into a frame below them', () => {
+    const y = arrowY('inside');
+    const next = dropNodes(diagram, [to('second', y + 6), to('first', y + 5)]);
+
+    expect(ids(next.messages)).toEqual([[['inside', 'first', 'second'], ['other']], 'last']);
+  });
+
+  it('keeps the order of several messages that move up past others', () => {
+    const y = arrowY('first');
+    const next = dropNodes(diagram, [to('second', y - 10), to('last', y - 5)]);
+
+    expect(ids(next.messages)).toEqual(['second', 'last', 'first', [['inside'], ['other']]]);
+  });
+
   it('stores no coordinate', () => {
     const next = dropNodes(diagram, [to('second', arrowY('first') - 5), drop('a', 900, 70)]);
 

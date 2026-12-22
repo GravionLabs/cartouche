@@ -1,6 +1,10 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { parseSequenceDiagram, type SequenceDiagram } from '@gravionlabs/cartouche-uml';
+import {
+  layoutSequenceDiagram,
+  parseSequenceDiagram,
+  type SequenceDiagram,
+} from '@gravionlabs/cartouche-uml';
 import { Canvas } from '../../canvas/canvas';
 import type { OpenDocument } from '../../documents/document-registry';
 import { DocumentRegistry } from '../../documents/document-registry';
@@ -63,6 +67,29 @@ describe('sequence diagram editor', () => {
     expect(all('f-connection.cx-dashed')).toHaveLength(1);
     expect(all('.cx-seq-message .cx-port')).toHaveLength(10);
     expect(all('f-minimap')).toHaveLength(1);
+  });
+
+  it('puts a cross at the end of a destroy arrow, also in a branch', async () => {
+    const model = parseSequenceDiagram(
+      SAMPLE.replace(
+        'text: store\n            kind: sync',
+        'text: store\n            kind: destroy',
+      ),
+    );
+    await show(model);
+    const { routes, elements, lifelines } = layoutSequenceDiagram(model);
+    const end = routes.get('other')!.at(-1)!.y;
+    expect(end).toBeLessThan(lifelines.get('c')!.bottom);
+
+    const crosses = canvas()
+      .nodes()
+      .flatMap((node) => ('crosses' in node ? [{ id: node.id, at: node.crosses }] : []))
+      .filter(({ at }) => (at as number[]).length > 0);
+    expect(crosses).toEqual([
+      { id: 'a', at: [routes.get('last')!.at(-1)!.y - elements.get('a')!.y] },
+      { id: 'c', at: [end - elements.get('c')!.y] },
+    ]);
+    expect(all('.cross')).toHaveLength(2);
   });
 
   it('gives every node a handle to drag it by', async () => {

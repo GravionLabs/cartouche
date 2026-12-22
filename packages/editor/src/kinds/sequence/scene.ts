@@ -32,7 +32,8 @@ export interface ParticipantNode extends CanvasNode {
     readonly width: number;
     readonly height: number;
   }[];
-  readonly destroyed: boolean;
+  /** Where `destroy` arrows end on the lifeline, below the top of the head. */
+  readonly crosses: readonly number[];
 }
 
 export interface MessageNode extends CanvasNode {
@@ -73,7 +74,6 @@ export function buildScene(diagram: SequenceDiagram): Scene {
   const names = new Map(diagram.participants.map(({ id, name }) => [id, name]));
   // What has no place, because it names something unknown, is not shown.
   const messages = messagesOf(diagram.messages).filter(({ id }) => layout.routes.has(id));
-  const destroyed = new Set(messages.filter((m) => m.kind === 'destroy').map((m) => m.to));
 
   const participants = diagram.participants.map(({ id, name, kind }, index): ParticipantNode => {
     const box = layout.elements.get(id)!;
@@ -93,8 +93,9 @@ export function buildScene(diagram: SequenceDiagram): Scene {
       activations: layout.activations
         .filter((activation) => activation.participant === id)
         .map(({ rect }) => ({ ...rect, x: rect.x - box.x, y: rect.y - box.y })),
-      // The layout ends the lifeline early only if every way through the frames destroys.
-      destroyed: destroyed.has(id),
+      crosses: messages
+        .filter((message) => message.kind === 'destroy' && message.to === id)
+        .map((message) => layout.routes.get(message.id)!.at(-1)!.y - box.y),
     };
   });
 
