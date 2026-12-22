@@ -1,0 +1,54 @@
+kind: class-diagram
+version: 1
+name: Composite
+description: Files and folders are treated alike, and a folder holds more of both.
+direction: top-bottom
+classes:
+  - id: entry
+    name: Entry
+    abstract: true
+    attributes:
+      - visibility: "#"
+        name: name
+        type: string
+    methods:
+      - visibility: +
+        name: size
+        returns: number
+  - id: file
+    name: File
+    attributes:
+      - visibility: "-"
+        name: bytes
+        type: number
+    methods:
+      - visibility: +
+        name: size
+        returns: number
+  - id: folder
+    name: Folder
+    methods:
+      - visibility: +
+        name: add
+        params: "entry: Entry"
+        returns: void
+      - visibility: +
+        name: size
+        returns: number
+relations:
+  - id: file-is-entry
+    kind: inheritance
+    from: file
+    to: entry
+  - id: folder-is-entry
+    kind: inheritance
+    from: folder
+    to: entry
+  - id: folder-entries
+    kind: composition
+    from: folder
+    to: entry
+    label: entries
+    multiplicity:
+      from: "1"
+      to: 0..*

@@ -45,7 +45,10 @@ const editor = {
   ...boxEditor,
   load: async () => ({ ...(await boxEditor.load()), kind }),
   description: 'Boxes in a row.',
-  sample: { name: 'Three boxes', load: async () => 'Three\nx\ny\nz' },
+  samples: [
+    { name: 'One box', description: 'A single box.', load: async () => 'One\nx' },
+    { name: 'Three boxes', description: 'Three in a row.', load: async () => 'Three\nx\ny\nz' },
+  ],
 };
 
 describe('Shell menus', () => {
@@ -317,7 +320,7 @@ describe('Shell menus', () => {
       await click('[data-file=new]');
 
       expect(dialog()?.open).toBe(true);
-      expect(element.querySelectorAll('cx-new-dialog li')).toHaveLength(1);
+      expect(element.querySelectorAll('cx-new-dialog .kinds > li')).toHaveLength(1);
       expect(element.querySelector('cx-new-dialog li')?.textContent).toContain('Boxes in a row.');
 
       await click('[data-start=empty]');
@@ -327,9 +330,16 @@ describe('Shell menus', () => {
       expect(registry.active()?.store.model()).toEqual({ title: 'Untitled', boxes: ['a', 'b'] });
     });
 
-    it('starts from the sample of the kind', async () => {
+    it('lists the samples of the kind with title and description, and starts from one', async () => {
       await click('[data-file=new]');
-      await click('[data-start=sample]');
+      const samples = [...element.querySelectorAll('cx-new-dialog [data-start=sample]')];
+      expect(samples.map((s) => [...s.children].map((c) => c.textContent))).toEqual([
+        ['One box', 'A single box.'],
+        ['Three boxes', 'Three in a row.'],
+      ]);
+
+      (samples[1] as HTMLButtonElement).click();
+      await settle();
 
       expect(registry.active()?.store.name()).toBe('Three boxes');
       expect(registry.active()?.store.model()).toEqual({ title: 'Three', boxes: ['x', 'y', 'z'] });

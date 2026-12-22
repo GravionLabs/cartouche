@@ -11,3 +11,7 @@ declare module '*.html' {
   const text: string;
   export default text;
 }
+declare module '*.uml.yaml' {
+  const text: string;
+  export default text;
+}

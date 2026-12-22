@@ -1,5 +1,6 @@
 import type { ClassDiagram } from '@gravionlabs/cartouche-uml';
 import type { DiagramEditorKind } from '../../documents/editor-kind';
+import { CLASS_SAMPLES } from './samples';
 
 /**
  * The editor of class diagrams. Its components and the functions of the kind are a chunk that is
@@ -11,5 +12,5 @@ export const classDiagramEditor: DiagramEditorKind<ClassDiagram> = {
   filePatterns: ['*.uml.yaml', '*.uml.json'],
   load: () => import('./class-diagram-module').then((m) => m.classDiagramModule),
   description: 'Classes, their members and relations, in packages.',
-  sample: { name: 'Orders', load: () => import('./class-sample').then((m) => m.CLASS_SAMPLE) },
+  samples: CLASS_SAMPLES,
 };

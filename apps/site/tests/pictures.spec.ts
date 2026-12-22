@@ -1,9 +1,10 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assetOf, writeAssets } from '../src/lib/assets';
-import { drawPictures } from '../src/lib/pictures';
+import { drawPictures, drawSamples } from '../src/lib/pictures';
+import { readSamples } from '../src/lib/samples';
 
 const repo = fileURLToPath(new URL('../../..', import.meta.url));
 
@@ -27,7 +28,7 @@ describe('the pictures of the examples', () => {
   it('are written into the built site, next to the logo', () => {
     const out = mkdtempSync(join(tmpdir(), 'site-'));
     writeAssets(repo, out);
-    for (const [name, svg] of pictures) {
+    for (const [name, svg] of [...pictures, ...drawSamples(repo)]) {
       expect(readFileSync(join(out, 'images', name), 'utf8')).toBe(svg);
     }
     expect(readFileSync(join(out, 'logo.svg'), 'utf8')).toContain('<svg');
@@ -38,5 +39,24 @@ describe('the pictures of the examples', () => {
     const [name, svg] = [...pictures][0]!;
     expect(assetOf(repo, `/cartouche/images/${name}`)).toBe(svg);
     expect(assetOf(repo, '/cartouche/images/%2e%2e/index.md')).toBeNull();
+  });
+});
+
+describe('the samples', () => {
+  const samples = readSamples(repo);
+  const files = readdirSync(join(repo, 'samples'));
+
+  it('are every file of samples/, with title and description', () => {
+    expect(samples.map(({ id }) => `${id}.uml.yaml`)).toEqual(files.sort());
+    for (const { title, description } of samples) {
+      expect(title).not.toBe('');
+      expect(description).not.toBe('');
+    }
+  });
+
+  it('are drawn in light and dark', () => {
+    expect([...drawSamples(repo).keys()]).toEqual(
+      samples.flatMap(({ id }) => [`samples/${id}-light.svg`, `samples/${id}-dark.svg`]),
+    );
   });
 });

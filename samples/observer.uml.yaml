@@ -1,0 +1,72 @@
+kind: class-diagram
+version: 1
+name: Observer
+description: A subject tells the observers that subscribed to it when its state changes.
+direction: top-bottom
+classes:
+  - id: subject
+    name: Subject
+    methods:
+      - visibility: +
+        name: attach
+        params: "observer: Observer"
+        returns: void
+      - visibility: +
+        name: detach
+        params: "observer: Observer"
+        returns: void
+      - visibility: "#"
+        name: notify
+        returns: void
+  - id: observer
+    name: Observer
+    stereotype: interface
+    methods:
+      - visibility: +
+        name: update
+        params: "temperature: number"
+        returns: void
+  - id: weather-station
+    name: WeatherStation
+    attributes:
+      - visibility: "-"
+        name: temperature
+        type: number
+    methods:
+      - visibility: +
+        name: measure
+        returns: void
+  - id: display
+    name: Display
+    methods:
+      - visibility: +
+        name: update
+        params: "temperature: number"
+        returns: void
+  - id: alarm
+    name: FrostAlarm
+    methods:
+      - visibility: +
+        name: update
+        params: "temperature: number"
+        returns: void
+relations:
+  - id: station-is-subject
+    kind: inheritance
+    from: weather-station
+    to: subject
+  - id: subject-observers
+    kind: aggregation
+    from: subject
+    to: observer
+    label: observers
+    multiplicity:
+      to: 0..*
+  - id: display-realizes-observer
+    kind: realization
+    from: display
+    to: observer
+  - id: alarm-realizes-observer
+    kind: realization
+    from: alarm
+    to: observer

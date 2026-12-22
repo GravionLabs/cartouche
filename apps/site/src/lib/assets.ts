@@ -1,5 +1,5 @@
 // The files the site serves by their address and that Astro does not bundle: the logo, the images of
-// the pages, and the pictures of the examples, which are drawn here. The copies of those pictures in
+// the pages, and the pictures of the examples and the samples, which are drawn here. The copies of those pictures in
 // `docs/images/examples` are what GitHub shows; a test keeps them equal to the drawn ones.
 // Adapted from apps/site/src/lib/assets.ts of GravionLabs/ariadne at 58d8016.
 
@@ -7,7 +7,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } 
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
-import { drawPictures } from './pictures';
+import { drawPictures, drawSamples } from './pictures';
 
 /** `[address on the site, path in the repository]`. */
 const SITE_ASSETS: readonly (readonly [string, string])[] = [
@@ -23,7 +23,7 @@ const TYPES: Readonly<Record<string, string>> = {
 /** What the dev server answers to the address `url`, or null when it is no asset. */
 export function assetOf(repoRoot: string, url: string): string | Buffer | null {
   const path = decodeURIComponent(url.split('?')[0] ?? '');
-  for (const [name, svg] of drawPictures(repoRoot)) {
+  for (const [name, svg] of [...drawPictures(repoRoot), ...drawSamples(repoRoot)]) {
     if (path.endsWith(`/images/${name}`)) return svg;
   }
   for (const [address, source] of SITE_ASSETS) {
@@ -44,7 +44,7 @@ export function writeAssets(repoRoot: string, outDir: string): void {
     mkdirSync(dirname(target), { recursive: true });
     cpSync(resolve(repoRoot, source), target, { recursive: true });
   }
-  for (const [name, svg] of drawPictures(repoRoot)) {
+  for (const [name, svg] of [...drawPictures(repoRoot), ...drawSamples(repoRoot)]) {
     const target = join(outDir, 'images', name);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, svg);

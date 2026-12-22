@@ -59,6 +59,10 @@ These pictures are drawn from the files in [docs/examples](../examples/) by the 
   <img src="../images/examples/place-order-light.svg" alt="How an order is placed">
 </picture>
 
+## Samples
+
+The **New…** dialog of the editor offers samples of both kinds, among them common design patterns. They are the files of [samples](../../samples/).
+
 ## Run the editor
 
 ```sh

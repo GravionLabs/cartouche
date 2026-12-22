@@ -2,6 +2,8 @@
 
 import { classDiagramKind, sequenceDiagramKind } from '@gravionlabs/cartouche-uml';
 
+export { classDiagramKind, sequenceDiagramKind };
+
 /** The example of `docs/examples` that is drawn for each kind, and how its pictures are called. */
 export const EXAMPLES = [
   { file: 'order-domain.uml.yaml', kind: classDiagramKind, alt: 'A class diagram of orders' },
