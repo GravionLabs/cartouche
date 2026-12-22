@@ -57,13 +57,13 @@ Between YAML and JSON nothing of the diagram is lost, but comments, anchors and 
 
 ### Mermaid
 
-`convert` also reads a Mermaid class diagram: a `*.mmd` or `*.mermaid` file, or a `*.md` or `*.markdown` file with exactly one Mermaid block.
+`convert` also reads a Mermaid class or sequence diagram: a `*.mmd` or `*.mermaid` file, or a `*.md` or `*.markdown` file with exactly one Mermaid block.
 
 ```sh
 cartouche convert diagram.mmd --to yaml --out diagram.uml.yaml
 ```
 
-What Cartouche has no place for is left out and named on standard error; [the guide](class-diagrams.md#from-mermaid) lists it. A syntax error is reported with its line and column and ends with `1`, as does a Markdown file with no or several Mermaid blocks.
+What Cartouche has no place for is left out and named on standard error; the guides of [class diagrams](class-diagrams.md#from-mermaid) and [sequence diagrams](sequence-diagrams.md#from-mermaid) list it. A syntax error is reported with its line and column and ends with `1`, as does a Markdown file with no or several Mermaid blocks.
 
 ## Compare
 

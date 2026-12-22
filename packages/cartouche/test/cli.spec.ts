@@ -264,6 +264,53 @@ describe('cartouche convert of Mermaid', () => {
   });
 });
 
+describe('cartouche convert of a Mermaid sequence diagram', () => {
+  const MERMAID = 'sequenceDiagram\n  Alice->>+Bob: hello\n  Bob-->>-Alice: hi\n';
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+
+  it('converts a Mermaid file into a diagram without findings', () => {
+    save('talk.mmd', MERMAID);
+
+    expect(cartouche('convert', 'talk.mmd', '--to', 'yaml', '--out', 'talk.uml.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    expect(readFileSync(join(project, 'talk.uml.yaml'), 'utf8')).toContain(
+      'kind: sequence-diagram',
+    );
+    expect(cartouche('lint', 'talk.uml.yaml')).toEqual({ status: 0, stdout: '', stderr: '' });
+  });
+
+  it('reads the Mermaid block of a Markdown file, and names what it leaves out', () => {
+    save('talk.md', `# Talk\n\n\`\`\`mermaid\n${MERMAID}  autonumber\n\`\`\`\n`);
+
+    const { status, stdout, stderr } = cartouche('convert', 'talk.md', '--to', 'json');
+
+    expect(status).toBe(0);
+    expect(stderr).toBe('cartouche: The numbering of messages (autonumber) is left out.\n');
+    expect(JSON.parse(stdout)).toMatchObject({ name: 'talk', participants: [{}, {}] });
+  });
+
+  it('names line and column of a syntax error', () => {
+    save('bad.md', 'x\n\n```mermaid\nsequenceDiagram\n  A->B\n```\n');
+
+    const { status, stderr } = cartouche('convert', 'bad.md', '--to', 'yaml');
+
+    expect(status).toBe(1);
+    expect(stderr.startsWith('bad.md:5:7: error format: ')).toBe(true);
+  });
+
+  it('says that other kinds of Mermaid diagrams are not read', () => {
+    save('flow.mmd', 'flowchart TD\n');
+
+    const { status, stderr } = cartouche('convert', 'flow.mmd', '--to', 'yaml');
+
+    expect(status).toBe(1);
+    expect(stderr).toContain('Only class and sequence diagrams are read');
+  });
+});
+
 describe('cartouche convert', () => {
   const read = (name: string) => readFileSync(join(project, name), 'utf8');
   const JSON_FORM = `{
