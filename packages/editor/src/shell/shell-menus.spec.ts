@@ -237,6 +237,20 @@ describe('Shell menus', () => {
       );
     });
 
+    it.each([
+      ['Order 2.0', 'Order 2.0'],
+      ['order.uml.yaml', 'order'],
+      ['order.boxes', 'order'],
+    ])('names the exports of %s without a file %s', async (name, baseName) => {
+      await setUp();
+      await registry.open(editor, { model: { title: name, boxes: ['x'] }, name });
+      await settle();
+
+      await click('[data-action=export]');
+
+      expect(offered()[0]?.[0]).toBe(`${baseName}.svg`);
+    });
+
     it('downloads and copies the chosen file', async () => {
       await setUp();
       await open('a', 'x', 'y');

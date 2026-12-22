@@ -160,9 +160,14 @@ export class MemoryHost implements Host {
     const picked = this.picked;
     this.picked = undefined;
     if (this.takeCancel() || !picked?.length) return null;
-    const opened = picked
-      .slice(0, options.multiple ? undefined : 1)
-      .map((name) => this.readNow(name));
+    const opened: OpenedFile[] = [];
+    for (const name of picked.slice(0, options.multiple ? undefined : 1)) {
+      try {
+        opened.push(this.readNow(name));
+      } catch (error) {
+        options.failed?.(error as HostError);
+      }
+    }
     for (const file of opened) this.remember(file.ref.name);
     return opened;
   }
