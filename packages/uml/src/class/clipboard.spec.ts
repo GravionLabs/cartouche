@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addClass,
+  addPackage,
   type ClassDiagram,
   copyClassElements,
   layoutClassDiagram,
@@ -155,6 +157,45 @@ describe('pasting classes and packages', () => {
 
     expect(diagram.classes.every((c) => c.position === undefined)).toBe(true);
     expect(diagram.classes.slice(0, 3)).toEqual(before.classes);
+  });
+
+  describe('into a diagram that is only partly arranged', () => {
+    const apart = parseClassDiagram(`kind: class-diagram
+version: 1
+name: Apart
+classes:
+  - { id: a, name: A, position: { x: 0, y: 0 } }
+  - { id: b, name: B, position: { x: 3000, y: 0 } }
+`);
+    const places = (diagram: ClassDiagram, of: ClassDiagram) => {
+      const { elements } = layoutClassDiagram(diagram);
+      return [...of.packages, ...of.classes].map((e) => elements.get(e.id));
+    };
+
+    it.each([
+      ['package', addPackage(apart, { name: 'New' })],
+      ['class', addClass(apart, { name: 'New' })],
+    ])('puts a copy beside its original with one unplaced %s', (_, before) => {
+      const { diagram } = pasteClassElements(before, copyClassElements(before, ['a'])!);
+      const pasted = added(before, diagram).classes[0]!;
+
+      expect(pasted.position!.x).toBeGreaterThan(0);
+      expect(pasted.position!.x).toBeLessThan(400);
+      expect(pasted.position!.y).toBe(0);
+      expect(places(diagram, before)).toEqual(places(before, before));
+    });
+
+    it.each([
+      ['package', addPackage(OTHER, { name: 'New' })],
+      ['class', addClass(OTHER, { name: 'New' })],
+    ])('puts a copy below where beside would move an unplaced %s', (_, before) => {
+      const { diagram } = pasteClassElements(before, copyClassElements(before, ['class-1'])!);
+      const pasted = added(before, diagram).classes[0]!;
+
+      expect(pasted.position!.x).toBe(0);
+      expect(pasted.position!.y).toBeGreaterThan(0);
+      expect(places(diagram, before)).toEqual(places(before, before));
+    });
   });
 
   it('lets a copy join the package of its original', () => {

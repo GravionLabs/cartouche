@@ -51,9 +51,9 @@ export function copyClassElements(
  *
  * A class or package is taken for the original of a copied one when it has its id and name. The
  * copies then stand beside the originals, and a copy whose package was not copied joins that of its
- * original. Without originals they stand around `middle`. A diagram that is arranged by hand gets
- * them at free places; in one with elements the automatic layout places, it places the copies too,
- * as any position would move those.
+ * original. Without originals they stand around `middle`. They get free places as their positions
+ * if what is there is then drawn where it was; else the automatic layout places them, as where a
+ * position would move elements it places.
  */
 export function pasteClassElements(
   diagram: ClassDiagram,
@@ -67,7 +67,6 @@ export function pasteClassElements(
       (e) => e.id === element.id && e.name === element.name,
     );
   const originals = [...copy.packages, ...copy.classes].flatMap((e) => original(e) ?? []);
-  const arranged = [...diagram.packages, ...diagram.classes].every((e) => e.position);
   const drawn = layoutClassDiagram(diagram).elements;
   const shape = layoutClassDiagram(copy).elements;
 
@@ -79,67 +78,83 @@ export function pasteClassElements(
     if (diagram.packages.some((p) => p.id === source?.package)) joined.set(c.id, source!.package!);
   }
 
-  let offset: Point = { x: 0, y: 0 };
-  if (arranged) {
-    const block = union([...copy.packages, ...copy.classes].map((e) => shape.get(e.id)!));
-    const targets = new Set(joined.values());
-    const obstacles = [...diagram.packages, ...diagram.classes]
-      .filter((e) => !targets.has(e.id))
-      .map((e) => drawn.get(e.id)!);
-    const place = placeFor(
-      block,
-      obstacles,
-      originals.length > 0 ? union(originals.map((e) => drawn.get(e.id)!)) : undefined,
-      middle,
-      // A package grows with its classes, and must not grow over what is not its own.
-      [...targets].map((id) => ({
-        box: drawn.get(id)!,
-        foreign: obstacles.filter((other) => !overlaps(other, drawn.get(id)!)),
-      })),
-    );
-    offset = { x: place.x - block.x, y: place.y - block.y };
-  }
-  const moved = (id: string): Point => {
-    const { x, y } = shape.get(id)!;
-    return { x: x + offset.x, y: y + offset.y };
+  const block = union([...copy.packages, ...copy.classes].map((e) => shape.get(e.id)!));
+  const targets = new Set(joined.values());
+  const obstacles = [...diagram.packages, ...diagram.classes]
+    .filter((e) => !targets.has(e.id))
+    .map((e) => drawn.get(e.id)!);
+  const places = placesFor(
+    block,
+    obstacles,
+    originals.length > 0 ? union(originals.map((e) => drawn.get(e.id)!)) : undefined,
+    middle,
+    // A package grows with its classes, and must not grow over what is not its own.
+    [...targets].map((id) => ({
+      box: drawn.get(id)!,
+      foreign: obstacles.filter((other) => !overlaps(other, drawn.get(id)!)),
+    })),
+  );
+
+  /** The diagram with the copies, their block at `place`; without one they have no positions. */
+  const add = (place: Point | undefined) => {
+    const moved = (id: string): Point => {
+      const { x, y } = shape.get(id)!;
+      return { x: x + place!.x - block.x, y: y + place!.y - block.y };
+    };
+    let next = diagram;
+    const ids: string[] = [];
+    const packageIds = new Map<string, string>();
+    const classIds = new Map<string, string>();
+    for (const { id, position: _, size, ...fields } of copy.packages) {
+      next = addPackage(next, {
+        ...fields,
+        ...(place ? { position: moved(id), ...(size ? { size } : {}) } : {}),
+      });
+      packageIds.set(id, next.packages.at(-1)!.id);
+      ids.push(next.packages.at(-1)!.id);
+    }
+    for (const { id, position: _, package: own, ...fields } of copy.classes) {
+      // A package with a given size does not grow: a copy that would stick out of it stays outside.
+      let target = own === undefined ? undefined : packageIds.get(own);
+      const join = joined.get(id);
+      if (join !== undefined) {
+        const sized = diagram.packages.find((p) => p.id === join)!.size !== undefined;
+        if (!sized || (place && inside({ ...shape.get(id)!, ...moved(id) }, drawn.get(join)!))) {
+          target = join;
+        }
+      }
+      next = addClass(next, {
+        ...fields,
+        ...(target === undefined ? {} : { package: target }),
+        ...(place ? { position: moved(id) } : {}),
+      });
+      classIds.set(id, next.classes.at(-1)!.id);
+      ids.push(next.classes.at(-1)!.id);
+    }
+    for (const { id: _, from, to, ...fields } of copy.relations) {
+      const ends = { from: classIds.get(from), to: classIds.get(to) };
+      if (ends.from === undefined || ends.to === undefined) continue;
+      next = addRelation(next, { ...fields, from: ends.from, to: ends.to });
+      ids.push(next.relations.at(-1)!.id);
+    }
+    return { diagram: next, ids };
   };
 
-  let next = diagram;
-  const ids: string[] = [];
-  const packageIds = new Map<string, string>();
-  const classIds = new Map<string, string>();
-  for (const { id, position: _, size, ...fields } of copy.packages) {
-    next = addPackage(next, {
-      ...fields,
-      ...(arranged ? { position: moved(id), ...(size ? { size } : {}) } : {}),
+  /** Whether all that was there is drawn where it was; a joined package may have grown. */
+  const unmoved = (next: ClassDiagram): boolean => {
+    const after = layoutClassDiagram(next).elements;
+    return [...diagram.packages, ...diagram.classes].every(({ id }) => {
+      const [a, b] = [drawn.get(id)!, after.get(id)!];
+      const same = a.x === b.x && a.y === b.y;
+      return same && (targets.has(id) || (a.width === b.width && a.height === b.height));
     });
-    packageIds.set(id, next.packages.at(-1)!.id);
-    ids.push(next.packages.at(-1)!.id);
+  };
+
+  for (const place of places) {
+    const result = add(place);
+    if (unmoved(result.diagram)) return result;
   }
-  for (const { id, position: _, package: own, ...fields } of copy.classes) {
-    // A package with a given size does not grow: a copy that would stick out of it stays outside.
-    let target = own === undefined ? undefined : packageIds.get(own);
-    const join = joined.get(id);
-    if (join !== undefined) {
-      const sized = diagram.packages.find((p) => p.id === join)!.size !== undefined;
-      const rect = { ...shape.get(id)!, ...moved(id) };
-      if (!sized || (arranged && inside(rect, drawn.get(join)!))) target = join;
-    }
-    next = addClass(next, {
-      ...fields,
-      ...(target === undefined ? {} : { package: target }),
-      ...(arranged ? { position: moved(id) } : {}),
-    });
-    classIds.set(id, next.classes.at(-1)!.id);
-    ids.push(next.classes.at(-1)!.id);
-  }
-  for (const { id: _, from, to, ...fields } of copy.relations) {
-    const ends = { from: classIds.get(from), to: classIds.get(to) };
-    if (ends.from === undefined || ends.to === undefined) continue;
-    next = addRelation(next, { ...fields, from: ends.from, to: ends.to });
-    ids.push(next.relations.at(-1)!.id);
-  }
-  return { diagram: next, ids };
+  return add(undefined);
 }
 
 interface Grown {
@@ -148,16 +163,16 @@ interface Grown {
 }
 
 /**
- * A place for a block that covers nothing: beside `originals`, to their right or else below them;
- * without, the one nearest to `middle`.
+ * Places for a block that cover nothing, the best first: beside `originals`, to their right or else
+ * below them; without, around `middle`, the nearest first.
  */
-function placeFor(
+function placesFor(
   block: Rect,
   obstacles: readonly Rect[],
   originals: Rect | undefined,
   middle: Point | undefined,
   grown: readonly Grown[],
-): Point {
+): readonly Point[] {
   const { width, height } = block;
   const slide = (start: Point, past: (other: Rect) => Partial<Point>): Rect => {
     let rect = { ...start, width, height };
@@ -188,7 +203,8 @@ function placeFor(
       right({ x: originals.x + originals.width + GAP, y: originals.y }),
       down({ x: originals.x, y: originals.y + originals.height + GAP }),
     ];
-    return places.find(fits) ?? places[0]!;
+    const fitting = places.filter(fits);
+    return fitting.length > 0 ? fitting : places.slice(0, 1);
   }
   const all = obstacles.length > 0 ? union(obstacles) : undefined;
   const start = middle
@@ -200,7 +216,7 @@ function placeFor(
     down(start),
     slide(start, (o) => ({ x: o.x - GAP - width })),
     slide(start, (o) => ({ y: o.y - GAP - height })),
-  ].sort((a, b) => distance(a) - distance(b))[0]!;
+  ].sort((a, b) => distance(a) - distance(b));
 }
 
 function union(rects: readonly Rect[]): Rect {
