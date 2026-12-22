@@ -19,7 +19,7 @@ const TYPES: Record<string, string> = {
 };
 
 /** The files of the build; every other path is the app, as on a real server. */
-async function serve(): Promise<Server> {
+export async function serve(): Promise<Server> {
   const index = await readFile(join(ROOT, 'index.html')).catch(() => {
     throw new Error(`The web app is not built (${ROOT}). Run "pnpm build" first.`);
   });

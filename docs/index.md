@@ -30,3 +30,14 @@ features:
     details: The command line finds mistakes with file and line. The library lays diagrams out and writes SVG, Mermaid and Markdown.
     link: /guide/getting-started/#check-it
 ---
+
+## The editor
+
+<img class="dark:sl-hidden" src="images/guide/class-inspector-light.png" alt="A class diagram in the editor, with the inspector of the class Order">
+<img class="light:sl-hidden" src="images/guide/class-inspector-dark.png" alt="A class diagram in the editor, with the inspector of the class Order">
+
+<img class="dark:sl-hidden" src="images/guide/sequence-fragment-light.png" alt="A sequence diagram in the editor, with loop, alt and opt fragments">
+<img class="light:sl-hidden" src="images/guide/sequence-fragment-dark.png" alt="A sequence diagram in the editor, with loop, alt and opt fragments">
+
+<img class="dark:sl-hidden" src="images/guide/source-panel-light.png" alt="A class diagram next to its YAML in the source panel">
+<img class="light:sl-hidden" src="images/guide/source-panel-dark.png" alt="A class diagram next to its YAML in the source panel">
