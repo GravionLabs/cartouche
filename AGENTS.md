@@ -16,6 +16,7 @@ The stack, the packages and the allowed imports are decided in [ADR 0001](docs/a
 | `packages/editor-protocol/` | messages between the VS Code extension and its webview |
 | `packages/cartouche/` | the published package `@gravionlabs/cartouche` and the command `cartouche` |
 | `apps/web/`, `apps/vscode/`, `apps/desktop/`, `apps/site/` | the web app, the extension, the desktop app, the public site |
+| `skills/cartouche/`, `.claude-plugin/` | the skill for coding agents and the Claude Code plugin; a change of a format or of the command changes the skill |
 | `lint/` | own lint rules; `lint-probe/` proves that they hold |
 | `docs/adr/` | decisions |
 | `testdata/saga-kind/` | copy of Ariadne's saga core, the test of `DiagramKind` with a third kind; see its `SOURCE.txt` |

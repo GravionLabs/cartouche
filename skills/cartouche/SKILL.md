@@ -1,0 +1,212 @@
+---
+name: cartouche
+description: Write, check and export UML class diagrams and sequence diagrams as YAML files (*.uml.yaml) with the cartouche command. Use when the user wants to draw, design, document, review or check a class diagram or a sequence diagram kept in git, lint a *.uml.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
+license: MIT OR Apache-2.0
+compatibility: Needs the cartouche command (Node 22.17 or later); the skill says how to install it.
+---
+
+# Cartouche: UML class and sequence diagrams in YAML
+
+Cartouche keeps a UML diagram as a small YAML file (`*.uml.yaml`) next to the code it describes. One file holds one
+diagram; its `kind` is `class-diagram` or `sequence-diagram`. The `cartouche` command checks and draws them.
+
+Use this skill when the user asks for a class or sequence diagram that should live in the repository, or has a
+`*.uml.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
+code and write the diagram from it.
+
+## Before you start
+
+Check that the command is there:
+
+```sh
+cartouche --help
+```
+
+If it is not, ask the user before you install it. It is not in a package registry yet, so it is built from a clone
+(Node 26 and pnpm to build):
+
+```sh
+git clone https://github.com/GravionLabs/cartouche.git
+cd cartouche
+pnpm install
+pnpm --filter @gravionlabs/cartouche build
+cd packages/cartouche
+npm pack
+npm install -g ./gravionlabs-cartouche-*.tgz
+```
+
+Inside a clone of the Cartouche repository, `node packages/cartouche/dist/cli.js` works without installing.
+
+## The loop
+
+Do all four steps every time you write or change a diagram.
+
+1. **Write** the YAML file, named `<name>.uml.yaml`.
+2. **Check** it:
+
+   ```sh
+   cartouche lint docs/order.uml.yaml
+   ```
+
+3. **Fix** what it reports and lint again, until there is no error. Fix warnings too, or tell the user why one stays.
+4. **Export** it:
+
+   ```sh
+   cartouche export docs/order.uml.yaml --to svg --out docs/order.svg
+   ```
+
+### lint
+
+`cartouche lint [--format text|json] <files or globs>` prints one finding per line,
+`file:line:column: severity code: message`, and nothing when all is well. Severities are `error` (fix it), `warning`
+(probably a mistake) and `info` (a hint). A file that cannot be read as a diagram, e.g. with an unknown field, has one
+finding with the code `format`; fix it and lint again, because the other checks have not run yet.
+`--format json` gives `{ "findings": [{ file, line, column, severity, code, message, elementId }] }`.
+
+Exit codes: `0` no errors (there may be warnings and infos, so read the output), `1` errors, `2` wrong use.
+
+### export
+
+`cartouche export <file> --to svg|png|mermaid|md [--out <path>] [--theme light|dark] [--force]`
+
+- Without `--out` the result goes to standard output.
+- An existing file is replaced only with `--force`, so exporting again after a change needs it. Do not use it on a
+  file that you did not export yourself without asking.
+- `md` is a page that shows the picture as `<name>.svg` next to it, `<name>` being that of `--out`: export the SVG
+  under that name too.
+- To look at a diagram yourself (if you can read images), export a PNG and open it:
+  `cartouche export docs/order.uml.yaml --to png --out /tmp/order.png`.
+
+Exit codes: `0` written, `1` the diagram cannot be read, `2` wrong use. Export does not validate: lint first.
+
+## Rules for both formats
+
+- `kind`, `version: 1` and `name` are required. An unknown field is an error.
+- Ids are unique in the whole file. References (`from`, `to`, `package`, `on`, `after`) name ids, not names.
+- Quote values that YAML would read as something else: the visibilities `"-"`, `"#"` and `"~"`, a multiplicity that is
+  a number (`"1"`), and any text with `: ` in it.
+
+## Class diagrams
+
+Lists: `packages` (`id`, `name`), `classes` and `relations`, all optional.
+
+- A class has `id` and `name`, and may have `package`, `stereotype` (without guillemets), `abstract`, `attributes`,
+  `methods`, `notes` (list of texts) and `color`.
+- An attribute has `visibility` (`+`, `-`, `#`, `~`; required), `name` and `type`. A method has `visibility`, `name`,
+  `params` (one text, what stands between the parentheses) and `returns`.
+- A relation has `id`, `kind`, `from`, `to`, and may have `label` and `multiplicity` (`from`, `to`). Kinds:
+  `association`, `dependency`, `inheritance`, `aggregation`, `composition`, `realization`.
+- Direction: `from` of an `inheritance` is the subclass, of a `realization` the implementing class, and of an
+  `aggregation` or `composition` the whole.
+- Leave out `position` and `size`: the layout is computed. Keep the ones a file already has.
+
+```yaml
+kind: class-diagram
+version: 1
+name: Order domain
+packages:
+  - id: domain
+    name: Domain
+classes:
+  - id: order
+    name: Order
+    package: domain
+    attributes:
+      - visibility: "-"
+        name: total
+        type: Money
+    methods:
+      - visibility: +
+        name: addLine
+        params: "productId: string, quantity: number"
+        returns: void
+  - id: line
+    name: OrderLine
+    package: domain
+  - id: repository
+    name: OrderRepository
+    stereotype: interface
+    methods:
+      - visibility: +
+        name: save
+        params: "order: Order"
+        returns: Promise<void>
+  - id: sql-repository
+    name: SqlOrderRepository
+relations:
+  - id: order-lines
+    kind: composition
+    from: order
+    to: line
+    multiplicity:
+      from: "1"
+      to: 1..*
+  - id: sql-realizes-repository
+    kind: realization
+    from: sql-repository
+    to: repository
+```
+
+All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/class-diagram-format.md>
+
+## Sequence diagrams
+
+Lists: `participants` (left to right), `messages` (top to bottom) and `notes`. There are no coordinates: the order is
+the layout.
+
+- A participant has `id`, `name` and `kind`: `actor`, `participant`, `boundary`, `control`, `entity`, `database`.
+- A message has `id`, `from`, `to`, `kind` and may have `text` and `activate`. Kinds: `sync`, `async`, `reply`,
+  `create`, `destroy`. A `reply` answers an earlier `sync` in the other direction.
+- A fragment stands in the list of messages and has no `id`: `fragment` (`alt`, `opt`, `loop`, `par`, `break`),
+  `label`, `messages`, and for further branches `else` (each with `label` and `messages`). Fragments nest.
+- A note has `on` (a participant), `text`, and may have `after` (a message).
+
+```yaml
+kind: sequence-diagram
+version: 1
+name: Place order
+participants:
+  - id: customer
+    name: Customer
+    kind: actor
+  - id: shop
+    name: Shop
+    kind: control
+  - id: orders
+    name: Orders
+    kind: database
+messages:
+  - id: submit
+    from: customer
+    to: shop
+    text: submit order
+    kind: sync
+    activate: true
+  - fragment: alt
+    label: in stock
+    messages:
+      - id: save
+        from: shop
+        to: orders
+        text: save(order)
+        kind: sync
+      - id: accepted
+        from: shop
+        to: customer
+        text: accepted
+        kind: reply
+    else:
+      - label: sold out
+        messages:
+          - id: refused
+            from: shop
+            to: customer
+            text: refused
+            kind: reply
+notes:
+  - on: shop
+    after: submit
+    text: Checks the stock.
+```
+
+All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/sequence-diagram-format.md>

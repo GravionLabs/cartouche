@@ -1,0 +1,53 @@
+// The examples of the skill for coding agents (skills/cartouche) fit the format: the built command reads each of them
+// and has nothing to say.
+
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
+
+const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
+const skill = readFileSync(
+  new URL('../../../skills/cartouche/SKILL.md', import.meta.url),
+  'utf8',
+).replaceAll('\r\n', '\n');
+
+/** The fenced blocks of the skill, without the indent of a block inside a list. */
+const blocks = [...skill.matchAll(/^([ \t]*)```(\S*)\n([\s\S]*?)^\1```$/gm)].map(
+  ([, indent = '', language = '', body = '']) => ({
+    language,
+    text: body.replaceAll(new RegExp(`^${indent}`, 'gm'), ''),
+  }),
+);
+const examples = blocks
+  .filter(({ language }) => language === 'yaml')
+  .map(({ text }) => ({ name: /^kind: (.*)$/m.exec(text)?.[1] ?? 'no kind', text }));
+
+const folder = mkdtempSync(join(tmpdir(), 'cartouche-skill-'));
+afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+describe('the examples of the skill', () => {
+  it('are one of each format', () => {
+    expect(examples.map(({ name }) => name).sort()).toEqual(['class-diagram', 'sequence-diagram']);
+  });
+
+  it('are all in blocks marked yaml, so that none goes unchecked', () => {
+    const others = blocks.filter(({ language }) => language !== 'yaml');
+
+    expect(others.filter(({ text }) => /^\s*kind:/m.test(text))).toEqual([]);
+  });
+
+  it.each(examples)('$name: cartouche lint finds nothing', ({ text }) => {
+    writeFileSync(join(folder, 'example.uml.yaml'), text);
+
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [cli, 'lint', 'example.uml.yaml'],
+      { cwd: folder, encoding: 'utf8' },
+    );
+
+    expect({ status, stdout, stderr }).toEqual({ status: 0, stdout: '', stderr: '' });
+  });
+});
