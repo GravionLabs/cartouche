@@ -27,12 +27,16 @@ const style = (locator: Locator, property: string, pseudo?: string) =>
 
 const button = (page: Page, id: string) => page.locator(`hx-app-toolbar [data-file="${id}"]`);
 
+/** The buttons fade into their hover color; with reduced motion they have it at once. */
+const withoutFading = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' });
+
 async function open(page: Page): Promise<void> {
   await openFile(page, NAME, await readFile(SAMPLE, 'utf8'));
   await expect(page.locator('cx-document-tabs [role=tab]')).toHaveCount(1);
 }
 
 test('the top bar and the tabs have their sizes', async ({ page }) => {
+  await withoutFading(page);
   await open(page);
 
   expect((await page.locator('hx-app-toolbar').boundingBox())!.height).toBe(52);
@@ -199,6 +203,7 @@ test('a narrow bar with a notice and an error keeps every button in reach', asyn
 });
 
 test('the dialog of New looks the same from the bar and from the page', async ({ page }) => {
+  await withoutFading(page);
   const looks = async () => {
     const dialog = page.locator('cx-new-dialog dialog');
     await expect(dialog).toBeVisible();
