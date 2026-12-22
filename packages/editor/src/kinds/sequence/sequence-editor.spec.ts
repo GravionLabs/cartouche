@@ -116,6 +116,21 @@ describe('sequence diagram editor', () => {
     expect(flow().getAttribute('role')).toBe('application');
   });
 
+  it('marks a message with findings, on its node and in its name', async () => {
+    // A message to the participant that `last` has destroyed.
+    await show(
+      parseSequenceDiagram(
+        `${SAMPLE}  - id: late\n    from: b\n    to: a\n    text: hi\n    kind: sync\n`,
+      ),
+    );
+
+    const marked = all('.f-node[data-severity]');
+    expect(marked.map((node) => node.getAttribute('data-severity'))).toEqual(['error']);
+    expect(marked[0]!.getAttribute('aria-label')).toBe(
+      'Message 6 of 6: hi, synchronous message from Bob to Alice, 1 error',
+    );
+  });
+
   it('says that there are no participants', async () => {
     await show(sequenceEditor.kind.create('Empty'));
 

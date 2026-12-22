@@ -60,6 +60,41 @@ cx-canvas f-flow {
   height: 100%;
 }
 
+/* Elements with findings: a colored outline, and a sign in the corner that does not rely on color. */
+cx-canvas [data-severity='error'] {
+  --cx-severity-color: var(--h-red-500);
+  --cx-severity-sign: '✕';
+}
+cx-canvas [data-severity='warning'] {
+  --cx-severity-color: var(--h-orange-500);
+  --cx-severity-sign: '!';
+}
+cx-canvas [data-severity='info'] {
+  --cx-severity-color: var(--h-blue-500);
+  --cx-severity-sign: 'i';
+}
+cx-canvas :is(.f-node, .f-group)[data-severity] {
+  outline: 2px solid var(--cx-severity-color);
+  outline-offset: 2px;
+}
+cx-canvas :is(.f-node, .f-group)[data-severity]::after {
+  content: var(--cx-severity-sign);
+  position: absolute;
+  top: -0.6rem;
+  right: -0.6rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  font: 700 0.75rem/1.2rem sans-serif;
+  text-align: center;
+  color: #000;
+  background: var(--cx-severity-color);
+}
+cx-canvas .f-connection[data-severity] {
+  --ff-connection-color: var(--cx-severity-color);
+  --ff-connection-width: 2.5px;
+}
+
 /* A port is a point: the theme's dot, with its size and border, would move the end of the line. */
 cx-canvas .f-node .f-connector.cx-port {
   position: absolute;

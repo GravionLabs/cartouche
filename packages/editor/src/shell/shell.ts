@@ -18,14 +18,16 @@ import { SourcePanel } from '../source/source-panel';
 import { DocumentFiles } from './document-files';
 import { DocumentTabs } from './document-tabs';
 import { DraftBanner } from './draft-banner';
+import { ExportMenu } from './export-menu';
 import { FileActions, NewDocuments } from './file-actions';
 import { Icon } from './icon';
+import { ProblemsMenu } from './problems-menu';
 import { SOURCE_MIN_WIDTH, SourcePanelState } from './source-panel-state';
 import { EditorToolbar } from './toolbar';
 
 /**
  * The frame of the editor: the tabs, the editor of the document shown, the toolbar over its canvas
- * and, when it is opened, the source panel. Only that editor is mounted, with the injector of its
+ * with its problems, the export menu and, when it is opened, the source panel. Only that editor is mounted, with the injector of its
  * document. It fills its parent and knows no kind of diagram. It listens for the shortcuts of the
  * file actions and opens what the host asks it to, e.g. dropped files. Above the editor it offers
  * the drafts of an earlier session. The messages about a document are not its part: a program shows
@@ -33,16 +35,18 @@ import { EditorToolbar } from './toolbar';
  */
 @Component({
   selector: 'cx-shell',
-  // `SourcePanel` is only used in a `@defer` block, so it is a chunk of its own.
+  // `SourcePanel` and the menus are only used in `@defer` blocks, so they are chunks of their own.
   imports: [
     DocumentTabs,
     DraftBanner,
     EditorToolbar,
+    ExportMenu,
     FileActions,
     HxButton,
     HxTooltip,
     Icon,
     NgComponentOutlet,
+    ProblemsMenu,
     SourcePanel,
   ],
   templateUrl: './shell.html',
