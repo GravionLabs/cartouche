@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cartouche class diagram, version 1",
+  "description": "See class-diagram-format.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "version", "name"],
+  "properties": {
+    "$schema": {},
+    "kind": { "const": "class-diagram" },
+    "version": { "const": 1 },
+    "name": { "$ref": "#/$defs/requiredText" },
+    "description": { "type": "string" },
+    "direction": { "enum": ["top-bottom", "bottom-top", "left-right", "right-left"] },
+    "spacing": { "enum": ["compact", "normal", "spacious"] },
+    "packages": { "type": "array", "items": { "$ref": "#/$defs/package" } },
+    "classes": { "type": "array", "items": { "$ref": "#/$defs/class" } },
+    "relations": { "type": "array", "items": { "$ref": "#/$defs/relation" } }
+  },
+  "$defs": {
+    "requiredText": { "type": "string", "minLength": 1 },
+    "visibility": { "enum": ["+", "-", "#", "~"] },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+    },
+    "size": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "properties": {
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 }
+      }
+    },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "name": { "$ref": "#/$defs/requiredText" },
+        "layer": { "type": "string" },
+        "description": { "type": "string" },
+        "position": { "$ref": "#/$defs/point" },
+        "size": { "$ref": "#/$defs/size" }
+      }
+    },
+    "class": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "name": { "$ref": "#/$defs/requiredText" },
+        "package": { "type": "string" },
+        "stereotype": { "type": "string" },
+        "abstract": { "type": "boolean" },
+        "attributes": { "type": "array", "items": { "$ref": "#/$defs/attribute" } },
+        "methods": { "type": "array", "items": { "$ref": "#/$defs/method" } },
+        "notes": { "type": "array", "items": { "$ref": "#/$defs/requiredText" } },
+        "color": {
+          "anyOf": [
+            { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
+            { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+          ]
+        },
+        "position": { "$ref": "#/$defs/point" }
+      }
+    },
+    "attribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["visibility", "name"],
+      "properties": {
+        "visibility": { "$ref": "#/$defs/visibility" },
+        "name": { "$ref": "#/$defs/requiredText" },
+        "type": { "type": "string" }
+      }
+    },
+    "method": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["visibility", "name"],
+      "properties": {
+        "visibility": { "$ref": "#/$defs/visibility" },
+        "name": { "$ref": "#/$defs/requiredText" },
+        "params": { "type": "string" },
+        "returns": { "type": "string" }
+      }
+    },
+    "multiplicity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "from": { "type": "string" }, "to": { "type": "string" } }
+    },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "from", "to"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "kind": {
+          "enum": [
+            "association",
+            "dependency",
+            "inheritance",
+            "aggregation",
+            "composition",
+            "realization"
+          ]
+        },
+        "from": { "$ref": "#/$defs/requiredText" },
+        "to": { "$ref": "#/$defs/requiredText" },
+        "label": { "type": "string" },
+        "multiplicity": { "$ref": "#/$defs/multiplicity" }
+      }
+    }
+  }
+}
