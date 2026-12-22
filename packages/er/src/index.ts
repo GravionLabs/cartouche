@@ -1,3 +1,4 @@
+export { parseAttributeLine, type AttributeLine } from './attribute-line';
 export { describeErDiagram } from './describe';
 export {
   addAttribute,

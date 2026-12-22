@@ -1,0 +1,51 @@
+/* A panel without fields shows no empty part below its name. */
+cx-er-inspector .content:empty {
+  display: none;
+}
+
+cx-er-inspector .header:has(+ .content:empty:last-child) {
+  border-bottom: 0;
+}
+
+cx-er-inspector .attribute {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--h-space-1);
+  padding-bottom: var(--h-space-3);
+  border-bottom: 1px solid var(--h-content-border-color);
+}
+
+cx-er-inspector .attribute .pair {
+  grid-column: 1 / -1;
+  gap: var(--h-space-1);
+}
+
+cx-er-inspector .flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  column-gap: var(--h-space-3);
+}
+
+cx-er-inspector .flags .check {
+  min-height: 24px;
+  gap: var(--h-space-1);
+  font-size: var(--h-font-size-xs);
+}
+
+cx-er-inspector .actions {
+  display: flex;
+  align-items: center;
+}
+
+cx-er-inspector .cardinality {
+  display: flex;
+  align-items: center;
+  gap: var(--h-space-2);
+}
+
+cx-er-inspector .sign {
+  flex: none;
+  fill: var(--h-surface-card);
+  stroke: currentcolor;
+}
