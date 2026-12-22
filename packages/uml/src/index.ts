@@ -16,3 +16,28 @@ export {
 } from './class/model';
 export { parseClassDiagram } from './class/parse';
 export { serializeClassDiagram } from './class/serialize';
+export {
+  addAttribute,
+  addClass,
+  addMethod,
+  addPackage,
+  addRelation,
+  changeAttribute,
+  changeClass,
+  changeMethod,
+  changePackage,
+  changeRelation,
+  clearPositions,
+  moveClass,
+  removeAttribute,
+  removeClass,
+  removeMethod,
+  removePackage,
+  removeRelation,
+  setClassPackage,
+  type Changes,
+  type NewClass,
+  type NewPackage,
+  type NewRelation,
+} from './class/edits';
+export { layoutClassDiagram, type ClassDiagramLayout } from './class/layout';

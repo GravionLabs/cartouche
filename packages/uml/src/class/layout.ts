@@ -1,0 +1,346 @@
+import {
+  type DiagramLayout,
+  type GraphEdge,
+  type GraphNode,
+  type Point,
+  type Rect,
+  SPACING_GAPS,
+  type Size,
+  layoutGraph,
+} from '@gravionlabs/cartouche-format';
+import type { Class, ClassDiagram, Package, Relation } from './model';
+import { classSize, textSize } from './size';
+
+/** Room between the border of a package and its classes; at the top also for its name. */
+const PACKAGE_PADDING = 24;
+const PACKAGE_HEAD = 32;
+const MIN_PACKAGE: Size = { width: 200, height: 120 };
+/** How far apart relations between the same two classes run. */
+const PARALLEL_GAP = 16;
+/** How far the loop of a relation of a class to itself reaches out. */
+const LOOP = 32;
+
+export interface ClassDiagramLayout extends DiagramLayout {
+  /**
+   * The line of each relation by its id, from the border of `from` to the border of `to`. A
+   * relation to an unknown class has none.
+   */
+  readonly routes: ReadonlyMap<string, readonly Point[]>;
+}
+
+/** The classes of one package, or a class without one: one node of the outer graph. */
+interface Block {
+  /** The id of the package, or of the class without one. */
+  readonly id: string;
+  readonly package?: Package;
+  readonly classes: readonly Class[];
+}
+
+/**
+ * Places every class, package and relation. Given positions and sizes are kept; the same diagram
+ * gives the same layout, in whole pixels.
+ *
+ * It works in two steps, so that packages do not overlap: the classes of a package are placed among
+ * themselves, then the packages and the classes without one. What has a given position stays; what
+ * is placed automatically goes to the right of it, or into the free room of a package whose size is
+ * given.
+ */
+export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
+  const options = { direction: diagram.direction, spacing: diagram.spacing };
+  const gap = SPACING_GAPS[diagram.spacing ?? 'normal'].node;
+  const sizes = new Map(diagram.classes.map((c) => [c.id, classSize(c)]));
+  const links = diagram.relations.filter(
+    ({ from, to }) => from !== to && sizes.has(from) && sizes.has(to),
+  );
+
+  const packageIds = new Set(diagram.packages.map(({ id }) => id));
+  const blocks: Block[] = [
+    ...diagram.packages.map((p) => ({
+      id: p.id,
+      package: p,
+      classes: diagram.classes.filter((c) => c.package === p.id),
+    })),
+    ...diagram.classes
+      .filter((c) => c.package === undefined || !packageIds.has(c.package))
+      .map((c) => ({ id: c.id, classes: [c] })),
+  ];
+
+  const classes = new Map<string, Rect>();
+  const packages = new Map<string, Rect>();
+  /** The blocks without any given position, with the places of their classes relative to them. */
+  const free: { block: Block; size: Size; inner: ReadonlyMap<string, Point> }[] = [];
+
+  for (const block of blocks) {
+    const { package: p } = block;
+    const placed = block.classes.filter((c) => c.position);
+    for (const c of placed) classes.set(c.id, { ...c.position!, ...sizes.get(c.id)! });
+
+    const unplaced = block.classes.filter((c) => !c.position);
+    const ids = new Set(unplaced.map(({ id }) => id));
+    const inner = layoutGraph(
+      {
+        nodes: unplaced.map(({ id }): GraphNode => ({ id, ...sizes.get(id)! })),
+        edges: links.filter((r) => ids.has(r.from) && ids.has(r.to)).map((r) => edge(r)),
+      },
+      options,
+    );
+    // The places of the unplaced classes, from the top-left corner of their arrangement.
+    const offsets = new Map(
+      [...inner.nodes].map(([id, { x, y }]) => [
+        id,
+        { x: x - inner.bounds.x, y: y - inner.bounds.y },
+      ]),
+    );
+
+    if (placed.length === 0 && !p?.position) {
+      const size = p
+        ? (p.size ?? {
+            width: Math.max(MIN_PACKAGE.width, inner.bounds.width + 2 * PACKAGE_PADDING),
+            height: Math.max(
+              MIN_PACKAGE.height,
+              inner.bounds.height + PACKAGE_HEAD + PACKAGE_PADDING,
+            ),
+          })
+        : sizes.get(block.id)!;
+      const shift = p ? { x: PACKAGE_PADDING, y: PACKAGE_HEAD } : { x: 0, y: 0 };
+      free.push({
+        block,
+        size,
+        inner: new Map([...offsets].map(([id, at]) => [id, add(at, shift)])),
+      });
+      continue;
+    }
+
+    const fixed = placed.map((c) => classes.get(c.id)!);
+    // Into the free room of a given size; if that is too small, as without a size.
+    const packed = p?.size && pack(around(p, fixed), unplaced, sizes, fixed);
+    if (packed) {
+      for (const [id, rect] of packed) classes.set(id, rect);
+    } else {
+      // Beside the placed classes, or else at the corner of the placed package.
+      const start =
+        fixed.length > 0
+          ? { x: right(union(fixed)) + gap, y: union(fixed).y }
+          : add(p!.position!, { x: PACKAGE_PADDING, y: PACKAGE_HEAD });
+      for (const [id, at] of offsets) classes.set(id, { ...add(start, at), ...sizes.get(id)! });
+    }
+    if (p)
+      packages.set(
+        p.id,
+        around(
+          p,
+          block.classes.map((c) => classes.get(c.id)!),
+        ),
+      );
+  }
+
+  const blockOf = new Map(blocks.flatMap((b) => b.classes.map((c) => [c.id, b.id] as const)));
+  const freeIds = new Set(free.map(({ block }) => block.id));
+  const outer = layoutGraph(
+    {
+      nodes: free.map(({ block, size }) => ({ id: block.id, ...size })),
+      edges: links.flatMap((r) => {
+        const from = blockOf.get(r.from)!;
+        const to = blockOf.get(r.to)!;
+        return from !== to && freeIds.has(from) && freeIds.has(to)
+          ? [edge({ ...r, from, to })]
+          : [];
+      }),
+    },
+    options,
+  );
+  const taken = [...classes.values(), ...packages.values()];
+  const origin =
+    taken.length > 0 ? { x: right(union(taken)) + gap, y: union(taken).y } : { x: 0, y: 0 };
+  for (const { block, size, inner } of free) {
+    const at = outer.nodes.get(block.id)!;
+    const corner = add(origin, { x: at.x - outer.bounds.x, y: at.y - outer.bounds.y });
+    if (block.package) {
+      packages.set(block.id, { ...corner, ...size });
+      for (const [id, offset] of inner) {
+        classes.set(id, { ...add(corner, offset), ...sizes.get(id)! });
+      }
+    } else {
+      classes.set(block.id, { ...corner, ...size });
+    }
+  }
+
+  for (const [id, rect] of classes) classes.set(id, rounded(rect));
+  for (const [id, rect] of packages) packages.set(id, rounded(rect));
+  const routes = routesOf(diagram.relations, classes);
+
+  // In the order of the diagram, whatever was placed first.
+  const elements = new Map<string, Rect>();
+  for (const { id } of diagram.packages) elements.set(id, packages.get(id)!);
+  for (const { id } of diagram.classes) elements.set(id, classes.get(id)!);
+  for (const [id, points] of routes) {
+    elements.set(id, union(points.map((point) => ({ ...point, width: 0, height: 0 }))));
+  }
+  return { bounds: union([...elements.values()]), elements, routes };
+}
+
+/**
+ * Places the classes one after the other into the highest and then leftmost free room of the box of
+ * a package; `undefined` when one of them does not fit.
+ */
+function pack(
+  box: Rect,
+  classes: readonly Class[],
+  sizes: ReadonlyMap<string, Size>,
+  fixed: readonly Rect[],
+): Map<string, Rect> | undefined {
+  const taken = [...fixed];
+  const result = new Map<string, Rect>();
+  const left = box.x + PACKAGE_PADDING;
+  for (const { id } of classes) {
+    const { width, height } = sizes.get(id)!;
+    // The top of the box, or just under something that is there.
+    const tops = [box.y + PACKAGE_HEAD, ...taken.map((r) => bottom(r) + PACKAGE_PADDING)];
+    let found: Rect | undefined;
+    for (const y of tops.filter((top) => top >= box.y + PACKAGE_HEAD).sort((a, b) => a - b)) {
+      if (y + height + PACKAGE_PADDING > bottom(box)) break;
+      const row = taken
+        .filter((r) => r.y < y + height + PACKAGE_PADDING && y < bottom(r) + PACKAGE_PADDING)
+        .sort((a, b) => a.x - b.x);
+      let x = left;
+      for (const r of row) {
+        if (r.x >= x + width + PACKAGE_PADDING) break;
+        x = Math.max(x, right(r) + PACKAGE_PADDING);
+      }
+      if (x + width + PACKAGE_PADDING > right(box)) continue;
+      found = { x, y, width, height };
+      break;
+    }
+    if (!found) return undefined;
+    taken.push(found);
+    result.set(id, found);
+  }
+  return result;
+}
+
+/**
+ * The edge of a relation for dagre, which puts the source before the target. A parent comes before
+ * its subclasses and an interface before its implementations, so these two run backwards.
+ */
+function edge({ id, kind, from, to, label }: Relation): GraphEdge {
+  const backwards = kind === 'inheritance' || kind === 'realization';
+  return {
+    id,
+    source: backwards ? to : from,
+    target: backwards ? from : to,
+    ...(label ? { label: textSize(label) } : {}),
+  };
+}
+
+/** The rectangle of a package around its classes; what the package gives itself is kept. */
+function around({ position, size }: Package, classes: readonly Rect[]): Rect {
+  const inside = classes.length > 0 ? union(classes) : undefined;
+  const corner = position ?? {
+    x: inside!.x - PACKAGE_PADDING,
+    y: inside!.y - PACKAGE_HEAD,
+  };
+  return {
+    ...corner,
+    ...(size ?? {
+      width: Math.max(MIN_PACKAGE.width, inside ? right(inside) + PACKAGE_PADDING - corner.x : 0),
+      height: Math.max(
+        MIN_PACKAGE.height,
+        inside ? bottom(inside) + PACKAGE_PADDING - corner.y : 0,
+      ),
+    }),
+  };
+}
+
+function routesOf(
+  relations: readonly Relation[],
+  classes: ReadonlyMap<string, Rect>,
+): Map<string, readonly Point[]> {
+  const known = relations.filter(({ from, to }) => classes.has(from) && classes.has(to));
+  const pairOf = ({ from, to }: Relation) => JSON.stringify([from, to].sort());
+  const pairs = new Map<string, Relation[]>();
+  for (const relation of known) {
+    const key = pairOf(relation);
+    const pair = pairs.get(key);
+    if (pair) pair.push(relation);
+    else pairs.set(key, [relation]);
+  }
+
+  return new Map(
+    known.map((relation) => {
+      const pair = pairs.get(pairOf(relation))!;
+      const index = pair.indexOf(relation);
+      const from = classes.get(relation.from)!;
+      if (relation.from === relation.to) return [relation.id, loop(from, index)];
+      const to = classes.get(relation.to)!;
+      // The same side for both directions of a pair.
+      const [first, second] = relation.from < relation.to ? [from, to] : [to, from];
+      const a = center(first);
+      const b = center(second);
+      const length = Math.sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2) || 1;
+      const offset = (index - (pair.length - 1) / 2) * PARALLEL_GAP;
+      const shift = { x: (-(b.y - a.y) / length) * offset, y: ((b.x - a.x) / length) * offset };
+      const start = inside(from, add(center(from), shift));
+      const end = inside(to, add(center(to), shift));
+      return [relation.id, [border(from, start, end), border(to, end, start)]];
+    }),
+  );
+}
+
+/** Out of the right side and back into the top. */
+function loop({ x, y, width, height }: Rect, index: number): Point[] {
+  const reach = LOOP + index * PARALLEL_GAP;
+  const leave = { x: x + width, y: y + Math.round(height / 3) };
+  const enter = { x: x + Math.round((width * 2) / 3), y };
+  return [
+    leave,
+    { x: leave.x + reach, y: leave.y },
+    { x: leave.x + reach, y: y - reach },
+    { x: enter.x, y: y - reach },
+    enter,
+  ];
+}
+
+/** Where the line from a point inside the rectangle to another point leaves it. */
+function border(rect: Rect, from: Point, to: Point): Point {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const limit = (start: number, delta: number, min: number, max: number) =>
+    delta > 0 ? (max - start) / delta : delta < 0 ? (min - start) / delta : Infinity;
+  const t = Math.min(
+    1,
+    limit(from.x, dx, rect.x, right(rect)),
+    limit(from.y, dy, rect.y, bottom(rect)),
+  );
+  return { x: Math.round(from.x + t * dx) + 0, y: Math.round(from.y + t * dy) + 0 };
+}
+
+const inside = (rect: Rect, { x, y }: Point): Point => ({
+  x: Math.min(right(rect), Math.max(rect.x, x)),
+  y: Math.min(bottom(rect), Math.max(rect.y, y)),
+});
+
+const center = ({ x, y, width, height }: Rect): Point => ({ x: x + width / 2, y: y + height / 2 });
+const add = (a: Point, b: Point): Point => ({ x: a.x + b.x, y: a.y + b.y });
+const right = ({ x, width }: Rect): number => x + width;
+const bottom = ({ y, height }: Rect): number => y + height;
+
+/** `+ 0` turns `-0` into `0`. */
+const rounded = ({ x, y, width, height }: Rect): Rect => ({
+  x: Math.round(x) + 0,
+  y: Math.round(y) + 0,
+  width: Math.round(width) + 0,
+  height: Math.round(height) + 0,
+});
+
+/** The smallest rectangle around all; an empty one at the origin for none. */
+function union(rects: readonly Rect[]): Rect {
+  if (rects.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
+  let [left, top, far, low] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const rect of rects) {
+    left = Math.min(left, rect.x);
+    top = Math.min(top, rect.y);
+    far = Math.max(far, right(rect));
+    low = Math.max(low, bottom(rect));
+  }
+  return { x: left, y: top, width: far - left, height: low - top };
+}
