@@ -28,12 +28,11 @@ The six kinds are association, dependency, inheritance, aggregation, composition
 
 ## Edit the details
 
-The inspector on the right shows what is selected.
+The inspector on the right appears when something is selected, and shows it. The name and description of the diagram are in the card at the top left, its direction and spacing in the layout menu of the toolbar.
 
 - **Class:** name, stereotype, abstract, package, color, attributes, methods and notes. A new member is typed as one line, such as `+total: Money` or `-add(line: OrderLine): void`, then `Enter`.
 - **Relation:** kind, both ends, label and the multiplicity at each end.
 - **Package:** name, layer and description.
-- **Nothing selected:** name, description, direction and spacing of the diagram. The card at the top left of the canvas holds name and description too.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/class-inspector-dark.png">

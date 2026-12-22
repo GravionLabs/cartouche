@@ -185,14 +185,6 @@ const VIEWS: readonly View[] = [
     show: async (e) => e.open(await parse('kind: class-diagram\nversion: 1\nname: Empty\n')),
   },
   {
-    name: 'the inspector of the diagram, unfolded',
-    shown: 'cx-inspector-frame [name=direction]',
-    show: async (e) => {
-      await e.open();
-      await e.click('cx-inspector-frame .toggle');
-    },
-  },
-  {
     name: 'the inspector of a class',
     shown: 'cx-inspector-frame [name=stereotype]',
     show: selected('order'),

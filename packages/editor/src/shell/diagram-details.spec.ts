@@ -56,6 +56,13 @@ describe('DiagramDetails', () => {
     expect(toggle().getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('has the border, radius and shadow of every card', () => {
+    const css = [...document.querySelectorAll('style')].map((s) => s.textContent).join('\n');
+    expect(css).toContain('border: 1px solid var(--cx-card-border-color)');
+    expect(css).toContain('border-radius: var(--cx-card-radius)');
+    expect(css).toContain('box-shadow: var(--cx-card-shadow)');
+  });
+
   it('commits the name, and shows the old one again when it is refused', async () => {
     type(input(), ' Shop ');
     await fixture.whenStable();

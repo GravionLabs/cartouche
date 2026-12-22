@@ -60,9 +60,9 @@ export const LEGEND_STORAGE_KEY = 'cartouche-relation-legend';
       font-size: var(--h-font-size-xs);
       color: var(--h-text-color);
       background: var(--h-surface-card);
-      border: 1px solid var(--h-content-border-color);
-      border-radius: var(--h-content-border-radius);
-      box-shadow: var(--h-overlay-popover-shadow);
+      border: 1px solid var(--cx-card-border-color);
+      border-radius: var(--cx-card-radius);
+      box-shadow: var(--cx-card-shadow);
     }
     /*
      * On a narrow canvas the inspector would hide part of the unfolded legend beside the card, so it

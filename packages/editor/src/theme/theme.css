@@ -3,11 +3,14 @@
  * `Theme` sets the classes. `theme-contrast.spec.ts` checks the colors against WCAG AA.
  */
 /*
- * `--cx-float-*` frame what floats over the canvas, the toolbar and the minimap, and set it off from
- * the canvas.
+ * The `--cx-card-*` are what every card over or on the canvas has in common. `--cx-float-*` frame what
+ * floats over the canvas, the toolbar and the minimap, and set it off from the canvas.
  */
 :root {
   color-scheme: light;
+  --cx-card-border-color: var(--h-surface-300);
+  --cx-card-radius: var(--h-border-radius-lg);
+  --cx-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
   /* The dot of unsaved changes. */
   --cx-unsaved-color: #b45309;
   --cx-float-radius: 12px;
@@ -17,6 +20,8 @@
 
 :root.app-dark {
   color-scheme: dark;
+  --cx-card-border-color: var(--h-surface-500);
+  --cx-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
   --cx-unsaved-color: #fbbf24;
   --cx-float-shadow: 0 4px 14px rgb(0 0 0 / 55%), 0 1px 3px rgb(0 0 0 / 40%);
 }
@@ -33,6 +38,7 @@
   --h-text-muted-color: #e0e0e0;
   --h-text-hover-muted-color: #ffffff;
   --h-border-panel: #ffffff;
+  --cx-card-border-color: #ffffff;
   --h-form-field-background: #000000;
   --h-form-field-border-color: #ffffff;
   --h-form-field-color: #ffffff;

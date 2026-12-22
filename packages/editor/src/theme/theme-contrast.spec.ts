@@ -5,6 +5,9 @@
 import tokens from '../../node_modules/@gravionlabs/helix-ui/tokens.css' with { loader: 'text' };
 import canvas from '../canvas/canvas.css' with { loader: 'text' };
 import themes from './theme.css' with { loader: 'text' };
+import inspector from '../inspector/inspector-frame.css' with { loader: 'text' };
+import classCanvas from '../kinds/class/class-canvas.css' with { loader: 'text' };
+import sequenceCanvas from '../kinds/sequence/sequence-canvas.css' with { loader: 'text' };
 import type { ThemeName } from './theme';
 
 /** The selectors that apply to `<html>` in each theme, in the order of their specificity. */
@@ -173,3 +176,41 @@ describe('high contrast', () => {
     expect(contrast(of, '--h-text-muted-color', '--h-surface-panel')).toBeGreaterThan(7);
   });
 });
+
+describe('the cards over the canvas', () => {
+  /** The least contrast of their border against the canvas, by theme. */
+  const SET_OFF: Record<ThemeName, number> = { light: 1.4, dark: 3, 'high-contrast': 7 };
+
+  it.each(Object.keys(SELECTORS) as ThemeName[])('are set off in the %s theme', (name) => {
+    const of = tokensOf(name);
+
+    expect(
+      contrast(of, '--cx-card-border-color', '--ff-flow-background-color'),
+    ).toBeGreaterThanOrEqual(SET_OFF[name]);
+    expect(of.get('--cx-card-shadow')).toMatch(/rgba/);
+  });
+
+  it.each([
+    ['inspector', inspector, 'cx-inspector-frame'],
+    ['participant', sequenceCanvas, '.head'],
+  ])('%s has the border, radius and shadow of every card', (_, css, selector) => {
+    const rule = ruleOf(css, selector);
+
+    expect(rule).toContain('border: 1px solid var(--cx-card-border-color);');
+    expect(rule).toContain('border-radius: var(--cx-card-radius);');
+    expect(rule).toContain('box-shadow: var(--cx-card-shadow);');
+  });
+
+  it('gives a class the same, with a ring for the border', () => {
+    const rule = ruleOf(classCanvas, 'cx-class-canvas .class-card');
+
+    expect(rule).toContain('border-radius: var(--cx-card-radius);');
+    expect(rule).toMatch(/0 0 0 1px var\(--cx-card-border-color\),\s*var\(--cx-card-shadow\)/);
+  });
+});
+
+/** The body of the first rule with exactly this selector. */
+function ruleOf(css: string, selector: string): string {
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g);
+  return [...rules].find(([, found]) => found!.trim() === selector)![2]!;
+}
