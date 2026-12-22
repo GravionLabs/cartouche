@@ -119,19 +119,6 @@ export function isArranged({ packages, classes }: ClassDiagram): boolean {
   return packages.some((p) => p.position || p.size) || classes.some((c) => c.position);
 }
 
-/**
- * Clears the positions, and the sizes of the packages, which fit what was placed before, so that the
- * automatic layout places everything.
- */
-export function layOutAnew(diagram: ClassDiagram): ClassDiagram {
-  if (!isArranged(diagram)) return diagram;
-  return {
-    ...diagram,
-    packages: diagram.packages.map((p) => without(p, 'position', 'size')),
-    classes: diagram.classes.map((c) => without(c, 'position')),
-  };
-}
-
 function without<T extends object, K extends keyof T>(value: T, ...keys: K[]): Omit<T, K> {
   const rest = { ...value };
   for (const key of keys) delete rest[key];
