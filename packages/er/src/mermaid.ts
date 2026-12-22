@@ -97,7 +97,7 @@ function isEntityName(name: string): boolean {
   return (
     /^\p{L}(?:[\p{L}\p{M}\p{N}_]*[\p{L}\p{M}\p{N}])?$/u.test(name) &&
     !/[\x80-\xbf]/.test(name) &&
-    !/^(?:one|only|zero|many|optionally|to|u|style|classDef|class|subgraph|end|erDiagram)\b/i.test(
+    !/^(?:one|only|zero|many|optionally|to|u|style|classDef|class|subgraph|end|erDiagram|accTitle|accDescr)\b/i.test(
       name,
     ) &&
     !/direction$/i.test(name)

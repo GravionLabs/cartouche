@@ -196,6 +196,9 @@ describe('renderErDiagramMermaid', () => {
     'end',
     'erDiagram',
     'direction',
+    'accTitle',
+    'accDescr',
+    'ACCDESCR',
     'oneé',
     '1st',
     '_x_',
@@ -209,12 +212,23 @@ describe('renderErDiagramMermaid', () => {
   ])('writes the entity name %j so that Mermaid shows it', async (name) => {
     const diagram: ErDiagram = {
       ...empty(),
-      entities: [entity('a', name), entity('b', 'TBox'), entity('c', 'not safe')],
-      relationships: [{ id: 'r', from: 'a', to: 'c', cardinality: { from: 'one', to: 'one' } }],
+      entities: [
+        { ...entity('a', name), attributes: [{ name: 'id', type: 'uuid' }] },
+        entity('b', 'TBox'),
+        entity('c', 'not safe'),
+      ],
+      relationships: [
+        { id: 'r', from: 'a', to: 'c', cardinality: { from: 'one', to: 'one' } },
+        { id: 's', from: 'b', to: 'a', label: 'l', cardinality: { from: 'one', to: 'many' } },
+      ],
     };
     const result = await read(renderErDiagramMermaid(diagram));
     expect(result.entities.map((e) => e.name)).toEqual([name, 'TBox', 'not safe']);
-    expect(result.relationships).toMatchObject([{ from: name, to: 'not safe' }]);
+    expect(result.entities[0]?.attributes).toMatchObject([{ type: 'uuid', name: 'id' }]);
+    expect(result.relationships).toMatchObject([
+      { from: name, to: 'not safe' },
+      { from: 'TBox', to: name },
+    ]);
   });
 
   it('keeps entities of the same name apart', async () => {
@@ -286,6 +300,8 @@ describe('renderErDiagramMermaid', () => {
       'style',
       'direction',
       'mydirection',
+      'accTitle',
+      'accDescr',
       'TB',
       'PK',
       'FK',
