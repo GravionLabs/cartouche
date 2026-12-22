@@ -4,15 +4,18 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { EditorSession } from './editor-session';
+import { isShown } from './tabs';
+import { VIEW_TYPE, type Views } from './views';
 import { webviewHtml } from './webview-html';
-
-export const VIEW_TYPE = 'cartouche.diagram';
 
 /** The custom editor of `*.uml.yaml`: the document stays a text document, the webview shows it. */
 export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
   private readonly webviewRoot: vscode.Uri;
 
-  constructor(extensionUri: vscode.Uri) {
+  constructor(
+    extensionUri: vscode.Uri,
+    private readonly views: Views,
+  ) {
     this.webviewRoot = vscode.Uri.joinPath(extensionUri, 'dist', 'webview');
   }
 
@@ -20,6 +23,7 @@ export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
     document: vscode.TextDocument,
     panel: vscode.WebviewPanel,
   ): Promise<void> {
+    if (this.views.giveWay(document, panel)) return;
     const webview = panel.webview;
     webview.options = { enableScripts: true, localResourceRoots: [this.webviewRoot] };
 
@@ -70,6 +74,7 @@ export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
       // change is then applied here and the diagram shown again, unsaved.
       const applied = await session.close();
       if ((applied || document.isDirty) && !isShown(document.uri)) {
+        this.views.ask(document.uri);
         await vscode.commands.executeCommand('vscode.openWith', document.uri, VIEW_TYPE);
       }
     });
@@ -84,15 +89,4 @@ export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
       baseUri: webview.asWebviewUri(this.webviewRoot).toString(),
     });
   }
-}
-
-/** Whether a tab shows the file, as a diagram or as text. */
-function isShown(uri: vscode.Uri): boolean {
-  return vscode.window.tabGroups.all.some(({ tabs }) =>
-    tabs.some(
-      ({ input }) =>
-        (input instanceof vscode.TabInputText || input instanceof vscode.TabInputCustom) &&
-        input.uri.toString() === uri.toString(),
-    ),
-  );
 }

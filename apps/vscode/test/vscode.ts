@@ -46,6 +46,7 @@ export interface VsCode {
  */
 export async function startVsCode(
   file: string,
+  settings: Readonly<Record<string, unknown>> = {},
   files: Readonly<Record<string, string>> = {},
 ): Promise<VsCode> {
   const executablePath =
@@ -60,7 +61,7 @@ export async function startVsCode(
   for (const [name, text] of Object.entries(files)) writeFileSync(join(folder, name), text);
   const user = join(root, 'user-data', 'User');
   mkdirSync(user, { recursive: true });
-  writeFileSync(join(user, 'settings.json'), JSON.stringify(SETTINGS));
+  writeFileSync(join(user, 'settings.json'), JSON.stringify({ ...SETTINGS, ...settings }));
 
   const application: ElectronApplication = await _electron.launch({
     executablePath,
