@@ -1,9 +1,10 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { RecentFiles } from './recent-files';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
 import { EDITOR_KINDS } from '../documents/editor-kind';
 import { FileWatch } from '../documents/file-watch';
 import { ChunkError, loadReader } from '../documents/load-reader';
-import { type FileRef, HostError, type OpenedFile } from '../host/host';
+import { type FileRef, HostError, type OpenedFile, type RecentFile } from '../host/host';
 import { HOST } from '../host/host-token';
 
 /** Something to tell the user about a file that belongs to no open document. */
@@ -26,6 +27,7 @@ export class DocumentFiles {
   private readonly registry = inject(DocumentRegistry);
   private readonly kinds = inject(EDITOR_KINDS);
   private readonly watch = inject(FileWatch);
+  private readonly recent = inject(RecentFiles);
   /** The documents that are being saved: a second save would see the first as a change by others. */
   private readonly saving = new Set<string>();
   /** One file after the other, so that the tabs keep the order of the files. */
@@ -70,6 +72,23 @@ export class DocumentFiles {
     for (const file of files ?? []) await this.receive(file);
   }
 
+  /** Opens a file of the recent ones; the host takes one that is gone off its list. */
+  async openRecent(recent: RecentFile): Promise<void> {
+    this.dismiss();
+    try {
+      const file = await this.host.openRecent(recent);
+      if (file) await this.receive(file);
+    } catch (error) {
+      const gone = error instanceof HostError && error.code === 'not-found';
+      this.report(
+        gone
+          ? `"${recent.name}" no longer exists and was removed from the recent files.`
+          : `"${recent.name}" could not be opened: ${reason(error)}`,
+      );
+      await this.recent.refresh();
+    }
+  }
+
   /** Opens a file the host has read. A file that cannot be read as a diagram changes nothing. */
   receive(file: OpenedFile): Promise<void> {
     this.loading = this.loading.then(() => this.load(file));
@@ -99,6 +118,13 @@ export class DocumentFiles {
 
   private async load(file: OpenedFile): Promise<void> {
     const { ref, content } = file;
+    // The host has noted the file as used, whether it is shown or not.
+    void this.recent.refresh();
+    const shown =
+      ref.key !== undefined &&
+      this.registry.documents().find(({ store }) => store.file()?.key === ref.key);
+    // What is open comes to the front, with what was changed in it.
+    if (shown) return this.registry.activate(shown.id);
     try {
       const read = await loadReader(this.kinds);
       const { editor, model, notes } = read(content);
@@ -157,7 +183,10 @@ export class DocumentFiles {
     try {
       const model = store.model();
       const ref = await this.host.saveAs(suggestedName(document), store.kind.serialize(model));
-      if (ref) store.markSaved(model, ref.name, ref);
+      if (ref) {
+        store.markSaved(model, ref.name, ref);
+        await this.recent.refresh();
+      }
     } catch (error) {
       this.failed(document, error);
     }

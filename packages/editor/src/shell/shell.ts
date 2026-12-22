@@ -18,6 +18,7 @@ import { CoversCanvas } from '../canvas/covers-canvas';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
+import { KeyRuns } from '../shortcuts/key-runs';
 import { ShortcutsDialog } from '../shortcuts/shortcuts-dialog';
 import { kindShortcuts, mayRun, SHORTCUTS, shortcutOf } from '../shortcuts/shortcuts';
 import { DiagramDetails } from './diagram-details';
@@ -28,6 +29,8 @@ import { FileChangeBanner } from './file-change-banner';
 import { FileActions, NewDocuments } from './file-actions';
 import { Icon } from './icon';
 import { LazyPart } from './lazy-part';
+import { followWithMenu } from './menu-commands';
+import { RecentFiles } from './recent-files';
 import { SOURCE_PANEL } from './source-panel-loader';
 import { SourcePanelState } from './source-panel-state';
 import { SourceResizer } from './source-resizer';
@@ -99,6 +102,9 @@ export class Shell {
   protected readonly files = inject(DocumentFiles);
   private readonly document = inject(DOCUMENT);
   private readonly dialog = viewChild.required(ShortcutsDialog);
+  private readonly tabs = viewChild(DocumentTabs);
+  private readonly runs = inject(KeyRuns);
+  protected readonly recent = inject(RecentFiles);
 
   /** The shared shortcuts this host has. */
   private readonly shared = SHORTCUTS.filter(
@@ -124,6 +130,16 @@ export class Shell {
       );
       inject(DestroyRef).onDestroy(stop);
     }
+    void this.recent.refresh();
+    if (host.abilities.has('native-menu')) {
+      followWithMenu({
+        open: () => void this.files.open(),
+        save: () => this.save(false),
+        saveAs: () => this.save(true),
+        closeTab: (id) => void this.tabs()?.close(id),
+        help: () => this.showShortcuts(),
+      });
+    }
   }
 
   /**
@@ -135,17 +151,21 @@ export class Shell {
     if (!shortcut || (shortcut.group !== 'File' && shortcut.id !== 'shortcuts')) return;
     event.preventDefault();
     // Not while a question is asked.
-    if (!mayRun(event, shortcut, this.document)) return;
+    if (!mayRun(event, shortcut, this.document) || !this.runs.claim(shortcut.id, 'key')) return;
     if (shortcut.id === 'shortcuts') {
       this.showShortcuts();
     } else if (shortcut.id === 'open') {
       void this.files.open();
     } else {
-      // What was just typed in the source panel is saved too.
-      (this.lazy()?.instance() as { flush(): void } | undefined)?.flush();
-      if (shortcut.id === 'save-as') void this.files.saveAs();
-      else void this.files.save();
+      this.save(shortcut.id === 'save-as');
     }
+  }
+
+  private save(as: boolean): void {
+    // What was just typed in the source panel is saved too.
+    (this.lazy()?.instance() as { flush(): void } | undefined)?.flush();
+    if (as) void this.files.saveAs();
+    else void this.files.save();
   }
 
   protected showShortcuts(): void {

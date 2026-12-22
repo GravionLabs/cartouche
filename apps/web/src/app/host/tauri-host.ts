@@ -7,11 +7,12 @@ import {
   HostError,
   type HostErrorCode,
   type HostExtensionToken,
-  HostUnsupportedError,
+  type MenuCommand,
   type OpenedFile,
   type OpenOptions,
   type OutputFile,
   type Question,
+  type RecentFile,
   type SaveOptions,
 } from '@gravionlabs/cartouche-editor';
 import type { BrowserHost } from './browser-host';
@@ -28,6 +29,11 @@ class TauriFileRef implements FileRef {
     readonly stamp: string,
     readonly readOnly = false,
   ) {}
+
+  /** A file keeps its number for as long as the app runs. */
+  get key(): string {
+    return String(this.id);
+  }
 }
 
 interface Listener {
@@ -47,6 +53,8 @@ export class TauriHost implements Host {
     'drafts',
     'clipboard-image',
     'open-requests',
+    'recent-files',
+    'native-menu',
   ]);
   readonly drafts: DraftStorage;
 
@@ -56,6 +64,10 @@ export class TauriHost implements Host {
   private readonly writing = new Map<number, number>();
   private readonly listeners = new Set<Listener>();
   private listening: Promise<void> | undefined;
+  private menu = new Map<string, MenuCommand>();
+  /** The menu as it was handed over last, so that it is only built anew when it differs. */
+  private shown: string | undefined;
+  private watchingMenu = false;
 
   constructor(
     private readonly commands: DesktopCommands,
@@ -151,16 +163,32 @@ export class TauriHost implements Host {
     else if (text !== undefined) await this.call(this.commands.copyText(text));
   }
 
-  recentFiles(): never {
-    throw new HostUnsupportedError('recent-files');
+  async recentFiles(): Promise<readonly RecentFile[]> {
+    return this.call(this.commands.recentFiles());
   }
 
-  openRecent(): never {
-    throw new HostUnsupportedError('recent-files');
+  async openRecent({ id }: RecentFile): Promise<OpenedFile> {
+    return opened(await this.call(this.commands.openRecent(id)));
   }
 
-  setCommands(): never {
-    throw new HostUnsupportedError('native-menu');
+  setCommands(commands: readonly MenuCommand[]): void {
+    this.menu = new Map(commands.map((command) => [command.id, command]));
+    const report = (error: unknown) => console.error(error);
+    if (!this.watchingMenu) {
+      this.watchingMenu = true;
+      void this.commands.watchMenu((id) => this.menu.get(id)?.run()).catch(report);
+    }
+    const items = commands.map(({ id, label, shortcut, enabled = true, group }) => ({
+      id,
+      label,
+      shortcut,
+      enabled,
+      group,
+    }));
+    const next = JSON.stringify(items);
+    if (next === this.shown) return;
+    this.shown = next;
+    void this.commands.setMenu(items).catch(report);
   }
 
   extension<X>(_token: HostExtensionToken<X>): X | undefined {

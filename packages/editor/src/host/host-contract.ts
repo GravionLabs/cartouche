@@ -19,6 +19,8 @@ import {
  */
 export interface HostHarness {
   readonly host: Host;
+  /** Removes a file as another program would; needed with `recent-files`. */
+  removeFile?(name: string): void | Promise<void>;
   /** Creates or changes a file as another program would. */
   writeFile(name: string, content: string): void | Promise<void>;
   readFile(name: string): string | undefined | Promise<string | undefined>;
@@ -234,6 +236,27 @@ export function describeHostContract(
         expect(recent.map((file) => file.name)).toEqual([A, B]);
         await expect(host.openRecent(recent[1]!)).resolves.toMatchObject({ content: 'b' });
       });
+
+      it('lists the last ten', async () => {
+        for (let n = 0; n < 12; n++) await openFile(`${n}.uml.yaml`, 'x');
+        const names = (await host.recentFiles()).map((file) => file.name);
+        expect(names).toHaveLength(10);
+        expect(names[0]).toBe('11.uml.yaml');
+      });
+
+      it('forgets a file that is gone', async () => {
+        await openFile(A, 'a');
+        const [recent] = await host.recentFiles();
+        await harness.removeFile!(A);
+        await failsWith(host.openRecent(recent!), 'not-found');
+        await expect(host.recentFiles()).resolves.toEqual([]);
+      });
+
+      it('opens only a file of the list', async () => {
+        await harness.writeFile(B, 'b');
+        await failsWith(host.openRecent({ id: B, name: B }), 'denied');
+        await expect(host.recentFiles()).resolves.toEqual([]);
+      });
     });
 
     describe.skipIf(!has('drafts'))('drafts', () => {
@@ -256,7 +279,8 @@ export function describeHostContract(
 
     describe.skipIf(!has('native-menu'))('native menu', () => {
       it('takes commands', () => {
-        expect(() => host.setCommands([{ id: 'x', label: 'X', run: () => {} }])).not.toThrow();
+        const command = { id: 'x', label: 'X', group: 'File', run: () => {} } as const;
+        expect(() => host.setCommands([command])).not.toThrow();
       });
     });
 

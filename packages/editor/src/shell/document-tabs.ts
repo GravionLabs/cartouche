@@ -115,7 +115,7 @@ export class DocumentTabs {
   }
 
   /** A document with unsaved changes is only closed when the user agrees to lose them. */
-  protected async close(id: string): Promise<void> {
+  async close(id: string): Promise<void> {
     const document = this.registry.documents().find((open) => open.id === id);
     if (!document || this.asking.has(id)) return;
     const asked = document.store.dirty();

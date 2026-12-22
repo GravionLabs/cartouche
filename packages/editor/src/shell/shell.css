@@ -122,6 +122,17 @@ cx-diagram-details {
   margin: 0;
 }
 
+.recent h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.recent ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .error {
   margin: 0;
   padding: var(--h-space-2) var(--h-space-4);

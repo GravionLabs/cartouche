@@ -25,6 +25,7 @@ import {
   shortcutById,
   shortcutOf,
 } from '../shortcuts/shortcuts';
+import { KeyRuns } from '../shortcuts/key-runs';
 import { Icon, type IconName } from './icon';
 
 interface Action {
@@ -127,6 +128,7 @@ export class EditorToolbar {
   readonly help = output<void>();
 
   private readonly document = inject(DOCUMENT);
+  private readonly runs = inject(KeyRuns);
   private readonly mac = isMac(this.document.defaultView);
   private readonly fullScreen = signal(!!this.document.fullscreenElement);
 
@@ -269,7 +271,9 @@ export class EditorToolbar {
       .find((candidate) => candidate.id === shortcut.id);
     if (!action?.enabled) return;
     event.preventDefault();
-    if (mayRun(event, shortcut, this.document)) action.run();
+    if (mayRun(event, shortcut, this.document) && this.runs.claim(shortcut.id, 'key')) {
+      action.run();
+    }
   }
 
   private withShortcut(action: Action): Action {
