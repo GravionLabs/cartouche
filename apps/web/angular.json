@@ -24,12 +24,18 @@
               "node_modules/@gravionlabs/helix-ui/core.css",
               "node_modules/@gravionlabs/helix-app/styles.css",
               "node_modules/@gravionlabs/helix-app/frame.css",
+              "node_modules/@gravionlabs/cartouche-editor/src/theme/theme.css",
               "node_modules/@foblex/flow/styles/default.scss",
               "src/styles.css"
             ]
           },
           "configurations": {
             "production": {
+              "optimization": {
+                "scripts": true,
+                "styles": { "minify": true, "inlineCritical": false },
+                "fonts": true
+              },
               "budgets": [
                 { "type": "initial", "maximumWarning": "1.2MB", "maximumError": "1.4MB" },
                 { "type": "anyComponentStyle", "maximumWarning": "4kB", "maximumError": "8kB" }
