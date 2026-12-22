@@ -1,0 +1,47 @@
+{
+  "name": "@gravionlabs/cartouche",
+  "version": "0.0.0",
+  "license": "MIT OR Apache-2.0",
+  "description": "UML class and sequence diagrams in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GravionLabs/cartouche.git",
+    "directory": "packages/cartouche"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "bin": {
+    "cartouche": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE-APACHE",
+    "LICENSE-MIT"
+  ],
+  "engines": {
+    "node": ">=22.17"
+  },
+  "scripts": {
+    "build": "tsdown && node copy-licenses.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "^3.1.5",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@gravionlabs/cartouche-format": "workspace:*",
+    "@gravionlabs/cartouche-uml": "workspace:*",
+    "@types/node": "^26.6.0",
+    "tsdown": "~0.23.10",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

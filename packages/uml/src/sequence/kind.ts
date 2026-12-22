@@ -1,6 +1,8 @@
 import type { DiagramKind } from '@gravionlabs/cartouche-format';
 import { sequenceElements } from './elements';
 import { layoutSequenceDiagram, type SequenceDiagramLayout } from './layout';
+import { renderSequenceDiagramMarkdown } from './markdown';
+import { renderSequenceDiagramMermaid } from './mermaid';
 import { SEQUENCE_DIAGRAM_KIND, SEQUENCE_DIAGRAM_VERSION, type SequenceDiagram } from './model';
 import { parseSequenceDiagram } from './parse';
 import { serializeSequenceDiagram } from './serialize';
@@ -46,5 +48,28 @@ export const sequenceDiagramKind: DiagramKind<SequenceDiagram, SequenceDiagramLa
   svg: () => {
     throw new Error('Sequence diagrams cannot be drawn yet');
   },
-  exporters: [],
+  exporters: [
+    {
+      id: 'mermaid',
+      label: 'Mermaid',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.mmd`,
+          mediaType: 'text/vnd.mermaid',
+          content: renderSequenceDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'markdown',
+      label: 'Markdown',
+      export: (model, options) => [
+        {
+          name: `${options.baseName}.md`,
+          mediaType: 'text/markdown',
+          content: renderSequenceDiagramMarkdown(model, options),
+        },
+      ],
+    },
+  ],
 };

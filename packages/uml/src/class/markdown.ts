@@ -1,4 +1,5 @@
 import type { ExportOptions } from '@gravionlabs/cartouche-format';
+import { escape, heading, table } from '../markdown';
 import type { Attribute, ClassDiagram, Method } from './model';
 
 /**
@@ -21,9 +22,7 @@ export function renderClassDiagramMarkdown(
     return name === undefined ? `${escape(id)} (unknown)` : escape(name);
   };
 
-  const blocks = [`# ${escape(diagram.name)}`];
-  if (diagram.description) blocks.push(paragraph(diagram.description));
-  blocks.push(`![${escape(diagram.name)}](${destination(`${baseName}.svg`)})`);
+  const blocks = heading(diagram, baseName);
 
   blocks.push('## Classes');
   blocks.push(
@@ -63,33 +62,4 @@ function attribute({ visibility, name, type }: Attribute): string {
 
 function method({ visibility, name, params, returns }: Method): string {
   return `${escape(visibility)} ${escape(name)}(${escape(params)})${returns && `: ${escape(returns)}`}`;
-}
-
-/** A table of cells that are escaped already, or a sentence when there is no row. */
-function table(head: readonly string[], rows: readonly (readonly string[])[]): string {
-  if (rows.length === 0) return 'None.';
-  const line = (cells: readonly string[]) => `| ${cells.join(' | ')} |`;
-  return [line(head), line(head.map(() => ':--')), ...rows.map(line)].join('\n');
-}
-
-/** Text on one line that Markdown shows as it is. */
-function escape(value: string): string {
-  return value.replace(/\s+/g, ' ').replace(/[\\`*_[\]<>&#|~$]/g, '\\$&');
-}
-
-/** Text of several lines, none of which starts a list, a rule or a heading. */
-function paragraph(value: string): string {
-  return value
-    .split(/\r?\n/)
-    .map((line) =>
-      escape(line.trim())
-        .replace(/^([-+=])/, '\\$1')
-        .replace(/^(\d+)([.)])/, '$1\\$2'),
-    )
-    .join('\n');
-}
-
-/** A relative link: spaces, parentheses and the like would end or break it. */
-function destination(file: string): string {
-  return encodeURIComponent(file).replace(/[()]/g, (c) => (c === '(' ? '%28' : '%29'));
 }

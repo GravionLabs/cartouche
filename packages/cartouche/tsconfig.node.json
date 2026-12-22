@@ -1,0 +1,9 @@
+// The command and the tests, which may use Node.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "tsdown.config.ts", "vitest.config.ts"],
+  "exclude": []
+}

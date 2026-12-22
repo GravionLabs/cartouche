@@ -1,0 +1,272 @@
+// The built command, from the package that `npm pack` makes, installed outside the workspace.
+
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+const packageDir = fileURLToPath(new URL('..', import.meta.url));
+
+let project: string;
+let installed: string;
+
+const VALID = `kind: class-diagram
+version: 1
+name: Shop
+classes:
+  - id: order
+    name: Order
+`;
+
+/** An unknown class in line 9. */
+const BROKEN = `${VALID}relations:
+  - id: places
+    kind: association
+    from: customer
+    to: order
+`;
+
+/** Only an info: an empty package. */
+const INFO = `${VALID}packages:
+  - id: empty
+    name: Empty
+`;
+
+/**
+ * What an install puts next to the package: its dependencies and theirs, and nothing of the workspace.
+ * They are copied from the workspace's install, so that the test needs no registry.
+ */
+function installDependencies(from: string, manifest: string, modules: string): void {
+  const { dependencies = {} } = JSON.parse(readFileSync(manifest, 'utf8')) as {
+    dependencies?: Record<string, string>;
+  };
+  for (const name of Object.keys(dependencies)) {
+    const source = realpathSync(join(from, name));
+    cpSync(source, join(modules, name), { recursive: true });
+    // In pnpm's store the dependencies of a package lie beside it.
+    installDependencies(
+      name.startsWith('@') ? dirname(dirname(source)) : dirname(source),
+      join(source, 'package.json'),
+      modules,
+    );
+  }
+}
+
+beforeAll(() => {
+  execFileSync('pnpm', ['run', 'build'], { cwd: packageDir, stdio: 'pipe' });
+  project = mkdtempSync(join(tmpdir(), 'cartouche-'));
+  const packed = execFileSync('npm', ['pack', '--json', '--pack-destination', project], {
+    cwd: packageDir,
+    encoding: 'utf8',
+  });
+  const [{ filename }] = Object.values(JSON.parse(packed)) as [{ filename: string }];
+  const modules = join(project, 'node_modules');
+  installed = join(modules, '@gravionlabs', 'cartouche');
+  mkdirSync(installed, { recursive: true });
+  execFileSync('tar', ['-xzf', join(project, filename), '-C', installed, '--strip-components=1']);
+  installDependencies(join(packageDir, 'node_modules'), join(installed, 'package.json'), modules);
+
+  writeFileSync(join(project, 'valid.uml.yaml'), VALID);
+  writeFileSync(join(project, 'broken.uml.yaml'), BROKEN);
+  writeFileSync(join(project, 'info.uml.yaml'), INFO);
+  writeFileSync(join(project, 'unknown.uml.yaml'), 'name: x\nkind: state-diagram\n');
+  writeFileSync(join(project, 'syntax.uml.yaml'), 'kind: class-diagram\nname: [\n');
+  mkdirSync(join(project, 'links'));
+  symlinkSync(join(project, 'nowhere'), join(project, 'links', 'dangling.uml.yaml'));
+});
+
+afterAll(() => {
+  if (project) rmSync(project, { recursive: true, force: true });
+});
+
+function cartouche(...args: string[]) {
+  const { status, stdout, stderr } = spawnSync(
+    process.execPath,
+    [join(installed, 'dist', 'cli.js'), ...args],
+    { cwd: project, encoding: 'utf8' },
+  );
+  return { status, stdout, stderr };
+}
+
+describe('cartouche lint', () => {
+  it('says nothing about a file without findings and exits 0', () => {
+    expect(cartouche('lint', 'valid.uml.yaml')).toEqual({ status: 0, stdout: '', stderr: '' });
+  });
+
+  it('prints a finding with file and line and exits 1', () => {
+    const { status, stdout } = cartouche('lint', 'broken.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toBe(
+      'broken.uml.yaml:10:11: error unknown-class: The relation "places" refers to the unknown class "customer" in "from"\n',
+    );
+  });
+
+  it('exits 0 when the findings are no errors', () => {
+    const { status, stdout } = cartouche('lint', 'info.uml.yaml');
+
+    expect(status).toBe(0);
+    expect(stdout).toBe(
+      'info.uml.yaml:8:5: info empty-package: The package "Empty" has no classes\n',
+    );
+  });
+
+  it('prints JSON', () => {
+    const { status, stdout } = cartouche('lint', '--format', 'json', 'broken.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout)).toEqual({
+      findings: [
+        {
+          file: 'broken.uml.yaml',
+          line: 10,
+          column: 11,
+          severity: 'error',
+          code: 'unknown-class',
+          message: 'The relation "places" refers to the unknown class "customer" in "from"',
+          elementId: 'places',
+        },
+      ],
+    });
+  });
+
+  it('prints an empty list as JSON when there is nothing to say', () => {
+    const { status, stdout } = cartouche('lint', '--format=json', 'valid.uml.yaml');
+
+    expect(status).toBe(0);
+    expect(JSON.parse(stdout)).toEqual({ findings: [] });
+  });
+
+  it('reports a file of an unknown kind as an error that names it', () => {
+    const { status, stdout } = cartouche('lint', 'unknown.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^unknown\.uml\.yaml:2:7: error format: Unknown kind "state-diagram"\./);
+  });
+
+  it('reports a syntax error with its line', () => {
+    const { status, stdout } = cartouche('lint', 'syntax.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^syntax\.uml\.yaml:[23]:\d+: error format: /);
+  });
+
+  it('expands globs and checks a file once', () => {
+    const { status, stdout } = cartouche('lint', '*o*.uml.yaml', 'broken.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(
+      stdout
+        .trimEnd()
+        .split('\n')
+        .map((line) => line.split(':')[0]),
+    ).toEqual(['broken.uml.yaml', 'info.uml.yaml', 'unknown.uml.yaml']);
+  });
+
+  it.each([
+    ['no command', []],
+    ['an unknown command', ['export', 'valid.uml.yaml']],
+    ['no files', ['lint']],
+    ['an unknown option', ['lint', '--fix', 'valid.uml.yaml']],
+    ['an unknown format', ['lint', '--format', 'xml', 'valid.uml.yaml']],
+    ['a file that does not exist', ['lint', 'broken.uml.yaml', 'missing.uml.yaml']],
+    ['a glob that matches nothing', ['lint', '*.nothing']],
+    ['a directory', ['lint', '.']],
+  ])('exits 2 for %s', (_, args) => {
+    const { status, stdout, stderr } = cartouche(...args);
+
+    expect(status).toBe(2);
+    expect(stdout).toBe('');
+    expect(stderr).toContain('Usage: cartouche lint');
+  });
+
+  it.each([
+    ['by its path', 'links/dangling.uml.yaml'],
+    ['by a glob', 'links/*.yaml'],
+  ])('exits 2 for a broken symlink named %s', (_, pattern) => {
+    const { status, stdout, stderr } = cartouche('lint', 'broken.uml.yaml', pattern);
+
+    expect(status).toBe(2);
+    expect(stdout).toBe('');
+    expect(stderr).toContain('cartouche: Cannot read "links/dangling.uml.yaml": ENOENT');
+  });
+
+  it('prints its usage for --help', () => {
+    const { status, stdout } = cartouche('--help');
+
+    expect(status).toBe(0);
+    expect(stdout).toContain('Usage: cartouche lint');
+  });
+});
+
+describe('the package', () => {
+  it('has a bin that npm can link and the licenses', () => {
+    expect(readFileSync(join(installed, 'dist', 'cli.js'), 'utf8')).toMatch(
+      /^#!\/usr\/bin\/env node\n/,
+    );
+    for (const file of ['LICENSE-APACHE', 'LICENSE-MIT']) {
+      expect(readFileSync(join(installed, file), 'utf8')).not.toBe('');
+    }
+  });
+
+  it('offers its functions to other programs', () => {
+    const script = `
+      import { openDocument, kindRegistry, lintDocument } from '@gravionlabs/cartouche';
+      import { readFileSync } from 'node:fs';
+      const text = readFileSync('broken.uml.yaml', 'utf8');
+      const { kind, model } = openDocument(text, kindRegistry);
+      console.log(kind.serialize(model).split('\\n')[0]);
+      console.log(lintDocument(text)[0].code);
+    `;
+    const output = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: project,
+      encoding: 'utf8',
+    });
+
+    expect(output).toBe('kind: class-diagram\nunknown-class\n');
+  });
+
+  it('has types that need nothing of the workspace', () => {
+    writeFileSync(
+      join(project, 'use.ts'),
+      `import { lintDocument, classDiagramKind, type ClassDiagram } from '@gravionlabs/cartouche';
+export const model: ClassDiagram = classDiagramKind.create('x');
+export const line: number | undefined = lintDocument('')[0]?.line;
+`,
+    );
+    writeFileSync(
+      join(project, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          strict: true,
+          noEmit: true,
+          module: 'nodenext',
+          target: 'es2022',
+          types: [],
+        },
+        files: ['use.ts'],
+      }),
+    );
+    writeFileSync(join(project, 'package.json'), '{ "type": "module" }');
+    const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
+    const { status, stdout } = spawnSync(process.execPath, [tsc, '-p', '.'], {
+      cwd: project,
+      encoding: 'utf8',
+    });
+
+    expect(stdout).toBe('');
+    expect(status).toBe(0);
+  });
+});
