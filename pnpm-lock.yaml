@@ -301,6 +301,9 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
+      axe-core:
+        specifier: ^4.14.1
+        version: 4.14.1
       jsdom:
         specifier: ^31.0.1
         version: 31.3.0
@@ -450,6 +453,9 @@ importers:
       '@ngrx/signals':
         specifier: ^22.0.1
         version: 22.0.1(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
+      axe-core:
+        specifier: ^4.14.1
+        version: 4.14.1
       jsdom:
         specifier: ^31.0.1
         version: 31.3.0

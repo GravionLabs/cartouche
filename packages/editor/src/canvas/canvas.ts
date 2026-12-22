@@ -17,6 +17,7 @@ import {
   output,
   signal,
   viewChild,
+  viewChildren,
   ViewEncapsulation,
 } from '@angular/core';
 import {
@@ -27,6 +28,7 @@ import {
   F_A11Y_CONFIG,
   F_CONNECTION_BUILDERS,
   FCanvasComponent,
+  FConnectionComponent,
   FCreateConnectionEvent,
   FCreateConnectionSession,
   FDeleteSelectedEvent,
@@ -104,8 +106,9 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
   styleUrls: ['./canvas.css', './canvas-lines.css'],
   host: {
     '[class.cx-no-grid]': '!grid.shown()',
-    '(document:pointerup)': 'attach()',
-    '(document:pointercancel)': 'attach()',
+    '(pointerdown)': 'onPointerDown($event)',
+    '(document:pointerup)': 'onPointerEnd()',
+    '(document:pointercancel)': 'onPointerEnd()',
   },
   // The styles reach the elements f-flow draws; every rule starts with `cx-canvas`.
   encapsulation: ViewEncapsulation.None,
@@ -238,6 +241,7 @@ export class Canvas implements OnDestroy {
   private readonly canvas = viewChild.required(FCanvasComponent);
   private readonly zoom = viewChild.required(FZoomDirective);
   private readonly flow = viewChild.required(FFlowComponent);
+  private readonly flowLines = viewChildren(FConnectionComponent);
   private readonly connection = viewChild.required(FFlowComponent, {
     read: FCreateConnectionSession,
   });
@@ -255,6 +259,8 @@ export class Canvas implements OnDestroy {
   protected readonly detached = signal<ReadonlySet<string>>(new Set());
   /** Set while a pointer is down on a group, whose focus is then not a choice by keyboard. */
   protected pointerOnGroup = false;
+  /** Puts the center of a pressed handle back, see {@link onPointerDown}. */
+  private releaseHandle: (() => void) | undefined;
   /** The selection the flow shows, as far as the canvas knows. */
   private selected: readonly string[] = [];
   /** Whether the last input on the canvas was a key, not a pointer. */
@@ -514,7 +520,35 @@ export class Canvas implements OnDestroy {
     this.changes.detectChanges();
   }
 
-  protected attach(): void {
+  /**
+   * f-flow drags an end of a line only from within 8 px of the center of its handle, however large
+   * the handle is. A press on the handle of a selected line counts anywhere on it: until the press
+   * ends, f-flow finds the center where the pointer is. It reads it at `mousedown` or `touchstart`,
+   * which follow at once.
+   */
+  protected onPointerDown(event: PointerEvent): void {
+    this.releaseHandle?.();
+    for (const line of this.flowLines()) {
+      if (!line.isSelected()) continue;
+      const handle = [line.fDragHandleStart(), line.fDragHandleEnd()].find(
+        (end) => end?.hostElement === event.target,
+      );
+      if (!handle) continue;
+      const center = handle.point;
+      const pressed = this.flow().getPositionInFlow({ x: event.clientX, y: event.clientY });
+      const lent = { x: pressed.x, y: pressed.y };
+      handle.point = lent;
+      this.releaseHandle = () => {
+        // A line drawn anew in the meantime has set its own.
+        if (handle.point === lent) handle.point = center;
+        this.releaseHandle = undefined;
+      };
+      return;
+    }
+  }
+
+  protected onPointerEnd(): void {
+    this.releaseHandle?.();
     if (this.detached().size > 0) this.detached.set(new Set());
   }
 

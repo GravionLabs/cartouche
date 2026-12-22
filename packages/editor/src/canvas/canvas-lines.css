@@ -87,9 +87,11 @@ cx-canvas .f-flow f-connection.f-connection.cx-routed .f-connection-drag-handle 
 }
 
 cx-canvas .f-flow f-connection.f-connection.cx-routed.f-selected .f-connection-drag-handle {
-  fill: color-mix(in srgb, var(--h-primary-color) 24%, transparent);
-  stroke: var(--h-primary-color);
-  stroke-width: 2px;
+  fill: color-mix(in srgb, var(--h-primary-color) 70%, transparent);
+  /* Not seen, but hit: 22 px around the center. f-flow puts that 8 px from the end of the line, and
+     the node covers what is over it, so a square of 24 px (WCAG 2.5.8) is left outside the node.
+     `onPointerDown` of the canvas makes f-flow take a press there. */
+  stroke-width: 28px;
   cursor: move;
 }
 
@@ -122,6 +124,13 @@ cx-canvas .f-flow .f-node .cx-dot.cx-dot.cx-dot {
   border-radius: 50%;
   opacity: 0;
   transition: opacity 0.15s;
+}
+
+/* The dot is small to see and 24 px to hit (WCAG 2.5.8): the area around its 8 px inside. */
+cx-canvas .f-flow .f-node .cx-dot.cx-dot.cx-dot::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
 }
 
 cx-canvas .f-flow .f-node:hover .cx-dot.cx-dot.cx-dot,

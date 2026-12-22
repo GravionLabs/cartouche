@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import {
   FCanvasComponent,
+  FConnectionComponent,
   FDraggableDirective,
   FFlowComponent,
   FSelectionChangeEvent,
@@ -97,6 +98,28 @@ describe('Canvas', () => {
 
     expect([...all('.f-node .title')].map((e) => e.textContent)).toEqual(['Order', 'Item']);
     expect(all('f-connection')).toHaveLength(1);
+  });
+
+  it('takes a press anywhere on the handle of a selected line for one on its center', async () => {
+    await showTwoBoxes();
+    const line: FConnectionComponent = fixture.debugElement.query(
+      By.css('f-connection'),
+    ).componentInstance;
+    const handle = line.fDragHandleEnd();
+    const center = handle.point;
+    const press = () =>
+      handle.hostElement.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, clientX: 500, clientY: 400 }),
+      );
+
+    press();
+    expect(handle.point).toBe(center);
+
+    line.markAsSelected();
+    press();
+    expect(handle.point).toEqual({ x: 500, y: 400 });
+    document.dispatchEvent(new PointerEvent('pointerup'));
+    expect(handle.point).toBe(center);
   });
 
   it('leaves the browser no area to scroll when a field in it is focused or typed into', () => {

@@ -36,3 +36,25 @@
   --h-button-text-secondary-hover-background: #262626;
   --h-button-text-secondary-active-background: #333333;
 }
+
+/*
+ * WCAG 2.2, 2.5.8: a target is at least 24 by 24 px. `:where` has no specificity, so any rule may
+ * make a control larger; `a11y.spec.ts` fails for one that makes it smaller. A check box keeps its
+ * size: the label around it is the target.
+ */
+:where(
+  button,
+  a[href],
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea,
+  summary,
+  [role='button'],
+  [role='tab'],
+  [role^='menuitem'],
+  [role='separator'][tabindex],
+  label:has(> input[type='checkbox'], > input[type='radio'])
+) {
+  min-width: 24px;
+  min-height: 24px;
+}

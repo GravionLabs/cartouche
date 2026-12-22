@@ -1,4 +1,4 @@
-<header class="head">
+<div class="head">
   <span class="title"><cx-icon name="code" /> Source</span>
   <span class="note">YAML, as saved</span>
   <button
@@ -10,7 +10,7 @@
   >
     <cx-icon name="close" />
   </button>
-</header>
+</div>
 
 <div class="body">
   <div #editor class="editor"></div>
@@ -28,7 +28,7 @@
   <p class="comments" role="status">Comments are not kept: the file is written from the diagram.</p>
 }
 
-<footer class="status" role="status" [attr.data-kind]="sync.status().kind">
+<div class="status" role="status" [attr.data-kind]="sync.status().kind">
   <span class="dot"></span>
   @if (sync.status(); as status) {
     @switch (status.kind) {
@@ -52,4 +52,4 @@
       }
     }
   }
-</footer>
+</div>
