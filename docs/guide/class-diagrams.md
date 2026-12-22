@@ -18,7 +18,7 @@ Choose **New…** and take **Empty** or one of the samples. **Open…** opens a 
 Classes, their members, stereotypes and `abstract`, namespaces as packages, notes on a class, the direction and the relations with labels and multiplicities are read. A notice says what was left out or read differently:
 
 - styles, links, callbacks and notes that belong to no class
-- settings: `%%{init: …}%%` directives and everything in the frontmatter but the title
+- settings: `%%{init: …}%%` directives, `hide empty members box` and everything in the frontmatter but the title
 - abstract (`*`) and static (`$`) marks of members, and a second stereotype of a class
 - lollipop interfaces
 - the arrowhead of an association (`-->`), and the second end of a two-way arrow

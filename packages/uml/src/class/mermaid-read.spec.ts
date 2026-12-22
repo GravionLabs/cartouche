@@ -27,6 +27,20 @@ const readValid = async (...lines: string[]) => {
   return read(...lines);
 };
 
+/** What the tests ask of the class diagram that Mermaid has read. */
+interface MermaidClasses {
+  readonly getClasses: () => Map<string, unknown>;
+  readonly getRelations: () => {
+    readonly relation: {
+      readonly type1: number | 'none';
+      readonly type2: number | 'none';
+      readonly lineType: number;
+    };
+  }[];
+  readonly relationType: Record<'AGGREGATION' | 'EXTENSION' | 'COMPOSITION', number>;
+  readonly lineType: Record<'DOTTED_LINE', number>;
+}
+
 describe('readClassDiagramMermaid', () => {
   it('reads classes, members, stereotypes, abstract, namespaces, notes and direction', async () => {
     const { model, notes } = await readValid(
@@ -144,6 +158,102 @@ describe('readClassDiagramMermaid', () => {
         }
       }
     }
+  });
+
+  it.each([
+    'Foo --order',
+    'Foo--orange',
+    'Foo..order',
+    'A o--orange',
+    'A <|--order',
+    'A *..order',
+    'A --oB',
+    'A --o_x',
+    'A --o1',
+    'A --o B',
+    'A --o"1" B',
+    'A --o`B`',
+    'A ..o B',
+    'A --oé',
+  ])('tells the head o from the first letter of a name in %s as Mermaid does', async (line) => {
+    const { model } = await readValid(line);
+    const diagram = await mermaid.mermaidAPI.getDiagramFromText(`classDiagram\n${line}`);
+    const theirs = diagram.db as unknown as MermaidClasses;
+    const { relationType, lineType } = theirs;
+    expect(model.classes.map((c) => c.name)).toEqual([...theirs.getClasses().keys()]);
+
+    const [relation] = theirs.getRelations();
+    const { type1, type2, lineType: drawn } = relation!.relation;
+    const heads = [type1, type2];
+    const kind = heads.includes(relationType.EXTENSION)
+      ? 'inheritance'
+      : heads.includes(relationType.COMPOSITION)
+        ? 'composition'
+        : heads.includes(relationType.AGGREGATION)
+          ? 'aggregation'
+          : drawn === lineType.DOTTED_LINE
+            ? 'dependency'
+            : 'association';
+    expect(model.relations.map((r) => r.kind)).toEqual([kind]);
+  });
+
+  it.each([
+    [['A --> B %% c']],
+    [['A --> B%% c']],
+    [['A <|-- B %% c']],
+    [['A "1" --> "2" B %% : c']],
+    [['direction LR %% c', 'A -- B']],
+    [['A -- B', 'note for A "x" %% c']],
+    [['A -- B', 'note for A "x', 'y" %% c']],
+    [['A -- B', '<<i>> A %% c']],
+  ])('skips the comment at the end of %j', async (lines) => {
+    const { model, notes } = await readValid(...lines);
+    const bare = read(...lines.map((line) => line.replace(/ ?%%.*/, '')));
+    expect({ model, notes }).toStrictEqual(bare);
+    expect(model.classes.map((c) => c.name)).toEqual(['A', 'B']);
+  });
+
+  it('goes on with the next line after a comment', () => {
+    const { model } = read('direction LR %% c', 'A --> B %% c', 'B --> C %% c', 'class D %% c');
+    expect(model.direction).toBe('left-right');
+    expect(model.classes.map((c) => c.name)).toEqual(['A', 'B', 'C', 'D']);
+    expect(model.relations).toHaveLength(2);
+  });
+
+  it('keeps %% in labels and members', async () => {
+    const { model } = await readValid('A -- B : x %% y', 'A : +z %% w()');
+    expect(model.relations[0]?.label).toBe('x %% y');
+    expect(model.classes[0]?.methods[0]?.name).toBe('z %% w');
+  });
+
+  it('names the directive at the end of a line as a setting', async () => {
+    const { model, notes } = await readValid('A -- B %%{init: {', '"theme": "dark" }}%%', 'B -- C');
+    expect(model.relations).toHaveLength(2);
+    expect(notes).toEqual(['Settings of Mermaid are left out.']);
+  });
+
+  it.each(['class A[ "x" ]', 'class A["x" ]', 'class A[ "x"]', 'class A[\t"x"\t]'])(
+    'skips the spaces around the label in %j',
+    async (line) => {
+      const { model } = await readValid(line);
+      expect(model.classes.map((c) => c.name)).toEqual(['x']);
+    },
+  );
+
+  it('skips the spaces around the label of a namespace', async () => {
+    const { model } = await readValid('namespace N[ "x" ] {', 'class A', '}');
+    expect(model.packages.map((p) => p.name)).toEqual(['x']);
+  });
+
+  it('names "hide empty members box" as a setting', async () => {
+    const { model, notes } = await readValid('hide empty members box', 'class A');
+    expect(model.classes.map((c) => c.name)).toEqual(['A']);
+    expect(notes).toEqual(['Settings of Mermaid are left out.']);
+  });
+
+  it('still reads a class with the name hide', async () => {
+    const { model } = await readValid('hide -- B');
+    expect(model.classes.map((c) => c.name)).toEqual(['hide', 'B']);
   });
 
   it('keeps labels, and each multiplicity at its class', async () => {
@@ -265,6 +375,9 @@ describe('readClassDiagramMermaid', () => {
     ['classDiagram\n  note for A "open', 2, 14],
     ['classDiagram\n  class A {\n    +f(\n  }', 3, 5],
     ['classDiagram\n  direction up', 2, 3],
+    ['classDiagram\n  direction LR up', 2, 16],
+    ['classDiagram\n  A -- B % c', 2, 10],
+    ['classDiagram\n  A -- B %%{init', 2, 1],
   ])('names line and column of the error in %j', (input, line, column) => {
     const error = thrownBy(input);
     expect(error).toBeInstanceOf(DiagramFormatError);
@@ -487,6 +600,8 @@ describe('Mermaid, property-based', () => {
     ['an open note', `note for A "${'\n'.repeat(100_000)}`],
     ['one relation again and again', 'A -- B\n'.repeat(30_000)],
     ['classifiers', `A : ${'*'.repeat(200_000)}x`],
+    ['comments', 'A -- B %% c\n'.repeat(30_000)],
+    ['spaces in a label', `class A[${' '.repeat(200_000)}`],
     ['annotations', `class A ${'<<'.repeat(100_000)}`],
     [
       'namespaces in one with a long name',

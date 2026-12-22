@@ -73,7 +73,9 @@ const NAME = /(?:[\p{L}\p{M}\p{N}_]|[-.](?=[\p{L}\p{N}_]))+/uy;
 const QUOTED = /"([^"]*)"/y;
 const BACKTICKED = /`([^`]+)`/y;
 // Mermaid takes each head on either side; the side, not the way it points, says which end has it.
-const ARROW = /(<\||\|>|<|>|\*|o(?=--|\.\.)|\(\))?(--|\.\.)(<\||\|>|<|>|\*|o|\(\))?/y;
+// An `o` that a name goes on after is no head but its first letter: `A --order`. The `\b` is Mermaid's.
+const ARROW = /(<\||\|>|<|>|\*|o(?=--|\.\.)|\(\))?(--|\.\.)(<\||\|>|<|>|\*|o\b|\(\))?/y;
+const HIDE_EMPTY_MEMBERS = /hide[ \t]+empty[ \t]+members[ \t]+box(?![\p{L}\p{M}\p{N}_])/uy;
 
 interface Draft {
   readonly key: string;
@@ -157,10 +159,6 @@ class Cursor {
       endLine: this.line,
       endColumn: column + 1,
     });
-  }
-
-  end(): void {
-    if (!this.done()) this.fail('Unexpected text');
   }
 }
 
@@ -251,6 +249,13 @@ class Reader {
     first.fail('The "}%%" of the directive is missing', 0);
   }
 
+  /** The end of a statement, after which only a comment or a directive may stand on the line. */
+  private end(cursor: Cursor): void {
+    if (cursor.done()) return;
+    if (cursor.take('%%{')) this.skipDirective(cursor);
+    else if (!cursor.take('%%')) cursor.fail('Unexpected text');
+  }
+
   private failAtEnd(problem: string): never {
     const last = this.lines.at(-1) ?? '';
     return new Cursor(last, this.lines.length).fail(problem, last.length);
@@ -267,7 +272,7 @@ class Reader {
     if (!cursor.keyword('classDiagram') && !cursor.keyword('classDiagram-v2')) {
       cursor.fail('Only class diagrams are read; "classDiagram" is expected here', start);
     }
-    cursor.end();
+    this.end(cursor);
   }
 
   /** Of the settings before the diagram only the title is kept; the others are noted. */
@@ -292,9 +297,10 @@ class Reader {
       if (!this.namespaces.pop()) cursor.fail('There is nothing for this "}" to close', start);
       this.closeNamespaces(cursor);
     } else if (cursor.keyword('direction')) {
-      const word = cursor.rest();
+      const word = cursor.match(NAME)?.[0] ?? '';
       if (!Object.hasOwn(DIRECTIONS, word)) cursor.fail('A direction is TB, BT, LR or RL', start);
       this.direction = DIRECTIONS[word];
+      this.end(cursor);
     } else if (cursor.keyword('namespace')) {
       this.namespace(cursor);
     } else if (cursor.keyword('class')) {
@@ -305,7 +311,7 @@ class Reader {
       const annotation = this.annotation(cursor);
       cursor.space();
       this.annotate(this.declare(this.reference(cursor)), annotation);
-      cursor.end();
+      this.end(cursor);
     } else if (
       cursor.keyword('style') ||
       cursor.keyword('classDef') ||
@@ -327,6 +333,9 @@ class Reader {
       cursor.space();
       if (cursor.take('{')) this.description = this.block(cursor);
       else this.description = this.accessibility(cursor);
+    } else if (cursor.match(HIDE_EMPTY_MEMBERS)) {
+      this.found.add('settings');
+      this.end(cursor);
     } else {
       this.relationOrMember(cursor);
     }
@@ -357,13 +366,7 @@ class Reader {
   private namespace(cursor: Cursor): void {
     const name = this.reference(cursor);
     cursor.space();
-    let label = name.key + name.generic;
-    if (cursor.take('[')) {
-      const quoted = cursor.match(QUOTED);
-      if (!quoted || !cursor.take(']')) cursor.fail('A label is written as ["Name"]');
-      label = clean(quoted[1]!) || label;
-      cursor.space();
-    }
+    const label = this.label(cursor) || name.key + name.generic;
     if (!cursor.take('{')) cursor.fail('A "{" is expected');
     const parent = this.namespaces.at(-1);
     if (parent) {
@@ -400,7 +403,7 @@ class Reader {
       this.namespaces.pop();
       cursor.space();
     }
-    cursor.end();
+    this.end(cursor);
   }
 
   /** A class name, plain or in backticks, with its generic type if it has one. */
@@ -429,6 +432,17 @@ class Reader {
     return { key: name, generic };
   }
 
+  /** The text of `["Name"]` if it stands here; spaces within the brackets and after them are skipped. */
+  private label(cursor: Cursor): string | undefined {
+    if (!cursor.take('[')) return undefined;
+    cursor.space();
+    const quoted = cursor.match(QUOTED);
+    cursor.space();
+    if (!quoted || !cursor.take(']')) cursor.fail('A label is written as ["Name"]');
+    cursor.space();
+    return clean(quoted[1]!);
+  }
+
   /** The class of this name, made at its first mention, in the namespace it is declared in. */
   private declare({ key, generic }: { key: string; generic: string }): Draft {
     let draft = this.classes.get(key);
@@ -444,12 +458,8 @@ class Reader {
     const draft = this.declare(this.reference(cursor));
     draft.package = this.namespaces.at(-1) ?? draft.package;
     cursor.space();
-    if (cursor.take('[')) {
-      const quoted = cursor.match(QUOTED);
-      if (!quoted || !cursor.take(']')) cursor.fail('A label is written as ["Name"]');
-      draft.name = clean(quoted[1]!) || draft.key;
-      cursor.space();
-    }
+    const label = this.label(cursor);
+    if (label !== undefined) draft.name = label || draft.key;
     if (cursor.take(':::')) {
       this.reference(cursor);
       this.found.add('styles');
@@ -658,7 +668,7 @@ class Reader {
     }
     let label = '';
     if (cursor.take(':')) label = clean(cursor.rest());
-    cursor.end();
+    this.end(cursor);
 
     const [, head = '', body = '', tail = ''] = arrow;
     if (head === '()' || tail === '()') {
