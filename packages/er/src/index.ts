@@ -1,3 +1,4 @@
+export { describeErDiagram } from './describe';
 export {
   addAttribute,
   addEntity,
@@ -19,6 +20,8 @@ export {
   type NewRelationship,
 } from './edits';
 export { erDiagramKind } from './kind';
+export { renderErDiagramMarkdown } from './markdown';
+export { renderErDiagramMermaid } from './mermaid';
 export {
   CARDINALITIES,
   ER_DIAGRAM_KIND,

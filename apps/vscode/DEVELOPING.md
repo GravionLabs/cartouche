@@ -14,6 +14,21 @@ files inside the workspace and draws a changed file once it is saved.
 | Markdown preview | `src/markdown-uml.ts`, a plugin of markdown-it; `media/markdown.css` picks the light or dark picture |
 | Messages between them | [`packages/editor-protocol`](../../packages/editor-protocol/src/index.ts) |
 
+## Problems, schema and commands
+
+| What | Where |
+| :-- | :-- |
+| Problems panel: the findings of the open files, as `cartouche lint` has them | `src/yaml-diagnostics.ts`, `src/yaml-problems.ts` |
+| Schema for `*.uml.yaml` (`yamlValidation`), copied from `docs/specs/` by `build.mjs` | `dist/schema/` |
+| New Diagram… | `src/new-diagram.ts` |
+| Show as Text or Diagram, open one beside the other, `cartouche.defaultView` | `src/views.ts` |
+| Export Diagram…: SVG, PNG and what the kind offers; a file is written whole or not at all | `src/export-*.ts`, `src/png.ts`, `src/write-file.ts` |
+
+The custom editor stays the default editor of `*.uml.yaml`. With `cartouche.defaultView` set to `text` it gives way to
+the text when VS Code opens a file anew. A switch from the text, by a command of the extension or by "Reopen Editor
+With", keeps the diagram. VS Code does not say why it opens an editor, so "Open With" on a file that is not open yet,
+and a diagram tab restored after a restart, show the text first.
+
 ## Commands
 
 | What | How |
