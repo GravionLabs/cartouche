@@ -15,6 +15,11 @@
       <cx-icon name="code" />
       Source
     </button>
+    @for (document of shown(); track document.id) {
+      @defer (on immediate) {
+        <cx-export-menu [document]="document" />
+      }
+    }
   </div>
 }
 <cx-draft-banner />
@@ -47,7 +52,9 @@
         [canvas]="canvasOf(document)"
         [store]="document.store"
         [commands]="document.commands"
-      />
+      >
+        <cx-problems-menu [document]="document" />
+      </cx-editor-toolbar>
     </div>
     <aside class="inspector" aria-label="Inspector">
       <ng-container

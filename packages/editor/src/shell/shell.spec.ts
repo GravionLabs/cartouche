@@ -64,14 +64,17 @@ describe('Shell', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     await TestBed.inject(ApplicationRef).whenStable();
   };
-  const newButton = () =>
-    [...element.querySelectorAll('button')].find(
-      (button) => button.textContent?.trim() === 'New box diagram',
-    );
+  const newButton = () => element.querySelector<HTMLButtonElement>('[data-file=new]');
+  /** Through the dialog, as the user does from the page without a document. */
+  const startEmpty = async () => {
+    newButton()!.click();
+    await settle();
+    element.querySelector<HTMLButtonElement>('cx-new-dialog [data-start=empty]')!.click();
+  };
   const create = async () => {
     const button = newButton();
     // With a document open, the button is in the header of the program.
-    if (button) button.click();
+    if (button) await startEmpty();
     else await registry.create(boxEditor);
     await settle();
     return registry.active()!;
@@ -160,7 +163,7 @@ describe('Shell', () => {
     expect(newButton()).toBeDefined();
     expect(element.querySelector('cx-document-tabs, cx-editor-toolbar')).toBeNull();
 
-    newButton()!.click();
+    await startEmpty();
     await settle();
 
     expect(element.querySelector('.empty')).toBeNull();
@@ -175,12 +178,14 @@ describe('Shell', () => {
     expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
       'Undo',
       'Redo',
+      'Problems: No problems',
       'Zoom in',
       'Zoom out',
       'Fit to screen',
       'Full screen',
     ]);
-    expect(element.querySelectorAll('cx-editor-toolbar .divider')).toHaveLength(1);
+    // Undo and redo, the problems and the view.
+    expect(element.querySelectorAll('cx-editor-toolbar .divider')).toHaveLength(2);
   });
 
   it('shows the shortcut in the tooltip', async () => {

@@ -12,10 +12,7 @@ describe('Home', () => {
     expect(element.querySelector('.empty img')?.getAttribute('src')).toBe('icon.svg');
     expect(element.textContent).toContain('No document is open.');
     const buttons = [...element.querySelectorAll('button')];
-    expect(buttons.map((button) => button.textContent?.trim())).toEqual([
-      'New class diagram',
-      'Open…',
-    ]);
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['New…', 'Open…']);
     expect(element.querySelector('[role=tablist]')).toBeNull();
     expect(element.querySelector('cx-canvas')).toBeNull();
   });

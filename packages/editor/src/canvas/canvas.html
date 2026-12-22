@@ -20,6 +20,7 @@
         [fSourceId]="connection.sourceId"
         [fTargetId]="connection.targetId"
         [fBehavior]="behavior"
+        [attr.data-severity]="severityOf(connection.id)"
       />
     }
     @for (group of groups(); track group.id) {
@@ -34,7 +35,8 @@
         [fGroupId]="group.id"
         [fGroupPosition]="group.position"
         [fGroupSize]="group.size"
-        [attr.aria-label]="group.label"
+        [attr.aria-label]="labelOf(group)"
+        [attr.data-severity]="severityOf(group.id)"
       >
         @if (groupTemplate(); as content) {
           <ng-container *ngTemplateOutlet="content.template; context: { $implicit: group }" />
@@ -52,7 +54,8 @@
         (pointerdown)="onNodePointerDown(node.id, $event)"
         [fNodeParentId]="detached().has(node.id) ? null : node.parentId"
         [fNodePosition]="node.position"
-        [attr.aria-label]="node.label"
+        [attr.aria-label]="labelOf(node)"
+        [attr.data-severity]="severityOf(node.id)"
       >
         @if (nodeTemplate(); as content) {
           <ng-container *ngTemplateOutlet="content.template; context: { $implicit: node }" />

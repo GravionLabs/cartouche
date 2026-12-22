@@ -72,14 +72,11 @@ describe('App', () => {
     expect(element.querySelector('select')?.value).toBe('dark');
   });
 
-  it('offers a new class diagram and Open in the header, and no action that does not exist', async () => {
+  it('offers New and Open in the header, and no action that does not exist', async () => {
     const element = await render();
 
     const buttons = [...element.querySelectorAll('hx-app-toolbar button')];
-    expect(buttons.map((button) => button.textContent?.trim())).toEqual([
-      'New class diagram',
-      'Open…',
-    ]);
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['New…', 'Open…']);
   });
 
   it('shows the banner for an error nobody handled', async () => {
