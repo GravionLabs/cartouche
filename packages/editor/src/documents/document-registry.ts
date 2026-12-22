@@ -9,6 +9,7 @@ import {
   inject,
   Injectable,
   runInInjectionContext,
+  type Signal,
   signal,
 } from '@angular/core';
 import { CanvasControls } from '../canvas/canvas-controls';
@@ -20,6 +21,7 @@ import type {
   DiagramEditorModule,
   DetailsContribution,
   LayoutContribution,
+  SearchableElement,
 } from './editor-kind';
 import { DocumentFindings } from './findings';
 import { DocumentView, Selection, SourceDraft } from './view-state';
@@ -36,6 +38,8 @@ export interface OpenDocument {
   readonly layout?: LayoutContribution;
   /** Set for a kind whose name and description can be edited over the canvas. */
   readonly details?: DetailsContribution;
+  /** Set for a kind whose elements can be found by their texts. */
+  readonly searchable?: Signal<readonly SearchableElement[]>;
 }
 
 export interface OpenContent<T> {
@@ -124,8 +128,9 @@ export class DocumentRegistry {
     const commands = runInInjectionContext(injector, () => module.commands?.() ?? []);
     const layout = runInInjectionContext(injector, () => module.layout?.());
     const details = runInInjectionContext(injector, () => module.details?.());
+    const searchable = runInInjectionContext(injector, () => module.searchable?.());
     const store = injector.get(DocumentStore);
-    const document = { id, module, injector, store, commands, layout, details };
+    const document = { id, module, injector, store, commands, layout, details, searchable };
     this.state.update(({ documents }) => ({ documents: [...documents, document], activeId: id }));
     return document;
   }

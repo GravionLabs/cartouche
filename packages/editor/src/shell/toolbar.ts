@@ -136,6 +136,10 @@ export class EditorToolbar {
   readonly selection = input<Selection | null>(null);
   /** Off where the host has undo and redo: no buttons, and their keys are not caught. */
   readonly history = input(true);
+  /** The kind of the document has elements to find: there is a button for it. */
+  readonly searchable = input(false);
+  /** The button or the key of the search was used. */
+  readonly find = output<void>();
   /** The button of the shortcuts was used. */
   readonly help = output<void>();
 
@@ -192,6 +196,17 @@ export class EditorToolbar {
       added('layout'),
       added('problems'),
       [
+        ...(this.searchable()
+          ? [
+              {
+                id: 'find',
+                label: 'Find an element',
+                icon: 'search',
+                enabled: !!canvas,
+                run: () => this.find.emit(),
+              },
+            ]
+          : []),
         {
           id: 'zoom-in',
           label: 'Zoom in',
@@ -269,6 +284,8 @@ export class EditorToolbar {
   protected onKey(event: KeyboardEvent): void {
     const shortcut = shortcutOf(event, this.shortcuts());
     if (!shortcut || this.document.querySelector('dialog[open]')) return;
+    // There the key stays the search of the text, also outside the code editor.
+    if (shortcut.id === 'find' && (event.target as Element).closest?.('cx-source-panel')) return;
     if (shortcut.id === 'select-all') {
       // Also without a diagram to select in: the text of the whole page is never meant.
       event.preventDefault();

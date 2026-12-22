@@ -76,6 +76,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   shortcut('select-nearest', 'Edit', 'Select the nearest element', ARROWS, REPEATS),
   shortcut('select-all', 'Edit', 'Select everything', ['Mod+A']),
   shortcut('clear-selection', 'Edit', 'Clear the selection', ['Escape']),
+  // The source panel keeps the key for its text, see the toolbar.
+  shortcut('find', 'View', 'Find an element', ['Mod+F']),
   shortcut('zoom-in', 'View', 'Zoom in', ['+'], REPEATS),
   shortcut('zoom-out', 'View', 'Zoom out', ['-'], REPEATS),
   shortcut('fit', 'View', 'Fit to screen', ['0'], REPEATS),
