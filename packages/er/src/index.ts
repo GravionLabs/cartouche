@@ -1,4 +1,24 @@
 export { describeErDiagram } from './describe';
+export {
+  addAttribute,
+  addEntity,
+  addRelationship,
+  changeAttribute,
+  changeEntity,
+  changeRelationship,
+  clearPositions,
+  moveAttribute,
+  moveEntity,
+  moveRelationship,
+  removeAttribute,
+  removeEntity,
+  removeRelationship,
+  setDirection,
+  setSpacing,
+  type Changes,
+  type NewEntity,
+  type NewRelationship,
+} from './edits';
 export { erDiagramKind } from './kind';
 export { renderErDiagramMarkdown } from './markdown';
 export { renderErDiagramMermaid } from './mermaid';
@@ -15,3 +35,4 @@ export {
 } from './model';
 export { parseErDiagram } from './parse';
 export { serializeErDiagram, serializeErDiagramJson } from './serialize';
+export { validateErDiagram, type ErFinding, type ErFindingCode } from './validate';

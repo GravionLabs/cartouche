@@ -1,0 +1,240 @@
+// The changes of an entity-relationship diagram as pure functions. Each returns a new diagram and
+// leaves its input unchanged; when nothing changes, e.g. for an unknown id, it returns the diagram it
+// got. An added element is the last of its list. The same rules as in packages/uml/src/class/edits.ts,
+// which this package may not import (ADR 0001).
+
+import {
+  type Direction,
+  type Point,
+  type Spacing,
+  roundPoint,
+} from '@gravionlabs/cartouche-format';
+import type { Attribute, Entity, ErDiagram, Relationship } from './model';
+
+/** Fields to set; a field set to `undefined` is removed, unless the element needs it. */
+export type Changes<T> = { readonly [K in Exclude<keyof T, 'id'>]?: T[K] | undefined };
+
+export type NewEntity = Omit<Entity, 'id' | 'attributes'> & Partial<Pick<Entity, 'attributes'>>;
+export type NewRelationship = Omit<Relationship, 'id'>;
+
+export function addEntity(diagram: ErDiagram, fields: NewEntity): ErDiagram {
+  if (!fields.name) return diagram;
+  const id = newId(diagram, slug(fields.name) || 'entity');
+  const added = changed<Entity>({ id, name: fields.name, attributes: [] }, fields);
+  return { ...diagram, entities: [...diagram.entities, added] };
+}
+
+/** A new name keeps the id. */
+export function changeEntity(diagram: ErDiagram, id: string, changes: Changes<Entity>): ErDiagram {
+  return update(diagram, 'entities', id, (e) => changed(e, changes));
+}
+
+export function moveEntity(diagram: ErDiagram, id: string, position: Point): ErDiagram {
+  return changeEntity(diagram, id, { position });
+}
+
+/** Removes the entity and its relationships. */
+export function removeEntity(diagram: ErDiagram, id: string): ErDiagram {
+  const entities = diagram.entities.filter((e) => e.id !== id);
+  if (entities.length === diagram.entities.length) return diagram;
+  const relationships = diagram.relationships.filter((r) => r.from !== id && r.to !== id);
+  return { ...diagram, entities, relationships };
+}
+
+export function addAttribute(
+  diagram: ErDiagram,
+  entityId: string,
+  attribute: Attribute,
+): ErDiagram {
+  if (!attribute.name) return diagram;
+  return attributes(diagram, entityId, (list) => [...list, normalizedAttribute(attribute)]);
+}
+
+export function changeAttribute(
+  diagram: ErDiagram,
+  entityId: string,
+  index: number,
+  changes: Changes<Attribute>,
+): ErDiagram {
+  return attributes(diagram, entityId, (list) =>
+    list.map((item, i) => (i === index ? changed(item, changes) : item)),
+  );
+}
+
+/** Puts the attribute at `index` to the place `to` among those of its entity. */
+export function moveAttribute(
+  diagram: ErDiagram,
+  entityId: string,
+  index: number,
+  to: number,
+): ErDiagram {
+  return attributes(diagram, entityId, (list) => reordered(list, index, to));
+}
+
+export function removeAttribute(diagram: ErDiagram, entityId: string, index: number): ErDiagram {
+  return attributes(diagram, entityId, (list) => list.filter((_, i) => i !== index));
+}
+
+/** Both ends have to be entities of the diagram. */
+export function addRelationship(diagram: ErDiagram, fields: NewRelationship): ErDiagram {
+  const { from, to, cardinality } = fields;
+  const source = diagram.entities.find((e) => e.id === from);
+  const target = diagram.entities.find((e) => e.id === to);
+  if (!source || !target) return diagram;
+  const name = [source.name, target.name].map(slug).filter(Boolean).join('-');
+  const id = newId(diagram, name || 'relationship');
+  const added = changed<Relationship>({ id, from, to, cardinality }, fields);
+  return { ...diagram, relationships: [...diagram.relationships, added] };
+}
+
+/** A new end has to be an entity of the diagram. */
+export function changeRelationship(
+  diagram: ErDiagram,
+  id: string,
+  changes: Changes<Relationship>,
+): ErDiagram {
+  const unknown = [changes.from, changes.to].some(
+    (end) => end && !diagram.entities.some((e) => e.id === end),
+  );
+  if (unknown) return diagram;
+  return update(diagram, 'relationships', id, (r) => changed(r, changes));
+}
+
+/** Puts the relationship to the place `to` of the list. */
+export function moveRelationship(diagram: ErDiagram, id: string, to: number): ErDiagram {
+  const index = diagram.relationships.findIndex((r) => r.id === id);
+  const relationships = reordered(diagram.relationships, index, to);
+  return relationships === diagram.relationships ? diagram : { ...diagram, relationships };
+}
+
+export function removeRelationship(diagram: ErDiagram, id: string): ErDiagram {
+  const relationships = diagram.relationships.filter((r) => r.id !== id);
+  return relationships.length === diagram.relationships.length
+    ? diagram
+    : { ...diagram, relationships };
+}
+
+/** Leaves the place of every entity to the automatic layout. */
+export function clearPositions(diagram: ErDiagram): ErDiagram {
+  const entities = diagram.entities.map((e) => changed(e, { position: undefined }));
+  return same(entities, diagram.entities) ? diagram : { ...diagram, entities };
+}
+
+/** `undefined` unsets the direction. */
+export function setDirection(diagram: ErDiagram, direction: Direction | undefined): ErDiagram {
+  return changed(diagram, { direction });
+}
+
+/** `undefined` unsets the spacing. */
+export function setSpacing(diagram: ErDiagram, spacing: Spacing | undefined): ErDiagram {
+  return changed(diagram, { spacing });
+}
+
+/** Without these an element cannot be read again. */
+const REQUIRED: readonly string[] = ['name', 'from', 'to', 'cardinality', 'attributes'];
+
+/**
+ * The element with the changes, in the form the reader gives it (parse.ts): unset rather than empty
+ * or `false`, whole numbers. The element itself when that changes nothing.
+ */
+function changed<T extends object>(element: T, changes: object): T {
+  const result: Record<string, unknown> = { ...(element as Record<string, unknown>) };
+  let differs = false;
+  for (const [key, given] of Object.entries(changes)) {
+    if (key === 'id') continue;
+    if (REQUIRED.includes(key) && !given) continue;
+    const value = normalized(key, given);
+    if (equal(result[key], value)) continue;
+    differs = true;
+    if (value === undefined) delete result[key];
+    else result[key] = value;
+  }
+  return differs ? (result as T) : element;
+}
+
+function normalized(key: string, value: unknown): unknown {
+  // The type of an attribute is a text of every attribute; empty means not said.
+  if (key === 'type') return value ?? '';
+  if (value === undefined || value === '' || value === false) return undefined;
+  if (key === 'position') return roundPoint(value as Point);
+  if (key === 'attributes') {
+    return (value as readonly Attribute[]).filter((a) => a.name).map(normalizedAttribute);
+  }
+  return value;
+}
+
+const normalizedAttribute = (attribute: Attribute): Attribute =>
+  changed<Attribute>({ name: attribute.name, type: '' }, attribute);
+
+/** The same content, for the plain values of a model. */
+function equal(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) =>
+      equal((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
+    )
+  );
+}
+
+/** Whether two lists hold the same elements, by identity. */
+const same = (a: readonly unknown[], b: readonly unknown[]): boolean =>
+  a.length === b.length && a.every((item, i) => item === b[i]);
+
+/** The list with the item at `from` moved to `to`; the list itself when that is no move. */
+function reordered<T>(list: readonly T[], from: number, to: number): readonly T[] {
+  const isPlace = (i: number) => Number.isInteger(i) && i >= 0 && i < list.length;
+  if (from === to || !isPlace(from) || !isPlace(to)) return list;
+  const result = [...list];
+  result.splice(to, 0, ...result.splice(from, 1));
+  return result;
+}
+
+function update<K extends 'entities' | 'relationships'>(
+  diagram: ErDiagram,
+  list: K,
+  id: string,
+  change: (element: ErDiagram[K][number]) => ErDiagram[K][number],
+): ErDiagram {
+  const before: readonly ErDiagram[K][number][] = diagram[list];
+  const after = before.map((element) => (element.id === id ? change(element) : element));
+  return same(before, after) ? diagram : { ...diagram, [list]: after };
+}
+
+function attributes(
+  diagram: ErDiagram,
+  entityId: string,
+  change: (list: readonly Attribute[]) => readonly Attribute[],
+): ErDiagram {
+  return update(diagram, 'entities', entityId, (e) => {
+    const after = change(e.attributes);
+    return same(e.attributes, after) ? e : { ...e, attributes: after };
+  });
+}
+
+/** A name as part of an id: lower case, letters and digits of any script, words joined by `-`. */
+const slug = (name: string): string =>
+  name
+    .normalize('NFKD')
+    // The accents that NFKD splits off Latin, Greek and Cyrillic letters.
+    .replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
+    .replace(/^-|-$/g, '');
+
+/**
+ * `base`, or `base-2`, `base-3` and so on: an id no entity or relationship has. Ids that are only
+ * referred to are taken too, so that a new element does not silently repair a dangling reference.
+ */
+function newId({ entities, relationships }: ErDiagram, base: string): string {
+  const taken = new Set([
+    ...[...entities, ...relationships].map(({ id }) => id),
+    ...relationships.flatMap(({ from, to }) => [from, to]),
+  ]);
+  let id = base;
+  for (let n = 2; taken.has(id); n += 1) id = `${base}-${n}`;
+  return id;
+}

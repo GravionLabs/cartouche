@@ -1,6 +1,6 @@
 # Format of entity-relationship diagrams, version 1
 
-No program opens these diagrams yet: the format can be read and written by `packages/er`, and validation, layout and drawing follow.
+No program opens these diagrams yet: `packages/er` reads, writes, checks and edits them, and layout and drawing follow.
 
 An entity-relationship diagram is one YAML file named `*.er.yaml`; for exchange it can also be [JSON](#json). It describes a logical model: entities, attributes with an optional data type, and relationships in crow's foot notation, without indexes and SQL ([ADR 0006](../adr/0006-entity-relationship-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [er-diagram.schema.json](er-diagram.schema.json) describes the same fields for editors.
 
@@ -97,9 +97,24 @@ Each end of `cardinality` says how many of the entity at that end take part: `on
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `entities[1].attributes[0].key`.
 - The `id` of an entity or relationship is unique in the whole document.
-- Whether `from` and `to` name an entity is not a matter of the format: such a diagram opens.
+- Whether `from` and `to` name an entity is not a matter of the format: such a diagram opens, and validation reports it.
 - An optional text that is empty is the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
+
+## Validation
+
+A diagram that can be read may still have mistakes. They are findings: they name the element by its `id` and the place in the document by its path, and they never stop a diagram from opening or being saved. A finding about an attribute names its entity.
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| `from` or `to` of a relationship is no entity | error | `unknown-entity` | `relationships[i].from` or `.to` |
+| two attributes of an entity have the same name | error | `duplicate-attribute-name` | `entities[i].attributes[j].name` of each but the first |
+| an entity has no `key` attribute | warning | `entity-without-key` | `entities[i]` |
+| an entity is in no relationship, while the diagram has relationships | warning | `entity-without-relationship` | `entities[i]` |
+| an attribute is `key` and `optional` | warning | `optional-key` | `entities[i].attributes[j]` |
+| two entities have the same name | warning | `duplicate-entity-name` | `entities[i].name` of each but the first |
+
+Names are compared exactly, so `id` and `Id` are two names. The findings of relationships come first, then those of the entities.
 
 ## Writing
 
