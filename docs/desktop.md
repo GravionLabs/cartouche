@@ -32,7 +32,7 @@ Drafts of unsaved documents are kept in the storage of the web view, as in a bro
 
 The new content goes into a new file beside the old one, which then takes its place in one step. A crash leaves the old file intact; it may leave a hidden `.cartouche-*.tmp` beside it.
 
-- The permissions of the file are kept, and on Unix the owner and group as far as the system allows. A write-protected file is not replaced.
+- The permissions of the file are kept, and on Unix the owner and group as far as the system allows. A file that is write-protected, or that the user may not write (as one of another user), is not replaced; the editor offers to save it elsewhere.
 - A symbolic link stays one; the file it points to is replaced.
 - As it is a new file, other hard links keep the old content, and extended attributes and access control lists of the file are not carried over.
 

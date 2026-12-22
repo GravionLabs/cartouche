@@ -80,8 +80,8 @@ fn replace(
                 format!("{} is not a file.", name_of(path)),
             ));
         }
-        // Renaming over it would succeed although the user protected it.
-        if old.permissions().readonly() {
+        // Renaming over it would succeed although the file may not be written.
+        if protected(&target, old).map_err(failed)? {
             return Err(Error::new(
                 Code::Denied,
                 format!("{} is write-protected.", name_of(path)),
@@ -109,6 +109,22 @@ fn replace(
         }
     }
     result
+}
+
+/// Whether this regular file is not to be written: it has no write permission at all, or the system
+/// refuses this user to open it for writing, as for a file of another owner. Nothing in it changes.
+pub(crate) fn protected(file: &Path, found: &fs::Metadata) -> io::Result<bool> {
+    // Root may open such a file, which still has to be refused.
+    if found.permissions().readonly() {
+        return Ok(true);
+    }
+    match OpenOptions::new().write(true).open(file) {
+        Ok(_) => Ok(false),
+        Err(error) => match error.kind() {
+            io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => Ok(true),
+            _ => Err(error),
+        },
+    }
 }
 
 fn check(path: &Path, target: &Path, expect: Expect) -> Result<(), Error> {
@@ -335,6 +351,31 @@ mod tests {
         let error = write(&path, b"new", Expect::Anything).unwrap_err();
 
         assert_eq!(error.code, Code::Denied);
+        assert_eq!(text(&path), "old");
+        assert_eq!(folder.names(), ["a"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refuses_a_file_this_user_may_not_write() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = Folder::new("forbidden");
+        let path = folder.file("a", "old");
+        // Others may write it, its owner may not: as with a file of another owner, which only
+        // root could set up here.
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o446)).unwrap();
+        assert!(!fs::metadata(&path).unwrap().permissions().readonly());
+        if OpenOptions::new().write(true).open(&path).is_ok() {
+            eprintln!("skipped: this user may write every file");
+            return;
+        }
+
+        let document = read(&path).unwrap();
+        assert!(document.read_only);
+        for expect in [Expect::Anything, Expect::Stamp(&document.stamp)] {
+            assert_eq!(write(&path, b"new", expect).unwrap_err().code, Code::Denied);
+        }
+
         assert_eq!(text(&path), "old");
         assert_eq!(folder.names(), ["a"]);
     }
