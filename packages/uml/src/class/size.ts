@@ -14,7 +14,7 @@ export const methodText = ({ visibility, name, params, returns }: Method): strin
   `${visibility} ${name}(${params})${returns ? `: ${returns}` : ''}`;
 
 export interface Compartment {
-  readonly part: 'head' | 'attributes' | 'methods' | 'notes';
+  readonly part: 'head' | 'values' | 'attributes' | 'methods' | 'notes';
   readonly texts: readonly string[];
 }
 
@@ -27,11 +27,12 @@ export const CARD = {
 
 /**
  * The parts of the box of a class from top to bottom: a head with stereotype and name, then one
- * compartment each for attributes, methods and notes; an empty compartment is left out.
+ * compartment each for values, attributes, methods and notes; an empty compartment is left out.
  */
 export function classCompartments(c: Class): readonly Compartment[] {
   const compartments: Compartment[] = [
     { part: 'head', texts: [...(c.stereotype ? [`«${c.stereotype}»`] : []), c.name] },
+    { part: 'values', texts: c.values ?? [] },
     { part: 'attributes', texts: c.attributes.map(attributeText) },
     { part: 'methods', texts: c.methods.map(methodText) },
     { part: 'notes', texts: c.notes ?? [] },

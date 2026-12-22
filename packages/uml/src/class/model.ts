@@ -22,6 +22,9 @@ export const RELATION_KINDS = [
 ] as const;
 export type RelationKind = (typeof RELATION_KINDS)[number];
 
+/** The stereotypes of a class that has values. */
+export const ENUMERATION_STEREOTYPES: readonly string[] = ['enumeration', 'enum'];
+
 export interface ClassDiagram {
   readonly kind: typeof CLASS_DIAGRAM_KIND;
   readonly version: typeof CLASS_DIAGRAM_VERSION;
@@ -52,6 +55,8 @@ export interface Class {
   readonly stereotype?: string;
   /** Absent rather than `false`. */
   readonly abstract?: boolean;
+  /** The values of an enumeration; none of them empty. Absent rather than empty. */
+  readonly values?: readonly string[];
   readonly attributes: readonly Attribute[];
   readonly methods: readonly Method[];
   readonly notes?: readonly string[];

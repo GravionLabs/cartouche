@@ -133,6 +133,7 @@ const classFields = (c: Class) => ({
   package: c.package,
   stereotype: c.stereotype,
   abstract: c.abstract ?? false,
+  values: c.values,
   notes: c.notes,
   color: c.color,
 });

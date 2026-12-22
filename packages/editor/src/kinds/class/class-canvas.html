@@ -65,6 +65,13 @@
           >
         }
       </div>
+      @if (node.source.values?.length) {
+        <ul class="part values">
+          @for (value of node.source.values; track $index) {
+            <li><span>{{ value }}</span></li>
+          }
+        </ul>
+      }
       @if (node.source.attributes.length) {
         <ul class="part attributes">
           @for (attribute of node.source.attributes; track $index) {

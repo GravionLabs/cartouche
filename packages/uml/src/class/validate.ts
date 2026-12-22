@@ -1,5 +1,5 @@
 import type { DocumentPath, Finding } from '@gravionlabs/cartouche-format';
-import type { ClassDiagram, Relation } from './model';
+import { type ClassDiagram, ENUMERATION_STEREOTYPES, type Relation } from './model';
 
 export type ClassFindingCode =
   | 'unknown-class'
@@ -7,7 +7,9 @@ export type ClassFindingCode =
   | 'inheritance-cycle'
   | 'duplicate-class-name'
   | 'realization-of-non-interface'
-  | 'empty-package';
+  | 'empty-package'
+  | 'duplicate-value'
+  | 'values-without-enumeration';
 
 export interface ClassFinding extends Finding<ClassFindingCode> {
   /** The id of the relation, class or package the finding is about. */
@@ -50,6 +52,7 @@ export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFindi
   });
 
   findings.push(...inheritanceCycles(diagram));
+  findings.push(...valueProblems(diagram));
 
   /** The class names seen so far, by package id. */
   const names = new Map<string, Set<string>>();
@@ -92,6 +95,37 @@ export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFindi
   });
 
   return findings;
+}
+
+/** Values that appear twice in their class, and values on a class that is no enumeration. */
+function valueProblems({ classes }: ClassDiagram): ClassFinding[] {
+  return classes.flatMap((c, i): ClassFinding[] => {
+    if (!c.values?.length) return [];
+    const findings: ClassFinding[] = [];
+    if (!ENUMERATION_STEREOTYPES.includes(c.stereotype ?? '')) {
+      findings.push({
+        severity: 'warning',
+        code: 'values-without-enumeration',
+        message: `The class "${c.name}" has values but not the stereotype "enumeration" or "enum"`,
+        elementId: c.id,
+        path: ['classes', i, 'values'],
+      });
+    }
+    const seen = new Set<string>();
+    c.values.forEach((value, j) => {
+      if (seen.has(value)) {
+        findings.push({
+          severity: 'warning',
+          code: 'duplicate-value',
+          message: `The class "${c.name}" has the value "${value}" more than once`,
+          elementId: c.id,
+          path: ['classes', i, 'values', j],
+        });
+      }
+      seen.add(value);
+    });
+    return findings;
+  });
 }
 
 /**

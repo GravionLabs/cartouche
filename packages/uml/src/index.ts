@@ -32,17 +32,21 @@ export {
   type Relation,
   type RelationKind,
   type Visibility,
+  ENUMERATION_STEREOTYPES,
 } from './class/model';
 export { formatAttribute, formatMethod, parseMemberLine, type MemberLine } from './class/member';
 export { parseClassDiagram } from './class/parse';
 export { serializeClassDiagram } from './class/serialize';
 export {
   addAttribute,
+  addValue,
   addClass,
   addMethod,
   addPackage,
   addRelation,
   changeAttribute,
+  changeValue,
+  moveValue,
   changeClass,
   changeMethod,
   changePackage,
@@ -50,6 +54,7 @@ export {
   clearPositions,
   moveClass,
   removeAttribute,
+  removeValue,
   removeClass,
   removeMethod,
   removePackage,

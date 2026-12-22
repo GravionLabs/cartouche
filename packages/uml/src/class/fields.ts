@@ -20,6 +20,7 @@ export const FIELDS = {
     'package',
     'stereotype',
     'abstract',
+    'values',
     'attributes',
     'methods',
     'notes',

@@ -159,6 +159,25 @@ describe('renderClassDiagramMermaid', () => {
     expect(text).toContain('second line"');
   });
 
+  it('writes the values of an enumeration as members that Mermaid shows', async () => {
+    const text = renderClassDiagramMermaid({
+      ...classDiagramKind.create('A'),
+      classes: [
+        {
+          id: 'a',
+          name: 'Status',
+          stereotype: 'enumeration',
+          values: ['OPEN', '+1', '#2', SPECIAL],
+          attributes: [],
+          methods: [],
+        },
+      ],
+    });
+    const { classes } = await read(text);
+    expect(classes[0]?.members).toHaveLength(4);
+    expect(classes[0]?.members[0]).toEqual(['attribute', 'OPEN']);
+  });
+
   it('writes `_` as a code, so that Mermaid does not read it as Markdown', () => {
     const text = renderClassDiagramMermaid({
       ...classDiagramKind.create('A'),

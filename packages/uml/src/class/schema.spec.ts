@@ -97,3 +97,21 @@ describe('the JSON Schema of class diagrams', () => {
     expect(reads(json)).toBe(false);
   });
 });
+
+describe('the JSON Schema and the reader on values', () => {
+  it('accept a list of texts', () => {
+    const document = withClass({ values: ['A', 'B'] });
+    expect(validate(document)).toBe(true);
+    expect(reads(JSON.stringify(document))).toBe(true);
+  });
+
+  it.each<[string, unknown]>([
+    ['an empty value', ['']],
+    ['a value that is no text', [1]],
+    ['no list', 'A'],
+  ])('refuse %s', (_what, values) => {
+    const document = withClass({ values });
+    expect(validate(document)).toBe(false);
+    expect(reads(JSON.stringify(document))).toBe(false);
+  });
+});

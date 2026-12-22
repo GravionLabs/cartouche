@@ -14,6 +14,7 @@ import {
   CLASS_DIAGRAM_KIND,
   CLASS_DIAGRAM_VERSION,
   type ClassDiagram,
+  ENUMERATION_STEREOTYPES,
   type Method,
   type RelationKind,
   VISIBILITIES,
@@ -66,6 +67,11 @@ const DIRECTIONS: Record<string, Direction> = {
 const MAX_NESTING = 20;
 /** Each nested namespace repeats the names around it, which has to end for the same reason. */
 const MAX_NESTED_NAME = 1000;
+
+/** An entity code, such as `#60;` or `#lt;`; at the start of a member it is no visibility `#`. */
+const ENTITY_AT_START = /^#(\d{1,7}|amp|lt|gt|quot|apos|nbsp|colon|semi);/;
+/** A member that says nothing but a name. */
+const BARE = /^[^\s:()=]+$/;
 
 // All patterns are sticky and cannot backtrack: each character fits one branch only.
 const SPACE = /[ \t\f\v\u00a0\ufeff]*/y;
@@ -214,6 +220,8 @@ class Reader {
   private readonly packages = new Map<string, Namespace>();
   private readonly namespaces: Namespace[] = [];
   private readonly links: Link[] = [];
+  /** The attributes that are only a name, without a visibility: the values of an enumeration. */
+  private readonly bare = new Set<Attribute>();
   private readonly noted: { readonly key: string; readonly text: string }[] = [];
   private readonly found = new Set<Note>();
   private direction?: Direction;
@@ -580,7 +588,9 @@ class Reader {
       return;
     }
     let rest = line;
-    const sign = VISIBILITIES.find((v) => rest.startsWith(v));
+    const sign = ENTITY_AT_START.test(rest)
+      ? undefined
+      : VISIBILITIES.find((v) => rest.startsWith(v));
     const visibility: Visibility = sign ?? '+';
     if (sign) rest = rest.slice(1);
     const open = rest.indexOf('(');
@@ -603,6 +613,7 @@ class Reader {
       return;
     }
     rest = this.classifiers(rest.trim(), 'end');
+    const bare = !sign && BARE.test(rest);
     let name: string;
     let type = '';
     // A default value, `= …`, stays with the type as UML writes it; a `:` in it belongs to it.
@@ -625,7 +636,9 @@ class Reader {
     }
     name = clean(generics(name));
     if (!name) cursor.fail('The member has no name', at);
-    draft.attributes.push({ visibility, name, type: clean(generics(type)) });
+    const attribute = { visibility, name, type: clean(generics(type)) };
+    if (bare) this.bare.add(attribute);
+    draft.attributes.push(attribute);
   }
 
   /** Takes `*` and `$` off one side of a text, and notes them. */
@@ -777,13 +790,17 @@ class Reader {
     const classes = drafts.map((draft) => {
       const own = id(draft.key);
       classIds.set(draft.key, own);
+      const enumeration = ENUMERATION_STEREOTYPES.includes(draft.stereotype?.toLowerCase() ?? '');
+      const isValue = (attribute: Attribute) => enumeration && this.bare.has(attribute);
+      const values = draft.attributes.filter(isValue).map(({ name }) => name);
       return {
         id: own,
         name: draft.name + draft.generic,
         ...(draft.package && { package: packageIds.get(draft.package)! }),
         ...(draft.stereotype !== undefined && { stereotype: draft.stereotype }),
         ...(draft.abstract && { abstract: true }),
-        attributes: draft.attributes,
+        ...(values.length > 0 && { values }),
+        attributes: draft.attributes.filter((attribute) => !isValue(attribute)),
         methods: draft.methods,
         ...(draft.notes.length > 0 && { notes: draft.notes }),
       };

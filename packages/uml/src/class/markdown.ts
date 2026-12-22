@@ -25,14 +25,19 @@ export function renderClassDiagramMarkdown(
 
   const blocks = heading(diagram, baseName, describeClassDiagram(diagram));
 
+  // A column only for a diagram that has something to put in it.
+  const withValues = diagram.classes.some((c) => c.values?.length);
+  const valueCells = (cells: string) => (withValues ? [cells] : []);
+
   blocks.push('## Classes');
   blocks.push(
     table(
-      ['Class', 'Package', 'Stereotype', 'Attributes', 'Methods', 'Notes'],
+      ['Class', 'Package', 'Stereotype', ...valueCells('Values'), 'Attributes', 'Methods', 'Notes'],
       diagram.classes.map((c) => [
         c.abstract ? `${escape(c.name)} (abstract)` : escape(c.name),
         c.package === undefined ? '' : named(packageNames, c.package),
         escape(c.stereotype ?? ''),
+        ...valueCells((c.values ?? []).map(escape).join('<br>')),
         c.attributes.map(attribute).join('<br>'),
         c.methods.map(method).join('<br>'),
         (c.notes ?? []).map(escape).join('<br>'),
