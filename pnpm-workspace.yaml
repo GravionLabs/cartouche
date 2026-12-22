@@ -14,6 +14,8 @@ allowBuilds:
   lmdb: true
   # Optional native speed-up of msgpackr (used by lmdb); the script selects the prebuilt binary.
   msgpackr-extract: true
+  # Signing of an extension, used by `vsce publish` only; packing a .vsix does not need it.
+  '@vscode/vsce-sign': false
 
 # 7 days, in minutes: a younger release reaches neither the lockfile nor an install.
 minimumReleaseAge: 10080

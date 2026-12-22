@@ -29,6 +29,20 @@ the text when VS Code opens a file anew. A switch from the text, by a command of
 With", keeps the diagram. VS Code does not say why it opens an editor, so "Open With" on a file that is not open yet,
 and a diagram tab restored after a restart, show the text first.
 
+## The .vsix
+
+`pnpm --filter cartouche-vscode package <version>` builds the extension and packs it as
+`vsix/cartouche-vscode-<version>.vsix`; a version 0.x is a pre-release. Without a version it takes the one of
+`package.json`, which is not changed. [`scripts/package.mjs`](scripts/package.mjs) writes the icon, one `LICENSE` with
+both license texts and the changelog (git-cliff, from the commits that touch the extension and its packages; it is
+complete only in a full clone) just before packing. [`.vscodeignore`](.vscodeignore) says what stays out.
+
+The extension ships without `node_modules`: what it needs is bundled into `dist/`. A new file that it reads at run time
+belongs there.
+
+`test/installed.e2e.ts`, one of the tests in VS Code, packs the built extension, installs the file into a clean VS Code
+and opens a sample with it. Nothing attaches the file to a release or publishes it yet.
+
 ## Commands
 
 | What | How |

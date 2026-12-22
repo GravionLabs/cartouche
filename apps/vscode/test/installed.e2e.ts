@@ -1,0 +1,67 @@
+import { expect, test } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { diagram, startVsCode, type VsCode } from './vscode';
+
+/** Not the version of package.json, so that the file has to carry the one that was asked for. */
+const VERSION = '0.9.1';
+
+const script = fileURLToPath(new URL('../scripts/package.mjs', import.meta.url));
+
+let out: string;
+let code: VsCode | undefined;
+
+test.beforeAll(() => {
+  out = mkdtempSync(join(tmpdir(), 'cartouche-vsix-'));
+  // The tests run against the built extension, so it is packed as it is.
+  execFileSync(process.execPath, [script, VERSION, '--no-build', '--out', out], { stdio: 'pipe' });
+});
+
+test.afterAll(async () => {
+  await code?.close();
+  rmSync(out, { recursive: true, force: true });
+});
+
+test('the packed file installs into a clean VS Code, which opens a sample with it', async () => {
+  const vsix = join(out, `cartouche-vscode-${VERSION}.vsix`);
+  code = await startVsCode('observer.uml.yaml', {}, {}, vsix);
+
+  const canvas = diagram(code.window).locator('cx-class-canvas');
+  await expect(canvas).toBeVisible();
+  await expect(diagram(code.window).locator('.error, .messages, .unreadable')).toHaveCount(0);
+  expect(code.violations).toEqual([]);
+
+  const name = `gravionlabs.cartouche-vscode-${VERSION}`;
+  expect(readdirSync(code.extensions)).toContain(name);
+  const installed = join(code.extensions, name);
+  const files = readdirSync(installed, { recursive: true, encoding: 'utf8' }).map((file) =>
+    file.replaceAll('\\', '/'),
+  );
+  expect(files).toEqual(
+    expect.arrayContaining([
+      'icon.png',
+      'readme.md',
+      'changelog.md',
+      'LICENSE.txt',
+      'dist/extension.js',
+      'dist/resvg.wasm',
+      'dist/webview/index.html',
+    ]),
+  );
+  // Neither sources, tests nor what builds them.
+  expect(files.filter((file) => /^(src|test|scripts|node_modules)(\/|$)/.test(file))).toEqual([]);
+  expect(files.filter((file) => /\.(ts|map|mjs)$/.test(file))).toEqual([]);
+
+  const license = readFileSync(join(installed, 'LICENSE.txt'), 'utf8');
+  expect(license).toContain('MIT License');
+  expect(license).toContain('Apache License');
+  // Its entries come from the git history, which a shallow clone (CI) does not have.
+  expect(readFileSync(join(installed, 'changelog.md'), 'utf8')).toContain('# Changelog');
+  expect(existsSync(join(installed, '.vsixmanifest'))).toBe(true);
+  expect(readFileSync(join(installed, '.vsixmanifest'), 'utf8')).toContain(
+    'Id="Microsoft.VisualStudio.Code.PreRelease" Value="true"',
+  );
+});
