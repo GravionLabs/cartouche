@@ -1,1 +1,30 @@
-export { roundPoint, type Point } from './point';
+export { NODE_COLORS, isNodeColor, type NodeColor } from './color';
+export {
+  DIRECTIONS,
+  SPACINGS,
+  SPACING_GAPS,
+  isHorizontal,
+  isReversed,
+  type Direction,
+  type Spacing,
+} from './direction';
+export {
+  DiagramFormatError,
+  DiagramVersionError,
+  formatPath,
+  type DocumentPath,
+  type SourceRange,
+} from './errors';
+export { SEVERITIES, type Finding, type Severity } from './finding';
+export {
+  layoutGraph,
+  type Graph,
+  type GraphEdge,
+  type GraphLayout,
+  type GraphNode,
+  type LayoutOptions,
+} from './layout';
+export { locatePath } from './locate';
+export { roundPoint, type Point, type Rect, type Size } from './point';
+export { YAML_LIMITS, readYaml } from './read';
+export { omitUnset, writeYaml } from './write';
