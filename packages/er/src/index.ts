@@ -1,4 +1,7 @@
+export { describeErDiagram } from './describe';
 export { erDiagramKind } from './kind';
+export { renderErDiagramMarkdown } from './markdown';
+export { renderErDiagramMermaid } from './mermaid';
 export {
   CARDINALITIES,
   ER_DIAGRAM_KIND,

@@ -14,6 +14,8 @@ const USAGE = `Usage: cartouche lint [--format text|json] <files or globs>
        cartouche convert <file> --to yaml|json [--out <path>] [--force]
 
 A diagram file is YAML or JSON.
+convert also reads a Mermaid class diagram (*.mmd, *.mermaid, or the one Mermaid block of a *.md
+file); what it leaves out is named on standard error.
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
 export writes one diagram to --out, without it to standard output. --theme is for svg and png.
 convert writes one diagram in the other form; comments of a YAML file are not kept.
@@ -107,10 +109,24 @@ async function writeDocument(
   // Before the work; the write below checks again.
   if (out !== undefined && !force && existsSync(out)) throw exists(out);
 
-  const text = read(file);
+  let text = read(file);
   const baseName = basename(out ?? file).replace(/(\.uml)?\.[^.]*$/, '');
   let content: string | Uint8Array;
   let reducedTo: number | undefined;
+  if (command === 'convert') {
+    const { importDocument, importProblem, isImported } = await import('./import');
+    if (isImported(file)) {
+      try {
+        const imported = await importDocument(basename(file), text);
+        for (const note of imported.notes) console.error(`cartouche: ${note}`);
+        text = imported.yaml;
+      } catch (error) {
+        if (!(error instanceof DiagramFormatError)) throw error;
+        console.error(importProblem(file, error.message, error.range));
+        return 1;
+      }
+    }
+  }
   try {
     // Loaded here: `lint` has no use for the renderers of pictures.
     const { exportDocument } = await import('./export');

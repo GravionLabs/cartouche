@@ -36,3 +36,20 @@ describe('drawing of relations', () => {
     for (const { box } of texts) expect(box.width).toBeGreaterThan(0);
   });
 });
+
+describe('drawing of relations to a class far off', () => {
+  it.each([1e9, 1e300])('draws them, at x = %s too', (x) => {
+    const far = parseClassDiagram(`kind: class-diagram
+version: 1
+name: Far
+classes:
+  - { id: a, name: A, position: { x: 0, y: 0 } }
+  - { id: b, name: B, position: { x: ${x}, y: 300 } }
+relations:
+  - { id: one, kind: composition, from: a, to: b, label: uses, multiplicity: { from: "1", to: "*" } }
+`);
+    const { relations, texts } = drawClassRelations(far, layoutClassDiagram(far));
+    expect(relations).toHaveLength(1);
+    expect(texts).toHaveLength(3);
+  });
+});
