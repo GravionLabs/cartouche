@@ -18,11 +18,12 @@ describe('the start page', () => {
     expect(values('text').slice(-2)).toEqual(['Try the editor', 'Read the guide']);
   });
 
-  it('has eight feature cards of at most two sentences', () => {
+  it('has nine feature cards of at most two sentences', () => {
     expect(values('title')).toEqual([
       'Editor in the browser',
       'Class diagrams',
       'Sequence diagrams',
+      'Entity-relationship diagrams',
       'Plain files',
       'Checks and pictures',
       'VS Code',

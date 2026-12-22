@@ -2,14 +2,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { classDiagramEditor } from './class/class-diagram-editor';
+import { erDiagramEditor } from './er/er-diagram-editor';
 import { sequenceEditor } from './sequence';
 
 // The tests run in the folder of the package.
 const folder = resolve(process.cwd(), '../../samples');
-const names = readdirSync(folder).filter((name) => name.endsWith('.uml.yaml'));
+const names = readdirSync(folder).filter((name) => /\.(uml|er)\.yaml$/.test(name));
 const read = (name: string) => readFileSync(resolve(folder, name), 'utf8');
 const files = names.map(read);
-const editors = [classDiagramEditor, sequenceEditor];
+const editors = [classDiagramEditor, sequenceEditor, erDiagramEditor];
 
 describe('the samples the new dialog lists', () => {
   it('are all files of samples/', async () => {
@@ -24,9 +25,11 @@ describe('the samples the new dialog lists', () => {
   it('have the name of their file as id', async () => {
     const samples = editors.flatMap((editor) => editor.samples!);
 
-    expect(samples.map(({ id }) => `${id}.uml.yaml`).sort()).toEqual([...names].sort());
+    expect(samples.map(({ id }) => id).sort()).toEqual(
+      names.map((name) => name.replace(/\.(uml|er)\.yaml$/, '')).sort(),
+    );
     for (const sample of samples) {
-      expect(await sample.load()).toBe(read(`${sample.id}.uml.yaml`));
+      expect(await sample.load()).toBe(read(names.find((n) => n.split('.')[0] === sample.id)!));
     }
   });
 

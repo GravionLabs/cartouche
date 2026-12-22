@@ -1,5 +1,5 @@
-// The pictures of the guide, one test for each, named after its pictures. The samples are the
-// diagrams of `docs/examples`.
+// The pictures of the guide, one test for each, named after its pictures. The diagrams are those of
+// `docs/examples`, and the shop of `samples/` for the entity-relationship diagrams.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,6 +18,18 @@ import {
 
 const sample = (name: string) =>
   readFileSync(join(import.meta.dirname, '../../../docs/examples', name), 'utf8');
+
+const shop = readFileSync(join(import.meta.dirname, '../../../samples/shop.er.yaml'), 'utf8');
+
+const entityNamed = (page: Page, name: string) =>
+  page
+    .locator('cx-er-canvas .f-node')
+    .filter({ has: page.locator('.name', { hasText: new RegExp(`^${name}$`) }) });
+
+async function openShop(page: Page, appUrl: string): Promise<void> {
+  await openApp(page, appUrl);
+  await openDiagram(page, 'shop.er.yaml', shop);
+}
 
 const classNamed = (page: Page, name: string) =>
   page
@@ -176,4 +188,53 @@ test('shortcuts', async ({ page, appUrl }) => {
   await page.locator('dialog[open]').waitFor();
   await unhover(page);
   await shots(page, 'shortcuts');
+});
+
+test('er-inspector', async ({ page, appUrl }) => {
+  await openShop(page, appUrl);
+  await entityNamed(page, 'Order').click();
+  await expect(page.locator('aside.inspector input').first()).toBeVisible();
+  await unhover(page);
+  await shots(page, 'er-inspector');
+});
+
+test('er-cardinality', async ({ page, appUrl }) => {
+  await openShop(page, appUrl);
+  const from = entityNamed(page, 'Category');
+  await from.hover();
+  const start = await middle(from.locator('.cx-dot'));
+  const end = await middle(entityNamed(page, 'Payment'));
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 10 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Add relationship' }).waitFor();
+  await unhover(page);
+  await shots(page, 'er-cardinality');
+});
+
+test('er-relationship', async ({ page, appUrl }) => {
+  await openShop(page, appUrl);
+  const line = page.locator('cx-er-canvas .f-connection[aria-label$="contains"]');
+  // A point of the line itself: it has corners, so the middle of its box is beside it.
+  const point = await line
+    .locator('.f-connection-path')
+    .first()
+    .evaluate((path: SVGPathElement) => {
+      const at = path.getPointAtLength(path.getTotalLength() / 4);
+      const { x, y } = at.matrixTransform(path.getScreenCTM()!);
+      return { x, y };
+    });
+  await page.mouse.click(point.x, point.y);
+  await expect(page.locator('aside.inspector select[name="from"]')).toBeVisible();
+  await unhover(page);
+  await shots(page, 'er-relationship');
+});
+
+test('er-export', async ({ page, appUrl }) => {
+  await openShop(page, appUrl);
+  await page.locator('[data-action="export"]').click();
+  await page.locator('[data-export="save"]').first().waitFor();
+  await unhover(page);
+  await shots(page, 'er-export');
 });

@@ -10,6 +10,7 @@ export const PAGE_PATTERN = [
   'guide/**/*.md',
   'specs/class-diagram-format.md',
   'specs/sequence-diagram-format.md',
+  'specs/er-diagram-format.md',
 ];
 
 /** Whether the file at this path of the repository is a page of the site. */

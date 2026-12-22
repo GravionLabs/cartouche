@@ -1,0 +1,156 @@
+kind: er-diagram
+version: 1
+name: Shop
+description: Customers place orders of products, which are paid and shipped to an address.
+entities:
+  - id: customer
+    name: Customer
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: email
+        type: text
+        unique: true
+      - name: name
+        type: text
+    color: blue
+  - id: address
+    name: Address
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: customer_id
+        type: uuid
+        foreign: true
+      - name: street
+        type: text
+      - name: city
+        type: text
+      - name: country
+        type: text
+  - id: order
+    name: Order
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: customer_id
+        type: uuid
+        foreign: true
+      - name: address_id
+        type: uuid
+        foreign: true
+      - name: placed_at
+        type: timestamp
+    color: orange
+  - id: order-line
+    name: OrderLine
+    attributes:
+      - name: order_id
+        type: uuid
+        key: true
+        foreign: true
+      - name: product_id
+        type: uuid
+        key: true
+        foreign: true
+      - name: quantity
+        type: integer
+      - name: price
+        type: decimal(10,2)
+    color: orange
+  - id: product
+    name: Product
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: category_id
+        type: uuid
+        foreign: true
+      - name: sku
+        type: text
+        unique: true
+      - name: name
+        type: text
+      - name: price
+        type: decimal(10,2)
+    color: green
+  - id: category
+    name: Category
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: name
+        type: text
+        unique: true
+    color: green
+  - id: payment
+    name: Payment
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: order_id
+        type: uuid
+        foreign: true
+      - name: amount
+        type: decimal(10,2)
+      - name: paid_at
+        type: timestamp
+        optional: true
+relationships:
+  - id: customer-addresses
+    from: customer
+    to: address
+    label: has
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: customer-orders
+    from: customer
+    to: order
+    label: places
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: address-orders
+    from: address
+    to: order
+    label: receives
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: order-lines
+    from: order
+    to: order-line
+    label: contains
+    identifying: true
+    cardinality:
+      from: one
+      to: many
+  - id: product-lines
+    from: product
+    to: order-line
+    label: is ordered in
+    identifying: true
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: category-products
+    from: category
+    to: product
+    label: groups
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: order-payments
+    from: order
+    to: payment
+    label: is paid by
+    cardinality:
+      from: one
+      to: zero-or-many

@@ -1,6 +1,6 @@
 # Format of entity-relationship diagrams, version 1
 
-No program opens these diagrams yet: `packages/er` reads, writes, checks, edits, lays out and draws them.
+The web app and the desktop app draw and edit these diagrams ([guide](../guide/er-diagrams.md)), and the command `cartouche` checks and exports them.
 
 An entity-relationship diagram is one YAML file named `*.er.yaml`; for exchange it can also be [JSON](#json). It describes a logical model: entities, attributes with an optional data type, and relationships in crow's foot notation, without indexes and SQL ([ADR 0006](../adr/0006-entity-relationship-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [er-diagram.schema.json](er-diagram.schema.json) describes the same fields for editors.
 

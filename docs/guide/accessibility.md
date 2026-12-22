@@ -6,7 +6,9 @@ Cartouche aims to meet WCAG 2.2 level AA in the editor, the viewer and the expor
 
 A class diagram can be drawn with the keyboard alone: add classes with `N`, relate them with `C`, rename with `F2`, move with `Alt` and the arrow keys, and follow a relation with `Ctrl` and the arrow keys. Each of these steps is announced to screen readers. All keys are in [Keyboard shortcuts](shortcuts.md).
 
-In both kinds of diagram the arrow keys select the nearest element, `Space` picks it up, the arrows move it (`Shift` for larger steps) and `Space` drops it; that reorders participants and messages of a sequence diagram. The **+** between two rows is a button reached with `Tab`, and so are the fields and buttons for fragments and notes.
+An entity-relationship diagram has `C` and `Ctrl` with the arrow keys for its relationships, and an **Add entity** button in the toolbar.
+
+In every kind of diagram the arrow keys select the nearest element, `Space` picks it up, the arrows move it (`Shift` for larger steps) and `Space` drops it; that reorders participants and messages of a sequence diagram. The **+** between two rows is a button reached with `Tab`, and so are the fields and buttons for fragments and notes.
 
 ## Themes and motion
 
