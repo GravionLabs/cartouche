@@ -7,8 +7,8 @@ The gate (`scripts/verify.sh`) checks the editor and the web app by itself:
   and check that targets are at least 24 by 24 px.
 - `packages/editor/src/theme/theme-contrast.spec.ts` checks the colors of the themes against WCAG AA.
 
-They run without a browser: there is no layout, no painting and no screen reader. What is on this list is left to a
-person. Run it before a release that changes the editor and record the result in the table at the end.
+They run without a browser: there is no layout, no painting and no screen reader. One target is measured in Chromium:
+`apps/web/e2e/line-handles.spec.ts` checks the ends of a selected relation. What is on this list is left to a person. Run it before a release that changes the editor and record the result in the table at the end.
 
 **A step that was not run is not marked as passed.** Open an issue for each difference.
 

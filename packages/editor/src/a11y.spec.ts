@@ -146,6 +146,14 @@ const VIEWS: readonly View[] = [
   },
   { name: 'a class diagram', shown: '.class-card', show: sample },
   {
+    name: 'the details of the diagram, with the description unfolded',
+    shown: 'cx-diagram-details textarea',
+    show: async (e) => {
+      await e.open();
+      await e.click('cx-diagram-details .toggle');
+    },
+  },
+  {
     name: 'an empty class diagram',
     shown: '.empty-diagram button',
     show: async (e) => e.open(await parse('kind: class-diagram\nversion: 1\nname: Empty\n')),
@@ -325,7 +333,8 @@ describe('WCAG 2.2: 2.5.8 target size', () => {
     await editor.click('.source-toggle');
     const css = [...document.querySelectorAll('style')].map((s) => s.textContent).join('\n');
     expect(css).toMatch(/\.cx-dot[^{}]*::?after\s*\{[^}]*inset:\s*-8px/);
-    expect(css).toMatch(/\.f-connection-drag-handle\s*\{\s*r:\s*12px/);
+    // `apps/web/e2e/line-handles.spec.ts` measures what is left of it beside the node.
+    expect(css).toMatch(/\.f-selected \.f-connection-drag-handle\s*\{[^}]*stroke-width:\s*28px/);
     expect(getComputedStyle(document.querySelector('.resizer')!).width).toBe('24px');
   });
 
