@@ -51,6 +51,7 @@ import { FileWatch } from '../documents/file-watch';
             hx-button
             type="button"
             data-answer="reload"
+            [disabled]="message.document.store.locked()"
             (click)="watch.reload(message.document)"
           >
             {{ message.document.store.dirty() ? 'Reload and lose my changes' : 'Reload' }}

@@ -66,11 +66,12 @@ export class FileWatch {
   async reload(document: OpenDocument): Promise<void> {
     const { id, store } = document;
     const watched = this.watched.get(id);
-    if (!watched) return;
+    if (!watched || store.locked()) return;
     try {
       const { ref, content } = await this.host.read(watched.ref);
       // Saved or closed meanwhile.
-      if (this.watched.get(id) !== watched) return;
+      // Nor while the document is locked: it would count as saved without being reloaded.
+      if (this.watched.get(id) !== watched || store.locked()) return;
       const { model, notes } = store.kind.parse(content);
       if (store.kind.serialize(model) !== store.kind.serialize(store.model())) {
         store.apply(() => model);

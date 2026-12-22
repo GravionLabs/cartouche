@@ -242,6 +242,10 @@ export class Canvas implements OnDestroy {
 
   protected readonly grid = inject(GridPreference);
 
+  private readonly views = signal(0);
+  /** Changes whenever the diagram is panned or zoomed, for what follows it with {@link toView}. */
+  readonly viewChanges = this.views.asReadonly();
+
   private readonly canvas = viewChild.required(FCanvasComponent);
   private readonly zoom = viewChild.required(FZoomDirective);
   private readonly flow = viewChild.required(FFlowComponent);
@@ -404,6 +408,21 @@ export class Canvas implements OnDestroy {
     };
   }
 
+  /** The place of a point of the diagram, from the top left corner of the canvas. */
+  toView({ x, y }: CanvasPoint): CanvasPoint {
+    const canvas = this.canvas();
+    const { position, scaledPosition } = canvas.transform;
+    const scale = canvas.getScale();
+    return {
+      x: position.x + scaledPosition.x + x * scale,
+      y: position.y + scaledPosition.y + y * scale,
+    };
+  }
+
+  protected onViewChange(): void {
+    this.views.update((n) => n + 1);
+  }
+
   /**
    * Reveals the element with this id, by its rectangle in the layout of the document. It waits for
    * what the selection opens, e.g. the inspector, and does nothing if it is selected no more.
@@ -422,16 +441,22 @@ export class Canvas implements OnDestroy {
   /**
    * Centers an element, given in canvas coordinates, in the free area of the view, unless all of it
    * is in view already. What a panel floating over the canvas hides is not in view. Of an element
-   * larger than the free area it shows the top left corner, where the name is.
+   * larger than the free area it shows the top left corner, where the name is, unless `shrink` is
+   * set, which zooms out until it is as narrow as the view.
    */
-  reveal(rect: Rect, animated = true): void {
+  reveal(rect: Rect, animated = true, shrink = false): void {
     const canvas = this.canvas();
     const view = this.element.nativeElement.getBoundingClientRect();
     // Not laid out: there is nothing to judge by.
     if (view.width === 0 || view.height === 0) return;
     const covered = this.controls?.covered() ?? [];
     const { position, scaledPosition } = canvas.transform;
-    const scale = canvas.getScale();
+    let scale = canvas.getScale();
+    const narrower = shrink ? Math.min(1, view.width / (rect.width * scale)) : 1;
+    if (narrower < 1) {
+      scale *= narrower;
+      canvas.transform.scale = scale;
+    }
     const width = rect.width * scale;
     const height = rect.height * scale;
     const left = position.x + scaledPosition.x + rect.x * scale;
@@ -490,10 +515,11 @@ export class Canvas implements OnDestroy {
    * Reveals an element that was just added, once it is drawn. Without animation: f-flow leaves the
    * lines behind when the view moves while it measures a new layout.
    */
-  revealWhenDrawn(rect: Rect): void {
+  revealWhenDrawn(rect: Rect, shrink = false): void {
     whenDrawn(() => {
       if (this.destroyed) return;
-      this.reveal(rect, false);
+      if (shrink) this.reveal(rect, false, true);
+      else this.reveal(rect, false);
     });
   }
 

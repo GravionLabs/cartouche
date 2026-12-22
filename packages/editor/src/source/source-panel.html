@@ -12,7 +12,7 @@
   </button>
 </div>
 
-<div class="body">
+<div class="body" [attr.inert]="document().store.locked() ? '' : null">
   <div #editor class="editor"></div>
   @if (loading()) {
     <p class="overlay">Loading editor…</p>

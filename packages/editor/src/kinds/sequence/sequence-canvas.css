@@ -329,3 +329,41 @@
   transform: translateX(-50%);
   max-width: none;
 }
+
+/* A walkthrough: the current message and its participants stand out, later ones are faded. */
+::ng-deep .cx-walk-later {
+  opacity: 0.25;
+}
+
+::ng-deep .cx-seq-participant.cx-walk-current .head {
+  border-color: var(--h-primary-color);
+  background: var(--h-highlight-background);
+  box-shadow: 0 0 0 2px var(--h-primary-color);
+}
+
+::ng-deep .cx-seq-message.cx-walk-current .message {
+  /* Translucent: the line of the message runs below this box. */
+  background: color-mix(in srgb, var(--h-primary-color) 10%, transparent);
+  box-shadow: 0 0 0 2px var(--h-primary-color);
+}
+
+::ng-deep .cx-seq-message.cx-walk-current .text {
+  font-weight: 700;
+  background: transparent;
+}
+
+/* The name of a participant whose head is above the view. */
+.pinned {
+  position: absolute;
+  top: calc(var(--cx-top-left-taken, 0px) + var(--h-space-2));
+  transform: translateX(-50%);
+  padding: var(--h-space-1) var(--h-space-2);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: pre;
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border: 2px solid var(--h-primary-color);
+  border-radius: var(--h-content-border-radius);
+  pointer-events: none;
+}

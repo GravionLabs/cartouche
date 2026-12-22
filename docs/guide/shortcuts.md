@@ -2,7 +2,7 @@
 
 Press `?` in the editor, or use the button with the keyboard in the bottom toolbar, to see this list. On macOS, Cmd replaces Ctrl and Option replaces Alt.
 
-The column Diagram says where a shortcut works: in every kind of diagram, or only in class diagrams. The dialog lists those of the open diagram.
+The column Diagram says where a shortcut works: in every kind of diagram, or only in class or sequence diagrams. The dialog lists those of the open diagram.
 
 A field you type in keeps its own keys: only Open, Save and Save as work there too. No shortcut acts while a dialog is open.
 
@@ -13,6 +13,10 @@ A class diagram can be drawn with the keyboard alone, and each step is announced
 - `N` adds a class beside the selected one (to the right, or where there is room), in the same package, and starts renaming it. `Enter` confirms the name; one undo removes the class again.
 - `C` starts a relation from the selected class. The arrow keys choose the target, `Enter` opens the choice of the kind, `Esc` ends without a change.
 - `Home` and `End` select the first and the last element, `Tab` reaches the packages.
+
+## Walking through a sequence diagram
+
+The button Start walkthrough in the toolbar goes through a sequence diagram message by message, for a review or a presentation. The current message and its participants are highlighted, earlier messages stay visible and later ones are faded. Fragments are entered in order and a `loop` runs once; at an `alt` you choose the branch. Nothing can be edited meanwhile. Each step is announced to screen readers.
 
 ## File
 
@@ -56,6 +60,11 @@ A class diagram can be drawn with the keyboard alone, and each step is announced
 | `-` | Zoom out | Outside fields | All |
 | `0` | Fit to screen | Outside fields | All |
 | `F` | Full screen | Outside fields | All |
+| `←` | Walkthrough: previous message | Outside fields | Sequence |
+| `→` | Walkthrough: next message | Outside fields | Sequence |
+| `↑`, `Home` | Walkthrough: go to the start | Outside fields | Sequence |
+| `↓`, `End` | Walkthrough: go to the end | Outside fields | Sequence |
+| `Esc` | End the walkthrough | Outside fields | Sequence |
 
 ## Help
 

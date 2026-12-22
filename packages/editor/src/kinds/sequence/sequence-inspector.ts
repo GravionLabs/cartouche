@@ -23,6 +23,8 @@ import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
 import { Icon } from '../../shell/icon';
 import { fragmentsOf, messagesIn, notesOf, removeElements } from './edits';
+import { WalkthroughPanel } from './walkthrough-panel';
+import { WalkthroughStore } from './walkthrough-store';
 
 // Material Icons (Apache 2.0): "swap_horiz", "person", "trending_flat", "crop_square",
 // "sticky_note_2" and "select_all".
@@ -56,17 +58,18 @@ type Shown =
 
 /**
  * The fields of the selected participant, message, fragment or note, or of the diagram when nothing
- * is.
+ * is. During a walkthrough its panel takes their place.
  */
 @Component({
   selector: 'cx-sequence-inspector',
-  imports: [Icon, InspectorFrame, InspectorSection],
+  imports: [Icon, InspectorFrame, InspectorSection, WalkthroughPanel],
   templateUrl: './sequence-inspector.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SequenceInspector {
   private readonly store = inject<DocumentStore<SequenceDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
+  protected readonly walkthrough = inject(WalkthroughStore);
 
   protected readonly icons = ICONS;
   protected readonly participantKinds = PARTICIPANT_KINDS;

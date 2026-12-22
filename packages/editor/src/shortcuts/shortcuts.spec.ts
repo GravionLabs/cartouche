@@ -10,6 +10,7 @@ import {
   shortcutOf,
 } from './shortcuts';
 import { CLASS_SHORTCUTS } from '../kinds/class/class-shortcuts';
+import { SEQUENCE_SHORTCUTS } from '../kinds/sequence/sequence-shortcuts';
 
 const press = (key: string, init: KeyboardEventInit = {}, target?: HTMLElement) => {
   const event = new KeyboardEvent('keydown', { key, cancelable: true, ...init });
@@ -21,7 +22,7 @@ const found = (event: KeyboardEvent) => shortcutOf(event, SHORTCUTS)?.id ?? null
 describe('the list of shortcuts', () => {
   it('gives every shortcut its own id, a name, a group and keys', () => {
     expect(new Set(SHORTCUTS.map(({ id }) => id)).size).toBe(SHORTCUTS.length);
-    const all = [...SHORTCUTS, ...CLASS_SHORTCUTS];
+    const all = [...SHORTCUTS, ...CLASS_SHORTCUTS, ...SEQUENCE_SHORTCUTS];
     expect(new Set(all.map(({ id }) => id)).size).toBe(all.length);
     for (const { name, group, keys } of all) {
       expect(name).not.toBe('');
@@ -59,6 +60,16 @@ describe('the list of shortcuts', () => {
       'C',
       'Ctrl+↑, Ctrl+↓, Ctrl+←, Ctrl+→',
       'Alt+↑, Alt+↓, Alt+←, Alt+→',
+    ]);
+  });
+
+  it('keeps the keys of the walkthrough with the sequence diagrams', () => {
+    expect(SEQUENCE_SHORTCUTS.map((shortcut) => keyText(shortcut, false))).toEqual([
+      '←',
+      '→',
+      '↑, Home',
+      '↓, End',
+      'Esc',
     ]);
   });
 
@@ -158,6 +169,7 @@ describe('the list of shortcuts', () => {
     const lists = [
       ['All', SHORTCUTS],
       ['Class', CLASS_SHORTCUTS],
+      ['Sequence', SEQUENCE_SHORTCUTS],
     ] as const;
     expect(rows).toEqual(
       SHORTCUT_GROUPS.flatMap((title) =>

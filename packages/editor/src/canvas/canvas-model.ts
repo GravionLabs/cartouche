@@ -27,6 +27,8 @@ export interface CanvasGroup {
   readonly label?: string;
   /** The id of the group around this one; it stays in front of that, also when that is selected. */
   readonly parentId?: string;
+  /** Extra class on the group, as on a node. */
+  readonly className?: string;
   /** `false` for a group that stays where it is. */
   readonly draggable?: boolean;
 }
@@ -62,6 +64,8 @@ export interface CanvasConnection {
   /** An arrow head at the target. */
   readonly arrow?: 'open' | 'filled';
   readonly dashed?: boolean;
+  /** Stands out from the other lines, or steps back behind them. */
+  readonly emphasis?: 'current' | 'faded';
   /**
    * For lines between nodes: the line of right angles from the border of the source to that of the
    * target, at least two points. It is drawn as given while the nodes are where it was made for;

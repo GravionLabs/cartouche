@@ -133,3 +133,10 @@ export {
   type SequenceChanges,
 } from './sequence/edits';
 export { textSize } from './class/size';
+export {
+  walkSequenceDiagram,
+  type Walk,
+  type WalkChoice,
+  type WalkContext,
+  type WalkStep,
+} from './sequence/walkthrough';

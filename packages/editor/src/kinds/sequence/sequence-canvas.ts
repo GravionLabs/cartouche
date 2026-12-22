@@ -9,12 +9,14 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import {
   FRAGMENT_KINDS,
   type FragmentKind,
   layoutSequenceDiagram,
+  type Message,
   type SequenceDiagram,
 } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
@@ -45,6 +47,7 @@ import {
   wrapSelection,
 } from './edits';
 import { buildScene } from './scene';
+import { WalkthroughStore } from './walkthrough-store';
 
 /** A message that is being made: where it goes and the line that shows it. */
 interface Draft extends Ends {
@@ -64,6 +67,8 @@ const DRAG_THRESHOLD = 8;
 /** How far the line of a message to oneself reaches out while it is made. */
 const SELF_STUB = 32;
 const RENAME = shortcutById('rename')!;
+/** Room above the current message for the names that stay at the top. */
+const NAME_ROOM = 48;
 
 /** The canvas of a sequence diagram: frames, heads with their lifelines, messages and notes. */
 @Component({
@@ -79,6 +84,7 @@ export class SequenceCanvas {
   private readonly selection = inject(Selection);
   private readonly document = inject(DOCUMENT);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly walkthrough = inject(WalkthroughStore);
   private readonly canvas = viewChild.required(Canvas);
   private readonly renameField = viewChild<ElementRef<HTMLTextAreaElement>>('renameField');
   private readonly textField = viewChild<ElementRef<HTMLInputElement>>('textField');
@@ -89,7 +95,25 @@ export class SequenceCanvas {
 
   protected readonly scene = computed(() => {
     this.drops();
-    return buildScene(this.store.model());
+    return buildScene(this.store.model(), this.walkthrough.reached());
+  });
+
+  /**
+   * The names of the participants of the current message whose heads are above the view, where
+   * their lifelines are.
+   */
+  protected readonly pinned = computed(() => {
+    const message = this.walkthrough.current()?.message;
+    if (!message) return [];
+    const canvas = this.canvas();
+    canvas.viewChanges();
+    const layout = this.layout();
+    return this.store.model().participants.flatMap(({ id, name }) => {
+      if (id !== message.from && id !== message.to) return [];
+      const line = layout.lifelines.get(id)!;
+      const { x, y } = canvas.toView({ x: line.x, y: line.top });
+      return y < 0 ? [{ id, name, x }] : [];
+    });
   });
 
   protected readonly fragmentKinds = FRAGMENT_KINDS;
@@ -169,12 +193,47 @@ export class SequenceCanvas {
     effect(() => {
       if (place()) this.textField()?.nativeElement.focus({ preventScroll: true });
     });
+    // A walkthrough ends what was begun, and brings the current message into view.
+    effect(() => {
+      if (!this.walkthrough.active()) return;
+      this.stopDrag?.();
+      this.draft.set(undefined);
+      this.renaming.set(undefined);
+    });
+    effect(() => {
+      const message = this.walkthrough.current()?.message;
+      if (message) untracked(() => this.revealMessage(message));
+    });
+    let walked = false;
+    effect(() => {
+      const active = this.walkthrough.active();
+      if (walked && !active) untracked(() => this.focusFlow());
+      walked = active;
+    });
     inject(DestroyRef).onDestroy(() => this.stopDrag?.());
+  }
+
+  /** The message with the lifelines of its participants. */
+  private revealMessage({ id, from, to }: Message): void {
+    const layout = this.layout();
+    const box = layout.elements.get(id)!;
+    const xs = [from, to].map((participant) => layout.lifelines.get(participant)!.x);
+    const left = Math.min(box.x, ...xs);
+    const right = Math.max(box.x + box.width, ...xs);
+    this.canvas().revealWhenDrawn(
+      {
+        x: left,
+        y: box.y - NAME_ROOM,
+        width: right - left,
+        height: box.height + NAME_ROOM,
+      },
+      true,
+    );
   }
 
   /** A press on a lifeline: dragged to a lifeline it makes a message at the height it ends at. */
   protected startDrag(event: PointerEvent, from: string): void {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || this.walkthrough.active()) return;
     // Neither the head is dragged nor the canvas.
     event.preventDefault();
     event.stopPropagation();
@@ -253,7 +312,7 @@ export class SequenceCanvas {
 
   protected startRename(event: KeyboardEvent): void {
     const shortcut = shortcutOf(event, [RENAME]);
-    if (!shortcut || !mayRun(event, shortcut, this.document)) return;
+    if (!shortcut || !mayRun(event, shortcut, this.document) || this.walkthrough.active()) return;
     const [id, ...more] = this.selection.ids();
     if (id === undefined || more.length > 0 || this.textOf(id) === undefined) return;
     event.preventDefault();

@@ -116,6 +116,20 @@ cx-canvas .f-node .f-connector.cx-port {
   pointer-events: none;
 }
 
+cx-canvas .f-connection.cx-current {
+  --ff-connection-color: var(--h-primary-color);
+  --ff-connection-width: 2.5px;
+}
+cx-canvas .f-connection.cx-current marker .f-marker path {
+  stroke: var(--h-primary-color);
+}
+cx-canvas .f-connection.cx-current marker .f-marker path.cx-arrow-filled {
+  fill: var(--h-primary-color);
+}
+cx-canvas .f-connection.cx-faded {
+  opacity: 0.25;
+}
+
 cx-canvas .cx-dashed .f-connection-path {
   stroke-dasharray: 6 4;
 }
