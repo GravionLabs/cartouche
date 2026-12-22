@@ -125,3 +125,4 @@ export {
   type Place,
   type SequenceChanges,
 } from './sequence/edits';
+export { textSize } from './class/size';
