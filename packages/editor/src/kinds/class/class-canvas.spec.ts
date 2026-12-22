@@ -122,6 +122,9 @@ describe('class diagram editor', () => {
     const { id, label, filePatterns } = module.kind;
     // What the editor knows before the chunk is loaded says the same as the kind.
     expect(classDiagramEditor).toMatchObject({ id, label, filePatterns });
+    expect(classDiagramEditor.importPatterns).toEqual(
+      module.kind.importers?.flatMap((importer) => importer.filePatterns),
+    );
     expect(id).toBe('class-diagram');
     expect(module.canvas.name).toContain('ClassCanvas');
   });

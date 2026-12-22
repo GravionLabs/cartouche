@@ -1,9 +1,9 @@
 // Copied and adapted from Ariadne (https://github.com/GravionLabs/ariadne):
 // packages/core/src/layout.ts at commit 58d8016414153d1d95d87b334252690f5e75b6d6.
 
-import dagre from '@dagrejs/dagre';
 import { type Direction, SPACING_GAPS, type Spacing } from './direction';
-import type { Rect, Size } from './point';
+import { layeredLayout } from './layered';
+import type { Point, Rect, Size } from './point';
 
 export interface GraphNode extends Size {
   readonly id: string;
@@ -38,57 +38,45 @@ export interface GraphLayout {
   readonly bounds: Rect;
 }
 
-const RANKDIR: Readonly<Record<Direction, 'TB' | 'BT' | 'LR' | 'RL'>> = {
-  'top-bottom': 'TB',
-  'bottom-top': 'BT',
-  'left-right': 'LR',
-  'right-left': 'RL',
-};
-
 /**
- * Places the nodes of a directed graph in layers (dagre). The same graph gives the same result.
- * Every edge must join two nodes of the graph, and ids must be unique.
+ * Places the nodes of a directed graph in layers (as dagre does, see `layered/`). The same graph gives the
+ * same result. Every edge must join two nodes of the graph, and ids must be unique.
  */
 export function layoutGraph(graph: Graph, options: LayoutOptions = {}): GraphLayout {
-  // A multigraph: several edges between the same two nodes are separate edges.
-  const layered = new dagre.graphlib.Graph({ multigraph: true });
   const gaps = SPACING_GAPS[options.spacing ?? 'normal'];
-  layered.setGraph({
-    rankdir: RANKDIR[options.direction ?? 'top-bottom'],
-    nodesep: gaps.node,
-    ranksep: gaps.layer,
-    ranker: 'network-simplex',
-  });
-  layered.setDefaultEdgeLabel(() => ({}));
-  for (const { id, width, height } of graph.nodes) layered.setNode(id, { width, height });
-  for (const { id, source, target, label } of graph.edges) {
-    if (!layered.hasNode(source) || !layered.hasNode(target)) {
-      throw new Error(`The edge "${id}" joins a node that is not in the graph`);
-    }
-    layered.setEdge(source, target, label ? { ...label, labelpos: 'c' } : {}, id);
-  }
+  const index = new Map(graph.nodes.map(({ id }, i) => [id, i]));
+  const placed = layeredLayout(
+    graph.nodes,
+    // A multigraph: several edges between the same two nodes are separate edges.
+    graph.edges.map(({ id, source, target, label }) => {
+      const from = index.get(source);
+      const to = index.get(target);
+      if (from === undefined || to === undefined) {
+        throw new Error(`The edge "${id}" joins a node that is not in the graph`);
+      }
+      return { source: from, target: to, label };
+    }),
+    {
+      direction: options.direction ?? 'top-bottom',
+      nodeSep: gaps.node,
+      layerSep: gaps.layer,
+    },
+  );
 
-  dagre.layout(layered);
-
-  // dagre places centers; the canvas places top-left corners.
-  const corner = (x: number, y: number, { width, height }: Size): Rect => ({
+  // The layout places centers; the canvas places top-left corners.
+  const corner = ({ x, y }: Point, { width, height }: Size): Rect => ({
     x: x - width / 2,
     y: y - height / 2,
     width,
     height,
   });
   const nodes = new Map(
-    graph.nodes.map((node) => {
-      const { x, y } = layered.node(node.id);
-      return [node.id, corner(x!, y!, node)];
-    }),
+    graph.nodes.map((node, i) => [node.id, corner(placed.nodes[i], node)] as const),
   );
   const labels = new Map(
-    graph.edges.flatMap(({ id, source, target, label }) => {
-      if (!label) return [];
-      const { x, y } = layered.edge(source, target, id);
-      return [[id, corner(x!, y!, label)] as const];
-    }),
+    graph.edges.flatMap(({ id, label }, i) =>
+      label ? [[id, corner(placed.labels[i]!, label)] as const] : [],
+    ),
   );
   return { nodes, labels, bounds: boundsOf([...nodes.values(), ...labels.values()]) };
 }

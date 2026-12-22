@@ -82,6 +82,11 @@ import { RELATION_KIND_TEXTS } from './relation-kinds';
       color: var(--h-text-muted-color);
       font-size: var(--h-font-size-xs);
     }
+    /* The muted color is too faint on the highlight of the dark theme. */
+    .kind:hover .meaning,
+    .kind:focus-visible .meaning {
+      color: inherit;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

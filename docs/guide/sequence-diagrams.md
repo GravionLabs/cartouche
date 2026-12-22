@@ -8,6 +8,8 @@ Choose **New…**, then **Empty** sequence diagram or one of the samples.
 
 ## Participants
 
+The name and description of the diagram are in the card at the top left of the canvas. The inspector on the right appears when something is selected.
+
 **Add participant** in the toolbar below the canvas adds one. Rename it with `F2`, choose its kind (actor, participant, boundary, control, entity or database) in the inspector, and drag it to another place from left to right.
 
 ## Messages

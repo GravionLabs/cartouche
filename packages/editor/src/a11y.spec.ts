@@ -17,6 +17,7 @@ import { AppErrors } from './shell/app-errors';
 import { DocumentFiles } from './shell/document-files';
 import { DocumentMessages } from './shell/document-messages';
 import { ErrorBanner } from './shell/error-banner';
+import { FileActions } from './shell/file-actions';
 import { TestingProgram } from './shell/testing-program';
 import { CODE_EDITOR_FACTORY } from './source/code-editor';
 import { axeFindings, smallTargets } from './testing/axe';
@@ -180,14 +181,6 @@ const VIEWS: readonly View[] = [
     show: async (e) => e.open(await parse('kind: class-diagram\nversion: 1\nname: Empty\n')),
   },
   {
-    name: 'the inspector of the diagram, unfolded',
-    shown: 'cx-inspector-frame [name=direction]',
-    show: async (e) => {
-      await e.open();
-      await e.click('cx-inspector-frame .toggle');
-    },
-  },
-  {
     name: 'the inspector of a class',
     shown: 'cx-inspector-frame [name=stereotype]',
     show: selected('order'),
@@ -337,6 +330,42 @@ describe.each(THEMES)('accessibility, %s theme', (theme) => {
     expect(document.querySelector(shown)).not.toBeNull();
     expect(await axeFindings()).toEqual([]);
   });
+});
+
+describe('WCAG 2.2: 2.4.3 focus order', () => {
+  const close = {
+    Escape: (dialog: HTMLElement) =>
+      dialog.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true })),
+    Cancel: (dialog: HTMLElement) =>
+      dialog.querySelector<HTMLButtonElement>('.actions button')!.click(),
+    'a choice': (dialog: HTMLElement) =>
+      dialog.querySelector<HTMLButtonElement>('[data-start=empty]')!.click(),
+  };
+
+  it.each(Object.keys(close) as (keyof typeof close)[])(
+    'returns the focus to New after %s in the new diagram dialog',
+    async (way) => {
+      const editor = await openEditor();
+      // As in the header of a program: it stays when a document is open.
+      const header = TestBed.createComponent(FileActions);
+      document.body.append(header.nativeElement);
+      await editor.settle();
+      const opener = (header.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        '[data-file=new]',
+      )!;
+      opener.focus();
+      opener.click();
+      await editor.settle();
+      const dialog = document.querySelector<HTMLElement>('cx-new-dialog')!;
+      dialog.querySelector<HTMLButtonElement>('button')!.focus();
+
+      close[way](dialog);
+      await editor.settle();
+
+      expect(document.querySelector('cx-new-dialog')).toBeNull();
+      expect(document.activeElement).toBe(opener);
+    },
+  );
 });
 
 describe('WCAG 2.2: 2.5.8 target size', () => {

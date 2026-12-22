@@ -29,7 +29,7 @@ The budgets leave room for slow machines: the headless browser draws without a g
 
 ## Budgets
 
-Milliseconds, set on 2026-12-22. "Seen" is the highest median of the runs on a developer machine (12 cores, with a load average of 20 to 50 from other work) and on CI (`ubuntu-24.04`); the budget is in bold.
+Milliseconds, set on 2026-12-22. "Seen" is the highest median of the runs on a developer machine (12 cores, with a load average of 20 to 50 from other work) and on CI (`ubuntu-24.04`); the budget is in bold. `layout` and `svg` of class diagrams were made faster later that day ([#144](https://github.com/GravionLabs/cartouche/issues/144)); their numbers are the highest of repeated runs on the developer machine (load average 9 to 20).
 
 ### Class diagrams
 
@@ -38,8 +38,8 @@ Milliseconds, set on 2026-12-22. "Seen" is the highest median of the runs on a d
 | parse | 93 / **280** | 209 / **630** | 467 / **1410** |
 | serialize | 11 / **50** | 41 / **130** | 138 / **420** |
 | validate | 0.1 / **50** | 0.1 / **50** | 0.5 / **50** |
-| layout | 16 / **50** | 152 / **460** | 1198 / **3600** |
-| svg | 40 / **120** | 209 / **630** | 1593 / **4780** |
+| layout | 2.9 / **50** | 16 / **50** | 102 / **310** |
+| svg | 7.2 / **50** | 30 / **90** | 160 / **480** |
 | Mermaid | – | – | 14 / **50** |
 | Markdown | – | – | 5 / **50** |
 

@@ -62,19 +62,18 @@ describe('sequence inspector', () => {
   };
   const fragment = () => model().messages[2];
 
-  it('shows the diagram, folded, when nothing is selected, and edits it', async () => {
-    expect(head()).toEqual(['Sequence diagram', 'Sample']);
-    expect(fields('name')).toHaveLength(0);
-    await click('cx-inspector-frame .toggle');
+  it('has no panel while nothing is selected, and the card names the diagram', async () => {
+    expect(inspector()).toBeNull();
+    expect(element.querySelector<HTMLInputElement>('cx-diagram-details .name')!.value).toBe(
+      'Sample',
+    );
+    await click('cx-diagram-details .toggle');
+    expect(element.querySelector('cx-diagram-details textarea')).not.toBeNull();
 
-    await change('name', 'Login');
-    await change('description', 'How it starts.');
-    await change('name', '  ');
-
-    expect(model()).toMatchObject({ name: 'Login', description: 'How it starts.' });
-    expect(fields('name')[0]!.value).toBe('Login');
-    await change('description', '');
-    expect('description' in model()).toBe(false);
+    await select('a');
+    expect(inspector()).not.toBeNull();
+    await click('cx-inspector-frame .close');
+    expect(inspector()).toBeNull();
   });
 
   it('edits the name and kind of a participant', async () => {
