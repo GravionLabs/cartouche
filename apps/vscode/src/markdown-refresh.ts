@@ -10,7 +10,7 @@ export function refreshPreviewOnChange(): vscode.Disposable {
       void vscode.commands.executeCommand('markdown.preview.refresh');
     }, 200);
   };
-  const watcher = vscode.workspace.createFileSystemWatcher('**/*.uml.yaml');
+  const watcher = vscode.workspace.createFileSystemWatcher('**/*.{uml,er}.yaml');
   return vscode.Disposable.from(
     watcher,
     watcher.onDidChange(refresh),

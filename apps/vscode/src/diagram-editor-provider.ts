@@ -8,7 +8,7 @@ import { isShown } from './tabs';
 import { VIEW_TYPE, type Views } from './views';
 import { webviewHtml } from './webview-html';
 
-/** The custom editor of `*.uml.yaml`: the document stays a text document, the webview shows it. */
+/** The custom editor of `*.uml.yaml` and `*.er.yaml`: the document stays a text document, the webview shows it. */
 export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
   private readonly webviewRoot: vscode.Uri;
 

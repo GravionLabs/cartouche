@@ -1,6 +1,6 @@
 # Cartouche in VS Code
 
-The VS Code extension opens `*.uml.yaml` files as diagrams, next to the text. The file stays a normal text document of VS Code, so save, undo, redo, git and "Reopen Editor With" work as always.
+The VS Code extension opens class and sequence diagrams (`*.uml.yaml`) and entity-relationship diagrams (`*.er.yaml`) as diagrams, next to the text. The file stays a normal text document of VS Code, so save, undo, redo, git and "Reopen Editor With" work as always.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/vscode-beside-text-dark.png">
@@ -27,7 +27,7 @@ There are no automatic updates: to update, install a newer file over the old one
 
 ## Edit beside the text
 
-Open a `*.uml.yaml` file, or start one with **Cartouche: New Diagram…** (also in the context menu of a folder in the Explorer). The diagram opens first; the buttons at the top right of the editor switch to the text or open it to the side. Diagram and text show the same document: a change in one is in the other at once, and one change in the diagram is one undo step. Draw as in the editor in the browser: see [class diagrams](class-diagrams.md), [sequence diagrams](sequence-diagrams.md) and the [keyboard shortcuts](shortcuts.md). The diagram follows the color theme of VS Code.
+Open a `*.uml.yaml` or `*.er.yaml` file, or start one with **Cartouche: New Diagram…** (also in the context menu of a folder in the Explorer). The diagram opens first; the buttons at the top right of the editor switch to the text or open it to the side. Diagram and text show the same document: a change in one is in the other at once, and one change in the diagram is one undo step. Draw as in the editor in the browser: see [class diagrams](class-diagrams.md), [sequence diagrams](sequence-diagrams.md), the [format of entity-relationship diagrams](../specs/er-diagram-format.md) and the [keyboard shortcuts](shortcuts.md). The diagram follows the color theme of VS Code.
 
 ## Problems
 
@@ -57,7 +57,7 @@ All are in the Command Palette, under "Cartouche".
 
 | Setting | Values | Does |
 | :-- | :-- | :-- |
-| `cartouche.defaultView` | `diagram` (default), `text` | what a `*.uml.yaml` file opens as |
+| `cartouche.defaultView` | `diagram` (default), `text` | what a `*.uml.yaml` or `*.er.yaml` file opens as |
 
 With `text`, a diagram that you open with "Open With" while the file is not open yet, and a diagram tab restored after a restart, show the text first.
 
@@ -67,7 +67,7 @@ With `text`, a diagram that you open with "Open With" while the file is not open
 
 ## Markdown preview
 
-The Markdown preview of VS Code draws a diagram from a fenced block with the language `uml`, or from an image link to a `*.uml.yaml` file:
+The Markdown preview of VS Code draws a diagram from a fenced block with the language `uml` or `er`, or from an image link to a `*.uml.yaml` or `*.er.yaml` file:
 
 ````markdown
 ```uml

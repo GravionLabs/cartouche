@@ -22,7 +22,7 @@ const isAtOrBelow = (uri: vscode.Uri, path: vscode.Uri): boolean =>
   uri.toString() === path.toString() || uri.toString().startsWith(`${path.toString()}/`);
 
 /**
- * The problems panel for the open `*.uml.yaml` files, as a diagram or as text: checked on opening
+ * The problems panel for the open `*.uml.yaml` and `*.er.yaml` files, as a diagram or as text: checked on opening
  * and after a short pause in typing, until the file is closed or it or a folder above it is gone.
  */
 export class YamlProblems implements vscode.Disposable {

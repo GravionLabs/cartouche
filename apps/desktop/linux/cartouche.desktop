@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Cartouche
+Comment=Edit class, sequence and entity-relationship diagrams
 Exec=cartouche-desktop %F
-MimeType=application/x-cartouche-uml+yaml;
+MimeType=application/x-cartouche-uml+yaml;application/x-cartouche-er+yaml;
 Categories=Development;

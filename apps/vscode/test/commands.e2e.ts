@@ -201,6 +201,13 @@ test('creates a diagram of a kind and asks before it replaces one', async () => 
   await expect(diagram(window).locator('cx-sequence-canvas')).toBeVisible();
   expect(read('checkout.uml.yaml')).toContain('kind: sequence-diagram');
 
+  await command(window, 'Cartouche: New Diagram');
+  await pick(window, 'entity-relationship diagram');
+  await enterPath(window, join(code.folder, 'shop.er.yaml'));
+  await expect(nameIn(window)).toHaveValue('shop');
+  await expect(diagram(window).locator('cx-er-canvas')).toBeVisible();
+  expect(read('shop.er.yaml')).toContain('kind: er-diagram');
+
   // Without the ending the dialog knows of no file; the extension asks.
   const original = read(FILE);
   await command(window, 'Cartouche: New Diagram');
@@ -235,9 +242,10 @@ test('has the schema it names', async () => {
   code = await startVsCode(FILE);
   const extension = fileURLToPath(new URL('..', import.meta.url));
   const { contributes } = JSON.parse(readFileSync(join(extension, 'package.json'), 'utf8'));
-  const [{ fileMatch, url }] = contributes.yamlValidation;
-  expect(fileMatch).toBe('*.uml.yaml');
-  const schema = join(extension, url);
+  const [uml, er] = contributes.yamlValidation;
+  expect([uml.fileMatch, er.fileMatch]).toEqual(['*.uml.yaml', '*.er.yaml']);
+  const schema = join(extension, uml.url);
   const { oneOf } = JSON.parse(readFileSync(schema, 'utf8'));
   for (const { $ref } of oneOf) expect(existsSync(join(dirname(schema), $ref))).toBe(true);
+  expect(existsSync(join(extension, er.url))).toBe(true);
 });

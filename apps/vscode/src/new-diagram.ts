@@ -5,12 +5,10 @@ import { saveFile } from './save-file';
 import { tabUri } from './tabs';
 import type { Views } from './views';
 
-const ENDING = '.uml.yaml';
-
-/** The path the diagram is written to: the chosen one, with the ending of a diagram. */
-export function diagramPath(chosen: string): string {
-  if (chosen.toLowerCase().endsWith(ENDING)) return chosen;
-  return `${chosen.replace(/\.(uml|yaml|yml)$/i, '')}${ENDING}`;
+/** The path the diagram is written to: the chosen one, with the ending of its kind. */
+export function diagramPath(chosen: string, ending: string): string {
+  if (chosen.toLowerCase().endsWith(ending)) return chosen;
+  return `${chosen.replace(/(\.(uml|er))?\.(yaml|yml)$|\.(uml|er)$/i, '')}${ending}`;
 }
 
 /** "New Diagram…": asks for the kind and the file, writes an empty diagram and opens it. */
@@ -20,6 +18,8 @@ export async function newDiagramCommand(folder: unknown, views: Views): Promise<
     { placeHolder: 'Kind of the new diagram' },
   );
   if (!picked) return;
+  // The first pattern of a kind is that of its YAML files.
+  const ending = picked.diagramKind.filePatterns[0]!.replace(/^\*/, '');
 
   const active = tabUri(vscode.window.tabGroups.activeTabGroup.activeTab);
   const parent =
@@ -29,14 +29,14 @@ export async function newDiagramCommand(folder: unknown, views: Views): Promise<
         ? vscode.Uri.joinPath(active, '..')
         : vscode.workspace.workspaceFolders?.[0]?.uri;
   const chosen = await vscode.window.showSaveDialog({
-    defaultUri: parent && vscode.Uri.joinPath(parent, `diagram${ENDING}`),
+    defaultUri: parent && vscode.Uri.joinPath(parent, `diagram${ending}`),
     // A dialog compares the last part of an ending only: with `uml.yaml` it would append it again.
-    filters: { 'UML diagram': ['yaml'] },
+    filters: { Diagram: ['yaml'] },
     saveLabel: 'Create',
   });
   if (!chosen) return;
 
-  const target = chosen.with({ path: diagramPath(chosen.path) });
+  const target = chosen.with({ path: diagramPath(chosen.path, ending) });
   // The dialog has asked about the file it named, not about one with the ending added.
   if (target.path !== chosen.path && (await exists(target))) {
     const name = target.path.slice(target.path.lastIndexOf('/') + 1);
