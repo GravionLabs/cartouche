@@ -18,8 +18,11 @@ const VISIBLE = 6;
 /** How far from its place a multiplicity is looked for, and in which steps. */
 const REACH = 240;
 const STEP = 4;
-/** How far from its line a label may stand, from the line to the nearest side of the label. */
-export const LABEL_REACH = 96;
+/**
+ * How far from its line a label may stand, from the line to the nearest side of the label. Enough to
+ * get past cards of about 450 px between which a line runs at half their height.
+ */
+export const LABEL_REACH = 240;
 
 /** A label or a multiplicity of a relation, and where it goes. */
 export interface RelationText {
@@ -130,24 +133,22 @@ function besideLine(points: readonly Point[], size: Size): Place[] {
 const overlaps = (a: Rect, b: Rect): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-/**
- * The first place clear of `taken` and of the lines; else the first one clear of `taken`; else
- * `otherwise`.
- */
+const clearOf = (rects: readonly Rect[]) => (place: Place) =>
+  !rects.some((rect) => overlaps(place.box, rect));
+
+/** The first place clear of `taken` and of the lines; else the first one clear of `taken`. */
 function freeOf(
   places: readonly Place[],
   taken: readonly Rect[],
   lines: readonly Rect[],
-  otherwise: Place = places[0]!,
-): Place {
-  const clear = (rects: readonly Rect[]) => (place: Place) =>
-    !rects.some((rect) => overlaps(place.box, rect));
-  return places.find(clear([...taken, ...lines])) ?? places.find(clear(taken)) ?? otherwise;
+): Place | undefined {
+  return places.find(clearOf([...taken, ...lines])) ?? places.find(clearOf(taken));
 }
 
 /**
  * The multiplicities beside the ends of the lines and the labels in their middle, clear of the cards
- * and of each other. A label that finds no such place within `LABEL_REACH` stays on its line.
+ * and of each other. A label that finds no such place within `LABEL_REACH` covers a card, but no other
+ * text where that can be helped: on its line, or else the nearest place beside it.
  */
 function relationTexts(
   routed: ClassRelationDrawing['relations'],
@@ -177,7 +178,8 @@ function relationTexts(
     ] as const) {
       if (!value) continue;
       const line = value.replace(/\s+/g, ' ');
-      const place = freeOf(besideEnd(textSize(line), end, next), taken, segments);
+      const places = besideEnd(textSize(line), end, next);
+      const place = freeOf(places, taken, segments) ?? places[0]!;
       taken.push(place.box);
       const { x, y, anchor, box } = place;
       texts.push({ relationId: relation.id, role, text: line, x, y, anchor, box });
@@ -201,10 +203,12 @@ function relationTexts(
     const hides = [points[0]!, points[points.length - 1]!].some((end) =>
       overlaps(wide, { ...end, width: 0, height: 0 }),
     );
-    const place =
-      !hides && !taken.some((rect) => overlaps(onLine.box, rect))
-        ? onLine
-        : freeOf(besideLine(points, size), taken, segments, onLine);
+    let place = onLine;
+    if (hides || !clearOf(taken)(onLine)) {
+      const beside = besideLine(points, size);
+      const clearOfTexts = clearOf(texts.map(({ box }) => box));
+      place = freeOf(beside, taken, segments) ?? [onLine, ...beside].find(clearOfTexts) ?? onLine;
+    }
     taken.push(place.box);
     const { box } = place;
     const { x: atX, y: atY } = place;

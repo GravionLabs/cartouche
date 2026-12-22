@@ -162,32 +162,54 @@ describe('the room between related classes', () => {
 });
 
 describe('a label between stored positions that leave no room', () => {
-  const between = (height: number) =>
-    aDiagram({
+  const between = (rows: number, labels: string[], characters = 1) => {
+    const notes = Array.from({ length: rows }, () => 'n'.repeat(characters));
+    // 24 px apart; a card is 160 px wide, or wider for long notes.
+    const x = Math.max(160, characters * 8 + 24) + 24;
+    return aDiagram({
       classes: [
-        aClass('a', { position: { x: 0, y: 0 }, notes: Array.from({ length: height }, () => 'n') }),
-        aClass('b', {
-          position: { x: 184, y: 0 },
-          notes: Array.from({ length: height }, () => 'n'),
-        }),
+        aClass('a', { position: { x: 0, y: 0 }, notes }),
+        aClass('b', { position: { x, y: 0 }, notes }),
       ],
-      relations: [aRelation({ multiplicity: undefined })],
+      relations: labels.map((label, i) =>
+        aRelation({ id: `r${i}`, label, multiplicity: undefined }),
+      ),
     });
+  };
 
-  it('reaches 96 pixels at most', () => {
-    expect(LABEL_REACH).toBe(96);
+  it('reaches 240 pixels at most', () => {
+    expect(LABEL_REACH).toBe(240);
   });
 
-  it('stands beside its line, clear of the cards', () => {
-    const { cards, texts, line } = drawn(between(3));
+  // Cards of 104, 194 and 266 px.
+  it.each([3, 8, 12])('stands beside its line, clear of the cards (%i rows)', (rows) => {
+    const { cards, texts, line } = drawn(between(rows, ['unit price']));
     const [label] = texts;
     expect(cards.some((card) => overlap(label!.box, card))).toBe(false);
     expect(away(label!.box, line(label!))).toBeGreaterThan(0);
     expect(away(label!.box, line(label!))).toBeLessThanOrEqual(LABEL_REACH);
   });
 
+  it.each([8, 12])('keeps two labels clear of the cards and each other (%i rows)', (rows) => {
+    const { cards, texts, line } = drawn(between(rows, ['unit price', 'total price']));
+    expect(texts).toHaveLength(2);
+    expect(overlap(texts[0]!.box, texts[1]!.box)).toBe(false);
+    for (const text of texts) {
+      expect(cards.some((card) => overlap(text.box, card))).toBe(false);
+      expect(away(text.box, line(text))).toBeLessThanOrEqual(LABEL_REACH);
+    }
+  });
+
   it('stays on its line when nothing within reach is clear', () => {
-    const { texts, line } = drawn(between(20));
+    const { texts, line } = drawn(between(40, ['unit price'], 60));
     expect(away(texts[0]!.box, line(texts[0]!))).toBe(0);
+  });
+
+  it('covers no other label when nothing within reach is clear', () => {
+    const { texts, line } = drawn(between(40, ['unit price', 'total price'], 60));
+    expect(overlap(texts[0]!.box, texts[1]!.box)).toBe(false);
+    for (const text of texts) {
+      expect(away(text.box, line(text))).toBeLessThanOrEqual(LABEL_REACH);
+    }
   });
 });
