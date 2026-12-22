@@ -1,0 +1,17 @@
+# Self-hosting Cartouche: `docker compose up -d`, then open http://localhost:8080. See docs/self-hosting.md.
+services:
+  cartouche:
+    build:
+      context: .
+      args:
+        BASE_HREF: ${BASE_HREF:-/}
+    image: ${CARTOUCHE_IMAGE:-cartouche:local}
+    ports:
+      # Only this machine reaches it.
+      - '127.0.0.1:${CARTOUCHE_PORT-8080}:8080'
+    read_only: true
+    # nginx writes its process id and its temporary files here.
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']

@@ -74,6 +74,10 @@ pnpm start
 
 The web app is then served at `http://localhost:4200`.
 
+## Self-hosting
+
+`docker compose up -d` builds and runs the web app on your own machine, at `http://localhost:8080`; see [self-hosting](docs/self-hosting.md).
+
 ## The site
 
 `pnpm run pages` builds the public site from `docs/` and joins it with the web app into `dist/pages`.

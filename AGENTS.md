@@ -31,6 +31,7 @@ Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
 | `pnpm install` | installs the workspace |
 | `pnpm start` | serves the web app at `http://localhost:4200`; `/dev/cards?count=500` draws cards to measure the canvas |
 | `pnpm run pages` | builds the public site and the web app into `dist/pages`, under `/cartouche/` |
+| `scripts/test-image.sh` | builds and starts the container image of the web app and checks it; skipped without Docker, not part of the gate |
 | `pnpm format` | formats all files except Markdown; `pnpm format:check` only checks |
 | `pnpm lint` | oxlint, then the lint probe |
 | `pnpm typecheck`, `pnpm build`, `pnpm test` | run in every package that has the script |
