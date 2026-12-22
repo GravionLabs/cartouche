@@ -72,10 +72,13 @@ describe('App', () => {
     expect(element.querySelector('select')?.value).toBe('dark');
   });
 
-  it('shows Open in the header, and no action that does not exist yet', async () => {
+  it('offers a new document of each registered kind and Open, and no other action', async () => {
     const element = await render();
 
     const buttons = [...element.querySelectorAll('hx-app-toolbar button')];
-    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Open…']);
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual([
+      'New Sequence diagram',
+      'Open…',
+    ]);
   });
 });

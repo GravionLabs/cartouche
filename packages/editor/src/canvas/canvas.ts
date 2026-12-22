@@ -3,27 +3,34 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   contentChild,
   effect,
   ElementRef,
   inject,
   input,
   OnDestroy,
+  output,
   signal,
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import {
   EFConnectionBehavior,
+  EFConnectionType,
+  EFMarkerType,
   FCanvasComponent,
   FFlowComponent,
   FFlowModule,
+  FMoveNodesEvent,
   FSelectionChangeEvent,
   FZoomDirective,
+  provideFFlow,
+  withA11y,
 } from '@foblex/flow';
 import { DocumentView, Selection, Viewport } from '../documents/view-state';
 import { CanvasControls } from './canvas-controls';
-import { CanvasConnection, CanvasNode } from './canvas-model';
+import { CanvasConnection, CanvasMove, CanvasNode } from './canvas-model';
 import { CanvasNodeTemplate } from './canvas-node-template';
 import { fitPadding } from './fit-padding';
 
@@ -33,6 +40,9 @@ import { fitPadding } from './fit-padding';
  *
  * In the injector of a document it keeps zoom, position and selection there, and comes back as it
  * was left.
+ *
+ * From the keyboard: arrows select, space grabs and drops, delete asks to remove. The canvas changes
+ * nothing itself; it says what was moved and what is to be removed.
  */
 @Component({
   selector: 'cx-canvas',
@@ -41,14 +51,37 @@ import { fitPadding } from './fit-padding';
   styleUrl: './canvas.css',
   // The styles reach the elements f-flow draws; every rule starts with `cx-canvas`.
   encapsulation: ViewEncapsulation.None,
+  providers: [
+    // Zoom keys are those of the toolbar. Connecting from the keyboard is for kinds that offer it.
+    provideFFlow(
+      withA11y({
+        coarseMoveStep: 50,
+        keys: { zoomIn: [], zoomOut: [], zoomReset: [], connect: [] },
+      }),
+    ),
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Canvas implements OnDestroy {
   readonly nodes = input<readonly CanvasNode[]>([]);
   readonly connections = input<readonly CanvasConnection[]>([]);
+  readonly minimap = input(false);
+  /** The nodes that were dragged, or moved from the keyboard, and where to. */
+  readonly moved = output<readonly CanvasMove[]>();
+  /** The ids of the selected nodes, when the user presses delete. */
+  readonly removeRequested = output<readonly string[]>();
 
   protected readonly nodeTemplate = contentChild(CanvasNodeTemplate);
-  protected readonly behavior = EFConnectionBehavior.FLOATING;
+  protected readonly portNodes = computed(() => this.nodes().filter((node) => node.ports));
+  protected readonly plainNodes = computed(() => this.nodes().filter((node) => !node.ports));
+  protected readonly floating = EFConnectionBehavior.FLOATING;
+  /** The centre of a port, whatever size the theme gives a connector. */
+  protected readonly fixed = EFConnectionBehavior.FIXED_CENTER;
+  protected readonly end = EFMarkerType.END;
+  protected readonly types = {
+    straight: EFConnectionType.STRAIGHT,
+    segment: EFConnectionType.SEGMENT,
+  };
 
   private readonly canvas = viewChild.required(FCanvasComponent);
   private readonly zoom = viewChild.required(FZoomDirective);
@@ -140,6 +173,14 @@ export class Canvas implements OnDestroy {
   protected onSelectionChange(event: FSelectionChangeEvent): void {
     this.selected = [...event.nodeIds, ...event.groupIds, ...event.connectionIds];
     this.selection?.set(this.selected);
+  }
+
+  protected onMove({ nodes }: FMoveNodesEvent): void {
+    this.moved.emit(nodes.map(({ id, position }) => ({ id, position })));
+  }
+
+  protected onDelete(): void {
+    if (this.selected.length > 0) this.removeRequested.emit(this.selected);
   }
 
   private restore({ position, scale }: Viewport): void {

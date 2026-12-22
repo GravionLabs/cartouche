@@ -7,6 +7,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./kinds/sequence": "./src/kinds/sequence/index.ts",
     "./testing": "./src/host/testing.ts",
     "./theme.css": "./src/theme/theme.css"
   },
@@ -49,6 +50,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
     "@gravionlabs/cartouche-format": "workspace:*",
+    "@gravionlabs/cartouche-uml": "workspace:*",
     "@lezer/highlight": "^1.2.5"
   }
 }
