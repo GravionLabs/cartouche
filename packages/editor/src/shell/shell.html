@@ -33,9 +33,6 @@
   </div>
 }
 @for (document of shown(); track document.id) {
-  @if (document.store.error(); as message) {
-    <p class="error" role="alert">{{ message }}</p>
-  }
   <div #body class="editor">
     <div class="canvas">
       <ng-container

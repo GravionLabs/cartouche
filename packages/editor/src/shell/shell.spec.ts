@@ -142,15 +142,6 @@ describe('Shell', () => {
     expect(document.injector.get(Selection).ids()).toEqual(['a']);
   });
 
-  it('shows the error of the active document', async () => {
-    const document = await create();
-
-    document.store.setError('Broken.');
-    await settle();
-
-    expect(element.querySelector('[role=alert]')?.textContent).toBe('Broken.');
-  });
-
   it('says so when a document cannot be made', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(boxEditor, 'load').mockRejectedValueOnce(new Error('offline'));

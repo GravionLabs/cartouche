@@ -85,8 +85,8 @@ export class DocumentFiles {
       const registry = createKindRegistry(this.kinds.map(({ kind }) => kind));
       const { kind, model, notes } = openDocument(content, registry);
       const editor = this.kinds.find((candidate) => candidate.kind === kind)!;
-      await this.registry.open(editor, { model, name: ref.name, file: ref });
-      for (const note of notes) this.report(`${ref.name}: ${note}`, 'status');
+      const opened = await this.registry.open(editor, { model, name: ref.name, file: ref });
+      if (notes.length > 0) opened.store.setNotice(notes.join(' '));
     } catch (error) {
       this.report(`"${ref.name}" could not be opened: ${reason(error)}`);
     }
@@ -152,7 +152,7 @@ export class DocumentFiles {
 }
 
 /** The name of its file, or the name of the document with the ending of its kind. */
-function suggestedName({ store }: OpenDocument): string {
+export function suggestedName({ store }: OpenDocument): string {
   const file = store.file();
   if (file) return file.name;
   const ending = store.kind.filePatterns[0]?.replace(/^\*/, '') ?? '';

@@ -26,7 +26,8 @@ import { EditorToolbar } from './toolbar';
  * The frame of the editor: the tabs, the editor of the document shown, the toolbar over its canvas
  * and, when it is opened, the source panel. Only that editor is mounted, with the injector of its
  * document. It fills its parent and knows no kind of diagram. It listens for the shortcuts of the
- * file actions and opens what the host asks it to, e.g. dropped files.
+ * file actions and opens what the host asks it to, e.g. dropped files. The messages about a
+ * document are not its part: a program shows `DocumentMessages` in its header.
  */
 @Component({
   selector: 'cx-shell',

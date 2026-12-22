@@ -168,7 +168,7 @@ describe('file actions of the shell', () => {
     await files.save();
     await settle();
 
-    expect(alerts()).toEqual(['"a.boxes" could not be saved: The write failed: no-space.']);
+    expect(store().error()).toBe('"a.boxes" could not be saved: The write failed: no-space.');
     expect(store().dirty()).toBe(true);
     expect(host.readFile(FILE)).toBe(text('a'));
   });
