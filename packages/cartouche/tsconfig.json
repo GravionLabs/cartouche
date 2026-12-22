@@ -7,6 +7,6 @@
     "noEmit": true
   },
   "include": ["src/**/*.ts"],
-  // The command, checked by tsconfig.node.json.
-  "exclude": ["src/cli.ts"]
+  // The command and what only it uses, checked by tsconfig.node.json.
+  "exclude": ["src/cli.ts", "src/export.ts", "src/png.ts"]
 }
