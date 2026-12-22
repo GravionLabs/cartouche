@@ -74,12 +74,12 @@ export class DocumentRegistry {
   async create<T>(editor: DiagramEditorKind<T>): Promise<OpenDocument> {
     const module = await editor.load();
     const name = this.untitled();
-    return this.add(module, { model: module.kind.create(name), name });
+    return this.openLoaded(module, { model: module.kind.create(name), name });
   }
 
   /** A document with a model that was read from somewhere, shown. */
   async open<T>(editor: DiagramEditorKind<T>, content: OpenContent<T>): Promise<OpenDocument> {
-    return this.add(await editor.load(), content);
+    return this.openLoaded(await editor.load(), content);
   }
 
   activate(id: string): void {
@@ -104,7 +104,8 @@ export class DocumentRegistry {
     afterNextRender(() => closed.injector.destroy(), { injector: this.parent });
   }
 
-  private add<T>(module: DiagramEditorModule<T>, content: OpenContent<T>): OpenDocument {
+  /** As {@link open}, at once, for a kind whose module is loaded already. */
+  openLoaded<T>(module: DiagramEditorModule<T>, content: OpenContent<T>): OpenDocument {
     const id = `document-${++this.lastId}`;
     const init: DocumentInit<T> = { ...content, id, kind: module.kind };
     const injector = createEnvironmentInjector(

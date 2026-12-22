@@ -20,6 +20,8 @@ export interface CodeEditor {
 
 export interface CodeEditorOptions {
   readonly text: string;
+  /** Undo and redo of the panel, and their keys; on by default. */
+  readonly history?: boolean;
   /** The user changed the text. */
   onChange(text: string): void;
   /** The user moved the cursor without changing the text (1-based). */

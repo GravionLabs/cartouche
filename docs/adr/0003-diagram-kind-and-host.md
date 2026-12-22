@@ -142,6 +142,16 @@ interface Host {
 - **VS Code owns the document itself.** It has the ability `document-session` instead of `files`: `DocumentSession` gives the text with a version, reports changes and takes an edit together with the version it was made on. Undo, saving and the unsaved state then belong to VS Code, and the shell turns its own off.
 - Hosts: `BrowserHost` and `TauriHost` in `apps/web` (the second is loaded only inside Tauri), `VsCodeHost` in the webview of `apps/vscode`, `MemoryHost` in `packages/editor` for tests. One set of contract tests runs against all of them and skips what `abilities` leaves out.
 
+**A document the host owns** (#158) has a frame of its own in `packages/editor`: `SessionEditor` (`cx-session-editor`) stands where `Shell` would. It shows canvas, inspector, toolbar, problems and source panel of the one document of `Host.session`, without tabs, files, drafts, recovery and export menu, and without undo and redo, also in the source panel. Their keys and those of saving are not caught. A program chooses the frame; the `Shell` does not look for a session, so a program without one carries none of it.
+
+The sync (`documents/session-sync.ts`) keeps to these rules, as a mistake damages the user's file:
+
+- A text of the host that is older than, or as old as, the one known changes nothing.
+- A newer text replaces the model. The selection stays as far as its elements exist. A change the host has not got by then is dropped and the user is told.
+- A change is sent after a pause of 300 ms, one `edit` at a time, with the version it was made on. A modifier key sends it at once, so that the host has it before it saves or undoes.
+- A refused edit is never sent again: the editor reads the document and takes it over.
+- A text that cannot be read is shown as a finding with its line instead of the diagram, and nothing is sent until it can be read again.
+
 ### No branch on a concrete kind or shell
 
 Checked by lint, with a probe file for each rule that proves that it fires:

@@ -24,13 +24,14 @@ export async function loadChunk<T>(load: () => Promise<T>): Promise<T> {
  * The function returned reads a text, and says which editor the model belongs to.
  */
 export async function loadReader(editors: readonly DiagramEditorKind[]) {
-  const [{ createKindRegistry, openDocument }, ...modules] = await loadChunk(() =>
+  const [{ createKindRegistry, locatePath, openDocument }, ...modules] = await loadChunk(() =>
     Promise.all([import('./read-document'), ...editors.map((editor) => editor.load())]),
   );
   const registry = createKindRegistry(modules.map(({ kind }) => kind));
-  return (text: string) => {
+  const read = (text: string) => {
     const { kind, model, notes } = openDocument(text, registry);
-    const editor = editors[modules.findIndex((module) => module.kind === kind)]!;
-    return { editor, model, notes };
+    const at = modules.findIndex((module) => module.kind === kind);
+    return { editor: editors[at]!, module: modules[at]!, model, notes };
   };
+  return Object.assign(read, { locate: locatePath });
 }

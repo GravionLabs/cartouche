@@ -1,0 +1,6 @@
+.unreadable {
+  flex: 1;
+  overflow: auto;
+  padding: var(--h-space-4);
+  color: var(--h-text-color);
+}

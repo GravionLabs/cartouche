@@ -85,7 +85,8 @@ export class SourceSync<T = unknown> {
     if (model === this.seen) return;
     this.cancel();
     this.seen = model;
-    this.current.set(this.store.kind.serialize(model));
+    const kept = this.draft?.kept?.model === model ? this.draft.kept.text : null;
+    this.current.set(kept ?? this.store.kind.serialize(model));
     this.state.set({ kind: 'synced' });
   }
 

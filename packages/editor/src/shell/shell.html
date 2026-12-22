@@ -59,7 +59,7 @@
   </div>
 }
 @for (document of shown(); track document.id) {
-  <div #body class="editor" [style.--cx-source-width.px]="source.width()">
+  <div class="editor" [style.--cx-source-width.px]="source.width()">
     <div class="canvas">
       @if (document.details; as details) {
         <cx-diagram-details [details]="details" [controls]="controlsOf(document)" />
@@ -96,17 +96,7 @@
       </cx-editor-toolbar>
     </div>
     @if (source.open()) {
-      <div
-        class="resizer"
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Resize the source panel"
-        tabindex="0"
-        [attr.aria-valuenow]="source.width()"
-        [attr.aria-valuemin]="minWidth"
-        (pointerdown)="startResize($event)"
-        (keydown)="resizeKey($event)"
-      ></div>
+      <div cxSourceResizer class="resizer"></div>
       <cx-lazy
         #sourceLazy
         [load]="sourcePanel"

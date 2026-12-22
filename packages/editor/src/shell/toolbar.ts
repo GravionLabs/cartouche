@@ -61,7 +61,9 @@ const UNSEEN = ['select-all', 'clear-selection'];
       }
       <ng-container *ngTemplateOutlet="buttons; context: { $implicit: group }" />
     }
-    <span class="divider" role="separator" aria-orientation="vertical"></span>
+    @if (leading().length > 0) {
+      <span class="divider" role="separator" aria-orientation="vertical"></span>
+    }
     <ng-content />
     <span class="divider" role="separator" aria-orientation="vertical"></span>
     <ng-container *ngTemplateOutlet="buttons; context: { $implicit: view() }" />
@@ -119,6 +121,8 @@ export class EditorToolbar {
   readonly store = input<DocumentStore | null>(null);
   readonly commands = input<readonly CommandContribution[]>([]);
   readonly selection = input<Selection | null>(null);
+  /** Off where the host has undo and redo: no buttons, and their keys are not caught. */
+  readonly history = input(true);
   /** The button of the shortcuts was used. */
   readonly help = output<void>();
 
@@ -152,20 +156,24 @@ export class EditorToolbar {
     return [
       [
         ...added('edit'),
-        {
-          id: 'undo',
-          label: 'Undo',
-          icon: 'undo',
-          enabled: store?.canUndo() ?? false,
-          run: () => store?.undo(),
-        },
-        {
-          id: 'redo',
-          label: 'Redo',
-          icon: 'redo',
-          enabled: store?.canRedo() ?? false,
-          run: () => store?.redo(),
-        },
+        ...(this.history()
+          ? [
+              {
+                id: 'undo',
+                label: 'Undo',
+                icon: 'undo',
+                enabled: store?.canUndo() ?? false,
+                run: () => store?.undo(),
+              },
+              {
+                id: 'redo',
+                label: 'Redo',
+                icon: 'redo',
+                enabled: store?.canRedo() ?? false,
+                run: () => store?.redo(),
+              },
+            ]
+          : []),
       ],
       added('layout'),
       added('problems'),
