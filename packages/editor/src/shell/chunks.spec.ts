@@ -146,6 +146,24 @@ describe('chunks that are loaded later', () => {
     expect(element.querySelector('cx-new-dialog')).not.toBeNull();
   });
 
+  it('is not stable before a slow chunk has arrived or failed', async () => {
+    const app = TestBed.inject(ApplicationRef);
+    const slow = <T>(result: () => Promise<T>) =>
+      new Promise<void>((resolve) => setTimeout(resolve, 100)).then(result);
+    dialog.mockImplementationOnce(() => slow(lost));
+
+    element.querySelector<HTMLButtonElement>('[data-file=new]')!.click();
+    await app.whenStable();
+
+    expect(element.querySelector('cx-lazy [role=alert]')).not.toBeNull();
+
+    dialog.mockImplementationOnce(() => slow(async () => NewDialog));
+    element.querySelector<HTMLButtonElement>('cx-lazy [data-retry]')!.click();
+    await app.whenStable();
+
+    expect(element.querySelector('cx-new-dialog')).not.toBeNull();
+  });
+
   it('says that a file could not be opened, and opens it when tried again', async () => {
     load.mockImplementationOnce(lost);
     host.pickNext('a.boxes');

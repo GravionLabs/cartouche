@@ -7,6 +7,7 @@ import {
   inject,
   input,
   type OnInit,
+  PendingTasks,
   signal,
   type Type,
   ViewContainerRef,
@@ -50,6 +51,7 @@ export class LazyPart implements OnInit {
   readonly message = input.required<string>();
 
   private readonly container = inject(ViewContainerRef);
+  private readonly pendingTasks = inject(PendingTasks);
   private readonly created = signal<ComponentRef<unknown> | null>(null);
   protected readonly failed = signal(false);
   private destroyed = false;
@@ -72,12 +74,16 @@ export class LazyPart implements OnInit {
 
   protected async retry(): Promise<void> {
     this.failed.set(false);
+    // As `@defer` does: the application is not stable while the chunk is on its way.
+    const done = this.pendingTasks.add();
     try {
       const component = await loadChunk(this.load());
       if (this.destroyed) return;
       this.created.set(this.container.createComponent(component, { bindings: this.bindings() }));
     } catch {
       this.failed.set(true);
+    } finally {
+      done();
     }
   }
 }
