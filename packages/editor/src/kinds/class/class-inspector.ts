@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import {
   type Attribute,
-  changeAttribute,
   changeClass,
-  changeMethod,
   changePackage,
   changeRelation,
   addAttribute,
@@ -32,7 +30,7 @@ import { ColorSwatches } from '../../inspector/color-swatches';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
 import { Icon } from '../../shell/icon';
-import { removeElements } from './class-changes';
+import { changeMember, removeElements } from './class-changes';
 import { RELATION_KIND_TEXTS } from './relation-kinds';
 
 // Material Icons (Apache 2.0): "crop_square", "folder", "trending_flat", "select_all".
@@ -208,24 +206,14 @@ export class ClassInspector {
     member: Attribute | Method,
     line: string,
   ): void {
-    // The member may be gone or moved since the field was drawn.
-    if (this.diagram().classes.find((c) => c.id === classId)?.[list][index] !== member) return;
-    const read = parseMemberLine(line);
-    if ('error' in read) {
-      this.setError(member, read.error);
-      return;
-    }
-    this.setError(member, undefined);
+    let error: string | undefined;
     this.store.apply((model) => {
-      if ('method' in read) {
-        return list === 'methods'
-          ? changeMethod(model, classId, index, read.method)
-          : addMethod(removeAttribute(model, classId, index), classId, read.method);
-      }
-      return list === 'attributes'
-        ? changeAttribute(model, classId, index, read.attribute)
-        : addAttribute(removeMethod(model, classId, index), classId, read.attribute);
+      const change = changeMember(model, classId, list, index, member, line);
+      if (!('error' in change)) return change.diagram;
+      error = change.error;
+      return model;
     });
+    this.setError(member, error);
   }
 
   protected removeMember(classId: string, list: 'attributes' | 'methods', index: number): void {
