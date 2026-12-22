@@ -1,4 +1,5 @@
 export { classDiagramKind } from './class/kind';
+export { copyClassElements, pasteClassElements } from './class/clipboard';
 export { renderClassDiagramDiffSvg } from './class/compare';
 export { diffClassDiagrams } from './class/diff';
 export { renderClassDiagramMarkdown } from './class/markdown';

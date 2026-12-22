@@ -505,6 +505,12 @@ export class Canvas implements OnDestroy {
     };
   }
 
+  /** The point of the diagram in the middle of the canvas. */
+  viewMiddle(): CanvasPoint {
+    const { left, top, width, height } = this.element.nativeElement.getBoundingClientRect();
+    return this.toCanvas(left + width / 2, top + height / 2);
+  }
+
   /** The place of a point of the diagram, from the top left corner of the canvas. */
   toView({ x, y }: CanvasPoint): CanvasPoint {
     const canvas = this.canvas();

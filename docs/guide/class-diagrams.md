@@ -44,6 +44,17 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 
 The six kinds are association, dependency, inheritance, aggregation, composition and realization. The **Relations** legend at the top of the canvas shows which line is which. Drag an end of a selected relation to another class to move it.
 
+## Copy and paste
+
+`Ctrl+C`, `Ctrl+X` and `Ctrl+V` copy, cut and paste the selected classes and packages, within a diagram, between tabs and between windows. `Ctrl+D` duplicates the selection and leaves the clipboard alone. On macOS, Cmd replaces Ctrl.
+
+- A selected package takes its classes with it. Relations come along when both of their classes are copied.
+- The copies keep names, members, notes and colors and get new ids. They are selected, and one undo removes them.
+- They stand beside the originals, else in the middle of the view. A copy also joins the package of its original, unless that package has a given size without room for it. Where the automatic layout places classes of the diagram, it places the copies too.
+- The clipboard holds a class diagram in YAML with only the selection, which you can also paste into a file. A whole class diagram copied from a file is pasted the same way. Other text is ignored; a Cartouche file that cannot be pasted says why.
+
+A field you type in and the source panel keep these keys for their text.
+
 ## Edit the details
 
 The inspector on the right appears when something is selected, and shows it. The name and description of the diagram are in the card at the top left, its direction and spacing in the layout menu of the toolbar.

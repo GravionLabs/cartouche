@@ -24,6 +24,13 @@ export const MOVE_CLASS = shortcut(
   { repeats: true },
 );
 
+export const DUPLICATE = shortcut(
+  'duplicate',
+  'Edit',
+  'Duplicate the selected classes and packages',
+  ['Mod+D'],
+);
+
 export const CLASS_SHORTCUTS = [
   ADD_BESIDE,
   ADD_ATTRIBUTE,
@@ -38,4 +45,9 @@ export const CLASS_SHORTCUTS = [
     { repeats: true },
   ),
   MOVE_CLASS,
+  // The class canvas listens for the events of the clipboard, not for these keys.
+  shortcut('copy', 'Edit', 'Copy the selected classes and packages', ['Mod+C']),
+  shortcut('cut', 'Edit', 'Cut the selected classes and packages', ['Mod+X']),
+  shortcut('paste', 'Edit', 'Paste classes and packages', ['Mod+V']),
+  DUPLICATE,
 ];
