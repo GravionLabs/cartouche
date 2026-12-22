@@ -15,6 +15,17 @@ export interface DiagramEditorKind<T = unknown> {
   readonly filePatterns: readonly string[];
   /** A lazy chunk; loaded before the first document of the kind is made or a file is read. */
   load(): Promise<DiagramEditorModule<T>>;
+  /** What the kind is for, on its card in the dialog for new documents. */
+  readonly description?: string;
+  /** A document to start from; the dialog offers it beside the empty one. */
+  readonly sample?: DiagramSample;
+}
+
+export interface DiagramSample {
+  /** The name of the document made from it. */
+  readonly name: string;
+  /** The text of the document, loaded when it is chosen. */
+  load(): Promise<string>;
 }
 
 export interface DiagramEditorModule<T = unknown> {

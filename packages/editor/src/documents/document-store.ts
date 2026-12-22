@@ -36,6 +36,7 @@ interface State {
   readonly past: readonly unknown[];
   readonly future: readonly unknown[];
   readonly error: string | null;
+  readonly notice: string | null;
   readonly file: FileRef | null;
 }
 
@@ -65,14 +66,24 @@ export class DocumentStore<T = unknown> {
     past: [],
     future: [],
     error: null,
+    notice: null,
     file: this.init.file ?? null,
   });
+
+  /** The text of the last model that could be written, for {@link recoveryText}. */
+  private written: string | null = null;
+
+  constructor() {
+    this.keepText();
+  }
 
   /** Where the document was read from or last saved to; `null` when it has no file yet. */
   readonly file = computed(() => this.state.file());
   readonly name = computed(() => this.state.name());
   readonly model = computed(() => this.state.model() as T);
   readonly error = computed(() => this.state.error());
+  /** Something to tell about the document that is no error. */
+  readonly notice = computed(() => this.state.notice());
   readonly dirty = computed(() => this.state.model() !== this.state.saved());
   readonly canUndo = computed(() => this.state.past().length > 0);
   readonly canRedo = computed(() => this.state.future().length > 0);
@@ -88,6 +99,7 @@ export class DocumentStore<T = unknown> {
       future: [],
       error: null,
     }));
+    this.keepText();
   }
 
   undo(): void {
@@ -99,6 +111,7 @@ export class DocumentStore<T = unknown> {
       future: [model, ...future],
       error: null,
     });
+    this.keepText();
   }
 
   redo(): void {
@@ -110,6 +123,7 @@ export class DocumentStore<T = unknown> {
       future: future.slice(1),
       error: null,
     });
+    this.keepText();
   }
 
   /**
@@ -148,6 +162,27 @@ export class DocumentStore<T = unknown> {
 
   setError(error: string | null): void {
     patchState(this.state, { error });
+  }
+
+  setNotice(notice: string | null): void {
+    patchState(this.state, { notice });
+  }
+
+  /**
+   * The text to rescue the work with: that of the model, or, when it cannot be written, that of the
+   * last model that could. `null` when none ever could.
+   */
+  recoveryText(): string | null {
+    this.keepText();
+    return this.written;
+  }
+
+  private keepText(): void {
+    try {
+      this.written = this.kind.serialize(this.state.model() as T);
+    } catch {
+      // The text of an earlier model stays.
+    }
   }
 
   private snapshot(): Pick<State, 'model' | 'past' | 'future'> {

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -27,22 +28,30 @@ interface Action {
 
 /**
  * The floating toolbar over the canvas: undo, redo, zoom, fit, full screen, and between them what a
- * kind adds. It also listens for the shortcuts it names.
+ * kind adds and what is put inside. It also listens for the shortcuts it names.
  */
 @Component({
   selector: 'cx-editor-toolbar',
-  imports: [HxButton, HxTooltip, Icon],
+  imports: [HxButton, HxTooltip, Icon, NgTemplateOutlet],
   host: {
     role: 'toolbar',
     'aria-label': 'Edit and view',
     '(document:keydown)': 'onKey($event)',
   },
   template: `
-    @for (group of groups(); track $index; let first = $first) {
+    @for (group of leading(); track $index; let first = $first) {
       @if (!first) {
         <span class="divider" role="separator" aria-orientation="vertical"></span>
       }
-      @for (action of group; track action.id) {
+      <ng-container *ngTemplateOutlet="buttons; context: { $implicit: group }" />
+    }
+    <span class="divider" role="separator" aria-orientation="vertical"></span>
+    <ng-content />
+    <span class="divider" role="separator" aria-orientation="vertical"></span>
+    <ng-container *ngTemplateOutlet="buttons; context: { $implicit: view() }" />
+
+    <ng-template #buttons let-group>
+      @for (action of asActions(group); track action.id) {
         <button
           hx-button
           type="button"
@@ -61,7 +70,7 @@ interface Action {
           <cx-icon [name]="action.icon" [path]="action.path" />
         </button>
       }
-    }
+    </ng-template>
   `,
   styles: `
     :host {
@@ -76,6 +85,10 @@ interface Action {
     }
     button[aria-disabled='true'] {
       cursor: default;
+    }
+    /* Nothing put inside: one line is enough. */
+    .divider + .divider {
+      display: none;
     }
     .divider {
       width: 1px;
@@ -179,6 +192,14 @@ export class EditorToolbar {
       ],
     ].filter((group) => group.length > 0) as Action[][];
   });
+
+  /** The groups before what is put inside (the problems), and the view after it. */
+  protected readonly leading = computed(() => this.groups().slice(0, -1));
+  protected readonly view = computed(() => this.groups().at(-1));
+
+  protected asActions(group: unknown): readonly Action[] {
+    return group as readonly Action[];
+  }
 
   protected run(action: Action): void {
     if (action.enabled) action.run();

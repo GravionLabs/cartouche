@@ -10,4 +10,6 @@ export const classDiagramEditor: DiagramEditorKind<ClassDiagram> = {
   label: 'class diagram',
   filePatterns: ['*.uml.yaml'],
   load: () => import('./class-diagram-module').then((m) => m.classDiagramModule),
+  description: 'Classes, their members and relations, in packages.',
+  sample: { name: 'Orders', load: () => import('./class-sample').then((m) => m.CLASS_SAMPLE) },
 };

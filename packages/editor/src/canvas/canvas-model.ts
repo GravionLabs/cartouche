@@ -5,8 +5,17 @@ export interface CanvasNode {
   readonly position: { readonly x: number; readonly y: number };
   /** The id of the group the node is in; it moves with the group and can be dragged out of it. */
   readonly parentId?: string;
-  /** The name of the node for screen readers. */
+  /** The name for screen readers; without it the text of the node is read. */
   readonly label?: string;
+  /** Extra class on the node, for styles of whoever uses the canvas. */
+  readonly className?: string;
+  /** `false` for a node that stays where it is. */
+  readonly draggable?: boolean;
+  /**
+   * Points of the node where connections end. With them the node itself is no end of a connection:
+   * connections name the ids of the ports. Such a node is in no group.
+   */
+  readonly ports?: readonly CanvasPort[];
 }
 
 /** A box behind its nodes. What is drawn in it is the group template of the one who uses the canvas. */
@@ -18,15 +27,35 @@ export interface CanvasGroup {
   readonly label?: string;
 }
 
+export type CanvasSide = 'left' | 'right';
+
+/** A point where a connection ends, relative to the top left corner of its node. */
+export interface CanvasPort {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  /** Where the line leaves the point. */
+  readonly side: CanvasSide;
+}
+
+/** A line between two nodes, from border to border, or between two ports. */
+export interface CanvasConnection {
+  readonly id: string;
+  /** The id of a node or of a port. */
+  readonly sourceId: string;
+  readonly targetId: string;
+  /** Lines between ports: straight, or at right angles for a loop. */
+  readonly route?: 'straight' | 'segment';
+  /** How far a `segment` line reaches out of its ports. */
+  readonly offset?: number;
+  readonly sides?: { readonly source: CanvasSide; readonly target: CanvasSide };
+  /** An arrow head at the target. */
+  readonly arrow?: 'open' | 'filled';
+  readonly dashed?: boolean;
+}
+
 /** Where a node or group was moved to. */
 export interface CanvasMove {
   readonly id: string;
   readonly position: { readonly x: number; readonly y: number };
-}
-
-/** A line between the borders of two nodes. */
-export interface CanvasConnection {
-  readonly id: string;
-  readonly sourceId: string;
-  readonly targetId: string;
 }

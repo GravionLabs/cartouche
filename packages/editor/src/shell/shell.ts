@@ -28,13 +28,15 @@ import { EditorToolbar } from './toolbar';
 
 /**
  * The frame of the editor: the tabs, the editor of the document shown, the toolbar over its canvas
- * and, when it is opened, the source panel. Only that editor is mounted, with the injector of its
+ * with its problems, the export menu and, when it is opened, the source panel. Only that editor is mounted, with the injector of its
  * document. It fills its parent and knows no kind of diagram. It listens for the shortcuts of the
  * file actions and opens what the host asks it to, e.g. dropped files. Above the editor it offers
- * the drafts of an earlier session.
+ * the drafts of an earlier session. The messages about a document are not its part: a program shows
+ * `DocumentMessages` in its header.
  */
 @Component({
   selector: 'cx-shell',
+  // The source panel and the menus are chunks of their own, loaded by `LazyPart`.
   imports: [
     DocumentTabs,
     DraftBanner,
@@ -57,9 +59,12 @@ export class Shell {
     read: ElementRef,
   });
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
-  private readonly lazy = viewChild(LazyPart);
+  private readonly lazy = viewChild<LazyPart>('sourceLazy');
 
   protected readonly sourcePanel = inject(SOURCE_PANEL);
+  protected readonly exportMenu = () => import('./export-menu').then((m) => m.ExportMenu);
+  protected readonly problemsMenu = () => import('./problems-menu').then((m) => m.ProblemsMenu);
+  protected readonly menuBindings = [inputBinding('document', () => this.shown()[0])];
   protected readonly panelBindings = [
     inputBinding('document', () => this.shown()[0]),
     outputBinding('closed', () => this.closeSource()),

@@ -7,7 +7,6 @@ import { HOST } from '../host/host-token';
 
 /** Something to tell the user about a file that belongs to no open document. */
 export interface FileMessage {
-  readonly role: 'alert' | 'status';
   readonly text: string;
   /** Set when what failed can be tried again. */
   readonly retry?: () => void;
@@ -34,15 +33,15 @@ export class DocumentFiles {
   readonly available = this.host.abilities.has('files');
 
   private readonly shown = signal<readonly FileMessage[]>([]);
-  /** Why files could not be opened, and what their readers have to say. */
+  /** Why files could not be opened. */
   readonly messages = this.shown.asReadonly();
 
   dismiss(): void {
     this.shown.set([]);
   }
 
-  report(text: string, role: FileMessage['role'] = 'alert', retry?: () => void): void {
-    this.shown.update((messages) => [...messages, { role, text, retry }]);
+  report(text: string, retry?: () => void): void {
+    this.shown.update((messages) => [...messages, { text, retry }]);
   }
 
   /** Tries again what a message is about, which it then replaces. */
@@ -93,11 +92,11 @@ export class DocumentFiles {
     try {
       const read = await loadReader(this.kinds);
       const { editor, model, notes } = read(content);
-      await this.registry.open(editor, { model, name: ref.name, file: ref });
-      for (const note of notes) this.report(`${ref.name}: ${note}`, 'status');
+      const opened = await this.registry.open(editor, { model, name: ref.name, file: ref });
+      if (notes.length > 0) opened.store.setNotice(notes.join(' '));
     } catch (error) {
       const retry = error instanceof ChunkError ? () => void this.receive(file) : undefined;
-      this.report(`"${ref.name}" could not be opened: ${reason(error)}`, 'alert', retry);
+      this.report(`"${ref.name}" could not be opened: ${reason(error)}`, retry);
     }
   }
 
@@ -161,7 +160,7 @@ export class DocumentFiles {
 }
 
 /** The name of its file, or the name of the document with the ending of its kind. */
-function suggestedName({ store }: OpenDocument): string {
+export function suggestedName({ store }: OpenDocument): string {
   const file = store.file();
   if (file) return file.name;
   const ending = store.kind.filePatterns[0]?.replace(/^\*/, '') ?? '';

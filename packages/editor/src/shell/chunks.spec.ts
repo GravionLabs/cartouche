@@ -14,6 +14,8 @@ import { MemoryHost } from '../host/memory-host';
 import { CODE_EDITOR_FACTORY, type CodeEditorFactory } from '../source/code-editor';
 import { SourcePanel } from '../source/source-panel';
 import { DocumentFiles } from './document-files';
+import { NewDialog } from './new-dialog';
+import { NEW_DIALOG } from './new-dialog-loader';
 import { Shell } from './shell';
 import { SOURCE_PANEL } from './source-panel-loader';
 
@@ -41,6 +43,7 @@ describe('chunks that are loaded later', () => {
   const load = vi.fn<() => Promise<DiagramEditorModule<Boxes>>>();
   const editor: DiagramEditorKind<Boxes> = { ...boxEditor, load };
   const panel = vi.fn<() => Promise<typeof SourcePanel>>(async () => SourcePanel);
+  const dialog = vi.fn<() => Promise<typeof NewDialog>>(async () => NewDialog);
   const codeEditor = vi.fn<CodeEditorFactory>(async () => ({
     setText: () => {},
     showError: () => {},
@@ -55,6 +58,7 @@ describe('chunks that are loaded later', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     load.mockReset().mockImplementation(boxes);
     panel.mockClear();
+    dialog.mockClear();
     codeEditor.mockClear();
     host = new MemoryHost({ files: { 'a.boxes': text('t') } });
     await host.drafts!.write({
@@ -68,6 +72,7 @@ describe('chunks that are loaded later', () => {
         { provide: HOST, useValue: host },
         provideEditorKinds(editor),
         { provide: SOURCE_PANEL, useValue: panel },
+        { provide: NEW_DIALOG, useValue: dialog },
         { provide: CODE_EDITOR_FACTORY, useValue: codeEditor },
       ],
     });
@@ -91,8 +96,8 @@ describe('chunks that are loaded later', () => {
     await settle();
   };
   const create = async () => {
-    element.querySelector<HTMLButtonElement>('cx-file-actions button')!.click();
-    await settle();
+    await click('[data-file=new]');
+    await click('[data-start=empty]');
   };
   const names = () => registry.documents().map((document) => document.store.name());
 
@@ -124,6 +129,21 @@ describe('chunks that are loaded later', () => {
 
     expect(element.querySelector('[role=alert]')).toBeNull();
     expect(names()).toEqual(['Untitled']);
+  });
+
+  it('says that the dialog for new documents could not be loaded, and loads it when tried again', async () => {
+    dialog.mockImplementationOnce(lost);
+
+    await click('[data-file=new]');
+
+    expect(element.querySelector('cx-lazy [role=alert]')?.textContent).toContain(
+      'The dialog could not be loaded.',
+    );
+
+    await click('cx-lazy [data-retry]');
+
+    expect(element.querySelector('cx-lazy [role=alert]')).toBeNull();
+    expect(element.querySelector('cx-new-dialog')).not.toBeNull();
   });
 
   it('says that a file could not be opened, and opens it when tried again', async () => {

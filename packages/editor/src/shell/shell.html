@@ -15,6 +15,13 @@
       <cx-icon name="code" />
       Source
     </button>
+    @for (document of shown(); track document.id) {
+      <cx-lazy
+        [load]="exportMenu"
+        [bindings]="menuBindings"
+        message="The export menu could not be loaded."
+      />
+    }
   </div>
 }
 <cx-draft-banner />
@@ -30,7 +37,7 @@
   <div class="messages">
     <div>
       @for (message of files.messages(); track $index) {
-        <p [attr.role]="message.role">
+        <p role="alert">
           {{ message.text }}
           @if (message.retry) {
             <button
@@ -52,9 +59,6 @@
   </div>
 }
 @for (document of shown(); track document.id) {
-  @if (document.store.error(); as message) {
-    <p class="error" role="alert">{{ message }}</p>
-  }
   <div #body class="editor" [style.--cx-source-width.px]="source.width()">
     <div class="canvas">
       <ng-container
@@ -68,7 +72,13 @@
         [canvas]="canvasOf(document)"
         [store]="document.store"
         [commands]="document.commands"
-      />
+      >
+        <cx-lazy
+          [load]="problemsMenu"
+          [bindings]="menuBindings"
+          message="The problems could not be loaded."
+        />
+      </cx-editor-toolbar>
     </div>
     <aside class="inspector" aria-label="Inspector">
       <ng-container
@@ -92,6 +102,7 @@
         (keydown)="resizeKey($event)"
       ></div>
       <cx-lazy
+        #sourceLazy
         [load]="sourcePanel"
         [bindings]="panelBindings"
         message="The source panel could not be loaded."

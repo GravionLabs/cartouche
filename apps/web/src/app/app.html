@@ -1,3 +1,5 @@
+<!-- First, so that it is rendered before what may fail. -->
+<cx-error-banner />
 <hx-app-shell [collapsed]="true">
   <hx-app-toolbar slot="toolbar">
     <div class="start" slot="start">
@@ -7,15 +9,18 @@
       </div>
       <cx-file-actions />
     </div>
-    <div class="theme" slot="end">
-      <cx-icon [name]="icon()" />
-      <select #select aria-label="Theme" (change)="chooseTheme(select.value)">
-        @for (choice of choices; track choice.value) {
-          <option [value]="choice.value" [selected]="choice.value === theme.choice()">
-            {{ choice.label }}
-          </option>
-        }
-      </select>
+    <div class="end" slot="end">
+      <cx-document-messages />
+      <div class="theme">
+        <cx-icon [name]="icon()" />
+        <select #select aria-label="Theme" (change)="chooseTheme(select.value)">
+          @for (choice of choices; track choice.value) {
+            <option [value]="choice.value" [selected]="choice.value === theme.choice()">
+              {{ choice.label }}
+            </option>
+          }
+        </select>
+      </div>
     </div>
   </hx-app-toolbar>
   <router-outlet />

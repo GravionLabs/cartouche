@@ -1,4 +1,4 @@
-import { ApplicationRef } from '@angular/core';
+import { ApplicationRef, ErrorHandler } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { appConfig } from './app.config';
@@ -93,13 +93,22 @@ describe('App', () => {
     expect(element.querySelector('select')?.value).toBe('dark');
   });
 
-  it('offers a new class diagram and Open in the header, and no action that does not exist', async () => {
+  it('offers New and Open in the header, and no action that does not exist', async () => {
     const element = await render();
 
     const buttons = [...element.querySelectorAll('hx-app-toolbar button')];
-    expect(buttons.map((button) => button.textContent?.trim())).toEqual([
-      'New class diagram',
-      'Open…',
-    ]);
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['New…', 'Open…']);
+  });
+
+  it('shows the banner for an error nobody handled', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const element = await render();
+
+    TestBed.inject(ErrorHandler).handleError(new Error('Broken.'));
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(element.querySelector('cx-error-banner [role=alert]')?.textContent).toContain('Broken.');
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
   });
 });

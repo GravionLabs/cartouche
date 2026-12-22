@@ -1,4 +1,5 @@
 import { classDiagramEditor, type DiagramEditorKind } from '@gravionlabs/cartouche-editor';
+import { sequenceEditor } from '@gravionlabs/cartouche-editor/kinds/sequence';
 import { loadStylesheet } from './load-stylesheet';
 
 /** A kind with a canvas, whose styles (`canvas.css`, see `angular.json`) come with its chunk. */
@@ -11,4 +12,4 @@ function withCanvasStyles<T>(editor: DiagramEditorKind<T>): DiagramEditorKind<T>
 }
 
 /** The kinds of diagrams of the web app. */
-export const kinds = [withCanvasStyles(classDiagramEditor)];
+export const kinds = [withCanvasStyles(classDiagramEditor), withCanvasStyles(sequenceEditor)];

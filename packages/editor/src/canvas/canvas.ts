@@ -4,6 +4,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  computed,
   contentChild,
   effect,
   ElementRef,
@@ -17,6 +18,8 @@ import {
 } from '@angular/core';
 import {
   EFConnectionBehavior,
+  EFConnectionType,
+  EFMarkerType,
   FCanvasComponent,
   FDeleteSelectedEvent,
   FFlowComponent,
@@ -27,6 +30,8 @@ import {
   provideFFlow,
   withA11y,
 } from '@foblex/flow';
+import type { Rect } from '@gravionlabs/cartouche-format';
+import { DocumentFindings } from '../documents/findings';
 import { DocumentView, Selection, Viewport } from '../documents/view-state';
 import { CanvasControls } from './canvas-controls';
 import { CanvasConnection, CanvasGroup, CanvasMove, CanvasNode } from './canvas-model';
@@ -39,18 +44,28 @@ import { fitPadding } from './fit-padding';
  * be dragged and, with the keyboard, reached, grabbed (Space) and moved; it only reports the move.
  *
  * In the injector of a document it keeps zoom, position and selection there, and comes back as it
- * was left.
+ * was left. It marks the elements the document has findings about.
+ *
+ * The canvas changes nothing itself; it says what was moved and what is to be removed.
  */
 @Component({
   selector: 'cx-canvas',
   imports: [FFlowModule, NgTemplateOutlet],
   templateUrl: './canvas.html',
-  // Arrows, Space to move, Delete and select all; off in f-flow unless asked for.
-  providers: [provideFFlow(withA11y())],
   styleUrl: './canvas.css',
   host: { '(document:pointerup)': 'attach()', '(document:pointercancel)': 'attach()' },
   // The styles reach the elements f-flow draws; every rule starts with `cx-canvas`.
   encapsulation: ViewEncapsulation.None,
+  providers: [
+    // Arrows, Space to move, Delete and select all; off in f-flow unless asked for.
+    // Zoom keys are those of the toolbar. Connecting from the keyboard is for kinds that offer it.
+    provideFFlow(
+      withA11y({
+        coarseMoveStep: 50,
+        keys: { zoomIn: [], zoomOut: [], zoomReset: [], connect: [] },
+      }),
+    ),
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Canvas implements OnDestroy {
@@ -67,9 +82,18 @@ export class Canvas implements OnDestroy {
 
   protected readonly nodeTemplate = contentChild(CanvasNodeTemplate);
   protected readonly groupTemplate = contentChild(CanvasGroupTemplate);
+  protected readonly portNodes = computed(() => this.nodes().filter((node) => node.ports));
+  protected readonly plainNodes = computed(() => this.nodes().filter((node) => !node.ports));
   /** Connections are not drawn by dragging yet; a drag on a node moves it. */
   protected readonly noNewConnection = () => false;
-  protected readonly behavior = EFConnectionBehavior.FLOATING;
+  protected readonly floating = EFConnectionBehavior.FLOATING;
+  /** The centre of a port, whatever size the theme gives a connector. */
+  protected readonly fixed = EFConnectionBehavior.FIXED_CENTER;
+  protected readonly end = EFMarkerType.END;
+  protected readonly types = {
+    straight: EFConnectionType.STRAIGHT,
+    segment: EFConnectionType.SEGMENT,
+  };
 
   private readonly canvas = viewChild.required(FCanvasComponent);
   private readonly zoom = viewChild.required(FZoomDirective);
@@ -79,6 +103,7 @@ export class Canvas implements OnDestroy {
   private readonly selection = inject(Selection, { optional: true });
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly controls = inject(CanvasControls, { optional: true });
+  private readonly findings = inject(DocumentFindings, { optional: true });
   private readonly changes = inject(ChangeDetectorRef);
   private readonly rendered = signal(false);
   /** The nodes f-flow does not know to be in their group while a pointer is down on a node. */
@@ -125,6 +150,42 @@ export class Canvas implements OnDestroy {
       return;
     }
     this.canvas().fitToScreen(this.padding(), move, true, 1);
+  }
+
+  /** Centers an element, given in canvas coordinates, unless all of it is in view already. */
+  reveal(rect: Rect, animated = true): void {
+    const canvas = this.canvas();
+    const view = this.element.nativeElement.getBoundingClientRect();
+    const { position, scaledPosition } = canvas.transform;
+    const scale = canvas.getScale();
+    const left = position.x + scaledPosition.x + rect.x * scale;
+    const top = position.y + scaledPosition.y + rect.y * scale;
+    if (
+      left >= 0 &&
+      top >= 0 &&
+      left + rect.width * scale <= view.width &&
+      top + rect.height * scale <= view.height
+    ) {
+      return;
+    }
+    canvas.transform.position = {
+      x: view.width / 2 - (rect.x + rect.width / 2) * scale,
+      y: view.height / 2 - (rect.y + rect.height / 2) * scale,
+    };
+    canvas.transform.scaledPosition = { x: 0, y: 0 };
+    if (animated && !prefersReducedMotion()) canvas.redrawWithAnimation();
+    else canvas.redraw();
+    canvas.emitCanvasChangeEvent();
+  }
+
+  protected severityOf(id: string): string | null {
+    return this.findings?.marks().get(id)?.severity ?? null;
+  }
+
+  /** The name of an element for screen readers, with what was found about it. */
+  protected labelOf({ id, label }: { readonly id: string; readonly label?: string }) {
+    const found = this.findings?.marks().get(id)?.summary;
+    return found ? [label, found].filter(Boolean).join(', ') : label;
   }
 
   /** Fits once nodes that were just added have been drawn and measured, two frames on. */

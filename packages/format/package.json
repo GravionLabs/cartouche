@@ -9,6 +9,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./errors": "./src/errors.ts",
+    "./finding": "./src/finding.ts",
     "./color": "./src/color.ts"
   },
   "scripts": {
