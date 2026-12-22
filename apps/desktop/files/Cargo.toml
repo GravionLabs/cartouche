@@ -1,0 +1,13 @@
+[package]
+name = "cartouche-files"
+version = "0.0.0"
+description = "The files of the desktop app: which paths may be touched, and how they are read and written"
+license = "MIT OR Apache-2.0"
+edition = "2024"
+publish = false
+
+# No dependencies, and no Tauri: the tests of this crate need no system libraries.
+[dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"

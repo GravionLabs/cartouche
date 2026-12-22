@@ -27,6 +27,7 @@
     "@gravionlabs/helix-app": "^23.9.0",
     "@gravionlabs/helix-ui": "^23.9.0",
     "@ngrx/signals": "^22.0.1",
+    "@tauri-apps/api": "^2.13.0",
     "rxjs": "~7.8.2",
     "tslib": "^2.9.1"
   },
