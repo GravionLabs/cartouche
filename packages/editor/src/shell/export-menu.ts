@@ -57,7 +57,8 @@ interface Entry {
       (click)="entries() === null ? show() : close()"
     >
       <cx-icon name="download" />
-      Export
+      <span class="cx-label">Export</span>
+      <cx-icon class="arrow" name="menuArrow" />
     </button>
     @if (entries(); as list) {
       <section class="panel" role="dialog" aria-label="Export">

@@ -10,7 +10,7 @@ import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { SVG_TO_PNG, svgToPng } from './png';
-import { Shell } from './shell';
+import { TestingProgram } from './testing-program';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -57,7 +57,7 @@ const editor = {
 };
 
 describe('Shell menus', () => {
-  let fixture: ComponentFixture<Shell>;
+  let fixture: ComponentFixture<TestingProgram>;
   let element: HTMLElement;
   let registry: DocumentRegistry;
   let host: MemoryHost;
@@ -86,7 +86,7 @@ describe('Shell menus', () => {
       ],
     });
     registry = TestBed.inject(DocumentRegistry);
-    fixture = TestBed.createComponent(Shell);
+    fixture = TestBed.createComponent(TestingProgram);
     element = fixture.nativeElement;
     await settle();
   };

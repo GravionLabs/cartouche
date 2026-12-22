@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cartouche entity-relationship diagram, version 1",
+  "description": "A *.er.yaml file, or its JSON copy *.er.json. See er-diagram-format.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "version", "name"],
+  "properties": {
+    "$schema": {},
+    "kind": { "const": "er-diagram" },
+    "version": { "const": 1 },
+    "name": { "$ref": "#/$defs/requiredText" },
+    "description": { "type": "string" },
+    "direction": { "enum": ["top-bottom", "bottom-top", "left-right", "right-left"] },
+    "spacing": { "enum": ["compact", "normal", "spacious"] },
+    "entities": { "type": "array", "items": { "$ref": "#/$defs/entity" } },
+    "relationships": { "type": "array", "items": { "$ref": "#/$defs/relationship" } }
+  },
+  "$defs": {
+    "requiredText": { "type": "string", "minLength": 1 },
+    "cardinality": { "enum": ["one", "zero-or-one", "many", "zero-or-many"] },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "name": { "$ref": "#/$defs/requiredText" },
+        "description": { "type": "string" },
+        "attributes": { "type": "array", "items": { "$ref": "#/$defs/attribute" } },
+        "color": {
+          "anyOf": [
+            { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
+            { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+          ]
+        },
+        "position": { "$ref": "#/$defs/point" }
+      }
+    },
+    "attribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "$ref": "#/$defs/requiredText" },
+        "type": { "type": "string" },
+        "key": { "type": "boolean" },
+        "foreign": { "type": "boolean" },
+        "unique": { "type": "boolean" },
+        "optional": { "type": "boolean" }
+      }
+    },
+    "cardinalities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": {
+        "from": { "$ref": "#/$defs/cardinality" },
+        "to": { "$ref": "#/$defs/cardinality" }
+      }
+    },
+    "relationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "from", "to", "cardinality"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "from": { "$ref": "#/$defs/requiredText" },
+        "to": { "$ref": "#/$defs/requiredText" },
+        "label": { "type": "string" },
+        "identifying": { "type": "boolean" },
+        "cardinality": { "$ref": "#/$defs/cardinalities" }
+      }
+    }
+  }
+}

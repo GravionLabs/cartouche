@@ -6,14 +6,13 @@ import {
   DestroyRef,
   DOCUMENT,
   effect,
-  ElementRef,
   inject,
   inputBinding,
   outputBinding,
   untracked,
   viewChild,
 } from '@angular/core';
-import { HxButton, HxTooltip } from '@gravionlabs/helix-ui';
+import { HxButton } from '@gravionlabs/helix-ui';
 import { CanvasControls } from '../canvas/canvas-controls';
 import { CoversCanvas } from '../canvas/covers-canvas';
 import type { OpenDocument } from '../documents/document-registry';
@@ -22,12 +21,12 @@ import { Selection } from '../documents/view-state';
 import { ShortcutsDialog } from '../shortcuts/shortcuts-dialog';
 import { kindShortcuts, mayRun, SHORTCUTS, shortcutOf } from '../shortcuts/shortcuts';
 import { DiagramDetails } from './diagram-details';
-import { Icon } from './icon';
 import { LazyPart } from './lazy-part';
 import { SOURCE_PANEL } from './source-panel-loader';
 import { SourcePanelState } from './source-panel-state';
 import { SourceResizer } from './source-resizer';
 import { EditorToolbar } from './toolbar';
+import { ViewActions } from './view-actions';
 
 /** Of the shell alone: files, tabs, and undo and redo, which the host has. */
 const HOSTED = SHORTCUTS.filter(
@@ -36,7 +35,8 @@ const HOSTED = SHORTCUTS.filter(
 
 /**
  * The editor of a document that the host owns (the ability `document-session`), in place of the
- * `Shell`: canvas, inspector, toolbar, problems and source panel of that one document. There are no
+ * `Shell`: canvas, inspector, toolbar, problems and source panel of that one document, and above
+ * them `ViewActions`, as there is no header of a program. There are no
  * tabs, files or drafts, and undo, redo and saving are left to the host; their keys are not caught.
  * It fills its parent.
  */
@@ -47,12 +47,11 @@ const HOSTED = SHORTCUTS.filter(
     DiagramDetails,
     EditorToolbar,
     HxButton,
-    HxTooltip,
-    Icon,
     LazyPart,
     NgComponentOutlet,
     ShortcutsDialog,
     SourceResizer,
+    ViewActions,
   ],
   providers: [SessionSync],
   templateUrl: './session-editor.html',
@@ -73,9 +72,6 @@ export class SessionEditor {
   private readonly document = inject(DOCUMENT);
   private readonly dialog = viewChild.required(ShortcutsDialog);
   private readonly lazy = viewChild<LazyPart>('sourceLazy');
-  private readonly toggle = viewChild<unknown, ElementRef<HTMLButtonElement>>('sourceToggle', {
-    read: ElementRef,
-  });
 
   protected readonly sourcePanel = inject(SOURCE_PANEL);
   protected readonly toolbarMenus = () => import('./toolbar-menus').then((m) => m.ToolbarMenus);
@@ -83,7 +79,7 @@ export class SessionEditor {
   protected readonly panelBindings = [
     inputBinding('document', () => this.shown()[0]),
     inputBinding('history', () => false),
-    outputBinding('closed', () => this.closeSource()),
+    outputBinding('closed', () => this.source.close()),
   ];
 
   /** The document as a list, so that another one gets another editor; empty while unreadable. */
@@ -158,11 +154,6 @@ export class SessionEditor {
 
   protected selectionOf(document: OpenDocument) {
     return document.injector.get(Selection);
-  }
-
-  protected closeSource(): void {
-    this.source.setOpen(false);
-    this.toggle()?.nativeElement.focus();
   }
 }
 

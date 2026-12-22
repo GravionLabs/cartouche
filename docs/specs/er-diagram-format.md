@@ -1,0 +1,110 @@
+# Format of entity-relationship diagrams, version 1
+
+No program opens these diagrams yet: the format can be read and written by `packages/er`, and validation, layout and drawing follow.
+
+An entity-relationship diagram is one YAML file named `*.er.yaml`; for exchange it can also be [JSON](#json). It describes a logical model: entities, attributes with an optional data type, and relationships in crow's foot notation, without indexes and SQL ([ADR 0006](../adr/0006-entity-relationship-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [er-diagram.schema.json](er-diagram.schema.json) describes the same fields for editors.
+
+```yaml
+kind: er-diagram
+version: 1
+name: Shop
+entities:
+  - id: customer
+    name: Customer
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: email
+        type: text
+        unique: true
+      - name: phone
+        optional: true
+  - id: order
+    name: Order
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: customer_id
+        type: uuid
+        foreign: true
+relationships:
+  - id: customer-orders
+    from: customer
+    to: order
+    label: places
+    cardinality:
+      from: one
+      to: zero-or-many
+```
+
+## Fields
+
+The fields are written in the order of these tables. An unknown field is an error; only a top-level `$schema` is accepted, ignored and not written.
+
+### Diagram
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `kind` | yes | `er-diagram` |
+| `version` | yes | `1` |
+| `name` | yes | text |
+| `description` | no | text |
+| `direction` | no | `top-bottom`, `bottom-top`, `left-right`, `right-left` |
+| `spacing` | no | `compact`, `normal`, `spacious` |
+| `entities` | no | list of entities |
+| `relationships` | no | list of relationships |
+
+### Entity
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `name` | yes | text |
+| `description` | no | text |
+| `attributes` | no | list of attributes |
+| `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
+| `position` | no | `x` and `y`, the top-left corner |
+
+### Attribute
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `name` | yes | text |
+| `type` | no | the data type, any text, e.g. `uuid` |
+| `key` | no | `true` or `false`: part of the primary key |
+| `foreign` | no | `true` or `false`: part of a foreign key |
+| `unique` | no | `true` or `false` |
+| `optional` | no | `true` or `false`: may be without a value |
+
+`false` is not written. An attribute can be `key` and `foreign` at once.
+
+### Relationship
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `from` | yes | the `id` of an entity |
+| `to` | yes | the `id` of an entity |
+| `label` | no | text |
+| `identifying` | no | `true` or `false`; `false` is not written. An identifying relationship is a solid line, any other a dashed one |
+| `cardinality` | yes | `from` and `to`, both required |
+
+Each end of `cardinality` says how many of the entity at that end take part: `one`, `zero-or-one`, `many` (one or more) or `zero-or-many`. In the sample, an order belongs to one customer, and a customer has any number of orders.
+
+## Reading
+
+- A document is read completely or not at all. An error names the path of the value, e.g. `entities[1].attributes[0].key`.
+- The `id` of an entity or relationship is unique in the whole document.
+- Whether `from` and `to` name an entity is not a matter of the format: such a diagram opens.
+- An optional text that is empty is the same as an absent one.
+- A newer `version` is refused with a request to update Cartouche.
+
+## Writing
+
+The same diagram always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields and flags that are `false` are left out. Positions are whole numbers. Comments, anchors and `$schema` are not kept.
+
+## JSON
+
+A diagram can also be passed as JSON ([ADR 0005](../adr/0005-embeddable-viewer-and-json.md)). The file that is kept stays `*.er.yaml`; a tool that writes a JSON copy names it `*.er.json`. The keys, values and version are those of the YAML form, it is read with the same checks, and it is written in the fixed form of ADR 0005.

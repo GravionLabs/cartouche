@@ -13,6 +13,7 @@ The stack, the packages and the allowed imports are decided in [ADR 0001](docs/a
 | `packages/format/` | YAML, errors, findings, layout helpers, registry of kinds; no framework |
 | `packages/drawing/` | what every drawn diagram needs: the frame of an SVG, themes, text sizes, text alternatives, escaping; imports `format` only; no framework |
 | `packages/uml/` | class and sequence diagrams: model, format, validation, layout, drawing; no framework |
+| `packages/er/` | entity-relationship diagrams: model and format; no framework |
 | `packages/editor/` | the editor: canvas, tabs, inspector, source panel (Angular) |
 | `packages/editor-protocol/` | messages between the VS Code extension and its webview |
 | `packages/viewer/` | the read-only custom element `<cartouche-diagram>`; no framework, only its Angular wrapper in `src/angular/` |
@@ -62,7 +63,7 @@ A dependency younger than 7 days is not installed (`minimumReleaseAge`), and an 
 - Decisions are recorded in `docs/adr/`.
 - The icon is `assets/icon/icon.svg`; at 16 px use `assets/icon/icon-16.svg`.
 - The editor shell knows no concrete kind of diagram and no concrete host: a kind registers through `DiagramKind`, files and menus go through `Host` ([ADR 0003](docs/adr/0003-diagram-kind-and-host.md)).
-- The id of a concrete kind is written only in `packages/uml/`, `packages/editor/src/kinds/`, tests and the `kinds.ts` of a program that registers the kinds; the lint rule `cartouche/no-concrete-kind` checks it. A new kind adds its id to the options of the rule in `.oxlintrc.json`.
+- The id of a concrete kind is written only in `packages/uml/`, `packages/er/`, `packages/editor/src/kinds/`, tests and the `kinds.ts` of a program that registers the kinds; the lint rule `cartouche/no-concrete-kind` checks it. A new kind adds its id to the options of the rule in `.oxlintrc.json`.
 
 ## Issue and PR conventions
 

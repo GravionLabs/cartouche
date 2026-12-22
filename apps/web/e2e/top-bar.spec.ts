@@ -8,6 +8,16 @@ import { expect, openFile, test } from './fixtures';
 const SAMPLE = join(import.meta.dirname, '../../../docs/examples/order-domain.uml.yaml');
 const NAME = 'a-diagram-with-a-name-that-is-far-too-long-for-its-tab.uml.yaml';
 const ACTIONS = ['new', 'open', 'save', 'save-as'];
+/** In the order of the bar; the diagram of `open` has no walkthrough. */
+const BAR = [
+  '[data-file=new]',
+  '[data-file=open]',
+  '[data-file=save]',
+  '[data-file=save-as]',
+  '[data-action=export]',
+  'app-theme-menu > button',
+  '.source-toggle',
+];
 
 const style = (locator: Locator, property: string, pseudo?: string) =>
   locator.evaluate((element, [name, of]) => getComputedStyle(element, of).getPropertyValue(name!), [
@@ -17,12 +27,16 @@ const style = (locator: Locator, property: string, pseudo?: string) =>
 
 const button = (page: Page, id: string) => page.locator(`hx-app-toolbar [data-file="${id}"]`);
 
+/** The buttons fade into their hover color; with reduced motion they have it at once. */
+const withoutFading = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' });
+
 async function open(page: Page): Promise<void> {
   await openFile(page, NAME, await readFile(SAMPLE, 'utf8'));
   await expect(page.locator('cx-document-tabs [role=tab]')).toHaveCount(1);
 }
 
 test('the top bar and the tabs have their sizes', async ({ page }) => {
+  await withoutFading(page);
   await open(page);
 
   expect((await page.locator('hx-app-toolbar').boundingBox())!.height).toBe(52);
@@ -78,9 +92,28 @@ test('the dot of unsaved changes is amber and leaves the width of the tab', asyn
   expect((await tab.boundingBox())!.width).toBe(width);
 });
 
+test('the bar has the actions on the document from left to right, also by keyboard', async ({
+  page,
+}) => {
+  await open(page);
+  const boxes = [];
+  for (const selector of BAR) {
+    boxes.push((await page.locator(`hx-app-toolbar ${selector}`).boundingBox())!);
+  }
+  expect(boxes.map((box) => box.x)).toEqual(boxes.map((box) => box.x).sort((a, b) => a - b));
+  // "Source" is at the right end.
+  expect(1280 - boxes.at(-1)!.x - boxes.at(-1)!.width).toBeLessThan(24);
+
+  await page.locator(`hx-app-toolbar ${BAR[0]}`).focus();
+  for (const selector of BAR.slice(1)) {
+    await page.keyboard.press('Tab');
+    await expect(page.locator(`hx-app-toolbar ${selector}`)).toBeFocused();
+  }
+});
+
 /** A trial click only needs the middle of a control; the whole of it has to be in the window. */
 async function expectInside(page: Page, width: number): Promise<void> {
-  const controls = page.locator('hx-app-toolbar').locator('button, select');
+  const controls = page.locator('hx-app-toolbar').locator('button');
   for (const control of await controls.all()) {
     const box = (await control.boundingBox())!;
     const name = `${width}: ${await control.evaluate((element) => element.outerHTML.slice(0, 80))}`;
@@ -113,9 +146,12 @@ test('a narrow window hides labels step by step and keeps every button', async (
       await button(page, id).click({ trial: true });
       expect((await button(page, id).boundingBox())!.height).toBe(32);
     }
-    await page.getByRole('combobox', { name: 'Theme' }).click({ trial: true });
+    await page.getByRole('button', { name: /^Theme:/ }).click({ trial: true });
     await expectInside(page, width);
-    expect((await page.locator('hx-app-toolbar').boundingBox())!.height, `${width}`).toBe(52);
+    // Below 600 px the theme and the view actions take a second row when there is no room left.
+    const height = (await page.locator('hx-app-toolbar').boundingBox())!.height;
+    if (width >= 400) expect(height, `${width}`).toBe(52);
+    else expect(height, `${width}`).toBeLessThan(90);
   }
   await expect(page.getByRole('button', { name: 'Save as…' })).toHaveAttribute('title', /Save as/);
   await expect(page.getByRole('button', { name: 'New…' })).toHaveAttribute('title', 'New');
@@ -155,11 +191,11 @@ test('a narrow bar with a notice and an error keeps every button in reach', asyn
   await button(page, 'save-as').click();
   await expect(page.locator('cx-document-messages .error')).toBeVisible();
 
-  for (const width of [1280, 800, 600, 599, 360, 320]) {
+  for (const width of [1280, 1200, 1199, 1000, 999, 800, 799, 600, 599, 360, 320]) {
     await page.setViewportSize({ width, height: 700 });
     await expectInside(page, width);
     for (const id of ACTIONS) await button(page, id).click({ trial: true });
-    await page.getByRole('combobox', { name: 'Theme' }).click({ trial: true });
+    await page.getByRole('button', { name: /^Theme:/ }).click({ trial: true });
     for (const name of ['Close notice', 'Close error']) {
       await page.getByRole('button', { name }).click({ trial: true });
     }
@@ -167,6 +203,7 @@ test('a narrow bar with a notice and an error keeps every button in reach', asyn
 });
 
 test('the dialog of New looks the same from the bar and from the page', async ({ page }) => {
+  await withoutFading(page);
   const looks = async () => {
     const dialog = page.locator('cx-new-dialog dialog');
     await expect(dialog).toBeVisible();
