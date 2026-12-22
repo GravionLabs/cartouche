@@ -7,8 +7,8 @@ A UML diagram editor for class and sequence diagrams that are kept in git as sma
 [**Website**](https://gravionlabs.github.io/cartouche/) · [**Try it online**](https://gravionlabs.github.io/cartouche/app/) · [**Guide**](docs/guide/README.md) · [**Getting started**](#getting-started) · [**Coding agents**](docs/guide/agents.md)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/guide/class-inspector-dark.png">
-  <img src="docs/images/guide/class-inspector-light.png" alt="A class diagram in the editor, with the inspector of the class Order">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/guide/hero-dark.png">
+  <img src="docs/images/guide/hero-light.png" alt="A class diagram of an order domain in the Cartouche editor">
 </picture>
 
 **Status: early.** Only the [website](https://gravionlabs.github.io/cartouche/) with the web app as a demo is published: there is no package on npm and no container image yet. To run Cartouche yourself, build it from a clone of this repository.
@@ -35,6 +35,11 @@ A UML diagram editor for class and sequence diagrams that are kept in git as sma
 - In sequence diagrams: add, reorder and delete participants and messages, work with fragments and notes, rename in place and edit in the inspector.
 - A source panel with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid and Markdown.
 - Light, dark, high contrast or system theme.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/guide/class-inspector-dark.png">
+  <img src="docs/images/guide/class-inspector-light.png" alt="A class diagram in the editor, with the inspector of the class Order">
+</picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/guide/sequence-fragment-dark.png">

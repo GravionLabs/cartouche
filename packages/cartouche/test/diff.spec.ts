@@ -1,7 +1,7 @@
 // `cartouche diff` of the built command: its words, its data and its exit codes.
 
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -104,7 +104,50 @@ describe('cartouche diff', () => {
     [['-', '-']],
     [['old.uml.yaml', 'new.uml.yaml', '--format', 'xml']],
     [['old.uml.yaml', 'new.uml.yaml', '--force']],
+    [['old.uml.yaml', 'new.uml.yaml', '--theme', 'dark']],
+    [['old.uml.yaml', 'new.uml.yaml', '--to', 'mermaid']],
+    [['old.uml.yaml', 'new.uml.yaml', '--to', 'svg', '--format', 'json']],
+    [['old.uml.yaml', 'new.uml.yaml', '--to', 'svg', '--positions']],
+    [['old.uml.yaml', 'new.uml.yaml', '--to', 'svg', '--theme', 'blue']],
+    [['old.uml.yaml', 'new.uml.yaml', '--to', 'svg', '--out', 'old.uml.yaml']],
+    [['old.uml.yaml', 'sequence.uml.yaml', '--to', 'svg']],
+    [['broken.uml.yaml', 'new.uml.yaml', '--to', 'svg']],
   ])('exits 2 for %j', (args) => {
     expect(diff(args).status).toBe(2);
+  });
+});
+
+describe('cartouche diff --to', () => {
+  const written = (file: string) => readFileSync(join(folder, file));
+
+  it('draws the changes and exits 1', () => {
+    const { status, stdout, stderr } = diff(['old.uml.yaml', 'new.uml.yaml', '--to', 'svg']);
+
+    expect({ status, stderr }).toEqual({ status: 1, stderr: '' });
+    expect(stdout).toMatch(/^<svg /);
+    expect(stdout).toContain('class="mark-added"');
+    expect(stdout).toContain('added class &quot;Invoice&quot;');
+  });
+
+  it('writes a PNG to --out, in the dark theme, and exits 0 with --exit-zero', () => {
+    const args = ['old.uml.yaml', 'new.uml.yaml', '--to', 'png', '--out', 'changes.png'];
+
+    expect(diff([...args, '--theme', 'dark', '--exit-zero'])).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    expect(written('changes.png').subarray(1, 4).toString()).toBe('PNG');
+  });
+
+  it('writes the plain diagram and exits 0 without a difference', () => {
+    const { status, stdout } = diff(['old.uml.yaml', 'old.uml.yaml', '--to', 'svg']);
+    const plain = spawnSync(process.execPath, [cli, 'export', 'old.uml.yaml', '--to', 'svg'], {
+      cwd: folder,
+      encoding: 'utf8',
+    });
+
+    expect(status).toBe(0);
+    expect(stdout).toBe(plain.stdout);
   });
 });

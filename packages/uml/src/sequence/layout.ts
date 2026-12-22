@@ -9,6 +9,7 @@ import {
 } from '@gravionlabs/cartouche-format';
 import { sequenceElements } from './elements';
 import {
+  type Branch,
   type Fragment,
   type Message,
   type Note,
@@ -104,8 +105,15 @@ type Row =
       readonly rows: readonly Row[];
     };
 
-/** Places a sequence diagram: the order in the file alone says where everything is. */
-export function layoutSequenceDiagram(diagram: SequenceDiagram): SequenceDiagramLayout {
+/**
+ * Places a sequence diagram: the order in the file alone says where everything is. A message or a
+ * branch, named by its list of messages, in `ghosts` has its place but no effect: it opens and closes
+ * no activation and creates and destroys nobody. A comparison draws with them what is no longer there.
+ */
+export function layoutSequenceDiagram(
+  diagram: SequenceDiagram,
+  ghosts: ReadonlySet<SequenceItem | Branch['messages']> = new Set(),
+): SequenceDiagramLayout {
   const participants = new Map(diagram.participants.map((p, i) => [p.id, i]));
   const heads = diagram.participants.map(headSize);
   const headHeight = Math.max(0, ...heads.map(({ height }) => height));
@@ -117,7 +125,7 @@ export function layoutSequenceDiagram(diagram: SequenceDiagram): SequenceDiagram
   const nameOf = (path: DocumentPath) => names.get(formatPath(path))!;
 
   const messageIds = new Set<string>();
-  const creating = creations(diagram.messages, participants, messageIds);
+  const creating = creations(diagram.messages, participants, messageIds, ghosts);
   const notes = new Map<string | undefined, { note: Note; elementId: string }[]>();
   diagram.notes?.forEach((note, i) => {
     if (!participants.has(note.on)) return;
@@ -184,8 +192,9 @@ export function layoutSequenceDiagram(diagram: SequenceDiagram): SequenceDiagram
     const side = self || target > source ? 1 : -1;
 
     const start = border(from, side);
+    const real = !ghosts.has(message);
     // A reply ends the innermost activation of its sender.
-    if (kind === 'reply') {
+    if (kind === 'reply' && real) {
       const stack = stacks.get(from)!;
       const bar = stack.at(-1);
       if (bar) {
@@ -195,9 +204,9 @@ export function layoutSequenceDiagram(diagram: SequenceDiagram): SequenceDiagram
     }
     const back = self ? top + LOOP_HEIGHT : arrow;
     // A created participant can be active only below its head, where its lifeline starts.
-    if (message.activate) open(to, back + half);
+    if (message.activate && real) open(to, back + half);
     const end = border(to, self || side < 0 ? 1 : -1);
-    if (kind === 'destroy') {
+    if (kind === 'destroy' && real) {
       for (const bar of stacks.get(to)!) close(bar, back);
       stacks.set(to, []);
       destroyed.set(to, back);
@@ -230,10 +239,25 @@ export function layoutSequenceDiagram(diagram: SequenceDiagram): SequenceDiagram
     const inner: Row[] = [];
     const dividers: number[] = [];
     const further = fragment.else ?? [];
+    const branches = [fragment.messages, ...further.map(({ messages }) => messages)];
+    /** Places a branch, below a line of its own when it is not the first. */
+    const place = (i: number) => {
+      if (i === 0) {
+        walk(fragment.messages, [...path, 'messages'], inner);
+        return;
+      }
+      const branch = further[i - 1]!;
+      dividers.push(y);
+      const label = textSize(branch.label ? `[${branch.label}]` : '');
+      labelWidth = Math.max(labelWidth, label.width);
+      y += label.height + PADDING + ROW_GAP;
+      walk(branch.messages, [...path, 'else', i - 1, 'messages'], inner);
+    };
     // The first branch of a `critical` always runs: its options start from what is there after it,
     // and none of them has to run.
-    const always = fragment.fragment === 'critical';
-    if (always) walk(fragment.messages, [...path, 'messages'], inner);
+    const always =
+      fragment.fragment === 'critical' ? branches.findIndex((branch) => !ghosts.has(branch)) : -1;
+    for (let i = 0; i <= always; i++) place(i);
     const before = new Map(stacks);
     /** Those a branch of a `par` around this fragment has already ended. */
     const over = new Set([...before.values()].flat().filter((bar) => bar.end !== undefined));
@@ -242,7 +266,6 @@ export function layoutSequenceDiagram(diagram: SequenceDiagram): SequenceDiagram
     const ended = new Map<Bar, number>();
     /** For each participant, the arrows that destroy it, one for each branch that does. */
     const destructions = new Map<string, number[]>();
-    if (!always) walk(fragment.messages, [...path, 'messages'], inner);
     // Each branch starts with what was there before the fragment, and what one of them begins ends
     // with it.
     const finish = () => {
@@ -263,23 +286,21 @@ export function layoutSequenceDiagram(diagram: SequenceDiagram): SequenceDiagram
       destroyed.clear();
       for (const [participant, at] of destroyedBefore) destroyed.set(participant, at);
     };
-    further.forEach((branch, i) => {
-      finish();
-      rewind();
-      dividers.push(y);
-      const label = textSize(branch.label ? `[${branch.label}]` : '');
-      labelWidth = Math.max(labelWidth, label.width);
-      y += label.height + PADDING + ROW_GAP;
-      walk(branch.messages, [...path, 'else', i, 'messages'], inner);
-    });
+    for (let i = always + 1; i < branches.length; i++) {
+      if (i > 0) {
+        finish();
+        rewind();
+      }
+      place(i);
+    }
     // What follows can also be reached past an `opt` without `else`, and never through a `break`.
-    const passed =
-      fragment.fragment === 'break' || (fragment.fragment === 'opt' && further.length === 0);
+    const real = branches.filter((branch) => !ghosts.has(branch)).length;
+    const passed = fragment.fragment === 'break' || (fragment.fragment === 'opt' && real <= 1);
     if (passed || further.length > 0) {
       finish();
       rewind();
       // The branches of a `par` all run, so one of them is enough; any other exclude each other.
-      const needed = passed ? Infinity : fragment.fragment === 'par' ? 1 : further.length + 1;
+      const needed = passed ? Infinity : fragment.fragment === 'par' ? 1 : real;
       for (const [participant, stack] of before) {
         const open = stack.filter((bar) => (ended.get(bar) ?? 0) < needed);
         for (const bar of open) if (!over.has(bar)) delete bar.end;
@@ -461,6 +482,7 @@ function creations(
   items: readonly SequenceItem[],
   participants: ReadonlyMap<string, number>,
   ids: Set<string>,
+  ghosts: ReadonlySet<SequenceItem | Branch['messages']>,
 ): ReadonlySet<string> {
   const seen = new Set<string>();
   const result = new Set<string>();
@@ -473,7 +495,7 @@ function creations(
       }
       ids.add(item.id);
       const { id, from, to, kind } = item;
-      if (!participants.has(from) || !participants.has(to)) continue;
+      if (ghosts.has(item) || !participants.has(from) || !participants.has(to)) continue;
       seen.add(from);
       if (kind === 'create' && !seen.has(to)) result.add(id);
       seen.add(to);

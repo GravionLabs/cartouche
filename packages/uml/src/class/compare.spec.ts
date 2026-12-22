@@ -1,0 +1,238 @@
+// @vitest-environment jsdom
+import {
+  classDiagramKind,
+  parseClassDiagram,
+  renderClassDiagramDiffSvg,
+  renderClassDiagramSvg,
+} from '@gravionlabs/cartouche-uml';
+import { describe, expect, it } from 'vitest';
+
+// The package has no DOM types; this is what the tests read of the one of jsdom.
+interface Element {
+  readonly textContent: string | null;
+  getAttribute(name: string): string | null;
+  querySelector(selector: string): Element | null;
+  querySelectorAll(selector: string): Iterable<Element>;
+}
+declare const DOMParser: new () => {
+  parseFromString(text: string, type: 'image/svg+xml'): Element;
+};
+
+const read = (svg: string) => new DOMParser().parseFromString(svg, 'image/svg+xml');
+const all = (svg: string, selector: string) => [...read(svg).querySelectorAll(selector)];
+/** The card or package that names it. */
+const groupOf = (svg: string, name: string) =>
+  all(svg, 'svg > g').find((g) =>
+    [...g.querySelectorAll('text')].some((text) => text.textContent === name),
+  )!;
+const marksOf = (element: Element) =>
+  [...element.querySelectorAll('[class^="mark-"]')].map((rect) => rect.getAttribute('class'));
+const boxOf = (svg: string, name: string) => {
+  const rect = groupOf(svg, name).querySelector('rect')!;
+  const [x, y, width, height] = ['x', 'y', 'width', 'height'].map((a) =>
+    Number(rect.getAttribute(a)),
+  );
+  return { x: x!, y: y!, width: width!, height: height! };
+};
+type Box = ReturnType<typeof boxOf>;
+const apart = (a: Box, b: Box) =>
+  a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+const textOf = (svg: string, content: string) =>
+  all(svg, 'text').find((text) => text.textContent === content);
+
+const diagram = (body: string) =>
+  parseClassDiagram(`kind: class-diagram\nversion: 1\nname: Shop\n${body}`);
+
+const OLD = diagram(`classes:
+  - id: order
+    name: Order
+    position: { x: 0, y: 0 }
+    attributes:
+      - { visibility: "-", name: total, type: number }
+      - { visibility: "-", name: note, type: string }
+  - id: cart
+    name: Cart
+    position: { x: 400, y: 0 }
+  - id: customer
+    name: Customer
+    position: { x: 0, y: 300 }
+relations:
+  - { id: holds, kind: association, from: customer, to: cart, label: holds }
+`);
+const NEW = diagram(`classes:
+  - id: order
+    name: Order
+    position: { x: 0, y: 0 }
+    attributes:
+      - { visibility: "-", name: total, type: Money }
+    methods:
+      - { visibility: "+", name: pay }
+  - id: customer
+    name: Customer
+    stereotype: entity
+    position: { x: 0, y: 300 }
+  - id: invoice
+    name: Invoice
+relations:
+  - { id: bills, kind: dependency, from: invoice, to: order, label: bills }
+`);
+
+describe('renderClassDiagramDiffSvg', () => {
+  const svg = renderClassDiagramDiffSvg(OLD, NEW);
+
+  it('marks what was added, removed and changed, and mutes the rest', () => {
+    expect(marksOf(groupOf(svg, 'Invoice'))).toEqual(['mark-added']);
+    expect(marksOf(groupOf(svg, 'Cart'))).toEqual(['mark-removed']);
+    expect(marksOf(groupOf(svg, 'Customer'))).toEqual(['mark-changed']);
+    expect(textOf(svg, 'Order')!.getAttribute('fill')).toBe('#67676c');
+  });
+
+  it('marks the single member of a class', () => {
+    const order = groupOf(svg, 'Order');
+
+    expect(marksOf(order)).toEqual(['mark-changed', 'mark-removed', 'mark-added']);
+    expect(textOf(svg, '- note: string')).toBeDefined();
+    expect(textOf(svg, '- total: Money')!.getAttribute('fill')).toBe('#3c3c43');
+  });
+
+  it('gives every mark a sign, dashes what is removed and has a legend', () => {
+    const signs = all(svg, 'g[class^="sign-"]');
+    // Without that of the legend.
+    const count = (mark: string) =>
+      signs.filter((s) => s.getAttribute('class') === `sign-${mark}`).length - 1;
+
+    // Added: a card, a method and a relation; removed alike; changed: a card and an attribute.
+    expect([count('added'), count('removed'), count('changed')]).toEqual([3, 3, 2]);
+    for (const rect of all(svg, '.mark-removed')) {
+      expect(rect.getAttribute('stroke-dasharray')).toBe('3 3');
+    }
+    expect(all(svg, '.legend text').map((t) => t.textContent)).toEqual([
+      'added',
+      'removed',
+      'changed',
+    ]);
+  });
+
+  it('lets a removed class stand where it was', () => {
+    const cart = groupOf(svg, 'Cart').querySelector('rect')!;
+
+    expect([cart.getAttribute('x'), cart.getAttribute('y')]).toEqual(['400', '0']);
+  });
+
+  it('places a removed class anew when a new one stands where it was', () => {
+    const covered = renderClassDiagramDiffSvg(
+      diagram('classes:\n  - { id: a, name: Old, position: { x: 0, y: 0 } }\n'),
+      diagram('classes:\n  - { id: b, name: New, position: { x: 0, y: 0 } }\n'),
+    );
+
+    expect(groupOf(covered, 'Old').querySelector('rect')!.getAttribute('x')).not.toBe('0');
+  });
+
+  it('places a removed package anew when a new one stands where it was', () => {
+    const packaged = (id: string, name: string) =>
+      diagram(`packages:
+  - { id: ${id}, name: ${name}, position: { x: 0, y: 0 }, size: { width: 400, height: 250 } }
+classes:
+  - { id: a, name: A, package: ${id}, position: { x: 24, y: 40 } }
+  - { id: b, name: B, package: ${id}, position: { x: 200, y: 40 } }
+`);
+
+    const covered = renderClassDiagramDiffSvg(packaged('p', 'Pack'), packaged('q', 'Renamed'));
+
+    const [gone, here] = [boxOf(covered, 'Pack'), boxOf(covered, 'Renamed')];
+    expect(marksOf(groupOf(covered, 'Pack'))).toEqual(['mark-removed']);
+    expect(apart(gone, here)).toBe(true);
+  });
+
+  it('takes the removed classes of a covered package along', () => {
+    const covered = renderClassDiagramDiffSvg(
+      diagram(`packages:
+  - { id: p, name: Pack, position: { x: 0, y: 0 } }
+classes:
+  - { id: a, name: Gone, package: p, position: { x: 250, y: 40 } }
+`),
+      diagram('packages:\n  - { id: q, name: Renamed, position: { x: 0, y: 0 } }\n'),
+    );
+
+    const [pack, card] = [boxOf(covered, 'Pack'), boxOf(covered, 'Gone')];
+    expect(apart(pack, boxOf(covered, 'Renamed'))).toBe(true);
+    expect(apart(pack, card)).toBe(false);
+  });
+
+  it.each([
+    ['below', '{ x: 0, y: 90 }'],
+    ['beside', '{ x: 170, y: 0 }'],
+  ])('makes room for removed members of a card with another one %s it', (_, position) => {
+    const two = (names: readonly string[]) =>
+      diagram(`classes:
+  - id: a
+    name: Aaa
+    position: { x: 0, y: 0 }
+    attributes:
+${names.map((name) => `      - { visibility: "-", name: ${name}, type: string }`).join('\n')}
+  - { id: b, name: Bbb, position: ${position} }
+`);
+    const long = 'a'.repeat(40);
+
+    const grown = renderClassDiagramDiffSvg(two(['f1', 'f2', 'f3', 'f4', long]), two(['f1']));
+
+    expect(apart(boxOf(grown, 'Aaa'), boxOf(grown, 'Bbb'))).toBe(true);
+    expect(marksOf(groupOf(grown, 'Bbb'))).toEqual([]);
+  });
+
+  it('grows the package of a grown card and moves what is below', () => {
+    const packaged = (names: readonly string[]) =>
+      diagram(`packages:
+  - { id: p, name: Pack, position: { x: 0, y: 0 }, size: { width: 250, height: 150 } }
+classes:
+  - id: a
+    name: Aaa
+    package: p
+    position: { x: 24, y: 40 }
+    attributes:
+${names.map((name) => `      - { visibility: "-", name: ${name}, type: string }`).join('\n')}
+  - { id: b, name: Bbb, position: { x: 0, y: 170 } }
+`);
+
+    const grown = renderClassDiagramDiffSvg(
+      packaged(['f1', 'f2', 'f3', 'f4', 'f5', 'f6']),
+      packaged(['f1']),
+    );
+
+    const [pack, card, below] = ['Pack', 'Aaa', 'Bbb'].map((name) => boxOf(grown, name));
+    expect(pack!.y + pack!.height).toBeGreaterThanOrEqual(card!.y + card!.height);
+    expect(apart(pack!, below!)).toBe(true);
+    expect(marksOf(groupOf(grown, 'Aaa'))).toContain('mark-removed');
+  });
+
+  it('keeps apart a removed element and another with its id', () => {
+    const reused = renderClassDiagramDiffSvg(
+      diagram('classes:\n  - { id: x, name: Gone }\n'),
+      diagram('packages:\n  - { id: x, name: Area }\n'),
+    );
+
+    expect(marksOf(groupOf(reused, 'Gone'))).toEqual(['mark-removed']);
+    expect(marksOf(groupOf(reused, 'Area'))).toEqual(['mark-added']);
+  });
+
+  it('sums up the changes in its text alternative', () => {
+    const desc = read(svg).querySelector('desc')!.textContent!;
+
+    expect(desc).toMatch(/^\d+ changes: removed class "Cart"; added class "Invoice"; /);
+    expect(desc).toContain('changed attribute "Order.total"');
+    expect(desc).toContain('3 classes and 1 relation');
+  });
+
+  it('is the plain diagram without a difference', () => {
+    expect(renderClassDiagramDiffSvg(NEW, NEW, { theme: 'dark' })).toBe(
+      renderClassDiagramSvg(NEW, { theme: 'dark' }),
+    );
+    expect(classDiagramKind.diffSvg!(NEW, NEW, {})).toBe(renderClassDiagramSvg(NEW));
+  });
+
+  it.each(['light', 'dark'] as const)('matches the checked %s picture', async (theme) => {
+    await expect(renderClassDiagramDiffSvg(OLD, NEW, { theme })).toMatchFileSnapshot(
+      `__snapshots__/diff-${theme}.svg`,
+    );
+  });
+});
