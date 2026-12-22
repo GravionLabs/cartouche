@@ -238,6 +238,14 @@ describe('class diagram editor with the keyboard', () => {
     pressOn(nameOf(ORDER));
     await doubleClick(nameOf(ORDER));
     expect(field()).toBeNull();
+    // Nor after a drag that ends where it began.
+    pressOn(nameOf(ORDER));
+    nameOf(ORDER).dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    document.dispatchEvent(new MouseEvent('pointermove', { clientX: 40 }));
+    document.dispatchEvent(new MouseEvent('pointermove'));
+    document.dispatchEvent(new MouseEvent('pointerup'));
+    await doubleClick(nameOf(ORDER));
+    expect(field()).toBeNull();
 
     pressOn(nameOf(ORDER));
     pressOn(nameOf(ORDER));

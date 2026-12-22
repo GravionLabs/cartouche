@@ -734,6 +734,15 @@ describe('sequence diagram editor', () => {
     document.dispatchEvent(new MouseEvent('pointerup', { clientX: 40 }));
     await doubleClick(name);
     expect(renameField()).toBeNull();
+    // Nor after a drag that ends where it began.
+    element.querySelector(name)!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    document.dispatchEvent(new MouseEvent('pointerup'));
+    element.querySelector(name)!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    document.dispatchEvent(new MouseEvent('pointermove', { clientX: 40 }));
+    document.dispatchEvent(new MouseEvent('pointermove'));
+    document.dispatchEvent(new MouseEvent('pointerup'));
+    await doubleClick(name);
+    expect(renameField()).toBeNull();
     // A press that stays where it is counts again after the one behind it.
     for (let i = 0; i < 2; i++) {
       element.querySelector(name)!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));

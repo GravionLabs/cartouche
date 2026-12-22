@@ -92,6 +92,30 @@ test('edit the texts of a sequence diagram with a double click', async ({ page }
   await expect(field).toHaveCount(0);
 });
 
+for (const [kind, file, content, text] of [
+  ['class', 'orders.uml.yaml', CLASSES, 'Order'],
+  ['sequence', 'sign-in.uml.yaml', SEQUENCE, 'User'],
+] as const) {
+  test(`a drag that ends where it began does not rename: ${kind}`, async ({ page }) => {
+    await openFile(page, file, content);
+    const canvas = page.locator(`cx-${kind}-canvas`);
+    const name = canvas.locator('.name', { hasText: text });
+    const box = (await name.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+
+    await page.mouse.click(x, y);
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.move(x + 120, y + 80, { steps: 10 });
+    await page.mouse.move(x, y, { steps: 10 });
+    await page.mouse.up({ clickCount: 2 });
+    // The field would open only after this: without the wait, its absence says nothing.
+    await page.waitForTimeout(500);
+
+    await expect(canvas.getByRole('textbox', { name: 'Name' })).toHaveCount(0);
+  });
+}
+
 const WIDE_CLASSES = `kind: class-diagram
 version: 1
 name: Wide

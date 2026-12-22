@@ -331,10 +331,16 @@ export class Canvas implements OnDestroy {
       const at = this.awaited;
       if (at && Math.hypot(clientX - at.x, clientY - at.y) > CLICK_SLOP) this.stopLettingThrough();
     };
+    // A press that has been far from where it began stays a drag, also when it ends there again.
+    const onDrag = ({ clientX, clientY }: MouseEvent) => {
+      if (this.press.down) this.press.dragged ||= this.isDrag(clientX, clientY);
+    };
     const document = element.ownerDocument;
+    document.addEventListener('pointermove', onDrag, true);
     document.addEventListener('pointermove', onElsewhere, true);
     document.addEventListener('pointerdown', onElsewhere, true);
     inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('pointermove', onDrag, true);
       document.removeEventListener('pointermove', onElsewhere, true);
       document.removeEventListener('pointerdown', onElsewhere, true);
       this.forgetAwaited();
@@ -377,6 +383,10 @@ export class Canvas implements OnDestroy {
    */
   doubleClicked(): boolean {
     return !this.draggedBefore && !this.press.dragged;
+  }
+
+  private isDrag(clientX: number, clientY: number): boolean {
+    return Math.hypot(clientX - this.press.x, clientY - this.press.y) > CLICK_SLOP;
   }
 
   zoomIn(): void {
@@ -791,7 +801,7 @@ export class Canvas implements OnDestroy {
     if (this.press.down) {
       const { clientX, clientY } = event as PointerEvent;
       this.press.down = false;
-      this.press.dragged = Math.hypot(clientX - this.press.x, clientY - this.press.y) > CLICK_SLOP;
+      this.press.dragged ||= this.isDrag(clientX, clientY);
       this.uncoverClicked();
       this.endDoubleClickTime();
     }
