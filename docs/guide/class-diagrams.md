@@ -1,0 +1,98 @@
+# Class diagrams
+
+The class diagram editor draws packages, classes and the relations between them. Each change is written into one YAML file, which you can also edit by hand: see [the format of class diagrams](../specs/class-diagram-format.md).
+
+## Start a diagram
+
+Choose **New…** and take **Empty** or one of the samples. **Open…** opens a file, and so does dropping it on the page.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/new-dialog-dark.png">
+  <img src="../images/guide/new-dialog-light.png" alt="The New diagram dialog with a card for each kind of diagram and its samples">
+</picture>
+
+## Draw
+
+- **Add a class** with **Add class** in the toolbar below the canvas, or press `N` to add one beside the selected class. **Add package** adds a package.
+- **Rename** a class or package with `F2`, or in the inspector. There is no rename by double click.
+- **Move** a class by dragging it, or with `Alt` and an arrow key. A class that is moved into or out of a package changes its package.
+- **Relate** two classes by dragging from the dot of one to the other, or with `C` and the arrow keys. The editor then asks for the kind.
+- **Delete** the selection with `Delete`. `Ctrl+Z` brings it back.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/relation-choice-dark.png">
+  <img src="../images/guide/relation-choice-light.png" alt="The choice of the kind of a new relation from PlaceOrder to Order">
+</picture>
+
+The six kinds are association, dependency, inheritance, aggregation, composition and realization. The **Relations** legend at the top of the canvas shows which line is which. Drag an end of a selected relation to another class to move it.
+
+## Edit the details
+
+The inspector on the right shows what is selected.
+
+- **Class:** name, stereotype, abstract, package, color, attributes, methods and notes. A new member is typed as one line, such as `+total: Money` or `-add(line: OrderLine): void`, then `Enter`.
+- **Relation:** kind, both ends, label and the multiplicity at each end.
+- **Package:** name, layer and description.
+- **Nothing selected:** name, description, direction and spacing of the diagram. The card at the top left of the canvas holds name and description too.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/class-inspector-dark.png">
+  <img src="../images/guide/class-inspector-light.png" alt="A class diagram with the class Order selected and its fields in the inspector">
+</picture>
+
+## Arrange
+
+Classes without a position are placed by the automatic layout. The **layout** menu of the toolbar sets the direction and the spacing, and **Lay out anew** removes all positions; one undo brings them back. The **grid** menu shows or hides the grid; that is a setting of your browser, not of the diagram.
+
+## Check
+
+**Problems** in the toolbar lists what is wrong, such as a relation to a class that does not exist. Choose an entry to select the element. These are the same findings as of [the command line](command-line.md).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/problems-dark.png">
+  <img src="../images/guide/problems-light.png" alt="The list of problems with an error and a warning">
+</picture>
+
+## The text, saving and exporting
+
+**Source** shows the YAML beside the diagram. Edit either side: a mistake in the text is reported with its line and column, and the diagram keeps its last valid state.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/source-panel-dark.png">
+  <img src="../images/guide/source-panel-light.png" alt="A class diagram next to its YAML in the source panel">
+</picture>
+
+**Save** writes the file. In Chrome and Edge it overwrites the file you opened; other browsers download a copy. Unsaved changes are kept in the browser and offered again after a crash or a closed tab. **Export** makes SVG, PNG, Mermaid, Markdown and JSON files.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/export-menu-dark.png">
+  <img src="../images/guide/export-menu-light.png" alt="The export menu">
+</picture>
+
+## Write it by hand
+
+The smallest diagram with a relation:
+
+```yaml
+kind: class-diagram
+version: 1
+name: Payment
+classes:
+  - id: payment
+    name: Payment
+    stereotype: interface
+    methods:
+      - visibility: +
+        name: charge
+        params: "amount: Money"
+        returns: void
+  - id: card
+    name: CardPayment
+relations:
+  - id: card-realizes-payment
+    kind: realization
+    from: card
+    to: payment
+```
+
+Every field is listed in [the format of class diagrams](../specs/class-diagram-format.md).

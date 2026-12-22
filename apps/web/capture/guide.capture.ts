@@ -153,3 +153,20 @@ test('draw-a-class-diagram', async ({ browser, appUrl }) => {
     await still(2000);
   });
 });
+
+test('sequence-message', async ({ page, appUrl }) => {
+  await openApp(page, appUrl);
+  await openDiagram(page, 'place-order.uml.yaml', sample('place-order.uml.yaml'));
+  await page.getByRole('button', { name: /^Add a message at place 2 of/ }).click();
+  await page.getByRole('textbox', { name: 'Message text' }).fill('check stock');
+  await unhover(page);
+  await shots(page, 'sequence-message');
+});
+
+test('shortcuts', async ({ page, appUrl }) => {
+  await openClassDiagram(page, appUrl);
+  await page.keyboard.press('?');
+  await page.locator('dialog[open]').waitFor();
+  await unhover(page);
+  await shots(page, 'shortcuts');
+});
