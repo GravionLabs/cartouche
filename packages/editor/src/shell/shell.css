@@ -39,10 +39,6 @@ cx-document-tabs {
   background: var(--h-primary-color);
 }
 
-cx-source-panel {
-  flex: 0 1 auto;
-}
-
 .editor {
   display: flex;
   flex: 1;

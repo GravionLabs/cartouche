@@ -1,5 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import { PNG_MAX_SIDE, PNG_SCALE, pngScale } from '@gravionlabs/cartouche-format';
+import { PNG_MAX_SIDE, PNG_SCALE, pngScale } from '@gravionlabs/cartouche-format/png-size';
 
 export interface Png {
   readonly content: Uint8Array;

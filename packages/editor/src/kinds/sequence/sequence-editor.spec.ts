@@ -3,6 +3,7 @@ import { By } from '@angular/platform-browser';
 import {
   layoutSequenceDiagram,
   parseSequenceDiagram,
+  sequenceDiagramKind,
   type SequenceDiagram,
 } from '@gravionlabs/cartouche-uml';
 import { Canvas } from '../../canvas/canvas';
@@ -28,6 +29,18 @@ describe('sequence diagram editor', () => {
   let fixture: ComponentFixture<Shell>;
   let element: HTMLElement;
   let open: OpenDocument;
+
+  it('repeats id, label and file patterns of its kind, which is loaded with the editor', async () => {
+    const { kind } = await sequenceEditor.load();
+    const { id, label, filePatterns } = sequenceEditor;
+
+    expect(kind).toBe(sequenceDiagramKind);
+    expect({ id, label, filePatterns }).toEqual({
+      id: kind.id,
+      label: kind.label,
+      filePatterns: kind.filePatterns,
+    });
+  });
   let store: DocumentStore<SequenceDiagram>;
 
   beforeEach(() =>
@@ -132,14 +145,14 @@ describe('sequence diagram editor', () => {
   });
 
   it('says that there are no participants', async () => {
-    await show(sequenceEditor.kind.create('Empty'));
+    await show(sequenceDiagramKind.create('Empty'));
 
     expect(element.textContent).toContain('This sequence diagram has no participants yet.');
   });
 
   it('puts participants in another order as one undo step', async () => {
     await show();
-    const x = (id: string) => sequenceEditor.kind.layout(store.model()).elements.get(id)!.x;
+    const x = (id: string) => sequenceDiagramKind.layout(store.model()).elements.get(id)!.x;
 
     canvas().moved.emit([{ id: 'a', position: { x: x('c') + 10, y: 0 } }]);
     await fixture.whenStable();
@@ -521,7 +534,7 @@ describe('sequence diagram editor', () => {
   });
 
   it('adds participants with the toolbar, each with a name of its own', async () => {
-    await show(sequenceEditor.kind.create('Empty'));
+    await show(sequenceDiagramKind.create('Empty'));
 
     await click('[data-action="add-participant"]');
     await click('[data-action="add-participant"]');

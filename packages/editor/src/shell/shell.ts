@@ -8,50 +8,50 @@ import {
   ElementRef,
   inject,
   input,
+  inputBinding,
+  outputBinding,
   viewChild,
 } from '@angular/core';
 import { HxButton, HxTooltip } from '@gravionlabs/helix-ui';
 import { CanvasControls } from '../canvas/canvas-controls';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
+import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
-import { SourcePanel } from '../source/source-panel';
+import { ShortcutsDialog } from '../shortcuts/shortcuts-dialog';
+import { kindShortcuts, mayRun, SHORTCUTS, shortcutOf } from '../shortcuts/shortcuts';
 import { DocumentFiles } from './document-files';
 import { DocumentTabs } from './document-tabs';
 import { DraftBanner } from './draft-banner';
-import { ExportMenu } from './export-menu';
 import { FileActions, NewDocuments } from './file-actions';
-import { GridMenu } from './grid-menu';
 import { Icon } from './icon';
-import { LayoutMenu } from './layout-menu';
-import { ProblemsMenu } from './problems-menu';
+import { LazyPart } from './lazy-part';
+import { SOURCE_PANEL } from './source-panel-loader';
 import { SOURCE_MIN_WIDTH, SourcePanelState } from './source-panel-state';
 import { EditorToolbar } from './toolbar';
 
 /**
  * The frame of the editor: the tabs, the editor of the document shown, the toolbar over its canvas
- * with the menus of the layout, the grid and the problems, the export menu and, when it is opened, the source panel. Only that editor is mounted, with the injector of its
- * document. It fills its parent and knows no kind of diagram. It listens for the shortcuts of the
- * file actions and opens what the host asks it to, e.g. dropped files. Above the editor it offers
- * the drafts of an earlier session. The messages about a document are not its part: a program shows
- * `DocumentMessages` in its header.
+ * with the menus of the layout, the grid and the problems, the export menu and, when it is opened,
+ * the source panel. Only that editor is mounted, with the injector of its document. It fills its
+ * parent and knows no kind of diagram. It listens for the shortcuts of the file actions and `?`,
+ * which shows all of them, and opens what the host asks it to, e.g. dropped files. Above the editor
+ * it offers the drafts of an earlier session. The messages about a document are not its part: a
+ * program shows `DocumentMessages` in its header.
  */
 @Component({
   selector: 'cx-shell',
-  // `SourcePanel` and the menus are only used in `@defer` blocks, so they are chunks of their own.
+  // The source panel and the menus are chunks of their own, loaded by `LazyPart`.
   imports: [
     DocumentTabs,
     DraftBanner,
     EditorToolbar,
-    ExportMenu,
     FileActions,
-    GridMenu,
     HxButton,
     HxTooltip,
     Icon,
-    LayoutMenu,
+    LazyPart,
     NgComponentOutlet,
-    ProblemsMenu,
-    SourcePanel,
+    ShortcutsDialog,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
@@ -64,8 +64,16 @@ export class Shell {
     read: ElementRef,
   });
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
-  // By name: a query for the class would load the chunk of the panel with the shell.
-  private readonly panel = viewChild<{ flush(): void }>('panel');
+  private readonly lazy = viewChild<LazyPart>('sourceLazy');
+
+  protected readonly sourcePanel = inject(SOURCE_PANEL);
+  protected readonly exportMenu = () => import('./export-menu').then((m) => m.ExportMenu);
+  protected readonly toolbarMenus = () => import('./toolbar-menus').then((m) => m.ToolbarMenus);
+  protected readonly menuBindings = [inputBinding('document', () => this.shown()[0])];
+  protected readonly panelBindings = [
+    inputBinding('document', () => this.shown()[0]),
+    outputBinding('closed', () => this.closeSource()),
+  ];
 
   protected readonly source = inject(SourcePanelState);
   protected readonly minWidth = SOURCE_MIN_WIDTH;
@@ -83,6 +91,13 @@ export class Shell {
 
   protected readonly files = inject(DocumentFiles);
   private readonly document = inject(DOCUMENT);
+  private readonly dialog = viewChild.required(ShortcutsDialog);
+
+  /** What the dialog shows: the list, and what the kind of the active document adds. */
+  protected readonly shortcuts = computed(() => [
+    ...SHORTCUTS.filter(({ group }) => group !== 'File' || this.files.available),
+    ...kindShortcuts(this.registry.active()?.commands ?? []),
+  ]);
 
   constructor() {
     const host = inject(HOST);
@@ -96,29 +111,37 @@ export class Shell {
   }
 
   /**
-   * Open, Save and Save as, also while the user types. The browser's own dialogs for these keys
-   * never show.
+   * Open, Save and Save as, also while the user types: the browser's own dialogs for these keys
+   * never show. And `?`, outside fields.
    */
   protected onKey(event: KeyboardEvent): void {
-    if (!this.files.available || event.defaultPrevented || event.altKey) return;
-    if (!(event.ctrlKey || event.metaKey)) return;
-    const key = event.key.toLowerCase();
-    if (key !== 'o' && key !== 's') return;
+    const shortcut = shortcutOf(event, this.shortcuts());
+    if (!shortcut || (shortcut.group !== 'File' && shortcut.id !== 'shortcuts')) return;
     event.preventDefault();
     // Not while a question is asked.
-    if (event.repeat || this.document.querySelector('dialog[open]')) return;
-    if (key === 'o') {
+    if (!mayRun(event, shortcut, this.document)) return;
+    if (shortcut.id === 'shortcuts') {
+      this.showShortcuts();
+    } else if (shortcut.id === 'open') {
       void this.files.open();
-      return;
+    } else {
+      // What was just typed in the source panel is saved too.
+      (this.lazy()?.instance() as { flush(): void } | undefined)?.flush();
+      if (shortcut.id === 'save-as') void this.files.saveAs();
+      else void this.files.save();
     }
-    // What was just typed in the source panel is saved too.
-    this.panel()?.flush();
-    if (event.shiftKey) void this.files.saveAs();
-    else void this.files.save();
+  }
+
+  protected showShortcuts(): void {
+    this.dialog().open();
   }
 
   protected canvasOf(document: OpenDocument) {
     return document.injector.get(CanvasControls).canvas();
+  }
+
+  protected selectionOf(document: OpenDocument) {
+    return document.injector.get(Selection);
   }
 
   protected closeSource(): void {

@@ -19,6 +19,8 @@ describe('CardsPage', () => {
     const element: HTMLElement = fixture.nativeElement;
 
     await vi.waitFor(async () => {
+      // jsdom loads no style sheets, so their arrival is only said.
+      document.querySelector('link[href="canvas.css"]')?.dispatchEvent(new Event('load'));
       await TestBed.inject(ApplicationRef).whenStable();
       expect(element.querySelectorAll('.f-node .card')).toHaveLength(7);
     });

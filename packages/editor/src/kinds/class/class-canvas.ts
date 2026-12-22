@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DOCUMENT,
   effect,
   ElementRef,
   inject,
@@ -32,6 +33,7 @@ import type {
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
+import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
 import {
   addNewClass,
   moveElements,
@@ -56,6 +58,8 @@ interface PackageGroup extends CanvasGroup {
   readonly layer: string;
 }
 
+const RENAME = shortcutById('rename')!;
+
 /** The canvas of a class diagram: packages with their classes as cards, and their relations. */
 @Component({
   selector: 'cx-class-canvas',
@@ -72,11 +76,12 @@ interface PackageGroup extends CanvasGroup {
   // The styles reach the elements f-flow draws; every rule starts with `cx-class-canvas`.
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown.f2)': 'startRename($event)' },
+  host: { '(document:keydown)': 'startRename($event)' },
 })
 export class ClassCanvas {
   private readonly store = inject<DocumentStore<ClassDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
+  private readonly document = inject(DOCUMENT);
   private readonly canvas = viewChild.required(Canvas);
   private readonly nameField = viewChild<ElementRef<HTMLInputElement>>('nameField');
 
@@ -175,14 +180,13 @@ export class ClassCanvas {
     return classes.length === 0 && packages.length === 0;
   });
 
-  protected startRename(event: Event): void {
+  protected startRename(event: KeyboardEvent): void {
+    const shortcut = shortcutOf(event, [RENAME]);
+    if (!shortcut || !mayRun(event, shortcut, this.document)) return;
     const [id, ...more] = this.selection.ids();
     const { classes, packages } = this.store.model();
     if (id === undefined || more.length > 0) return;
     if (![...classes, ...packages].some((e) => e.id === id)) return;
-    const target = event.target as Element | null;
-    // The source panel types into a contenteditable.
-    if (target?.closest?.('input, textarea, select, dialog, [contenteditable]')) return;
     event.preventDefault();
     this.canvas().reveal(this.layout().elements.get(id)!, false);
     this.renaming.set(id);

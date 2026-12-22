@@ -42,7 +42,7 @@ const kind = {
 };
 const editor = {
   ...boxEditor,
-  kind,
+  load: async () => ({ ...(await boxEditor.load()), kind }),
   description: 'Boxes in a row.',
   sample: { name: 'Three boxes', load: async () => 'Three\nx\ny\nz' },
 };
@@ -87,6 +87,9 @@ describe('Shell menus', () => {
   };
   const open = async (title: string, ...boxes: string[]) => {
     await registry.open(editor, { model: { title, boxes }, name: title });
+    await settle();
+    // The menus are chunks of their own, which the first test has to wait for.
+    await vi.waitFor(() => expect(element.querySelector('[data-action=problems]')).not.toBeNull());
     await settle();
     return registry.active()!;
   };

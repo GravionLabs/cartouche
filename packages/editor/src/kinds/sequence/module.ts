@@ -1,6 +1,10 @@
 // The lazy chunk of the sequence diagram editor.
 import { computed, inject } from '@angular/core';
-import { layoutSequenceDiagram, type SequenceDiagram } from '@gravionlabs/cartouche-uml';
+import {
+  layoutSequenceDiagram,
+  sequenceDiagramKind,
+  type SequenceDiagram,
+} from '@gravionlabs/cartouche-uml';
 import { CanvasControls } from '../../canvas/canvas-controls';
 import { DocumentStore } from '../../documents/document-store';
 import type { CommandContribution, DiagramEditorModule } from '../../documents/editor-kind';
@@ -53,7 +57,8 @@ function commands(): readonly CommandContribution[] {
   ];
 }
 
-export const sequenceModule: DiagramEditorModule = {
+export const sequenceModule: DiagramEditorModule<SequenceDiagram> = {
+  kind: sequenceDiagramKind,
   canvas: SequenceCanvas,
   inspector: SequenceInspector,
   providers: [],

@@ -23,6 +23,7 @@ import type { CanvasMove } from '../../canvas/canvas-model';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
+import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
 import {
   addNoteAt,
   createMessage,
@@ -61,6 +62,7 @@ interface Drag {
 const DRAG_THRESHOLD = 8;
 /** How far the line of a message to oneself reaches out while it is made. */
 const SELF_STUB = 32;
+const RENAME = shortcutById('rename')!;
 
 /** The canvas of a sequence diagram: frames, heads with their lifelines, messages and notes. */
 @Component({
@@ -69,7 +71,7 @@ const SELF_STUB = 32;
   templateUrl: './sequence-canvas.html',
   styleUrl: './sequence-canvas.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown.f2)': 'startRename($event)' },
+  host: { '(document:keydown)': 'startRename($event)' },
 })
 export class SequenceCanvas {
   private readonly store = inject<DocumentStore<SequenceDiagram>>(DocumentStore);
@@ -248,12 +250,11 @@ export class SequenceCanvas {
     this.focusFlow();
   }
 
-  protected startRename(event: Event): void {
+  protected startRename(event: KeyboardEvent): void {
+    const shortcut = shortcutOf(event, [RENAME]);
+    if (!shortcut || !mayRun(event, shortcut, this.document)) return;
     const [id, ...more] = this.selection.ids();
     if (id === undefined || more.length > 0 || this.textOf(id) === undefined) return;
-    const target = event.target as Element | null;
-    // The source panel types into a contenteditable.
-    if (target?.closest?.('input, textarea, select, dialog, [contenteditable]')) return;
     event.preventDefault();
     this.canvas().reveal(this.layout().elements.get(id)!, false);
     this.renaming.set(id);
