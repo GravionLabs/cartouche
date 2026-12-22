@@ -64,7 +64,15 @@ export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
         }
       }),
     ];
-    panel.onDidDispose(() => subscriptions.forEach((subscription) => subscription.dispose()));
+    panel.onDidDispose(async () => {
+      subscriptions.forEach((subscription) => subscription.dispose());
+      // VS Code closes a diagram without asking when the change came too late for it to know. The
+      // change is then applied here and the diagram shown again, unsaved.
+      const applied = await session.close();
+      if ((applied || document.isDirty) && !isShown(document.uri)) {
+        await vscode.commands.executeCommand('vscode.openWith', document.uri, VIEW_TYPE);
+      }
+    });
 
     // The listener is set before the page loads, so its first message is not missed.
     const index = await vscode.workspace.fs.readFile(
@@ -76,4 +84,15 @@ export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
       baseUri: webview.asWebviewUri(this.webviewRoot).toString(),
     });
   }
+}
+
+/** Whether a tab shows the file, as a diagram or as text. */
+function isShown(uri: vscode.Uri): boolean {
+  return vscode.window.tabGroups.all.some(({ tabs }) =>
+    tabs.some(
+      ({ input }) =>
+        (input instanceof vscode.TabInputText || input instanceof vscode.TabInputCustom) &&
+        input.uri.toString() === uri.toString(),
+    ),
+  );
 }

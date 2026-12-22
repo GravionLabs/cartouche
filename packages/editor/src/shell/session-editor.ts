@@ -57,7 +57,14 @@ const HOSTED = SHORTCUTS.filter(
   providers: [SessionSync],
   templateUrl: './session-editor.html',
   styleUrls: ['./shell.css', './session-editor.css'],
-  host: { '(document:keydown)': 'onKey($event)' },
+  host: {
+    '(document:keydown)': 'onKey($event)',
+    '(input)': 'onTyped($event)',
+    '(change)': 'sync.committed($event.target)',
+    // What a key or leaving a field did to the typed text is seen after it.
+    '(keyup)': 'reportLater()',
+    '(focusout)': 'reportLater()',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SessionEditor {
@@ -94,14 +101,16 @@ export class SessionEditor {
     this.sync.typed = () => this.lazy()?.instance() as TypedText | undefined;
     effect(() => {
       this.sync.document()?.store.model();
-      untracked(() => this.sync.modelChanged());
+      untracked(() => this.sync.changed());
     });
     void this.sync.start();
     const leave = () => {
+      commitField(this.document.activeElement);
       this.sync.typed()?.flush();
       this.sync.flush();
     };
-    // A webview is closed without notice; it loses the focus before that.
+    // What loses the focus is saved by the dialog VS Code may show; what is closed without one has
+    // been told to the host as a draft.
     const view = this.document.defaultView;
     view?.addEventListener('pagehide', leave);
     view?.addEventListener('blur', leave);
@@ -110,6 +119,17 @@ export class SessionEditor {
       view?.removeEventListener('blur', leave);
       this.sync.close();
     });
+  }
+
+  protected onTyped(event: Event): void {
+    const field = event.target;
+    this.sync.type(isTextField(field) ? field : undefined);
+    // The source panel takes its text over after the event.
+    this.reportLater();
+  }
+
+  protected reportLater(): void {
+    setTimeout(() => this.sync.report());
   }
 
   protected onKey(event: KeyboardEvent): void {
@@ -143,5 +163,20 @@ export class SessionEditor {
   protected closeSource(): void {
     this.source.setOpen(false);
     this.toggle()?.nativeElement.focus();
+  }
+}
+
+function isTextField(element: unknown): element is HTMLInputElement | HTMLTextAreaElement {
+  return (
+    element instanceof HTMLTextAreaElement ||
+    (element instanceof HTMLInputElement && element.type === 'text')
+  );
+}
+
+/** Has a field commit what is typed; the window losing the focus does not. */
+function commitField(element: Element | null): void {
+  // A field with `data-preview` commits as it loses the focus.
+  if (isTextField(element) && !element.dataset['preview']) {
+    element.dispatchEvent(new Event('change', { bubbles: true }));
   }
 }

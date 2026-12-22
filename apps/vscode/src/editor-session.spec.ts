@@ -46,6 +46,42 @@ function fake(text = 'one', eol = '\n') {
 }
 
 describe('EditorSession', () => {
+  it('applies the draft once the webview is gone', async () => {
+    const { session, state } = fake();
+    session.receive({ v, type: 'draft', text: 'typed', version: 1 });
+
+    expect(await session.close()).toBe(true);
+    expect(state.text).toBe('typed');
+  });
+
+  it('applies a draft made while its own edit was on the way', async () => {
+    const { session, state } = fake();
+    session.receive({ v, type: 'edit', id: 'a', text: 'two', version: 1 });
+    session.receive({ v, type: 'draft', text: 'typed', version: 1 });
+
+    expect(await session.close()).toBe(true);
+    expect(state.text).toBe('typed');
+  });
+
+  it('drops a draft that was taken back, replaced by an edit, or is out of date', async () => {
+    const taken = fake();
+    taken.session.receive({ v, type: 'draft', text: 'typed', version: 1 });
+    taken.session.receive({ v, type: 'draft', text: null, version: 1 });
+    expect(await taken.session.close()).toBe(false);
+
+    const edited = fake();
+    edited.session.receive({ v, type: 'draft', text: 'typed', version: 1 });
+    edited.session.receive({ v, type: 'edit', id: 'a', text: 'two', version: 1 });
+    expect(await edited.session.close()).toBe(false);
+    expect(edited.state.text).toBe('two');
+
+    const old = fake();
+    old.session.receive({ v, type: 'draft', text: 'typed', version: 1 });
+    old.change('theirs');
+    expect(await old.session.close()).toBe(false);
+    expect(old.state.text).toBe('theirs');
+  });
+
   it('applies an edit on its version, in one undo step, and does not echo it', async () => {
     const { edit, state, posted } = fake();
     await edit('a', 'two', 1);

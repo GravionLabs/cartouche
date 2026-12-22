@@ -41,6 +41,12 @@ export class EditorSession {
   /** The edit that is being applied. */
   private applying: TextState | undefined;
 
+  /** The text the document is to have if the webview goes now. */
+  private draft: { readonly text: string; readonly version: number } | undefined;
+  /** The versions before and after the last edit that was applied. */
+  private edited: { readonly from: number; readonly to: number } | undefined;
+  private closed = false;
+
   constructor(
     private readonly document: SessionDocument,
     private readonly view: SessionView,
@@ -50,6 +56,11 @@ export class EditorSession {
   receive(data: unknown): void {
     const message = parseEditorMessage(data);
     if (!message) return;
+    if (message.type === 'draft') {
+      const { text, version } = message;
+      this.draft = text === null ? undefined : { text, version };
+      return;
+    }
     const { id } = message;
     switch (message.type) {
       // In the queue, so that a text read after an edit has it.
@@ -57,6 +68,7 @@ export class EditorSession {
         this.enqueue(id, async () => this.post({ type: 'document', id, ...this.document.read() }));
         break;
       case 'edit':
+        this.draft = undefined;
         this.enqueue(id, () => this.edit(id, message.text, message.version));
         break;
       // Not in the queue: a question that waits for the user must not hold up the edits.
@@ -88,6 +100,22 @@ export class EditorSession {
     await this.queue;
   }
 
+  /**
+   * The webview is gone. What it still had to say, and no edit said, is applied now, unless the
+   * document has changed otherwise since. Resolves to whether that changed the document.
+   */
+  async close(): Promise<boolean> {
+    this.closed = true;
+    await this.idle();
+    const { draft, edited } = this;
+    this.draft = undefined;
+    if (!draft) return false;
+    const { text, version } = this.document.read();
+    const current =
+      draft.version === version || (edited?.from === draft.version && edited.to === version);
+    return current && lines(text) !== lines(draft.text) && this.document.replace(draft.text);
+  }
+
   private async edit(id: string, text: string, version: number): Promise<void> {
     const before = this.document.read();
     if (before.version !== version) {
@@ -111,6 +139,7 @@ export class EditorSession {
         );
         return;
       }
+      this.edited = { from: version, to: this.document.read().version };
     }
     this.post({ type: 'document', id, ...this.document.read() });
   }
@@ -133,6 +162,7 @@ export class EditorSession {
   }
 
   private post(message: Reply): void {
+    if (this.closed) return;
     this.view.post({ v: PROTOCOL_VERSION, ...message } as HostMessage);
   }
 }

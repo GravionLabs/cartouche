@@ -62,6 +62,8 @@ export class VsCodeHost implements Host {
         return () => void this.listeners.delete(changed);
       },
       edit: async (text, version) => this.document(await this.ask({ type: 'edit', text, version })),
+      draft: (text, version) =>
+        api.postMessage({ v: PROTOCOL_VERSION, type: 'draft', text, version }),
     };
   }
 

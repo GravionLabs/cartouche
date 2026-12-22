@@ -104,6 +104,11 @@ export class SourcePanel implements OnInit {
     return !!this.sync && this.sync.status().kind !== 'synced';
   }
 
+  /** The typed text that waits to be read, if there is one. */
+  pending(): string | undefined {
+    return this.sync?.pending();
+  }
+
   protected reveal(line: number, column: number): void {
     this.editor()?.reveal(line, column);
   }

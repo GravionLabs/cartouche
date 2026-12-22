@@ -163,6 +163,12 @@ export interface DocumentSession {
    * has another version by now.
    */
   edit(text: string, version: number): Promise<SessionDocument>;
+  /**
+   * For a host that may close the editor without notice: the text the document is to have if that
+   * happens now, made on `version`, such as with what is typed and not committed yet. `null` when
+   * the edits sent say it all.
+   */
+  draft?(text: string | null, version: number): void;
 }
 
 /** Names something only some hosts offer, typed by what it gives. */

@@ -6,7 +6,8 @@
  * plain object with `v`, the version of the protocol, and `type`. What arrives is read by
  * {@link parseEditorMessage} or {@link parseHostMessage}; anything else is ignored.
  *
- * The editor asks and the extension answers: a request has an `id`, and so has its answer. An answer
+ * The editor asks and the extension answers: a request has an `id`, and so has its answer; only
+ * {@link EditorMessage} `draft` has neither. An answer
  * with an id nobody waits for, such as one that arrives twice, is ignored. Only {@link HostMessage}
  * `changed` comes on its own. A text always comes with the version of the document it is, and an edit
  * names the version it was made on.
@@ -36,6 +37,11 @@ export type EditorMessage = Versioned &
       }
     | { readonly type: 'confirm'; readonly id: string; readonly question: Question }
     | { readonly type: 'copy'; readonly id: string; readonly text: string }
+    /**
+     * The text the document is to have if the editor is closed now, made on `version`; `null` when
+     * the edits sent say it all. Replaces the draft before; an `edit` does too. Has no answer.
+     */
+    | { readonly type: 'draft'; readonly text: string | null; readonly version: number }
   );
 
 export const FAILURE_CODES = ['changed-on-disk', 'denied', 'other'] as const;
@@ -68,6 +74,11 @@ export type HostMessage = Versioned &
 export function parseEditorMessage(data: unknown): EditorMessage | null {
   if (!isObject(data) || data['v'] !== PROTOCOL_VERSION) return null;
   const { type, id, text, version } = data;
+  if (type === 'draft') {
+    return (text === null || isText(text)) && isVersion(version)
+      ? { v: PROTOCOL_VERSION, type, text, version }
+      : null;
+  }
   if (!isText(id)) return null;
   switch (type) {
     case 'read':

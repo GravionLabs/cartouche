@@ -82,3 +82,13 @@ describe('parseHostMessage', () => {
     expect(parseHostMessage(data)).toBeNull();
   });
 });
+
+describe('draft', () => {
+  it('is read with a text or without, and needs a version', () => {
+    for (const text of ['a', null]) {
+      const message = { v: PROTOCOL_VERSION, type: 'draft', text, version: 1 };
+      expect(parseEditorMessage(message)).toEqual(message);
+    }
+    expect(parseEditorMessage({ v: PROTOCOL_VERSION, type: 'draft', text: 'a' })).toBeNull();
+  });
+});

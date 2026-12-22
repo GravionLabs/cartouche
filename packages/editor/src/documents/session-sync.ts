@@ -27,6 +27,8 @@ export interface TypedText {
   flush(): void;
   /** Whether there is text the model does not say, e.g. one that is not valid. */
   unapplied(): boolean;
+  /** The text that waits to be read, if one does. */
+  pending(): string | undefined;
 }
 
 type Reader = Awaited<ReturnType<typeof loadReader>>;
@@ -60,6 +62,13 @@ export class SessionSync {
 
   /** Set by who shows the source panel. */
   typed: () => TypedText | undefined = () => undefined;
+
+  /** The field with typed text it has not committed. */
+  private field: HTMLInputElement | HTMLTextAreaElement | undefined;
+  /** The last draft the host was told, to tell it only of another one. */
+  private drafted: string | null = null;
+  /** The model the last change was reported for. */
+  private observed: unknown;
 
   private reader: Reader | undefined;
   /** The newest document of the host that is known. */
@@ -105,8 +114,41 @@ export class SessionSync {
     this.told.set([]);
   }
 
+  /** Something was typed, in `field` if it is one that commits later. */
+  type(field?: HTMLInputElement | HTMLTextAreaElement): void {
+    if (field) this.field = field;
+    this.report();
+  }
+
+  /** The field committed what was typed. */
+  committed(field: EventTarget | null): void {
+    if (field === this.field) this.field = undefined;
+  }
+
+  /**
+   * Tells the host what the document would be with everything typed, so that nothing is lost when the
+   * editor is closed without notice.
+   */
+  report(): void {
+    const { host } = this;
+    if (!this.session?.draft || !host || this.closed) return;
+    const text = this.outstanding();
+    if (text === this.drafted) return;
+    this.drafted = text;
+    this.session.draft(text, host.version);
+  }
+
   /** The model of the document may be another one now. */
-  modelChanged(): void {
+  changed(): void {
+    const model = this.open()?.store.model();
+    // A preview of typed text must not count as a change.
+    if (model === this.observed) return;
+    this.observed = model;
+    this.modelChanged();
+    this.report();
+  }
+
+  private modelChanged(): void {
     const document = this.open();
     if (!document || this.broken() || document.store.model() === this.base) return;
     clearTimeout(this.timer);
@@ -141,6 +183,8 @@ export class SessionSync {
     };
     const typed = this.typed();
     typed?.flush();
+    // What is typed in a field was typed over the older text.
+    this.field = undefined;
     const unapplied = typed?.unapplied() ?? false;
     const changed = !!before && !this.broken() && before.store.model() !== this.base;
     this.epoch++;
@@ -213,6 +257,8 @@ export class SessionSync {
 
     const epoch = this.epoch;
     this.sending = { text, version: host.version };
+    // The edit replaces the draft at the host.
+    this.drafted = null;
     try {
       this.accept(await this.session!.edit(text, host.version), text, epoch);
     } catch (error) {
@@ -220,6 +266,35 @@ export class SessionSync {
     }
     this.sending = undefined;
     this.modelChanged();
+    this.report();
+  }
+
+  /** The text that no edit has told the host yet, if there is one. */
+  private outstanding(): string | null {
+    const document = this.open();
+    if (!document || this.broken()) return null;
+    const { store } = document;
+    const commit = this.commit(store);
+    const model = commit ? store.preview(commit) : store.model();
+    if (model === this.base) return null;
+    const text = write(document, model);
+    return text === undefined || text === write(document, this.base) ? null : text;
+  }
+
+  /** Does what committing the typed text would do to the model; `undefined` if there is none. */
+  private commit(store: OpenDocument['store']): (() => void) | undefined {
+    const field = this.field;
+    if (field?.isConnected) {
+      return () => {
+        const { value, selectionStart, selectionEnd } = field;
+        // `data-preview` names the event of a field that does more than change the model.
+        field.dispatchEvent(new Event(field.dataset['preview'] ?? 'change'));
+        field.value = value;
+        field.setSelectionRange(selectionStart, selectionEnd);
+      };
+    }
+    const source = this.typed()?.pending();
+    return source === undefined ? undefined : () => void store.tryReplaceText(source);
   }
 
   private accept(result: SessionDocument, sent: string, epoch: number): void {

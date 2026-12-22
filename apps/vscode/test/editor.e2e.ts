@@ -28,6 +28,9 @@ async function rename(window: Page, name: string): Promise<void> {
   await nameIn(window).press('Enter');
 }
 
+const closeByMouse = (window: Page) =>
+  window.locator('.tabs-container .tab.active .tab-actions .action-label').click();
+
 const read = (file: string) => readFileSync(join(code.folder, file), 'utf8');
 
 for (const { kind, file, canvas } of KINDS) {
@@ -87,17 +90,65 @@ test('keeps a change when the tab is moved, closed and opened again', async () =
   await expect(nameIn(window)).toHaveValue('Moved');
   await expect(dirtyTabs(window)).toHaveCount(1);
 
-  // Closed at once, before the pause after which a change is sent: it is not lost, VS Code asks.
-  await rename(window, 'Closed at once');
-  await window.locator('.tabs-container .tab.active .tab-actions .action-label').click();
+  await closeByMouse(window);
   await window
     .locator('.monaco-dialog-box')
     .getByRole('button', { name: 'Save', exact: true })
     .click();
-  await expect.poll(() => read(file)).toContain('name: Closed at once\n');
+  await expect.poll(() => read(file)).toContain('name: Moved\n');
 
   await command(window, 'View: Reopen Closed Editor');
-  await expect(nameIn(window)).toHaveValue('Closed at once');
+  await expect(nameIn(window)).toHaveValue('Moved');
+});
+
+/** Ways to make a change right before the tab is closed, from a tab without unsaved changes. */
+const LATE = [
+  { how: 'entered with Enter', change: (window: Page) => rename(window, 'Late') },
+  { how: 'typed without Enter', change: (window: Page) => nameIn(window).fill('Late') },
+];
+
+for (const { how, change } of LATE) {
+  test(`keeps a name ${how} when the tab is closed by mouse at once`, async () => {
+    const file = KINDS[0]!.file;
+    code = await startVsCode(file);
+    const { window } = code;
+    await expect(nameIn(window)).toBeVisible();
+    await expect(dirtyTabs(window)).toHaveCount(0);
+
+    await change(window);
+    await closeByMouse(window);
+
+    // VS Code asks if it knew of the change in time; otherwise the diagram comes back, unsaved.
+    const ask = window.locator('.monaco-dialog-box');
+    await expect(ask.or(dirtyTabs(window).and(window.locator('.active')))).toBeVisible();
+    if (await ask.isVisible()) {
+      await ask.getByRole('button', { name: 'Save', exact: true }).click();
+    } else {
+      await expect(nameIn(window)).toHaveValue('Late');
+      await window.keyboard.press(`${MOD}+s`);
+    }
+    await expect.poll(() => read(file)).toContain('name: Late\n');
+  });
+}
+
+test('drops a change that is not to be saved', async () => {
+  const file = KINDS[0]!.file;
+  code = await startVsCode(file);
+  const { window } = code;
+  await expect(nameIn(window)).toBeVisible();
+  const original = read(file);
+
+  await rename(window, 'Unwanted');
+  await expect(dirtyTabs(window)).toHaveCount(1);
+  await nameIn(window).fill('Unwanted too');
+  await closeByMouse(window);
+  await window.locator('.monaco-dialog-box').getByRole('button', { name: "Don't Save" }).click();
+
+  await expect(window.locator('.tabs-container .tab')).toHaveCount(0);
+  // Time in which a change applied after closing would bring the tab back.
+  await window.waitForTimeout(1000);
+  await expect(window.locator('.tabs-container .tab')).toHaveCount(0);
+  expect(read(file)).toBe(original);
 });
 
 test('shows what cannot be read, and the diagram again once it can', async () => {

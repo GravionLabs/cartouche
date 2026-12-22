@@ -74,6 +74,11 @@ export class SourceSync<T = unknown> {
     this.timer = setTimeout(() => this.apply(), SOURCE_DEBOUNCE_MS);
   }
 
+  /** The text that has not been read yet, if there is one. */
+  pending(): string | undefined {
+    return this.timer === undefined ? undefined : this.current();
+  }
+
   /** Reads a pending text now instead of after the pause. */
   flush(): void {
     if (this.timer !== undefined) this.apply();

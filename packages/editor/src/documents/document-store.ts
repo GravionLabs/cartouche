@@ -77,6 +77,9 @@ export class DocumentStore<T = unknown> {
     this.keepText();
   }
 
+  /** Set while {@link preview} runs, for who must not show anything of what is only tried. */
+  previewing = false;
+
   /** Where the document was read from or last saved to; `null` when it has no file yet. */
   readonly file = computed(() => this.state.file());
   readonly name = computed(() => this.state.name());
@@ -107,6 +110,19 @@ export class DocumentStore<T = unknown> {
   /** Applies one edit as one undo step. An edit that returns the model it got records nothing. */
   apply(change: (model: T) => T): void {
     if (!this.locked()) this.record(change(this.model()));
+  }
+
+  /** The model `change` would give; the document and its history stay as they are. */
+  preview(change: () => void): T {
+    const { model, past, future, error } = this.snapshotAll();
+    this.previewing = true;
+    try {
+      change();
+      return this.model();
+    } finally {
+      patchState(this.state, { model, past, future, error });
+      this.previewing = false;
+    }
   }
 
   /**
@@ -230,6 +246,10 @@ export class DocumentStore<T = unknown> {
     } catch {
       // The text of an earlier model stays.
     }
+  }
+
+  private snapshotAll(): Pick<State, 'model' | 'past' | 'future' | 'error'> {
+    return { ...this.snapshot(), error: this.state.error() };
   }
 
   private snapshot(): Pick<State, 'model' | 'past' | 'future'> {

@@ -73,6 +73,7 @@ function watched(host: MemoryHost) {
   };
   Object.defineProperty(host, 'session', { value: session });
   return {
+    session,
     edits,
     deliver: (document: SessionDocument) => listeners.forEach((changed) => changed(document)),
     holdEdits: () => void (gate = new Promise<void>((resolve) => (release = resolve))),
@@ -201,6 +202,42 @@ describe('SessionEditor', () => {
     window.dispatchEvent(new Event('blur'));
 
     expect(session.edits).toEqual([{ text: text('T', 'a', 'b'), version: 1 }]);
+  });
+
+  it('tells the host of a typed name that is not committed, and takes it back', async () => {
+    const original = 'kind: class-diagram\nversion: 1\nname: C\nclasses:\n  - id: a\n    name: A\n';
+    await start(original);
+    const drafts: (string | null)[] = [];
+    session.session.draft = (draft) => void drafts.push(draft);
+    const name = element.querySelector<HTMLInputElement>('cx-diagram-details input')!;
+    const typeName = (value: string) => {
+      name.value = value;
+      name.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    typeName('New');
+    await settle(0);
+    expect(drafts).toEqual([expect.stringContaining('name: New\n')]);
+    // Nothing was done to the document: no edit, and the field is as typed.
+    await sent();
+    expect(session.edits).toEqual([]);
+    expect(name.value).toBe('New');
+
+    typeName('C');
+    await settle(0);
+    expect(drafts).toEqual([expect.stringContaining('name: New\n'), null]);
+  });
+
+  it('tells the host of a change before it is sent', async () => {
+    await start(text('T', 'a'));
+    const drafts: (string | null)[] = [];
+    session.session.draft = (draft) => void drafts.push(draft);
+
+    add('b');
+    await settle(0);
+
+    expect(drafts).toEqual([text('T', 'a', 'b')]);
+    expect(session.edits).toEqual([]);
   });
 
   it('sends no edit for a change that was taken back before it was sent', async () => {
