@@ -4,7 +4,7 @@
 import type { DocumentPath, Point } from '@gravionlabs/cartouche-format';
 import { pickableElements, type PickableElement } from './elements';
 import { drawnLines } from './kinds';
-import { fetchText, read, type ViewerError, ViewerFailure } from './load';
+import { fetchText, loadFailure, read, type ViewerError, ViewerFailure } from './load';
 import { markTones, STYLES } from './styles';
 import {
   fitView,
@@ -17,6 +17,12 @@ import {
 } from './view-transform';
 
 export type ViewerTheme = 'light' | 'dark' | 'auto';
+
+/**
+ * Loads the text behind `src`. It rejects when that fails; a `status` number of the reason is shown as
+ * the HTTP status. `signal` aborts when the file is no longer wanted.
+ */
+export type ViewerFetcher = (url: string, signal: AbortSignal) => Promise<string>;
 
 /** The `load` event: the diagram was read and drawn. */
 export interface DiagramLoadDetail {
@@ -52,7 +58,8 @@ let instances = 0;
  * - `theme`: `light`, `dark` or `auto` (the default, follows `prefers-color-scheme`); the colors are
  *   `--cartouche-background`, `-card`, `-border`, `-text`, `-muted`, `-primary`, `-focus` and
  *   `-selection`;
- * - `selection` (property): the id of the picked element, or `null`.
+ * - `selection` (property): the id of the picked element, or `null`;
+ * - `fetcher` (property): how `src` is loaded, `fetch` when not set.
  *
  * Events `load`, `error` and `select`. Only `select` bubbles: like the events of an image, `load` and
  * `error` stay on the element, so that a file that cannot be read is no error of the page. Zoom with the wheel, a pinch, the buttons or `+`
@@ -61,6 +68,10 @@ let instances = 0;
  */
 export class CartoucheDiagramElement extends Base {
   static readonly observedAttributes = ['src', 'source'];
+
+  /** Set it to load `src` in another way, e.g. with the HTTP client of an app. */
+  // `declare`: a class field would overwrite one that was set before the element was defined.
+  declare fetcher?: ViewerFetcher;
 
   readonly #prefix = `cartouche-${++instances}-`;
   readonly #viewport: HTMLElement;
@@ -211,7 +222,10 @@ export class CartoucheDiagramElement extends Base {
       let text = source;
       if (text === null) {
         this.#abort = new AbortController();
-        text = await fetchText(src!, this.#abort.signal);
+        const fetcher = this.fetcher ?? fetchText;
+        text = await fetcher(src!, this.#abort.signal).catch((reason: unknown) => {
+          throw loadFailure(reason);
+        });
       }
       // A newer request took over.
       if (request !== this.#request) return;

@@ -159,6 +159,31 @@
         ]
       }
     },
+    // The Angular wrapper of the viewer, the only place of the published package that knows Angular (ADR 0005).
+    {
+      "files": ["packages/viewer/src/angular/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^(@foblex|@ngrx|@tauri-apps)/|^vscode$",
+                "message": "The viewer needs no part of the editor and no shell (ADR 0005)."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|uml|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
     {
       "files": ["packages/editor/**"],
       "rules": {

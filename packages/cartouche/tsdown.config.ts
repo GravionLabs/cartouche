@@ -4,13 +4,23 @@ import { defineConfig } from 'tsdown';
 // What npm has (dependencies) stays an import.
 const ownPackages = [/^@gravionlabs\/cartouche-/];
 
-export default defineConfig({
-  entry: ['src/index.ts', 'src/cli.ts'],
+const shared = {
   format: 'esm',
-  platform: 'node',
   target: 'es2022',
   // `eager`: the sources of the other packages are not listed in tsconfig.json, but their types are part of this one.
   dts: { tsc: { eager: true } },
   fixedExtension: false,
   deps: { alwaysBundle: ownPackages, onlyBundle: false },
-});
+} as const;
+
+// The Angular wrapper of the viewer is not here: it needs `ngc` (tsconfig.angular.json).
+export default defineConfig([
+  { ...shared, entry: ['src/index.ts', 'src/cli.ts'], platform: 'node' },
+  // The viewer runs in a browser, and its types need the DOM.
+  {
+    ...shared,
+    entry: { 'viewer/index': '../viewer/src/index.ts' },
+    platform: 'browser',
+    tsconfig: '../viewer/tsconfig.json',
+  },
+]);

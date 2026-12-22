@@ -1,23 +1,12 @@
 // The built command, from the package that `npm pack` makes, installed outside the workspace.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-
-const packageDir = fileURLToPath(new URL('..', import.meta.url));
+import { installPacked } from './pack';
 
 let project: string;
 let installed: string;
@@ -63,38 +52,9 @@ const INFO = `${VALID}packages:
     name: Empty
 `;
 
-/**
- * What an install puts next to the package: its dependencies and theirs, and nothing of the workspace.
- * They are copied from the workspace's install, so that the test needs no registry.
- */
-function installDependencies(from: string, manifest: string, modules: string): void {
-  const { dependencies = {} } = JSON.parse(readFileSync(manifest, 'utf8')) as {
-    dependencies?: Record<string, string>;
-  };
-  for (const name of Object.keys(dependencies)) {
-    const source = realpathSync(join(from, name));
-    cpSync(source, join(modules, name), { recursive: true });
-    // In pnpm's store the dependencies of a package lie beside it.
-    installDependencies(
-      name.startsWith('@') ? dirname(dirname(source)) : dirname(source),
-      join(source, 'package.json'),
-      modules,
-    );
-  }
-}
-
 beforeAll(() => {
   project = mkdtempSync(join(tmpdir(), 'cartouche-'));
-  const packed = execFileSync('npm', ['pack', '--json', '--pack-destination', project], {
-    cwd: packageDir,
-    encoding: 'utf8',
-  });
-  const [{ filename }] = Object.values(JSON.parse(packed)) as [{ filename: string }];
-  const modules = join(project, 'node_modules');
-  installed = join(modules, '@gravionlabs', 'cartouche');
-  mkdirSync(installed, { recursive: true });
-  execFileSync('tar', ['-xzf', join(project, filename), '-C', installed, '--strip-components=1']);
-  installDependencies(join(packageDir, 'node_modules'), join(installed, 'package.json'), modules);
+  installed = installPacked(project);
 
   writeFileSync(join(project, 'valid.uml.yaml'), VALID);
   writeFileSync(join(project, 'broken.uml.yaml'), BROKEN);
