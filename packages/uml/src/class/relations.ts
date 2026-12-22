@@ -6,6 +6,7 @@ import { type Ends, orthogonal } from '../svg/orthogonal';
 import type { ClassDiagramLayout } from './layout';
 import { CLASS_MARKERS, CLASS_RELATION_STYLES } from './markers';
 import type { ClassDiagram, Relation } from './model';
+import { MULTIPLICITY_ALONG } from './room';
 import { textSize } from './size';
 
 /** The radius of the corners of a line. */
@@ -14,9 +15,11 @@ export const CORNER = 8;
 const PARALLEL_GAP = 16;
 /** How much of a line stays visible at each end of a label that lies on it. */
 const VISIBLE = 6;
-/** How far from its place a text is looked for, and in which steps. */
+/** How far from its place a multiplicity is looked for, and in which steps. */
 const REACH = 240;
 const STEP = 4;
+/** How far from its line a label may stand, from the line to the nearest side of the label. */
+export const LABEL_REACH = 96;
 
 /** A label or a multiplicity of a relation, and where it goes. */
 export interface RelationText {
@@ -94,19 +97,32 @@ function placeAt(x: number, y: number, size: Size, anchor?: 'middle' | 'end'): P
 }
 
 /** Places above, below, left and right of a point, the nearest first. */
-function placesAround({ x, y }: Point, size: Size): Place[] {
+function placesAround(point: Point, size: Size): Place[] {
   const places: Place[] = [];
-  for (let gap = STEP; gap <= REACH; gap += STEP) {
-    const up = size.height / 2 + gap;
-    const aside = size.width / 2 + gap;
-    for (const [dx, dy] of [
+  for (let gap = STEP; gap <= REACH; gap += STEP) places.push(...placesAt(point, size, gap));
+  return places;
+}
+
+/** The places above, below, left and right of a point, `gap` away from it. */
+function placesAt({ x, y }: Point, size: Size, gap: number): Place[] {
+  const up = size.height / 2 + gap;
+  const aside = size.width / 2 + gap;
+  return (
+    [
       [0, -up],
       [0, up],
       [-aside, 0],
       [aside, 0],
-    ] as const) {
-      places.push(placeAt(x + dx, y + dy, size, 'middle'));
-    }
+    ] as const
+  ).map(([dx, dy]) => placeAt(x + dx, y + dy, size, 'middle'));
+}
+
+/** Places beside a line, the nearest first: at its middle, then towards its ends. */
+function besideLine(points: readonly Point[], size: Size): Place[] {
+  const along = [0.5, 0.25, 0.75].map((share) => pointAlong(points, share));
+  const places: Place[] = [];
+  for (let gap = STEP; gap <= LABEL_REACH; gap += STEP) {
+    for (const point of along) places.push(...placesAt(point, size, gap));
   }
   return places;
 }
@@ -115,18 +131,23 @@ const overlaps = (a: Rect, b: Rect): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 /**
- * The first place clear of `taken` and of the lines; else the first one clear of `taken`; else the
- * first one.
+ * The first place clear of `taken` and of the lines; else the first one clear of `taken`; else
+ * `otherwise`.
  */
-function freeOf(places: readonly Place[], taken: readonly Rect[], lines: readonly Rect[]): Place {
+function freeOf(
+  places: readonly Place[],
+  taken: readonly Rect[],
+  lines: readonly Rect[],
+  otherwise: Place = places[0]!,
+): Place {
   const clear = (rects: readonly Rect[]) => (place: Place) =>
     !rects.some((rect) => overlaps(place.box, rect));
-  return places.find(clear([...taken, ...lines])) ?? places.find(clear(taken)) ?? places[0]!;
+  return places.find(clear([...taken, ...lines])) ?? places.find(clear(taken)) ?? otherwise;
 }
 
 /**
  * The multiplicities beside the ends of the lines and the labels in their middle, clear of the cards
- * and of each other.
+ * and of each other. A label that finds no such place within `LABEL_REACH` stays on its line.
  */
 function relationTexts(
   routed: ClassRelationDrawing['relations'],
@@ -167,7 +188,7 @@ function relationTexts(
     const { label } = relation;
     if (!label) continue;
     const size = textSize(label);
-    const middle = middleOf(points);
+    const middle = pointAlong(points, 0.5);
     const onLine = placeAt(middle.x, middle.y, size, 'middle');
     const { x, y, width, height } = onLine.box;
     const wide = {
@@ -183,7 +204,7 @@ function relationTexts(
     const place =
       !hides && !taken.some((rect) => overlaps(onLine.box, rect))
         ? onLine
-        : freeOf(placesAround(middle, size), taken, segments);
+        : freeOf(besideLine(points, size), taken, segments, onLine);
     taken.push(place.box);
     const { box } = place;
     const { x: atX, y: atY } = place;
@@ -207,12 +228,13 @@ function relationTexts(
 function besideEnd(size: Size, end: Point, next: Point): Place[] {
   const upright = end.x === next.x;
   const away = Math.sign(upright ? next.y - end.y : next.x - end.x) || 1;
+  const down = MULTIPLICITY_ALONG.down + size.height / 2;
   const places = upright
     ? [
-        placeAt(end.x + 10, end.y + away * 14, size),
-        placeAt(end.x - 10, end.y + away * 14, size, 'end'),
+        placeAt(end.x + 10, end.y + away * down, size),
+        placeAt(end.x - 10, end.y + away * down, size, 'end'),
       ]
-    : [20, 4].flatMap((along) =>
+    : [MULTIPLICITY_ALONG.across, 4].flatMap((along) =>
         [-11, 11].map((aside) =>
           placeAt(end.x + away * along, end.y + aside, size, away < 0 ? 'end' : undefined),
         ),
@@ -220,9 +242,10 @@ function besideEnd(size: Size, end: Point, next: Point): Place[] {
   return [...places, ...placesAround(end, size)];
 }
 
-/** The point halfway along a line. */
-function middleOf(points: readonly Point[]): Point {
-  let rest = points.slice(1).reduce((sum, point, i) => sum + distance(points[i]!, point), 0) / 2;
+/** The point this share of its length along a line. */
+function pointAlong(points: readonly Point[], share: number): Point {
+  let rest =
+    share * points.slice(1).reduce((sum, point, i) => sum + distance(points[i]!, point), 0);
   for (let i = 1; i < points.length; i++) {
     const length = distance(points[i - 1]!, points[i]!);
     if (rest <= length) return toward(points[i - 1]!, points[i]!, rest);

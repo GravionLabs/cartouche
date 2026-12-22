@@ -196,12 +196,18 @@ describe('renderClassDiagramSvg', () => {
 
   it('keeps the multiplicity of the total nearer to Money than to OrderLine', () => {
     const { elements } = layoutClassDiagram(diagram);
-    const total = textsOf(renderClassDiagramSvg(diagram)).find(
-      ({ text, x }) => text === '1' && x > 500,
-    )!;
-    const line = elements.get('order-line')!;
-    const toMoney = elements.get('money')!.x - (total.x + total.width);
-    expect(toMoney).toBeLessThan(total.x - (line.x + line.width));
+    // The `1` of the composition stands above the card of Order, the other one beside Money.
+    const [total] = textsOf(renderClassDiagramSvg(diagram))
+      .filter(({ text }) => text === '1')
+      .sort((a, b) => b.x - a.x);
+    const away = (id: string) => {
+      const card = elements.get(id)!;
+      return Math.hypot(
+        Math.max(0, card.x - total!.x - total!.width, total!.x - card.x - card.width),
+        Math.max(0, card.y - total!.y - total!.height, total!.y - card.y - card.height),
+      );
+    };
+    expect(away('money')).toBeLessThan(away('order-line'));
   });
 
   it('keeps a label that fits its line on it, and moves one that would hide it', () => {
