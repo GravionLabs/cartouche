@@ -55,6 +55,7 @@ import {
 import { CanvasGroupTemplate, CanvasNodeTemplate } from './canvas-node-template';
 import { alongRoute, ROUTED, routedBuilder, sideOf } from './connection-lines';
 import { fitPadding } from './fit-padding';
+import { GridPreference } from './grid-preference';
 
 /** The radius of the corners of a line with a path. */
 const CORNER = 8;
@@ -73,6 +74,8 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
  * connections it is given. It fills its parent and knows no kind of diagram. Nodes and groups can
  * be dragged and, with the keyboard, reached, grabbed (Space) and moved; it only reports the move.
  *
+ * The grid is as {@link GridPreference} says.
+ *
  * In the injector of a document it keeps zoom, position and selection there, and comes back as it
  * was left. It marks the elements the document has findings about.
  *
@@ -85,7 +88,11 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
   imports: [FFlowModule, NgTemplateOutlet],
   templateUrl: './canvas.html',
   styleUrls: ['./canvas.css', './canvas-lines.css'],
-  host: { '(document:pointerup)': 'attach()', '(document:pointercancel)': 'attach()' },
+  host: {
+    '[class.cx-no-grid]': '!grid.shown()',
+    '(document:pointerup)': 'attach()',
+    '(document:pointercancel)': 'attach()',
+  },
   // The styles reach the elements f-flow draws; every rule starts with `cx-canvas`.
   encapsulation: ViewEncapsulation.None,
   providers: [
@@ -211,6 +218,8 @@ export class Canvas implements OnDestroy {
     }
     return anchors;
   });
+
+  protected readonly grid = inject(GridPreference);
 
   private readonly canvas = viewChild.required(FCanvasComponent);
   private readonly zoom = viewChild.required(FZoomDirective);

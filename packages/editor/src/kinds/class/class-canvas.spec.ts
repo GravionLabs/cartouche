@@ -87,8 +87,12 @@ describe('class diagram editor', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     await TestBed.inject(ApplicationRef).whenStable();
   };
+  /** On a busy machine f-flow takes longer than `settle`; before that it takes no input. */
+  const until = (check: () => void) => vi.waitFor(check, { timeout: 4000 });
   async function open(model: ClassDiagram = parseClassDiagram(SAMPLE)): Promise<OpenDocument> {
     const document = await registry.open(classDiagramEditor, { model, name: 'Orders' });
+    await settle();
+    await until(() => expect(canvas()['rendered']()).toBe(true));
     await settle();
     return document;
   }
@@ -201,13 +205,14 @@ describe('class diagram editor', () => {
     const document = await open();
     const { x, y } = rect(document, 'clock');
     document.injector.get(Selection).set(['clock']);
-    await settle();
+    // Space grabs what f-flow has selected.
+    await until(() => expect(node('Clock').classList).toContain('f-selected'));
 
     // Held: grab, move, and let go to drop.
     await press(' ');
     await press('ArrowRight');
     element.querySelector('f-flow')!.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
-    await settle();
+    await until(() => expect(classOf(document, 'clock').position).toBeDefined());
 
     expect(classOf(document, 'clock').position!.x).toBeGreaterThan(x);
     expect(classOf(document, 'clock').position!.y).toBe(y);

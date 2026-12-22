@@ -1,0 +1,45 @@
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--h-space-2);
+  width: 100%;
+  padding: var(--h-space-1) var(--h-space-2);
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--h-content-border-radius);
+  cursor: pointer;
+}
+
+.item:hover {
+  background: var(--h-surface-hover);
+}
+
+.item[aria-disabled='true'] {
+  color: var(--h-text-muted-color);
+  cursor: default;
+}
+
+/* The column of the icon, also where there is none. */
+.mark {
+  display: inline-flex;
+  flex: none;
+  width: 1.25rem;
+}
+
+.name {
+  flex: 1;
+}
+
+[role='group'] header {
+  padding: var(--h-space-2) var(--h-space-2) var(--h-space-1);
+  font-weight: 600;
+}
+
+hr {
+  margin: var(--h-space-1) 0;
+  border: 0;
+  border-top: 1px solid var(--h-content-border-color);
+}
