@@ -1,6 +1,6 @@
 # Format of entity-relationship diagrams, version 1
 
-No program opens these diagrams yet: `packages/er` reads, writes, checks and edits them, and layout and drawing follow.
+No program opens these diagrams yet: `packages/er` reads, writes, checks, edits, lays out and draws them.
 
 An entity-relationship diagram is one YAML file named `*.er.yaml`; for exchange it can also be [JSON](#json). It describes a logical model: entities, attributes with an optional data type, and relationships in crow's foot notation, without indexes and SQL ([ADR 0006](../adr/0006-entity-relationship-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [er-diagram.schema.json](er-diagram.schema.json) describes the same fields for editors.
 
@@ -92,6 +92,12 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `cardinality` | yes | `from` and `to`, both required |
 
 Each end of `cardinality` says how many of the entity at that end take part: `one`, `zero-or-one`, `many` (one or more) or `zero-or-many`. In the sample, an order belongs to one customer, and a customer has any number of orders.
+
+## Drawing
+
+Entities without a `position` are placed in layers, in the `direction` and `spacing` of the diagram, to the right of those with one. An entity is a card with its name and one row per attribute: `PK` (key), `FK` (foreign key) and `U` (unique), the name, and the type at the right. A `?` behind the name marks an optional attribute. The attributes of the key come first, with a line after them.
+
+A relationship ends in a crow's foot sign on each card: two bars for `one`, a circle and a bar for `zero-or-one`, a bar and a foot for `many`, a circle and a foot for `zero-or-many`. A relationship of an entity to itself is a loop at the top right corner of its card. A relationship to an entity that does not exist is not drawn.
 
 ## Reading
 

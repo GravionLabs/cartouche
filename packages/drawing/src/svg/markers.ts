@@ -24,19 +24,21 @@ export const OPEN_ARROW = {
 } as const satisfies Marker;
 
 /**
- * The `<marker>` elements, for a `<defs>`. The id of each is `idPrefix`, then `uml-` and its name.
+ * The `<marker>` elements, for a `<defs>`. The id of each is `idPrefix`, then `namespace`, `-` and its
+ * name.
  * The colors are any CSS or SVG paint.
  */
 export function markerDefs(
   markers: Readonly<Record<string, Marker>>,
   idPrefix: string,
   colors: { readonly line: string; readonly hollow: string },
+  namespace = 'uml',
 ): string {
   return Object.entries(markers)
     .map(([name, { width, height, refX, refY, path, fill }]) => {
       const paint = fill === 'none' ? 'none' : colors[fill];
       return (
-        `<marker id="${escapeXml(idPrefix)}uml-${name}" viewBox="0 0 ${width} ${height}" refX="${refX}" refY="${refY}"` +
+        `<marker id="${escapeXml(idPrefix)}${namespace}-${name}" viewBox="0 0 ${width} ${height}" refX="${refX}" refY="${refY}"` +
         ` markerWidth="${width}" markerHeight="${height}" markerUnits="userSpaceOnUse" orient="auto">` +
         `<path d="${path}" fill="${paint}" stroke="${colors.line}" stroke-width="1.5"/></marker>`
       );
@@ -49,4 +51,5 @@ export const markerAttribute = (
   place: 'start' | 'end',
   name: string | undefined,
   idPrefix: string,
-): string => (name ? ` marker-${place}="url(#${escapeXml(idPrefix)}uml-${name})"` : '');
+  namespace = 'uml',
+): string => (name ? ` marker-${place}="url(#${escapeXml(idPrefix)}${namespace}-${name})"` : '');

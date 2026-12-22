@@ -6,10 +6,11 @@ How fast the core functions of Cartouche must stay on large diagrams, and how th
 
 `pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh`, so CI runs it too. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`.
 
-`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid and Markdown exporters at 500. The diagrams come from `packages/uml/src/testing/large.ts`, the same on every run:
+`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid and Markdown exporters at 500. `parse`, `serialize`, `layout`, `svg` and the two exporters of `erDiagramKind` are measured at 200 entities. The diagrams come from `packages/uml/src/testing/large.ts` and `packages/er/src/testing/large.ts`, the same on every run:
 
 - **Class diagrams:** packages of ten classes, 7 members per class (4 attributes, 3 methods), 1.3 relations per class of all six kinds between random classes, no positions.
 - **Sequence diagrams:** 12 participants, calls with their replies, `alt`, `loop`, `opt` and `par` fragments nested three deep, a note after every tenth message.
+- **Entity-relationship diagrams:** 6 attributes per entity, 1.3 relationships per entity between random entities, one in 20 of them also to itself, every other relationship with a label, no positions.
 
 Each measurement is the median of 5 runs after 2 warm-up runs and prints one `perf:` line with its number. Above its budget it fails; above 70 % of it it passes with a warning (`::warning`, shown on the CI run).
 
@@ -54,6 +55,19 @@ Milliseconds, set on 2026-12-22. "Seen" is the highest median of the runs on a d
 | svg | 1.1 / **50** | 2 / **50** | 4.3 / **50** |
 | Mermaid | – | – | 1.1 / **50** |
 | Markdown | – | – | 1 / **50** |
+
+### Entity-relationship diagrams
+
+Set with the layout and drawing ([#213](https://github.com/GravionLabs/cartouche/issues/213)) on a developer machine (16 cores, load average 9 to 12).
+
+| Function | 200: seen / budget |
+| :-- | --: |
+| parse | 123 / **370** |
+| serialize | 30 / **90** |
+| layout | 11 / **50** |
+| svg | 17 / **60** |
+| Mermaid | 1.5 / **50** |
+| Markdown | 1.9 / **50** |
 
 ### Browser
 

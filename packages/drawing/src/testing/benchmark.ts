@@ -7,13 +7,13 @@ import { expectWithinBudget, measure } from './perf';
 export const OPERATIONS = ['parse', 'serialize', 'validate', 'layout', 'svg'] as const;
 export const EXPORTS = ['mermaid', 'markdown'] as const;
 
-/** Milliseconds by operation. */
-export type Budgets = Readonly<Record<(typeof OPERATIONS)[number], number>> &
-  Partial<Readonly<Record<(typeof EXPORTS)[number], number>>>;
+/** Milliseconds by operation; `validate` only for a kind that has it. */
+export type Budgets = Readonly<Record<Exclude<(typeof OPERATIONS)[number], 'validate'>, number>> &
+  Partial<Readonly<Record<'validate' | (typeof EXPORTS)[number], number>>>;
 
 /** Measures the core functions of a kind, and its exporters where a budget is given. */
 export function benchmark<T, L extends DiagramLayout>(
-  kind: DiagramKind<T, L>,
+  kind: Omit<DiagramKind<T, L>, 'validate'> & Partial<Pick<DiagramKind<T, L>, 'validate'>>,
   size: string,
   model: T,
   budgets: Budgets,
@@ -23,7 +23,7 @@ export function benchmark<T, L extends DiagramLayout>(
     const run: Record<(typeof OPERATIONS)[number], () => unknown> = {
       parse: () => kind.parse(text),
       serialize: () => kind.serialize(model),
-      validate: () => kind.validate(model),
+      validate: () => kind.validate!(model),
       layout: () => kind.layout(model),
       svg: () => kind.svg(model, {}),
     };
@@ -31,8 +31,10 @@ export function benchmark<T, L extends DiagramLayout>(
       expectWithinBudget(`${kind.id}, ${size}: ${name}`, measure(fn), budget);
 
     for (const name of OPERATIONS) {
+      const budget = budgets[name];
+      if (budget === undefined) continue;
       it(`${name} is within its budget`, () => {
-        expect(() => check(name, run[name], budgets[name])).not.toThrow();
+        expect(() => check(name, run[name], budget)).not.toThrow();
       });
     }
     for (const name of EXPORTS) {

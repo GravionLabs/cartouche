@@ -1,6 +1,6 @@
 // Budgets in milliseconds: docs/specs/performance-budgets.md, which says how to set one.
 
-import { benchmark } from '../testing/benchmark';
+import { benchmark } from '@gravionlabs/cartouche-drawing/testing/benchmark';
 import { largeClassDiagram } from '../testing/large';
 import { classDiagramKind } from './kind';
 

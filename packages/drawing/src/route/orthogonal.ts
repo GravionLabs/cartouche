@@ -1,5 +1,5 @@
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
-import { distance } from '@gravionlabs/cartouche-drawing';
+import { distance } from '../svg/markup';
 import { RectIndex } from './rect-index';
 
 /** How far a line that goes around something runs straight out of a side before it turns. */
@@ -28,6 +28,8 @@ export function orthogonal(
   shift = 0,
   straight: Ends = { start: 0, end: 0 },
 ): readonly Point[] {
+  // Overlapping cards can put both ends on one point; there is nothing to turn.
+  if (start.x === end.x && start.y === end.y) return [start, end];
   const vertical = (point: Point, rect: Rect): boolean => {
     const level = point.y === rect.y || point.y === rect.y + rect.height;
     const upright = point.x === rect.x || point.x === rect.x + rect.width;

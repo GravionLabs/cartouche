@@ -1,0 +1,104 @@
+kind: er-diagram
+version: 1
+name: Shop
+description: What a shop keeps about its orders.
+entities:
+  - id: customer
+    name: Customer
+    color: blue
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: email
+        type: text
+        unique: true
+      - name: phone
+        optional: true
+  - id: address
+    name: Address
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: customer_id
+        type: uuid
+        foreign: true
+      - name: street
+        type: text
+  - id: order
+    name: Order
+    color: '#aa5500'
+    attributes:
+      - name: placed_at
+        type: timestamp
+      - name: id
+        type: uuid
+        key: true
+      - name: customer_id
+        type: uuid
+        foreign: true
+      - name: address_id
+        type: uuid
+        foreign: true
+        optional: true
+  - id: order-line
+    name: OrderLine
+    attributes:
+      - name: order_id
+        type: uuid
+        key: true
+        foreign: true
+      - name: product_id
+        type: uuid
+        key: true
+        foreign: true
+      - name: quantity
+        type: integer
+  - id: product
+    name: Product
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: sku
+        type: text
+        unique: true
+relationships:
+  - id: customer-orders
+    from: customer
+    to: order
+    label: places
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: customer-addresses
+    from: customer
+    to: address
+    label: lives at
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: order-address
+    from: address
+    to: order
+    label: ships to
+    cardinality:
+      from: zero-or-one
+      to: zero-or-many
+  - id: order-lines
+    from: order
+    to: order-line
+    label: contains
+    identifying: true
+    cardinality:
+      from: one
+      to: many
+  - id: product-lines
+    from: product
+    to: order-line
+    label: is ordered in
+    identifying: true
+    cardinality:
+      from: one
+      to: zero-or-many

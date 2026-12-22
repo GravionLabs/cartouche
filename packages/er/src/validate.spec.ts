@@ -122,6 +122,7 @@ describe('validation of entity-relationship diagrams', () => {
   });
 
   it('is what the kind offers', () => {
-    expect(erDiagramKind.validate).toBe(validateErDiagram);
+    const model = diagram({ entities: [entity('a', { attributes: [] })] });
+    expect(erDiagramKind.validate(model)).toEqual(validateErDiagram(model));
   });
 });
