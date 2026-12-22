@@ -134,6 +134,11 @@ export class SessionSync {
     clearTimeout(this.timer);
     this.timer = undefined;
     const before = this.open();
+    // What is selected was selected in this model; typed text read below may move the ids.
+    const selected = before && {
+      model: before.store.model(),
+      ids: before.injector.get(Selection).ids(),
+    };
     const typed = this.typed();
     typed?.flush();
     const unapplied = typed?.unapplied() ?? false;
@@ -169,9 +174,14 @@ export class SessionSync {
     // The source panel shows the text of the host, with what the model does not say.
     injector.get(SourceDraft).kept = { text: lines(host.text), model: this.base };
     const selection = injector.get(Selection);
-    const elements = store.kind.layout(store.model()).elements;
-    const kept = selection.ids().filter((id) => elements.has(id));
-    if (kept.length !== selection.ids().length) selection.set(kept);
+    // In a new document nothing is selected yet.
+    if (selected && document === before) {
+      const elements = store.kind.layout(store.model()).elements;
+      const ids = store.kind.carry?.(selected.model, store.model(), selected.ids) ?? selected.ids;
+      const kept = ids.filter((id) => elements.has(id));
+      const now = selection.ids();
+      if (kept.length !== now.length || kept.some((id, i) => id !== now[i])) selection.set(kept);
+    }
     this.broken.set(null);
     this.failure.set(null);
     this.open.set(document);

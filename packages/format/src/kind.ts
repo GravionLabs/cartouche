@@ -86,6 +86,12 @@ export interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
 
   pathOf(model: T, elementId: string): DocumentPath | undefined;
   elementAt(model: T, path: DocumentPath): string | undefined;
+  /**
+   * The element ids in `to`, a newer model of the same document, of the elements that `ids` name in
+   * `from`. An element that is gone, or cannot be told from another for sure, is left out. For a
+   * kind whose ids do not all hold across models; without it, an id names the same element in each.
+   */
+  carry?(from: T, to: T, ids: readonly string[]): readonly string[];
 
   svg(model: T, options: SvgOptions): string;
   readonly exporters: readonly Exporter<T>[];

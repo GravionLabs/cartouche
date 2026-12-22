@@ -5,6 +5,7 @@ import { FCanvasComponent } from '@foblex/flow';
 import { DiagramFormatError, readYaml, writeYaml } from '@gravionlabs/cartouche-format';
 import { classDiagramEditor } from '../kinds/class/class-diagram-editor';
 import { sequenceEditor } from '../kinds/sequence';
+import { SequenceCanvas } from '../kinds/sequence/sequence-canvas';
 import type { DocumentStore } from '../documents/document-store';
 import { provideEditorKinds } from '../documents/editor-kind';
 import { SESSION_PAUSE } from '../documents/session-sync';
@@ -12,6 +13,7 @@ import { addBox, BoxCanvas, boxEditor, boxKind, type Boxes } from '../documents/
 import { type DocumentSession, HostError, type SessionDocument } from '../host/host';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
+import { Selection } from '../documents/view-state';
 import { CODE_EDITOR_FACTORY, type CodeEditorOptions } from '../source/code-editor';
 import { SOURCE_DEBOUNCE_MS } from '../source/source-sync';
 import { SessionEditor } from './session-editor';
@@ -257,6 +259,47 @@ describe('SessionEditor', () => {
     await sent();
     expect(session.edits).toEqual([]);
     expect(messages()).toBe('');
+  });
+
+  it('keeps the selected fragment and note of a sequence diagram when they move', async () => {
+    const sequence = (messages: string[], notes: string[]) =>
+      [
+        'kind: sequence-diagram',
+        'version: 1',
+        'name: S',
+        'participants:',
+        '  - { id: a, name: A, kind: actor }',
+        'messages:',
+        ...messages.map((message) => `  - ${message}`),
+        'notes:',
+        ...notes.map((note) => `  - { on: a, text: ${note} }`),
+        '',
+      ].join('\n');
+    const first = '{ id: m1, from: a, to: a, kind: sync }';
+    const loop = '{ fragment: loop, messages: [{ id: m2, from: a, to: a, kind: sync }] }';
+    const added = '{ id: m3, from: a, to: a, kind: sync }';
+    await start(sequence([first, loop], ['one', 'two']));
+    const selection = fixture.debugElement
+      .query(By.directive(SequenceCanvas))
+      .injector.get(Selection);
+    selection.set(['@messages[1]', '@notes[1]']);
+    await settle();
+
+    host.changeDocument(sequence([added, first, loop], ['zero', 'one', 'two']));
+    await settle();
+
+    expect(selection.ids()).toEqual(['@messages[2]', '@notes[2]']);
+
+    selection.set(['@notes[2]']);
+    host.changeDocument(sequence([added, first, loop], ['two', 'zero', 'one']));
+    await settle();
+    press('Delete');
+    await sent();
+
+    const written = (await session.read()).text;
+    expect(written).not.toContain('two');
+    expect(written).toContain('zero');
+    expect(written).toContain('one');
   });
 
   it('ignores a change that arrives late or twice', async () => {
