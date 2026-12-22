@@ -1,0 +1,38 @@
+<f-flow fDraggable (fFullRendered)="onRendered()">
+  <f-background>
+    <f-circle-pattern />
+  </f-background>
+  <f-canvas fZoom [fZoomMinimum]="0.1" [fZoomMaximum]="2">
+    @for (connection of connections(); track connection.id) {
+      <f-connection
+        [fConnectionId]="connection.id"
+        [fSourceId]="connection.sourceId"
+        [fTargetId]="connection.targetId"
+        [fBehavior]="behavior"
+      />
+    }
+    @for (node of nodes(); track node.id) {
+      <div
+        fNode
+        fConnector
+        fConnectorType="source-target"
+        [fConnectorId]="node.id"
+        [fNodeId]="node.id"
+        [fNodePosition]="node.position"
+      >
+        @if (nodeTemplate(); as content) {
+          <ng-container *ngTemplateOutlet="content.template; context: { $implicit: node }" />
+        }
+      </div>
+    }
+  </f-canvas>
+</f-flow>
+<div class="cx-canvas-controls" role="group" aria-label="View">
+  <button hx-button type="button" variant="outlined" aria-label="Zoom in" (click)="zoomIn()">
+    +
+  </button>
+  <button hx-button type="button" variant="outlined" aria-label="Zoom out" (click)="zoomOut()">
+    −
+  </button>
+  <button hx-button type="button" variant="outlined" (click)="fit()">Fit</button>
+</div>

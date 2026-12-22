@@ -10,3 +10,6 @@ dist/
 !/.agents/config.json
 !/.agents/lessons/
 /.claude/worktrees/
+
+# copied from assets/icon by apps/web/copy-icons.mjs
+/apps/web/public/icon*.svg

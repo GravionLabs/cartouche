@@ -1,0 +1,48 @@
+cx-canvas {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* The default theme of f-flow, driven by the Helix tokens, so it follows light and dark. */
+cx-canvas,
+cx-canvas f-flow {
+  --ff-flow-background-color: var(--h-surface-panel);
+  --ff-canvas-background-color: transparent;
+  --ff-background-dot-color: var(--h-form-field-border-color);
+  --ff-node-width: auto;
+  --ff-node-min-height: 0;
+  --ff-node-padding: 0;
+  --ff-node-border-color: var(--h-content-border-color);
+  --ff-node-border-color-selected: var(--h-primary-color);
+  --ff-node-border-radius: var(--h-content-border-radius);
+  --ff-node-background-color: var(--h-surface-card);
+  --ff-node-color: var(--h-text-color);
+  --ff-connection-color: var(--h-text-muted-color);
+  --ff-connection-width: 1.5px;
+  --ff-selection-area-color: var(--h-highlight-background);
+  --ff-selection-area-border-color: var(--h-primary-color);
+}
+
+/* Connections are not reassigned yet, so the handles at their ends stay hidden. */
+cx-canvas .f-connection-drag-handle {
+  display: none;
+}
+
+cx-canvas f-flow {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+cx-canvas .cx-canvas-controls {
+  position: absolute;
+  right: var(--h-space-4);
+  bottom: var(--h-space-4);
+  display: flex;
+  gap: var(--h-space-1);
+  background: var(--h-surface-panel);
+  border-radius: var(--h-content-border-radius);
+}

@@ -1,0 +1,15 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+hx-app-shell {
+  height: 100%;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--h-space-2);
+  padding-inline: var(--h-space-2);
+}

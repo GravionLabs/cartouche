@@ -1,0 +1,51 @@
+import { ApplicationRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { App } from './app';
+import { appConfig } from './app.config';
+
+// jsdom has no ResizeObserver; the frame and f-flow use it.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
+
+describe('App', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    document.documentElement.className = '';
+    TestBed.configureTestingModule({ providers: appConfig.providers });
+  });
+
+  async function render(): Promise<HTMLElement> {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    return fixture.nativeElement;
+  }
+
+  it('shows the frame with the icon', async () => {
+    const element = await render();
+
+    expect(element.querySelector('hx-app-shell hx-app-toolbar')).not.toBeNull();
+    expect(element.querySelector('img.logo')?.getAttribute('src')).toBe('icon.svg');
+  });
+
+  it('switches from the system theme to light, dark and back', async () => {
+    const element = await render();
+    const button = element.querySelector('button.theme') as HTMLButtonElement;
+    const click = async () => {
+      button.click();
+      await TestBed.inject(ApplicationRef).whenStable();
+    };
+
+    expect(button.textContent?.trim()).toBe('Theme: System');
+    await click();
+    expect(button.textContent?.trim()).toBe('Theme: Light');
+    expect(document.documentElement.classList).not.toContain('app-dark');
+    await click();
+    expect(button.textContent?.trim()).toBe('Theme: Dark');
+    expect(document.documentElement.classList).toContain('app-dark');
+    await click();
+    expect(button.textContent?.trim()).toBe('Theme: System');
+  });
+});

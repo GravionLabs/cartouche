@@ -5,6 +5,15 @@ packages:
 # A dependency with an install script must be decided here, as `true` (it may run) or `false` (it may not), with a
 # reason. pnpm refuses an undecided one.
 strictDepBuilds: true
+allowBuilds:
+  # File watching of the Angular builds (`ng serve`); the script selects the prebuilt binary.
+  '@parcel/watcher': true
+  # The platform binary of esbuild, which runs in Angular's build.
+  esbuild: true
+  # The native key-value store of Angular's build cache; the script selects the prebuilt binary.
+  lmdb: true
+  # Optional native speed-up of msgpackr (used by lmdb); the script selects the prebuilt binary.
+  msgpackr-extract: true
 
 # 7 days, in minutes: a younger release reaches neither the lockfile nor an install.
 minimumReleaseAge: 10080

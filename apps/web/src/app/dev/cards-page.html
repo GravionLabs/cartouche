@@ -1,0 +1,17 @@
+<cx-canvas [nodes]="diagram().nodes" [connections]="diagram().connections">
+  <ng-template cxNode [cxNodeOf]="diagram().nodes" let-card>
+    <div class="card">
+      <div class="title">{{ card.name }}</div>
+      <ul>
+        @for (attribute of card.attributes; track attribute) {
+          <li>{{ attribute }}</li>
+        }
+      </ul>
+      <ul>
+        @for (operation of card.operations; track operation) {
+          <li>{{ operation }}</li>
+        }
+      </ul>
+    </div>
+  </ng-template>
+</cx-canvas>
