@@ -17,6 +17,9 @@ hero:
       link: /guide/
       variant: secondary
 features:
+  - title: Editor in the browser
+    details: Draw and edit both kinds, with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid and Markdown.
+    link: /guide/
   - title: Class diagrams
     details: Packages, classes, attributes, methods and six kinds of relations, with stereotypes, notes and colors.
     link: /specs/class-diagram-format/
@@ -27,8 +30,11 @@ features:
     details: One YAML file per diagram that diffs and reviews like code. Saving the same diagram gives the same bytes.
     link: /guide/getting-started/#write-a-diagram
   - title: Checks and pictures
-    details: The command line finds mistakes with file and line. The library lays diagrams out and writes SVG, Mermaid and Markdown.
+    details: The command line finds mistakes with file and line and exports SVG, PNG, Mermaid and Markdown.
     link: /guide/getting-started/#check-it
+  - title: Coding agents
+    details: A skill lets an agent write a diagram, check it and export the picture.
+    link: /guide/agents/
 ---
 
 ## The editor
