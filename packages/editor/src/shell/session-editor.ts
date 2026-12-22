@@ -1,0 +1,143 @@
+import { NgComponentOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  DOCUMENT,
+  effect,
+  ElementRef,
+  inject,
+  inputBinding,
+  outputBinding,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { HxButton, HxTooltip } from '@gravionlabs/helix-ui';
+import { CanvasControls } from '../canvas/canvas-controls';
+import { CoversCanvas } from '../canvas/covers-canvas';
+import type { OpenDocument } from '../documents/document-registry';
+import { SessionSync, type TypedText } from '../documents/session-sync';
+import { Selection } from '../documents/view-state';
+import { ShortcutsDialog } from '../shortcuts/shortcuts-dialog';
+import { kindShortcuts, mayRun, SHORTCUTS, shortcutOf } from '../shortcuts/shortcuts';
+import { DiagramDetails } from './diagram-details';
+import { Icon } from './icon';
+import { LazyPart } from './lazy-part';
+import { SOURCE_PANEL } from './source-panel-loader';
+import { SourcePanelState } from './source-panel-state';
+import { SourceResizer } from './source-resizer';
+import { EditorToolbar } from './toolbar';
+
+/** Of the shell alone: files, tabs, and undo and redo, which the host has. */
+const HOSTED = SHORTCUTS.filter(
+  ({ id, group }) => group !== 'File' && group !== 'Documents' && id !== 'undo' && id !== 'redo',
+);
+
+/**
+ * The editor of a document that the host owns (the ability `document-session`), in place of the
+ * `Shell`: canvas, inspector, toolbar, problems and source panel of that one document. There are no
+ * tabs, files or drafts, and undo, redo and saving are left to the host; their keys are not caught.
+ * It fills its parent.
+ */
+@Component({
+  selector: 'cx-session-editor',
+  imports: [
+    CoversCanvas,
+    DiagramDetails,
+    EditorToolbar,
+    HxButton,
+    HxTooltip,
+    Icon,
+    LazyPart,
+    NgComponentOutlet,
+    ShortcutsDialog,
+    SourceResizer,
+  ],
+  providers: [SessionSync],
+  templateUrl: './session-editor.html',
+  styleUrls: ['./shell.css', './session-editor.css'],
+  host: { '(document:keydown)': 'onKey($event)' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SessionEditor {
+  protected readonly sync = inject(SessionSync);
+  protected readonly source = inject(SourcePanelState);
+  private readonly document = inject(DOCUMENT);
+  private readonly dialog = viewChild.required(ShortcutsDialog);
+  private readonly lazy = viewChild<LazyPart>('sourceLazy');
+  private readonly toggle = viewChild<unknown, ElementRef<HTMLButtonElement>>('sourceToggle', {
+    read: ElementRef,
+  });
+
+  protected readonly sourcePanel = inject(SOURCE_PANEL);
+  protected readonly toolbarMenus = () => import('./toolbar-menus').then((m) => m.ToolbarMenus);
+  protected readonly menuBindings = [inputBinding('document', () => this.shown()[0])];
+  protected readonly panelBindings = [
+    inputBinding('document', () => this.shown()[0]),
+    inputBinding('history', () => false),
+    outputBinding('closed', () => this.closeSource()),
+  ];
+
+  /** The document as a list, so that another one gets another editor; empty while unreadable. */
+  protected readonly shown = computed(() => {
+    const document = this.sync.document();
+    return document && !this.sync.unreadable() ? [document] : [];
+  });
+
+  protected readonly shortcuts = computed(() => [
+    ...HOSTED,
+    ...kindShortcuts(this.sync.document()?.commands ?? []),
+  ]);
+
+  constructor() {
+    this.sync.typed = () => this.lazy()?.instance() as TypedText | undefined;
+    effect(() => {
+      this.sync.document()?.store.model();
+      untracked(() => this.sync.modelChanged());
+    });
+    void this.sync.start();
+    const leave = () => {
+      this.sync.typed()?.flush();
+      this.sync.flush();
+    };
+    this.document.defaultView?.addEventListener('pagehide', leave);
+    inject(DestroyRef).onDestroy(() => {
+      this.document.defaultView?.removeEventListener('pagehide', leave);
+      this.sync.close();
+    });
+  }
+
+  protected onKey(event: KeyboardEvent): void {
+    // Before the host saves or undoes, it gets what was just done. The key stays the host's.
+    if (event.ctrlKey || event.metaKey) {
+      this.sync.typed()?.flush();
+      this.sync.flush();
+    }
+    const shortcut = shortcutOf(event, this.shortcuts());
+    if (shortcut?.id !== 'shortcuts') return;
+    event.preventDefault();
+    if (mayRun(event, shortcut, this.document)) this.showShortcuts();
+  }
+
+  protected showShortcuts(): void {
+    this.dialog().open();
+  }
+
+  protected retry(): void {
+    void this.sync.start();
+  }
+
+  protected controlsOf(document: OpenDocument) {
+    return document.injector.get(CanvasControls);
+  }
+
+  protected selectionOf(document: OpenDocument) {
+    return document.injector.get(Selection);
+  }
+
+  protected closeSource(): void {
+    this.source.setOpen(false);
+    this.toggle()?.nativeElement.focus();
+  }
+}

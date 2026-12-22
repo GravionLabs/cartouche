@@ -1,0 +1,473 @@
+import { ApplicationRef } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { FCanvasComponent } from '@foblex/flow';
+import { DiagramFormatError, readYaml, writeYaml } from '@gravionlabs/cartouche-format';
+import { classDiagramEditor } from '../kinds/class/class-diagram-editor';
+import { sequenceEditor } from '../kinds/sequence';
+import { SequenceCanvas } from '../kinds/sequence/sequence-canvas';
+import type { DocumentStore } from '../documents/document-store';
+import { provideEditorKinds } from '../documents/editor-kind';
+import { SESSION_PAUSE } from '../documents/session-sync';
+import { addBox, BoxCanvas, boxEditor, boxKind, type Boxes } from '../documents/testing-kind';
+import { type DocumentSession, HostError, type SessionDocument } from '../host/host';
+import { HOST } from '../host/host-token';
+import { MemoryHost } from '../host/memory-host';
+import { Selection } from '../documents/view-state';
+import { CODE_EDITOR_FACTORY, type CodeEditorOptions } from '../source/code-editor';
+import { SOURCE_DEBOUNCE_MS } from '../source/source-sync';
+import { SessionEditor } from './session-editor';
+
+// jsdom has no ResizeObserver; f-flow uses it to track node sizes.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
+
+/** The boxes as YAML, as the reader of the files takes YAML alone. */
+const yamlBoxes: typeof boxEditor = {
+  ...boxEditor,
+  load: async () => ({
+    ...(await boxEditor.load()),
+    kind: {
+      ...boxKind,
+      parse: (text) => {
+        const { title, boxes } = readYaml(text) as Boxes;
+        if (!title) throw new DiagramFormatError('The title is missing.', ['title']);
+        return { model: { title, boxes }, notes: [] };
+      },
+      serialize: ({ title, boxes }) => writeYaml({ kind: 'boxes', title, boxes }),
+    },
+  }),
+};
+
+/** The text of a box diagram. */
+const text = (title: string, ...boxes: string[]) => writeYaml({ kind: 'boxes', title, boxes });
+
+/**
+ * The session of a `MemoryHost`, watched: it records the edits, can hold back their answers and can
+ * deliver a change again, as a slow line between editor and host would.
+ */
+function watched(host: MemoryHost) {
+  const inner = host.session!;
+  const edits: { text: string; version: number }[] = [];
+  const listeners = new Set<(document: SessionDocument) => void>();
+  let gate: Promise<void> | undefined;
+  let release = () => {};
+  const session: DocumentSession = {
+    read: () => inner.read(),
+    onChange: (changed) => {
+      listeners.add(changed);
+      const stop = inner.onChange(changed);
+      return () => {
+        listeners.delete(changed);
+        stop();
+      };
+    },
+    edit: async (text, version) => {
+      edits.push({ text, version });
+      await gate;
+      return inner.edit(text, version);
+    },
+  };
+  Object.defineProperty(host, 'session', { value: session });
+  return {
+    edits,
+    deliver: (document: SessionDocument) => listeners.forEach((changed) => changed(document)),
+    holdEdits: () => void (gate = new Promise<void>((resolve) => (release = resolve))),
+    releaseEdits: () => release(),
+    read: () => inner.read(),
+  };
+}
+
+describe('SessionEditor', () => {
+  let fixture: ComponentFixture<SessionEditor>;
+  let element: HTMLElement;
+  let host: MemoryHost;
+  let session: ReturnType<typeof watched>;
+  let typing: CodeEditorOptions | undefined;
+  let shownText: string;
+
+  const settle = async (ms = 50) => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    await TestBed.inject(ApplicationRef).whenStable();
+  };
+  const sent = () => settle(SESSION_PAUSE + 100);
+
+  async function start(document: string) {
+    host = new MemoryHost({ abilities: ['document-session'], document });
+    session = watched(host);
+    typing = undefined;
+    const codeEditor = async (_: HTMLElement, options: CodeEditorOptions) => {
+      typing = options;
+      shownText = options.text;
+      const ignore = () => {};
+      return {
+        setText: (text: string) => void (shownText = text),
+        showError: ignore,
+        mark: ignore,
+        scrollTo: ignore,
+        reveal: ignore,
+        destroy: ignore,
+      };
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: HOST, useValue: host },
+        { provide: CODE_EDITOR_FACTORY, useValue: codeEditor },
+        provideEditorKinds(yamlBoxes, classDiagramEditor, sequenceEditor),
+      ],
+    });
+    fixture = TestBed.createComponent(SessionEditor);
+    element = fixture.nativeElement;
+    await vi.waitFor(async () => {
+      await settle();
+      expect(element.querySelector('cx-editor-toolbar, .unreadable')).not.toBeNull();
+    });
+  }
+
+  const canvas = () => fixture.debugElement.query(By.directive(BoxCanvas)).injector.get(BoxCanvas);
+  const store = () => canvas().store as DocumentStore<Boxes>;
+  const add = (id: string) => store().apply(addBox(id));
+  const boxes = () => store().model().boxes;
+  const messages = () => element.querySelector('.messages')?.textContent ?? '';
+  const openSource = async () => {
+    element.querySelector<HTMLButtonElement>('.source-toggle')!.click();
+    await vi.waitFor(async () => {
+      await settle();
+      expect(typing).toBeDefined();
+    });
+  };
+  const press = (key: string, init: KeyboardEventInit = {}) => {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    document.body.dispatchEvent(event);
+    return event;
+  };
+
+  it('shows the document of the host with canvas, inspector, toolbar, problems and source', async () => {
+    await start(text('Draft', 'a', 'bad'));
+    await openSource();
+
+    expect(element.querySelector('cx-box-canvas')).not.toBeNull();
+    expect(element.querySelector('cx-box-inspector')).not.toBeNull();
+    expect(element.querySelector('[data-action=problems]')?.getAttribute('aria-label')).toContain(
+      '1 error, 1 hint',
+    );
+    expect(shownText).toBe(text('Draft', 'a', 'bad'));
+    expect(element.querySelector('cx-document-tabs, cx-draft-banner, [data-file]')).toBeNull();
+    expect(session.edits).toEqual([]);
+  });
+
+  it.each([
+    [
+      'class',
+      'kind: class-diagram\nversion: 1\nname: C\nclasses:\n  - id: a\n    name: A\n',
+      'cx-class-canvas',
+    ],
+    [
+      'sequence',
+      'kind: sequence-diagram\nversion: 1\nname: S\nparticipants:\n  - id: a\n    name: A\n    kind: actor\n',
+      'cx-sequence-canvas',
+    ],
+  ])('shows a %s diagram', async (_, text, selector) => {
+    await start(text);
+
+    expect(element.querySelector('.unreadable')?.textContent ?? '').toBe('');
+    expect(element.querySelector(selector)).not.toBeNull();
+    await sent();
+    expect(session.edits).toEqual([]);
+  });
+
+  it('sends quick changes as one edit, on the version they were made on', async () => {
+    await start(text('T', 'a'));
+
+    add('b');
+    await settle();
+    add('c');
+    await sent();
+
+    expect(session.edits).toEqual([{ text: text('T', 'a', 'b', 'c'), version: 1 }]);
+    add('d');
+    await sent();
+    expect(session.edits[1]).toEqual({ text: text('T', 'a', 'b', 'c', 'd'), version: 2 });
+  });
+
+  it('sends no edit for a change that was taken back before it was sent', async () => {
+    await start(text('T', 'a'));
+
+    add('b');
+    store().undo();
+    await sent();
+
+    expect(session.edits).toEqual([]);
+  });
+
+  it('sends what is typed in the source panel after the typing pauses', async () => {
+    await start(text('T', 'a'));
+    await openSource();
+
+    typing!.onChange(text('T', 'a', 'b'));
+    await settle(20);
+    typing!.onChange(text('T', 'a', 'bc'));
+    await settle(SOURCE_DEBOUNCE_MS + SESSION_PAUSE + 100);
+
+    expect(session.edits).toEqual([{ text: text('T', 'a', 'bc'), version: 1 }]);
+  });
+
+  it('waits for an edit before it sends the next one', async () => {
+    await start(text('T', 'a'));
+    session.holdEdits();
+    add('b');
+    await sent();
+    add('c');
+    await sent();
+    expect(session.edits).toHaveLength(1);
+
+    session.releaseEdits();
+    await sent();
+
+    expect(session.edits).toEqual([
+      { text: text('T', 'a', 'b'), version: 1 },
+      { text: text('T', 'a', 'b', 'c'), version: 2 },
+    ]);
+    expect(messages()).toBe('');
+  });
+
+  it('takes a change of the host and keeps selection, zoom and position', async () => {
+    await start(text('T', 'a', 'b'));
+    const flow = () =>
+      fixture.debugElement.query(By.directive(FCanvasComponent)).injector.get(FCanvasComponent);
+    const before = flow();
+    before.transform.position = { x: 120, y: 80 };
+    before.transform.scale = 1.5;
+    canvas().selection.set(['b']);
+    await settle();
+
+    host.changeDocument(text('T', 'z', 'b'));
+    await settle();
+
+    expect(boxes()).toEqual(['z', 'b']);
+    expect(canvas().selection.ids()).toEqual(['b']);
+    expect(flow()).toBe(before);
+    expect(flow().transform.scale).toBe(1.5);
+    expect(flow().transform.position).toEqual({ x: 120, y: 80 });
+
+    host.changeDocument(text('T', 'z'));
+    await settle();
+    expect(canvas().selection.ids()).toEqual([]);
+    await sent();
+    expect(session.edits).toEqual([]);
+    expect(messages()).toBe('');
+  });
+
+  it('keeps the selected fragment and note of a sequence diagram when they move', async () => {
+    const sequence = (messages: string[], notes: string[]) =>
+      [
+        'kind: sequence-diagram',
+        'version: 1',
+        'name: S',
+        'participants:',
+        '  - { id: a, name: A, kind: actor }',
+        'messages:',
+        ...messages.map((message) => `  - ${message}`),
+        'notes:',
+        ...notes.map((note) => `  - { on: a, text: ${note} }`),
+        '',
+      ].join('\n');
+    const first = '{ id: m1, from: a, to: a, kind: sync }';
+    const loop = '{ fragment: loop, messages: [{ id: m2, from: a, to: a, kind: sync }] }';
+    const added = '{ id: m3, from: a, to: a, kind: sync }';
+    await start(sequence([first, loop], ['one', 'two']));
+    const selection = fixture.debugElement
+      .query(By.directive(SequenceCanvas))
+      .injector.get(Selection);
+    selection.set(['@messages[1]', '@notes[1]']);
+    await settle();
+
+    host.changeDocument(sequence([added, first, loop], ['zero', 'one', 'two']));
+    await settle();
+
+    expect(selection.ids()).toEqual(['@messages[2]', '@notes[2]']);
+
+    selection.set(['@notes[2]']);
+    host.changeDocument(sequence([added, first, loop], ['two', 'zero', 'one']));
+    await settle();
+    press('Delete');
+    await sent();
+
+    const written = (await session.read()).text;
+    expect(written).not.toContain('two');
+    expect(written).toContain('zero');
+    expect(written).toContain('one');
+  });
+
+  it('ignores a change that arrives late or twice', async () => {
+    await start(text('T', 'a'));
+    host.changeDocument(text('T', 'b'));
+    host.changeDocument(text('T', 'c'));
+    await settle();
+
+    session.deliver({ text: text('T', 'b'), version: 2 });
+    session.deliver({ text: text('T', 'other'), version: 3 });
+    await settle();
+
+    expect(boxes()).toEqual(['c']);
+  });
+
+  it('ignores a change that is older than what an edit has made', async () => {
+    await start(text('T', 'a'));
+    add('b');
+    await sent();
+
+    session.deliver({ text: text('T', 'a'), version: 1 });
+    await settle();
+
+    expect(boxes()).toEqual(['a', 'b']);
+  });
+
+  it('drops a change not yet sent when the host has a newer text, and says so', async () => {
+    await start(text('T', 'a'));
+    add('mine');
+
+    host.changeDocument(text('T', 'theirs'));
+    await sent();
+
+    expect(boxes()).toEqual(['theirs']);
+    expect(session.edits).toEqual([]);
+    expect(messages()).toContain('was not applied');
+  });
+
+  it('drops text typed in the source panel when the host has a newer one, and says so', async () => {
+    await start(text('T', 'a'));
+    await openSource();
+    typing!.onChange(text('not yet read', 'mine'));
+
+    host.changeDocument(text('T', 'theirs'));
+    await settle(SOURCE_DEBOUNCE_MS + SESSION_PAUSE + 100);
+
+    expect(boxes()).toEqual(['theirs']);
+    expect(shownText).toBe(text('T', 'theirs'));
+    expect(session.edits).toEqual([]);
+    expect(messages()).toContain('was not applied');
+  });
+
+  it('takes over the newer text when an edit is refused, and never sends the old one again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await start(text('T', 'a'));
+    session.holdEdits();
+    add('mine');
+    await sent();
+    add('more');
+    // The change of the host is on its way: only the refusal tells.
+    const changed = vi.spyOn(session, 'deliver');
+    host.changeDocument(text('T', 'theirs'));
+
+    session.releaseEdits();
+    await sent();
+    await sent();
+
+    expect(changed).not.toHaveBeenCalled();
+    expect(boxes()).toEqual(['theirs']);
+    expect(session.edits).toHaveLength(1);
+    expect(await session.read()).toEqual({ text: text('T', 'theirs'), version: 2 });
+    expect(messages()).toContain('was not applied');
+  });
+
+  it('keeps what was changed on a newer text while the refused edit was on its way', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await start(text('T', 'a'));
+    session.holdEdits();
+    add('mine');
+    await sent();
+    host.changeDocument(text('T', 'theirs'));
+    await settle();
+    add('after');
+
+    session.releaseEdits();
+    await sent();
+    await sent();
+
+    expect(await session.read()).toEqual({ text: text('T', 'theirs', 'after'), version: 3 });
+    expect(boxes()).toEqual(['theirs', 'after']);
+    expect(messages()).toContain('was not applied');
+  });
+
+  it('goes back to the text of the host when an edit fails for another reason', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await start(text('T', 'a'));
+    host.failNextWrite('denied');
+
+    add('mine');
+    await sent();
+    await sent();
+
+    expect(boxes()).toEqual(['a']);
+    expect(session.edits).toHaveLength(1);
+    expect(messages()).toContain('was not applied: The write failed: denied.');
+  });
+
+  it('sends nothing when even the reading fails after a refused edit', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await start(text('T', 'a'));
+    host.failNextWrite('other');
+    vi.spyOn(host.session!, 'read').mockRejectedValueOnce(new HostError('other'));
+
+    add('mine');
+    await sent();
+    await sent();
+
+    expect(boxes()).toEqual(['a']);
+    expect(session.edits).toHaveLength(1);
+    expect(messages()).toContain('was not applied');
+  });
+
+  it('shows no undo and redo and leaves their keys and those of saving to the host', async () => {
+    await start(text('T', 'a'));
+    add('b');
+
+    expect(element.querySelector('[data-action=undo], [data-action=redo]')).toBeNull();
+    for (const [key, shiftKey] of [
+      ['z', false],
+      ['z', true],
+      ['y', false],
+      ['s', false],
+      ['o', false],
+    ] as const) {
+      expect(press(key, { ctrlKey: true, shiftKey }).defaultPrevented).toBe(false);
+    }
+    expect(boxes()).toEqual(['a', 'b']);
+    // What was just done is with the host before it acts on the key.
+    expect(session.edits).toEqual([{ text: text('T', 'a', 'b'), version: 1 }]);
+  });
+
+  it('shows why the text cannot be read, and the diagram again once it is fixed', async () => {
+    await start('kind: class-diagram\nversion: 1\nname: C\nclasses:\n  - id: a\n    name: A\n');
+
+    host.changeDocument('kind: class-diagram\nversion: 1\nname: C\nclasses: 7\n');
+    await settle();
+
+    expect(element.querySelector('cx-canvas, cx-editor-toolbar, .inspector')).toBeNull();
+    expect(element.querySelector('.unreadable')?.textContent).toContain('Line 4:');
+
+    host.changeDocument(
+      'kind: class-diagram\nversion: 1\nname: C\nclasses:\n  - id: b\n    name: B\n',
+    );
+    await settle();
+
+    expect(element.querySelector('.unreadable')).toBeNull();
+    expect(element.querySelector('cx-class-canvas')?.textContent).toContain('B');
+    await sent();
+    expect(session.edits).toEqual([]);
+  });
+
+  it('starts with the findings for a text that cannot be read', async () => {
+    await start('');
+
+    expect(element.querySelector('.unreadable')?.textContent).toContain('Line 1:1');
+
+    host.changeDocument(text('T', 'a'));
+    await settle();
+    expect(boxes()).toEqual(['a']);
+  });
+});

@@ -1,4 +1,5 @@
 import type { DiagramKind } from '@gravionlabs/cartouche-format';
+import { carrySequenceElements } from './carry';
 import { sequenceElements } from './elements';
 import { layoutSequenceDiagram, type SequenceDiagramLayout } from './layout';
 import { renderSequenceDiagramMarkdown } from './markdown';
@@ -42,6 +43,8 @@ export const sequenceDiagramKind: DiagramKind<SequenceDiagram, SequenceDiagramLa
     }
     return innermost?.elementId;
   },
+
+  carry: carrySequenceElements,
 
   svg: renderSequenceDiagramSvg,
   exporters: [

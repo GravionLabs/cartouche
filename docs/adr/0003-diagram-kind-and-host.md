@@ -33,6 +33,7 @@ interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
 
   pathOf(model: T, elementId: string): DocumentPath | undefined;
   elementAt(model: T, path: DocumentPath): string | undefined;
+  carry?(from: T, to: T, ids: readonly string[]): readonly string[];
 
   svg(model: T, options: SvgOptions): string;
   readonly exporters: readonly Exporter<T>[];
@@ -43,6 +44,7 @@ interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
 - `T` is immutable. The shell stores it, compares it by identity and never looks inside.
 - `DiagramLayout` has the bounds of the diagram and the rectangle of each element by id. That is enough for the shell to fit the view and to show an element. A kind adds what its own canvas needs.
 - `pathOf` and `elementAt` connect diagram, source panel and findings.
+- `carry` is for a kind whose element ids do not all hold across two models of a document, such as the fragments and notes of a sequence diagram, named by their position: it finds the elements again in a newer text of the host, so that the selection never moves to another one (#158).
 - `svg` is a function of its own and synchronous, because the Markdown preview of VS Code cannot wait. PNG is made from it by the shell.
 - An `Exporter` has an id, a label and a function that returns one or more files, now or later. It gets the base name of the document's file to name them after. Mermaid and Markdown are exporters.
 - An element id is the kind's own name for an element, unique among all elements of a model, whether box or line. It need not be an id of the file.
@@ -144,6 +146,16 @@ interface Host {
 - `FileRef` is opaque and remembers the state of the file when it was read. `save` fails with `changed-on-disk` if the file has changed since; the shell then asks, and `overwrite` carries the answer. A `FileRef` with `readOnly` is saved with `saveAs`.
 - **VS Code owns the document itself.** It has the ability `document-session` instead of `files`: `DocumentSession` gives the text with a version, reports changes and takes an edit together with the version it was made on. Undo, saving and the unsaved state then belong to VS Code, and the shell turns its own off.
 - Hosts: `BrowserHost` and `TauriHost` in `apps/web` (the second is loaded only inside Tauri), `VsCodeHost` in the webview of `apps/vscode`, `MemoryHost` in `packages/editor` for tests. One set of contract tests runs against all of them and skips what `abilities` leaves out.
+
+**A document the host owns** (#158) has a frame of its own in `packages/editor`: `SessionEditor` (`cx-session-editor`) stands where `Shell` would. It shows canvas, inspector, toolbar, problems and source panel of the one document of `Host.session`, without tabs, files, drafts, recovery and export menu, and without undo and redo, also in the source panel. Their keys and those of saving are not caught. A program chooses the frame; the `Shell` does not look for a session, so a program without one carries none of it.
+
+The sync (`documents/session-sync.ts`) keeps to these rules, as a mistake damages the user's file:
+
+- A text of the host that is older than, or as old as, the one known changes nothing.
+- A newer text replaces the model. The selection stays as far as its elements exist. A change the host has not got by then is dropped and the user is told.
+- A change is sent after a pause of 300 ms, one `edit` at a time, with the version it was made on. A modifier key sends it at once, so that the host has it before it saves or undoes.
+- A refused edit is never sent again: the editor reads the document and takes it over.
+- A text that cannot be read is shown as a finding with its line instead of the diagram, and nothing is sent until it can be read again.
 
 ### No branch on a concrete kind or shell
 

@@ -36,6 +36,8 @@ import { SourceSync } from './source-sync';
 })
 export class SourcePanel implements OnInit {
   readonly document = input.required<OpenDocument>();
+  /** Off where the host has the undo: the keys then reach it. */
+  readonly history = input(true);
   readonly closed = output<void>();
 
   private readonly createEditor = inject(CODE_EDITOR_FACTORY);
@@ -94,7 +96,12 @@ export class SourcePanel implements OnInit {
 
   /** Reads a text that was just typed now instead of after the pause. */
   flush(): void {
-    this.sync.flush();
+    this.sync?.flush();
+  }
+
+  /** Whether the text says something the diagram does not: it is not valid, or not read yet. */
+  unapplied(): boolean {
+    return !!this.sync && this.sync.status().kind !== 'synced';
   }
 
   protected reveal(line: number, column: number): void {
@@ -115,6 +122,7 @@ export class SourcePanel implements OnInit {
     try {
       const editor = await this.createEditor(this.mount().nativeElement, {
         text: this.sync.text(),
+        history: this.history(),
         onChange: (text) => this.sync.edit(text),
         onCursor: (line, column) => this.select(line, column),
         onBlur: () => this.sync.flush(),

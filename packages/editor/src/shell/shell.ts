@@ -29,7 +29,8 @@ import { FileActions, NewDocuments } from './file-actions';
 import { Icon } from './icon';
 import { LazyPart } from './lazy-part';
 import { SOURCE_PANEL } from './source-panel-loader';
-import { SOURCE_MIN_WIDTH, SourcePanelState } from './source-panel-state';
+import { SourcePanelState } from './source-panel-state';
+import { SourceResizer } from './source-resizer';
 import { EditorToolbar } from './toolbar';
 
 /**
@@ -59,6 +60,7 @@ import { EditorToolbar } from './toolbar';
     LazyPart,
     NgComponentOutlet,
     ShortcutsDialog,
+    SourceResizer,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
@@ -70,7 +72,6 @@ export class Shell {
   private readonly toggle = viewChild<unknown, ElementRef<HTMLButtonElement>>('sourceToggle', {
     read: ElementRef,
   });
-  private readonly body = viewChild<ElementRef<HTMLElement>>('body');
   private readonly lazy = viewChild<LazyPart>('sourceLazy');
 
   protected readonly sourcePanel = inject(SOURCE_PANEL);
@@ -83,7 +84,6 @@ export class Shell {
   ];
 
   protected readonly source = inject(SourcePanelState);
-  protected readonly minWidth = SOURCE_MIN_WIDTH;
 
   /** The address of the icon of the program, shown while no document is open. */
   readonly icon = input<string>();
@@ -167,45 +167,5 @@ export class Shell {
   protected closeSource(): void {
     this.source.setOpen(false);
     this.toggle()?.nativeElement.focus();
-  }
-
-  /** Dragging the divider between the diagram and the source panel. */
-  protected startResize(event: PointerEvent): void {
-    const handle = event.currentTarget as HTMLElement;
-    handle.setPointerCapture(event.pointerId);
-    const move = (moved: PointerEvent) => {
-      const body = this.body()?.nativeElement.getBoundingClientRect();
-      if (body) this.source.resize(body.right - moved.clientX, this.maxWidth());
-    };
-    const stop = () => {
-      handle.removeEventListener('pointermove', move);
-      handle.removeEventListener('pointerup', stop);
-      handle.removeEventListener('pointercancel', stop);
-    };
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', stop);
-    handle.addEventListener('pointercancel', stop);
-    event.preventDefault();
-  }
-
-  /** The divider also works from the keyboard: arrows move it, Home and End jump. */
-  protected resizeKey(event: KeyboardEvent): void {
-    const step = event.shiftKey ? 80 : 24;
-    const width = this.source.width();
-    const next = {
-      ArrowLeft: width + step,
-      ArrowRight: width - step,
-      Home: this.maxWidth(),
-      End: SOURCE_MIN_WIDTH,
-    }[event.key];
-    if (next === undefined) return;
-    this.source.resize(next, this.maxWidth());
-    event.preventDefault();
-  }
-
-  /** The diagram keeps at least a third of the space. */
-  private maxWidth(): number {
-    const total = this.body()?.nativeElement.getBoundingClientRect().width || window.innerWidth;
-    return Math.floor((total * 2) / 3);
   }
 }

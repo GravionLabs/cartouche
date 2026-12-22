@@ -1,0 +1,97 @@
+@if (shown().length > 0) {
+  <div class="bar">
+    <button
+      #sourceToggle
+      class="source-toggle"
+      hx-button
+      type="button"
+      variant="text"
+      severity="secondary"
+      [attr.aria-pressed]="source.open()"
+      hx-tooltip="Show the diagram as text"
+      (click)="source.setOpen(!source.open())"
+    >
+      <cx-icon name="code" />
+      Source
+    </button>
+  </div>
+}
+@if (sync.failed(); as failed) {
+  <p class="error" role="alert">
+    {{ failed }}
+    <button hx-button type="button" variant="text" data-retry (click)="retry()">Try again</button>
+  </p>
+}
+@if (sync.messages().length > 0) {
+  <div class="messages">
+    <div>
+      @for (message of sync.messages(); track message) {
+        <p role="alert">{{ message }}</p>
+      }
+    </div>
+    <button hx-button type="button" variant="text" severity="secondary" (click)="sync.dismiss()">
+      Dismiss
+    </button>
+  </div>
+}
+@if (sync.unreadable(); as problem) {
+  <section class="unreadable" aria-label="Problems">
+    <p>The text cannot be read as a diagram. The diagram returns once the text is fixed.</p>
+    <ul>
+      <li role="alert">
+        <strong>Line {{ problem.line }}:{{ problem.column }}</strong>
+        {{ problem.message }}
+      </li>
+    </ul>
+  </section>
+}
+@for (document of shown(); track document.id) {
+  <div class="editor" [style.--cx-source-width.px]="source.width()">
+    <div class="canvas">
+      @if (document.details; as details) {
+        <cx-diagram-details [details]="details" [controls]="controlsOf(document)" />
+      }
+      <ng-container
+        *ngComponentOutlet="
+          document.module.canvas;
+          injector: document.injector;
+          environmentInjector: document.injector
+        "
+      />
+      <aside class="inspector" aria-label="Inspector">
+        <ng-container
+          *ngComponentOutlet="
+            document.module.inspector;
+            injector: document.injector;
+            environmentInjector: document.injector
+          "
+        />
+      </aside>
+      <cx-editor-toolbar
+        [cxCoversCanvas]="controlsOf(document)"
+        [canvas]="controlsOf(document).canvas()"
+        [store]="document.store"
+        [commands]="document.commands"
+        [selection]="selectionOf(document)"
+        [history]="false"
+        (help)="showShortcuts()"
+      >
+        <cx-lazy
+          [load]="toolbarMenus"
+          [bindings]="menuBindings"
+          message="The menus of the toolbar could not be loaded."
+        />
+      </cx-editor-toolbar>
+    </div>
+    @if (source.open()) {
+      <div cxSourceResizer class="resizer"></div>
+      <cx-lazy
+        #sourceLazy
+        [load]="sourcePanel"
+        [bindings]="panelBindings"
+        message="The source panel could not be loaded."
+      />
+    }
+  </div>
+}
+<cx-shortcuts-dialog [shortcuts]="shortcuts()" />
