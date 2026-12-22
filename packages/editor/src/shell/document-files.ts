@@ -1,9 +1,9 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { RecentFiles } from './recent-files';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
-import { EDITOR_KINDS } from '../documents/editor-kind';
+import { type DiagramEditorKind, EDITOR_KINDS } from '../documents/editor-kind';
 import { FileWatch } from '../documents/file-watch';
-import { ChunkError, loadReader } from '../documents/load-reader';
+import { ChunkError, loadChunk, loadReader } from '../documents/load-reader';
 import { type FileRef, HostError, type OpenedFile, type RecentFile } from '../host/host';
 import { HOST } from '../host/host-token';
 
@@ -20,6 +20,8 @@ const SAVE_AS = 'save-as';
 /**
  * Open, save and save as for documents of every kind, through the `Host`. The kind of a file is
  * taken from its content. A document counts as saved only once the host has written it.
+ *
+ * A file that a kind imports, told by its name, becomes a new document without a file.
  */
 @Injectable({ providedIn: 'root' })
 export class DocumentFiles {
@@ -58,7 +60,14 @@ export class DocumentFiles {
   async open(): Promise<void> {
     if (!this.available) return;
     this.dismiss();
-    const patterns = [...new Set(this.kinds.flatMap(({ filePatterns }) => filePatterns))];
+    const patterns = [
+      ...new Set(
+        this.kinds.flatMap(({ filePatterns, importPatterns = [] }) => [
+          ...filePatterns,
+          ...importPatterns,
+        ]),
+      ),
+    ];
     let files: readonly OpenedFile[] | null;
     try {
       files = await this.host.open({
@@ -127,14 +136,29 @@ export class DocumentFiles {
     // What is open comes to the front, with what was changed in it.
     if (shown) return this.registry.activate(shown.id);
     try {
+      const importing = this.kinds.find(({ importPatterns }) => matches(ref.name, importPatterns));
+      if (importing) return await this.import(importing, file);
       const read = await loadReader(this.kinds);
       const { editor, model, notes } = read(content);
       const opened = await this.registry.open(editor, { model, name: ref.name, file: ref });
       if (notes.length > 0) opened.store.setNotice(notes.join(' '));
     } catch (error) {
       const retry = error instanceof ChunkError ? () => void this.receive(file) : undefined;
-      this.report(`"${ref.name}" could not be opened: ${reason(error)}`, retry);
+      this.report(`"${ref.name}" could not be opened: ${at(error)}${reason(error)}`, retry);
     }
+  }
+
+  /** A new, unsaved document from a file of another tool, which is never written to. */
+  private async import(editor: DiagramEditorKind, { ref, content }: OpenedFile): Promise<void> {
+    const module = await loadChunk(() => editor.load());
+    const importer = module.kind.importers?.find(({ filePatterns }) =>
+      matches(ref.name, filePatterns),
+    );
+    if (!importer) throw new Error(`The ${editor.label} cannot import it.`);
+    const { model, notes } = await importer.import([{ name: ref.name, content }]);
+    const name = ref.name.replace(/\.[^.]*$/, '');
+    const opened = this.registry.openLoaded(module, { model, name, unsaved: true });
+    if (notes.length > 0) opened.store.setNotice(notes.join(' '));
   }
 
   private async exclusively(
@@ -209,6 +233,18 @@ export function suggestedName({ store }: OpenDocument): string {
   const ending = store.kind.filePatterns[0]?.replace(/^\*/, '') ?? '';
   const name = (file?.name ?? store.name()).replace(/(\.uml)?\.json$/i, '');
   return name.endsWith(ending) ? name : `${name}${ending}`;
+}
+
+/** Whether the name has the ending of one of the patterns, each a `*` and an ending. */
+function matches(name: string, patterns: readonly string[] = []): boolean {
+  const lower = name.toLowerCase();
+  return patterns.some((pattern) => lower.endsWith(pattern.slice(1)));
+}
+
+/** Where in the file the error is, when the reader knows it. */
+function at(error: unknown): string {
+  const range = (error as { range?: { line: number; column: number } } | null)?.range;
+  return range ? `Line ${range.line}, column ${range.column}: ` : '';
 }
 
 function isJson(name: string): boolean {

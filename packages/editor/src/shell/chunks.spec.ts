@@ -2,7 +2,6 @@
 import { ApplicationRef } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { DocumentRegistry } from '../documents/document-registry';
-import { DraftStore } from '../documents/draft-store';
 import {
   type DiagramEditorKind,
   type DiagramEditorModule,
@@ -14,10 +13,13 @@ import { MemoryHost } from '../host/memory-host';
 import { CODE_EDITOR_FACTORY, type CodeEditorFactory } from '../source/code-editor';
 import { SourcePanel } from '../source/source-panel';
 import { DocumentFiles } from './document-files';
+import { ExportMenu } from './export-menu';
+import { EXPORT_MENU, TOOLBAR_MENUS } from './menu-loaders';
 import { NewDialog } from './new-dialog';
 import { NEW_DIALOG } from './new-dialog-loader';
 import { TestingProgram } from './testing-program';
 import { SOURCE_PANEL } from './source-panel-loader';
+import { ToolbarMenus } from './toolbar-menus';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -44,6 +46,8 @@ describe('chunks that are loaded later', () => {
   const editor: DiagramEditorKind<Boxes> = { ...boxEditor, load };
   const panel = vi.fn<() => Promise<typeof SourcePanel>>(async () => SourcePanel);
   const dialog = vi.fn<() => Promise<typeof NewDialog>>(async () => NewDialog);
+  const toolbarMenus = vi.fn<() => Promise<typeof ToolbarMenus>>(async () => ToolbarMenus);
+  const exportMenu = vi.fn<() => Promise<typeof ExportMenu>>(async () => ExportMenu);
   const codeEditor = vi.fn<CodeEditorFactory>(async () => ({
     setText: () => {},
     showError: () => {},
@@ -53,33 +57,36 @@ describe('chunks that are loaded later', () => {
     destroy: () => {},
   }));
 
+  const start = async () => {
+    registry = TestBed.inject(DocumentRegistry);
+    fixture = TestBed.createComponent(TestingProgram);
+    element = fixture.nativeElement;
+    await settle();
+  };
+
   beforeEach(async () => {
     localStorage.clear();
     vi.spyOn(console, 'error').mockImplementation(() => {});
     load.mockReset().mockImplementation(boxes);
     panel.mockClear();
     dialog.mockClear();
+    toolbarMenus.mockClear();
+    exportMenu.mockClear();
     codeEditor.mockClear();
     host = new MemoryHost({ files: { 'a.boxes': text('t') } });
-    await host.drafts!.write({
-      id: 'old',
-      name: 'Old',
-      content: text('old'),
-      savedAt: '2026-12-01T00:00:00Z',
-    });
     TestBed.configureTestingModule({
       providers: [
         { provide: HOST, useValue: host },
         provideEditorKinds(editor),
         { provide: SOURCE_PANEL, useValue: panel },
         { provide: NEW_DIALOG, useValue: dialog },
+        { provide: TOOLBAR_MENUS, useValue: toolbarMenus },
+        { provide: EXPORT_MENU, useValue: exportMenu },
         { provide: CODE_EDITOR_FACTORY, useValue: codeEditor },
       ],
     });
-    registry = TestBed.inject(DocumentRegistry);
-    fixture = TestBed.createComponent(TestingProgram);
-    element = fixture.nativeElement;
-    await settle();
+    // A test that needs drafts writes them before it starts the program.
+    await start();
   });
 
   afterEach(() => {
@@ -182,17 +189,30 @@ describe('chunks that are loaded later', () => {
     expect(names()).toEqual(['a.boxes']);
   });
 
-  it('keeps a draft that could not be restored, for another try', async () => {
+  it('keeps a draft whose editor could not be loaded, for another try', async () => {
+    TestBed.resetTestingModule();
+    await host.drafts!.write({
+      id: 'old',
+      name: 'Old',
+      content: text('old'),
+      savedAt: '2026-12-01T00:00:00Z',
+    });
+    TestBed.configureTestingModule({
+      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(editor)],
+    });
     load.mockImplementationOnce(lost);
 
-    await click('[data-draft=restore]');
+    await start();
 
-    expect(TestBed.inject(DraftStore).found()).toHaveLength(1);
-    expect(element.textContent).toContain('A part of the editor could not be loaded.');
+    expect(element.querySelector('cx-draft-banner [role=alert]')?.textContent).toContain(
+      'A part of the editor could not be loaded.',
+    );
+    expect(names()).toEqual([]);
 
-    await click('[data-draft=restore]');
+    await click('[data-draft=retry]');
 
     expect(names()).toEqual(['Old']);
+    expect(element.querySelector('cx-draft-banner [role=alert]')).toBeNull();
   });
 
   it('says that the source panel could not be loaded, and loads it when tried again', async () => {
@@ -213,6 +233,33 @@ describe('chunks that are loaded later', () => {
 
     await click('.source-toggle');
     expect(element.querySelector('cx-source-panel')).toBeNull();
+  });
+
+  it.each([
+    {
+      menu: 'the menus of the toolbar',
+      loader: toolbarMenus,
+      said: 'The menus of the toolbar could not be loaded.',
+      shown: 'cx-toolbar-menus cx-grid-menu',
+    },
+    {
+      menu: 'the export menu',
+      loader: exportMenu,
+      said: 'The export menu could not be loaded.',
+      shown: 'cx-export-menu [data-action=export]',
+    },
+  ])('says that $menu could not be loaded, and loads it when tried again', async (part) => {
+    part.loader.mockImplementationOnce(lost);
+
+    await create();
+
+    expect(element.querySelector('cx-lazy [role=alert]')?.textContent).toContain(part.said);
+    expect(element.querySelector(part.shown)).toBeNull();
+
+    await click('cx-lazy [data-retry]');
+
+    expect(element.querySelector('cx-lazy [role=alert]')).toBeNull();
+    expect(element.querySelector(part.shown)).not.toBeNull();
   });
 
   it('loads the text editor of the source panel again when tried again', async () => {

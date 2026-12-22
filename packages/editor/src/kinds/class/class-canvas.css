@@ -60,10 +60,11 @@ cx-class-canvas .class-card {
   white-space: nowrap;
   color: var(--h-text-color);
   background: var(--h-surface-card);
-  border-radius: var(--h-border-radius-md);
+  border-radius: var(--cx-card-radius);
+  /* The border is a ring, which takes no room: the layout knows the size of the card. */
   box-shadow:
-    0 0 0 1px var(--h-content-border-color),
-    var(--h-overlay-popover-shadow);
+    0 0 0 1px var(--cx-card-border-color),
+    var(--cx-card-shadow);
   transition: box-shadow 0.15s;
 }
 
@@ -78,8 +79,8 @@ cx-class-canvas .class-card::before {
 
 cx-class-canvas .f-node:hover .class-card {
   box-shadow:
-    0 0 0 1px var(--h-content-border-color),
-    var(--h-overlay-navigation-shadow);
+    0 0 0 1px var(--h-text-muted-color),
+    var(--cx-card-shadow);
 }
 
 /*

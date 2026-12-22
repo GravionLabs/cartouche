@@ -68,6 +68,9 @@ import { GridPreference } from './grid-preference';
 /** The radius of the corners of a line with a path. */
 const CORNER = 8;
 
+/** A press that ends farther from where it began, in px, is a drag and not a click. */
+const CLICK_SLOP = 4;
+
 /** Held with a click; they select nothing themselves. */
 const MODIFIERS = new Set(['Alt', 'AltGraph', 'Control', 'Meta', 'Shift']);
 
@@ -90,8 +93,8 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
  *
  * The grid is as {@link GridPreference} says.
  *
- * An element selected from elsewhere or with the keyboard is brought into view; a click never moves
- * the canvas.
+ * An element selected from elsewhere or with the keyboard is brought into view. A click moves the
+ * canvas only when the panel that the selection opens would cover the element.
  *
  * In the injector of a document it keeps zoom, position and selection there, and comes back as it
  * was left. It marks the elements the document has findings about.
@@ -109,8 +112,8 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
   host: {
     '[class.cx-no-grid]': '!grid.shown()',
     '(pointerdown)': 'onPointerDown($event)',
-    '(document:pointerup)': 'onPointerEnd()',
-    '(document:pointercancel)': 'onPointerEnd()',
+    '(document:pointerup)': 'onPointerEnd($event)',
+    '(document:pointercancel)': 'onPointerEnd($event)',
   },
   // The styles reach the elements f-flow draws; every rule starts with `cx-canvas`.
   encapsulation: ViewEncapsulation.None,
@@ -273,6 +276,10 @@ export class Canvas implements OnDestroy {
   private selected: readonly string[] = [];
   /** Whether the last input on the canvas was a key, not a pointer. */
   private byKeyboard = false;
+  /** The last press on the canvas: whether it still holds, and whether it has moved. */
+  private press = { x: 0, y: 0, down: false, dragged: false };
+  /** The element a press has selected, until the press is over. */
+  private clicked: string | undefined;
   /** Not for the selection the canvas starts with: it keeps the view that was left. */
   private followSelection = false;
   /** The model f-flow has had the time to draw and measure. */
@@ -302,7 +309,14 @@ export class Canvas implements OnDestroy {
     };
     element.addEventListener('keydown', onKey, true);
     element.addEventListener('keydown', (event) => this.keepFromFlow(event), true);
-    element.addEventListener('pointerdown', () => (this.byKeyboard = false), true);
+    element.addEventListener(
+      'pointerdown',
+      ({ clientX, clientY }) => {
+        this.byKeyboard = false;
+        this.press = { x: clientX, y: clientY, down: true, dragged: false };
+      },
+      true,
+    );
   }
 
   /**
@@ -391,9 +405,7 @@ export class Canvas implements OnDestroy {
       from.y < 0 ||
       to.x > view.width ||
       to.y > view.height ||
-      this.panelsAt(view, this.controls?.covered() ?? []).some(
-        (p) => from.x < p.x + p.width && to.x > p.x && from.y < p.y + p.height && to.y > p.y,
-      )
+      this.panelsAt(view, this.controls?.covered() ?? []).some((p) => overlaps(p, from, to))
     );
   }
 
@@ -618,7 +630,40 @@ export class Canvas implements OnDestroy {
     const before = this.selected;
     this.selected = [...event.nodeIds, ...event.groupIds, ...event.connectionIds];
     this.selection?.set(this.selected);
-    if (this.byKeyboard) this.revealOnly(this.selected.filter((id) => !before.includes(id)));
+    const added = this.selected.filter((id) => !before.includes(id));
+    if (this.byKeyboard) this.revealOnly(added);
+    else if (added.length === 1) {
+      this.clicked = added[0];
+      this.uncoverClicked();
+    }
+  }
+
+  /**
+   * Once the press is over and what it opens is drawn, shows the clicked element if that covers it.
+   * Not after a drag, and not for an element too large to be shown beside the panels.
+   */
+  private uncoverClicked(): void {
+    if (this.clicked === undefined || this.press.down) return;
+    const id = this.clicked;
+    this.clicked = undefined;
+    if (this.press.dragged) return;
+    whenDrawn(() => {
+      if (this.destroyed || !this.store || !this.selection?.ids().includes(id)) return;
+      const rect = this.store.kind.layout(this.store.model()).elements.get(id);
+      if (rect && this.isCoveredBySelection(rect)) this.reveal(rect);
+    });
+  }
+
+  private isCoveredBySelection(rect: Rect): boolean {
+    const view = this.element.nativeElement.getBoundingClientRect();
+    const from = this.toView(rect);
+    const to = this.toView({ x: rect.x + rect.width, y: rect.y + rect.height });
+    const panels = this.panelsAt(view, this.controls?.coveredBySelection() ?? []);
+    if (!panels.some((p) => overlaps(p, from, to))) return false;
+    const all = this.panelsAt(view, this.controls?.covered() ?? []);
+    const size = { width: to.x - from.x, height: to.y - from.y };
+    const free = freeArea(view, all, size);
+    return free.width >= size.width && free.height >= size.height;
   }
 
   /** Follows a selection of one more element; of several, none is the one to look at. */
@@ -677,8 +722,14 @@ export class Canvas implements OnDestroy {
     }
   }
 
-  protected onPointerEnd(): void {
+  protected onPointerEnd(event: Event): void {
     this.releaseHandle?.();
+    if (this.press.down) {
+      const { clientX, clientY } = event as PointerEvent;
+      this.press.down = false;
+      this.press.dragged = Math.hypot(clientX - this.press.x, clientY - this.press.y) > CLICK_SLOP;
+      this.uncoverClicked();
+    }
     if (this.detached().size > 0) this.detached.set(new Set());
   }
 
@@ -757,6 +808,11 @@ export class Canvas implements OnDestroy {
     );
     return added;
   }
+}
+
+function overlaps(panel: Rect, from: CanvasPoint, to: CanvasPoint): boolean {
+  const { x, y, width, height } = panel;
+  return from.x < x + width && to.x > x && from.y < y + height && to.y > y;
 }
 
 const dotId = (nodeId: string): string => `${nodeId}~dot`;

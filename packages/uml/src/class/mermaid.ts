@@ -85,7 +85,9 @@ function classLines(c: Class, alias: string, indent: string): string[] {
   const body = [
     ...(annotations.length > 0 ? [`<<${annotations.join(', ')}>>`] : []),
     ...c.attributes.map(
-      ({ visibility, name, type }) => `${visibility}${member(name)}${type && ` : ${member(type)}`}`,
+      ({ visibility, name, type }) =>
+        // Without a type, a space in a name would be read as `Type name`.
+        `${visibility}${type ? `${attributeName(name)} : ${member(type)}` : attributeName(name).replace(/ /g, '#32;')}`,
     ),
     ...c.methods.map(
       ({ visibility, name, params, returns }) =>
@@ -105,6 +107,11 @@ function relationLine({ kind, label, multiplicity }: Relation, from: string, to:
     .filter(Boolean)
     .join(' ');
   return label ? `${line} : ${text(label)}` : line;
+}
+
+/** `=` would start a default value. */
+function attributeName(value: string): string {
+  return member(value).replace(/=/g, '#61;');
 }
 
 /**

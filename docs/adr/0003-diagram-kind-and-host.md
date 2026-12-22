@@ -34,6 +34,7 @@ interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
   pathOf(model: T, elementId: string): DocumentPath | undefined;
   elementAt(model: T, path: DocumentPath): string | undefined;
   carry?(from: T, to: T, ids: readonly string[]): readonly string[];
+  diff?(from: T, to: T, options?: { positions?: boolean }): DiagramDiff;
 
   svg(model: T, options: SvgOptions): string;
   readonly exporters: readonly Exporter<T>[];
@@ -45,6 +46,7 @@ interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
 - `DiagramLayout` has the bounds of the diagram and the rectangle of each element by id. That is enough for the shell to fit the view and to show an element. A kind adds what its own canvas needs.
 - `pathOf` and `elementAt` connect diagram, source panel and findings.
 - `carry` is for a kind whose element ids do not all hold across two models of a document, such as the fragments and notes of a sequence diagram, named by their position: it finds the elements again in a newer text of the host, so that the selection never moves to another one (#158).
+- `diff` says which elements two models differ in, matched by their ids, with old and new values of the changed fields; positions are counted and only listed on request (#204). `cartouche diff` puts it in words; a picture and the editor can use the same data.
 - `svg` is a function of its own and synchronous, because the Markdown preview of VS Code cannot wait. PNG is made from it by the shell.
 - An `Exporter` has an id, a label and a function that returns one or more files, now or later. It gets the base name of the document's file to name them after. Mermaid and Markdown are exporters.
 - An element id is the kind's own name for an element, unique among all elements of a model, whether box or line. It need not be an id of the file.
@@ -97,6 +99,7 @@ Changed with #110: the editor part holds no `DiagramKind` itself, so that readin
 
 - The shell loads the module before it creates the injector of a document. The canvas and the inspector get the `DocumentStore<T>`, the selection and the `Host` by injection.
 - Undo, saved state, drafts, tabs, source panel, problems and the export menu belong to the shell and work only through the contract.
+- The windows of a program share the storage of the drafts (#221). A window `claim`s each draft it opens or writes and keeps it until it `release`s it or is gone; a draft another window has is neither opened nor removed.
 - `panels` and `commands` are the place for what only one kind offers.
 - `commands` adds buttons to the floating toolbar over the canvas (#73). The shell calls it once per open document, in its injector. The toolbar holds undo, redo, zoom, fit and full screen for every kind; the groups keep Ariadne's order: `edit` (delete and the like, before undo and redo), `layout`, `problems`, then the view. The `shortcut` of a command joins the one list of shortcuts (#77): the toolbar listens for it, and the tooltip and the dialog of `?` show it. A command `delete` gets the keys for deleting the selection.
 - `shortcuts` are the keys only this kind has and its canvas listens for. The shared list holds those that work for every kind. The dialog of `?` shows the shared ones and those of the active document, from `shortcuts` and the commands; without a document only those that work then.

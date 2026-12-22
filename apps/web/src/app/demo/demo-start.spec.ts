@@ -17,12 +17,20 @@ function leaveDraft(stored: string): void {
   localStorage.setItem('cartouche-draft:d1', stored);
 }
 
-const draft = JSON.stringify({ name: 'Mine', content: '', savedAt: '2026-12-01T10:00:00.000Z' });
+const draftOf = (content: string) =>
+  JSON.stringify({ name: 'Mine', content, savedAt: '2026-12-01T10:00:00.000Z' });
+
+/** A draft that can be opened again. */
+async function goodDraft(): Promise<string> {
+  const { kind } = await classDiagramEditor.load();
+  return draftOf(kind.serialize(kind.create('Mine')));
+}
 
 describe('the start of the demo', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => {
     history.replaceState(null, '', '/');
+    Reflect.deleteProperty(navigator, 'locks');
     vi.restoreAllMocks();
   });
 
@@ -85,16 +93,34 @@ describe('the start of the demo', () => {
   });
 
   it('opens none when there is a draft to restore', async () => {
-    leaveDraft(draft);
+    leaveDraft(await goodDraft());
     const { registry } = start();
 
+    await vi.waitFor(() => expect(names(registry)).toEqual(['Mine']));
     await settled();
 
-    expect(registry.documents()).toEqual([]);
+    expect(names(registry)).toEqual(['Mine']);
   });
 
-  it('opens them when no draft can be restored', async () => {
-    leaveDraft('broken');
+  it('opens them when another window has the only draft', async () => {
+    leaveDraft(await goodDraft());
+    // As the browser answers for a lock that another window holds.
+    type Request = (name: string, options: unknown, use: (lock: null) => unknown) => unknown;
+    const request = vi.fn<Request>(async (_name, _options, use) => use(null));
+    Object.defineProperty(navigator, 'locks', { value: { request }, configurable: true });
+    const { registry } = start();
+
+    await expectSamples(registry);
+    expect(request.mock.calls[0]![0]).toBe('cartouche-draft:d1');
+    expect(TestBed.inject(DraftStore).reopened()).toBe(0);
+  });
+
+  it.each([
+    ['is damaged', 'broken'],
+    ['holds no diagram', draftOf('')],
+  ])('opens them when the only draft %s', async (_what, stored) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    leaveDraft(stored);
     const { registry } = start();
 
     await expectSamples(registry);

@@ -26,10 +26,9 @@ import { fragmentsOf, messagesIn, notesOf, removeElements } from './edits';
 import { WalkthroughPanel } from './walkthrough-panel';
 import { WalkthroughStore } from './walkthrough-store';
 
-// Material Icons (Apache 2.0): "swap_horiz", "person", "trending_flat", "crop_square",
+// Material Icons (Apache 2.0): "person", "trending_flat", "crop_square",
 // "sticky_note_2" and "select_all".
 const ICONS = {
-  diagram: 'M6.99 11 3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z',
   participant:
     'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
   message: 'M22 12l-4-4v3H3v2h15v3z',
@@ -49,7 +48,7 @@ const MESSAGE_KIND_NAMES: Readonly<Record<(typeof MESSAGE_KINDS)[number], string
 };
 
 type Shown =
-  | { readonly type: 'diagram' }
+  | { readonly type: 'none' }
   | { readonly type: 'participant'; readonly id: string; readonly element: Participant }
   | { readonly type: 'message'; readonly id: string; readonly element: Message }
   | { readonly type: 'fragment'; readonly id: string; readonly element: Fragment }
@@ -57,8 +56,7 @@ type Shown =
   | { readonly type: 'several'; readonly count: number };
 
 /**
- * The fields of the selected participant, message, fragment or note, or of the diagram when nothing
- * is. During a walkthrough its panel takes their place.
+ * The fields of the selected participant, message, fragment or note; nothing when nothing is. During a walkthrough its panel takes their place.
  */
 @Component({
   selector: 'cx-sequence-inspector',
@@ -96,7 +94,7 @@ export class SequenceInspector {
       return note ? [{ type: 'note', id, element: note.note }] : [];
     });
     if (found.length > 1) return { type: 'several', count: found.length };
-    return found[0] ?? { type: 'diagram' };
+    return found[0] ?? { type: 'none' };
   });
 
   /** What is shown, as a list: another element gets fields of its own. */
@@ -121,21 +119,6 @@ export class SequenceInspector {
 
   // A field that was emptied although it is needed, gets its value back: the model does not change,
   // so the binding would not.
-
-  protected setDiagramName(field: HTMLInputElement): void {
-    const name = field.value.trim();
-    if (name) this.store.apply((model) => (model.name === name ? model : { ...model, name }));
-    field.value = this.diagram().name;
-  }
-
-  protected setDescription(value: string): void {
-    const description = value.trim();
-    this.store.apply((model) => {
-      if ((model.description ?? '') === description) return model;
-      const { description: _, ...rest } = model;
-      return description ? { ...rest, description } : rest;
-    });
-  }
 
   protected setParticipantName(id: string, field: HTMLInputElement): void {
     this.store.apply((model) => changeParticipant(model, id, { name: field.value.trim() }));

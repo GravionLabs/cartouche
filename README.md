@@ -4,14 +4,14 @@
 
 A UML diagram editor for class and sequence diagrams that are kept in git as small YAML files, next to the code they describe. You draw in the browser or write the YAML, check it on the command line and export a picture. A cartouche is the title block in the corner of a technical drawing: it says what the sheet shows.
 
-[**Guide**](docs/guide/README.md) · [**Getting started**](#getting-started) · [**Coding agents**](docs/guide/agents.md)
+[**Website**](https://gravionlabs.github.io/cartouche/) · [**Try it online**](https://gravionlabs.github.io/cartouche/app/) · [**Guide**](docs/guide/README.md) · [**Getting started**](#getting-started) · [**Coding agents**](docs/guide/agents.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/guide/class-inspector-dark.png">
   <img src="docs/images/guide/class-inspector-light.png" alt="A class diagram in the editor, with the inspector of the class Order">
 </picture>
 
-**Status: early.** Nothing is published yet: no package on npm, no container image and no public site. You build Cartouche from a clone of this repository.
+**Status: early.** Only the [website](https://gravionlabs.github.io/cartouche/) with the web app as a demo is published: there is no package on npm and no container image yet. To run Cartouche yourself, build it from a clone of this repository.
 
 ## What works today
 
@@ -19,7 +19,7 @@ A UML diagram editor for class and sequence diagrams that are kept in git as sma
 | :-- | :-- |
 | Class diagrams | [file format](docs/specs/class-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output |
 | Sequence diagrams | [file format](docs/specs/sequence-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output |
-| Web app | runs on your machine: draw and edit both kinds, see below |
+| Web app | [online](https://gravionlabs.github.io/cartouche/app/) as a demo, or on your machine: draw and edit both kinds, see below |
 | Desktop app | the editor as a [Tauri app](docs/desktop.md) that opens and saves files directly; you build it yourself, there is no installer yet |
 | Command line | `cartouche lint`, `export` and `convert` (YAML and JSON); [usage](packages/cartouche/README.md) |
 | Viewer | the read-only element `<cartouche-diagram>` for web pages, with an Angular component; [usage](packages/cartouche/README.md#viewer) |
@@ -29,7 +29,7 @@ A UML diagram editor for class and sequence diagrams that are kept in git as sma
 ## The editor
 
 - New diagrams from empty ones or from [samples](samples/); open and save YAML files, also open their JSON form.
-- Several documents in tabs, each with its own undo and redo; unsaved work is kept as a draft and offered again.
+- Several documents in tabs, each with its own undo and redo; unsaved work is kept as a draft and is open again at the next start.
 - In class diagrams: add, move and delete classes and packages, draw relations, and edit everything in the inspector. A class diagram can be [drawn with the keyboard alone](docs/guide/shortcuts.md#drawing-a-class-diagram).
 - In sequence diagrams: add, reorder and delete participants and messages, work with fragments and notes, rename in place and edit in the inspector.
 - A source panel with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid and Markdown.
@@ -47,7 +47,6 @@ A UML diagram editor for class and sequence diagrams that are kept in git as sma
 
 ## Planned
 
-- the public site with the web app as a demo, online;
 - the package on npm and a published container image;
 - a VS Code extension.
 
@@ -111,7 +110,7 @@ node packages/cartouche/dist/cli.js lint docs/examples/*.uml.yaml
 
 ## The site
 
-`pnpm run pages` builds the public site from `docs/` and joins it with the web app into `dist/pages`.
+`pnpm run pages` builds the public site from `docs/` and joins it with the web app into `dist/pages`. The workflow [pages.yml](.github/workflows/pages.yml) publishes it at <https://gravionlabs.github.io/cartouche/> on a push to `main`, while the repository variable `DEPLOY_PAGES` is `true`.
 
 ## More
 

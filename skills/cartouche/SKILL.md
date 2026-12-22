@@ -1,6 +1,6 @@
 ---
 name: cartouche
-description: Write, check and export UML class diagrams and sequence diagrams as YAML files (*.uml.yaml) with the cartouche command. Use when the user wants to draw, design, document, review or check a class diagram or a sequence diagram kept in git, lint a *.uml.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
+description: Write, check, compare and export UML class diagrams and sequence diagrams as YAML files (*.uml.yaml) with the cartouche command. Use when the user wants to draw, design, document, review or check a class diagram or a sequence diagram kept in git, lint a *.uml.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
 license: MIT OR Apache-2.0
 compatibility: Needs the cartouche command (Node 22.17 or later); the skill says how to install it.
 ---
@@ -89,6 +89,24 @@ A diagram can be JSON as well, with the same keys and checks; `lint` and `export
 diagram to an API or a tool, named `<name>.uml.json`. Keep the file in the repository as `*.uml.yaml`: `convert` never
 writes JSON into a `*.yaml` file or YAML into a `*.json` file. Comments of a YAML file are lost in the JSON copy. Exit
 codes: as for `export`.
+
+`convert` also reads a Mermaid class diagram (`*.mmd`, `*.mermaid`, or a `*.md` file with exactly one Mermaid block):
+
+```sh
+cartouche convert diagram.mmd --to yaml --out docs/diagram.uml.yaml
+```
+
+What it leaves out is named on standard error; tell the user, then lint the result. Sequence diagrams are not read.
+
+### diff
+
+`cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
+
+Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
+review a change of a diagram: `git show main:docs/order.uml.yaml | cartouche diff - docs/order.uml.yaml`. Changed
+positions are only counted unless `--positions` is given. Keep the ids of elements, as they are what is matched.
+
+Exit codes: `0` no difference, `1` a difference (`0` with `--exit-zero`), `2` error, such as two different kinds.
 
 ## Rules for both formats
 
