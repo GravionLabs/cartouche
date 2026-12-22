@@ -139,12 +139,15 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
     }
 
     const fixed = placed.map((c) => classes.get(c.id)!);
-    // Into the free room of a given size; if that is too small, as without a size.
-    const packed = p?.size && fit(around(p, fixed), unplaced, sizes, fixed, inner.nodes);
+    const others = [...occupied].flatMap(([id, rects]) => (id === block.id ? [] : rects));
+    // Into the free room of a given size, outside other packages if possible, else only clear of
+    // the classes; if that is too small, as without a size.
+    const room = (taken: readonly Rect[]) =>
+      p?.size && fit(around(p, fixed), unplaced, sizes, taken, inner.nodes);
+    const packed = room([...fixed, ...others]) ?? room([...classes.values()]);
     if (packed) {
       for (const [id, rect] of packed) classes.set(id, rect);
     } else {
-      const others = [...occupied].flatMap(([id, rects]) => (id === block.id ? [] : rects));
       const at = (start: Point) =>
         new Map(
           [...offsets].map(([id, offset]) => [id, { ...add(start, offset), ...sizes.get(id)! }]),
@@ -243,38 +246,39 @@ function freePlace(
 }
 
 /**
- * Places the classes into the free room of the box of a package: as dagre arranged them when that
- * fits as a whole, else one after the other; `undefined` when they do not fit either way.
+ * Places the classes into the room of the box of a package that `blocked` leaves free: as dagre
+ * arranged them when that fits as a whole, else one after the other; `undefined` when they do not
+ * fit either way.
  */
 function fit(
   box: Rect,
   classes: readonly Class[],
   sizes: ReadonlyMap<string, Size>,
-  fixed: readonly Rect[],
+  blocked: readonly Rect[],
   arranged: ReadonlyMap<string, Rect>,
 ): Map<string, Rect> | undefined {
   if (classes.length > 1) {
     const whole = union([...arranged.values()]);
-    const found = pack(box, [{ id: 'whole' }], new Map([['whole', whole]]), fixed)?.get('whole');
+    const found = pack(box, [{ id: 'whole' }], new Map([['whole', whole]]), blocked)?.get('whole');
     if (found) {
       const shift = { x: found.x - whole.x, y: found.y - whole.y };
       return new Map([...arranged].map(([id, rect]) => [id, { ...rect, ...add(rect, shift) }]));
     }
   }
-  return pack(box, classes, sizes, fixed);
+  return pack(box, classes, sizes, blocked);
 }
 
 /**
- * Places the classes one after the other into the highest and then leftmost free room of the box of
- * a package; `undefined` when one of them does not fit.
+ * Places the classes one after the other into the highest and then leftmost room of the box of a
+ * package that `blocked` leaves free; `undefined` when one of them does not fit.
  */
 function pack(
   box: Rect,
   classes: readonly Pick<Class, 'id'>[],
   sizes: ReadonlyMap<string, Size>,
-  fixed: readonly Rect[],
+  blocked: readonly Rect[],
 ): Map<string, Rect> | undefined {
-  const taken = [...fixed];
+  const taken = [...blocked];
   const result = new Map<string, Rect>();
   const left = box.x + PACKAGE_PADDING;
   for (const { id } of classes) {

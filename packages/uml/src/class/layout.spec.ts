@@ -277,6 +277,57 @@ describe('layoutClassDiagram', () => {
     expectApart([a!, o!, n!]);
   });
 
+  describe('in a package with a given position and size', () => {
+    const p = { id: 'p', name: 'P', position: { x: 0, y: 0 }, size: { width: 500, height: 400 } };
+    const n = aClass('n', { package: 'p' });
+
+    it('keeps clear of a placed class without a package', () => {
+      const diagram = aDiagram({
+        packages: [p],
+        classes: [aClass('loose', { position: { x: 24, y: 32 } }), n],
+      });
+      const { elements } = layoutClassDiagram(diagram);
+      expect(elements.get('loose')).toMatchObject({ x: 24, y: 32 });
+      expect(contains(elements.get('p')!, elements.get('n')!)).toBe(true);
+      expectApart(['loose', 'n'].map((id) => elements.get(id)!));
+    });
+
+    it('keeps clear of a foreign class beside an own placed one', () => {
+      const diagram = aDiagram({
+        packages: [p],
+        classes: [
+          aClass('own', { package: 'p', position: { x: 24, y: 32 } }),
+          aClass('loose', { position: { x: 208, y: 32 } }),
+          n,
+        ],
+      });
+      const { elements } = layoutClassDiagram(diagram);
+      expect(contains(elements.get('p')!, elements.get('n')!)).toBe(true);
+      expectApart(['own', 'loose', 'n'].map((id) => elements.get(id)!));
+    });
+
+    it('keeps clear of another package that reaches into it', () => {
+      const diagram = aDiagram({
+        packages: [p, { id: 'q', name: 'Q' }],
+        classes: [aClass('other', { package: 'q', position: { x: 24, y: 32 } }), n],
+      });
+      const { elements } = layoutClassDiagram(diagram);
+      expect(contains(elements.get('p')!, elements.get('n')!)).toBe(true);
+      expectApart(['q', 'n'].map((id) => elements.get(id)!));
+    });
+
+    it('keeps clear of the classes of another package that covers it', () => {
+      const q = { ...p, id: 'q', size: { width: 1000, height: 1000 } };
+      const diagram = aDiagram({
+        packages: [p, q],
+        classes: [aClass('other', { package: 'q', position: { x: 24, y: 32 } }), n],
+      });
+      const { elements } = layoutClassDiagram(diagram);
+      expect(contains(elements.get('p')!, elements.get('n')!)).toBe(true);
+      expectApart(['other', 'n'].map((id) => elements.get(id)!));
+    });
+  });
+
   it('keeps the hierarchy inside a package with a given size', () => {
     const diagram = aDiagram({
       packages: [{ id: 'p', name: 'P', size: { width: 1000, height: 1000 } }],
