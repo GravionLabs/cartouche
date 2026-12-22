@@ -26,7 +26,9 @@
           (dblclick)="$event.stopPropagation()"
         ></textarea>
       } @else if (group.condition) {
-        <span class="condition">[{{ group.condition }}]</span>
+        <span class="condition" (dblclick)="renameAt($event, group.id)"
+          >[{{ group.condition }}]</span
+        >
       }
     </div>
     @for (divider of group.dividers; track $index) {
@@ -62,7 +64,7 @@
             (dblclick)="$event.stopPropagation()"
           ></textarea>
         } @else {
-          <span class="name">{{ node.name }}</span>
+          <span class="name" (dblclick)="renameAt($event, node.id)">{{ node.name }}</span>
         }
       </div>
       <div
@@ -170,9 +172,14 @@
             (dblclick)="$event.stopPropagation()"
           ></textarea>
         } @else if (node.textLeft === undefined) {
-          <span class="text">{{ node.text }}</span>
+          <span class="text" (dblclick)="renameAt($event, node.id)">{{ node.text }}</span>
         } @else {
-          <span class="text beside" [style.left.px]="node.textLeft">{{ node.text }}</span>
+          <span
+            class="text beside"
+            [style.left.px]="node.textLeft"
+            (dblclick)="renameAt($event, node.id)"
+            >{{ node.text }}</span
+          >
         }
       </div>
     }

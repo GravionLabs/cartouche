@@ -278,6 +278,8 @@ export class Canvas implements OnDestroy {
   private byKeyboard = false;
   /** The last press on the canvas: whether it still holds, and whether it has moved. */
   private press = { x: 0, y: 0, down: false, dragged: false };
+  /** Whether the press before that one has moved. */
+  private draggedBefore = false;
   /** The element a press has selected, until the press is over. */
   private clicked: string | undefined;
   /** Not for the selection the canvas starts with: it keeps the view that was left. */
@@ -313,6 +315,7 @@ export class Canvas implements OnDestroy {
       'pointerdown',
       ({ clientX, clientY }) => {
         this.byKeyboard = false;
+        this.draggedBefore = this.press.dragged;
         this.press = { x: clientX, y: clientY, down: true, dragged: false };
       },
       true,
@@ -347,6 +350,14 @@ export class Canvas implements OnDestroy {
   /** Whether a line is being drawn, by key or pointer, and waits for its end. */
   connecting(): boolean {
     return this.connection().isActive;
+  }
+
+  /**
+   * Whether neither of the last two presses was a drag, so that a `dblclick` now is one: the browser
+   * also reports it for a click followed by a drag that ends on the element it began on.
+   */
+  doubleClicked(): boolean {
+    return !this.draggedBefore && !this.press.dragged;
   }
 
   zoomIn(): void {

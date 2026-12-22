@@ -183,6 +183,76 @@ describe('class diagram editor with the keyboard', () => {
     expect(model()).toBe(before);
   });
 
+  const nameOf = (label: string) =>
+    element.querySelector(`[aria-label="${label}"] .name, [aria-label="${label}"] .package-name`)!;
+  const ORDER = 'Class Order, in package Domain';
+  const doubleClick = async (on: Element, init: MouseEventInit = {}) => {
+    const event = new MouseEvent('dblclick', { bubbles: true, cancelable: true, ...init });
+    on.dispatchEvent(event);
+    await settle();
+  };
+  /** A press on the canvas, let go `far` px away from where it began. */
+  const pressOn = (on: Element, far = 0) => {
+    on.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    document.dispatchEvent(new MouseEvent('pointerup', { clientX: far }));
+  };
+
+  it.each([
+    [ORDER, 'order', 'Order'],
+    ['Package Domain', 'domain', 'Domain'],
+  ])('renames %s with a double click on its name, as one undo step', async (label, id, name) => {
+    const before = model();
+
+    await doubleClick(nameOf(label));
+
+    expect(selection().ids()).toEqual([id]);
+    expect(field().value).toBe(name);
+    expect(document.activeElement).toBe(field());
+    expect([field().selectionStart, field().selectionEnd]).toEqual([0, name.length]);
+    await type('Other');
+    expect(nameOf(label.replace(name, 'Other')).textContent).toBe('Other');
+    document_.store.undo();
+    expect(model()).toBe(before);
+    expect(document_.store.canUndo()).toBe(false);
+  });
+
+  it.each([
+    ['Escape', 'Other'],
+    ['Enter', '  '],
+  ])('keeps the name after a double click with %s and "%s"', async (key, value) => {
+    const before = model();
+
+    await doubleClick(nameOf(ORDER));
+    await type(value, key);
+
+    expect(field()).toBeNull();
+    expect(model()).toBe(before);
+  });
+
+  it('does not rename after a drag, with a modifier or in a locked document', async () => {
+    pressOn(nameOf(ORDER), 40);
+    await doubleClick(nameOf(ORDER));
+    expect(field()).toBeNull();
+    // Nor when the drag was the first of the two presses.
+    pressOn(nameOf(ORDER), 40);
+    pressOn(nameOf(ORDER));
+    await doubleClick(nameOf(ORDER));
+    expect(field()).toBeNull();
+
+    pressOn(nameOf(ORDER));
+    pressOn(nameOf(ORDER));
+    await doubleClick(nameOf(ORDER), { ctrlKey: true });
+    expect(field()).toBeNull();
+
+    const unlock = document_.store.lock();
+    await doubleClick(nameOf(ORDER));
+    expect(field()).toBeNull();
+
+    unlock();
+    await doubleClick(nameOf(ORDER));
+    expect(field().value).toBe('Order');
+  });
+
   it('moves a class by one grid step with Alt and an arrow', async () => {
     await select('clock');
     const { x, y } = rect('clock');
