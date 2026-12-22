@@ -49,6 +49,31 @@ export function pair<T>(from: readonly T[], to: readonly T[], key: (value: T) =>
   return { removed, added: to.filter((value) => !taken.has(value)), kept };
 }
 
+/**
+ * The new list with what was removed from the old one put back where it was: after the entry that
+ * both have and that it followed. `kept` gives the entry of the new list that an old one is now,
+ * `removed` the entry to put back; both are `undefined` for what is neither.
+ */
+export function merge<T>(
+  now: readonly T[],
+  old: readonly T[],
+  kept: (value: T) => T | undefined,
+  removed: (value: T) => T | undefined,
+): T[] {
+  const result = [...now];
+  let at = 0;
+  for (const value of old) {
+    const stays = kept(value);
+    if (stays !== undefined && result.includes(stays)) {
+      at = result.indexOf(stays) + 1;
+      continue;
+    }
+    const back = removed(value);
+    if (back !== undefined) result.splice(at++, 0, back);
+  }
+  return result;
+}
+
 /** Equal for equal values, whatever the order of their fields. */
 export function content(value: unknown): string {
   return JSON.stringify(value, (_, held: unknown) =>

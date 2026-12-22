@@ -82,11 +82,30 @@ changed attribute "Order.total": type "number" → "Money"
 
 Elements are matched by their id, so a renamed class is one change, and a changed id is a removed and an added element. The order of participants and messages counts; that of classes does not. `--positions` lists changed positions instead of counting them. The data of `--format json` is described in the [README of the package](../../packages/cartouche/README.md).
 
+### As a picture
+
+```sh
+cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force] [--exit-zero]
+git show main:shop.uml.yaml | cartouche diff - shop.uml.yaml --to svg --out changes.svg
+```
+
+Draws the new diagram with what was removed put back, so that both states are in one picture:
+
+| Mark | Color | Sign | Line |
+| :-- | :-- | :-- | :-- |
+| added | green | plus | solid |
+| removed | red | minus | dashed |
+| changed | amber | wave | solid |
+
+The rest is muted, and a legend below the drawing names the signs. In a class card a changed attribute or method is marked by itself, in a sequence diagram a single message. A removed element stands where it was; without a position, or when something new stands there now, the layout places it. A removed message has no effect on activations and lifelines. The text alternative of the picture lists the changes. Without a difference the picture is that of `export`. A class that only moved is not marked.
+
+`--out`, `--theme` and `--force` work as for `export`; `--format` and `--positions` belong to the words. The exit codes are the same as without `--to`: the picture is written also when the command ends with `1`.
+
 | Exit code | Meaning |
 | :-- | :-- |
 | `0` | no difference; with `--exit-zero` also a difference |
 | `1` | a difference |
-| `2` | wrong use, an unreadable diagram or two different kinds |
+| `2` | wrong use, an unreadable diagram, two different kinds or a picture that cannot be drawn |
 
 ## In GitHub Actions
 

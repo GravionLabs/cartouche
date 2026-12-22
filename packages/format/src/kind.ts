@@ -128,6 +128,11 @@ export interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
   carry?(from: T, to: T, ids: readonly string[]): readonly string[];
   /** What differs between two models, the elements matched by their ids. */
   diff?(from: T, to: T, options?: DiffOptions): DiagramDiff;
+  /**
+   * One picture of both models, with what was added, removed and changed marked. Without a
+   * difference it is the `svg` of `to`.
+   */
+  diffSvg?(from: T, to: T, options: SvgOptions): string;
 
   svg(model: T, options: SvgOptions): string;
   readonly exporters: readonly Exporter<T>[];
