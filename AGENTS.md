@@ -2,7 +2,21 @@
 
 Guidance for humans and coding agents working in this repository. Generated text (docs, issues, commits, code) is written in US English.
 
-Cartouche is a UML diagram editor. There is no code yet; class diagrams come first.
+Cartouche is a UML diagram editor for the web, VS Code and the desktop. There is no code yet; class diagrams come first, then sequence diagrams.
+
+## Layout
+
+The stack, the packages and the allowed imports are decided in [ADR 0001](docs/adr/0001-stack-workspace-and-packages.md). A directory appears with the issue that needs it.
+
+| Path | What |
+| :-- | :-- |
+| `packages/format/` | YAML, errors, findings, layout helpers, registry of kinds; no framework |
+| `packages/uml/` | class and sequence diagrams: model, format, validation, layout, drawing; no framework |
+| `packages/editor/` | the editor: canvas, tabs, inspector, source panel (Angular) |
+| `packages/editor-protocol/` | messages between the VS Code extension and its webview |
+| `packages/cartouche/` | the published package `@gravionlabs/cartouche` and the command `cartouche` |
+| `apps/web/`, `apps/vscode/`, `apps/desktop/`, `apps/site/` | the web app, the extension, the desktop app, the public site |
+| `docs/adr/` | decisions |
 
 ## Rules
 
