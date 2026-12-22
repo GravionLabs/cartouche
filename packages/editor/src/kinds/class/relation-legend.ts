@@ -36,8 +36,8 @@ import { RELATION_KIND_TEXTS } from './relation-kinds';
   styles: `
     :host {
       position: absolute;
-      right: var(--h-space-4);
-      bottom: var(--h-space-4);
+      top: var(--h-space-4);
+      left: var(--h-space-4);
       font-size: var(--h-font-size-xs);
       color: var(--h-text-color);
       background: var(--h-surface-card);

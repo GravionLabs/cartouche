@@ -48,6 +48,15 @@
           environmentInjector: document.injector
         "
       />
+      <aside class="inspector" aria-label="Inspector">
+        <ng-container
+          *ngComponentOutlet="
+            document.module.inspector;
+            injector: document.injector;
+            environmentInjector: document.injector
+          "
+        />
+      </aside>
       <cx-editor-toolbar
         [canvas]="canvasOf(document)"
         [store]="document.store"
@@ -62,15 +71,6 @@
         }
       </cx-editor-toolbar>
     </div>
-    <aside class="inspector" aria-label="Inspector">
-      <ng-container
-        *ngComponentOutlet="
-          document.module.inspector;
-          injector: document.injector;
-          environmentInjector: document.injector
-        "
-      />
-    </aside>
     @if (source.open()) {
       <div
         class="resizer"

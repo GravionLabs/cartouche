@@ -31,6 +31,7 @@ export {
   type RelationKind,
   type Visibility,
 } from './class/model';
+export { formatAttribute, formatMethod, parseMemberLine, type MemberLine } from './class/member';
 export { parseClassDiagram } from './class/parse';
 export { serializeClassDiagram } from './class/serialize';
 export {

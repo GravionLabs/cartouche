@@ -1,0 +1,419 @@
+import { ApplicationRef } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  layoutClassDiagram,
+  parseClassDiagram,
+  type ClassDiagram,
+} from '@gravionlabs/cartouche-uml';
+import { CanvasControls } from '../../canvas/canvas-controls';
+import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
+import { provideEditorKinds } from '../../documents/editor-kind';
+import { Selection } from '../../documents/view-state';
+import { HOST } from '../../host/host-token';
+import { MemoryHost } from '../../host/memory-host';
+import { Shell } from '../../shell/shell';
+import { classDiagramEditor } from './class-diagram-editor';
+
+// jsdom has no ResizeObserver; f-flow uses it to track node sizes.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
+
+// Nor elementsFromPoint, which f-flow asks where a line was dropped.
+if (!('elementsFromPoint' in document)) {
+  Object.assign(document, { elementsFromPoint: () => [] });
+}
+
+const SAMPLE = `kind: class-diagram
+version: 1
+name: Orders
+packages:
+  - id: domain
+    name: Domain
+classes:
+  - id: order
+    name: Order
+    package: domain
+    attributes:
+      - { visibility: "-", name: total, type: Money }
+    methods:
+      - { visibility: "+", name: add, params: "line: Line", returns: void }
+  - id: line
+    name: Line
+relations:
+  - id: has
+    kind: composition
+    from: order
+    to: line
+`;
+
+describe('class inspector', () => {
+  let fixture: ComponentFixture<Shell>;
+  let element: HTMLElement;
+  let document_: OpenDocument;
+
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await TestBed.inject(ApplicationRef).whenStable();
+  };
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: HOST, useValue: new MemoryHost() },
+        provideEditorKinds(classDiagramEditor),
+      ],
+    });
+    fixture = TestBed.createComponent(Shell);
+    element = fixture.nativeElement;
+    document_ = await TestBed.inject(DocumentRegistry).open(classDiagramEditor, {
+      model: parseClassDiagram(SAMPLE),
+      name: 'Orders',
+    });
+    await settle();
+  });
+
+  const model = () => document_.store.model() as ClassDiagram;
+  const order = () => model().classes.find((c) => c.id === 'order')!;
+  const select = async (...ids: string[]) => {
+    document_.injector.get(Selection).set(ids);
+    await settle();
+  };
+  const inspector = () => element.querySelector<HTMLElement>('cx-inspector-frame')!;
+  const head = () => [
+    inspector().querySelector('.heading .kind')!.textContent!.trim(),
+    inspector().querySelector('h2')!.textContent!.trim(),
+  ];
+  const fields = (name: string) => [
+    ...inspector().querySelectorAll<HTMLInputElement>(`[name="${name}"]`),
+  ];
+  const field = (name: string) => fields(name)[0]!;
+  const change = async (name: string, value: string, index = 0) => {
+    const input = fields(name)[index]!;
+    input.value = value;
+    input.dispatchEvent(new Event('change'));
+    await settle();
+  };
+  const click = async (selector: string) => {
+    element.querySelector<HTMLElement>(selector)!.click();
+    await settle();
+  };
+  const key = async (target: Element, key: string) => {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    await settle();
+  };
+  const addMember = async (line: string) => {
+    field('member').value = line;
+    await key(field('member'), 'Enter');
+  };
+  const errors = () =>
+    [...inspector().querySelectorAll('.error')].map((error) => error.textContent!.trim());
+
+  it('shows the diagram, folded, when nothing is selected, and edits it', async () => {
+    expect(head()).toEqual(['Class diagram', 'Orders']);
+    expect(fields('name')).toHaveLength(0);
+    await click('cx-inspector-frame .toggle');
+
+    await change('name', 'Shop');
+    await change('description', 'What is sold.');
+    await change('direction', 'left-right');
+    await change('spacing', 'compact');
+    expect(model()).toMatchObject({
+      name: 'Shop',
+      description: 'What is sold.',
+      direction: 'left-right',
+      spacing: 'compact',
+    });
+
+    await change('direction', '');
+    expect(model().direction).toBeUndefined();
+    await change('name', '  ');
+    expect(model().name).toBe('Shop');
+    expect(field('name').value).toBe('Shop');
+  });
+
+  it('edits a class', async () => {
+    await select('order');
+    expect(head()).toEqual(['Class', 'Order']);
+
+    await change('name', 'Purchase');
+    await change('stereotype', 'entity');
+    await change('package', '');
+    field('abstract').click();
+    await settle();
+    await click('cx-color-swatches [aria-label="red"]');
+    await change('notes', 'Root\n\nSecond');
+
+    expect(order()).toMatchObject({
+      name: 'Purchase',
+      stereotype: 'entity',
+      abstract: true,
+      color: 'red',
+      notes: ['Root', 'Second'],
+    });
+    expect(order().package).toBeUndefined();
+    expect(head()).toEqual(['Abstract class', 'Purchase']);
+    await click('cx-color-swatches [aria-label="Default"]');
+    expect(order().color).toBeUndefined();
+
+    await change('name', '');
+    expect(field('name').value).toBe('Purchase');
+  });
+
+  it('adds members from a line with Enter', async () => {
+    await select('order');
+    await addMember('+name: Type');
+    await addMember('+pay(amount: Money): void');
+
+    expect(order().attributes.at(-1)).toEqual({ visibility: '+', name: 'name', type: 'Type' });
+    expect(order().methods.at(-1)).toEqual({
+      visibility: '+',
+      name: 'pay',
+      params: 'amount: Money',
+      returns: 'void',
+    });
+    expect(field('member').value).toBe('');
+  });
+
+  it('keeps a line that cannot be read and says why', async () => {
+    await select('order');
+    const before = model();
+    await addMember('pay(amount: Money');
+
+    expect(model()).toBe(before);
+    expect(field('member').value).toBe('pay(amount: Money');
+    expect(errors()).toEqual(['The ")" of the parameters is missing.']);
+
+    field('member').dispatchEvent(new Event('input'));
+    await settle();
+    expect(errors()).toEqual([]);
+
+    await change('attribute', 'total:');
+    expect(model()).toBe(before);
+    expect(field('attribute').value).toBe('total:');
+    expect(errors()).toEqual(['The type after ":" is missing.']);
+  });
+
+  it('changes, moves and removes members', async () => {
+    await select('order');
+    await change('attribute', '#sum: Money');
+    expect(order().attributes).toEqual([{ visibility: '#', name: 'sum', type: 'Money' }]);
+
+    await change('attribute', 'sum()');
+    expect(order().attributes).toEqual([]);
+    expect(order().methods.map((m) => m.name)).toEqual(['add', 'sum']);
+
+    await click('cx-inspector-frame [aria-label="Remove add"]');
+    expect(order().methods.map((m) => m.name)).toEqual(['sum']);
+    document_.store.undo();
+    await settle();
+    expect(fields('method').map((input) => input.value)).toEqual([
+      '+add(line: Line): void',
+      '+sum()',
+    ]);
+  });
+
+  it('folds a section, which shows how many entries it has', async () => {
+    await select('order');
+    const toggle = [...inspector().querySelectorAll('cx-inspector-section button')].find((button) =>
+      button.textContent!.includes('Members'),
+    ) as HTMLButtonElement;
+    expect(toggle.querySelector('.count')!.textContent).toBe('2');
+
+    toggle.click();
+    await settle();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(fields('attribute')).toHaveLength(0);
+  });
+
+  it('edits a relation', async () => {
+    await select('has');
+    expect(head()).toEqual(['Composition', 'Order → Line']);
+
+    await change('kind', 'aggregation');
+    await change('label', 'lines');
+    await change('multiplicity-from', '1');
+    await change('multiplicity-to', '0..*');
+    await change('from', 'line');
+    await change('to', 'order');
+
+    expect(model().relations[0]).toEqual({
+      id: 'has',
+      kind: 'aggregation',
+      from: 'line',
+      to: 'order',
+      label: 'lines',
+      multiplicity: { from: '1', to: '0..*' },
+    });
+  });
+
+  it('edits a package', async () => {
+    await select('domain');
+    expect(head()).toEqual(['Package', 'Domain']);
+
+    await change('name', 'Core');
+    await change('layer', 'domain');
+    await change('description', 'The heart.');
+
+    expect(model().packages[0]).toMatchObject({
+      name: 'Core',
+      layer: 'domain',
+      description: 'The heart.',
+    });
+  });
+
+  it('deletes with the button at the bottom, one or several', async () => {
+    await select('has');
+    await click('cx-inspector-frame .footer .danger');
+    expect(model().relations).toEqual([]);
+    expect(head()[0]).toBe('Class diagram');
+
+    await select('order', 'line');
+    expect(head()).toEqual(['Selection', '2 elements']);
+    await click('cx-inspector-frame .footer .danger');
+    expect(model().classes).toEqual([]);
+  });
+
+  it('commits a field before a press elsewhere and before saving', async () => {
+    await select('order');
+    const name = field('name');
+    let changes = 0;
+    name.addEventListener('change', () => changes++);
+    name.value = 'Purchase';
+    name.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }),
+    );
+    expect(changes).toBe(1);
+    expect(order().name).toBe('Purchase');
+
+    name.focus();
+    element.querySelector('f-flow')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(document.activeElement).not.toBe(name);
+  });
+
+  it('renames a class and a package in place with F2', async () => {
+    const rename = () => element.querySelector<HTMLInputElement>('cx-class-canvas .rename');
+
+    await select('order');
+    await key(document.body, 'F2');
+    expect(rename()!.value).toBe('Order');
+    expect(document.activeElement).toBe(rename());
+    rename()!.value = 'Purchase';
+    await key(rename()!, 'Enter');
+    expect(order().name).toBe('Purchase');
+    expect(rename()).toBeNull();
+    expect(document.activeElement).toBe(element.querySelector('f-flow'));
+
+    await key(document.body, 'F2');
+    rename()!.value = 'Nothing';
+    await key(rename()!, 'Escape');
+    expect(order().name).toBe('Purchase');
+    expect(rename()).toBeNull();
+    expect(document.activeElement).toBe(element.querySelector('f-flow'));
+
+    await select('domain');
+    await key(document.body, 'F2');
+    rename()!.value = 'Core';
+    rename()!.dispatchEvent(new Event('blur'));
+    await settle();
+    expect(model().packages[0]!.name).toBe('Core');
+  });
+
+  it('brings a class into view before its name is edited, without scrolling to the field', async () => {
+    const canvas = document_.injector.get(CanvasControls).canvas()!;
+    const reveal = vi.spyOn(canvas, 'reveal');
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    await select('order');
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+
+    expect(reveal).toHaveBeenCalledExactlyOnceWith(
+      layoutClassDiagram(model()).elements.get('order'),
+      false,
+    );
+    expect(element.querySelector('cx-class-canvas .rename')).toBeNull();
+    await settle();
+    const rename = element.querySelector<HTMLInputElement>('cx-class-canvas .rename')!;
+    expect(document.activeElement).toBe(rename);
+    await key(rename, 'Escape');
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }], [{ preventScroll: true }]]);
+    focus.mockRestore();
+  });
+
+  it('leaves F2 to a text that is being edited', async () => {
+    await select('order');
+    const text = element.appendChild(document.createElement('div'));
+    text.setAttribute('contenteditable', 'true');
+    const line = text.appendChild(document.createElement('div'));
+
+    await key(line, 'F2');
+
+    expect(element.querySelector('cx-class-canvas .rename')).toBeNull();
+  });
+
+  it('keeps the name typed on the canvas when the file is saved', async () => {
+    await select('order');
+    await key(document.body, 'F2');
+    const rename = element.querySelector<HTMLInputElement>('cx-class-canvas .rename')!;
+    rename.value = 'Purchase';
+    const save = new KeyboardEvent('keydown', {
+      key: 's',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    rename.dispatchEvent(save);
+    await settle();
+
+    expect(order().name).toBe('Purchase');
+    expect(save.defaultPrevented).toBe(true);
+  });
+
+  it('adds a class and a package from the toolbar, each selected', async () => {
+    await click('cx-editor-toolbar [data-action="add-class"]');
+    expect(model().classes.map((c) => c.name)).toEqual(['Order', 'Line', 'Class']);
+    expect(head()).toEqual(['Class', 'Class']);
+
+    await click('cx-editor-toolbar [data-action="add-package"]');
+    expect(model().packages.map((p) => p.name)).toEqual(['Domain', 'Package']);
+    expect(head()).toEqual(['Package', 'Package']);
+  });
+
+  it('brings an added class into view once it is drawn, beside the inspector', async () => {
+    const controls = document_.injector.get(CanvasControls);
+    const canvas = controls.canvas()!;
+    const reveal = vi.spyOn(canvas, 'reveal');
+    const later = vi.spyOn(canvas, 'revealWhenDrawn');
+    vi.spyOn(inspector(), 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 700, width: 300, height: 600 }),
+    );
+    expect(controls.covered()).toHaveLength(1);
+
+    await click('cx-editor-toolbar [data-action="add-class"]');
+
+    const added = model().classes.at(-1)!.id;
+    expect(later).toHaveBeenCalledWith(layoutClassDiagram(model()).elements.get(added));
+    expect(reveal).toHaveBeenCalledWith(expect.anything(), false);
+  });
+
+  it('lays out anew as one undo step', async () => {
+    const anew = () => element.querySelector<HTMLElement>('[data-layout=anew]')!;
+    await click('[data-action=layout]');
+    expect(anew().getAttribute('aria-disabled')).toBe('true');
+
+    document_.store.apply(() => ({
+      ...model(),
+      classes: model().classes.map((c, i) => ({ ...c, position: { x: i * 500, y: 40 } })),
+    }));
+    await settle();
+    const placed = model();
+    expect(anew().getAttribute('aria-disabled')).toBeNull();
+    await click('[data-layout=anew]');
+
+    expect(model().classes.every((c) => c.position === undefined)).toBe(true);
+    document_.store.undo();
+    expect(model()).toBe(placed);
+  });
+});

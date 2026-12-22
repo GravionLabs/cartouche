@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
+  ElementRef,
   inject,
   signal,
   viewChild,
@@ -30,7 +32,14 @@ import type {
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
-import { addNewClass, moveElements, moveRelation, relate, removeElements } from './class-changes';
+import {
+  addNewClass,
+  moveElements,
+  moveRelation,
+  relate,
+  removeElements,
+  renameElement,
+} from './class-changes';
 import { RelationChoice } from './relation-choice';
 import { RELATION_KIND_TEXTS } from './relation-kinds';
 import { RelationLegend } from './relation-legend';
@@ -63,11 +72,25 @@ interface PackageGroup extends CanvasGroup {
   // The styles reach the elements f-flow draws; every rule starts with `cx-class-canvas`.
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.f2)': 'startRename($event)' },
 })
 export class ClassCanvas {
   private readonly store = inject<DocumentStore<ClassDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
   private readonly canvas = viewChild.required(Canvas);
+  private readonly nameField = viewChild<ElementRef<HTMLInputElement>>('nameField');
+
+  /** The class or package whose name is being typed on the canvas. */
+  protected readonly renaming = signal<string | undefined>(undefined);
+
+  constructor() {
+    effect(() => {
+      const field = this.nameField()?.nativeElement;
+      // The canvas has brought it into view; the browser would scroll the drawing area instead.
+      field?.focus({ preventScroll: true });
+      field?.select();
+    });
+  }
 
   private readonly layout = computed(() => layoutClassDiagram(this.store.model()));
 
@@ -151,6 +174,45 @@ export class ClassCanvas {
     const { classes, packages } = this.store.model();
     return classes.length === 0 && packages.length === 0;
   });
+
+  protected startRename(event: Event): void {
+    const [id, ...more] = this.selection.ids();
+    const { classes, packages } = this.store.model();
+    if (id === undefined || more.length > 0) return;
+    if (![...classes, ...packages].some((e) => e.id === id)) return;
+    const target = event.target as Element | null;
+    // The source panel types into a contenteditable.
+    if (target?.closest?.('input, textarea, select, dialog, [contenteditable]')) return;
+    event.preventDefault();
+    this.canvas().reveal(this.layout().elements.get(id)!, false);
+    this.renaming.set(id);
+  }
+
+  /** Enter and leaving the field keep the name, Escape does not. */
+  protected onRenameKey(event: KeyboardEvent, id: string): void {
+    const field = event.target as HTMLInputElement;
+    // Save and Open go on to the editor, with the name as typed.
+    if ((event.ctrlKey || event.metaKey) && ['s', 'o'].includes(event.key.toLowerCase())) {
+      this.rename(id, field.value);
+      return;
+    }
+    // Arrows, space and delete are for the text, not for the canvas.
+    event.stopPropagation();
+    if (event.key !== 'Enter' && event.key !== 'Escape') return;
+    event.preventDefault();
+    // A package takes the focus itself; a class cannot, the flow had it before.
+    const back = field.closest<HTMLElement>('.f-group') ?? field.closest<HTMLElement>('f-flow');
+    if (event.key === 'Enter') this.rename(id, field.value);
+    else this.renaming.set(undefined);
+    // The focus goes back to what was renamed.
+    back?.focus({ preventScroll: true });
+  }
+
+  protected rename(id: string, name: string): void {
+    if (this.renaming() !== id) return;
+    this.renaming.set(undefined);
+    this.store.apply((model) => renameElement(model, id, name));
+  }
 
   protected onMoved(moves: readonly CanvasMove[]): void {
     this.store.apply((model) => moveElements(model, moves));
