@@ -3,7 +3,7 @@ import { appConfig } from './app.config';
 import { Home } from './home';
 
 describe('Home', () => {
-  it('starts with the icon, one sentence, the action of its kind and Open', async () => {
+  it('starts with the icon, one sentence, a new document of each kind and Open', async () => {
     TestBed.configureTestingModule({ providers: appConfig.providers });
     const fixture = TestBed.createComponent(Home);
     await fixture.whenStable();
@@ -14,6 +14,7 @@ describe('Home', () => {
     const buttons = [...element.querySelectorAll('button')];
     expect(buttons.map((button) => button.textContent?.trim())).toEqual([
       'New class diagram',
+      'New sequence diagram',
       'Open…',
     ]);
     expect(element.querySelector('[role=tablist]')).toBeNull();

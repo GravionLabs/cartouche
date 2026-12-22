@@ -4,6 +4,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  computed,
   contentChild,
   effect,
   ElementRef,
@@ -17,6 +18,8 @@ import {
 } from '@angular/core';
 import {
   EFConnectionBehavior,
+  EFConnectionType,
+  EFMarkerType,
   FCanvasComponent,
   FDeleteSelectedEvent,
   FFlowComponent,
@@ -40,17 +43,27 @@ import { fitPadding } from './fit-padding';
  *
  * In the injector of a document it keeps zoom, position and selection there, and comes back as it
  * was left.
+ *
+ * The canvas changes nothing itself; it says what was moved and what is to be removed.
  */
 @Component({
   selector: 'cx-canvas',
   imports: [FFlowModule, NgTemplateOutlet],
   templateUrl: './canvas.html',
-  // Arrows, Space to move, Delete and select all; off in f-flow unless asked for.
-  providers: [provideFFlow(withA11y())],
   styleUrl: './canvas.css',
   host: { '(document:pointerup)': 'attach()', '(document:pointercancel)': 'attach()' },
   // The styles reach the elements f-flow draws; every rule starts with `cx-canvas`.
   encapsulation: ViewEncapsulation.None,
+  providers: [
+    // Arrows, Space to move, Delete and select all; off in f-flow unless asked for.
+    // Zoom keys are those of the toolbar. Connecting from the keyboard is for kinds that offer it.
+    provideFFlow(
+      withA11y({
+        coarseMoveStep: 50,
+        keys: { zoomIn: [], zoomOut: [], zoomReset: [], connect: [] },
+      }),
+    ),
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Canvas implements OnDestroy {
@@ -67,9 +80,18 @@ export class Canvas implements OnDestroy {
 
   protected readonly nodeTemplate = contentChild(CanvasNodeTemplate);
   protected readonly groupTemplate = contentChild(CanvasGroupTemplate);
+  protected readonly portNodes = computed(() => this.nodes().filter((node) => node.ports));
+  protected readonly plainNodes = computed(() => this.nodes().filter((node) => !node.ports));
   /** Connections are not drawn by dragging yet; a drag on a node moves it. */
   protected readonly noNewConnection = () => false;
-  protected readonly behavior = EFConnectionBehavior.FLOATING;
+  protected readonly floating = EFConnectionBehavior.FLOATING;
+  /** The centre of a port, whatever size the theme gives a connector. */
+  protected readonly fixed = EFConnectionBehavior.FIXED_CENTER;
+  protected readonly end = EFMarkerType.END;
+  protected readonly types = {
+    straight: EFConnectionType.STRAIGHT,
+    segment: EFConnectionType.SEGMENT,
+  };
 
   private readonly canvas = viewChild.required(FCanvasComponent);
   private readonly zoom = viewChild.required(FZoomDirective);
