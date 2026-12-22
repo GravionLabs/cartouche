@@ -2,15 +2,23 @@
  * What the themes add to the tokens of `@gravionlabs/helix-ui` (`tokens.css`, included before this).
  * `Theme` sets the classes. `theme-contrast.spec.ts` checks the colors against WCAG AA.
  */
+/*
+ * `--cx-float-*` frame what floats over the canvas, the toolbar and the minimap, and set it off from
+ * the canvas.
+ */
 :root {
   color-scheme: light;
   /* The dot of unsaved changes. */
   --cx-unsaved-color: #b45309;
+  --cx-float-radius: 12px;
+  --cx-float-border-color: var(--h-form-field-border-color);
+  --cx-float-shadow: 0 4px 12px rgb(0 0 0 / 12%), 0 1px 3px rgb(0 0 0 / 10%);
 }
 
 :root.app-dark {
   color-scheme: dark;
   --cx-unsaved-color: #fbbf24;
+  --cx-float-shadow: 0 4px 14px rgb(0 0 0 / 55%), 0 1px 3px rgb(0 0 0 / 40%);
 }
 
 /* High contrast is the dark set with black grounds, white lines and a yellow main color. */
@@ -38,6 +46,8 @@
   --h-button-text-secondary-color: #ffffff;
   --h-button-text-secondary-hover-background: #262626;
   --h-button-text-secondary-active-background: #333333;
+  /* A dark shadow does not show on black: a light glow does. */
+  --cx-float-shadow: 0 0 12px rgb(255 255 255 / 35%);
 }
 
 /*

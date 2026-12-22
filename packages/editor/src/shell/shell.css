@@ -66,10 +66,13 @@ cx-document-tabs {
   min-width: 0;
 }
 
+/* Over the inspector, which reaches down to where a second row of the toolbar and its menus are. */
 cx-editor-toolbar {
   position: absolute;
   bottom: var(--h-space-4);
   left: 50%;
+  z-index: 3;
+  max-width: calc(100% - 2 * var(--h-space-4));
   transform: translateX(-50%);
 }
 

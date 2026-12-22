@@ -110,6 +110,20 @@ export function describeHostContract(
         expect(opened?.map((file) => file.content)).toEqual(['a', 'b']);
       });
 
+      it('opens each picked file it can read and names each other one', async () => {
+        await harness.writeFile(A, 'a');
+        await harness.writeFile(B, 'b');
+        harness.pickNext(A, 'gone.uml.yaml', B, 'lost.uml.yaml');
+        const failed = vi.fn<(error: HostError) => void>();
+        const opened = await host.open({ filters: FILTERS, multiple: true, failed });
+        expect(opened?.map((file) => file.content)).toEqual(['a', 'b']);
+        const messages = failed.mock.calls.map(([error]) => error.message);
+        expect(messages).toHaveLength(2);
+        expect(messages[0]).toContain('gone.uml.yaml');
+        expect(messages[1]).toContain('lost.uml.yaml');
+        expect(failed.mock.calls[0]?.[0]).toMatchObject({ name: 'HostError', code: 'not-found' });
+      });
+
       it('answers a cancelled open dialog with null', async () => {
         harness.cancelNextDialog();
         await expect(host.open({ filters: FILTERS })).resolves.toBeNull();
