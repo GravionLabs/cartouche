@@ -12,6 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { CanvasControls } from '../canvas/canvas-controls';
+import type { FileRef } from '../host/host';
 import { DOCUMENT_INIT, type DocumentInit, DocumentStore } from './document-store';
 import type { CommandContribution, DiagramEditorKind, DiagramEditorModule } from './editor-kind';
 import { DocumentView, Selection } from './view-state';
@@ -30,6 +31,7 @@ export interface OpenContent<T> {
   readonly model: T;
   readonly name: string;
   readonly unsaved?: boolean;
+  readonly file?: FileRef;
 }
 
 const UNTITLED = 'Untitled';

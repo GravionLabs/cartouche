@@ -59,9 +59,10 @@ describe('App', () => {
     expect(button.textContent?.trim()).toBe('Light theme');
   });
 
-  it('shows no action that does not exist', async () => {
+  it('shows Open in the header, and no action that does not exist yet', async () => {
     const element = await render();
 
-    expect(element.querySelectorAll('hx-app-toolbar button')).toHaveLength(1);
+    const buttons = [...element.querySelectorAll('hx-app-toolbar button')];
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Open…', 'Light theme']);
   });
 });

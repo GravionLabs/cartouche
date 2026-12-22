@@ -17,6 +17,7 @@ import {
   type OutputFile,
   type Question,
   type RecentFile,
+  type SaveOptions,
   type SessionDocument,
 } from './host';
 
@@ -149,11 +150,12 @@ export class MemoryHost implements Host {
     return opened;
   }
 
-  async save(ref: FileRef, content: string): Promise<FileRef> {
+  async save(ref: FileRef, content: string, options?: SaveOptions): Promise<FileRef> {
     this.require('save-in-place');
     const current = this.files.get(ref.name);
     if (!current) throw new HostError('not-found', `${ref.name} does not exist.`);
-    if (!(ref instanceof MemoryFileRef) || ref.revision !== current.revision) {
+    const stale = !(ref instanceof MemoryFileRef) || ref.revision !== current.revision;
+    if (stale && !options?.overwrite) {
       throw new HostError('changed-on-disk', `${ref.name} changed on disk.`);
     }
     this.failIfArranged();

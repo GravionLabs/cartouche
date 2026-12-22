@@ -7,9 +7,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { HxButton } from '@gravionlabs/helix-ui';
-import { WebHost } from './web-host';
+import { BrowserHost } from './browser-host';
 
-/** Shows the question of the {@link WebHost} as a modal dialog. Escape cancels it. */
+/** Shows the question of the {@link BrowserHost} as a modal dialog. Escape cancels it. */
 @Component({
   selector: 'app-question-dialog',
   imports: [HxButton],
@@ -49,7 +49,7 @@ import { WebHost } from './web-host';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuestionDialog {
-  protected readonly host = inject(WebHost);
+  protected readonly host = inject(BrowserHost);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {

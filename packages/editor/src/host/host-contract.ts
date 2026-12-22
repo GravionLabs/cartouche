@@ -32,6 +32,8 @@ export interface HostHarness {
   /** Changes the document of the session as another editor would. */
   changeDocument(text: string): void | Promise<void>;
   dispose?(): void | Promise<void>;
+  /** Set when `saveAs` has no dialog that could be cancelled, as with a download. */
+  readonly savesWithoutDialog?: boolean;
 }
 
 const FILTERS = [{ description: 'Diagrams', patterns: ['*.uml.yaml'] }];
@@ -106,9 +108,14 @@ export function describeHostContract(
         expect(opened?.map((file) => file.content)).toEqual(['a', 'b']);
       });
 
-      it('answers a cancelled dialog with null or false and writes nothing', async () => {
+      it('answers a cancelled open dialog with null', async () => {
         harness.cancelNextDialog();
         await expect(host.open({ filters: FILTERS })).resolves.toBeNull();
+      });
+
+      // Whether there is a save dialog is known only to the harness, which exists only inside a test.
+      it('answers a cancelled save dialog with null or false and writes nothing', async (test) => {
+        test.skip(harness.savesWithoutDialog === true);
         harness.cancelNextDialog();
         await expect(host.saveAs(A, 'x')).resolves.toBeNull();
         harness.cancelNextDialog();
@@ -151,6 +158,15 @@ export function describeHostContract(
         await harness.writeFile(A, 'theirs');
         await failsWith(host.save(ref, 'mine'), 'changed-on-disk');
         expect(await harness.readFile(A)).toBe('theirs');
+      });
+
+      it('overwrites a changed file when told to, and saves again from there', async () => {
+        const { ref } = await openFile(A, 'one');
+        await harness.writeFile(A, 'theirs');
+        const saved = await host.save(ref, 'mine', { overwrite: true });
+        expect(await harness.readFile(A)).toBe('mine');
+        await host.save(saved, 'more');
+        expect(await harness.readFile(A)).toBe('more');
       });
 
       it('reports a failed write, keeps the file and lets the same ref try again', async () => {

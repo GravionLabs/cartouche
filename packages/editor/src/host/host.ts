@@ -64,6 +64,13 @@ export class HostUnsupportedError extends Error {
  */
 export interface FileRef {
   readonly name: string;
+  /** Set when this file cannot be written in place; it is then saved with `saveAs`. */
+  readonly readOnly?: boolean;
+}
+
+export interface SaveOptions {
+  /** Write although the file has changed since `ref`: the user was asked and agreed. */
+  readonly overwrite?: boolean;
 }
 
 export interface OpenedFile {
@@ -161,16 +168,22 @@ export interface Host {
 
   /** Lets the user pick files; `null` when cancelled. */
   open(options: OpenOptions): Promise<readonly OpenedFile[] | null>;
-  /** Writes in place and resolves to the new ref. Fails with `changed-on-disk` if the file has changed since `ref`. */
-  save(ref: FileRef, content: string): Promise<FileRef>;
+  /**
+   * Writes in place and resolves to the new ref, only after the file is written. Fails with `changed-on-disk` if the
+   * file has changed since `ref`, unless `options.overwrite` is set.
+   */
+  save(ref: FileRef, content: string, options?: SaveOptions): Promise<FileRef>;
   /** Asks where to save; `null` when cancelled. */
   saveAs(suggestedName: string, content: string): Promise<FileRef | null>;
   /** Saves generated files, asking where; `false` when cancelled. */
   exportFiles(files: readonly OutputFile[]): Promise<boolean>;
   /** Calls `changed` when others change the file; returns how to stop. */
   watch(ref: FileRef, changed: () => void): () => void;
-  /** Files the surroundings ask to open (file manager, second start); returns how to stop. */
-  onOpenRequest(open: (file: OpenedFile) => void): () => void;
+  /**
+   * Files the surroundings ask to open (file manager, second start, drag and drop); `failed` hears of one that could
+   * not be read. Returns how to stop.
+   */
+  onOpenRequest(open: (file: OpenedFile) => void, failed?: (error: HostError) => void): () => void;
 
   /** The newest first. */
   recentFiles(): Promise<readonly RecentFile[]>;
