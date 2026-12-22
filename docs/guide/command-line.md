@@ -1,6 +1,6 @@
 # Command line
 
-The command `cartouche` checks diagrams, draws them and converts them, without a browser. Use it in CI and in documentation builds.
+The command `cartouche` checks diagrams, draws, converts and compares them, without a browser. Use it in CI and in documentation builds.
 
 ## Install
 
@@ -54,6 +54,29 @@ cartouche convert <file> --to yaml|json [--out <path>] [--force]
 ```
 
 Nothing of the diagram is lost, but comments, anchors and `$schema` are not kept. A `*.yaml` file never gets JSON and a `*.json` file never YAML. The exit codes are those of `export`.
+
+## Compare
+
+```sh
+cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
+git show main:shop.uml.yaml | cartouche diff - shop.uml.yaml
+```
+
+Says in words what changed, so that a review need not read the YAML diff:
+
+```text
+added class "Invoice"
+changed attribute "Order.total": type "number" → "Money"
+2 positions changed
+```
+
+Elements are matched by their id, so a renamed class is one change, and a changed id is a removed and an added element. The order of participants and messages counts; that of classes does not. `--positions` lists changed positions instead of counting them. The data of `--format json` is described in the [README of the package](../../packages/cartouche/README.md).
+
+| Exit code | Meaning |
+| :-- | :-- |
+| `0` | no difference; with `--exit-zero` also a difference |
+| `1` | a difference |
+| `2` | wrong use, an unreadable diagram or two different kinds |
 
 ## In GitHub Actions
 

@@ -1,4 +1,5 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { diffClassDiagrams } from './diff';
 import { type ClassDiagramLayout, layoutClassDiagram } from './layout';
 import { renderClassDiagramMarkdown } from './markdown';
 import { renderClassDiagramMermaid } from './mermaid';
@@ -40,6 +41,8 @@ export const classDiagramKind: DiagramKind<ClassDiagram, ClassDiagramLayout> = {
     const known = LISTS.find((name) => name === list);
     return known && typeof index === 'number' ? model[known][index]?.id : undefined;
   },
+
+  diff: diffClassDiagrams,
 
   svg: renderClassDiagramSvg,
   exporters: [

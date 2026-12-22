@@ -34,6 +34,50 @@ Writes one diagram in the other form, to `--out` or to standard output, always i
 of the diagram is lost, but comments, anchors and `$schema` are not kept. An existing file is replaced only with
 `--force`; a `*.yaml` file never gets JSON and a `*.json` file never YAML. Exit codes: as for `export`.
 
+```sh
+cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
+```
+
+Says what changed between two diagrams of one kind, one line per element. `-` reads one of them from standard input:
+`git show main:shop.uml.yaml | cartouche diff - shop.uml.yaml`. Exit codes: `0` no difference, `1` a difference (`0`
+with `--exit-zero`), `2` wrong use, an unreadable diagram or two different kinds.
+
+Elements are matched by id, members of a class by their name, fragments and notes of a sequence diagram by what they
+hold. The order of participants, messages and fragments counts; that of packages, classes, members and relations does
+not. Changed positions of classes and packages, and sizes of packages, are only counted, unless `--positions` is given.
+
+`--format json` gives the same as data:
+
+```json
+{
+  "kind": "class-diagram",
+  "changes": [
+    { "change": "added", "element": "class", "name": "Invoice", "id": "invoice" },
+    {
+      "change": "changed",
+      "element": "attribute",
+      "name": "Order.total",
+      "id": "order",
+      "fields": [{ "field": "type", "old": "number", "new": "Money" }]
+    }
+  ],
+  "positionsChanged": 2
+}
+```
+
+| Field | Is |
+| :-- | :-- |
+| `kind` | the kind of both diagrams |
+| `changes[].change` | `added`, `removed` or `changed` |
+| `changes[].element` | `diagram`, `package`, `class`, `attribute`, `method`, `relation`, `participant`, `message`, `fragment` or `note` |
+| `changes[].name` | what a reader knows it by: a name, `Class.member`, the label or ends of a relation, the text of a message or note |
+| `changes[].id` | the element id; of the class for a member, of the old diagram for a removed element, none for `diagram`; a fragment or note has one made of its place, such as `@messages[2]` |
+| `changes[].fields` | for `changed`: `field`, `old` and `new`; `null` for a value that is not set |
+| `positionsChanged` | the number of elements whose position or size differs, listed or not |
+
+A field is one of the file, or `order` (the place among the participants, or in its list of messages, from 1) or
+`within` (the fragment, and branch, that holds a message or fragment).
+
 The package also exports the functions behind the command, among them `openDocument`, `kindRegistry` and `lintDocument`.
 
 ## Viewer
