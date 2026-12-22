@@ -15,6 +15,7 @@ import { HxButton } from '@gravionlabs/helix-ui';
 import { CanvasControls } from '../canvas/canvas-controls';
 import { CoversCanvas } from '../canvas/covers-canvas';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
+import { DraftStore } from '../documents/draft-store';
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { KeyRuns } from '../shortcuts/key-runs';
@@ -40,8 +41,8 @@ import { EditorToolbar } from './toolbar';
  * problems and, when it is opened, the source panel. Only that editor is mounted,
  * with the injector of its document. It fills its parent and knows no kind of diagram. It listens
  * for the shortcuts of the file actions and `?`, which shows all of them, and opens what the host
- * asks it to, e.g. dropped files. Above the editor it offers the drafts of an earlier session and,
- * for a file that others have changed, to reload it. The other messages about a document and the
+ * asks it to, e.g. dropped files. The unsaved documents of an earlier session are open again at the
+ * start. Above the editor it says so and, for a file that others have changed, offers to reload it. The other messages about a document and the
  * actions on it are not its part: a program shows `DocumentMessages`, `FileActions`, `ExportAction`
  * and `ViewActions` in its header.
  */
@@ -93,6 +94,8 @@ export class Shell {
   protected readonly failure = inject(NewDocuments).failure;
 
   protected readonly files = inject(DocumentFiles);
+  /** Until the drafts are open, the page without a document would only flash. */
+  protected readonly restored = inject(DraftStore).ready;
   private readonly document = inject(DOCUMENT);
   private readonly dialog = viewChild.required(ShortcutsDialog);
   private readonly tabs = viewChild(DocumentTabs);

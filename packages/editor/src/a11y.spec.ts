@@ -153,15 +153,17 @@ const VIEWS: readonly View[] = [
   },
   { name: 'a class diagram', shown: '.class-card', show: sample },
   {
-    name: 'the found drafts of an earlier session',
-    shown: 'cx-draft-banner [data-draft=restore-all]',
-    drafts: ['Orders', 'Payments'].map((name) => ({
-      id: name,
-      name,
-      content: SAMPLE,
+    name: 'the reopened drafts of an earlier session, one of them unreadable',
+    shown: 'cx-draft-banner [data-draft=close]',
+    drafts: [SAMPLE, SAMPLE, 'nonsense'].map((content, at) => ({
+      id: `draft-${at}`,
+      name: `Orders ${at}`,
+      content,
       savedAt: '2026-12-22T12:00:00.000Z',
     })),
-    show: async () => {},
+    show: async (e) => {
+      expect(e.element.querySelector('cx-draft-banner [data-draft=delete]')).not.toBeNull();
+    },
   },
   {
     name: 'the message about a file that could not be opened',

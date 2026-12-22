@@ -2,7 +2,6 @@
 import { ApplicationRef } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { DocumentRegistry } from '../documents/document-registry';
-import { DraftStore } from '../documents/draft-store';
 import {
   type DiagramEditorKind,
   type DiagramEditorModule,
@@ -53,6 +52,13 @@ describe('chunks that are loaded later', () => {
     destroy: () => {},
   }));
 
+  const start = async () => {
+    registry = TestBed.inject(DocumentRegistry);
+    fixture = TestBed.createComponent(TestingProgram);
+    element = fixture.nativeElement;
+    await settle();
+  };
+
   beforeEach(async () => {
     localStorage.clear();
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -61,12 +67,6 @@ describe('chunks that are loaded later', () => {
     dialog.mockClear();
     codeEditor.mockClear();
     host = new MemoryHost({ files: { 'a.boxes': text('t') } });
-    await host.drafts!.write({
-      id: 'old',
-      name: 'Old',
-      content: text('old'),
-      savedAt: '2026-12-01T00:00:00Z',
-    });
     TestBed.configureTestingModule({
       providers: [
         { provide: HOST, useValue: host },
@@ -76,10 +76,8 @@ describe('chunks that are loaded later', () => {
         { provide: CODE_EDITOR_FACTORY, useValue: codeEditor },
       ],
     });
-    registry = TestBed.inject(DocumentRegistry);
-    fixture = TestBed.createComponent(TestingProgram);
-    element = fixture.nativeElement;
-    await settle();
+    // A test that needs drafts writes them before it starts the program.
+    await start();
   });
 
   afterEach(() => {
@@ -182,17 +180,30 @@ describe('chunks that are loaded later', () => {
     expect(names()).toEqual(['a.boxes']);
   });
 
-  it('keeps a draft that could not be restored, for another try', async () => {
+  it('keeps a draft whose editor could not be loaded, for another try', async () => {
+    TestBed.resetTestingModule();
+    await host.drafts!.write({
+      id: 'old',
+      name: 'Old',
+      content: text('old'),
+      savedAt: '2026-12-01T00:00:00Z',
+    });
+    TestBed.configureTestingModule({
+      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(editor)],
+    });
     load.mockImplementationOnce(lost);
 
-    await click('[data-draft=restore]');
+    await start();
 
-    expect(TestBed.inject(DraftStore).found()).toHaveLength(1);
-    expect(element.textContent).toContain('A part of the editor could not be loaded.');
+    expect(element.querySelector('cx-draft-banner [role=alert]')?.textContent).toContain(
+      'A part of the editor could not be loaded.',
+    );
+    expect(names()).toEqual([]);
 
-    await click('[data-draft=restore]');
+    await click('[data-draft=retry]');
 
     expect(names()).toEqual(['Old']);
+    expect(element.querySelector('cx-draft-banner [role=alert]')).toBeNull();
   });
 
   it('says that the source panel could not be loaded, and loads it when tried again', async () => {

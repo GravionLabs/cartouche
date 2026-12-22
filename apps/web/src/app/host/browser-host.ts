@@ -15,6 +15,7 @@ import {
   type SaveOptions,
   type StoredDraft,
 } from '@gravionlabs/cartouche-editor';
+import { draftClaims } from './draft-claims';
 
 interface Asked {
   readonly question: Question;
@@ -331,19 +332,35 @@ function localDrafts(document: Document): DraftStorage {
     write: async (draft) =>
       use((storage) => storage.setItem(DRAFT_PREFIX + draft.id, JSON.stringify(draft))),
     remove: async (id) => use((storage) => storage.removeItem(DRAFT_PREFIX + id)),
+    ...draftClaims(document),
   };
 }
 
 function readDraft(id: string, stored: string | null): StoredDraft {
+  let entry: Record<string, unknown> = {};
   try {
-    const { name, content, savedAt } = JSON.parse(stored ?? '') as Record<string, unknown>;
-    if (typeof name === 'string' && typeof content === 'string' && typeof savedAt === 'string') {
-      return { id, name, content, savedAt };
-    }
+    entry = (JSON.parse(stored ?? '') as Record<string, unknown> | null) ?? {};
   } catch {
     // Reported below.
   }
-  return { id, error: 'The stored entry is damaged.' };
+  const { name, content, savedAt, order, shownAt, file } = entry;
+  if (typeof name === 'string' && typeof content === 'string' && typeof savedAt === 'string') {
+    return {
+      id,
+      name,
+      content,
+      savedAt,
+      ...(typeof order === 'number' && { order }),
+      ...(typeof shownAt === 'number' && { shownAt }),
+      ...(typeof file === 'string' && { file }),
+    };
+  }
+  return {
+    id,
+    error: 'The stored entry is damaged.',
+    ...(typeof name === 'string' && { name }),
+    content: typeof content === 'string' ? content : (stored ?? ''),
+  };
 }
 
 function fileSystemOf(document: Document): FileSystemAccess | undefined {

@@ -59,6 +59,8 @@ describe('DraftStore with MemoryHost', () => {
   const start = async () => {
     registry = TestBed.inject(DocumentRegistry);
     drafts = TestBed.inject(DraftStore);
+    // The kinds are loaded for the drafts, which takes a few turns.
+    await vi.waitFor(() => expect(drafts.ready()).toBe(true));
     await settle();
   };
   const create = async () => {
@@ -71,6 +73,26 @@ describe('DraftStore with MemoryHost', () => {
     await settle(time);
   };
   const stored = async () => (await storage.list()) as readonly Draft[];
+
+  /** Another program on the same storage, after this window is closed or beside it. */
+  const restart = async ({ close = true } = {}) => {
+    const previous = TestBed.inject(HOST) as MemoryHost;
+    if (close) previous.closeWindow();
+    const next = new MemoryHost({ windowOf: previous });
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [{ provide: HOST, useValue: next }, provideEditorKinds(editor)],
+    });
+    await start();
+    const opened = registry;
+    return {
+      host: next,
+      registry: opened,
+      drafts,
+      names: () => opened.documents().map((document) => document.store.name()),
+      front: () => opened.active()?.store.name(),
+    };
+  };
 
   it('writes a changed document after a pause, and no unchanged one', async () => {
     await start();
@@ -161,71 +183,181 @@ describe('DraftStore with MemoryHost', () => {
     expect(await stored()).toHaveLength(1);
   });
 
-  it('lists the drafts of an earlier session, the newest first', async () => {
-    await storage.write(earlier('old'));
-    await storage.write(earlier('new', content(), '2026-02-01T10:00:00Z'));
+  const names = () => registry.documents().map((document) => document.store.name());
+  const front = () => registry.active()?.store.name();
+
+  it('opens the drafts of an earlier session as unsaved documents, in their order', async () => {
+    await storage.write({ ...earlier('second'), order: 2, shownAt: 9 });
+    await storage.write({ ...earlier('third'), order: 3, shownAt: 7 });
+    await storage.write({ ...earlier('first'), order: 1 });
     await start();
 
-    expect(drafts.found().map((draft) => draft.id)).toEqual(['new', 'old']);
+    expect(drafts.ready()).toBe(true);
+    expect(names()).toEqual(['first.boxes', 'second.boxes', 'third.boxes']);
+    expect(registry.documents().every((document) => document.store.dirty())).toBe(true);
+    expect(front()).toBe('second.boxes');
+    expect(drafts.reopened()).toBe(3);
+    expect(host.questions).toEqual([]);
+
+    drafts.dismissReopened();
+    expect(drafts.reopened()).toBe(0);
   });
 
-  it('restores a draft as unsaved and keeps it until the document is saved', async () => {
+  it('brings back the order and the tab in front of what was there', async () => {
+    await start();
+    const [a, b, c] = [await create(), await create(), await create()];
+    // Written in another order than the tabs have.
+    for (const document of [c, a, b]) await change(document, 'c');
+    registry.activate(b.id);
+    await settle();
+
+    const later = await restart();
+
+    expect(later.names()).toEqual(['Untitled', 'Untitled 2', 'Untitled 3']);
+    expect(later.front()).toBe('Untitled 2');
+  });
+
+  it('leaves what was opened in the meantime in front', async () => {
     await storage.write(earlier('one'));
+    registry = TestBed.inject(DocumentRegistry);
+    const module = await editor.load();
+    registry.openLoaded(module, { model: module.kind.create('New'), name: 'New' });
+
     await start();
 
-    await drafts.restore(drafts.found()[0] as Draft);
-    await settle(DRAFT_PAUSE);
+    expect(names()).toEqual(['New', 'one.boxes']);
+    expect(front()).toBe('New');
+  });
 
+  it('keeps the draft of a reopened document until it is saved', async () => {
+    await storage.write(earlier('one'));
+    await start();
+    await settle(DRAFT_PAUSE);
     const { store } = registry.active()!;
-    expect(store.name()).toBe('one.boxes');
-    expect(store.dirty()).toBe(true);
-    expect(drafts.found()).toEqual([]);
-    expect(await stored()).toEqual([earlier('one')]);
+    expect(await stored()).toEqual([expect.objectContaining(earlier('one'))]);
 
     (store as DocumentStore<Boxes>).markSaved(store.model() as Boxes, 'one.boxes');
     await settle();
     expect(await stored()).toEqual([]);
   });
 
-  it('gives new documents drafts of their own, beside those of an earlier session', async () => {
+  it('removes the draft of a reopened document that is closed', async () => {
     await storage.write(earlier('one'));
     await start();
 
+    registry.close(registry.active()!.id);
+    await settle();
+
+    expect(await stored()).toEqual([]);
+  });
+
+  it('says that Save asks for the place again, for a document that had a file', async () => {
+    await start();
+    const document = await create();
+    await change(document, 'c');
+    (document.store as DocumentStore<Boxes>).markSaved(
+      (document.store as DocumentStore<Boxes>).model(),
+      'a.boxes',
+      { name: 'a.boxes' },
+    );
+    await change(document, 'd');
+    const message = '"a.boxes" was reopened without its file. Save asks for the place again.';
+
+    // Also after the next start, when the reopened one has changed again.
+    const second = await restart();
+    expect(second.registry.active()!.store.notice()).toBe(message);
+    await change(second.registry.active()!, 'e');
+    const third = await restart();
+    expect(third.registry.active()!.store.notice()).toBe(message);
+  });
+
+  it('says nothing about a file for a document that had none', async () => {
+    await storage.write(earlier('one'));
+    await start();
+
+    expect(registry.active()!.store.notice()).toBeNull();
+  });
+
+  it('writes no draft for a document that was never changed', async () => {
+    await start();
+    const module = await editor.load();
+    const sample = registry.openLoaded(module, {
+      model: module.kind.create('Sample'),
+      name: 'Sample',
+      unsaved: true,
+    });
+    await settle(DRAFT_PAUSE);
+    expect(await stored()).toEqual([]);
+
+    await change(sample, 'c');
+    (sample.store as DocumentStore<Boxes>).undo();
+    await settle(DRAFT_PAUSE);
+    // Changed once, so its draft stays until it is saved or given up.
+    expect(await stored()).toHaveLength(1);
+  });
+
+  it('leaves the drafts of a window that is open alone, and takes them once it is gone', async () => {
+    await start();
     await change(await create(), 'c');
 
-    expect(await stored()).toHaveLength(2);
+    const other = await restart({ close: false });
+    expect(other.names()).toEqual([]);
+    expect(other.drafts.failed()).toEqual([]);
+    expect(other.drafts.reopened()).toBe(0);
+    expect(other.drafts.ready()).toBe(true);
+    other.registry.openLoaded(await editor.load(), {
+      model: kind.create('Own'),
+      name: 'Own',
+      unsaved: true,
+    });
+    other.registry.close(other.registry.active()!.id);
+    await settle(DRAFT_PAUSE);
+    expect(await stored()).toHaveLength(1);
+
+    host.closeWindow();
+    other.host.closeWindow();
+    const third = await restart({ close: false });
+    expect(third.names()).toEqual(['Untitled']);
   });
 
-  it('discards a draft', async () => {
-    await storage.write(earlier('one'));
-    await storage.write(earlier('two'));
+  it('lets go of the draft of a closed document', async () => {
     await start();
+    const document = await create();
+    await change(document, 'c');
+    const [draft] = await stored();
 
-    await drafts.discard(drafts.found()[0]!);
+    registry.close(document.id);
+    await settle();
 
-    expect(drafts.found().map((draft) => draft.id)).toEqual(['two']);
-    expect((await stored()).map((draft) => draft.id)).toEqual(['two']);
+    await expect(new MemoryHost({ windowOf: host }).drafts!.claim(draft!.id)).resolves.toBe(true);
   });
 
-  it('reports a draft that cannot be read and restores the others', async () => {
+  it('reports drafts that cannot be read, and opens the others', async () => {
     host.breakDraft('broken');
     await storage.write(earlier('invalid', '{"kind":"boxes"}'));
     await storage.write(earlier('good'));
     await start();
-    expect(drafts.found()).toContainEqual({ id: 'broken', error: 'The draft is damaged.' });
 
-    await drafts.restoreAll();
-
-    expect(registry.documents().map((document) => document.store.name())).toEqual(['good.boxes']);
-    expect(drafts.found().map((draft) => draft.id)).toEqual(['invalid', 'broken']);
-    expect(drafts.messages()).toEqual([
-      'The draft of "invalid.boxes" could not be restored: boxes must be a list',
+    expect(names()).toEqual(['good.boxes']);
+    expect(drafts.reopened()).toBe(1);
+    expect(drafts.failed()).toEqual([
+      { id: 'broken', error: 'The draft is damaged.' },
+      expect.objectContaining({
+        name: 'invalid.boxes',
+        error: 'boxes must be a list',
+        content: '{"kind":"boxes"}',
+      }),
     ]);
     expect(await stored()).toHaveLength(3);
 
-    await drafts.discardAll();
-    expect(drafts.found()).toEqual([]);
-    expect(drafts.messages()).toEqual([]);
+    await drafts.download(drafts.failed()[1]!);
+    expect(host.exported).toEqual([
+      { name: 'invalid.boxes.yaml', mediaType: 'application/yaml', content: '{"kind":"boxes"}' },
+    ]);
+    expect(await stored()).toHaveLength(3);
+
+    for (const failed of drafts.failed()) await drafts.delete(failed);
+    expect(drafts.failed()).toEqual([]);
     expect((await stored()).map((draft) => draft.id)).toEqual(['good']);
   });
 
@@ -242,7 +374,8 @@ describe('DraftStore with MemoryHost', () => {
 
     await change(await create(), 'c');
 
-    expect(drafts.found()).toEqual([]);
+    expect(drafts.failed()).toEqual([]);
+    expect(drafts.ready()).toBe(true);
     expect(drafts.messages()).toEqual([]);
   });
 });
