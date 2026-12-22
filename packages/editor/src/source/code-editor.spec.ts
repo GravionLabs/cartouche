@@ -40,4 +40,36 @@ describe('the CodeMirror editor', () => {
     editor.destroy();
     parent.remove();
   });
+
+  it('leaves a dropped file to the page and keeps its text', async () => {
+    const parent = document.body.appendChild(document.createElement('div'));
+    const onChange = vi.fn<(text: string) => void>();
+    const onPageDrop = vi.fn<(event: Event) => void>();
+    document.addEventListener('drop', onPageDrop);
+    const editor = createCodeMirrorEditor(parent, {
+      text: 'mine: 1',
+      onChange,
+      onCursor: () => {},
+      onBlur: () => {},
+    });
+    const content = parent.querySelector('.cm-content')!;
+    const file = new File(['theirs: 2'], 'theirs.uml.yaml');
+    const event = Object.assign(new Event('drop', { bubbles: true, cancelable: true }), {
+      clientX: 0,
+      clientY: 0,
+      dataTransfer: { types: ['Files'], files: [file], getData: () => '' },
+    });
+
+    content.dispatchEvent(event);
+
+    // CodeMirror would read the file first and insert its text later.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(content.textContent).toBe('mine: 1');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onPageDrop).toHaveBeenCalledOnce();
+
+    document.removeEventListener('drop', onPageDrop);
+    editor.destroy();
+    parent.remove();
+  });
 });
