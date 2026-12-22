@@ -100,7 +100,7 @@ export class MemoryHost implements Host {
 
   /** As a file manager or a second start would. */
   requestOpen(name: string): void {
-    const file = this.read(name);
+    const file = this.readNow(name);
     for (const open of this.openRequests) open(file);
   }
 
@@ -156,7 +156,9 @@ export class MemoryHost implements Host {
     const picked = this.picked;
     this.picked = undefined;
     if (this.takeCancel() || !picked?.length) return null;
-    const opened = picked.slice(0, options.multiple ? undefined : 1).map((name) => this.read(name));
+    const opened = picked
+      .slice(0, options.multiple ? undefined : 1)
+      .map((name) => this.readNow(name));
     for (const file of opened) this.remember(file.ref.name);
     return opened;
   }
@@ -199,6 +201,11 @@ export class MemoryHost implements Host {
     return () => void this.watchers.delete(watcher);
   }
 
+  async read(ref: FileRef): Promise<OpenedFile> {
+    this.require('watch');
+    return this.readNow(ref.name);
+  }
+
   onOpenRequest(open: (file: OpenedFile) => void): () => void {
     this.require('open-requests');
     this.openRequests.add(open);
@@ -212,7 +219,7 @@ export class MemoryHost implements Host {
 
   async openRecent(file: RecentFile): Promise<OpenedFile | null> {
     this.require('recent-files');
-    const opened = this.read(file.id);
+    const opened = this.readNow(file.id);
     this.remember(file.id);
     return opened;
   }
@@ -254,7 +261,7 @@ export class MemoryHost implements Host {
     if (code) throw new HostError(code, `The write failed: ${code}.`);
   }
 
-  private read(name: string): OpenedFile {
+  private readNow(name: string): OpenedFile {
     const file = this.files.get(name);
     if (!file) throw new HostError('not-found', `${name} does not exist.`);
     return { ref: new MemoryFileRef(name, file.revision), content: file.content };

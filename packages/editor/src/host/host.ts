@@ -12,7 +12,7 @@
  *
  * - `files`: `open`, `saveAs`, `exportFiles`
  * - `save-in-place`: `save`
- * - `watch`: `watch`
+ * - `watch`: `watch`, `read`
  * - `recent-files`: `recentFiles`, `openRecent`
  * - `drafts`: `drafts`
  * - `clipboard-image`: `copy` with an image (text can always be copied)
@@ -187,8 +187,13 @@ export interface Host {
   saveAs(suggestedName: string, content: string): Promise<FileRef | null>;
   /** Saves generated files, asking where; `false` when cancelled. */
   exportFiles(files: readonly OutputFile[]): Promise<boolean>;
-  /** Calls `changed` when others change the file; returns how to stop. */
+  /**
+   * Calls `changed` when others change or remove the file; what the host writes itself is no such
+   * change. Returns how to stop.
+   */
   watch(ref: FileRef, changed: () => void): () => void;
+  /** The file of `ref` as it is now, with a new ref; fails with `not-found` if it is gone. */
+  read(ref: FileRef): Promise<OpenedFile>;
   /**
    * Files the surroundings ask to open (file manager, second start, drag and drop); `failed` hears of one that could
    * not be read. Returns how to stop.

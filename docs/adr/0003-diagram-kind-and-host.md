@@ -114,7 +114,8 @@ interface Host {
   save(ref: FileRef, content: string, options?: { overwrite?: boolean }): Promise<FileRef>;
   saveAs(suggestedName: string, content: string): Promise<FileRef | null>;
   exportFiles(files: readonly OutputFile[]): Promise<boolean>;
-  watch(ref: FileRef, changed: () => void): () => void;
+  watch(ref: FileRef, changed: () => void): () => void;       // by others only
+  read(ref: FileRef): Promise<OpenedFile>;                     // with `watch`: the file as it is now
   onOpenRequest(open: (file: OpenedFile) => void, failed?: (error: HostError) => void): () => void;  // file manager, second start, drop
 
   recentFiles(): Promise<readonly RecentFile[]>;

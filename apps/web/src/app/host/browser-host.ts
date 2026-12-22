@@ -238,6 +238,10 @@ export class BrowserHost implements Host {
     throw new HostUnsupportedError('watch');
   }
 
+  read(): never {
+    throw new HostUnsupportedError('watch');
+  }
+
   recentFiles(): never {
     throw new HostUnsupportedError('recent-files');
   }

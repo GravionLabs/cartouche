@@ -66,3 +66,14 @@ pnpm start
 ```
 
 The web app is then served at `http://localhost:4200`. It is also [online](https://gravionlabs.github.io/cartouche/app/).
+
+## When a file changes outside the editor
+
+A desktop host that watches files tells you when another program, such as git, changes or deletes a file that is open. The web app in the browser does not watch files; there you learn it when you save.
+
+The message appears above the diagram and replaces nothing until you answer it:
+
+- **Reload** takes the file as it is now. Zoom, position and the selection stay where the elements still exist, and one undo brings the old state back. With unsaved changes the button says **Reload and lose my changes**.
+- **Keep** leaves the document as it is. Saving it then asks before it overwrites the file.
+
+A deleted file is reported too. The document stays open, counts as unsaved, and saving it asks where.

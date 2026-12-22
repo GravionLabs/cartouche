@@ -1,0 +1,151 @@
+import { DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { type FileRef, HostError, type OpenedFile } from '../host/host';
+import { HOST } from '../host/host-token';
+import { DocumentRegistry, type OpenDocument } from './document-registry';
+import { Selection } from './view-state';
+
+/** What others did to the file of a document, and the user has not answered yet. */
+export type FileChange = 'changed' | 'deleted';
+
+interface Watched {
+  readonly ref: FileRef;
+  readonly stop: () => void;
+  /** Counts the changes reported: only what was read for the last one holds. */
+  reports: number;
+  /** Deleted and not there again, also after the message was dismissed. */
+  gone: boolean;
+}
+
+/**
+ * Watches the files of the open documents through the `Host`. A change by others is kept until the
+ * user answers it; nothing of a document is replaced before that. A host without the ability `watch`
+ * makes this do nothing.
+ */
+@Injectable({ providedIn: 'root' })
+export class FileWatch {
+  private readonly host = inject(HOST);
+  private readonly registry = inject(DocumentRegistry);
+  /** By the id of the document. */
+  private readonly watched = new Map<string, Watched>();
+
+  private readonly pending = signal<ReadonlyMap<string, FileChange>>(new Map());
+  /** By the id of the document: several changes in a row are one. */
+  readonly changes = this.pending.asReadonly();
+
+  constructor() {
+    if (!this.host.abilities.has('watch')) return;
+    effect(() => {
+      const documents = this.registry.documents();
+      const files = documents.map((document) => [document, document.store.file()] as const);
+      untracked(() => {
+        for (const [id] of this.watched) {
+          if (!documents.some((document) => document.id === id)) this.end(id);
+        }
+        for (const [document, ref] of files) this.follow(document, ref);
+      });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      for (const [id] of this.watched) this.end(id);
+    });
+  }
+
+  /** Whether the file of a document is gone. */
+  deleted(id: string): boolean {
+    return this.watched.get(id)?.gone ?? false;
+  }
+
+  /** The user keeps the document as it is; saving it then asks, as the file has changed. */
+  keep(id: string): void {
+    this.settle(id, null);
+  }
+
+  /**
+   * Replaces the model by that of the file, as one undo step. What is selected and still there stays
+   * selected. A file that cannot be read changes nothing, and the question stays.
+   */
+  async reload(document: OpenDocument): Promise<void> {
+    const { id, store } = document;
+    const watched = this.watched.get(id);
+    if (!watched) return;
+    try {
+      const { ref, content } = await this.host.read(watched.ref);
+      // Saved or closed meanwhile.
+      if (this.watched.get(id) !== watched) return;
+      const { model, notes } = store.kind.parse(content);
+      if (store.kind.serialize(model) !== store.kind.serialize(store.model())) {
+        store.apply(() => model);
+        this.keepSelected(document);
+      }
+      store.markSaved(store.model(), ref.name, ref);
+      store.setNotice(notes.length > 0 ? notes.join(' ') : null);
+      this.settle(id, null);
+    } catch (error) {
+      console.error(error);
+      const reason = error instanceof Error ? error.message : String(error);
+      store.setError(`"${store.name()}" could not be reloaded: ${reason}`);
+    }
+  }
+
+  private follow(document: OpenDocument, ref: FileRef | null): void {
+    const { id } = document;
+    if (this.watched.get(id)?.ref === (ref ?? undefined)) return;
+    // Another ref: the document was saved or reloaded, which answers what was asked.
+    this.end(id);
+    if (!ref) return;
+    const watched: Watched = {
+      ref,
+      stop: this.host.watch(ref, () => void this.report(document, watched)),
+      reports: 0,
+      gone: false,
+    };
+    this.watched.set(id, watched);
+  }
+
+  private end(id: string): void {
+    this.watched.get(id)?.stop();
+    this.watched.delete(id);
+    this.settle(id, null);
+  }
+
+  private async report(document: OpenDocument, watched: Watched): Promise<void> {
+    const { id, store } = document;
+    const report = ++watched.reports;
+    let file: OpenedFile | null = null;
+    let gone = false;
+    try {
+      file = await this.host.read(watched.ref);
+    } catch (error) {
+      gone = error instanceof HostError && error.code === 'not-found';
+      // Otherwise it is there and has changed; reloading says why it cannot be read.
+    }
+    if (this.watched.get(id) !== watched || watched.reports !== report) return;
+    watched.gone = gone;
+    if (gone) {
+      store.markUnsaved();
+      this.settle(id, 'deleted');
+    } else if (file && file.content === store.kind.serialize(store.model())) {
+      // The file says what the document says: there is nothing to ask.
+      store.markSaved(store.model(), file.ref.name, file.ref);
+    } else this.settle(id, 'changed');
+  }
+
+  private keepSelected({ injector, store }: OpenDocument): void {
+    const selection = injector.get(Selection);
+    const ids = selection.ids();
+    if (ids.length === 0) return;
+    const model = store.model();
+    const { elements } = store.kind.layout(model);
+    const kept = ids.filter((id) => elements.has(id) || store.kind.pathOf(model, id) !== undefined);
+    if (kept.length < ids.length) selection.set(kept);
+  }
+
+  private settle(id: string, change: FileChange | null): void {
+    if ((this.pending().get(id) ?? null) === change) return;
+    this.pending.update((pending) => {
+      const next = new Map(pending);
+      if (change) next.set(id, change);
+      else next.delete(id);
+      return next;
+    });
+  }
+}

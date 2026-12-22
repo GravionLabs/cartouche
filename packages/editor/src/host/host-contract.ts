@@ -191,6 +191,24 @@ export function describeHostContract(
         await harness.writeFile(A, 'three');
         expect(changed).not.toHaveBeenCalled();
       });
+
+      it.skipIf(!has('save-in-place'))('does not report its own save', async () => {
+        const { ref } = await openFile(A, 'one');
+        const changed = vi.fn<() => void>();
+        const stop = host.watch(ref, changed);
+        await host.save(ref, 'two');
+        expect(changed).not.toHaveBeenCalled();
+        stop();
+      });
+
+      it('reads the file as it is now, with a ref that can be saved', async () => {
+        const { ref } = await openFile(A, 'one');
+        await harness.writeFile(A, 'two');
+        const read = await host.read(ref);
+        expect(read.content).toBe('two');
+        expect(read.ref.name).toBe(A);
+        if (has('save-in-place')) await host.save(read.ref, 'three');
+      });
     });
 
     describe.skipIf(!has('open-requests'))('open requests', () => {
@@ -276,6 +294,7 @@ export function describeHostContract(
         ['files', 'exportFiles', () => host.exportFiles([])],
         ['save-in-place', 'save', () => host.save(ref, 'x')],
         ['watch', 'watch', () => host.watch(ref, () => {})],
+        ['watch', 'read', () => host.read(ref)],
         ['open-requests', 'onOpenRequest', () => host.onOpenRequest(() => {})],
         ['recent-files', 'recentFiles', () => host.recentFiles()],
         ['recent-files', 'openRecent', () => host.openRecent({ id: A, name: A })],
