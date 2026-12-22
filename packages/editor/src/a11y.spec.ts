@@ -244,6 +244,14 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the keyboard shortcuts dialog',
+    shown: 'cx-shortcuts-dialog dialog[open]',
+    show: async (e) => {
+      await e.open();
+      await e.click('[data-action=shortcuts]');
+    },
+  },
+  {
     name: 'the source panel',
     shown: 'cx-source-panel .status',
     show: async (e) => {
