@@ -36,7 +36,7 @@ import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { GridPreference } from '../../canvas/grid-preference';
-import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
+import { isTextEntry, mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
 import {
   addClassBeside,
   addNewClass,
@@ -47,7 +47,8 @@ import {
   removeElements,
   renameElement,
 } from './class-changes';
-import { ADD_BESIDE, MOVE_CLASS } from './class-shortcuts';
+import { type Copied, copyText, duplicate, type Pasted, pasteText } from './class-clipboard';
+import { ADD_BESIDE, DUPLICATE, MOVE_CLASS } from './class-shortcuts';
 import { RelationChoice } from './relation-choice';
 import { RELATION_KIND_TEXTS } from './relation-kinds';
 import { RelationLegend } from './relation-legend';
@@ -83,7 +84,12 @@ const RENAME = shortcutById('rename')!;
   // The styles reach the elements f-flow draws; every rule starts with `cx-class-canvas`.
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown)': 'startRename($event)' },
+  host: {
+    '(document:keydown)': 'onKey($event)',
+    '(document:copy)': 'onCopy($event)',
+    '(document:cut)': 'onCut($event)',
+    '(document:paste)': 'onPaste($event)',
+  },
 })
 export class ClassCanvas {
   private readonly store = inject<DocumentStore<ClassDiagram>>(DocumentStore);
@@ -200,7 +206,79 @@ export class ClassCanvas {
     return classes.length === 0 && packages.length === 0;
   });
 
-  protected startRename(event: KeyboardEvent): void {
+  protected onKey(event: KeyboardEvent): void {
+    this.startRename(event);
+    this.onDuplicate(event);
+  }
+
+  private onDuplicate(event: KeyboardEvent): void {
+    const shortcut = shortcutOf(event, [DUPLICATE]);
+    if (!shortcut) return;
+    // Never the browser's bookmark, also without anything to duplicate.
+    event.preventDefault();
+    if (!mayRun(event, shortcut, this.document) || this.canvas().connecting()) return;
+    this.added = undefined;
+    const pasted = duplicate(this.store, this.selection.ids());
+    if (pasted) this.show(pasted, 'Duplicated');
+  }
+
+  protected onCopy(event: ClipboardEvent): void {
+    const copied = this.copy(event);
+    if (copied) this.announce(`Copied ${copied.what}`);
+  }
+
+  protected onCut(event: ClipboardEvent): void {
+    if (this.store.locked()) return;
+    const copied = this.copy(event);
+    if (!copied) return;
+    this.store.apply((model) => removeElements(model, copied.ids));
+    this.selection.clear();
+    this.announce(`Cut ${copied.what}`);
+  }
+
+  protected onPaste(event: ClipboardEvent): void {
+    if (!this.takesClipboard(event) || this.store.locked()) return;
+    const text = event.clipboardData?.getData('text/plain');
+    if (!text) return;
+    event.preventDefault();
+    const pasted = pasteText(this.store, text, this.canvas().viewMiddle());
+    if (pasted) this.show(pasted, 'Pasted');
+  }
+
+  /** Puts the selection on the clipboard of the event. */
+  private copy(event: ClipboardEvent): Copied | undefined {
+    if (!this.takesClipboard(event) || !event.clipboardData) return undefined;
+    // Text that is marked outside the diagram, e.g. a problem, is what the user means.
+    const marked = this.document.getSelection();
+    if (marked && !marked.isCollapsed && !this.element.nativeElement.contains(marked.anchorNode)) {
+      return undefined;
+    }
+    const copied = copyText(this.store.model(), this.selection.ids());
+    if (!copied) return undefined;
+    event.clipboardData.setData('text/plain', copied.text);
+    event.preventDefault();
+    return copied;
+  }
+
+  /** Not while the user types, answers a question or draws a relation. */
+  private takesClipboard(event: ClipboardEvent): boolean {
+    return (
+      !event.defaultPrevented &&
+      !isTextEntry(event.target) &&
+      !isTextEntry(this.document.activeElement) &&
+      !this.document.querySelector('dialog[open]') &&
+      !this.canvas().connecting()
+    );
+  }
+
+  /** Selects what was added, brings it into view and says so. */
+  private show({ ids, area, what }: Pasted, done: string): void {
+    this.selection.set(ids);
+    this.canvas().revealWhenDrawn(area, true);
+    this.announce(`${done} ${what}`);
+  }
+
+  private startRename(event: KeyboardEvent): void {
     const shortcut = shortcutOf(event, [RENAME]);
     if (!shortcut || !mayRun(event, shortcut, this.document)) return;
     const [id, ...more] = this.selection.ids();

@@ -21,6 +21,7 @@ import { Selection } from '../documents/view-state';
 import { ShortcutsDialog } from '../shortcuts/shortcuts-dialog';
 import { kindShortcuts, mayRun, SHORTCUTS, shortcutOf } from '../shortcuts/shortcuts';
 import { DiagramDetails } from './diagram-details';
+import { DocumentMessages } from './document-messages';
 import { LazyPart } from './lazy-part';
 import { TOOLBAR_MENUS } from './menu-loaders';
 import { SOURCE_PANEL } from './source-panel-loader';
@@ -46,6 +47,7 @@ const HOSTED = SHORTCUTS.filter(
   imports: [
     CoversCanvas,
     DiagramDetails,
+    DocumentMessages,
     EditorToolbar,
     HxButton,
     LazyPart,
