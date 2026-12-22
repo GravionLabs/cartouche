@@ -269,24 +269,41 @@ export class Canvas implements OnDestroy {
     this.canvas().fitToScreen(this.padding(), move, true, 1);
   }
 
-  /** Centers an element, given in canvas coordinates, unless all of it is in view already. */
+  /**
+   * Centers an element, given in canvas coordinates, unless all of it is in view already. What a
+   * panel floating over the canvas hides is not in view, and the element is centered beside it.
+   */
   reveal(rect: Rect, animated = true): void {
     const canvas = this.canvas();
     const view = this.element.nativeElement.getBoundingClientRect();
+    const covered = this.controls?.covered() ?? [];
     const { position, scaledPosition } = canvas.transform;
     const scale = canvas.getScale();
+    const width = rect.width * scale;
+    const height = rect.height * scale;
     const left = position.x + scaledPosition.x + rect.x * scale;
     const top = position.y + scaledPosition.y + rect.y * scale;
+    const hidden = covered.some(
+      (panel) =>
+        view.left + left < panel.right &&
+        view.left + left + width > panel.left &&
+        view.top + top < panel.bottom &&
+        view.top + top + height > panel.top,
+    );
     if (
+      !hidden &&
       left >= 0 &&
       top >= 0 &&
-      left + rect.width * scale <= view.width &&
-      top + rect.height * scale <= view.height
+      left + width <= view.width &&
+      top + height <= view.height
     ) {
       return;
     }
+    // The panels are at the right. Where one leaves too little room, the whole width is used.
+    const beside = Math.min(view.width, ...covered.map((panel) => panel.left - view.left));
+    const free = beside >= width ? beside : view.width;
     canvas.transform.position = {
-      x: view.width / 2 - (rect.x + rect.width / 2) * scale,
+      x: free / 2 - (rect.x + rect.width / 2) * scale,
       y: view.height / 2 - (rect.y + rect.height / 2) * scale,
     };
     canvas.transform.scaledPosition = { x: 0, y: 0 };
@@ -305,9 +322,17 @@ export class Canvas implements OnDestroy {
     return found ? [label, found].filter(Boolean).join(', ') : label;
   }
 
-  /** Fits once nodes that were just added have been drawn and measured, two frames on. */
+  /** Fits once nodes that were just added have been drawn and measured. */
   fitWhenDrawn(): void {
-    requestAnimationFrame(() => requestAnimationFrame(() => this.fit(false)));
+    whenDrawn(() => this.fit(false));
+  }
+
+  /**
+   * Reveals an element that was just added, once it is drawn. Without animation: f-flow leaves the
+   * lines behind when the view moves while it measures a new layout.
+   */
+  revealWhenDrawn(rect: Rect): void {
+    whenDrawn(() => this.reveal(rect, false));
   }
 
   private padding(): { x: number; y: number } {
@@ -455,6 +480,11 @@ const dotId = (nodeId: string): string => `${nodeId}~dot`;
 /** With the node, as the anchor at a new node is made before that at the old one is gone. */
 const anchorId = (connectionId: string, type: Anchor['type'], nodeId: string): string =>
   `${connectionId}~${type}~${nodeId}`;
+
+/** Two frames on, when f-flow has drawn and measured what changed. */
+function whenDrawn(then: () => void): void {
+  requestAnimationFrame(() => requestAnimationFrame(then));
+}
 
 function prefersReducedMotion(): boolean {
   return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;

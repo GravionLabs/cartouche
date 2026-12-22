@@ -11,6 +11,7 @@ import {
   output,
   ViewEncapsulation,
 } from '@angular/core';
+import { CanvasControls } from '../canvas/canvas-controls';
 import { Icon } from '../shell/icon';
 
 // Material Icons (Apache 2.0): "expand_more", "expand_less" and "delete".
@@ -23,6 +24,8 @@ const DELETE = 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-
  * what is shown and its name at the top, the content, and delete at the bottom. The content is the
  * `cx-inspector-section`s and fields of the kind; a `label` with `class="field"` puts its text above
  * its field.
+ *
+ * It tells the canvas of its document that it hides a part of it.
  *
  * A field commits on `change`. The frame has that happen before a press elsewhere changes what is
  * shown, and before the file is saved.
@@ -95,6 +98,8 @@ export class InspectorFrame {
   private readonly document = inject(DOCUMENT);
 
   constructor() {
+    const controls = inject(CanvasControls, { optional: true });
+    controls?.cover(this.element.nativeElement);
     // Before the canvas, which keeps the focus where it is, changes the selection.
     const leave = (event: Event) => {
       const host = this.element.nativeElement;
@@ -103,9 +108,10 @@ export class InspectorFrame {
       if (focused && host.contains(focused)) focused.blur();
     };
     this.document.addEventListener('pointerdown', leave, true);
-    inject(DestroyRef).onDestroy(() =>
-      this.document.removeEventListener('pointerdown', leave, true),
-    );
+    inject(DestroyRef).onDestroy(() => {
+      this.document.removeEventListener('pointerdown', leave, true);
+      controls?.uncover(this.element.nativeElement);
+    });
   }
 
   protected onKey(event: KeyboardEvent): void {

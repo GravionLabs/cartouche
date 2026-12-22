@@ -37,7 +37,7 @@ export const classDiagramModule: DiagramEditorModule = {
       if (added === undefined) return;
       selection.set([added]);
       const rect = layoutClassDiagram(store.model()).elements.get(added);
-      if (rect) controls.canvas()?.reveal(rect);
+      if (rect) controls.canvas()?.revealWhenDrawn(rect);
     };
     return [
       {

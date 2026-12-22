@@ -1,6 +1,11 @@
 import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { parseClassDiagram, type ClassDiagram } from '@gravionlabs/cartouche-uml';
+import {
+  layoutClassDiagram,
+  parseClassDiagram,
+  type ClassDiagram,
+} from '@gravionlabs/cartouche-uml';
+import { CanvasControls } from '../../canvas/canvas-controls';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
 import { provideEditorKinds } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
@@ -340,6 +345,23 @@ describe('class inspector', () => {
     await click('cx-editor-toolbar [data-action="add-package"]');
     expect(model().packages.map((p) => p.name)).toEqual(['Domain', 'Package']);
     expect(head()).toEqual(['Package', 'Package']);
+  });
+
+  it('brings an added class into view once it is drawn, beside the inspector', async () => {
+    const controls = document_.injector.get(CanvasControls);
+    const canvas = controls.canvas()!;
+    const reveal = vi.spyOn(canvas, 'reveal');
+    const later = vi.spyOn(canvas, 'revealWhenDrawn');
+    vi.spyOn(inspector(), 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 700, width: 300, height: 600 }),
+    );
+    expect(controls.covered()).toHaveLength(1);
+
+    await click('cx-editor-toolbar [data-action="add-class"]');
+
+    const added = model().classes.at(-1)!.id;
+    expect(later).toHaveBeenCalledWith(layoutClassDiagram(model()).elements.get(added));
+    expect(reveal).toHaveBeenCalledWith(expect.anything(), false);
   });
 
   it('lays out anew as one undo step', async () => {
