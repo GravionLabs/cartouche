@@ -34,6 +34,19 @@ export const textElement = (body: string, x: number, y: number, style: TextStyle
   (style.anchor ? ` text-anchor="${style.anchor}"` : '') +
   ` dominant-baseline="central" xml:space="preserve" fill="${style.fill}">${escapeXml(body)}</text>`;
 
+/** The lines of a text, one below the other from `top`, each `lineHeight` high. */
+export const textLines = (
+  body: string,
+  x: number,
+  top: number,
+  lineHeight: number,
+  style: TextStyle,
+): string =>
+  body
+    .split('\n')
+    .map((row, index) => textElement(row, x, top + (index + 0.5) * lineHeight, style))
+    .join('');
+
 /** A polyline with rounded corners; the last segment stays straight so the marker is true. */
 export function roundedPath(points: readonly Point[], radius: number): string {
   const [first, ...rest] = points;

@@ -6,12 +6,10 @@ import { renderSequenceDiagramMermaid } from './mermaid';
 import { SEQUENCE_DIAGRAM_KIND, SEQUENCE_DIAGRAM_VERSION, type SequenceDiagram } from './model';
 import { parseSequenceDiagram } from './parse';
 import { serializeSequenceDiagram } from './serialize';
+import { renderSequenceDiagramSvg } from './svg';
 import { validateSequenceDiagram } from './validate';
 
-/**
- * Sequence diagrams for the registry of a program. It reads, writes, validates and lays out; `svg`
- * fails until it exists.
- */
+/** Sequence diagrams for the registry of a program. */
 export const sequenceDiagramKind: DiagramKind<SequenceDiagram, SequenceDiagramLayout> = {
   id: SEQUENCE_DIAGRAM_KIND,
   label: 'Sequence diagram',
@@ -45,9 +43,7 @@ export const sequenceDiagramKind: DiagramKind<SequenceDiagram, SequenceDiagramLa
     return innermost?.elementId;
   },
 
-  svg: () => {
-    throw new Error('Sequence diagrams cannot be drawn yet');
-  },
+  svg: renderSequenceDiagramSvg,
   exporters: [
     {
       id: 'mermaid',

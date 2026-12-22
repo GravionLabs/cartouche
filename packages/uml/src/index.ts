@@ -56,6 +56,7 @@ export { validateClassDiagram, type ClassFinding, type ClassFindingCode } from '
 export { sequenceDiagramKind } from './sequence/kind';
 export { renderSequenceDiagramMarkdown } from './sequence/markdown';
 export { renderSequenceDiagramMermaid } from './sequence/mermaid';
+export { renderSequenceDiagramSvg } from './sequence/svg';
 export {
   FRAGMENT_KINDS,
   MESSAGE_KINDS,
