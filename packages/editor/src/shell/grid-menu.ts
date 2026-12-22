@@ -25,6 +25,7 @@ const SIZES: readonly { id: GridSize; label: string }[] = [
       label="Grid"
       [summary]="summary()"
       [icon]="grid.shown() ? 'grid' : 'gridOff'"
+      [on]="grid.shown()"
     >
       <button
         type="button"

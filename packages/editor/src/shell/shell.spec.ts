@@ -217,6 +217,39 @@ describe('Shell', () => {
     expect(panels(first.id)).not.toContain(gone);
   });
 
+  it('shows that full screen is on, and keeps its name', async () => {
+    await create();
+    const button = () => action('full-screen');
+    expect(button().getAttribute('aria-pressed')).toBe('false');
+    expect(button().hasAttribute('data-on')).toBe(false);
+
+    const change = async (element: Element | null) => {
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        get: () => element,
+      });
+      document.dispatchEvent(new Event('fullscreenchange'));
+      await settle();
+    };
+    await change(document.documentElement);
+    expect(button().getAttribute('aria-label')).toBe('Full screen');
+    expect(button().getAttribute('aria-pressed')).toBe('true');
+    expect(button().hasAttribute('data-on')).toBe(true);
+
+    await change(null);
+    expect(button().getAttribute('aria-pressed')).toBe('false');
+    Reflect.deleteProperty(document, 'fullscreenElement');
+  });
+
+  it('gives its buttons 34 by 34 px and only switches the pressed state of switches', async () => {
+    await create();
+    for (const id of ['undo', 'zoom-in', 'shortcuts']) {
+      const style = getComputedStyle(action(id));
+      expect([style.width, style.height]).toEqual(['34px', '34px']);
+      expect(action(id).hasAttribute('aria-pressed')).toBe(false);
+    }
+  });
+
   it('shows the shortcut in the tooltip', async () => {
     await create();
 

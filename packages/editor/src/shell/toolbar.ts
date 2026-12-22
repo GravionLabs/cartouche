@@ -31,6 +31,10 @@ import { Icon, type IconName } from './icon';
 interface Action {
   readonly id: string;
   readonly label: string;
+  /** Where the tooltip says something else than the name. */
+  readonly tooltip?: string;
+  /** For a button that switches a setting on and off. */
+  readonly pressed?: boolean;
   readonly icon?: IconName;
   readonly path?: string;
   /** From the list of shortcuts, by the id of the action. */
@@ -77,11 +81,14 @@ const UNSEEN = ['select-all', 'clear-selection'];
           variant="text"
           severity="secondary"
           iconOnly
+          class="tool"
           [attr.data-action]="action.id"
+          [attr.data-on]="action.pressed ? '' : null"
+          [attr.aria-pressed]="action.pressed ?? null"
           [attr.aria-label]="action.label"
           [attr.aria-disabled]="action.enabled ? null : true"
           [attr.aria-keyshortcuts]="aria(action)"
-          [hx-tooltip]="action.label"
+          [hx-tooltip]="action.tooltip ?? action.label"
           [hxTooltipShortcut]="caps(action)"
           hxTooltipPosition="top"
           (click)="run(action)"
@@ -91,27 +98,32 @@ const UNSEEN = ['select-all', 'clear-selection'];
       }
     </ng-template>
   `,
+  styleUrl: './tool-button.css',
   styles: `
+    /* As wide as its buttons, and in rows where the canvas is narrower than that. */
     :host {
+      box-sizing: border-box;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: var(--h-space-1);
-      padding: var(--h-space-1);
+      justify-content: center;
+      gap: 2px;
+      width: max-content;
+      padding: 4px;
       background: var(--h-surface-card);
-      border: 1px solid var(--h-content-border-color);
-      border-radius: calc(2 * var(--h-content-border-radius));
-      box-shadow: var(--h-overlay-popover-shadow);
-    }
-    button[aria-disabled='true'] {
-      cursor: default;
+      border: 1px solid var(--cx-float-border-color);
+      border-radius: var(--cx-float-radius);
+      box-shadow: var(--cx-float-shadow);
     }
     /* Nothing put inside: one line is enough. */
     .divider + .divider {
       display: none;
     }
     .divider {
+      flex: none;
       width: 1px;
-      height: 1.25rem;
+      height: 18px;
+      margin: 0 2px;
       background: var(--h-content-border-color);
     }
   `,
@@ -203,7 +215,10 @@ export class EditorToolbar {
         },
         {
           id: 'full-screen',
-          label: full ? 'Exit full screen' : 'Full screen',
+          // The name stays: `aria-pressed` says that it is on.
+          label: 'Full screen',
+          tooltip: full ? 'Exit full screen' : 'Full screen',
+          pressed: full,
           icon: full ? 'exitFullScreen' : 'fullScreen',
           enabled: this.document.fullscreenEnabled ?? false,
           run: () => this.toggleFullScreen(),
@@ -211,7 +226,7 @@ export class EditorToolbar {
         {
           id: 'shortcuts',
           label: 'Keyboard shortcuts',
-          icon: 'keyboard',
+          icon: 'help',
           enabled: true,
           run: () => this.help.emit(),
         },

@@ -64,6 +64,7 @@ export class DocumentFiles {
       files = await this.host.open({
         filters: patterns.length > 0 ? [{ description: 'Diagrams', patterns }] : [],
         multiple: true,
+        failed: (error) => this.report(error.message),
       });
     } catch (error) {
       this.report(`The file could not be opened: ${reason(error)}`);

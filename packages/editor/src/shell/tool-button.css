@@ -1,0 +1,33 @@
+/*
+ * A button of the toolbar over the canvas, after `.icon-button` of Ariadne: a muted icon that takes
+ * the color of the text under the pointer, and the main color on its soft ground while its setting is
+ * on or its menu is open. The styles of Helix are in a layer, so these win.
+ */
+button.tool {
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  gap: 4px;
+  border: 0;
+  border-radius: var(--h-content-border-radius);
+  color: var(--h-text-muted-color);
+  background: transparent;
+}
+
+/* `:where` adds no specificity, so that a button that is on stays so under the pointer. */
+button.tool:where(:not([aria-disabled='true'])):hover {
+  color: var(--h-text-color);
+  background: var(--h-surface-hover);
+}
+
+button.tool[data-on],
+button.tool[aria-expanded='true'] {
+  color: var(--h-primary-color);
+  background: var(--h-highlight-background);
+}
+
+button.tool[aria-disabled='true'] {
+  opacity: 0.3;
+  cursor: default;
+}
