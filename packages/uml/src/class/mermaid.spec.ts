@@ -23,6 +23,8 @@ async function read(text: string) {
   await mermaid.parse(text);
   const { db } = (await mermaid.mermaidAPI.getDiagramFromText(text)) as unknown as {
     db: {
+      getAccTitle(): string;
+      getAccDescription(): string;
       getClasses(): Map<
         string,
         {
@@ -40,6 +42,8 @@ async function read(text: string) {
   const shown = (value: string) =>
     value.replace(/ﬂ°°(\d+)¶ß/g, (_, code: string) => String.fromCharCode(Number(code)));
   return {
+    title: shown(db.getAccTitle()),
+    description: shown(db.getAccDescription()),
     classes: [...db.getClasses().values()].map((c) => ({
       label: shown(c.label),
       annotations: c.annotations.map(shown),
@@ -72,10 +76,14 @@ describe('renderClassDiagramMermaid', () => {
       packages: [{ id: 'p', name: 'Empty' }],
       classes: [{ id: 'c', name: 'C', attributes: [], methods: [] }],
     });
-    expect(text).toBe('classDiagram\n  class c0["C"]\n');
+    expect(text).toBe(
+      'classDiagram\n  accTitle: A\n  accDescr: 1 class in 1 package.\n  class c0["C"]\n',
+    );
     await read(text);
     const empty = renderClassDiagramMermaid(classDiagramKind.create('A'));
-    expect(empty).toBe('classDiagram\n  direction TB\n');
+    expect(empty).toBe(
+      'classDiagram\n  accTitle: A\n  accDescr: An empty class diagram.\n  direction TB\n',
+    );
     await read(empty);
   });
 
@@ -220,8 +228,27 @@ describe('renderClassDiagramMermaid', () => {
       ...diagram,
       classes: diagram.classes.map((c) => ({ ...c, package: 'gone' })),
     });
-    expect(text).toBe('classDiagram\n  class c0["A"]\n  class c1["B"]\n');
+    expect(text).toBe(
+      'classDiagram\n  accTitle: A\n  accDescr: 2 classes.\n  class c0["A"]\n  class c1["B"]\n',
+    );
     expect((await read(text)).classes).toHaveLength(2);
+  });
+
+  it('gives Mermaid the name and the text alternative', async () => {
+    const value = 'a: b; c #d; <e> direction LR style x:#f; %%{g}';
+    const text = renderClassDiagramMermaid({
+      ...classDiagramKind.create(`${value}\nname`),
+      description: `${value}\r\ndescription:`,
+    });
+    const { title, description } = await read(text);
+    expect(title).toBe(`${value} name`);
+    expect(description).toBe(`${value} description: An empty class diagram.`);
+  });
+
+  it('writes no title for a name of spaces', async () => {
+    const text = renderClassDiagramMermaid(classDiagramKind.create(' '));
+    expect(text).not.toContain('accTitle');
+    await read(text);
   });
 
   it('is the content of the Mermaid exporter', async () => {

@@ -78,3 +78,12 @@ export interface Note {
 export function isFragment(item: SequenceItem): item is Fragment {
   return 'fragment' in item;
 }
+
+/** The ids of all messages, also of those within fragments, in their order. */
+export function messageIds(items: readonly SequenceItem[]): string[] {
+  return items.flatMap((item) =>
+    isFragment(item)
+      ? [item, ...(item.else ?? [])].flatMap((branch) => messageIds(branch.messages))
+      : [item.id],
+  );
+}

@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1251" height="908" viewBox="-24 -24 1251 908" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img">
-<title>Place order</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1251" height="908" viewBox="-24 -24 1251 908" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="place-order-light-title" aria-describedby="place-order-light-desc">
+<title id="place-order-light-title">Place order</title>
+<desc id="place-order-light-desc">A customer places an order, which is paid and confirmed. 6 participants and 11 messages in 3 fragments.</desc>
 <defs>
 <marker id="place-order-light-uml-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#67676c" stroke-width="1.5"/></marker>
 <marker id="place-order-light-uml-arrow-filled" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#67676c" stroke="#67676c" stroke-width="1.5"/></marker>

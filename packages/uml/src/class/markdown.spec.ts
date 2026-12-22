@@ -12,7 +12,9 @@ describe('renderClassDiagramMarkdown', () => {
   it('writes a page with the picture, the classes and the relations', () => {
     const page = renderClassDiagramMarkdown(parseClassDiagram(sample), options);
     expect(page).toMatch(/^# Order domain\n\nOrders and their payment, in three layers\.\n\n/);
-    expect(page).toContain('\n![Order domain](orders.svg)\n');
+    expect(page).toContain(
+      '\n![Order domain: 7 classes and 6 relations in 3 packages.](orders.svg)\n',
+    );
     expect(page).toContain(
       '| Order | Domain |  | - status: OrderStatus<br>- total: Money |' +
         ' + addLine(productId: string, quantity: number): void<br>+ checkout(): void |' +
@@ -24,7 +26,7 @@ describe('renderClassDiagramMarkdown', () => {
 
   it('says so when there is nothing to list', () => {
     expect(renderClassDiagramMarkdown(classDiagramKind.create('A'), options)).toBe(
-      '# A\n\n![A](orders.svg)\n\n## Classes\n\nNone.\n\n## Relations\n\nNone.\n',
+      '# A\n\n![A: An empty class diagram.](orders.svg)\n\n## Classes\n\nNone.\n\n## Relations\n\nNone.\n',
     );
   });
 
@@ -42,7 +44,9 @@ describe('renderClassDiagramMarkdown', () => {
     );
     expect(page).toContain(`# ${escaped}\n`);
     expect(page).toContain('\\- not a list\n1\\. nor this\n\n\\=== \\<script\\>\n');
-    expect(page).toContain(`![${escaped}](my%20orders%20%28v2%29%231.svg)`);
+    expect(page).toContain(
+      `![${escaped}: 1 class and 1 relation.](my%20orders%20%28v2%29%231.svg)`,
+    );
     expect(page).toContain(`| ${escaped} |  |  |  |  | ${escaped} |`);
     expect(page).toContain(`| ${escaped} | association | ${escaped} | ${escaped} |  |  |`);
   });
