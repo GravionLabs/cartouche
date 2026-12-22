@@ -67,8 +67,11 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
 
   const classes = new Map<string, Rect>();
   const packages = new Map<string, Rect>();
-  /** The blocks without any given position, with the places of their classes relative to them. */
-  const free: { block: Block; size: Size; inner: ReadonlyMap<string, Point> }[] = [];
+  /**
+   * The blocks without any given position, with the places of their classes relative to them. `room`
+   * is what a block takes up: more than its size when its classes do not fit into a given one.
+   */
+  const free: { block: Block; size: Size; room: Size; inner: ReadonlyMap<string, Point> }[] = [];
 
   for (const block of blocks) {
     const { package: p } = block;
@@ -93,21 +96,33 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
     );
 
     if (placed.length === 0 && !p?.position) {
-      const size = p
-        ? (p.size ?? {
-            width: Math.max(MIN_PACKAGE.width, inner.bounds.width + 2 * PACKAGE_PADDING),
-            height: Math.max(
-              MIN_PACKAGE.height,
-              inner.bounds.height + PACKAGE_HEAD + PACKAGE_PADDING,
-            ),
-          })
-        : sizes.get(block.id)!;
-      const shift = p ? { x: PACKAGE_PADDING, y: PACKAGE_HEAD } : { x: 0, y: 0 };
-      free.push({
-        block,
-        size,
-        inner: new Map([...offsets].map(([id, at]) => [id, add(at, shift)])),
-      });
+      if (!p) {
+        const size = sizes.get(block.id)!;
+        free.push({ block, size, room: size, inner: new Map([[block.id, { x: 0, y: 0 }]]) });
+        continue;
+      }
+      // Into the room of a given size; if that is too small, as without a size.
+      const packed = p.size && pack({ x: 0, y: 0, ...p.size }, unplaced, sizes, []);
+      const places: ReadonlyMap<string, Point> =
+        packed ??
+        new Map(
+          [...offsets].map(([id, at]) => [id, add(at, { x: PACKAGE_PADDING, y: PACKAGE_HEAD })]),
+        );
+      const needed = {
+        width: inner.bounds.width + 2 * PACKAGE_PADDING,
+        height: inner.bounds.height + PACKAGE_HEAD + PACKAGE_PADDING,
+      };
+      const size = p.size ?? {
+        width: Math.max(MIN_PACKAGE.width, needed.width),
+        height: Math.max(MIN_PACKAGE.height, needed.height),
+      };
+      const room = packed
+        ? size
+        : {
+            width: Math.max(size.width, needed.width),
+            height: Math.max(size.height, needed.height),
+          };
+      free.push({ block, size, room, inner: places });
       continue;
     }
 
@@ -138,7 +153,7 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
   const freeIds = new Set(free.map(({ block }) => block.id));
   const outer = layoutGraph(
     {
-      nodes: free.map(({ block, size }) => ({ id: block.id, ...size })),
+      nodes: free.map(({ block, room }) => ({ id: block.id, ...room })),
       edges: links.flatMap((r) => {
         const from = blockOf.get(r.from)!;
         const to = blockOf.get(r.to)!;

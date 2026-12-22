@@ -168,6 +168,43 @@ describe('layoutClassDiagram', () => {
     expect(elements.get('sized')).toMatchObject({ width: 500, height: 300 });
   });
 
+  it('places classes into the given size of a package without a position', () => {
+    const diagram = aDiagram({
+      packages: [
+        { id: 'p', name: 'P', size: { width: 420, height: 300 } },
+        { id: 'q', name: 'Q' },
+      ],
+      classes: [
+        aClass('a', { package: 'p' }),
+        aClass('b', { package: 'p' }),
+        aClass('c', { package: 'p' }),
+        aClass('d', { package: 'q' }),
+      ],
+    });
+    const { elements } = layoutClassDiagram(diagram);
+    expect(elements.get('p')).toMatchObject({ width: 420, height: 300 });
+    for (const c of diagram.classes) {
+      expect(contains(elements.get(c.package!)!, elements.get(c.id)!)).toBe(true);
+    }
+    expectApart(['a', 'b', 'c', 'd'].map((id) => elements.get(id)!));
+    expectApart([elements.get('p')!, elements.get('q')!]);
+  });
+
+  it('keeps others clear of classes that do not fit into the given size of a package', () => {
+    const diagram = aDiagram({
+      packages: [{ id: 'p', name: 'P', size: { width: 200, height: 80 } }],
+      classes: [
+        aClass('a', { package: 'p' }),
+        aClass('b', { package: 'p' }),
+        aClass('c', { package: 'p' }),
+        aClass('other'),
+      ],
+    });
+    const { elements } = layoutClassDiagram(diagram);
+    expect(elements.get('p')).toMatchObject({ width: 200, height: 80 });
+    expectApart(['a', 'b', 'c', 'other'].map((id) => elements.get(id)!));
+  });
+
   it('places beside the given ones what does not fit into a given size', () => {
     const diagram = aDiagram({
       packages: [

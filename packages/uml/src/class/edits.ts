@@ -38,7 +38,7 @@ export function removePackage(diagram: ClassDiagram, id: string): ClassDiagram {
 }
 
 export function addClass(diagram: ClassDiagram, fields: NewClass): ClassDiagram {
-  if (!fields.name) return diagram;
+  if (!fields.name || !knowsPackage(diagram, fields.package)) return diagram;
   const added = changed<Class>(
     { id: newId(diagram, 'class'), name: fields.name, attributes: [], methods: [] },
     fields,
@@ -51,6 +51,7 @@ export function changeClass(
   id: string,
   changes: Changes<Class>,
 ): ClassDiagram {
+  if (!knowsPackage(diagram, changes.package)) return diagram;
   return update(diagram, 'classes', id, (c) => changed(c, changes));
 }
 
@@ -160,7 +161,15 @@ export function removeRelation(diagram: ClassDiagram, id: string): ClassDiagram 
 }
 
 /** Without these an element cannot be read again. */
-const REQUIRED: readonly string[] = ['name', 'kind', 'from', 'to', 'visibility'];
+const REQUIRED: readonly string[] = [
+  'name',
+  'kind',
+  'from',
+  'to',
+  'visibility',
+  'attributes',
+  'methods',
+];
 /** These are texts of every member; empty means not said. */
 const MAY_BE_EMPTY: readonly string[] = ['type', 'params', 'returns'];
 
@@ -247,6 +256,10 @@ function members<K extends 'attributes' | 'methods'>(
 
 const isClass = (diagram: ClassDiagram, id: string): boolean =>
   diagram.classes.some((c) => c.id === id);
+
+/** Whether a class may name this package; none, also as empty text, is fine. */
+const knowsPackage = (diagram: ClassDiagram, id: string | undefined): boolean =>
+  !id || diagram.packages.some((p) => p.id === id);
 
 /**
  * An id no package, class or relation has. Ids that are only referred to are taken too, so that a

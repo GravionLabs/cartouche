@@ -156,6 +156,9 @@ describe('edits of a class diagram', () => {
       moveClass(diagram, 'a', { x: 1.2, y: 2 }),
       setClassPackage(diagram, 'a', 'p'),
       setClassPackage(diagram, 'a', 'gone'),
+      addClass(diagram, { name: 'N', package: 'gone' }),
+      changeClass(diagram, 'a', { package: 'gone' }),
+      changeClass(diagram, 'a', { attributes: undefined, methods: undefined }),
       addAttribute(diagram, 'gone', { visibility: '+', name: 'n', type: '' }),
       changeAttribute(diagram, 'a', 0, { name: 'id' }),
       removeAttribute(diagram, 'a', 7),
@@ -164,6 +167,19 @@ describe('edits of a class diagram', () => {
       removeMethod(diagram, 'b', 0),
     ];
     for (const result of unchanged) expect(result).toBe(diagram);
+  });
+
+  it('keeps the member lists of a class, which it needs', () => {
+    const lists = { attributes: undefined, methods: undefined };
+    expect(addClass(diagram, { name: 'N', ...lists }).classes.at(-1)).toMatchObject({
+      attributes: [],
+      methods: [],
+    });
+    expect(first(changeClass(diagram, 'a', { name: 'X', ...lists }))).toEqual({
+      ...first(diagram),
+      name: 'X',
+    });
+    expect(first(changeClass(diagram, 'a', { attributes: [] })).attributes).toEqual([]);
   });
 
   it('gives diagrams that can be written and read again', () => {
