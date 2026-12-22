@@ -302,6 +302,11 @@ export class ClassCanvas {
     back?.focus({ preventScroll: true });
   }
 
+  /** As {@link rename}, but the field stays. */
+  protected previewRename(id: string, name: string): void {
+    this.store.apply((model) => renameElement(model, id, name));
+  }
+
   protected rename(id: string, name: string): void {
     if (this.renaming() !== id) return;
     this.renaming.set(undefined);

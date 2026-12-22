@@ -40,6 +40,9 @@ interface State {
   readonly file: FileRef | null;
 }
 
+/** What an edit changes. */
+type Content = Pick<State, 'model' | 'past' | 'future' | 'error'>;
+
 function newDraftId(): string {
   // `crypto.randomUUID` is missing on pages served without TLS.
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -77,6 +80,17 @@ export class DocumentStore<T = unknown> {
     this.keepText();
   }
 
+  /**
+   * What {@link preview} tries, beside the state: no signal changes, so nothing that is reset by a
+   * change of the model, such as an open field, is lost.
+   */
+  private trial: Content | null = null;
+
+  /** Set while {@link preview} runs, for who must not show anything of what is only tried. */
+  get previewing(): boolean {
+    return this.trial !== null;
+  }
+
   /** Where the document was read from or last saved to; `null` when it has no file yet. */
   readonly file = computed(() => this.state.file());
   readonly name = computed(() => this.state.name());
@@ -106,7 +120,22 @@ export class DocumentStore<T = unknown> {
 
   /** Applies one edit as one undo step. An edit that returns the model it got records nothing. */
   apply(change: (model: T) => T): void {
-    if (!this.locked()) this.record(change(this.model()));
+    if (!this.locked()) this.record(change(this.current()));
+  }
+
+  /**
+   * The model `change` would give; the document and its history stay as they are. Only the edits
+   * see what is tried, {@link model} does not.
+   */
+  preview(change: () => void): T {
+    const outer = this.trial;
+    this.trial = this.content();
+    try {
+      change();
+      return this.current();
+    } finally {
+      this.trial = outer;
+    }
   }
 
   /**
@@ -118,15 +147,14 @@ export class DocumentStore<T = unknown> {
   }
 
   private record(next: T): void {
-    const before = this.model();
+    const before = this.current();
     if (next === before) return;
-    patchState(this.state, ({ past }) => ({
+    this.change({
       model: next,
-      past: [...past, before].slice(-HISTORY_LIMIT),
+      past: [...this.content().past, before].slice(-HISTORY_LIMIT),
       future: [],
       error: null,
-    }));
-    this.keepText();
+    });
   }
 
   /**
@@ -135,37 +163,34 @@ export class DocumentStore<T = unknown> {
    */
   amend(change: (model: T) => T): void {
     if (this.locked()) return;
-    const before = this.model();
+    const before = this.current();
     const next = change(before);
     if (next === before) return;
-    patchState(this.state, { model: next, future: [], error: null });
-    this.keepText();
+    this.change({ model: next, future: [], error: null });
   }
 
   undo(): void {
     if (this.locked()) return;
-    const { past, future, model } = this.snapshot();
+    const { past, future, model } = this.content();
     if (past.length === 0) return;
-    patchState(this.state, {
+    this.change({
       model: past[past.length - 1],
       past: past.slice(0, -1),
       future: [model, ...future],
       error: null,
     });
-    this.keepText();
   }
 
   redo(): void {
     if (this.locked()) return;
-    const { past, future, model } = this.snapshot();
+    const { past, future, model } = this.content();
     if (future.length === 0) return;
-    patchState(this.state, {
+    this.change({
       model: future[0],
       past: [...past, model],
       future: future.slice(1),
       error: null,
     });
-    this.keepText();
   }
 
   /**
@@ -190,7 +215,7 @@ export class DocumentStore<T = unknown> {
       if (!(error instanceof DiagramFormatError)) throw error;
       return error;
     }
-    if (this.kind.serialize(next) !== this.kind.serialize(this.model())) this.apply(() => next);
+    if (this.kind.serialize(next) !== this.kind.serialize(this.current())) this.apply(() => next);
     return null;
   }
 
@@ -208,7 +233,7 @@ export class DocumentStore<T = unknown> {
   }
 
   setError(error: string | null): void {
-    patchState(this.state, { error });
+    this.change({ error });
   }
 
   setNotice(notice: string | null): void {
@@ -232,7 +257,23 @@ export class DocumentStore<T = unknown> {
     }
   }
 
-  private snapshot(): Pick<State, 'model' | 'past' | 'future'> {
-    return { model: this.state.model(), past: this.state.past(), future: this.state.future() };
+  private current(): T {
+    return (this.trial ? this.trial.model : this.state.model()) as T;
+  }
+
+  /** Every edit ends here: it changes what is tried while {@link preview} runs, else the state. */
+  private change(changes: Partial<Content>): void {
+    if (this.trial) {
+      this.trial = { ...this.trial, ...changes };
+      return;
+    }
+    patchState(this.state, changes);
+    if ('model' in changes) this.keepText();
+  }
+
+  private content(): Content {
+    if (this.trial) return this.trial;
+    const { model, past, future, error } = this.state;
+    return { model: model(), past: past(), future: future(), error: error() };
   }
 }

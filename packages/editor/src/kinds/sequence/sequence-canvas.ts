@@ -360,6 +360,11 @@ export class SequenceCanvas {
     this.focusFlow();
   }
 
+  /** As {@link rename}, but the field stays. */
+  protected previewRename(id: string, text: string): void {
+    this.store.apply((model) => renameElement(model, id, text));
+  }
+
   protected rename(id: string, text: string): void {
     if (this.renaming() !== id) return;
     this.renaming.set(undefined);

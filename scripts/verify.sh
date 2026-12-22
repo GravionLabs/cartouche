@@ -21,6 +21,7 @@ pnpm run build
 step "test"
 pnpm run test
 step "browser tests"
+# Also the tests of the extension in a real VS Code: on Linux under xvfb-run, elsewhere skipped with a message.
 # A runner of CI has no browser of Playwright yet; a developer machine is told to install it.
 if [ -n "${CI:-}" ]; then
   pnpm --filter @gravionlabs/cartouche-web exec playwright install --only-shell chromium

@@ -1,0 +1,108 @@
+import {
+  _electron,
+  type ElectronApplication,
+  type FrameLocator,
+  type Page,
+} from '@playwright/test';
+import { downloadAndUnzipVSCode } from '@vscode/test-electron';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** Pinned, so that a new VS Code does not break the gate on a day nobody changed anything. */
+const VSCODE_VERSION = '1.150.0';
+
+const extension = fileURLToPath(new URL('..', import.meta.url));
+const samples = fileURLToPath(new URL('../../../samples', import.meta.url));
+
+const SETTINGS = {
+  'chat.disableAIFeatures': true,
+  'extensions.autoUpdate': false,
+  'files.autoSave': 'off',
+  'files.hotExit': 'off',
+  'security.workspace.trust.enabled': false,
+  'telemetry.telemetryLevel': 'off',
+  'update.mode': 'none',
+  'window.dialogStyle': 'custom',
+  'workbench.secondarySideBar.defaultVisibility': 'hidden',
+  'workbench.startupEditor': 'none',
+  'workbench.tips.enabled': false,
+};
+
+export interface VsCode {
+  readonly window: Page;
+  /** The folder that is open, with copies of the samples. */
+  readonly folder: string;
+  /** What the webview reported against its content security policy. */
+  readonly violations: readonly string[];
+  close(): Promise<void>;
+}
+
+/** A VS Code of its own, with the built extension, showing one file. */
+export async function startVsCode(file: string): Promise<VsCode> {
+  const executablePath =
+    process.env['CARTOUCHE_VSCODE_PATH'] ??
+    (await downloadAndUnzipVSCode({
+      version: VSCODE_VERSION,
+      cachePath: join(extension, '.vscode-test'),
+    }));
+  const root = mkdtempSync(join(tmpdir(), 'cartouche-vscode-'));
+  const folder = join(root, 'workspace');
+  cpSync(samples, folder, { recursive: true });
+  const user = join(root, 'user-data', 'User');
+  mkdirSync(user, { recursive: true });
+  writeFileSync(join(user, 'settings.json'), JSON.stringify(SETTINGS));
+
+  const application: ElectronApplication = await _electron.launch({
+    executablePath,
+    args: [
+      '--no-sandbox',
+      '--disable-gpu',
+      '--disable-updates',
+      '--disable-extensions',
+      '--skip-welcome',
+      '--skip-release-notes',
+      `--extensionDevelopmentPath=${extension}`,
+      `--user-data-dir=${join(root, 'user-data')}`,
+      `--extensions-dir=${join(root, 'extensions')}`,
+      folder,
+    ],
+  });
+  const window = await application.firstWindow();
+  const violations: string[] = [];
+  window.on('console', (message) => {
+    if (/content security policy/i.test(message.text())) violations.push(message.text());
+  });
+  // A file named on the command line opens before the extension is known, as plain text. This notice
+  // of VS Code comes once the extensions are.
+  await window
+    .getByText('All installed extensions are temporarily disabled.', { exact: true })
+    .waitFor();
+  await window.locator('.explorer-viewlet').getByRole('treeitem', { name: file }).dblclick();
+  return {
+    window,
+    folder,
+    violations,
+    close: async () => {
+      // Closing the window would ask about unsaved changes; this ends VS Code at once.
+      const gone = new Promise<void>((resolve) => application.once('close', () => resolve()));
+      await application.evaluate(({ app }) => app.exit(0)).catch(() => undefined);
+      await gone;
+      rmSync(root, { recursive: true, force: true });
+    },
+  };
+}
+
+/** The page inside the webview of the editor that is shown. */
+export function diagram(window: Page): FrameLocator {
+  return window.frameLocator('iframe.webview.ready:visible').frameLocator('iframe#active-frame');
+}
+
+/** Runs a command by its title in the command palette. */
+export async function command(window: Page, title: string): Promise<void> {
+  await window.keyboard.press('F1');
+  const input = window.locator('.quick-input-widget input');
+  await input.fill(`>${title}`);
+  await window.locator('.quick-input-list .monaco-list-row', { hasText: title }).first().click();
+}

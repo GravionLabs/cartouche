@@ -73,6 +73,7 @@ function watched(host: MemoryHost) {
   };
   Object.defineProperty(host, 'session', { value: session });
   return {
+    session,
     edits,
     deliver: (document: SessionDocument) => listeners.forEach((changed) => changed(document)),
     holdEdits: () => void (gate = new Promise<void>((resolve) => (release = resolve))),
@@ -88,6 +89,9 @@ describe('SessionEditor', () => {
   let session: ReturnType<typeof watched>;
   let typing: CodeEditorOptions | undefined;
   let shownText: string;
+
+  // Whether the source panel is open is remembered.
+  beforeEach(() => localStorage.clear());
 
   const settle = async (ms = 50) => {
     await new Promise((resolve) => setTimeout(resolve, ms));
@@ -191,6 +195,270 @@ describe('SessionEditor', () => {
     add('d');
     await sent();
     expect(session.edits[1]).toEqual({ text: text('T', 'a', 'b', 'c', 'd'), version: 2 });
+  });
+
+  it('sends a waiting change at once when the window loses the focus', async () => {
+    await start(text('T', 'a'));
+
+    add('b');
+    await settle(0);
+    window.dispatchEvent(new Event('blur'));
+
+    expect(session.edits).toEqual([{ text: text('T', 'a', 'b'), version: 1 }]);
+  });
+
+  it.each([
+    [
+      'label of a fragment',
+      [
+        'kind: sequence-diagram',
+        'version: 1',
+        'name: S',
+        'participants:',
+        '  - { id: a, name: A, kind: actor }',
+        'messages:',
+        '  - fragment: loop',
+        '    label: "first\\nsecond"',
+        '    messages: [{ id: m1, from: a, to: a, kind: sync }]',
+        '',
+      ].join('\n'),
+      '@messages[0]',
+      'cx-sequence-inspector input',
+    ],
+    [
+      'description of a diagram',
+      'kind: class-diagram\nversion: 1\nname: C\ndescription: |\n  one\n  two\nclasses:\n  - id: a\n    name: A\n',
+      undefined,
+      'cx-diagram-details textarea',
+    ],
+  ])(
+    'leaves an untouched %s with line breaks as it is when the window loses the focus',
+    async (_, document, selected, selector) => {
+      await start(document);
+      if (selected) {
+        fixture.debugElement
+          .query(By.directive(SequenceCanvas))
+          .injector.get(Selection)
+          .set([selected]);
+      } else {
+        element.querySelector<HTMLButtonElement>('cx-diagram-details .toggle')!.click();
+      }
+      await settle();
+      const field = element.querySelector<HTMLInputElement>(selector)!;
+      expect(field.value).toContain(selected ? 'first' : 'one\ntwo');
+      field.focus();
+
+      window.dispatchEvent(new Event('blur'));
+      await sent();
+
+      expect(session.edits).toEqual([]);
+    },
+  );
+
+  it('sends typed text that is not committed when the window loses the focus', async () => {
+    await start('kind: class-diagram\nversion: 1\nname: C\nclasses:\n  - id: a\n    name: A\n');
+    const name = element.querySelector<HTMLInputElement>('cx-diagram-details input')!;
+    name.focus();
+    name.value = 'New';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+
+    window.dispatchEvent(new Event('blur'));
+
+    expect(session.edits).toEqual([{ text: expect.stringContaining('name: New\n'), version: 1 }]);
+  });
+
+  it('tells the host of a typed name that is not committed, and takes it back', async () => {
+    const original = 'kind: class-diagram\nversion: 1\nname: C\nclasses:\n  - id: a\n    name: A\n';
+    await start(original);
+    const drafts: (string | null)[] = [];
+    session.session.draft = (draft) => void drafts.push(draft);
+    const name = element.querySelector<HTMLInputElement>('cx-diagram-details input')!;
+    const typeName = (value: string) => {
+      name.value = value;
+      name.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    typeName('New');
+    await settle(0);
+    expect(drafts).toEqual([expect.stringContaining('name: New\n')]);
+    // Nothing was done to the document: no edit, and the field is as typed.
+    await sent();
+    expect(session.edits).toEqual([]);
+    expect(name.value).toBe('New');
+
+    typeName('C');
+    await settle(0);
+    expect(drafts).toEqual([expect.stringContaining('name: New\n'), null]);
+  });
+
+  describe('with text typed on the canvas of a sequence diagram', () => {
+    const original = [
+      'kind: sequence-diagram',
+      'version: 1',
+      'name: S',
+      'participants:',
+      '  - { id: a, name: A, kind: actor }',
+      'messages:',
+      '  - { id: m1, from: a, to: a, kind: sync, text: Ask }',
+      '  - { fragment: loop, label: again, messages: [{ id: m2, from: a, to: a, kind: sync }] }',
+      'notes:',
+      '  - { on: a, text: Aside }',
+      '',
+    ].join('\n');
+    let drafts: (string | null)[];
+
+    const typeIn = async (field: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+      field.value = value;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle();
+    };
+    const renameField = () => element.querySelector<HTMLTextAreaElement>('textarea.rename');
+
+    beforeEach(async () => {
+      await start(original);
+      drafts = [];
+      session.session.draft = (draft) => void drafts.push(draft);
+    });
+
+    it.each([
+      ['a participant', 'a'],
+      ['a message', 'm1'],
+      ['a fragment', '@messages[1]'],
+      ['a note', '@notes[0]'],
+    ])('keeps the field of %s open and tells the host of the text', async (_, id) => {
+      const sequence = fixture.debugElement.query(By.directive(SequenceCanvas));
+      sequence.injector.get(Selection).set([id]);
+      await settle();
+      press('F2');
+      await settle();
+      const field = renameField()!;
+
+      await typeIn(field, 'N');
+      await typeIn(field, 'New');
+
+      expect(renameField() === field).toBe(true);
+      expect(field.value).toBe('New');
+      expect(drafts).toEqual([expect.stringMatching(/: N\b/), expect.stringMatching(/: New\b/)]);
+      expect(session.edits).toEqual([]);
+
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await sent();
+      expect(renameField()).toBeNull();
+      expect(session.edits).toEqual([{ text: drafts[1], version: 1 }]);
+    });
+
+    it('keeps the form of a new message open', async () => {
+      element.querySelector<HTMLButtonElement>('.plus')!.click();
+      await settle();
+      const form = element.querySelector('.new-message')!;
+      const name = element.querySelector<HTMLInputElement>('cx-diagram-details input')!;
+
+      await typeIn(form.querySelector('input')!, 'Hello');
+      await typeIn(name, 'Other');
+
+      expect(drafts).toEqual([expect.stringContaining('name: Other\n')]);
+      expect(element.querySelector('.new-message') === form).toBe(true);
+      expect(form.querySelector('input')!.value).toBe('Hello');
+    });
+  });
+
+  it('tells the host of a change before it is sent', async () => {
+    await start(text('T', 'a'));
+    const drafts: (string | null)[] = [];
+    session.session.draft = (draft) => void drafts.push(draft);
+
+    add('b');
+    await settle(0);
+
+    expect(drafts).toEqual([text('T', 'a', 'b')]);
+    expect(session.edits).toEqual([]);
+  });
+
+  describe('with a text in the source panel that is not valid', () => {
+    const invalid = `${text('TProbe', 'a')}  - [\n`;
+    let drafts: { text: string | null; version: number }[];
+
+    const typeSource = async (source: string) => {
+      typing!.onChange(source);
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle(SOURCE_DEBOUNCE_MS + 100);
+    };
+
+    beforeEach(async () => {
+      await start(text('T', 'a'));
+      drafts = [];
+      session.session.draft = (draft, version) => void drafts.push({ text: draft, version });
+      await openSource();
+      await typeSource(invalid);
+    });
+
+    it('tells the host of the text itself, and takes it back once it is as before', async () => {
+      window.dispatchEvent(new Event('blur'));
+      await sent();
+      expect(drafts).toEqual([{ text: invalid, version: 1 }]);
+      expect(session.edits).toEqual([]);
+      expect(boxes()).toEqual(['a']);
+
+      await typeSource(text('T', 'a'));
+      element.dispatchEvent(new Event('focusout'));
+      await settle();
+      expect(drafts.at(-1)).toEqual({ text: null, version: 1 });
+    });
+
+    it('still tells it when the panel is closed, until the diagram is changed', async () => {
+      element.querySelector<HTMLButtonElement>('.source-toggle')!.click();
+      await settle();
+      element.dispatchEvent(new Event('keyup'));
+      await settle();
+      expect(element.querySelector('cx-source-panel')).toBeNull();
+      expect(drafts.at(-1)).toEqual({ text: invalid, version: 1 });
+
+      add('b');
+      await settle(0);
+      expect(drafts.at(-1)).toEqual({ text: text('T', 'a', 'b'), version: 1 });
+    });
+
+    it('tells of a change of the diagram, which replaces the text', async () => {
+      add('b');
+      await settle(0);
+
+      expect(drafts.at(-1)).toEqual({ text: text('T', 'a', 'b'), version: 1 });
+      expect(drafts).toHaveLength(2);
+    });
+
+    it('says that it is dropped for a newer text of the host, also with the panel closed', async () => {
+      element.querySelector<HTMLButtonElement>('.source-toggle')!.click();
+      await settle();
+
+      host.changeDocument(text('T', 'theirs'));
+      await settle();
+
+      expect(messages()).toContain('was not applied');
+      expect(drafts.at(-1)?.text).toBeNull();
+    });
+  });
+
+  it('tells the host again of typed text when an edit without it is sent', async () => {
+    await start(text('T', 'a'));
+    const calls: string[] = [];
+    const edit = session.session.edit.bind(session.session);
+    session.session.edit = (...edited) => {
+      calls.push('edit');
+      return edit(...edited);
+    };
+    session.session.draft = (draft) => void calls.push(`draft ${draft}`);
+    await openSource();
+    session.holdEdits();
+    add('b');
+    await settle(0);
+    const invalid = `${text('T', 'a', 'b')}  - [\n`;
+    typing!.onChange(invalid);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+    await sent();
+
+    expect(calls.slice(-2)).toEqual(['edit', `draft ${invalid}`]);
+    session.releaseEdits();
+    await sent();
   });
 
   it('sends no edit for a change that was taken back before it was sent', async () => {

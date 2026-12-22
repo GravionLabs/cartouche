@@ -352,6 +352,10 @@
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
+                "regex": "^(@angular|@foblex|@ngrx)/",
+                "message": "The extension host runs without a browser; Angular is for the webview (ADR 0001)."
+              },
+              {
                 "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|uml|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
@@ -370,6 +374,10 @@
               {
                 "regex": "^(@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^vscode$",
+                "message": "The webview has no VS Code API but its messages (ADR 0001)."
               },
               {
                 "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|uml|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",

@@ -234,6 +234,8 @@ export class ClassInspector {
   }
 
   protected setError(at: object | string, error: string | undefined): void {
+    // A line that is only tried is not finished.
+    if (this.store.previewing) return;
     if (error === undefined && !this.errors().has(at)) return;
     this.errors.update((errors) => {
       const next = new Map(errors);

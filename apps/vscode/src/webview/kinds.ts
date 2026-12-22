@@ -1,0 +1,5 @@
+import { classDiagramEditor } from '@gravionlabs/cartouche-editor';
+import { sequenceEditor } from '@gravionlabs/cartouche-editor/kinds/sequence';
+
+/** The kinds of diagrams of the extension: those of the web app. */
+export const kinds = [classDiagramEditor, sequenceEditor];

@@ -17,6 +17,10 @@ dist/
 # written by apps/web/prepare.mjs
 /apps/web/src/generated/
 
+# the VS Code of the extension tests, and what they leave
+.vscode-test/
+test-results/
+
 # written by Astro
 .astro/
 

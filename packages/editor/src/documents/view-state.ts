@@ -35,5 +35,10 @@ export class DocumentView {
  */
 @Injectable()
 export class SourceDraft {
-  kept: { readonly text: string; readonly model: unknown } | null = null;
+  kept: {
+    readonly text: string;
+    readonly model: unknown;
+    /** Set when the text is not valid, so that the model has nothing of what was typed. */
+    readonly invalid?: boolean;
+  } | null = null;
 }

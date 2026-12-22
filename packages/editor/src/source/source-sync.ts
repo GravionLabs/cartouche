@@ -74,6 +74,14 @@ export class SourceSync<T = unknown> {
     this.timer = setTimeout(() => this.apply(), SOURCE_DEBOUNCE_MS);
   }
 
+  /** The text the model does not say, as it is not valid or not read yet; if there is one. */
+  unapplied(): string | undefined {
+    // Once the model is another one, the text is about to be replaced by it.
+    return this.state().kind === 'synced' || this.store.model() !== this.seen
+      ? undefined
+      : this.current();
+  }
+
   /** Reads a pending text now instead of after the pause. */
   flush(): void {
     if (this.timer !== undefined) this.apply();
@@ -97,7 +105,9 @@ export class SourceSync<T = unknown> {
     if (!this.draft) return;
     const text = this.current();
     this.draft.kept =
-      text === this.store.kind.serialize(this.seen) ? null : { text, model: this.seen };
+      text === this.store.kind.serialize(this.seen)
+        ? null
+        : { text, model: this.seen, invalid: this.state().kind === 'error' };
   }
 
   /** Where the elements are in the text; none while the text and the diagram differ. */

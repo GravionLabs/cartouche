@@ -1,0 +1,223 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { command, diagram, startVsCode, type VsCode } from './vscode';
+
+/** One sample of each kind, with what its canvas is and a text the sample writes. */
+const KINDS = [
+  { kind: 'class', file: 'observer.uml.yaml', canvas: 'cx-class-canvas' },
+  { kind: 'sequence', file: 'sign-in.uml.yaml', canvas: 'cx-sequence-canvas' },
+];
+
+let code: VsCode;
+
+test.afterEach(async () => {
+  // Every diagram of every test runs under the content security policy.
+  expect(code.violations).toEqual([]);
+  await code.close();
+});
+
+/** The key of VS Code for saving and undoing. */
+const MOD = process.platform === 'darwin' ? 'Meta' : 'Control';
+
+const nameIn = (window: Page) => diagram(window).getByRole('textbox', { name: 'Diagram name' });
+const dirtyTabs = (window: Page) => window.locator('.tabs-container .tab.dirty');
+
+async function rename(window: Page, name: string): Promise<void> {
+  await nameIn(window).fill(name);
+  await nameIn(window).press('Enter');
+}
+
+const closeByMouse = (window: Page) =>
+  window.locator('.tabs-container .tab.active .tab-actions .action-label').click();
+
+const read = (file: string) => readFileSync(join(code.folder, file), 'utf8');
+
+for (const { kind, file, canvas } of KINDS) {
+  test(`opens a ${kind} diagram, changes, saves, undoes and follows the text`, async () => {
+    code = await startVsCode(file);
+    const { window } = code;
+    const original = read(file);
+    const title = /^name: (.*)$/m.exec(original)![1]!;
+
+    await expect(diagram(window).locator(canvas)).toBeVisible();
+    await expect(nameIn(window)).toHaveValue(title);
+    await expect(diagram(window).locator('.error, .messages, .unreadable')).toHaveCount(0);
+    // Opening changes nothing.
+    await expect(dirtyTabs(window)).toHaveCount(0);
+
+    await rename(window, 'Renamed');
+    await expect(dirtyTabs(window)).toHaveCount(1);
+    expect(read(file)).toBe(original);
+
+    await window.keyboard.press(`${MOD}+s`);
+    await expect(dirtyTabs(window)).toHaveCount(0);
+    await expect.poll(() => read(file)).toContain('name: Renamed\n');
+
+    // One change in the diagram is one undo step of VS Code.
+    await window.keyboard.press(`${MOD}+z`);
+    await expect(nameIn(window)).toHaveValue(title);
+    await expect(dirtyTabs(window)).toHaveCount(1);
+    await window.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+y');
+    await expect(nameIn(window)).toHaveValue('Renamed');
+    await expect(dirtyTabs(window)).toHaveCount(0);
+
+    // As git or a formatter would: the file changes on disk.
+    writeFileSync(join(code.folder, file), original.replace(title, 'From disk'));
+    await expect(nameIn(window)).toHaveValue('From disk');
+
+    // And the text editor beside the diagram.
+    await command(window, 'View: Split Editor Right');
+    await command(window, 'View: Reopen Editor With Text Editor');
+    const line = window.locator('.monaco-editor .view-line', { hasText: 'From disk' });
+    await line.click();
+    await window.keyboard.press('End');
+    await window.keyboard.type(' and text');
+    await expect(nameIn(window)).toHaveValue('From disk and text');
+    await expect(diagram(window).locator('.messages')).toHaveCount(0);
+  });
+}
+
+test('keeps a change when the tab is moved, closed and opened again', async () => {
+  const file = KINDS[0]!.file;
+  code = await startVsCode(file);
+  const { window } = code;
+  await expect(nameIn(window)).toBeVisible();
+
+  await rename(window, 'Moved');
+  await command(window, 'View: Move Editor into Next Group');
+  await expect(window.locator('.editor-group-container')).toHaveCount(1);
+  await expect(nameIn(window)).toHaveValue('Moved');
+  await expect(dirtyTabs(window)).toHaveCount(1);
+
+  await closeByMouse(window);
+  await window
+    .locator('.monaco-dialog-box')
+    .getByRole('button', { name: 'Save', exact: true })
+    .click();
+  await expect.poll(() => read(file)).toContain('name: Moved\n');
+
+  await command(window, 'View: Reopen Closed Editor');
+  await expect(nameIn(window)).toHaveValue('Moved');
+});
+
+test('renames a participant in place on the canvas of a sequence diagram', async () => {
+  const file = KINDS[1]!.file;
+  code = await startVsCode(file);
+  const { window } = code;
+  // By its text: the canvas moves what is selected behind the other heads.
+  const head = (name: string) =>
+    diagram(window).locator('cx-sequence-canvas .head', { hasText: name });
+  await head('AuthService').click();
+  await window.keyboard.press('F2');
+  const field = diagram(window).locator('textarea.rename');
+  await expect(field).toBeFocused();
+
+  await window.keyboard.type('Typed name');
+  await expect(field).toHaveValue('Typed name');
+  await window.keyboard.press('Enter');
+
+  await expect(field).toHaveCount(0);
+  await expect(head('Typed name')).toBeVisible();
+  await window.keyboard.press(`${MOD}+s`);
+  await expect.poll(() => read(file)).toContain('name: Typed name');
+});
+
+/** Ways to make a change right before the tab is closed, from a tab without unsaved changes. */
+const LATE = [
+  { how: 'entered with Enter', change: (window: Page) => rename(window, 'Late') },
+  { how: 'typed without Enter', change: (window: Page) => nameIn(window).fill('Late') },
+];
+
+for (const { how, change } of LATE) {
+  test(`keeps a name ${how} when the tab is closed by mouse at once`, async () => {
+    const file = KINDS[0]!.file;
+    code = await startVsCode(file);
+    const { window } = code;
+    await expect(nameIn(window)).toBeVisible();
+    await expect(dirtyTabs(window)).toHaveCount(0);
+
+    await change(window);
+    await closeByMouse(window);
+
+    // VS Code asks if it knew of the change in time; otherwise the diagram comes back, unsaved.
+    const ask = window.locator('.monaco-dialog-box');
+    await expect(ask.or(dirtyTabs(window).and(window.locator('.active')))).toBeVisible();
+    if (await ask.isVisible()) {
+      await ask.getByRole('button', { name: 'Save', exact: true }).click();
+    } else {
+      await expect(nameIn(window)).toHaveValue('Late');
+      await window.keyboard.press(`${MOD}+s`);
+    }
+    await expect.poll(() => read(file)).toContain('name: Late\n');
+  });
+}
+
+test('keeps a text of the source panel that is not valid when the tab is closed', async () => {
+  const file = KINDS[0]!.file;
+  code = await startVsCode(file);
+  const { window } = code;
+  await expect(nameIn(window)).toBeVisible();
+  const original = read(file);
+  await diagram(window).locator('.source-toggle').click();
+  const source = diagram(window).locator('.cm-content');
+  await source.click();
+  await window.keyboard.press(`${MOD}+End`);
+  await window.keyboard.type('\n- [');
+  await window.keyboard.press(`${MOD}+Home`);
+  await source.locator('.cm-line', { hasText: /^name: / }).click();
+  await window.keyboard.press('End');
+  await window.keyboard.type('Probe');
+  // Longer than the pause after which the text is read.
+  await window.waitForTimeout(1000);
+  await expect(dirtyTabs(window)).toHaveCount(0);
+
+  await closeByMouse(window);
+
+  // The diagram comes back, unsaved, and says what is wrong with the text.
+  await expect(dirtyTabs(window)).toHaveCount(1);
+  await expect(diagram(window).locator('.unreadable')).toContainText('Line');
+  expect(read(file)).toBe(original);
+  await window.keyboard.press(`${MOD}+s`);
+  await expect.poll(() => read(file)).toMatch(/^name: .*Probe$/m);
+  expect(read(file)).toContain('- [');
+});
+
+test('drops a change that is not to be saved', async () => {
+  const file = KINDS[0]!.file;
+  code = await startVsCode(file);
+  const { window } = code;
+  await expect(nameIn(window)).toBeVisible();
+  const original = read(file);
+
+  await rename(window, 'Unwanted');
+  await expect(dirtyTabs(window)).toHaveCount(1);
+  await nameIn(window).fill('Unwanted too');
+  await closeByMouse(window);
+  await window.locator('.monaco-dialog-box').getByRole('button', { name: "Don't Save" }).click();
+
+  await expect(window.locator('.tabs-container .tab')).toHaveCount(0);
+  // Time in which a change applied after closing would bring the tab back.
+  await window.waitForTimeout(1000);
+  await expect(window.locator('.tabs-container .tab')).toHaveCount(0);
+  expect(read(file)).toBe(original);
+});
+
+test('shows what cannot be read, and the diagram again once it can', async () => {
+  const file = KINDS[0]!.file;
+  code = await startVsCode(file);
+  const { window } = code;
+  await expect(nameIn(window)).toBeVisible();
+  const original = read(file);
+
+  writeFileSync(join(code.folder, file), `${original}  - [\n`);
+  await expect(diagram(window).locator('.unreadable')).toContainText('Line');
+  writeFileSync(join(code.folder, file), original);
+  await expect(diagram(window).locator('cx-class-canvas')).toBeVisible();
+  await expect(dirtyTabs(window)).toHaveCount(0);
+
+  // The source panel is the other editor that adds styles at run time.
+  await diagram(window).locator('.source-toggle').click();
+  await expect(diagram(window).locator('.cm-gutters')).toBeVisible();
+  await expect(diagram(window).locator('.cm-gutters')).toHaveCSS('border-right-style', 'solid');
+});
