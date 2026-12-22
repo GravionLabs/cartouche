@@ -54,7 +54,8 @@ let instances = 0;
  *   `-selection`;
  * - `selection` (property): the id of the picked element, or `null`.
  *
- * Events `load`, `error` and `select`; they bubble. Zoom with the wheel, a pinch, the buttons or `+`
+ * Events `load`, `error` and `select`. Only `select` bubbles: like the events of an image, `load` and
+ * `error` stay on the element, so that a file that cannot be read is no error of the page. Zoom with the wheel, a pinch, the buttons or `+`
  * and `-`; pan by dragging or with the arrow keys; `0` fits. Tab goes through the elements, Enter or
  * Space picks one, Escape clears.
  */
@@ -262,7 +263,9 @@ export class CartoucheDiagramElement extends Base {
   }
 
   #emit<T>(type: 'load' | 'error' | 'select', detail: T): void {
-    this.dispatchEvent(new CustomEvent<T>(type, { detail, bubbles: true, composed: true }));
+    // A bubbling `error` would reach `window.onerror` of the page.
+    const bubbles = type === 'select';
+    this.dispatchEvent(new CustomEvent<T>(type, { detail, bubbles, composed: bubbles }));
   }
 
   #mark(): void {
@@ -290,6 +293,9 @@ export class CartoucheDiagramElement extends Base {
 
   /** Pans just enough to bring the element with the focus into view. */
   #reveal(target: Element): void {
+    // Only for the keyboard. A press focuses too, and a pan before the release would move the
+    // element away from under the pointer, so that the click picks something else.
+    if (!target.matches(':focus-visible')) return;
     const id = target.getAttribute('data-element-id');
     const rect = this.#elements.find((e) => e.id === id)?.rect;
     if (!rect) return;

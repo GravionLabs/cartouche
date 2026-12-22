@@ -217,6 +217,40 @@ describe('zoom and pan', () => {
     hit(element, 'order').focus();
     expect(transform(element)).not.toBe(away);
   });
+
+  it('does not move the view for the focus of a pointer press, so that it picks', async () => {
+    const { element, viewport } = await ready();
+    for (let i = 0; i < 20; i++) key(viewport, 'ArrowLeft');
+    const away = transform(element);
+    const target = hit(element, 'order');
+    // jsdom matches `:focus-visible` for every focus; a browser does not for one from a pointer.
+    const matches = target.matches.bind(target);
+    vi.spyOn(target, 'matches').mockImplementation(
+      (selector) => selector !== ':focus-visible' && matches(selector),
+    );
+    pointer(target, 'pointerdown', 1, 10, 10);
+    target.focus();
+    expect(element.shadowRoot!.activeElement).toBe(target);
+    expect(transform(element)).toBe(away);
+    pointer(target, 'pointerup', 1, 10, 10);
+    click(target);
+    expect(element.selection).toBe('order');
+  });
+});
+
+describe('events', () => {
+  it('keeps load and error on the element, and lets select bubble', async () => {
+    const seen: string[] = [];
+    const listener = (event: Event) => seen.push(event.type);
+    for (const type of ['load', 'error', 'select']) document.body.addEventListener(type, listener);
+    const element = await loaded({ source: classes });
+    click(hit(element, 'order'));
+    element.source = 'a: 1';
+    await next(element, 'error');
+    for (const type of ['load', 'error', 'select'])
+      document.body.removeEventListener(type, listener);
+    expect(seen).toEqual(['select']);
+  });
 });
 
 describe('selection', () => {
