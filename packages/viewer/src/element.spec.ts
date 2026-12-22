@@ -1,0 +1,389 @@
+import { THEMES } from '@gravionlabs/cartouche-uml';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  CartoucheDiagramElement,
+  defineCartoucheDiagram,
+  type DiagramSelectDetail,
+} from './element';
+import type { ViewerError } from './load';
+import { classes, sequence } from './testing';
+
+defineCartoucheDiagram();
+
+const create = (attributes: Record<string, string> = {}) => {
+  const element = document.createElement('cartouche-diagram') as CartoucheDiagramElement;
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  document.body.append(element);
+  return element;
+};
+const next = <T = unknown>(element: Element, type: string) =>
+  new Promise<T>((resolve) =>
+    element.addEventListener(type, (event) => resolve((event as CustomEvent<T>).detail), {
+      once: true,
+    }),
+  );
+const loaded = async (attributes: Record<string, string>) => {
+  const element = create(attributes);
+  await next(element, 'load');
+  return element;
+};
+const find = <T extends Element = HTMLElement>(element: Element, selector: string) =>
+  element.shadowRoot!.querySelector<T & HTMLElement>(selector)!;
+const hit = (element: Element, id: string) =>
+  find<SVGGElement>(element, `[data-element-id="${id}"]`);
+const status = (element: Element) => find(element, '.status').textContent;
+const transform = (element: Element) => find(element, '.stage').style.transform;
+/** jsdom has no layout: says how large the viewport is. */
+const size = (element: Element, width = 400, height = 300) => {
+  const viewport = find(element, '.viewport');
+  Object.defineProperty(viewport, 'clientWidth', { value: width, configurable: true });
+  Object.defineProperty(viewport, 'clientHeight', { value: height, configurable: true });
+  return viewport;
+};
+const key = (target: Element, name: string) =>
+  target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, composed: true }));
+const click = (target: Element) =>
+  target.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, detail: 1 }));
+const pointer = (target: Element, type: string, id: number, x: number, y: number) =>
+  target.dispatchEvent(
+    Object.assign(
+      new MouseEvent(type, { bubbles: true, composed: true, clientX: x, clientY: y, button: 0 }),
+      { pointerId: id },
+    ),
+  );
+const scale = (element: Element) => Number(/scale\(([\d.]+)\)/.exec(transform(element))![1]);
+
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
+});
+
+describe('loading', () => {
+  it('draws the text of a diagram of each kind in its shadow root and fires load', async () => {
+    for (const [source, kind, label] of [
+      [classes, 'class-diagram', 'class diagram: Shop'],
+      [sequence, 'sequence-diagram', 'sequence diagram: Order'],
+    ] as const) {
+      const element = create({ source });
+      expect(await next(element, 'load')).toEqual({ kind });
+      expect(element.querySelector('svg')).toBeNull();
+      expect(find(element, 'svg.drawing')).not.toBeNull();
+      expect(find(element, '.viewport').getAttribute('aria-label')).toBe(label);
+    }
+  });
+
+  it('fetches src, and source wins over it', async () => {
+    const fetched = vi.fn<(url: string) => Promise<Response>>(async () => new Response(classes));
+    vi.stubGlobal('fetch', fetched);
+    const element = create({ src: '/shop.uml.yaml' });
+    expect(await next(element, 'load')).toEqual({ kind: 'class-diagram' });
+    expect(fetched).toHaveBeenCalledWith('/shop.uml.yaml', expect.anything());
+
+    element.source = sequence;
+    expect(await next(element, 'load')).toEqual({ kind: 'sequence-diagram' });
+    expect(fetched).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes properties set before the element was defined', async () => {
+    const element = document.createElement('cartouche-diagram') as CartoucheDiagramElement;
+    Object.defineProperty(element, 'source', {
+      value: classes,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+    const load = next(element, 'load');
+    document.body.append(element);
+    await load;
+    expect(element.getAttribute('source')).toBe(classes);
+  });
+
+  it.each([
+    ['an HTTP error', async () => new Response('', { status: 404 }), 'load', 'HTTP 404'],
+    ['no answer', async () => Promise.reject(new TypeError('offline')), 'load', 'loaded'],
+    ['another file', async () => new Response('a: 1'), 'read', 'could not be read'],
+    ['broken YAML', async () => new Response('kind: [\n\n'), 'read', 'could not be read'],
+  ])('shows a short message for %s', async (_, answer, reason, message) => {
+    vi.stubGlobal('fetch', vi.fn(answer));
+    const element = create({ src: '/x.uml.yaml' });
+    const error = await next<ViewerError>(element, 'error');
+    expect(error.reason).toBe(reason);
+    expect(status(element)).toContain(message);
+    expect(status(element)!.length).toBeLessThan(260);
+    expect(find(element, '.status').getAttribute('role')).toBe('alert');
+    expect(element.shadowRoot!.querySelector('svg')).toBeNull();
+  });
+
+  it('cannot be made to run a script by the content of a file', async () => {
+    const hostile = `"><script>alert(1)</script><img src=x onerror=alert(1)> fill=\\"#202127\\"`;
+    const source = [
+      'kind: class-diagram',
+      'version: 1',
+      `name: '${hostile}'`,
+      'packages: []',
+      'classes:',
+      `  - id: a`,
+      `    name: '${hostile}'`,
+      `    notes: ['${hostile}']`,
+      'relations:',
+      `  - { id: r, kind: association, from: a, to: a, label: '${hostile}' }`,
+    ].join('\n');
+    const element = await loaded({ source });
+    const root = element.shadowRoot!;
+    expect(root.querySelectorAll('script, img, foreignObject')).toHaveLength(0);
+    for (const node of root.querySelectorAll('*')) {
+      expect(node.getAttributeNames().filter((name) => name.startsWith('on'))).toEqual([]);
+    }
+    expect(find(element, 'svg.drawing').textContent).toContain('<script>');
+
+    element.source = `kind: '<img src=x onerror=alert(1)>'`;
+    await next(element, 'error');
+    expect(root.querySelector('img')).toBeNull();
+  });
+
+  it('keeps only the newest of two loads', async () => {
+    let answer!: (response: Response) => void;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))),
+    );
+    const element = create({ src: '/slow.uml.yaml' });
+    await Promise.resolve();
+    expect(status(element)).toBe('Loading…');
+    element.source = sequence;
+    await next(element, 'load');
+    answer(new Response(classes));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(find(element, '.viewport').getAttribute('aria-label')).toBe('sequence diagram: Order');
+  });
+});
+
+describe('zoom and pan', () => {
+  const ready = async () => {
+    const element = await loaded({ source: classes });
+    const viewport = size(element);
+    element.fit();
+    return { element, viewport };
+  };
+
+  it('fits, and zooms with the buttons and the keys', async () => {
+    const { element, viewport } = await ready();
+    const fitted = transform(element);
+    find(element, '[data-action="zoom-in"]').click();
+    expect(scale(element)).toBeGreaterThan(Number(/scale\(([\d.]+)\)/.exec(fitted)![1]));
+    find(element, '[data-action="zoom-out"]').click();
+    key(viewport, '+');
+    key(viewport, 'ArrowLeft');
+    expect(transform(element)).not.toBe(fitted);
+    key(viewport, '0');
+    expect(transform(element)).toBe(fitted);
+  });
+
+  it('zooms with the wheel', async () => {
+    const { element, viewport } = await ready();
+    const before = scale(element);
+    const event = new WheelEvent('wheel', { deltaY: -100, cancelable: true });
+    viewport.dispatchEvent(event);
+    expect(scale(element)).toBeGreaterThan(before);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('pans by dragging, without picking what is under the pointer', async () => {
+    const { element, viewport } = await ready();
+    const before = transform(element);
+    const target = hit(element, 'order');
+    pointer(target, 'pointerdown', 1, 10, 10);
+    pointer(viewport, 'pointermove', 1, 60, 30);
+    pointer(viewport, 'pointerup', 1, 60, 30);
+    click(target);
+    expect(transform(element)).not.toBe(before);
+    expect(element.selection).toBeNull();
+  });
+
+  it('zooms with two fingers', async () => {
+    const { element, viewport } = await ready();
+    const before = scale(element);
+    pointer(viewport, 'pointerdown', 1, 100, 100);
+    pointer(viewport, 'pointerdown', 2, 200, 100);
+    pointer(viewport, 'pointermove', 2, 300, 100);
+    expect(scale(element)).toBeCloseTo(before * 2);
+    pointer(viewport, 'pointerup', 1, 100, 100);
+    pointer(viewport, 'pointerup', 2, 300, 100);
+  });
+
+  it('brings an element with the focus into view', async () => {
+    const { element, viewport } = await ready();
+    for (let i = 0; i < 20; i++) key(viewport, 'ArrowLeft');
+    const away = transform(element);
+    hit(element, 'order').focus();
+    expect(transform(element)).not.toBe(away);
+  });
+
+  it('does not move the view for the focus of a pointer press, so that it picks', async () => {
+    const { element, viewport } = await ready();
+    for (let i = 0; i < 20; i++) key(viewport, 'ArrowLeft');
+    const away = transform(element);
+    const target = hit(element, 'order');
+    // jsdom matches `:focus-visible` for every focus; a browser does not for one from a pointer.
+    const matches = target.matches.bind(target);
+    vi.spyOn(target, 'matches').mockImplementation(
+      (selector) => selector !== ':focus-visible' && matches(selector),
+    );
+    pointer(target, 'pointerdown', 1, 10, 10);
+    target.focus();
+    expect(element.shadowRoot!.activeElement).toBe(target);
+    expect(transform(element)).toBe(away);
+    pointer(target, 'pointerup', 1, 10, 10);
+    click(target);
+    expect(element.selection).toBe('order');
+  });
+});
+
+describe('events', () => {
+  it('keeps load and error on the element, and lets select bubble', async () => {
+    const seen: string[] = [];
+    const listener = (event: Event) => seen.push(event.type);
+    for (const type of ['load', 'error', 'select']) document.body.addEventListener(type, listener);
+    const element = await loaded({ source: classes });
+    click(hit(element, 'order'));
+    element.source = 'a: 1';
+    await next(element, 'error');
+    for (const type of ['load', 'error', 'select'])
+      document.body.removeEventListener(type, listener);
+    expect(seen).toEqual(['select']);
+  });
+});
+
+describe('selection', () => {
+  it('picks with a click, Enter and Space, clears, and raises select', async () => {
+    const element = await loaded({ source: classes });
+    const selected: DiagramSelectDetail['selection'][] = [];
+    element.addEventListener('select', (event) =>
+      selected.push((event as CustomEvent<DiagramSelectDetail>).detail.selection),
+    );
+    click(hit(element, 'order').firstElementChild!);
+    expect(element.selection).toBe('order');
+    expect(hit(element, 'order').getAttribute('aria-pressed')).toBe('true');
+    expect(selected[0]).toMatchObject({ id: 'order', path: ['classes', 0] });
+    expect(selected[0]!.value).toMatchObject({ name: 'Order' });
+
+    key(hit(element, 'item'), 'Enter');
+    expect(element.selection).toBe('item');
+    key(hit(element, 'item'), ' ');
+    expect(element.selection).toBeNull();
+    key(hit(element, 'has'), 'Enter');
+    key(hit(element, 'has'), 'Escape');
+    expect(selected.map((s) => s?.id ?? null)).toEqual(['order', 'item', null, 'has', null]);
+  });
+
+  it('can be set from outside without an event', async () => {
+    const element = await loaded({ source: sequence });
+    const listener = vi.fn<(event: Event) => void>();
+    element.addEventListener('select', listener);
+    element.selection = 'place';
+    expect(hit(element, 'place').getAttribute('aria-pressed')).toBe('true');
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('keeps a selection set before the diagram is loaded', async () => {
+    const element = document.createElement('cartouche-diagram') as CartoucheDiagramElement;
+    element.source = classes;
+    element.selection = 'order';
+    const load = next(element, 'load');
+    document.body.append(element);
+    await load;
+    expect(element.selection).toBe('order');
+    expect(hit(element, 'order').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('keeps a selection set before the element was defined', async () => {
+    const element = document.createElement('cartouche-diagram') as CartoucheDiagramElement;
+    for (const [name, value] of [
+      ['source', classes],
+      ['selection', 'item'],
+    ]) {
+      Object.defineProperty(element, name!, {
+        value,
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      });
+    }
+    const load = next(element, 'load');
+    document.body.append(element);
+    await load;
+    expect(hit(element, 'item').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('drops an id the diagram does not have, and the selection of a replaced drawing', async () => {
+    const element = await loaded({ source: classes, id: 'x' });
+    element.selection = 'order';
+    element.source = sequence;
+    expect(element.selection).toBeNull();
+    element.selection = 'place';
+    await next(element, 'load');
+    expect(hit(element, 'place').getAttribute('aria-pressed')).toBe('true');
+
+    element.source = classes;
+    element.selection = 'nothing';
+    await next(element, 'load');
+    expect(element.selection).toBeNull();
+  });
+
+  it('names the elements and puts lines over what they cross', async () => {
+    const element = await loaded({ source: classes });
+    const labels = [...element.shadowRoot!.querySelectorAll('.hit')].map((e) =>
+      e.getAttribute('aria-label'),
+    );
+    expect(labels).toEqual(
+      expect.arrayContaining(['class Order', 'relation holds from Order to Item']),
+    );
+    expect(labels.at(-1)).toBe('relation holds from Order to Item');
+    expect(hit(element, 'has').querySelector('path')!.getAttribute('d')).toMatch(/^M/);
+  });
+});
+
+describe('theme', () => {
+  it('keeps a color of a class that equals a dark theme color', async () => {
+    const { border } = THEMES.dark;
+    const source = classes.replace('name: Item }', `name: Item, color: '${border}' }`);
+    const element = await loaded({ source });
+    const accents = [...element.shadowRoot!.querySelectorAll(`.drawing path[fill="${border}"]`)];
+    expect(accents).toHaveLength(1);
+    expect(accents[0]!.hasAttribute('data-fill')).toBe(false);
+  });
+
+  it('leaves the colors to CSS', async () => {
+    const element = await loaded({ source: classes, theme: 'dark' });
+    expect(element.theme).toBe('dark');
+    expect(find(element, 'svg.drawing [data-fill="card"]')).not.toBeNull();
+    const css = find(element, 'style').textContent!;
+    expect(css).toContain('var(--cartouche-card, #ffffff)');
+    expect(css).toContain('var(--cartouche-card, #202127)');
+    expect(css).toContain(":host([theme='dark'])");
+    expect(css).toContain('prefers-color-scheme: dark');
+    element.theme = null;
+    expect(element.theme).toBe('auto');
+  });
+});
+
+describe('several elements', () => {
+  it('share no id, selection or view', async () => {
+    const first = await loaded({ source: classes });
+    const second = await loaded({ source: classes });
+    size(first);
+    size(second);
+    first.fit();
+    second.fit();
+    const ids = (element: Element) =>
+      [...element.shadowRoot!.querySelectorAll('[id]')].map(({ id }) => id);
+    expect(ids(first).length).toBeGreaterThan(0);
+    expect(ids(first).filter((id) => ids(second).includes(id))).toEqual([]);
+
+    const before = transform(second);
+    first.zoomIn();
+    click(hit(first, 'order'));
+    expect(transform(second)).toBe(before);
+    expect(second.selection).toBeNull();
+  });
+});
