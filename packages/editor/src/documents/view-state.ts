@@ -28,3 +28,12 @@ export interface Viewport {
 export class DocumentView {
   viewport: Viewport | null = null;
 }
+
+/**
+ * A text of the source panel that says more than the model, e.g. one that is not valid, so that it
+ * is there again after a change of tab. It holds only as long as the model is the same.
+ */
+@Injectable()
+export class SourceDraft {
+  kept: { readonly text: string; readonly model: unknown } | null = null;
+}

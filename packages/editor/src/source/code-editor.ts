@@ -1,0 +1,60 @@
+// Copied and adapted from Ariadne (https://github.com/GravionLabs/ariadne):
+// apps/web/src/app/editor/code-editor.ts.
+
+import { InjectionToken } from '@angular/core';
+import type { SourceRange } from '@gravionlabs/cartouche-format';
+
+/** The text editor of the source panel. Hides the library, so that tests can do without it. */
+export interface CodeEditor {
+  /** Replaces the text from outside, keeping cursor and scroll position where it can. */
+  setText(text: string): void;
+  /** Marks a problem at a place (1-based), or removes the mark with `null`. */
+  showError(error: { message: string; line: number; column: number } | null): void;
+  /** Highlights parts of the text; the cursor stays. */
+  mark(ranges: readonly SourceRange[]): void;
+  scrollTo(range: SourceRange): void;
+  /** Puts the cursor at a place (1-based), scrolls there and focuses the editor. */
+  reveal(line: number, column: number): void;
+  destroy(): void;
+}
+
+export interface CodeEditorOptions {
+  readonly text: string;
+  /** The user changed the text. */
+  onChange(text: string): void;
+  /** The user moved the cursor without changing the text (1-based). */
+  onCursor(line: number, column: number): void;
+  onBlur(): void;
+}
+
+export type CodeEditorFactory = (
+  parent: HTMLElement,
+  options: CodeEditorOptions,
+) => Promise<CodeEditor>;
+
+/** Creates the editor; CodeMirror is loaded with the first one. */
+export const CODE_EDITOR_FACTORY = new InjectionToken<CodeEditorFactory>('CodeEditorFactory', {
+  providedIn: 'root',
+  factory: () => (parent, options) =>
+    import('./codemirror-editor').then((m) => m.createCodeMirrorEditor(parent, options)),
+});
+
+/**
+ * The smallest single edit that turns `from` into `to`: the common start and end are kept, so a
+ * cursor outside the changed part is not disturbed.
+ */
+export function minimalChange(
+  from: string,
+  to: string,
+): { from: number; to: number; insert: string } {
+  let start = 0;
+  const shortest = Math.min(from.length, to.length);
+  while (start < shortest && from[start] === to[start]) start++;
+  let endFrom = from.length;
+  let endTo = to.length;
+  while (endFrom > start && endTo > start && from[endFrom - 1] === to[endTo - 1]) {
+    endFrom--;
+    endTo--;
+  }
+  return { from: start, to: endFrom, insert: to.slice(start, endTo) };
+}
