@@ -65,3 +65,8 @@ export {
 } from './sequence/model';
 export { parseSequenceDiagram } from './sequence/parse';
 export { serializeSequenceDiagram } from './sequence/serialize';
+export {
+  validateSequenceDiagram,
+  type SequenceFinding,
+  type SequenceFindingCode,
+} from './sequence/validate';

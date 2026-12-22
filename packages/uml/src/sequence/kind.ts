@@ -3,10 +3,11 @@ import { sequenceElements } from './elements';
 import { SEQUENCE_DIAGRAM_KIND, SEQUENCE_DIAGRAM_VERSION, type SequenceDiagram } from './model';
 import { parseSequenceDiagram } from './parse';
 import { serializeSequenceDiagram } from './serialize';
+import { validateSequenceDiagram } from './validate';
 
 /**
- * Sequence diagrams for the registry of a program. It reads and writes; `validate` finds nothing
- * yet (#35), and `layout` and `svg` fail until they exist.
+ * Sequence diagrams for the registry of a program. It reads, writes and validates; `layout` and
+ * `svg` fail until they exist.
  */
 export const sequenceDiagramKind: DiagramKind<SequenceDiagram> = {
   id: SEQUENCE_DIAGRAM_KIND,
@@ -22,7 +23,7 @@ export const sequenceDiagramKind: DiagramKind<SequenceDiagram> = {
   }),
   parse: (text) => ({ model: parseSequenceDiagram(text), notes: [] }),
   serialize: serializeSequenceDiagram,
-  validate: () => [],
+  validate: validateSequenceDiagram,
   layout: () => {
     throw new Error('The layout of sequence diagrams does not exist yet');
   },
