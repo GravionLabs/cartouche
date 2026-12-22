@@ -23,6 +23,7 @@ The other commands, also for a single package, are listed in [AGENTS.md](AGENTS.
 | `packages/uml/` | class and sequence diagrams; no framework |
 | `packages/editor/` | the editor (Angular) |
 | `apps/web/` | the web app |
+| `apps/site/` | the public site, built from `docs/` |
 | `lint/`, `lint-probe/` | own lint rules and the proof that they hold |
 | `docs/adr/` | decisions |
 

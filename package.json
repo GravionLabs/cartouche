@@ -6,6 +6,7 @@
   "packageManager": "pnpm@12.29.0",
   "scripts": {
     "start": "pnpm --filter @gravionlabs/cartouche-web start",
+    "pages": "node apps/site/scripts/build-pages.mjs",
     "build": "pnpm -r --if-present run build",
     "test": "pnpm -r --if-present run test",
     "lint": "oxlint && node lint-probe/check.mjs",

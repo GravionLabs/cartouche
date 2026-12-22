@@ -1,0 +1,42 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { assetOf, writeAssets } from '../src/lib/assets';
+import { drawPictures } from '../src/lib/pictures';
+
+const repo = fileURLToPath(new URL('../../..', import.meta.url));
+
+describe('the pictures of the examples', () => {
+  const pictures = drawPictures(repo);
+
+  it('are of both kinds, in light and dark', () => {
+    expect([...pictures.keys()]).toEqual([
+      'examples/order-domain-light.svg',
+      'examples/order-domain-dark.svg',
+      'examples/place-order-light.svg',
+      'examples/place-order-dark.svg',
+    ]);
+  });
+
+  // The copies that GitHub shows. After a change of a renderer or an example: `vitest run -u`.
+  it.each([...pictures])('are stored for GitHub as drawn: %s', async (name, svg) => {
+    await expect(svg).toMatchFileSnapshot(join(repo, 'docs/images', name));
+  });
+
+  it('are written into the built site, next to the logo', () => {
+    const out = mkdtempSync(join(tmpdir(), 'site-'));
+    writeAssets(repo, out);
+    for (const [name, svg] of pictures) {
+      expect(readFileSync(join(out, 'images', name), 'utf8')).toBe(svg);
+    }
+    expect(readFileSync(join(out, 'logo.svg'), 'utf8')).toContain('<svg');
+    rmSync(out, { recursive: true });
+  });
+
+  it('are served by the dev server, and nothing outside the assets is', () => {
+    const [name, svg] = [...pictures][0]!;
+    expect(assetOf(repo, `/cartouche/images/${name}`)).toBe(svg);
+    expect(assetOf(repo, '/cartouche/images/%2e%2e/index.md')).toBeNull();
+  });
+});

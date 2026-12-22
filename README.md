@@ -4,6 +4,8 @@
 
 A UML diagram editor for class and sequence diagrams that are kept in git as small YAML files, next to the code they describe. It is planned for the web, VS Code and the desktop. A cartouche is the title block in the corner of a technical drawing: it says what the sheet shows.
 
+[**Website**](https://gravionlabs.github.io/cartouche/) · [**Try the editor**](https://gravionlabs.github.io/cartouche/app/) · [**Guide**](docs/guide/README.md)
+
 **Status: early.** You cannot draw or open a diagram in the app yet. The file formats and much of the logic behind the editor exist and are tested.
 
 ## What works today
@@ -71,6 +73,10 @@ pnpm start
 ```
 
 The web app is then served at `http://localhost:4200`.
+
+## The site
+
+`pnpm run pages` builds the public site from `docs/` and joins it with the web app into `dist/pages`.
 
 ## More
 

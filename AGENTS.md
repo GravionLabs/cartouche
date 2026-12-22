@@ -29,6 +29,7 @@ Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
 | `scripts/verify.sh` | the gate, the same as in CI: install, format, lint, typecheck, build, test |
 | `pnpm install` | installs the workspace |
 | `pnpm start` | serves the web app at `http://localhost:4200`; `/dev/cards?count=500` draws cards to measure the canvas |
+| `pnpm run pages` | builds the public site and the web app into `dist/pages`, under `/cartouche/` |
 | `pnpm format` | formats all files except Markdown; `pnpm format:check` only checks |
 | `pnpm lint` | oxlint, then the lint probe |
 | `pnpm typecheck`, `pnpm build`, `pnpm test` | run in every package that has the script |

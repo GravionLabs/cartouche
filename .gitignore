@@ -13,3 +13,6 @@ dist/
 
 # copied from assets/icon by apps/web/copy-icons.mjs
 /apps/web/public/icon*.svg
+
+# written by Astro
+.astro/
