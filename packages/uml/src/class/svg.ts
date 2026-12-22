@@ -8,10 +8,12 @@ import {
   type TextStyle,
   toward,
 } from '../svg/markup';
+import { alternativeText } from '../alternative';
 import { MARGIN, svgDocument } from '../svg/document';
 import { markerAttribute } from '../svg/markers';
 import { type Ends, orthogonal } from '../svg/orthogonal';
 import { accentColor, type SvgTheme, THEMES } from '../svg/theme';
+import { describeClassDiagram } from './describe';
 import { layoutClassDiagram } from './layout';
 import { CLASS_MARKERS, classMarkerDefs, CLASS_RELATION_STYLES } from './markers';
 import type { Class, ClassDiagram, Package, Relation } from './model';
@@ -85,7 +87,11 @@ export function renderClassDiagramSvg(diagram: ClassDiagram, options: SvgOptions
   const view = viewOf(drawn.map(({ box }) => box));
 
   return svgDocument(
-    diagram.name,
+    {
+      name: diagram.name,
+      alternative: alternativeText(diagram, describeClassDiagram(diagram)),
+      idPrefix: prefix,
+    },
     view,
     theme,
     classMarkerDefs(prefix, { line: theme.muted, hollow: theme.card }),
