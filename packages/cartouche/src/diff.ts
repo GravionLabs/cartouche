@@ -34,7 +34,8 @@ export function diffDocuments(
   registry: KindRegistry = kindRegistry,
 ): DocumentDiff {
   const { kind, from, to } = openBoth(before, after, registry);
-  if (!kind.diff) throw new DiffError(`cartouche: A ${kind.label} cannot be compared.`);
+  if (!kind.diff)
+    throw new DiffError(`cartouche: Diagrams of the kind "${kind.id}" cannot be compared.`);
   return { kind: kind.id, ...kind.diff(from, to, options) };
 }
 
@@ -54,7 +55,9 @@ export function drawDocumentDiff(
 ): DiffDrawing {
   const { kind, from, to } = openBoth(before, after, registry);
   if (!kind.diff || !kind.diffSvg) {
-    throw new DiffError(`cartouche: A comparison of a ${kind.label} cannot be drawn.`);
+    throw new DiffError(
+      `cartouche: A comparison of diagrams of the kind "${kind.id}" cannot be drawn.`,
+    );
   }
   const { changes, positionsChanged } = kind.diff(from, to);
   return {

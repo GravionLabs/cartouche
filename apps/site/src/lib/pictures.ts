@@ -2,12 +2,14 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { classDiagramKind, EXAMPLES, sequenceDiagramKind } from './kinds';
-import { readSamples } from './samples';
+import { classDiagramKind, erDiagramKind, EXAMPLES, sequenceDiagramKind } from './kinds';
+import { DIAGRAM_FILE, readSamples } from './samples';
 
 export const THEMES = ['light', 'dark'] as const;
 
-type Kind = typeof classDiagramKind | typeof sequenceDiagramKind;
+const KINDS = [classDiagramKind, sequenceDiagramKind, erDiagramKind];
+
+type Kind = (typeof KINDS)[number];
 
 function draw(path: string, kind: Kind, text: string): [string, string][] {
   const name = path.slice(path.indexOf('/') + 1);
@@ -24,7 +26,7 @@ export function drawPictures(repoRoot: string): ReadonlyMap<string, string> {
   return new Map(
     EXAMPLES.flatMap(({ file, kind }) => {
       const text = readFileSync(resolve(repoRoot, 'docs/examples', file), 'utf8');
-      return draw(`examples/${file.replace('.uml.yaml', '')}`, kind, text);
+      return draw(`examples/${file.replace(DIAGRAM_FILE, '')}`, kind, text);
     }),
   );
 }
@@ -33,9 +35,10 @@ export function drawPictures(repoRoot: string): ReadonlyMap<string, string> {
 export function drawSamples(repoRoot: string): ReadonlyMap<string, string> {
   return new Map(
     readSamples(repoRoot).flatMap(({ id, kind, text }) =>
+      // `readSamples` takes only samples of a known kind.
       draw(
         `samples/${id}`,
-        kind === classDiagramKind.id ? classDiagramKind : sequenceDiagramKind,
+        KINDS.find((known) => known.id === kind)!,
         text,
       ),
     ),

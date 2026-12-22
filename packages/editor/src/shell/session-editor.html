@@ -66,6 +66,8 @@
         [commands]="document.commands"
         [selection]="selectionOf(document)"
         [history]="false"
+        [searchable]="!!document.searchable"
+        (find)="find.open()"
         (help)="showShortcuts()"
       >
         <cx-lazy
@@ -74,6 +76,7 @@
           message="The menus of the toolbar could not be loaded."
         />
       </cx-editor-toolbar>
+      <cx-find #find [document]="document" />
     </div>
     @if (source.open()) {
       <div cxSourceResizer class="resizer"></div>

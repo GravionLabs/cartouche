@@ -223,6 +223,21 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'a member that cannot be read, typed on the canvas',
+    shown: 'cx-class-canvas .line-error',
+    show: async (e) => {
+      await e.open();
+      e.element
+        .querySelector('.attributes li')!
+        .dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      await e.settle();
+      const field = e.element.querySelector<HTMLTextAreaElement>('textarea.rename')!;
+      field.value = 'no member';
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await e.settle();
+    },
+  },
+  {
     name: 'the choice of the kind of a relation',
     shown: 'cx-relation-choice dialog[open]',
     show: async (e) => {
@@ -231,6 +246,19 @@ const VIEWS: readonly View[] = [
         .query(By.css('cx-canvas'))
         .triggerEventHandler('connectRequested', { sourceId: 'line', targetId: 'order' });
       await e.settle();
+    },
+  },
+  {
+    name: 'the search field with its hits',
+    shown: 'cx-find [role=search]',
+    show: async (e) => {
+      await e.open();
+      await e.click('[data-action=find]');
+      const field = e.element.querySelector<HTMLInputElement>('cx-find input')!;
+      field.value = 'o';
+      field.dispatchEvent(new Event('input'));
+      await e.settle();
+      expect(e.element.querySelector('cx-find [role=status]')!.textContent).toContain('hits');
     },
   },
   {

@@ -2,11 +2,13 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { classDiagramKind, sequenceDiagramKind } from './kinds';
+import { classDiagramKind, erDiagramKind, sequenceDiagramKind } from './kinds';
 
 export interface Sample {
-  /** The name of the file without `.uml.yaml`. */
+  /** The name of the file without `.uml.yaml` or `.er.yaml`. */
   readonly id: string;
+  /** The name of the file. */
+  readonly file: string;
   /** The id of its kind. */
   readonly kind: string;
   readonly title: string;
@@ -14,19 +16,29 @@ export interface Sample {
   readonly text: string;
 }
 
-const KINDS = [classDiagramKind, sequenceDiagramKind];
+const KINDS = [classDiagramKind, sequenceDiagramKind, erDiagramKind];
+
+/** The ending of a diagram file in YAML. */
+export const DIAGRAM_FILE = /\.(uml|er)\.yaml$/;
 
 export function readSamples(repoRoot: string): readonly Sample[] {
   const folder = resolve(repoRoot, 'samples');
   return readdirSync(folder)
-    .filter((file) => file.endsWith('.uml.yaml'))
+    .filter((file) => DIAGRAM_FILE.test(file))
     .sort()
     .map((file) => {
       const text = readFileSync(resolve(folder, file), 'utf8');
       const kind = KINDS.find(({ id }) => text.startsWith(`kind: ${id}\n`));
       if (!kind) throw new Error(`samples/${file} is of no known kind.`);
       const { name, description = '' } = kind.parse(text).model;
-      return { id: file.replace('.uml.yaml', ''), kind: kind.id, title: name, description, text };
+      return {
+        id: file.replace(DIAGRAM_FILE, ''),
+        file,
+        kind: kind.id,
+        title: name,
+        description,
+        text,
+      };
     });
 }
 
@@ -34,4 +46,5 @@ export function readSamples(repoRoot: string): readonly Sample[] {
 export const SAMPLE_GROUPS = [
   { kind: classDiagramKind.id, heading: 'Class diagrams' },
   { kind: sequenceDiagramKind.id, heading: 'Sequence diagrams' },
+  { kind: erDiagramKind.id, heading: 'Entity-relationship diagrams' },
 ] as const;

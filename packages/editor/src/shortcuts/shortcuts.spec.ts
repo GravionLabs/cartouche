@@ -51,7 +51,7 @@ describe('the list of shortcuts', () => {
       'Ctrl+A',
       'Esc',
     ]);
-    expect(keys('View')).toEqual(['+', '-', '0', 'F']);
+    expect(keys('View')).toEqual(['Ctrl+F', '+', '-', '0', 'F']);
   });
 
   it('leaves what only class diagrams have to their own list', () => {
@@ -92,7 +92,8 @@ describe('the list of shortcuts', () => {
     expect(found(press('=', {}))).toBe('zoom-in');
     expect(found(press('?', { shiftKey: true }))).toBe('shortcuts');
     expect(found(press('0', { ctrlKey: true }))).toBeNull();
-    expect(found(press('f', { ctrlKey: true }))).toBeNull();
+    expect(found(press('f', { ctrlKey: true }))).toBe('find');
+    expect(found(press('f', { metaKey: true }))).toBe('find');
   });
 
   it('takes Alt shortcuts by the place of the key, as Option changes the character', () => {

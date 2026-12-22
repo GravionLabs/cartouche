@@ -27,6 +27,10 @@ In both kinds of diagram `Space` picks up the selected element, the arrow keys m
 
 The button **Walkthrough** in the top bar (in VS Code above the diagram) goes through a sequence diagram message by message, for a review or a presentation. The current message and its participants are highlighted, earlier messages stay visible and later ones are faded. Fragments are entered in order and a `loop` runs once; at an `alt` you choose the branch. After the first branch of a `critical` with options, you choose one of the options or **No option**. Nothing can be edited meanwhile; the button, `Esc` or **End walkthrough** ends it. Each step is announced to screen readers.
 
+## Finding an element
+
+`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes and packages by their name, attributes, values and methods by theirs and relations by their label; in a sequence diagram participants, messages, fragments and notes by their text. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
+
 ## File
 
 | Keys | Does | Where | Diagram |
@@ -69,6 +73,7 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 
 | Keys | Does | Where | Diagram |
 | :-- | :-- | :-- | :-- |
+| `Ctrl+F` | Find an element | Outside fields | All |
 | `+` | Zoom in | Outside fields | All |
 | `-` | Zoom out | Outside fields | All |
 | `0` | Fit to screen | Outside fields | All |

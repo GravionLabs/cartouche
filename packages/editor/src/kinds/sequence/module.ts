@@ -13,6 +13,7 @@ import { diagramDetails } from '../diagram-details';
 import { addNewParticipant, removeElements } from './edits';
 import { SequenceCanvas } from './sequence-canvas';
 import { SequenceInspector } from './sequence-inspector';
+import { searchableSequenceElements } from './sequence-search';
 import { SEQUENCE_SHORTCUTS } from './sequence-shortcuts';
 import { WalkthroughStore } from './walkthrough-store';
 
@@ -81,5 +82,9 @@ export const sequenceModule: DiagramEditorModule<SequenceDiagram> = {
   providers: [WalkthroughStore],
   shortcuts: SEQUENCE_SHORTCUTS,
   details: diagramDetails,
+  searchable: () => {
+    const store = inject<DocumentStore<SequenceDiagram>>(DocumentStore);
+    return computed(() => searchableSequenceElements(store.model()));
+  },
   commands,
 };

@@ -17,7 +17,8 @@ const USAGE = `Usage: cartouche lint [--format text|json] <files or globs>
        cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
        cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force] [--exit-zero]
 
-A diagram file is YAML or JSON.
+A diagram file is YAML or JSON: a class or sequence diagram (*.uml.yaml, *.uml.json) or an
+entity-relationship diagram (*.er.yaml, *.er.json).
 convert also reads a Mermaid class or sequence diagram (*.mmd, *.mermaid, or the one Mermaid block
 of a *.md file); what it leaves out is named on standard error.
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
@@ -212,15 +213,15 @@ async function writeDocument(
   const checkedTheme = themeOf(theme);
   // Not even with --force: the file that is kept does not change its form (ADR 0005).
   if (out !== undefined && to === 'json' && /\.ya?ml$/i.test(out)) {
-    throw new UsageError(`"${out}" is a name for YAML; JSON is named *.uml.json.`);
+    throw new UsageError(`"${out}" is a name for YAML; JSON is named *.uml.json or *.er.json.`);
   }
   if (out !== undefined && to === 'yaml' && /\.json$/i.test(out)) {
-    throw new UsageError(`"${out}" is a name for JSON; YAML is named *.uml.yaml.`);
+    throw new UsageError(`"${out}" is a name for JSON; YAML is named *.uml.yaml or *.er.yaml.`);
   }
   checkOutput(to, out, force);
 
   let text = read(file);
-  const baseName = basename(out ?? file).replace(/(\.uml)?\.[^.]*$/, '');
+  const baseName = basename(out ?? file).replace(/(\.(uml|er))?\.[^.]*$/, '');
   let content: string | Uint8Array;
   let reducedTo: number | undefined;
   if (command === 'convert') {

@@ -31,6 +31,7 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 
 - **Add a class** with **Add class** in the toolbar below the canvas, or press `N` to add one beside the selected class. **Add package** adds a package.
 - **Rename** a class or package with a double click on its name, with `F2`, or in the inspector. The field opens with the name selected: `Enter` keeps what you type, `Escape` or an empty name keeps the old one. A double click does nothing while the document is locked.
+- **Edit a line on the card** with a double click on an attribute, a method, a note, the stereotype or a value of an enumeration. A member is edited as one line, such as `+total: Money` or `+pay(amount: Money): void`. `Enter` or leaving the field keeps what you type, `Escape` keeps the old text; in a note, `Shift+Enter` starts a new line. An attribute typed as a method moves to the methods, and the other way round. An empty text removes the line, and `Ctrl+Z` brings it back. When a member cannot be read, `Enter` leaves the field open and says why; leaving the field then keeps the old member. Nothing opens while the document is locked.
 - **Move** a class by dragging it, or with `Alt` and an arrow key. A class that is moved into or out of a package changes its package.
 - **Relate** two classes by dragging from the dot of one to the other, or with `C` and the arrow keys. The editor then asks for the kind.
 - **Delete** the selection with `Delete`. `Ctrl+Z` brings it back.

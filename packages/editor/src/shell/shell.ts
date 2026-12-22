@@ -27,6 +27,7 @@ import { DocumentTabs } from './document-tabs';
 import { DraftBanner } from './draft-banner';
 import { FileChangeBanner } from './file-change-banner';
 import { FileActions, NewDocuments } from './file-actions';
+import { Find } from './find';
 import { LazyPart } from './lazy-part';
 import { followWithMenu } from './menu-commands';
 import { RecentFiles } from './recent-files';
@@ -56,6 +57,7 @@ import { EditorToolbar } from './toolbar';
     DocumentTabs,
     DraftBanner,
     EditorToolbar,
+    Find,
     FileActions,
     FileChangeBanner,
     HxButton,
@@ -115,7 +117,8 @@ export class Shell {
   protected readonly shortcuts = computed(() => {
     const active = this.registry.active();
     if (!active) return this.shared.filter(({ withoutDocument }) => withoutDocument);
-    return [...this.shared, ...(active.module.shortcuts ?? []), ...kindShortcuts(active.commands)];
+    const shared = this.shared.filter(({ id }) => id !== 'find' || active.searchable);
+    return [...shared, ...(active.module.shortcuts ?? []), ...kindShortcuts(active.commands)];
   });
 
   constructor() {
