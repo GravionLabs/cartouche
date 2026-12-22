@@ -150,6 +150,10 @@
         "fileMatch": "*.uml.yaml",
         "url": "./dist/schema/uml.schema.json"
       }
+    ],
+    "markdown.markdownItPlugins": true,
+    "markdown.previewStyles": [
+      "./media/markdown.css"
     ]
   },
   "scripts": {
@@ -182,12 +186,14 @@
     "@angular/compiler-cli": "^22.3.0",
     "@expo-google-fonts/inter": "~0.4.3",
     "@playwright/test": "~1.66.0",
+    "@types/markdown-it": "^14.2.0",
     "@types/node": "^26.6.12",
     "@types/vscode": "~1.100.0",
     "@vscode/test-electron": "^3.1.0",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "jsdom": "^31.0.1",
+    "markdown-it": "^15.0.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   },

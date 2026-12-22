@@ -39,10 +39,14 @@ export interface VsCode {
   close(): Promise<void>;
 }
 
-/** A VS Code of its own, with the built extension, showing one file. */
+/**
+ * A VS Code of its own, with the built extension, showing one file. `files` are written into the
+ * workspace beside the samples, by name.
+ */
 export async function startVsCode(
   file: string,
   settings: Readonly<Record<string, unknown>> = {},
+  files: Readonly<Record<string, string>> = {},
 ): Promise<VsCode> {
   const executablePath =
     process.env['CARTOUCHE_VSCODE_PATH'] ??
@@ -53,6 +57,7 @@ export async function startVsCode(
   const root = mkdtempSync(join(tmpdir(), 'cartouche-vscode-'));
   const folder = join(root, 'workspace');
   cpSync(samples, folder, { recursive: true });
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(folder, name), text);
   const user = join(root, 'user-data', 'User');
   mkdirSync(user, { recursive: true });
   writeFileSync(join(user, 'settings.json'), JSON.stringify({ ...SETTINGS, ...settings }));

@@ -119,8 +119,8 @@ cx-inspector-frame :is(input:not([type='color']), textarea, select):hover {
 
 cx-inspector-frame :is(input:not([type='checkbox'], [type='color']), textarea, select):focus {
   outline: none;
-  border-color: var(--h-primary-color);
-  box-shadow: 0 0 0 3px var(--h-highlight-background);
+  border-color: var(--h-focus-ring-color);
+  box-shadow: 0 0 0 3px var(--cx-focus-halo-color, var(--h-highlight-background));
 }
 
 cx-inspector-frame input[aria-invalid='true'] {
@@ -159,7 +159,7 @@ cx-inspector-frame .icon-button:hover {
 }
 
 cx-inspector-frame button:focus-visible {
-  outline: 2px solid var(--h-primary-color);
+  outline: 2px solid var(--h-focus-ring-color);
   outline-offset: 1px;
 }
 

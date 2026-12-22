@@ -46,9 +46,12 @@ cx-document-tabs {
   outline: none;
 }
 
-.resizer:hover::after,
-.resizer:focus-visible::after {
+.resizer:hover::after {
   background: var(--h-primary-color);
+}
+
+.resizer:focus-visible::after {
+  background: var(--h-focus-ring-color);
 }
 
 .editor {
