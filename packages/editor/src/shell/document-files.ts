@@ -1,6 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
 import { EDITOR_KINDS } from '../documents/editor-kind';
+import { FileWatch } from '../documents/file-watch';
 import { ChunkError, loadReader } from '../documents/load-reader';
 import { type FileRef, HostError, type OpenedFile } from '../host/host';
 import { HOST } from '../host/host-token';
@@ -24,6 +25,7 @@ export class DocumentFiles {
   private readonly host = inject(HOST);
   private readonly registry = inject(DocumentRegistry);
   private readonly kinds = inject(EDITOR_KINDS);
+  private readonly watch = inject(FileWatch);
   /** The documents that are being saved: a second save would see the first as a change by others. */
   private readonly saving = new Set<string>();
   /** One file after the other, so that the tabs keep the order of the files. */
@@ -78,7 +80,14 @@ export class DocumentFiles {
     await this.exclusively(document, async (open) => {
       const ref = open.store.file();
       // A JSON file is a copy for exchange and is never written back (ADR 0005).
-      if (ref && !ref.readOnly && !isJson(ref.name) && this.host.abilities.has('save-in-place')) {
+      if (
+        ref &&
+        !ref.readOnly &&
+        !isJson(ref.name) &&
+        // A deleted file is not written again without asking where.
+        !this.watch.deleted(open.id) &&
+        this.host.abilities.has('save-in-place')
+      ) {
         await this.writeInPlace(open, ref);
       } else await this.writeAs(open);
     });

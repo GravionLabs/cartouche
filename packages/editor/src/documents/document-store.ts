@@ -172,6 +172,11 @@ export class DocumentStore<T = unknown> {
     patchState(this.state, { saved: model, name, file, error: null });
   }
 
+  /** The model is no longer saved anywhere, e.g. its file was deleted. */
+  markUnsaved(): void {
+    patchState(this.state, { saved: NOT_SAVED });
+  }
+
   setError(error: string | null): void {
     patchState(this.state, { error });
   }

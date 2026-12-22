@@ -24,6 +24,7 @@ import { DiagramDetails } from './diagram-details';
 import { DocumentFiles } from './document-files';
 import { DocumentTabs } from './document-tabs';
 import { DraftBanner } from './draft-banner';
+import { FileChangeBanner } from './file-change-banner';
 import { FileActions, NewDocuments } from './file-actions';
 import { Icon } from './icon';
 import { LazyPart } from './lazy-part';
@@ -37,8 +38,9 @@ import { EditorToolbar } from './toolbar';
  * problems, the export menu and, when it is opened, the source panel. Only that editor is mounted,
  * with the injector of its document. It fills its parent and knows no kind of diagram. It listens
  * for the shortcuts of the file actions and `?`, which shows all of them, and opens what the host
- * asks it to, e.g. dropped files. Above the editor it offers the drafts of an earlier session. The
- * messages about a document are not its part: a program shows `DocumentMessages` in its header.
+ * asks it to, e.g. dropped files. Above the editor it offers the drafts of an earlier session and,
+ * for a file that others have changed, to reload it. The other messages about a document are not its
+ * part: a program shows `DocumentMessages` in its header.
  */
 @Component({
   selector: 'cx-shell',
@@ -50,6 +52,7 @@ import { EditorToolbar } from './toolbar';
     DraftBanner,
     EditorToolbar,
     FileActions,
+    FileChangeBanner,
     HxButton,
     HxTooltip,
     Icon,
