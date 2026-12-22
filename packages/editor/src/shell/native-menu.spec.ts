@@ -1,4 +1,6 @@
 import { ApplicationRef } from '@angular/core';
+import { isolateHistory } from '@codemirror/commands';
+import { EditorView } from '@codemirror/view';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DocumentRegistry } from '../documents/document-registry';
 import type { DocumentStore } from '../documents/document-store';
@@ -8,6 +10,7 @@ import { HOST_ABILITIES, type HostAbility, type MenuCommand } from '../host/host
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { SAME_PRESS } from '../shortcuts/key-runs';
+import { SourcePanelState } from './source-panel-state';
 import { DocumentFiles } from './document-files';
 import { Shell } from './shell';
 
@@ -17,6 +20,11 @@ globalThis.ResizeObserver ??= class {
   unobserve(): void {}
   disconnect(): void {}
 };
+
+// Nor the places of a text, which CodeMirror measures.
+if (!('getClientRects' in Range.prototype)) {
+  Object.assign(Range.prototype, { getClientRects: () => [] });
+}
 
 const kind = {
   ...boxKind,
@@ -134,6 +142,57 @@ describe('the native menu and the recent files', () => {
     // Possible in the field although the diagram has nothing to redo.
     expect(command('redo')?.enabled).toBe(true);
     field.remove();
+  });
+
+  it('undoes and redoes in the source editor with its own history', async () => {
+    await setUp();
+    await open(A);
+    const execCommand = vi.fn<(id: string) => boolean>(() => true);
+    document.execCommand = execCommand;
+    TestBed.inject(SourcePanelState).setOpen(true);
+    await vi.waitFor(async () => {
+      await settle();
+      expect(element().querySelector('.cm-content')).not.toBeNull();
+    });
+    const content = element().querySelector<HTMLElement>('.cm-content')!;
+    const view = EditorView.findFromDOM(content)!;
+    // jsdom does not focus an editable element by itself.
+    content.tabIndex = 0;
+    content.focus();
+    const original = view.state.doc.toString();
+    const insert = async (added: string) => {
+      view.dispatch({ changes: { from: view.state.doc.length, insert: added } });
+      await settle();
+    };
+    const key = async () => {
+      const init = { key: 'z', keyCode: 90, ctrlKey: true, bubbles: true, cancelable: true };
+      content.dispatchEvent(new KeyboardEvent('keydown', init));
+      await settle();
+    };
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    await insert(' ');
+    // Later than the time within which CodeMirror joins changes into one step.
+    view.dispatch({ annotations: isolateHistory.of('before') });
+    await insert('\n');
+
+    await click('undo');
+    expect(view.state.doc.toString()).toBe(`${original} `);
+    await click('redo');
+    expect(view.state.doc.toString()).toBe(`${original} \n`);
+    expect(execCommand).not.toHaveBeenCalled();
+
+    // One press that the menu and the editor both hear undoes one step, whichever is first.
+    now.mockReturnValue(2000);
+    await click('undo');
+    await key();
+    expect(view.state.doc.toString()).toBe(`${original} `);
+    now.mockReturnValue(3000);
+    await click('redo');
+    now.mockReturnValue(4000);
+    await key();
+    await click('undo');
+    expect(view.state.doc.toString()).toBe(`${original} `);
+    now.mockRestore();
   });
 
   it('runs a shortcut once when both the page and the menu hear it', async () => {

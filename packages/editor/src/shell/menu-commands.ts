@@ -6,6 +6,7 @@ import type { MenuCommand, MenuGroup } from '../host/host';
 import { HOST } from '../host/host-token';
 import { KeyRuns } from '../shortcuts/key-runs';
 import { isTextEntry, shortcutById } from '../shortcuts/shortcuts';
+import { HISTORY_EVENT } from '../source/code-editor';
 import { DocumentFiles } from './document-files';
 import { NewDocuments } from './file-actions';
 import { RecentFiles } from './recent-files';
@@ -52,6 +53,12 @@ export function followWithMenu(actions: MenuActions): void {
     },
   });
 
+  /** Undo or redo of the focused field: a code editor has its own history, others the page's. */
+  const inField = (field: Element, id: 'undo' | 'redo') => {
+    const asked = new CustomEvent(HISTORY_EVENT, { detail: id, bubbles: true, cancelable: true });
+    if (field.dispatchEvent(asked)) page.execCommand(id);
+  };
+
   // In a text field, undo and redo are those of the field. macOS hands their keys to a field only
   // through the menu, so they are possible there whatever the diagram has to undo.
   const typing = signal(false);
@@ -73,7 +80,8 @@ export function followWithMenu(actions: MenuActions): void {
         'Edit',
         id === 'undo' ? 'Undo' : 'Redo',
         () => {
-          if (isTextEntry(page.activeElement)) page.execCommand(id);
+          const focus = page.activeElement;
+          if (focus && isTextEntry(focus)) inField(focus, id);
           else store?.[id]();
         },
         { enabled: typing() || !!possible },

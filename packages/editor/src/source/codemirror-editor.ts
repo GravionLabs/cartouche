@@ -1,7 +1,14 @@
 // Copied and adapted from Ariadne (https://github.com/GravionLabs/ariadne):
 // apps/web/src/app/editor/codemirror-editor.ts.
 
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import {
+  defaultKeymap,
+  history,
+  historyKeymap,
+  indentWithTab,
+  redo,
+  undo,
+} from '@codemirror/commands';
 import { yaml } from '@codemirror/lang-yaml';
 import {
   bracketMatching,
@@ -23,7 +30,12 @@ import {
 } from '@codemirror/view';
 import type { SourceRange } from '@gravionlabs/cartouche-format';
 import { tags } from '@lezer/highlight';
-import { type CodeEditor, type CodeEditorOptions, minimalChange } from './code-editor';
+import {
+  type CodeEditor,
+  type CodeEditorOptions,
+  HISTORY_EVENT,
+  minimalChange,
+} from './code-editor';
 
 /** Marks changes that come from outside, so they are not reported as the user's. */
 const external = Annotation.define<boolean>();
@@ -94,6 +106,14 @@ export function createCodeMirrorEditor(
   parent: HTMLElement,
   options: CodeEditorOptions,
 ): CodeEditor {
+  // A binding that handles the key keeps it from the history bindings after it.
+  const taken = (id: 'undo' | 'redo') => () => !(options.claimKey?.(id) ?? true);
+  const historyKeys = [
+    { key: 'Mod-z', run: taken('undo'), preventDefault: true },
+    { key: 'Mod-y', mac: 'Mod-Shift-z', run: taken('redo'), preventDefault: true },
+    { key: 'Mod-Shift-z', run: taken('redo'), preventDefault: true },
+    ...historyKeymap,
+  ];
   const view = new EditorView({
     parent,
     state: EditorState.create({
@@ -112,7 +132,7 @@ export function createCodeMirrorEditor(
         marks,
         keymap.of([
           ...defaultKeymap,
-          ...(options.history === false ? [] : historyKeymap),
+          ...(options.history === false ? [] : historyKeys),
           indentWithTab,
         ]),
         theme,
@@ -141,6 +161,13 @@ export function createCodeMirrorEditor(
       ],
     }),
   });
+
+  if (options.history !== false) {
+    view.contentDOM.addEventListener(HISTORY_EVENT, (event) => {
+      event.preventDefault();
+      ((event as CustomEvent).detail === 'undo' ? undo : redo)(view);
+    });
+  }
 
   const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max);
   const lineAt = (line: number) =>
