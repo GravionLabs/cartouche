@@ -1,0 +1,18 @@
+// The test with Ariadne's saga core of testdata/saga-kind/. A config of its own, because the copied code expects
+// the DOM types (`TextEncoder`), which the package itself must not see.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM"],
+    // What the imports of the saga kind mean, as in vitest.config.ts.
+    "paths": {
+      "@ariadne/core": ["../../testdata/saga-kind/packages/core/src/index.ts"],
+      "@ariadne/export": ["../../testdata/saga-kind/packages/export/src/index.ts"],
+      "@gravionlabs/cartouche-format": ["./src/index.ts"],
+      "@dagrejs/dagre": ["./node_modules/@dagrejs/dagre"],
+      "yaml": ["./node_modules/yaml"]
+    }
+  },
+  "include": ["src/saga-kind.spec.ts", "../../testdata/saga-kind/raw.d.ts"],
+  "exclude": []
+}

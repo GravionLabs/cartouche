@@ -13,6 +13,9 @@
     ".agents/**",
     ".claude/**",
     "pnpm-lock.yaml",
+    // Copies of Ariadne, kept as they are (SOURCE.txt).
+    "testdata/saga-kind/packages/**",
+    "testdata/saga-kind/*.saga.yaml",
     // Prose keeps its own line breaks and tables.
     "**/*.md",
     "**/*.toml"

@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-22
-- Issues: #12, #2, #1
+- Issues: #12, #2, #1, #19
 - Builds on: [ADR 0001](0001-stack-workspace-and-packages.md), [ADR 0002](0002-uml-document-format.md)
 
 ## Context
@@ -43,7 +43,9 @@ interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
 - `DiagramLayout` has the bounds of the diagram and the rectangle of each element by id. That is enough for the shell to fit the view and to show an element. A kind adds what its own canvas needs.
 - `pathOf` and `elementAt` connect diagram, source panel and findings.
 - `svg` is a function of its own and synchronous, because the Markdown preview of VS Code cannot wait. PNG is made from it by the shell.
-- An `Exporter` has an id, a label and a function that returns one or more files, now or later. Mermaid and Markdown are exporters.
+- An `Exporter` has an id, a label and a function that returns one or more files, now or later. It gets the base name of the document's file to name them after. Mermaid and Markdown are exporters.
+- An element id is the kind's own name for an element, unique among all elements of a model, whether box or line. It need not be an id of the file.
+- `SvgOptions` has a `theme`, which a kind without a dark drawing ignores, and an `idPrefix` for the ids inside the SVG, so that several drawings can share a page.
 - An `Importer` names the files it reads and returns a model with notes.
 
 `createKindRegistry(kinds)` holds the kinds of a program. `openDocument(text, registry)` is the only way from a text to a model.
@@ -134,7 +136,19 @@ Checked by lint, with a probe file for each rule that proves that it fires:
 
 The embeddable viewer uses only `DiagramKind.svg` and `layout` and needs no contract of the shell. Whether Cartouche offers one is a later decision.
 
-This table is an argument on paper. #19 proves the framework-free part with the real saga core; a gap found there changes this ADR.
+This table is an argument on paper. #19 checked the framework-free part with the real saga core: `testdata/saga-kind/` holds a copy of it and an adapter that registers it as a `DiagramKind`, and `packages/format/src/saga-kind.spec.ts` opens, checks, writes and draws a saga through the registry. It fails, or no longer type-checks, when the contract cannot carry sagas any more.
+
+Gaps found there, and closed in the contract:
+
+| Gap | Change |
+| :-- | :-- |
+| The name of a saga is optional, and an exporter only got the model: it could not name its files. | `Exporter.export(model, { baseName })` |
+| Several SVGs inline on one page, as in the Markdown preview, clash in their ids; Ariadne has a prefix for that. | `SvgOptions.idPrefix` |
+| What an element id is was not said, and whether a kind has to draw a dark theme. | the two rules above |
+
+Enough as it was: the model `T` may carry more than the diagram (the saga adapter remembers whether the file had `kind`, ADR 0002, rule 6); errors that only know a place in the text use `range`; transitions without a box of their own get the rectangle around their route.
+
+Left to a saga kind that ships: Ariadne ignores unknown fields, against rule 13 of ADR 0002, and lets a state and a transition share an id, although element ids are one name space; it has to refuse or convert both.
 
 ## Consequences
 

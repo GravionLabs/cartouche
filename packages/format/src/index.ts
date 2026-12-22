@@ -19,6 +19,7 @@ export { SEVERITIES, type Finding, type Severity } from './finding';
 export type {
   DiagramKind,
   DiagramLayout,
+  ExportOptions,
   Exporter,
   Imported,
   Importer,
