@@ -1,0 +1,22 @@
+// The build of `@gravionlabs/cartouche/viewer/angular`: the wrapper of packages/viewer in Angular's partial mode, which
+// the build of the app that uses it links.
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "rootDir": "../viewer/src/angular",
+    "outDir": "./dist/viewer/angular",
+    "declaration": true,
+    "module": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "types": [],
+    // The wrapper sees the element as its published declarations, which tsdown wrote before.
+    "paths": { "@gravionlabs/cartouche-viewer": ["./dist/viewer/index.d.ts"] }
+  },
+  "angularCompilerOptions": {
+    "compilationMode": "partial",
+    "strictInjectionParameters": true,
+    "strictTemplates": true
+  },
+  "files": ["../viewer/src/angular/index.ts"]
+}

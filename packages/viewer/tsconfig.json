@@ -5,5 +5,7 @@
     "types": [],
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "vitest.config.ts"]
+  "include": ["src/**/*.ts", "vitest.config.ts"],
+  // Checked by tsconfig.angular.json.
+  "exclude": ["src/angular/**"]
 }

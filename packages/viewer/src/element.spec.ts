@@ -158,6 +158,40 @@ describe('loading', () => {
   });
 });
 
+describe('a fetcher of its own', () => {
+  it('loads src with it', async () => {
+    const element = create({ src: '/shop.uml.yaml' });
+    const fetcher = vi.fn<NonNullable<typeof element.fetcher>>(async () => classes);
+    element.fetcher = fetcher;
+    await next(element, 'load');
+
+    expect(fetcher).toHaveBeenCalledWith('/shop.uml.yaml', expect.any(AbortSignal));
+    expect(hit(element, 'order')).not.toBeNull();
+  });
+
+  it('keeps one that was set before the element was upgraded', async () => {
+    const elsewhere = document.implementation.createHTMLDocument();
+    const element = elsewhere.createElement('cartouche-diagram') as CartoucheDiagramElement;
+    element.setAttribute('src', '/shop.uml.yaml');
+    element.fetcher = async () => classes;
+
+    document.body.append(element);
+    await next(element, 'load');
+
+    expect(hit(element, 'order')).not.toBeNull();
+  });
+
+  it('shows the status of its rejection', async () => {
+    const element = create({ src: '/shop.uml.yaml' });
+    element.fetcher = () => Promise.reject(Object.assign(new Error('no'), { status: 401 }));
+
+    const detail = await next(element, 'error');
+
+    expect(detail).toMatchObject({ reason: 'load', status: 401 });
+    expect(status(element)).toBe('The diagram could not be loaded (HTTP 401).');
+  });
+});
+
 describe('zoom and pan', () => {
   const ready = async () => {
     const element = await loaded({ source: classes });

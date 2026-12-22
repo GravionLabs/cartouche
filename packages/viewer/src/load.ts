@@ -40,19 +40,22 @@ export function read(text: string): OpenedDocument {
   }
 }
 
-/** @throws ViewerFailure */
+/** The failure for why a file was not loaded: a `status` number of the reason is its HTTP status. */
+export function loadFailure(reason: unknown): ViewerFailure {
+  if (reason instanceof ViewerFailure) return reason;
+  const given = (reason as { status?: unknown } | null | undefined)?.status;
+  // 0 is what an HTTP client says when there was no answer at all.
+  const status = typeof given === 'number' && given > 0 ? given : undefined;
+  return new ViewerFailure({
+    reason: 'load',
+    message: `The diagram could not be loaded${status ? ` (HTTP ${status})` : ''}.`,
+    status,
+  });
+}
+
+/** @throws an error with the HTTP status of the answer, if there was one */
 export async function fetchText(url: string, signal: AbortSignal): Promise<string> {
-  const failed = (status?: number) =>
-    new ViewerFailure({
-      reason: 'load',
-      message: `The diagram could not be loaded${status ? ` (HTTP ${status})` : ''}.`,
-      status,
-    });
-  try {
-    const response = await fetch(url, { signal });
-    if (!response.ok) throw failed(response.status);
-    return await response.text();
-  } catch (error) {
-    throw error instanceof ViewerFailure ? error : failed();
-  }
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw loadFailure(response);
+  return await response.text();
 }

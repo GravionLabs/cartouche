@@ -35,3 +35,58 @@ of the diagram is lost, but comments, anchors and `$schema` are not kept. An exi
 `--force`; a `*.yaml` file never gets JSON and a `*.json` file never YAML. Exit codes: as for `export`.
 
 The package also exports the functions behind the command, among them `openDocument`, `kindRegistry` and `lintDocument`.
+
+## Viewer
+
+`@gravionlabs/cartouche/viewer` shows a diagram read-only, with zoom, pan and selection, as the custom element
+`<cartouche-diagram>`. It needs no framework.
+
+```js
+import { defineCartoucheDiagram } from '@gravionlabs/cartouche/viewer';
+
+defineCartoucheDiagram();
+```
+
+```html
+<cartouche-diagram src="shop.uml.yaml" theme="auto"></cartouche-diagram>
+```
+
+`src` is loaded with `fetch`. Set the property `fetcher`, `(url, signal) => Promise<string>`, to load it in another way.
+
+## Angular
+
+`@gravionlabs/cartouche/viewer/angular` is the same element as a standalone component. It supports **Angular 22**, with
+or without zone.js; `@angular/core` and `@angular/common` are optional peer dependencies, so only an app that uses this
+entry needs them.
+
+```ts
+import { provideHttpClient } from '@angular/common/http';
+import { CartoucheDiagram, provideCartoucheViewer } from '@gravionlabs/cartouche/viewer/angular';
+
+bootstrapApplication(App, {
+  // The settings are optional: `theme` is that of every diagram without one of its own.
+  providers: [provideHttpClient(), provideCartoucheViewer({ theme: 'auto' })],
+});
+
+@Component({
+  imports: [CartoucheDiagram],
+  template: `<cartouche-diagram [src]="url" (loaded)="..." (failed)="..." (selected)="..." />`,
+})
+class Page {}
+```
+
+| Input | Type | Is |
+| :-- | :-- | :-- |
+| `src` | `string \| null` | the address of a diagram file, loaded with the app's `HttpClient`, so interceptors and sign-in apply |
+| `source` | `string \| null` | the text of a diagram; wins over `src` |
+| `theme` | `'light' \| 'dark' \| 'auto' \| null` | the colors; `auto`, the default, follows `prefers-color-scheme` |
+| `selection` | `string \| null` | the id of the picked element |
+
+| Output | Type | Element's event |
+| :-- | :-- | :-- |
+| `loaded` | `DiagramLoadDetail` | `load` |
+| `failed` | `ViewerError` | `error` |
+| `selected` | `DiagramSelectDetail` | `select` |
+
+The host of the component is the element itself, so its `--cartouche-*` CSS properties are set on `cartouche-diagram`.
+On a server nothing is loaded or drawn; the browser does that.

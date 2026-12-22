@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT OR Apache-2.0",
-  "description": "A read-only viewer for Cartouche diagrams: the <cartouche-diagram> custom element. No framework.",
+  "description": "A read-only viewer for Cartouche diagrams: the <cartouche-diagram> custom element, without a framework, and a component for Angular.",
   "type": "module",
   "sideEffects": [
     "./src/define.ts",
@@ -14,18 +14,31 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit -p ."
+    "test": "vitest run && ng test --no-watch",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.angular.json"
   },
   "dependencies": {
     "@gravionlabs/cartouche-format": "workspace:*",
     "@gravionlabs/cartouche-uml": "workspace:*"
   },
   "devDependencies": {
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
+    "rxjs": "~7.8.2",
+    "tslib": "^2.9.1",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@angular/common": "^22.0.0",
+    "@angular/core": "^22.0.0"
   }
 }
