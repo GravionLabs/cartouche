@@ -378,4 +378,155 @@ describe('sequence diagram editor', () => {
 
     expect(element.querySelector('.actions')).toBeNull();
   });
+
+  const lifeline = (id: string) => layoutSequenceDiagram(store.model()).lifelines.get(id)!;
+  const arrow = (id: string) => layoutSequenceDiagram(store.model()).routes.get(id)![0]!.y;
+  async function drag(from: string, to: { x: number; y: number }, y = to.y): Promise<void> {
+    // Points of the window are points of the diagram here.
+    vi.spyOn(canvas(), 'toCanvas').mockImplementation((x, at) => ({ x, y: at }));
+    const pointer = (type: string, clientX: number, clientY: number) =>
+      new MouseEvent(type, { clientX, clientY, bubbles: true, cancelable: true });
+    element
+      .querySelector(`[data-lifeline="${from}"]`)!
+      .dispatchEvent(pointer('pointerdown', lifeline(from).x, y));
+    document.dispatchEvent(pointer('pointermove', to.x, to.y));
+    await fixture.whenStable();
+    document.dispatchEvent(pointer('pointerup', to.x, to.y));
+    await fixture.whenStable();
+  }
+  const textField = () => element.querySelector<HTMLInputElement>('.new-message input');
+  async function type(field: HTMLInputElement | HTMLTextAreaElement, value: string, key = 'Enter') {
+    field.value = value;
+    field.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+  }
+  const chosen = (name: string) =>
+    element.querySelector<HTMLSelectElement>(`.new-message [name="${name}"]`)!.value;
+
+  it('adds a message dragged from lifeline to lifeline at that height, as one undo step', async () => {
+    await show();
+
+    await drag('a', { x: lifeline('c').x + 4, y: arrow('first') + 8 });
+    expect(element.querySelector('.draft-line')).not.toBeNull();
+    expect([chosen('from'), chosen('to')]).toEqual(['a', 'c']);
+    expect(document.activeElement).toBe(textField());
+    expect(store.canUndo()).toBe(false);
+    await type(textField()!, 'ask');
+
+    expect(messages()[1]).toMatchObject({ from: 'a', to: 'c', text: 'ask', kind: 'sync' });
+    expect(selection().ids()).toEqual([(messages()[1] as { id: string }).id]);
+    expect(textField()).toBeNull();
+    store.undo();
+    expect(store.canUndo()).toBe(false);
+  });
+
+  it('adds a dragged message inside the branch it is dropped in', async () => {
+    await show();
+
+    await drag('a', { x: lifeline('c').x, y: arrow('other') + 8 });
+    await type(textField()!, 'deep');
+
+    expect(messages()[2]).toMatchObject({
+      else: [{ messages: [{ id: 'other' }, { text: 'deep' }] }],
+    });
+  });
+
+  it('adds a message to oneself dragged along one lifeline', async () => {
+    await show();
+
+    await drag('a', { x: lifeline('a').x, y: arrow('first') + 30 }, arrow('first') + 4);
+
+    expect([chosen('from'), chosen('to')]).toEqual(['a', 'a']);
+  });
+
+  it('adds nothing for a press, a drop beside the lifelines or Escape', async () => {
+    await show();
+    await select('b');
+
+    await drag('a', { x: lifeline('a').x + 2, y: arrow('first') });
+    expect(selection().ids()).toEqual([]);
+    expect(textField()).toBeNull();
+
+    await drag('a', { x: lifeline('c').x + 200, y: arrow('first') });
+    expect(textField()).toBeNull();
+
+    await drag('a', { x: lifeline('b').x, y: arrow('first') });
+    await type(textField()!, 'no', 'Escape');
+    expect(textField()).toBeNull();
+    expect(store.canUndo()).toBe(false);
+  });
+
+  it('adds a message with a plus between two rows', async () => {
+    await show();
+    const pluses = all('.plus');
+    // Around every entry of the top list and of both branches.
+    expect(pluses).toHaveLength(9);
+
+    pluses[1]!.click();
+    await fixture.whenStable();
+    expect([chosen('from'), chosen('to')]).toEqual(['b', 'a']);
+    await type(textField()!, 'back');
+
+    expect(messages()[1]).toMatchObject({ from: 'b', to: 'a', text: 'back' });
+    store.undo();
+    expect(store.canUndo()).toBe(false);
+  });
+
+  it('adds the first message of a diagram, with the ends as chosen', async () => {
+    await show(
+      parseSequenceDiagram(SAMPLE.slice(0, SAMPLE.indexOf('messages:')) + 'messages: []\n'),
+    );
+    await click('.plus');
+    const to = element.querySelector<HTMLSelectElement>('.new-message [name="to"]')!;
+    to.value = 'c';
+    to.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    await type(textField()!, 'start');
+
+    expect(messages()).toEqual([expect.objectContaining({ from: 'a', to: 'c', text: 'start' })]);
+  });
+
+  const renameField = () => element.querySelector<HTMLTextAreaElement>('textarea.rename');
+  async function f2(): Promise<void> {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', cancelable: true }));
+    await fixture.whenStable();
+  }
+
+  it.each([
+    ['a', 'Ann', () => store.model().participants[0]!.name],
+    ['first', 'hi', () => (messages()[0] as { text?: string }).text],
+    ['@messages[2]', 'maybe', () => (messages()[2] as { label?: string }).label],
+  ] as const)('renames %s in place with F2, as one undo step', async (id, value, read) => {
+    await show();
+    await select(id);
+    await f2();
+    await type(renameField()!, value);
+
+    expect(read()).toBe(value);
+    expect(renameField()).toBeNull();
+    store.undo();
+    expect(store.canUndo()).toBe(false);
+  });
+
+  it('renames a note with F2, and Escape keeps the text', async () => {
+    await show(parseSequenceDiagram(`${SAMPLE}notes:\n  - on: c\n    text: a store\n`));
+    await select('@notes[0]');
+    await f2();
+    await type(renameField()!, 'dropped', 'Escape');
+    expect(store.canUndo()).toBe(false);
+
+    await f2();
+    await type(renameField()!, 'kept');
+    expect(store.model().notes![0]!.text).toBe('kept');
+  });
+
+  it('adds participants with the toolbar, each with a name of its own', async () => {
+    await show(sequenceEditor.kind.create('Empty'));
+
+    await click('[data-action="add-participant"]');
+    await click('[data-action="add-participant"]');
+
+    expect(store.model().participants.map((p) => p.name)).toEqual(['Participant', 'Participant2']);
+    expect(selection().ids()).toEqual([participants()[1]]);
+  });
 });

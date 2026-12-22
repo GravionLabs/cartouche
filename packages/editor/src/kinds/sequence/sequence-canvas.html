@@ -9,7 +9,20 @@
   <ng-template cxGroup [cxGroupOf]="scene().groups" let-group>
     <div class="operator-line">
       <span class="operator">{{ group.operator }}</span>
-      @if (group.condition) {
+      @if (renaming() === group.id) {
+        <textarea
+          #renameField
+          class="rename"
+          rows="1"
+          aria-label="Condition"
+          [value]="group.condition ?? ''"
+          (keydown)="onRenameKey($event, group.id)"
+          (blur)="rename(group.id, renameField.value)"
+          (pointerdown)="$event.stopPropagation()"
+          (mousedown)="$event.stopPropagation()"
+          (dblclick)="$event.stopPropagation()"
+        ></textarea>
+      } @else if (group.condition) {
         <span class="condition">[{{ group.condition }}]</span>
       }
     </div>
@@ -29,7 +42,22 @@
             <path [attr.d]="node.icon" />
           </svg>
         }
-        <span class="name">{{ node.name }}</span>
+        @if (renaming() === node.id) {
+          <textarea
+            #renameField
+            class="rename"
+            rows="1"
+            aria-label="Name"
+            [value]="node.name"
+            (keydown)="onRenameKey($event, node.id)"
+            (blur)="rename(node.id, renameField.value)"
+            (pointerdown)="$event.stopPropagation()"
+            (mousedown)="$event.stopPropagation()"
+            (dblclick)="$event.stopPropagation()"
+          ></textarea>
+        } @else {
+          <span class="name">{{ node.name }}</span>
+        }
       </div>
       <div
         class="lifeline"
@@ -51,13 +79,81 @@
           <path d="M0 0L16 16M16 0L0 16" />
         </svg>
       }
+      <div
+        class="lifeline-hit"
+        aria-hidden="true"
+        [attr.data-lifeline]="node.id"
+        [style.height.px]="node.lifeline + reach"
+        (pointerdown)="startDrag($event, node.id)"
+        (mousedown)="$event.stopPropagation()"
+      ></div>
+      @if (tools(); as tools) {
+        @if (tools.owner === node.id) {
+          @for (plus of tools.gaps; track plus.index) {
+            <button
+              type="button"
+              class="plus"
+              [style.left.px]="plus.x"
+              [style.top.px]="plus.top"
+              [attr.aria-label]="
+                'Add a message at place ' + (plus.index + 1) + ' of ' + tools.gaps.length
+              "
+              title="Add a message here"
+              (click)="addAt(plus.gap)"
+              (keydown.enter)="$event.stopPropagation()"
+              (keydown.space)="$event.stopPropagation()"
+              (pointerdown)="$event.stopPropagation()"
+              (mousedown)="$event.stopPropagation()"
+              (dblclick)="$event.stopPropagation()"
+            >
+              +
+            </button>
+          }
+          @if (tools.line; as line) {
+            <div
+              class="draft-line"
+              [class.back]="line.back"
+              [style.left.px]="line.left"
+              [style.top.px]="line.top"
+              [style.width.px]="line.width"
+            ></div>
+          }
+        }
+      }
     } @else if (node.type === 'note') {
       <div class="note" [style.width.px]="node.width" [style.height.px]="node.height">
-        <span class="note-text">{{ node.text }}</span>
+        @if (renaming() === node.id) {
+          <textarea
+            #renameField
+            class="rename"
+            aria-label="Note text"
+            [value]="node.text"
+            (keydown)="onRenameKey($event, node.id)"
+            (blur)="rename(node.id, renameField.value)"
+            (pointerdown)="$event.stopPropagation()"
+            (mousedown)="$event.stopPropagation()"
+            (dblclick)="$event.stopPropagation()"
+          ></textarea>
+        } @else {
+          <span class="note-text">{{ node.text }}</span>
+        }
       </div>
     } @else {
       <div class="message" [style.width.px]="node.width" [style.height.px]="node.height">
-        @if (node.textLeft === undefined) {
+        @if (renaming() === node.id) {
+          <textarea
+            #renameField
+            class="rename floating"
+            rows="1"
+            aria-label="Text"
+            [value]="node.text"
+            (keydown)="onRenameKey($event, node.id)"
+            (blur)="rename(node.id, renameField.value)"
+            (pointerdown)="$event.stopPropagation()"
+            (mousedown)="$event.stopPropagation()"
+            (dblclick)="$event.stopPropagation()"
+          ></textarea>
+        } @else if (node.textLeft === undefined) {
           <span class="text">{{ node.text }}</span>
         } @else {
           <span class="text beside" [style.left.px]="node.textLeft">{{ node.text }}</span>
@@ -69,7 +165,42 @@
 @if (scene().nodes.length === 0) {
   <p class="empty">This sequence diagram has no participants yet.</p>
 }
-@if (actions(); as offered) {
+@if (draft(); as link) {
+  <form
+    class="actions new-message"
+    aria-label="New message"
+    (submit)="$event.preventDefault(); confirm(text.value)"
+  >
+    <label>
+      From
+      <select #from name="from" (change)="setEnd('from', from.value)" (keydown.escape)="cancel()">
+        @for (p of participants(); track p.id) {
+          <option [value]="p.id" [selected]="p.id === link.from">{{ p.name }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      To
+      <select #to name="to" (change)="setEnd('to', to.value)" (keydown.escape)="cancel()">
+        @for (p of participants(); track p.id) {
+          <option [value]="p.id" [selected]="p.id === link.to">{{ p.name }}</option>
+        }
+      </select>
+    </label>
+    <input
+      #textField
+      #text
+      type="text"
+      name="text"
+      aria-label="Message text"
+      placeholder="Message text, then Enter"
+      autocomplete="off"
+      (keydown)="onDraftKey($event, text.value)"
+    />
+    <button hx-button size="small" type="submit">Add message</button>
+    <button hx-button size="small" type="button" data-cancel (click)="cancel()">Cancel</button>
+  </form>
+} @else if (actions(); as offered) {
   <div class="actions" role="toolbar" aria-label="Fragments and notes">
     @if (offered.wrap) {
       <span class="caption">Put into</span>

@@ -2,13 +2,19 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  DOCUMENT,
+  effect,
+  ElementRef,
   inject,
   linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import {
   FRAGMENT_KINDS,
   type FragmentKind,
+  layoutSequenceDiagram,
   type SequenceDiagram,
 } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
@@ -19,14 +25,42 @@ import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import {
   addNoteAt,
+  createMessage,
   dropNodes,
+  type Ends,
   fragmentsOf,
+  type Gap,
+  gapsOf,
+  lifelineAt,
+  LIFELINE_REACH,
+  messagesIn,
   notePlace,
+  notesOf,
+  placeAtHeight,
   removeElements,
+  renameElement,
   selectedItems,
   wrapSelection,
 } from './edits';
 import { buildScene } from './scene';
+
+/** A message that is being made: where it goes and the line that shows it. */
+interface Draft extends Ends {
+  readonly place: ReturnType<typeof placeAtHeight>;
+  readonly y: number;
+}
+
+/** A drag from a lifeline, at the point the pointer is now. */
+interface Drag {
+  readonly from: string;
+  readonly start: { readonly x: number; readonly y: number };
+  readonly at: { readonly x: number; readonly y: number };
+}
+
+/** Less than this is a press, not a drag. */
+const DRAG_THRESHOLD = 8;
+/** How far the line of a message to oneself reaches out while it is made. */
+const SELF_STUB = 32;
 
 /** The canvas of a sequence diagram: frames, heads with their lifelines, messages and notes. */
 @Component({
@@ -35,10 +69,18 @@ import { buildScene } from './scene';
   templateUrl: './sequence-canvas.html',
   styleUrl: './sequence-canvas.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.f2)': 'startRename($event)' },
 })
 export class SequenceCanvas {
   private readonly store = inject<DocumentStore<SequenceDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
+  private readonly document = inject(DOCUMENT);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly canvas = viewChild.required(Canvas);
+  private readonly renameField = viewChild<ElementRef<HTMLTextAreaElement>>('renameField');
+  private readonly textField = viewChild<ElementRef<HTMLInputElement>>('textField');
+  /** Ends the listeners of a drag; absent without one. */
+  private stopDrag?: () => void;
   /** Counts the drops, so that a node that changed nothing goes back to its place. */
   private readonly drops = signal(0);
 
@@ -48,6 +90,45 @@ export class SequenceCanvas {
   });
 
   protected readonly fragmentKinds = FRAGMENT_KINDS;
+  protected readonly reach = LIFELINE_REACH;
+
+  private readonly layout = computed(() => layoutSequenceDiagram(this.store.model()));
+
+  /** The element whose text is being typed on the canvas; gone when the diagram changes. */
+  protected readonly renaming = linkedSignal<unknown, string | undefined>({
+    source: () => this.store.model(),
+    computation: () => undefined,
+  });
+
+  /** The message that waits for its text; gone when the diagram changes. */
+  protected readonly draft = linkedSignal<unknown, Draft | undefined>({
+    source: () => this.store.model(),
+    computation: () => undefined,
+  });
+
+  private readonly drag = signal<Drag | undefined>(undefined);
+
+  protected readonly participants = computed(() => this.store.model().participants);
+
+  /**
+   * The pluses between the rows and the line of a new message. They are drawn in the first head, so
+   * that they pan and zoom with the diagram: every place is relative to its top left corner.
+   */
+  protected readonly tools = computed(() => {
+    const diagram = this.store.model();
+    const layout = this.layout();
+    const first = diagram.participants[0];
+    if (!first) return undefined;
+    const origin = layout.elements.get(first.id)!;
+    const left = layout.lifelines.get(first.id)!.x - origin.x;
+    const gaps = gapsOf(diagram, layout).map((gap, index) => ({
+      gap,
+      index,
+      x: left - 28,
+      top: gap.y - origin.y,
+    }));
+    return { owner: first.id, gaps, line: this.lineOf(origin) };
+  });
 
   /** What can be done with the selection; absent when that is nothing. */
   protected readonly actions = computed(() => {
@@ -73,6 +154,183 @@ export class SequenceCanvas {
       .map(({ elementId }) => elementId)
       .filter((id) => ids.includes(id));
   });
+
+  constructor() {
+    effect(() => {
+      const field = this.renameField()?.nativeElement;
+      field?.focus({ preventScroll: true });
+      field?.select();
+    });
+    // A new place takes the focus back to the text; another end does not.
+    const place = computed(() => this.draft()?.place);
+    effect(() => {
+      if (place()) this.textField()?.nativeElement.focus({ preventScroll: true });
+    });
+    inject(DestroyRef).onDestroy(() => this.stopDrag?.());
+  }
+
+  /** A press on a lifeline: dragged to a lifeline it makes a message at the height it ends at. */
+  protected startDrag(event: PointerEvent, from: string): void {
+    if (event.button !== 0) return;
+    // Neither the head is dragged nor the canvas.
+    event.preventDefault();
+    event.stopPropagation();
+    this.stopDrag?.();
+    this.draft.set(undefined);
+    // The press does not move the focus: a text that is being typed is kept now.
+    this.renameField()?.nativeElement.blur();
+    const start = this.canvas().toCanvas(event.clientX, event.clientY);
+
+    const move = (e: PointerEvent) =>
+      this.drag.set({ from, start, at: this.canvas().toCanvas(e.clientX, e.clientY) });
+    const up = (e: PointerEvent) => {
+      const at = this.canvas().toCanvas(e.clientX, e.clientY);
+      this.stopDrag?.();
+      if (Math.hypot(at.x - start.x, at.y - start.y) < DRAG_THRESHOLD) {
+        this.selection.clear();
+        return;
+      }
+      const to = lifelineAt(this.layout(), at);
+      if (to === undefined) return;
+      this.draft.set({ from, to, y: at.y, place: placeAtHeight(this.store.model(), at.y) });
+    };
+    const cancel = () => this.stopDrag?.();
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') this.stopDrag?.();
+    };
+    this.document.addEventListener('pointermove', move);
+    this.document.addEventListener('pointerup', up);
+    this.document.addEventListener('pointercancel', cancel);
+    this.document.addEventListener('keydown', escape);
+    this.stopDrag = () => {
+      this.document.removeEventListener('pointermove', move);
+      this.document.removeEventListener('pointerup', up);
+      this.document.removeEventListener('pointercancel', cancel);
+      this.document.removeEventListener('keydown', escape);
+      this.drag.set(undefined);
+      this.stopDrag = undefined;
+    };
+  }
+
+  protected addAt({ place, y, ends }: Gap): void {
+    this.draft.set({ ...ends, place, y });
+  }
+
+  protected setEnd(end: 'from' | 'to', id: string): void {
+    this.draft.update((draft) => draft && { ...draft, [end]: id });
+  }
+
+  /** Enter keeps the message, Escape does not. */
+  protected onDraftKey(event: KeyboardEvent, text: string): void {
+    if (event.key !== 'Enter' && event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key === 'Enter') this.confirm(text);
+    else this.cancel();
+  }
+
+  protected confirm(text: string): void {
+    const draft = this.draft();
+    if (!draft) return;
+    this.draft.set(undefined);
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = createMessage(model, draft, text, draft.place);
+      added = result.id;
+      return result.diagram;
+    });
+    if (added !== undefined) this.selection.set([added]);
+    this.focusFlow();
+  }
+
+  protected cancel(): void {
+    this.draft.set(undefined);
+    this.focusFlow();
+  }
+
+  protected startRename(event: Event): void {
+    const [id, ...more] = this.selection.ids();
+    if (id === undefined || more.length > 0 || this.textOf(id) === undefined) return;
+    const target = event.target as Element | null;
+    // The source panel types into a contenteditable.
+    if (target?.closest?.('input, textarea, select, dialog, [contenteditable]')) return;
+    event.preventDefault();
+    this.canvas().reveal(this.layout().elements.get(id)!, false);
+    this.renaming.set(id);
+  }
+
+  /** Enter and leaving the field keep the text, Escape does not; Shift+Enter is a line break. */
+  protected onRenameKey(event: KeyboardEvent, id: string): void {
+    const field = event.target as HTMLTextAreaElement;
+    // Save and Open go on to the editor, with the text as typed.
+    if ((event.ctrlKey || event.metaKey) && ['s', 'o'].includes(event.key.toLowerCase())) {
+      this.rename(id, field.value);
+      return;
+    }
+    // Arrows, space and delete are for the text, not for the canvas.
+    event.stopPropagation();
+    if (event.key !== 'Escape' && (event.key !== 'Enter' || event.shiftKey)) return;
+    event.preventDefault();
+    if (event.key === 'Enter') this.rename(id, field.value);
+    else this.renaming.set(undefined);
+    this.focusFlow();
+  }
+
+  protected rename(id: string, text: string): void {
+    if (this.renaming() !== id) return;
+    this.renaming.set(undefined);
+    this.store.apply((model) => renameElement(model, id, text));
+  }
+
+  /** The text F2 edits; undefined for what is not in the diagram. */
+  private textOf(id: string): string | undefined {
+    const diagram = this.store.model();
+    if (!this.layout().elements.has(id)) return undefined;
+    return (
+      diagram.participants.find((p) => p.id === id)?.name ??
+      notesOf(diagram).find(({ elementId }) => elementId === id)?.note.text ??
+      fragmentsOf(diagram)
+        .filter(({ elementId }) => elementId === id)
+        .map(({ fragment }) => fragment.label ?? '')[0] ??
+      messagesIn(diagram.messages)
+        .filter((message) => message.id === id)
+        .map(({ text }) => text ?? '')[0]
+    );
+  }
+
+  /** The line of the message that is dragged or waits for its text. */
+  private lineOf(origin: { readonly x: number; readonly y: number }) {
+    const drag = this.drag();
+    const draft = this.draft();
+    const lifelines = this.layout().lifelines;
+    const xOf = (id: string) => lifelines.get(id)?.x;
+    let from: number | undefined;
+    let to: number | undefined;
+    let y: number;
+    if (drag) {
+      from = xOf(drag.from);
+      to = drag.at.x;
+      y = drag.at.y;
+    } else if (draft) {
+      from = xOf(draft.from);
+      to = xOf(draft.to);
+      y = draft.y;
+    } else {
+      return undefined;
+    }
+    if (from === undefined || to === undefined) return undefined;
+    if (draft && draft.from === draft.to) to = from + SELF_STUB;
+    return {
+      left: Math.min(from, to) - origin.x,
+      top: y - origin.y,
+      width: Math.abs(to - from),
+      back: to < from,
+    };
+  }
+
+  private focusFlow(): void {
+    this.element.nativeElement.querySelector<HTMLElement>('f-flow')?.focus({ preventScroll: true });
+  }
 
   protected wrap(kind: FragmentKind): void {
     const result = wrapSelection(this.store.model(), this.selection.ids(), kind);

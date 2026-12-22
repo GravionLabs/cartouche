@@ -278,6 +278,18 @@ export class Canvas implements OnDestroy {
     this.canvas().fitToScreen(this.padding(), move, true, 1);
   }
 
+  /** The point of the diagram under a point of the window. */
+  toCanvas(clientX: number, clientY: number): CanvasPoint {
+    const canvas = this.canvas();
+    const view = this.element.nativeElement.getBoundingClientRect();
+    const { position, scaledPosition } = canvas.transform;
+    const scale = canvas.getScale();
+    return {
+      x: (clientX - view.left - position.x - scaledPosition.x) / scale,
+      y: (clientY - view.top - position.y - scaledPosition.y) / scale,
+    };
+  }
+
   /**
    * Centers an element, given in canvas coordinates, unless all of it is in view already. What a
    * panel floating over the canvas hides is not in view, and the element is centered beside it. Of

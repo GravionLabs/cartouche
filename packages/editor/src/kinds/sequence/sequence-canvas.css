@@ -217,7 +217,9 @@
   gap: var(--h-space-2);
 }
 
-.add-note input {
+.add-note input,
+.new-message input,
+.new-message select {
   font: inherit;
   padding: var(--h-space-1) var(--h-space-2);
   color: var(--h-text-color);
@@ -231,4 +233,96 @@
   margin: 0;
   text-align: center;
   color: var(--h-text-color);
+}
+
+/* At the left: the panel of the inspector floats at the right. */
+.new-message {
+  left: var(--h-space-3);
+  transform: none;
+}
+
+.new-message label {
+  display: flex;
+  align-items: center;
+  gap: var(--h-space-1);
+}
+
+/* A strip over each lifeline, where the drag of a new message starts and ends. */
+.lifeline-hit {
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 8px);
+  width: 16px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.lifeline-hit:hover {
+  background: color-mix(in srgb, var(--h-primary-color) 14%, transparent);
+}
+
+.plus {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  padding: 0;
+  font: 700 12px/11px sans-serif;
+  color: var(--h-primary-color);
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-primary-color);
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0.45;
+}
+
+.plus:hover,
+.plus:focus-visible {
+  opacity: 1;
+}
+
+.draft-line {
+  position: absolute;
+  border-top: 2px dashed var(--h-primary-color);
+  pointer-events: none;
+}
+
+.draft-line::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: 0;
+  border-block: 5px solid transparent;
+  border-left: 8px solid var(--h-primary-color);
+}
+
+.draft-line.back::after {
+  right: auto;
+  left: 0;
+  border-left: 0;
+  border-right: 8px solid var(--h-primary-color);
+}
+
+.rename {
+  box-sizing: border-box;
+  min-width: 96px;
+  max-width: 100%;
+  padding: 0 var(--h-space-1);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  resize: none;
+  field-sizing: content;
+  color: var(--h-form-field-color);
+  background: var(--h-form-field-background);
+  border: 1px solid var(--h-primary-color);
+  border-radius: var(--h-border-radius-md);
+}
+
+.rename.floating {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: none;
 }
