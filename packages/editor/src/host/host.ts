@@ -111,8 +111,18 @@ export interface Draft {
   readonly savedAt: string;
 }
 
+/** A stored draft that cannot be read; it can still be removed by its id. */
+export interface UnreadableDraft {
+  readonly id: string;
+  /** Why it cannot be read. */
+  readonly error: string;
+}
+
+export type StoredDraft = Draft | UnreadableDraft;
+
 export interface DraftStorage {
-  list(): Promise<readonly Draft[]>;
+  /** Every draft; one that cannot be read is listed as such and does not fail the others. */
+  list(): Promise<readonly StoredDraft[]>;
   /** Replaces the draft with the same id. */
   write(draft: Draft): Promise<void>;
   remove(id: string): Promise<void>;

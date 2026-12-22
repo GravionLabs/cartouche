@@ -32,6 +32,7 @@ export interface OpenContent<T> {
   readonly name: string;
   readonly unsaved?: boolean;
   readonly file?: FileRef;
+  readonly draftId?: string;
 }
 
 const UNTITLED = 'Untitled';
