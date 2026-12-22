@@ -7,6 +7,17 @@ hx-app-shell {
   height: 100%;
 }
 
+/* helix-app's bar is a 26 px title bar, too low for the logo and the buttons. Ariadne's is 52 px. */
+hx-app-toolbar {
+  height: 52px;
+  /* In light, the theme's hover color of a text button is the color of this bar. */
+  --h-button-text-secondary-hover-background: color-mix(
+    in srgb,
+    var(--h-text-color) 6%,
+    transparent
+  );
+}
+
 .start {
   display: flex;
   align-items: center;
