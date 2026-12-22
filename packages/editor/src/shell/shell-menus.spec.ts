@@ -162,8 +162,8 @@ describe('Shell menus', () => {
       await click('[data-action=problems]');
       await click('.finding');
 
-      // jsdom gives the canvas no size, so the middle of the box lands at the origin.
-      expect(canvas.transform.position).toEqual({ x: -250, y: -25 });
+      // jsdom gives the canvas no size, so the box is larger and its corner lands at the origin.
+      expect(canvas.transform.position).toEqual({ x: -200, y: 0 });
     });
 
     it('closes the list with Escape', async () => {

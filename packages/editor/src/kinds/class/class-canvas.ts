@@ -86,7 +86,8 @@ export class ClassCanvas {
   constructor() {
     effect(() => {
       const field = this.nameField()?.nativeElement;
-      field?.focus();
+      // The canvas has brought it into view; the browser would scroll the drawing area instead.
+      field?.focus({ preventScroll: true });
       field?.select();
     });
   }
@@ -177,11 +178,13 @@ export class ClassCanvas {
   protected startRename(event: Event): void {
     const [id, ...more] = this.selection.ids();
     const { classes, packages } = this.store.model();
-    if (more.length > 0 || ![...classes, ...packages].some((e) => e.id === id)) return;
+    if (id === undefined || more.length > 0) return;
+    if (![...classes, ...packages].some((e) => e.id === id)) return;
     const target = event.target as Element | null;
     // The source panel types into a contenteditable.
     if (target?.closest?.('input, textarea, select, dialog, [contenteditable]')) return;
     event.preventDefault();
+    this.canvas().reveal(this.layout().elements.get(id)!, false);
     this.renaming.set(id);
   }
 
@@ -202,7 +205,7 @@ export class ClassCanvas {
     if (event.key === 'Enter') this.rename(id, field.value);
     else this.renaming.set(undefined);
     // The focus goes back to what was renamed.
-    back?.focus();
+    back?.focus({ preventScroll: true });
   }
 
   protected rename(id: string, name: string): void {

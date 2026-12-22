@@ -321,6 +321,27 @@ describe('class inspector', () => {
     expect(model().packages[0]!.name).toBe('Core');
   });
 
+  it('brings a class into view before its name is edited, without scrolling to the field', async () => {
+    const canvas = document_.injector.get(CanvasControls).canvas()!;
+    const reveal = vi.spyOn(canvas, 'reveal');
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    await select('order');
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+
+    expect(reveal).toHaveBeenCalledExactlyOnceWith(
+      layoutClassDiagram(model()).elements.get('order'),
+      false,
+    );
+    expect(element.querySelector('cx-class-canvas .rename')).toBeNull();
+    await settle();
+    const rename = element.querySelector<HTMLInputElement>('cx-class-canvas .rename')!;
+    expect(document.activeElement).toBe(rename);
+    await key(rename, 'Escape');
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }], [{ preventScroll: true }]]);
+    focus.mockRestore();
+  });
+
   it('leaves F2 to a text that is being edited', async () => {
     await select('order');
     const text = element.appendChild(document.createElement('div'));

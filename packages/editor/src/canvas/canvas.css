@@ -1,9 +1,17 @@
+/*
+ * `clip`, not `hidden`: the browser scrolls a hidden area to a focused field and to the text typed
+ * into it. The view is moved by the canvas alone; f-flow does not know a scroll offset.
+ */
+cx-canvas,
+cx-canvas .f-flow {
+  overflow: clip;
+}
+
 cx-canvas {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  overflow: hidden;
 }
 
 /* The default theme of f-flow, driven by the Helix tokens, so it follows light and dark. */

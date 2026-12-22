@@ -271,7 +271,8 @@ export class Canvas implements OnDestroy {
 
   /**
    * Centers an element, given in canvas coordinates, unless all of it is in view already. What a
-   * panel floating over the canvas hides is not in view, and the element is centered beside it.
+   * panel floating over the canvas hides is not in view, and the element is centered beside it. Of
+   * an element larger than the view it shows the top left corner, where the name is.
    */
   reveal(rect: Rect, animated = true): void {
     const canvas = this.canvas();
@@ -303,8 +304,8 @@ export class Canvas implements OnDestroy {
     const beside = Math.min(view.width, ...covered.map((panel) => panel.left - view.left));
     const free = beside >= width ? beside : view.width;
     canvas.transform.position = {
-      x: free / 2 - (rect.x + rect.width / 2) * scale,
-      y: view.height / 2 - (rect.y + rect.height / 2) * scale,
+      x: Math.max((free - width) / 2, 0) - rect.x * scale,
+      y: Math.max((view.height - height) / 2, 0) - rect.y * scale,
     };
     canvas.transform.scaledPosition = { x: 0, y: 0 };
     if (animated && !prefersReducedMotion()) canvas.redrawWithAnimation();
@@ -414,6 +415,9 @@ export class Canvas implements OnDestroy {
     this.flow().select([id], [], false);
     this.selected = [id];
     this.selection?.set([id]);
+    // The browser cannot scroll to it, see canvas.css.
+    const group = this.groups().find((g) => g.id === id);
+    if (group) this.reveal({ ...group.position, ...group.size });
   }
 
   protected onCreateConnection({ sourceId, targetId }: FCreateConnectionEvent): void {
