@@ -1,0 +1,119 @@
+import type { Direction } from '@gravionlabs/cartouche-format';
+import type { Class, ClassDiagram, Package, Relation, RelationKind } from './model';
+
+/** The arrow of each kind, written between `from` and `to`. */
+const ARROWS: Record<RelationKind, string> = {
+  association: '--',
+  dependency: '..>',
+  inheritance: '--|>',
+  aggregation: 'o--',
+  composition: '*--',
+  realization: '..|>',
+};
+
+const DIRECTIONS: Record<Direction, string> = {
+  'top-bottom': 'TB',
+  'bottom-top': 'BT',
+  'left-right': 'LR',
+  'right-left': 'RL',
+};
+
+/**
+ * The diagram as a Mermaid `classDiagram`. Classes are named `c0`, `c1`, … and packages `p0`, `p1`, …
+ * in the text and labelled with their names. A package is a namespace; its label needs Mermaid 11.15
+ * or later.
+ *
+ * Mermaid cannot express, or this text leaves out:
+ *
+ * - the name and description of the diagram
+ * - the ids of elements
+ * - positions, sizes, spacing and colors
+ * - the layer and description of a package, and a package without classes
+ * - `abstract` as a style of the name; it is written as the annotation `abstract`, after the
+ *   stereotype, and Mermaid may draw both as one annotation
+ * - a relation whose `from` or `to` names no class, which would otherwise invent one
+ * - line breaks within a name or text, which become spaces
+ *
+ * A `package` that names no package leaves the class outside every namespace.
+ */
+export function renderClassDiagramMermaid(diagram: ClassDiagram): string {
+  const lines = ['classDiagram'];
+  if (diagram.direction) lines.push(`  direction ${DIRECTIONS[diagram.direction]}`);
+
+  const aliases = new Map(diagram.classes.map(({ id }, i) => [id, `c${i}`]));
+  const packageOf = new Map<string, Package>(diagram.packages.map((p) => [p.id, p]));
+
+  diagram.packages.forEach((p, i) => {
+    const members = diagram.classes.filter((c) => c.package === p.id);
+    // Mermaid refuses an empty namespace.
+    if (members.length === 0) return;
+    lines.push(`  namespace p${i}["${text(p.name)}"] {`);
+    for (const c of members) lines.push(...classLines(c, aliases.get(c.id)!, '    '));
+    lines.push('  }');
+  });
+  for (const c of diagram.classes) {
+    if (c.package !== undefined && packageOf.has(c.package)) continue;
+    lines.push(...classLines(c, aliases.get(c.id)!, '  '));
+  }
+
+  for (const relation of diagram.relations) {
+    const from = aliases.get(relation.from);
+    const to = aliases.get(relation.to);
+    if (from && to) lines.push(`  ${relationLine(relation, from, to)}`);
+  }
+  for (const c of diagram.classes) {
+    for (const note of c.notes ?? []) {
+      lines.push(`  note for ${aliases.get(c.id)} "${text(note)}"`);
+    }
+  }
+  // Mermaid refuses a diagram without a statement.
+  if (lines.length === 1) lines.push(`  direction ${DIRECTIONS['top-bottom']}`);
+  return `${lines.join('\n')}\n`;
+}
+
+function classLines(c: Class, alias: string, indent: string): string[] {
+  const annotations = [c.stereotype && member(c.stereotype), c.abstract && 'abstract'].filter(
+    Boolean,
+  );
+  const body = [
+    ...(annotations.length > 0 ? [`<<${annotations.join(', ')}>>`] : []),
+    ...c.attributes.map(
+      ({ visibility, name, type }) => `${visibility}${member(name)}${type && ` : ${member(type)}`}`,
+    ),
+    ...c.methods.map(
+      ({ visibility, name, params, returns }) =>
+        `${visibility}${member(name)}(${member(params)})${returns && ` ${member(returns)}`}`,
+    ),
+  ];
+  const head = `${indent}class ${alias}["${text(c.name)}"]`;
+  if (body.length === 0) return [head];
+  return [`${head} {`, ...body.map((line) => `${indent}  ${line}`), `${indent}}`];
+}
+
+function relationLine({ kind, label, multiplicity }: Relation, from: string, to: string): string {
+  // `*` stays in a multiplicity such as `0..*`, where Mermaid shows it as written.
+  const end = (value: string | undefined) =>
+    value ? `"${escape(value, /[#&<>"'`\\~$%{}()[\];:|]/g)}"` : undefined;
+  const line = [from, end(multiplicity?.from), ARROWS[kind], end(multiplicity?.to), to]
+    .filter(Boolean)
+    .join(' ');
+  return label ? `${line} : ${text(label)}` : line;
+}
+
+/** A name or text in quotes or after the colon of a relation. */
+function text(value: string): string {
+  return escape(value, /[#&<>"'`\\~*$%{}()[\];:|]/g);
+}
+
+/**
+ * A part of a member. `:` and `[]` are harmless there; `(`, `)` would turn an attribute into a method
+ * and `~`, `*`, `$` mean generics and classifiers.
+ */
+function member(value: string): string {
+  return escape(value, /[#&<>"'`\\~*$%{}();]/g);
+}
+
+/** Mermaid's entity codes, `#60;` for `<`, on one line. */
+function escape(value: string, special: RegExp): string {
+  return value.replace(/\s+/g, ' ').replace(special, (c) => `#${c.charCodeAt(0)};`);
+}

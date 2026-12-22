@@ -1,4 +1,6 @@
 export { classDiagramKind } from './class/kind';
+export { renderClassDiagramMarkdown } from './class/markdown';
+export { renderClassDiagramMermaid } from './class/mermaid';
 export {
   CLASS_DIAGRAM_KIND,
   CLASS_DIAGRAM_VERSION,

@@ -1,4 +1,6 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderClassDiagramMarkdown } from './markdown';
+import { renderClassDiagramMermaid } from './mermaid';
 import { CLASS_DIAGRAM_KIND, CLASS_DIAGRAM_VERSION, type ClassDiagram } from './model';
 import { parseClassDiagram } from './parse';
 import { serializeClassDiagram } from './serialize';
@@ -44,5 +46,28 @@ export const classDiagramKind: DiagramKind<ClassDiagram> = {
   svg: () => {
     throw new Error('Class diagrams cannot be drawn yet');
   },
-  exporters: [],
+  exporters: [
+    {
+      id: 'mermaid',
+      label: 'Mermaid',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.mmd`,
+          mediaType: 'text/vnd.mermaid',
+          content: renderClassDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'markdown',
+      label: 'Markdown',
+      export: (model, options) => [
+        {
+          name: `${options.baseName}.md`,
+          mediaType: 'text/markdown',
+          content: renderClassDiagramMarkdown(model, options),
+        },
+      ],
+    },
+  ],
 };
