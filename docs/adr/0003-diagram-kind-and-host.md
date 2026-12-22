@@ -1,6 +1,6 @@
 # ADR 0003: The contracts DiagramKind and Host
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-22
 - Issues: #12, #2, #1
 - Builds on: [ADR 0001](0001-stack-workspace-and-packages.md), [ADR 0002](0002-uml-document-format.md)

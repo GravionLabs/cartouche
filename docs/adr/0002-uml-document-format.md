@@ -1,6 +1,6 @@
 # ADR 0002: The document format of UML diagrams
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-22
 - Issues: #11, #2, #1
 
