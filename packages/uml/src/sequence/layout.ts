@@ -41,7 +41,7 @@ export interface Lifeline {
   readonly x: number;
   /** The lower border of the head. */
   readonly top: number;
-  /** The end of the diagram, or the arrow that destroys the participant. */
+  /** The end of the diagram, or the arrow that destroys the participant on every way. */
   readonly bottom: number;
 }
 
@@ -230,11 +230,16 @@ export function layoutSequenceDiagram(diagram: SequenceDiagram): SequenceDiagram
     const dividers: number[] = [];
     const further = fragment.else ?? [];
     const before = new Map(stacks);
+    /** Those a branch of a `par` around this fragment has already ended. */
+    const over = new Set([...before.values()].flat().filter((bar) => bar.end !== undefined));
+    const destroyedBefore = new Map(destroyed);
     /** In how many branches each activation from before was ended. */
     const ended = new Map<Bar, number>();
+    /** For each participant, the arrows that destroy it, one for each branch that does. */
+    const destructions = new Map<string, number[]>();
     walk(fragment.messages, [...path, 'messages'], inner);
-    // The branches are alternatives: each starts with the activations from before the fragment,
-    // and what one of them begins ends with it.
+    // Each branch starts with what was there before the fragment, and what one of them begins ends
+    // with it.
     const finish = () => {
       for (const [participant, stack] of before) {
         const now = new Set(stacks.get(participant));
@@ -243,23 +248,40 @@ export function layoutSequenceDiagram(diagram: SequenceDiagram): SequenceDiagram
           if (!now.has(bar)) ended.set(bar, (ended.get(bar) ?? 0) + 1);
         }
       }
+      for (const [participant, at] of destroyed) {
+        if (destroyedBefore.get(participant) === at) continue;
+        destructions.set(participant, [...(destructions.get(participant) ?? []), at]);
+      }
+    };
+    const rewind = () => {
+      for (const [participant, stack] of before) stacks.set(participant, stack);
+      destroyed.clear();
+      for (const [participant, at] of destroyedBefore) destroyed.set(participant, at);
     };
     further.forEach((branch, i) => {
       finish();
-      for (const [participant, stack] of before) stacks.set(participant, stack);
+      rewind();
       dividers.push(y);
       const label = textSize(branch.label ? `[${branch.label}]` : '');
       labelWidth = Math.max(labelWidth, label.width);
       y += label.height + PADDING + ROW_GAP;
       walk(branch.messages, [...path, 'else', i, 'messages'], inner);
     });
-    if (further.length > 0) {
+    // What follows can also be reached past an `opt` without `else`, and never through a `break`.
+    const passed =
+      fragment.fragment === 'break' || (fragment.fragment === 'opt' && further.length === 0);
+    if (passed || further.length > 0) {
       finish();
-      // What every branch has ended is over; anything else goes on.
+      rewind();
+      // The branches of a `par` all run, so one of them is enough; any other exclude each other.
+      const needed = passed ? Infinity : fragment.fragment === 'par' ? 1 : further.length + 1;
       for (const [participant, stack] of before) {
-        const open = stack.filter((bar) => ended.get(bar) !== further.length + 1);
-        for (const bar of open) delete bar.end;
+        const open = stack.filter((bar) => (ended.get(bar) ?? 0) < needed);
+        for (const bar of open) if (!over.has(bar)) delete bar.end;
         stacks.set(participant, open);
+      }
+      for (const [participant, arrows] of destructions) {
+        if (arrows.length >= needed) destroyed.set(participant, Math.max(...arrows));
       }
     }
 

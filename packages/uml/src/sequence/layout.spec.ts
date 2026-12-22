@@ -187,6 +187,78 @@ describe('layoutSequenceDiagram', () => {
     expectApart([c, elements.get('first')!, elements.get('make')!, elements.get('end')!]);
   });
 
+  const reply = (id: string) => message(id, 'b', 'a', { kind: 'reply' });
+  const destroy = (id: string) => message(id, 'a', 'c', { kind: 'destroy' });
+
+  /** Where the bar of the first activation ends after a call, and the layout. */
+  const afterCall = (...items: SequenceItem[]) => {
+    const layout = layoutSequenceDiagram(
+      aDiagram([message('call', 'a', 'b', { activate: true }), ...items]),
+    );
+    const { rect } = layout.activations[0]!;
+    const arrow = (id: string) => layout.routes.get(id)![0]!.y;
+    return { bar: rect.y + rect.height, arrow, layout };
+  };
+
+  it.each(['opt', 'break'] as const)(
+    'goes on with an activation past a reply in an `%s` without `else`',
+    (fragment) => {
+      const { bar, arrow } = afterCall(
+        { fragment, messages: [reply('early')] },
+        message('work', 'b', 'c'),
+        reply('late'),
+      );
+      expect(bar).toBe(arrow('late'));
+    },
+  );
+
+  it('ends an activation that any branch of a `par` ends', () => {
+    const cases: [SequenceItem, string][] = [
+      [message('other', 'a', 'c'), 'done'],
+      // A fragment inside a later branch keeps what an earlier one has ended.
+      [{ fragment: 'opt', messages: [message('other', 'a', 'c')] }, 'done'],
+      [{ fragment: 'opt', messages: [reply('again')] }, 'again'],
+    ];
+    for (const [second, last] of cases) {
+      const { bar, arrow } = afterCall(
+        { fragment: 'par', messages: [reply('done')], else: [{ messages: [second] }] },
+        message('later', 'a', 'c'),
+      );
+      expect(bar).toBe(arrow(last));
+    }
+  });
+
+  it('ends a lifeline only if the participant is destroyed on every way that goes on', () => {
+    const bottomOf = (...items: SequenceItem[]) => {
+      const layout = layoutSequenceDiagram(aDiagram([...items, message('later', 'a', 'c')]));
+      return {
+        bottom: layout.lifelines.get('c')!.bottom,
+        arrow: (id: string) => layout.routes.get(id)![0]!.y,
+      };
+    };
+    const goesOn: SequenceItem[] = [
+      { fragment: 'alt', messages: [destroy('end')], else: [{ messages: [] }] },
+      { fragment: 'break', messages: [destroy('end')] },
+      { fragment: 'opt', messages: [destroy('end')] },
+    ];
+    for (const fragment of goesOn) {
+      const { bottom, arrow } = bottomOf(fragment);
+      expect(bottom).toBeGreaterThan(arrow('later'));
+    }
+    const every = bottomOf({
+      fragment: 'alt',
+      messages: [destroy('first')],
+      else: [{ messages: [destroy('second')] }],
+    });
+    expect(every.bottom).toBe(every.arrow('second'));
+    const parallel = bottomOf({
+      fragment: 'par',
+      messages: [destroy('first')],
+      else: [{ messages: [message('other', 'a', 'b')] }],
+    });
+    expect(parallel.bottom).toBe(parallel.arrow('first'));
+  });
+
   it('gives what names something unknown no rectangle', () => {
     const known = aDiagram([message('m', 'a', 'b')]);
     const diagram = aDiagram(
