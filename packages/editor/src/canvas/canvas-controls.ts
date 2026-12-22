@@ -11,6 +11,8 @@ export class CanvasControls {
   readonly canvas = this.current.asReadonly();
   /** The panels over the canvas, and whether Fit keeps the diagram clear of each. */
   private readonly panels = new Map<Element, boolean>();
+  /** Those of {@link panels} that a selection opens. */
+  private readonly opened = new Set<Element>();
 
   register(canvas: Canvas): void {
     this.current.set(canvas);
@@ -22,19 +24,26 @@ export class CanvasControls {
 
   /**
    * A panel that floats over the canvas and hides what is under it. Fit keeps the diagram clear of
-   * it, unless `fit` is false.
+   * it, unless `fit` is false. `bySelection` marks one that a selection opens.
    */
-  cover(panel: Element, fit = true): void {
+  cover(panel: Element, fit = true, bySelection = false): void {
     this.panels.set(panel, fit);
+    if (bySelection) this.opened.add(panel);
   }
 
   uncover(panel: Element): void {
     this.panels.delete(panel);
+    this.opened.delete(panel);
   }
 
   /** Where the panels of {@link cover} are now, in the coordinates of the window. */
   covered(): DOMRect[] {
     return rects([...this.panels.keys()]);
+  }
+
+  /** As {@link covered}, for the panels a selection has opened. */
+  coveredBySelection(): DOMRect[] {
+    return rects([...this.opened]);
   }
 
   /** As {@link covered}, for the panels Fit keeps clear of, without the given one. */

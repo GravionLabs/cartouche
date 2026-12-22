@@ -283,6 +283,13 @@ export function describeHostContract(
         await drafts.remove('1');
         await expect(drafts.list()).resolves.toEqual([]);
       });
+
+      it('gives a window the draft it claims, also a second time', async () => {
+        const drafts = host.drafts!;
+        await expect(drafts.claim('claimed')).resolves.toBe(true);
+        await expect(drafts.claim('claimed')).resolves.toBe(true);
+        drafts.release('claimed');
+      });
     });
 
     describe.skipIf(!has('clipboard-image'))('clipboard image', () => {

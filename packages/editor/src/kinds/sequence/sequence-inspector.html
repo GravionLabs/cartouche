@@ -203,29 +203,6 @@
           (deleted)="remove()"
         />
       }
-      @default {
-        <cx-inspector-frame
-          [icon]="icons.diagram"
-          kind="Sequence diagram"
-          [name]="diagram().name"
-          collapsible
-        >
-          <label class="field">
-            <span>Name</span>
-            <input #name name="name" [value]="diagram().name" (change)="setDiagramName(name)" />
-          </label>
-          <label class="field">
-            <span>Description</span>
-            <textarea
-              #description
-              name="description"
-              rows="3"
-              [value]="diagram().description ?? ''"
-              (change)="setDescription(description.value)"
-            ></textarea>
-          </label>
-        </cx-inspector-frame>
-      }
     }
   }
 }

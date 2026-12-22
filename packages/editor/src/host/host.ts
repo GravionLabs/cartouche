@@ -116,6 +116,12 @@ export interface Draft {
   readonly content: string;
   /** ISO 8601. */
   readonly savedAt: string;
+  /** Sorts the drafts as their documents were opened. */
+  readonly order?: number;
+  /** When its document was last in front; the greatest was in front last. */
+  readonly shownAt?: number;
+  /** The name of the file the document had. The draft keeps no way back to it. */
+  readonly file?: string;
 }
 
 /** A stored draft that cannot be read; it can still be removed by its id. */
@@ -123,6 +129,10 @@ export interface UnreadableDraft {
   readonly id: string;
   /** Why it cannot be read. */
   readonly error: string;
+  /** The name of the document, if that much can be read. */
+  readonly name?: string;
+  /** What is stored, to rescue the work from. */
+  readonly content?: string;
 }
 
 export type StoredDraft = Draft | UnreadableDraft;
@@ -133,6 +143,12 @@ export interface DraftStorage {
   /** Replaces the draft with the same id. */
   write(draft: Draft): Promise<void>;
   remove(id: string): Promise<void>;
+  /**
+   * Takes the draft for this window, until `release` or until the window is closed or has crashed.
+   * `false`: another window has it, which is then the only one to open, change or remove it.
+   */
+  claim(id: string): Promise<boolean>;
+  release(id: string): void;
 }
 
 export interface Question {

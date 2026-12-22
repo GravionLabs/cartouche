@@ -29,7 +29,7 @@ export function escape(value: string): string {
 }
 
 /** Text of several lines, none of which starts a list, a rule or a heading. */
-function paragraph(value: string): string {
+export function paragraph(value: string): string {
   return value
     .split(/\r?\n/)
     .map((line) =>

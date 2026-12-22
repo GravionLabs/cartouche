@@ -87,7 +87,9 @@ for (const width of [1280, 800]) {
         const head = canvas.locator('.cx-seq-participant .head').filter({
           has: page.getByText(name, { exact: true }),
         });
-        const box = (await ((await pinned.count()) > 0 ? pinned : head).boundingBox())!;
+        const shown = (await pinned.count()) > 0 ? pinned : head;
+        // A name goes when its head comes into view: then not waited for, but looked at anew.
+        const box = (await shown.boundingBox({ timeout: 500 }))!;
         expect(box.x, name).toBeGreaterThanOrEqual(area.x);
         expect(box.y, name).toBeGreaterThanOrEqual(area.y);
         expect(box.x + box.width, name).toBeLessThanOrEqual(area.x + area.width);

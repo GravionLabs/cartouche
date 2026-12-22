@@ -39,6 +39,8 @@ export interface MemoryHostOptions {
   readonly files?: Readonly<Record<string, string>>;
   /** The text of the document of the session. */
   readonly document?: string;
+  /** As another window of the same program: the storage of the drafts is that of this host. */
+  readonly windowOf?: MemoryHost;
 }
 
 /**
@@ -57,7 +59,9 @@ export class MemoryHost implements Host {
   clipboard: ClipboardContent | undefined;
   commands: readonly MenuCommand[] = [];
 
-  private readonly storedDrafts = new Map<string, StoredDraft>();
+  private readonly storedDrafts: Map<string, StoredDraft>;
+  /** Which window has which draft, shared by the windows. */
+  private readonly claimedDrafts: Map<string, MemoryHost>;
   private draftFailure: HostErrorCode | undefined;
   private readonly files = new Map<string, { content: string; revision: number }>();
   private revision = 0;
@@ -82,6 +86,8 @@ export class MemoryHost implements Host {
       this.store(name, content);
     }
     this.document = { text: options.document ?? '', version: 1 };
+    this.storedDrafts = options.windowOf?.storedDrafts ?? new Map();
+    this.claimedDrafts = options.windowOf?.claimedDrafts ?? new Map();
     if (this.abilities.has('drafts')) this.drafts = this.createDrafts();
     if (this.abilities.has('document-session')) this.session = this.createSession();
   }
@@ -121,6 +127,13 @@ export class MemoryHost implements Host {
   /** Puts a draft that cannot be read into the storage. */
   breakDraft(id: string, error = 'The draft is damaged.'): void {
     this.storedDrafts.set(id, { id, error });
+  }
+
+  /** Closes the window, or crashes it: its drafts are free for others. */
+  closeWindow(): void {
+    for (const [id, window] of this.claimedDrafts) {
+      if (window === this) this.claimedDrafts.delete(id);
+    }
   }
 
   // The test as the user and the disk.
@@ -307,6 +320,14 @@ export class MemoryHost implements Host {
         this.storedDrafts.set(draft.id, draft);
       },
       remove: async (id) => void this.storedDrafts.delete(id),
+      claim: async (id) => {
+        const window = this.claimedDrafts.get(id) ?? this;
+        this.claimedDrafts.set(id, window);
+        return window === this;
+      },
+      release: (id) => {
+        if (this.claimedDrafts.get(id) === this) this.claimedDrafts.delete(id);
+      },
     };
   }
 

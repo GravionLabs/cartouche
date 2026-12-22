@@ -1,5 +1,6 @@
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
 import { distance } from '@gravionlabs/cartouche-drawing';
+import { RectIndex } from './rect-index';
 
 /** How far a line that goes around something runs straight out of a side before it turns. */
 const STUBS = [12, 24];
@@ -23,7 +24,7 @@ export function orthogonal(
   end: Point,
   from: Rect,
   to: Rect,
-  obstacles: readonly Rect[] = [],
+  obstacles: RectIndex = new RectIndex(),
   shift = 0,
   straight: Ends = { start: 0, end: 0 },
 ): readonly Point[] {
@@ -113,19 +114,23 @@ function squareAtEnds(
 }
 
 /** How many rectangles a line of right angles runs through; along a border is not through. */
-function crossed(way: readonly Point[], rects: readonly Rect[]): number {
-  return rects.filter((r) =>
-    way.slice(1).some((b, i) => {
-      const a = way[i]!;
-      return (
-        distance(a, b) > 0 &&
-        Math.min(a.x, b.x) < r.x + r.width &&
-        Math.max(a.x, b.x) > r.x &&
-        Math.min(a.y, b.y) < r.y + r.height &&
-        Math.max(a.y, b.y) > r.y
-      );
-    }),
-  ).length;
+function crossed(way: readonly Point[], rects: RectIndex): number {
+  const through = new Set<Rect>();
+  for (let i = 1; i < way.length; i++) {
+    const a = way[i - 1]!;
+    const b = way[i]!;
+    if (distance(a, b) === 0) continue;
+    rects.collect(
+      {
+        x: Math.min(a.x, b.x),
+        y: Math.min(a.y, b.y),
+        width: Math.abs(a.x - b.x),
+        height: Math.abs(a.y - b.y),
+      },
+      through,
+    );
+  }
+  return through.size;
 }
 
 /** Without doubled points and without points in the middle of a straight piece. */

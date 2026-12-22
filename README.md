@@ -29,7 +29,7 @@ A UML diagram editor for class and sequence diagrams that are kept in git as sma
 ## The editor
 
 - New diagrams from empty ones or from [samples](samples/); open and save YAML files, also open their JSON form.
-- Several documents in tabs, each with its own undo and redo; unsaved work is kept as a draft and offered again.
+- Several documents in tabs, each with its own undo and redo; unsaved work is kept as a draft and is open again at the next start.
 - In class diagrams: add, move and delete classes and packages, draw relations, and edit everything in the inspector. A class diagram can be [drawn with the keyboard alone](docs/guide/shortcuts.md#drawing-a-class-diagram).
 - In sequence diagrams: add, reorder and delete participants and messages, work with fragments and notes, rename in place and edit in the inspector.
 - A source panel with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid and Markdown.

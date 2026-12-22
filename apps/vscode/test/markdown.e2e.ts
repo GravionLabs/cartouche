@@ -33,7 +33,7 @@ test.afterEach(async () => {
 });
 
 test('draws diagrams in the Markdown preview and follows the saved file', async () => {
-  code = await startVsCode('models.md', { 'models.md': PAGE });
+  code = await startVsCode('models.md', {}, { 'models.md': PAGE });
   const { window, folder } = code;
   await command(window, 'Markdown: Open Preview');
   const preview = diagram(window);
