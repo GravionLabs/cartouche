@@ -1,0 +1,48 @@
+import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { CLASS_DIAGRAM_KIND, CLASS_DIAGRAM_VERSION, type ClassDiagram } from './model';
+import { parseClassDiagram } from './parse';
+import { serializeClassDiagram } from './serialize';
+
+const LISTS = ['packages', 'classes', 'relations'] as const;
+
+/**
+ * Class diagrams for the registry of a program. It reads and writes; `validate` finds nothing yet
+ * (#22), and `layout` (#23) and `svg` (#24) fail until they exist.
+ */
+export const classDiagramKind: DiagramKind<ClassDiagram> = {
+  id: CLASS_DIAGRAM_KIND,
+  label: 'Class diagram',
+  filePatterns: ['*.uml.yaml'],
+
+  create: (name) => ({
+    kind: CLASS_DIAGRAM_KIND,
+    version: CLASS_DIAGRAM_VERSION,
+    name,
+    packages: [],
+    classes: [],
+    relations: [],
+  }),
+  parse: (text) => ({ model: parseClassDiagram(text), notes: [] }),
+  serialize: serializeClassDiagram,
+  validate: () => [],
+  layout: () => {
+    throw new Error('The layout of class diagrams does not exist yet');
+  },
+
+  pathOf(model, elementId): DocumentPath | undefined {
+    for (const list of LISTS) {
+      const index = model[list].findIndex(({ id }) => id === elementId);
+      if (index >= 0) return [list, index];
+    }
+    return undefined;
+  },
+  elementAt(model, [list, index]) {
+    const known = LISTS.find((name) => name === list);
+    return known && typeof index === 'number' ? model[known][index]?.id : undefined;
+  },
+
+  svg: () => {
+    throw new Error('Class diagrams cannot be drawn yet');
+  },
+  exporters: [],
+};

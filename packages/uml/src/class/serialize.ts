@@ -1,0 +1,73 @@
+import { type Point, omitUnset, roundPoint, writeYaml } from '@gravionlabs/cartouche-format';
+import type { Attribute, Class, ClassDiagram, Method, Package, Relation } from './model';
+
+/**
+ * The file of a class diagram, the same bytes for the same model (ADR 0002, rules 9 and 10). The
+ * keys of each mapping are built here in the order of `FIELDS`.
+ */
+export function serializeClassDiagram(diagram: ClassDiagram): string {
+  const { kind, version, name, description, direction, spacing } = diagram;
+  return writeYaml(
+    omitUnset({
+      kind,
+      version,
+      name,
+      description,
+      direction,
+      spacing,
+      packages: diagram.packages.map(packageEntry),
+      classes: diagram.classes.map(classEntry),
+      relations: diagram.relations.map(relationEntry),
+    }),
+  );
+}
+
+function packageEntry({ id, name, layer, description, position, size }: Package): object {
+  return omitUnset({
+    id,
+    name,
+    layer,
+    description,
+    position: position && pointEntry(position),
+    size: size && { width: Math.round(size.width) + 0, height: Math.round(size.height) + 0 },
+  });
+}
+
+function classEntry(c: Class): object {
+  return omitUnset({
+    id: c.id,
+    name: c.name,
+    package: c.package,
+    stereotype: c.stereotype,
+    abstract: c.abstract || undefined,
+    attributes: c.attributes.map(attributeEntry),
+    methods: c.methods.map(methodEntry),
+    notes: c.notes,
+    color: c.color,
+    position: c.position && pointEntry(c.position),
+  });
+}
+
+function attributeEntry({ visibility, name, type }: Attribute): object {
+  return omitUnset({ visibility, name, type });
+}
+
+function methodEntry({ visibility, name, params, returns }: Method): object {
+  return omitUnset({ visibility, name, params, returns });
+}
+
+function relationEntry({ id, kind, from, to, label, multiplicity }: Relation): object {
+  return omitUnset({
+    id,
+    kind,
+    from,
+    to,
+    label,
+    multiplicity: multiplicity && omitUnset({ from: multiplicity.from, to: multiplicity.to }),
+  });
+}
+
+function pointEntry(point: Point): Point {
+  const { x, y } = roundPoint(point);
+  return { x, y };
+}

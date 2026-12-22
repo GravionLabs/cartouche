@@ -1,0 +1,23 @@
+{
+  "name": "@gravionlabs/cartouche-uml",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "description": "Class and sequence diagrams: model, format, validation, layout and drawing. No framework.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@gravionlabs/cartouche-format": "workspace:*"
+  }
+}

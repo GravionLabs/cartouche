@@ -18,6 +18,8 @@
     "testdata/saga-kind/*.saga.yaml",
     // Prose keeps its own line breaks and tables.
     "**/*.md",
-    "**/*.toml"
+    "**/*.toml",
+    // Written by the serializers, and compared with them byte for byte.
+    "**/*.uml.yaml"
   ]
 }
