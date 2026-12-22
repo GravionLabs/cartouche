@@ -20,6 +20,7 @@ A UML diagram editor for class and sequence diagrams that are kept in git as sma
 | Class diagrams | [file format](docs/specs/class-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output |
 | Sequence diagrams | [file format](docs/specs/sequence-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output |
 | Web app | runs on your machine: draw and edit both kinds, see below |
+| Desktop app | the editor as a [Tauri app](docs/desktop.md) that opens and saves files directly; you build it yourself, there is no installer yet |
 | Command line | `cartouche lint`, `export` and `convert` (YAML and JSON); [usage](packages/cartouche/README.md) |
 | Viewer | the read-only element `<cartouche-diagram>` for web pages, with an Angular component; [usage](packages/cartouche/README.md#viewer) |
 | Coding agents | a [skill and a Claude Code plugin](docs/guide/agents.md) to write, check and export diagrams |
@@ -48,8 +49,7 @@ A UML diagram editor for class and sequence diagrams that are kept in git as sma
 
 - the public site with the web app as a demo, online;
 - the package on npm and a published container image;
-- a VS Code extension;
-- a desktop app.
+- a VS Code extension.
 
 The work is tracked in [Epic #1](https://github.com/GravionLabs/cartouche/issues/1).
 

@@ -2,7 +2,7 @@
 
 Guidance for humans and coding agents working in this repository. Generated text (docs, issues, commits, code) is written in US English.
 
-Cartouche is a UML diagram editor for class and sequence diagrams kept as YAML files. There are the web app, the command `cartouche`, the viewer and the skill for coding agents. A VS Code extension and a desktop app are planned, and nothing is published yet.
+Cartouche is a UML diagram editor for class and sequence diagrams kept as YAML files. There are the web app, the desktop app, the command `cartouche`, the viewer and the skill for coding agents. A VS Code extension is planned, and nothing is published yet.
 
 ## Layout
 
@@ -16,8 +16,8 @@ The stack, the packages and the allowed imports are decided in [ADR 0001](docs/a
 | `packages/editor-protocol/` | planned: messages between the VS Code extension and its webview |
 | `packages/viewer/` | the read-only custom element `<cartouche-diagram>`; no framework, only its Angular wrapper in `src/angular/` |
 | `packages/cartouche/` | the published package `@gravionlabs/cartouche` and the command `cartouche` |
-| `apps/web/`, `apps/site/` | the web app, the public site |
-| `apps/vscode/`, `apps/desktop/` | planned: the VS Code extension, the desktop app |
+| `apps/web/`, `apps/desktop/`, `apps/site/` | the web app, the desktop app ([Tauri](docs/desktop.md)), the public site |
+| `apps/vscode/` | planned: the VS Code extension |
 | `samples/` | diagrams to start from, listed by the new dialog and the site; a new one is also added to the `samples.ts` of its kind in `packages/editor/src/kinds/` |
 | `skills/cartouche/`, `.claude-plugin/` | the skill for coding agents and the Claude Code plugin; a change of a format or of the command changes the skill |
 | `lint/` | own lint rules; `lint-probe/` proves that they hold |
@@ -30,9 +30,10 @@ Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
 
 | Command | Does |
 | :-- | :-- |
-| `scripts/verify.sh` | the gate, the same as in CI: install, format, lint, typecheck, build, test, browser tests, performance budgets |
+| `scripts/verify.sh` | the gate, the same as in CI: install, format, lint, typecheck, build, test, browser tests, Rust, performance budgets |
 | `pnpm install` | installs the workspace |
 | `pnpm start` | serves the web app at `http://localhost:4200`; `/dev/cards?count=500` draws cards to measure the canvas |
+| `pnpm --filter @gravionlabs/cartouche-desktop start`, `build` | runs the [desktop app](docs/desktop.md), builds it without an installer; needs Rust and the system libraries, so `pnpm build` leaves it out |
 | `pnpm run pages` | builds the public site and the web app into `dist/pages`, under `/cartouche/` |
 | `scripts/test-image.sh` | builds and starts the container image of the web app and checks it; skipped without Docker, not part of the gate |
 | `pnpm format` | formats all files except Markdown; `pnpm format:check` only checks |

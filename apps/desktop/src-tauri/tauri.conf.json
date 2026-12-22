@@ -1,0 +1,31 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Cartouche",
+  "identifier": "com.gravionlabs.cartouche",
+  "build": {
+    "beforeDevCommand": "pnpm --filter @gravionlabs/cartouche-web start",
+    "devUrl": "http://localhost:4200",
+    "beforeBuildCommand": "pnpm --filter @gravionlabs/cartouche-web... run build",
+    "frontendDist": "../../web/dist/web/browser"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Cartouche",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 640,
+        "minHeight": 480
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'",
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.png", "icons/icon.ico"]
+  }
+}

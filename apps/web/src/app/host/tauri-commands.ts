@@ -1,0 +1,76 @@
+import { Channel, invoke } from '@tauri-apps/api/core';
+import type { FileFilter } from '@gravionlabs/cartouche-editor';
+
+/** A file as the Rust part read it. It is named by `id`; the web part never sees its path. */
+export interface DesktopFile {
+  readonly id: number;
+  readonly name: string;
+  readonly content: string;
+  /** Tells this state of the file from another one. */
+  readonly stamp: string;
+  readonly readOnly: boolean;
+}
+
+export interface DesktopSaved {
+  readonly id: number;
+  readonly name: string;
+  readonly stamp: string;
+}
+
+/** What a command fails with; the codes are those of `HostError`. */
+export interface DesktopFailure {
+  readonly code: string;
+  readonly message: string;
+}
+
+export interface DesktopOutput {
+  readonly name: string;
+  readonly content: readonly number[];
+}
+
+/**
+ * The commands of `apps/desktop`, the only way of the web part to the disk. A call fails with a
+ * {@link DesktopFailure}.
+ */
+export interface DesktopCommands {
+  /** Shows the open dialog of the system; `null` when cancelled. */
+  openFiles(
+    filters: readonly FileFilter[],
+    multiple: boolean,
+  ): Promise<readonly DesktopFile[] | null>;
+  /** The file as it is now; fails with `not-found` if it is gone. */
+  readFile(id: number): Promise<DesktopFile>;
+  /** Writes only if the file still has the stamp `expected`; `null` writes whatever is there. */
+  saveFile(id: number, content: string, expected: string | null): Promise<DesktopSaved>;
+  saveFileAs(suggestedName: string, content: string): Promise<DesktopSaved | null>;
+  exportFiles(files: readonly DesktopOutput[]): Promise<boolean>;
+  /** `null` when the file is gone. */
+  fileStamp(id: number): Promise<string | null>;
+  /** Calls `waiting` whenever there are files to take; registered once. */
+  watchOpenRequests(waiting: () => void): Promise<void>;
+  takeOpenRequests(): Promise<readonly (DesktopFile | DesktopFailure)[]>;
+  copyText(text: string): Promise<void>;
+  copyImage(png: readonly number[]): Promise<void>;
+  /** Whether closing has to ask first. */
+  setUnsaved(unsaved: boolean): Promise<void>;
+}
+
+export function tauriCommands(): DesktopCommands {
+  return {
+    openFiles: (filters, multiple) => invoke('open_files', { filters, multiple }),
+    readFile: (id) => invoke('read_file', { id }),
+    saveFile: (id, content, expected) => invoke('save_file', { id, content, expected }),
+    saveFileAs: (suggestedName, content) => invoke('save_file_as', { suggestedName, content }),
+    exportFiles: (files) => invoke('export_files', { files }),
+    fileStamp: (id) => invoke('file_stamp', { id }),
+    watchOpenRequests: (waiting) => {
+      const listener = new Channel<null>();
+      listener.onmessage = () => waiting();
+      return invoke('watch_open_requests', { listener });
+    },
+    takeOpenRequests: () => invoke('take_open_requests'),
+    copyText: (text) => invoke('copy_text', { text }),
+    copyImage: (png) => invoke('copy_image', { png }),
+    setUnsaved: (unsaved) => invoke('set_unsaved', { unsaved }),
+  };
+}
