@@ -175,9 +175,8 @@ describe('the registered kind', () => {
     expect(openDocument(sample, registry).model).toEqual(model);
   });
 
-  it('finds nothing to report yet and cannot lay out or draw', () => {
+  it('finds nothing to report yet and cannot draw', () => {
     expect(sequenceDiagramKind.validate(model)).toEqual([]);
-    expect(() => sequenceDiagramKind.layout(model)).toThrow(/does not exist yet/);
     expect(() => sequenceDiagramKind.svg(model, {})).toThrow(/cannot be drawn yet/);
   });
 
