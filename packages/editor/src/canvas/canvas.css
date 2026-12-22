@@ -1,14 +1,22 @@
+/*
+ * `clip`, not `hidden`: the browser scrolls a hidden area to a focused field and to the text typed
+ * into it. The view is moved by the canvas alone; f-flow does not know a scroll offset.
+ */
+cx-canvas,
+cx-canvas .f-flow {
+  overflow: clip;
+}
+
 cx-canvas {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  overflow: hidden;
 }
 
 /* The default theme of f-flow, driven by the Helix tokens, so it follows light and dark. */
 cx-canvas,
-cx-canvas f-flow {
+cx-canvas .f-flow {
   --ff-flow-background-color: var(--h-surface-panel);
   --ff-canvas-background-color: transparent;
   --ff-background-dot-color: var(--h-form-field-border-color);
@@ -42,8 +50,7 @@ cx-canvas f-flow {
   --ff-selection-area-border-color: var(--h-primary-color);
 }
 
-/* Connections are not reassigned yet, so the handles at their ends stay hidden. */
-cx-canvas .f-connection-drag-handle {
+cx-canvas.cx-no-grid f-background {
   display: none;
 }
 
@@ -54,8 +61,73 @@ cx-canvas .f-flow .f-minimap.cx-minimap {
   height: 7.5rem;
 }
 
-cx-canvas f-flow {
+cx-canvas .f-flow {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* Elements with findings: a colored outline, and a sign in the corner that does not rely on color. */
+cx-canvas [data-severity='error'] {
+  --cx-severity-color: var(--h-red-500);
+  --cx-severity-sign: '✕';
+}
+cx-canvas [data-severity='warning'] {
+  --cx-severity-color: var(--h-orange-500);
+  --cx-severity-sign: '!';
+}
+cx-canvas [data-severity='info'] {
+  --cx-severity-color: var(--h-blue-500);
+  --cx-severity-sign: 'i';
+}
+cx-canvas :is(.f-node, .f-group)[data-severity] {
+  outline: 2px solid var(--cx-severity-color);
+  outline-offset: 2px;
+}
+cx-canvas :is(.f-node, .f-group)[data-severity]::after {
+  content: var(--cx-severity-sign);
+  position: absolute;
+  top: -0.6rem;
+  right: -0.6rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  font: 700 0.75rem/1.2rem sans-serif;
+  text-align: center;
+  color: #000;
+  background: var(--cx-severity-color);
+}
+cx-canvas .f-connection[data-severity] {
+  --ff-connection-color: var(--cx-severity-color);
+  --ff-connection-width: 2.5px;
+}
+
+/* A port is a point: the theme's dot, with its size and border, would move the end of the line. */
+cx-canvas .f-node .f-connector.cx-port {
+  position: absolute;
+  width: 2px !important;
+  height: 2px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: -1px 0 0 -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  opacity: 0;
+  pointer-events: none;
+}
+
+cx-canvas .cx-dashed .f-connection-path {
+  stroke-dasharray: 6 4;
+}
+
+/* As specific as the theme's rules for markers, which would fill every arrow head. */
+cx-canvas marker .f-marker path.cx-arrow-open {
+  fill: none;
+  stroke: var(--h-text-muted-color);
+  stroke-width: 1.5;
+}
+
+cx-canvas marker .f-marker path.cx-arrow-filled {
+  fill: var(--h-text-muted-color);
+  stroke: var(--h-text-muted-color);
 }

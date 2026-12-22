@@ -137,6 +137,10 @@ export class BrowserHost implements Host {
       }
       const handle = await this.pickSave(this.fileSystem, suggestedName, 'application/yaml');
       if (!handle) return null;
+      // The user can pick any file in the dialog; a diagram is YAML and stays out of a JSON one.
+      if (/\.json$/i.test(handle.name)) {
+        throw new HostError('other', `${handle.name} is a JSON file; save as *.uml.yaml.`);
+      }
       await write(handle, content);
       return new BrowserFileRef(handle.name, handle, content);
     } catch (error) {

@@ -4,7 +4,7 @@ import { renderClassDiagramMarkdown } from './markdown';
 import { renderClassDiagramMermaid } from './mermaid';
 import { CLASS_DIAGRAM_KIND, CLASS_DIAGRAM_VERSION, type ClassDiagram } from './model';
 import { parseClassDiagram } from './parse';
-import { serializeClassDiagram } from './serialize';
+import { serializeClassDiagram, serializeClassDiagramJson } from './serialize';
 import { renderClassDiagramSvg } from './svg';
 import { validateClassDiagram } from './validate';
 
@@ -14,7 +14,7 @@ const LISTS = ['packages', 'classes', 'relations'] as const;
 export const classDiagramKind: DiagramKind<ClassDiagram, ClassDiagramLayout> = {
   id: CLASS_DIAGRAM_KIND,
   label: 'class diagram',
-  filePatterns: ['*.uml.yaml'],
+  filePatterns: ['*.uml.yaml', '*.uml.json'],
 
   create: (name) => ({
     kind: CLASS_DIAGRAM_KIND,
@@ -62,6 +62,17 @@ export const classDiagramKind: DiagramKind<ClassDiagram, ClassDiagramLayout> = {
           name: `${options.baseName}.md`,
           mediaType: 'text/markdown',
           content: renderClassDiagramMarkdown(model, options),
+        },
+      ],
+    },
+    {
+      id: 'json',
+      label: 'JSON',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.uml.json`,
+          mediaType: 'application/json',
+          content: serializeClassDiagramJson(model),
         },
       ],
     },

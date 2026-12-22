@@ -1,6 +1,6 @@
 # Format of sequence diagrams, version 1
 
-A sequence diagram is one YAML file named `*.uml.yaml`. The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [sequence-diagram.schema.json](sequence-diagram.schema.json) describes the same fields for editors, and [uml.schema.json](uml.schema.json) chooses by `kind` between it and the schema of class diagrams; [place-order.uml.yaml](../examples/place-order.uml.yaml) is a sample.
+A sequence diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [sequence-diagram.schema.json](sequence-diagram.schema.json) describes the same fields for editors, and [uml.schema.json](uml.schema.json) chooses by `kind` between it and the schema of class diagrams; [place-order.uml.yaml](../examples/place-order.uml.yaml) is a sample.
 
 The file holds no coordinate: the order of participants and messages is the layout.
 
@@ -139,3 +139,22 @@ The rules look into nested fragments, in the order of the file. The branches of 
 ## Writing
 
 The same diagram always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out. Comments, anchors and `$schema` are not kept.
+
+## JSON
+
+A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 0005](../adr/0005-embeddable-viewer-and-json.md)). The file that is kept stays `*.uml.yaml`; a tool that writes a JSON copy names it `*.uml.json`.
+
+```json
+{
+  "kind": "sequence-diagram",
+  "version": 1,
+  "name": "Order"
+}
+```
+
+- **The same document.** A JSON document has the keys, values and version of the YAML one, so the fields above and [sequence-diagram.schema.json](sequence-diagram.schema.json) describe it too.
+- **Reading.** JSON is read as YAML 1.2, which contains it, with the same checks and limits. The content decides, never the file name. An error in the syntax has its line and column, and so has every finding of `cartouche lint`.
+- **Writing** has one fixed form: UTF-8 without byte order mark, two spaces of indentation, a line break (`\n`) after each line and at the end, keys and lists in the order of the YAML form, unset and empty optional fields left out, no `$schema`, strings escaped as `JSON.stringify` does. The same diagram always gives the same bytes.
+- **Comments** of a YAML file are not in its JSON copy.
+
+`cartouche convert` writes one form from the other, `cartouche export --to json` and the export menu of the editor write the copy. The editor opens JSON and always saves YAML: it never writes into a `*.json` file.

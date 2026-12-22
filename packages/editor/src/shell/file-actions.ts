@@ -4,6 +4,7 @@ import {
   computed,
   inject,
   Injectable,
+  outputBinding,
   signal,
 } from '@angular/core';
 import { HxButton } from '@gravionlabs/helix-ui';
@@ -12,12 +13,15 @@ import { type DiagramEditorKind, EDITOR_KINDS } from '../documents/editor-kind';
 import { isMac, keyText, shortcutById } from '../shortcuts/shortcuts';
 import { DocumentFiles } from './document-files';
 import { Icon } from './icon';
+import { LazyPart } from './lazy-part';
+import type { NewChoice } from './new-dialog';
+import { NEW_DIALOG } from './new-dialog-loader';
 
 /** Makes new documents, and keeps why the last one could not be made. */
 @Injectable({ providedIn: 'root' })
 export class NewDocuments {
   private readonly registry = inject(DocumentRegistry);
-  private readonly failed = signal<string | null>(null);
+  private readonly failed = signal<{ readonly text: string; retry(): void } | null>(null);
   readonly failure = this.failed.asReadonly();
 
   async create(editor: DiagramEditorKind): Promise<void> {
@@ -25,32 +29,59 @@ export class NewDocuments {
     try {
       await this.registry.create(editor);
     } catch (error) {
-      console.error(error);
-      this.failed.set(`The ${editor.kind.label} could not be created.`);
+      this.fail(editor, error, () => void this.create(editor));
     }
+  }
+
+  /** A new document with the content of the sample of a kind. */
+  async createSample(editor: DiagramEditorKind): Promise<void> {
+    const { sample } = editor;
+    if (!sample) return;
+    this.failed.set(null);
+    try {
+      const { kind } = await editor.load();
+      const { model } = kind.parse(await sample.load());
+      await this.registry.open(editor, { model, name: sample.name });
+    } catch (error) {
+      this.fail(editor, error, () => void this.createSample(editor));
+    }
+  }
+
+  private fail(editor: DiagramEditorKind, error: unknown, retry: () => void): void {
+    console.error(error);
+    this.failed.set({ text: `The ${editor.label} could not be created.`, retry });
   }
 }
 
 /**
- * The actions on files, for the header of a program and for the page without a document: New per
- * kind, Open, and, while a document is open, Save and Save as. What the host cannot do is left out.
+ * The actions on files, for the header of a program and for the page without a document: New, which
+ * asks for the kind, Open, and, while a document is open, Save and Save as. What the host cannot do is left out.
  * Save is the primary button while the document has changes. The shortcuts are the shell's.
  */
 @Component({
   selector: 'cx-file-actions',
-  imports: [HxButton, Icon],
+  imports: [HxButton, Icon, LazyPart],
   template: `
-    @for (editor of kinds; track editor.kind.id) {
+    @if (kinds.length > 0) {
       <button
         hx-button
         type="button"
         variant="text"
         severity="secondary"
-        (click)="documents.create(editor)"
+        data-file="new"
+        aria-haspopup="dialog"
+        (click)="choosing.set(true)"
       >
         <cx-icon name="newFile" />
-        New {{ editor.kind.label }}
+        New…
       </button>
+    }
+    @if (choosing()) {
+      <cx-lazy
+        [load]="newDialog"
+        [bindings]="dialogBindings"
+        message="The dialog could not be loaded."
+      />
     }
     @if (files.available) {
       <button
@@ -109,7 +140,13 @@ export class NewDocuments {
 })
 export class FileActions {
   protected readonly kinds = inject(EDITOR_KINDS);
-  protected readonly documents = inject(NewDocuments);
+  private readonly documents = inject(NewDocuments);
+  protected readonly choosing = signal(false);
+  protected readonly newDialog = inject(NEW_DIALOG);
+  protected readonly dialogBindings = [
+    outputBinding<NewChoice>('chosen', (choice) => this.create(choice)),
+    outputBinding('closed', () => this.choosing.set(false)),
+  ];
   protected readonly files = inject(DocumentFiles);
   private readonly registry = inject(DocumentRegistry);
   protected readonly active = this.registry.active;
@@ -119,6 +156,11 @@ export class FileActions {
     save: title('Save', 'save'),
     saveAs: title('Save as', 'save-as'),
   };
+
+  protected create({ editor, sample }: NewChoice): void {
+    this.choosing.set(false);
+    void (sample ? this.documents.createSample(editor) : this.documents.create(editor));
+  }
 }
 
 function title(label: string, id: string): string {

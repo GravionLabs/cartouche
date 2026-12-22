@@ -3,7 +3,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { FCanvasComponent, FZoomDirective } from '@foblex/flow';
 import { Canvas } from './canvas';
-import { CanvasConnection, CanvasNode } from './canvas-model';
+import styles from './canvas.css' with { loader: 'text' };
+import { CanvasControls } from './canvas-controls';
+import { CanvasConnection, CanvasGroup, CanvasNode } from './canvas-model';
 import { CanvasNodeTemplate } from './canvas-node-template';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
@@ -20,8 +22,9 @@ interface Box extends CanvasNode {
 @Component({
   imports: [Canvas, CanvasNodeTemplate],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [CanvasControls],
   template: `
-    <cx-canvas [nodes]="nodes()" [connections]="connections()">
+    <cx-canvas [nodes]="nodes()" [groups]="groups()" [connections]="connections()">
       <ng-template cxNode [cxNodeOf]="nodes()" let-node>
         <span class="title">{{ node.title }}</span>
       </ng-template>
@@ -30,6 +33,7 @@ interface Box extends CanvasNode {
 })
 class TestHost {
   readonly nodes = signal<readonly Box[]>([]);
+  readonly groups = signal<readonly CanvasGroup[]>([]);
   readonly connections = signal<readonly CanvasConnection[]>([]);
   readonly canvas = viewChild.required(Canvas);
 }
@@ -72,6 +76,13 @@ describe('Canvas', () => {
     expect(all('f-connection')).toHaveLength(1);
   });
 
+  it('leaves the browser no area to scroll when a field in it is focused or typed into', () => {
+    // jsdom does not scroll, so the rule itself is checked.
+    const rule = /cx-canvas,\s*cx-canvas \.f-flow \{\s*overflow: clip;/;
+    expect(styles).toMatch(rule);
+    expect(styles).not.toMatch(/overflow: (hidden|auto|scroll)/);
+  });
+
   it('zooms in and out', () => {
     const zoom = inside(FZoomDirective);
     const zoomIn = vi.spyOn(zoom, 'zoomIn').mockImplementation(() => {});
@@ -92,6 +103,87 @@ describe('Canvas', () => {
     fixture.componentInstance.canvas().fit();
 
     expect(fit).toHaveBeenCalledWith({ x: 48, y: 160 }, true, true, 1);
+  });
+
+  describe('reveal', () => {
+    const box = (x: number, y: number, width: number, height: number) =>
+      DOMRect.fromRect({ x, y, width, height });
+
+    /** A canvas of 1000×600 with a panel over its right 300 px. */
+    function underPanel(panel = box(700, 0, 300, 600)): FCanvasComponent {
+      const canvas = fixture.debugElement.query(By.directive(Canvas));
+      vi.spyOn(canvas.nativeElement as Element, 'getBoundingClientRect').mockReturnValue(
+        box(0, 0, 1000, 600),
+      );
+      const aside = document.createElement('aside');
+      vi.spyOn(aside, 'getBoundingClientRect').mockReturnValue(panel);
+      canvas.injector.get(CanvasControls).cover(aside);
+      return inside(FCanvasComponent);
+    }
+
+    it('leaves the view when the element is beside the panel', () => {
+      const canvas = underPanel();
+
+      fixture.componentInstance.canvas().reveal({ x: 100, y: 100, width: 160, height: 80 }, false);
+
+      expect(canvas.transform.position).toEqual({ x: 0, y: 0 });
+    });
+
+    it('centers an element the panel hides beside the panel', () => {
+      const canvas = underPanel();
+
+      fixture.componentInstance.canvas().reveal({ x: 800, y: 100, width: 160, height: 80 }, false);
+
+      expect(canvas.transform.position).toEqual({ x: 350 - 880, y: 300 - 140 });
+    });
+
+    it('uses the whole width when the panel leaves too little room', () => {
+      const canvas = underPanel(box(100, 0, 900, 600));
+
+      fixture.componentInstance.canvas().reveal({ x: 800, y: 100, width: 160, height: 80 }, false);
+
+      expect(canvas.transform.position).toEqual({ x: 500 - 880, y: 300 - 140 });
+    });
+
+    it('shows the top left corner of an element larger than the view', () => {
+      const canvas = underPanel();
+
+      fixture.componentInstance
+        .canvas()
+        .reveal({ x: 800, y: 100, width: 1600, height: 900 }, false);
+
+      expect(canvas.transform.position).toEqual({ x: -800, y: -100 });
+    });
+
+    it('brings a group reached with the keyboard into view', async () => {
+      const canvas = underPanel();
+      fixture.componentInstance.groups.set([
+        { id: 'g', position: { x: 800, y: 100 }, size: { width: 160, height: 80 } },
+      ]);
+      await fixture.whenStable();
+
+      element.querySelector<HTMLElement>('.f-group')!.focus();
+
+      expect(canvas.transform.position).toEqual({ x: -530, y: 160 });
+    });
+
+    it('waits two frames for an element that was just added, and does not animate', () => {
+      const frames: FrameRequestCallback[] = [];
+      vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame));
+      const canvas = underPanel();
+      const animate = vi.spyOn(canvas, 'redrawWithAnimation');
+
+      fixture.componentInstance
+        .canvas()
+        .revealWhenDrawn({ x: 800, y: 100, width: 160, height: 80 });
+      frames.shift()!(0);
+      expect(canvas.transform.position).toEqual({ x: 0, y: 0 });
+      frames.shift()!(0);
+
+      expect(canvas.transform.position).toEqual({ x: -530, y: 160 });
+      expect(animate).not.toHaveBeenCalled();
+      vi.unstubAllGlobals();
+    });
   });
 
   it('goes back to the start view when there is nothing to fit', () => {

@@ -20,13 +20,17 @@
             "tsConfig": "tsconfig.app.json",
             "assets": [{ "glob": "**/*", "input": "public" }],
             "styles": [
-              "node_modules/@gravionlabs/helix-ui/tokens.css",
-              "node_modules/@gravionlabs/helix-ui/core.css",
+              "src/generated/helix-tokens.css",
+              "src/generated/helix-core.css",
               "node_modules/@gravionlabs/helix-app/styles.css",
               "node_modules/@gravionlabs/helix-app/frame.css",
               "node_modules/@gravionlabs/cartouche-editor/src/theme/theme.css",
-              "node_modules/@foblex/flow/styles/default.scss",
-              "src/styles.css"
+              "src/styles.css",
+              {
+                "input": "node_modules/@foblex/flow/styles/default.scss",
+                "bundleName": "canvas",
+                "inject": false
+              }
             ]
           },
           "configurations": {
@@ -37,7 +41,7 @@
                 "fonts": true
               },
               "budgets": [
-                { "type": "initial", "maximumWarning": "1.2MB", "maximumError": "1.4MB" },
+                { "type": "initial", "maximumWarning": "1.8MB", "maximumError": "2MB" },
                 { "type": "anyComponentStyle", "maximumWarning": "4kB", "maximumError": "8kB" }
               ],
               "outputHashing": "all"

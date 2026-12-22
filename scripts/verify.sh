@@ -20,4 +20,7 @@ step "build"
 pnpm run build
 step "test"
 pnpm run test
+# Last: the benchmarks measure time, so everything that can fail for another reason has run before.
+step "performance budgets"
+pnpm run perf
 printf '\nverify: all checks passed\n'

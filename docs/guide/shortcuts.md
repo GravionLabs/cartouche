@@ -29,6 +29,7 @@ A field you type in keeps its own keys: only Open, Save and Save as work there t
 | `Ctrl+Z` | Undo | Outside fields |
 | `Ctrl+Shift+Z`, `Ctrl+Y` | Redo | Outside fields |
 | `Delete`, `Backspace` | Delete the selection | Outside fields |
+| `F2` | Rename the selected class or package | Outside fields |
 | `Ctrl+A` | Select everything | Outside fields |
 | `Esc` | Clear the selection | Outside fields |
 

@@ -1,5 +1,6 @@
 import type { ExportOptions } from '@gravionlabs/cartouche-format';
 import { escape, heading, table } from '../markdown';
+import { describeClassDiagram } from './describe';
 import type { Attribute, ClassDiagram, Method } from './model';
 
 /**
@@ -22,7 +23,7 @@ export function renderClassDiagramMarkdown(
     return name === undefined ? `${escape(id)} (unknown)` : escape(name);
   };
 
-  const blocks = heading(diagram, baseName);
+  const blocks = heading(diagram, baseName, describeClassDiagram(diagram));
 
   blocks.push('## Classes');
   blocks.push(

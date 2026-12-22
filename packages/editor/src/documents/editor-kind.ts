@@ -5,16 +5,32 @@ import {
   type Signal,
   type Type,
 } from '@angular/core';
-import type { DiagramKind } from '@gravionlabs/cartouche-format';
+import type { DiagramKind, Direction, Spacing } from '@gravionlabs/cartouche-format';
 
 /** The editor part of a kind of diagram (ADR 0003). */
 export interface DiagramEditorKind<T = unknown> {
-  readonly kind: DiagramKind<T>;
-  /** A lazy chunk; loaded before the first document of the kind is made. */
-  load(): Promise<DiagramEditorModule>;
+  /** `id`, `label` and `filePatterns` of the kind, which the editor needs before the chunk is loaded. */
+  readonly id: string;
+  readonly label: string;
+  readonly filePatterns: readonly string[];
+  /** A lazy chunk; loaded before the first document of the kind is made or a file is read. */
+  load(): Promise<DiagramEditorModule<T>>;
+  /** What the kind is for, on its card in the dialog for new documents. */
+  readonly description?: string;
+  /** A document to start from; the dialog offers it beside the empty one. */
+  readonly sample?: DiagramSample;
 }
 
-export interface DiagramEditorModule {
+export interface DiagramSample {
+  /** The name of the document made from it. */
+  readonly name: string;
+  /** The text of the document, loaded when it is chosen. */
+  load(): Promise<string>;
+}
+
+export interface DiagramEditorModule<T = unknown> {
+  /** Reading, writing, layout and drawing of the kind, which are part of the chunk. */
+  readonly kind: DiagramKind<T>;
   /** Gets the `DocumentStore`, the `Selection` and the `Host` by injection, as the inspector does. */
   readonly canvas: Type<unknown>;
   readonly inspector: Type<unknown>;
@@ -25,6 +41,23 @@ export interface DiagramEditorModule {
    * inject the `DocumentStore`, the `Selection` and the providers above.
    */
   commands?(): readonly CommandContribution[];
+  /**
+   * How the user arranges a document of the kind, for the layout menu of the toolbar; a kind without
+   * leaves it out. Called as `commands` is.
+   */
+  layout?(): LayoutContribution;
+}
+
+/** The direction and spacing of one document. Each call that changes it is one undo step. */
+export interface LayoutContribution {
+  readonly direction: Signal<Direction>;
+  readonly spacing: Signal<Spacing>;
+  /** Some position is given, so "lay out anew" has something to clear. */
+  readonly arranged: Signal<boolean>;
+  setDirection(direction: Direction): void;
+  setSpacing(spacing: Spacing): void;
+  /** Clears the given positions. */
+  layOutAnew(): void;
 }
 
 /** Where a command sits in the toolbar; `edit` comes before undo and redo. */

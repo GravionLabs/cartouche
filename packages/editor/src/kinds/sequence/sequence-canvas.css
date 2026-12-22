@@ -1,0 +1,234 @@
+:host {
+  display: block;
+  height: 100%;
+  position: relative;
+}
+
+/* The nodes draw themselves; f-flow only places them. */
+::ng-deep .cx-seq-participant.f-node,
+::ng-deep .cx-seq-message.f-node,
+::ng-deep .cx-seq-note.f-node {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.head {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: pre;
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-content-border-color);
+  border-radius: var(--h-content-border-radius);
+  box-shadow: var(--h-overlay-popover-shadow);
+}
+
+::ng-deep .cx-seq-participant:hover .head {
+  border-color: var(--h-form-field-border-color);
+}
+
+::ng-deep .cx-seq-participant.f-selected .head {
+  border-color: var(--h-primary-color);
+  box-shadow: 0 0 0 2px var(--h-primary-color);
+}
+
+.icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: var(--h-primary-color);
+  stroke-width: 1.5;
+}
+
+.lifeline,
+.activation,
+.cross {
+  position: absolute;
+  pointer-events: none;
+}
+
+.lifeline {
+  top: 100%;
+  left: 50%;
+  border-left: 1px dashed var(--h-text-muted-color);
+}
+
+.activation {
+  box-sizing: border-box;
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-text-muted-color);
+}
+
+.cross {
+  left: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  stroke: var(--h-text-color);
+  stroke-width: 2;
+}
+
+.message {
+  position: relative;
+  border-radius: var(--h-content-border-radius);
+  cursor: grab;
+}
+
+.text {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 2px;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre;
+  color: var(--h-text-color);
+  background: var(--h-surface-panel);
+}
+
+.text:empty {
+  display: none;
+}
+
+.text.beside {
+  transform: none;
+}
+
+::ng-deep .cx-seq-message:hover .message {
+  box-shadow: 0 0 0 1px var(--h-content-border-color);
+}
+
+::ng-deep .cx-seq-message.f-selected .message {
+  box-shadow: 0 0 0 2px var(--h-primary-color);
+}
+
+.empty {
+  position: absolute;
+  inset: 45% 0 auto;
+  margin: 0;
+  text-align: center;
+  color: var(--h-text-muted-color);
+  pointer-events: none;
+}
+
+/* Frames: each tints what lies under it, so a nested one is darker than the one around it. */
+::ng-deep .f-flow .f-group {
+  border: 1px solid var(--h-text-muted-color);
+  outline: none;
+}
+
+::ng-deep .f-flow .f-group.f-selected,
+::ng-deep .f-flow .f-group:focus-visible {
+  border-color: var(--h-primary-color);
+  box-shadow: 0 0 0 2px var(--h-primary-color);
+}
+
+.operator-line,
+.divider .condition,
+.note-text {
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre;
+}
+
+.operator-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--h-space-2);
+}
+
+.operator {
+  padding: 0 var(--h-space-2);
+  font-weight: 700;
+  background: var(--h-surface-card);
+  border-right: 1px solid var(--h-text-muted-color);
+  border-bottom: 1px solid var(--h-text-muted-color);
+  border-radius: var(--h-content-border-radius) 0 var(--h-content-border-radius) 0;
+}
+
+.divider {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px dashed var(--h-text-muted-color);
+}
+
+.divider .condition {
+  display: block;
+  width: fit-content;
+  padding: 4px var(--h-space-2) 0;
+}
+
+.note-text {
+  display: block;
+}
+
+.note {
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 7px;
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-content-border-color);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+
+::ng-deep .cx-seq-note.f-selected .note,
+::ng-deep .cx-seq-note:focus-visible .note {
+  border: 2px solid var(--h-primary-color);
+  padding: 6px;
+}
+
+.actions {
+  position: absolute;
+  top: var(--h-space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--h-space-2);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--h-space-4));
+  padding: var(--h-space-2) var(--h-space-3);
+  font-size: var(--h-font-size-sm);
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-content-border-color);
+  border-radius: var(--h-content-border-radius);
+  box-shadow: var(--h-overlay-popover-shadow);
+}
+
+.add-note {
+  display: flex;
+  gap: var(--h-space-2);
+}
+
+.add-note input {
+  font: inherit;
+  padding: var(--h-space-1) var(--h-space-2);
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-form-field-border-color);
+  border-radius: var(--h-content-border-radius);
+}
+
+.refusal {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+  color: var(--h-text-color);
+}

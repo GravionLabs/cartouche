@@ -1,5 +1,6 @@
 import type { ExportOptions } from '@gravionlabs/cartouche-format';
 import { escape, heading, table } from '../markdown';
+import { describeSequenceDiagram } from './describe';
 import { isFragment, type SequenceDiagram, type SequenceItem } from './model';
 
 /**
@@ -55,7 +56,7 @@ export function renderSequenceDiagramMarkdown(
   };
 
   return `${[
-    ...heading(diagram, baseName),
+    ...heading(diagram, baseName, describeSequenceDiagram(diagram)),
     '## Messages',
     table(['#', 'From', 'To', 'Message', 'Kind', 'Fragment'], rows),
     '## Notes',

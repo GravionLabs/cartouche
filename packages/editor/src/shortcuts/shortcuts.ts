@@ -59,6 +59,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   shortcut('redo', 'Edit', 'Redo', ['Mod+Shift+Z', 'Mod+Y'], REPEATS),
   // The key that macOS calls Delete is Backspace.
   shortcut('delete', 'Edit', 'Delete the selection', ['Delete', 'Backspace']),
+  shortcut('rename', 'Edit', 'Rename the selected class or package', ['F2']),
   shortcut('select-all', 'Edit', 'Select everything', ['Mod+A']),
   shortcut('clear-selection', 'Edit', 'Clear the selection', ['Escape']),
   shortcut('zoom-in', 'View', 'Zoom in', ['+'], REPEATS),

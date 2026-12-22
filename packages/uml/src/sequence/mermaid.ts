@@ -1,4 +1,6 @@
-import { text } from '../mermaid';
+import { alternativeText } from '../alternative';
+import { accessibility, text } from '../mermaid';
+import { describeSequenceDiagram } from './describe';
 import {
   type FragmentKind,
   isFragment,
@@ -6,6 +8,7 @@ import {
   type MessageKind,
   type Note,
   type Participant,
+  messageIds,
   type ParticipantKind,
   type SequenceDiagram,
   type SequenceItem,
@@ -31,9 +34,11 @@ const BRANCHES: Partial<Record<FragmentKind, string>> = { alt: 'else', par: 'and
  * A message with `activate` starts an activation of its receiver, which ends after the next `reply`
  * of that participant, before its destruction, or else at the end.
  *
+ * The name of the diagram is its `accTitle`; the description and a sentence on what is drawn are its
+ * `accDescr`.
+ *
  * Mermaid cannot express, or this text leaves out:
  *
- * - the name and description of the diagram
  * - the ids of elements
  * - further branches of `opt`, `loop` and `break`; each is written as a block of its own after the
  *   fragment
@@ -134,15 +139,9 @@ export function renderSequenceDiagramMermaid(diagram: SequenceDiagram): string {
   const head = [...participants.values()]
     .filter(({ id }) => !created.has(id))
     .map((p) => `  ${declaration(p, p.alias)}`);
-  return `${['sequenceDiagram', ...head, ...body].join('\n')}\n`;
-}
-
-function messageIds(items: readonly SequenceItem[]): string[] {
-  return items.flatMap((item) =>
-    isFragment(item)
-      ? [item, ...(item.else ?? [])].flatMap((branch) => messageIds(branch.messages))
-      : [item.id],
-  );
+  const alternative = alternativeText(diagram, describeSequenceDiagram(diagram));
+  const lines = ['sequenceDiagram', ...accessibility(diagram.name, alternative), ...head, ...body];
+  return `${lines.join('\n')}\n`;
 }
 
 function declaration({ name, kind }: Participant, alias: string): string {

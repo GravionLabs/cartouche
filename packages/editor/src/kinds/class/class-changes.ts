@@ -1,16 +1,22 @@
 // What the gestures on the canvas do to a class diagram; each is one call of `DocumentStore.apply`.
-import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import type { Direction, Point, Rect, Spacing } from '@gravionlabs/cartouche-format';
 import {
   addClass,
+  addPackage,
+  addRelation,
+  changeClass,
   changePackage,
+  changeRelation,
   type ClassDiagram,
   layoutClassDiagram,
   moveClass,
   removeClass,
   removePackage,
+  removeRelation,
   setClassPackage,
+  type RelationKind,
 } from '@gravionlabs/cartouche-uml';
-import type { CanvasMove } from '../../canvas/canvas-model';
+import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
 
 /**
  * Stores where classes and packages were moved to. A class belongs afterwards to the package its
@@ -70,18 +76,81 @@ function carried(
   });
 }
 
-/** Removes the classes, with their relations, and the packages; classes of a removed package stay. */
+/**
+ * Removes the relations, the classes with their relations, and the packages; classes of a removed
+ * package stay.
+ */
 export function removeElements(diagram: ClassDiagram, ids: readonly string[]): ClassDiagram {
-  return ids.reduce((next, id) => removePackage(removeClass(next, id), id), diagram);
+  return ids.reduce(
+    (next, id) => removeRelation(removePackage(removeClass(next, id), id), id),
+    diagram,
+  );
+}
+
+/** A relation of the kind from the source to the target of a drawn line. */
+export function relate(
+  diagram: ClassDiagram,
+  { sourceId, targetId }: CanvasLink,
+  kind: RelationKind,
+): { diagram: ClassDiagram; id?: string } {
+  const next = addRelation(diagram, { kind, from: sourceId, to: targetId });
+  return next === diagram ? { diagram } : { diagram: next, id: next.relations.at(-1)?.id };
+}
+
+/** A relation whose end was dragged to another class. */
+export function moveRelation(
+  diagram: ClassDiagram,
+  { id, sourceId, targetId }: CanvasRelink,
+): ClassDiagram {
+  return changeRelation(diagram, id, { from: sourceId, to: targetId });
+}
+
+/** Choosing what holds already is no change. */
+export function setDirection(diagram: ClassDiagram, direction: Direction): ClassDiagram {
+  return direction === (diagram.direction ?? 'top-bottom') ? diagram : { ...diagram, direction };
+}
+
+/** `normal` is stored as no value. */
+export function setSpacing(diagram: ClassDiagram, spacing: Spacing): ClassDiagram {
+  if (spacing === (diagram.spacing ?? 'normal')) return diagram;
+  return spacing === 'normal' ? without(diagram, 'spacing') : { ...diagram, spacing };
+}
+
+/** Whether a class or package has a given position or size. */
+export function isArranged({ packages, classes }: ClassDiagram): boolean {
+  return packages.some((p) => p.position || p.size) || classes.some((c) => c.position);
+}
+
+function without<T extends object, K extends keyof T>(value: T, ...keys: K[]): Omit<T, K> {
+  const rest = { ...value };
+  for (const key of keys) delete rest[key];
+  return rest;
 }
 
 /** A first class, or another one, with a name no class has. */
 export function addNewClass(diagram: ClassDiagram): { diagram: ClassDiagram; id?: string } {
-  const names = new Set(diagram.classes.map((c) => c.name));
-  let name = 'Class';
-  for (let n = 2; names.has(name); n++) name = `Class${n}`;
-  const next = addClass(diagram, { name });
+  const next = addClass(diagram, { name: freeName('Class', diagram.classes) });
   return { diagram: next, id: next.classes.at(-1)?.id };
+}
+
+/** An empty package with a name no package has. */
+export function addNewPackage(diagram: ClassDiagram): { diagram: ClassDiagram; id?: string } {
+  const next = addPackage(diagram, { name: freeName('Package', diagram.packages) });
+  return { diagram: next, id: next.packages.at(-1)?.id };
+}
+
+/** The base, or else the base with the first number no element has. */
+function freeName(base: string, elements: readonly { readonly name: string }[]): string {
+  const names = new Set(elements.map((element) => element.name));
+  let name = base;
+  for (let n = 2; names.has(name); n++) name = `${base}${n}`;
+  return name;
+}
+
+/** A class or a package under another name; nothing changes for an empty one. */
+export function renameElement(diagram: ClassDiagram, id: string, name: string): ClassDiagram {
+  const trimmed = name.trim();
+  return changePackage(changeClass(diagram, id, { name: trimmed }), id, { name: trimmed });
 }
 
 function pinned(diagram: ClassDiagram, elements: ReadonlyMap<string, Rect>): ClassDiagram {

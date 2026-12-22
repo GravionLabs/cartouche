@@ -2,7 +2,7 @@
   "name": "@gravionlabs/cartouche",
   "version": "0.0.0",
   "license": "MIT OR Apache-2.0",
-  "description": "UML class and sequence diagrams in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`.",
+  "description": "UML class and sequence diagrams in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`, and a read-only viewer for web pages and Angular apps.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/GravionLabs/cartouche.git",
@@ -17,6 +17,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./viewer": {
+      "types": "./dist/viewer/index.d.ts",
+      "default": "./dist/viewer/index.js"
+    },
+    "./viewer/angular": {
+      "types": "./dist/viewer/angular/index.d.ts",
+      "default": "./dist/viewer/angular/index.js"
     }
   },
   "files": [
@@ -28,7 +36,7 @@
     "node": ">=22.17"
   },
   "scripts": {
-    "build": "tsdown && node copy-assets.mjs",
+    "build": "tsdown && ngc -p tsconfig.angular.json && node copy-assets.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.node.json"
   },
@@ -38,12 +46,36 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/platform-server": "22.3.3",
+    "@angular/ssr": "^22.3.0",
     "@expo-google-fonts/inter": "~0.4.3",
     "@gravionlabs/cartouche-format": "workspace:*",
     "@gravionlabs/cartouche-uml": "workspace:*",
+    "@gravionlabs/cartouche-viewer": "workspace:*",
     "@types/node": "^26.6.0",
+    "rxjs": "~7.8.2",
     "tsdown": "~0.23.10",
+    "tslib": "^2.9.1",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@angular/common": "^22.0.0",
+    "@angular/core": "^22.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@angular/common": {
+      "optional": true
+    },
+    "@angular/core": {
+      "optional": true
+    }
   }
 }

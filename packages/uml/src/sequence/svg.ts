@@ -1,9 +1,11 @@
 import type { DocumentPath, Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
 import { textSize } from '../class/size';
+import { alternativeText } from '../alternative';
 import { svgDocument } from '../svg/document';
 import { type Marker, markerAttribute, markerDefs, OPEN_ARROW } from '../svg/markers';
 import { num, roundedPath, textElement, textLines } from '../svg/markup';
 import { type SvgTheme, THEMES } from '../svg/theme';
+import { describeSequenceDiagram } from './describe';
 import { sequenceElements } from './elements';
 import { layoutSequenceDiagram, type SequenceDiagramLayout } from './layout';
 import {
@@ -40,7 +42,8 @@ const MARKERS = {
   },
 } as const satisfies Record<string, Marker>;
 
-const MESSAGE_STYLES: Readonly<
+/** How each kind of message is drawn: its arrow head and whether its line is dashed. */
+export const SEQUENCE_MESSAGE_STYLES: Readonly<
   Record<MessageKind, { readonly end: keyof typeof MARKERS; readonly dashed: boolean }>
 > = {
   sync: { end: 'arrow-filled', dashed: false },
@@ -51,13 +54,14 @@ const MESSAGE_STYLES: Readonly<
 };
 
 /** The symbol above the name, around its center, 24 high. A `participant` is only its name. */
-const ICONS: Readonly<Record<Exclude<ParticipantKind, 'participant'>, string>> = {
-  actor: 'M-4 -8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M0 -4V4M-8 -1H8M-7 12L0 4L7 12',
-  boundary: 'M-14 -10V10M-14 0H-6M-6 0a10 10 0 1 0 20 0a10 10 0 1 0 -20 0',
-  control: 'M-10 2a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M5 -12L-1 -8L5 -4',
-  entity: 'M-10 -1a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M-10 11H10',
-  database: 'M-11 -8a11 4 0 1 0 22 0a11 4 0 1 0 -22 0V8a11 4 0 0 0 22 0V-8',
-};
+export const PARTICIPANT_ICONS: Readonly<Record<Exclude<ParticipantKind, 'participant'>, string>> =
+  {
+    actor: 'M-4 -8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M0 -4V4M-8 -1H8M-7 12L0 4L7 12',
+    boundary: 'M-14 -10V10M-14 0H-6M-6 0a10 10 0 1 0 20 0a10 10 0 1 0 -20 0',
+    control: 'M-10 2a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M5 -12L-1 -8L5 -4',
+    entity: 'M-10 -1a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M-10 11H10',
+    database: 'M-11 -8a11 4 0 1 0 22 0a11 4 0 1 0 -22 0V8a11 4 0 0 0 22 0V-8',
+  };
 
 /**
  * The diagram as a standalone SVG, from `layoutSequenceDiagram`. The same diagram and options give
@@ -98,7 +102,11 @@ export function renderSequenceDiagramSvg(
   }
 
   return svgDocument(
-    diagram.name,
+    {
+      name: diagram.name,
+      alternative: alternativeText(diagram, describeSequenceDiagram(diagram)),
+      idPrefix: prefix,
+    },
     layout.bounds,
     theme,
     markerDefs(MARKERS, prefix, { line: theme.muted, hollow: theme.card }),
@@ -136,7 +144,7 @@ function head({ name, kind }: Participant, box: Rect, theme: SvgTheme): string {
   const icon =
     kind === 'participant'
       ? ''
-      : `<path transform="translate(${num(center)} ${num(box.y + PADDING + 16)})" d="${ICONS[kind]}" fill="none" stroke="${theme.primary}" stroke-width="1.5"/>`;
+      : `<path transform="translate(${num(center)} ${num(box.y + PADDING + 16)})" d="${PARTICIPANT_ICONS[kind]}" fill="none" stroke="${theme.primary}" stroke-width="1.5"/>`;
   const top = box.y + box.height - PADDING - textSize(name).height;
   return (
     '<g>' +
@@ -160,7 +168,7 @@ function arrow(
   theme: SvgTheme,
   prefix: string,
 ): string {
-  const { end, dashed } = MESSAGE_STYLES[kind];
+  const { end, dashed } = SEQUENCE_MESSAGE_STYLES[kind];
   const size = textSize(text);
   const self = from === to;
   const x = self ? box.x + box.width - size.width : box.x + box.width / 2;

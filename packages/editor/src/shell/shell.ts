@@ -8,6 +8,8 @@ import {
   ElementRef,
   inject,
   input,
+  inputBinding,
+  outputBinding,
   viewChild,
 } from '@angular/core';
 import { HxButton, HxTooltip } from '@gravionlabs/helix-ui';
@@ -17,26 +19,28 @@ import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { ShortcutsDialog } from '../shortcuts/shortcuts-dialog';
 import { kindShortcuts, mayRun, SHORTCUTS, shortcutOf } from '../shortcuts/shortcuts';
-import { SourcePanel } from '../source/source-panel';
 import { DocumentFiles } from './document-files';
 import { DocumentTabs } from './document-tabs';
 import { DraftBanner } from './draft-banner';
 import { FileActions, NewDocuments } from './file-actions';
 import { Icon } from './icon';
+import { LazyPart } from './lazy-part';
+import { SOURCE_PANEL } from './source-panel-loader';
 import { SOURCE_MIN_WIDTH, SourcePanelState } from './source-panel-state';
 import { EditorToolbar } from './toolbar';
 
 /**
  * The frame of the editor: the tabs, the editor of the document shown, the toolbar over its canvas
- * and, when it is opened, the source panel. Only that editor is mounted, with the injector of its
- * document. It fills its parent and knows no kind of diagram. It listens for the shortcuts of the
- * file actions and `?`, which shows all of them, and opens what the host asks it to, e.g. dropped
- * files. Above the editor it offers the drafts of an earlier session. The messages about a document
- * are not its part: a program shows `DocumentMessages` in its header.
+ * with the menus of the layout, the grid and the problems, the export menu and, when it is opened,
+ * the source panel. Only that editor is mounted, with the injector of its document. It fills its
+ * parent and knows no kind of diagram. It listens for the shortcuts of the file actions and `?`,
+ * which shows all of them, and opens what the host asks it to, e.g. dropped files. Above the editor
+ * it offers the drafts of an earlier session. The messages about a document are not its part: a
+ * program shows `DocumentMessages` in its header.
  */
 @Component({
   selector: 'cx-shell',
-  // `SourcePanel` is only used in a `@defer` block, so it is a chunk of its own.
+  // The source panel and the menus are chunks of their own, loaded by `LazyPart`.
   imports: [
     DocumentTabs,
     DraftBanner,
@@ -45,9 +49,9 @@ import { EditorToolbar } from './toolbar';
     HxButton,
     HxTooltip,
     Icon,
+    LazyPart,
     NgComponentOutlet,
     ShortcutsDialog,
-    SourcePanel,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
@@ -60,8 +64,16 @@ export class Shell {
     read: ElementRef,
   });
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
-  // By name: a query for the class would load the chunk of the panel with the shell.
-  private readonly panel = viewChild<{ flush(): void }>('panel');
+  private readonly lazy = viewChild<LazyPart>('sourceLazy');
+
+  protected readonly sourcePanel = inject(SOURCE_PANEL);
+  protected readonly exportMenu = () => import('./export-menu').then((m) => m.ExportMenu);
+  protected readonly toolbarMenus = () => import('./toolbar-menus').then((m) => m.ToolbarMenus);
+  protected readonly menuBindings = [inputBinding('document', () => this.shown()[0])];
+  protected readonly panelBindings = [
+    inputBinding('document', () => this.shown()[0]),
+    outputBinding('closed', () => this.closeSource()),
+  ];
 
   protected readonly source = inject(SourcePanelState);
   protected readonly minWidth = SOURCE_MIN_WIDTH;
@@ -114,7 +126,7 @@ export class Shell {
       void this.files.open();
     } else {
       // What was just typed in the source panel is saved too.
-      this.panel()?.flush();
+      (this.lazy()?.instance() as { flush(): void } | undefined)?.flush();
       if (shortcut.id === 'save-as') void this.files.saveAs();
       else void this.files.save();
     }

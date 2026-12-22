@@ -4,6 +4,7 @@
 - Date: 2026-12-22
 - Issues: #12, #2, #1, #19
 - Builds on: [ADR 0001](0001-stack-workspace-and-packages.md), [ADR 0002](0002-uml-document-format.md)
+- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Proposed): the viewer and JSON
 
 ## Context
 
@@ -54,16 +55,20 @@ interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
 
 ```ts
 interface DiagramEditorKind<T> {
-  readonly kind: DiagramKind<T>;
-  load(): Promise<DiagramEditorModule>;        // a lazy chunk
+  readonly id: string;                         // as the kind has them; needed before the chunk
+  readonly label: string;
+  readonly filePatterns: readonly string[];
+  load(): Promise<DiagramEditorModule<T>>;     // a lazy chunk
 }
 
-interface DiagramEditorModule {
+interface DiagramEditorModule<T> {
+  readonly kind: DiagramKind<T>;              // YAML, layout and drawing come with the chunk
   readonly canvas: Type<unknown>;
   readonly inspector: Type<unknown>;
   readonly providers: readonly (Provider | EnvironmentProviders)[];  // one set per open document
   readonly panels?: readonly PanelContribution[];
   commands?(): readonly CommandContribution[];
+  layout?(): LayoutContribution;
 }
 
 interface CommandContribution {
@@ -77,10 +82,13 @@ interface CommandContribution {
 }
 ```
 
+Changed with #110: the editor part holds no `DiagramKind` itself, so that reading, writing, layout and drawing of a kind are not part of the first bundle. A file is read after the chunks of all kinds are loaded, as only its content says which kind it is.
+
 - The shell loads the module before it creates the injector of a document. The canvas and the inspector get the `DocumentStore<T>`, the selection and the `Host` by injection.
 - Undo, saved state, drafts, tabs, source panel, problems and the export menu belong to the shell and work only through the contract.
 - `panels` and `commands` are the place for what only one kind offers.
 - `commands` adds buttons to the floating toolbar over the canvas (#73). The shell calls it once per open document, in its injector. The toolbar holds undo, redo, zoom, fit and full screen for every kind; the groups keep Ariadne's order: `edit` (delete and the like, before undo and redo), `layout`, `problems`, then the view. The `shortcut` of a command joins the one list of shortcuts (#77): the toolbar listens for it, and the tooltip and the dialog of `?` show it. A command `delete` gets the keys for deleting the selection.
+- `layout` gives direction, spacing and "lay out anew" of a document (#78). The shell shows the layout menu for a kind that has it. The grid menu is the same for every kind; the grid is a choice on the device.
 - The toolbar reaches the canvas of a document through `CanvasControls`, where a `cx-canvas` registers itself. A canvas that is not a `cx-canvas` has no zoom and fit.
 
 ### `Host`
@@ -144,9 +152,9 @@ Checked by lint, with a probe file for each rule that proves that it fires:
 | "Go to code" in VS Code | a command of the kind; the jump is a host extension that only `VsCodeHost` offers | yes, with an extension |
 | Walkthrough and paths | `panels`, with a store in `providers`; the canvas of the kind highlights | yes |
 | Live view of a running saga | `panels` and the canvas of the kind; the data comes from a service in `providers` | yes in the editor |
-| Viewer that other apps embed | not covered: it is a component of its own, without the shell | open |
+| Viewer that other apps embed | not covered: it is a component of its own, without the shell | yes, ADR 0005 |
 
-The embeddable viewer uses only `DiagramKind.svg` and `layout` and needs no contract of the shell. Whether Cartouche offers one is a later decision.
+The embeddable viewer uses only `DiagramKind.svg` and `layout` and needs no contract of the shell. Cartouche offers one after 1.0 ([ADR 0005](0005-embeddable-viewer-and-json.md)).
 
 This table is an argument on paper. #19 checked the framework-free part with the real saga core: `testdata/saga-kind/` holds a copy of it and an adapter that registers it as a `DiagramKind`, and `packages/format/src/saga-kind.spec.ts` opens, checks, writes and draws a saga through the registry. It fails, or no longer type-checks, when the contract cannot carry sagas any more.
 
@@ -177,3 +185,11 @@ Left to a saga kind that ships: Ariadne ignores unknown fields, against rule 13 
 - **Plugins loaded at run time.** Nobody has asked for kinds from others; it would make the contract public and bring questions of trust.
 - **A `Host` with optional methods instead of `abilities`.** Shorter, but the shell could not tell "never" from "not yet known", and tests could not read what a host promises.
 - **Only `DiagramKind`, with each shell writing its own file handling.** Three times the code where a mistake loses files.
+
+## Amendment: JSON for exchange (ADR 0005, after 1.0)
+
+The two contracts keep their members. What changes is what goes through them:
+
+- `filePatterns` of a kind also name `*.uml.json`, so that open dialogs offer the copies. A new document and "save as" still suggest `*.uml.yaml`.
+- `serialize` stays YAML. The JSON copy is an `Exporter` of each kind.
+- A document opened from a file named `*.json` is never saved into that file: the shell treats its `FileRef` like a read-only one and saves with `saveAs`.

@@ -2,6 +2,9 @@ import { ApplicationRef, ErrorHandler } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { appConfig } from './app.config';
+import { BrowserHost } from './host/browser-host';
+import { QuestionDialog } from './host/question-dialog';
+import { QUESTION_DIALOG } from './host/question-dialog-loader';
 
 // jsdom has no ResizeObserver; the frame and f-flow use it.
 globalThis.ResizeObserver ??= class {
@@ -65,6 +68,63 @@ describe('App', () => {
     expect(classes()).toEqual([]);
   });
 
+  it('loads the dialog with the first question, and answers it', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('dialog')).toBeNull();
+
+    const answer = TestBed.inject(BrowserHost).confirm({
+      title: 'Sure?',
+      message: 'Really?',
+      answers: [{ id: 'yes', label: 'Yes' }],
+    });
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(element.querySelector('dialog')?.open).toBe(true);
+    });
+    element.querySelector<HTMLButtonElement>('dialog button')!.click();
+    await expect(answer).resolves.toBe('yes');
+  });
+
+  it('says over the shell that the question could not be shown, and shows it when tried again', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const load = vi
+      .fn<() => Promise<typeof QuestionDialog>>(async () => QuestionDialog)
+      .mockRejectedValueOnce(new TypeError('Failed to fetch dynamically imported module'));
+    TestBed.overrideProvider(QUESTION_DIALOG, { useValue: load });
+    const fixture = TestBed.createComponent(App);
+    const element: HTMLElement = fixture.nativeElement;
+    // Attached, so that the component's styles apply.
+    document.body.append(element);
+    await fixture.whenStable();
+
+    const answer = TestBed.inject(BrowserHost).confirm({
+      title: 'Sure?',
+      message: 'Really?',
+      answers: [{ id: 'yes', label: 'Yes' }],
+    });
+    await fixture.whenStable();
+
+    const alert = element.querySelector('cx-lazy [role=alert]');
+    expect(alert?.textContent).toContain('The question could not be shown.');
+    // In the flow it would be below the shell, which fills the window. jsdom does no layout.
+    expect(getComputedStyle(alert!.parentElement!).position).toBe('fixed');
+    expect(element.querySelector('dialog')).toBeNull();
+
+    element.querySelector<HTMLButtonElement>('cx-lazy [data-retry]')!.click();
+    await fixture.whenStable();
+
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(element.querySelector('cx-lazy [role=alert]')).toBeNull();
+    expect(element.querySelector('dialog')?.open).toBe(true);
+    element.querySelector<HTMLButtonElement>('dialog button')!.click();
+    await expect(answer).resolves.toBe('yes');
+    element.remove();
+    log.mockRestore();
+  });
+
   it('shows the remembered choice', async () => {
     localStorage.setItem('cartouche-theme', 'dark');
     const element = await render();
@@ -72,14 +132,11 @@ describe('App', () => {
     expect(element.querySelector('select')?.value).toBe('dark');
   });
 
-  it('offers a new class diagram and Open in the header, and no action that does not exist', async () => {
+  it('offers New and Open in the header, and no action that does not exist', async () => {
     const element = await render();
 
     const buttons = [...element.querySelectorAll('hx-app-toolbar button')];
-    expect(buttons.map((button) => button.textContent?.trim())).toEqual([
-      'New class diagram',
-      'Open…',
-    ]);
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['New…', 'Open…']);
   });
 
   it('shows the banner for an error nobody handled', async () => {

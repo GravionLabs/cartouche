@@ -29,8 +29,28 @@ export const boxKind: DiagramKind<Boxes> = {
     return { model: { title, boxes }, notes: [] };
   },
   serialize: ({ title, boxes }) => [title, ...boxes].join('\n'),
-  validate: () => [],
-  layout: () => ({ bounds: { x: 0, y: 0, width: 0, height: 0 }, elements: new Map() }),
+  // A box named `bad…` is an error, `odd…` a warning; a title `Draft` says something about all.
+  validate: ({ title, boxes }) => [
+    ...(title === 'Draft'
+      ? [{ severity: 'info' as const, code: 'draft', message: 'Still a draft.' }]
+      : []),
+    ...boxes.flatMap((id) =>
+      id.startsWith('bad') || id.startsWith('odd')
+        ? [
+            {
+              severity: id.startsWith('bad') ? ('error' as const) : ('warning' as const),
+              code: 'name',
+              message: `The box "${id}" has a ${id.slice(0, 3)} name.`,
+              elementId: id,
+            },
+          ]
+        : [],
+    ),
+  ],
+  layout: ({ boxes }) => ({
+    bounds: { x: 0, y: 0, width: boxes.length * 200, height: 50 },
+    elements: new Map(boxes.map((id, i) => [id, { x: i * 200, y: 0, width: 100, height: 50 }])),
+  }),
   pathOf: () => undefined,
   elementAt: () => undefined,
   svg: () => '<svg/>',
@@ -73,8 +93,15 @@ export class BoxInspector {
 }
 
 export const boxEditor: DiagramEditorKind<Boxes> = {
-  kind: boxKind,
-  load: async () => ({ canvas: BoxCanvas, inspector: BoxInspector, providers: [BoxListener] }),
+  id: boxKind.id,
+  label: boxKind.label,
+  filePatterns: boxKind.filePatterns,
+  load: async () => ({
+    kind: boxKind,
+    canvas: BoxCanvas,
+    inspector: BoxInspector,
+    providers: [BoxListener],
+  }),
 };
 
 export const addBox =

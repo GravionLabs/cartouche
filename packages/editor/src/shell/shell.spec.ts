@@ -64,14 +64,17 @@ describe('Shell', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     await TestBed.inject(ApplicationRef).whenStable();
   };
-  const newButton = () =>
-    [...element.querySelectorAll('button')].find(
-      (button) => button.textContent?.trim() === 'New box diagram',
-    );
+  const newButton = () => element.querySelector<HTMLButtonElement>('[data-file=new]');
+  /** Through the dialog, as the user does from the page without a document. */
+  const startEmpty = async () => {
+    newButton()!.click();
+    await settle();
+    element.querySelector<HTMLButtonElement>('cx-new-dialog [data-start=empty]')!.click();
+  };
   const create = async () => {
     const button = newButton();
     // With a document open, the button is in the header of the program.
-    if (button) button.click();
+    if (button) await startEmpty();
     else await registry.create(boxEditor);
     await settle();
     return registry.active()!;
@@ -160,7 +163,7 @@ describe('Shell', () => {
     expect(newButton()).toBeDefined();
     expect(element.querySelector('cx-document-tabs, cx-editor-toolbar')).toBeNull();
 
-    newButton()!.click();
+    await startEmpty();
     await settle();
 
     expect(element.querySelector('.empty')).toBeNull();
@@ -175,13 +178,16 @@ describe('Shell', () => {
     expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
       'Undo',
       'Redo',
+      'Grid: shown, normal',
+      'Problems: No problems',
       'Zoom in',
       'Zoom out',
       'Fit to screen',
       'Full screen',
       'Keyboard shortcuts',
     ]);
-    expect(element.querySelectorAll('cx-editor-toolbar .divider')).toHaveLength(1);
+    // Undo and redo, the problems and the view.
+    expect(element.querySelectorAll('cx-editor-toolbar .divider')).toHaveLength(2);
   });
 
   it('shows the shortcut in the tooltip', async () => {
@@ -255,13 +261,15 @@ describe('Shell', () => {
     const resizer = element.querySelector('[role=separator][tabindex]')!;
     resizer.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     await settle();
-    const width = panel()!.style.width;
+    const set = () =>
+      element.querySelector<HTMLElement>('.editor')!.style.getPropertyValue('--cx-source-width');
+    const width = set();
 
     await create();
     await show(first.id);
 
     expect(toggle().getAttribute('aria-pressed')).toBe('true');
-    expect(panel()!.style.width).toBe(width);
+    expect(set()).toBe(width);
     expect(localStorage.getItem('cartouche.source-width')).toBe(width.replace('px', ''));
 
     panel()!.querySelector<HTMLButtonElement>('[aria-label="Close source"]')!.click();
@@ -375,7 +383,7 @@ describe('Shell', () => {
   });
 
   it('selects everything and clears the selection', async () => {
-    vi.spyOn(boxEditor.kind, 'layout').mockReturnValue({
+    vi.spyOn((await boxEditor.load()).kind, 'layout').mockReturnValue({
       bounds: { x: 0, y: 0, width: 0, height: 0 },
       elements: new Map(['a', 'b'].map((id) => [id, { x: 0, y: 0, width: 1, height: 1 }])),
     });

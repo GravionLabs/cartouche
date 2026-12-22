@@ -1,10 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import {
-  Canvas,
-  CanvasNodeTemplate,
-  type DiagramEditorKind,
-  DocumentStore,
-} from '@gravionlabs/cartouche-editor';
+import { type DiagramEditorKind, DocumentStore } from '@gravionlabs/cartouche-editor';
+import { Canvas, CanvasNodeTemplate } from '@gravionlabs/cartouche-editor/canvas';
+import { loadStylesheet } from '../load-stylesheet';
 import { createCards } from './cards';
 
 /** The model of the development page: how many cards it shows. */
@@ -39,19 +36,27 @@ export class CardsInspector {
  * sample. It is not registered, so nobody can make or read such a document.
  */
 export const cardsEditor: DiagramEditorKind<Cards> = {
-  kind: {
-    id: 'dev-cards',
-    label: 'card sample',
-    filePatterns: [],
-    create: () => ({ count: 0 }),
-    parse: (text) => ({ model: { count: Number(text) }, notes: [] }),
-    serialize: ({ count }) => String(count),
-    validate: () => [],
-    layout: () => ({ bounds: { x: 0, y: 0, width: 0, height: 0 }, elements: new Map() }),
-    pathOf: () => undefined,
-    elementAt: () => undefined,
-    svg: () => '<svg/>',
-    exporters: [],
-  },
-  load: async () => ({ canvas: CardsCanvas, inspector: CardsInspector, providers: [] }),
+  id: 'dev-cards',
+  label: 'card sample',
+  filePatterns: [],
+  load: () =>
+    loadStylesheet('canvas.css').then(() => ({
+      kind: {
+        id: 'dev-cards',
+        label: 'card sample',
+        filePatterns: [],
+        create: () => ({ count: 0 }),
+        parse: (text) => ({ model: { count: Number(text) }, notes: [] }),
+        serialize: ({ count }) => String(count),
+        validate: () => [],
+        layout: () => ({ bounds: { x: 0, y: 0, width: 0, height: 0 }, elements: new Map() }),
+        pathOf: () => undefined,
+        elementAt: () => undefined,
+        svg: () => '<svg/>',
+        exporters: [],
+      },
+      canvas: CardsCanvas,
+      inspector: CardsInspector,
+      providers: [],
+    })),
 };

@@ -14,7 +14,13 @@ import {
 import { CanvasControls } from '../canvas/canvas-controls';
 import type { FileRef } from '../host/host';
 import { DOCUMENT_INIT, type DocumentInit, DocumentStore } from './document-store';
-import type { CommandContribution, DiagramEditorKind, DiagramEditorModule } from './editor-kind';
+import type {
+  CommandContribution,
+  DiagramEditorKind,
+  DiagramEditorModule,
+  LayoutContribution,
+} from './editor-kind';
+import { DocumentFindings } from './findings';
 import { DocumentView, Selection, SourceDraft } from './view-state';
 
 /** One open document. Its stores live in `injector` and die with it. */
@@ -25,6 +31,8 @@ export interface OpenDocument {
   readonly store: DocumentStore;
   /** What the kind adds to the toolbar. */
   readonly commands: readonly CommandContribution[];
+  /** Set for a kind the user can arrange. */
+  readonly layout?: LayoutContribution;
 }
 
 export interface OpenContent<T> {
@@ -63,12 +71,12 @@ export class DocumentRegistry {
   async create<T>(editor: DiagramEditorKind<T>): Promise<OpenDocument> {
     const module = await editor.load();
     const name = this.untitled();
-    return this.add(editor, module, { model: editor.kind.create(name), name });
+    return this.add(module, { model: module.kind.create(name), name });
   }
 
   /** A document with a model that was read from somewhere, shown. */
   async open<T>(editor: DiagramEditorKind<T>, content: OpenContent<T>): Promise<OpenDocument> {
-    return this.add(editor, await editor.load(), content);
+    return this.add(await editor.load(), content);
   }
 
   activate(id: string): void {
@@ -93,13 +101,9 @@ export class DocumentRegistry {
     afterNextRender(() => closed.injector.destroy(), { injector: this.parent });
   }
 
-  private add<T>(
-    editor: DiagramEditorKind<T>,
-    module: DiagramEditorModule,
-    content: OpenContent<T>,
-  ): OpenDocument {
+  private add<T>(module: DiagramEditorModule<T>, content: OpenContent<T>): OpenDocument {
     const id = `document-${++this.lastId}`;
-    const init: DocumentInit<T> = { ...content, id, kind: editor.kind };
+    const init: DocumentInit<T> = { ...content, id, kind: module.kind };
     const injector = createEnvironmentInjector(
       [
         { provide: DOCUMENT_INIT, useValue: init },
@@ -108,12 +112,15 @@ export class DocumentRegistry {
         DocumentView,
         SourceDraft,
         CanvasControls,
+        DocumentFindings,
         ...module.providers,
       ],
       this.parent,
     );
     const commands = runInInjectionContext(injector, () => module.commands?.() ?? []);
-    const document = { id, module, injector, store: injector.get(DocumentStore), commands };
+    const layout = runInInjectionContext(injector, () => module.layout?.());
+    const store = injector.get(DocumentStore);
+    const document = { id, module, injector, store, commands, layout };
     this.state.update(({ documents }) => ({ documents: [...documents, document], activeId: id }));
     return document;
   }

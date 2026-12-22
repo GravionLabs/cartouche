@@ -1,0 +1,22 @@
+:host {
+  position: relative;
+  display: flex;
+}
+
+.panel {
+  position: absolute;
+  bottom: calc(100% + var(--h-space-3));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  width: max-content;
+  min-width: 11rem;
+  max-height: 70vh;
+  overflow: auto;
+  padding: var(--h-space-2);
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-content-border-color);
+  border-radius: var(--h-content-border-radius);
+  box-shadow: var(--h-overlay-popover-shadow);
+}

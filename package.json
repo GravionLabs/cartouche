@@ -13,7 +13,8 @@
     "typecheck": "pnpm -r --if-present run typecheck",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "verify": "scripts/verify.sh"
+    "verify": "scripts/verify.sh",
+    "perf": "pnpm -r --workspace-concurrency=1 --if-present run perf"
   },
   "devDependencies": {
     "oxfmt": "0.83.0",

@@ -39,10 +39,6 @@ cx-document-tabs {
   background: var(--h-primary-color);
 }
 
-cx-source-panel {
-  flex: 0 1 auto;
-}
-
 .editor {
   display: flex;
   flex: 1;
@@ -62,11 +58,29 @@ cx-editor-toolbar {
   transform: translateX(-50%);
 }
 
+/* A panel that floats over the canvas, above the toolbar; as high as its content. */
 .inspector {
-  flex: none;
-  width: 16rem;
-  overflow: auto;
-  border-left: 1px solid var(--h-content-border-color);
+  position: absolute;
+  top: var(--h-space-4);
+  right: var(--h-space-4);
+  bottom: calc(var(--h-space-4) + 4rem);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  width: min(19rem, calc(100% - 2 * var(--h-space-4)));
+  pointer-events: none;
+}
+
+/* The host element of a kind's inspector lets its frame shrink, so that the content scrolls. */
+.inspector ::ng-deep > * {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.inspector ::ng-deep cx-inspector-frame {
+  pointer-events: auto;
 }
 
 .empty {

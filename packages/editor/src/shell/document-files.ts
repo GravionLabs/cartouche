@@ -1,13 +1,15 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { createKindRegistry, openDocument } from '@gravionlabs/cartouche-format';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
 import { EDITOR_KINDS } from '../documents/editor-kind';
+import { ChunkError, loadReader } from '../documents/load-reader';
 import { type FileRef, HostError, type OpenedFile } from '../host/host';
 import { HOST } from '../host/host-token';
 
 /** Something to tell the user about a file that belongs to no open document. */
 export interface FileMessage {
   readonly text: string;
+  /** Set when what failed can be tried again. */
+  readonly retry?: () => void;
 }
 
 const OVERWRITE = 'overwrite';
@@ -38,15 +40,21 @@ export class DocumentFiles {
     this.shown.set([]);
   }
 
-  report(text: string): void {
-    this.shown.update((messages) => [...messages, { text }]);
+  report(text: string, retry?: () => void): void {
+    this.shown.update((messages) => [...messages, { text, retry }]);
+  }
+
+  /** Tries again what a message is about, which it then replaces. */
+  retry(message: FileMessage): void {
+    this.shown.update((messages) => messages.filter((shown) => shown !== message));
+    message.retry?.();
   }
 
   /** Lets the user pick files and opens each in its own tab. */
   async open(): Promise<void> {
     if (!this.available) return;
     this.dismiss();
-    const patterns = [...new Set(this.kinds.flatMap(({ kind }) => kind.filePatterns))];
+    const patterns = [...new Set(this.kinds.flatMap(({ filePatterns }) => filePatterns))];
     let files: readonly OpenedFile[] | null;
     try {
       files = await this.host.open({
@@ -69,7 +77,8 @@ export class DocumentFiles {
   async save(document: OpenDocument | null = this.registry.active()): Promise<void> {
     await this.exclusively(document, async (open) => {
       const ref = open.store.file();
-      if (ref && !ref.readOnly && this.host.abilities.has('save-in-place')) {
+      // A JSON file is a copy for exchange and is never written back (ADR 0005).
+      if (ref && !ref.readOnly && !isJson(ref.name) && this.host.abilities.has('save-in-place')) {
         await this.writeInPlace(open, ref);
       } else await this.writeAs(open);
     });
@@ -79,15 +88,16 @@ export class DocumentFiles {
     await this.exclusively(document, (open) => this.writeAs(open));
   }
 
-  private async load({ ref, content }: OpenedFile): Promise<void> {
+  private async load(file: OpenedFile): Promise<void> {
+    const { ref, content } = file;
     try {
-      const registry = createKindRegistry(this.kinds.map(({ kind }) => kind));
-      const { kind, model, notes } = openDocument(content, registry);
-      const editor = this.kinds.find((candidate) => candidate.kind === kind)!;
+      const read = await loadReader(this.kinds);
+      const { editor, model, notes } = read(content);
       const opened = await this.registry.open(editor, { model, name: ref.name, file: ref });
       if (notes.length > 0) opened.store.setNotice(notes.join(' '));
     } catch (error) {
-      this.report(`"${ref.name}" could not be opened: ${reason(error)}`);
+      const retry = error instanceof ChunkError ? () => void this.receive(file) : undefined;
+      this.report(`"${ref.name}" could not be opened: ${reason(error)}`, retry);
     }
   }
 
@@ -150,13 +160,20 @@ export class DocumentFiles {
   }
 }
 
-/** The name of its file, or the name of the document with the ending of its kind. */
+/**
+ * The name of its file, or the name of the document with the ending of its kind. For a JSON file it
+ * is the name of the YAML file beside it: a document is always saved as YAML (ADR 0005).
+ */
 export function suggestedName({ store }: OpenDocument): string {
   const file = store.file();
-  if (file) return file.name;
+  if (file && !isJson(file.name)) return file.name;
   const ending = store.kind.filePatterns[0]?.replace(/^\*/, '') ?? '';
-  const name = store.name();
+  const name = (file?.name ?? store.name()).replace(/(\.uml)?\.json$/i, '');
   return name.endsWith(ending) ? name : `${name}${ending}`;
+}
+
+function isJson(name: string): boolean {
+  return /\.json$/i.test(name);
 }
 
 function reason(error: unknown): string {

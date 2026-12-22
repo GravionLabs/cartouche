@@ -288,6 +288,19 @@ describe('renderClassDiagramSvg', () => {
     expect(textOf(svg, 'second')).toBeDefined();
   });
 
+  it('has the text alternative as its description, and the root points to both', () => {
+    const svg = renderClassDiagramSvg(
+      { ...classDiagramKind.create('A <b>'), description: 'One & "two"\nthree' },
+      { idPrefix: 'one-' },
+    );
+    const root = svg.slice(0, svg.indexOf('\n'));
+    expect(root).toContain('role="img" aria-labelledby="one-title" aria-describedby="one-desc">');
+    expect(svg.split('\n').slice(1, 3)).toEqual([
+      '<title id="one-title">A &lt;b&gt;</title>',
+      '<desc id="one-desc">One &amp; &quot;two&quot; three An empty class diagram.</desc>',
+    ]);
+  });
+
   it('leaves out a relation to an unknown class', () => {
     const known = aDiagram({ classes: [aClass('a'), aClass('b')] });
     const svg = renderClassDiagramSvg({
@@ -329,7 +342,7 @@ describe('renderClassDiagramSvg', () => {
     const svg = classDiagramKind.svg(diagram, { theme: 'dark', idPrefix: 'one-' });
     expect(svg).toBe(renderClassDiagramSvg(diagram, { theme: 'dark', idPrefix: 'one-' }));
     const ids = [...read(svg).querySelectorAll('[id]')].map((element) => element.id);
-    expect(ids).toHaveLength(Object.keys(CLASS_MARKERS).length);
+    expect(ids).toHaveLength(Object.keys(CLASS_MARKERS).length + 2);
     expect(ids.every((id) => id.startsWith('one-'))).toBe(true);
     const references = [...svg.matchAll(/url\(#([^)]*)\)/g)].map(([, id]) => id!);
     expect(references.length).toBeGreaterThan(0);

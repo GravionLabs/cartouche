@@ -61,3 +61,23 @@ cx-file-actions:not(:empty) {
   border: 1px solid var(--h-form-field-border-color);
   border-radius: var(--h-form-field-border-radius);
 }
+
+/*
+ * The shell fills the window, so the message that the question could not be shown lies over it. It is
+ * under the header, as the error banner is at the bottom. The dialog itself is not inside cx-lazy.
+ */
+cx-lazy {
+  position: fixed;
+  top: calc(52px + var(--h-space-4));
+  inset-inline: var(--h-space-4);
+  z-index: 1000;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 45rem;
+  margin-inline: auto;
+  color: var(--h-text-color);
+  background: color-mix(in srgb, var(--h-red-500) 10%, var(--h-surface-card));
+  border: 1px solid color-mix(in srgb, var(--h-red-500) 50%, var(--h-content-border-color));
+  border-radius: calc(2 * var(--h-content-border-radius));
+  box-shadow: var(--h-overlay-popover-shadow);
+}
