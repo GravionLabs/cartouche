@@ -5,7 +5,7 @@ import { Shell } from '@gravionlabs/cartouche-editor';
 @Component({
   selector: 'app-home',
   imports: [Shell],
-  template: '<cx-shell />',
+  template: '<cx-shell icon="icon.svg" />',
   styles: ':host { display: block; height: 100%; }',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

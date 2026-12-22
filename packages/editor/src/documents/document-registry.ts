@@ -8,10 +8,12 @@ import {
   EnvironmentInjector,
   inject,
   Injectable,
+  runInInjectionContext,
   signal,
 } from '@angular/core';
+import { CanvasControls } from '../canvas/canvas-controls';
 import { DOCUMENT_INIT, type DocumentInit, DocumentStore } from './document-store';
-import type { DiagramEditorKind, DiagramEditorModule } from './editor-kind';
+import type { CommandContribution, DiagramEditorKind, DiagramEditorModule } from './editor-kind';
 import { DocumentView, Selection } from './view-state';
 
 /** One open document. Its stores live in `injector` and die with it. */
@@ -20,6 +22,8 @@ export interface OpenDocument {
   readonly module: DiagramEditorModule;
   readonly injector: EnvironmentInjector;
   readonly store: DocumentStore;
+  /** What the kind adds to the toolbar. */
+  readonly commands: readonly CommandContribution[];
 }
 
 export interface OpenContent<T> {
@@ -99,11 +103,13 @@ export class DocumentRegistry {
         DocumentStore,
         Selection,
         DocumentView,
+        CanvasControls,
         ...module.providers,
       ],
       this.parent,
     );
-    const document = { id, module, injector, store: injector.get(DocumentStore) };
+    const commands = runInInjectionContext(injector, () => module.commands?.() ?? []);
+    const document = { id, module, injector, store: injector.get(DocumentStore), commands };
     this.state.update(({ documents }) => ({ documents: [...documents, document], activeId: id }));
     return document;
   }

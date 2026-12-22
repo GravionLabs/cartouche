@@ -13,11 +13,16 @@ export {
   provideEditorKinds,
   type DiagramEditorKind,
   type DiagramEditorModule,
+  type CommandContribution,
+  type CommandGroup,
 } from './documents/editor-kind';
 export { DocumentView, Selection, type Viewport } from './documents/view-state';
 export { HOST } from './host/host-token';
 export { DocumentTabs } from './shell/document-tabs';
+export { FileActions, NewDocuments } from './shell/file-actions';
+export { Icon, type IconName } from './shell/icon';
 export { Shell } from './shell/shell';
+export { EditorToolbar } from './shell/toolbar';
 export {
   HOST_ABILITIES,
   HostError,

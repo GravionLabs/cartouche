@@ -1,11 +1,24 @@
 <hx-app-shell [collapsed]="true">
   <hx-app-toolbar slot="toolbar">
-    <div class="brand" slot="start">
-      <img class="logo" src="icon.svg" alt="" width="20" height="20" />
-      <span>Cartouche</span>
+    <div class="start" slot="start">
+      <div class="brand">
+        <img class="logo" src="icon.svg" alt="" width="28" height="28" />
+        <span>Cartouche</span>
+      </div>
+      <cx-file-actions />
     </div>
-    <button class="theme" slot="end" hx-button type="button" variant="text" (click)="switchTheme()">
-      {{ themeLabel() }}
+    <button
+      class="theme"
+      slot="end"
+      hx-button
+      type="button"
+      variant="text"
+      severity="secondary"
+      [attr.title]="'Switch to the ' + next().label.toLowerCase()"
+      (click)="switchTheme()"
+    >
+      <cx-icon [name]="next().icon" />
+      {{ next().label }}
     </button>
   </hx-app-toolbar>
   <router-outlet />

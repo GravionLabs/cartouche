@@ -47,11 +47,6 @@ describe('Canvas', () => {
   const all = (selector: string) => element.querySelectorAll(selector);
   const inside = <T>(token: new (...args: never[]) => T): T =>
     fixture.debugElement.query(By.directive(token)).injector.get(token);
-  const button = (name: string) =>
-    [...element.querySelectorAll('button')].find(
-      (b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === name,
-    ) as HTMLButtonElement;
-
   async function showTwoBoxes(): Promise<void> {
     fixture.componentInstance.nodes.set([
       { id: 'a', title: 'Order', position: { x: 0, y: 0 } },
@@ -63,6 +58,7 @@ describe('Canvas', () => {
 
   it('is an empty grid that can be dragged and zoomed', () => {
     expect(all('f-flow')).toHaveLength(1);
+    expect(all('button')).toHaveLength(0);
     expect(all('f-background pattern')).toHaveLength(1);
     expect(all('[fNode], .f-node')).toHaveLength(0);
     expect(all('f-connection')).toHaveLength(0);
@@ -76,26 +72,26 @@ describe('Canvas', () => {
     expect(all('f-connection')).toHaveLength(1);
   });
 
-  it('zooms in and out with its buttons', () => {
+  it('zooms in and out', () => {
     const zoom = inside(FZoomDirective);
     const zoomIn = vi.spyOn(zoom, 'zoomIn').mockImplementation(() => {});
     const zoomOut = vi.spyOn(zoom, 'zoomOut').mockImplementation(() => {});
 
-    button('Zoom in').click();
-    button('Zoom out').click();
+    fixture.componentInstance.canvas().zoomIn();
+    fixture.componentInstance.canvas().zoomOut();
 
     expect(zoomIn).toHaveBeenCalledOnce();
     expect(zoomOut).toHaveBeenCalledOnce();
   });
 
-  it('fits the diagram, at most at 100 %', async () => {
+  it('fits the diagram with room for the toolbar, at most at 100 %', async () => {
     await showTwoBoxes();
     const canvas = inside(FCanvasComponent);
     const fit = vi.spyOn(canvas, 'fitToScreen').mockImplementation(() => {});
 
-    button('Fit').click();
+    fixture.componentInstance.canvas().fit();
 
-    expect(fit).toHaveBeenCalledWith({ x: 40, y: 40 }, true, true, 1);
+    expect(fit).toHaveBeenCalledWith({ x: 48, y: 160 }, true, true, 1);
   });
 
   it('goes back to the start view when there is nothing to fit', () => {

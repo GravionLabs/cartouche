@@ -30,7 +30,16 @@ describe('App', () => {
     expect(element.querySelector('img.logo')?.getAttribute('src')).toBe('icon.svg');
   });
 
-  it('switches from the system theme to light, dark and back', async () => {
+  it('gives the header room for its controls', async () => {
+    const element = await render();
+    // Attached, so that the component's styles apply. jsdom does no layout.
+    document.body.append(element);
+
+    expect(getComputedStyle(element.querySelector('hx-app-toolbar')!).height).toBe('52px');
+    element.remove();
+  });
+
+  it('switches from the system theme to light, dark and back, and says so on the button', async () => {
     const element = await render();
     const button = element.querySelector('button.theme') as HTMLButtonElement;
     const click = async () => {
@@ -38,14 +47,21 @@ describe('App', () => {
       await TestBed.inject(ApplicationRef).whenStable();
     };
 
-    expect(button.textContent?.trim()).toBe('Theme: System');
+    expect(button.textContent?.trim()).toBe('Light theme');
+    expect(button.querySelector('cx-icon svg')).not.toBeNull();
     await click();
-    expect(button.textContent?.trim()).toBe('Theme: Light');
+    expect(button.textContent?.trim()).toBe('Dark theme');
     expect(document.documentElement.classList).not.toContain('app-dark');
     await click();
-    expect(button.textContent?.trim()).toBe('Theme: Dark');
+    expect(button.textContent?.trim()).toBe('System theme');
     expect(document.documentElement.classList).toContain('app-dark');
     await click();
-    expect(button.textContent?.trim()).toBe('Theme: System');
+    expect(button.textContent?.trim()).toBe('Light theme');
+  });
+
+  it('shows no action that does not exist', async () => {
+    const element = await render();
+
+    expect(element.querySelectorAll('hx-app-toolbar button')).toHaveLength(1);
   });
 });
