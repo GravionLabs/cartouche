@@ -99,6 +99,21 @@ The fields are written in the order of these tables. An unknown field is an erro
 - An optional text that is empty is the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
 
+## Validation
+
+A diagram that can be read may still have mistakes. They are findings: they name the element by its `id` and the place in the document by its path, and they never stop a diagram from opening or being saved.
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| `from` or `to` of a relation is no class | error | `unknown-class` | `relations[i].from` or `.to` |
+| `package` of a class is no package | error | `unknown-package` | `classes[i].package` |
+| classes inherit from each other in a cycle, or a class from itself | error | `inheritance-cycle` | `relations[i]` |
+| two classes of a package have the same name | warning | `duplicate-class-name` | `classes[i].name` of each but the first |
+| a realization leads to a class without the stereotype `interface` | warning | `realization-of-non-interface` | `relations[i]` |
+| a package has no classes | info | `empty-package` | `packages[i]` |
+
+Classes without a `package` are not compared by name. Classes that are all tied into one another by inheritance give one finding, at the first of their relations.
+
 ## Writing
 
 The same diagram always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out. Positions and sizes are whole numbers. Comments, anchors and `$schema` are not kept.

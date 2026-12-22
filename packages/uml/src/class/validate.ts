@@ -1,0 +1,153 @@
+import type { DocumentPath, Finding } from '@gravionlabs/cartouche-format';
+import type { ClassDiagram, Relation } from './model';
+
+export type ClassFindingCode =
+  | 'unknown-class'
+  | 'unknown-package'
+  | 'inheritance-cycle'
+  | 'duplicate-class-name'
+  | 'realization-of-non-interface'
+  | 'empty-package';
+
+export interface ClassFinding extends Finding<ClassFindingCode> {
+  /** The id of the relation, class or package the finding is about. */
+  readonly elementId: string;
+  /** The value in the document the finding is about. */
+  readonly path: DocumentPath;
+}
+
+/**
+ * The mistakes of a class diagram that can be read; docs/specs/class-diagram-format.md lists the
+ * rules. Relations come first, then classes, then packages.
+ */
+export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFinding[] {
+  const classes = new Map(diagram.classes.map((c) => [c.id, c]));
+  const packages = new Map(diagram.packages.map((p) => [p.id, p]));
+  const findings: ClassFinding[] = [];
+
+  diagram.relations.forEach((relation, i) => {
+    for (const end of ['from', 'to'] as const) {
+      const id = relation[end];
+      if (classes.has(id)) continue;
+      findings.push({
+        severity: 'error',
+        code: 'unknown-class',
+        message: `The relation "${relation.id}" refers to the unknown class "${id}" in "${end}"`,
+        elementId: relation.id,
+        path: ['relations', i, end],
+      });
+    }
+    const target = classes.get(relation.to);
+    if (relation.kind === 'realization' && target && target.stereotype !== 'interface') {
+      findings.push({
+        severity: 'warning',
+        code: 'realization-of-non-interface',
+        message: `The relation "${relation.id}" realizes "${target.name}", which does not have the stereotype "interface"`,
+        elementId: relation.id,
+        path: ['relations', i],
+      });
+    }
+  });
+
+  findings.push(...inheritanceCycles(diagram));
+
+  /** The class names seen so far, by package id. */
+  const names = new Map<string, Set<string>>();
+  diagram.classes.forEach((c, i) => {
+    if (c.package === undefined) return;
+    const pkg = packages.get(c.package);
+    if (!pkg) {
+      findings.push({
+        severity: 'error',
+        code: 'unknown-package',
+        message: `The class "${c.name}" is in the unknown package "${c.package}"`,
+        elementId: c.id,
+        path: ['classes', i, 'package'],
+      });
+      return;
+    }
+    const seen = names.get(pkg.id) ?? new Set<string>();
+    names.set(pkg.id, seen);
+    if (seen.has(c.name)) {
+      findings.push({
+        severity: 'warning',
+        code: 'duplicate-class-name',
+        message: `The package "${pkg.name}" has more than one class named "${c.name}"`,
+        elementId: c.id,
+        path: ['classes', i, 'name'],
+      });
+    }
+    seen.add(c.name);
+  });
+
+  diagram.packages.forEach((pkg, i) => {
+    if (names.has(pkg.id)) return;
+    findings.push({
+      severity: 'info',
+      code: 'empty-package',
+      message: `The package "${pkg.name}" has no classes`,
+      elementId: pkg.id,
+      path: ['packages', i],
+    });
+  });
+
+  return findings;
+}
+
+/**
+ * One error for each group of classes that inherit from each other, at the first relation of the
+ * group in the document; its message shows the shortest cycle through that relation.
+ */
+function inheritanceCycles({ classes, relations }: ClassDiagram): ClassFinding[] {
+  const names = new Map(classes.map((c) => [c.id, c.name]));
+  const parents = new Map<string, string[]>();
+  const inheritance: [Relation, number][] = [];
+  relations.forEach((relation, i) => {
+    const { kind, from, to } = relation;
+    if (kind !== 'inheritance' || !names.has(from) || !names.has(to)) return;
+    inheritance.push([relation, i]);
+    const known = parents.get(from);
+    if (known) known.push(to);
+    else parents.set(from, [to]);
+  });
+
+  /** The shortest way up from `start` to `goal`, both included. */
+  const way = (start: string, goal: string): string[] | undefined => {
+    const before = new Map<string, string | undefined>([[start, undefined]]);
+    // A map is iterated including what is added during the loop, in the order of adding.
+    for (const id of before.keys()) {
+      if (id === goal) {
+        const result: string[] = [];
+        for (let at: string | undefined = id; at !== undefined; at = before.get(at)) {
+          result.unshift(at);
+        }
+        return result;
+      }
+      for (const parent of parents.get(id) ?? []) {
+        if (!before.has(parent)) before.set(parent, id);
+      }
+    }
+    return undefined;
+  };
+
+  const reported = new Set<string>();
+  const findings: ClassFinding[] = [];
+  for (const [relation, i] of inheritance) {
+    const { id, from, to } = relation;
+    if (reported.has(from)) continue;
+    const back = way(to, from);
+    if (!back) continue;
+    for (const [other] of inheritance) {
+      if (way(from, other.from) && way(other.from, from)) reported.add(other.from);
+    }
+    const cycle = [from, ...back].map((step) => names.get(step));
+    findings.push({
+      severity: 'error',
+      code: 'inheritance-cycle',
+      message: `Inheritance forms a cycle: ${cycle.join(' → ')}`,
+      elementId: id,
+      path: ['relations', i],
+    });
+  }
+  return findings;
+}
