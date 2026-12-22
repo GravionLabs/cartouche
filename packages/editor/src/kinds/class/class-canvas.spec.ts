@@ -2,7 +2,14 @@ import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { FCanvasComponent, FZoomDirective } from '@foblex/flow';
-import { classDiagramKind, parseClassDiagram, type ClassDiagram } from '@gravionlabs/cartouche-uml';
+import {
+  changeClass,
+  classDiagramKind,
+  formatAttribute,
+  formatMethod,
+  parseClassDiagram,
+  type ClassDiagram,
+} from '@gravionlabs/cartouche-uml';
 import { Canvas } from '../../canvas/canvas';
 import { CanvasControls } from '../../canvas/canvas-controls';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
@@ -679,5 +686,256 @@ describe('class diagram editor', () => {
       /^Inheritance from Clock to Clock, .+/,
     );
     expect(connection('has').getAttribute('data-severity')).toBeNull();
+  });
+
+  describe('a line of a card', () => {
+    let document_: OpenDocument;
+
+    beforeEach(async () => {
+      const sample = parseClassDiagram(SAMPLE);
+      document_ = await open({
+        ...sample,
+        classes: sample.classes.map((c) => (c.id === 'order' ? { ...c, values: ['PAID'] } : c)),
+      });
+    });
+
+    const order = () => classOf(document_, 'order');
+    const field = () => element.querySelector<HTMLTextAreaElement>('textarea.rename')!;
+    const lineOf = (selector: string) => node('Order').querySelector(selector)!;
+    const doubleClick = async (selector: string, init: MouseEventInit = {}) => {
+      lineOf(selector).dispatchEvent(
+        new MouseEvent('dblclick', { bubbles: true, cancelable: true, ...init }),
+      );
+      await settle();
+    };
+    const key = async (name: string, init: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent('keydown', {
+        key: name,
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      field().dispatchEvent(event);
+      await settle();
+    };
+    const type = async (text: string, name = 'Enter') => {
+      field().value = text;
+      await key(name);
+    };
+    const leave = async (text: string) => {
+      field().value = text;
+      field().blur();
+      await settle();
+    };
+    const said = () => element.querySelector('cx-class-canvas [role=status]')!.textContent?.trim();
+
+    const LINES = [
+      ['Stereotype', '.stereotype', 'entity', 'service', () => order().stereotype],
+      ['Value', '.values li', 'PAID', 'OPEN', () => order().values?.[0]],
+      [
+        'Attribute',
+        '.attributes li',
+        '-total: Money',
+        '#sum: Cash',
+        () => order().attributes[0] && formatAttribute(order().attributes[0]!),
+      ],
+      [
+        'Method',
+        '.methods li',
+        '+add(line: Line): void',
+        '-put(line: Line): boolean',
+        () => order().methods[0] && formatMethod(order().methods[0]!),
+      ],
+      ['Note', '.notes li', 'Aggregate root', 'Root', () => order().notes?.[0]],
+    ] as const;
+
+    it.each(LINES)(
+      'changes a %s with a double click, as one undo step',
+      async (label, selector, before, after, read) => {
+        const start = model(document_);
+
+        await doubleClick(selector);
+
+        expect(field().getAttribute('aria-label')).toBe(label);
+        expect(field().value).toBe(before);
+        expect(document.activeElement).toBe(field());
+        expect([field().selectionStart, field().selectionEnd]).toEqual([0, before.length]);
+        expect(document_.injector.get(Selection).ids()).toEqual(['order']);
+        await type(after);
+
+        expect(field()).toBeNull();
+        expect(read()).toBe(after);
+        expect(said()).toBe(`${label} changed`);
+        document_.store.undo();
+        expect(model(document_)).toBe(start);
+        expect(document_.store.canUndo()).toBe(false);
+      },
+    );
+
+    it.each(LINES)(
+      'keeps a %s with Escape or an unchanged text, and takes it on leaving',
+      async (_label, selector, before, after, read) => {
+        const start = model(document_);
+
+        await doubleClick(selector);
+        await type(after, 'Escape');
+        await doubleClick(selector);
+        await type(before);
+        await doubleClick(selector);
+        await leave(before);
+
+        expect(field()).toBeNull();
+        expect(model(document_)).toBe(start);
+        expect(document_.store.canUndo()).toBe(false);
+
+        await doubleClick(selector);
+        await leave(after);
+
+        expect(read()).toBe(after);
+        document_.store.undo();
+        expect(model(document_)).toBe(start);
+      },
+    );
+
+    it.each(LINES)('removes a %s that is emptied', async (label, selector) => {
+      const start = model(document_);
+
+      await doubleClick(selector);
+      await type('  ');
+
+      expect(node('Order').querySelector(selector)).toBeNull();
+      expect(said()).toBe(`${label} removed`);
+      document_.store.undo();
+      expect(model(document_)).toBe(start);
+    });
+
+    it('keeps the field open on a member that cannot be read, and says why there', async () => {
+      const start = model(document_);
+      await doubleClick('.attributes li');
+
+      await type('total Money');
+
+      const error = element.querySelector('.line-error')!;
+      expect(error.textContent).toContain('A name has no spaces');
+      expect(error.getAttribute('role')).toBe('alert');
+      expect(field().getAttribute('aria-invalid')).toBe('true');
+      expect(field().getAttribute('aria-describedby')).toBe(error.id);
+      expect(field().value).toBe('total Money');
+      expect(model(document_)).toBe(start);
+
+      await leave('total Money');
+
+      expect(field()).toBeNull();
+      expect(model(document_)).toBe(start);
+    });
+
+    it('moves a member to the other list when its line says so', async () => {
+      await doubleClick('.attributes li');
+      await type('-total(): Money');
+
+      expect(order().attributes).toEqual([]);
+      expect(order().methods.map(formatMethod)).toEqual([
+        '+add(line: Line): void',
+        '-total(): Money',
+      ]);
+
+      await doubleClick('.methods li');
+      await type('+add: Line');
+
+      expect(order().attributes.map(formatAttribute)).toEqual(['+add: Line']);
+      expect(order().methods.map(formatMethod)).toEqual(['-total(): Money']);
+    });
+
+    it('keeps the line breaks of a note, and breaks a line with Shift+Enter', async () => {
+      document_.store.apply((diagram) =>
+        changeClass(diagram as ClassDiagram, 'order', { notes: ['one\ntwo'] }),
+      );
+      await settle();
+      const start = model(document_);
+
+      await doubleClick('.notes li');
+      expect(field().rows).toBe(2);
+      await key('Enter', { shiftKey: true });
+      expect(field()).not.toBeNull();
+      await key('Enter');
+
+      expect(model(document_)).toBe(start);
+    });
+
+    it('takes the typed line when the document is saved while the field is open', async () => {
+      await doubleClick('.attributes li');
+
+      field().value = 'sum: Cash';
+      await key('s', { ctrlKey: true });
+
+      expect(order().attributes.map(formatAttribute)).toEqual(['+sum: Cash']);
+    });
+
+    it('tries the typed line without closing the field or changing the document', async () => {
+      const start = model(document_);
+      await doubleClick('.attributes li');
+      const tried = (text: string) =>
+        document_.store.preview(() => {
+          field().value = text;
+          field().dispatchEvent(new Event(field().dataset['preview']!));
+        }) as ClassDiagram;
+
+      expect(tried('sum: Cash').classes[0]!.attributes[0]!.name).toBe('sum');
+      expect(tried('not read').classes).toBe(start.classes);
+      await settle();
+
+      expect(model(document_)).toBe(start);
+      expect(field()).not.toBeNull();
+      expect(element.querySelector('.line-error')).toBeNull();
+    });
+
+    it('leaves the cards where they are while a field is open', async () => {
+      const places = () =>
+        [...element.querySelectorAll<HTMLElement>('.f-node, .f-group')].map(
+          (card) => card.style.transform + card.style.width + card.style.height,
+        );
+      const before = places();
+
+      await doubleClick('.attributes li');
+
+      expect(places()).toEqual(before);
+    });
+
+    it('closes the field when its line is changed from elsewhere', async () => {
+      await doubleClick('.attributes li');
+
+      document_.store.takeOver(
+        changeClass(model(document_), 'order', {
+          attributes: [{ visibility: '+', name: 'other', type: '' }],
+        }),
+      );
+      await settle();
+
+      expect(field()).toBeNull();
+      expect(order().attributes.map(formatAttribute)).toEqual(['+other']);
+    });
+
+    it('opens no field after a drag, with a modifier or in a locked document', async () => {
+      const press = (far: number) => {
+        lineOf('.attributes li').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+        document.dispatchEvent(new MouseEvent('pointerup', { clientX: far }));
+      };
+      press(40);
+      await doubleClick('.attributes li');
+      expect(field()).toBeNull();
+
+      press(0);
+      press(0);
+      await doubleClick('.attributes li', { ctrlKey: true });
+      expect(field()).toBeNull();
+
+      const unlock = document_.store.lock();
+      for (const [, selector] of LINES) await doubleClick(selector);
+      expect(field()).toBeNull();
+
+      unlock();
+      await doubleClick('.attributes li');
+      expect(field()).not.toBeNull();
+    });
   });
 });
