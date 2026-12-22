@@ -13,12 +13,24 @@ hx-app-shell {
 /* helix-app's bar is a 26 px title bar, too low for the logo and the buttons. Ariadne's is 52 px. */
 hx-app-toolbar {
   height: 52px;
-  /* In light, the theme's hover color of a text button is the color of this bar. */
+}
+
+/*
+ * In light, the theme's hover color of a text button is the color of this bar. Set on the buttons of
+ * the bar, not on the bar, so that the dialog of New, which is inside it, does not inherit it.
+ */
+hx-app-toolbar ::ng-deep .hx-button:not(cx-new-dialog *) {
   --h-button-text-secondary-hover-background: color-mix(
     in srgb,
     var(--h-text-color) 6%,
     transparent
   );
+}
+
+/* The messages give way in a narrow window: helix-app keeps the end of the bar at its full width. */
+hx-app-toolbar ::ng-deep .hx-app-toolbar-end {
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .start {
@@ -32,8 +44,8 @@ hx-app-toolbar {
   align-items: center;
   gap: var(--h-space-2);
   padding-inline: var(--h-space-2);
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 /* A line between the name and the file actions, when there are any. */
@@ -63,6 +75,95 @@ cx-file-actions:not(:empty) {
   background: var(--h-form-field-background);
   border: 1px solid var(--h-form-field-border-color);
   border-radius: var(--h-form-field-border-radius);
+}
+
+/* The bar has one row; its file actions wrap only on the page without a document. */
+hx-app-toolbar cx-file-actions {
+  flex-wrap: nowrap;
+}
+
+/*
+ * A narrowing window hides the labels step by step: first of the rarer actions, then of all, then the
+ * name of the app. Screen readers keep them, and the titles of the buttons show them.
+ */
+@media (width < 1000px) {
+  hx-app-toolbar ::ng-deep :is([data-file='new'], [data-file='save-as']) .cx-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (width < 800px) {
+  hx-app-toolbar ::ng-deep .cx-label,
+  .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/*
+ * Where the bar has no room for the messages, they get a row of their own below it, and the theme
+ * field takes what the buttons leave.
+ */
+@media (width < 600px) {
+  hx-app-toolbar {
+    flex-wrap: wrap;
+    column-gap: var(--h-space-2);
+    height: auto;
+    min-height: 52px;
+    padding-block: var(--h-space-1);
+  }
+
+  hx-app-toolbar ::ng-deep .hx-app-toolbar-centre {
+    display: none;
+  }
+
+  hx-app-toolbar ::ng-deep .hx-app-toolbar-end,
+  .end {
+    display: contents;
+  }
+
+  .end cx-document-messages {
+    order: 1;
+    flex: 0 0 100%;
+    justify-content: flex-end;
+  }
+
+  .theme {
+    flex: 1 1 0;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
+  .theme select {
+    min-width: 0;
+  }
+}
+
+@media (width < 420px) {
+  .start {
+    gap: var(--h-space-1);
+  }
+
+  .brand {
+    padding-inline: 0;
+  }
+
+  cx-file-actions:not(:empty) {
+    padding-inline-start: var(--h-space-1);
+  }
+
+  .theme cx-icon {
+    display: none;
+  }
 }
 
 /*

@@ -9,6 +9,7 @@ import { FileWatch } from '../documents/file-watch';
  */
 @Component({
   selector: 'cx-file-change-banner',
+  host: { class: 'cx-compact' },
   imports: [HxButton],
   template: `
     @for (message of messages(); track message.document.id) {

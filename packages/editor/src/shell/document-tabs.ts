@@ -48,7 +48,10 @@ const TAB_SHORTCUTS = SHORTCUTS.filter(({ group }) => group === 'Documents');
     :host {
       display: block;
       flex: none;
-      --h-tabbar-min-height: 2.5rem;
+      /* The height of a tab; the padding above and the line below come on top. */
+      --h-tabbar-min-height: 32px;
+      --h-tabbar-tab-max-width: 240px;
+      --h-tabbar-close-size: 24px;
       --h-tabbar-tab-focus-ring-width: 2px;
       --h-tabbar-tab-focus-ring-offset: -3px;
       --h-tabbar-tab-active-background: var(--h-surface-panel);
@@ -57,9 +60,14 @@ const TAB_SHORTCUTS = SHORTCUTS.filter(({ group }) => group === 'Documents');
       padding: var(--h-space-1) var(--h-space-3) 0;
     }
     :host ::ng-deep .hx-tab-bar-tab {
+      box-sizing: border-box;
+      font-size: 13px;
       border: 1px solid transparent;
       border-bottom: 0;
       border-radius: var(--h-content-border-radius) var(--h-content-border-radius) 0 0;
+    }
+    :host ::ng-deep .hx-tab-bar-modified {
+      background: var(--cx-unsaved-color);
     }
     :host ::ng-deep .hx-tab-bar-tab-active {
       border-color: var(--h-tabbar-tab-border-color);
