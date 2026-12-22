@@ -67,6 +67,21 @@ const linesOf = (svg: string) =>
 const textOf = (svg: string, content: string) =>
   [...read(svg).querySelectorAll('text')].find((text) => text.textContent === content);
 
+/** The room of the labels and multiplicities, estimated as the layout does: 8 by 18 a character. */
+const textsOf = (svg: string) =>
+  [...read(svg).querySelectorAll('svg > text, svg > g > rect[rx="4"] + text')].map((element) => {
+    const text = element.textContent!;
+    const width = Array.from(text).length * 8;
+    const anchor = element.getAttribute('text-anchor');
+    const at = Number(element.getAttribute('x'));
+    const x = anchor === 'middle' ? at - width / 2 : anchor === 'end' ? at - width : at;
+    return { text, x, y: Number(element.getAttribute('y')) - 9, width, height: 18 };
+  });
+
+type Box = { x: number; y: number; width: number; height: number };
+const overlap = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
 describe('renderClassDiagramSvg', () => {
   const diagram = parseClassDiagram(sample);
 
@@ -161,6 +176,67 @@ describe('renderClassDiagramSvg', () => {
           id: diagram.relations[i]!.id,
           through: [],
         });
+      }
+    }
+  });
+
+  it('keeps labels and multiplicities clear of the cards and of each other', () => {
+    const { elements } = layoutClassDiagram(diagram);
+    const cards = diagram.classes.map(({ id }) => elements.get(id)!);
+    const boxes = textsOf(renderClassDiagramSvg(diagram));
+    expect(boxes.map(({ text }) => text).sort()).toEqual(['1', '1', '1..*', 'lines', 'unit price']);
+    for (const [i, box] of boxes.entries()) {
+      const others = [...cards, ...boxes.slice(i + 1)];
+      expect({ text: box.text, over: others.filter((other) => overlap(box, other)) }).toEqual({
+        text: box.text,
+        over: [],
+      });
+    }
+  });
+
+  it('keeps the multiplicity of the total nearer to Money than to OrderLine', () => {
+    const { elements } = layoutClassDiagram(diagram);
+    const total = textsOf(renderClassDiagramSvg(diagram)).find(
+      ({ text, x }) => text === '1' && x > 500,
+    )!;
+    const line = elements.get('order-line')!;
+    const toMoney = elements.get('money')!.x - (total.x + total.width);
+    expect(toMoney).toBeLessThan(total.x - (line.x + line.width));
+  });
+
+  it('keeps a label that fits its line on it, and moves one that would hide it', () => {
+    const between = (label: string) =>
+      renderClassDiagramSvg(
+        aDiagram({
+          classes: [
+            aClass('a', { position: { x: 0, y: 0 } }),
+            aClass('b', { position: { x: 224, y: 0 } }),
+          ],
+          relations: [aRelation('association', { label })],
+        }),
+      );
+    const [fits] = textsOf(between('a'));
+    const [wide] = textsOf(between('much too long'));
+    const lineY = Number(linesOf(between('a'))[0]!.d.split(' ')[1]);
+    expect(fits!.y + fits!.height / 2).toBe(lineY);
+    expect(wide!.y + wide!.height).toBeLessThan(lineY);
+  });
+
+  it('leaves room for every marker before the line turns', () => {
+    const lines = linesOf(renderClassDiagramSvg(diagram));
+    for (const { d, start, end } of lines) {
+      // The first corner starts where the straight piece ends, its control point is the turn.
+      const points = d.match(/-?[\d.]+ -?[\d.]+/g)!.map((p) => p.split(' ').map(Number));
+      const length = (a: number[], b: number[]) =>
+        Math.abs(a[0]! - b[0]!) + Math.abs(a[1]! - b[1]!);
+      const turns = points.length > 2;
+      for (const [marker, tip, turn] of [
+        [start, points[0]!, points[turns ? 2 : 1]!],
+        [end, points.at(-1)!, points.at(turns ? -3 : -2)!],
+      ] as const) {
+        if (!marker) continue;
+        const name = marker.slice('url(#uml-'.length, -1) as keyof typeof CLASS_MARKERS;
+        expect(length(tip, turn)).toBeGreaterThanOrEqual(CLASS_MARKERS[name].width + 8);
       }
     }
   });

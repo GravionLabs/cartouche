@@ -4,13 +4,19 @@ import { distance } from './markup';
 /** How far a line that goes around something runs straight out of a side before it turns. */
 const STUBS = [12, 24];
 
+/** How long the straight piece at each end of a line should at least be. */
+export interface Ends {
+  readonly start: number;
+  readonly end: number;
+}
+
 /**
  * A straight line between the borders of two rectangles as a line of right angles between the same
  * two points: it leaves and enters each rectangle square to the side the point is on. `shift` moves
  * the middle piece, to keep apart several lines between the same two rectangles.
  *
- * Of the ways to do that, the one through the fewest `obstacles` is taken; the plain one when it is
- * free.
+ * Of the ways to do that, the one through the fewest `obstacles` is taken, and among those one with
+ * the fewest end pieces shorter than `straight`; the plain one when nothing is better.
  */
 export function orthogonal(
   start: Point,
@@ -19,6 +25,7 @@ export function orthogonal(
   to: Rect,
   obstacles: readonly Rect[] = [],
   shift = 0,
+  straight: Ends = { start: 0, end: 0 },
 ): readonly Point[] {
   const vertical = (point: Point, rect: Rect): boolean => {
     const level = point.y === rect.y || point.y === rect.y + rect.height;
@@ -54,9 +61,14 @@ export function orthogonal(
   }
 
   const ways = [simplified([start, ...plain, end])];
-  for (const by of STUBS) {
-    const a = out(start, from, leaves, by);
-    const b = out(end, to, enters, by);
+  // First with end pieces as long as wanted, then with short ones for where there is no room.
+  const stubs = [
+    ...STUBS.map((by) => [Math.max(by, straight.start), Math.max(by, straight.end)] as const),
+    ...STUBS.map((by) => [by, by] as const),
+  ];
+  for (const [first, last] of stubs) {
+    const a = out(start, from, leaves, first);
+    const b = out(end, to, enters, last);
     for (const corner of [
       { x: b.x, y: a.y },
       { x: a.x, y: b.y },
@@ -65,15 +77,24 @@ export function orthogonal(
     }
   }
 
+  /** How many of the two end pieces of a way are too short. */
+  const short = (way: readonly Point[]) =>
+    Number(distance(way[0]!, way[1]!) < straight.start) +
+    Number(distance(way[way.length - 2]!, way[way.length - 1]!) < straight.end);
+
   let best = ways[0]!;
   let fewest = crossed(best, obstacles);
+  let shortest = short(best);
   for (const way of ways.slice(1)) {
     // A way that turns back on itself at an end would hide the marker there.
     if (!squareAtEnds(way, start, end, out(start, from, leaves, 1), out(end, to, enters, 1))) {
       continue;
     }
     const count = crossed(way, obstacles);
-    if (count < fewest) [best, fewest] = [way, count];
+    const tooShort = short(way);
+    if (count < fewest || (count === fewest && tooShort < shortest)) {
+      [best, fewest, shortest] = [way, count, tooShort];
+    }
   }
   return best;
 }

@@ -1,4 +1,4 @@
-import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
+import type { Point, Rect, Size, SvgOptions } from '@gravionlabs/cartouche-format';
 import {
   distance,
   escapeXml,
@@ -8,10 +8,10 @@ import {
   type TextStyle,
   toward,
 } from '../svg/markup';
-import { orthogonal } from '../svg/orthogonal';
+import { type Ends, orthogonal } from '../svg/orthogonal';
 import { accentColor, FONT, type SvgTheme, THEMES } from '../svg/theme';
 import { layoutClassDiagram } from './layout';
-import { classMarkerDefs, CLASS_RELATION_STYLES } from './markers';
+import { CLASS_MARKERS, classMarkerDefs, CLASS_RELATION_STYLES } from './markers';
 import type { Class, ClassDiagram, Package, Relation } from './model';
 import { CARD, classCompartments, textSize } from './size';
 
@@ -21,6 +21,11 @@ const CORNER = 8;
 const ACCENT = 3;
 /** How far apart the middle pieces of relations between the same two classes run. */
 const PARALLEL_GAP = 16;
+/** How much of a line stays visible at each end of a label that lies on it. */
+const VISIBLE = 6;
+/** How far from its place a text is looked for, and in which steps. */
+const REACH = 240;
+const STEP = 4;
 
 /** A piece of the drawing and the room it takes, so that nothing is cut off. */
 interface Drawn {
@@ -48,7 +53,7 @@ export function renderClassDiagramSvg(diagram: ClassDiagram, options: SvgOptions
   }
 
   const lines: Drawn[] = [];
-  const labels: Drawn[] = [];
+  const routed: { relation: Relation; points: readonly Point[] }[] = [];
   for (const relation of relations) {
     const route = layout.routes.get(relation.id)!;
     const pair = pairs.get(pairOf(relation))!;
@@ -63,10 +68,12 @@ export function renderClassDiagramSvg(diagram: ClassDiagram, options: SvgOptions
             rect(relation.to),
             cards,
             (pair.indexOf(relation) - (pair.length - 1) / 2) * PARALLEL_GAP,
+            straightEnds(relation),
           );
     lines.push(relationLine(relation, points, theme, prefix));
-    labels.push(...relationTexts(relation, points, theme));
+    routed.push({ relation, points });
   }
+  const labels = relationTexts(routed, cards, theme);
 
   const drawn = [
     ...diagram.packages.map((p) => packageBox(p, rect(p.id), theme)),
@@ -196,52 +203,159 @@ function relationLine(
   };
 }
 
-/** The label in the middle of the line and the multiplicities beside its ends. */
+/** Room for the marker of each end and for the corner before it. */
+function straightEnds({ kind }: Relation): Ends {
+  const { start, end } = CLASS_RELATION_STYLES[kind];
+  const room = (name: typeof start) => (name ? CLASS_MARKERS[name].width + CORNER : CORNER);
+  return { start: room(start), end: room(end) };
+}
+
+/** A place for a text: the point it is anchored at and the room it takes there. */
+interface Place {
+  readonly x: number;
+  readonly y: number;
+  readonly anchor?: 'middle' | 'end';
+  readonly box: Rect;
+}
+
+function placeAt(x: number, y: number, size: Size, anchor?: 'middle' | 'end'): Place {
+  const left = anchor === 'middle' ? x - size.width / 2 : anchor === 'end' ? x - size.width : x;
+  return { x, y, anchor, box: { x: left, y: y - size.height / 2, ...size } };
+}
+
+/** Places above, below, left and right of a point, the nearest first. */
+function placesAround({ x, y }: Point, size: Size): Place[] {
+  const places: Place[] = [];
+  for (let gap = STEP; gap <= REACH; gap += STEP) {
+    const up = size.height / 2 + gap;
+    const aside = size.width / 2 + gap;
+    for (const [dx, dy] of [
+      [0, -up],
+      [0, up],
+      [-aside, 0],
+      [aside, 0],
+    ] as const) {
+      places.push(placeAt(x + dx, y + dy, size, 'middle'));
+    }
+  }
+  return places;
+}
+
+const overlaps = (a: Rect, b: Rect): boolean =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/**
+ * The first place clear of `taken` and of the lines; else the first one clear of `taken`; else the
+ * first one.
+ */
+function freeOf(places: readonly Place[], taken: readonly Rect[], lines: readonly Rect[]): Place {
+  const clear = (rects: readonly Rect[]) => (place: Place) =>
+    !rects.some((rect) => overlaps(place.box, rect));
+  return places.find(clear([...taken, ...lines])) ?? places.find(clear(taken)) ?? places[0]!;
+}
+
+/**
+ * The multiplicities beside the ends of the lines and the labels in their middle, clear of the cards
+ * and of each other.
+ */
 function relationTexts(
-  { label, multiplicity }: Relation,
-  points: readonly Point[],
+  routed: readonly { relation: Relation; points: readonly Point[] }[],
+  cards: readonly Rect[],
   theme: SvgTheme,
 ): Drawn[] {
+  const segments = routed.flatMap(({ points }) =>
+    points.slice(1).map((b, i) => {
+      const a = points[i]!;
+      return {
+        x: Math.min(a.x, b.x),
+        y: Math.min(a.y, b.y),
+        width: Math.abs(a.x - b.x),
+        height: Math.abs(a.y - b.y),
+      };
+    }),
+  );
+  const taken = [...cards];
   const texts: Drawn[] = [];
-  if (label) {
-    const { width, height } = textSize(label);
+
+  // First, as they have to stay at their ends.
+  for (const { relation, points } of routed) {
+    const { multiplicity } = relation;
+    const last = points.length - 1;
+    for (const [value, end, next] of [
+      [multiplicity?.from, points[0]!, points[1]!],
+      [multiplicity?.to, points[last]!, points[last - 1]!],
+    ] as const) {
+      if (!value) continue;
+      const line = value.replace(/\s+/g, ' ');
+      const place = freeOf(besideEnd(textSize(line), end, next), taken, segments);
+      taken.push(place.box);
+      texts.push({
+        svg: textElement(line, place.x, place.y, {
+          size: 11,
+          fill: theme.muted,
+          anchor: place.anchor,
+        }),
+        box: place.box,
+      });
+    }
+  }
+
+  for (const { relation, points } of routed) {
+    const { label } = relation;
+    if (!label) continue;
+    const size = textSize(label);
     const middle = middleOf(points);
-    const box = { x: middle.x - width / 2, y: middle.y - height / 2, width, height };
+    const onLine = placeAt(middle.x, middle.y, size, 'middle');
+    const { x, y, width, height } = onLine.box;
+    const wide = {
+      x: x - VISIBLE,
+      y: y - VISIBLE,
+      width: width + 2 * VISIBLE,
+      height: height + 2 * VISIBLE,
+    };
+    // In the middle of the line only when both ends of the line still show.
+    const hides = [points[0]!, points[points.length - 1]!].some((end) =>
+      overlaps(wide, { ...end, width: 0, height: 0 }),
+    );
+    const place =
+      !hides && !taken.some((rect) => overlaps(onLine.box, rect))
+        ? onLine
+        : freeOf(placesAround(middle, size), taken, segments);
+    taken.push(place.box);
+    const { box } = place;
     const rows = label.split('\n').map((row, index) =>
-      textElement(row, middle.x, box.y + (index + 0.5) * CARD.line, {
+      textElement(row, place.x, box.y + (index + 0.5) * CARD.line, {
         size: 12,
         fill: theme.text,
         anchor: 'middle',
       }),
     );
     texts.push({
-      svg: `<g><rect x="${num(box.x)}" y="${num(box.y)}" width="${num(width)}" height="${num(height)}" rx="4" fill="${theme.background}"/>${rows.join('')}</g>`,
+      svg: `<g><rect x="${num(box.x)}" y="${num(box.y)}" width="${num(box.width)}" height="${num(box.height)}" rx="4" fill="${theme.background}"/>${rows.join('')}</g>`,
       box,
     });
-  }
-  const last = points.length - 1;
-  if (multiplicity?.from) {
-    texts.push(besideEnd(multiplicity.from, points[0]!, points[1] ?? points[0]!, theme));
-  }
-  if (multiplicity?.to) {
-    texts.push(besideEnd(multiplicity.to, points[last]!, points[last - 1] ?? points[last]!, theme));
   }
   return texts;
 }
 
-/** Past the marker, to the right of a vertical line and above a horizontal one. */
-function besideEnd(value: string, end: Point, next: Point, theme: SvgTheme): Drawn {
-  const line = value.replace(/\s+/g, ' ');
-  const { width, height } = textSize(line);
+/**
+ * Places for a multiplicity: past the marker, to the right of a vertical line and above a horizontal
+ * one; then on the other side or nearer to the end, then anywhere around it.
+ */
+function besideEnd(size: Size, end: Point, next: Point): Place[] {
   const upright = end.x === next.x;
   const away = Math.sign(upright ? next.y - end.y : next.x - end.x) || 1;
-  const anchor = !upright && away < 0 ? 'end' : undefined;
-  const x = upright ? end.x + 10 : end.x + away * 20;
-  const y = upright ? end.y + away * 14 : end.y - 11;
-  return {
-    svg: textElement(line, x, y, { size: 11, fill: theme.muted, anchor }),
-    box: { x: anchor ? x - width : x, y: y - height / 2, width, height },
-  };
+  const places = upright
+    ? [
+        placeAt(end.x + 10, end.y + away * 14, size),
+        placeAt(end.x - 10, end.y + away * 14, size, 'end'),
+      ]
+    : [20, 4].flatMap((along) =>
+        [-11, 11].map((aside) =>
+          placeAt(end.x + away * along, end.y + aside, size, away < 0 ? 'end' : undefined),
+        ),
+      );
+  return [...places, ...placesAround(end, size)];
 }
 
 /** The point halfway along a line. */
