@@ -124,6 +124,18 @@ cx-canvas .f-flow .f-node .cx-dot.cx-dot.cx-dot {
   transition: opacity 0.15s;
 }
 
+/* The dot is small to see and 24 px to hit (WCAG 2.5.8): the area around its 8 px inside. */
+cx-canvas .f-flow .f-node .cx-dot.cx-dot.cx-dot::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+/* The handle an end of a selected line is dragged by, 24 px across as well. */
+cx-canvas .f-connection .f-connection-drag-handle {
+  r: 12px;
+}
+
 cx-canvas .f-flow .f-node:hover .cx-dot.cx-dot.cx-dot,
 cx-canvas .f-flow .f-node:focus-visible .cx-dot.cx-dot.cx-dot,
 cx-canvas .f-flow .f-node.f-selected .cx-dot.cx-dot.cx-dot {
