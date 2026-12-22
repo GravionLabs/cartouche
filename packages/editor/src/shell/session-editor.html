@@ -1,19 +1,6 @@
-@if (shown().length > 0) {
-  <div class="bar">
-    <button
-      #sourceToggle
-      class="source-toggle"
-      hx-button
-      type="button"
-      variant="text"
-      severity="secondary"
-      [attr.aria-pressed]="source.open()"
-      hx-tooltip="Show the diagram as text"
-      (click)="source.setOpen(!source.open())"
-    >
-      <cx-icon name="code" />
-      Source
-    </button>
+@if (shown()[0]; as document) {
+  <div class="bar cx-compact">
+    <cx-view-actions [document]="document" />
   </div>
 }
 @if (sync.failed(); as failed) {

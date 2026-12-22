@@ -1,11 +1,15 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
   Injectable,
+  Injector,
   outputBinding,
   signal,
+  viewChild,
 } from '@angular/core';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { DocumentRegistry } from '../documents/document-registry';
@@ -69,6 +73,7 @@ export class NewDocuments {
   template: `
     @if (kinds.length > 0) {
       <button
+        #opener
         hx-button
         type="button"
         variant="text"
@@ -151,9 +156,13 @@ export class FileActions {
   protected readonly newDialog = inject(NEW_DIALOG);
   protected readonly dialogBindings = [
     outputBinding<NewChoice>('chosen', (choice) => this.create(choice)),
-    outputBinding('closed', () => this.choosing.set(false)),
+    outputBinding('closed', () => this.close()),
   ];
   protected readonly files = inject(DocumentFiles);
+  private readonly injector = inject(Injector);
+  private readonly opener = viewChild<unknown, ElementRef<HTMLButtonElement>>('opener', {
+    read: ElementRef,
+  });
   private readonly registry = inject(DocumentRegistry);
   protected readonly active = this.registry.active;
   protected readonly dirty = computed(() => this.active()?.store.dirty() ?? false);
@@ -163,8 +172,15 @@ export class FileActions {
     saveAs: title('Save as', 'save-as'),
   };
 
-  protected create({ editor, sample }: NewChoice): void {
+  /** Removes the dialog and gives the focus back to the button that opened it. */
+  private close(): void {
     this.choosing.set(false);
+    // Only then: while the modal dialog is there, the button cannot take the focus.
+    afterNextRender(() => this.opener()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected create({ editor, sample }: NewChoice): void {
+    this.close();
     void (sample ? this.documents.createSample(editor, sample) : this.documents.create(editor));
   }
 }

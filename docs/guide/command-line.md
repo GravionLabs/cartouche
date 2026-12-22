@@ -53,7 +53,17 @@ cartouche export shop.uml.yaml --to svg --out shop.svg
 cartouche convert <file> --to yaml|json [--out <path>] [--force]
 ```
 
-Nothing of the diagram is lost, but comments, anchors and `$schema` are not kept. A `*.yaml` file never gets JSON and a `*.json` file never YAML. The exit codes are those of `export`.
+Between YAML and JSON nothing of the diagram is lost, but comments, anchors and `$schema` are not kept. A `*.yaml` file never gets JSON and a `*.json` file never YAML. The exit codes are those of `export`.
+
+### Mermaid
+
+`convert` also reads a Mermaid class diagram: a `*.mmd` or `*.mermaid` file, or a `*.md` or `*.markdown` file with exactly one Mermaid block.
+
+```sh
+cartouche convert diagram.mmd --to yaml --out diagram.uml.yaml
+```
+
+What Cartouche has no place for is left out and named on standard error; [the guide](class-diagrams.md#from-mermaid) lists it. A syntax error is reported with its line and column and ends with `1`, as does a Markdown file with no or several Mermaid blocks.
 
 ## Compare
 

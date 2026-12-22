@@ -149,6 +149,34 @@ describe('SessionEditor', () => {
     return event;
   };
 
+  it('offers Walkthrough for a sequence diagram, and Source, above the editor', async () => {
+    await start(
+      [
+        'kind: sequence-diagram',
+        'version: 1',
+        'name: Hello',
+        'participants:',
+        '  - { id: a, name: Alice, kind: actor }',
+        'messages:',
+        '  - { id: m, from: a, to: a, text: hello, kind: sync }',
+        '',
+      ].join('\n'),
+    );
+    const names = () =>
+      [...element.querySelectorAll('.bar button')].map((button) => button.textContent?.trim());
+    const walkthrough = () =>
+      element.querySelector<HTMLButtonElement>('[data-action=walkthrough]')!;
+
+    expect(names()).toEqual(['Walkthrough', 'Source']);
+    walkthrough().click();
+    await settle();
+    expect(walkthrough().getAttribute('aria-pressed')).toBe('true');
+    expect(element.querySelector('cx-walkthrough-panel')).not.toBeNull();
+    walkthrough().click();
+    await settle();
+    expect(element.querySelector('cx-walkthrough-panel')).toBeNull();
+  });
+
   it('shows the document of the host with canvas, inspector, toolbar, problems and source', async () => {
     await start(text('Draft', 'a', 'bad'));
     await openSource();

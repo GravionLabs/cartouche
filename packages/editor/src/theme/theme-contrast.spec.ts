@@ -5,6 +5,9 @@
 import tokens from '../../node_modules/@gravionlabs/helix-ui/tokens.css' with { loader: 'text' };
 import canvas from '../canvas/canvas.css' with { loader: 'text' };
 import themes from './theme.css' with { loader: 'text' };
+import inspector from '../inspector/inspector-frame.css' with { loader: 'text' };
+import classCanvas from '../kinds/class/class-canvas.css' with { loader: 'text' };
+import sequenceCanvas from '../kinds/sequence/sequence-canvas.css' with { loader: 'text' };
 import type { ThemeName } from './theme';
 
 /** The selectors that apply to `<html>` in each theme, in the order of their specificity. */
@@ -55,7 +58,7 @@ function color(of: Tokens, value: string): Color {
     if (next === undefined) throw new Error(`No token ${value}`);
     return color(of, next);
   }
-  const reference = /^var\((--[\w-]+)\)$/.exec(value);
+  const reference = /^var\(\s*(--[\w-]+)\s*\)$/.exec(value);
   if (reference) return color(of, reference[1]!);
   const mix = /^color-mix\(in srgb,\s*(.+),\s*transparent (\d+)%\)$/.exec(value);
   if (mix) {
@@ -63,6 +66,8 @@ function color(of: Tokens, value: string): Color {
     return [r, g, b, a * (1 - Number(mix[2]) / 100)];
   }
   if (value === 'transparent') return [0, 0, 0, 0];
+  const rgba = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(value);
+  if (rgba) return [Number(rgba[1]), Number(rgba[2]), Number(rgba[3]), Number(rgba[4])];
   const hex = /^#([0-9a-f]{6})$/i.exec(value);
   if (!hex) throw new Error(`Not a color this test reads: ${value}`);
   const channel = (at: number) => parseInt(hex[1]!.slice(at, at + 2), 16);
@@ -83,8 +88,8 @@ function luminance([r, g, b]: Color): number {
   return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
 
-function contrast(of: Tokens, front: string, ground: string): number {
-  const under = blend(color(of, ground), color(of, '--h-surface-panel'));
+function contrast(of: Tokens, front: string, ground: string, below = '--h-surface-panel'): number {
+  const under = blend(color(of, ground), color(of, below));
   const [high, low] = [blend(color(of, front), under), under].map(luminance).sort((a, b) => b - a);
   return (high! + 0.05) / (low! + 0.05);
 }
@@ -153,6 +158,57 @@ describe.each(Object.keys(SELECTORS) as ThemeName[])('the colors of the %s theme
   });
 });
 
+/** The dialogs lie on these; the banner of an error on the card. */
+const DIALOG_GROUNDS = ['--h-surface-card', '--h-surface-overlay'];
+
+describe.each(Object.keys(SELECTORS) as ThemeName[])('outlined buttons of the %s theme', (name) => {
+  const of = tokensOf(name);
+
+  // At rest, under the pointer and pressed, on each ground.
+  const states = (severity: string) =>
+    DIALOG_GROUNDS.flatMap((below) =>
+      [
+        below,
+        `--h-button-outlined-${severity}-hover-background`,
+        `--h-button-outlined-${severity}-active-background`,
+      ].map((ground) => ({ ground, below })),
+    );
+  const failures = (severity: string, part: 'color' | 'border-color', least: number) =>
+    states(severity)
+      .map(({ ground, below }) => ({
+        ground,
+        below,
+        ratio: contrast(of, `--h-button-outlined-${severity}-${part}`, ground, below),
+      }))
+      .filter(({ ratio }) => ratio < least);
+
+  it.each(['primary', 'secondary'])('%s: has a text that reads', (severity) => {
+    expect(failures(severity, 'color', 4.5)).toEqual([]);
+  });
+
+  it.each(['primary', 'secondary'])('%s: has an outline that stands out', (severity) => {
+    expect(failures(severity, 'border-color', 3)).toEqual([]);
+  });
+
+  // The name and the meaning of an option in the dialog for the kind of a relation, while it is
+  // hovered or has visible focus.
+  it('has a text that reads on a highlighted option', () => {
+    expect(
+      contrast(of, '--h-text-color', '--h-highlight-background', '--h-surface-card'),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // The filled button and the cards of samples of the dialog of New.
+  it.each(['--h-button-primary-border-color', '--cx-button-border-color'])(
+    'outlines the other buttons of a dialog with %s',
+    (line) => {
+      for (const ground of DIALOG_GROUNDS) {
+        expect(contrast(of, line, ground)).toBeGreaterThanOrEqual(3);
+      }
+    },
+  );
+});
+
 describe.each(Object.keys(SELECTORS) as ThemeName[])('what floats in the %s theme', (name) => {
   const of = tokensOf(name);
 
@@ -173,3 +229,41 @@ describe('high contrast', () => {
     expect(contrast(of, '--h-text-muted-color', '--h-surface-panel')).toBeGreaterThan(7);
   });
 });
+
+describe('the cards over the canvas', () => {
+  /** The least contrast of their border against the canvas, by theme. */
+  const SET_OFF: Record<ThemeName, number> = { light: 1.4, dark: 3, 'high-contrast': 7 };
+
+  it.each(Object.keys(SELECTORS) as ThemeName[])('are set off in the %s theme', (name) => {
+    const of = tokensOf(name);
+
+    expect(
+      contrast(of, '--cx-card-border-color', '--ff-flow-background-color'),
+    ).toBeGreaterThanOrEqual(SET_OFF[name]);
+    expect(of.get('--cx-card-shadow')).toMatch(/rgba/);
+  });
+
+  it.each([
+    ['inspector', inspector, 'cx-inspector-frame'],
+    ['participant', sequenceCanvas, '.head'],
+  ])('%s has the border, radius and shadow of every card', (_, css, selector) => {
+    const rule = ruleOf(css, selector);
+
+    expect(rule).toContain('border: 1px solid var(--cx-card-border-color);');
+    expect(rule).toContain('border-radius: var(--cx-card-radius);');
+    expect(rule).toContain('box-shadow: var(--cx-card-shadow);');
+  });
+
+  it('gives a class the same, with a ring for the border', () => {
+    const rule = ruleOf(classCanvas, 'cx-class-canvas .class-card');
+
+    expect(rule).toContain('border-radius: var(--cx-card-radius);');
+    expect(rule).toMatch(/0 0 0 1px var\(--cx-card-border-color\),\s*var\(--cx-card-shadow\)/);
+  });
+});
+
+/** The body of the first rule with exactly this selector. */
+function ruleOf(css: string, selector: string): string {
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g);
+  return [...rules].find(([, found]) => found!.trim() === selector)![2]!;
+}

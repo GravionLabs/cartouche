@@ -1,0 +1,63 @@
+import { readFileSync } from 'node:fs';
+import { kindRegistry } from './kinds';
+import { checkDiagramText } from './yaml-diagnostics';
+
+const sample = (name: string) =>
+  readFileSync(new URL(`../../../samples/${name}.uml.yaml`, import.meta.url), 'utf8');
+
+const check = (text: string) => checkDiagramText(text, kindRegistry);
+
+const CLASSES = `kind: class-diagram
+version: 1
+name: Shop
+classes:
+  - id: order
+    name: Order
+relations:
+  - id: places
+    kind: association
+    from: order
+    to: customer
+`;
+
+describe('checkDiagramText', () => {
+  it('has nothing to say about the samples', () => {
+    for (const name of ['observer', 'sign-in']) expect(check(sample(name))).toEqual([]);
+  });
+
+  it('places a finding of the kind at the value it is about', () => {
+    expect(check(CLASSES)).toMatchObject([
+      {
+        severity: 'error',
+        code: 'unknown-class',
+        range: { line: 10, character: 8, endLine: 10, endCharacter: 16 },
+      },
+    ]);
+  });
+
+  it('places a syntax error in its line', () => {
+    const [problem, ...rest] = check('kind: class-diagram\nversion: 1\nname: [\n');
+
+    expect(rest).toEqual([]);
+    expect(problem).toMatchObject({ severity: 'error', code: 'format' });
+    expect(problem!.range.line).toBeGreaterThanOrEqual(2);
+  });
+
+  it('places what the reader rejects at the value', () => {
+    const [problem] = check('kind: class-diagram\nversion: 1\nname: Shop\nclasses: nothing\n');
+
+    expect(problem).toMatchObject({ code: 'format', range: { line: 3, character: 9 } });
+    expect(problem!.range.endCharacter).toBe(16);
+  });
+
+  it('names the known kinds for an unknown one', () => {
+    const [problem] = check('kind: state-diagram\n');
+
+    expect(problem!.message).toContain('class-diagram, sequence-diagram');
+    expect(problem!.range.line).toBe(0);
+  });
+
+  it('reports an empty text', () => {
+    expect(check('')).toMatchObject([{ code: 'format', range: { line: 0, character: 0 } }]);
+  });
+});

@@ -49,12 +49,14 @@ export {
 } from './theme/theme';
 export { DocumentTabs } from './shell/document-tabs';
 export { SVG_TO_PNG, type Png, type SvgToPng } from './shell/png';
+export { ExportAction } from './shell/export-action';
 export { FileActions, NewDocuments } from './shell/file-actions';
 export { Icon, type IconName } from './shell/icon';
 export { LazyPart } from './shell/lazy-part';
 export { SessionEditor } from './shell/session-editor';
 export { Shell } from './shell/shell';
 export { EditorToolbar } from './shell/toolbar';
+export { ViewActions } from './shell/view-actions';
 export {
   HOST_ABILITIES,
   HostError,

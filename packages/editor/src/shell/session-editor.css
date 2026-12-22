@@ -1,3 +1,10 @@
+/* In place of a header of a program: how the document is looked at, at the right end. */
+.bar {
+  display: flex;
+  justify-content: flex-end;
+  padding-inline: var(--h-space-2);
+}
+
 .unreadable {
   flex: 1;
   overflow: auto;

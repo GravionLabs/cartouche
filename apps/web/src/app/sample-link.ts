@@ -8,6 +8,7 @@ import {
   provideEnvironmentInitializer,
 } from '@angular/core';
 import { DocumentFiles, EDITOR_KINDS, NewDocuments } from '@gravionlabs/cartouche-editor';
+import { DEMO_START } from './demo/demo-start-token';
 
 /** The address parameter that opens a sample: `…/app/?sample=observer`. */
 export const SAMPLE_PARAM = 'sample';
@@ -28,20 +29,23 @@ export function takeSampleParam(win: Window): string | null {
 
 /**
  * Opens an unsaved copy of the sample the address names when the app starts; an id that no kind has
- * gives a message. It runs before the router reads the address.
+ * gives a message. It runs before the router reads the address. Without a sample to open, the demo
+ * opens its own ({@link DEMO_START}).
  */
 export function provideSampleLink(): EnvironmentProviders {
   return provideEnvironmentInitializer(() => {
     const view = inject(DOCUMENT).defaultView;
     const id = view && takeSampleParam(view);
-    if (id === null) return;
-    for (const editor of inject(EDITOR_KINDS)) {
-      const sample = editor.samples?.find((candidate) => candidate.id === id);
-      if (sample) {
-        void inject(NewDocuments).createSample(editor, sample, { unsaved: true });
-        return;
+    if (id !== null) {
+      for (const editor of inject(EDITOR_KINDS)) {
+        const sample = editor.samples?.find((candidate) => candidate.id === id);
+        if (sample) {
+          void inject(NewDocuments).createSample(editor, sample, { unsaved: true });
+          return;
+        }
       }
+      inject(DocumentFiles).report(`There is no sample "${id}".`);
     }
-    inject(DocumentFiles).report(`There is no sample "${id}".`);
+    void inject(DEMO_START)?.();
   });
 }

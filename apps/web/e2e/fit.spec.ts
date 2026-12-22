@@ -27,7 +27,9 @@ const covered = (page: Page) =>
   page.evaluate(
     ([panels, coverable]) =>
       panels.flatMap((panel) => {
-        const over = document.querySelector(panel)!.getBoundingClientRect();
+        // The inspector is there only with a selection.
+        const over = document.querySelector(panel)?.getBoundingClientRect();
+        if (!over) return [];
         return [...document.querySelectorAll(coverable)]
           .filter((element) => {
             const box = element.getBoundingClientRect();
@@ -48,7 +50,16 @@ async function places(page: Page): Promise<string> {
   const read = () =>
     page
       .locator(COVERABLE)
-      .evaluateAll((all) => JSON.stringify(all.map((e) => e.getBoundingClientRect())));
+      // In any order: the flow moves a selected card among the others.
+      .evaluateAll((all) =>
+        all
+          .map((e) => {
+            const { x, y, width, height } = e.getBoundingClientRect();
+            return [x, y, width, height].map(Math.round).join(' ');
+          })
+          .sort()
+          .join(),
+      );
   let last = '';
   await expect
     .poll(async () => {
@@ -105,7 +116,7 @@ for (const width of [800, 700]) {
     await expect(legend(page)).not.toHaveAttribute('open');
     await places(page);
     expect(await covered(page)).toEqual([]);
-    // Neither the card nor the inspector hides the legend.
+    // The card does not hide the legend.
     await legend(page).locator('summary').click({ trial: true });
 
     const fitted = async () => {
@@ -137,4 +148,60 @@ test('the legend starts folded without room, and keeps what the user chooses', a
   await page.reload();
   await openSample(page);
   await expect(legend(page)).toHaveAttribute('open');
+});
+
+test('the inspector comes with a selection, and Fit uses the room it leaves', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openSample(page);
+  const inspector = page.locator('cx-inspector-frame');
+  const fit = async () => {
+    await page.locator('[data-action="fit"]').click();
+    return places(page);
+  };
+  const without = await fit();
+  await expect(inspector).toHaveCount(0);
+
+  // The class at the left: the panel does not cover it, so the diagram stays where it is.
+  const cards = page.locator('cx-class-canvas .class-card');
+  const lefts = await cards.evaluateAll((all) => all.map((e) => e.getBoundingClientRect().left));
+  await cards.nth(lefts.indexOf(Math.min(...lefts))).click();
+  await expect(inspector).toBeVisible();
+  expect(await places(page)).toBe(without);
+
+  await fit();
+  expect(await covered(page)).toEqual([]);
+
+  await page.locator('cx-inspector-frame .close').click();
+  await expect(inspector).toHaveCount(0);
+  expect(await fit()).toBe(without);
+});
+
+test('a click on a class that the inspector would cover moves it into view', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openFile(
+    page,
+    'wide.uml.yaml',
+    `kind: class-diagram
+version: 1
+name: Wide
+classes:
+  - { id: left, name: Left, position: { x: 0, y: 200 } }
+  - { id: right, name: Right, position: { x: 1400, y: 200 } }
+`,
+  );
+  await expect(page.locator('cx-class-canvas .f-node')).toHaveCount(2);
+  const before = await places(page);
+  const right = page.locator('cx-class-canvas .class-card', { hasText: 'Right' });
+  const card = (await right.boundingBox())!;
+
+  await right.click();
+
+  const inspector = page.locator('cx-inspector-frame');
+  await expect(inspector).toBeVisible();
+  expect(await places(page)).not.toBe(before);
+  const panel = (await inspector.boundingBox())!;
+  const shown = (await right.boundingBox())!;
+  // It would have been under the panel, and is not now.
+  expect(card.x + card.width).toBeGreaterThan(panel.x);
+  expect(shown.x + shown.width <= panel.x || shown.y >= panel.y + panel.height).toBe(true);
 });

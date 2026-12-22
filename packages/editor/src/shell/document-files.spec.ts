@@ -1,4 +1,5 @@
 import { ApplicationRef } from '@angular/core';
+import { DiagramFormatError, type Importer } from '@gravionlabs/cartouche-format';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DocumentRegistry } from '../documents/document-registry';
 import type { DocumentStore } from '../documents/document-store';
@@ -29,7 +30,33 @@ const kind = {
   },
   serialize: ({ title, boxes }: Boxes) => JSON.stringify({ kind: 'boxes', title, boxes }),
 };
-const editor = { ...boxEditor, load: async () => ({ ...(await boxEditor.load()), kind }) };
+const importer: Importer<Boxes> = {
+  id: 'lines',
+  label: 'Lines',
+  filePatterns: ['*.mmd', '*.mermaid'],
+  import: ([file]) => {
+    if (file!.content === '!') {
+      throw new DiagramFormatError('Unexpected text', [], {
+        line: 2,
+        column: 3,
+        endLine: 2,
+        endColumn: 4,
+      });
+    }
+    return {
+      model: { title: file!.name, boxes: file!.content.split('\n') },
+      notes: ['Styles are left out.'],
+    };
+  },
+};
+const editor = {
+  ...boxEditor,
+  importPatterns: importer.filePatterns,
+  load: async () => ({
+    ...(await boxEditor.load()),
+    kind: { ...kind, importers: [importer] },
+  }),
+};
 const text = (...boxes: string[]) => kind.serialize({ title: 't', boxes });
 const FILE = 'a.boxes';
 
@@ -73,6 +100,12 @@ describe('file actions of the shell', () => {
     await settle();
     return registry.active()!;
   };
+  const drop = async (name: string, content: string) => {
+    host.writeFile(name, content);
+    host.pickNext(name);
+    await files.open();
+    await settle();
+  };
   const change = async () => {
     (registry.active()!.store as DocumentStore<Boxes>).apply(addBox('b'));
     await settle();
@@ -97,6 +130,37 @@ describe('file actions of the shell', () => {
     expect(button('save')?.textContent?.trim()).toBe('Save');
     expect(button('save-as')?.textContent?.trim()).toBe('Save as…');
     expect(button('save')?.querySelector('cx-icon svg')).not.toBeNull();
+  });
+
+  it('opens a file of another tool as a new unsaved document, and shows the notes', async () => {
+    await setUp();
+
+    await drop('shop.MMD', 'a\nb');
+
+    expect(store().name()).toBe('shop');
+    expect(store().model()).toEqual({ title: 'shop.MMD', boxes: ['a', 'b'] });
+    expect(store().file()).toBeNull();
+    expect(store().dirty()).toBe(true);
+    expect(store().notice()).toBe('Styles are left out.');
+
+    host.saveNextAs('shop.boxes');
+    await files.save();
+
+    expect(host.readFile('shop.MMD')).toBe('a\nb');
+    expect(host.readFile('shop.boxes')).toBe(
+      kind.serialize({ title: 'shop.MMD', boxes: ['a', 'b'] }),
+    );
+  });
+
+  it('says where a file of another tool cannot be read', async () => {
+    await setUp();
+
+    await drop('shop.mermaid', '!');
+
+    expect(registry.documents()).toEqual([]);
+    expect(alerts().join()).toContain(
+      '"shop.mermaid" could not be opened: Line 2, column 3: Unexpected text',
+    );
   });
 
   it.each([

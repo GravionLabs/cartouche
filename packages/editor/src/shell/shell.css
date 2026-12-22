@@ -5,23 +5,9 @@
   min-height: 0;
 }
 
-.bar {
-  display: flex;
-  align-items: center;
-}
-
 cx-document-tabs {
-  flex: 1;
+  display: block;
   min-width: 0;
-}
-
-.source-toggle {
-  flex: none;
-  margin-inline: var(--h-space-2);
-}
-
-.source-toggle[aria-pressed='true'] {
-  background: var(--h-highlight-background);
 }
 
 /* 24 px wide to be hit (WCAG 2.5.8) and 1 px of the row; only a line of 5 px shows. */
@@ -100,6 +86,11 @@ cx-diagram-details {
   justify-content: flex-start;
   width: min(19rem, calc(100% - 2 * var(--h-space-4)));
   pointer-events: none;
+}
+
+/* With nothing to show there is no panel. */
+.inspector:not(:has(cx-inspector-frame)) {
+  display: none;
 }
 
 /* The host element of a kind's inspector lets its frame shrink, so that the content scrolls. */
