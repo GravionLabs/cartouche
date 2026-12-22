@@ -1,5 +1,6 @@
-// The one list of keyboard shortcuts. Every listener, tooltip, the dialog and
-// `docs/guide/shortcuts.md` (a test keeps the two alike) come from it.
+// The keyboard shortcuts that work for every kind of diagram; a kind adds its own with its module
+// (ADR 0003). Every listener, tooltip, the dialog and `docs/guide/shortcuts.md` (a test keeps the
+// guide and the code alike) come from these lists.
 // Modeled on apps/web/src/app/editor/shortcuts.ts of GravionLabs/ariadne at 58d8016.
 
 import type { CommandContribution } from '../documents/editor-kind';
@@ -27,17 +28,20 @@ export interface Shortcut {
   readonly range?: boolean;
   /** Holding the keys does it again and again. */
   readonly repeats?: boolean;
+  /** Also works while no document is open. */
+  readonly withoutDocument?: boolean;
 }
 
-const shortcut = (
+/** One entry of a list; outside fields unless `more` says otherwise. */
+export const shortcut = (
   id: string,
   group: ShortcutGroup,
   name: string,
   keys: readonly string[],
-  more: Partial<Pick<Shortcut, 'where' | 'range' | 'repeats'>> = {},
+  more: Partial<Pick<Shortcut, 'where' | 'range' | 'repeats' | 'withoutDocument'>> = {},
 ): Shortcut => ({ id, group, name, keys, where: 'outside-fields', ...more });
 
-const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+export const ARROWS: readonly string[] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 const ARROW_CAPS: Readonly<Record<string, string>> = {
   ArrowUp: '↑',
   ArrowDown: '↓',
@@ -49,7 +53,7 @@ const FILE = { where: 'everywhere' } as const;
 const REPEATS = { repeats: true } as const;
 
 export const SHORTCUTS: readonly Shortcut[] = [
-  shortcut('open', 'File', 'Open a diagram', ['Mod+O'], FILE),
+  shortcut('open', 'File', 'Open a diagram', ['Mod+O'], { ...FILE, withoutDocument: true }),
   shortcut('save', 'File', 'Save', ['Mod+S'], FILE),
   shortcut('save-as', 'File', 'Save as', ['Mod+Shift+S'], FILE),
   shortcut(
@@ -68,31 +72,15 @@ export const SHORTCUTS: readonly Shortcut[] = [
   // The key that macOS calls Delete is Backspace.
   shortcut('delete', 'Edit', 'Delete the selection', ['Delete', 'Backspace']),
   shortcut('rename', 'Edit', 'Rename the selection', ['F2']),
-  shortcut('add-beside', 'Edit', 'Add a class beside the selected one', ['N']),
-  // The canvas itself listens for this one and for the arrows without Alt.
-  shortcut('relate', 'Edit', 'Draw a relation from the selected class', ['C']),
+  // The canvas listens for the arrows.
   shortcut('select-nearest', 'Edit', 'Select the nearest element', ARROWS, REPEATS),
-  shortcut(
-    'follow-relation',
-    'Edit',
-    'Follow a relation',
-    ARROWS.map((arrow) => `Mod+${arrow}`),
-    REPEATS,
-  ),
-  shortcut(
-    'move-class',
-    'Edit',
-    'Move the selected class by one grid step',
-    ARROWS.map((arrow) => `Alt+${arrow}`),
-    REPEATS,
-  ),
   shortcut('select-all', 'Edit', 'Select everything', ['Mod+A']),
   shortcut('clear-selection', 'Edit', 'Clear the selection', ['Escape']),
   shortcut('zoom-in', 'View', 'Zoom in', ['+'], REPEATS),
   shortcut('zoom-out', 'View', 'Zoom out', ['-'], REPEATS),
   shortcut('fit', 'View', 'Fit to screen', ['0'], REPEATS),
   shortcut('full-screen', 'View', 'Full screen', ['F']),
-  shortcut('shortcuts', 'Help', 'Keyboard shortcuts', ['?']),
+  shortcut('shortcuts', 'Help', 'Keyboard shortcuts', ['?'], { withoutDocument: true }),
 ];
 
 export function shortcutById(id: string): Shortcut | undefined {

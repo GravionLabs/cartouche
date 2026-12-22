@@ -47,6 +47,7 @@ import {
   removeElements,
   renameElement,
 } from './class-changes';
+import { ADD_BESIDE, MOVE_CLASS } from './class-shortcuts';
 import { RelationChoice } from './relation-choice';
 import { RELATION_KIND_TEXTS } from './relation-kinds';
 import { RelationLegend } from './relation-legend';
@@ -64,8 +65,6 @@ interface PackageGroup extends CanvasGroup {
 }
 
 const RENAME = shortcutById('rename')!;
-const ADD_BESIDE = shortcutById('add-beside')!;
-const MOVE_CLASS = shortcutById('move-class')!;
 
 /** The canvas of a class diagram: packages with their classes as cards, and their relations. */
 @Component({
