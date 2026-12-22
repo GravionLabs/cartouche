@@ -32,8 +32,8 @@ hx-app-toolbar {
   align-items: center;
   gap: var(--h-space-2);
   padding-inline: var(--h-space-2);
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 /* A line between the name and the file actions, when there are any. */
@@ -63,6 +63,38 @@ cx-file-actions:not(:empty) {
   background: var(--h-form-field-background);
   border: 1px solid var(--h-form-field-border-color);
   border-radius: var(--h-form-field-border-radius);
+}
+
+/* The bar has one row; its file actions wrap only on the page without a document. */
+hx-app-toolbar cx-file-actions {
+  flex-wrap: nowrap;
+}
+
+/*
+ * A narrowing window hides the labels step by step: first of the rarer actions, then of all, then the
+ * name of the app. Screen readers keep them, and the titles of the buttons show them.
+ */
+@media (width < 1000px) {
+  hx-app-toolbar ::ng-deep :is([data-file='new'], [data-file='save-as']) .cx-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (width < 800px) {
+  hx-app-toolbar ::ng-deep .cx-label,
+  .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /*

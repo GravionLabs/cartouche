@@ -17,6 +17,7 @@ import { Icon } from './icon';
  */
 @Component({
   selector: 'cx-error-banner',
+  host: { class: 'cx-compact' },
   imports: [HxButton, Icon],
   template: `
     @if (errors.current(); as error) {

@@ -4,10 +4,13 @@
  */
 :root {
   color-scheme: light;
+  /* The dot of unsaved changes. */
+  --cx-unsaved-color: #b45309;
 }
 
 :root.app-dark {
   color-scheme: dark;
+  --cx-unsaved-color: #fbbf24;
 }
 
 /* High contrast is the dark set with black grounds, white lines and a yellow main color. */
@@ -35,6 +38,39 @@
   --h-button-text-secondary-color: #ffffff;
   --h-button-text-secondary-hover-background: #262626;
   --h-button-text-secondary-active-background: #333333;
+}
+
+/*
+ * The compact buttons of the top bar, the tab row and the messages below it, in the proportions of
+ * Ariadne. `.cx-compact` marks such an area.
+ */
+.cx-compact {
+  --h-button-gap: 6px;
+  --h-button-padding-x: 10px;
+  --h-button-padding-y: 0;
+  --h-button-icon-only-width: 32px;
+  --h-button-text-secondary-color: var(--h-text-color);
+}
+
+.cx-compact .hx-button {
+  height: 32px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cx-compact .hx-button cx-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* A quiet button has a muted icon until the pointer is on it. */
+.cx-compact .hx-button-text.hx-button-secondary cx-icon {
+  color: var(--h-text-muted-color);
+}
+
+.cx-compact .hx-button-text.hx-button-secondary:hover cx-icon {
+  color: inherit;
 }
 
 /*

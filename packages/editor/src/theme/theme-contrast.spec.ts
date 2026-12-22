@@ -127,6 +127,12 @@ const GRAPHICS: readonly Pair[] = [
   // The focus ring and the mark of the active tab.
   ...on('--h-focus-ring-color', GROUNDS),
   ['--h-tabbar-active-bar-background', '--h-tabbar-tab-active-background'],
+  // The dot of unsaved changes, on every state of a tab.
+  ['--cx-unsaved-color', '--h-tabbar-background'],
+  ['--cx-unsaved-color', '--h-tabbar-tab-hover-background'],
+  ['--cx-unsaved-color', '--h-tabbar-tab-active-background'],
+  // The muted icons of the compact buttons.
+  ...on('--h-text-muted-color', GROUNDS),
 ];
 
 describe.each(Object.keys(SELECTORS) as ThemeName[])('the colors of the %s theme', (name) => {

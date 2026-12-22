@@ -74,11 +74,12 @@ export class NewDocuments {
         variant="text"
         severity="secondary"
         data-file="new"
+        title="New"
         aria-haspopup="dialog"
         (click)="choosing.set(true)"
       >
         <cx-icon name="newFile" />
-        New…
+        <span class="cx-label">New…</span>
       </button>
     }
     @if (choosing()) {
@@ -99,7 +100,7 @@ export class NewDocuments {
         (click)="files.open()"
       >
         <cx-icon name="open" />
-        Open…
+        <span class="cx-label">Open…</span>
       </button>
       @if (active()) {
         <button
@@ -112,7 +113,7 @@ export class NewDocuments {
           (click)="files.save()"
         >
           <cx-icon name="save" />
-          Save
+          <span class="cx-label">Save</span>
         </button>
         <button
           hx-button
@@ -124,7 +125,7 @@ export class NewDocuments {
           (click)="files.saveAs()"
         >
           <cx-icon name="saveAs" />
-          Save as…
+          <span class="cx-label">Save as…</span>
         </button>
       }
     }

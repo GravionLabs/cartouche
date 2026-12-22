@@ -6,6 +6,7 @@ import { Icon } from './icon';
 /** The notice and the error about the document shown, as pills for the header of a program. */
 @Component({
   selector: 'cx-document-messages',
+  host: { class: 'cx-compact' },
   imports: [HxButton, Icon],
   template: `
     @if (active()?.store; as store) {
