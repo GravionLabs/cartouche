@@ -1,7 +1,14 @@
-export { Canvas } from './canvas/canvas';
-export { CanvasGroupTemplate, CanvasNodeTemplate } from './canvas/canvas-node-template';
+// The canvas itself is `@gravionlabs/cartouche-editor/canvas`: it brings f-flow, which the start of a
+// program does not need.
 export type { CanvasGroupContext, CanvasNodeContext } from './canvas/canvas-node-template';
-export type { CanvasConnection, CanvasGroup, CanvasMove, CanvasNode } from './canvas/canvas-model';
+export type {
+  CanvasConnection,
+  CanvasGroup,
+  CanvasMove,
+  CanvasNode,
+  CanvasPort,
+  CanvasSide,
+} from './canvas/canvas-model';
 export {
   DocumentRegistry,
   type OpenContent,

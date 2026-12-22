@@ -19,9 +19,30 @@
         [fConnectionId]="connection.id"
         [fSourceId]="connection.sourceId"
         [fTargetId]="connection.targetId"
-        [fBehavior]="behavior"
+        [fBehavior]="connection.route ? fixed : floating"
+        [fType]="types[connection.route ?? 'straight']"
+        [fOffset]="connection.offset ?? 12"
+        [fRadius]="6"
+        [fSourceSide]="connection.sides?.source ?? 'default'"
+        [fTargetSide]="connection.sides?.target ?? 'default'"
+        [fSelectionDisabled]="!!connection.route"
+        [class.cx-dashed]="connection.dashed"
         [attr.data-severity]="severityOf(connection.id)"
-      />
+      >
+        @if (connection.arrow; as arrow) {
+          <svg
+            fMarker
+            viewBox="0 0 12 12"
+            [type]="end"
+            [width]="12"
+            [height]="12"
+            [refX]="11"
+            [refY]="6"
+          >
+            <path [class]="'cx-arrow-' + arrow" d="M1 1 L11 6 L1 11" />
+          </svg>
+        }
+      </f-connection>
     }
     @for (group of groups(); track group.id) {
       <div
@@ -43,18 +64,47 @@
         }
       </div>
     }
-    @for (node of nodes(); track node.id) {
+    <!-- One loop each: f-canvas only takes a node that is the only root of its block. -->
+    @for (node of portNodes(); track node.id) {
+      <div
+        fNode
+        fDragHandle
+        [class]="node.className ?? ''"
+        [attr.aria-label]="labelOf(node)"
+        [attr.data-severity]="severityOf(node.id)"
+        [fNodeId]="node.id"
+        [fNodePosition]="node.position"
+        [fNodeDraggingDisabled]="node.draggable === false"
+      >
+        @for (port of node.ports; track port.id) {
+          <div
+            class="cx-port"
+            fConnector
+            fConnectorType="source-target"
+            [fConnectorId]="port.id"
+            [style.left.px]="port.x"
+            [style.top.px]="port.y"
+          ></div>
+        }
+        @if (nodeTemplate(); as content) {
+          <ng-container *ngTemplateOutlet="content.template; context: { $implicit: node }" />
+        }
+      </div>
+    }
+    @for (node of plainNodes(); track node.id) {
       <div
         fNode
         fDragHandle
         fConnector
         fConnectorType="source-target"
+        [class]="node.className ?? ''"
+        [attr.aria-label]="labelOf(node)"
         [fConnectorId]="node.id"
         [fNodeId]="node.id"
         (pointerdown)="onNodePointerDown(node.id, $event)"
         [fNodeParentId]="detached().has(node.id) ? null : node.parentId"
         [fNodePosition]="node.position"
-        [attr.aria-label]="labelOf(node)"
+        [fNodeDraggingDisabled]="node.draggable === false"
         [attr.data-severity]="severityOf(node.id)"
       >
         @if (nodeTemplate(); as content) {

@@ -1,10 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import {
-  Canvas,
-  CanvasNodeTemplate,
-  type DiagramEditorKind,
-  DocumentStore,
-} from '@gravionlabs/cartouche-editor';
+import { type DiagramEditorKind, DocumentStore } from '@gravionlabs/cartouche-editor';
+import { Canvas, CanvasNodeTemplate } from '@gravionlabs/cartouche-editor/canvas';
 import { createCards } from './cards';
 
 /** The model of the development page: how many cards it shows. */
