@@ -6,13 +6,19 @@ import { THEMES, type SvgTheme } from '@gravionlabs/cartouche-uml';
 /** The colors of a drawing that a page can set, each as `--cartouche-<name>`. */
 const TONES = ['background', 'card', 'border', 'text', 'muted', 'primary'] as const;
 
+/** A paint in a drawing. Text of the file cannot match: its quotes are escaped. */
+const PAINT = / (fill|stroke)="(#[0-9a-f]{6})"/g;
+
 /**
- * The drawing is made once, in its dark colors, which all differ from each other; this marks every
- * use of one with its name, so that the CSS below decides what it looks like. Text of the file cannot
- * match: its quotes are escaped.
+ * Marks every theme color of the dark drawing with its name, so that the CSS below decides what it
+ * looks like. A color of the file may equal one of the theme; it is told apart by the light drawing of
+ * the same diagram, where a theme color differs at the same place and a color of the file does not.
  */
-export function markTones(svg: string): string {
-  return svg.replace(/ (fill|stroke)="(#[0-9a-f]{6})"/g, (attribute, name, color) => {
+export function markTones(dark: string, light: string): string {
+  const inLight = Array.from(light.matchAll(PAINT), (paint) => paint[2]);
+  let index = 0;
+  return dark.replace(PAINT, (attribute, name, color) => {
+    if (inLight[index++] === color) return attribute;
     const tone = TONES.find((key) => THEMES.dark[key] === color);
     return tone ? `${attribute} data-${name}="${tone}"` : attribute;
   });
@@ -58,6 +64,20 @@ export const STYLES = `
   cursor: grab;
   touch-action: none;
   user-select: none;
+  /* The layout has fixed the width of every text: nothing inherited from the page may change it. */
+  direction: ltr;
+  writing-mode: horizontal-tb;
+  text-anchor: start;
+  text-align: left;
+  text-indent: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  word-spacing: normal;
+  font-style: normal;
+  font-variant: normal;
+  font-weight: 400;
+  font-stretch: normal;
+  line-height: normal;
 }
 .viewport.dragging { cursor: grabbing; }
 .viewport:focus-visible { outline: 2px solid var(--_focus); outline-offset: -2px; }

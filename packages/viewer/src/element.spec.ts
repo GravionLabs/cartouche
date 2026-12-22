@@ -1,3 +1,4 @@
+import { THEMES } from '@gravionlabs/cartouche-uml';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CartoucheDiagramElement,
@@ -284,6 +285,51 @@ describe('selection', () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
+  it('keeps a selection set before the diagram is loaded', async () => {
+    const element = document.createElement('cartouche-diagram') as CartoucheDiagramElement;
+    element.source = classes;
+    element.selection = 'order';
+    const load = next(element, 'load');
+    document.body.append(element);
+    await load;
+    expect(element.selection).toBe('order');
+    expect(hit(element, 'order').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('keeps a selection set before the element was defined', async () => {
+    const element = document.createElement('cartouche-diagram') as CartoucheDiagramElement;
+    for (const [name, value] of [
+      ['source', classes],
+      ['selection', 'item'],
+    ]) {
+      Object.defineProperty(element, name!, {
+        value,
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      });
+    }
+    const load = next(element, 'load');
+    document.body.append(element);
+    await load;
+    expect(hit(element, 'item').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('drops an id the diagram does not have, and the selection of a replaced drawing', async () => {
+    const element = await loaded({ source: classes, id: 'x' });
+    element.selection = 'order';
+    element.source = sequence;
+    expect(element.selection).toBeNull();
+    element.selection = 'place';
+    await next(element, 'load');
+    expect(hit(element, 'place').getAttribute('aria-pressed')).toBe('true');
+
+    element.source = classes;
+    element.selection = 'nothing';
+    await next(element, 'load');
+    expect(element.selection).toBeNull();
+  });
+
   it('names the elements and puts lines over what they cross', async () => {
     const element = await loaded({ source: classes });
     const labels = [...element.shadowRoot!.querySelectorAll('.hit')].map((e) =>
@@ -298,6 +344,15 @@ describe('selection', () => {
 });
 
 describe('theme', () => {
+  it('keeps a color of a class that equals a dark theme color', async () => {
+    const { border } = THEMES.dark;
+    const source = classes.replace('name: Item }', `name: Item, color: '${border}' }`);
+    const element = await loaded({ source });
+    const accents = [...element.shadowRoot!.querySelectorAll(`.drawing path[fill="${border}"]`)];
+    expect(accents).toHaveLength(1);
+    expect(accents[0]!.hasAttribute('data-fill')).toBe(false);
+  });
+
   it('leaves the colors to CSS', async () => {
     const element = await loaded({ source: classes, theme: 'dark' });
     expect(element.theme).toBe('dark');

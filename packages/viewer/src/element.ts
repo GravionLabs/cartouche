@@ -75,6 +75,8 @@ export class CartoucheDiagramElement extends Base {
   /** Once the user zoomed or panned, a resize no longer fits the drawing again. */
   #moved = false;
   #selection: string | null = null;
+  /** Whether there is a drawing, to which the selection then belongs. */
+  #shown = false;
   #scheduled = false;
   #request = 0;
   #abort?: AbortController;
@@ -123,7 +125,10 @@ export class CartoucheDiagramElement extends Base {
     this.#reflect('theme', value);
   }
 
-  /** The id of the picked element. Setting it does not fire `select`. */
+  /**
+   * The id of the picked element. Setting it does not fire `select`. Set before the drawing exists, it
+   * is marked once the diagram is loaded, and dropped if the diagram has no element with this id.
+   */
   get selection(): string | null {
     return this.#selection;
   }
@@ -156,6 +161,11 @@ export class CartoucheDiagramElement extends Base {
   }
 
   attributeChangedCallback(): void {
+    // The selection of the old drawing goes with it; one set from here on is for the next one.
+    if (this.#shown) {
+      this.#shown = false;
+      this.selection = null;
+    }
     // Also for the same value again, e.g. to load once more after an error.
     this.#schedule();
   }
@@ -222,8 +232,10 @@ export class CartoucheDiagramElement extends Base {
   /** Draws the text and returns the id of its kind. */
   #show(text: string): string {
     const { kind, model } = read(text);
-    // Always the dark drawing: see `markTones`. The renderers escape every text of the file.
-    this.#stage.innerHTML = markTones(kind.svg(model, { theme: 'dark', idPrefix: this.#prefix }));
+    // Always the dark drawing, compared with the light one: see `markTones`. The renderers escape
+    // every text of the file.
+    const svg = (theme: 'light' | 'dark') => kind.svg(model, { theme, idPrefix: this.#prefix });
+    this.#stage.innerHTML = markTones(svg('dark'), svg('light'));
     const drawing = this.#stage.querySelector('svg')!;
     drawing.classList.add('drawing');
     const viewBox = drawing.getAttribute('viewBox')!;
@@ -241,6 +253,8 @@ export class CartoucheDiagramElement extends Base {
     this.#viewport.setAttribute('aria-label', title ? `${kind.label}: ${title}` : kind.label);
     this.#toolbar.hidden = false;
     this.#showStatus('', '');
+    this.#shown = true;
+    if (!this.#elements.some(({ id }) => id === this.#selection)) this.#selection = null;
     this.#mark();
     this.fit();
     return kind.id;
@@ -249,7 +263,6 @@ export class CartoucheDiagramElement extends Base {
   #clear(): void {
     this.#elements = [];
     this.#box = { x: 0, y: 0, width: 0, height: 0 };
-    this.#selection = null;
     this.#stage.replaceChildren();
     this.#viewport.setAttribute('aria-label', 'Diagram');
     this.#toolbar.hidden = true;
