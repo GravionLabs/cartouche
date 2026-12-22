@@ -221,3 +221,58 @@ test('shows what cannot be read, and the diagram again once it can', async () =>
   await expect(diagram(window).locator('.cm-gutters')).toBeVisible();
   await expect(diagram(window).locator('.cm-gutters')).toHaveCSS('border-right-style', 'solid');
 });
+
+/** The themes of VS Code, with the classes of the theme of Cartouche that goes with each. */
+const THEMES = [
+  { label: 'Dark High Contrast', kind: 'vscode-high-contrast', own: 'app-dark app-high-contrast' },
+  { label: 'Light Modern', kind: 'vscode-light', own: '' },
+  { label: 'Dark Modern', kind: 'vscode-dark', own: 'app-dark' },
+  { label: 'Light High Contrast', kind: 'vscode-high-contrast-light', own: '' },
+];
+
+/** Which of the colors and the font the editor takes from VS Code are not those of VS Code. */
+const notOfVsCode = (window: Page) =>
+  diagram(window)
+    .locator('cx-class-canvas .f-flow')
+    .evaluate((canvas) => {
+      const style = getComputedStyle(canvas);
+      const token = (name: string) => style.getPropertyValue(name).trim();
+      return [
+        ['--h-surface-panel', '--vscode-editor-background'],
+        ['--h-text-color', '--vscode-editor-foreground'],
+        ['--h-font-family-sans', '--vscode-font-family'],
+        ['--h-focus-ring-color', '--vscode-focusBorder'],
+      ].filter(([ours, theirs]) => !token(theirs!) || token(ours!) !== token(theirs!));
+    });
+
+test('follows the theme of VS Code, when it changes and at the start', async () => {
+  const file = KINDS[0]!.file;
+  code = await startVsCode(file);
+  const { window } = code;
+  const page = diagram(window);
+  await expect(nameIn(window)).toBeVisible();
+
+  const follows = async (kind: string, own: string) => {
+    await expect(page.locator('body')).toHaveClass(new RegExp(`\\b${kind}\\b`));
+    await expect(page.locator('html')).toHaveJSProperty('className', own);
+    await expect.poll(() => notOfVsCode(window)).toEqual([]);
+  };
+
+  // By the picker: in the VS Code of the test, a high contrast theme in the settings it starts with
+  // gives another theme.
+  for (const { label, kind, own } of THEMES) {
+    await command(window, 'Preferences: Color Theme');
+    await window.locator('.quick-input-widget input').fill(label);
+    await window.locator('.quick-input-list .monaco-list-row', { hasText: label }).first().click();
+    await follows(kind, own);
+
+    // A diagram opened under this theme has it from the start.
+    await command(window, 'View: Close Editor');
+    await expect(window.locator('.tabs-container .tab')).toHaveCount(0);
+    await command(window, 'View: Reopen Closed Editor');
+    await expect(nameIn(window)).toBeVisible();
+    await follows(kind, own);
+  }
+  // VS Code is where a theme is chosen.
+  await expect(page.getByRole('combobox', { name: 'Theme' })).toHaveCount(0);
+});

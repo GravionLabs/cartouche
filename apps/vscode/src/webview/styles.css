@@ -1,3 +1,14 @@
+/*
+ * Canvas, text, font and focus ring are those of VS Code; the rest is the theme of Cartouche. The
+ * tokens are set on `<html>`, where Helix derives others from them; `:not(#_)` outweighs the themes.
+ */
+:root:not(#_) {
+  --h-surface-panel: var(--vscode-editor-background);
+  --h-text-color: var(--vscode-editor-foreground);
+  --h-font-family-sans: var(--vscode-font-family);
+  --h-focus-ring-color: var(--vscode-focusBorder);
+}
+
 html,
 body {
   margin: 0;
