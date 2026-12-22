@@ -105,17 +105,25 @@ export class DocumentStore<T = unknown> {
    * Returns `false`, keeping the model and setting the error, when the text is not a document.
    */
   replaceText(text: string): boolean {
+    const error = this.tryReplaceText(text);
+    this.setError(error?.message ?? null);
+    return !error;
+  }
+
+  /**
+   * As {@link replaceText}, but returns why the text is not a document and leaves the error of the
+   * document alone, for who shows it at its place in the text.
+   */
+  tryReplaceText(text: string): DiagramFormatError | null {
     let next: T;
     try {
       next = this.kind.parse(text).model;
     } catch (error) {
       if (!(error instanceof DiagramFormatError)) throw error;
-      this.setError(error.message);
-      return false;
+      return error;
     }
     if (this.kind.serialize(next) !== this.kind.serialize(this.model())) this.apply(() => next);
-    this.setError(null);
-    return true;
+    return null;
   }
 
   /**

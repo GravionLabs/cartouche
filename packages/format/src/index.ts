@@ -1,3 +1,4 @@
+export { hasYamlComments } from './comments';
 export { NODE_COLORS, isNodeColor, type NodeColor } from './color';
 export {
   DIRECTIONS,
@@ -35,7 +36,7 @@ export {
   type GraphNode,
   type LayoutOptions,
 } from './layout';
-export { locatePath } from './locate';
+export { locatePath, pathAt } from './locate';
 export { openDocument, readDocumentKind, type OpenedDocument } from './open';
 export { roundPoint, type Point, type Rect, type Size } from './point';
 export { YAML_LIMITS, readYaml } from './read';
