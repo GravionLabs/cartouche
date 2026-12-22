@@ -1,6 +1,7 @@
 import { DOCUMENT, inject, Injectable, signal } from '@angular/core';
 import {
   type ClipboardContent,
+  type DraftStorage,
   type FileRef,
   type Host,
   type HostAbility,
@@ -12,6 +13,7 @@ import {
   type OutputFile,
   type Question,
   type SaveOptions,
+  type StoredDraft,
 } from '@gravionlabs/cartouche-editor';
 
 interface Asked {
@@ -70,7 +72,7 @@ class BrowserFileRef implements FileRef {
 /**
  * The host of the web app. With the File System Access API it saves files in place; where that is
  * missing, files are opened by upload and saved by download. Files dropped on the page are asked to
- * be opened.
+ * be opened. Drafts are kept in the local storage of the browser.
  */
 @Injectable({ providedIn: 'root' })
 export class BrowserHost implements Host {
@@ -79,8 +81,11 @@ export class BrowserHost implements Host {
   readonly abilities: ReadonlySet<HostAbility> = new Set<HostAbility>([
     'files',
     'open-requests',
+    'drafts',
     ...(this.fileSystem ? (['save-in-place'] as const) : []),
   ]);
+
+  readonly drafts: DraftStorage = localDrafts(this.document);
 
   private readonly queue = signal<readonly Asked[]>([]);
   /** The question to show now. */
@@ -284,6 +289,43 @@ export class BrowserHost implements Host {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url));
   }
+}
+
+const DRAFT_PREFIX = 'cartouche-draft:';
+
+/** One entry per draft, so that a damaged one does not take the others with it. */
+function localDrafts(document: Document): DraftStorage {
+  // Looked up at each call: a browser that blocks storage throws on the access itself.
+  const use = <T>(work: (storage: Storage) => T): T => {
+    try {
+      return work(document.defaultView!.localStorage);
+    } catch (error) {
+      throw hostError(error);
+    }
+  };
+  return {
+    list: async () =>
+      use((storage) =>
+        Object.keys(storage)
+          .filter((key) => key.startsWith(DRAFT_PREFIX))
+          .map((key) => readDraft(key.slice(DRAFT_PREFIX.length), storage.getItem(key))),
+      ),
+    write: async (draft) =>
+      use((storage) => storage.setItem(DRAFT_PREFIX + draft.id, JSON.stringify(draft))),
+    remove: async (id) => use((storage) => storage.removeItem(DRAFT_PREFIX + id)),
+  };
+}
+
+function readDraft(id: string, stored: string | null): StoredDraft {
+  try {
+    const { name, content, savedAt } = JSON.parse(stored ?? '') as Record<string, unknown>;
+    if (typeof name === 'string' && typeof content === 'string' && typeof savedAt === 'string') {
+      return { id, name, content, savedAt };
+    }
+  } catch {
+    // Reported below.
+  }
+  return { id, error: 'The stored entry is damaged.' };
 }
 
 function fileSystemOf(document: Document): FileSystemAccess | undefined {
