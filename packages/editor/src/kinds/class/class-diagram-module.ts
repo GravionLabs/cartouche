@@ -10,6 +10,7 @@ import { DocumentStore } from '../../documents/document-store';
 import type { DiagramEditorModule } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
 import { diagramDetails } from '../diagram-details';
+import { searchableClassElements } from './class-search';
 import { ClassCanvas } from './class-canvas';
 import { ClassInspector } from './class-inspector';
 import { CLASS_SHORTCUTS } from './class-shortcuts';
@@ -36,6 +37,10 @@ export const classDiagramModule: DiagramEditorModule<ClassDiagram> = {
   providers: [],
   shortcuts: CLASS_SHORTCUTS,
   details: diagramDetails,
+  searchable: () => {
+    const store = inject<DocumentStore<ClassDiagram>>(DocumentStore);
+    return computed(() => searchableClassElements(store.model()));
+  },
   layout: () => {
     const store = inject<DocumentStore<ClassDiagram>>(DocumentStore);
     return {

@@ -39,8 +39,23 @@
   <ng-template cxNode [cxNodeOf]="nodes()" let-node>
     <div class="class-card" [style.--accent]="node.accent" [style.min-width.px]="node.width">
       <div class="part head">
-        @if (node.source.stereotype) {
-          <span class="stereotype">«{{ node.source.stereotype }}»</span>
+        @if (node.source.stereotype; as stereotype) {
+          @if (isEditing(node.id, 'stereotype', 0, stereotype)) {
+            <ng-container *ngTemplateOutlet="lineEditor" />
+          } @else {
+            <span
+              class="stereotype"
+              (dblclick)="
+                editAt($event, {
+                  classId: node.id,
+                  part: 'stereotype',
+                  index: 0,
+                  original: stereotype,
+                })
+              "
+              >«{{ stereotype }}»</span
+            >
+          }
         }
         @if (renaming() === node.id) {
           <input
@@ -65,40 +80,131 @@
           >
         }
       </div>
+      @if (node.source.values?.length) {
+        <ul class="part values">
+          @for (value of node.source.values; track $index) {
+            @if (isEditing(node.id, 'values', $index, value)) {
+              <li><ng-container *ngTemplateOutlet="lineEditor" /></li>
+            } @else {
+              <li
+                (dblclick)="
+                  editAt($event, {
+                    classId: node.id,
+                    part: 'values',
+                    index: $index,
+                    original: value,
+                  })
+                "
+              >
+                <span>{{ value }}</span>
+              </li>
+            }
+          }
+        </ul>
+      }
       @if (node.source.attributes.length) {
         <ul class="part attributes">
           @for (attribute of node.source.attributes; track $index) {
-            <li>
-              <span class="visibility">{{ attribute.visibility }}</span>
-              <span>{{ attribute.name }}{{ attribute.type ? ': ' + attribute.type : '' }}</span>
-            </li>
+            @if (isEditing(node.id, 'attributes', $index, attribute)) {
+              <li><ng-container *ngTemplateOutlet="lineEditor" /></li>
+            } @else {
+              <li
+                (dblclick)="
+                  editAt($event, {
+                    classId: node.id,
+                    part: 'attributes',
+                    index: $index,
+                    original: attribute,
+                  })
+                "
+              >
+                <span class="visibility">{{ attribute.visibility }}</span>
+                <span>{{ attribute.name }}{{ attribute.type ? ': ' + attribute.type : '' }}</span>
+              </li>
+            }
           }
         </ul>
       }
       @if (node.source.methods.length) {
         <ul class="part methods">
           @for (method of node.source.methods; track $index) {
-            <li>
-              <span class="visibility">{{ method.visibility }}</span>
-              <span
-                >{{ method.name }}({{ method.params }}){{
-                  method.returns ? ': ' + method.returns : ''
-                }}</span
+            @if (isEditing(node.id, 'methods', $index, method)) {
+              <li><ng-container *ngTemplateOutlet="lineEditor" /></li>
+            } @else {
+              <li
+                (dblclick)="
+                  editAt($event, {
+                    classId: node.id,
+                    part: 'methods',
+                    index: $index,
+                    original: method,
+                  })
+                "
               >
-            </li>
+                <span class="visibility">{{ method.visibility }}</span>
+                <span
+                  >{{ method.name }}({{ method.params }}){{
+                    method.returns ? ': ' + method.returns : ''
+                  }}</span
+                >
+              </li>
+            }
           }
         </ul>
       }
       @if (node.source.notes?.length) {
         <ul class="part notes">
           @for (note of node.source.notes; track $index) {
-            <li>{{ note }}</li>
+            @if (isEditing(node.id, 'notes', $index, note)) {
+              <li><ng-container *ngTemplateOutlet="lineEditor" /></li>
+            } @else {
+              <li
+                (dblclick)="
+                  editAt($event, {
+                    classId: node.id,
+                    part: 'notes',
+                    index: $index,
+                    original: note,
+                  })
+                "
+                [textContent]="note"
+              ></li>
+            }
           }
         </ul>
       }
     </div>
   </ng-template>
 </cx-canvas>
+<ng-template #lineEditor>
+  @if (editing(); as line) {
+    <div class="line-edit">
+      <textarea
+        #lineField
+        class="rename line"
+        cols="1"
+        wrap="off"
+        spellcheck="false"
+        [attr.aria-label]="lineNames[line.part]"
+        [attr.aria-invalid]="lineError() ? 'true' : null"
+        [attr.aria-describedby]="lineError() ? errorId : null"
+        [rows]="lineText(line).split('\n').length"
+        [value]="lineText(line)"
+        (input)="onLineInput(lineField)"
+        (keydown)="onLineKey($event)"
+        (blur)="leaveLine(lineField.value)"
+        data-preview="cxpreview"
+        (cxpreview)="previewLine(lineField.value)"
+        (pointerdown)="$event.stopPropagation()"
+        (mousedown)="$event.stopPropagation()"
+        (dblclick)="$event.stopPropagation()"
+      ></textarea>
+      @if (lineError(); as error) {
+        <span class="line-error" role="alert" [id]="errorId">{{ error }}</span>
+      }
+    </div>
+  }
+</ng-template>
 <p class="announcement" role="status">{{ announcement() }}</p>
 @if (drawn(); as link) {
   <cx-relation-choice

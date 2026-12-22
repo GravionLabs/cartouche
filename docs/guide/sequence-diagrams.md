@@ -6,6 +6,20 @@ The sequence diagram editor draws participants, the messages between them, fragm
 
 Choose **New…**, then **Empty** sequence diagram or one of the samples.
 
+## From Mermaid
+
+**Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `sequenceDiagram`. It becomes a new, unsaved sequence diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
+
+Participants and actors with their aliases and kinds, all message arrows, `create` and `destroy`, activations (`activate` and `+`, `-`), notes over one participant and `alt`, `opt`, `loop`, `par`, `break` and `critical` with their branches are read. A participant that is only used in a message is added where it is used first. Blocks can be nested as deep as [the file](../specs/sequence-diagram-format.md) allows. A notice says what was left out or read differently:
+
+- boxes, `rect`, links, details and `autonumber`
+- settings: `%%{init: …}%%` directives and everything in the frontmatter but the title
+- notes over several participants; a note left or right of a participant is read as a note on it
+- collections and queues are read as participants
+- arrows without a head, with a cross, with two ends or with half a head are drawn with one whole head; central connections are left out
+- activations and their ends that the format cannot say: in Cartouche a message activates its receiver, and the activation ends after the next reply of that participant, at its destruction or at the end
+- a `create` or `destroy` without a message to its participant
+
 ## Participants
 
 The name and description of the diagram are in the card at the top left of the canvas. The inspector on the right appears when something is selected.

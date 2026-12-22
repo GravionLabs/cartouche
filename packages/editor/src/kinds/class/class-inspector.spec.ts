@@ -206,6 +206,53 @@ describe('class inspector', () => {
     ]);
   });
 
+  it('adds, changes, moves and removes the values of an enumeration, one undo step each', async () => {
+    await select('order');
+    expect(fields('new-value')).toHaveLength(0);
+    await change('stereotype', 'enumeration');
+
+    for (const value of ['OPEN', 'PAID']) {
+      field('new-value').value = value;
+      await key(field('new-value'), 'Enter');
+    }
+    expect(order().values).toEqual(['OPEN', 'PAID']);
+    expect(field('new-value').value).toBe('');
+
+    await change('value', 'NEW');
+    expect(order().values).toEqual(['NEW', 'PAID']);
+    await change('value', '');
+    expect(field('value').value).toBe('NEW');
+
+    await click('cx-inspector-frame [aria-label="Move NEW down"]');
+    expect(order().values).toEqual(['PAID', 'NEW']);
+    await click('cx-inspector-frame [aria-label="Move NEW up"]');
+    expect(order().values).toEqual(['NEW', 'PAID']);
+    await click('cx-inspector-frame [aria-label="Remove NEW"]');
+    expect(order().values).toEqual(['PAID']);
+
+    for (const expected of [
+      ['NEW', 'PAID'],
+      ['PAID', 'NEW'],
+      ['NEW', 'PAID'],
+      ['OPEN', 'PAID'],
+    ]) {
+      document_.store.undo();
+      await settle();
+      expect(order().values).toEqual(expected);
+    }
+  });
+
+  it('shows the values of a class that is no enumeration, so that they can be removed', async () => {
+    document_.store.apply((diagram) => ({
+      ...(diagram as ClassDiagram),
+      classes: (diagram as ClassDiagram).classes.map((c) =>
+        c.id === 'order' ? { ...c, values: ['A'] } : c,
+      ),
+    }));
+    await select('order');
+    expect(fields('value').map((input) => input.value)).toEqual(['A']);
+  });
+
   it('folds a section, which shows how many entries it has', async () => {
     await select('order');
     const toggle = [...inspector().querySelectorAll('cx-inspector-section button')].find((button) =>

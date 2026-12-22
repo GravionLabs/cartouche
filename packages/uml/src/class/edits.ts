@@ -88,6 +88,41 @@ export function clearPositions(diagram: ClassDiagram): ClassDiagram {
     : { ...diagram, classes, packages };
 }
 
+export function addValue(diagram: ClassDiagram, classId: string, value: string): ClassDiagram {
+  if (!value) return diagram;
+  return values(diagram, classId, (list) => [...list, value]);
+}
+
+/** An empty text changes nothing: a value is removed with `removeValue`. */
+export function changeValue(
+  diagram: ClassDiagram,
+  classId: string,
+  index: number,
+  value: string,
+): ClassDiagram {
+  if (!value) return diagram;
+  return values(diagram, classId, (list) => list.map((item, i) => (i === index ? value : item)));
+}
+
+/** The value at `from` to the place `to`; a place outside the list changes nothing. */
+export function moveValue(
+  diagram: ClassDiagram,
+  classId: string,
+  from: number,
+  to: number,
+): ClassDiagram {
+  return values(diagram, classId, (list) => {
+    if (list[from] === undefined || list[to] === undefined) return list;
+    const next = [...list];
+    next.splice(to, 0, ...next.splice(from, 1));
+    return next;
+  });
+}
+
+export function removeValue(diagram: ClassDiagram, classId: string, index: number): ClassDiagram {
+  return values(diagram, classId, (list) => list.filter((_, i) => i !== index));
+}
+
 export function addAttribute(
   diagram: ClassDiagram,
   classId: string,
@@ -194,9 +229,9 @@ function changed<T extends object>(element: T, changes: object): T {
 
 function normalized(key: string, value: unknown): unknown {
   if (value === undefined || value === '' || value === false) return undefined;
-  if (key === 'notes') {
-    const notes = (value as readonly string[]).filter((note) => note !== '');
-    return notes.length > 0 ? notes : undefined;
+  if (key === 'notes' || key === 'values') {
+    const texts = (value as readonly string[]).filter((text) => text !== '');
+    return texts.length > 0 ? texts : undefined;
   }
   if (key === 'position') return roundPoint(value as Point);
   if (key === 'size') {
@@ -239,6 +274,15 @@ function update<K extends 'packages' | 'classes' | 'relations'>(
   const before: readonly ClassDiagram[K][number][] = diagram[list];
   const after = before.map((element) => (element.id === id ? change(element) : element));
   return same(before, after) ? diagram : { ...diagram, [list]: after };
+}
+
+/** `changed` compares the content and leaves no empty list behind. */
+function values(
+  diagram: ClassDiagram,
+  classId: string,
+  change: (list: readonly string[]) => readonly string[],
+): ClassDiagram {
+  return update(diagram, 'classes', classId, (c) => changed(c, { values: change(c.values ?? []) }));
 }
 
 function members<K extends 'attributes' | 'methods'>(

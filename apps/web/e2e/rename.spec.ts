@@ -1,5 +1,6 @@
 // Renaming with a double click, against real clicks: the layout, f-flow and its zoom get them first.
 
+import type { Locator } from '@playwright/test';
 import { expect, openFile, test } from './fixtures';
 
 const CLASSES = `kind: class-diagram
@@ -67,6 +68,36 @@ test('rename in a class diagram with a double click', async ({ page }) => {
   await expect(packageName).toHaveText('Domain');
 });
 
+test('change an attribute with a double click', async ({ page }) => {
+  await openFile(
+    page,
+    'orders.uml.yaml',
+    `${CLASSES}    attributes:
+      - { visibility: "-", name: total, type: Money }
+`,
+  );
+  const canvas = page.locator('cx-class-canvas');
+  const field = canvas.getByRole('textbox', { name: 'Attribute' });
+  const attribute = canvas.locator('.attributes li');
+  const card = canvas.locator('.class-card');
+
+  await attribute.dblclick();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('-total: Money');
+  const height = (await card.boundingBox())!.height;
+  await page.keyboard.type('total Money');
+  await page.keyboard.press('Enter');
+  await expect(canvas.getByRole('alert')).toContainText('no spaces');
+  await field.fill('+sum: Cash');
+  // The line takes no more room as a field than as text.
+  expect((await card.boundingBox())!.height).toBeCloseTo(height, 0);
+  await page.keyboard.press('Enter');
+  await expect(field).toHaveCount(0);
+  await expect(attribute).toContainText('sum: Cash');
+  await page.locator('[data-action="undo"]').click();
+  await expect(attribute).toContainText('total: Money');
+});
+
 test('edit the texts of a sequence diagram with a double click', async ({ page }) => {
   await openFile(page, 'sign-in.uml.yaml', SEQUENCE);
   const canvas = page.locator('cx-sequence-canvas');
@@ -92,6 +123,11 @@ test('edit the texts of a sequence diagram with a double click', async ({ page }
   await expect(field).toHaveCount(0);
 });
 
+/** The names are there before the diagram is fitted, and Fit moves them: wait before aiming. */
+async function fitted(canvas: Locator): Promise<void> {
+  await expect(canvas.locator('f-canvas')).not.toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+}
+
 for (const [kind, file, content, text] of [
   ['class', 'orders.uml.yaml', CLASSES, 'Order'],
   ['sequence', 'sign-in.uml.yaml', SEQUENCE, 'User'],
@@ -100,6 +136,7 @@ for (const [kind, file, content, text] of [
     await openFile(page, file, content);
     const canvas = page.locator(`cx-${kind}-canvas`);
     const name = canvas.locator('.name', { hasText: text });
+    await fitted(canvas);
     const box = (await name.boundingBox())!;
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
@@ -155,6 +192,7 @@ for (const [kind, file, content] of [
       const canvas = page.locator(`cx-${kind}-canvas`);
       const name = canvas.locator('.name', { hasText: 'Right' });
       const field = canvas.getByRole('textbox', { name: 'Name' });
+      await fitted(canvas);
       const box = (await name.boundingBox())!;
       const x = box.x + box.width / 2;
       const y = box.y + box.height / 2;

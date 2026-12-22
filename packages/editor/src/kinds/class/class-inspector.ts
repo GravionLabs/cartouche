@@ -1,13 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import {
   type Attribute,
-  changeAttribute,
   changeClass,
-  changeMethod,
   changePackage,
   changeRelation,
   addAttribute,
   addMethod,
+  addValue,
+  changeValue,
+  ENUMERATION_STEREOTYPES,
+  moveValue,
+  removeValue,
   type Changes,
   type Class,
   type ClassDiagram,
@@ -27,7 +30,7 @@ import { ColorSwatches } from '../../inspector/color-swatches';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
 import { Icon } from '../../shell/icon';
-import { removeElements } from './class-changes';
+import { changeMember, removeElements } from './class-changes';
 import { RELATION_KIND_TEXTS } from './relation-kinds';
 
 // Material Icons (Apache 2.0): "crop_square", "folder", "trending_flat", "select_all".
@@ -98,6 +101,11 @@ export class ClassInspector {
     computation: () => new Map(),
   });
 
+  /** Whether the class has a list of values: an enumeration, or one that has some already. */
+  protected hasValues({ stereotype, values }: Class): boolean {
+    return values !== undefined || ENUMERATION_STEREOTYPES.includes(stereotype ?? '');
+  }
+
   protected nameOf(classId: string): string {
     return this.diagram().classes.find((c) => c.id === classId)?.name ?? classId;
   }
@@ -130,6 +138,24 @@ export class ClassInspector {
 
   protected setNotes(id: string, text: string): void {
     this.setClass(id, { notes: text.split('\n').map((note) => note.trim()) });
+  }
+
+  protected addValue(classId: string, field: HTMLInputElement): void {
+    this.store.apply((model) => addValue(model, classId, field.value.trim()));
+    field.value = '';
+  }
+
+  protected setValue(classId: string, index: number, field: HTMLInputElement): void {
+    this.store.apply((model) => changeValue(model, classId, index, field.value.trim()));
+    field.value = this.diagram().classes.find((c) => c.id === classId)?.values?.[index] ?? '';
+  }
+
+  protected moveValue(classId: string, from: number, to: number): void {
+    this.store.apply((model) => moveValue(model, classId, from, to));
+  }
+
+  protected removeValue(classId: string, index: number): void {
+    this.store.apply((model) => removeValue(model, classId, index));
   }
 
   protected setPackage(id: string, changes: Changes<Package>): void {
@@ -180,24 +206,14 @@ export class ClassInspector {
     member: Attribute | Method,
     line: string,
   ): void {
-    // The member may be gone or moved since the field was drawn.
-    if (this.diagram().classes.find((c) => c.id === classId)?.[list][index] !== member) return;
-    const read = parseMemberLine(line);
-    if ('error' in read) {
-      this.setError(member, read.error);
-      return;
-    }
-    this.setError(member, undefined);
+    let error: string | undefined;
     this.store.apply((model) => {
-      if ('method' in read) {
-        return list === 'methods'
-          ? changeMethod(model, classId, index, read.method)
-          : addMethod(removeAttribute(model, classId, index), classId, read.method);
-      }
-      return list === 'attributes'
-        ? changeAttribute(model, classId, index, read.attribute)
-        : addAttribute(removeMethod(model, classId, index), classId, read.attribute);
+      const change = changeMember(model, classId, list, index, member, line);
+      if (!('error' in change)) return change.diagram;
+      error = change.error;
+      return model;
     });
+    this.setError(member, error);
   }
 
   protected removeMember(classId: string, list: 'attributes' | 'methods', index: number): void {

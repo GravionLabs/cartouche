@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,7 +12,6 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import type { NodeColor } from '@gravionlabs/cartouche-format';
 import {
   CLASS_MARKERS,
   CLASS_RELATION_STYLES,
@@ -34,12 +34,16 @@ import type {
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
+import { accentOf } from '../accent';
 import { Selection } from '../../documents/view-state';
 import { GridPreference } from '../../canvas/grid-preference';
 import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
 import {
   addClassBeside,
   addNewClass,
+  type CardLine,
+  changeLine,
+  lineText,
   moveElements,
   moveRelation,
   nudgeClass,
@@ -66,6 +70,17 @@ interface PackageGroup extends CanvasGroup {
 
 const RENAME = shortcutById('rename')!;
 
+/** What the field of a line is called. */
+const LINE_NAMES = {
+  stereotype: 'Stereotype',
+  values: 'Value',
+  attributes: 'Attribute',
+  methods: 'Method',
+  notes: 'Note',
+} as const;
+
+let canvases = 0;
+
 /** The canvas of a class diagram: packages with their classes as cards, and their relations. */
 @Component({
   selector: 'cx-class-canvas',
@@ -75,6 +90,7 @@ const RENAME = shortcutById('rename')!;
     CanvasNodeTemplate,
     CoversCanvas,
     HxButton,
+    NgTemplateOutlet,
     RelationChoice,
     RelationLegend,
   ],
@@ -98,6 +114,16 @@ export class ClassCanvas {
   /** The class or package whose name is being typed on the canvas. */
   protected readonly renaming = signal<string | undefined>(undefined);
 
+  private readonly lineField = viewChild<ElementRef<HTMLTextAreaElement>>('lineField');
+
+  /** The other line of a card that is being typed. */
+  protected readonly editing = signal<CardLine | undefined>(undefined);
+  /** Why the typed line cannot be read. */
+  protected readonly lineError = signal<string | undefined>(undefined);
+  protected readonly errorId = `cx-class-line-error-${++canvases}`;
+  protected readonly lineNames = LINE_NAMES;
+  protected readonly lineText = lineText;
+
   /** What a screen reader is told; the canvas says itself what is selected and connected. */
   protected readonly announcement = signal('');
 
@@ -110,7 +136,7 @@ export class ClassCanvas {
     this.document.addEventListener('keydown', onKey, true);
     inject(DestroyRef).onDestroy(() => this.document.removeEventListener('keydown', onKey, true));
     effect(() => {
-      const field = this.nameField()?.nativeElement;
+      const field = this.nameField()?.nativeElement ?? this.lineField()?.nativeElement;
       // The canvas has brought it into view; the browser would scroll the drawing area instead.
       field?.focus({ preventScroll: true });
       field?.select();
@@ -220,6 +246,33 @@ export class ClassCanvas {
     if (this.store.locked() || !this.canvas().doubleClicked()) return;
     this.selection.set([id]);
     this.editName(id);
+  }
+
+  /** Whether the field stands for this line; not once the model says something else there. */
+  protected isEditing(
+    classId: string,
+    part: CardLine['part'],
+    index: number,
+    original: CardLine['original'],
+  ): boolean {
+    const line = this.editing();
+    return (
+      line?.classId === classId &&
+      line.part === part &&
+      line.index === index &&
+      line.original === original
+    );
+  }
+
+  /** A double click on another line of a card opens a field for it. */
+  protected editAt(event: MouseEvent, line: CardLine): void {
+    event.stopPropagation();
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (this.store.locked() || !this.canvas().doubleClicked()) return;
+    this.selection.set([line.classId]);
+    this.canvas().reveal(this.layout().elements.get(line.classId)!, false);
+    this.lineError.set(undefined);
+    this.editing.set(line);
   }
 
   private editName(id: string): void {
@@ -333,6 +386,76 @@ export class ClassCanvas {
     this.announce(`Named ${this.nameOf(id)}`);
   }
 
+  /** As for the name; Shift+Enter breaks the line of a note. */
+  protected onLineKey(event: KeyboardEvent): void {
+    const field = event.target as HTMLTextAreaElement;
+    if ((event.ctrlKey || event.metaKey) && ['s', 'o'].includes(event.key.toLowerCase())) {
+      this.confirmLine(field.value);
+      return;
+    }
+    event.stopPropagation();
+    if (event.key !== 'Enter' && event.key !== 'Escape') return;
+    // An input method uses these keys itself.
+    if (event.isComposing) return;
+    const line = this.editing();
+    if (!line || (event.key === 'Enter' && event.shiftKey && line.part === 'notes')) return;
+    event.preventDefault();
+    const flow = field.closest<HTMLElement>('f-flow');
+    if (event.key === 'Enter') {
+      if (!this.confirmLine(field.value)) return;
+    } else {
+      this.editing.set(undefined);
+      this.announce(`${LINE_NAMES[line.part]} kept`);
+    }
+    flow?.focus({ preventScroll: true });
+  }
+
+  protected onLineInput(field: HTMLTextAreaElement): void {
+    field.rows = field.value.split('\n').length;
+    this.lineError.set(undefined);
+  }
+
+  /** As {@link confirmLine}, but the field stays; a line that cannot be read changes nothing. */
+  protected previewLine(text: string): void {
+    const line = this.editing();
+    if (line) this.applyLine(line, text);
+  }
+
+  /** Leaving the field keeps what can be read, else the old line. */
+  protected leaveLine(text: string): void {
+    const line = this.editing();
+    if (!line || this.confirmLine(text)) return;
+    this.editing.set(undefined);
+    this.announce(`${LINE_NAMES[line.part]} kept`);
+  }
+
+  /** Whether the line was taken; else the field stays and shows why. */
+  private confirmLine(text: string): boolean {
+    const line = this.editing();
+    if (!line) return true;
+    const before = this.store.model();
+    const error = this.applyLine(line, text);
+    this.lineError.set(error);
+    if (error !== undefined) return false;
+    this.editing.set(undefined);
+    if (this.store.model() !== before) {
+      this.announce(`${LINE_NAMES[line.part]} ${text.trim() ? 'changed' : 'removed'}`);
+    }
+    return true;
+  }
+
+  /** Why the text cannot be read; nothing when it was applied. */
+  private applyLine(line: CardLine, text: string): string | undefined {
+    let error: string | undefined;
+    this.store.apply((model) => {
+      const change = changeLine(model, line, text);
+      if (!('error' in change)) return change.diagram;
+      error = change.error;
+      return model;
+    });
+    return error;
+  }
+
   protected onMoved(moves: readonly CanvasMove[]): void {
     this.store.apply((model) => moveElements(model, moves));
   }
@@ -385,10 +508,4 @@ export class ClassCanvas {
     this.selection.set([added]);
     this.canvas().fitWhenDrawn();
   }
-}
-
-/** The color of the accent bar, as the SVG draws it; the primary one without. */
-function accentOf(color: NodeColor | undefined): string {
-  if (!color) return 'var(--h-primary-color)';
-  return color.startsWith('#') ? color : `var(--h-${color}-500)`;
 }

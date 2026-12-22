@@ -3,7 +3,7 @@
 // messages and fragments is part of the diagram.
 
 import type { DiagramDiff, ElementChange, FieldChange } from '@gravionlabs/cartouche-format';
-import { changed, content, fieldChanges, pair } from '../diff';
+import { changed, content, fieldChanges, pair, type Pairs } from '../diff';
 import { sequenceElements } from './elements';
 import {
   type Fragment,
@@ -48,7 +48,7 @@ function participants(from: SequenceDiagram, to: SequenceDiagram): ElementChange
 }
 
 /** A message or fragment with its place in the tree of messages. */
-interface Placed {
+export interface Placed {
   readonly id: string;
   readonly item: SequenceItem;
   /** The fragment that holds it; none at the top. */
@@ -59,7 +59,7 @@ interface Placed {
   readonly index: number;
 }
 
-function placed(diagram: SequenceDiagram): Placed[] {
+export function placed(diagram: SequenceDiagram): Placed[] {
   const ids = new Map(
     sequenceElements(diagram).map(({ elementId, path }) => [content(path), elementId]),
   );
@@ -148,7 +148,7 @@ function items(from: SequenceDiagram, to: SequenceDiagram): ElementChange[] {
 }
 
 /** The branches of a fragment, the first included, each with its label and the ids it holds. */
-function branchesOf(item: SequenceItem) {
+export function branchesOf(item: SequenceItem) {
   const { label, messages, else: others = [] } = item as Fragment;
   return [{ label, messages }, ...others].map((branch) => ({
     label: branch.label,
@@ -182,7 +182,7 @@ function best<T>(scored: { old: T; now: T; score: number[] }[]): Map<T, T> {
  * Pairs the branches of a kept fragment, by their number: by the messages they hold, then by label.
  * Without such a message, the label has to be the same.
  */
-function matchBranches(from: SequenceItem, to: SequenceItem): Map<number, number> {
+export function matchBranches(from: SequenceItem, to: SequenceItem): Map<number, number> {
   const news = branchesOf(to);
   return best(
     branchesOf(from).flatMap((a, old) =>
@@ -213,7 +213,7 @@ function branchOrder(matched: ReadonlyMap<number, number>): FieldChange[] {
  * Pairs the fragments, the most alike first: by the share of the messages of both models they hold,
  * then by kind and label. Without such a message, kind and label have to be the same.
  */
-function matchFragments(before: readonly Placed[], after: readonly Placed[]) {
+export function matchFragments(before: readonly Placed[], after: readonly Placed[]) {
   const olds = before.filter(({ item }) => isFragment(item));
   const news = after.filter(({ item }) => isFragment(item));
   const held = ({ item }: Placed) => new Set(branchesOf(item).flatMap(({ ids }) => [...ids]));
@@ -239,6 +239,21 @@ function matchFragments(before: readonly Placed[], after: readonly Placed[]) {
   };
 }
 
+/** The notes of both, which have no ids: by what they say and where they stand. */
+export function matchNotes(from: SequenceDiagram, to: SequenceDiagram): Pairs<Note> {
+  // The same notes first, then those in the same place, then those with the same text.
+  const same = pair(from.notes ?? [], to.notes ?? [], content);
+  const placedAlike = pair(same.removed, same.added, ({ on, after }) => content([on, after ?? '']));
+  const worded = pair(placedAlike.removed, placedAlike.added, ({ on, text }) =>
+    content([on, text]),
+  );
+  return {
+    removed: worded.removed,
+    added: worded.added,
+    kept: [...same.kept, ...placedAlike.kept, ...worded.kept],
+  };
+}
+
 function notes(from: SequenceDiagram, to: SequenceDiagram): ElementChange[] {
   const ids = (diagram: SequenceDiagram) => {
     const named = new Map(
@@ -248,16 +263,11 @@ function notes(from: SequenceDiagram, to: SequenceDiagram): ElementChange[] {
   };
   const oldId = ids(from);
   const newId = ids(to);
-  // The same notes first, then those in the same place, then those with the same text.
-  const same = pair(from.notes ?? [], to.notes ?? [], content);
-  const placedAlike = pair(same.removed, same.added, ({ on, after }) => content([on, after ?? '']));
-  const worded = pair(placedAlike.removed, placedAlike.added, ({ on, text }) =>
-    content([on, text]),
-  );
+  const { removed, added, kept } = matchNotes(from, to);
   return [
-    ...worded.removed.map((note) => entry('removed', 'note', note.text, oldId(note))),
-    ...worded.added.map((note) => entry('added', 'note', note.text, newId(note))),
-    ...[...placedAlike.kept, ...worded.kept].flatMap(([old, now]) =>
+    ...removed.map((note) => entry('removed', 'note', note.text, oldId(note))),
+    ...added.map((note) => entry('added', 'note', note.text, newId(note))),
+    ...kept.flatMap(([old, now]) =>
       changed(
         'note',
         now.text,

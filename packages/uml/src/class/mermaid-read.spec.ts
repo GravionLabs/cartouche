@@ -452,7 +452,7 @@ const visibility = fc.constantFrom(...VISIBILITIES);
 const some = <T>(item: fc.Arbitrary<T>, minLength = 0) =>
   fc.array(item, { minLength, maxLength: 3 });
 
-const classValue = record(
+const plainClass = record(
   {
     name: value,
     stereotype: value.filter((v) => !/(^|,)\s*abstract$/i.test(v)),
@@ -474,6 +474,14 @@ const classValue = record(
     ),
   },
   ['name', 'attributes', 'methods'],
+);
+
+/** Only the values of an enumeration are read back as values. */
+const classValue = fc.oneof(
+  plainClass,
+  fc
+    .tuple(plainClass, fc.constantFrom('enumeration', 'enum'), some(value, 1))
+    .map(([c, stereotype, values]) => ({ ...c, stereotype, values })),
 );
 
 /**

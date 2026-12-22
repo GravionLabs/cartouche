@@ -1,20 +1,33 @@
 // What the gestures on the canvas do to a class diagram; each is one call of `DocumentStore.apply`.
 import type { Direction, Point, Rect, Spacing } from '@gravionlabs/cartouche-format';
 import {
+  addAttribute,
   addClass,
+  addMethod,
   addPackage,
   addRelation,
+  type Attribute,
+  changeAttribute,
   changeClass,
+  changeMethod,
   changePackage,
   changeRelation,
+  changeValue,
   type ClassDiagram,
+  formatAttribute,
+  formatMethod,
   layoutClassDiagram,
+  type Method,
   moveClass,
   PACKAGE_HEAD,
   PACKAGE_PADDING,
+  parseMemberLine,
+  removeAttribute,
   removeClass,
+  removeMethod,
   removePackage,
   removeRelation,
+  removeValue,
   setClassPackage,
   type RelationKind,
 } from '@gravionlabs/cartouche-uml';
@@ -291,3 +304,89 @@ const overlaps = (a: Rect, b: Rect): boolean =>
 
 const contains = ({ x, y, width, height }: Rect, point: Point): boolean =>
   point.x >= x && point.x <= x + width && point.y >= y && point.y <= y + height;
+
+type MemberList = 'attributes' | 'methods';
+
+/** A changed model, or why the typed line cannot be read. */
+export type LineChange = { readonly diagram: ClassDiagram } | { readonly error: string };
+
+/**
+ * A member changed from its line; it moves to the other list when the line says so. Nothing changes
+ * for a member that is no longer at this place.
+ */
+export function changeMember(
+  diagram: ClassDiagram,
+  classId: string,
+  list: MemberList,
+  index: number,
+  member: Attribute | Method,
+  line: string,
+): LineChange {
+  if (diagram.classes.find((c) => c.id === classId)?.[list][index] !== member) return { diagram };
+  const read = parseMemberLine(line);
+  if ('error' in read) return read;
+  if ('method' in read) {
+    return {
+      diagram:
+        list === 'methods'
+          ? changeMethod(diagram, classId, index, read.method)
+          : addMethod(removeAttribute(diagram, classId, index), classId, read.method),
+    };
+  }
+  return {
+    diagram:
+      list === 'attributes'
+        ? changeAttribute(diagram, classId, index, read.attribute)
+        : addAttribute(removeMethod(diagram, classId, index), classId, read.attribute),
+  };
+}
+
+/** A line of the card of a class other than its name, and what it said when it was taken. */
+export type CardLine = { readonly classId: string; readonly index: number } & (
+  | { readonly part: 'stereotype' | 'values' | 'notes'; readonly original: string }
+  | { readonly part: MemberList; readonly original: Attribute | Method }
+);
+
+/** The text of a line as it is edited: a member as a whole, everything else plain. */
+export function lineText(line: CardLine): string {
+  const text =
+    line.part === 'attributes'
+      ? formatAttribute(line.original as Attribute)
+      : line.part === 'methods'
+        ? formatMethod(line.original as Method)
+        : (line.original as string);
+  // As a text field gives it back.
+  return text.replace(/\r\n?/g, '\n');
+}
+
+/**
+ * A line of a card with another text; an empty one removes the line. Nothing changes for the text it
+ * has already, or for a line that is no longer there.
+ */
+export function changeLine(diagram: ClassDiagram, line: CardLine, text: string): LineChange {
+  const { classId, index } = line;
+  const c = diagram.classes.find((candidate) => candidate.id === classId);
+  const current = line.part === 'stereotype' ? c?.stereotype : c?.[line.part]?.[index];
+  if (!c || current !== line.original || text === lineText(line)) return { diagram };
+  const trimmed = text.trim();
+  switch (line.part) {
+    case 'attributes':
+    case 'methods': {
+      if (trimmed) return changeMember(diagram, classId, line.part, index, line.original, trimmed);
+      const remove = line.part === 'attributes' ? removeAttribute : removeMethod;
+      return { diagram: remove(diagram, classId, index) };
+    }
+    case 'stereotype':
+      return { diagram: changeClass(diagram, classId, { stereotype: trimmed }) };
+    case 'values':
+      return {
+        diagram: trimmed
+          ? changeValue(diagram, classId, index, trimmed)
+          : removeValue(diagram, classId, index),
+      };
+    case 'notes': {
+      const notes = c.notes!.map((note, i) => (i === index ? trimmed : note));
+      return { diagram: changeClass(diagram, classId, { notes }) };
+    }
+  }
+}

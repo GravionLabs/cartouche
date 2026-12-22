@@ -1,0 +1,18 @@
+// The picture of the editor on the start page. `pnpm --filter @gravionlabs/cartouche-web capture`
+// takes it; the size is that of the file, so that nothing jumps while it loads.
+
+export const HERO_PICTURE = {
+  width: 3200,
+  height: 1800,
+  alt: 'A class diagram of an order domain in the Cartouche editor',
+} as const;
+
+/** One picture per theme, with the class of Starlight that hides it in the other one. */
+export function heroPictures(base: string) {
+  const prefix = base.replace(/\/$/, '');
+  return (['light', 'dark'] as const).map((theme) => ({
+    ...HERO_PICTURE,
+    src: `${prefix}/images/guide/hero-${theme}.png`,
+    className: theme === 'light' ? 'dark:sl-hidden' : 'light:sl-hidden',
+  }));
+}

@@ -35,6 +35,7 @@ interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
   elementAt(model: T, path: DocumentPath): string | undefined;
   carry?(from: T, to: T, ids: readonly string[]): readonly string[];
   diff?(from: T, to: T, options?: { positions?: boolean }): DiagramDiff;
+  diffSvg?(from: T, to: T, options: SvgOptions): string;
 
   svg(model: T, options: SvgOptions): string;
   readonly exporters: readonly Exporter<T>[];
@@ -47,6 +48,7 @@ interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
 - `pathOf` and `elementAt` connect diagram, source panel and findings.
 - `carry` is for a kind whose element ids do not all hold across two models of a document, such as the fragments and notes of a sequence diagram, named by their position: it finds the elements again in a newer text of the host, so that the selection never moves to another one (#158).
 - `diff` says which elements two models differ in, matched by their ids, with old and new values of the changed fields; positions are counted and only listed on request (#204). `cartouche diff` puts it in words; a picture and the editor can use the same data.
+- `diffSvg` draws both models in one picture and marks what was added, removed and changed; without a difference it is the `svg` of `to`. A kind without it cannot be drawn by `cartouche diff --to` (#205).
 - `svg` is a function of its own and synchronous, because the Markdown preview of VS Code cannot wait. PNG is made from it by the shell.
 - An `Exporter` has an id, a label and a function that returns one or more files, now or later. It gets the base name of the document's file to name them after. Mermaid and Markdown are exporters.
 - An element id is the kind's own name for an element, unique among all elements of a model, whether box or line. It need not be an id of the file.
@@ -75,6 +77,12 @@ interface DiagramEditorModule<T> {
   readonly shortcuts?: readonly Shortcut[];   // those only this kind has
   layout?(): LayoutContribution;
   details?(): DetailsContribution;
+  searchable?(): Signal<readonly SearchableElement[]>;
+}
+
+interface SearchableElement {
+  readonly id: string;                         // an element of the layout
+  readonly texts: readonly string[];           // what it is found by
 }
 
 interface DetailsContribution {
@@ -105,6 +113,7 @@ Changed with #110: the editor part holds no `DiagramKind` itself, so that readin
 - `shortcuts` are the keys only this kind has and its canvas listens for. The shared list holds those that work for every kind. The dialog of `?` shows the shared ones and those of the active document, from `shortcuts` and the commands; without a document only those that work then.
 - `layout` gives direction, spacing and "lay out anew" of a document (#78). The shell shows the layout menu for a kind that has it. The grid menu is the same for every kind; the grid is a choice on the device.
 - `details` gives name and description of a document (#79). The shell shows a card at the top left of the canvas for a kind that has it: the name, editable in place, folding out for the description. Each change is one undo step. The card tells `CanvasControls` what it covers, so that Fit keeps the diagram below it.
+- `searchable` gives the elements of a document and the texts they are found by, in the order of the hits (#197). The shell has the search field over the canvas, its key and its button for a kind that has it; it selects a hit and has the canvas reveal it. It is a signal, so that the texts are collected once per change of the model and only while the field is open.
 - The toolbar reaches the canvas of a document through `CanvasControls`, where a `cx-canvas` registers itself. A canvas that is not a `cx-canvas` has no zoom and fit.
 
 ### `Host`

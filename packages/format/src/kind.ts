@@ -57,6 +57,11 @@ export interface Importer<T> {
   readonly label: string;
   /** The files it reads, for dialogs. */
   readonly filePatterns: readonly string[];
+  /**
+   * Whether the content is what this importer reads; it tells apart importers with the same
+   * `filePatterns`. Without it, only the name of a file counts.
+   */
+  accepts?(files: readonly InputFile[]): boolean;
   import(files: readonly InputFile[]): Imported<T> | Promise<Imported<T>>;
 }
 
@@ -128,6 +133,11 @@ export interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
   carry?(from: T, to: T, ids: readonly string[]): readonly string[];
   /** What differs between two models, the elements matched by their ids. */
   diff?(from: T, to: T, options?: DiffOptions): DiagramDiff;
+  /**
+   * One picture of both models, with what was added, removed and changed marked. Without a
+   * difference it is the `svg` of `to`.
+   */
+  diffSvg?(from: T, to: T, options: SvgOptions): string;
 
   svg(model: T, options: SvgOptions): string;
   readonly exporters: readonly Exporter<T>[];

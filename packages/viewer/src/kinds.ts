@@ -1,5 +1,11 @@
 // The kinds of this program: registered once, here (ADR 0001).
 
+import {
+  drawErRelationships,
+  type ErDiagram,
+  erDiagramKind,
+  layoutErDiagram,
+} from '@gravionlabs/cartouche-er';
 import { createKindRegistry, type KindRegistry, type Point } from '@gravionlabs/cartouche-format';
 import {
   classDiagramKind,
@@ -12,6 +18,7 @@ import {
 export const kindRegistry: KindRegistry = createKindRegistry([
   classDiagramKind,
   sequenceDiagramKind,
+  erDiagramKind,
 ]);
 
 /**
@@ -19,8 +26,15 @@ export const kindRegistry: KindRegistry = createKindRegistry([
  * about where to click them. The model was made by the kind of this id.
  */
 export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, readonly Point[]> {
-  if (kind !== classDiagramKind.id) return new Map();
-  const diagram = model as ClassDiagram;
-  const { relations } = drawClassRelations(diagram, layoutClassDiagram(diagram));
-  return new Map(relations.map(({ relation, points }) => [relation.id, points]));
+  if (kind === classDiagramKind.id) {
+    const diagram = model as ClassDiagram;
+    const { relations } = drawClassRelations(diagram, layoutClassDiagram(diagram));
+    return new Map(relations.map(({ relation, points }) => [relation.id, points]));
+  }
+  if (kind === erDiagramKind.id) {
+    const diagram = model as ErDiagram;
+    const { relationships } = drawErRelationships(diagram, layoutErDiagram(diagram));
+    return new Map(relationships.map(({ relationship, points }) => [relationship.id, points]));
+  }
+  return new Map();
 }

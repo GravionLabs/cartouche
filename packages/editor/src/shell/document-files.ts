@@ -136,8 +136,10 @@ export class DocumentFiles {
     // What is open comes to the front, with what was changed in it.
     if (shown) return this.registry.activate(shown.id);
     try {
-      const importing = this.kinds.find(({ importPatterns }) => matches(ref.name, importPatterns));
-      if (importing) return await this.import(importing, file);
+      const importing = this.kinds.filter(({ importPatterns }) =>
+        matches(ref.name, importPatterns),
+      );
+      if (importing.length > 0) return await this.import(importing, file);
       const read = await loadReader(this.kinds);
       const { editor, model, notes } = read(content);
       const opened = await this.registry.open(editor, { model, name: ref.name, file: ref });
@@ -148,16 +150,30 @@ export class DocumentFiles {
     }
   }
 
-  /** A new, unsaved document from a file of another tool, which is never written to. */
-  private async import(editor: DiagramEditorKind, { ref, content }: OpenedFile): Promise<void> {
-    const module = await loadChunk(() => editor.load());
-    const importer = module.kind.importers?.find(({ filePatterns }) =>
-      matches(ref.name, filePatterns),
-    );
-    if (!importer) throw new Error(`The ${editor.label} cannot import it.`);
-    const { model, notes } = await importer.import([{ name: ref.name, content }]);
+  /**
+   * A new, unsaved document from a file of another tool, which is never written to. Where the
+   * importers of several kinds read files of this name, the content decides; else the first kind.
+   */
+  private async import(
+    editors: readonly DiagramEditorKind[],
+    { ref, content }: OpenedFile,
+  ): Promise<void> {
+    const files = [{ name: ref.name, content }];
+    let found;
+    for (const editor of editors) {
+      const module = await loadChunk(() => editor.load());
+      const importer = module.kind.importers?.find(({ filePatterns }) =>
+        matches(ref.name, filePatterns),
+      );
+      if (!importer) continue;
+      const accepted = importer.accepts?.(files) === true;
+      if (accepted || !found) found = { module, importer };
+      if (accepted) break;
+    }
+    if (!found) throw new Error(`The ${editors[0]!.label} cannot import it.`);
+    const { model, notes } = await found.importer.import(files);
     const name = ref.name.replace(/\.[^.]*$/, '');
-    const opened = this.registry.openLoaded(module, { model, name, unsaved: true });
+    const opened = this.registry.openLoaded(found.module, { model, name, unsaved: true });
     if (notes.length > 0) opened.store.setNotice(notes.join(' '));
   }
 
@@ -231,7 +247,12 @@ export function suggestedName({ store }: OpenDocument): string {
   const file = store.file();
   if (file && !isJson(file.name)) return file.name;
   const ending = store.kind.filePatterns[0]?.replace(/^\*/, '') ?? '';
-  const name = (file?.name ?? store.name()).replace(/(\.uml)?\.json$/i, '');
+  const full = file?.name ?? store.name();
+  // The ending of a JSON file of the kind, such as `.er.json`, goes as a whole.
+  const json = store.kind.filePatterns
+    .map((pattern) => pattern.slice(1))
+    .find((candidate) => isJson(candidate) && full.toLowerCase().endsWith(candidate));
+  const name = json ? full.slice(0, -json.length) : full.replace(/\.json$/i, '');
   return name.endsWith(ending) ? name : `${name}${ending}`;
 }
 

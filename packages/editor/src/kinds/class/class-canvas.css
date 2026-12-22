@@ -186,6 +186,36 @@ cx-class-canvas .rename {
   text-align: inherit;
 }
 
+/* A field takes the room of its line: the card keeps its height. */
+cx-class-canvas .line-edit {
+  flex: 1;
+  min-width: 0;
+}
+
+cx-class-canvas .rename.line {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  resize: none;
+  border: 0;
+  outline: 1px solid var(--h-focus-ring-color);
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+cx-class-canvas .rename.line[aria-invalid] {
+  outline-color: var(--h-red-500);
+}
+
+/* It wraps within the card instead of widening it. */
+cx-class-canvas .line-error {
+  display: block;
+  width: 0;
+  min-width: 100%;
+  white-space: normal;
+  color: var(--h-red-500);
+}
+
 /* Read by screen readers, not seen. */
 cx-class-canvas .announcement {
   position: absolute;

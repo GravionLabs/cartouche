@@ -8,12 +8,14 @@ import {
   type Imported,
   type Importer,
 } from '@gravionlabs/cartouche-format';
+import { clean, Cursor, decode, ids, MermaidSource, mermaidKeyword } from '../mermaid-source';
 import { describeClassDiagram } from './describe';
 import {
   type Attribute,
   CLASS_DIAGRAM_KIND,
   CLASS_DIAGRAM_VERSION,
   type ClassDiagram,
+  ENUMERATION_STEREOTYPES,
   type Method,
   type RelationKind,
   VISIBILITIES,
@@ -27,6 +29,7 @@ export const classDiagramMermaidImporter: Importer<ClassDiagram> = {
   id: 'mermaid',
   label: 'Mermaid',
   filePatterns: MERMAID_FILE_PATTERNS,
+  accepts: ([file]) => /^classDiagram(-v2)?$/.test(mermaidKeyword(file?.content ?? '')),
   import([file]) {
     if (!file) throw new DiagramFormatError('There is no file to read.');
     return readClassDiagramMermaid(file.content, {
@@ -67,8 +70,12 @@ const MAX_NESTING = 20;
 /** Each nested namespace repeats the names around it, which has to end for the same reason. */
 const MAX_NESTED_NAME = 1000;
 
+/** An entity code, such as `#60;` or `#lt;`; at the start of a member it is no visibility `#`. */
+const ENTITY_AT_START = /^#(\d{1,7}|amp|lt|gt|quot|apos|nbsp|colon|semi);/;
+/** A member that says nothing but a name. */
+const BARE = /^[^\s:()=]+$/;
+
 // All patterns are sticky and cannot backtrack: each character fits one branch only.
-const SPACE = /[ \t\f\v\u00a0\ufeff]*/y;
 const NAME = /(?:[\p{L}\p{M}\p{N}_]|[-.](?=[\p{L}\p{N}_]))+/uy;
 const QUOTED = /"([^"]*)"/y;
 const BACKTICKED = /`([^`]+)`/y;
@@ -106,87 +113,6 @@ interface Link {
   readonly multiplicity: { readonly from: string; readonly to: string };
 }
 
-/** A position in one line of the source. */
-class Cursor {
-  at = 0;
-
-  constructor(
-    readonly text: string,
-    readonly line: number,
-  ) {
-    this.space();
-  }
-
-  space(): void {
-    this.match(SPACE);
-  }
-
-  match(pattern: RegExp): RegExpExecArray | null {
-    pattern.lastIndex = this.at;
-    const found = pattern.exec(this.text);
-    if (found) this.at = pattern.lastIndex;
-    return found;
-  }
-
-  take(token: string): boolean {
-    if (!this.text.startsWith(token, this.at)) return false;
-    this.at += token.length;
-    return true;
-  }
-
-  /** The word at the cursor if it is this one and no more of a name; spaces after it are skipped. */
-  keyword(word: string): boolean {
-    const end = this.at + word.length;
-    if (!this.text.startsWith(word, this.at)) return false;
-    if (end < this.text.length && !' \t\u00a0{"'.includes(this.text[end]!)) return false;
-    this.at = end;
-    this.space();
-    return true;
-  }
-
-  rest(): string {
-    const rest = this.text.slice(this.at).trim();
-    this.at = this.text.length;
-    return rest;
-  }
-
-  done(): boolean {
-    this.space();
-    return this.at >= this.text.length;
-  }
-
-  fail(problem: string, at = this.at): never {
-    const column = at + 1;
-    throw new DiagramFormatError(problem, [], {
-      line: this.line,
-      column,
-      endLine: this.line,
-      endColumn: column + 1,
-    });
-  }
-}
-
-/** Mermaid's entity codes, `#60;` and `#lt;`, back to their characters. */
-function decode(value: string): string {
-  return value.replace(/#(\d{1,7}|amp|lt|gt|quot|apos|nbsp|colon|semi);/g, (all, code: string) => {
-    const named: Record<string, string> = {
-      amp: '&',
-      lt: '<',
-      gt: '>',
-      quot: '"',
-      apos: "'",
-      nbsp: '\u00a0',
-      colon: ':',
-      semi: ';',
-    };
-    if (Object.hasOwn(named, code)) return named[code]!;
-    const point = Number(code);
-    return point <= 0x10ffff ? String.fromCodePoint(point) : all;
-  });
-}
-
-const clean = (raw: string): string => decode(raw.trim());
-
 /** `List~List~int~~` → `List<List<int>>`: a `~` before a name opens, any other closes. */
 function generics(value: string): string {
   let depth = 0;
@@ -205,23 +131,20 @@ function generics(value: string): string {
 /** A text in which `\n` and `<br>` break the line, as Mermaid draws it. */
 const multiline = (raw: string): string => decode(raw.replace(/\\n|<br\s?\/?>/gi, '\n').trim());
 
-class Reader {
-  private readonly lines: string[];
-  private next = 0;
-  /** No `}%%` is left in the lines to come. */
-  private unclosed = false;
+class Reader extends MermaidSource {
   private readonly classes = new Map<string, Draft>();
   private readonly packages = new Map<string, Namespace>();
   private readonly namespaces: Namespace[] = [];
   private readonly links: Link[] = [];
+  /** The attributes that are only a name, without a visibility: the values of an enumeration. */
+  private readonly bare = new Set<Attribute>();
   private readonly noted: { readonly key: string; readonly text: string }[] = [];
   private readonly found = new Set<Note>();
   private direction?: Direction;
-  private title = '';
   private description = '';
 
-  constructor(text: string) {
-    this.lines = text.replace(/^\ufeff/, '').split(/\r\n|\r|\n/);
+  protected settings(): void {
+    this.found.add('settings');
   }
 
   read(fallback: string): Imported<ClassDiagram> {
@@ -230,76 +153,6 @@ class Reader {
     const open = this.namespaces.length;
     if (open > 0) this.failAtEnd('The "}" of a namespace is missing');
     return { model: this.model(fallback), notes: this.notes() };
-  }
-
-  /** The next line that says something; comments and empty lines are skipped. */
-  private line(): Cursor | undefined {
-    while (this.next < this.lines.length) {
-      const cursor = this.load();
-      if (!cursor.done() && !cursor.take('%%')) return cursor;
-    }
-    return undefined;
-  }
-
-  /** The next line, which has to exist, without its directives. */
-  private load(): Cursor {
-    this.blankDirectives(this.next);
-    return new Cursor(this.lines[this.next]!, ++this.next);
-  }
-
-  /**
-   * Mermaid takes `%%{init: …}%%` out of the text before it reads it, wherever it stands. Spaces in
-   * its place keep the columns; what follows one of several lines is read as a line of its own.
-   */
-  private blankDirectives(index: number): void {
-    const text = this.lines[index]!;
-    let start = text.indexOf('%%{');
-    if (start < 0) return;
-    const parts: string[] = [];
-    let from = 0;
-    while (start >= 0) {
-      parts.push(text.slice(from, start));
-      const close = text.indexOf('}%%', start);
-      if (close < 0) {
-        const last = this.directiveEnd(index + 1);
-        if (last === undefined) {
-          // In a comment it is only text.
-          if (/^\s*%%(?!\{)/.test(text)) return;
-          return new Cursor(text, index + 1).fail('The "}%%" of the directive is missing', 0);
-        }
-        this.lines.fill('', index + 1, last);
-        const end = this.lines[last]!.indexOf('}%%') + 3;
-        this.lines[last] = ' '.repeat(end) + this.lines[last]!.slice(end);
-        from = text.length;
-        break;
-      }
-      from = close + 3;
-      parts.push(' '.repeat(from - start));
-      start = text.indexOf('%%{', from);
-    }
-    parts.push(text.slice(from));
-    this.lines[index] = parts.join('');
-    this.found.add('settings');
-  }
-
-  /** The first line from `index` on with a `}%%`. That there is none is searched for only once. */
-  private directiveEnd(index: number): number | undefined {
-    if (this.unclosed) return undefined;
-    for (let at = index; at < this.lines.length; at++) {
-      if (this.lines[at]!.includes('}%%')) return at;
-    }
-    this.unclosed = true;
-    return undefined;
-  }
-
-  /** The end of a statement, after which only a comment may stand on the line. */
-  private end(cursor: Cursor): void {
-    if (!cursor.done() && !cursor.take('%%')) cursor.fail('Unexpected text');
-  }
-
-  private failAtEnd(problem: string): never {
-    const last = this.lines.at(-1) ?? '';
-    return new Cursor(last, this.lines.length).fail(problem, last.length);
   }
 
   private header(): void {
@@ -311,25 +164,12 @@ class Reader {
     if (!cursor) this.failAtEnd('There is no "classDiagram"');
     const start = cursor.at;
     if (!cursor.keyword('classDiagram') && !cursor.keyword('classDiagram-v2')) {
-      cursor.fail('Only class diagrams are read; "classDiagram" is expected here', start);
+      cursor.fail(
+        'Only class and sequence diagrams are read; "classDiagram" or "sequenceDiagram" is expected here',
+        start,
+      );
     }
     this.end(cursor);
-  }
-
-  /** Of the settings before the diagram only the title is kept; the others are noted. */
-  private frontmatter(first: Cursor): void {
-    while (this.next < this.lines.length) {
-      const line = this.lines[this.next++]!;
-      if (line.trim() === '---') return;
-      if (line.startsWith('title:')) {
-        const title = line.slice('title:'.length).trim();
-        const quoted = title.length > 1 && /^["']/.test(title) && title.endsWith(title[0]!);
-        this.title = quoted ? title.slice(1, -1) : title;
-      } else if (line.trim() && !line.trim().startsWith('#')) {
-        this.found.add('settings');
-      }
-    }
-    first.fail('The closing "---" is missing');
   }
 
   private statement(cursor: Cursor): void {
@@ -379,24 +219,6 @@ class Reader {
       this.end(cursor);
     } else {
       this.relationOrMember(cursor);
-    }
-  }
-
-  /** The text between `accDescr {` and `}`, on as many lines as it takes. */
-  private block(first: Cursor): string {
-    const parts: string[] = [];
-    let cursor = first;
-    while (true) {
-      const close = cursor.text.indexOf('}', cursor.at);
-      if (close >= 0) {
-        parts.push(cursor.text.slice(cursor.at, close));
-        cursor.at = close + 1;
-        this.end(cursor);
-        return clean(parts.join('\n'));
-      }
-      parts.push(cursor.rest());
-      if (this.next >= this.lines.length) this.failAtEnd('The "}" of "accDescr" is missing');
-      cursor = this.load();
     }
   }
 
@@ -580,7 +402,9 @@ class Reader {
       return;
     }
     let rest = line;
-    const sign = VISIBILITIES.find((v) => rest.startsWith(v));
+    const sign = ENTITY_AT_START.test(rest)
+      ? undefined
+      : VISIBILITIES.find((v) => rest.startsWith(v));
     const visibility: Visibility = sign ?? '+';
     if (sign) rest = rest.slice(1);
     const open = rest.indexOf('(');
@@ -603,6 +427,7 @@ class Reader {
       return;
     }
     rest = this.classifiers(rest.trim(), 'end');
+    const bare = !sign && BARE.test(rest);
     let name: string;
     let type = '';
     // A default value, `= …`, stays with the type as UML writes it; a `:` in it belongs to it.
@@ -625,7 +450,9 @@ class Reader {
     }
     name = clean(generics(name));
     if (!name) cursor.fail('The member has no name', at);
-    draft.attributes.push({ visibility, name, type: clean(generics(type)) });
+    const attribute = { visibility, name, type: clean(generics(type)) };
+    if (bare) this.bare.add(attribute);
+    draft.attributes.push(attribute);
   }
 
   /** Takes `*` and `$` off one side of a text, and notes them. */
@@ -777,13 +604,17 @@ class Reader {
     const classes = drafts.map((draft) => {
       const own = id(draft.key);
       classIds.set(draft.key, own);
+      const enumeration = ENUMERATION_STEREOTYPES.includes(draft.stereotype?.toLowerCase() ?? '');
+      const isValue = (attribute: Attribute) => enumeration && this.bare.has(attribute);
+      const values = draft.attributes.filter(isValue).map(({ name }) => name);
       return {
         id: own,
         name: draft.name + draft.generic,
         ...(draft.package && { package: packageIds.get(draft.package)! }),
         ...(draft.stereotype !== undefined && { stereotype: draft.stereotype }),
         ...(draft.abstract && { abstract: true }),
-        attributes: draft.attributes,
+        ...(values.length > 0 && { values }),
+        attributes: draft.attributes.filter((attribute) => !isValue(attribute)),
         methods: draft.methods,
         ...(draft.notes.length > 0 && { notes: draft.notes }),
       };
@@ -830,20 +661,6 @@ class Reader {
       .filter((note) => this.found.has(note))
       .map((note) => NOTES[note]);
   }
-}
-
-/** Ids that no element has yet; a number is added to one that is taken. */
-function ids(): (wanted: string) => string {
-  const used = new Set<string>();
-  const counts = new Map<string, number>();
-  return (wanted) => {
-    let result = wanted;
-    let n = counts.get(wanted) ?? 1;
-    while (used.has(result)) result = `${wanted}-${++n}`;
-    counts.set(wanted, n);
-    used.add(result);
-    return result;
-  };
 }
 
 function count(text: string, char: string): number {

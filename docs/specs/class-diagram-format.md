@@ -72,11 +72,27 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `package` | no | the `id` of a package |
 | `stereotype` | no | text without the guillemets, e.g. `interface` |
 | `abstract` | no | `true` or `false`; `false` is not written |
+| `values` | no | the values of an enumeration: list of texts, none of them empty |
 | `attributes` | no | list of `visibility` (required), `name` (required), `type` |
 | `methods` | no | list of `visibility` (required), `name` (required), `params`, `returns` |
 | `notes` | no | list of texts, none of them empty |
 | `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
 | `position` | no | `x` and `y`, the top-left corner |
+
+The `values` of an enumeration have no visibility; they are shown in a part below the name, in the order of the file.
+
+```yaml
+kind: class-diagram
+version: 1
+name: Order states
+classes:
+  - id: status
+    name: Status
+    stereotype: enumeration
+    values:
+      - OPEN
+      - PAID
+```
 
 `visibility` is `+` (public), `-` (private), `#` (protected) or `~` (package). Write `"-"`, `"#"` and `"~"` in quotes: without them YAML reads something else. `params` is the text between the parentheses, e.g. `"id: string, count: number"`.
 
@@ -113,6 +129,8 @@ A diagram that can be read may still have mistakes. They are findings: they name
 | two classes of a package have the same name | warning | `duplicate-class-name` | `classes[i].name` of each but the first |
 | a realization leads to a class without the stereotype `interface` | warning | `realization-of-non-interface` | `relations[i]` |
 | a package has no classes | info | `empty-package` | `packages[i]` |
+| a value appears twice in a class | warning | `duplicate-value` | `classes[i].values[j]` of each but the first |
+| a class has values and its stereotype is not `enumeration` or `enum` | warning | `values-without-enumeration` | `classes[i].values` |
 
 Classes without a `package` are not compared by name. Classes that are all tied into one another by inheritance give one finding, at the first of their relations.
 

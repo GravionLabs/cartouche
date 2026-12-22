@@ -1,10 +1,12 @@
 import type { DiagramKind } from '@gravionlabs/cartouche-format';
 import { carrySequenceElements } from './carry';
+import { renderSequenceDiagramDiffSvg } from './compare';
 import { diffSequenceDiagrams } from './diff';
 import { sequenceElements } from './elements';
 import { layoutSequenceDiagram, type SequenceDiagramLayout } from './layout';
 import { renderSequenceDiagramMarkdown } from './markdown';
 import { renderSequenceDiagramMermaid } from './mermaid';
+import { sequenceDiagramMermaidImporter } from './mermaid-read';
 import { SEQUENCE_DIAGRAM_KIND, SEQUENCE_DIAGRAM_VERSION, type SequenceDiagram } from './model';
 import { parseSequenceDiagram } from './parse';
 import { serializeSequenceDiagram, serializeSequenceDiagramJson } from './serialize';
@@ -47,8 +49,10 @@ export const sequenceDiagramKind: DiagramKind<SequenceDiagram, SequenceDiagramLa
 
   carry: carrySequenceElements,
   diff: diffSequenceDiagrams,
+  diffSvg: renderSequenceDiagramDiffSvg,
 
   svg: renderSequenceDiagramSvg,
+  importers: [sequenceDiagramMermaidImporter],
   exporters: [
     {
       id: 'mermaid',

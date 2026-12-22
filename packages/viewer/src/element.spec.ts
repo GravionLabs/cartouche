@@ -6,7 +6,7 @@ import {
   type DiagramSelectDetail,
 } from './element';
 import type { ViewerError } from './load';
-import { classes, sequence } from './testing';
+import { classes, entities, sequence } from './testing';
 
 defineCartoucheDiagram();
 
@@ -63,6 +63,7 @@ describe('loading', () => {
     for (const [source, kind, label] of [
       [classes, 'class-diagram', 'class diagram: Shop'],
       [sequence, 'sequence-diagram', 'sequence diagram: Order'],
+      [entities, 'er-diagram', 'entity-relationship diagram: Shop'],
     ] as const) {
       const element = create({ source });
       expect(await next(element, 'load')).toEqual({ kind });
@@ -419,5 +420,20 @@ describe('several elements', () => {
     click(hit(first, 'order'));
     expect(transform(second)).toBe(before);
     expect(second.selection).toBeNull();
+  });
+});
+
+describe('an entity-relationship diagram', () => {
+  it('is drawn light and dark, and its entities and relationships can be picked', async () => {
+    const element = await loaded({ source: entities });
+
+    expect(hit(element, 'customer').getAttribute('aria-label')).toBe('entity Customer');
+    expect(hit(element, 'places').getAttribute('aria-label')).toBe(
+      'relationship places from Customer to Order',
+    );
+    expect(hit(element, 'places').querySelector('path')).not.toBeNull();
+    // A theme color is named for the CSS of the theme; one of the file stays as it is.
+    expect(find(element, 'svg.drawing [data-fill="card"]')).not.toBeNull();
+    expect(find(element, 'svg.drawing [fill="#aa5500"]')?.hasAttribute('data-fill')).not.toBe(true);
   });
 });

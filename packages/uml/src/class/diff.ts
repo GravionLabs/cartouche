@@ -70,12 +70,15 @@ export function diffClassDiagrams(
         ...fieldChanges(classFields(old), classFields(now)),
         ...moved({ position: old.position }, { position: now.position }),
       ]),
-      ...members('attribute', now, old.attributes, now.attributes, formatAttribute, ({ name }) =>
-        content(name),
+      ...members(
+        'attribute',
+        now,
+        old.attributes,
+        now.attributes,
+        formatAttribute,
+        attributeSignature,
       ),
-      ...members('method', now, old.methods, now.methods, formatMethod, ({ name, params }) =>
-        content([name, params]),
-      ),
+      ...members('method', now, old.methods, now.methods, formatMethod, methodSignature),
     ],
   );
   list('relation', byId(from.relations, to.relations), relationName, (old, now) =>
@@ -90,6 +93,21 @@ export function diffClassDiagrams(
   return { changes, positionsChanged };
 }
 
+export const attributeSignature = ({ name }: Attribute): string => content(name);
+export const methodSignature = ({ name, params }: Method): string => content([name, params]);
+
+/** The members of a class in its two states, paired by their signature, then by their name. */
+export function matchMembers<T extends Attribute | Method>(
+  from: readonly T[],
+  to: readonly T[],
+  signature: (member: T) => string,
+): Pairs<T> {
+  const exact = pair(from, to, signature);
+  // What is left is told by its name: a method whose parameters changed.
+  const named = pair(exact.removed, exact.added, ({ name }) => name);
+  return { removed: named.removed, added: named.added, kept: [...exact.kept, ...named.kept] };
+}
+
 /** The changes of the attributes or methods of a class, each named `Class.member`. */
 function members<T extends Attribute | Method>(
   element: 'attribute' | 'method',
@@ -99,9 +117,7 @@ function members<T extends Attribute | Method>(
   format: (member: T) => string,
   signature: (member: T) => string,
 ): ElementChange[] {
-  const exact = pair(from, to, signature);
-  // What is left is told by its name: a method whose parameters changed.
-  const named = pair(exact.removed, exact.added, ({ name }) => name);
+  const { removed, added, kept } = matchMembers(from, to, signature);
   const name = (member: T) => `${owner.name}.${member.name}`;
   const entry = (change: 'added' | 'removed', member: T): ElementChange => ({
     change,
@@ -111,9 +127,9 @@ function members<T extends Attribute | Method>(
     id: owner.id,
   });
   return [
-    ...named.removed.map((member) => entry('removed', member)),
-    ...named.added.map((member) => entry('added', member)),
-    ...[...exact.kept, ...named.kept].flatMap(([old, now]) =>
+    ...removed.map((member) => entry('removed', member)),
+    ...added.map((member) => entry('added', member)),
+    ...kept.flatMap(([old, now]) =>
       changed(element, name(now), owner.id, fieldChanges({ ...old }, { ...now })),
     ),
   ];
@@ -133,6 +149,7 @@ const classFields = (c: Class) => ({
   package: c.package,
   stereotype: c.stereotype,
   abstract: c.abstract ?? false,
+  values: c.values,
   notes: c.notes,
   color: c.color,
 });

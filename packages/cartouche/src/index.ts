@@ -36,7 +36,9 @@ export {
 export {
   classDiagramKind,
   diffClassDiagrams,
+  renderClassDiagramDiffSvg,
   diffSequenceDiagrams,
+  renderSequenceDiagramDiffSvg,
   layoutClassDiagram,
   parseClassDiagram,
   renderClassDiagramMarkdown,
@@ -69,6 +71,31 @@ export {
   type SequenceItem,
   type Visibility,
 } from '@gravionlabs/cartouche-uml';
-export { diffDocuments, DiffError, type DiffInput, type DocumentDiff } from './diff';
+export {
+  erDiagramKind,
+  layoutErDiagram,
+  parseErDiagram,
+  renderErDiagramMarkdown,
+  renderErDiagramMermaid,
+  serializeErDiagram,
+  validateErDiagram,
+  type Attribute as ErAttribute,
+  type Cardinalities,
+  type Cardinality,
+  type Entity,
+  type ErDiagram,
+  type ErDiagramLayout,
+  type ErFinding,
+  type ErFindingCode,
+  type Relationship,
+} from '@gravionlabs/cartouche-er';
+export {
+  diffDocuments,
+  DiffError,
+  drawDocumentDiff,
+  type DiffDrawing,
+  type DiffInput,
+  type DocumentDiff,
+} from './diff';
 export { kindRegistry } from './kinds';
 export { lintDocument, type LocatedFinding } from './lint';

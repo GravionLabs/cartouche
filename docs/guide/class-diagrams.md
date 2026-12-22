@@ -15,7 +15,7 @@ Choose **New…** and take **Empty** or one of the samples. **Open…** opens a 
 
 **Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `classDiagram`. It becomes a new, unsaved class diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
-Classes, their members, stereotypes and `abstract`, namespaces as packages, notes on a class, the direction and the relations with labels and multiplicities are read. A notice says what was left out or read differently:
+Classes, their members, stereotypes and `abstract`, the values of an enumeration (members that are only a name, without a visibility), namespaces as packages, notes on a class, the direction and the relations with labels and multiplicities are read. A notice says what was left out or read differently:
 
 - styles, links, callbacks and notes that belong to no class
 - settings: `%%{init: …}%%` directives, `hide empty members box` and everything in the frontmatter but the title
@@ -31,6 +31,7 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 
 - **Add a class** with **Add class** in the toolbar below the canvas, or press `N` to add one beside the selected class. **Add package** adds a package.
 - **Rename** a class or package with a double click on its name, with `F2`, or in the inspector. The field opens with the name selected: `Enter` keeps what you type, `Escape` or an empty name keeps the old one. A double click does nothing while the document is locked.
+- **Edit a line on the card** with a double click on an attribute, a method, a note, the stereotype or a value of an enumeration. A member is edited as one line, such as `+total: Money` or `+pay(amount: Money): void`. `Enter` or leaving the field keeps what you type, `Escape` keeps the old text; in a note, `Shift+Enter` starts a new line. An attribute typed as a method moves to the methods, and the other way round. An empty text removes the line, and `Ctrl+Z` brings it back. When a member cannot be read, `Enter` leaves the field open and says why; leaving the field then keeps the old member. Nothing opens while the document is locked.
 - **Move** a class by dragging it, or with `Alt` and an arrow key. A class that is moved into or out of a package changes its package.
 - **Relate** two classes by dragging from the dot of one to the other, or with `C` and the arrow keys. The editor then asks for the kind.
 - **Delete** the selection with `Delete`. `Ctrl+Z` brings it back.
@@ -46,7 +47,7 @@ The six kinds are association, dependency, inheritance, aggregation, composition
 
 The inspector on the right appears when something is selected, and shows it. The name and description of the diagram are in the card at the top left, its direction and spacing in the layout menu of the toolbar.
 
-- **Class:** name, stereotype, abstract, package, color, attributes, methods and notes. A new member is typed as one line, such as `+total: Money` or `-add(line: OrderLine): void`, then `Enter`.
+- **Class:** name, stereotype, abstract, package, color, values, attributes, methods and notes. A new member is typed as one line, such as `+total: Money` or `-add(line: OrderLine): void`, then `Enter`. A class with the stereotype `enumeration` or `enum` also has its **Values**: type one and press `Enter`, change it in its field, and move or remove it with the buttons beside it.
 - **Relation:** kind, both ends, label and the multiplicity at each end.
 - **Package:** name, layer and description.
 

@@ -48,6 +48,13 @@ async function drawRelation(page: Page, from: Locator, to: Locator): Promise<voi
   await page.locator('dialog button[data-kind="association"]').waitFor();
 }
 
+// The picture of the start page of the site and of the README.
+test('hero', async ({ page, appUrl }) => {
+  await openClassDiagram(page, appUrl);
+  await unhover(page);
+  await shots(page, 'hero');
+});
+
 test('start-page', async ({ page, appUrl }) => {
   await openApp(page, appUrl);
   await unhover(page);

@@ -1,4 +1,5 @@
 export { classDiagramKind } from './class/kind';
+export { renderClassDiagramDiffSvg } from './class/compare';
 export { diffClassDiagrams } from './class/diff';
 export { renderClassDiagramMarkdown } from './class/markdown';
 export { renderClassDiagramMermaid } from './class/mermaid';
@@ -32,17 +33,21 @@ export {
   type Relation,
   type RelationKind,
   type Visibility,
+  ENUMERATION_STEREOTYPES,
 } from './class/model';
 export { formatAttribute, formatMethod, parseMemberLine, type MemberLine } from './class/member';
 export { parseClassDiagram } from './class/parse';
 export { serializeClassDiagram } from './class/serialize';
 export {
   addAttribute,
+  addValue,
   addClass,
   addMethod,
   addPackage,
   addRelation,
   changeAttribute,
+  changeValue,
+  moveValue,
   changeClass,
   changeMethod,
   changePackage,
@@ -50,6 +55,7 @@ export {
   clearPositions,
   moveClass,
   removeAttribute,
+  removeValue,
   removeClass,
   removeMethod,
   removePackage,
@@ -69,9 +75,11 @@ export {
 export { validateClassDiagram, type ClassFinding, type ClassFindingCode } from './class/validate';
 export { textSize, THEMES, type SvgTheme } from '@gravionlabs/cartouche-drawing';
 export { sequenceDiagramKind } from './sequence/kind';
+export { renderSequenceDiagramDiffSvg } from './sequence/compare';
 export { diffSequenceDiagrams } from './sequence/diff';
 export { renderSequenceDiagramMarkdown } from './sequence/markdown';
 export { renderSequenceDiagramMermaid } from './sequence/mermaid';
+export { readSequenceDiagramMermaid } from './sequence/mermaid-read';
 export {
   PARTICIPANT_ICONS,
   SEQUENCE_MESSAGE_STYLES,

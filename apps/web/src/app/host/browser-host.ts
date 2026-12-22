@@ -144,7 +144,7 @@ export class BrowserHost implements Host {
       if (!handle) return null;
       // The user can pick any file in the dialog; a diagram is YAML and stays out of a JSON one.
       if (/\.json$/i.test(handle.name)) {
-        throw new HostError('other', `${handle.name} is a JSON file; save as *.uml.yaml.`);
+        throw new HostError('other', `${handle.name} is a JSON file; save it as a YAML file.`);
       }
       await write(handle, content);
       return new BrowserFileRef(handle.name, handle, content);

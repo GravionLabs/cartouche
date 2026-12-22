@@ -74,12 +74,14 @@ export function parseClassDiagram(text: string): ClassDiagram {
     classes: list(file['classes'], ['classes'], (item, at): Class => {
       const record = element(item, FIELDS.class, at);
       const notes = list(record['notes'], [...at, 'notes'], required);
+      const values = list(record['values'], [...at, 'values'], required);
       return compact<Class>({
         id: id(record, at),
         name: required(record['name'], [...at, 'name']),
         package: optional(record['package'], [...at, 'package']),
         stereotype: optional(record['stereotype'], [...at, 'stereotype']),
         abstract: flag(record['abstract'], [...at, 'abstract']),
+        values: values.length > 0 ? values : undefined,
         attributes: list(record['attributes'], [...at, 'attributes'], attribute),
         methods: list(record['methods'], [...at, 'methods'], method),
         notes: notes.length > 0 ? notes : undefined,

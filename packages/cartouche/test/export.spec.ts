@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDocument } from '@gravionlabs/cartouche-format';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -11,13 +11,17 @@ import { kindRegistry } from '../src/kinds';
 
 const packageDir = fileURLToPath(new URL('..', import.meta.url));
 const examples = fileURLToPath(new URL('../../../docs/examples/', import.meta.url));
-const samples = readdirSync(examples)
-  .filter((name) => name.endsWith('.uml.yaml'))
-  .map((name) => {
-    const file = join(examples, name);
-    const { kind, model } = openDocument(readFileSync(file, 'utf8'), kindRegistry);
-    return { name: name.replace('.uml.yaml', ''), file, kind, model };
-  });
+const shop = fileURLToPath(new URL('../../er/src/testing/shop.er.yaml', import.meta.url));
+const samples = [
+  ...readdirSync(examples)
+    .filter((name) => name.endsWith('.uml.yaml'))
+    .map((name) => join(examples, name)),
+  shop,
+].map((file) => {
+  const { kind, model } = openDocument(readFileSync(file, 'utf8'), kindRegistry);
+  const [name, ending] = basename(file).split(/\.(?=(?:uml|er)\.yaml$)/) as [string, string];
+  return { name, json: ending.replace('yaml', 'json'), file, kind, model };
+});
 
 let out: string;
 
@@ -49,7 +53,7 @@ it('has a sample of every registered kind', () => {
   );
 });
 
-describe.each(samples)('cartouche export of $name', ({ name, file, kind, model }) => {
+describe.each(samples)('cartouche export of $name', ({ name, json, file, kind, model }) => {
   it.each(['light', 'dark'] as const)('writes the SVG of its kind, %s', (theme) => {
     const target = `${name}.${theme}.svg`;
 
@@ -76,7 +80,7 @@ describe.each(samples)('cartouche export of $name', ({ name, file, kind, model }
   it.each([
     ['mermaid', 'mermaid', 'mmd'],
     ['md', 'markdown', 'md'],
-    ['json', 'json', 'uml.json'],
+    ['json', 'json', json],
   ])('writes %s with the exporter of its kind', async (to, id, extension) => {
     const target = `${name}.${extension}`;
 

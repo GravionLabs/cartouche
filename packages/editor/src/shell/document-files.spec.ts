@@ -67,10 +67,10 @@ describe('file actions of the shell', () => {
   let registry: DocumentRegistry;
   let files: DocumentFiles;
 
-  const setUp = async (abilities?: readonly HostAbility[]) => {
+  const setUp = async (abilities?: readonly HostAbility[], kinds = [editor]) => {
     host = new MemoryHost({ abilities, files: { [FILE]: text('a') } });
     TestBed.configureTestingModule({
-      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(editor)],
+      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(...kinds)],
     });
     registry = TestBed.inject(DocumentRegistry);
     files = TestBed.inject(DocumentFiles);
@@ -161,6 +161,37 @@ describe('file actions of the shell', () => {
     expect(alerts().join()).toContain(
       '"shop.mermaid" could not be opened: Line 2, column 3: Unexpected text',
     );
+  });
+
+  it.each([
+    ['other: x', 'second'],
+    ['anything else', 'first'],
+  ])('lets the content %j choose between kinds that import the same files', async (content, by) => {
+    const importing = (title: string, accepts?: Importer<Boxes>['accepts']) => ({
+      ...editor,
+      id: title,
+      load: async () => ({
+        ...(await boxEditor.load()),
+        kind: {
+          ...kind,
+          importers: [
+            {
+              ...importer,
+              accepts,
+              import: () => ({ model: { title, boxes: [] }, notes: [] }),
+            },
+          ],
+        },
+      }),
+    });
+    await setUp(undefined, [
+      importing('first'),
+      importing('second', ([file]) => file!.content.startsWith('other')),
+    ]);
+
+    await drop('shop.mmd', content);
+
+    expect(store().model()).toEqual({ title: by, boxes: [] });
   });
 
   it.each([

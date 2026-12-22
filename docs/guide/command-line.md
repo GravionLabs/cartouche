@@ -2,6 +2,8 @@
 
 The command `cartouche` checks diagrams, draws, converts and compares them, without a browser. Use it in CI and in documentation builds.
 
+It handles class and sequence diagrams (`*.uml.yaml`) and [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`); `diff` compares only the first two. Every command also takes the JSON form, `*.uml.json` or `*.er.json`. A folder is not searched: name files or a glob.
+
 ## Install
 
 Nothing is in a package registry yet, so build the command from a clone (Node 26 and [pnpm](https://pnpm.io/installation) to build, Node 22.17 or later to run):
@@ -22,10 +24,10 @@ Inside the clone, `node packages/cartouche/dist/cli.js` works without installing
 
 ```sh
 cartouche lint [--format text|json] <files or globs>
-cartouche lint "docs/**/*.uml.yaml"
+cartouche lint "docs/**/*.uml.yaml" "docs/**/*.er.yaml"
 ```
 
-Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--format json` gives `{ "findings": [...] }` for other tools. A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation) and [sequence diagrams](../specs/sequence-diagram-format.md#validation).
+Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--format json` gives `{ "findings": [...] }` for other tools. A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation), [sequence](../specs/sequence-diagram-format.md#validation) and [entity-relationship diagrams](../specs/er-diagram-format.md#validation).
 
 | Exit code | Meaning |
 | :-- | :-- |
@@ -38,6 +40,7 @@ Each finding is one line, `file:line:column: severity code: message`; nothing is
 ```sh
 cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]
 cartouche export shop.uml.yaml --to svg --out shop.svg
+cartouche export shop.er.yaml --to mermaid
 ```
 
 - Without `--out` the result goes to standard output. An existing file is replaced only with `--force`.
@@ -57,13 +60,13 @@ Between YAML and JSON nothing of the diagram is lost, but comments, anchors and 
 
 ### Mermaid
 
-`convert` also reads a Mermaid class diagram: a `*.mmd` or `*.mermaid` file, or a `*.md` or `*.markdown` file with exactly one Mermaid block.
+`convert` also reads a Mermaid class or sequence diagram: a `*.mmd` or `*.mermaid` file, or a `*.md` or `*.markdown` file with exactly one Mermaid block.
 
 ```sh
 cartouche convert diagram.mmd --to yaml --out diagram.uml.yaml
 ```
 
-What Cartouche has no place for is left out and named on standard error; [the guide](class-diagrams.md#from-mermaid) lists it. A syntax error is reported with its line and column and ends with `1`, as does a Markdown file with no or several Mermaid blocks.
+What Cartouche has no place for is left out and named on standard error; the guides of [class diagrams](class-diagrams.md#from-mermaid) and [sequence diagrams](sequence-diagrams.md#from-mermaid) list it. A syntax error is reported with its line and column and ends with `1`, as does a Markdown file with no or several Mermaid blocks.
 
 ## Compare
 
@@ -82,11 +85,30 @@ changed attribute "Order.total": type "number" → "Money"
 
 Elements are matched by their id, so a renamed class is one change, and a changed id is a removed and an added element. The order of participants and messages counts; that of classes does not. `--positions` lists changed positions instead of counting them. The data of `--format json` is described in the [README of the package](../../packages/cartouche/README.md).
 
+### As a picture
+
+```sh
+cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force] [--exit-zero]
+git show main:shop.uml.yaml | cartouche diff - shop.uml.yaml --to svg --out changes.svg
+```
+
+Draws the new diagram with what was removed put back, so that both states are in one picture:
+
+| Mark | Color | Sign | Line |
+| :-- | :-- | :-- | :-- |
+| added | green | plus | solid |
+| removed | red | minus | dashed |
+| changed | amber | wave | solid |
+
+The rest is muted, and a legend below the drawing names the signs. In a class card a changed attribute or method is marked by itself, in a sequence diagram a single message. A removed element stands where it was; without a position, or when something new stands there now, the layout places it. Where a card that shows its removed members would cover something, what is below it or to its right moves on to make room. A removed message has no effect on activations and lifelines. The text alternative of the picture lists the changes. Without a difference the picture is that of `export`. A class that only moved is not marked.
+
+`--out`, `--theme` and `--force` work as for `export`; `--format` and `--positions` belong to the words. The exit codes are the same as without `--to`: the picture is written also when the command ends with `1`.
+
 | Exit code | Meaning |
 | :-- | :-- |
 | `0` | no difference; with `--exit-zero` also a difference |
 | `1` | a difference |
-| `2` | wrong use, an unreadable diagram or two different kinds |
+| `2` | wrong use, an unreadable diagram, two different kinds or a picture that cannot be drawn |
 
 ## In GitHub Actions
 
