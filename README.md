@@ -8,6 +8,21 @@ A UML diagram editor for class and sequence diagrams that are kept in git as sma
 
 **Status: early.** The web app creates, opens, shows and saves class and sequence diagrams. In a class diagram you can move and delete classes and packages, in a sequence diagram reorder and delete participants and messages, put messages into fragments or take them out, and add and remove notes. In a class diagram you can also draw relations, and edit everything in the inspector: classes with their members, relations, packages and the diagram. In a sequence diagram you can also add participants, draw messages from lifeline to lifeline or with a plus between two rows, rename in place with F2, and edit participants, messages, fragments and notes in the inspector. The file formats and much of the logic behind the editor exist and are tested.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/guide/class-inspector-dark.png">
+  <img src="docs/images/guide/class-inspector-light.png" alt="A class diagram in the editor, with the inspector of the class Order">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/guide/sequence-fragment-dark.png">
+  <img src="docs/images/guide/sequence-fragment-light.png" alt="A sequence diagram in the editor, with loop, alt and opt fragments">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/guide/source-panel-dark.png">
+  <img src="docs/images/guide/source-panel-light.png" alt="A class diagram next to its YAML in the source panel">
+</picture>
+
 ## What works today
 
 | Part | State |

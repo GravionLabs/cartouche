@@ -37,6 +37,7 @@ Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
 | `pnpm lint` | oxlint, then the lint probe |
 | `pnpm typecheck`, `pnpm build`, `pnpm test` | run in every package that has the script |
 | `pnpm --filter @gravionlabs/cartouche-web e2e` | the [browser tests](apps/web/e2e/) against the built app (`pnpm build` first); once before: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium` |
+| `pnpm --filter @gravionlabs/cartouche-web capture` | takes the [pictures of the guide](docs/images/guide/) anew with [a script](apps/web/capture/); needs the Chromium of the browser tests, and `ffmpeg` for the GIF, which is skipped without it |
 | `pnpm perf` | the benchmarks (`*.perf.ts`) against [their budgets](docs/specs/performance-budgets.md); `pnpm test` does not run them |
 | `pnpm --filter @gravionlabs/cartouche-format test` | the tests of one package |
 

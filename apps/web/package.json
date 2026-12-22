@@ -10,7 +10,8 @@
     "build": "node prepare.mjs && ng build",
     "test": "node prepare.mjs && vitest run prune-css.test.mjs && ng test --no-watch",
     "e2e": "node e2e/check-browser.mjs && playwright test -c e2e",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json && tsc --noEmit -p e2e"
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json && tsc --noEmit -p e2e && tsc --noEmit -p capture",
+    "capture": "pnpm run build && playwright test -c capture"
   },
   "dependencies": {
     "@angular/cdk": "^22.3.0",
@@ -37,7 +38,9 @@
     "@playwright/test": "~1.66.0",
     "@types/node": "^26.6.12",
     "axe-core": "^4.14.1",
+    "dejavu-fonts-ttf": "^2.37.3",
     "jsdom": "^31.0.1",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   }
