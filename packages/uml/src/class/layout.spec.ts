@@ -257,6 +257,73 @@ describe('layoutClassDiagram', () => {
     expectApart([a!, beside!, under!, n!]);
   });
 
+  it('places past its own placed classes too what fits neither beside nor below them', () => {
+    const attributes = Array.from({ length: 25 }, () => ({
+      visibility: '-' as const,
+      name: 'x',
+      type: 'int',
+    }));
+    const diagram = aDiagram({
+      packages: [{ id: 'p', name: 'p' }],
+      classes: [
+        aClass('a', { package: 'p', position: { x: 0, y: 0 }, attributes }),
+        aClass('o', { position: { x: 190, y: 0 } }),
+        aClass('n', { package: 'p', name: 'n'.repeat(50) }),
+      ],
+    });
+    const { elements } = layoutClassDiagram(diagram);
+    const [a, o, n] = ['a', 'o', 'n'].map((id) => elements.get(id)!);
+    expect(n!.y).toBeGreaterThan(a!.y + a!.height);
+    expectApart([a!, o!, n!]);
+  });
+
+  it('keeps the hierarchy inside a package with a given size', () => {
+    const diagram = aDiagram({
+      packages: [{ id: 'p', name: 'P', size: { width: 1000, height: 1000 } }],
+      classes: [aClass('child', { package: 'p' }), aClass('parent', { package: 'p' })],
+      relations: [relation('r', 'child', 'parent', 'inheritance')],
+    });
+    const { elements } = layoutClassDiagram(diagram);
+    const [p, child, parent] = ['p', 'child', 'parent'].map((id) => elements.get(id)!);
+    expect(p).toMatchObject({ width: 1000, height: 1000 });
+    expect(parent!.y + parent!.height).toBeLessThan(child!.y);
+    expect(contains(p!, child!)).toBe(true);
+    expect(contains(p!, parent!)).toBe(true);
+  });
+
+  it('keeps the hierarchy beside the placed classes of a package with a given size', () => {
+    const diagram = aDiagram({
+      packages: [
+        { id: 'p', name: 'P', position: { x: 100, y: 50 }, size: { width: 1000, height: 1000 } },
+      ],
+      classes: [
+        aClass('a', { package: 'p', position: { x: 124, y: 82 } }),
+        aClass('child', { package: 'p' }),
+        aClass('parent', { package: 'p' }),
+      ],
+      relations: [relation('r', 'child', 'parent', 'inheritance')],
+    });
+    const { elements } = layoutClassDiagram(diagram);
+    const [p, a, child, parent] = ['p', 'a', 'child', 'parent'].map((id) => elements.get(id)!);
+    expect(parent!.y + parent!.height).toBeLessThan(child!.y);
+    expect(contains(p!, child!)).toBe(true);
+    expect(contains(p!, parent!)).toBe(true);
+    expectApart([a!, child!, parent!]);
+  });
+
+  it('packs into a given size the classes whose hierarchy does not fit', () => {
+    const diagram = aDiagram({
+      packages: [{ id: 'p', name: 'P', size: { width: 400, height: 100 } }],
+      classes: [aClass('child', { package: 'p' }), aClass('parent', { package: 'p' })],
+      relations: [relation('r', 'child', 'parent', 'inheritance')],
+    });
+    const { elements } = layoutClassDiagram(diagram);
+    const [p, child, parent] = ['p', 'child', 'parent'].map((id) => elements.get(id)!);
+    expect(contains(p!, child!)).toBe(true);
+    expect(contains(p!, parent!)).toBe(true);
+    expectApart([child!, parent!]);
+  });
+
   it('gives a relation to an unknown class no rectangle', () => {
     const diagram = aDiagram({
       classes: [aClass('a', { package: 'nowhere' })],

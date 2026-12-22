@@ -114,7 +114,7 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
         continue;
       }
       // Into the room of a given size; if that is too small, as without a size.
-      const packed = p.size && pack({ x: 0, y: 0, ...p.size }, unplaced, sizes, []);
+      const packed = p.size && fit({ x: 0, y: 0, ...p.size }, unplaced, sizes, [], inner.nodes);
       const places: ReadonlyMap<string, Point> =
         packed ??
         new Map(
@@ -140,7 +140,7 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
 
     const fixed = placed.map((c) => classes.get(c.id)!);
     // Into the free room of a given size; if that is too small, as without a size.
-    const packed = p?.size && pack(around(p, fixed), unplaced, sizes, fixed);
+    const packed = p?.size && fit(around(p, fixed), unplaced, sizes, fixed, inner.nodes);
     if (packed) {
       for (const [id, rect] of packed) classes.set(id, rect);
     } else {
@@ -204,7 +204,7 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
 /**
  * The places for the unplaced classes of a block with a given position: beside its placed classes
  * (or at the corner of its placed package), else below them, where neither they nor the grown
- * package cover anything of another block. If both are taken, below everything of the others.
+ * package cover anything of another block. If both are taken, below everything that has a place.
  */
 function freePlace(
   p: Package | undefined,
@@ -236,7 +236,32 @@ function freePlace(
     }
   }
   // The head of a package without a position reaches above its classes.
-  return at({ x: (rest[0] ?? beside!).x, y: bottom(union(others)) + gap + PACKAGE_HEAD });
+  return at({
+    x: (rest[0] ?? beside!).x,
+    y: bottom(union([...others, ...fixed])) + gap + PACKAGE_HEAD,
+  });
+}
+
+/**
+ * Places the classes into the free room of the box of a package: as dagre arranged them when that
+ * fits as a whole, else one after the other; `undefined` when they do not fit either way.
+ */
+function fit(
+  box: Rect,
+  classes: readonly Class[],
+  sizes: ReadonlyMap<string, Size>,
+  fixed: readonly Rect[],
+  arranged: ReadonlyMap<string, Rect>,
+): Map<string, Rect> | undefined {
+  if (classes.length > 1) {
+    const whole = union([...arranged.values()]);
+    const found = pack(box, [{ id: 'whole' }], new Map([['whole', whole]]), fixed)?.get('whole');
+    if (found) {
+      const shift = { x: found.x - whole.x, y: found.y - whole.y };
+      return new Map([...arranged].map(([id, rect]) => [id, { ...rect, ...add(rect, shift) }]));
+    }
+  }
+  return pack(box, classes, sizes, fixed);
 }
 
 /**
@@ -245,7 +270,7 @@ function freePlace(
  */
 function pack(
   box: Rect,
-  classes: readonly Class[],
+  classes: readonly Pick<Class, 'id'>[],
   sizes: ReadonlyMap<string, Size>,
   fixed: readonly Rect[],
 ): Map<string, Rect> | undefined {
