@@ -31,6 +31,7 @@ import type {
   CanvasRelink,
 } from '../../canvas/canvas-model';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
@@ -67,6 +68,7 @@ const RENAME = shortcutById('rename')!;
     Canvas,
     CanvasGroupTemplate,
     CanvasNodeTemplate,
+    CoversCanvas,
     HxButton,
     RelationChoice,
     RelationLegend,

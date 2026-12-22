@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 import { FCanvasComponent, FZoomDirective } from '@foblex/flow';
 import { classDiagramKind, parseClassDiagram, type ClassDiagram } from '@gravionlabs/cartouche-uml';
 import { Canvas } from '../../canvas/canvas';
+import { CanvasControls } from '../../canvas/canvas-controls';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
 import { provideEditorKinds } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
@@ -158,6 +159,21 @@ describe('class diagram editor', () => {
     expect(accent('Line')).toBe('#8a2be2');
     expect(accent('Clock')).toBe('var(--h-primary-color)');
     expect(node('Line').querySelector('.name.abstract')).not.toBeNull();
+  });
+
+  it('tells the canvas what floats over it, as long as it is there', async () => {
+    const document = await open();
+    const controls = document.injector.get(CanvasControls);
+    const legend = element.querySelector('cx-relation-legend')!;
+    const minimap = element.querySelector('f-minimap')!;
+    expect([...controls['panels']]).toEqual(expect.arrayContaining([legend, minimap]));
+
+    document.store.apply((diagram) => ({ ...(diagram as ClassDiagram), relations: [] }));
+    await settle();
+
+    expect([...controls['panels']]).not.toContain(legend);
+    fixture.destroy();
+    expect([...controls['panels']]).not.toContain(minimap);
   });
 
   it('names every element for screen readers', async () => {
