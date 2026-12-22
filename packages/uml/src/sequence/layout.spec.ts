@@ -187,6 +187,32 @@ describe('layoutSequenceDiagram', () => {
     expectApart([c, elements.get('first')!, elements.get('make')!, elements.get('end')!]);
   });
 
+  it.each(['participant', 'actor'] as const)(
+    'starts the activation of a created %s below its head',
+    (kind) => {
+      const { activations, elements, lifelines, routes } = layoutSequenceDiagram(
+        aDiagram(
+          [
+            message('make', 'a', 'b', { kind: 'create', activate: true }),
+            message('done', 'b', 'a', { kind: 'reply' }),
+          ],
+          {
+            participants: [
+              { id: 'a', name: 'a', kind: 'participant' },
+              { id: 'b', name: 'b', kind },
+            ],
+          },
+        ),
+      );
+      expect(activations).toHaveLength(1);
+      const { rect } = activations[0]!;
+      expect(rect.y).toBe(lifelines.get('b')!.top);
+      expect(rect.y + rect.height).toBe(routes.get('done')![0]!.y);
+      expect(rect.height).toBeGreaterThan(0);
+      expect(overlap(rect, elements.get('b')!)).toBe(false);
+    },
+  );
+
   const reply = (id: string) => message(id, 'b', 'a', { kind: 'reply' });
   const destroy = (id: string) => message(id, 'a', 'c', { kind: 'destroy' });
 

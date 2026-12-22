@@ -194,7 +194,8 @@ export function layoutSequenceDiagram(diagram: SequenceDiagram): SequenceDiagram
       }
     }
     const back = self ? top + LOOP_HEIGHT : arrow;
-    if (message.activate) open(to, back);
+    // A created participant can be active only below its head, where its lifeline starts.
+    if (message.activate) open(to, back + half);
     const end = border(to, self || side < 0 ? 1 : -1);
     if (kind === 'destroy') {
       for (const bar of stacks.get(to)!) close(bar, back);
