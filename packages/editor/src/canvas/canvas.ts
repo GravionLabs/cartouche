@@ -66,7 +66,10 @@ interface Anchor extends CanvasPoint {
   readonly type: 'source' | 'target';
 }
 
-/** Arrows, Space to move, Delete and select all; zoom keys are those of the toolbar. */
+/**
+ * Arrows, Space to move, Delete and select all. The zoom keys of f-flow stay off: the toolbar
+ * listens for those of the list of shortcuts, and both would zoom twice.
+ */
 const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [] } };
 
 /**

@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { type Finding, SEVERITIES } from '@gravionlabs/cartouche-format';
+import { type Finding, SEVERITIES } from '@gravionlabs/cartouche-format/finding';
 import { HxButton, HxTooltip } from '@gravionlabs/helix-ui';
 import { CanvasControls } from '../canvas/canvas-controls';
 import type { OpenDocument } from '../documents/document-registry';

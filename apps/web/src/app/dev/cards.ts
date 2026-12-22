@@ -1,4 +1,4 @@
-import { CanvasConnection, CanvasNode } from '@gravionlabs/cartouche-editor';
+import { CanvasConnection, CanvasNode } from '@gravionlabs/cartouche-editor/canvas';
 
 export interface Card extends CanvasNode {
   readonly name: string;

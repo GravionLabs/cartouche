@@ -109,7 +109,9 @@ export class SourcePanel implements OnInit {
     this.selection.set([id]);
   }
 
-  private async load(): Promise<void> {
+  protected async load(): Promise<void> {
+    this.loading.set(true);
+    this.failed.set(false);
     try {
       const editor = await this.createEditor(this.mount().nativeElement, {
         text: this.sync.text(),
