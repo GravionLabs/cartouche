@@ -17,6 +17,7 @@ The stack, the packages and the allowed imports are decided in [ADR 0001](docs/a
 | `packages/viewer/` | the read-only custom element `<cartouche-diagram>`; no framework, only its Angular wrapper in `src/angular/` |
 | `packages/cartouche/` | the published package `@gravionlabs/cartouche` and the command `cartouche` |
 | `apps/web/`, `apps/vscode/`, `apps/desktop/`, `apps/site/` | the web app, the extension, the desktop app, the public site |
+| `samples/` | diagrams to start from, listed by the new dialog and the site; a new one is also added to the `samples.ts` of its kind in `packages/editor/src/kinds/` |
 | `skills/cartouche/`, `.claude-plugin/` | the skill for coding agents and the Claude Code plugin; a change of a format or of the command changes the skill |
 | `lint/` | own lint rules; `lint-probe/` proves that they hold |
 | `docs/adr/` | decisions |

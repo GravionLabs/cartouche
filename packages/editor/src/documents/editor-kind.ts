@@ -18,13 +18,15 @@ export interface DiagramEditorKind<T = unknown> {
   load(): Promise<DiagramEditorModule<T>>;
   /** What the kind is for, on its card in the dialog for new documents. */
   readonly description?: string;
-  /** A document to start from; the dialog offers it beside the empty one. */
-  readonly sample?: DiagramSample;
+  /** Documents to start from; the dialog offers them beside the empty one. */
+  readonly samples?: readonly DiagramSample[];
 }
 
 export interface DiagramSample {
-  /** The name of the document made from it. */
+  /** The title in the dialog, and the name of the document made from it. */
   readonly name: string;
+  /** What the sample shows, in one sentence. */
+  readonly description: string;
   /** The text of the document, loaded when it is chosen. */
   load(): Promise<string>;
 }

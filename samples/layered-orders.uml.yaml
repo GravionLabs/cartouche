@@ -1,7 +1,7 @@
-/** The class diagram the "New diagram" dialog offers as a sample. */
-export const CLASS_SAMPLE = `kind: class-diagram
+kind: class-diagram
 version: 1
-name: Orders
+name: Layered orders
+description: An order with its lines, a use case and a repository contract, in two layers.
 direction: top-bottom
 packages:
   - id: pkg-domain
@@ -58,4 +58,3 @@ relations:
     kind: dependency
     from: place-order
     to: order-repository
-`;

@@ -1,0 +1,5 @@
+// The samples are read as text, which the Angular build offers with `with { loader: 'text' }`.
+declare module '*.uml.yaml' {
+  const text: string;
+  export default text;
+}

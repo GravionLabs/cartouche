@@ -69,7 +69,10 @@ describe('the navigation', () => {
       ...NAV.filter(({ link }) => link !== '/app/').map(({ link }) => link),
       ...sidebarOf(readme).flatMap(({ items }) => items.map(({ link }) => link)),
     ];
-    for (const address of links) {
+    // The samples are the one page that is not in `docs`.
+    expect(links).toContain('/samples/');
+    expect(existsSync(`${repo}apps/site/src/pages/samples.astro`)).toBe(true);
+    for (const address of links.filter((link) => link !== '/samples/')) {
       const path = address.replace(/^\/|\/$/g, '');
       const found = [`${path}.md`, `${path}/README.md`].filter((entry) =>
         existsSync(`${repo}docs/${entry}`),

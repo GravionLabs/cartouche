@@ -9,6 +9,7 @@ export interface SidebarItem {
 /** The links of the header, before the one to GitHub. */
 export const NAV: readonly SidebarItem[] = [
   { text: 'Guide', link: '/guide/' },
+  { text: 'Samples', link: '/samples/' },
   // Not a page of this site: the web app is put next to it (`scripts/assemble.mjs`).
   { text: 'Try the editor', link: '/app/' },
   { text: 'File format', link: '/specs/class-diagram-format/' },
@@ -37,11 +38,12 @@ export function guidePages(readme: string): SidebarItem[] {
   return items;
 }
 
-/** The sidebar of the site (Starlight items): the guide, then the file formats. */
+/** The sidebar of the site (Starlight items): the guide, the samples, then the file formats. */
 export function sidebarOf(readme: string) {
   const pages = guidePages(readme).map(({ text, link }) => ({ label: text, link }));
   return [
     { label: 'Guide', items: [{ label: 'Overview', link: '/guide/' }, ...pages] },
+    { label: 'Samples', items: [{ label: 'All samples', link: '/samples/' }] },
     {
       label: 'File format',
       items: [

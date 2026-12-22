@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { DocumentRegistry } from '../documents/document-registry';
-import { type DiagramEditorKind, EDITOR_KINDS } from '../documents/editor-kind';
+import { type DiagramEditorKind, type DiagramSample, EDITOR_KINDS } from '../documents/editor-kind';
 import { isMac, keyText, shortcutById } from '../shortcuts/shortcuts';
 import { DocumentFiles } from './document-files';
 import { Icon } from './icon';
@@ -33,17 +33,15 @@ export class NewDocuments {
     }
   }
 
-  /** A new document with the content of the sample of a kind. */
-  async createSample(editor: DiagramEditorKind): Promise<void> {
-    const { sample } = editor;
-    if (!sample) return;
+  /** A new document with the content of a sample of a kind. */
+  async createSample(editor: DiagramEditorKind, sample: DiagramSample): Promise<void> {
     this.failed.set(null);
     try {
       const { kind } = await editor.load();
       const { model } = kind.parse(await sample.load());
       await this.registry.open(editor, { model, name: sample.name });
     } catch (error) {
-      this.fail(editor, error, () => void this.createSample(editor));
+      this.fail(editor, error, () => void this.createSample(editor, sample));
     }
   }
 
@@ -159,7 +157,7 @@ export class FileActions {
 
   protected create({ editor, sample }: NewChoice): void {
     this.choosing.set(false);
-    void (sample ? this.documents.createSample(editor) : this.documents.create(editor));
+    void (sample ? this.documents.createSample(editor, sample) : this.documents.create(editor));
   }
 }
 

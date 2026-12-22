@@ -8,17 +8,18 @@ import {
   viewChild,
 } from '@angular/core';
 import { HxButton } from '@gravionlabs/helix-ui';
-import { type DiagramEditorKind, EDITOR_KINDS } from '../documents/editor-kind';
+import { type DiagramEditorKind, type DiagramSample, EDITOR_KINDS } from '../documents/editor-kind';
 
 /** What was chosen in the dialog. */
 export interface NewChoice {
   readonly editor: DiagramEditorKind;
-  readonly sample: boolean;
+  /** Left out for an empty document. */
+  readonly sample?: DiagramSample;
 }
 
 /**
- * The "New diagram" dialog: one card per registered kind, to start empty or from its sample. It is
- * open for as long as it exists.
+ * The "New diagram" dialog: one card per registered kind, to start empty or from one of its
+ * samples. It is open for as long as it exists.
  */
 @Component({
   selector: 'cx-new-dialog',
@@ -26,36 +27,39 @@ export interface NewChoice {
   template: `
     <dialog #dialog aria-labelledby="cx-new-title" (cancel)="cancel($event)">
       <h2 id="cx-new-title">New diagram</h2>
-      <ul>
+      <ul class="kinds">
         @for (editor of kinds; track editor.id) {
           <li [attr.data-kind]="editor.id">
             <h3>{{ editor.label }}</h3>
             @if (editor.description) {
               <p>{{ editor.description }}</p>
             }
-            <div class="starts">
-              <button
-                hx-button
-                type="button"
-                data-start="empty"
-                [attr.aria-label]="'Empty ' + editor.label"
-                (click)="chosen.emit({ editor, sample: false })"
-              >
-                Empty
-              </button>
-              @if (editor.sample) {
-                <button
-                  hx-button
-                  type="button"
-                  variant="outlined"
-                  data-start="sample"
-                  [attr.aria-label]="'Sample ' + editor.label"
-                  (click)="chosen.emit({ editor, sample: true })"
-                >
-                  Sample
-                </button>
-              }
-            </div>
+            <button
+              hx-button
+              type="button"
+              data-start="empty"
+              [attr.aria-label]="'Empty ' + editor.label"
+              (click)="chosen.emit({ editor })"
+            >
+              Empty
+            </button>
+            @if (editor.samples?.length) {
+              <h4>Samples</h4>
+              <ul class="samples">
+                @for (sample of editor.samples; track sample.name) {
+                  <li>
+                    <button
+                      type="button"
+                      data-start="sample"
+                      (click)="chosen.emit({ editor, sample })"
+                    >
+                      <strong>{{ sample.name }}</strong>
+                      <span>{{ sample.description }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
           </li>
         }
       </ul>
@@ -79,7 +83,7 @@ export interface NewChoice {
       margin-top: 0;
       font-size: 1.1rem;
     }
-    ul {
+    .kinds {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
       gap: var(--h-space-3);
@@ -87,7 +91,7 @@ export interface NewChoice {
       padding: 0;
       list-style: none;
     }
-    li {
+    .kinds > li {
       display: flex;
       flex-direction: column;
       gap: var(--h-space-2);
@@ -106,10 +110,37 @@ export interface NewChoice {
       margin: 0;
       color: var(--h-text-muted-color);
     }
-    .starts {
+    h4 {
+      margin: var(--h-space-2) 0 0;
+      font-size: 0.9rem;
+    }
+    .samples {
       display: flex;
-      gap: var(--h-space-2);
-      margin-top: auto;
+      flex-direction: column;
+      gap: var(--h-space-1);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .samples button {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      padding: var(--h-space-2);
+      font: inherit;
+      color: inherit;
+      text-align: left;
+      background: transparent;
+      border: 1px solid var(--h-content-border-color);
+      border-radius: var(--h-content-border-radius);
+      cursor: pointer;
+    }
+    .samples button:hover {
+      border-color: currentColor;
+    }
+    .samples span {
+      color: var(--h-text-muted-color);
+      font-size: 0.85rem;
     }
     .actions {
       display: flex;

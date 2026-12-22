@@ -1,0 +1,66 @@
+kind: class-diagram
+version: 1
+name: Strategy
+description: A checkout calculates the shipping cost with a rule that can be exchanged.
+direction: top-bottom
+classes:
+  - id: checkout
+    name: Checkout
+    attributes:
+      - visibility: "-"
+        name: shipping
+        type: ShippingStrategy
+    methods:
+      - visibility: +
+        name: total
+        params: "cart: Cart"
+        returns: Money
+  - id: shipping-strategy
+    name: ShippingStrategy
+    stereotype: interface
+    methods:
+      - visibility: +
+        name: cost
+        params: "cart: Cart"
+        returns: Money
+  - id: standard
+    name: StandardShipping
+    methods:
+      - visibility: +
+        name: cost
+        params: "cart: Cart"
+        returns: Money
+  - id: express
+    name: ExpressShipping
+    methods:
+      - visibility: +
+        name: cost
+        params: "cart: Cart"
+        returns: Money
+  - id: pickup
+    name: StorePickup
+    methods:
+      - visibility: +
+        name: cost
+        params: "cart: Cart"
+        returns: Money
+relations:
+  - id: checkout-strategy
+    kind: association
+    from: checkout
+    to: shipping-strategy
+    label: shipping
+    multiplicity:
+      to: "1"
+  - id: standard-realizes
+    kind: realization
+    from: standard
+    to: shipping-strategy
+  - id: express-realizes
+    kind: realization
+    from: express
+    to: shipping-strategy
+  - id: pickup-realizes
+    kind: realization
+    from: pickup
+    to: shipping-strategy

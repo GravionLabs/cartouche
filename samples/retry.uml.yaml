@@ -1,0 +1,42 @@
+kind: sequence-diagram
+version: 1
+name: Retry with backoff
+description: A client repeats a call that failed and waits longer before each new attempt.
+participants:
+  - id: client
+    name: Client
+    kind: control
+  - id: api
+    name: Payment API
+    kind: participant
+messages:
+  - fragment: loop
+    label: at most three attempts
+    messages:
+      - id: charge
+        from: client
+        to: api
+        text: charge(payment)
+        kind: sync
+        activate: true
+      - id: result
+        from: api
+        to: client
+        text: result or error
+        kind: reply
+      - fragment: break
+        label: success
+        messages:
+          - id: done
+            from: client
+            to: client
+            text: finish
+            kind: sync
+      - id: wait
+        from: client
+        to: client
+        text: wait, twice as long as before
+        kind: sync
+notes:
+  - on: api
+    text: The call carries an idempotency key, so a repeat does not charge twice.
