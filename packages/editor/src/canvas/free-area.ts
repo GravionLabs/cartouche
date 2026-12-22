@@ -15,6 +15,23 @@ export function freeArea(
   size: { readonly width: number; readonly height: number },
 ): Rect {
   const whole = { x: 0, y: 0, width: view.width, height: view.height };
+  const free = freeRects(view, panels);
+  const largest = (areas: readonly Rect[]): Rect | undefined =>
+    [...areas].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+  return (
+    largest(free.filter((a) => a.width >= size.width && a.height >= size.height)) ??
+    largest(
+      free.filter((a) => a.width >= view.width * USABLE && a.height >= view.height * USABLE),
+    ) ??
+    whole
+  );
+}
+
+/** The rectangles of a view of this size that no panel overlaps, the largest ones among them. */
+export function freeRects(
+  view: { readonly width: number; readonly height: number },
+  panels: readonly Rect[],
+): Rect[] {
   // The sides of a largest free rectangle are sides of the view or of a panel.
   const sides = (max: number, of: readonly number[]) =>
     [...new Set([0, max, ...of.map((at) => Math.min(Math.max(at, 0), max))])].sort((a, b) => a - b);
@@ -39,13 +56,5 @@ export function freeArea(
       }
     }
   }
-  const largest = (areas: readonly Rect[]): Rect | undefined =>
-    [...areas].sort((a, b) => b.width * b.height - a.width * a.height)[0];
-  return (
-    largest(free.filter((a) => a.width >= size.width && a.height >= size.height)) ??
-    largest(
-      free.filter((a) => a.width >= view.width * USABLE && a.height >= view.height * USABLE),
-    ) ??
-    whole
-  );
+  return free;
 }

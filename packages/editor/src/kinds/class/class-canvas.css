@@ -3,6 +3,8 @@ cx-class-canvas {
   position: relative;
   display: block;
   height: 100%;
+  /* The legend goes by the width, see relation-legend.ts. */
+  container-type: inline-size;
 }
 
 cx-class-canvas .f-node {

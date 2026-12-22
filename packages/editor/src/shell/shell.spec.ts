@@ -203,7 +203,8 @@ describe('Shell', () => {
       ...registry
         .documents()
         .find((document) => document.id === id)!
-        .injector.get(CanvasControls)['panels'],
+        .injector.get(CanvasControls)
+        ['panels'].keys(),
     ];
     const toolbar = () => element.querySelector('cx-editor-toolbar')!;
     const first = await create();

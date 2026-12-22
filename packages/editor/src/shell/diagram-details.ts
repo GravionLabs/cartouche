@@ -23,8 +23,9 @@ const COLLAPSE = 'm12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z';
 /**
  * A card at the top left of the canvas with the name of the diagram, after Ariadne's; unfolded it
  * shows the description. A field commits on `change` (leaving it, or Enter in the name), so every
- * edit is one undo step. Escape folds the card. Fit keeps the diagram below it, and what a canvas
- * shows at the top left moves down by `--cx-top-left-taken`, set on the parent of the card.
+ * edit is one undo step. Escape folds the card. Fit keeps the diagram clear of it, and what a canvas
+ * shows at the top left goes beside it (`--cx-top-left-wide`, its right edge) or below it
+ * (`--cx-top-left-taken`, its bottom edge), both set on the parent of the card.
  */
 @Component({
   selector: 'cx-diagram-details',
@@ -159,7 +160,7 @@ export class DiagramDetails {
     this.destroyRef.onDestroy(commitOnPressElsewhere(inject(DOCUMENT), element));
     effect((onCleanup) => {
       const controls = this.controls();
-      controls.coverTop(element);
+      controls.cover(element);
       onCleanup(() => controls.uncover(element));
     });
     afterNextRender(() => this.takeRoom(element));
@@ -173,11 +174,14 @@ export class DiagramDetails {
     const observer = new ResizeObserver(() => {
       const bottom = element.offsetTop + element.offsetHeight;
       parent.style.setProperty('--cx-top-left-taken', `${bottom}px`);
+      const right = element.offsetLeft + element.offsetWidth;
+      parent.style.setProperty('--cx-top-left-wide', `${right}px`);
     });
     observer.observe(element);
     this.destroyRef.onDestroy(() => {
       observer.disconnect();
       parent.style.removeProperty('--cx-top-left-taken');
+      parent.style.removeProperty('--cx-top-left-wide');
     });
   }
 

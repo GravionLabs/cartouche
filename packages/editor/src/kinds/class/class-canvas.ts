@@ -90,6 +90,7 @@ export class ClassCanvas {
   private readonly selection = inject(Selection);
   private readonly document = inject(DOCUMENT);
   private readonly canvas = viewChild.required(Canvas);
+  protected readonly legend = viewChild(RelationLegend);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly grid = inject(GridPreference);
   private readonly nameField = viewChild<ElementRef<HTMLInputElement>>('nameField');

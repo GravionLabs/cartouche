@@ -172,9 +172,9 @@ describe('Canvas', () => {
     );
     const card = document.createElement('div');
     vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(
-      DOMRect.fromRect({ width: 300, height: 392 }),
+      DOMRect.fromRect({ width: 1000, height: 392 }),
     );
-    canvas.injector.get(CanvasControls).coverTop(card);
+    canvas.injector.get(CanvasControls).cover(card);
     const flow = inside(FCanvasComponent);
     const fit = vi.spyOn(flow, 'fitToScreen');
 
@@ -183,6 +183,37 @@ describe('Canvas', () => {
     const top = Math.min(...fixture.componentInstance.nodes().map(({ position }) => position.y));
     expect(flow.transform.position.y + top * flow.getScale()).toBeGreaterThanOrEqual(400);
     expect(fit).not.toHaveBeenCalled();
+  });
+
+  it('says whether a panel makes the fitted diagram smaller, and ignores those not kept clear', async () => {
+    await showTwoBoxes();
+    const canvas = fixture.debugElement.query(By.directive(Canvas));
+    vi.spyOn(canvas.nativeElement as Element, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ width: 1000, height: 600 }),
+    );
+    const panel = (width: number, height: number) => {
+      const element = document.createElement('div');
+      vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(
+        DOMRect.fromRect({ width, height }),
+      );
+      return element;
+    };
+    const controls = canvas.injector.get(CanvasControls);
+    const low = panel(1000, 590);
+    const aside = panel(900, 600);
+    controls.cover(aside, false);
+
+    expect(controls.keptClear()).toEqual([]);
+
+    controls.cover(low);
+    // The boxes have no size in jsdom, so only the panels and the room decide.
+    const measured = fixture.componentInstance.canvas() as unknown as {
+      diagramSize(): { width: number; height: number };
+    };
+    vi.spyOn(measured, 'diagramSize').mockReturnValue({ width: 500, height: 300 });
+
+    expect(fixture.componentInstance.canvas().shrinks(low)).toBe(true);
+    expect(fixture.componentInstance.canvas().shrinks(aside)).toBe(false);
   });
 
   describe('reveal', () => {
@@ -232,7 +263,7 @@ describe('Canvas', () => {
       const canvas = underPanel();
       const card = document.createElement('div');
       vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(box(0, 0, 700, 100));
-      fixture.debugElement.query(By.directive(Canvas)).injector.get(CanvasControls).coverTop(card);
+      fixture.debugElement.query(By.directive(Canvas)).injector.get(CanvasControls).cover(card);
 
       fixture.componentInstance.canvas().reveal({ x: 100, y: 50, width: 160, height: 80 }, false);
 
@@ -258,11 +289,14 @@ describe('Canvas', () => {
     });
 
     it('brings a group reached with the keyboard into view', async () => {
-      const canvas = underPanel();
       fixture.componentInstance.groups.set([
         { id: 'g', position: { x: 800, y: 100 }, size: { width: 160, height: 80 } },
       ]);
       await fixture.whenStable();
+      // The first fit comes first, as in the browser.
+      await vi.waitFor(() => expect(fixture.componentInstance.canvas().shown()).toBe(true));
+      const canvas = underPanel();
+      canvas.transform.position = { x: 0, y: 0 };
 
       element.querySelector<HTMLElement>('.f-group')!.focus();
 
