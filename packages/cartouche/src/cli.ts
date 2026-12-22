@@ -4,17 +4,19 @@
 import { existsSync, globSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
-import { DiagramFormatError } from '@gravionlabs/cartouche-format';
+import { DiagramFormatError, PNG_MAX_SIDE, PNG_SCALE } from '@gravionlabs/cartouche-format';
 import { TARGETS, type Target } from './targets';
 import { lintDocument, type LocatedFinding } from './lint';
+import { RenderError } from './render-error';
 
 const USAGE = `Usage: cartouche lint [--format text|json] <files or globs>
        cartouche export <file> --to svg|png|mermaid|md [--out <path>] [--theme light|dark] [--force]
 
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
 export writes one diagram to --out, without it to standard output. --theme is for svg and png.
-An existing file is replaced only with --force. Exit codes: 0 written, 1 unreadable diagram,
-2 wrong use.`;
+A PNG has twice the size of the SVG, but at most ${PNG_MAX_SIDE} px per side; a reduced one is
+reported on standard error. An existing file is replaced only with --force.
+Exit codes: 0 written, 1 unreadable diagram or failed drawing, 2 wrong use.`;
 
 /** The options each command takes. */
 const OPTIONS = {
@@ -90,11 +92,16 @@ async function exportFile(files: readonly string[], values: Values): Promise<num
   const text = read(file);
   const baseName = basename(out ?? file).replace(/(\.uml)?\.[^.]*$/, '');
   let content: string | Uint8Array;
+  let reducedTo: number | undefined;
   try {
     // Loaded here: `lint` has no use for the renderers of pictures.
     const { exportDocument } = await import('./export');
-    content = await exportDocument(text, { to, theme, baseName });
+    ({ content, reducedTo } = await exportDocument(text, { to, theme, baseName }));
   } catch (error) {
+    if (error instanceof RenderError) {
+      console.error(`cartouche: ${error.message}`);
+      return 1;
+    }
     if (!(error instanceof DiagramFormatError)) throw error;
     // The same line as `lint` prints for it.
     for (const finding of lintDocument(text)) console.error(line({ file, ...finding }));
@@ -103,6 +110,12 @@ async function exportFile(files: readonly string[], values: Values): Promise<num
 
   if (out === undefined) process.stdout.write(content);
   else write(out, content, force);
+  // Not on standard output, which may carry the picture.
+  if (reducedTo !== undefined) {
+    console.error(
+      `cartouche: The PNG is reduced to ${reducedTo.toFixed(2)} times the size of the SVG instead of ${PNG_SCALE}, to stay within ${PNG_MAX_SIDE} px per side.`,
+    );
+  }
   return 0;
 }
 

@@ -41,7 +41,7 @@ export {
   type ThemeName,
 } from './theme/theme';
 export { DocumentTabs } from './shell/document-tabs';
-export { PNG_SCALE, SVG_TO_PNG, type SvgToPng } from './shell/png';
+export { SVG_TO_PNG, type Png, type SvgToPng } from './shell/png';
 export { FileActions, NewDocuments } from './shell/file-actions';
 export { Icon, type IconName } from './shell/icon';
 export { Shell } from './shell/shell';

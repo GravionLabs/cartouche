@@ -76,8 +76,10 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
   under that name too.
 - To look at a diagram yourself (if you can read images), export a PNG and open it:
   `cartouche export docs/order.uml.yaml --to png --out /tmp/order.png`.
+- A PNG has at most 16384 px per side. A larger diagram is reduced, with a line on standard error; use `svg` when
+  the text has to stay sharp.
 
-Exit codes: `0` written, `1` the diagram cannot be read, `2` wrong use. Export does not validate: lint first.
+Exit codes: `0` written, `1` the diagram cannot be read or drawn, `2` wrong use. Export does not validate: lint first.
 
 ## Rules for both formats
 

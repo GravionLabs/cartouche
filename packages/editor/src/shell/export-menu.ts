@@ -12,6 +12,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { PNG_MAX_SIDE, PNG_SCALE } from '@gravionlabs/cartouche-format';
 import { HxButton, HxTooltip } from '@gravionlabs/helix-ui';
 import type { OpenDocument } from '../documents/document-registry';
 import type { OutputFile } from '../host/host';
@@ -27,8 +28,8 @@ interface Entry {
   readonly name: string;
   /** The text, when it can be copied. */
   readonly text?: string;
-  /** The file as it is saved. */
-  make(): Promise<OutputFile>;
+  /** The file as it is saved, and for a PNG how much it had to be reduced. */
+  make(): Promise<{ readonly file: OutputFile; readonly reducedTo?: number }>;
 }
 
 /**
@@ -156,7 +157,10 @@ export class ExportMenu {
         entries.push({
           label: 'PNG',
           name,
-          make: async () => ({ name, mediaType: 'image/png', content: await this.toPng(svg) }),
+          make: async () => {
+            const { content, reducedTo } = await this.toPng(svg);
+            return { file: { name, mediaType: 'image/png', content }, reducedTo };
+          },
         });
       }
     } catch (error) {
@@ -176,9 +180,16 @@ export class ExportMenu {
   }
 
   protected async save(chosen: Entry): Promise<void> {
+    const { store } = this.document();
     this.done();
     try {
-      await this.host.exportFiles([await chosen.make()]);
+      const { file, reducedTo } = await chosen.make();
+      const saved = await this.host.exportFiles([file]);
+      if (saved && reducedTo !== undefined) {
+        store.setNotice(
+          `"${chosen.name}" is reduced to ${reducedTo.toFixed(2)} times the size of the SVG instead of ${PNG_SCALE}, to stay within ${PNG_MAX_SIDE} px per side.`,
+        );
+      }
     } catch (error) {
       this.failed(`"${chosen.name}" could not be saved`, error);
     }
@@ -224,7 +235,7 @@ function entry(label: string, file: OutputFile): Entry {
     label,
     name: file.name,
     text: typeof file.content === 'string' ? file.content : undefined,
-    make: async () => file,
+    make: async () => ({ file }),
   };
 }
 
