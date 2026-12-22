@@ -15,6 +15,7 @@ import { addBox, BoxCanvas, boxEditor, type Boxes } from '../documents/testing-k
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
+import { CODE_EDITOR_FACTORY, type CodeEditorOptions } from '../source/code-editor';
 import { Shell } from './shell';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
@@ -28,10 +29,30 @@ describe('Shell', () => {
   let fixture: ComponentFixture<Shell>;
   let element: HTMLElement;
   let registry: DocumentRegistry;
+  let host: MemoryHost;
+  let typing: CodeEditorOptions | undefined;
 
   beforeEach(async () => {
+    host = new MemoryHost();
+    typing = undefined;
+    const codeEditor = async (_: HTMLElement, options: CodeEditorOptions) => {
+      typing = options;
+      const ignore = () => {};
+      return {
+        setText: ignore,
+        showError: ignore,
+        mark: ignore,
+        scrollTo: ignore,
+        reveal: ignore,
+        destroy: ignore,
+      };
+    };
     TestBed.configureTestingModule({
-      providers: [{ provide: HOST, useValue: new MemoryHost() }, provideEditorKinds(boxEditor)],
+      providers: [
+        { provide: HOST, useValue: host },
+        { provide: CODE_EDITOR_FACTORY, useValue: codeEditor },
+        provideEditorKinds(boxEditor),
+      ],
     });
     registry = TestBed.inject(DocumentRegistry);
     fixture = TestBed.createComponent(Shell);
@@ -254,6 +275,19 @@ describe('Shell', () => {
     panel()!.querySelector<HTMLButtonElement>('[aria-label="Close source"]')!.click();
     await settle();
     expect(panel()).toBeNull();
+    localStorage.clear();
+  });
+
+  it('saves what was just typed in the source panel', async () => {
+    localStorage.clear();
+    await create();
+    element.querySelector<HTMLButtonElement>('.source-toggle')!.click();
+    await vi.waitFor(() => expect(typing).toBeDefined());
+
+    typing!.onChange('Typed\nz');
+    press('s', { ctrlKey: true });
+
+    await vi.waitFor(() => expect(host.readFile('Untitled.boxes')).toBe('Typed\nz'));
     localStorage.clear();
   });
 

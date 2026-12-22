@@ -94,11 +94,11 @@ interface Host {
   readonly abilities: ReadonlySet<HostAbility>;
 
   open(options: OpenOptions): Promise<readonly OpenedFile[] | null>;
-  save(ref: FileRef, content: string): Promise<FileRef>;
+  save(ref: FileRef, content: string, options?: { overwrite?: boolean }): Promise<FileRef>;
   saveAs(suggestedName: string, content: string): Promise<FileRef | null>;
   exportFiles(files: readonly OutputFile[]): Promise<boolean>;
   watch(ref: FileRef, changed: () => void): () => void;
-  onOpenRequest(open: (file: OpenedFile) => void): () => void;  // file manager, second start
+  onOpenRequest(open: (file: OpenedFile) => void, failed?: (error: HostError) => void): () => void;  // file manager, second start, drop
 
   recentFiles(): Promise<readonly RecentFile[]>;
   openRecent(file: RecentFile): Promise<OpenedFile | null>;
@@ -121,7 +121,7 @@ interface Host {
 | The user cancelled | `null` (or `false`), no error |
 | It failed this time | `HostError` with a code: `denied`, `not-found`, `changed-on-disk`, `no-space`, `other` |
 
-- `FileRef` is opaque and remembers the state of the file when it was read. `save` fails with `changed-on-disk` if the file has changed since; the shell then asks.
+- `FileRef` is opaque and remembers the state of the file when it was read. `save` fails with `changed-on-disk` if the file has changed since; the shell then asks, and `overwrite` carries the answer. A `FileRef` with `readOnly` is saved with `saveAs`.
 - **VS Code owns the document itself.** It has the ability `document-session` instead of `files`: `DocumentSession` gives the text with a version, reports changes and takes an edit together with the version it was made on. Undo, saving and the unsaved state then belong to VS Code, and the shell turns its own off.
 - Hosts: `BrowserHost` and `TauriHost` in `apps/web` (the second is loaded only inside Tauri), `VsCodeHost` in the webview of `apps/vscode`, `MemoryHost` in `packages/editor` for tests. One set of contract tests runs against all of them and skips what `abilities` leaves out.
 

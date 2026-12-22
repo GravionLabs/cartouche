@@ -18,6 +18,7 @@ export {
 } from './documents/editor-kind';
 export { DocumentView, Selection, type Viewport } from './documents/view-state';
 export { HOST } from './host/host-token';
+export { DocumentFiles, type FileMessage } from './shell/document-files';
 export {
   Theme,
   THEME_CHOICES,
@@ -50,5 +51,6 @@ export {
   type OutputFile,
   type Question,
   type RecentFile,
+  type SaveOptions,
   type SessionDocument,
 } from './host/host';

@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, InjectionToken } from '@angular/core';
 import { DiagramFormatError, type DiagramKind } from '@gravionlabs/cartouche-format';
 import { patchState, signalState } from '@ngrx/signals';
+import type { FileRef } from '../host/host';
 
 /** The most undo steps a document keeps; the oldest are dropped first. */
 export const HISTORY_LIMIT = 100;
@@ -14,6 +15,8 @@ export interface DocumentInit<T = unknown> {
   readonly name: string;
   /** Set when the model is nowhere saved as it is, e.g. after a conversion. */
   readonly unsaved?: boolean;
+  /** The file it was read from. */
+  readonly file?: FileRef;
 }
 
 export const DOCUMENT_INIT = new InjectionToken<DocumentInit>('DocumentInit');
@@ -29,6 +32,7 @@ interface State {
   readonly past: readonly unknown[];
   readonly future: readonly unknown[];
   readonly error: string | null;
+  readonly file: FileRef | null;
 }
 
 /**
@@ -49,8 +53,11 @@ export class DocumentStore<T = unknown> {
     past: [],
     future: [],
     error: null,
+    file: this.init.file ?? null,
   });
 
+  /** Where the document was read from or last saved to; `null` when it has no file yet. */
+  readonly file = computed(() => this.state.file());
   readonly name = computed(() => this.state.name());
   readonly model = computed(() => this.state.model() as T);
   readonly error = computed(() => this.state.error());
@@ -119,9 +126,12 @@ export class DocumentStore<T = unknown> {
     return null;
   }
 
-  /** `model` is what was written, which may be older than the model by now. */
-  markSaved(model: T, name: string = this.name()): void {
-    patchState(this.state, { saved: model, name, error: null });
+  /**
+   * Only after the write has finished. `model` is what was written, which may be older than the
+   * model by now.
+   */
+  markSaved(model: T, name: string = this.name(), file: FileRef | null = this.file()): void {
+    patchState(this.state, { saved: model, name, file, error: null });
   }
 
   setError(error: string | null): void {

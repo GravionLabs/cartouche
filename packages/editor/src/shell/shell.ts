@@ -3,6 +3,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  DOCUMENT,
   ElementRef,
   inject,
   input,
@@ -11,7 +13,9 @@ import {
 import { HxButton, HxTooltip } from '@gravionlabs/helix-ui';
 import { CanvasControls } from '../canvas/canvas-controls';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
+import { HOST } from '../host/host-token';
 import { SourcePanel } from '../source/source-panel';
+import { DocumentFiles } from './document-files';
 import { DocumentTabs } from './document-tabs';
 import { FileActions, NewDocuments } from './file-actions';
 import { Icon } from './icon';
@@ -21,7 +25,8 @@ import { EditorToolbar } from './toolbar';
 /**
  * The frame of the editor: the tabs, the editor of the document shown, the toolbar over its canvas
  * and, when it is opened, the source panel. Only that editor is mounted, with the injector of its
- * document. It fills its parent and knows no kind of diagram.
+ * document. It fills its parent and knows no kind of diagram. It listens for the shortcuts of the
+ * file actions and opens what the host asks it to, e.g. dropped files.
  */
 @Component({
   selector: 'cx-shell',
@@ -38,6 +43,7 @@ import { EditorToolbar } from './toolbar';
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
+  host: { '(document:keydown)': 'onKey($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Shell {
@@ -46,6 +52,8 @@ export class Shell {
     read: ElementRef,
   });
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
+  // By name: a query for the class would load the chunk of the panel with the shell.
+  private readonly panel = viewChild<{ flush(): void }>('panel');
 
   protected readonly source = inject(SourcePanelState);
   protected readonly minWidth = SOURCE_MIN_WIDTH;
@@ -60,6 +68,42 @@ export class Shell {
   });
   /** Why a new document could not be made. */
   protected readonly failure = inject(NewDocuments).failure;
+
+  protected readonly files = inject(DocumentFiles);
+  private readonly document = inject(DOCUMENT);
+
+  constructor() {
+    const host = inject(HOST);
+    if (host.abilities.has('open-requests')) {
+      const stop = host.onOpenRequest(
+        (file) => void this.files.receive(file),
+        (error) => this.files.report(error.message),
+      );
+      inject(DestroyRef).onDestroy(stop);
+    }
+  }
+
+  /**
+   * Open, Save and Save as, also while the user types. The browser's own dialogs for these keys
+   * never show.
+   */
+  protected onKey(event: KeyboardEvent): void {
+    if (!this.files.available || event.defaultPrevented || event.altKey) return;
+    if (!(event.ctrlKey || event.metaKey)) return;
+    const key = event.key.toLowerCase();
+    if (key !== 'o' && key !== 's') return;
+    event.preventDefault();
+    // Not while a question is asked.
+    if (event.repeat || this.document.querySelector('dialog[open]')) return;
+    if (key === 'o') {
+      void this.files.open();
+      return;
+    }
+    // What was just typed in the source panel is saved too.
+    this.panel()?.flush();
+    if (event.shiftKey) void this.files.saveAs();
+    else void this.files.save();
+  }
 
   protected canvasOf(document: OpenDocument) {
     return document.injector.get(CanvasControls).canvas();

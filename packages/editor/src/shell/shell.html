@@ -20,6 +20,18 @@
 @if (failure(); as message) {
   <p class="error" role="alert">{{ message }}</p>
 }
+@if (files.messages().length > 0) {
+  <div class="messages">
+    <div>
+      @for (message of files.messages(); track $index) {
+        <p [attr.role]="message.role">{{ message.text }}</p>
+      }
+    </div>
+    <button hx-button type="button" variant="text" severity="secondary" (click)="files.dismiss()">
+      Dismiss
+    </button>
+  </div>
+}
 @for (document of shown(); track document.id) {
   @if (document.store.error(); as message) {
     <p class="error" role="alert">{{ message }}</p>
@@ -62,6 +74,7 @@
       ></div>
       @defer (on immediate) {
         <cx-source-panel
+          #panel
           [document]="document"
           [style.width.px]="source.width()"
           (closed)="closeSource()"

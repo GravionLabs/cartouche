@@ -89,3 +89,16 @@ cx-editor-toolbar {
   padding: var(--h-space-2) var(--h-space-4);
   border-bottom: 1px solid var(--h-content-border-color);
 }
+
+.messages {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--h-space-3);
+  padding: var(--h-space-2) var(--h-space-4);
+  border-bottom: 1px solid var(--h-content-border-color);
+}
+
+.messages p {
+  margin: 0;
+}

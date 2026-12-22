@@ -1,0 +1,165 @@
+import { inject, Injectable, signal } from '@angular/core';
+import { createKindRegistry, openDocument } from '@gravionlabs/cartouche-format';
+import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
+import { EDITOR_KINDS } from '../documents/editor-kind';
+import { type FileRef, HostError, type OpenedFile } from '../host/host';
+import { HOST } from '../host/host-token';
+
+/** Something to tell the user about a file that belongs to no open document. */
+export interface FileMessage {
+  readonly role: 'alert' | 'status';
+  readonly text: string;
+}
+
+const OVERWRITE = 'overwrite';
+const SAVE_AS = 'save-as';
+
+/**
+ * Open, save and save as for documents of every kind, through the `Host`. The kind of a file is
+ * taken from its content. A document counts as saved only once the host has written it.
+ */
+@Injectable({ providedIn: 'root' })
+export class DocumentFiles {
+  private readonly host = inject(HOST);
+  private readonly registry = inject(DocumentRegistry);
+  private readonly kinds = inject(EDITOR_KINDS);
+  /** The documents that are being saved: a second save would see the first as a change by others. */
+  private readonly saving = new Set<string>();
+  /** One file after the other, so that the tabs keep the order of the files. */
+  private loading = Promise.resolve();
+
+  /** Whether the host has files at all. */
+  readonly available = this.host.abilities.has('files');
+
+  private readonly shown = signal<readonly FileMessage[]>([]);
+  /** Why files could not be opened, and what their readers have to say. */
+  readonly messages = this.shown.asReadonly();
+
+  dismiss(): void {
+    this.shown.set([]);
+  }
+
+  report(text: string, role: FileMessage['role'] = 'alert'): void {
+    this.shown.update((messages) => [...messages, { role, text }]);
+  }
+
+  /** Lets the user pick files and opens each in its own tab. */
+  async open(): Promise<void> {
+    if (!this.available) return;
+    this.dismiss();
+    const patterns = [...new Set(this.kinds.flatMap(({ kind }) => kind.filePatterns))];
+    let files: readonly OpenedFile[] | null;
+    try {
+      files = await this.host.open({
+        filters: patterns.length > 0 ? [{ description: 'Diagrams', patterns }] : [],
+        multiple: true,
+      });
+    } catch (error) {
+      this.report(`The file could not be opened: ${reason(error)}`);
+      return;
+    }
+    for (const file of files ?? []) await this.receive(file);
+  }
+
+  /** Opens a file the host has read. A file that cannot be read as a diagram changes nothing. */
+  receive(file: OpenedFile): Promise<void> {
+    this.loading = this.loading.then(() => this.load(file));
+    return this.loading;
+  }
+
+  async save(document: OpenDocument | null = this.registry.active()): Promise<void> {
+    await this.exclusively(document, async (open) => {
+      const ref = open.store.file();
+      if (ref && !ref.readOnly && this.host.abilities.has('save-in-place')) {
+        await this.writeInPlace(open, ref);
+      } else await this.writeAs(open);
+    });
+  }
+
+  async saveAs(document: OpenDocument | null = this.registry.active()): Promise<void> {
+    await this.exclusively(document, (open) => this.writeAs(open));
+  }
+
+  private async load({ ref, content }: OpenedFile): Promise<void> {
+    try {
+      const registry = createKindRegistry(this.kinds.map(({ kind }) => kind));
+      const { kind, model, notes } = openDocument(content, registry);
+      const editor = this.kinds.find((candidate) => candidate.kind === kind)!;
+      await this.registry.open(editor, { model, name: ref.name, file: ref });
+      for (const note of notes) this.report(`${ref.name}: ${note}`, 'status');
+    } catch (error) {
+      this.report(`"${ref.name}" could not be opened: ${reason(error)}`);
+    }
+  }
+
+  private async exclusively(
+    document: OpenDocument | null,
+    write: (document: OpenDocument) => Promise<void>,
+  ): Promise<void> {
+    if (!document || !this.available || this.saving.has(document.id)) return;
+    this.saving.add(document.id);
+    try {
+      await write(document);
+    } finally {
+      this.saving.delete(document.id);
+    }
+  }
+
+  private async writeInPlace(
+    document: OpenDocument,
+    ref: FileRef,
+    overwrite = false,
+  ): Promise<void> {
+    const { store } = document;
+    try {
+      const model = store.model();
+      const saved = await this.host.save(ref, store.kind.serialize(model), { overwrite });
+      store.markSaved(model, saved.name, saved);
+    } catch (error) {
+      if (overwrite || !(error instanceof HostError) || error.code !== 'changed-on-disk') {
+        this.failed(document, error);
+        return;
+      }
+      const answer = await this.host.confirm({
+        title: 'File changed on disk',
+        message: `"${ref.name}" has changed on disk since it was opened or saved. Overwriting it loses those changes.`,
+        answers: [
+          { id: OVERWRITE, label: 'Overwrite' },
+          { id: SAVE_AS, label: 'Save as…' },
+          { id: 'cancel', label: 'Cancel' },
+        ],
+      });
+      if (answer === OVERWRITE) await this.writeInPlace(document, ref, true);
+      else if (answer === SAVE_AS) await this.writeAs(document);
+    }
+  }
+
+  private async writeAs(document: OpenDocument): Promise<void> {
+    const { store } = document;
+    try {
+      const model = store.model();
+      const ref = await this.host.saveAs(suggestedName(document), store.kind.serialize(model));
+      if (ref) store.markSaved(model, ref.name, ref);
+    } catch (error) {
+      this.failed(document, error);
+    }
+  }
+
+  private failed({ store }: OpenDocument, error: unknown): void {
+    console.error(error);
+    store.setError(`"${store.name()}" could not be saved: ${reason(error)}`);
+  }
+}
+
+/** The name of its file, or the name of the document with the ending of its kind. */
+function suggestedName({ store }: OpenDocument): string {
+  const file = store.file();
+  if (file) return file.name;
+  const ending = store.kind.filePatterns[0]?.replace(/^\*/, '') ?? '';
+  const name = store.name();
+  return name.endsWith(ending) ? name : `${name}${ending}`;
+}
+
+function reason(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
