@@ -14,6 +14,9 @@ import type { DocumentStore } from '../../documents/document-store';
 /** The text a diagram of Cartouche starts its top level with, in YAML or in JSON. */
 const OF_CARTOUCHE = /^(?:\{\s*)?["']?kind["']?\s*:\s*["']?[a-z]+-diagram\b/m;
 
+/** How the notice of a rejected paste starts; the next paste that works takes it away. */
+const NOT_PASTED = 'Nothing was pasted.';
+
 export interface Copied {
   /** A class diagram in YAML, with the selection only. */
   readonly text: string;
@@ -93,10 +96,12 @@ export function pasteText(
     copy = parseClassDiagram(text);
   } catch (error) {
     if (!(error instanceof DiagramFormatError)) throw error;
-    if (OF_CARTOUCHE.test(text)) store.setNotice(`Nothing was pasted. ${error.message}`);
+    if (OF_CARTOUCHE.test(text)) store.setNotice(`${NOT_PASTED} ${error.message}`);
     return undefined;
   }
-  return paste(store, copy, middle);
+  const pasted = paste(store, copy, middle);
+  if (pasted && store.notice()?.startsWith(NOT_PASTED)) store.setNotice(null);
+  return pasted;
 }
 
 /** E.g. `1 class and 2 packages`. */

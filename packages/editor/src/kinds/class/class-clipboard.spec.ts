@@ -185,10 +185,43 @@ describe('copy and paste of classes', () => {
     await select('order');
     const editor = document.createElement('div');
     editor.setAttribute('contenteditable', 'true');
+    editor.tabIndex = 0;
     element.append(editor);
+    editor.focus();
 
     expect((await clipboard('cut', '', editor)).handled).toBe(false);
     expect(names()).toContain('Order');
+  });
+
+  it('takes the events an unfocused field gets, as VS Code sends them', async () => {
+    const field = document.createElement('input');
+    element.append(field);
+    field.focus();
+    field.blur();
+    await select('order', 'line');
+
+    const { text, handled } = await clipboard('copy', 'old', field);
+    expect(handled).toBe(true);
+    expect(parseClassDiagram(text).classes.map((c) => c.id)).toEqual(['order', 'line']);
+    expect((await clipboard('cut', '', field)).handled).toBe(true);
+    expect(names()).toEqual(['Clock']);
+    await select('clock');
+    expect((await clipboard('paste', text, field)).handled).toBe(true);
+    expect(names()).toEqual(['Clock', 'Order', 'Line']);
+  });
+
+  it('takes away the notice of a rejected paste after one that works, and no other', async () => {
+    await select('clock');
+    const { text } = await clipboard('copy');
+
+    await clipboard('paste', 'kind: sequence-diagram\nversion: 1\nname: x');
+    expect(document_.store.notice()).not.toBeNull();
+    await clipboard('paste', text);
+    expect(document_.store.notice()).toBeNull();
+
+    document_.store.setNotice('Reopened.');
+    await clipboard('paste', text);
+    expect(document_.store.notice()).toBe('Reopened.');
   });
 
   it('copies but neither cuts nor pastes while the document is locked', async () => {

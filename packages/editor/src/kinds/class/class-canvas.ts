@@ -260,11 +260,14 @@ export class ClassCanvas {
     return copied;
   }
 
-  /** Not while the user types, answers a question or draws a relation. */
+  /**
+   * Not while the user types, answers a question or draws a relation. Only the focus says where the
+   * user types: run by `execCommand`, as VS Code does for the keys, the event goes to the field that
+   * last had the caret, also after the focus has left it.
+   */
   private takesClipboard(event: ClipboardEvent): boolean {
     return (
       !event.defaultPrevented &&
-      !isTextEntry(event.target) &&
       !isTextEntry(this.document.activeElement) &&
       !this.document.querySelector('dialog[open]') &&
       !this.canvas().connecting()
