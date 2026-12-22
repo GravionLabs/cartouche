@@ -1,4 +1,5 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { type ClassDiagramLayout, layoutClassDiagram } from './layout';
 import { renderClassDiagramMarkdown } from './markdown';
 import { renderClassDiagramMermaid } from './mermaid';
 import { CLASS_DIAGRAM_KIND, CLASS_DIAGRAM_VERSION, type ClassDiagram } from './model';
@@ -9,10 +10,10 @@ import { validateClassDiagram } from './validate';
 const LISTS = ['packages', 'classes', 'relations'] as const;
 
 /**
- * Class diagrams for the registry of a program. It reads, writes and validates; `layout`
- * (#23) and `svg` (#24) fail until they exist.
+ * Class diagrams for the registry of a program. It reads, writes, validates and lays out; `svg`
+ * (#24) fails until it exists.
  */
-export const classDiagramKind: DiagramKind<ClassDiagram> = {
+export const classDiagramKind: DiagramKind<ClassDiagram, ClassDiagramLayout> = {
   id: CLASS_DIAGRAM_KIND,
   label: 'Class diagram',
   filePatterns: ['*.uml.yaml'],
@@ -28,9 +29,7 @@ export const classDiagramKind: DiagramKind<ClassDiagram> = {
   parse: (text) => ({ model: parseClassDiagram(text), notes: [] }),
   serialize: serializeClassDiagram,
   validate: validateClassDiagram,
-  layout: () => {
-    throw new Error('The layout of class diagrams does not exist yet');
-  },
+  layout: layoutClassDiagram,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
