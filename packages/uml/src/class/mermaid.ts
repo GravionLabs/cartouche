@@ -85,7 +85,9 @@ function classLines(c: Class, alias: string, indent: string): string[] {
   const body = [
     ...(annotations.length > 0 ? [`<<${annotations.join(', ')}>>`] : []),
     ...c.attributes.map(
-      ({ visibility, name, type }) => `${visibility}${member(name)}${type && ` : ${member(type)}`}`,
+      ({ visibility, name, type }) =>
+        // Without a type, a space in a name would be read as `Type name`.
+        `${visibility}${type ? `${member(name)} : ${member(type)}` : member(name).replace(/ /g, '#32;')}`,
     ),
     ...c.methods.map(
       ({ visibility, name, params, returns }) =>

@@ -14,6 +14,8 @@ export interface DiagramEditorKind<T = unknown> {
   readonly id: string;
   readonly label: string;
   readonly filePatterns: readonly string[];
+  /** Those of the importers of the kind: the files it reads that are not documents of its own. */
+  readonly importPatterns?: readonly string[];
   /** A lazy chunk; loaded before the first document of the kind is made or a file is read. */
   load(): Promise<DiagramEditorModule<T>>;
   /** What the kind is for, on its card in the dialog for new documents. */
