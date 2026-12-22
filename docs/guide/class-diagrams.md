@@ -11,6 +11,22 @@ Choose **New…** and take **Empty** or one of the samples. **Open…** opens a 
   <img src="../images/guide/new-dialog-light.png" alt="The New diagram dialog with a card for each kind of diagram and its samples">
 </picture>
 
+## From Mermaid
+
+**Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `classDiagram`. It becomes a new, unsaved class diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
+
+Classes, their members, stereotypes and `abstract`, namespaces as packages, notes on a class, the direction and the relations with labels and multiplicities are read. A notice says what was left out or read differently:
+
+- styles, links, callbacks and notes that belong to no class
+- settings: `%%{init: …}%%` directives, `hide empty members box` and everything in the frontmatter but the title
+- abstract (`*`) and static (`$`) marks of members, and a second stereotype of a class
+- lollipop interfaces
+- the arrowhead of an association (`-->`), and the second end of a two-way arrow
+- a dashed line without an arrow is read as a dependency, a dashed diamond as a solid one
+- nested namespaces become packages of their own
+
+The default value of an attribute stays with its type, as in `int = 0`. The names of nested namespaces may have 1000 characters together.
+
 ## Draw
 
 - **Add a class** with **Add class** in the toolbar below the canvas, or press `N` to add one beside the selected class. **Add package** adds a package.
