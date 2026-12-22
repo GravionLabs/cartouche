@@ -30,7 +30,11 @@ afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
 describe('the examples of the skill', () => {
   it('are one of each format', () => {
-    expect(examples.map(({ name }) => name).sort()).toEqual(['class-diagram', 'sequence-diagram']);
+    expect(examples.map(({ name }) => name).sort()).toEqual([
+      'class-diagram',
+      'er-diagram',
+      'sequence-diagram',
+    ]);
   });
 
   it('are all in blocks marked yaml, so that none goes unchecked', () => {
@@ -39,14 +43,14 @@ describe('the examples of the skill', () => {
     expect(others.filter(({ text }) => /^\s*kind:/m.test(text))).toEqual([]);
   });
 
-  it.each(examples)('$name: cartouche lint finds nothing', ({ text }) => {
-    writeFileSync(join(folder, 'example.uml.yaml'), text);
+  it.each(examples)('$name: cartouche lint finds nothing', ({ name, text }) => {
+    const file = name === 'er-diagram' ? 'example.er.yaml' : 'example.uml.yaml';
+    writeFileSync(join(folder, file), text);
 
-    const { status, stdout, stderr } = spawnSync(
-      process.execPath,
-      [cli, 'lint', 'example.uml.yaml'],
-      { cwd: folder, encoding: 'utf8' },
-    );
+    const { status, stdout, stderr } = spawnSync(process.execPath, [cli, 'lint', file], {
+      cwd: folder,
+      encoding: 'utf8',
+    });
 
     expect({ status, stdout, stderr }).toEqual({ status: 0, stdout: '', stderr: '' });
   });

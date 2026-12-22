@@ -30,3 +30,20 @@ messages:
 notes:
   - { on: shop, after: place, text: checks the stock }
 `;
+
+export const entities = `kind: er-diagram
+version: 1
+name: Shop
+entities:
+  - id: customer
+    name: Customer
+    color: '#aa5500'
+    attributes:
+      - { name: id, type: uuid, key: true }
+  - id: order
+    name: Order
+    attributes:
+      - { name: customer_id, type: uuid, foreign: true }
+relationships:
+  - { id: places, from: customer, to: order, label: places, cardinality: { from: one, to: many } }
+`;

@@ -53,7 +53,8 @@ export function diffDocuments(
       `cartouche: "${before.file}" is a ${kind.label} and "${after.file}" a ${to.kind.label}; only diagrams of one kind are compared.`,
     );
   }
-  if (!kind.diff) throw new DiffError(`cartouche: A ${kind.label} cannot be compared.`);
+  if (!kind.diff)
+    throw new DiffError(`cartouche: Diagrams of the kind "${kind.id}" cannot be compared.`);
   return { kind: kind.id, ...kind.diff(from.model, to.model, options) };
 }
 

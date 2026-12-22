@@ -2,6 +2,8 @@
 
 The command `cartouche` checks diagrams, draws, converts and compares them, without a browser. Use it in CI and in documentation builds.
 
+It handles class and sequence diagrams (`*.uml.yaml`) and [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`); `diff` compares only the first two. Every command also takes the JSON form, `*.uml.json` or `*.er.json`. A folder is not searched: name files or a glob.
+
 ## Install
 
 Nothing is in a package registry yet, so build the command from a clone (Node 26 and [pnpm](https://pnpm.io/installation) to build, Node 22.17 or later to run):
@@ -22,10 +24,10 @@ Inside the clone, `node packages/cartouche/dist/cli.js` works without installing
 
 ```sh
 cartouche lint [--format text|json] <files or globs>
-cartouche lint "docs/**/*.uml.yaml"
+cartouche lint "docs/**/*.uml.yaml" "docs/**/*.er.yaml"
 ```
 
-Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--format json` gives `{ "findings": [...] }` for other tools. A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation) and [sequence diagrams](../specs/sequence-diagram-format.md#validation).
+Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--format json` gives `{ "findings": [...] }` for other tools. A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation), [sequence](../specs/sequence-diagram-format.md#validation) and [entity-relationship diagrams](../specs/er-diagram-format.md#validation).
 
 | Exit code | Meaning |
 | :-- | :-- |
@@ -38,6 +40,7 @@ Each finding is one line, `file:line:column: severity code: message`; nothing is
 ```sh
 cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]
 cartouche export shop.uml.yaml --to svg --out shop.svg
+cartouche export shop.er.yaml --to mermaid
 ```
 
 - Without `--out` the result goes to standard output. An existing file is replaced only with `--force`.
