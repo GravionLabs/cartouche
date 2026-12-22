@@ -3,8 +3,12 @@
    so these rules name more to weigh more. */
 cx-canvas .f-flow f-connection.f-connection.cx-routed .f-connection-path,
 cx-canvas .f-flow f-connection.f-connection.cx-routed marker path {
-  stroke: var(--h-text-muted-color);
+  stroke: var(--cx-severity-color, var(--h-text-muted-color));
   stroke-width: 1.5px;
+}
+
+cx-canvas .f-flow f-connection.f-connection.cx-routed[data-severity] .f-connection-path {
+  stroke-width: 2.5px;
 }
 
 cx-canvas .f-flow f-connection.f-connection.cx-routed marker .cx-marker-none path {
@@ -16,7 +20,7 @@ cx-canvas .f-flow f-connection.f-connection.cx-routed marker .cx-marker-hollow p
 }
 
 cx-canvas .f-flow f-connection.f-connection.cx-routed marker .cx-marker-line path {
-  fill: var(--h-text-muted-color);
+  fill: var(--cx-severity-color, var(--h-text-muted-color));
 }
 
 cx-canvas .f-flow f-connection.f-connection.cx-routed:hover .f-connection-path,

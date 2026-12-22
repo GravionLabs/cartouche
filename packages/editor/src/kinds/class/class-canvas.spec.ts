@@ -527,4 +527,20 @@ describe('class diagram editor', () => {
     document.store.undo();
     expect(document.store.model()).toBe(before);
   });
+
+  it('marks a relation the document has a finding about', async () => {
+    await open(
+      parseClassDiagram(`${SAMPLE}  - id: self
+    kind: inheritance
+    from: clock
+    to: clock
+`),
+    );
+
+    expect(connection('self').getAttribute('data-severity')).toBe('error');
+    expect(connection('self').getAttribute('aria-label')).toMatch(
+      /^Inheritance from Clock to Clock, .+/,
+    );
+    expect(connection('has').getAttribute('data-severity')).toBeNull();
+  });
 });

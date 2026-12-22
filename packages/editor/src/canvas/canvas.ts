@@ -38,6 +38,8 @@ import {
   provideFFlow,
   withA11y,
 } from '@foblex/flow';
+import type { Rect } from '@gravionlabs/cartouche-format';
+import { DocumentFindings } from '../documents/findings';
 import { DocumentView, Selection, Viewport } from '../documents/view-state';
 import { CanvasControls } from './canvas-controls';
 import {
@@ -72,7 +74,7 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
  * be dragged and, with the keyboard, reached, grabbed (Space) and moved; it only reports the move.
  *
  * In the injector of a document it keeps zoom, position and selection there, and comes back as it
- * was left.
+ * was left. It marks the elements the document has findings about.
  *
  * The canvas changes nothing itself; it says what was moved and what is to be removed. The same
  * with lines: on a `connectable` canvas, one drawn from the dot of a node to another node (or with
@@ -218,6 +220,7 @@ export class Canvas implements OnDestroy {
   private readonly selection = inject(Selection, { optional: true });
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly controls = inject(CanvasControls, { optional: true });
+  private readonly findings = inject(DocumentFindings, { optional: true });
   private readonly changes = inject(ChangeDetectorRef);
   private readonly rendered = signal(false);
   /** The nodes f-flow does not know to be in their group while a pointer is down on a node. */
@@ -264,6 +267,42 @@ export class Canvas implements OnDestroy {
       return;
     }
     this.canvas().fitToScreen(this.padding(), move, true, 1);
+  }
+
+  /** Centers an element, given in canvas coordinates, unless all of it is in view already. */
+  reveal(rect: Rect, animated = true): void {
+    const canvas = this.canvas();
+    const view = this.element.nativeElement.getBoundingClientRect();
+    const { position, scaledPosition } = canvas.transform;
+    const scale = canvas.getScale();
+    const left = position.x + scaledPosition.x + rect.x * scale;
+    const top = position.y + scaledPosition.y + rect.y * scale;
+    if (
+      left >= 0 &&
+      top >= 0 &&
+      left + rect.width * scale <= view.width &&
+      top + rect.height * scale <= view.height
+    ) {
+      return;
+    }
+    canvas.transform.position = {
+      x: view.width / 2 - (rect.x + rect.width / 2) * scale,
+      y: view.height / 2 - (rect.y + rect.height / 2) * scale,
+    };
+    canvas.transform.scaledPosition = { x: 0, y: 0 };
+    if (animated && !prefersReducedMotion()) canvas.redrawWithAnimation();
+    else canvas.redraw();
+    canvas.emitCanvasChangeEvent();
+  }
+
+  protected severityOf(id: string): string | null {
+    return this.findings?.marks().get(id)?.severity ?? null;
+  }
+
+  /** The name of an element for screen readers, with what was found about it. */
+  protected labelOf({ id, label }: { readonly id: string; readonly label?: string }) {
+    const found = this.findings?.marks().get(id)?.summary;
+    return found ? [label, found].filter(Boolean).join(', ') : label;
   }
 
   /** Fits once nodes that were just added have been drawn and measured, two frames on. */
