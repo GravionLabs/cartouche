@@ -41,5 +41,5 @@ export { openDocument, readDocumentKind, type OpenedDocument } from './open';
 export { roundPoint, type Point, type Rect, type Size } from './point';
 export { YAML_LIMITS, readYaml } from './read';
 export { createKindRegistry, type KindRegistry } from './registry';
-export { omitUnset, writeYaml } from './write';
+export { omitUnset, writeJson, writeYaml } from './write';
 export { PNG_MAX_SIDE, PNG_SCALE, pngScale } from './png-size';

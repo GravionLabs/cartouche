@@ -76,6 +76,7 @@ describe.each(samples)('cartouche export of $name', ({ name, file, kind, model }
   it.each([
     ['mermaid', 'mermaid', 'mmd'],
     ['md', 'markdown', 'md'],
+    ['json', 'json', 'uml.json'],
   ])('writes %s with the exporter of its kind', async (to, id, extension) => {
     const target = `${name}.${extension}`;
 

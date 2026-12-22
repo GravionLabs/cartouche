@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Cartouche sequence diagram, version 1",
-  "description": "See sequence-diagram-format.md.",
+  "description": "A *.uml.yaml file, or its JSON copy *.uml.json. See sequence-diagram-format.md.",
   "type": "object",
   "additionalProperties": false,
   "required": ["kind", "version", "name"],

@@ -99,6 +99,25 @@ describe('file actions of the shell', () => {
     expect(button('save')?.querySelector('cx-icon svg')).not.toBeNull();
   });
 
+  it.each([
+    ['diagram.json', 'diagram.boxes'],
+    ['a.boxes.json', 'a.boxes'],
+  ])('opens %s and saves it as YAML beside it, never into it', async (name, suggested) => {
+    await setUp();
+    host.writeFile(name, text('a'));
+    host.pickNext(name);
+    await files.open();
+    await settle();
+    await change();
+
+    await files.save();
+
+    expect(host.readFile(name)).toBe(text('a'));
+    expect(host.readFile(suggested)).toBe(text('a', 'b'));
+    expect(store().file()?.name).toBe(suggested);
+    expect(store().dirty()).toBe(false);
+  });
+
   it('makes Save the primary button while the document has changes', async () => {
     await setUp();
     await openFile();
