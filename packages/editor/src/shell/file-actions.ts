@@ -16,7 +16,7 @@ import { Icon } from './icon';
 @Injectable({ providedIn: 'root' })
 export class NewDocuments {
   private readonly registry = inject(DocumentRegistry);
-  private readonly failed = signal<string | null>(null);
+  private readonly failed = signal<{ readonly text: string; retry(): void } | null>(null);
   readonly failure = this.failed.asReadonly();
 
   async create(editor: DiagramEditorKind): Promise<void> {
@@ -25,7 +25,10 @@ export class NewDocuments {
       await this.registry.create(editor);
     } catch (error) {
       console.error(error);
-      this.failed.set(`The ${editor.kind.label} could not be created.`);
+      this.failed.set({
+        text: `The ${editor.label} could not be created.`,
+        retry: () => void this.create(editor),
+      });
     }
   }
 }
@@ -39,7 +42,7 @@ export class NewDocuments {
   selector: 'cx-file-actions',
   imports: [HxButton, Icon],
   template: `
-    @for (editor of kinds; track editor.kind.id) {
+    @for (editor of kinds; track editor.id) {
       <button
         hx-button
         type="button"
@@ -48,7 +51,7 @@ export class NewDocuments {
         (click)="documents.create(editor)"
       >
         <cx-icon name="newFile" />
-        New {{ editor.kind.label }}
+        New {{ editor.label }}
       </button>
     }
     @if (files.available) {

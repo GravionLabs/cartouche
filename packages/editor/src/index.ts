@@ -1,7 +1,3 @@
-export { Canvas } from './canvas/canvas';
-export { CanvasGroupTemplate, CanvasNodeTemplate } from './canvas/canvas-node-template';
-export type { CanvasGroupContext, CanvasNodeContext } from './canvas/canvas-node-template';
-export type { CanvasConnection, CanvasGroup, CanvasMove, CanvasNode } from './canvas/canvas-model';
 export {
   DocumentRegistry,
   type OpenContent,
@@ -31,6 +27,7 @@ export {
 export { DocumentTabs } from './shell/document-tabs';
 export { FileActions, NewDocuments } from './shell/file-actions';
 export { Icon, type IconName } from './shell/icon';
+export { LazyPart } from './shell/lazy-part';
 export { Shell } from './shell/shell';
 export { EditorToolbar } from './shell/toolbar';
 export {

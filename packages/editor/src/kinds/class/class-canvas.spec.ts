@@ -100,8 +100,11 @@ describe('class diagram editor', () => {
   };
 
   it('loads its components only when a document is made', async () => {
-    expect(classDiagramEditor.kind.id).toBe('class-diagram');
     const module = await classDiagramEditor.load();
+    const { id, label, filePatterns } = module.kind;
+    // What the editor knows before the chunk is loaded says the same as the kind.
+    expect(classDiagramEditor).toMatchObject({ id, label, filePatterns });
+    expect(id).toBe('class-diagram');
     expect(module.canvas.name).toContain('ClassCanvas');
   });
 

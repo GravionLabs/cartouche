@@ -54,11 +54,14 @@ interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
 
 ```ts
 interface DiagramEditorKind<T> {
-  readonly kind: DiagramKind<T>;
-  load(): Promise<DiagramEditorModule>;        // a lazy chunk
+  readonly id: string;                         // as the kind has them; needed before the chunk
+  readonly label: string;
+  readonly filePatterns: readonly string[];
+  load(): Promise<DiagramEditorModule<T>>;     // a lazy chunk
 }
 
-interface DiagramEditorModule {
+interface DiagramEditorModule<T> {
+  readonly kind: DiagramKind<T>;              // YAML, layout and drawing come with the chunk
   readonly canvas: Type<unknown>;
   readonly inspector: Type<unknown>;
   readonly providers: readonly (Provider | EnvironmentProviders)[];  // one set per open document
@@ -76,6 +79,8 @@ interface CommandContribution {
   run(): void;
 }
 ```
+
+Changed with #110: the editor part holds no `DiagramKind` itself, so that reading, writing, layout and drawing of a kind are not part of the first bundle. A file is read after the chunks of all kinds are loaded, as only its content says which kind it is.
 
 - The shell loads the module before it creates the injector of a document. The canvas and the inspector get the `DocumentStore<T>`, the selection and the `Host` by injection.
 - Undo, saved state, drafts, tabs, source panel, problems and the export menu belong to the shell and work only through the contract.

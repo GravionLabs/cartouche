@@ -5,8 +5,10 @@
   "license": "MIT OR Apache-2.0",
   "description": "The editor: canvas, tabs, inspector, source panel (Angular).",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
+    "./canvas": "./src/canvas/index.ts",
     "./testing": "./src/host/testing.ts",
     "./theme.css": "./src/theme/theme.css"
   },

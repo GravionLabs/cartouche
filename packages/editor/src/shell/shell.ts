@@ -8,18 +8,21 @@ import {
   ElementRef,
   inject,
   input,
+  inputBinding,
+  outputBinding,
   viewChild,
 } from '@angular/core';
 import { HxButton, HxTooltip } from '@gravionlabs/helix-ui';
 import { CanvasControls } from '../canvas/canvas-controls';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
 import { HOST } from '../host/host-token';
-import { SourcePanel } from '../source/source-panel';
 import { DocumentFiles } from './document-files';
 import { DocumentTabs } from './document-tabs';
 import { DraftBanner } from './draft-banner';
 import { FileActions, NewDocuments } from './file-actions';
 import { Icon } from './icon';
+import { LazyPart } from './lazy-part';
+import { SOURCE_PANEL } from './source-panel-loader';
 import { SOURCE_MIN_WIDTH, SourcePanelState } from './source-panel-state';
 import { EditorToolbar } from './toolbar';
 
@@ -32,7 +35,6 @@ import { EditorToolbar } from './toolbar';
  */
 @Component({
   selector: 'cx-shell',
-  // `SourcePanel` is only used in a `@defer` block, so it is a chunk of its own.
   imports: [
     DocumentTabs,
     DraftBanner,
@@ -41,8 +43,8 @@ import { EditorToolbar } from './toolbar';
     HxButton,
     HxTooltip,
     Icon,
+    LazyPart,
     NgComponentOutlet,
-    SourcePanel,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
@@ -55,8 +57,13 @@ export class Shell {
     read: ElementRef,
   });
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
-  // By name: a query for the class would load the chunk of the panel with the shell.
-  private readonly panel = viewChild<{ flush(): void }>('panel');
+  private readonly lazy = viewChild(LazyPart);
+
+  protected readonly sourcePanel = inject(SOURCE_PANEL);
+  protected readonly panelBindings = [
+    inputBinding('document', () => this.shown()[0]),
+    outputBinding('closed', () => this.closeSource()),
+  ];
 
   protected readonly source = inject(SourcePanelState);
   protected readonly minWidth = SOURCE_MIN_WIDTH;
@@ -103,7 +110,7 @@ export class Shell {
       return;
     }
     // What was just typed in the source panel is saved too.
-    this.panel()?.flush();
+    (this.lazy()?.instance() as { flush(): void } | undefined)?.flush();
     if (event.shiftKey) void this.files.saveAs();
     else void this.files.save();
   }

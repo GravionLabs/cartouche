@@ -2,6 +2,7 @@ import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { appConfig } from './app.config';
+import { BrowserHost } from './host/browser-host';
 
 // jsdom has no ResizeObserver; the frame and f-flow use it.
 globalThis.ResizeObserver ??= class {
@@ -63,6 +64,26 @@ describe('App', () => {
     expect(classes()).toEqual(['app-dark']);
     await choose('light');
     expect(classes()).toEqual([]);
+  });
+
+  it('loads the dialog with the first question, and answers it', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('dialog')).toBeNull();
+
+    const answer = TestBed.inject(BrowserHost).confirm({
+      title: 'Sure?',
+      message: 'Really?',
+      answers: [{ id: 'yes', label: 'Yes' }],
+    });
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(element.querySelector('dialog')?.open).toBe(true);
+    });
+    element.querySelector<HTMLButtonElement>('dialog button')!.click();
+    await expect(answer).resolves.toBe('yes');
   });
 
   it('shows the remembered choice', async () => {

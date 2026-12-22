@@ -73,8 +73,15 @@ export class BoxInspector {
 }
 
 export const boxEditor: DiagramEditorKind<Boxes> = {
-  kind: boxKind,
-  load: async () => ({ canvas: BoxCanvas, inspector: BoxInspector, providers: [BoxListener] }),
+  id: boxKind.id,
+  label: boxKind.label,
+  filePatterns: boxKind.filePatterns,
+  load: async () => ({
+    kind: boxKind,
+    canvas: BoxCanvas,
+    inspector: BoxInspector,
+    providers: [BoxListener],
+  }),
 };
 
 export const addBox =

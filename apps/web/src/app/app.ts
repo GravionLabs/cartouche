@@ -1,15 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import {
   FileActions,
   Icon,
   type IconName,
+  LazyPart,
   Theme,
   THEME_CHOICES,
   type ThemeChoice,
 } from '@gravionlabs/cartouche-editor';
 import { HxAppShell, HxAppToolbar } from '@gravionlabs/helix-app/frame';
-import { QuestionDialog } from './host/question-dialog';
+import { BrowserHost } from './host/browser-host';
 
 const THEMES: Record<ThemeChoice, { readonly label: string; readonly icon: IconName }> = {
   system: { label: 'System theme', icon: 'systemTheme' },
@@ -20,13 +21,22 @@ const THEMES: Record<ThemeChoice, { readonly label: string; readonly icon: IconN
 
 @Component({
   selector: 'app-root',
-  imports: [HxAppShell, HxAppToolbar, FileActions, Icon, QuestionDialog, RouterOutlet],
+  imports: [HxAppShell, HxAppToolbar, FileActions, Icon, LazyPart, RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
   protected readonly theme = inject(Theme);
+  private readonly host = inject(BrowserHost);
+
+  /** From the first question on; the dialog stays, so that closing it gives the focus back. */
+  protected readonly asked = linkedSignal<boolean, boolean>({
+    source: () => this.host.asked() !== null,
+    computation: (asked, before) => asked || (before?.value ?? false),
+  });
+  protected readonly questionDialog = () =>
+    import('./host/question-dialog').then((m) => m.QuestionDialog);
 
   protected readonly choices = THEME_CHOICES.map((value) => ({ value, ...THEMES[value] }));
   protected readonly icon = computed(() => THEMES[this.theme.choice()].icon);

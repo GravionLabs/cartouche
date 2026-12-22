@@ -263,13 +263,15 @@ describe('Shell', () => {
     const resizer = element.querySelector('[role=separator][tabindex]')!;
     resizer.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     await settle();
-    const width = panel()!.style.width;
+    const set = () =>
+      element.querySelector<HTMLElement>('.editor')!.style.getPropertyValue('--cx-source-width');
+    const width = set();
 
     await create();
     await show(first.id);
 
     expect(toggle().getAttribute('aria-pressed')).toBe('true');
-    expect(panel()!.style.width).toBe(width);
+    expect(set()).toBe(width);
     expect(localStorage.getItem('cartouche.source-width')).toBe(width.replace('px', ''));
 
     panel()!.querySelector<HTMLButtonElement>('[aria-label="Close source"]')!.click();

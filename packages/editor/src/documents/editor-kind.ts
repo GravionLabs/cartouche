@@ -9,12 +9,17 @@ import type { DiagramKind } from '@gravionlabs/cartouche-format';
 
 /** The editor part of a kind of diagram (ADR 0003). */
 export interface DiagramEditorKind<T = unknown> {
-  readonly kind: DiagramKind<T>;
-  /** A lazy chunk; loaded before the first document of the kind is made. */
-  load(): Promise<DiagramEditorModule>;
+  /** `id`, `label` and `filePatterns` of the kind, which the editor needs before the chunk is loaded. */
+  readonly id: string;
+  readonly label: string;
+  readonly filePatterns: readonly string[];
+  /** A lazy chunk; loaded before the first document of the kind is made or a file is read. */
+  load(): Promise<DiagramEditorModule<T>>;
 }
 
-export interface DiagramEditorModule {
+export interface DiagramEditorModule<T = unknown> {
+  /** Reading, writing, layout and drawing of the kind, which are part of the chunk. */
+  readonly kind: DiagramKind<T>;
   /** Gets the `DocumentStore`, the `Selection` and the `Host` by injection, as the inspector does. */
   readonly canvas: Type<unknown>;
   readonly inspector: Type<unknown>;

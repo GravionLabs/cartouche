@@ -2,11 +2,11 @@
 // apps/web/src/app/storage/draft-recovery.ts at commit 58d8016.
 
 import { computed, DOCUMENT, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { createKindRegistry, openDocument } from '@gravionlabs/cartouche-format';
 import type { Draft, StoredDraft } from '../host/host';
 import { HOST } from '../host/host-token';
 import { DocumentRegistry, type OpenDocument } from './document-registry';
 import { EDITOR_KINDS } from './editor-kind';
+import { loadReader } from './load-reader';
 
 /** The pause after a change before the draft is written, in milliseconds. */
 export const DRAFT_PAUSE = 1000;
@@ -74,9 +74,8 @@ export class DraftStore {
     if (!this.offered().includes(draft)) return;
     this.drop(draft.id);
     try {
-      const registry = createKindRegistry(this.kinds.map(({ kind }) => kind));
-      const { kind, model } = openDocument(draft.content, registry);
-      const editor = this.kinds.find((candidate) => candidate.kind === kind)!;
+      const read = await loadReader(this.kinds);
+      const { editor, model } = read(draft.content);
       await this.registry.open(editor, {
         model,
         name: draft.name,

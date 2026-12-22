@@ -20,4 +20,6 @@
   </hx-app-toolbar>
   <router-outlet />
 </hx-app-shell>
-<app-question-dialog />
+@if (asked()) {
+  <cx-lazy [load]="questionDialog" message="The question could not be shown." />
+}
