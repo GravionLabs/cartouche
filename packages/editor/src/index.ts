@@ -20,7 +20,7 @@ export {
   type OpenDocument,
 } from './documents/document-registry';
 export { DocumentStore, HISTORY_LIMIT } from './documents/document-store';
-export { DRAFT_PAUSE, DraftStore } from './documents/draft-store';
+export { DRAFT_PAUSE, DraftStore, type FailedDraft } from './documents/draft-store';
 export {
   EDITOR_KINDS,
   provideEditorKinds,

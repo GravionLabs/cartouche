@@ -205,6 +205,65 @@ describe('cartouche lint', () => {
   });
 });
 
+describe('cartouche convert of Mermaid', () => {
+  const MERMAID = 'classDiagram\n  class Order\n  class Line\n  Order *-- Line\n';
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+
+  it('converts a Mermaid file into a diagram without findings', () => {
+    save('shop.mmd', MERMAID);
+
+    expect(cartouche('convert', 'shop.mmd', '--to', 'yaml', '--out', 'shop.uml.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    expect(readFileSync(join(project, 'shop.uml.yaml'), 'utf8')).toContain('name: shop');
+    expect(cartouche('lint', 'shop.uml.yaml')).toEqual({ status: 0, stdout: '', stderr: '' });
+  });
+
+  it('reads the one Mermaid block of a Markdown file, and names what it leaves out', () => {
+    save(
+      'page.md',
+      `# Shop\n\n\`\`\`sh\nls\n\`\`\`\n\n\`\`\`mermaid\n${MERMAID}style Order fill:#fff\n\`\`\`\n`,
+    );
+
+    const { status, stdout, stderr } = cartouche('convert', 'page.md', '--to', 'json');
+
+    expect(status).toBe(0);
+    expect(stderr).toBe('cartouche: Styles are left out.\n');
+    expect(JSON.parse(stdout)).toMatchObject({ name: 'page', classes: [{}, {}] });
+  });
+
+  it.each([
+    ['none.md', '# Nothing\n', 'The file has no Mermaid block.'],
+    [
+      'two.md',
+      '```mermaid\nclassDiagram\n```\n~~~mermaid\nclassDiagram\n~~~\n',
+      'The file has 2 Mermaid blocks',
+    ],
+  ])('says why %s is not converted', (name, content, message) => {
+    save(name, content);
+
+    const { status, stdout, stderr } = cartouche('convert', name, '--to', 'yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toBe('');
+    expect(stderr).toContain(message);
+  });
+
+  it.each([
+    ['bad.mmd', 'classDiagram\n  A -> B\n', 'bad.mmd:2:3: error format: '],
+    ['bad.md', 'x\n\n```mermaid\nclassDiagram\n  A -> B\n```\n', 'bad.md:5:3: error format: '],
+  ])('names line and column of a syntax error in %s', (name, content, start) => {
+    save(name, content);
+
+    const { status, stderr } = cartouche('convert', name, '--to', 'yaml');
+
+    expect(status).toBe(1);
+    expect(stderr.startsWith(start)).toBe(true);
+  });
+});
+
 describe('cartouche convert', () => {
   const read = (name: string) => readFileSync(join(project, name), 'utf8');
   const JSON_FORM = `{

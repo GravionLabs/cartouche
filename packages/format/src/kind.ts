@@ -60,6 +60,40 @@ export interface Importer<T> {
   import(files: readonly InputFile[]): Imported<T> | Promise<Imported<T>>;
 }
 
+/** A field of a changed element with its two values; `null` for a value that is not set. */
+export interface FieldChange {
+  readonly field: string;
+  readonly old: unknown;
+  readonly new: unknown;
+}
+
+/** One element that two models of a diagram differ in. */
+export interface ElementChange {
+  readonly change: 'added' | 'removed' | 'changed';
+  /** What it is, in the kind's words, e.g. `class` or `message`; `diagram` for the diagram itself. */
+  readonly element: string;
+  /** What a reader knows it by. */
+  readonly name: string;
+  /**
+   * Its element id, that of the old model for a removed one. A part of an element, such as a member
+   * of a class, has the id of that element; the diagram itself has none.
+   */
+  readonly id?: string;
+  /** For `changed` only. */
+  readonly fields?: readonly FieldChange[];
+}
+
+export interface DiffOptions {
+  /** Lists changed positions and sizes as fields; without it they are only counted. */
+  readonly positions?: boolean;
+}
+
+export interface DiagramDiff {
+  readonly changes: readonly ElementChange[];
+  /** The number of elements in both models whose position or size differs. */
+  readonly positionsChanged: number;
+}
+
 /**
  * The part of a kind of diagram that needs no framework (ADR 0003). The model `T` is immutable;
  * whoever holds it through this contract compares it by identity and never looks inside.
@@ -92,6 +126,8 @@ export interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
    * kind whose ids do not all hold across models; without it, an id names the same element in each.
    */
   carry?(from: T, to: T, ids: readonly string[]): readonly string[];
+  /** What differs between two models, the elements matched by their ids. */
+  diff?(from: T, to: T, options?: DiffOptions): DiagramDiff;
 
   svg(model: T, options: SvgOptions): string;
   readonly exporters: readonly Exporter<T>[];

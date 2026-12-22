@@ -1,0 +1,62 @@
+# The public site on GitHub Pages, https://gravionlabs.github.io/cartouche/: docs/ as a website (apps/site) and the
+# web app as a demo under /app/, both built by `pnpm run pages`. A pull request that touches them only builds, so a
+# dead link is found before the merge; only main deploys, and only while the repository variable DEPLOY_PAGES is
+# `true` (Settings → Pages → Source is "GitHub Actions"). After the model of GravionLabs/ariadne at 58d8016.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, 'release/**']
+    paths:
+      - 'apps/site/**'
+      - 'apps/web/**'
+      - 'docs/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Deployments wait for each other; a pull request replaces its own earlier run.
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build the site
+    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && vars.DEPLOY_PAGES == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: GravionLabs/ci/node/setup@v1
+        with:
+          package-manager: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run pages
+      - name: Upload the site
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist/pages
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -73,9 +73,9 @@ const COLLAPSE = 'm12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z';
       padding: var(--h-space-1);
       color: var(--h-text-color);
       background: var(--h-surface-card);
-      border: 1px solid var(--h-content-border-color);
-      border-radius: var(--h-border-radius-xl);
-      box-shadow: var(--h-overlay-popover-shadow);
+      border: 1px solid var(--cx-card-border-color);
+      border-radius: var(--cx-card-radius);
+      box-shadow: var(--cx-card-shadow);
       font-size: var(--h-font-size-sm);
     }
     .head {

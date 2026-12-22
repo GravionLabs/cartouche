@@ -192,8 +192,28 @@ describe('BrowserHost', () => {
 
     expect(found).toHaveLength(3);
     expect(found).toContainEqual(draft);
-    expect(found).toContainEqual({ id: '2', error: 'The stored entry is damaged.' });
-    expect(found).toContainEqual({ id: '3', error: 'The stored entry is damaged.' });
+    expect(found).toContainEqual({ id: '2', error: 'The stored entry is damaged.', content: '{' });
+    expect(found).toContainEqual({
+      id: '3',
+      error: 'The stored entry is damaged.',
+      content: 'null',
+    });
+  });
+
+  it('keeps the order, the time in front and the file name of a draft', async () => {
+    const draft = {
+      id: '1',
+      name: 'a.uml.yaml',
+      content: 'one',
+      savedAt: '2026-01-01T00:00:00Z',
+      order: 3,
+      shownAt: 4,
+      file: 'a.uml.yaml',
+    };
+    const host = setUp();
+    await host.drafts.write(draft);
+
+    await expect(host.drafts.list()).resolves.toEqual([draft]);
   });
 
   it('says that there is no space for a draft', async () => {

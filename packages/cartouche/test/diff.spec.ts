@@ -1,0 +1,110 @@
+// `cartouche diff` of the built command: its words, its data and its exit codes.
+
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
+
+const OLD = `kind: class-diagram
+version: 1
+name: Shop
+classes:
+  - id: order
+    name: Order
+    position: { x: 0, y: 0 }
+`;
+const NEW = `${OLD.replace('x: 0', 'x: 40')}  - id: invoice
+    name: Invoice
+`;
+const SEQUENCE = 'kind: sequence-diagram\nversion: 1\nname: Order\n';
+
+let folder: string;
+
+beforeAll(() => {
+  folder = mkdtempSync(join(tmpdir(), 'cartouche-diff-'));
+  writeFileSync(join(folder, 'old.uml.yaml'), OLD);
+  writeFileSync(join(folder, 'new.uml.yaml'), NEW);
+  writeFileSync(join(folder, 'sequence.uml.yaml'), SEQUENCE);
+  writeFileSync(join(folder, 'broken.uml.yaml'), 'kind: class-diagram\nname: [\n');
+});
+
+afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+function diff(args: readonly string[], input?: string) {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [cli, 'diff', ...args], {
+    cwd: folder,
+    encoding: 'utf8',
+    input,
+  });
+  return { status, stdout, stderr };
+}
+
+describe('cartouche diff', () => {
+  it('says nothing about equal diagrams and exits 0', () => {
+    expect(diff(['old.uml.yaml', 'old.uml.yaml'])).toEqual({ status: 0, stdout: '', stderr: '' });
+  });
+
+  it('says what changed, counts the positions and exits 1', () => {
+    expect(diff(['old.uml.yaml', 'new.uml.yaml'])).toEqual({
+      status: 1,
+      stdout: 'added class "Invoice"\n1 position changed\n',
+      stderr: '',
+    });
+  });
+
+  it('lists the positions with --positions', () => {
+    const { stdout } = diff(['old.uml.yaml', 'new.uml.yaml', '--positions']);
+
+    expect(stdout).toBe(
+      'added class "Invoice"\nchanged class "Order": position {"x":0,"y":0} → {"x":40,"y":0}\n',
+    );
+  });
+
+  it('exits 0 for a difference with --exit-zero', () => {
+    expect(diff(['old.uml.yaml', 'new.uml.yaml', '--exit-zero']).status).toBe(0);
+  });
+
+  it('gives the same as data with --format json', () => {
+    const { status, stdout } = diff(['old.uml.yaml', 'new.uml.yaml', '--format', 'json']);
+
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout)).toEqual({
+      kind: 'class-diagram',
+      changes: [{ change: 'added', element: 'class', name: 'Invoice', id: 'invoice' }],
+      positionsChanged: 1,
+    });
+  });
+
+  it('reads a diagram from standard input, as from git show', () => {
+    expect(diff(['-', 'new.uml.yaml'], OLD)).toMatchObject({ status: 1, stderr: '' });
+    expect(diff(['new.uml.yaml', '-'], NEW)).toEqual({ status: 0, stdout: '', stderr: '' });
+  });
+
+  it('exits 2 for two diagrams of different kinds', () => {
+    const { status, stdout, stderr } = diff(['old.uml.yaml', 'sequence.uml.yaml']);
+
+    expect({ status, stdout }).toEqual({ status: 2, stdout: '' });
+    expect(stderr).toContain('is a class diagram and "sequence.uml.yaml" a sequence diagram');
+  });
+
+  it('exits 2 for an unreadable diagram, with its place', () => {
+    const { status, stderr } = diff(['broken.uml.yaml', 'new.uml.yaml', '--exit-zero']);
+
+    expect(status).toBe(2);
+    expect(stderr).toMatch(/^broken\.uml\.yaml:\d+:\d+: error format: /);
+  });
+
+  it.each([
+    [['old.uml.yaml']],
+    [['old.uml.yaml', 'missing.uml.yaml']],
+    [['-', '-']],
+    [['old.uml.yaml', 'new.uml.yaml', '--format', 'xml']],
+    [['old.uml.yaml', 'new.uml.yaml', '--force']],
+  ])('exits 2 for %j', (args) => {
+    expect(diff(args).status).toBe(2);
+  });
+});

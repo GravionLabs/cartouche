@@ -550,34 +550,27 @@ describe('Shell', () => {
     expect(registry.documents()).toEqual([]);
   });
 
-  it('offers the drafts of an earlier session, and restores or discards them', async () => {
-    const draft = (name: string) => ({
-      id: name,
-      name,
-      content: 'unused',
-      savedAt: '2026-01-01T10:00:00Z',
-    });
-    await host.drafts!.write(draft('a.boxes'));
+  it('says that a draft cannot be read, and offers to delete one that cannot be read', async () => {
     host.breakDraft('broken');
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [{ provide: HOST, useValue: host }, provideEditorKinds(boxEditor)],
     });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     fixture = TestBed.createComponent(TestingProgram);
     element = fixture.nativeElement;
+    // Not before the drafts are there.
+    fixture.detectChanges();
+    expect(element.querySelector('.empty')).toBeNull();
     await settle();
 
-    const banner = () => element.querySelector('cx-draft-banner section');
-    expect(banner()?.textContent).toContain('Unsaved changes to a.boxes');
-    expect(banner()?.textContent).toContain('A saved draft could not be read');
-    expect(banner()?.querySelectorAll('[data-draft=restore]')).toHaveLength(1);
+    const banner = element.querySelector('cx-draft-banner')!;
+    expect(banner.textContent).toContain('A saved draft could not be reopened');
 
-    for (const button of banner()!.querySelectorAll<HTMLButtonElement>('[data-draft=discard]')) {
-      button.click();
-    }
+    banner.querySelector<HTMLButtonElement>('[data-draft=delete]')!.click();
     await settle();
 
-    expect(banner()).toBeNull();
+    expect(banner.querySelector('[data-draft=delete]')).toBeNull();
     await expect(host.drafts!.list()).resolves.toEqual([]);
   });
 });

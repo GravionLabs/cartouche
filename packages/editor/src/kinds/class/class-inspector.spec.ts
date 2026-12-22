@@ -111,27 +111,23 @@ describe('class inspector', () => {
   const errors = () =>
     [...inspector().querySelectorAll('.error')].map((error) => error.textContent!.trim());
 
-  it('shows the diagram, folded, when nothing is selected, and edits it', async () => {
-    expect(head()).toEqual(['Class diagram', 'Orders']);
-    expect(fields('name')).toHaveLength(0);
-    await click('cx-inspector-frame .toggle');
+  it('has no panel while nothing is selected, in the card and the layout menu instead', async () => {
+    expect(inspector()).toBeNull();
+    expect(element.querySelector<HTMLInputElement>('cx-diagram-details .name')!.value).toBe(
+      'Orders',
+    );
+    await click('cx-diagram-details .toggle');
+    expect(element.querySelector('cx-diagram-details textarea')).not.toBeNull();
+    await click('[data-action=layout]');
+    await click('[data-direction=left-right]');
+    await click('[data-action=layout]');
+    await click('[data-spacing=compact]');
+    expect(model()).toMatchObject({ direction: 'left-right', spacing: 'compact' });
 
-    await change('name', 'Shop');
-    await change('description', 'What is sold.');
-    await change('direction', 'left-right');
-    await change('spacing', 'compact');
-    expect(model()).toMatchObject({
-      name: 'Shop',
-      description: 'What is sold.',
-      direction: 'left-right',
-      spacing: 'compact',
-    });
-
-    await change('direction', '');
-    expect(model().direction).toBeUndefined();
-    await change('name', '  ');
-    expect(model().name).toBe('Shop');
-    expect(field('name').value).toBe('Shop');
+    await select('order');
+    expect(inspector()).not.toBeNull();
+    await click('cx-inspector-frame .close');
+    expect(inspector()).toBeNull();
   });
 
   it('edits a class', async () => {
@@ -268,7 +264,7 @@ describe('class inspector', () => {
     await select('has');
     await click('cx-inspector-frame .footer .danger');
     expect(model().relations).toEqual([]);
-    expect(head()[0]).toBe('Class diagram');
+    expect(inspector()).toBeNull();
 
     await select('order', 'line');
     expect(head()).toEqual(['Selection', '2 elements']);
@@ -387,6 +383,7 @@ describe('class inspector', () => {
     const canvas = controls.canvas()!;
     const reveal = vi.spyOn(canvas, 'reveal');
     const later = vi.spyOn(canvas, 'revealWhenDrawn');
+    await select('order');
     vi.spyOn(inspector(), 'getBoundingClientRect').mockReturnValue(
       DOMRect.fromRect({ x: 700, width: 300, height: 600 }),
     );

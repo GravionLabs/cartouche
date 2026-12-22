@@ -339,6 +339,49 @@ describe('Canvas', () => {
         drawFrames();
       }
 
+      /** A click, or a drag when it ends elsewhere, that selects the element. */
+      function press(id: string, to = 0): void {
+        const flow = element.querySelector('f-flow')!;
+        flow.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 0 }));
+        flowSelects(id);
+        flow.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientX: to }));
+        TestBed.tick();
+        drawFrames();
+      }
+
+      /** The panel of {@link underPanel}, as one that a selection opens. */
+      function opensWithSelection(): void {
+        const controls = fixture.debugElement
+          .query(By.directive(Canvas))
+          .injector.get(CanvasControls);
+        const panel = document.createElement('aside');
+        vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue(box(700, 0, 300, 600));
+        controls.cover(panel, true, true);
+      }
+
+      it('shows a clicked element that the panel it opens would cover', () => {
+        opensWithSelection();
+
+        press('far');
+
+        expect(at()).toEqual({ x: -530, y: 160 });
+      });
+
+      it('leaves the view at a click beside that panel, and after a drag under it', () => {
+        opensWithSelection();
+
+        press('near');
+        press('far', 100);
+
+        expect(at()).toEqual({ x: 0, y: 0 });
+      });
+
+      it('leaves the view at a click under a panel that is there anyway', () => {
+        press('far');
+
+        expect(at()).toEqual({ x: 0, y: 0 });
+      });
+
       it('brings an element selected elsewhere into the free area, with a movement', async () => {
         const animate = vi.spyOn(canvas, 'redrawWithAnimation');
 

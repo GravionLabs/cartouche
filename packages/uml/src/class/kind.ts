@@ -1,7 +1,9 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { diffClassDiagrams } from './diff';
 import { type ClassDiagramLayout, layoutClassDiagram } from './layout';
 import { renderClassDiagramMarkdown } from './markdown';
 import { renderClassDiagramMermaid } from './mermaid';
+import { classDiagramMermaidImporter } from './mermaid-read';
 import { CLASS_DIAGRAM_KIND, CLASS_DIAGRAM_VERSION, type ClassDiagram } from './model';
 import { parseClassDiagram } from './parse';
 import { serializeClassDiagram, serializeClassDiagramJson } from './serialize';
@@ -41,7 +43,10 @@ export const classDiagramKind: DiagramKind<ClassDiagram, ClassDiagramLayout> = {
     return known && typeof index === 'number' ? model[known][index]?.id : undefined;
   },
 
+  diff: diffClassDiagrams,
+
   svg: renderClassDiagramSvg,
+  importers: [classDiagramMermaidImporter],
   exporters: [
     {
       id: 'mermaid',

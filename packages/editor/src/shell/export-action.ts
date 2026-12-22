@@ -3,6 +3,7 @@ import { HxButton } from '@gravionlabs/helix-ui';
 import { DocumentRegistry } from '../documents/document-registry';
 import { Icon } from './icon';
 import { LazyPart } from './lazy-part';
+import { EXPORT_MENU } from './menu-loaders';
 
 /**
  * "Export" of the header of a program, after the file actions: the export menu of the active
@@ -49,6 +50,6 @@ export class ExportAction {
     const active = this.registry.active();
     return active ? [active] : [];
   });
-  protected readonly menu = () => import('./export-menu').then((m) => m.ExportMenu);
+  protected readonly menu = inject(EXPORT_MENU);
   protected readonly bindings = [inputBinding('document', () => this.shown()[0])];
 }
