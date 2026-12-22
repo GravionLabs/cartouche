@@ -107,6 +107,9 @@ Compares class and sequence diagrams, not entity-relationship diagrams. Says whi
 review a change of a diagram: `git show main:docs/order.uml.yaml | cartouche diff - docs/order.uml.yaml`. Changed
 positions are only counted unless `--positions` is given. Keep the ids of elements, as they are what is matched.
 
+`cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force]` draws both states in one
+picture with added, removed and changed elements marked; use it to show the user a change. Same exit codes.
+
 Exit codes: `0` no difference, `1` a difference (`0` with `--exit-zero`), `2` error, such as two different kinds.
 
 ## Rules for all formats

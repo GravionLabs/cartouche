@@ -38,6 +38,7 @@ of the diagram is lost, but comments, anchors and `$schema` are not kept. An exi
 
 ```sh
 cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
+cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force] [--exit-zero]
 ```
 
 Says what changed between two diagrams of one kind, one line per element. `-` reads one of them from standard input:
@@ -47,6 +48,10 @@ with `--exit-zero`), `2` wrong use, an unreadable diagram or two different kinds
 Elements are matched by id, members of a class by their name, fragments and notes of a sequence diagram by what they
 hold. The order of participants, messages and fragments counts; that of packages, classes, members and relations does
 not. Changed positions of classes and packages, and sizes of packages, are only counted, unless `--positions` is given.
+
+With `--to` it draws the new diagram with what was removed put back, and marks what was added (green, plus), removed
+(red, minus, dashed) and changed (amber, wave); the rest is muted and a legend names the signs. Without a difference
+it is the picture of `export`. The exit codes are the same. `drawDocumentDiff` does the same in code.
 
 `--format json` gives the same as data:
 

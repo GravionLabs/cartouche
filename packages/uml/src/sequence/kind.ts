@@ -1,5 +1,6 @@
 import type { DiagramKind } from '@gravionlabs/cartouche-format';
 import { carrySequenceElements } from './carry';
+import { renderSequenceDiagramDiffSvg } from './compare';
 import { diffSequenceDiagrams } from './diff';
 import { sequenceElements } from './elements';
 import { layoutSequenceDiagram, type SequenceDiagramLayout } from './layout';
@@ -48,6 +49,7 @@ export const sequenceDiagramKind: DiagramKind<SequenceDiagram, SequenceDiagramLa
 
   carry: carrySequenceElements,
   diff: diffSequenceDiagrams,
+  diffSvg: renderSequenceDiagramDiffSvg,
 
   svg: renderSequenceDiagramSvg,
   importers: [sequenceDiagramMermaidImporter],

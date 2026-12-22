@@ -12,12 +12,28 @@ import {
   textLines,
   type SvgTheme,
   THEMES,
+  viewOf,
 } from '@gravionlabs/cartouche-drawing';
 import type { DocumentPath, Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
+import {
+  BADGE,
+  badge,
+  type Comparison,
+  FADED,
+  legend,
+  type Mark,
+  MARK_COLORS,
+  MARKS,
+  middle,
+  outline,
+  type Paint,
+  REMOVED_DASH,
+} from '../comparison';
 import { describeSequenceDiagram } from './describe';
 import { sequenceElements } from './elements';
 import { layoutSequenceDiagram, type SequenceDiagramLayout } from './layout';
 import {
+  type Branch,
   type Fragment,
   isFragment,
   type Message,
@@ -80,9 +96,33 @@ export function renderSequenceDiagramSvg(
   diagram: SequenceDiagram,
   options: SvgOptions = {},
 ): string {
+  return drawSequenceDiagram(diagram, options);
+}
+
+/**
+ * A comparison of sequence diagrams; `ghosts` is what is only there to be shown as removed. A branch
+ * is named in it and in `marks` by its list of messages.
+ */
+export interface SequenceComparison extends Comparison<SequenceDiagram> {
+  readonly ghosts: ReadonlySet<SequenceItem | Branch['messages']>;
+}
+
+/**
+ * {@link renderSequenceDiagramSvg}, with a `comparison` for a diagram that holds two states: what it
+ * marks stands out, the rest is muted, and a legend says what the marks mean.
+ */
+export function drawSequenceDiagram(
+  diagram: SequenceDiagram,
+  options: SvgOptions,
+  comparison?: SequenceComparison,
+): string {
   const theme = THEMES[options.theme ?? 'light'];
   const prefix = options.idPrefix ?? '';
-  const layout = layoutSequenceDiagram(diagram);
+  const layout = layoutSequenceDiagram(diagram, comparison?.ghosts);
+  const paint: Paint | undefined = comparison && {
+    marks: comparison.marks,
+    colors: MARK_COLORS[options.theme ?? 'light'],
+  };
 
   // From back to front.
   const frames: string[] = [];
@@ -96,38 +136,57 @@ export function renderSequenceDiagramSvg(
     if (!box) continue;
     const value = valueAt(diagram, path);
     if (path[0] === 'participants') {
-      heads.push(head(value as Participant, box, theme));
+      heads.push(head(value as Participant, box, theme, paint));
     } else if (path[0] === 'notes') {
-      notes.push(note(value as Note, box, theme));
+      notes.push(note(value as Note, box, theme, paint));
     } else if (isFragment(value as SequenceItem)) {
       const dividers = layout.dividers.get(elementId) ?? [];
-      frames.push(frame(value as Fragment, box, dividers, theme));
+      frames.push(frame(value as Fragment, box, dividers, theme, paint));
     } else {
       const message = value as Message;
       const route = layout.routes.get(message.id)!;
-      messages.push(arrow(message, route, box, theme, prefix));
-      if (message.kind === 'destroy') crosses.push(cross(message, route, layout, theme));
+      messages.push(arrow(message, route, box, theme, prefix, paint));
+      if (message.kind === 'destroy') crosses.push(cross(message, route, layout, theme, paint));
     }
   }
 
+  const parts = [
+    ...lifelines(diagram, layout, theme, paint),
+    ...activations(layout, theme),
+    ...frames,
+    ...messages,
+    ...heads,
+    ...crosses,
+    ...notes,
+  ];
+  let view = layout.bounds;
+  if (paint) {
+    const key = legend(view, theme, paint.colors);
+    parts.push(key.svg);
+    view = viewOf([view, key.box]);
+  }
+
+  const alternative = alternativeText(diagram, describeSequenceDiagram(comparison?.now ?? diagram));
   return svgDocument(
     {
       name: diagram.name,
-      alternative: alternativeText(diagram, describeSequenceDiagram(diagram)),
+      alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
       idPrefix: prefix,
     },
-    layout.bounds,
+    view,
     theme,
-    markerDefs(MARKERS, prefix, { line: theme.muted, hollow: theme.card }),
     [
-      ...lifelines(layout, theme),
-      ...activations(layout, theme),
-      ...frames,
-      ...messages,
-      ...heads,
-      ...crosses,
-      ...notes,
-    ],
+      markerDefs(MARKERS, prefix, { line: theme.muted, hollow: theme.card }),
+      ...(paint
+        ? MARKS.map((mark) =>
+            markerDefs(MARKERS, `${prefix}${mark}-`, {
+              line: paint.colors[mark],
+              hollow: theme.card,
+            }),
+          )
+        : []),
+    ].join('\n'),
+    parts,
   );
 }
 
@@ -137,47 +196,65 @@ const valueAt = (diagram: SequenceDiagram, path: DocumentPath): unknown =>
 const rectElement = ({ x, y, width, height }: Rect, attributes: string): string =>
   `<rect x="${num(x)}" y="${num(y)}" width="${num(width)}" height="${num(height)}"${attributes}/>`;
 
-const lifelines = (layout: SequenceDiagramLayout, theme: SvgTheme): string[] =>
-  [...layout.lifelines.values()].map(
-    ({ x, top, bottom }) =>
-      `<path d="M${num(x)} ${num(top)}V${num(bottom)}" stroke="${theme.muted}" stroke-dasharray="4 4"/>`,
-  );
+function lifelines(
+  { participants }: SequenceDiagram,
+  layout: SequenceDiagramLayout,
+  theme: SvgTheme,
+  paint?: Paint,
+): string[] {
+  const marks = new Map(participants.map((p) => [p.id, paint?.marks.get(p)]));
+  return [...layout.lifelines].map(([id, { x, top, bottom }]) => {
+    const stroke =
+      marks.get(id) === 'removed'
+        ? `stroke="${paint!.colors.removed}" stroke-dasharray="${REMOVED_DASH}"`
+        : `stroke="${theme.muted}" stroke-dasharray="4 4"${paint ? ` opacity="${FADED}"` : ''}`;
+    return `<path d="M${num(x)} ${num(top)}V${num(bottom)}" ${stroke}/>`;
+  });
+}
 
 const activations = (layout: SequenceDiagramLayout, theme: SvgTheme): string[] =>
   layout.activations.map(({ rect }) =>
     rectElement(rect, ` fill="${theme.card}" stroke="${theme.muted}"`),
   );
 
-function head({ name, kind }: Participant, box: Rect, theme: SvgTheme): string {
+function head(participant: Participant, box: Rect, theme: SvgTheme, paint?: Paint): string {
+  const { name, kind } = participant;
+  const mark = paint?.marks.get(participant);
+  const muted = paint !== undefined && !mark;
   const center = box.x + box.width / 2;
   const icon =
     kind === 'participant'
       ? ''
-      : `<path transform="translate(${num(center)} ${num(box.y + PADDING + 16)})" d="${PARTICIPANT_ICONS[kind]}" fill="none" stroke="${theme.primary}" stroke-width="1.5"/>`;
+      : `<path transform="translate(${num(center)} ${num(box.y + PADDING + 16)})" d="${PARTICIPANT_ICONS[kind]}" fill="none" stroke="${muted ? theme.muted : theme.primary}" stroke-width="1.5"/>`;
   const top = box.y + box.height - PADDING - textSize(name).height;
   return (
     '<g>' +
     rectElement(box, ` rx="${RADIUS}" fill="${theme.card}" stroke="${theme.border}"`) +
+    (mark ? outline(mark, box, RADIUS, paint!.colors) : '') +
     icon +
     textLines(name, center, top, LINE, {
       size: 13,
       weight: 700,
-      fill: theme.text,
+      fill: muted ? theme.muted : theme.text,
       anchor: 'middle',
     }) +
+    (mark ? badge(mark, box.x, box.y, paint!.colors, theme) : '') +
     '</g>'
   );
 }
 
 /** The line of a message with its text: above a straight arrow, to the right of a loop. */
 function arrow(
-  { from, to, text = '', kind }: Message,
+  message: Message,
   route: readonly Point[],
   box: Rect,
   theme: SvgTheme,
   prefix: string,
+  paint?: Paint,
 ): string {
+  const { from, to, text = '', kind } = message;
   const { end, dashed } = SEQUENCE_MESSAGE_STYLES[kind];
+  const mark = paint?.marks.get(message);
   const size = textSize(text);
   const self = from === to;
   const x = self ? box.x + box.width - size.width : box.x + box.width / 2;
@@ -185,38 +262,57 @@ function arrow(
   const label = text
     ? textLines(text, x, top, LINE, {
         size: 12,
-        fill: theme.text,
+        fill: paint && !mark ? theme.muted : theme.text,
         anchor: self ? undefined : 'middle',
       })
     : '';
+  const stroke = mark
+    ? `stroke="${paint!.colors[mark]}" stroke-width="2"`
+    : `stroke="${theme.muted}" stroke-width="1.5"${paint ? ` opacity="${FADED}"` : ''}`;
+  const dash = mark === 'removed' ? REMOVED_DASH : dashed ? '6 4' : '';
+  let sign = '';
+  if (mark) {
+    // Before the text; without one, on the line.
+    const at = text
+      ? { x: (self ? x : x - size.width / 2) - BADGE - 2, y: top + LINE / 2 }
+      : middle(route);
+    sign = badge(mark, at.x, at.y, paint!.colors, theme);
+  }
   return (
-    `<g><path d="${roundedPath(route, CORNER)}" fill="none" stroke="${theme.muted}" stroke-width="1.5"` +
-    `${dashed ? ' stroke-dasharray="6 4"' : ''}${markerAttribute('end', end, prefix)}/>${label}</g>`
+    `<g><path d="${roundedPath(route, CORNER)}" fill="none" ${stroke}` +
+    `${dash ? ` stroke-dasharray="${dash}"` : ''}${markerAttribute('end', end, mark ? `${prefix}${mark}-` : prefix)}/>${label}${sign}</g>`
   );
 }
 
 /** At the end of a `destroy` arrow, on the lifeline of its receiver. */
 function cross(
-  { to }: Message,
+  message: Message,
   route: readonly Point[],
   layout: SequenceDiagramLayout,
   theme: SvgTheme,
+  paint?: Paint,
 ): string {
-  const { x } = layout.lifelines.get(to)!;
+  const { x } = layout.lifelines.get(message.to)!;
   const { y } = route[route.length - 1]!;
+  const mark = paint?.marks.get(message);
+  const color = mark ? paint!.colors[mark] : paint ? theme.muted : theme.text;
   return (
     `<path d="M${num(x - CROSS)} ${num(y - CROSS)}L${num(x + CROSS)} ${num(y + CROSS)}` +
-    `M${num(x + CROSS)} ${num(y - CROSS)}L${num(x - CROSS)} ${num(y + CROSS)}" stroke="${theme.text}" stroke-width="2"/>`
+    `M${num(x + CROSS)} ${num(y - CROSS)}L${num(x - CROSS)} ${num(y + CROSS)}" stroke="${color}" stroke-width="2"/>`
   );
 }
 
 /** A frame with its operator in a tab, the condition beside it and a line above each branch. */
 function frame(
-  { fragment, label, else: branches = [] }: Fragment,
+  value: Fragment,
   box: Rect,
   dividers: readonly number[],
   theme: SvgTheme,
+  paint?: Paint,
 ): string {
+  const { fragment, label, else: branches = [] } = value;
+  const mark = paint?.marks.get(value);
+  const text = paint && !mark ? theme.muted : theme.text;
   const { x, y, width } = box;
   const operator = textSize(fragment).width;
   // Where the condition starts: one character after the operator, as the layout measures it.
@@ -225,39 +321,65 @@ function frame(
   const tabHeight = LINE + PADDING / 2;
   /** A condition on the background, so that no lifeline runs through it. */
   const condition = (value: string, left: number, top: number) => {
-    const text = `[${value}]`;
+    const line = `[${value}]`;
     return (
-      rectElement({ x: left, y: top, ...textSize(text) }, ` fill="${theme.background}"`) +
-      textLines(text, left, top, LINE, { size: 12, fill: theme.text })
+      rectElement({ x: left, y: top, ...textSize(line) }, ` fill="${theme.background}"`) +
+      textLines(line, left, top, LINE, { size: 12, fill: text })
     );
   };
   const parts = [
-    rectElement(box, ` fill="none" stroke="${theme.muted}"`),
+    rectElement(box, ` fill="none" stroke="${theme.muted}"${paint ? ` opacity="${FADED}"` : ''}`),
     `<path d="M${num(x)} ${num(y)}H${num(tabRight)}V${num(y + tabHeight - FOLD)}L${num(tabRight - FOLD)} ${num(y + tabHeight)}H${num(x)}Z" fill="${theme.card}" stroke="${theme.muted}"/>`,
     textElement(fragment, x + PADDING, y + tabHeight / 2, {
       size: 12,
       weight: 700,
-      fill: theme.text,
+      fill: text,
     }),
   ];
+  // Only the border: a tint would lie over everything the frame holds.
+  if (mark) parts.push(outline(mark, box, 0, paint!.colors, false));
   if (label) parts.push(condition(label, after, y + PADDING / 4));
-  dividers.forEach((at, i) => {
+  /** The line above a branch, in the color of its mark and with its sign. */
+  const line = (at: number, branch?: Mark) => {
+    const stroke = branch ? paint!.colors[branch] : theme.muted;
     parts.push(
-      `<path d="M${num(x)} ${num(at)}H${num(x + width)}" stroke="${theme.muted}" stroke-dasharray="6 4"/>`,
+      `<path d="M${num(x)} ${num(at)}H${num(x + width)}" stroke="${stroke}" stroke-dasharray="${branch === 'removed' ? REMOVED_DASH : '6 4'}"/>`,
     );
-    const branch = branches[i]?.label;
-    if (branch) parts.push(condition(branch, x + PADDING, at + PADDING / 2));
+  };
+  const sign = (at: number, branch?: Mark) => {
+    if (branch) parts.push(badge(branch, x, at, paint!.colors, theme));
+  };
+  // The first branch has no line of its own: a marked one gets it below the tab.
+  const first = paint?.marks.get(value.messages);
+  if (first) {
+    const at = y + tabHeight + 2;
+    line(at, first);
+    sign(at, first);
+  }
+  dividers.forEach((at, i) => {
+    const branch = branches[i];
+    const marked = branch && paint?.marks.get(branch.messages);
+    line(at, marked);
+    if (branch?.label) parts.push(condition(branch.label, x + PADDING, at + PADDING / 2));
+    sign(at, marked);
   });
+  if (mark) parts.push(badge(mark, x, y, paint!.colors, theme));
   return `<g>${parts.join('')}</g>`;
 }
 
-function note({ text }: Note, box: Rect, theme: SvgTheme): string {
+function note(value: Note, box: Rect, theme: SvgTheme, paint?: Paint): string {
   const { x, y, width, height } = box;
   const right = x + width;
+  const mark = paint?.marks.get(value);
   return (
     `<g><path d="M${num(x)} ${num(y)}H${num(right - FOLD)}L${num(right)} ${num(y + FOLD)}V${num(y + height)}H${num(x)}Z" fill="${theme.card}" stroke="${theme.border}"/>` +
     `<path d="M${num(right - FOLD)} ${num(y)}V${num(y + FOLD)}H${num(right)}" fill="none" stroke="${theme.border}"/>` +
-    textLines(text, x + PADDING, y + PADDING, LINE, { size: 12, fill: theme.muted }) +
+    (mark ? outline(mark, box, 0, paint!.colors) : '') +
+    textLines(value.text, x + PADDING, y + PADDING, LINE, {
+      size: 12,
+      fill: mark ? theme.text : theme.muted,
+    }) +
+    (mark ? badge(mark, x, y, paint!.colors, theme) : '') +
     '</g>'
   );
 }
