@@ -11,7 +11,8 @@ describe('Home', () => {
 
     expect(element.querySelector('.empty img')?.getAttribute('src')).toBe('icon.svg');
     expect(element.textContent).toContain('No document is open.');
-    const buttons = [...element.querySelectorAll('button')];
+    // Those of the closed dialog of the shortcuts are not on the page.
+    const buttons = [...element.querySelectorAll('button')].filter((b) => !b.closest('dialog'));
     expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Open…']);
     expect(element.querySelector('[role=tablist]')).toBeNull();
     expect(element.querySelector('cx-canvas')).toBeNull();

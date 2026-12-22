@@ -1,0 +1,146 @@
+import guide from '../../../../docs/guide/shortcuts.md' with { loader: 'text' };
+import {
+  ariaKeys,
+  keyCaps,
+  keyText,
+  kindShortcuts,
+  SHORTCUTS,
+  SHORTCUT_GROUPS,
+  shortcutById,
+  shortcutOf,
+} from './shortcuts';
+
+const press = (key: string, init: KeyboardEventInit = {}, target?: HTMLElement) => {
+  const event = new KeyboardEvent('keydown', { key, cancelable: true, ...init });
+  if (target) Object.defineProperty(event, 'target', { value: target });
+  return event;
+};
+const found = (event: KeyboardEvent) => shortcutOf(event, SHORTCUTS)?.id ?? null;
+
+describe('the list of shortcuts', () => {
+  it('gives every shortcut its own id, a name, a group and keys', () => {
+    expect(new Set(SHORTCUTS.map(({ id }) => id)).size).toBe(SHORTCUTS.length);
+    for (const { name, group, keys } of SHORTCUTS) {
+      expect(name).not.toBe('');
+      expect(SHORTCUT_GROUPS).toContain(group);
+      expect(keys.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('holds the shortcuts of the documents, of editing and of the view', () => {
+    const keys = (group: string) =>
+      SHORTCUTS.filter((shortcut) => shortcut.group === group).map((s) => keyText(s, false));
+
+    expect(keys('Documents')).toEqual([
+      'Alt+1 to Alt+8',
+      'Alt+9',
+      'Alt+PageUp',
+      'Alt+PageDown',
+      'Alt+W',
+    ]);
+    expect(keys('Edit')).toEqual([
+      'Ctrl+Z',
+      'Ctrl+Shift+Z, Ctrl+Y',
+      'Delete, Backspace',
+      'Ctrl+A',
+      'Esc',
+    ]);
+    expect(keys('View')).toEqual(['+', '-', '0', 'F']);
+  });
+
+  it('finds the shortcut of an event', () => {
+    expect(found(press('z', { ctrlKey: true }))).toBe('undo');
+    expect(found(press('Z', { metaKey: true, shiftKey: true }))).toBe('redo');
+    expect(found(press('y', { ctrlKey: true }))).toBe('redo');
+    expect(found(press('+', { shiftKey: true }))).toBe('zoom-in');
+    expect(found(press('=', {}))).toBe('zoom-in');
+    expect(found(press('?', { shiftKey: true }))).toBe('shortcuts');
+    expect(found(press('0', { ctrlKey: true }))).toBeNull();
+    expect(found(press('f', { ctrlKey: true }))).toBeNull();
+  });
+
+  it('takes Alt shortcuts by the place of the key, as Option changes the character', () => {
+    expect(found(press('∑', { altKey: true, code: 'KeyW' }))).toBe('tab-close');
+    expect(found(press('¡', { altKey: true, code: 'Digit1' }))).toBe('tab-number');
+    // AltGr on Windows.
+    expect(found(press('@', { altKey: true, ctrlKey: true, code: 'KeyW' }))).toBeNull();
+  });
+
+  it('leaves a field its own keys, except for the files', () => {
+    const input = document.createElement('input');
+    const editable = document.createElement('div');
+    editable.setAttribute('contenteditable', 'true');
+    for (const target of [input, editable, document.createElement('textarea')]) {
+      for (const { id, keys, where } of SHORTCUTS) {
+        for (const one of keys) {
+          const parts = one === '+' ? [one] : one.split('+');
+          const key = parts.pop()!;
+          const event = press(
+            key,
+            {
+              ctrlKey: parts.includes('Mod'),
+              shiftKey: parts.includes('Shift'),
+              altKey: parts.includes('Alt'),
+              code: /^\d$/.test(key) ? `Digit${key}` : key === 'W' ? 'KeyW' : key,
+            },
+            target,
+          );
+          expect(found(event)).toBe(where === 'everywhere' ? id : null);
+        }
+      }
+    }
+    expect(SHORTCUTS.filter((s) => s.where === 'everywhere').map((s) => s.id)).toEqual([
+      'open',
+      'save',
+      'save-as',
+    ]);
+  });
+
+  it('names Cmd and Option on macOS', () => {
+    expect(keyCaps('Mod+Shift+S', true)).toEqual(['Cmd', 'Shift', 'S']);
+    expect(keyCaps('Alt+W', true)).toEqual(['Option', 'W']);
+    expect(keyCaps('Alt+W', false)).toEqual(['Alt', 'W']);
+    expect(ariaKeys(shortcutById('redo')!, false)).toBe('Control+Shift+Z Control+Y');
+    expect(ariaKeys(shortcutById('zoom-in')!, false)).toBe('Plus');
+  });
+
+  it('takes what a kind adds, and keeps the keys of its own ids', () => {
+    const command = (id: string, shortcut?: string) => ({
+      id,
+      shortcut,
+      label: id,
+      icon: '',
+      group: 'edit' as const,
+      run: () => {},
+    });
+
+    expect(
+      kindShortcuts([command('add', 'Mod+D'), command('delete', 'X'), command('other')]),
+    ).toEqual([
+      { id: 'add', name: 'add', group: 'Edit', keys: ['Mod+D'], where: 'outside-fields' },
+    ]);
+  });
+
+  it('is what the guide says', () => {
+    const rows: string[][] = [];
+    let group = '';
+    for (const line of guide.split('\n')) {
+      if (line.startsWith('## ')) group = line.slice(3);
+      if (!line.startsWith('| ') || line.startsWith('| Keys') || line.startsWith('| :')) continue;
+      const cells = line
+        .slice(2, -2)
+        .split(' | ')
+        .map((cell) => cell.trim().replaceAll('`', ''));
+      rows.push([group, ...cells]);
+    }
+
+    expect(rows).toEqual(
+      SHORTCUTS.map((shortcut) => [
+        shortcut.group,
+        keyText(shortcut, false),
+        shortcut.name,
+        shortcut.where === 'everywhere' ? 'Everywhere' : 'Outside fields',
+      ]),
+    );
+  });
+});

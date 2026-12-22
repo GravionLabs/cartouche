@@ -49,6 +49,8 @@
         [canvas]="canvasOf(document)"
         [store]="document.store"
         [commands]="document.commands"
+        [selection]="selectionOf(document)"
+        (help)="showShortcuts()"
       />
     </div>
     <aside class="inspector" aria-label="Inspector">
@@ -95,3 +97,4 @@
     <cx-file-actions />
   </div>
 }
+<cx-shortcuts-dialog [shortcuts]="shortcuts()" />

@@ -13,7 +13,10 @@ import {
 import { HxButton, HxTooltip } from '@gravionlabs/helix-ui';
 import { CanvasControls } from '../canvas/canvas-controls';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
+import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
+import { ShortcutsDialog } from '../shortcuts/shortcuts-dialog';
+import { kindShortcuts, mayRun, SHORTCUTS, shortcutOf } from '../shortcuts/shortcuts';
 import { SourcePanel } from '../source/source-panel';
 import { DocumentFiles } from './document-files';
 import { DocumentTabs } from './document-tabs';
@@ -26,7 +29,8 @@ import { EditorToolbar } from './toolbar';
  * The frame of the editor: the tabs, the editor of the document shown, the toolbar over its canvas
  * and, when it is opened, the source panel. Only that editor is mounted, with the injector of its
  * document. It fills its parent and knows no kind of diagram. It listens for the shortcuts of the
- * file actions and opens what the host asks it to, e.g. dropped files.
+ * file actions and `?`, which shows all of them, and opens what the host asks it to, e.g. dropped
+ * files.
  */
 @Component({
   selector: 'cx-shell',
@@ -39,6 +43,7 @@ import { EditorToolbar } from './toolbar';
     HxTooltip,
     Icon,
     NgComponentOutlet,
+    ShortcutsDialog,
     SourcePanel,
   ],
   templateUrl: './shell.html',
@@ -71,6 +76,13 @@ export class Shell {
 
   protected readonly files = inject(DocumentFiles);
   private readonly document = inject(DOCUMENT);
+  private readonly dialog = viewChild.required(ShortcutsDialog);
+
+  /** What the dialog shows: the list, and what the kind of the active document adds. */
+  protected readonly shortcuts = computed(() => [
+    ...SHORTCUTS.filter(({ group }) => group !== 'File' || this.files.available),
+    ...kindShortcuts(this.registry.active()?.commands ?? []),
+  ]);
 
   constructor() {
     const host = inject(HOST);
@@ -84,29 +96,37 @@ export class Shell {
   }
 
   /**
-   * Open, Save and Save as, also while the user types. The browser's own dialogs for these keys
-   * never show.
+   * Open, Save and Save as, also while the user types: the browser's own dialogs for these keys
+   * never show. And `?`, outside fields.
    */
   protected onKey(event: KeyboardEvent): void {
-    if (!this.files.available || event.defaultPrevented || event.altKey) return;
-    if (!(event.ctrlKey || event.metaKey)) return;
-    const key = event.key.toLowerCase();
-    if (key !== 'o' && key !== 's') return;
+    const shortcut = shortcutOf(event, this.shortcuts());
+    if (!shortcut || (shortcut.group !== 'File' && shortcut.id !== 'shortcuts')) return;
     event.preventDefault();
     // Not while a question is asked.
-    if (event.repeat || this.document.querySelector('dialog[open]')) return;
-    if (key === 'o') {
+    if (!mayRun(event, shortcut, this.document)) return;
+    if (shortcut.id === 'shortcuts') {
+      this.showShortcuts();
+    } else if (shortcut.id === 'open') {
       void this.files.open();
-      return;
+    } else {
+      // What was just typed in the source panel is saved too.
+      this.panel()?.flush();
+      if (shortcut.id === 'save-as') void this.files.saveAs();
+      else void this.files.save();
     }
-    // What was just typed in the source panel is saved too.
-    this.panel()?.flush();
-    if (event.shiftKey) void this.files.saveAs();
-    else void this.files.save();
+  }
+
+  protected showShortcuts(): void {
+    this.dialog().open();
   }
 
   protected canvasOf(document: OpenDocument) {
     return document.injector.get(CanvasControls).canvas();
+  }
+
+  protected selectionOf(document: OpenDocument) {
+    return document.injector.get(Selection);
   }
 
   protected closeSource(): void {
