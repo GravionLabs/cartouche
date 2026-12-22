@@ -55,7 +55,7 @@ function color(of: Tokens, value: string): Color {
     if (next === undefined) throw new Error(`No token ${value}`);
     return color(of, next);
   }
-  const reference = /^var\((--[\w-]+)\)$/.exec(value);
+  const reference = /^var\(\s*(--[\w-]+)\s*\)$/.exec(value);
   if (reference) return color(of, reference[1]!);
   const mix = /^color-mix\(in srgb,\s*(.+),\s*transparent (\d+)%\)$/.exec(value);
   if (mix) {
@@ -63,6 +63,8 @@ function color(of: Tokens, value: string): Color {
     return [r, g, b, a * (1 - Number(mix[2]) / 100)];
   }
   if (value === 'transparent') return [0, 0, 0, 0];
+  const rgba = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(value);
+  if (rgba) return [Number(rgba[1]), Number(rgba[2]), Number(rgba[3]), Number(rgba[4])];
   const hex = /^#([0-9a-f]{6})$/i.exec(value);
   if (!hex) throw new Error(`Not a color this test reads: ${value}`);
   const channel = (at: number) => parseInt(hex[1]!.slice(at, at + 2), 16);
@@ -83,8 +85,8 @@ function luminance([r, g, b]: Color): number {
   return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
 
-function contrast(of: Tokens, front: string, ground: string): number {
-  const under = blend(color(of, ground), color(of, '--h-surface-panel'));
+function contrast(of: Tokens, front: string, ground: string, below = '--h-surface-panel'): number {
+  const under = blend(color(of, ground), color(of, below));
   const [high, low] = [blend(color(of, front), under), under].map(luminance).sort((a, b) => b - a);
   return (high! + 0.05) / (low! + 0.05);
 }
@@ -151,6 +153,49 @@ describe.each(Object.keys(SELECTORS) as ThemeName[])('the colors of the %s theme
   it('has icons, connections and marks that stand out', () => {
     expect(failures(GRAPHICS, 3)).toEqual([]);
   });
+});
+
+/** The dialogs lie on these; the banner of an error on the card. */
+const DIALOG_GROUNDS = ['--h-surface-card', '--h-surface-overlay'];
+
+describe.each(Object.keys(SELECTORS) as ThemeName[])('outlined buttons of the %s theme', (name) => {
+  const of = tokensOf(name);
+
+  // At rest, under the pointer and pressed, on each ground.
+  const states = (severity: string) =>
+    DIALOG_GROUNDS.flatMap((below) =>
+      [
+        below,
+        `--h-button-outlined-${severity}-hover-background`,
+        `--h-button-outlined-${severity}-active-background`,
+      ].map((ground) => ({ ground, below })),
+    );
+  const failures = (severity: string, part: 'color' | 'border-color', least: number) =>
+    states(severity)
+      .map(({ ground, below }) => ({
+        ground,
+        below,
+        ratio: contrast(of, `--h-button-outlined-${severity}-${part}`, ground, below),
+      }))
+      .filter(({ ratio }) => ratio < least);
+
+  it.each(['primary', 'secondary'])('%s: has a text that reads', (severity) => {
+    expect(failures(severity, 'color', 4.5)).toEqual([]);
+  });
+
+  it.each(['primary', 'secondary'])('%s: has an outline that stands out', (severity) => {
+    expect(failures(severity, 'border-color', 3)).toEqual([]);
+  });
+
+  // The filled button and the cards of samples of the dialog of New.
+  it.each(['--h-button-primary-border-color', '--cx-button-border-color'])(
+    'outlines the other buttons of a dialog with %s',
+    (line) => {
+      for (const ground of DIALOG_GROUNDS) {
+        expect(contrast(of, line, ground)).toBeGreaterThanOrEqual(3);
+      }
+    },
+  );
 });
 
 describe.each(Object.keys(SELECTORS) as ThemeName[])('what floats in the %s theme', (name) => {

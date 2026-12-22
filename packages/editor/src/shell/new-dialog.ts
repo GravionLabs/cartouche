@@ -133,7 +133,7 @@ export interface NewChoice {
       color: inherit;
       text-align: left;
       background: transparent;
-      border: 1px solid var(--h-content-border-color);
+      border: 1px solid var(--cx-button-border-color);
       border-radius: var(--h-content-border-radius);
       cursor: pointer;
     }
