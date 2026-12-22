@@ -3,18 +3,37 @@ import {
   Component,
   computed,
   inject,
+  signal,
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import type { NodeColor } from '@gravionlabs/cartouche-format';
-import { type Class, type ClassDiagram, layoutClassDiagram } from '@gravionlabs/cartouche-uml';
+import {
+  CLASS_MARKERS,
+  CLASS_RELATION_STYLES,
+  type Class,
+  type ClassDiagram,
+  drawClassRelations,
+  layoutClassDiagram,
+  type RelationKind,
+} from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
-import type { CanvasGroup, CanvasMove, CanvasNode } from '../../canvas/canvas-model';
+import type {
+  CanvasConnection,
+  CanvasGroup,
+  CanvasLink,
+  CanvasMove,
+  CanvasNode,
+  CanvasRelink,
+} from '../../canvas/canvas-model';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
-import { addNewClass, moveElements, removeElements } from './class-changes';
+import { addNewClass, moveElements, moveRelation, relate, removeElements } from './class-changes';
+import { RelationChoice } from './relation-choice';
+import { RELATION_KIND_TEXTS } from './relation-kinds';
+import { RelationLegend } from './relation-legend';
 
 interface ClassNode extends CanvasNode {
   readonly source: Class;
@@ -28,10 +47,17 @@ interface PackageGroup extends CanvasGroup {
   readonly layer: string;
 }
 
-/** The canvas of a class diagram: packages with their classes as cards. */
+/** The canvas of a class diagram: packages with their classes as cards, and their relations. */
 @Component({
   selector: 'cx-class-canvas',
-  imports: [Canvas, CanvasGroupTemplate, CanvasNodeTemplate, HxButton],
+  imports: [
+    Canvas,
+    CanvasGroupTemplate,
+    CanvasNodeTemplate,
+    HxButton,
+    RelationChoice,
+    RelationLegend,
+  ],
   templateUrl: './class-canvas.html',
   styleUrl: './class-canvas.css',
   // The styles reach the elements f-flow draws; every rule starts with `cx-class-canvas`.
@@ -85,6 +111,42 @@ export class ClassCanvas {
     });
   });
 
+  protected readonly markers = CLASS_MARKERS;
+
+  /** The relations as the SVG draws them: the same lines, texts in the same places. */
+  protected readonly connections = computed<readonly CanvasConnection[]>(() => {
+    const diagram = this.store.model();
+    const { relations, texts } = drawClassRelations(diagram, this.layout());
+    const names = new Map(diagram.classes.map((c) => [c.id, c.name]));
+    return relations.map(({ relation: { id, kind, from, to }, points }) => {
+      const own = texts.filter((text) => text.relationId === id);
+      const { start, end, dashed } = CLASS_RELATION_STYLES[kind];
+      return {
+        id,
+        sourceId: from,
+        targetId: to,
+        path: points,
+        dashed,
+        startMarker: start,
+        endMarker: end,
+        label: [
+          `${RELATION_KIND_TEXTS[kind].name} from ${names.get(from)} to ${names.get(to)}`,
+          ...own.map((t) => (t.role === 'label' ? t.text : `${t.role} ${t.text}`)),
+        ].join(', '),
+        texts: own.map(({ role, text, box }) => ({
+          key: role,
+          text,
+          position: { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+        })),
+      };
+    });
+  });
+
+  /** A line that was drawn and waits for its kind. */
+  protected readonly drawn = signal<(CanvasLink & { from: string; to: string }) | undefined>(
+    undefined,
+  );
+
   protected readonly empty = computed(() => {
     const { classes, packages } = this.store.model();
     return classes.length === 0 && packages.length === 0;
@@ -97,6 +159,34 @@ export class ClassCanvas {
   protected onDelete(ids: readonly string[]): void {
     this.store.apply((model) => removeElements(model, ids));
     this.selection.clear();
+  }
+
+  protected onConnect(link: CanvasLink): void {
+    const { classes } = this.store.model();
+    const from = classes.find((c) => c.id === link.sourceId)?.name;
+    const to = classes.find((c) => c.id === link.targetId)?.name;
+    if (from !== undefined && to !== undefined) this.drawn.set({ ...link, from, to });
+  }
+
+  protected onKind(kind: RelationKind): void {
+    const link = this.drawn();
+    this.drawn.set(undefined);
+    if (!link) return;
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = relate(model, link, kind);
+      added = result.id;
+      return result.diagram;
+    });
+    if (added !== undefined) this.selection.set([added]);
+  }
+
+  protected onCancel(): void {
+    this.drawn.set(undefined);
+  }
+
+  protected onRelinked(change: CanvasRelink): void {
+    this.store.apply((model) => moveRelation(model, change));
   }
 
   protected addClass(): void {

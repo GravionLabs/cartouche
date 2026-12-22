@@ -2,15 +2,19 @@
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
 import {
   addClass,
+  addRelation,
   changePackage,
+  changeRelation,
   type ClassDiagram,
   layoutClassDiagram,
   moveClass,
   removeClass,
   removePackage,
+  removeRelation,
   setClassPackage,
+  type RelationKind,
 } from '@gravionlabs/cartouche-uml';
-import type { CanvasMove } from '../../canvas/canvas-model';
+import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
 
 /**
  * Stores where classes and packages were moved to. A class belongs afterwards to the package its
@@ -70,9 +74,33 @@ function carried(
   });
 }
 
-/** Removes the classes, with their relations, and the packages; classes of a removed package stay. */
+/**
+ * Removes the relations, the classes with their relations, and the packages; classes of a removed
+ * package stay.
+ */
 export function removeElements(diagram: ClassDiagram, ids: readonly string[]): ClassDiagram {
-  return ids.reduce((next, id) => removePackage(removeClass(next, id), id), diagram);
+  return ids.reduce(
+    (next, id) => removeRelation(removePackage(removeClass(next, id), id), id),
+    diagram,
+  );
+}
+
+/** A relation of the kind from the source to the target of a drawn line. */
+export function relate(
+  diagram: ClassDiagram,
+  { sourceId, targetId }: CanvasLink,
+  kind: RelationKind,
+): { diagram: ClassDiagram; id?: string } {
+  const next = addRelation(diagram, { kind, from: sourceId, to: targetId });
+  return next === diagram ? { diagram } : { diagram: next, id: next.relations.at(-1)?.id };
+}
+
+/** A relation whose end was dragged to another class. */
+export function moveRelation(
+  diagram: ClassDiagram,
+  { id, sourceId, targetId }: CanvasRelink,
+): ClassDiagram {
+  return changeRelation(diagram, id, { from: sourceId, to: targetId });
 }
 
 /** A first class, or another one, with a name no class has. */

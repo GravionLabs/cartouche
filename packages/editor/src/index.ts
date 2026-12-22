@@ -4,10 +4,15 @@ export type { CanvasGroupContext, CanvasNodeContext } from './canvas/canvas-node
 export type {
   CanvasConnection,
   CanvasGroup,
+  CanvasLink,
+  CanvasMarker,
   CanvasMove,
   CanvasNode,
+  CanvasPoint,
   CanvasPort,
+  CanvasRelink,
   CanvasSide,
+  CanvasText,
 } from './canvas/canvas-model';
 export {
   DocumentRegistry,
