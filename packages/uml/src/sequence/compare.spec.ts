@@ -89,6 +89,118 @@ describe('renderSequenceDiagramDiffSvg', () => {
       .toEqual(['sign-removed', 'sign-changed']);
   });
 
+  /** An `alt` with a branch for each label, each with one message. */
+  const alt = (...labels: string[]) => {
+    const branches = labels.map(
+      (label) =>
+        `label: ${label}, messages: [{ id: ${label}, from: a, to: a, text: do ${label}, kind: sync }]`,
+    );
+    const [first, ...others] = branches;
+    return diagram(`participants:
+  - { id: a, name: A, kind: participant }
+messages:
+  - { fragment: alt, ${first}, else: [${others.map((branch) => `{ ${branch} }`).join(', ')}] }
+`);
+  };
+  /** The height of a text in the picture. */
+  const heightOf = (svg: string, content: string) =>
+    Number(
+      all(svg, 'text')
+        .find((text) => text.textContent === content)!
+        .getAttribute('y'),
+    );
+  /** The color and dashes of the lines above the marked branches. */
+  const branchLines = (svg: string) =>
+    all(svg, 'svg > g > path[stroke-dasharray]')
+      .filter((path) => /^M[\d.]+ [\d.]+H[\d.]+$/.test(path.getAttribute('d')!))
+      .map((path) => [path.getAttribute('stroke'), path.getAttribute('stroke-dasharray')]);
+
+  it.each([
+    ['middle', ['one', 'three']],
+    ['first', ['two', 'three']],
+  ])('puts a removed %s branch back where it was', (_, left) => {
+    const svg = renderSequenceDiagramDiffSvg(alt('one', 'two', 'three'), alt(...left));
+
+    const heights = ['do one', 'do two', 'do three'].map((text) => heightOf(svg, text));
+    expect(heights).toEqual([...heights].sort((a, b) => a - b));
+    expect(branchLines(svg).filter(([color]) => color === '#c62828')).toEqual([['#c62828', '3 3']]);
+  });
+
+  it.each([
+    ['first', ['two'], ['one', 'two']],
+    ['further', ['one'], ['one', 'two']],
+  ])('marks an added %s branch', (_, old, now) => {
+    const svg = renderSequenceDiagramDiffSvg(alt(...old), alt(...now));
+
+    expect(branchLines(svg).filter(([color]) => color === '#1a7f37')).toEqual([['#1a7f37', '6 4']]);
+    const frame = all(svg, 'svg > g').find((g) =>
+      [...g.querySelectorAll('text')].some((text) => text.textContent === 'alt'),
+    )!;
+    expect([...frame.querySelectorAll('g[class^="sign-"]')].map((g) => g.getAttribute('class')))
+      // The branch and the frame.
+      .toEqual(['sign-added', 'sign-changed']);
+  });
+
+  it('marks an added branch without messages', () => {
+    const labelled = (branches: string) =>
+      diagram(`participants:
+  - { id: a, name: A, kind: participant }
+messages:
+  - fragment: alt
+    label: paid
+    messages: []
+    else:${branches}
+`);
+    const svg = renderSequenceDiagramDiffSvg(
+      labelled(`
+      - { label: unpaid, messages: [] }`),
+      labelled(`
+      - { label: unpaid, messages: [] }
+      - { label: late, messages: [] }`),
+    );
+
+    expect(branchLines(svg).filter(([color]) => color === '#1a7f37')).toEqual([['#1a7f37', '6 4']]);
+  });
+
+  it('lets a removed first branch have no effect on the activations', () => {
+    const critical = (first: string) =>
+      diagram(`participants:
+  - { id: a, name: A, kind: participant }
+  - { id: b, name: B, kind: participant }
+messages:
+  - { id: m1, from: a, to: b, kind: sync, activate: true }
+  - fragment: critical${first}
+  - { id: m3, from: a, to: b, kind: async }
+`);
+    const lock = `
+    label: lock
+    messages:
+      - { id: m2, from: b, to: a, kind: reply }`;
+    const now = critical(`${lock}`);
+    const old = critical(`
+    label: gone
+    messages: []
+    else:
+      - label: lock
+        messages:
+          - { id: m2, from: b, to: a, kind: reply }`);
+    const bar = (svg: string) => all(svg, 'svg > rect[width="10"]')[0]!;
+    const length = (svg: string) =>
+      Number(bar(svg).getAttribute('height')) + Number(bar(svg).getAttribute('y'));
+    const diff = renderSequenceDiagramDiffSvg(old, now);
+
+    // The reply of the branch that always runs ends the activation, above the message after it.
+    expect(length(diff)).toBeLessThan(
+      Number(
+        all(diff, 'svg > g > path[marker-end]')
+          .at(-1)!
+          .getAttribute('d')!
+          .split(' ')[1]!
+          .split('H')[0],
+      ),
+    );
+  });
+
   it('lets what was removed have no effect on the activations', () => {
     const bars = (text: string) => all(text, 'svg > rect[width="10"]').length;
     const removedReply = renderSequenceDiagramDiffSvg(

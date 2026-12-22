@@ -54,11 +54,11 @@ export function pair<T>(from: readonly T[], to: readonly T[], key: (value: T) =>
  * both have and that it followed. `kept` gives the entry of the new list that an old one is now,
  * `removed` the entry to put back; both are `undefined` for what is neither.
  */
-export function merge<T>(
+export function merge<T, O = T>(
   now: readonly T[],
-  old: readonly T[],
-  kept: (value: T) => T | undefined,
-  removed: (value: T) => T | undefined,
+  old: readonly O[],
+  kept: (value: O) => T | undefined,
+  removed: (value: O) => T | undefined,
 ): T[] {
   const result = [...now];
   let at = 0;

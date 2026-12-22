@@ -21,6 +21,7 @@ import {
   type Comparison,
   FADED,
   legend,
+  type Mark,
   MARK_COLORS,
   MARKS,
   middle,
@@ -98,9 +99,12 @@ export function renderSequenceDiagramSvg(
   return drawSequenceDiagram(diagram, options);
 }
 
-/** A comparison of sequence diagrams; `ghosts` is what is only there to be shown as removed. */
+/**
+ * A comparison of sequence diagrams; `ghosts` is what is only there to be shown as removed. A branch
+ * is named in it and in `marks` by its list of messages.
+ */
 export interface SequenceComparison extends Comparison<SequenceDiagram> {
-  readonly ghosts: ReadonlySet<SequenceItem | Branch>;
+  readonly ghosts: ReadonlySet<SequenceItem | Branch['messages']>;
 }
 
 /**
@@ -335,14 +339,29 @@ function frame(
   // Only the border: a tint would lie over everything the frame holds.
   if (mark) parts.push(outline(mark, box, 0, paint!.colors, false));
   if (label) parts.push(condition(label, after, y + PADDING / 4));
+  /** The line above a branch, in the color of its mark and with its sign. */
+  const line = (at: number, branch?: Mark) => {
+    const stroke = branch ? paint!.colors[branch] : theme.muted;
+    parts.push(
+      `<path d="M${num(x)} ${num(at)}H${num(x + width)}" stroke="${stroke}" stroke-dasharray="${branch === 'removed' ? REMOVED_DASH : '6 4'}"/>`,
+    );
+  };
+  const sign = (at: number, branch?: Mark) => {
+    if (branch) parts.push(badge(branch, x, at, paint!.colors, theme));
+  };
+  // The first branch has no line of its own: a marked one gets it below the tab.
+  const first = paint?.marks.get(value.messages);
+  if (first) {
+    const at = y + tabHeight + 2;
+    line(at, first);
+    sign(at, first);
+  }
   dividers.forEach((at, i) => {
     const branch = branches[i];
-    const gone = branch && paint?.marks.get(branch) === 'removed';
-    parts.push(
-      `<path d="M${num(x)} ${num(at)}H${num(x + width)}" stroke="${gone ? paint!.colors.removed : theme.muted}" stroke-dasharray="${gone ? REMOVED_DASH : '6 4'}"/>`,
-    );
+    const marked = branch && paint?.marks.get(branch.messages);
+    line(at, marked);
     if (branch?.label) parts.push(condition(branch.label, x + PADDING, at + PADDING / 2));
-    if (gone) parts.push(badge('removed', x, at, paint!.colors, theme));
+    sign(at, marked);
   });
   if (mark) parts.push(badge(mark, x, y, paint!.colors, theme));
   return `<g>${parts.join('')}</g>`;

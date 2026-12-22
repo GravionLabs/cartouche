@@ -48,7 +48,7 @@ function together(
   changes: ReturnType<typeof diffSequenceDiagrams>['changes'],
 ) {
   const marks = new Map<object, Mark>();
-  const ghosts = new Set<SequenceItem | Branch>();
+  const ghosts = new Set<SequenceItem | Branch['messages']>();
   const changedIds = (element: string) =>
     new Set(
       changes.filter((c) => c.change === 'changed' && c.element === element).map(({ id }) => id!),
@@ -149,25 +149,36 @@ function together(
     const oldBranches = old ? [old, ...(old.else ?? [])] : [];
     /** The new branch of each old one that is still there. */
     const matched = old ? matchBranches(old, now) : new Map<number, number>();
+    const kept = new Set(matched.values());
     const oldItems = (branch: number): readonly SequenceItem[] =>
       [...matched].flatMap(([a, b]) => (b === branch ? oldBranches[a]!.messages : []));
-    const branches = (now.else ?? []).map((branch, i) => ({
-      ...branch,
-      messages: items(branch.messages, oldItems(i + 1)),
-    }));
-    const first = items(now.messages, oldItems(0));
-    // A branch that is gone follows those that are there.
-    for (const [i, branch] of oldBranches.entries()) {
-      if (matched.has(i)) continue;
-      const gone: Branch = {
-        label: branch.label,
-        messages: branch.messages.flatMap((item) => ghost(item) ?? []),
-      };
-      marks.set(gone, 'removed');
-      ghosts.add(gone);
-      branches.push(gone as (typeof branches)[number]);
-    }
-    return { ...now, messages: first, ...(branches.length > 0 && { else: branches }) };
+    const { label, messages, else: others = [], ...rest } = now;
+    // A branch is marked and a ghost by its list of messages, which the first one has too.
+    const branches = [{ ...(label !== undefined && { label }), messages }, ...others].map(
+      (branch, i): Branch => {
+        const next = { ...branch, messages: items(branch.messages, oldItems(i)) };
+        if (old && !kept.has(i)) marks.set(next.messages, 'added');
+        return next;
+      },
+    );
+    // A branch that is gone follows the one it followed; the first one stays first.
+    const [first, ...further] = merge(
+      branches,
+      oldBranches.map((_, i) => i),
+      (i) => (matched.has(i) ? branches[matched.get(i)!] : undefined),
+      (i) => {
+        if (matched.has(i)) return undefined;
+        const { label, messages } = oldBranches[i]!;
+        const gone: Branch = {
+          ...(label !== undefined && { label }),
+          messages: messages.flatMap((item) => ghost(item) ?? []),
+        };
+        marks.set(gone.messages, 'removed');
+        ghosts.add(gone.messages);
+        return gone;
+      },
+    );
+    return { ...rest, ...first!, ...(further.length > 0 && { else: further }) };
   };
 
   const list = items(to.messages, from.messages);
