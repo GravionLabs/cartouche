@@ -7,7 +7,10 @@ import type { CommandContribution } from '../documents/editor-kind';
 export const SHORTCUT_GROUPS = ['File', 'Documents', 'Edit', 'View', 'Help'] as const;
 export type ShortcutGroup = (typeof SHORTCUT_GROUPS)[number];
 
-/** Where a shortcut applies. A field the user types in keeps its own keys. */
+/**
+ * Where a shortcut applies. A field the user types in keeps its own keys; only the shortcuts of the
+ * files also work there, so that the browser's own Open and Save never show instead.
+ */
 export type ShortcutScope = 'everywhere' | 'outside-fields';
 
 export interface Shortcut {
@@ -34,12 +37,13 @@ const shortcut = (
   more: Partial<Pick<Shortcut, 'where' | 'range' | 'repeats'>> = {},
 ): Shortcut => ({ id, group, name, keys, where: 'outside-fields', ...more });
 
+const FILE = { where: 'everywhere' } as const;
 const REPEATS = { repeats: true } as const;
 
 export const SHORTCUTS: readonly Shortcut[] = [
-  shortcut('open', 'File', 'Open a diagram', ['Mod+O']),
-  shortcut('save', 'File', 'Save', ['Mod+S']),
-  shortcut('save-as', 'File', 'Save as', ['Mod+Shift+S']),
+  shortcut('open', 'File', 'Open a diagram', ['Mod+O'], FILE),
+  shortcut('save', 'File', 'Save', ['Mod+S'], FILE),
+  shortcut('save-as', 'File', 'Save as', ['Mod+Shift+S'], FILE),
   shortcut(
     'tab-number',
     'Documents',

@@ -16,16 +16,11 @@ import { DocumentRegistry, type OpenDocument } from '../documents/document-regis
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { ShortcutsDialog } from '../shortcuts/shortcuts-dialog';
-import {
-  alternativeOf,
-  kindShortcuts,
-  mayRun,
-  SHORTCUTS,
-  shortcutOf,
-} from '../shortcuts/shortcuts';
+import { kindShortcuts, mayRun, SHORTCUTS, shortcutOf } from '../shortcuts/shortcuts';
 import { SourcePanel } from '../source/source-panel';
 import { DocumentFiles } from './document-files';
 import { DocumentTabs } from './document-tabs';
+import { DraftBanner } from './draft-banner';
 import { FileActions, NewDocuments } from './file-actions';
 import { Icon } from './icon';
 import { SOURCE_MIN_WIDTH, SourcePanelState } from './source-panel-state';
@@ -36,13 +31,14 @@ import { EditorToolbar } from './toolbar';
  * and, when it is opened, the source panel. Only that editor is mounted, with the injector of its
  * document. It fills its parent and knows no kind of diagram. It listens for the shortcuts of the
  * file actions and `?`, which shows all of them, and opens what the host asks it to, e.g. dropped
- * files.
+ * files. Above the editor it offers the drafts of an earlier session.
  */
 @Component({
   selector: 'cx-shell',
   // `SourcePanel` is only used in a `@defer` block, so it is a chunk of its own.
   imports: [
     DocumentTabs,
+    DraftBanner,
     EditorToolbar,
     FileActions,
     HxButton,
@@ -102,17 +98,12 @@ export class Shell {
   }
 
   /**
-   * Open, Save, Save as and `?`, outside fields. In a field the keys of the files do nothing, but
-   * the browser's own dialogs for them never show.
+   * Open, Save and Save as, also while the user types: the browser's own dialogs for these keys
+   * never show. And `?`, outside fields.
    */
   protected onKey(event: KeyboardEvent): void {
     const shortcut = shortcutOf(event, this.shortcuts());
-    if (!shortcut) {
-      const files = this.shortcuts().filter(({ group }) => group === 'File');
-      if (files.some((file) => alternativeOf(event, file) >= 0)) event.preventDefault();
-      return;
-    }
-    if (shortcut.group !== 'File' && shortcut.id !== 'shortcuts') return;
+    if (!shortcut || (shortcut.group !== 'File' && shortcut.id !== 'shortcuts')) return;
     event.preventDefault();
     // Not while a question is asked.
     if (!mayRun(event, shortcut, this.document)) return;

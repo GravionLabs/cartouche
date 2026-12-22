@@ -103,6 +103,7 @@ function drag(type: 'dragover' | 'drop', items: readonly object[], types = ['Fil
 }
 
 function harness(fileSystem: boolean): HostHarness {
+  localStorage.clear();
   const fake = world(fileSystem);
   const host = TestBed.runInInjectionContext(() => new BrowserHost());
   return {
@@ -126,17 +127,20 @@ function harness(fileSystem: boolean): HostHarness {
 
 describeHostContract(
   'BrowserHost with the File System Access API',
-  ['files', 'save-in-place', 'open-requests'],
+  ['files', 'save-in-place', 'open-requests', 'drafts'],
   () => harness(true),
 );
-describeHostContract('BrowserHost with upload and download', ['files', 'open-requests'], () =>
-  harness(false),
+describeHostContract(
+  'BrowserHost with upload and download',
+  ['files', 'open-requests', 'drafts'],
+  () => harness(false),
 );
 
 describe('BrowserHost', () => {
   const filters = [{ description: 'Diagrams', patterns: ['*.uml.yaml'] }];
   let fake: ReturnType<typeof world>;
 
+  beforeEach(() => localStorage.clear());
   afterEach(() => fake.dispose());
 
   const setUp = (fileSystem = true) => {
@@ -167,6 +171,34 @@ describe('BrowserHost', () => {
 
     await expect(host.save(ref, 'two')).rejects.toMatchObject({ code: 'denied' });
     expect(fake.disk.get('a')).toBe('one');
+  });
+
+  it('keeps drafts across a restart and lists a damaged one without losing the others', async () => {
+    const draft = { id: '1', name: 'a.uml.yaml', content: 'one', savedAt: '2026-01-01T00:00:00Z' };
+    await setUp().drafts.write(draft);
+    localStorage.setItem('cartouche-draft:2', '{');
+    localStorage.setItem('cartouche-draft:3', 'null');
+    localStorage.setItem('cartouche-theme', 'dark');
+    TestBed.resetTestingModule();
+
+    const found = await TestBed.inject(BrowserHost).drafts.list();
+
+    expect(found).toHaveLength(3);
+    expect(found).toContainEqual(draft);
+    expect(found).toContainEqual({ id: '2', error: 'The stored entry is damaged.' });
+    expect(found).toContainEqual({ id: '3', error: 'The stored entry is damaged.' });
+  });
+
+  it('says that there is no space for a draft', async () => {
+    const host = setUp();
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw failure('QuotaExceededError');
+    });
+
+    await expect(
+      host.drafts.write({ id: '1', name: 'a', content: 'one', savedAt: '' }),
+    ).rejects.toMatchObject({ code: 'no-space' });
+    full.mockRestore();
   });
 
   it('marks an uploaded file as not writable in place', async () => {

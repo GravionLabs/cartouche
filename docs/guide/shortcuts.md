@@ -2,15 +2,15 @@
 
 Press `?` in the editor, or use the button with the keyboard in the bottom toolbar, to see this list. On macOS, Cmd replaces Ctrl and Option replaces Alt.
 
-A field you type in keeps its own keys: no shortcut acts there. The keys of Open and Save do nothing there, and the browser's own dialogs for them do not show. No shortcut acts while a dialog is open.
+A field you type in keeps its own keys: only Open, Save and Save as work there too. No shortcut acts while a dialog is open.
 
 ## File
 
 | Keys | Does | Where |
 | :-- | :-- | :-- |
-| `Ctrl+O` | Open a diagram | Outside fields |
-| `Ctrl+S` | Save | Outside fields |
-| `Ctrl+Shift+S` | Save as | Outside fields |
+| `Ctrl+O` | Open a diagram | Everywhere |
+| `Ctrl+S` | Save | Everywhere |
+| `Ctrl+Shift+S` | Save as | Everywhere |
 
 ## Documents
 

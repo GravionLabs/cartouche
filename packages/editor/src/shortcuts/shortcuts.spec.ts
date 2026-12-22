@@ -71,12 +71,12 @@ describe('the list of shortcuts', () => {
     expect(found(press('z', { altKey: true, code: 'KeyW' }))).toBeNull();
   });
 
-  it('leaves a field its own keys', () => {
+  it('leaves a field its own keys, except those of Open, Save and Save as', () => {
     const input = document.createElement('input');
     const editable = document.createElement('div');
     editable.setAttribute('contenteditable', 'true');
     for (const target of [input, editable, document.createElement('textarea')]) {
-      for (const { keys } of SHORTCUTS) {
+      for (const { id, group, keys } of SHORTCUTS) {
         for (const one of keys) {
           const parts = one === '+' ? [one] : one.split('+');
           const key = parts.pop()!;
@@ -90,7 +90,7 @@ describe('the list of shortcuts', () => {
             },
             target,
           );
-          expect(found(event)).toBeNull();
+          expect(found(event)).toBe(group === 'File' ? id : null);
         }
       }
     }

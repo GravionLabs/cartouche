@@ -132,31 +132,29 @@ describe('file actions of the shell', () => {
     expect(store().file()?.name).toBe('b.boxes');
   });
 
-  it('does nothing with the shortcuts in a field, and keeps the browser dialogs away', async () => {
+  it('opens, saves and saves as with the shortcuts from a field', async () => {
     await setUp();
-    await openFile();
-    await change();
-    const open = vi.spyOn(files, 'open');
-    const save = vi.spyOn(files, 'save');
-    const saveAs = vi.spyOn(files, 'saveAs');
     const input = document.body.appendChild(document.createElement('input'));
-
-    for (const [key, shiftKey] of [
-      ['o', false],
-      ['s', false],
-      ['S', true],
-    ] as const) {
+    const pressInField = async (key: string, shiftKey = false) => {
       const init = { key, shiftKey, ctrlKey: true, bubbles: true, cancelable: true };
       const event = new KeyboardEvent('keydown', init);
       input.dispatchEvent(event);
-      expect(event.defaultPrevented).toBe(true);
-    }
-    await settle();
-    input.remove();
+      await settle();
+      return event;
+    };
 
-    expect(open).not.toHaveBeenCalled();
-    expect(save).not.toHaveBeenCalled();
-    expect(saveAs).not.toHaveBeenCalled();
+    host.pickNext(FILE);
+    expect((await pressInField('o')).defaultPrevented).toBe(true);
+    expect(store().name()).toBe(FILE);
+
+    await change();
+    expect((await pressInField('s')).defaultPrevented).toBe(true);
+    expect(host.readFile(FILE)).toBe(text('a', 'b'));
+
+    host.saveNextAs('b.boxes');
+    expect((await pressInField('S', true)).defaultPrevented).toBe(true);
+    expect(host.readFile('b.boxes')).toBe(text('a', 'b'));
+    input.remove();
   });
 
   it('suggests the ending of the kind for a new document', async () => {
