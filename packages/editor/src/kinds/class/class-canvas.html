@@ -38,7 +38,11 @@
   </ng-template>
   <ng-template cxNode [cxNodeOf]="nodes()" let-node>
     <div class="class-card" [style.--accent]="node.accent" [style.min-width.px]="node.width">
+      @let adds = addingTo(node.id);
       <div class="part head">
+        @if (adds === 'stereotype') {
+          <ng-container *ngTemplateOutlet="addEditor; context: { $implicit: 'stereotype' }" />
+        }
         @if (node.source.stereotype; as stereotype) {
           @if (isEditing(node.id, 'stereotype', 0, stereotype)) {
             <ng-container *ngTemplateOutlet="lineEditor" />
@@ -80,7 +84,7 @@
           >
         }
       </div>
-      @if (node.source.values?.length) {
+      @if (node.source.values?.length || adds === 'values') {
         <ul class="part values">
           @for (value of node.source.values; track $index) {
             @if (isEditing(node.id, 'values', $index, value)) {
@@ -100,9 +104,14 @@
               </li>
             }
           }
+          @if (adds === 'values') {
+            <li>
+              <ng-container *ngTemplateOutlet="addEditor; context: { $implicit: 'values' }" />
+            </li>
+          }
         </ul>
       }
-      @if (node.source.attributes.length) {
+      @if (node.source.attributes.length || adds === 'attributes') {
         <ul class="part attributes">
           @for (attribute of node.source.attributes; track $index) {
             @if (isEditing(node.id, 'attributes', $index, attribute)) {
@@ -123,9 +132,14 @@
               </li>
             }
           }
+          @if (adds === 'attributes') {
+            <li>
+              <ng-container *ngTemplateOutlet="addEditor; context: { $implicit: 'attributes' }" />
+            </li>
+          }
         </ul>
       }
-      @if (node.source.methods.length) {
+      @if (node.source.methods.length || adds === 'methods') {
         <ul class="part methods">
           @for (method of node.source.methods; track $index) {
             @if (isEditing(node.id, 'methods', $index, method)) {
@@ -150,9 +164,14 @@
               </li>
             }
           }
+          @if (adds === 'methods') {
+            <li>
+              <ng-container *ngTemplateOutlet="addEditor; context: { $implicit: 'methods' }" />
+            </li>
+          }
         </ul>
       }
-      @if (node.source.notes?.length) {
+      @if (node.source.notes?.length || adds === 'notes') {
         <ul class="part notes">
           @for (note of node.source.notes; track $index) {
             @if (isEditing(node.id, 'notes', $index, note)) {
@@ -171,11 +190,50 @@
               ></li>
             }
           }
+          @if (adds === 'notes') {
+            <li><ng-container *ngTemplateOutlet="addEditor; context: { $implicit: 'notes' }" /></li>
+          }
         </ul>
       }
     </div>
+    @if (barClass() === node.id && !canvas.dragging()) {
+      <cx-member-bar
+        [name]="node.source.name"
+        [stereotype]="!node.source.stereotype"
+        [value]="hasValues(node.source)"
+        (add)="startAdd(node.id, $event)"
+        (tabbedOut)="leaveBar($event)"
+      />
+    }
   </ng-template>
 </cx-canvas>
+<ng-template #addEditor let-part>
+  <div class="line-edit">
+    <textarea
+      #addField
+      class="rename line add"
+      cols="1"
+      rows="1"
+      wrap="off"
+      spellcheck="false"
+      [placeholder]="placeholders[asPart(part)]"
+      [attr.aria-label]="'New ' + lineNames[asPart(part)].toLowerCase()"
+      [attr.aria-invalid]="lineError() ? 'true' : null"
+      [attr.aria-describedby]="lineError() ? errorId : null"
+      (input)="onLineInput(addField)"
+      (keydown)="onAddKey($event)"
+      (blur)="leaveAdd(part, addField)"
+      data-preview="cxpreview"
+      (cxpreview)="previewAdd(addField.value)"
+      (pointerdown)="$event.stopPropagation()"
+      (mousedown)="$event.stopPropagation()"
+      (dblclick)="$event.stopPropagation()"
+    ></textarea>
+    @if (lineError(); as error) {
+      <span class="line-error" role="alert" [id]="errorId">{{ error }}</span>
+    }
+  </div>
+</ng-template>
 <ng-template #lineEditor>
   @if (editing(); as line) {
     <div class="line-edit">

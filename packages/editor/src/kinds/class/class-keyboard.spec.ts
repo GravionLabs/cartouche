@@ -165,6 +165,73 @@ describe('class diagram editor with the keyboard', () => {
     expect(model().classes.at(-1)!.name).toBe('Class');
   });
 
+  const addField = () => element.querySelector<HTMLTextAreaElement>('textarea.add')!;
+  const barButtons = () => [...element.querySelectorAll<HTMLElement>('cx-member-bar button')];
+
+  it.each([
+    ['a', 'New attribute'],
+    ['m', 'New method'],
+  ])('opens a field with %s and ends it with Escape', async (key, name) => {
+    const before = model();
+    await select('order');
+    await press(key);
+
+    expect(addField().getAttribute('aria-label')).toBe(name);
+    expect(document.activeElement).toBe(addField());
+
+    await press('Escape', {}, addField());
+    expect(addField()).toBeNull();
+    expect(document.activeElement).toBe(flow());
+    expect(model()).toBe(before);
+  });
+
+  it('adds nothing with A or M without one selected class, or in a field', async () => {
+    for (const ids of [[], ['has'], ['order', 'line'], ['domain']]) {
+      await select(...ids);
+      await press('a');
+      await press('m');
+    }
+    expect(addField()).toBeNull();
+
+    await select('order');
+    await press('F2');
+    await press('a', {}, field());
+    await press('m', {}, field());
+    expect(addField()).toBeNull();
+  });
+
+  it('reaches the bar with Tab, and from its end the packages', async () => {
+    await select('order');
+    await press('Tab');
+    expect(document.activeElement).toBe(barButtons()[0]);
+
+    await press('Tab', { shiftKey: true }, barButtons()[0]);
+    expect(document.activeElement).toBe(flow());
+
+    barButtons()[2]!.focus();
+    await press('Tab', {}, barButtons()[2]);
+    expect(document.activeElement).toBe(element.querySelector('.f-group'));
+  });
+
+  it('works the menu of the bar with the keyboard, without moving the diagram', async () => {
+    const before = model();
+    await select('clock');
+    const more = barButtons()[2]!;
+    more.focus();
+    more.click();
+    await settle();
+    const items = [...element.querySelectorAll<HTMLElement>('cx-member-bar [role=menuitem]')];
+    expect(document.activeElement).toBe(items[0]);
+
+    await press('ArrowDown', {}, items[0]);
+    expect(document.activeElement).toBe(items[1]);
+    await press('Escape', {}, items[1]);
+    expect(document.activeElement).toBe(more);
+    expect(element.querySelector('cx-member-bar [role=menu]')).toBeNull();
+    expect(selection().ids()).toEqual(['clock']);
+    expect(model()).toBe(before);
+  });
+
   it('adds nothing with N without one selected class, or in a field', async () => {
     const before = model();
     for (const ids of [[], ['has'], ['order', 'line'], ['domain']]) {

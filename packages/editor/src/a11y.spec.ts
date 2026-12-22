@@ -238,6 +238,22 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the bar of a selected class, with its menu',
+    shown: 'cx-member-bar [role=menu]',
+    show: async (e) => {
+      await selected('order')(e);
+      await e.click('cx-member-bar .more');
+    },
+  },
+  {
+    name: 'a new member being typed',
+    shown: 'cx-class-canvas textarea.add',
+    show: async (e) => {
+      await selected('order')(e);
+      await e.click('cx-member-bar [data-add=attributes]');
+    },
+  },
+  {
     name: 'the choice of the kind of a relation',
     shown: 'cx-relation-choice dialog[open]',
     show: async (e) => {

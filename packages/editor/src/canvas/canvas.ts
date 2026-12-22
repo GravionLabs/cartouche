@@ -249,6 +249,10 @@ export class Canvas implements OnDestroy {
 
   protected readonly grid = inject(GridPreference);
 
+  private readonly pointerDragging = signal(false);
+  /** Whether a press on the canvas is being dragged: an element, a line or the view. */
+  readonly dragging = this.pointerDragging.asReadonly();
+
   private readonly views = signal(0);
   /** Changes whenever the diagram is panned or zoomed, for what follows it with {@link toView}. */
   readonly viewChanges = this.views.asReadonly();
@@ -333,7 +337,9 @@ export class Canvas implements OnDestroy {
     };
     // A press that has been far from where it began stays a drag, also when it ends there again.
     const onDrag = ({ clientX, clientY }: MouseEvent) => {
-      if (this.press.down) this.press.dragged ||= this.isDrag(clientX, clientY);
+      if (!this.press.down) return;
+      this.press.dragged ||= this.isDrag(clientX, clientY);
+      if (this.press.dragged) this.pointerDragging.set(true);
     };
     const document = element.ownerDocument;
     document.addEventListener('pointermove', onDrag, true);
@@ -798,6 +804,7 @@ export class Canvas implements OnDestroy {
 
   protected onPointerEnd(event: Event): void {
     this.releaseHandle?.();
+    this.pointerDragging.set(false);
     if (this.press.down) {
       const { clientX, clientY } = event as PointerEvent;
       this.press.down = false;

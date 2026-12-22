@@ -216,6 +216,17 @@ cx-class-canvas .line-error {
   color: var(--h-red-500);
 }
 
+/* The field of a new line shows the form of the line, also in the head. */
+cx-class-canvas .rename.line.add::placeholder {
+  color: var(--h-text-muted-color);
+  font-weight: 400;
+}
+
+/* Its bar reaches past the card, over what is below. */
+cx-class-canvas .f-node:has(> cx-member-bar) {
+  z-index: 1;
+}
+
 /* Read by screen readers, not seen. */
 cx-class-canvas .announcement {
   position: absolute;
