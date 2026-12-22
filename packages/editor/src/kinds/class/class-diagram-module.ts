@@ -1,9 +1,15 @@
 import { computed, inject } from '@angular/core';
-import { type ClassDiagram, clearPositions, layoutClassDiagram } from '@gravionlabs/cartouche-uml';
+import {
+  type ClassDiagram,
+  classDiagramKind,
+  clearPositions,
+  layoutClassDiagram,
+} from '@gravionlabs/cartouche-uml';
 import { CanvasControls } from '../../canvas/canvas-controls';
 import { DocumentStore } from '../../documents/document-store';
 import type { DiagramEditorModule } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
+import { diagramDetails } from '../diagram-details';
 import { ClassCanvas } from './class-canvas';
 import { ClassInspector } from './class-inspector';
 import {
@@ -22,10 +28,12 @@ const ADD_PACKAGE_ICON =
   'M20 6h-8l-2-2H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-1 8h-3v3h-2v-3h-3v-2h3V9h2v3h3v2z';
 const DELETE_ICON = 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z';
 
-export const classDiagramModule: DiagramEditorModule = {
+export const classDiagramModule: DiagramEditorModule<ClassDiagram> = {
+  kind: classDiagramKind,
   canvas: ClassCanvas,
   inspector: ClassInspector,
   providers: [],
+  details: diagramDetails,
   layout: () => {
     const store = inject<DocumentStore<ClassDiagram>>(DocumentStore);
     return {
@@ -74,8 +82,6 @@ export const classDiagramModule: DiagramEditorModule = {
         label: 'Delete',
         icon: DELETE_ICON,
         group: 'edit',
-        // The canvas listens for the key.
-        shortcut: 'Delete',
         enabled: computed(() => removeElements(store.model(), selection.ids()) !== store.model()),
         run: () => {
           store.apply((model) => removeElements(model, selection.ids()));

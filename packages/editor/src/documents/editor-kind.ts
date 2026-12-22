@@ -9,9 +9,12 @@ import type { DiagramKind, Direction, Spacing } from '@gravionlabs/cartouche-for
 
 /** The editor part of a kind of diagram (ADR 0003). */
 export interface DiagramEditorKind<T = unknown> {
-  readonly kind: DiagramKind<T>;
-  /** A lazy chunk; loaded before the first document of the kind is made. */
-  load(): Promise<DiagramEditorModule>;
+  /** `id`, `label` and `filePatterns` of the kind, which the editor needs before the chunk is loaded. */
+  readonly id: string;
+  readonly label: string;
+  readonly filePatterns: readonly string[];
+  /** A lazy chunk; loaded before the first document of the kind is made or a file is read. */
+  load(): Promise<DiagramEditorModule<T>>;
   /** What the kind is for, on its card in the dialog for new documents. */
   readonly description?: string;
   /** A document to start from; the dialog offers it beside the empty one. */
@@ -25,7 +28,9 @@ export interface DiagramSample {
   load(): Promise<string>;
 }
 
-export interface DiagramEditorModule {
+export interface DiagramEditorModule<T = unknown> {
+  /** Reading, writing, layout and drawing of the kind, which are part of the chunk. */
+  readonly kind: DiagramKind<T>;
   /** Gets the `DocumentStore`, the `Selection` and the `Host` by injection, as the inspector does. */
   readonly canvas: Type<unknown>;
   readonly inspector: Type<unknown>;
@@ -41,6 +46,22 @@ export interface DiagramEditorModule {
    * leaves it out. Called as `commands` is.
    */
   layout?(): LayoutContribution;
+  /**
+   * The name and description of a document, for the card over the canvas; a kind without leaves it
+   * out. Called as `commands` is.
+   */
+  details?(): DetailsContribution;
+}
+
+/** The name and description of one document. Each call that changes one is one undo step. */
+export interface DetailsContribution {
+  readonly name: Signal<string>;
+  /** Empty when there is none. */
+  readonly description: Signal<string>;
+  /** An empty name changes nothing. */
+  setName(name: string): void;
+  /** An empty text removes the description. */
+  setDescription(description: string): void;
 }
 
 /** The direction and spacing of one document. Each call that changes it is one undo step. */
@@ -60,14 +81,20 @@ export type CommandGroup = 'edit' | 'layout' | 'problems';
 
 /** One action a kind adds to the toolbar, e.g. delete, layout or problems. */
 export interface CommandContribution {
-  /** Unique in the toolbar; `undo`, `redo`, `zoom-in`, `zoom-out`, `fit` and `full-screen` are taken. */
+  /**
+   * Unique in the toolbar; `undo`, `redo`, `zoom-in`, `zoom-out`, `fit`, `full-screen` and
+   * `shortcuts` are taken. The command `delete` gets the keys of deleting the selection.
+   */
   readonly id: string;
   /** The name of the button, also shown in its tooltip. */
   readonly label: string;
   /** The `d` of a 24×24 SVG path. */
   readonly icon: string;
   readonly group: CommandGroup;
-  /** Shown in the tooltip, keys joined by `+`; the kind listens for it itself. */
+  /**
+   * Keys joined by `+`, e.g. `Mod+D` or `N`. The toolbar listens for them, and the tooltip and the
+   * dialog of the shortcuts show them.
+   */
   readonly shortcut?: string;
   /** Always enabled when left out. */
   readonly enabled?: Signal<boolean>;

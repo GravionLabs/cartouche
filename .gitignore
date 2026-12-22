@@ -14,5 +14,8 @@ dist/
 # copied from assets/icon by apps/web/copy-icons.mjs
 /apps/web/public/icon*.svg
 
+# written by apps/web/prepare.mjs
+/apps/web/src/generated/
+
 # written by Astro
 .astro/

@@ -18,6 +18,7 @@ import type {
   CommandContribution,
   DiagramEditorKind,
   DiagramEditorModule,
+  DetailsContribution,
   LayoutContribution,
 } from './editor-kind';
 import { DocumentFindings } from './findings';
@@ -33,6 +34,8 @@ export interface OpenDocument {
   readonly commands: readonly CommandContribution[];
   /** Set for a kind the user can arrange. */
   readonly layout?: LayoutContribution;
+  /** Set for a kind whose name and description can be edited over the canvas. */
+  readonly details?: DetailsContribution;
 }
 
 export interface OpenContent<T> {
@@ -71,12 +74,12 @@ export class DocumentRegistry {
   async create<T>(editor: DiagramEditorKind<T>): Promise<OpenDocument> {
     const module = await editor.load();
     const name = this.untitled();
-    return this.add(editor, module, { model: editor.kind.create(name), name });
+    return this.add(module, { model: module.kind.create(name), name });
   }
 
   /** A document with a model that was read from somewhere, shown. */
   async open<T>(editor: DiagramEditorKind<T>, content: OpenContent<T>): Promise<OpenDocument> {
-    return this.add(editor, await editor.load(), content);
+    return this.add(await editor.load(), content);
   }
 
   activate(id: string): void {
@@ -101,13 +104,9 @@ export class DocumentRegistry {
     afterNextRender(() => closed.injector.destroy(), { injector: this.parent });
   }
 
-  private add<T>(
-    editor: DiagramEditorKind<T>,
-    module: DiagramEditorModule,
-    content: OpenContent<T>,
-  ): OpenDocument {
+  private add<T>(module: DiagramEditorModule<T>, content: OpenContent<T>): OpenDocument {
     const id = `document-${++this.lastId}`;
-    const init: DocumentInit<T> = { ...content, id, kind: editor.kind };
+    const init: DocumentInit<T> = { ...content, id, kind: module.kind };
     const injector = createEnvironmentInjector(
       [
         { provide: DOCUMENT_INIT, useValue: init },
@@ -123,8 +122,9 @@ export class DocumentRegistry {
     );
     const commands = runInInjectionContext(injector, () => module.commands?.() ?? []);
     const layout = runInInjectionContext(injector, () => module.layout?.());
+    const details = runInInjectionContext(injector, () => module.details?.());
     const store = injector.get(DocumentStore);
-    const document = { id, module, injector, store, commands, layout };
+    const document = { id, module, injector, store, commands, layout, details };
     this.state.update(({ documents }) => ({ documents: [...documents, document], activeId: id }));
     return document;
   }

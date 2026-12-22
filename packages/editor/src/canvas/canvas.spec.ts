@@ -128,6 +128,27 @@ describe('Canvas', () => {
     expect(fit).toHaveBeenCalledWith({ x: 48, y: 160 }, true, true, 1);
   });
 
+  it('fits the diagram below a panel at the top that reaches below half of the canvas', async () => {
+    await showTwoBoxes();
+    const canvas = fixture.debugElement.query(By.directive(Canvas));
+    vi.spyOn(canvas.nativeElement as Element, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ width: 1000, height: 600 }),
+    );
+    const card = document.createElement('div');
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ width: 300, height: 392 }),
+    );
+    canvas.injector.get(CanvasControls).coverTop(card);
+    const flow = inside(FCanvasComponent);
+    const fit = vi.spyOn(flow, 'fitToScreen');
+
+    fixture.componentInstance.canvas().fit(false);
+
+    const top = Math.min(...fixture.componentInstance.nodes().map(({ position }) => position.y));
+    expect(flow.transform.position.y + top * flow.getScale()).toBeGreaterThanOrEqual(400);
+    expect(fit).not.toHaveBeenCalled();
+  });
+
   describe('reveal', () => {
     const box = (x: number, y: number, width: number, height: number) =>
       DOMRect.fromRect({ x, y, width, height });
@@ -169,6 +190,17 @@ describe('Canvas', () => {
       fixture.componentInstance.canvas().reveal({ x: 100, y: 550, width: 160, height: 80 }, false);
 
       expect(canvas.transform.position).toEqual({ x: 350 - 180, y: 250 - 590 });
+    });
+
+    it('keeps clear of a panel at the top, as the card with the details', () => {
+      const canvas = underPanel();
+      const card = document.createElement('div');
+      vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(box(0, 0, 700, 100));
+      fixture.debugElement.query(By.directive(Canvas)).injector.get(CanvasControls).coverTop(card);
+
+      fixture.componentInstance.canvas().reveal({ x: 100, y: 50, width: 160, height: 80 }, false);
+
+      expect(canvas.transform.position).toEqual({ x: 350 - 180, y: 350 - 90 });
     });
 
     it('uses the whole width when the panel leaves too little room', () => {

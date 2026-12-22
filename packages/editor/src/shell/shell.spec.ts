@@ -110,6 +110,12 @@ describe('Shell', () => {
     expect(inside(BoxCanvas).store).toBe(first.store);
   });
 
+  it('shows no card for the name of the diagram for a kind without details', async () => {
+    await create();
+
+    expect(element.querySelector('cx-diagram-details')).toBeNull();
+  });
+
   it('keeps zoom, position and selection over a change of tab', async () => {
     const first = await create();
     const canvas = inside(FCanvasComponent);
@@ -185,6 +191,7 @@ describe('Shell', () => {
       'Zoom out',
       'Fit to screen',
       'Full screen',
+      'Keyboard shortcuts',
     ]);
     // Undo and redo, the problems and the view.
     expect(element.querySelectorAll('cx-editor-toolbar .divider')).toHaveLength(2);
@@ -279,13 +286,15 @@ describe('Shell', () => {
     const resizer = element.querySelector('[role=separator][tabindex]')!;
     resizer.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     await settle();
-    const width = panel()!.style.width;
+    const set = () =>
+      element.querySelector<HTMLElement>('.editor')!.style.getPropertyValue('--cx-source-width');
+    const width = set();
 
     await create();
     await show(first.id);
 
     expect(toggle().getAttribute('aria-pressed')).toBe('true');
-    expect(panel()!.style.width).toBe(width);
+    expect(set()).toBe(width);
     expect(localStorage.getItem('cartouche.source-width')).toBe(width.replace('px', ''));
 
     panel()!.querySelector<HTMLButtonElement>('[aria-label="Close source"]')!.click();
@@ -344,6 +353,117 @@ describe('Shell', () => {
     await settle();
     action('delete').click();
     expect(run).toHaveBeenCalledOnce();
+  });
+
+  const help = () => element.querySelector<HTMLDialogElement>('cx-shortcuts-dialog dialog')!;
+  const alt = (code: string) => press(code, { altKey: true, code });
+
+  it('shows the shortcuts with ? and with the button of the toolbar', async () => {
+    press('?');
+    expect(help().open).toBe(true);
+    help().open = false;
+
+    await create();
+    action('shortcuts').click();
+    expect(help().open).toBe(true);
+  });
+
+  it('does nothing while the shortcuts are shown, or while the user types', async () => {
+    const first = await create();
+    const second = await create();
+    const input = globalThis.document.body.appendChild(globalThis.document.createElement('input'));
+    press('?', {}, input);
+    press('1', { altKey: true, code: 'Digit1' }, input);
+    press('w', { altKey: true, code: 'KeyW' }, input);
+    input.remove();
+    expect(help().open).toBe(false);
+    expect(registry.documents()).toHaveLength(2);
+    expect(registry.activeId()).toBe(second.id);
+
+    help().open = true;
+    alt('Digit1');
+    expect(registry.activeId()).toBe(second.id);
+    help().open = false;
+    alt('Digit1');
+    expect(registry.activeId()).toBe(first.id);
+  });
+
+  it('changes and closes the tab with Alt', async () => {
+    const [first, second, third] = [await create(), await create(), await create()];
+    const active = () => registry.activeId();
+
+    alt('Digit2');
+    expect(active()).toBe(second.id);
+    alt('Digit8');
+    expect(active()).toBe(second.id);
+    alt('Digit9');
+    expect(active()).toBe(third.id);
+    alt('PageDown');
+    expect(active()).toBe(first.id);
+    alt('PageUp');
+    expect(active()).toBe(third.id);
+    alt('KeyW');
+    await settle();
+    expect(registry.documents().map((document) => document.id)).toEqual([first.id, second.id]);
+  });
+
+  it('selects everything and clears the selection', async () => {
+    vi.spyOn((await boxEditor.load()).kind, 'layout').mockReturnValue({
+      bounds: { x: 0, y: 0, width: 0, height: 0 },
+      elements: new Map(['a', 'b'].map((id) => [id, { x: 0, y: 0, width: 1, height: 1 }])),
+    });
+    const document = await create();
+    const selection = document.injector.get(Selection);
+
+    press('a', { ctrlKey: true });
+    expect(selection.ids()).toEqual(['a', 'b']);
+    press('Escape');
+    expect(selection.ids()).toEqual([]);
+    vi.restoreAllMocks();
+  });
+
+  it('listens for the keys of the kind, delete included, and lists them', async () => {
+    const remove = vi.fn<() => void>();
+    const add = vi.fn<() => void>();
+    const module = await boxEditor.load();
+    vi.spyOn(boxEditor, 'load').mockResolvedValueOnce({
+      ...module,
+      commands: () => [
+        { id: 'delete', label: 'Delete', icon: '', group: 'edit', run: remove },
+        { id: 'add', label: 'Add a box', icon: '', group: 'edit', shortcut: 'N', run: add },
+      ],
+    });
+    await create();
+
+    press('Delete');
+    press('Backspace');
+    press('n');
+    const input = globalThis.document.body.appendChild(globalThis.document.createElement('input'));
+    press('Delete', {}, input);
+    press('n', {}, input);
+    input.remove();
+
+    expect(remove).toHaveBeenCalledTimes(2);
+    expect(add).toHaveBeenCalledOnce();
+    expect(action('delete').getAttribute('aria-keyshortcuts')).toBe('Delete Backspace');
+    expect(action('add').getAttribute('aria-keyshortcuts')).toBe('N');
+    expect(help().textContent).toContain('Add a box');
+  });
+
+  it('leaves Delete on a tab to the tabs', async () => {
+    const remove = vi.fn<() => void>();
+    const module = await boxEditor.load();
+    vi.spyOn(boxEditor, 'load').mockResolvedValueOnce({
+      ...module,
+      commands: () => [{ id: 'delete', label: 'Delete', icon: '', group: 'edit', run: remove }],
+    });
+    await create();
+
+    press('Delete', {}, element.querySelector('[role=tab]')!);
+    await settle();
+
+    expect(remove).not.toHaveBeenCalled();
+    expect(registry.documents()).toEqual([]);
   });
 
   it('offers the drafts of an earlier session, and restores or discards them', async () => {

@@ -12,16 +12,14 @@ import { ErrorBanner } from './error-banner';
 
 /** Cannot write a model with a box `broken`, nor anything once `failing` is set. */
 let failing = false;
-const editor = {
-  ...boxEditor,
-  kind: {
-    ...boxKind,
-    serialize: (model: Boxes) => {
-      if (failing || model.boxes.includes('broken')) throw new Error('cannot write');
-      return boxKind.serialize(model);
-    },
+const kind = {
+  ...boxKind,
+  serialize: (model: Boxes) => {
+    if (failing || model.boxes.includes('broken')) throw new Error('cannot write');
+    return boxKind.serialize(model);
   },
 };
+const editor = { ...boxEditor, load: async () => ({ ...(await boxEditor.load()), kind }) };
 
 describe('ErrorBanner', () => {
   let host: MemoryHost;
