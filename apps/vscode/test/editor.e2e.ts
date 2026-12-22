@@ -131,6 +131,36 @@ for (const { how, change } of LATE) {
   });
 }
 
+test('keeps a text of the source panel that is not valid when the tab is closed', async () => {
+  const file = KINDS[0]!.file;
+  code = await startVsCode(file);
+  const { window } = code;
+  await expect(nameIn(window)).toBeVisible();
+  const original = read(file);
+  await diagram(window).locator('.source-toggle').click();
+  const source = diagram(window).locator('.cm-content');
+  await source.click();
+  await window.keyboard.press(`${MOD}+End`);
+  await window.keyboard.type('\n- [');
+  await window.keyboard.press(`${MOD}+Home`);
+  await source.locator('.cm-line', { hasText: /^name: / }).click();
+  await window.keyboard.press('End');
+  await window.keyboard.type('Probe');
+  // Longer than the pause after which the text is read.
+  await window.waitForTimeout(1000);
+  await expect(dirtyTabs(window)).toHaveCount(0);
+
+  await closeByMouse(window);
+
+  // The diagram comes back, unsaved, and says what is wrong with the text.
+  await expect(dirtyTabs(window)).toHaveCount(1);
+  await expect(diagram(window).locator('.unreadable')).toContainText('Line');
+  expect(read(file)).toBe(original);
+  await window.keyboard.press(`${MOD}+s`);
+  await expect.poll(() => read(file)).toMatch(/^name: .*Probe$/m);
+  expect(read(file)).toContain('- [');
+});
+
 test('drops a change that is not to be saved', async () => {
   const file = KINDS[0]!.file;
   code = await startVsCode(file);

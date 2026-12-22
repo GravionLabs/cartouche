@@ -25,10 +25,8 @@ export interface UnreadableText {
 export interface TypedText {
   /** Reads it now. */
   flush(): void;
-  /** Whether there is text the model does not say, e.g. one that is not valid. */
-  unapplied(): boolean;
-  /** The text that waits to be read, if one does. */
-  pending(): string | undefined;
+  /** The text if the model does not say it, as it is not valid or not read yet. */
+  unapplied(): string | undefined;
 }
 
 type Reader = Awaited<ReturnType<typeof loadReader>>;
@@ -197,7 +195,7 @@ export class SessionSync {
     typed?.flush();
     // What is typed in a field was typed over the older text.
     this.field = undefined;
-    const unapplied = typed?.unapplied() ?? false;
+    const unapplied = !!before && this.unapplied(before) !== undefined;
     const changed = !!before && !this.broken() && before.store.model() !== this.base;
     this.epoch++;
 
@@ -272,7 +270,10 @@ export class SessionSync {
     // The edit replaces the draft at the host.
     this.drafted = null;
     try {
-      this.accept(await this.session!.edit(text, host.version), text, epoch);
+      const answer = this.session!.edit(text, host.version);
+      // What is typed and not part of the edit.
+      this.report();
+      this.accept(await answer, text, epoch);
     } catch (error) {
       await this.refused(error, epoch);
     }
@@ -286,27 +287,34 @@ export class SessionSync {
     const document = this.open();
     if (!document || this.broken()) return null;
     const { store } = document;
-    const commit = this.commit(store);
-    const model = commit ? store.preview(commit) : store.model();
-    if (model === this.base) return null;
-    const text = write(document, model);
+    const field = this.field?.isConnected ? this.field : undefined;
+    const source = this.unapplied(document);
+    if (!field && source === undefined && store.model() === this.base) return null;
+    const current = write(document, store.model());
+    let text = current;
+    if (field) {
+      text = write(
+        document,
+        store.preview(() => commitField(field)),
+      );
+    }
+    // Committing a field that changes the model replaces the text of the source panel.
+    if (text === current && source !== undefined) {
+      let invalid = false;
+      const model = store.preview(() => void (invalid = store.tryReplaceText(source) !== null));
+      // No model says it, so the text itself is what must not be lost.
+      if (invalid) return source;
+      text = write(document, model);
+    }
     return text === undefined || text === write(document, this.base) ? null : text;
   }
 
-  /** Does what committing the typed text would do to the model; `undefined` if there is none. */
-  private commit(store: OpenDocument['store']): (() => void) | undefined {
-    const field = this.field;
-    if (field?.isConnected) {
-      return () => {
-        const { value, selectionStart, selectionEnd } = field;
-        // `data-preview` names the event of a field that does more than change the model.
-        field.dispatchEvent(new Event(field.dataset['preview'] ?? 'change'));
-        field.value = value;
-        field.setSelectionRange(selectionStart, selectionEnd);
-      };
-    }
-    const source = this.typed()?.pending();
-    return source === undefined ? undefined : () => void store.tryReplaceText(source);
+  /** The text of the source panel that the model does not say, also of one closed since. */
+  private unapplied({ store, injector }: OpenDocument): string | undefined {
+    const typed = this.typed();
+    if (typed) return typed.unapplied();
+    const { kept } = injector.get(SourceDraft);
+    return kept?.invalid && kept.model === store.model() ? kept.text : undefined;
   }
 
   private accept(result: SessionDocument, sent: string, epoch: number): void {
@@ -355,6 +363,15 @@ export class SessionSync {
   private tell(message: string): void {
     this.told.update((told) => (told.includes(message) ? told : [...told, message]));
   }
+}
+
+/** Does what leaving the field would do to the model, and leaves the field as it is typed. */
+function commitField(field: HTMLInputElement | HTMLTextAreaElement): void {
+  const { value, selectionStart, selectionEnd } = field;
+  // `data-preview` names the event of a field that does more than change the model.
+  field.dispatchEvent(new Event(field.dataset['preview'] ?? 'change'));
+  field.value = value;
+  field.setSelectionRange(selectionStart, selectionEnd);
 }
 
 /** The text of a model; `undefined` when it cannot be written. */

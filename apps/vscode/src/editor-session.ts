@@ -43,7 +43,7 @@ export class EditorSession {
 
   /** The text the document is to have if the webview goes now. */
   private draft: { readonly text: string; readonly version: number } | undefined;
-  /** The versions before and after the last edit that was applied. */
+  /** The versions before and after the last edit that was applied with no other change since. */
   private edited: { readonly from: number; readonly to: number } | undefined;
   private closed = false;
 
@@ -139,7 +139,12 @@ export class EditorSession {
         );
         return;
       }
-      this.edited = { from: version, to: this.document.read().version };
+      // Another change may have landed before this one was reported as applied. A draft made on the
+      // version before must not replace that one.
+      const after = this.document.read();
+      if (after.version === version + 1 && lines(after.text) === lines(text)) {
+        this.edited = { from: version, to: after.version };
+      }
     }
     this.post({ type: 'document', id, ...this.document.read() });
   }

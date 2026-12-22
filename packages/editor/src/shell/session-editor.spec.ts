@@ -90,6 +90,9 @@ describe('SessionEditor', () => {
   let typing: CodeEditorOptions | undefined;
   let shownText: string;
 
+  // Whether the source panel is open is remembered.
+  beforeEach(() => localStorage.clear());
+
   const settle = async (ms = 50) => {
     await new Promise((resolve) => setTimeout(resolve, ms));
     await TestBed.inject(ApplicationRef).whenStable();
@@ -298,6 +301,93 @@ describe('SessionEditor', () => {
 
     expect(drafts).toEqual([text('T', 'a', 'b')]);
     expect(session.edits).toEqual([]);
+  });
+
+  describe('with a text in the source panel that is not valid', () => {
+    const invalid = `${text('TProbe', 'a')}  - [\n`;
+    let drafts: { text: string | null; version: number }[];
+
+    const typeSource = async (source: string) => {
+      typing!.onChange(source);
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle(SOURCE_DEBOUNCE_MS + 100);
+    };
+
+    beforeEach(async () => {
+      await start(text('T', 'a'));
+      drafts = [];
+      session.session.draft = (draft, version) => void drafts.push({ text: draft, version });
+      await openSource();
+      await typeSource(invalid);
+    });
+
+    it('tells the host of the text itself, and takes it back once it is as before', async () => {
+      window.dispatchEvent(new Event('blur'));
+      await sent();
+      expect(drafts).toEqual([{ text: invalid, version: 1 }]);
+      expect(session.edits).toEqual([]);
+      expect(boxes()).toEqual(['a']);
+
+      await typeSource(text('T', 'a'));
+      element.dispatchEvent(new Event('focusout'));
+      await settle();
+      expect(drafts.at(-1)).toEqual({ text: null, version: 1 });
+    });
+
+    it('still tells it when the panel is closed, until the diagram is changed', async () => {
+      element.querySelector<HTMLButtonElement>('.source-toggle')!.click();
+      await settle();
+      element.dispatchEvent(new Event('keyup'));
+      await settle();
+      expect(element.querySelector('cx-source-panel')).toBeNull();
+      expect(drafts.at(-1)).toEqual({ text: invalid, version: 1 });
+
+      add('b');
+      await settle(0);
+      expect(drafts.at(-1)).toEqual({ text: text('T', 'a', 'b'), version: 1 });
+    });
+
+    it('tells of a change of the diagram, which replaces the text', async () => {
+      add('b');
+      await settle(0);
+
+      expect(drafts.at(-1)).toEqual({ text: text('T', 'a', 'b'), version: 1 });
+      expect(drafts).toHaveLength(2);
+    });
+
+    it('says that it is dropped for a newer text of the host, also with the panel closed', async () => {
+      element.querySelector<HTMLButtonElement>('.source-toggle')!.click();
+      await settle();
+
+      host.changeDocument(text('T', 'theirs'));
+      await settle();
+
+      expect(messages()).toContain('was not applied');
+      expect(drafts.at(-1)?.text).toBeNull();
+    });
+  });
+
+  it('tells the host again of typed text when an edit without it is sent', async () => {
+    await start(text('T', 'a'));
+    const calls: string[] = [];
+    const edit = session.session.edit.bind(session.session);
+    session.session.edit = (...edited) => {
+      calls.push('edit');
+      return edit(...edited);
+    };
+    session.session.draft = (draft) => void calls.push(`draft ${draft}`);
+    await openSource();
+    session.holdEdits();
+    add('b');
+    await settle(0);
+    const invalid = `${text('T', 'a', 'b')}  - [\n`;
+    typing!.onChange(invalid);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+    await sent();
+
+    expect(calls.slice(-2)).toEqual(['edit', `draft ${invalid}`]);
+    session.releaseEdits();
+    await sent();
   });
 
   it('sends no edit for a change that was taken back before it was sent', async () => {

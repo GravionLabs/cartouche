@@ -101,14 +101,9 @@ export class SourcePanel implements OnInit {
     this.sync?.flush();
   }
 
-  /** Whether the text says something the diagram does not: it is not valid, or not read yet. */
-  unapplied(): boolean {
-    return !!this.sync && this.sync.status().kind !== 'synced';
-  }
-
-  /** The typed text that waits to be read, if there is one. */
-  pending(): string | undefined {
-    return this.sync?.pending();
+  /** The text if it says something the diagram does not: it is not valid, or not read yet. */
+  unapplied(): string | undefined {
+    return this.sync?.unapplied();
   }
 
   protected reveal(line: number, column: number): void {

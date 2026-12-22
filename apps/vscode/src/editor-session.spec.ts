@@ -8,6 +8,7 @@ function fake(text = 'one', eol = '\n') {
   const posted: HostMessage[] = [];
   const state = { text, version: 1, writable: true, undo: [] as string[] };
   let before: () => void = () => {};
+  let after: () => void = () => {};
   const change = (next: string) => {
     state.text = next;
     state.version++;
@@ -21,6 +22,7 @@ function fake(text = 'one', eol = '\n') {
       if (!state.writable || state.version !== version) return false;
       state.undo.push(state.text);
       change(next.replace(/\r\n?|\n/g, eol));
+      after();
       return true;
     },
   };
@@ -42,6 +44,7 @@ function fake(text = 'one', eol = '\n') {
     change,
     edit,
     beforeApply: (run: () => void) => (before = run),
+    afterApply: (run: () => void) => (after = run),
   };
 }
 
@@ -61,6 +64,25 @@ describe('EditorSession', () => {
 
     expect(await session.close()).toBe(true);
     expect(state.text).toBe('typed');
+  });
+
+  it('applies such a draft to a document with CRLF', async () => {
+    const { session, state } = fake('a\r\nb', '\r\n');
+    session.receive({ v, type: 'edit', id: 'a', text: 'a\nc', version: 1 });
+    session.receive({ v, type: 'draft', text: 'a\ntyped', version: 1 });
+
+    expect(await session.close()).toBe(true);
+    expect(state.text).toBe('a\r\ntyped');
+  });
+
+  it('keeps a change of others that lands before its own edit is reported as applied', async () => {
+    const { session, state, change, afterApply } = fake();
+    afterApply(() => change('theirs'));
+    session.receive({ v, type: 'edit', id: 'a', text: 'two', version: 1 });
+    session.receive({ v, type: 'draft', text: 'typed', version: 1 });
+
+    expect(await session.close()).toBe(false);
+    expect(state.text).toBe('theirs');
   });
 
   it('drops a draft that was taken back, replaced by an edit, or is out of date', async () => {
