@@ -2,12 +2,13 @@ import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
 import { CLASS_DIAGRAM_KIND, CLASS_DIAGRAM_VERSION, type ClassDiagram } from './model';
 import { parseClassDiagram } from './parse';
 import { serializeClassDiagram } from './serialize';
+import { validateClassDiagram } from './validate';
 
 const LISTS = ['packages', 'classes', 'relations'] as const;
 
 /**
- * Class diagrams for the registry of a program. It reads and writes; `validate` finds nothing yet
- * (#22), and `layout` (#23) and `svg` (#24) fail until they exist.
+ * Class diagrams for the registry of a program. It reads, writes and validates; `layout`
+ * (#23) and `svg` (#24) fail until they exist.
  */
 export const classDiagramKind: DiagramKind<ClassDiagram> = {
   id: CLASS_DIAGRAM_KIND,
@@ -24,7 +25,7 @@ export const classDiagramKind: DiagramKind<ClassDiagram> = {
   }),
   parse: (text) => ({ model: parseClassDiagram(text), notes: [] }),
   serialize: serializeClassDiagram,
-  validate: () => [],
+  validate: validateClassDiagram,
   layout: () => {
     throw new Error('The layout of class diagrams does not exist yet');
   },

@@ -16,6 +16,7 @@ export {
 } from './class/model';
 export { parseClassDiagram } from './class/parse';
 export { serializeClassDiagram } from './class/serialize';
+export { validateClassDiagram, type ClassFinding, type ClassFindingCode } from './class/validate';
 export { sequenceDiagramKind } from './sequence/kind';
 export {
   FRAGMENT_KINDS,
