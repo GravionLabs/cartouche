@@ -18,7 +18,11 @@ export {
 } from './errors';
 export { SEVERITIES, type Finding, type Severity } from './finding';
 export type {
+  DiagramDiff,
   DiagramKind,
+  DiffOptions,
+  ElementChange,
+  FieldChange,
   DiagramLayout,
   ExportOptions,
   Exporter,

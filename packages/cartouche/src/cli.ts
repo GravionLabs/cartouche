@@ -3,8 +3,10 @@
 
 import { existsSync, globSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import { text as readStream } from 'node:stream/consumers';
 import { parseArgs } from 'node:util';
 import { DiagramFormatError, PNG_MAX_SIDE, PNG_SCALE } from '@gravionlabs/cartouche-format';
+import { diffDocuments, DiffError, diffLines } from './diff';
 import { FORMS, TARGETS } from './targets';
 import { lintDocument, type LocatedFinding } from './lint';
 import { RenderError } from './render-error';
@@ -12,6 +14,7 @@ import { RenderError } from './render-error';
 const USAGE = `Usage: cartouche lint [--format text|json] <files or globs>
        cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]
        cartouche convert <file> --to yaml|json [--out <path>] [--force]
+       cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
 
 A diagram file is YAML or JSON.
 convert also reads a Mermaid class diagram (*.mmd, *.mermaid, or the one Mermaid block of a *.md
@@ -22,13 +25,17 @@ convert writes one diagram in the other form; comments of a YAML file are not ke
 A PNG has twice the size of the SVG, but at most ${PNG_MAX_SIDE} px per side; a reduced one is
 reported on standard error. An existing file is replaced only with --force, a YAML file never by
 JSON and a JSON file never by YAML.
-Exit codes: 0 written, 1 unreadable diagram or failed drawing, 2 wrong use.`;
+Exit codes: 0 written, 1 unreadable diagram or failed drawing, 2 wrong use.
+diff says what changed between two diagrams of one kind; "-" reads one of them from standard input.
+Changed positions are counted, with --positions listed.
+Exit codes: 0 no difference, 1 a difference (0 with --exit-zero), 2 error.`;
 
 /** The options each command takes. */
 const OPTIONS = {
   lint: ['format'],
   export: ['to', 'out', 'theme', 'force'],
   convert: ['to', 'out', 'force'],
+  diff: ['format', 'positions', 'exit-zero'],
 } as const;
 
 /** A mistake in how the command was called, or a file it names that cannot be read. */
@@ -47,14 +54,16 @@ async function run(args: string[]): Promise<number> {
 
   const [command, ...rest] = positionals;
   if (command === undefined) throw new UsageError('No command.');
-  if (command !== 'lint' && command !== 'export' && command !== 'convert') {
+  if (command !== 'lint' && command !== 'export' && command !== 'convert' && command !== 'diff') {
     throw new UsageError(`Unknown command "${command}".`);
   }
   const allowed: readonly string[] = OPTIONS[command];
   const stray = Object.keys(values).find((name) => !allowed.includes(name));
   if (stray !== undefined) throw new UsageError(`"${command}" has no option "--${stray}".`);
 
-  return command === 'lint' ? lint(rest, values) : writeDocument(command, rest, values);
+  if (command === 'lint') return lint(rest, values);
+  if (command === 'diff') return diff(rest, values);
+  return writeDocument(command, rest, values);
 }
 
 type Values = ReturnType<typeof parse>['values'];
@@ -76,6 +85,38 @@ function lint(patterns: readonly string[], { format = 'text' }: Values): number 
     for (const finding of findings) console.log(line(finding));
   }
   return findings.some(({ severity }) => severity === 'error') ? 1 : 0;
+}
+
+async function diff(files: readonly string[], values: Values): Promise<number> {
+  const { format = 'text', positions = false, 'exit-zero': exitZero = false } = values;
+  if (format !== 'text' && format !== 'json') {
+    throw new UsageError(`Unknown format "${format}"; it is "text" or "json".`);
+  }
+  const [before, after, ...more] = files;
+  if (before === undefined || after === undefined || more.length > 0) {
+    throw new UsageError('"diff" takes two files.');
+  }
+  if (before === '-' && after === '-') {
+    throw new UsageError('Only one file can be read from standard input.');
+  }
+  const load = async (file: string) => ({
+    file,
+    text: file === '-' ? await readStream(process.stdin) : read(file),
+  });
+
+  let result: ReturnType<typeof diffDocuments>;
+  try {
+    result = diffDocuments(await load(before), await load(after), { positions });
+  } catch (error) {
+    if (!(error instanceof DiffError)) throw error;
+    console.error(error.message);
+    return 2;
+  }
+
+  if (format === 'json') console.log(JSON.stringify(result, undefined, 2));
+  else for (const text of diffLines(result, positions)) console.log(text);
+  const differs = result.changes.length > 0 || result.positionsChanged > 0;
+  return differs && !exitZero ? 1 : 0;
 }
 
 /** `export` and `convert`: one file in, one output. */
@@ -182,6 +223,8 @@ function parse(args: string[]) {
         out: { type: 'string' },
         theme: { type: 'string' },
         force: { type: 'boolean' },
+        positions: { type: 'boolean' },
+        'exit-zero': { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
     });
