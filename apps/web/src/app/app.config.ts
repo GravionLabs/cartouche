@@ -1,9 +1,9 @@
 import { ApplicationConfig, ErrorHandler, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
-import { AppErrorHandler, HOST, provideEditorKinds } from '@gravionlabs/cartouche-editor';
+import { AppErrorHandler, provideEditorKinds } from '@gravionlabs/cartouche-editor';
 import { provideHxTheme } from '@gravionlabs/helix-ui';
 import { routes } from './app.routes';
-import { BrowserHost } from './host/browser-host';
+import { provideBrowserHost } from './host/provide-browser-host';
 import { kinds } from './kinds';
 
 export const appConfig: ApplicationConfig = {
@@ -13,7 +13,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding()),
     // The classes of the theme are set by `Theme` of the editor, which knows high contrast; Helix keeps off them.
     provideHxTheme({ manageDark: false }),
-    { provide: HOST, useExisting: BrowserHost },
+    provideBrowserHost(),
     provideEditorKinds(...kinds),
   ],
 };
