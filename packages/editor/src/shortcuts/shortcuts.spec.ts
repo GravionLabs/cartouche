@@ -63,6 +63,10 @@ describe('the list of shortcuts', () => {
       'C',
       'Ctrl+↑, Ctrl+↓, Ctrl+←, Ctrl+→',
       'Alt+↑, Alt+↓, Alt+←, Alt+→',
+      'Ctrl+C',
+      'Ctrl+X',
+      'Ctrl+V',
+      'Ctrl+D',
     ]);
   });
 

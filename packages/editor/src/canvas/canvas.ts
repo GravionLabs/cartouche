@@ -254,8 +254,11 @@ export class Canvas implements OnDestroy {
   readonly dragging = this.pointerDragging.asReadonly();
 
   private readonly views = signal(0);
-  /** Changes whenever the diagram is panned or zoomed, for what follows it with {@link toView}. */
-  readonly viewChanges = this.views.asReadonly();
+  /**
+   * Changes whenever the diagram is panned or zoomed, or the canvas or a panel over it gets another
+   * size, for what follows these with {@link toView} and {@link placeClear}.
+   */
+  readonly viewChanges = computed((): number => this.views() + (this.controls?.sizeChanges() ?? 0));
 
   private readonly canvas = viewChild.required(FCanvasComponent);
   private readonly zoom = viewChild.required(FZoomDirective);
@@ -300,7 +303,10 @@ export class Canvas implements OnDestroy {
 
   constructor() {
     // After the render: the frame has read the signal by the time the canvas is made.
-    afterNextRender(() => this.controls?.register(this));
+    afterNextRender(() => {
+      this.controls?.register(this);
+      this.controls?.watch(this.element.nativeElement);
+    });
     effect(() => {
       const model = this.store?.model();
       if (model !== this.drawn) whenDrawn(() => (this.drawn = model));
@@ -368,6 +374,7 @@ export class Canvas implements OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.controls?.unwatch(this.element.nativeElement);
     this.controls?.unregister(this);
     // A canvas that never drew has nothing worth keeping.
     if (!this.view || !this.rendered()) return;
@@ -503,6 +510,12 @@ export class Canvas implements OnDestroy {
       x: (clientX - view.left - position.x - scaledPosition.x) / scale,
       y: (clientY - view.top - position.y - scaledPosition.y) / scale,
     };
+  }
+
+  /** The point of the diagram in the middle of the canvas. */
+  viewMiddle(): CanvasPoint {
+    const { left, top, width, height } = this.element.nativeElement.getBoundingClientRect();
+    return this.toCanvas(left + width / 2, top + height / 2);
   }
 
   /** The place of a point of the diagram, from the top left corner of the canvas. */

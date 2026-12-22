@@ -68,6 +68,10 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 | `C` | Draw a relation from the selected class | Outside fields | Class |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Class |
 | `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected class by one grid step | Outside fields | Class |
+| `Ctrl+C` | Copy the selected classes and packages | Outside fields | Class |
+| `Ctrl+X` | Cut the selected classes and packages | Outside fields | Class |
+| `Ctrl+V` | Paste classes and packages | Outside fields | Class |
+| `Ctrl+D` | Duplicate the selected classes and packages | Outside fields | Class |
 | `C` | Draw a relationship from the selected entity | Outside fields | Entity-relationship |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relationship | Outside fields | Entity-relationship |
 

@@ -203,6 +203,57 @@ describe('sequence diagram editor', () => {
     expect(panels()).not.toContain(minimap);
   });
 
+  it.each([
+    ['the panel grows', { width: 1000 }, { width: 1000, height: 200 }],
+    ['the canvas gets narrower', { width: 10 }, { width: 0, height: 0 }],
+  ])(
+    'names the participants of the current message when %s after the step',
+    async (_, canvasAfter, panelAfter) => {
+      const resized: { run: () => void; of: Set<Element> }[] = [];
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          private readonly entry = { run: () => {}, of: new Set<Element>() };
+          constructor(callback: ResizeObserverCallback) {
+            this.entry.run = () => callback([], this);
+            resized.push(this.entry);
+          }
+          observe(target: Element): void {
+            this.entry.of.add(target);
+          }
+          unobserve(target: Element): void {
+            this.entry.of.delete(target);
+          }
+          disconnect(): void {
+            this.entry.of.clear();
+          }
+        },
+      );
+      await show();
+      const host = element.querySelector('cx-canvas')!;
+      const area = vi
+        .spyOn(host, 'getBoundingClientRect')
+        .mockReturnValue(new DOMRect(0, 0, 1000, 600));
+      open.injector.get(WalkthroughStore).start();
+      await fixture.whenStable();
+      const panel = element.querySelector('cx-walkthrough-panel cx-inspector-frame')!;
+      const names = () => all('.pinned').map((name) => name.textContent!.trim());
+      // Both heads are in view and clear of the panel.
+      expect(names()).toEqual([]);
+
+      area.mockReturnValue(new DOMRect(0, 0, canvasAfter.width, 600));
+      vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, panelAfter.width, panelAfter.height),
+      );
+      const changed = panelAfter.height > 0 ? panel : host;
+      for (const { run, of } of resized) if (of.has(changed)) run();
+      await fixture.whenStable();
+
+      expect(names()).toEqual(['Alice', 'Bob']);
+      vi.unstubAllGlobals();
+    },
+  );
+
   it('deletes the selection with the toolbar, as one undo step', async () => {
     await show();
     expect(button().getAttribute('aria-disabled')).toBe('true');
