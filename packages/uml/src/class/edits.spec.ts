@@ -5,6 +5,7 @@ import {
   addMethod,
   addPackage,
   addRelation,
+  alignClasses,
   changeAttribute,
   changeClass,
   changeMethod,
@@ -12,6 +13,8 @@ import {
   changeRelation,
   type ClassDiagram,
   clearPositions,
+  distributeClasses,
+  layoutClassDiagram,
   moveClass,
   parseClassDiagram,
   removeAttribute,
@@ -191,5 +194,116 @@ describe('edits of a class diagram', () => {
       multiplicity: {},
     });
     expect(parseClassDiagram(serializeClassDiagram(next))).toEqual(next);
+  });
+});
+
+describe('aligning and distributing classes', () => {
+  // All classes are 160 wide; `b` has a taller card.
+  const card = (id: string, x: number, y: number, extra: object = {}) => ({
+    id,
+    name: id.toUpperCase(),
+    attributes: [],
+    methods: [],
+    position: { x, y },
+    ...extra,
+  });
+  const loose: ClassDiagram = freeze({
+    kind: 'class-diagram',
+    version: 1,
+    name: 'L',
+    packages: [],
+    classes: [card('a', 0, 0), card('b', 200, 90, { notes: ['x', 'y'] }), card('c', 600, 30)],
+    relations: [],
+  });
+  const all = ['a', 'b', 'c'];
+  const rects = (d: ClassDiagram) => {
+    const { elements } = layoutClassDiagram(d);
+    return d.classes.map((c) => elements.get(c.id)!);
+  };
+  const [a, b] = rects(loose);
+  const bottom = Math.max(b!.y + b!.height, 30 + a!.height);
+
+  it.each([
+    ['left', 'x', [0, 0, 0]],
+    ['center', 'x', [300, 300, 300]],
+    ['right', 'x', [600, 600, 600]],
+    ['top', 'y', [0, 0, 0]],
+    ['middle', 'y', [a!.height, b!.height, a!.height].map((h) => Math.round((bottom - h) / 2))],
+    ['bottom', 'y', [a!.height, b!.height, a!.height].map((h) => bottom - h)],
+  ] as const)('aligns %s with the outermost class', (alignment, axis, expected) => {
+    const next = alignClasses(loose, all, alignment);
+    expect(rects(next).map((r) => r[axis])).toEqual(expected);
+    const other = axis === 'x' ? 'y' : 'x';
+    expect(rects(next).map((r) => r[other])).toEqual(rects(loose).map((r) => r[other]));
+  });
+
+  it('distributes with equal gaps between the outermost edges', () => {
+    const across = distributeClasses(loose, ['c', 'a', 'b'], 'across');
+    expect(rects(across).map((r) => r.x)).toEqual([0, 300, 600]);
+    const down = rects(distributeClasses(loose, all, 'down'));
+    const [first, last, middle] = [down[0]!, down[1]!, down[2]!];
+    expect([first.y, last.y + last.height]).toEqual([0, b!.y + b!.height]);
+    const gaps = [middle.y - first.y - first.height, last.y - middle.y - middle.height];
+    expect(Math.abs(gaps[0]! - gaps[1]!)).toBeLessThanOrEqual(1);
+  });
+
+  it('needs two classes to align and three to distribute, and ignores other ids', () => {
+    expect(alignClasses(loose, ['a', 'unknown'], 'left')).toBe(loose);
+    expect(distributeClasses(loose, ['a', 'b', 'unknown'], 'across')).toBe(loose);
+  });
+
+  it('changes nothing for classes that are in line', () => {
+    const next = alignClasses(loose, all, 'top');
+    expect(alignClasses(next, all, 'top')).toBe(next);
+  });
+
+  it('moves classes that lie on each other afterwards', () => {
+    const next = alignClasses(
+      { ...loose, classes: [card('a', 0, 0), card('b', 300, 0)] },
+      ['a', 'b'],
+      'left',
+    );
+    expect(next.classes.map((c) => c.position)).toEqual([
+      { x: 0, y: 0 },
+      { x: 0, y: 0 },
+    ]);
+  });
+
+  it('gives every class its place, so that the rest stays', () => {
+    const start: ClassDiagram = {
+      ...loose,
+      packages: [{ id: 'p', name: 'Empty' }],
+      classes: clearPositions(loose).classes,
+    };
+    const before = layoutClassDiagram(start).elements;
+    const next = alignClasses(start, ['a', 'b'], 'left');
+    const after = layoutClassDiagram(next).elements;
+    expect(next.classes.every((c) => c.position)).toBe(true);
+    expect(after.get('a')!.x).toBe(after.get('b')!.x);
+    expect(after.get('c')).toEqual(before.get('c'));
+    expect(after.get('p')).toEqual(before.get('p'));
+  });
+
+  it.each([
+    ['a position and a size', { position: { x: 180, y: 40 }, size: { width: 220, height: 200 } }],
+    ['a position', { position: { x: 180, y: 40 } }],
+    ['a size', { size: { width: 220, height: 200 } }],
+    ['neither', {}],
+  ])('keeps the package of a class, which holds it, with %s', (_, box) => {
+    const start: ClassDiagram = {
+      ...loose,
+      packages: [{ id: 'p', name: 'P', ...box }],
+      classes: [card('a', 0, 0), card('b', 200, 90, { package: 'p' })],
+    };
+    for (const alignment of ['left', 'top', 'right', 'bottom'] as const) {
+      const next = alignClasses(start, ['a', 'b'], alignment);
+      expect(next.classes.map((c) => c.package)).toEqual([undefined, 'p']);
+      const { elements } = layoutClassDiagram(next);
+      const [p, moved] = [elements.get('p')!, elements.get('b')!];
+      expect(p.x).toBeLessThanOrEqual(moved.x);
+      expect(p.y).toBeLessThanOrEqual(moved.y);
+      expect(p.x + p.width).toBeGreaterThanOrEqual(moved.x + moved.width);
+      expect(p.y + p.height).toBeGreaterThanOrEqual(moved.y + moved.height);
+    }
   });
 });
