@@ -20,6 +20,12 @@ step "build"
 pnpm run build
 step "test"
 pnpm run test
+step "browser tests"
+# A runner of CI has no browser of Playwright yet; a developer machine is told to install it.
+if [ -n "${CI:-}" ]; then
+  pnpm --filter @gravionlabs/cartouche-web exec playwright install --only-shell chromium
+fi
+pnpm -r --workspace-concurrency=1 --if-present run e2e
 # Last: the benchmarks measure time, so everything that can fail for another reason has run before.
 step "performance budgets"
 pnpm run perf

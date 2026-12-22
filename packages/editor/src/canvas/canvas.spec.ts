@@ -105,6 +105,27 @@ describe('Canvas', () => {
     expect(fit).toHaveBeenCalledWith({ x: 48, y: 160 }, true, true, 1);
   });
 
+  it('fits the diagram below a panel at the top that reaches below half of the canvas', async () => {
+    await showTwoBoxes();
+    const canvas = fixture.debugElement.query(By.directive(Canvas));
+    vi.spyOn(canvas.nativeElement as Element, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ width: 1000, height: 600 }),
+    );
+    const card = document.createElement('div');
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ width: 300, height: 392 }),
+    );
+    canvas.injector.get(CanvasControls).coverTop(card);
+    const flow = inside(FCanvasComponent);
+    const fit = vi.spyOn(flow, 'fitToScreen');
+
+    fixture.componentInstance.canvas().fit(false);
+
+    const top = Math.min(...fixture.componentInstance.nodes().map(({ position }) => position.y));
+    expect(flow.transform.position.y + top * flow.getScale()).toBeGreaterThanOrEqual(400);
+    expect(fit).not.toHaveBeenCalled();
+  });
+
   describe('reveal', () => {
     const box = (x: number, y: number, width: number, height: number) =>
       DOMRect.fromRect({ x, y, width, height });
