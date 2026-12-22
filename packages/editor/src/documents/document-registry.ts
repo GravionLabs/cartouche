@@ -1,0 +1,118 @@
+// Copied and adapted from Ariadne (https://github.com/GravionLabs/ariadne):
+// apps/web/src/app/document-registry.ts at commit 58d8016414153d1d95d87b334252690f5e75b6d6.
+
+import {
+  afterNextRender,
+  computed,
+  createEnvironmentInjector,
+  EnvironmentInjector,
+  inject,
+  Injectable,
+  signal,
+} from '@angular/core';
+import { DOCUMENT_INIT, type DocumentInit, DocumentStore } from './document-store';
+import type { DiagramEditorKind, DiagramEditorModule } from './editor-kind';
+import { DocumentView, Selection } from './view-state';
+
+/** One open document. Its stores live in `injector` and die with it. */
+export interface OpenDocument {
+  readonly id: string;
+  readonly module: DiagramEditorModule;
+  readonly injector: EnvironmentInjector;
+  readonly store: DocumentStore;
+}
+
+export interface OpenContent<T> {
+  readonly model: T;
+  readonly name: string;
+  readonly unsaved?: boolean;
+}
+
+const UNTITLED = 'Untitled';
+
+/**
+ * The open documents and the one shown. Each document has its own environment injector with its own
+ * stores (ADR 0025 of Ariadne), so changing the tab copies nothing.
+ */
+@Injectable({ providedIn: 'root' })
+export class DocumentRegistry {
+  private readonly parent = inject(EnvironmentInjector);
+  private readonly state = signal<{
+    readonly documents: readonly OpenDocument[];
+    readonly activeId: string | null;
+  }>({ documents: [], activeId: null });
+  private lastId = 0;
+
+  readonly documents = computed(() => this.state().documents);
+  readonly activeId = computed(() => this.state().activeId);
+  /** The document shown; `null` when none is open. */
+  readonly active = computed(() => {
+    const { documents, activeId } = this.state();
+    return documents.find((document) => document.id === activeId) ?? null;
+  });
+  readonly anyDirty = computed(() => this.documents().some((document) => document.store.dirty()));
+
+  /** A new, empty document of a kind, shown. */
+  async create<T>(editor: DiagramEditorKind<T>): Promise<OpenDocument> {
+    const module = await editor.load();
+    const name = this.untitled();
+    return this.add(editor, module, { model: editor.kind.create(name), name });
+  }
+
+  /** A document with a model that was read from somewhere, shown. */
+  async open<T>(editor: DiagramEditorKind<T>, content: OpenContent<T>): Promise<OpenDocument> {
+    return this.add(editor, await editor.load(), content);
+  }
+
+  activate(id: string): void {
+    if (this.documents().some((document) => document.id === id)) {
+      this.state.update((state) => ({ ...state, activeId: id }));
+    }
+  }
+
+  /**
+   * Closes a document and destroys its injector, without asking; the neighbour is shown if it was the
+   * one shown.
+   */
+  close(id: string): void {
+    const { documents, activeId } = this.state();
+    const index = documents.findIndex((document) => document.id === id);
+    const closed = documents[index];
+    if (!closed) return;
+    const rest = documents.filter((document) => document !== closed);
+    const next = activeId === id ? (rest[Math.min(index, rest.length - 1)]?.id ?? null) : activeId;
+    this.state.set({ documents: rest, activeId: next });
+    // Its editor may still be mounted until the next render, and must not see destroyed stores.
+    afterNextRender(() => closed.injector.destroy(), { injector: this.parent });
+  }
+
+  private add<T>(
+    editor: DiagramEditorKind<T>,
+    module: DiagramEditorModule,
+    content: OpenContent<T>,
+  ): OpenDocument {
+    const id = `document-${++this.lastId}`;
+    const init: DocumentInit<T> = { ...content, id, kind: editor.kind };
+    const injector = createEnvironmentInjector(
+      [
+        { provide: DOCUMENT_INIT, useValue: init },
+        DocumentStore,
+        Selection,
+        DocumentView,
+        ...module.providers,
+      ],
+      this.parent,
+    );
+    const document = { id, module, injector, store: injector.get(DocumentStore) };
+    this.state.update(({ documents }) => ({ documents: [...documents, document], activeId: id }));
+    return document;
+  }
+
+  /** `Untitled`, then `Untitled 2` and so on, skipping the names of open documents. */
+  private untitled(): string {
+    const taken = new Set(this.documents().map((document) => document.store.name()));
+    let name = UNTITLED;
+    for (let n = 2; taken.has(name); n++) name = `${UNTITLED} ${n}`;
+    return name;
+  }
+}

@@ -1,0 +1,125 @@
+# Format of sequence diagrams, version 1
+
+A sequence diagram is one YAML file named `*.uml.yaml`. The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [sequence-diagram.schema.json](sequence-diagram.schema.json) describes the same fields for editors, and [uml.schema.json](uml.schema.json) chooses by `kind` between it and the schema of class diagrams; [place-order.uml.yaml](../examples/place-order.uml.yaml) is a sample.
+
+The file holds no coordinate: the order of participants and messages is the layout.
+
+```yaml
+kind: sequence-diagram
+version: 1
+name: Place order
+participants:
+  - id: customer
+    name: Customer
+    kind: actor
+  - id: shop
+    name: Shop
+    kind: participant
+messages:
+  - id: submit
+    from: customer
+    to: shop
+    text: submit order
+    kind: sync
+    activate: true
+  - fragment: alt
+    label: in stock
+    messages:
+      - id: accepted
+        from: shop
+        to: customer
+        text: accepted
+        kind: reply
+    else:
+      - label: sold out
+        messages:
+          - id: refused
+            from: shop
+            to: customer
+            text: refused
+            kind: reply
+notes:
+  - on: shop
+    after: submit
+    text: Checks the stock.
+```
+
+## Fields
+
+The fields are written in the order of these tables. An unknown field is an error; only a top-level `$schema` is accepted, ignored and not written.
+
+### Diagram
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `kind` | yes | `sequence-diagram` |
+| `version` | yes | `1` |
+| `name` | yes | text |
+| `description` | no | text |
+| `participants` | no | list of participants, from left to right |
+| `messages` | no | list of messages and fragments, from top to bottom |
+| `notes` | no | list of notes |
+
+### Participant
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `name` | yes | text |
+| `kind` | yes | `actor`, `participant`, `boundary`, `control`, `entity`, `database` |
+
+### Message
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `from` | yes | the `id` of a participant |
+| `to` | yes | the `id` of a participant |
+| `text` | no | text |
+| `kind` | yes | `sync`, `async`, `reply`, `create`, `destroy` |
+| `activate` | no | `true` or `false`; `false` is not written |
+
+### Fragment
+
+An entry of a list of messages with the field `fragment` is a fragment, any other is a message. Fragments nest.
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `fragment` | yes | `alt`, `opt`, `loop`, `par`, `break` |
+| `label` | no | text, e.g. the condition |
+| `messages` | no | list of messages and fragments |
+| `else` | no | list of further branches, each with `label` and `messages`, both optional |
+
+### Note
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `on` | yes | the `id` of a participant |
+| `after` | no | the `id` of the message the note follows; without it the note stands before the first message |
+| `text` | yes | text |
+
+## Element ids
+
+`pathOf` and `elementAt` of the kind connect the diagram with its file. Participants and messages are named by their `id`. Fragments and notes have no `id` in the file; each is named `@` followed by its path, e.g.
+
+| Element | Name |
+| :-- | :-- |
+| the third entry of `messages` | `@messages[2]` |
+| a fragment in a further branch of it | `@messages[2].else[0].messages[1]` |
+| the first note | `@notes[0]` |
+
+If a participant or message has that very `id`, a further `@` is put in front until the name is free. A name of this form holds only for the model it was made from: inserting or moving an entry changes it.
+
+`elementAt` gives the innermost element that holds the value at a path. A branch is not an element of its own: its `label` belongs to the fragment.
+
+## Reading
+
+- A document is read completely or not at all. An error names the path of the value, e.g. `messages[2].else[0].messages[0].to`.
+- The `id` of a participant or message is unique among all participants and messages, also those inside fragments.
+- Whether `from`, `to`, `on` and `after` name something that exists is not a matter of the format: such a diagram opens, and validation reports it.
+- An optional text that is empty is the same as an absent one, and so is an empty `else` or `notes`.
+- A newer `version` is refused with a request to update Cartouche.
+
+## Writing
+
+The same diagram always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out. Comments, anchors and `$schema` are not kept.

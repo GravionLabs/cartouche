@@ -41,3 +41,25 @@ export {
   type NewRelation,
 } from './class/edits';
 export { layoutClassDiagram, type ClassDiagramLayout } from './class/layout';
+export { validateClassDiagram, type ClassFinding, type ClassFindingCode } from './class/validate';
+export { sequenceDiagramKind } from './sequence/kind';
+export {
+  FRAGMENT_KINDS,
+  MESSAGE_KINDS,
+  PARTICIPANT_KINDS,
+  SEQUENCE_DIAGRAM_KIND,
+  SEQUENCE_DIAGRAM_VERSION,
+  isFragment,
+  type Branch,
+  type Fragment,
+  type FragmentKind,
+  type Message,
+  type MessageKind,
+  type Note,
+  type Participant,
+  type ParticipantKind,
+  type SequenceDiagram,
+  type SequenceItem,
+} from './sequence/model';
+export { parseSequenceDiagram } from './sequence/parse';
+export { serializeSequenceDiagram } from './sequence/serialize';

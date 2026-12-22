@@ -3,12 +3,13 @@ import { type ClassDiagramLayout, layoutClassDiagram } from './layout';
 import { CLASS_DIAGRAM_KIND, CLASS_DIAGRAM_VERSION, type ClassDiagram } from './model';
 import { parseClassDiagram } from './parse';
 import { serializeClassDiagram } from './serialize';
+import { validateClassDiagram } from './validate';
 
 const LISTS = ['packages', 'classes', 'relations'] as const;
 
 /**
- * Class diagrams for the registry of a program. It reads and writes; `validate` finds nothing yet
- * (#22), and `svg` (#24) fails until it exists.
+ * Class diagrams for the registry of a program. It reads, writes, validates and lays out; `svg`
+ * (#24) fails until it exists.
  */
 export const classDiagramKind: DiagramKind<ClassDiagram, ClassDiagramLayout> = {
   id: CLASS_DIAGRAM_KIND,
@@ -25,7 +26,7 @@ export const classDiagramKind: DiagramKind<ClassDiagram, ClassDiagramLayout> = {
   }),
   parse: (text) => ({ model: parseClassDiagram(text), notes: [] }),
   serialize: serializeClassDiagram,
-  validate: () => [],
+  validate: validateClassDiagram,
   layout: layoutClassDiagram,
 
   pathOf(model, elementId): DocumentPath | undefined {

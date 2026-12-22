@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterOutlet } from '@angular/router';
 import { HxAppShell, HxAppToolbar } from '@gravionlabs/helix-app/frame';
 import { HxButton, HxColorMode, HxTheme } from '@gravionlabs/helix-ui';
+import { QuestionDialog } from './host/question-dialog';
 
 const NEXT_MODE: Record<HxColorMode, HxColorMode> = {
   system: 'light',
@@ -17,7 +18,7 @@ const MODE_LABEL: Record<HxColorMode, string> = {
 
 @Component({
   selector: 'app-root',
-  imports: [HxAppShell, HxAppToolbar, HxButton, RouterOutlet],
+  imports: [HxAppShell, HxAppToolbar, HxButton, QuestionDialog, RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -43,7 +43,8 @@ interface Block {
  * It works in two steps, so that packages do not overlap: the classes of a package are placed among
  * themselves, then the packages and the classes without one. What has a given position stays; what
  * is placed automatically goes to the right of it, or into the free room of a package whose size is
- * given.
+ * given. Inside a package with given positions it goes below instead, if to the right something of
+ * another package or without one is in the way.
  */
 export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
   const options = { direction: diagram.direction, spacing: diagram.spacing };
@@ -73,10 +74,21 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
    */
   const free: { block: Block; size: Size; room: Size; inner: ReadonlyMap<string, Point> }[] = [];
 
+  for (const c of diagram.classes) {
+    if (c.position) classes.set(c.id, { ...c.position, ...sizes.get(c.id)! });
+  }
+  /** What each block with a given position takes up so far: its package and its placed classes. */
+  const occupied = new Map<string, readonly Rect[]>();
+  for (const { id, package: p, classes: members } of blocks) {
+    const rects = members.flatMap((c) => classes.get(c.id) ?? []);
+    if (rects.length > 0 || p?.position) {
+      occupied.set(id, p ? [around(p, rects), ...rects] : rects);
+    }
+  }
+
   for (const block of blocks) {
     const { package: p } = block;
     const placed = block.classes.filter((c) => c.position);
-    for (const c of placed) classes.set(c.id, { ...c.position!, ...sizes.get(c.id)! });
 
     const unplaced = block.classes.filter((c) => !c.position);
     const ids = new Set(unplaced.map(({ id }) => id));
@@ -132,21 +144,16 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
     if (packed) {
       for (const [id, rect] of packed) classes.set(id, rect);
     } else {
-      // Beside the placed classes, or else at the corner of the placed package.
-      const start =
-        fixed.length > 0
-          ? { x: right(union(fixed)) + gap, y: union(fixed).y }
-          : add(p!.position!, { x: PACKAGE_PADDING, y: PACKAGE_HEAD });
-      for (const [id, at] of offsets) classes.set(id, { ...add(start, at), ...sizes.get(id)! });
+      const others = [...occupied].flatMap(([id, rects]) => (id === block.id ? [] : rects));
+      const at = (start: Point) =>
+        new Map(
+          [...offsets].map(([id, offset]) => [id, { ...add(start, offset), ...sizes.get(id)! }]),
+        );
+      for (const [id, rect] of freePlace(p, fixed, others, gap, at)) classes.set(id, rect);
     }
-    if (p)
-      packages.set(
-        p.id,
-        around(
-          p,
-          block.classes.map((c) => classes.get(c.id)!),
-        ),
-      );
+    const members = block.classes.map((c) => classes.get(c.id)!);
+    if (p) packages.set(p.id, around(p, members));
+    occupied.set(block.id, p ? [packages.get(p.id)!, ...members] : members);
   }
 
   const blockOf = new Map(blocks.flatMap((b) => b.classes.map((c) => [c.id, b.id] as const)));
@@ -192,6 +199,44 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
     elements.set(id, union(points.map((point) => ({ ...point, width: 0, height: 0 }))));
   }
   return { bounds: union([...elements.values()]), elements, routes };
+}
+
+/**
+ * The places for the unplaced classes of a block with a given position: beside its placed classes
+ * (or at the corner of its placed package), else below them, where neither they nor the grown
+ * package cover anything of another block. If both are taken, below everything of the others.
+ */
+function freePlace(
+  p: Package | undefined,
+  fixed: readonly Rect[],
+  others: readonly Rect[],
+  gap: number,
+  at: (start: Point) => Map<string, Rect>,
+): Map<string, Rect> {
+  const box = union(fixed);
+  const [beside, ...rest] =
+    fixed.length > 0
+      ? [
+          { x: right(box) + gap, y: box.y },
+          { x: box.x, y: bottom(box) + gap },
+        ]
+      : [add(p!.position!, { x: PACKAGE_PADDING, y: PACKAGE_HEAD })];
+  // What the package covers anyway is no reason to move.
+  const before = p && around(p, fixed);
+  const apart = before ? others.filter((other) => !overlaps(before, other)) : others;
+  for (const start of [beside!, ...rest]) {
+    const places = at(start);
+    const rects = [...places.values()];
+    const grown = p && around(p, [...fixed, ...rects]);
+    if (
+      !rects.some((rect) => others.some((other) => overlaps(rect, other))) &&
+      !(grown && apart.some((other) => overlaps(grown, other)))
+    ) {
+      return places;
+    }
+  }
+  // The head of a package without a position reaches above its classes.
+  return at({ x: (rest[0] ?? beside!).x, y: bottom(union(others)) + gap + PACKAGE_HEAD });
 }
 
 /**
@@ -336,6 +381,8 @@ const inside = (rect: Rect, { x, y }: Point): Point => ({
 
 const center = ({ x, y, width, height }: Rect): Point => ({ x: x + width / 2, y: y + height / 2 });
 const add = (a: Point, b: Point): Point => ({ x: a.x + b.x, y: a.y + b.y });
+const overlaps = (a: Rect, b: Rect): boolean =>
+  a.x < right(b) && b.x < right(a) && a.y < bottom(b) && b.y < bottom(a);
 const right = ({ x, width }: Rect): number => x + width;
 const bottom = ({ y, height }: Rect): number => y + height;
 

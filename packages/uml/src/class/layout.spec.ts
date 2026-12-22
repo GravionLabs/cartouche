@@ -220,6 +220,43 @@ describe('layoutClassDiagram', () => {
     expect(elements.get('b')).toMatchObject({ x: 24 + 160 + 80, y: 32 });
   });
 
+  it('places below what would cover another package beside the placed classes', () => {
+    const diagram = aDiagram({
+      packages: [
+        { id: 'p', name: 'p' },
+        { id: 'q', name: 'q' },
+      ],
+      classes: [
+        aClass('a', { package: 'p', position: { x: 24, y: 32 } }),
+        aClass('b', { package: 'q', position: { x: 264, y: 32 } }),
+        aClass('n', { package: 'p' }),
+      ],
+    });
+    const { elements } = layoutClassDiagram(diagram);
+    const [p, q, a, b, n] = ['p', 'q', 'a', 'b', 'n'].map((id) => elements.get(id)!);
+    expect(n!.x).toBe(a!.x);
+    expect(n!.y).toBeGreaterThan(a!.y + a!.height);
+    expect(contains(p!, n!)).toBe(true);
+    expectApart([p!, q!]);
+    expectApart([a!, b!, n!]);
+  });
+
+  it('places past the others what fits neither beside nor below the placed classes', () => {
+    const diagram = aDiagram({
+      packages: [{ id: 'p', name: 'p' }],
+      classes: [
+        aClass('a', { package: 'p', position: { x: 24, y: 32 } }),
+        aClass('right', { position: { x: 264, y: 32 } }),
+        aClass('under', { position: { x: 24, y: 130 } }),
+        aClass('n', { package: 'p' }),
+      ],
+    });
+    const { elements } = layoutClassDiagram(diagram);
+    const [a, beside, under, n] = ['a', 'right', 'under', 'n'].map((id) => elements.get(id)!);
+    expect(n!.y).toBeGreaterThan(under!.y + under!.height);
+    expectApart([a!, beside!, under!, n!]);
+  });
+
   it('gives a relation to an unknown class no rectangle', () => {
     const diagram = aDiagram({
       classes: [aClass('a', { package: 'nowhere' })],

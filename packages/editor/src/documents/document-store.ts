@@ -1,0 +1,126 @@
+import { computed, inject, Injectable, InjectionToken } from '@angular/core';
+import { DiagramFormatError, type DiagramKind } from '@gravionlabs/cartouche-format';
+import { patchState, signalState } from '@ngrx/signals';
+
+/** The most undo steps a document keeps; the oldest are dropped first. */
+export const HISTORY_LIMIT = 100;
+
+/** What a document starts with. */
+export interface DocumentInit<T = unknown> {
+  readonly id: string;
+  readonly kind: DiagramKind<T>;
+  readonly model: T;
+  /** Shown on the tab. */
+  readonly name: string;
+  /** Set when the model is nowhere saved as it is, e.g. after a conversion. */
+  readonly unsaved?: boolean;
+}
+
+export const DOCUMENT_INIT = new InjectionToken<DocumentInit>('DocumentInit');
+
+/** The saved state of a document that was never saved as it is; equal to no model. */
+const NOT_SAVED = Symbol('not saved');
+
+interface State {
+  readonly name: string;
+  readonly model: unknown;
+  /** The model as last saved. Models are immutable, so identity means unchanged. */
+  readonly saved: unknown;
+  readonly past: readonly unknown[];
+  readonly future: readonly unknown[];
+  readonly error: string | null;
+}
+
+/**
+ * One open document of any kind: model, undo history, saved state and error. It works only through
+ * {@link DiagramKind}. Each document has its own instance, in its own injector.
+ */
+@Injectable()
+export class DocumentStore<T = unknown> {
+  private readonly init = inject(DOCUMENT_INIT) as DocumentInit<T>;
+
+  readonly id = this.init.id;
+  readonly kind = this.init.kind;
+
+  private readonly state = signalState<State>({
+    name: this.init.name,
+    model: this.init.model,
+    saved: this.init.unsaved ? NOT_SAVED : this.init.model,
+    past: [],
+    future: [],
+    error: null,
+  });
+
+  readonly name = computed(() => this.state.name());
+  readonly model = computed(() => this.state.model() as T);
+  readonly error = computed(() => this.state.error());
+  readonly dirty = computed(() => this.state.model() !== this.state.saved());
+  readonly canUndo = computed(() => this.state.past().length > 0);
+  readonly canRedo = computed(() => this.state.future().length > 0);
+
+  /** Applies one edit as one undo step. An edit that returns the model it got records nothing. */
+  apply(change: (model: T) => T): void {
+    const before = this.model();
+    const next = change(before);
+    if (next === before) return;
+    patchState(this.state, ({ past }) => ({
+      model: next,
+      past: [...past, before].slice(-HISTORY_LIMIT),
+      future: [],
+      error: null,
+    }));
+  }
+
+  undo(): void {
+    const { past, future, model } = this.snapshot();
+    if (past.length === 0) return;
+    patchState(this.state, {
+      model: past[past.length - 1],
+      past: past.slice(0, -1),
+      future: [model, ...future],
+      error: null,
+    });
+  }
+
+  redo(): void {
+    const { past, future, model } = this.snapshot();
+    if (future.length === 0) return;
+    patchState(this.state, {
+      model: future[0],
+      past: [...past, model],
+      future: future.slice(1),
+      error: null,
+    });
+  }
+
+  /**
+   * Replaces the model by that of a text, as one undo step; a text that says the same is no step.
+   * Returns `false`, keeping the model and setting the error, when the text is not a document.
+   */
+  replaceText(text: string): boolean {
+    let next: T;
+    try {
+      next = this.kind.parse(text).model;
+    } catch (error) {
+      if (!(error instanceof DiagramFormatError)) throw error;
+      this.setError(error.message);
+      return false;
+    }
+    if (this.kind.serialize(next) !== this.kind.serialize(this.model())) this.apply(() => next);
+    this.setError(null);
+    return true;
+  }
+
+  /** `model` is what was written, which may be older than the model by now. */
+  markSaved(model: T, name: string = this.name()): void {
+    patchState(this.state, { saved: model, name, error: null });
+  }
+
+  setError(error: string | null): void {
+    patchState(this.state, { error });
+  }
+
+  private snapshot(): Pick<State, 'model' | 'past' | 'future'> {
+    return { model: this.state.model(), past: this.state.past(), future: this.state.future() };
+  }
+}
