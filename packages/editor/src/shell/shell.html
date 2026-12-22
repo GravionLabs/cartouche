@@ -1,27 +1,6 @@
 @if (shown().length > 0) {
   <div class="bar cx-compact">
     <cx-document-tabs />
-    <button
-      #sourceToggle
-      class="source-toggle"
-      hx-button
-      type="button"
-      variant="text"
-      severity="secondary"
-      [attr.aria-pressed]="source.open()"
-      hx-tooltip="Show the diagram as text"
-      (click)="source.setOpen(!source.open())"
-    >
-      <cx-icon name="code" />
-      Source
-    </button>
-    @for (document of shown(); track document.id) {
-      <cx-lazy
-        [load]="exportMenu"
-        [bindings]="menuBindings"
-        message="The export menu could not be loaded."
-      />
-    }
   </div>
 }
 <cx-draft-banner />

@@ -4,10 +4,14 @@
   flex: none;
 }
 
+.arrow {
+  margin-inline-start: -4px;
+}
+
 .panel {
   position: absolute;
   top: calc(100% + var(--h-space-1));
-  right: 0;
+  left: 0;
   z-index: 10;
   width: max-content;
   max-width: 90vw;
@@ -51,4 +55,22 @@ small {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+/*
+ * The button may be anywhere in a narrow window: the panel takes its width, below the positioned
+ * element around the button, which a header with several rows makes itself.
+ */
+@media (width < 600px) {
+  :host {
+    position: static;
+  }
+
+  .panel {
+    top: 100%;
+    left: var(--h-space-2);
+    right: var(--h-space-2);
+    width: auto;
+    max-width: none;
+  }
 }

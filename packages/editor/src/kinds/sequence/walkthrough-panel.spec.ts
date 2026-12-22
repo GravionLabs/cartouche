@@ -7,7 +7,7 @@ import type { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { HOST } from '../../host/host-token';
 import { MemoryHost } from '../../host/memory-host';
-import { Shell } from '../../shell/shell';
+import { TestingProgram } from '../../shell/testing-program';
 import { axeFindings } from '../../testing/axe';
 import { sequenceEditor } from './index';
 import { SAMPLE } from './testing';
@@ -20,7 +20,7 @@ globalThis.ResizeObserver ??= class {
 };
 
 describe('walkthrough of a sequence diagram', () => {
-  let fixture: ComponentFixture<Shell>;
+  let fixture: ComponentFixture<TestingProgram>;
   let element: HTMLElement;
   let open: OpenDocument;
   let store: DocumentStore<SequenceDiagram>;
@@ -30,7 +30,7 @@ describe('walkthrough of a sequence diagram', () => {
     const model = parseSequenceDiagram(SAMPLE);
     open = await TestBed.inject(DocumentRegistry).open(sequenceEditor, { model, name: 'Sample' });
     store = open.store as DocumentStore<SequenceDiagram>;
-    fixture = TestBed.createComponent(Shell);
+    fixture = TestBed.createComponent(TestingProgram);
     element = fixture.nativeElement;
     document.body.append(element);
     await fixture.whenStable();
@@ -74,6 +74,24 @@ describe('walkthrough of a sequence diagram', () => {
     expect(all('.cx-walk-later, .cx-walk-current')).toEqual([]);
     expect(store.locked()).toBe(false);
     expect(store.model()).toBe(before);
+  });
+
+  it('shows in the bar that it runs, and ends with that button', async () => {
+    const button = () => find('cx-view-actions [data-action="walkthrough"]');
+    expect(element.querySelector('cx-editor-toolbar [data-action="walkthrough"]')).toBeNull();
+    expect(button().textContent?.trim()).toBe('Walkthrough');
+    expect(button().getAttribute('aria-pressed')).toBe('false');
+
+    await start();
+
+    expect(button().getAttribute('aria-pressed')).toBe('true');
+    expect(button().getAttribute('aria-disabled')).toBeNull();
+
+    await start();
+
+    expect(panel()).toBeNull();
+    expect(button().getAttribute('aria-pressed')).toBe('false');
+    expect(store.locked()).toBe(false);
   });
 
   it('highlights the current message and its participants, and fades later ones', async () => {
@@ -223,7 +241,7 @@ ${after}`),
         .every((node) => node.draggable === false),
     ).toBe(true);
     expect(find('cx-diagram-details').hasAttribute('inert')).toBe(true);
-    for (const id of ['add-participant', 'delete', 'undo', 'walkthrough']) {
+    for (const id of ['add-participant', 'delete', 'undo']) {
       expect(find(`[data-action="${id}"]`).getAttribute('aria-disabled')).toBe('true');
     }
 
