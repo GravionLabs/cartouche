@@ -386,6 +386,25 @@ describe('Canvas', () => {
     });
   });
 
+  it.each<[string, (canvas: Canvas) => void]>([
+    ['fit', (canvas) => canvas.fitWhenDrawn()],
+    ['reveal', (canvas) => canvas.revealWhenDrawn({ x: 800, y: 100, width: 160, height: 80 })],
+  ])('does not %s once drawn when it was destroyed before', async (method, start) => {
+    await showTwoBoxes();
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame));
+    onTestFinished(() => void vi.unstubAllGlobals());
+    const canvas = fixture.componentInstance.canvas();
+    const move = vi.spyOn(canvas, method as 'fit' | 'reveal');
+
+    start(canvas);
+    expect(frames).toHaveLength(1);
+    fixture.destroy();
+    while (frames.length > 0) frames.shift()!(0);
+
+    expect(move).not.toHaveBeenCalled();
+  });
+
   it('goes back to the start view when there is nothing to fit', () => {
     const canvas = inside(FCanvasComponent);
     const fit = vi.spyOn(canvas, 'fitToScreen');

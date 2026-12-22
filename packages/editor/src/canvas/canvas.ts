@@ -416,7 +416,10 @@ export class Canvas implements OnDestroy {
 
   /** Fits once nodes that were just added have been drawn and measured. */
   fitWhenDrawn(): void {
-    whenDrawn(() => this.fit(false));
+    whenDrawn(() => {
+      if (this.destroyed) return;
+      this.fit(false);
+    });
   }
 
   /**
@@ -424,7 +427,10 @@ export class Canvas implements OnDestroy {
    * lines behind when the view moves while it measures a new layout.
    */
   revealWhenDrawn(rect: Rect): void {
-    whenDrawn(() => this.reveal(rect, false));
+    whenDrawn(() => {
+      if (this.destroyed) return;
+      this.reveal(rect, false);
+    });
   }
 
   /** The bounds of the nodes and groups at 100 %. */
