@@ -1,4 +1,4 @@
-import { ApplicationRef } from '@angular/core';
+import { ApplicationRef, ErrorHandler } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { appConfig } from './app.config';
@@ -80,5 +80,17 @@ describe('App', () => {
       'New class diagram',
       'Open…',
     ]);
+  });
+
+  it('shows the banner for an error nobody handled', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const element = await render();
+
+    TestBed.inject(ErrorHandler).handleError(new Error('Broken.'));
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(element.querySelector('cx-error-banner [role=alert]')?.textContent).toContain('Broken.');
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
   });
 });

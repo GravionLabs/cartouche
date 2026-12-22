@@ -7,7 +7,6 @@ import { HOST } from '../host/host-token';
 
 /** Something to tell the user about a file that belongs to no open document. */
 export interface FileMessage {
-  readonly role: 'alert' | 'status';
   readonly text: string;
 }
 
@@ -32,15 +31,15 @@ export class DocumentFiles {
   readonly available = this.host.abilities.has('files');
 
   private readonly shown = signal<readonly FileMessage[]>([]);
-  /** Why files could not be opened, and what their readers have to say. */
+  /** Why files could not be opened. */
   readonly messages = this.shown.asReadonly();
 
   dismiss(): void {
     this.shown.set([]);
   }
 
-  report(text: string, role: FileMessage['role'] = 'alert'): void {
-    this.shown.update((messages) => [...messages, { role, text }]);
+  report(text: string): void {
+    this.shown.update((messages) => [...messages, { text }]);
   }
 
   /** Lets the user pick files and opens each in its own tab. */
@@ -85,8 +84,8 @@ export class DocumentFiles {
       const registry = createKindRegistry(this.kinds.map(({ kind }) => kind));
       const { kind, model, notes } = openDocument(content, registry);
       const editor = this.kinds.find((candidate) => candidate.kind === kind)!;
-      await this.registry.open(editor, { model, name: ref.name, file: ref });
-      for (const note of notes) this.report(`${ref.name}: ${note}`, 'status');
+      const opened = await this.registry.open(editor, { model, name: ref.name, file: ref });
+      if (notes.length > 0) opened.store.setNotice(notes.join(' '));
     } catch (error) {
       this.report(`"${ref.name}" could not be opened: ${reason(error)}`);
     }
@@ -152,7 +151,7 @@ export class DocumentFiles {
 }
 
 /** The name of its file, or the name of the document with the ending of its kind. */
-function suggestedName({ store }: OpenDocument): string {
+export function suggestedName({ store }: OpenDocument): string {
   const file = store.file();
   if (file) return file.name;
   const ending = store.kind.filePatterns[0]?.replace(/^\*/, '') ?? '';

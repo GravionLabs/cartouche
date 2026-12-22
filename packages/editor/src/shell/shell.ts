@@ -31,7 +31,8 @@ import { EditorToolbar } from './toolbar';
  * and, when it is opened, the source panel. Only that editor is mounted, with the injector of its
  * document. It fills its parent and knows no kind of diagram. It listens for the shortcuts of the
  * file actions and `?`, which shows all of them, and opens what the host asks it to, e.g. dropped
- * files. Above the editor it offers the drafts of an earlier session.
+ * files. Above the editor it offers the drafts of an earlier session. The messages about a document
+ * are not its part: a program shows `DocumentMessages` in its header.
  */
 @Component({
   selector: 'cx-shell',
