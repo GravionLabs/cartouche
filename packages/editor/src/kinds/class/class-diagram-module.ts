@@ -23,8 +23,6 @@ export const classDiagramModule: DiagramEditorModule = {
         label: 'Delete',
         icon: DELETE_ICON,
         group: 'edit',
-        // The canvas listens for the key.
-        shortcut: 'Delete',
         enabled: computed(() => removeElements(store.model(), selection.ids()) !== store.model()),
         run: () => {
           store.apply((model) => removeElements(model, selection.ids()));

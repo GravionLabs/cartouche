@@ -45,8 +45,9 @@ import { fitPadding } from './fit-padding';
   selector: 'cx-canvas',
   imports: [FFlowModule, NgTemplateOutlet],
   templateUrl: './canvas.html',
-  // Arrows, Space to move, Delete and select all; off in f-flow unless asked for.
-  providers: [provideFFlow(withA11y())],
+  // Arrows, Space to move, Delete and select all; off in f-flow unless asked for. Its zoom keys stay
+  // off: the toolbar listens for those of the list of shortcuts, and both would zoom twice.
+  providers: [provideFFlow(withA11y({ keys: { zoomIn: [], zoomOut: [], zoomReset: [] } }))],
   styleUrl: './canvas.css',
   host: { '(document:pointerup)': 'attach()', '(document:pointercancel)': 'attach()' },
   // The styles reach the elements f-flow draws; every rule starts with `cx-canvas`.
