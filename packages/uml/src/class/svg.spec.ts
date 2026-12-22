@@ -1,0 +1,344 @@
+// @vitest-environment jsdom
+import {
+  type Class,
+  CLASS_MARKERS,
+  type ClassDiagram,
+  classDiagramKind,
+  classMarkerDefs,
+  layoutClassDiagram,
+  parseClassDiagram,
+  type Relation,
+  RELATION_KINDS,
+  renderClassDiagramSvg,
+} from '@gravionlabs/cartouche-uml';
+import { describe, expect, it } from 'vitest';
+import sample from '../../../../docs/examples/order-domain.uml.yaml?raw';
+
+// The package has no DOM types; this is what the tests read of the one of jsdom.
+interface Element {
+  readonly id: string;
+  readonly textContent: string | null;
+  getAttribute(name: string): string | null;
+  hasAttribute(name: string): boolean;
+}
+declare const DOMParser: new () => {
+  parseFromString(
+    text: string,
+    type: 'image/svg+xml',
+  ): {
+    readonly documentElement: Element;
+    querySelector(selector: string): Element | null;
+    querySelectorAll(selector: string): Iterable<Element>;
+  };
+};
+
+const read = (svg: string) => new DOMParser().parseFromString(svg, 'image/svg+xml');
+
+const aClass = (id: string, fields: Partial<Class> = {}): Class => ({
+  id,
+  name: id,
+  attributes: [],
+  methods: [],
+  ...fields,
+});
+
+const aDiagram = (fields: Partial<ClassDiagram>): ClassDiagram => ({
+  ...classDiagramKind.create('A'),
+  ...fields,
+});
+
+const aRelation = (kind: Relation['kind'], fields: Partial<Relation> = {}): Relation => ({
+  id: kind,
+  kind,
+  from: 'a',
+  to: 'b',
+  ...fields,
+});
+
+/** The lines of the relations: the only paths right below the root that are not filled. */
+const linesOf = (svg: string) =>
+  [...read(svg).querySelectorAll('svg > path[fill="none"]')].map((path) => ({
+    d: path.getAttribute('d')!,
+    start: path.getAttribute('marker-start'),
+    end: path.getAttribute('marker-end'),
+    dashed: path.hasAttribute('stroke-dasharray'),
+  }));
+
+const textOf = (svg: string, content: string) =>
+  [...read(svg).querySelectorAll('text')].find((text) => text.textContent === content);
+
+/** The room of the labels and multiplicities, estimated as the layout does: 8 by 18 a character. */
+const textsOf = (svg: string) =>
+  [...read(svg).querySelectorAll('svg > text, svg > g > rect[rx="4"] + text')].map((element) => {
+    const text = element.textContent!;
+    const width = Array.from(text).length * 8;
+    const anchor = element.getAttribute('text-anchor');
+    const at = Number(element.getAttribute('x'));
+    const x = anchor === 'middle' ? at - width / 2 : anchor === 'end' ? at - width : at;
+    return { text, x, y: Number(element.getAttribute('y')) - 9, width, height: 18 };
+  });
+
+type Box = { x: number; y: number; width: number; height: number };
+const overlap = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+describe('renderClassDiagramSvg', () => {
+  const diagram = parseClassDiagram(sample);
+
+  it.each(['light', 'dark'] as const)('draws the sample in %s as stored', async (theme) => {
+    const svg = renderClassDiagramSvg(diagram, { theme });
+    expect(read(svg).querySelector('parsererror')).toBeNull();
+    await expect(svg).toMatchFileSnapshot(
+      `../../../../testdata/class-diagram/order-domain.${theme}.svg`,
+    );
+  });
+
+  it('is light without a theme', () => {
+    expect(renderClassDiagramSvg(diagram)).toBe(renderClassDiagramSvg(diagram, { theme: 'light' }));
+  });
+
+  it('draws packages and cards with stereotype, members and color', () => {
+    const svg = renderClassDiagramSvg(diagram);
+    expect(textOf(svg, 'Domain')).toBeDefined();
+    expect(textOf(svg, '«value object»')).toBeDefined();
+    expect(textOf(svg, '- status: OrderStatus')).toBeDefined();
+    expect(textOf(svg, '+ checkout(): void')).toBeDefined();
+    expect(textOf(svg, 'AggregateRoot')?.getAttribute('font-style')).toBe('italic');
+    expect(textOf(svg, 'Order')?.hasAttribute('font-style')).toBe(false);
+    expect(svg).toContain('fill="#8a2be2"');
+    expect(svg).toContain('fill="#6187c5"');
+    expect(textOf(svg, 'lines')).toBeDefined();
+    expect(textOf(svg, '1..*')).toBeDefined();
+  });
+
+  it('gives each kind of relation its ends', () => {
+    const ends = Object.fromEntries(
+      RELATION_KINDS.map((kind) => {
+        const [line] = linesOf(
+          renderClassDiagramSvg(
+            aDiagram({ classes: [aClass('a'), aClass('b')], relations: [aRelation(kind)] }),
+          ),
+        );
+        return [kind, [line!.start, line!.end, line!.dashed]];
+      }),
+    );
+    expect(ends).toEqual({
+      association: [null, null, false],
+      dependency: [null, 'url(#uml-arrow)', true],
+      inheritance: [null, 'url(#uml-triangle)', false],
+      aggregation: ['url(#uml-diamond-empty)', null, false],
+      composition: ['url(#uml-diamond-filled)', null, false],
+      realization: [null, 'url(#uml-triangle)', true],
+    });
+  });
+
+  it('runs every relation at right angles, with rounded corners, between the routed ends', () => {
+    const { routes } = layoutClassDiagram(diagram);
+    const lines = linesOf(renderClassDiagramSvg(diagram));
+    expect(lines).toHaveLength(diagram.relations.length);
+    expect(lines.some(({ d }) => d.includes('Q'))).toBe(true);
+    for (const [i, { d }] of lines.entries()) {
+      // `M x y`, `L x y` and `Q cx cy x y`: each point is level with the one before it, except the
+      // end of a curve, which is level with its control point.
+      const points = d.match(/-?[\d.]+ -?[\d.]+/g)!.map((p) => p.split(' ').map(Number));
+      const commands = d.match(/[MLQ]/g)!;
+      let at = 0;
+      for (const command of commands) {
+        const count = command === 'Q' ? 2 : 1;
+        for (let j = 0; j < count; j++, at++) {
+          if (at === 0) continue;
+          const [a, b] = [points[at - 1]!, points[at]!];
+          expect(a[0] === b[0] || a[1] === b[1]).toBe(true);
+        }
+      }
+      const route = routes.get(diagram.relations[i]!.id)!;
+      expect(points[0]).toEqual([route[0]!.x, route[0]!.y]);
+      expect(points.at(-1)).toEqual([route.at(-1)!.x, route.at(-1)!.y]);
+    }
+  });
+
+  it('goes around a card that is in the way, between the same ends', () => {
+    const { elements } = layoutClassDiagram(diagram);
+    const cards = diagram.classes.map(({ id }) => elements.get(id)!);
+    const lines = linesOf(renderClassDiagramSvg(diagram));
+    for (const [i, { d }] of lines.entries()) {
+      const points = d.match(/-?[\d.]+ -?[\d.]+/g)!.map((p) => p.split(' ').map(Number));
+      for (let j = 1; j < points.length; j++) {
+        const [[ax, ay], [bx, by]] = [points[j - 1]!, points[j]!] as [number[], number[]];
+        const through = cards.filter(
+          (r) =>
+            Math.min(ax!, bx!) < r.x + r.width &&
+            Math.max(ax!, bx!) > r.x &&
+            Math.min(ay!, by!) < r.y + r.height &&
+            Math.max(ay!, by!) > r.y,
+        );
+        expect({ id: diagram.relations[i]!.id, through }).toEqual({
+          id: diagram.relations[i]!.id,
+          through: [],
+        });
+      }
+    }
+  });
+
+  it('keeps labels and multiplicities clear of the cards and of each other', () => {
+    const { elements } = layoutClassDiagram(diagram);
+    const cards = diagram.classes.map(({ id }) => elements.get(id)!);
+    const boxes = textsOf(renderClassDiagramSvg(diagram));
+    expect(boxes.map(({ text }) => text).sort()).toEqual(['1', '1', '1..*', 'lines', 'unit price']);
+    for (const [i, box] of boxes.entries()) {
+      const others = [...cards, ...boxes.slice(i + 1)];
+      expect({ text: box.text, over: others.filter((other) => overlap(box, other)) }).toEqual({
+        text: box.text,
+        over: [],
+      });
+    }
+  });
+
+  it('keeps the multiplicity of the total nearer to Money than to OrderLine', () => {
+    const { elements } = layoutClassDiagram(diagram);
+    const total = textsOf(renderClassDiagramSvg(diagram)).find(
+      ({ text, x }) => text === '1' && x > 500,
+    )!;
+    const line = elements.get('order-line')!;
+    const toMoney = elements.get('money')!.x - (total.x + total.width);
+    expect(toMoney).toBeLessThan(total.x - (line.x + line.width));
+  });
+
+  it('keeps a label that fits its line on it, and moves one that would hide it', () => {
+    const between = (label: string) =>
+      renderClassDiagramSvg(
+        aDiagram({
+          classes: [
+            aClass('a', { position: { x: 0, y: 0 } }),
+            aClass('b', { position: { x: 224, y: 0 } }),
+          ],
+          relations: [aRelation('association', { label })],
+        }),
+      );
+    const [fits] = textsOf(between('a'));
+    const [wide] = textsOf(between('much too long'));
+    const lineY = Number(linesOf(between('a'))[0]!.d.split(' ')[1]);
+    expect(fits!.y + fits!.height / 2).toBe(lineY);
+    expect(wide!.y + wide!.height).toBeLessThan(lineY);
+  });
+
+  it('leaves room for every marker before the line turns', () => {
+    const lines = linesOf(renderClassDiagramSvg(diagram));
+    for (const { d, start, end } of lines) {
+      // The first corner starts where the straight piece ends, its control point is the turn.
+      const points = d.match(/-?[\d.]+ -?[\d.]+/g)!.map((p) => p.split(' ').map(Number));
+      const length = (a: number[], b: number[]) =>
+        Math.abs(a[0]! - b[0]!) + Math.abs(a[1]! - b[1]!);
+      const turns = points.length > 2;
+      for (const [marker, tip, turn] of [
+        [start, points[0]!, points[turns ? 2 : 1]!],
+        [end, points.at(-1)!, points.at(turns ? -3 : -2)!],
+      ] as const) {
+        if (!marker) continue;
+        const name = marker.slice('url(#uml-'.length, -1) as keyof typeof CLASS_MARKERS;
+        expect(length(tip, turn)).toBeGreaterThanOrEqual(CLASS_MARKERS[name].width + 8);
+      }
+    }
+  });
+
+  it('keeps apart two relations between the same classes, and draws one to itself', () => {
+    const lines = linesOf(
+      renderClassDiagramSvg(
+        aDiagram({
+          classes: [aClass('a'), aClass('b', { position: { x: 400, y: 300 } })],
+          relations: [
+            aRelation('association', { id: '1' }),
+            aRelation('association', { id: '2' }),
+            aRelation('composition', { id: '3', to: 'a' }),
+          ],
+        }),
+      ),
+    );
+    expect(new Set(lines.map(({ d }) => d)).size).toBe(3);
+    expect(lines[2]!.start).toBe('url(#uml-diamond-filled)');
+  });
+
+  it('escapes the text of the document', () => {
+    const name = `<script>&"'\u0001`;
+    const svg = renderClassDiagramSvg(
+      aDiagram({
+        name,
+        packages: [{ id: 'p', name, layer: name }],
+        classes: [
+          aClass('a', {
+            name,
+            package: 'p',
+            stereotype: name,
+            attributes: [{ visibility: '+', name, type: name }],
+            methods: [{ visibility: '+', name, params: name, returns: name }],
+            notes: [`${name}\nsecond`],
+          }),
+          aClass('b'),
+        ],
+        relations: [
+          aRelation('association', { label: name, multiplicity: { from: name, to: name } }),
+        ],
+      }),
+    );
+    expect(svg).not.toContain('<script>');
+    expect(svg).not.toContain('\u0001');
+    const document = read(svg);
+    expect(document.querySelector('parsererror')).toBeNull();
+    expect(document.querySelector('title')?.textContent).toBe('<script>&"\'\uFFFD');
+    expect(textOf(svg, 'second')).toBeDefined();
+  });
+
+  it('leaves out a relation to an unknown class', () => {
+    const known = aDiagram({ classes: [aClass('a'), aClass('b')] });
+    const svg = renderClassDiagramSvg({
+      ...known,
+      relations: [
+        aRelation('dependency', { to: 'gone', label: 'lost' }),
+        aRelation('association', { from: 'gone' }),
+      ],
+    });
+    expect(svg).toBe(renderClassDiagramSvg(known));
+  });
+
+  it('draws an empty diagram', () => {
+    const svg = renderClassDiagramSvg(classDiagramKind.create('A'));
+    expect(read(svg).querySelector('parsererror')).toBeNull();
+  });
+
+  it('keeps everything within the picture', () => {
+    const svg = renderClassDiagramSvg(
+      aDiagram({
+        classes: [aClass('a')],
+        relations: [aRelation('association', { to: 'a', label: 'a long label of a loop' })],
+      }),
+    );
+    const [x, y, width, height] = read(svg)
+      .documentElement.getAttribute('viewBox')!
+      .split(' ')
+      .map(Number) as [number, number, number, number];
+    for (const rect of read(svg).querySelectorAll('rect')) {
+      const at = (name: string) => Number(rect.getAttribute(name));
+      expect(at('x')).toBeGreaterThanOrEqual(x);
+      expect(at('y')).toBeGreaterThanOrEqual(y);
+      expect(at('x') + at('width')).toBeLessThanOrEqual(x + width);
+      expect(at('y') + at('height')).toBeLessThanOrEqual(y + height);
+    }
+  });
+
+  it('is the svg of the kind, with every id behind the prefix', () => {
+    const svg = classDiagramKind.svg(diagram, { theme: 'dark', idPrefix: 'one-' });
+    expect(svg).toBe(renderClassDiagramSvg(diagram, { theme: 'dark', idPrefix: 'one-' }));
+    const ids = [...read(svg).querySelectorAll('[id]')].map((element) => element.id);
+    expect(ids).toHaveLength(Object.keys(CLASS_MARKERS).length);
+    expect(ids.every((id) => id.startsWith('one-'))).toBe(true);
+    const references = [...svg.matchAll(/url\(#([^)]*)\)/g)].map(([, id]) => id!);
+    expect(references.length).toBeGreaterThan(0);
+    expect(references.every((id) => ids.includes(id))).toBe(true);
+  });
+
+  it('defines the markers once, as exported', () => {
+    const svg = renderClassDiagramSvg(diagram);
+    expect(svg).toContain(classMarkerDefs('', { line: '#67676c', hollow: '#ffffff' }));
+    expect(svg.match(/<marker /g)).toHaveLength(Object.keys(CLASS_MARKERS).length);
+  });
+});
