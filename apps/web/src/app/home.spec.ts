@@ -13,7 +13,8 @@ describe('Home', () => {
     expect(element.textContent).toContain('No document is open.');
     const buttons = [...element.querySelectorAll('button')];
     expect(buttons.map((button) => button.textContent?.trim())).toEqual([
-      'New Sequence diagram',
+      'New class diagram',
+      'New sequence diagram',
       'Open…',
     ]);
     expect(element.querySelector('[role=tablist]')).toBeNull();

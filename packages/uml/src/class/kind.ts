@@ -13,7 +13,7 @@ const LISTS = ['packages', 'classes', 'relations'] as const;
 /** Class diagrams for the registry of a program. */
 export const classDiagramKind: DiagramKind<ClassDiagram, ClassDiagramLayout> = {
   id: CLASS_DIAGRAM_KIND,
-  label: 'Class diagram',
+  label: 'class diagram',
   filePatterns: ['*.uml.yaml'],
 
   create: (name) => ({

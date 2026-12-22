@@ -1,9 +1,9 @@
 <cx-canvas
+  label="Sequence diagram"
   [nodes]="scene().nodes"
   [connections]="scene().connections"
-  [minimap]="true"
   (moved)="onMoved($event)"
-  (removeRequested)="onRemove($event)"
+  (deleteRequested)="onDelete($event)"
 >
   <ng-template cxNode [cxNodeOf]="scene().nodes" let-node>
     @if (node.type === 'participant') {

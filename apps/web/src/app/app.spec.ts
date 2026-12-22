@@ -77,7 +77,8 @@ describe('App', () => {
 
     const buttons = [...element.querySelectorAll('hx-app-toolbar button')];
     expect(buttons.map((button) => button.textContent?.trim())).toEqual([
-      'New Sequence diagram',
+      'New class diagram',
+      'New sequence diagram',
       'Open…',
     ]);
   });

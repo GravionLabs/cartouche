@@ -1,8 +1,9 @@
-export { Canvas } from './canvas/canvas';
-export { CanvasNodeTemplate } from './canvas/canvas-node-template';
-export type { CanvasNodeContext } from './canvas/canvas-node-template';
+// The canvas itself is `@gravionlabs/cartouche-editor/canvas`: it brings f-flow, which the start of a
+// program does not need.
+export type { CanvasGroupContext, CanvasNodeContext } from './canvas/canvas-node-template';
 export type {
   CanvasConnection,
+  CanvasGroup,
   CanvasMove,
   CanvasNode,
   CanvasPort,
@@ -14,6 +15,7 @@ export {
   type OpenDocument,
 } from './documents/document-registry';
 export { DocumentStore, HISTORY_LIMIT } from './documents/document-store';
+export { DRAFT_PAUSE, DraftStore } from './documents/draft-store';
 export {
   EDITOR_KINDS,
   provideEditorKinds,
@@ -24,6 +26,7 @@ export {
 } from './documents/editor-kind';
 export { DocumentView, Selection, type Viewport } from './documents/view-state';
 export { HOST } from './host/host-token';
+export { classDiagramEditor } from './kinds/class/class-diagram-editor';
 export { DocumentFiles, type FileMessage } from './shell/document-files';
 export {
   Theme,
@@ -59,4 +62,6 @@ export {
   type RecentFile,
   type SaveOptions,
   type SessionDocument,
+  type StoredDraft,
+  type UnreadableDraft,
 } from './host/host';

@@ -20,6 +20,8 @@ function commands(): readonly CommandContribution[] {
       label: 'Delete',
       icon: DELETE_ICON,
       group: 'edit',
+      // The canvas listens for the key.
+      shortcut: 'Delete',
       enabled: computed(() => selection.ids().length > 0),
       run: () => {
         store.apply((model) => removeElements(model, selection.ids()));

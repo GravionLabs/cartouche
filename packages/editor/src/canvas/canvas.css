@@ -20,6 +20,22 @@ cx-canvas f-flow {
   --ff-node-border-radius: var(--h-content-border-radius);
   --ff-node-background-color: var(--h-surface-card);
   --ff-node-color: var(--h-text-color);
+  --ff-group-padding: 0;
+  --ff-group-min-width: 0;
+  --ff-group-min-height: 0;
+  --ff-group-color: var(--h-text-color);
+  --ff-group-background-color: color-mix(in srgb, var(--h-text-muted-color) 7%, transparent);
+  --ff-group-border-color: var(--h-content-border-color);
+  --ff-group-border-color-selected: var(--h-primary-color);
+  --ff-group-border-radius: var(--h-border-radius-lg);
+  --ff-minimap-background-color: var(--h-surface-card);
+  --ff-minimap-border-color: var(--h-content-border-color);
+  --ff-minimap-node-color: color-mix(in srgb, var(--h-text-muted-color) 55%, transparent);
+  --ff-minimap-node-selected-color: var(--h-primary-color);
+  --ff-minimap-view-color: color-mix(in srgb, var(--h-primary-color) 14%, transparent);
+  --ff-minimap-view-border-color: var(--h-primary-color);
+  --ff-minimap-border-radius: var(--h-content-border-radius);
+  --ff-minimap-shadow: var(--h-overlay-popover-shadow);
   --ff-connection-color: var(--h-text-muted-color);
   --ff-connection-width: 1.5px;
   --ff-selection-area-color: var(--h-highlight-background);
@@ -29,6 +45,13 @@ cx-canvas f-flow {
 /* Connections are not reassigned yet, so the handles at their ends stay hidden. */
 cx-canvas .f-connection-drag-handle {
   display: none;
+}
+
+cx-canvas .f-flow .f-minimap.cx-minimap {
+  position: absolute;
+  inset: auto auto var(--h-space-4) var(--h-space-4);
+  width: 10rem;
+  height: 7.5rem;
 }
 
 cx-canvas f-flow {
@@ -65,19 +88,4 @@ cx-canvas marker .f-marker path.cx-arrow-open {
 cx-canvas marker .f-marker path.cx-arrow-filled {
   fill: var(--h-text-muted-color);
   stroke: var(--h-text-muted-color);
-}
-
-cx-canvas f-flow f-minimap.f-minimap {
-  position: absolute;
-  right: var(--h-space-3);
-  bottom: var(--h-space-3);
-  width: 10rem;
-  height: 7rem;
-  border-radius: var(--h-content-border-radius);
-  --ff-minimap-background-color: var(--h-surface-card);
-  --ff-minimap-border-color: var(--h-content-border-color);
-  --ff-minimap-node-color: var(--h-form-field-border-color);
-  --ff-minimap-node-selected-color: var(--h-primary-color);
-  --ff-minimap-view-color: color-mix(in srgb, var(--h-primary-color) 12%, transparent);
-  --ff-minimap-view-border-color: var(--h-primary-color);
 }

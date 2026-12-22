@@ -1,0 +1,103 @@
+// What the gestures on the canvas do to a class diagram; each is one call of `DocumentStore.apply`.
+import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import {
+  addClass,
+  changePackage,
+  type ClassDiagram,
+  layoutClassDiagram,
+  moveClass,
+  removeClass,
+  removePackage,
+  setClassPackage,
+} from '@gravionlabs/cartouche-uml';
+import type { CanvasMove } from '../../canvas/canvas-model';
+
+/**
+ * Stores where classes and packages were moved to. A class belongs afterwards to the package its
+ * middle lies in, or to none; classes of a moved package stay in it.
+ *
+ * The automatic layout would arrange the rest anew around what has a position, so the first move
+ * also stores where everything else is.
+ */
+export function moveElements(diagram: ClassDiagram, moves: readonly CanvasMove[]): ClassDiagram {
+  const { elements } = layoutClassDiagram(diagram);
+  const moved = [...moves, ...carried(diagram, elements, moves)].filter(({ id, position }) => {
+    const rect = elements.get(id);
+    return rect && (Math.round(position.x) !== rect.x || Math.round(position.y) !== rect.y);
+  });
+  if (moved.length === 0) return diagram;
+  const movedIds = new Set(moved.map(({ id }) => id));
+
+  let next = pinned(diagram, elements);
+  for (const { id, position } of moved) {
+    if (diagram.packages.some((p) => p.id === id)) {
+      next = changePackage(next, id, { position });
+      continue;
+    }
+    const c = diagram.classes.find((candidate) => candidate.id === id);
+    if (!c) continue;
+    next = moveClass(next, id, position);
+    if (c.package !== undefined && movedIds.has(c.package)) continue;
+    const { width, height } = elements.get(id)!;
+    const middle = { x: position.x + width / 2, y: position.y + height / 2 };
+    const holds = (packageId: string) => contains(elements.get(packageId)!, middle);
+    const known = diagram.packages.some((p) => p.id === c.package);
+    if (known && holds(c.package!)) continue;
+    const target = diagram.packages.find((p) => !movedIds.has(p.id) && holds(p.id))?.id;
+    // A reference to a package that does not exist is only replaced, never silently removed.
+    if (target !== undefined || known) next = setClassPackage(next, id, target);
+  }
+  return next;
+}
+
+/**
+ * The classes of a moved package that are not among the moves, moved as far as their package: f-flow
+ * reports only the package for a move with the keyboard.
+ */
+function carried(
+  diagram: ClassDiagram,
+  elements: ReadonlyMap<string, Rect>,
+  moves: readonly CanvasMove[],
+): CanvasMove[] {
+  const targets = new Map(moves.map(({ id, position }) => [id, position]));
+  return diagram.classes.flatMap(({ id, package: within }) => {
+    const target = within === undefined ? undefined : targets.get(within);
+    if (target === undefined || targets.has(id)) return [];
+    const from = elements.get(within!);
+    if (!from || !diagram.packages.some((p) => p.id === within)) return [];
+    const { x, y } = elements.get(id)!;
+    return [{ id, position: { x: x + target.x - from.x, y: y + target.y - from.y } }];
+  });
+}
+
+/** Removes the classes, with their relations, and the packages; classes of a removed package stay. */
+export function removeElements(diagram: ClassDiagram, ids: readonly string[]): ClassDiagram {
+  return ids.reduce((next, id) => removePackage(removeClass(next, id), id), diagram);
+}
+
+/** A first class, or another one, with a name no class has. */
+export function addNewClass(diagram: ClassDiagram): { diagram: ClassDiagram; id?: string } {
+  const names = new Set(diagram.classes.map((c) => c.name));
+  let name = 'Class';
+  for (let n = 2; names.has(name); n++) name = `Class${n}`;
+  const next = addClass(diagram, { name });
+  return { diagram: next, id: next.classes.at(-1)?.id };
+}
+
+function pinned(diagram: ClassDiagram, elements: ReadonlyMap<string, Rect>): ClassDiagram {
+  const at = ({ id }: { readonly id: string }): Point => {
+    const { x, y } = elements.get(id)!;
+    return { x, y };
+  };
+  let next = diagram;
+  for (const p of diagram.packages) {
+    if (!p.position) next = changePackage(next, p.id, { position: at(p) });
+  }
+  for (const c of diagram.classes) {
+    if (!c.position) next = moveClass(next, c.id, at(c));
+  }
+  return next;
+}
+
+const contains = ({ x, y, width, height }: Rect, point: Point): boolean =>
+  point.x >= x && point.x <= x + width && point.y >= y && point.y <= y + height;

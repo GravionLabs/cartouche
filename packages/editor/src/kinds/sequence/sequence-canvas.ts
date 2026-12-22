@@ -32,7 +32,7 @@ export class SequenceCanvas {
     this.drops.update((n) => n + 1);
   }
 
-  protected onRemove(ids: readonly string[]): void {
+  protected onDelete(ids: readonly string[]): void {
     this.store.apply((model) => removeElements(model, ids));
     this.selection.clear();
   }
