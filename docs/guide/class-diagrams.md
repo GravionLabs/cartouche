@@ -18,11 +18,14 @@ Choose **New…** and take **Empty** or one of the samples. **Open…** opens a 
 Classes, their members, stereotypes and `abstract`, namespaces as packages, notes on a class, the direction and the relations with labels and multiplicities are read. A notice says what was left out or read differently:
 
 - styles, links, callbacks and notes that belong to no class
+- settings: `%%{init: …}%%` directives and everything in the frontmatter but the title
 - abstract (`*`) and static (`$`) marks of members, and a second stereotype of a class
 - lollipop interfaces
 - the arrowhead of an association (`-->`), and the second end of a two-way arrow
 - a dashed line without an arrow is read as a dependency, a dashed diamond as a solid one
 - nested namespaces become packages of their own
+
+The default value of an attribute stays with its type, as in `int = 0`. The names of nested namespaces may have 1000 characters together.
 
 ## Draw
 

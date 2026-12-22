@@ -40,6 +40,7 @@ const NOTES = {
   styles: 'Styles are left out.',
   links: 'Links are left out.',
   callbacks: 'Callbacks are left out.',
+  settings: 'Settings of Mermaid are left out.',
   notes: 'Notes that belong to no class are left out.',
   abstractMembers: 'The abstract marks (*) of members are left out.',
   staticMembers: 'The static marks ($) of members are left out.',
@@ -63,6 +64,8 @@ const DIRECTIONS: Record<string, Direction> = {
 
 /** Deeper namespaces would make names that grow with the square of the input. */
 const MAX_NESTING = 20;
+/** Each nested namespace repeats the names around it, which has to end for the same reason. */
+const MAX_NESTED_NAME = 1000;
 
 // All patterns are sticky and cannot backtrack: each character fits one branch only.
 const SPACE = /[ \t\f\v\u00a0\ufeff]*/y;
@@ -239,6 +242,7 @@ class Reader {
 
   /** `%%{init: …}%%`, which may take several lines. */
   private skipDirective(first: Cursor): void {
+    this.found.add('settings');
     if (first.text.includes('}%%', first.at)) return;
     while (this.next < this.lines.length) {
       if (this.lines[this.next++]!.includes('}%%')) return;
@@ -265,7 +269,7 @@ class Reader {
     cursor.end();
   }
 
-  /** Of the settings before the diagram only the title is kept. */
+  /** Of the settings before the diagram only the title is kept; the others are noted. */
   private frontmatter(first: Cursor): void {
     while (this.next < this.lines.length) {
       const line = this.lines[this.next++]!;
@@ -274,6 +278,8 @@ class Reader {
         const title = line.slice('title:'.length).trim();
         const quoted = title.length > 1 && /^["']/.test(title) && title.endsWith(title[0]!);
         this.title = quoted ? title.slice(1, -1) : title;
+      } else if (line.trim() && !line.trim().startsWith('#')) {
+        this.found.add('settings');
       }
     }
     first.fail('The closing "---" is missing');
@@ -283,7 +289,7 @@ class Reader {
     const start = cursor.at;
     if (cursor.take('}')) {
       if (!this.namespaces.pop()) cursor.fail('There is nothing for this "}" to close', start);
-      cursor.end();
+      this.closeNamespaces(cursor);
     } else if (cursor.keyword('direction')) {
       const word = cursor.rest();
       if (!Object.hasOwn(DIRECTIONS, word)) cursor.fail('A direction is TB, BT, LR or RL', start);
@@ -363,6 +369,13 @@ class Reader {
       this.found.add('nested');
       if (this.namespaces.length >= MAX_NESTING) cursor.fail('Namespaces are nested too deeply');
     }
+    if (
+      parent &&
+      Math.max(parent.key.length + name.key.length, parent.name.length + label.length) >=
+        MAX_NESTED_NAME
+    ) {
+      cursor.fail('The names of nested namespaces are too long');
+    }
     const key = parent ? `${parent.key}.${name.key}` : name.key;
     let namespace = this.packages.get(key);
     if (!namespace) {
@@ -370,11 +383,23 @@ class Reader {
       this.packages.set(key, namespace);
     }
     this.namespaces.push(namespace);
-    if (!cursor.done()) {
-      if (!cursor.take('}')) cursor.fail('A new line is expected after "{"');
+    if (cursor.done()) return;
+    // What Mermaid lets follow on the same line. `MAX_NESTING` ends the recursion.
+    if (cursor.keyword('class')) this.classStatement(cursor);
+    else if (cursor.keyword('note')) this.note(cursor);
+    else if (cursor.keyword('namespace')) this.namespace(cursor);
+    else if (cursor.text[cursor.at] === '}') this.closeNamespaces(cursor);
+    else cursor.fail('A new line is expected after "{"');
+  }
+
+  /** The end of a line, on which `}` may close the namespaces around it. */
+  private closeNamespaces(cursor: Cursor): void {
+    cursor.space();
+    while (this.namespaces.length > 0 && cursor.take('}')) {
       this.namespaces.pop();
-      cursor.end();
+      cursor.space();
     }
+    cursor.end();
   }
 
   /** A class name, plain or in backticks, with its generic type if it has one. */
@@ -433,9 +458,8 @@ class Reader {
       this.annotate(draft, this.annotation(cursor));
       cursor.space();
     }
-    if (cursor.done()) return;
-    if (!cursor.take('{')) cursor.fail('Unexpected text');
-    this.body(draft, cursor);
+    if (cursor.take('{')) this.body(draft, cursor);
+    else this.closeNamespaces(cursor);
   }
 
   /** The members between `{` and `}`, one on each line. */
@@ -444,21 +468,35 @@ class Reader {
     cursor.space();
     while (true) {
       if (cursor.take('}')) {
-        cursor.end();
+        this.closeNamespaces(cursor);
         return;
       }
       if (!cursor.done()) {
         const start = cursor.at;
         let line = cursor.rest();
         // `{ +name }` on one line: a last `}` that no `{` opened.
-        const closes = line.endsWith('}') && count(line, '}') > count(line, '{');
-        if (closes) line = line.slice(0, -1).trim();
+        // Any more of them close the namespaces around the class.
+        let closed = 0;
+        while (
+          closed <= this.namespaces.length &&
+          line.endsWith('}') &&
+          count(line, '}') > count(line, '{')
+        ) {
+          line = line.slice(0, -1).trim();
+          closed++;
+        }
         this.member(draft, line, cursor, start);
-        if (closes) return;
+        if (closed > 0) {
+          this.namespaces.length -= closed - 1;
+          return;
+        }
       }
       if (this.next >= this.lines.length) this.failAtEnd('The "}" of a class is missing');
       cursor = new Cursor(this.lines[this.next]!, ++this.next);
-      if (cursor.take('%%')) cursor.rest();
+      if (cursor.take('%%{')) {
+        this.skipDirective(cursor);
+        cursor.rest();
+      } else if (cursor.take('%%')) cursor.rest();
     }
   }
 
@@ -522,14 +560,23 @@ class Reader {
     rest = this.classifiers(rest.trim(), 'end');
     let name: string;
     let type = '';
-    if (colon >= 0) {
-      name = rest.slice(0, rest.indexOf(':'));
-      type = rest.slice(rest.indexOf(':') + 1);
+    // A default value, `= …`, stays with the type as UML writes it; a `:` in it belongs to it.
+    const equals = rest.indexOf('=');
+    const separator = rest.indexOf(':');
+    if (separator >= 0 && (equals < 0 || separator < equals)) {
+      name = rest.slice(0, separator);
+      type = rest.slice(separator + 1);
     } else {
       // Mermaid's other way: `String name`.
-      const space = lastSpace(rest);
-      name = rest.slice(space + 1);
-      if (space >= 0) type = rest.slice(0, space);
+      const declared = equals < 0 ? rest : rest.slice(0, equals).trim();
+      const space = lastSpace(declared);
+      name = declared.slice(space + 1);
+      if (space >= 0) type = declared.slice(0, space);
+      // Without a type the default value stays with the name.
+      if (equals >= 0) {
+        if (type) type = `${type} ${rest.slice(equals)}`;
+        else name = rest;
+      }
     }
     name = clean(generics(name));
     if (!name) cursor.fail('The member has no name', at);
@@ -573,7 +620,7 @@ class Reader {
     const close = part.indexOf('"');
     parts.push(part.slice(0, close));
     last.at = last === cursor ? cursor.at + close + 1 : close + 1;
-    last.end();
+    this.closeNamespaces(last);
     if (target === undefined) this.found.add('notes');
     else this.noted.push({ key: target, text: multiline(parts.join('\n')) });
   }
@@ -688,7 +735,7 @@ class Reader {
       classIds.set(draft.key, own);
       return {
         id: own,
-        name: draft.name + (draft.name === draft.key ? draft.generic : ''),
+        name: draft.name + draft.generic,
         ...(draft.package && { package: packageIds.get(draft.package)! }),
         ...(draft.stereotype !== undefined && { stereotype: draft.stereotype }),
         ...(draft.abstract && { abstract: true }),

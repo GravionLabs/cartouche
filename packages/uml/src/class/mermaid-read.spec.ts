@@ -159,6 +159,57 @@ describe('readClassDiagramMermaid', () => {
     expect(model).toMatchObject({ name: 'Shop', description: 'Two\nlines' });
   });
 
+  it.each([
+    ['+int count = 0', 'count', 'int = 0'],
+    ['+String name = "x"', 'name', 'String = "x"'],
+    ['+String url = "http://a"', 'url', 'String = "http://a"'],
+    ['+List~int~ all = []', 'all', 'List<int> = []'],
+    ['+count: int = 0', 'count', 'int = 0'],
+    ['+count = 0', 'count = 0', ''],
+  ])('keeps the default value of %j', async (line, name, type) => {
+    const { model } = await readValid('class A {', line, '}');
+    expect(model.classes[0]?.attributes).toEqual([{ visibility: '+', name, type }]);
+  });
+
+  it.each([[['class A~T~["Lab"]']], [['class A~T~', 'class A["Lab"]']]])(
+    'keeps the generic type of a class with a label in %j',
+    async (lines) => {
+      const { model } = await readValid(...lines);
+      expect(model.classes[0]?.name).toBe('Lab<T>');
+    },
+  );
+
+  it.each([
+    [['namespace N{ class A }'], ['N'], 0],
+    [['namespace N { class A["A"] }'], ['N'], 0],
+    [['namespace N{ class A', '}'], ['N'], 0],
+    [['namespace N{', 'class A }'], ['N'], 0],
+    [['namespace N{ class A { +x } }'], ['N'], 1],
+    [['namespace N{ class A {', '+x', '} }'], ['N'], 1],
+    [['namespace N{ class A {', '+x }', '}'], ['N'], 1],
+    [['namespace N{ namespace M { class A } }'], ['N', 'N.M'], 0],
+  ])('reads the class statement after the brace in %j', async (lines, packages, members) => {
+    const { model } = await readValid(...lines, 'class B');
+    expect(model.packages.map((p) => p.name)).toEqual(packages);
+    expect(model.classes.map((c) => [c.name, c.package, c.attributes.length])).toEqual([
+      ['A', packages.at(-1), members],
+      ['B', undefined, 0],
+    ]);
+  });
+
+  it.each([
+    ['%%{init: {"theme": "dark"}}%%\nclassDiagram'],
+    ['---\nconfig:\n  theme: forest\n---\nclassDiagram'],
+    ['classDiagram\n%%{init: {\n"theme": "dark" }}%%'],
+    ['classDiagram\nclass A {\n%%{wrap}%%\n}'],
+  ])('names the settings it leaves out in %j', (input) => {
+    expect(readClassDiagramMermaid(input).notes).toEqual(['Settings of Mermaid are left out.']);
+  });
+
+  it('has nothing to say about a frontmatter with only a title', () => {
+    expect(readClassDiagramMermaid('---\ntitle: A\n---\nclassDiagram').notes).toEqual([]);
+  });
+
   it('gives every element an id of its own', () => {
     const { model } = read('namespace A {', 'class A', '}', 'A -- A', 'A -- A');
     expect(model.packages[0]?.id).toBe('A');
@@ -201,7 +252,7 @@ describe('readClassDiagramMermaid', () => {
 /** Text as Mermaid can hold it: on one line, without space around it. */
 const oneLine = (value: string) => value.replace(/\s+/g, ' ').trim();
 const value = fc
-  .oneof(nonEmpty, fc.constantFrom('a "b" <c> #35; ~d~ *e* $f$ %% {g} (h) : i'))
+  .oneof(nonEmpty, fc.constantFrom('a "b" <c> #35; ~d~ *e* $f$ %% {g} (h) : i', 'a = b : c'))
   .map(oneLine)
   .filter((v) => v !== '');
 const optional = fc.oneof(fc.constant(''), value);
@@ -302,6 +353,11 @@ function withoutIds({ packages, classes, relations, ...rest }: ClassDiagram) {
   };
 }
 
+/** So many empty namespaces, one after the other. */
+function namespaces(count: number): string {
+  return Array.from({ length: count }, (_, i) => `namespace x${i} {\n}\n`).join('');
+}
+
 /** What reading throws; nothing when it gives a model. */
 function thrownBy(input: string): unknown {
   try {
@@ -392,6 +448,14 @@ describe('Mermaid, property-based', () => {
     ['one relation again and again', 'A -- B\n'.repeat(30_000)],
     ['classifiers', `A : ${'*'.repeat(200_000)}x`],
     ['annotations', `class A ${'<<'.repeat(100_000)}`],
+    [
+      'namespaces in one with a long name',
+      `namespace ${'a'.repeat(17_000)} {\n${namespaces(4000)}}`,
+    ],
+    [
+      'namespaces in one with a name at the limit',
+      `namespace ${'a'.repeat(990)} {\n${namespaces(20_000)}}`,
+    ],
   ])('takes no longer than linear for %s', (_, body) => {
     const start = Date.now();
     const error = thrownBy(`classDiagram\n${body}`);
