@@ -38,7 +38,7 @@ import { DocumentStore } from '../../documents/document-store';
 import { accentOf } from '../accent';
 import { Selection } from '../../documents/view-state';
 import { GridPreference } from '../../canvas/grid-preference';
-import { isTextEntry, mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
+import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
 import {
   addClassBeside,
   addLine,
@@ -53,7 +53,8 @@ import {
   removeElements,
   renameElement,
 } from './class-changes';
-import { type Copied, copyText, duplicate, type Pasted, pasteText } from './class-clipboard';
+import { DiagramClipboard } from '../diagram-clipboard';
+import { copyText, duplicate, pasteText } from './class-clipboard';
 import { ADD_ATTRIBUTE, ADD_BESIDE, ADD_METHOD, DUPLICATE, MOVE_CLASS } from './class-shortcuts';
 import { MemberBar } from './member-bar';
 import { RelationChoice } from './relation-choice';
@@ -121,9 +122,9 @@ let canvases = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown)': 'onKey($event)',
-    '(document:copy)': 'onCopy($event)',
-    '(document:cut)': 'onCut($event)',
-    '(document:paste)': 'onPaste($event)',
+    '(document:copy)': 'clipboard.onCopy($event)',
+    '(document:cut)': 'clipboard.onCut($event)',
+    '(document:paste)': 'clipboard.onPaste($event)',
   },
 })
 export class ClassCanvas {
@@ -266,79 +267,31 @@ export class ClassCanvas {
     return classes.length === 0 && packages.length === 0;
   });
 
+  protected readonly clipboard = new DiagramClipboard({
+    document: inject(DOCUMENT),
+    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    locked: () => this.store.locked(),
+    busy: () => this.canvas().connecting(),
+    copy: () => copyText(this.store.model(), this.selection.ids()),
+    cut: ({ ids }) => {
+      this.store.apply((model) => removeElements(model, ids));
+      this.selection.clear();
+    },
+    paste: (text) => pasteText(this.store, text, this.canvas().viewMiddle()),
+    duplicate: () => {
+      this.added = undefined;
+      return duplicate(this.store, this.selection.ids());
+    },
+    show: ({ ids, area }) => {
+      this.selection.set(ids);
+      this.canvas().revealWhenDrawn(area, true);
+    },
+    announce: (message) => this.announce(message),
+  });
+
   protected onKey(event: KeyboardEvent): void {
     this.startRename(event);
-    this.onDuplicate(event);
-  }
-
-  private onDuplicate(event: KeyboardEvent): void {
-    const shortcut = shortcutOf(event, [DUPLICATE]);
-    if (!shortcut) return;
-    // Never the browser's bookmark, also without anything to duplicate.
-    event.preventDefault();
-    if (!mayRun(event, shortcut, this.document) || this.canvas().connecting()) return;
-    this.added = undefined;
-    const pasted = duplicate(this.store, this.selection.ids());
-    if (pasted) this.show(pasted, 'Duplicated');
-  }
-
-  protected onCopy(event: ClipboardEvent): void {
-    const copied = this.copy(event);
-    if (copied) this.announce(`Copied ${copied.what}`);
-  }
-
-  protected onCut(event: ClipboardEvent): void {
-    if (this.store.locked()) return;
-    const copied = this.copy(event);
-    if (!copied) return;
-    this.store.apply((model) => removeElements(model, copied.ids));
-    this.selection.clear();
-    this.announce(`Cut ${copied.what}`);
-  }
-
-  protected onPaste(event: ClipboardEvent): void {
-    if (!this.takesClipboard(event) || this.store.locked()) return;
-    const text = event.clipboardData?.getData('text/plain');
-    if (!text) return;
-    event.preventDefault();
-    const pasted = pasteText(this.store, text, this.canvas().viewMiddle());
-    if (pasted) this.show(pasted, 'Pasted');
-  }
-
-  /** Puts the selection on the clipboard of the event. */
-  private copy(event: ClipboardEvent): Copied | undefined {
-    if (!this.takesClipboard(event) || !event.clipboardData) return undefined;
-    // Text that is marked outside the diagram, e.g. a problem, is what the user means.
-    const marked = this.document.getSelection();
-    if (marked && !marked.isCollapsed && !this.element.nativeElement.contains(marked.anchorNode)) {
-      return undefined;
-    }
-    const copied = copyText(this.store.model(), this.selection.ids());
-    if (!copied) return undefined;
-    event.clipboardData.setData('text/plain', copied.text);
-    event.preventDefault();
-    return copied;
-  }
-
-  /**
-   * Not while the user types, answers a question or draws a relation. Only the focus says where the
-   * user types: run by `execCommand`, as VS Code does for the keys, the event goes to the field that
-   * last had the caret, also after the focus has left it.
-   */
-  private takesClipboard(event: ClipboardEvent): boolean {
-    return (
-      !event.defaultPrevented &&
-      !isTextEntry(this.document.activeElement) &&
-      !this.document.querySelector('dialog[open]') &&
-      !this.canvas().connecting()
-    );
-  }
-
-  /** Selects what was added, brings it into view and says so. */
-  private show({ ids, area, what }: Pasted, done: string): void {
-    this.selection.set(ids);
-    this.canvas().revealWhenDrawn(area, true);
-    this.announce(`${done} ${what}`);
+    this.clipboard.onDuplicate(event, DUPLICATE);
   }
 
   private startRename(event: KeyboardEvent): void {
