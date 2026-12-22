@@ -13,6 +13,7 @@ import {
 } from '@gravionlabs/cartouche-editor';
 import { HxAppShell, HxAppToolbar } from '@gravionlabs/helix-app/frame';
 import { BrowserHost } from './host/browser-host';
+import { QUESTION_DIALOG } from './host/question-dialog-loader';
 
 const THEMES: Record<ThemeChoice, { readonly label: string; readonly icon: IconName }> = {
   system: { label: 'System theme', icon: 'systemTheme' },
@@ -46,8 +47,7 @@ export class App {
     source: () => this.host.asked() !== null,
     computation: (asked, before) => asked || (before?.value ?? false),
   });
-  protected readonly questionDialog = () =>
-    import('./host/question-dialog').then((m) => m.QuestionDialog);
+  protected readonly questionDialog = inject(QUESTION_DIALOG);
 
   protected readonly choices = THEME_CHOICES.map((value) => ({ value, ...THEMES[value] }));
   protected readonly icon = computed(() => THEMES[this.theme.choice()].icon);
