@@ -85,7 +85,10 @@ export class DocumentStore<T = unknown> {
   /** Something to tell about the document that is no error. */
   readonly notice = computed(() => this.state.notice());
   private readonly locks = signal(0);
-  /** While set, the document is only looked at: no edit and no undo changes its model. */
+  /**
+   * While set, the document is only looked at: no edit and no undo changes its model. Only
+   * {@link takeOver} does.
+   */
   readonly locked = computed(() => this.locks() > 0);
   readonly dirty = computed(() => this.state.model() !== this.state.saved());
   readonly canUndo = computed(() => !this.locked() && this.state.past().length > 0);
@@ -103,9 +106,19 @@ export class DocumentStore<T = unknown> {
 
   /** Applies one edit as one undo step. An edit that returns the model it got records nothing. */
   apply(change: (model: T) => T): void {
-    if (this.locked()) return;
+    if (!this.locked()) this.record(change(this.model()));
+  }
+
+  /**
+   * Takes over a model that was changed outside the editor, e.g. in the file or by the host that
+   * owns the document, as one undo step; also while the document is locked.
+   */
+  takeOver(next: T): void {
+    this.record(next);
+  }
+
+  private record(next: T): void {
     const before = this.model();
-    const next = change(before);
     if (next === before) return;
     patchState(this.state, ({ past }) => ({
       model: next,

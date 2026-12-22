@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { type SequenceDiagram, walkSequenceDiagram } from '@gravionlabs/cartouche-uml';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
@@ -19,7 +19,7 @@ interface State {
 
 /**
  * The walkthrough of one document. While it runs the document is locked, so nothing is edited and
- * the file does not change. A choice holds as long as the reader is behind its `alt`: going back
+ * the file does not change; a change from outside the editor ends it. A choice holds as long as the reader is behind its `alt`: going back
  * before it asks again.
  */
 @Injectable()
@@ -28,6 +28,17 @@ export class WalkthroughStore {
   private readonly selection = inject(Selection);
   private readonly state = signal<State | undefined>(undefined);
   private release?: () => void;
+  /** The model the walkthrough goes through. */
+  private walked?: SequenceDiagram;
+
+  constructor() {
+    effect(() => {
+      const model = this.store.model();
+      untracked(() => {
+        if (this.active() && model !== this.walked) this.end();
+      });
+    });
+  }
 
   readonly active = computed(() => this.state() !== undefined);
 
@@ -72,6 +83,7 @@ export class WalkthroughStore {
   start(): void {
     if (!this.available()) return;
     this.release = this.store.lock();
+    this.walked = this.store.model();
     this.selection.clear();
     this.toStart();
   }

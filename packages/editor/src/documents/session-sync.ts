@@ -164,7 +164,7 @@ export class SessionSync {
 
     let document = before;
     if (document && document.module.kind === module.kind) {
-      document.store.apply(() => model);
+      document.store.takeOver(model);
     } else {
       if (document) this.registry.close(document.id);
       document = this.registry.openLoaded(module, { model, name: editor.label });

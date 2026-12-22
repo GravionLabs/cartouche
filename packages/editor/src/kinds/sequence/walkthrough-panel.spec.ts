@@ -201,6 +201,17 @@ describe('walkthrough of a sequence diagram', () => {
     expect(errors).not.toHaveBeenCalled();
   });
 
+  it('ends when the document is changed outside the editor', async () => {
+    await start();
+
+    store.takeOver({ ...store.model(), name: 'Changed outside' });
+    await fixture.whenStable();
+
+    expect(store.model().name).toBe('Changed outside');
+    expect(panel()).toBeNull();
+    expect(store.locked()).toBe(false);
+  });
+
   it('cannot start in a diagram without messages', async () => {
     store.apply((model) => ({ ...model, messages: [] }));
     await fixture.whenStable();
