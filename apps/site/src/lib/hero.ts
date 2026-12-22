@@ -4,7 +4,7 @@
 export const HERO_PICTURE = {
   width: 3200,
   height: 1800,
-  alt: 'A class diagram of an order domain in the Cartouche editor',
+  alt: 'A class diagram of a library beside the YAML file it is drawn from, in the Cartouche editor',
 } as const;
 
 /** One picture per theme, with the class of Starlight that hides it in the other one. */
