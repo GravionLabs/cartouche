@@ -1,0 +1,53 @@
+import { omitUnset, writeYaml } from '@gravionlabs/cartouche-format';
+import {
+  type Branch,
+  type Note,
+  type Participant,
+  type SequenceDiagram,
+  type SequenceItem,
+  isFragment,
+} from './model';
+
+/**
+ * The file of a sequence diagram, the same bytes for the same model (ADR 0002, rules 9 and 10). The
+ * keys of each mapping are built here in the order of `FIELDS`.
+ */
+export function serializeSequenceDiagram(diagram: SequenceDiagram): string {
+  const { kind, version, name, description } = diagram;
+  return writeYaml(
+    omitUnset({
+      kind,
+      version,
+      name,
+      description,
+      participants: diagram.participants.map(participantEntry),
+      messages: diagram.messages.map(itemEntry),
+      notes: diagram.notes?.map(noteEntry),
+    }),
+  );
+}
+
+function participantEntry({ id, name, kind }: Participant): object {
+  return { id, name, kind };
+}
+
+function itemEntry(item: SequenceItem): object {
+  if (isFragment(item)) {
+    return omitUnset({
+      fragment: item.fragment,
+      label: item.label,
+      messages: item.messages.map(itemEntry),
+      else: item.else?.map(branchEntry),
+    });
+  }
+  const { id, from, to, text, kind, activate } = item;
+  return omitUnset({ id, from, to, text, kind, activate: activate || undefined });
+}
+
+function branchEntry({ label, messages }: Branch): object {
+  return omitUnset({ label, messages: messages.map(itemEntry) });
+}
+
+function noteEntry({ on, after, text }: Note): object {
+  return omitUnset({ on, after, text });
+}

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cartouche UML diagram",
+  "description": "Any *.uml.yaml file: the field kind chooses the schema (ADR 0002, rule 2).",
+  "oneOf": [{ "$ref": "class-diagram.schema.json" }, { "$ref": "sequence-diagram.schema.json" }]
+}

@@ -1,0 +1,114 @@
+import type { DocumentPath } from '@gravionlabs/cartouche-format';
+import {
+  compact,
+  element,
+  flag,
+  idReader,
+  list,
+  mapping,
+  member,
+  optional,
+  readDocument,
+  required,
+} from '../read';
+import { FIELDS } from './fields';
+import {
+  type Branch,
+  FRAGMENT_KINDS,
+  type Fragment,
+  MESSAGE_KINDS,
+  type Message,
+  type Note,
+  PARTICIPANT_KINDS,
+  type Participant,
+  SEQUENCE_DIAGRAM_KIND,
+  SEQUENCE_DIAGRAM_VERSION,
+  type SequenceDiagram,
+  type SequenceItem,
+} from './model';
+
+/**
+ * A sequence diagram from its text, all or nothing (ADR 0002, rule 12). References to participants
+ * and messages are not checked here: a diagram with a dangling one can be opened and repaired.
+ *
+ * @throws DiagramFormatError with the path of the value in the document
+ */
+export function parseSequenceDiagram(text: string): SequenceDiagram {
+  const file = readDocument(
+    text,
+    SEQUENCE_DIAGRAM_KIND,
+    SEQUENCE_DIAGRAM_VERSION,
+    'sequence diagram',
+    FIELDS.diagram,
+  );
+  // Participants and messages share one name space.
+  const id = idReader();
+
+  const item = (value: unknown, at: DocumentPath): SequenceItem =>
+    Object.hasOwn(mapping(value, at), 'fragment') ? fragment(value, at) : message(value, at);
+
+  const message = (value: unknown, at: DocumentPath): Message => {
+    const record = element(value, FIELDS.message, at);
+    return compact<Message>({
+      id: id(record, at),
+      from: required(record['from'], [...at, 'from']),
+      to: required(record['to'], [...at, 'to']),
+      text: optional(record['text'], [...at, 'text']),
+      kind: member(record['kind'], MESSAGE_KINDS, [...at, 'kind']),
+      activate: flag(record['activate'], [...at, 'activate']),
+    });
+  };
+
+  const fragment = (value: unknown, at: DocumentPath): Fragment => {
+    const record = element(value, FIELDS.fragment, at);
+    const kind = member(record['fragment'], FRAGMENT_KINDS, [...at, 'fragment']);
+    const label = optional(record['label'], [...at, 'label']);
+    // In the order of the file, so that a repeated id is reported where it is repeated.
+    const messages = list(record['messages'], [...at, 'messages'], item);
+    const branches = list(record['else'], [...at, 'else'], branch);
+    return compact<Fragment>({
+      fragment: kind,
+      label,
+      messages,
+      else: branches.length > 0 ? branches : undefined,
+    });
+  };
+
+  const branch = (value: unknown, at: DocumentPath): Branch => {
+    const record = element(value, FIELDS.branch, at);
+    return compact<Branch>({
+      label: optional(record['label'], [...at, 'label']),
+      messages: list(record['messages'], [...at, 'messages'], item),
+    });
+  };
+
+  const name = required(file['name'], ['name']);
+  const description = optional(file['description'], ['description']);
+  const participants = list(file['participants'], ['participants'], (value, at): Participant => {
+    const record = element(value, FIELDS.participant, at);
+    return {
+      id: id(record, at),
+      name: required(record['name'], [...at, 'name']),
+      kind: member(record['kind'], PARTICIPANT_KINDS, [...at, 'kind']),
+    };
+  });
+  const messages = list(file['messages'], ['messages'], item);
+  const notes = list(file['notes'], ['notes'], (value, at): Note => {
+    const record = element(value, FIELDS.note, at);
+    return compact<Note>({
+      on: required(record['on'], [...at, 'on']),
+      after: optional(record['after'], [...at, 'after']),
+      text: required(record['text'], [...at, 'text']),
+    });
+  });
+
+  return compact<SequenceDiagram>({
+    kind: SEQUENCE_DIAGRAM_KIND,
+    version: SEQUENCE_DIAGRAM_VERSION,
+    name,
+    description,
+    participants,
+    messages,
+    notes: notes.length > 0 ? notes : undefined,
+  });
+}
