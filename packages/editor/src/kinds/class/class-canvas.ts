@@ -15,6 +15,7 @@ import {
 import {
   CLASS_MARKERS,
   CLASS_RELATION_STYLES,
+  ENUMERATION_STEREOTYPES,
   type Class,
   type ClassDiagram,
   drawClassRelations,
@@ -40,6 +41,7 @@ import { GridPreference } from '../../canvas/grid-preference';
 import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
 import {
   addClassBeside,
+  addLine,
   addNewClass,
   type CardLine,
   changeLine,
@@ -51,7 +53,8 @@ import {
   removeElements,
   renameElement,
 } from './class-changes';
-import { ADD_BESIDE, MOVE_CLASS } from './class-shortcuts';
+import { ADD_ATTRIBUTE, ADD_BESIDE, ADD_METHOD, MOVE_CLASS } from './class-shortcuts';
+import { MemberBar } from './member-bar';
 import { RelationChoice } from './relation-choice';
 import { RELATION_KIND_TEXTS } from './relation-kinds';
 import { RelationLegend } from './relation-legend';
@@ -79,6 +82,21 @@ const LINE_NAMES = {
   notes: 'Note',
 } as const;
 
+/** What an empty field for a new line shows: the form of the line. */
+const PLACEHOLDERS = {
+  stereotype: 'stereotype',
+  values: 'VALUE',
+  attributes: '+name: Type',
+  methods: '+name(param: Type): Type',
+  notes: 'Note',
+} as const;
+
+/** The part of a class a new line is being typed in. */
+interface Adding {
+  readonly classId: string;
+  readonly part: CardLine['part'];
+}
+
 let canvases = 0;
 
 /** The canvas of a class diagram: packages with their classes as cards, and their relations. */
@@ -90,6 +108,7 @@ let canvases = 0;
     CanvasNodeTemplate,
     CoversCanvas,
     HxButton,
+    MemberBar,
     NgTemplateOutlet,
     RelationChoice,
     RelationLegend,
@@ -123,6 +142,20 @@ export class ClassCanvas {
   protected readonly errorId = `cx-class-line-error-${++canvases}`;
   protected readonly lineNames = LINE_NAMES;
   protected readonly lineText = lineText;
+  /** The context of a template has no type. */
+  protected readonly asPart = (part: unknown) => part as CardLine['part'];
+
+  private readonly addField = viewChild<ElementRef<HTMLTextAreaElement>>('addField');
+
+  /** Where a new line is being typed; the empty field is no part of the document. */
+  protected readonly adding = signal<Adding | undefined>(undefined);
+  protected readonly placeholders = PLACEHOLDERS;
+
+  /** The class that has the bar to add to it. */
+  protected readonly barClass = computed(() => {
+    const [id, ...more] = this.selection.ids();
+    return more.length > 0 || this.store.locked() ? undefined : id;
+  });
 
   /** What a screen reader is told; the canvas says itself what is selected and connected. */
   protected readonly announcement = signal('');
@@ -141,6 +174,7 @@ export class ClassCanvas {
       field?.focus({ preventScroll: true });
       field?.select();
     });
+    effect(() => this.addField()?.nativeElement.focus({ preventScroll: true }));
   }
 
   private readonly layout = computed(() => layoutClassDiagram(this.store.model()));
@@ -280,9 +314,126 @@ export class ClassCanvas {
     this.renaming.set(id);
   }
 
-  /** N and Alt with an arrow, from the diagram or from nowhere in particular. */
+  /** The part of this class a new line is typed in, if any. */
+  protected addingTo(classId: string): CardLine['part'] | undefined {
+    const adding = this.adding();
+    return adding?.classId === classId && !this.store.locked() ? adding.part : undefined;
+  }
+
+  protected hasValues({ stereotype, values }: Class): boolean {
+    return values !== undefined || ENUMERATION_STEREOTYPES.includes(stereotype ?? '');
+  }
+
+  /** Opens an empty field at the end of a part; what is typed in another one is taken first. */
+  protected startAdd(classId: string, part: CardLine['part']): void {
+    if (this.store.locked()) return;
+    const open = this.addField()?.nativeElement;
+    if (open && this.adding()) {
+      if (this.adding()!.classId === classId && this.adding()!.part === part) {
+        open.focus({ preventScroll: true });
+        return;
+      }
+      if (this.takeAdded(open) === undefined) {
+        open.focus({ preventScroll: true });
+        return;
+      }
+    }
+    this.lineError.set(undefined);
+    this.canvas().reveal(this.layout().elements.get(classId)!, false);
+    this.adding.set({ classId, part });
+  }
+
+  /** Enter adds and goes on, on an empty field it ends; so does Escape. */
+  protected onAddKey(event: KeyboardEvent): void {
+    const field = event.target as HTMLTextAreaElement;
+    if ((event.ctrlKey || event.metaKey) && ['s', 'o'].includes(event.key.toLowerCase())) {
+      this.addAndGoOn(field);
+      return;
+    }
+    event.stopPropagation();
+    if (event.key !== 'Enter' && event.key !== 'Escape') return;
+    // An input method uses these keys itself.
+    if (event.isComposing) return;
+    const adding = this.adding();
+    if (!adding || (event.key === 'Enter' && event.shiftKey && adding.part === 'notes')) return;
+    event.preventDefault();
+    const flow = field.closest<HTMLElement>('f-flow');
+    if (event.key === 'Enter' && field.value.trim()) {
+      this.addAndGoOn(field);
+      if (this.adding()) return;
+    } else {
+      this.endAdding();
+    }
+    flow?.focus({ preventScroll: true });
+  }
+
+  /** As {@link addAndGoOn}, but nothing but the model changes, for who only tries it. */
+  protected previewAdd(text: string): void {
+    const adding = this.adding();
+    if (!adding) return;
+    this.store.apply((model) => {
+      const added = addLine(model, adding.classId, adding.part, text);
+      return 'error' in added ? model : added.diagram;
+    });
+  }
+
+  /** Leaving the field adds what can be read; the rest is dropped. */
+  protected leaveAdd(part: CardLine['part'], field: HTMLTextAreaElement): void {
+    // Not for a field that is gone because adding goes on in another part.
+    if (this.adding()?.part !== part) return;
+    this.takeAdded(field);
+    this.endAdding();
+  }
+
+  private endAdding(): void {
+    this.adding.set(undefined);
+    this.lineError.set(undefined);
+  }
+
+  private addAndGoOn(field: HTMLTextAreaElement): void {
+    if (!field.value.trim()) return;
+    const classId = this.adding()?.classId;
+    const part = this.takeAdded(field);
+    if (classId === undefined || part === undefined) return;
+    field.value = '';
+    field.rows = 1;
+    // There is one stereotype only.
+    if (part === 'stereotype') this.endAdding();
+    else this.adding.set({ classId, part });
+    this.canvas().revealWhenDrawn(this.layout().elements.get(classId)!);
+  }
+
+  /** Adds the typed line as one step; where it went, or nothing when it cannot be read. */
+  private takeAdded(field: HTMLTextAreaElement): CardLine['part'] | undefined {
+    const adding = this.adding();
+    if (!adding) return undefined;
+    let result: ReturnType<typeof addLine> | undefined;
+    const before = this.store.model();
+    this.store.apply((model) => {
+      result = addLine(model, adding.classId, adding.part, field.value);
+      return 'error' in result ? model : result.diagram;
+    });
+    // Locked: nothing was tried.
+    if (!result) return undefined;
+    if ('error' in result) {
+      this.lineError.set(result.error);
+      return undefined;
+    }
+    this.lineError.set(undefined);
+    if (this.store.model() !== before) {
+      const what = [LINE_NAMES[result.part], result.name].filter(Boolean).join(' ');
+      this.announce(`${what} added to ${this.nameOf(adding.classId)}`);
+    }
+    return result.part;
+  }
+
+  /** N, A, M and Alt with an arrow, from the diagram or from nowhere in particular. */
   private onDiagramKey(event: KeyboardEvent): void {
-    const shortcut = shortcutOf(event, [ADD_BESIDE, MOVE_CLASS]);
+    if (event.key === 'Tab') {
+      this.tabToBar(event);
+      return;
+    }
+    const shortcut = shortcutOf(event, [ADD_BESIDE, ADD_ATTRIBUTE, ADD_METHOD, MOVE_CLASS]);
     const target = event.target as Node;
     if (!shortcut || !this.inDiagram(target)) return;
     // Neither a selection step of the canvas nor the browser's Back.
@@ -293,8 +444,38 @@ export class ClassCanvas {
     const [id, ...more] = this.selection.ids();
     const selected = this.store.model().classes.find((c) => c.id === id);
     if (!selected || more.length > 0) return;
-    if (shortcut === ADD_BESIDE) this.addBeside(selected);
+    if (shortcut === ADD_ATTRIBUTE) this.startAdd(selected.id, 'attributes');
+    else if (shortcut === ADD_METHOD) this.startAdd(selected.id, 'methods');
+    else if (shortcut === ADD_BESIDE) this.addBeside(selected);
     else this.nudge(selected.id, event.key);
+  }
+
+  /**
+   * Tab from the diagram goes to the bar of the selected class first: the packages, which come
+   * before it, would take the selection and with it the bar.
+   */
+  private tabToBar(event: KeyboardEvent): void {
+    if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target as HTMLElement;
+    if (!target.matches('f-flow') || !this.inDiagram(target) || this.canvas().connecting()) return;
+    const first = target.querySelector<HTMLButtonElement>('cx-member-bar button');
+    if (!first) return;
+    event.preventDefault();
+    first.focus({ preventScroll: true });
+  }
+
+  /** From the end of the bar on to the packages, as Tab from the diagram went before. */
+  protected leaveBar(event: KeyboardEvent): void {
+    const flow = (event.target as HTMLElement).closest<HTMLElement>('f-flow');
+    if (event.shiftKey) {
+      event.preventDefault();
+      flow?.focus({ preventScroll: true });
+      return;
+    }
+    const group = flow?.querySelector<HTMLElement>('.f-group');
+    if (!group) return;
+    event.preventDefault();
+    group.focus({ preventScroll: true });
   }
 
   private inDiagram(target: Node): boolean {

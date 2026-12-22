@@ -6,6 +6,7 @@ import {
   addMethod,
   addPackage,
   addRelation,
+  addValue,
   type Attribute,
   changeAttribute,
   changeClass,
@@ -387,6 +388,59 @@ export function changeLine(diagram: ClassDiagram, line: CardLine, text: string):
     case 'notes': {
       const notes = c.notes!.map((note, i) => (i === index ? trimmed : note));
       return { diagram: changeClass(diagram, classId, { notes }) };
+    }
+  }
+}
+
+/** A changed model and the part the line went to, or why the typed line cannot be read. */
+export type AddedLine =
+  | { readonly diagram: ClassDiagram; readonly part: CardLine['part']; readonly name: string }
+  | { readonly error: string };
+
+/**
+ * A new line at the end of a part of a class. In a part for members the line says which list it
+ * goes to; an empty one adds nothing.
+ */
+export function addLine(
+  diagram: ClassDiagram,
+  classId: string,
+  part: CardLine['part'],
+  text: string,
+): AddedLine {
+  const trimmed = text.trim();
+  if (!trimmed) return { diagram, part, name: '' };
+  switch (part) {
+    case 'attributes':
+    case 'methods': {
+      const read = parseMemberLine(trimmed);
+      if ('error' in read) return read;
+      return 'method' in read
+        ? {
+            diagram: addMethod(diagram, classId, read.method),
+            part: 'methods',
+            name: read.method.name,
+          }
+        : {
+            diagram: addAttribute(diagram, classId, read.attribute),
+            part: 'attributes',
+            name: read.attribute.name,
+          };
+    }
+    case 'stereotype':
+      return {
+        diagram: changeClass(diagram, classId, { stereotype: trimmed }),
+        part,
+        name: trimmed,
+      };
+    case 'values':
+      return { diagram: addValue(diagram, classId, trimmed), part, name: trimmed };
+    case 'notes': {
+      const notes = diagram.classes.find((c) => c.id === classId)?.notes ?? [];
+      return {
+        diagram: changeClass(diagram, classId, { notes: [...notes, trimmed] }),
+        part,
+        name: '',
+      };
     }
   }
 }
