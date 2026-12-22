@@ -1,0 +1,10 @@
+// The kinds of this program: registered once, here (ADR 0001).
+
+import { createKindRegistry, type KindRegistry } from '@gravionlabs/cartouche-format';
+import { classDiagramKind, sequenceDiagramKind } from '@gravionlabs/cartouche-uml';
+
+/** All kinds of diagrams that Cartouche knows. */
+export const kindRegistry: KindRegistry = createKindRegistry([
+  classDiagramKind,
+  sequenceDiagramKind,
+]);
