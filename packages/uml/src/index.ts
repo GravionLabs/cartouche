@@ -16,3 +16,24 @@ export {
 } from './class/model';
 export { parseClassDiagram } from './class/parse';
 export { serializeClassDiagram } from './class/serialize';
+export { sequenceDiagramKind } from './sequence/kind';
+export {
+  FRAGMENT_KINDS,
+  MESSAGE_KINDS,
+  PARTICIPANT_KINDS,
+  SEQUENCE_DIAGRAM_KIND,
+  SEQUENCE_DIAGRAM_VERSION,
+  isFragment,
+  type Branch,
+  type Fragment,
+  type FragmentKind,
+  type Message,
+  type MessageKind,
+  type Note,
+  type Participant,
+  type ParticipantKind,
+  type SequenceDiagram,
+  type SequenceItem,
+} from './sequence/model';
+export { parseSequenceDiagram } from './sequence/parse';
+export { serializeSequenceDiagram } from './sequence/serialize';
