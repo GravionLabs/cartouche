@@ -603,6 +603,28 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1))
 
+  packages/er:
+    dependencies:
+      '@gravionlabs/cartouche-format':
+        specifier: workspace:*
+        version: link:../format
+    devDependencies:
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
+      fast-check:
+        specifier: ^4.11.0
+        version: 4.11.0
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1))
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+
   packages/format:
     dependencies:
       yaml:
