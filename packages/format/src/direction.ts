@@ -30,3 +30,9 @@ export const SPACING_GAPS: Readonly<Record<Spacing, { node: number; layer: numbe
   normal: { node: 80, layer: 60 },
   spacious: { node: 128, layer: 96 },
 };
+
+/** The edge or middle selected elements are brought to; `center` across, `middle` down. */
+export type Alignment = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom';
+
+/** The way selected elements are spread evenly. */
+export type Axis = 'across' | 'down';
