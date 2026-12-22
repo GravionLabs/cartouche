@@ -13,6 +13,15 @@ How fast the core functions of Cartouche must stay on large diagrams, and how th
 
 Each measurement is the median of 5 runs after 2 warm-up runs and prints one `perf:` line with its number. Above its budget it fails; above 70 % of it it passes with a warning (`::warning`, shown on the CI run).
 
+## Browser
+
+`apps/web/e2e/large-diagram.spec.ts` opens a class diagram of 200 classes (the generator above) in the built web app in Chromium, and then drags a class. The browser tests are a step of `scripts/verify.sh` of their own, not part of `pnpm perf`. They warn and fail like the benchmarks, and the rules below hold for them.
+
+- **Open:** from choosing the file until every class is drawn; one measurement.
+- **Move:** from pressing the pointer on a class, over the drag, until the moved class is drawn; the median of 3.
+
+The budgets leave room for slow machines: the headless browser draws without a graphics card, and the highest numbers were seen with all cores busy.
+
 ## Rules
 
 - A budget is three times the highest median seen on CI or a developer machine, rounded up to 10 ms, and at least 50 ms.
@@ -45,3 +54,12 @@ Milliseconds, set on 2026-12-22. "Seen" is the highest median of the runs on a d
 | svg | 1.1 / **50** | 2 / **50** | 4.3 / **50** |
 | Mermaid | – | – | 1.1 / **50** |
 | Markdown | – | – | 1 / **50** |
+
+### Browser
+
+Milliseconds, set on 2026-12-22.
+
+| Action | 200: seen / budget |
+| :-- | --: |
+| open | 2613 / **7840** |
+| move | 2589 / **7770** |

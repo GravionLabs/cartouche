@@ -6,7 +6,8 @@
   "description": "Class and sequence diagrams: model, format, validation, layout and drawing. No framework.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing/large": "./src/testing/large.ts"
   },
   "scripts": {
     "test": "vitest run",
