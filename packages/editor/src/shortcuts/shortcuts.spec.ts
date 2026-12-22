@@ -66,12 +66,17 @@ describe('the list of shortcuts', () => {
     expect(found(press('@', { altKey: true, ctrlKey: true, code: 'KeyW' }))).toBeNull();
   });
 
-  it('leaves a field its own keys, except for the files', () => {
+  it('takes Alt with a letter by the letter on the key, as on AZERTY and Dvorak', () => {
+    expect(found(press('w', { altKey: true, code: 'KeyZ' }))).toBe('tab-close');
+    expect(found(press('z', { altKey: true, code: 'KeyW' }))).toBeNull();
+  });
+
+  it('leaves a field its own keys', () => {
     const input = document.createElement('input');
     const editable = document.createElement('div');
     editable.setAttribute('contenteditable', 'true');
     for (const target of [input, editable, document.createElement('textarea')]) {
-      for (const { id, keys, where } of SHORTCUTS) {
+      for (const { keys } of SHORTCUTS) {
         for (const one of keys) {
           const parts = one === '+' ? [one] : one.split('+');
           const key = parts.pop()!;
@@ -85,15 +90,10 @@ describe('the list of shortcuts', () => {
             },
             target,
           );
-          expect(found(event)).toBe(where === 'everywhere' ? id : null);
+          expect(found(event)).toBeNull();
         }
       }
     }
-    expect(SHORTCUTS.filter((s) => s.where === 'everywhere').map((s) => s.id)).toEqual([
-      'open',
-      'save',
-      'save-as',
-    ]);
   });
 
   it('names Cmd and Option on macOS', () => {

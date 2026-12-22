@@ -16,7 +16,13 @@ import { DocumentRegistry, type OpenDocument } from '../documents/document-regis
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { ShortcutsDialog } from '../shortcuts/shortcuts-dialog';
-import { kindShortcuts, mayRun, SHORTCUTS, shortcutOf } from '../shortcuts/shortcuts';
+import {
+  alternativeOf,
+  kindShortcuts,
+  mayRun,
+  SHORTCUTS,
+  shortcutOf,
+} from '../shortcuts/shortcuts';
 import { SourcePanel } from '../source/source-panel';
 import { DocumentFiles } from './document-files';
 import { DocumentTabs } from './document-tabs';
@@ -96,12 +102,17 @@ export class Shell {
   }
 
   /**
-   * Open, Save and Save as, also while the user types: the browser's own dialogs for these keys
-   * never show. And `?`, outside fields.
+   * Open, Save, Save as and `?`, outside fields. In a field the keys of the files do nothing, but
+   * the browser's own dialogs for them never show.
    */
   protected onKey(event: KeyboardEvent): void {
     const shortcut = shortcutOf(event, this.shortcuts());
-    if (!shortcut || (shortcut.group !== 'File' && shortcut.id !== 'shortcuts')) return;
+    if (!shortcut) {
+      const files = this.shortcuts().filter(({ group }) => group === 'File');
+      if (files.some((file) => alternativeOf(event, file) >= 0)) event.preventDefault();
+      return;
+    }
+    if (shortcut.group !== 'File' && shortcut.id !== 'shortcuts') return;
     event.preventDefault();
     // Not while a question is asked.
     if (!mayRun(event, shortcut, this.document)) return;

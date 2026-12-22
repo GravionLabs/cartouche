@@ -65,7 +65,7 @@ import { isMac, keyCaps, type Shortcut, SHORTCUT_GROUPS, shownKeys } from './sho
             </tbody>
           </table>
         }
-        <p class="note">A field you type in keeps its own keys; only Open and Save work there.</p>
+        <p class="note">A field you type in keeps its own keys; no shortcut acts there.</p>
       </div>
     </dialog>
   `,

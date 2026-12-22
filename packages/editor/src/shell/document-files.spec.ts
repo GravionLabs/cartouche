@@ -132,6 +132,33 @@ describe('file actions of the shell', () => {
     expect(store().file()?.name).toBe('b.boxes');
   });
 
+  it('does nothing with the shortcuts in a field, and keeps the browser dialogs away', async () => {
+    await setUp();
+    await openFile();
+    await change();
+    const open = vi.spyOn(files, 'open');
+    const save = vi.spyOn(files, 'save');
+    const saveAs = vi.spyOn(files, 'saveAs');
+    const input = document.body.appendChild(document.createElement('input'));
+
+    for (const [key, shiftKey] of [
+      ['o', false],
+      ['s', false],
+      ['S', true],
+    ] as const) {
+      const init = { key, shiftKey, ctrlKey: true, bubbles: true, cancelable: true };
+      const event = new KeyboardEvent('keydown', init);
+      input.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+    }
+    await settle();
+    input.remove();
+
+    expect(open).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+    expect(saveAs).not.toHaveBeenCalled();
+  });
+
   it('suggests the ending of the kind for a new document', async () => {
     await setUp();
     await registry.create(editor);

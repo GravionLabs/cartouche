@@ -7,10 +7,7 @@ import type { CommandContribution } from '../documents/editor-kind';
 export const SHORTCUT_GROUPS = ['File', 'Documents', 'Edit', 'View', 'Help'] as const;
 export type ShortcutGroup = (typeof SHORTCUT_GROUPS)[number];
 
-/**
- * Where a shortcut applies. A field the user types in keeps its own keys; only the shortcuts of the
- * files also work there, so that the browser's own Open and Save never show instead.
- */
+/** Where a shortcut applies. A field the user types in keeps its own keys. */
 export type ShortcutScope = 'everywhere' | 'outside-fields';
 
 export interface Shortcut {
@@ -37,13 +34,12 @@ const shortcut = (
   more: Partial<Pick<Shortcut, 'where' | 'range' | 'repeats'>> = {},
 ): Shortcut => ({ id, group, name, keys, where: 'outside-fields', ...more });
 
-const FILE = { where: 'everywhere' } as const;
 const REPEATS = { repeats: true } as const;
 
 export const SHORTCUTS: readonly Shortcut[] = [
-  shortcut('open', 'File', 'Open a diagram', ['Mod+O'], FILE),
-  shortcut('save', 'File', 'Save', ['Mod+S'], FILE),
-  shortcut('save-as', 'File', 'Save as', ['Mod+Shift+S'], FILE),
+  shortcut('open', 'File', 'Open a diagram', ['Mod+O']),
+  shortcut('save', 'File', 'Save', ['Mod+S']),
+  shortcut('save-as', 'File', 'Save as', ['Mod+Shift+S']),
   shortcut(
     'tab-number',
     'Documents',
@@ -149,11 +145,14 @@ export function ariaKeys({ keys }: Shortcut, mac: boolean): string {
 function matches(event: KeyboardEvent, keys: string): boolean {
   const { mod, shift, alt, key } = parse(keys);
   if (mod !== (event.ctrlKey || event.metaKey) || alt !== event.altKey) return false;
+  // With Ctrl, `Alt` is AltGr on Windows, which `mod` has excluded.
   if (alt) {
-    // By the place of the key: Option makes another character of it on macOS. With Ctrl it is
-    // AltGr on Windows, which `mod` has excluded.
-    const code = /^\d$/.test(key) ? `Digit${key}` : /^[A-Z]$/.test(key) ? `Key${key}` : key;
-    return event.shiftKey === shift && event.code === code;
+    if (event.shiftKey !== shift) return false;
+    // A letter is the one on the key, which AZERTY and Dvorak have in other places than QWERTY.
+    // Only when Option on macOS has made another character of it does its place count.
+    const letter = /^[A-Z]$/.test(key);
+    if (letter && /^[a-z]$/i.test(event.key)) return event.key.toUpperCase() === key;
+    return event.code === (/^\d$/.test(key) ? `Digit${key}` : letter ? `Key${key}` : key);
   }
   // Which signs need Shift differs between keyboards.
   const sign = key.length === 1 && !/[a-z]/i.test(key);
