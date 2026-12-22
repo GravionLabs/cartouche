@@ -120,6 +120,22 @@ If a participant or message has that very `id`, a further `@` is put in front un
 - An optional text that is empty is the same as an absent one, and so is an empty `else` or `notes`.
 - A newer `version` is refused with a request to update Cartouche.
 
+## Validation
+
+A diagram that can be read may still have mistakes. They are findings: they name the element by its element id and the place in the document by its path, and they never stop a diagram from opening or being saved.
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| `from` or `to` of a message is no participant | error | `unknown-participant` | path of the message, `.from` or `.to` |
+| `on` of a note is no participant | error | `unknown-participant` | `notes[i].on` |
+| a message goes to a participant after a `destroy` message to it | error | `destroyed-participant` | path of the message, `.to` |
+| a `create` message goes to a participant that already took part, as sender or receiver | error | `created-participant-exists` | path of the message, `.to` |
+| `after` of a note is no message | error | `unknown-message` | `notes[i].after` |
+| a `reply` has no earlier `sync` message in the other direction | warning | `reply-without-call` | path of the message |
+| a fragment has no message in any of its branches | info | `empty-fragment` | path of the fragment |
+
+The rules look into nested fragments, in the order of the file. The branches of a fragment exclude each other, as those of an `alt` do: each is checked from the state before the fragment, and what follows the fragment comes after every branch. Two exceptions: the branches of a `par` all run and are checked one after the other, and nothing of a `break` counts for what follows it, because it ends the enclosing fragment.
+
 ## Writing
 
 The same diagram always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out. Comments, anchors and `$schema` are not kept.
