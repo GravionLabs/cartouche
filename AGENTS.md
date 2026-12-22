@@ -2,7 +2,7 @@
 
 Guidance for humans and coding agents working in this repository. Generated text (docs, issues, commits, code) is written in US English.
 
-Cartouche is a UML diagram editor for the web, VS Code and the desktop. So far there is the workspace with its tools; class diagrams come first, then sequence diagrams.
+Cartouche is a UML diagram editor for class and sequence diagrams kept as YAML files. There are the web app, the desktop app, the command `cartouche`, the viewer and the skill for coding agents. A VS Code extension is planned, and nothing is published yet.
 
 ## Layout
 
@@ -13,10 +13,11 @@ The stack, the packages and the allowed imports are decided in [ADR 0001](docs/a
 | `packages/format/` | YAML, errors, findings, layout helpers, registry of kinds; no framework |
 | `packages/uml/` | class and sequence diagrams: model, format, validation, layout, drawing; no framework |
 | `packages/editor/` | the editor: canvas, tabs, inspector, source panel (Angular) |
-| `packages/editor-protocol/` | messages between the VS Code extension and its webview |
+| `packages/editor-protocol/` | planned: messages between the VS Code extension and its webview |
 | `packages/viewer/` | the read-only custom element `<cartouche-diagram>`; no framework, only its Angular wrapper in `src/angular/` |
 | `packages/cartouche/` | the published package `@gravionlabs/cartouche` and the command `cartouche` |
-| `apps/web/`, `apps/vscode/`, `apps/desktop/`, `apps/site/` | the web app, the extension, the desktop app ([Tauri](docs/desktop.md)), the public site |
+| `apps/web/`, `apps/desktop/`, `apps/site/` | the web app, the desktop app ([Tauri](docs/desktop.md)), the public site |
+| `apps/vscode/` | planned: the VS Code extension |
 | `samples/` | diagrams to start from, listed by the new dialog and the site; a new one is also added to the `samples.ts` of its kind in `packages/editor/src/kinds/` |
 | `skills/cartouche/`, `.claude-plugin/` | the skill for coding agents and the Claude Code plugin; a change of a format or of the command changes the skill |
 | `lint/` | own lint rules; `lint-probe/` proves that they hold |

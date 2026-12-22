@@ -2,16 +2,38 @@
 
 # Cartouche
 
-A UML diagram editor for class and sequence diagrams that are kept in git as small YAML files, next to the code they describe. It is planned for the web, VS Code and the desktop. A cartouche is the title block in the corner of a technical drawing: it says what the sheet shows.
+A UML diagram editor for class and sequence diagrams that are kept in git as small YAML files, next to the code they describe. You draw in the browser or write the YAML, check it on the command line and export a picture. A cartouche is the title block in the corner of a technical drawing: it says what the sheet shows.
 
-[**Website**](https://gravionlabs.github.io/cartouche/) · [**Try the editor**](https://gravionlabs.github.io/cartouche/app/) · [**Guide**](docs/guide/README.md)
-
-**Status: early.** The web app creates, opens, shows and saves class and sequence diagrams. In a class diagram you can move and delete classes and packages, in a sequence diagram reorder and delete participants and messages, put messages into fragments or take them out, and add and remove notes. In a class diagram you can also draw relations, and edit everything in the inspector: classes with their members, relations, packages and the diagram. In a sequence diagram you can also add participants, draw messages from lifeline to lifeline or with a plus between two rows, rename in place with F2, and edit participants, messages, fragments and notes in the inspector. The file formats and much of the logic behind the editor exist and are tested.
+[**Guide**](docs/guide/README.md) · [**Getting started**](#getting-started) · [**Coding agents**](docs/guide/agents.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/guide/class-inspector-dark.png">
   <img src="docs/images/guide/class-inspector-light.png" alt="A class diagram in the editor, with the inspector of the class Order">
 </picture>
+
+**Status: early.** Nothing is published yet: no package on npm, no container image and no public site. You build Cartouche from a clone of this repository.
+
+## What works today
+
+| Part | What it does |
+| :-- | :-- |
+| Class diagrams | [file format](docs/specs/class-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output |
+| Sequence diagrams | [file format](docs/specs/sequence-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output |
+| Web app | runs on your machine: draw and edit both kinds, see below |
+| Desktop app | the editor as a [Tauri app](docs/desktop.md) that opens and saves files directly; you build it yourself, there is no installer yet |
+| Command line | `cartouche lint`, `export` and `convert` (YAML and JSON); [usage](packages/cartouche/README.md) |
+| Viewer | the read-only element `<cartouche-diagram>` for web pages, with an Angular component; [usage](packages/cartouche/README.md#viewer) |
+| Coding agents | a [skill and a Claude Code plugin](docs/guide/agents.md) to write, check and export diagrams |
+| Self-hosting | the web app as a container image that you [build yourself](docs/self-hosting.md) |
+
+## The editor
+
+- New diagrams from empty ones or from [samples](samples/); open and save YAML files, also open their JSON form.
+- Several documents in tabs, each with its own undo and redo; unsaved work is kept as a draft and offered again.
+- In class diagrams: add, move and delete classes and packages, draw relations, and edit everything in the inspector. A class diagram can be [drawn with the keyboard alone](docs/guide/shortcuts.md#drawing-a-class-diagram).
+- In sequence diagrams: add, reorder and delete participants and messages, work with fragments and notes, rename in place and edit in the inspector.
+- A source panel with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid and Markdown.
+- Light, dark, high contrast or system theme.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/guide/sequence-fragment-dark.png">
@@ -23,22 +45,11 @@ A UML diagram editor for class and sequence diagrams that are kept in git as sma
   <img src="docs/images/guide/source-panel-light.png" alt="A class diagram next to its YAML in the source panel">
 </picture>
 
-## What works today
-
-| Part | State |
-| :-- | :-- |
-| Class diagrams | [file format](docs/specs/class-diagram-format.md), reading and writing, validation, automatic layout, edits of the model, Mermaid and Markdown output |
-| Sequence diagrams | [file format](docs/specs/sequence-diagram-format.md), reading and writing, validation |
-| Editor | a canvas, document tabs with undo and redo for each document, a source panel, and the editors of class and sequence diagrams |
-| Web app | [online](https://gravionlabs.github.io/cartouche/app/) and local: new, open and save class and sequence diagrams, with a light, dark or system theme |
-
-The logic is in packages of this repository; nothing is published to a package registry.
-
 ## Planned
 
-- SVG output;
-- a command line to check and export diagrams;
-- a VS Code extension and a desktop app.
+- the public site with the web app as a demo, online;
+- the package on npm and a published container image;
+- a VS Code extension.
 
 The work is tracked in [Epic #1](https://github.com/GravionLabs/cartouche/issues/1).
 
@@ -86,6 +97,13 @@ pnpm start
 ```
 
 The web app is then served at `http://localhost:4200`.
+
+For the command line, build first:
+
+```sh
+pnpm build
+node packages/cartouche/dist/cli.js lint docs/examples/*.uml.yaml
+```
 
 ## Self-hosting
 
