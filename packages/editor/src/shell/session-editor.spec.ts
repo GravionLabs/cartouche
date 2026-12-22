@@ -204,6 +204,66 @@ describe('SessionEditor', () => {
     expect(session.edits).toEqual([{ text: text('T', 'a', 'b'), version: 1 }]);
   });
 
+  it.each([
+    [
+      'label of a fragment',
+      [
+        'kind: sequence-diagram',
+        'version: 1',
+        'name: S',
+        'participants:',
+        '  - { id: a, name: A, kind: actor }',
+        'messages:',
+        '  - fragment: loop',
+        '    label: "first\\nsecond"',
+        '    messages: [{ id: m1, from: a, to: a, kind: sync }]',
+        '',
+      ].join('\n'),
+      '@messages[0]',
+      'cx-sequence-inspector input',
+    ],
+    [
+      'description of a diagram',
+      'kind: class-diagram\nversion: 1\nname: C\ndescription: |\n  one\n  two\nclasses:\n  - id: a\n    name: A\n',
+      undefined,
+      'cx-diagram-details textarea',
+    ],
+  ])(
+    'leaves an untouched %s with line breaks as it is when the window loses the focus',
+    async (_, document, selected, selector) => {
+      await start(document);
+      if (selected) {
+        fixture.debugElement
+          .query(By.directive(SequenceCanvas))
+          .injector.get(Selection)
+          .set([selected]);
+      } else {
+        element.querySelector<HTMLButtonElement>('cx-diagram-details .toggle')!.click();
+      }
+      await settle();
+      const field = element.querySelector<HTMLInputElement>(selector)!;
+      expect(field.value).toContain(selected ? 'first' : 'one\ntwo');
+      field.focus();
+
+      window.dispatchEvent(new Event('blur'));
+      await sent();
+
+      expect(session.edits).toEqual([]);
+    },
+  );
+
+  it('sends typed text that is not committed when the window loses the focus', async () => {
+    await start('kind: class-diagram\nversion: 1\nname: C\nclasses:\n  - id: a\n    name: A\n');
+    const name = element.querySelector<HTMLInputElement>('cx-diagram-details input')!;
+    name.focus();
+    name.value = 'New';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+
+    window.dispatchEvent(new Event('blur'));
+
+    expect(session.edits).toEqual([{ text: expect.stringContaining('name: New\n'), version: 1 }]);
+  });
+
   it('tells the host of a typed name that is not committed, and takes it back', async () => {
     const original = 'kind: class-diagram\nversion: 1\nname: C\nclasses:\n  - id: a\n    name: A\n';
     await start(original);

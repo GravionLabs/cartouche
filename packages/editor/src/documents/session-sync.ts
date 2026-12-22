@@ -126,6 +126,18 @@ export class SessionSync {
   }
 
   /**
+   * Has the field with typed text commit it, as leaving the field would. No other field is asked to:
+   * committing normalizes what a field shows, which would change a document nobody typed in.
+   */
+  commitTyped(): void {
+    const { field } = this;
+    // A field with `data-preview` commits as it loses the focus.
+    if (field?.isConnected && !field.dataset['preview']) {
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+
+  /**
    * Tells the host what the document would be with everything typed, so that nothing is lost when the
    * editor is closed without notice.
    */

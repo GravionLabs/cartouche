@@ -105,7 +105,7 @@ export class SessionEditor {
     });
     void this.sync.start();
     const leave = () => {
-      commitField(this.document.activeElement);
+      this.sync.commitTyped();
       this.sync.typed()?.flush();
       this.sync.flush();
     };
@@ -171,12 +171,4 @@ function isTextField(element: unknown): element is HTMLInputElement | HTMLTextAr
     element instanceof HTMLTextAreaElement ||
     (element instanceof HTMLInputElement && element.type === 'text')
   );
-}
-
-/** Has a field commit what is typed; the window losing the focus does not. */
-function commitField(element: Element | null): void {
-  // A field with `data-preview` commits as it loses the focus.
-  if (isTextField(element) && !element.dataset['preview']) {
-    element.dispatchEvent(new Event('change', { bubbles: true }));
-  }
 }
