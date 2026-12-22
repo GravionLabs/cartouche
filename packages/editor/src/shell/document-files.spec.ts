@@ -29,7 +29,7 @@ const kind = {
   },
   serialize: ({ title, boxes }: Boxes) => JSON.stringify({ kind: 'boxes', title, boxes }),
 };
-const editor = { ...boxEditor, kind };
+const editor = { ...boxEditor, load: async () => ({ ...(await boxEditor.load()), kind }) };
 const text = (...boxes: string[]) => kind.serialize({ title: 't', boxes });
 const FILE = 'a.boxes';
 

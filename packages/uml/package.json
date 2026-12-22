@@ -5,6 +5,7 @@
   "license": "MIT OR Apache-2.0",
   "description": "Class and sequence diagrams: model, format, validation, layout and drawing. No framework.",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./testing/large": "./src/testing/large.ts"

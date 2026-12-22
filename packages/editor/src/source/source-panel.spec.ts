@@ -37,8 +37,10 @@ describe('SourcePanel', () => {
     });
     const module = await boxEditor.load();
     document = await TestBed.inject(DocumentRegistry).create({
-      kind: itemKind,
-      load: async () => module,
+      id: itemKind.id,
+      label: itemKind.label,
+      filePatterns: itemKind.filePatterns,
+      load: async () => ({ ...module, kind: itemKind }),
     });
     fixture = TestBed.createComponent(SourcePanel);
     fixture.componentRef.setInput('document', document);
