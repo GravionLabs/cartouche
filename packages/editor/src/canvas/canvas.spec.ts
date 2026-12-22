@@ -27,6 +27,8 @@ interface Box extends CanvasNode {
   readonly title: string;
 }
 
+const model = signal({});
+
 /** `near` is beside the panel of the tests below, `far` and the group `g` are under it. */
 const LAYOUT = {
   elements: new Map([
@@ -42,7 +44,7 @@ const LAYOUT = {
   providers: [
     CanvasControls,
     Selection,
-    { provide: DocumentStore, useValue: { model: () => null, kind: { layout: () => LAYOUT } } },
+    { provide: DocumentStore, useValue: { model, kind: { layout: () => LAYOUT } } },
   ],
   template: `
     <cx-canvas [nodes]="nodes()" [groups]="groups()" [connections]="connections()">
@@ -252,6 +254,27 @@ describe('Canvas', () => {
 
         expect(at()).toEqual({ x: -530, y: 160 });
         expect(animate).not.toHaveBeenCalled();
+      });
+
+      it('does not animate when the model changed together with the selection', async () => {
+        const animate = vi.spyOn(canvas, 'redrawWithAnimation');
+
+        model.set({});
+        await selectElsewhere('far');
+
+        expect(at()).toEqual({ x: -530, y: 160 });
+        expect(animate).not.toHaveBeenCalled();
+      });
+
+      it('animates again once a change has been drawn', async () => {
+        const animate = vi.spyOn(canvas, 'redrawWithAnimation');
+        model.set({});
+        TestBed.tick();
+        drawFrames();
+
+        await selectElsewhere('far');
+
+        expect(animate).toHaveBeenCalled();
       });
 
       it('leaves the view for one that is completely visible', async () => {

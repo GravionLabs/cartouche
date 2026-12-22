@@ -249,11 +249,17 @@ export class Canvas implements OnDestroy {
   private byKeyboard = false;
   /** Not for the selection the canvas starts with: it keeps the view that was left. */
   private followSelection = false;
+  /** The model f-flow has had the time to draw and measure. */
+  private drawn = this.store?.model();
   private destroyed = false;
 
   constructor() {
     // After the render: the frame has read the signal by the time the canvas is made.
     afterNextRender(() => this.controls?.register(this));
+    effect(() => {
+      const model = this.store?.model();
+      if (model !== this.drawn) whenDrawn(() => (this.drawn = model));
+    });
     // Shows a selection that was made elsewhere, or that was left here before.
     effect(() => {
       const ids = this.selection?.ids();
@@ -301,13 +307,15 @@ export class Canvas implements OnDestroy {
   /**
    * Reveals the element with this id, by its rectangle in the layout of the document. It waits for
    * what the selection opens, e.g. the inspector, and does nothing if it is selected no more.
+   * Without animation when the model has just changed, see {@link revealWhenDrawn}.
    */
   revealElement(id: string): void {
+    const animated = this.store?.model() === this.drawn;
     whenDrawn(() => {
       if (this.destroyed || !this.store) return;
       if (this.selection && !this.selection.ids().includes(id)) return;
       const rect = this.store.kind.layout(this.store.model()).elements.get(id);
-      if (rect) this.reveal(rect);
+      if (rect) this.reveal(rect, animated);
     });
   }
 
