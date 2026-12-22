@@ -3,6 +3,13 @@
   display: flex;
 }
 
+/* As wide as its counts; without any it is a square like the others. */
+button.tool {
+  width: auto;
+  min-width: 34px;
+  padding: 0 6px;
+}
+
 .count {
   min-width: 1.1rem;
   padding-inline: 0.25rem;

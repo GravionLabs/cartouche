@@ -37,6 +37,7 @@ import { Icon } from './icon';
       type="button"
       variant="text"
       severity="secondary"
+      class="tool"
       data-action="problems"
       aria-haspopup="dialog"
       [attr.aria-expanded]="open()"
@@ -76,7 +77,7 @@ import { Icon } from './icon';
       </section>
     }
   `,
-  styleUrl: './problems-menu.css',
+  styleUrls: ['./tool-button.css', './problems-menu.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProblemsMenu {

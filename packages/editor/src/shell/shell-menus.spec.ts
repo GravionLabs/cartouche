@@ -204,6 +204,38 @@ describe('Shell menus', () => {
     });
   });
 
+  describe('the look of the menu buttons', () => {
+    beforeEach(() => setUp());
+
+    const button = (id: string) => element.querySelector<HTMLElement>(`[data-action=${id}]`)!;
+
+    it('marks the grid button while the grid is shown, and says so in its name', async () => {
+      await open('Boxes', 'fine');
+      expect(button('grid').hasAttribute('data-on')).toBe(true);
+      expect(button('grid').getAttribute('aria-label')).toBe('Grid: shown, normal');
+
+      await click('[data-action=grid]');
+      expect(button('grid').getAttribute('aria-expanded')).toBe('true');
+      await click('[data-grid=shown]');
+
+      expect(button('grid').hasAttribute('data-on')).toBe(false);
+      expect(button('grid').getAttribute('aria-label')).toBe('Grid: hidden');
+    });
+
+    it('shows a check mark without findings, and a warning sign with their number', async () => {
+      const sign = () => button('problems').querySelector('path')!.getAttribute('d');
+      const document = await open('Boxes', 'fine');
+      const ok = sign();
+      expect(button('problems').querySelector('.count')).toBeNull();
+
+      document.store.apply(() => ({ title: 'Boxes', boxes: ['bad'] }));
+      await settle();
+
+      expect(sign()).not.toBe(ok);
+      expect(button('problems').querySelector('.count')!.textContent).toBe('1');
+    });
+  });
+
   describe('export', () => {
     const rows = () => [...element.querySelectorAll<HTMLElement>('cx-export-menu li')];
     const offered = () =>
