@@ -1,5 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
-import { existsSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { command, diagram, startVsCode, type VsCode } from './vscode';
@@ -33,15 +42,15 @@ async function pick(window: Page, label: string): Promise<void> {
   await window.locator('.quick-input-list .monaco-list-row', { hasText: label }).first().click();
 }
 
-/** Names a file in the dialog for saving. */
-async function saveAs(window: Page, path: string): Promise<void> {
+/** Names a file in the dialog for opening or saving. */
+async function enterPath(window: Page, path: string): Promise<void> {
   await expect(quickInput(window)).toHaveValue(/[\\/]/);
   await quickInput(window).fill(path);
   await quickInput(window).press('Enter');
 }
 
 test('lists what is wrong with the text, until it is fixed, closed or deleted', async () => {
-  code = await startVsCode(FILE, { 'cartouche.defaultView': 'text' });
+  code = await startVsCode(FILE, { ...DIALOGS, 'cartouche.defaultView': 'text' });
   const { window } = code;
   // The setting: the text opens first.
   await expect(textOf(window)).toBeVisible();
@@ -75,6 +84,24 @@ test('lists what is wrong with the text, until it is fixed, closed or deleted', 
   await expect(problems(window)).not.toHaveCount(0);
   unlinkSync(join(code.folder, FILE));
   await expect(problems(window)).toHaveCount(0);
+
+  // A file outside the folder that is open, which the watcher of the workspace does not see.
+  await command(window, 'View: Close All Editors');
+  const outside = mkdtempSync(join(tmpdir(), 'cartouche-outside-'));
+  try {
+    const file = join(outside, 'outside.uml.yaml');
+    writeFileSync(file, broken);
+    await command(window, 'File: Open File...');
+    await enterPath(window, file);
+    await expect(textOf(window)).toBeVisible();
+    await expect(problems(window)).not.toHaveCount(0);
+    unlinkSync(file);
+    await expect(problems(window)).toHaveCount(0);
+    writeFileSync(file, broken);
+    await expect(problems(window)).not.toHaveCount(0);
+  } finally {
+    rmSync(outside, { recursive: true, force: true });
+  }
 });
 
 test('switches between text and diagram, and shows one beside the other', async () => {
@@ -128,7 +155,7 @@ test('creates a diagram of a kind and asks before it replaces one', async () => 
 
   await command(window, 'Cartouche: New Diagram');
   await pick(window, 'sequence diagram');
-  await saveAs(window, join(code.folder, 'checkout.uml.yaml'));
+  await enterPath(window, join(code.folder, 'checkout.uml.yaml'));
   await expect(nameIn(window)).toHaveValue('checkout');
   await expect(diagram(window).locator('cx-sequence-canvas')).toBeVisible();
   expect(read('checkout.uml.yaml')).toContain('kind: sequence-diagram');
@@ -137,7 +164,7 @@ test('creates a diagram of a kind and asks before it replaces one', async () => 
   const original = read(FILE);
   await command(window, 'Cartouche: New Diagram');
   await pick(window, 'class diagram');
-  await saveAs(window, join(code.folder, 'observer'));
+  await enterPath(window, join(code.folder, 'observer'));
   const question = window.locator('.monaco-dialog-box');
   await expect(question).toContainText('already exists');
   await question.getByRole('button', { name: 'Cancel' }).click();
@@ -154,7 +181,7 @@ test('exports the open diagram as SVG and PNG', async () => {
     const target = join(code.folder, `picture.${format.toLowerCase()}`);
     await command(window, 'Cartouche: Export Diagram');
     await pick(window, format);
-    await saveAs(window, target);
+    await enterPath(window, target);
     await expect.poll(() => existsSync(target)).toBe(true);
   }
   expect(read('picture.svg')).toMatch(/^<svg/);

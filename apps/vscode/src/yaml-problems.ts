@@ -28,15 +28,16 @@ export class YamlProblems implements vscode.Disposable {
   private readonly timers = new Map<string, NodeJS.Timeout>();
   /** Files whose tabs are closed; VS Code keeps their documents for a while. */
   private readonly closed = new Set<string>();
+  /** Of the open files outside the workspace folders, which the watcher of the workspace misses. */
+  private readonly watchers = new Map<string, vscode.Disposable>();
 
   constructor() {
-    const watcher = vscode.workspace.createFileSystemWatcher('**/*.uml.yaml');
     this.subscriptions.push(
       this.diagnostics,
-      watcher,
-      watcher.onDidDelete((uri) => this.clear(uri)),
-      // As git does, a file can be deleted and written again.
-      watcher.onDidCreate((uri) => this.checkOpen(uri)),
+      this.watch('**/*.uml.yaml'),
+      vscode.workspace.onDidChangeWorkspaceFolders(() =>
+        vscode.workspace.textDocuments.forEach((document) => this.check(document)),
+      ),
       vscode.workspace.onDidDeleteFiles(({ files }) => files.forEach((uri) => this.remove(uri))),
       vscode.workspace.onDidRenameFiles(({ files }) =>
         files.forEach(({ oldUri }) => this.remove(oldUri)),
@@ -48,11 +49,15 @@ export class YamlProblems implements vscode.Disposable {
       vscode.workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
         if (contentChanges.length > 0) this.later(document);
       }),
-      vscode.workspace.onDidCloseTextDocument(({ uri }) => this.clear(uri)),
+      vscode.workspace.onDidCloseTextDocument(({ uri }) => {
+        this.clear(uri);
+        this.unwatch(uri);
+      }),
       vscode.window.tabGroups.onDidChangeTabs(({ opened, closed }) => {
         for (const uri of closed.map(tabUri)) {
           if (!uri || isShown(uri)) continue;
           this.clear(uri);
+          this.unwatch(uri);
           this.closed.add(uri.toString());
         }
         for (const uri of opened.map(tabUri)) {
@@ -68,7 +73,34 @@ export class YamlProblems implements vscode.Disposable {
   dispose(): void {
     this.timers.forEach((timer) => clearTimeout(timer));
     this.timers.clear();
+    this.watchers.forEach((watcher) => watcher.dispose());
+    this.watchers.clear();
     this.subscriptions.forEach((subscription) => subscription.dispose());
+  }
+
+  /** Clears the problems of a file that is deleted and checks it when it is written again. */
+  private watch(pattern: vscode.GlobPattern): vscode.Disposable {
+    const watcher = vscode.workspace.createFileSystemWatcher(pattern);
+    return vscode.Disposable.from(
+      watcher,
+      watcher.onDidDelete((uri) => this.clear(uri)),
+      // As git does, a file can be deleted and written again.
+      watcher.onDidCreate((uri) => this.checkOpen(uri)),
+    );
+  }
+
+  private watchOutside(uri: vscode.Uri): void {
+    const key = uri.toString();
+    if (uri.scheme !== 'file' || this.watchers.has(key)) return;
+    if (vscode.workspace.getWorkspaceFolder(uri)) return;
+    // Not the name of the file: it can hold characters that mean something in a pattern.
+    const directory = vscode.Uri.joinPath(uri, '..');
+    this.watchers.set(key, this.watch(new vscode.RelativePattern(directory, '*.uml.yaml')));
+  }
+
+  private unwatch(uri: vscode.Uri): void {
+    this.watchers.get(uri.toString())?.dispose();
+    this.watchers.delete(uri.toString());
   }
 
   private checkOpen(uri: vscode.Uri): void {
@@ -91,6 +123,7 @@ export class YamlProblems implements vscode.Disposable {
   private check(document: vscode.TextDocument): void {
     const { uri } = document;
     if (!isChecked(uri) || document.isClosed || this.closed.has(uri.toString())) return;
+    this.watchOutside(uri);
     this.diagnostics.set(
       uri,
       checkDiagramText(document.getText(), kindRegistry).map(
