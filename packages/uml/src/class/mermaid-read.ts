@@ -75,6 +75,10 @@ const BACKTICKED = /`([^`]+)`/y;
 // Mermaid takes each head on either side; the side, not the way it points, says which end has it.
 // An `o` that a name goes on after is no head but its first letter: `A --order`. The `\b` is Mermaid's.
 const ARROW = /(<\||\|>|<|>|\*|o(?=--|\.\.)|\(\))?(--|\.\.)(<\||\|>|<|>|\*|o\b|\(\))?/y;
+// Without the `:` or the `{` these are names of classes.
+const ACC_TITLE = /accTitle[ \t\f\v\u00a0\ufeff]*:/y;
+const ACC_DESCR = /accDescr[ \t\f\v\u00a0\ufeff]*:/y;
+const ACC_DESCR_BLOCK = /accDescr[ \t\f\v\u00a0\ufeff]*\{/y;
 const HIDE_EMPTY_MEMBERS = /hide[ \t]+empty[ \t]+members[ \t]+box(?![\p{L}\p{M}\p{N}_])/uy;
 
 interface Draft {
@@ -202,8 +206,10 @@ function generics(value: string): string {
 const multiline = (raw: string): string => decode(raw.replace(/\\n|<br\s?\/?>/gi, '\n').trim());
 
 class Reader {
-  private readonly lines: readonly string[];
+  private readonly lines: string[];
   private next = 0;
+  /** No `}%%` is left in the lines to come. */
+  private unclosed = false;
   private readonly classes = new Map<string, Draft>();
   private readonly packages = new Map<string, Namespace>();
   private readonly namespaces: Namespace[] = [];
@@ -229,31 +235,66 @@ class Reader {
   /** The next line that says something; comments and empty lines are skipped. */
   private line(): Cursor | undefined {
     while (this.next < this.lines.length) {
-      const cursor = new Cursor(this.lines[this.next]!, ++this.next);
-      if (cursor.take('%%{')) {
-        this.skipDirective(cursor);
-      } else if (!cursor.done() && !cursor.take('%%')) {
-        return cursor;
-      }
+      const cursor = this.load();
+      if (!cursor.done() && !cursor.take('%%')) return cursor;
     }
     return undefined;
   }
 
-  /** `%%{init: …}%%`, which may take several lines. */
-  private skipDirective(first: Cursor): void {
-    this.found.add('settings');
-    if (first.text.includes('}%%', first.at)) return;
-    while (this.next < this.lines.length) {
-      if (this.lines[this.next++]!.includes('}%%')) return;
-    }
-    first.fail('The "}%%" of the directive is missing', 0);
+  /** The next line, which has to exist, without its directives. */
+  private load(): Cursor {
+    this.blankDirectives(this.next);
+    return new Cursor(this.lines[this.next]!, ++this.next);
   }
 
-  /** The end of a statement, after which only a comment or a directive may stand on the line. */
+  /**
+   * Mermaid takes `%%{init: …}%%` out of the text before it reads it, wherever it stands. Spaces in
+   * its place keep the columns; what follows one of several lines is read as a line of its own.
+   */
+  private blankDirectives(index: number): void {
+    const text = this.lines[index]!;
+    let start = text.indexOf('%%{');
+    if (start < 0) return;
+    const parts: string[] = [];
+    let from = 0;
+    while (start >= 0) {
+      parts.push(text.slice(from, start));
+      const close = text.indexOf('}%%', start);
+      if (close < 0) {
+        const last = this.directiveEnd(index + 1);
+        if (last === undefined) {
+          // In a comment it is only text.
+          if (/^\s*%%(?!\{)/.test(text)) return;
+          return new Cursor(text, index + 1).fail('The "}%%" of the directive is missing', 0);
+        }
+        this.lines.fill('', index + 1, last);
+        const end = this.lines[last]!.indexOf('}%%') + 3;
+        this.lines[last] = ' '.repeat(end) + this.lines[last]!.slice(end);
+        from = text.length;
+        break;
+      }
+      from = close + 3;
+      parts.push(' '.repeat(from - start));
+      start = text.indexOf('%%{', from);
+    }
+    parts.push(text.slice(from));
+    this.lines[index] = parts.join('');
+    this.found.add('settings');
+  }
+
+  /** The first line from `index` on with a `}%%`. That there is none is searched for only once. */
+  private directiveEnd(index: number): number | undefined {
+    if (this.unclosed) return undefined;
+    for (let at = index; at < this.lines.length; at++) {
+      if (this.lines[at]!.includes('}%%')) return at;
+    }
+    this.unclosed = true;
+    return undefined;
+  }
+
+  /** The end of a statement, after which only a comment may stand on the line. */
   private end(cursor: Cursor): void {
-    if (cursor.done()) return;
-    if (cursor.take('%%{')) this.skipDirective(cursor);
-    else if (!cursor.take('%%')) cursor.fail('Unexpected text');
+    if (!cursor.done() && !cursor.take('%%')) cursor.fail('Unexpected text');
   }
 
   private failAtEnd(problem: string): never {
@@ -327,12 +368,12 @@ class Reader {
       this.reference(cursor);
       cursor.space();
       this.found.add(cursor.keyword('href') ? 'links' : 'callbacks');
-    } else if (cursor.take('accTitle')) {
-      this.title = this.accessibility(cursor);
-    } else if (cursor.take('accDescr')) {
-      cursor.space();
-      if (cursor.take('{')) this.description = this.block(cursor);
-      else this.description = this.accessibility(cursor);
+    } else if (cursor.match(ACC_TITLE)) {
+      this.title = clean(cursor.rest());
+    } else if (cursor.match(ACC_DESCR)) {
+      this.description = clean(cursor.rest());
+    } else if (cursor.match(ACC_DESCR_BLOCK)) {
+      this.description = this.block(cursor);
     } else if (cursor.match(HIDE_EMPTY_MEMBERS)) {
       this.found.add('settings');
       this.end(cursor);
@@ -341,25 +382,21 @@ class Reader {
     }
   }
 
-  private accessibility(cursor: Cursor): string {
-    cursor.space();
-    if (!cursor.take(':')) cursor.fail('A ":" is expected');
-    return clean(cursor.rest());
-  }
-
   /** The text between `accDescr {` and `}`, on as many lines as it takes. */
   private block(first: Cursor): string {
     const parts: string[] = [];
-    let part = first.rest();
+    let cursor = first;
     while (true) {
-      const close = part.indexOf('}');
+      const close = cursor.text.indexOf('}', cursor.at);
       if (close >= 0) {
-        parts.push(part.slice(0, close));
+        parts.push(cursor.text.slice(cursor.at, close));
+        cursor.at = close + 1;
+        this.end(cursor);
         return clean(parts.join('\n'));
       }
-      parts.push(part);
+      parts.push(cursor.rest());
       if (this.next >= this.lines.length) this.failAtEnd('The "}" of "accDescr" is missing');
-      part = this.lines[this.next++]!.trim();
+      cursor = this.load();
     }
   }
 
@@ -503,11 +540,8 @@ class Reader {
         }
       }
       if (this.next >= this.lines.length) this.failAtEnd('The "}" of a class is missing');
-      cursor = new Cursor(this.lines[this.next]!, ++this.next);
-      if (cursor.take('%%{')) {
-        this.skipDirective(cursor);
-        cursor.rest();
-      } else if (cursor.take('%%')) cursor.rest();
+      cursor = this.load();
+      if (cursor.take('%%')) cursor.rest();
     }
   }
 
@@ -624,9 +658,8 @@ class Reader {
     while (!part.includes('"')) {
       parts.push(part);
       if (this.next >= this.lines.length) cursor.fail('The closing quote is missing', start);
-      part = this.lines[this.next]!;
-      last = new Cursor(part, ++this.next);
-      last.at = 0;
+      last = this.load();
+      part = last.text;
     }
     const close = part.indexOf('"');
     parts.push(part.slice(0, close));

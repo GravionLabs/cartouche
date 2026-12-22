@@ -232,6 +232,43 @@ describe('readClassDiagramMermaid', () => {
     expect(notes).toEqual(['Settings of Mermaid are left out.']);
   });
 
+  it.each([
+    ['before the header', '%%{init: {"theme":"dark"}}%% classDiagram\nA --> B : x\nA : +y'],
+    ['of two lines before it', '%%{init: {\n"theme":"dark"}}%% classDiagram\nA --> B : x\nA : +y'],
+    ['before a statement', 'classDiagram\n%%{wrap}%% A --> B : x\nA : +y'],
+    ['of two lines before it', 'classDiagram\n%%{init: {\n}}%% A --> B : x\nA : +y'],
+    ['within a statement', 'classDiagram\nA %%{wrap}%% --> %%{wrap}%% B : x\nA : +y'],
+    ['after a label and a member', 'classDiagram\nA --> B : x %%{wrap}%%\nA : +y %%{wrap}%%'],
+    ['before a member', 'classDiagram\nA --> B : x\nclass A {\n%%{wrap}%% +y\n}'],
+    ['of two lines before it', 'classDiagram\nA --> B : x\nclass A {\n%%{init: {\n}}%% +y\n}'],
+    ['after the brace', 'classDiagram\nA --> B : x\nclass A { %%{wrap}%%\n+y\n}'],
+    ['in a comment', 'classDiagram\n%% c %%{init: {\n}}%%\nA --> B : x\nA : +y'],
+  ])('reads on after a directive %s', async (_, text) => {
+    await mermaid.parse(text);
+    const { model, notes } = readClassDiagramMermaid(text, { name: 'shop' });
+    expect(model).toStrictEqual(read('A --> B : x', 'A : +y').model);
+    expect(notes).toContain('Settings of Mermaid are left out.');
+  });
+
+  it('takes a directive without an end in a comment as text', () => {
+    expect(read('%% see %%{init', 'A -- B').model).toStrictEqual(read('A -- B').model);
+  });
+
+  it.each(['accTitleX', 'accDescrX', 'accTitle', 'accDescr'])(
+    'reads a class with the name %s',
+    async (name) => {
+      const { model } = await readValid(`${name} --> B`);
+      expect(model.classes.map((c) => c.name)).toEqual([name, 'B']);
+      expect(model.relations).toHaveLength(1);
+    },
+  );
+
+  it('takes spaces before the ":" and "{" of the title and the description', async () => {
+    const { model } = await readValid('accTitle : T', 'accDescr  { a }', 'class A');
+    expect(model).toMatchObject({ name: 'T', description: 'a' });
+    expect((await readValid('accDescr : b', 'class A')).model.description).toBe('b');
+  });
+
   it.each(['class A[ "x" ]', 'class A["x" ]', 'class A[ "x"]', 'class A[\t"x"\t]'])(
     'skips the spaces around the label in %j',
     async (line) => {
@@ -378,6 +415,10 @@ describe('readClassDiagramMermaid', () => {
     ['classDiagram\n  direction LR up', 2, 16],
     ['classDiagram\n  A -- B % c', 2, 10],
     ['classDiagram\n  A -- B %%{init', 2, 1],
+    ['classDiagram\n%%{wrap}%% A -- B C', 2, 19],
+    ['classDiagram\n%%{init: {\n}}%% A -- B C', 3, 13],
+    ['classDiagram\naccDescr { a } A --> B', 2, 16],
+    ['classDiagram\naccDescr {\n a\n } A --> B', 4, 4],
   ])('names line and column of the error in %j', (input, line, column) => {
     const error = thrownBy(input);
     expect(error).toBeInstanceOf(DiagramFormatError);
@@ -601,6 +642,8 @@ describe('Mermaid, property-based', () => {
     ['one relation again and again', 'A -- B\n'.repeat(30_000)],
     ['classifiers', `A : ${'*'.repeat(200_000)}x`],
     ['comments', 'A -- B %% c\n'.repeat(30_000)],
+    ['directives', '%%{a}%% '.repeat(30_000)],
+    ['directives without an end in comments', '%% %%{a\n'.repeat(30_000)],
     ['spaces in a label', `class A[${' '.repeat(200_000)}`],
     ['annotations', `class A ${'<<'.repeat(100_000)}`],
     [
