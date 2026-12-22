@@ -3,6 +3,7 @@
 import { distance, toward, textSize } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect, Size } from '@gravionlabs/cartouche-format';
 import { type Ends, orthogonal } from '../svg/orthogonal';
+import { RectIndex, overlaps } from '../svg/rect-index';
 import type { ClassDiagramLayout } from './layout';
 import { CLASS_MARKERS, CLASS_RELATION_STYLES } from './markers';
 import type { ClassDiagram, Relation } from './model';
@@ -57,6 +58,7 @@ export function drawClassRelations(
     const key = pairOf(relation);
     pairs.set(key, [...(pairs.get(key) ?? []), relation]);
   }
+  const obstacles = new RectIndex(cards);
   const relations = known.map((relation) => {
     const route = layout.routes.get(relation.id)!;
     const pair = pairs.get(pairOf(relation))!;
@@ -69,7 +71,7 @@ export function drawClassRelations(
             route[route.length - 1]!,
             rect(relation.from),
             rect(relation.to),
-            cards,
+            obstacles,
             (pair.indexOf(relation) - (pair.length - 1) / 2) * PARALLEL_GAP,
             straightEnds(relation),
           );
@@ -129,19 +131,14 @@ function besideLine(points: readonly Point[], size: Size): Place[] {
   return places;
 }
 
-const overlaps = (a: Rect, b: Rect): boolean =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-
-const clearOf = (rects: readonly Rect[]) => (place: Place) =>
-  !rects.some((rect) => overlaps(place.box, rect));
+const clearOf =
+  (...rects: readonly RectIndex[]) =>
+  (place: Place) =>
+    !rects.some((index) => index.overlaps(place.box));
 
 /** The first place clear of `taken` and of the lines; else the first one clear of `taken`. */
-function freeOf(
-  places: readonly Place[],
-  taken: readonly Rect[],
-  lines: readonly Rect[],
-): Place | undefined {
-  return places.find(clearOf([...taken, ...lines])) ?? places.find(clearOf(taken));
+function freeOf(places: readonly Place[], taken: RectIndex, lines: RectIndex): Place | undefined {
+  return places.find(clearOf(taken, lines)) ?? places.find(clearOf(taken));
 }
 
 /**
@@ -153,18 +150,21 @@ function relationTexts(
   routed: ClassRelationDrawing['relations'],
   cards: readonly Rect[],
 ): RelationText[] {
-  const segments = routed.flatMap(({ points }) =>
-    points.slice(1).map((b, i) => {
+  const segments = new RectIndex();
+  for (const { points } of routed) {
+    points.slice(1).forEach((b, i) => {
       const a = points[i]!;
-      return {
+      segments.add({
         x: Math.min(a.x, b.x),
         y: Math.min(a.y, b.y),
         width: Math.abs(a.x - b.x),
         height: Math.abs(a.y - b.y),
-      };
-    }),
-  );
-  const taken = [...cards];
+      });
+    });
+  }
+  // The cards and the texts that have their place; the texts on their own, too.
+  const taken = new RectIndex(cards);
+  const placed = new RectIndex();
   const texts: RelationText[] = [];
 
   // First, as they have to stay at their ends.
@@ -179,7 +179,8 @@ function relationTexts(
       const line = value.replace(/\s+/g, ' ');
       const places = besideEnd(textSize(line), end, next);
       const place = freeOf(places, taken, segments) ?? places[0]!;
-      taken.push(place.box);
+      taken.add(place.box);
+      placed.add(place.box);
       const { x, y, anchor, box } = place;
       texts.push({ relationId: relation.id, role, text: line, x, y, anchor, box });
     }
@@ -205,10 +206,11 @@ function relationTexts(
     let place = onLine;
     if (hides || !clearOf(taken)(onLine)) {
       const beside = besideLine(points, size);
-      const clearOfTexts = clearOf(texts.map(({ box }) => box));
-      place = freeOf(beside, taken, segments) ?? [onLine, ...beside].find(clearOfTexts) ?? onLine;
+      place =
+        freeOf(beside, taken, segments) ?? [onLine, ...beside].find(clearOf(placed)) ?? onLine;
     }
-    taken.push(place.box);
+    taken.add(place.box);
+    placed.add(place.box);
     const { box } = place;
     const { x: atX, y: atY } = place;
     texts.push({
