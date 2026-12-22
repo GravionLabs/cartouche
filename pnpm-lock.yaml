@@ -267,6 +267,9 @@ importers:
       '@gravionlabs/cartouche-format':
         specifier: workspace:*
         version: link:../../packages/format
+      '@gravionlabs/cartouche-uml':
+        specifier: workspace:*
+        version: link:../../packages/uml
       '@gravionlabs/helix-app':
         specifier: ^23.9.0
         version: 23.10.2(@angular/cdk@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/forms@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(rxjs@7.8.2))(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@gravionlabs/helix-ui@23.10.2(118a3c50df5dc23fb8ebf0df4277b91c))
@@ -359,6 +362,9 @@ importers:
       '@gravionlabs/cartouche-format':
         specifier: workspace:*
         version: link:../format
+      '@gravionlabs/cartouche-uml':
+        specifier: workspace:*
+        version: link:../uml
       '@lezer/highlight':
         specifier: ^1.2.5
         version: 1.2.5

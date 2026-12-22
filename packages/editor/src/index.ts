@@ -1,7 +1,7 @@
 export { Canvas } from './canvas/canvas';
-export { CanvasNodeTemplate } from './canvas/canvas-node-template';
-export type { CanvasNodeContext } from './canvas/canvas-node-template';
-export type { CanvasConnection, CanvasNode } from './canvas/canvas-model';
+export { CanvasGroupTemplate, CanvasNodeTemplate } from './canvas/canvas-node-template';
+export type { CanvasGroupContext, CanvasNodeContext } from './canvas/canvas-node-template';
+export type { CanvasConnection, CanvasGroup, CanvasMove, CanvasNode } from './canvas/canvas-model';
 export {
   DocumentRegistry,
   type OpenContent,
@@ -20,6 +20,7 @@ export {
 export { DocumentView, Selection, type Viewport } from './documents/view-state';
 export { HOST } from './host/host-token';
 export { AppErrorHandler, AppErrors, type AppError } from './shell/app-errors';
+export { classDiagramEditor } from './kinds/class/class-diagram-editor';
 export { DocumentFiles, type FileMessage } from './shell/document-files';
 export { DocumentMessages } from './shell/document-messages';
 export { ErrorBanner } from './shell/error-banner';

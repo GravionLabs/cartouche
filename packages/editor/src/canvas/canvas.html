@@ -1,7 +1,18 @@
-<f-flow fDraggable (fFullRendered)="onRendered()" (fSelectionChange)="onSelectionChange($event)">
+<f-flow
+  fDraggable
+  [attr.aria-label]="label()"
+  [fCreateConnectionTrigger]="noNewConnection"
+  [fDropToGroup]="false"
+  (fFullRendered)="onRendered()"
+  (fSelectionChange)="onSelectionChange($event)"
+  (fMoveNodes)="onMove($event)"
+  (fDeleteSelected)="onDelete($event)"
+>
   <f-background>
     <f-circle-pattern />
   </f-background>
+  <f-line-alignment />
+  <f-selection-area />
   <f-canvas fZoom [fZoomMinimum]="0.05" [fZoomMaximum]="2">
     @for (connection of connections(); track connection.id) {
       <f-connection
@@ -11,14 +22,37 @@
         [fBehavior]="behavior"
       />
     }
+    @for (group of groups(); track group.id) {
+      <div
+        fGroup
+        fDragHandle
+        tabindex="0"
+        (pointerdown)="pointerOnGroup = true"
+        (pointerup)="pointerOnGroup = false"
+        (pointercancel)="pointerOnGroup = false"
+        (focus)="onGroupFocus(group.id)"
+        [fGroupId]="group.id"
+        [fGroupPosition]="group.position"
+        [fGroupSize]="group.size"
+        [attr.aria-label]="group.label"
+      >
+        @if (groupTemplate(); as content) {
+          <ng-container *ngTemplateOutlet="content.template; context: { $implicit: group }" />
+        }
+      </div>
+    }
     @for (node of nodes(); track node.id) {
       <div
         fNode
+        fDragHandle
         fConnector
         fConnectorType="source-target"
         [fConnectorId]="node.id"
         [fNodeId]="node.id"
+        (pointerdown)="onNodePointerDown(node.id, $event)"
+        [fNodeParentId]="detached().has(node.id) ? null : node.parentId"
         [fNodePosition]="node.position"
+        [attr.aria-label]="node.label"
       >
         @if (nodeTemplate(); as content) {
           <ng-container *ngTemplateOutlet="content.template; context: { $implicit: node }" />
@@ -26,4 +60,7 @@
       </div>
     }
   </f-canvas>
+  @if (!isEmpty()) {
+    <f-minimap class="cx-minimap" [fMinSize]="2000" />
+  }
 </f-flow>
