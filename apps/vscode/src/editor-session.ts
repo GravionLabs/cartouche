@@ -1,0 +1,143 @@
+// Follows Ariadne (https://github.com/GravionLabs/ariadne): apps/vscode/src/editor-session.ts at
+// commit 58d8016414153d1d95d87b334252690f5e75b6d6.
+
+import {
+  type FailureCode,
+  type HostMessage,
+  parseEditorMessage,
+  PROTOCOL_VERSION,
+  type Question,
+} from '@gravionlabs/cartouche-editor-protocol';
+
+export interface TextState {
+  readonly text: string;
+  readonly version: number;
+}
+
+/** The text document behind one editor, as far as a session needs it. */
+export interface SessionDocument {
+  read(): TextState;
+  /** Replaces the whole text, in one undo step; resolves to whether it was applied. */
+  replace(text: string): PromiseLike<boolean>;
+}
+
+/** The webview and the window around it, as far as a session needs them. */
+export interface SessionView {
+  post(message: HostMessage): void;
+  confirm(question: Question): PromiseLike<string | null>;
+  copy(text: string): PromiseLike<void>;
+}
+
+type Reply = HostMessage extends infer M ? (M extends HostMessage ? Omit<M, 'v'> : never) : never;
+
+/**
+ * One open diagram: what goes between a text document and the editor in its webview. The document is
+ * the source of truth. An edit of the editor is applied only to the version it was made on, so one
+ * that is late or arrives twice changes nothing. Changes the document gets from anywhere else are
+ * sent to the webview.
+ */
+export class EditorSession {
+  private queue: Promise<unknown> = Promise.resolve();
+  /** The edit that is being applied. */
+  private applying: TextState | undefined;
+
+  constructor(
+    private readonly document: SessionDocument,
+    private readonly view: SessionView,
+  ) {}
+
+  /** A message from the webview; anything that is not part of the protocol is ignored. */
+  receive(data: unknown): void {
+    const message = parseEditorMessage(data);
+    if (!message) return;
+    const { id } = message;
+    switch (message.type) {
+      // In the queue, so that a text read after an edit has it.
+      case 'read':
+        this.enqueue(id, async () => this.post({ type: 'document', id, ...this.document.read() }));
+        break;
+      case 'edit':
+        this.enqueue(id, () => this.edit(id, message.text, message.version));
+        break;
+      // Not in the queue: a question that waits for the user must not hold up the edits.
+      case 'confirm':
+        void this.answer(id, async () =>
+          this.post({ type: 'answer', id, answer: await this.view.confirm(message.question) }),
+        );
+        break;
+      case 'copy':
+        void this.answer(id, async () => {
+          await this.view.copy(message.text);
+          this.post({ type: 'copied', id });
+        });
+        break;
+    }
+  }
+
+  /** The text of the document changed, by whom ever. */
+  documentChanged(): void {
+    const { text, version } = this.document.read();
+    const own = this.applying;
+    // The answer to the edit that is being applied tells the editor.
+    if (own && version === own.version + 1 && lines(text) === lines(own.text)) return;
+    this.post({ type: 'changed', text, version });
+  }
+
+  /** Resolves when the edits received so far are answered. */
+  async idle(): Promise<void> {
+    await this.queue;
+  }
+
+  private async edit(id: string, text: string, version: number): Promise<void> {
+    const before = this.document.read();
+    if (before.version !== version) {
+      this.fail(id, 'changed-on-disk', 'The document changed.');
+      return;
+    }
+    if (lines(before.text) !== lines(text)) {
+      this.applying = { text, version };
+      let applied: boolean;
+      try {
+        applied = await this.document.replace(text);
+      } finally {
+        this.applying = undefined;
+      }
+      if (!applied) {
+        const changed = this.document.read().version !== version;
+        this.fail(
+          id,
+          changed ? 'changed-on-disk' : 'denied',
+          changed ? 'The document changed.' : 'VS Code did not apply the change.',
+        );
+        return;
+      }
+    }
+    this.post({ type: 'document', id, ...this.document.read() });
+  }
+
+  private enqueue(id: string, work: () => Promise<void>): void {
+    this.queue = this.queue.then(() => this.answer(id, work));
+  }
+
+  /** Runs what answers a request, and answers with the failure if it does not work. */
+  private async answer(id: string, work: () => Promise<void>): Promise<void> {
+    try {
+      await work();
+    } catch (error) {
+      this.fail(id, 'other', error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  private fail(id: string, code: FailureCode, message: string): void {
+    this.post({ type: 'failed', id, code, message });
+  }
+
+  private post(message: Reply): void {
+    this.view.post({ v: PROTOCOL_VERSION, ...message } as HostMessage);
+  }
+}
+
+/** With `\n` alone: VS Code writes the line breaks of the document. */
+function lines(text: string): string {
+  return text.replace(/\r\n?/g, '\n');
+}

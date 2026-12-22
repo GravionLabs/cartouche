@@ -1,0 +1,21 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--h-font-family-sans);
+  color: var(--h-text-color);
+  background: var(--h-surface-panel);
+}
+
+cxv-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+cxv-root cx-session-editor {
+  flex: 1;
+  min-height: 0;
+}

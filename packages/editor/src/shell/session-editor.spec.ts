@@ -193,6 +193,16 @@ describe('SessionEditor', () => {
     expect(session.edits[1]).toEqual({ text: text('T', 'a', 'b', 'c', 'd'), version: 2 });
   });
 
+  it('sends a waiting change at once when the window loses the focus', async () => {
+    await start(text('T', 'a'));
+
+    add('b');
+    await settle(0);
+    window.dispatchEvent(new Event('blur'));
+
+    expect(session.edits).toEqual([{ text: text('T', 'a', 'b'), version: 1 }]);
+  });
+
   it('sends no edit for a change that was taken back before it was sent', async () => {
     await start(text('T', 'a'));
 

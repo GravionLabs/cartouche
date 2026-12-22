@@ -1,7 +1,7 @@
 // Copied and adapted from Ariadne (https://github.com/GravionLabs/ariadne):
 // apps/web/src/app/editor/code-editor.ts.
 
-import { InjectionToken } from '@angular/core';
+import { CSP_NONCE, inject, InjectionToken } from '@angular/core';
 import type { SourceRange } from '@gravionlabs/cartouche-format';
 
 /** The text editor of the source panel. Hides the library, so that tests can do without it. */
@@ -27,6 +27,8 @@ export interface CodeEditorOptions {
   /** The user moved the cursor without changing the text (1-based). */
   onCursor(line: number, column: number): void;
   onBlur(): void;
+  /** The nonce for the styles the editor adds to the page. */
+  readonly nonce?: string;
 }
 
 export type CodeEditorFactory = (
@@ -37,8 +39,14 @@ export type CodeEditorFactory = (
 /** Creates the editor; CodeMirror is loaded with the first one. */
 export const CODE_EDITOR_FACTORY = new InjectionToken<CodeEditorFactory>('CodeEditorFactory', {
   providedIn: 'root',
-  factory: () => (parent, options) =>
-    import('./codemirror-editor').then((m) => m.createCodeMirrorEditor(parent, options)),
+  factory: () => {
+    // A page with a content security policy lets in only styles with its nonce (the webview of VS Code).
+    const nonce = inject(CSP_NONCE, { optional: true }) ?? undefined;
+    return (parent, options) =>
+      import('./codemirror-editor').then((m) =>
+        m.createCodeMirrorEditor(parent, { ...options, nonce }),
+      );
+  },
 });
 
 /**

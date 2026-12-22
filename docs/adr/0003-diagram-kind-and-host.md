@@ -153,7 +153,7 @@ The sync (`documents/session-sync.ts`) keeps to these rules, as a mistake damage
 
 - A text of the host that is older than, or as old as, the one known changes nothing.
 - A newer text replaces the model. The selection stays as far as its elements exist. A change the host has not got by then is dropped and the user is told.
-- A change is sent after a pause of 300 ms, one `edit` at a time, with the version it was made on. A modifier key sends it at once, so that the host has it before it saves or undoes.
+- A change is sent after a pause of 300 ms, one `edit` at a time, with the version it was made on. A modifier key sends it at once, so that the host has it before it saves or undoes, and so does losing the focus, as a webview is closed without notice.
 - A refused edit is never sent again: the editor reads the document and takes it over.
 - A text that cannot be read is shown as a finding with its line instead of the diagram, and nothing is sent until it can be read again.
 

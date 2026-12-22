@@ -3,3 +3,5 @@ import '@gravionlabs/cartouche-uml';
 import '@gravionlabs/cartouche-editor'; // forbidden
 import '@gravionlabs/cartouche-editor-protocol';
 import '@gravionlabs/cartouche'; // forbidden
+import 'vscode';
+import '@angular/core'; // forbidden

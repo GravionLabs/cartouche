@@ -1,0 +1,140 @@
+import { type HostMessage, PROTOCOL_VERSION } from '@gravionlabs/cartouche-editor-protocol';
+import { EditorSession, type SessionDocument } from './editor-session';
+
+const v = PROTOCOL_VERSION;
+
+/** A document as VS Code keeps it, with CRLF if asked for. */
+function fake(text = 'one', eol = '\n') {
+  const posted: HostMessage[] = [];
+  const state = { text, version: 1, writable: true, undo: [] as string[] };
+  let before: () => void = () => {};
+  const change = (next: string) => {
+    state.text = next;
+    state.version++;
+    session.documentChanged();
+  };
+  const document: SessionDocument = {
+    read: () => ({ text: state.text, version: state.version }),
+    replace: async (next) => {
+      const { version } = state;
+      before();
+      if (!state.writable || state.version !== version) return false;
+      state.undo.push(state.text);
+      change(next.replace(/\r\n?|\n/g, eol));
+      return true;
+    },
+  };
+  const session = new EditorSession(document, {
+    post: (message) => posted.push(message),
+    confirm: async () => null,
+    copy: async () => {
+      throw new Error('no clipboard');
+    },
+  });
+  const edit = async (id: string, next: string, version: number) => {
+    session.receive({ v, type: 'edit', id, text: next, version });
+    await session.idle();
+  };
+  return {
+    session,
+    state,
+    posted,
+    change,
+    edit,
+    beforeApply: (run: () => void) => (before = run),
+  };
+}
+
+describe('EditorSession', () => {
+  it('applies an edit on its version, in one undo step, and does not echo it', async () => {
+    const { edit, state, posted } = fake();
+    await edit('a', 'two', 1);
+
+    expect(state.text).toBe('two');
+    expect(state.undo).toEqual(['one']);
+    expect(posted).toEqual([{ v, type: 'document', id: 'a', text: 'two', version: 2 }]);
+  });
+
+  it('never applies an edit made on an older version', async () => {
+    const { edit, change, state, posted } = fake();
+    change('theirs');
+    posted.length = 0;
+
+    await edit('a', 'mine', 1);
+
+    expect(state.text).toBe('theirs');
+    expect(posted).toMatchObject([{ type: 'failed', id: 'a', code: 'changed-on-disk' }]);
+  });
+
+  it('changes nothing when an edit arrives twice', async () => {
+    const { session, state, change } = fake();
+    const message = { v, type: 'edit', id: 'a', text: 'mine', version: 1 };
+    session.receive(message);
+    await session.idle();
+    change('newer');
+    session.receive(message);
+    await session.idle();
+
+    expect(state.text).toBe('newer');
+  });
+
+  it('reports a change that came while the edit was on its way', async () => {
+    const { edit, change, beforeApply, state, posted } = fake();
+    beforeApply(() => change('theirs'));
+
+    await edit('a', 'mine', 1);
+
+    expect(state.text).toBe('theirs');
+    expect(posted).toMatchObject([
+      { type: 'changed', text: 'theirs', version: 2 },
+      { type: 'failed', code: 'changed-on-disk' },
+    ]);
+  });
+
+  it('answers an edit that VS Code does not apply', async () => {
+    const { edit, state, posted } = fake();
+    state.writable = false;
+
+    await edit('a', 'mine', 1);
+
+    expect(posted).toMatchObject([{ type: 'failed', code: 'denied' }]);
+  });
+
+  it('leaves a document with CRLF as it is when the edit says the same', async () => {
+    const { edit, state, posted } = fake('a\r\nb\r\n', '\r\n');
+
+    await edit('a', 'a\nb\n', 1);
+    expect(state.undo).toEqual([]);
+
+    await edit('b', 'a\nc\n', 1);
+    expect(state.text).toBe('a\r\nc\r\n');
+    expect(posted.map((message) => message.type)).toEqual(['document', 'document']);
+  });
+
+  it('answers a read after the edits before it', async () => {
+    const { session, posted } = fake();
+    session.receive({ v, type: 'edit', id: 'a', text: 'two', version: 1 });
+    session.receive({ v, type: 'read', id: 'b' });
+    await session.idle();
+
+    expect(posted[1]).toEqual({ v, type: 'document', id: 'b', text: 'two', version: 2 });
+  });
+
+  it('reports the changes of others', () => {
+    const { change, posted } = fake();
+    change('theirs');
+
+    expect(posted).toEqual([{ v, type: 'changed', text: 'theirs', version: 2 }]);
+  });
+
+  it('ignores what is not part of the protocol, and answers a failure', async () => {
+    const { session, posted } = fake();
+    session.receive({ type: 'edit', text: 'x' });
+    session.receive({ v, type: 'copy', id: 'a', text: 'x' });
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+
+    expect(posted).toEqual([
+      { v, type: 'failed', id: 'a', code: 'other', message: 'no clipboard' },
+    ]);
+  });
+});

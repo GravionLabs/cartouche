@@ -99,6 +99,7 @@ export function createCodeMirrorEditor(
     state: EditorState.create({
       doc: options.text,
       extensions: [
+        ...(options.nonce ? [EditorView.cspNonce.of(options.nonce)] : []),
         lineNumbers(),
         lintGutter(),
         highlightActiveLineGutter(),

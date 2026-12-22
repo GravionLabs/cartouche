@@ -101,9 +101,13 @@ export class SessionEditor {
       this.sync.typed()?.flush();
       this.sync.flush();
     };
-    this.document.defaultView?.addEventListener('pagehide', leave);
+    // A webview is closed without notice; it loses the focus before that.
+    const view = this.document.defaultView;
+    view?.addEventListener('pagehide', leave);
+    view?.addEventListener('blur', leave);
     inject(DestroyRef).onDestroy(() => {
-      this.document.defaultView?.removeEventListener('pagehide', leave);
+      view?.removeEventListener('pagehide', leave);
+      view?.removeEventListener('blur', leave);
       this.sync.close();
     });
   }

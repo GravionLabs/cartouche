@@ -16,8 +16,7 @@ The stack, the packages and the allowed imports are decided in [ADR 0001](docs/a
 | `packages/editor-protocol/` | planned: messages between the VS Code extension and its webview |
 | `packages/viewer/` | the read-only custom element `<cartouche-diagram>`; no framework, only its Angular wrapper in `src/angular/` |
 | `packages/cartouche/` | the published package `@gravionlabs/cartouche` and the command `cartouche` |
-| `apps/web/`, `apps/desktop/`, `apps/site/` | the web app, the desktop app ([Tauri](docs/desktop.md)), the public site |
-| `apps/vscode/` | planned: the VS Code extension |
+| `apps/web/`, `apps/vscode/`, `apps/desktop/`, `apps/site/` | the web app, the [extension](apps/vscode/DEVELOPING.md), the desktop app ([Tauri](docs/desktop.md)), the public site |
 | `samples/` | diagrams to start from, listed by the new dialog and the site; a new one is also added to the `samples.ts` of its kind in `packages/editor/src/kinds/` |
 | `skills/cartouche/`, `.claude-plugin/` | the skill for coding agents and the Claude Code plugin; a change of a format or of the command changes the skill |
 | `lint/` | own lint rules; `lint-probe/` proves that they hold |
@@ -40,6 +39,7 @@ Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
 | `pnpm lint` | oxlint, then the lint probe |
 | `pnpm typecheck`, `pnpm build`, `pnpm test` | run in every package that has the script |
 | `pnpm --filter @gravionlabs/cartouche-web e2e` | the [browser tests](apps/web/e2e/) against the built app (`pnpm build` first); once before: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium` |
+| `pnpm --filter cartouche-vscode e2e` | the tests of the extension in a real VS Code (`pnpm build` first); Linux with `xvfb-run`, elsewhere [see here](apps/vscode/DEVELOPING.md) |
 | `pnpm --filter @gravionlabs/cartouche-web capture` | takes the [pictures of the guide](docs/images/guide/) anew with [a script](apps/web/capture/); needs the Chromium of the browser tests, and `ffmpeg` for the GIF, which is skipped without it |
 | `pnpm perf` | the benchmarks (`*.perf.ts`) against [their budgets](docs/specs/performance-budgets.md); `pnpm test` does not run them |
 | `pnpm --filter @gravionlabs/cartouche-format test` | the tests of one package |
