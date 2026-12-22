@@ -2,7 +2,7 @@
 
 Press `?` in the editor, or use the button with the keyboard in the bottom toolbar, to see this list. On macOS, Cmd replaces Ctrl and Option replaces Alt.
 
-The column Diagram says where a shortcut works: in every kind of diagram, or only in class diagrams. The dialog lists those of the open diagram.
+The column Diagram says where a shortcut works: in every kind of diagram, or only in class or sequence diagrams. The dialog lists those of the open diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/shortcuts-dark.png">
@@ -22,6 +22,10 @@ A class diagram can be drawn with the keyboard alone, and each step is announced
 ## Moving with the keyboard
 
 In both kinds of diagram `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. While you type a new message, `Enter` adds it and `Esc` ends without one.
+
+## Walking through a sequence diagram
+
+The button Start walkthrough in the toolbar goes through a sequence diagram message by message, for a review or a presentation. The current message and its participants are highlighted, earlier messages stay visible and later ones are faded. Fragments are entered in order and a `loop` runs once; at an `alt` you choose the branch. Nothing can be edited meanwhile. Each step is announced to screen readers.
 
 ## File
 
@@ -65,6 +69,11 @@ In both kinds of diagram `Space` picks up the selected element, the arrow keys m
 | `-` | Zoom out | Outside fields | All |
 | `0` | Fit to screen | Outside fields | All |
 | `F` | Full screen | Outside fields | All |
+| `←` | Walkthrough: previous message | Outside fields | Sequence |
+| `→` | Walkthrough: next message | Outside fields | Sequence |
+| `↑`, `Home` | Walkthrough: go to the start | Outside fields | Sequence |
+| `↓`, `End` | Walkthrough: go to the end | Outside fields | Sequence |
+| `Esc` | End the walkthrough | Outside fields | Sequence |
 
 ## Help
 

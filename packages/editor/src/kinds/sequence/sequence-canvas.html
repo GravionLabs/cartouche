@@ -81,16 +81,18 @@
           <path d="M0 0L16 16M16 0L0 16" />
         </svg>
       }
-      <div
-        class="lifeline-hit"
-        aria-hidden="true"
-        [attr.data-lifeline]="node.id"
-        [style.height.px]="node.lifeline + reach"
-        (pointerdown)="startDrag($event, node.id)"
-        (mousedown)="$event.stopPropagation()"
-        (touchstart)="$event.stopPropagation()"
-      ></div>
-      @if (tools(); as tools) {
+      @if (!walkthrough.active()) {
+        <div
+          class="lifeline-hit"
+          aria-hidden="true"
+          [attr.data-lifeline]="node.id"
+          [style.height.px]="node.lifeline + reach"
+          (pointerdown)="startDrag($event, node.id)"
+          (mousedown)="$event.stopPropagation()"
+          (touchstart)="$event.stopPropagation()"
+        ></div>
+      }
+      @if (walkthrough.active() ? undefined : tools(); as tools) {
         @if (tools.owner === node.id) {
           @for (plus of tools.gaps; track plus.index) {
             <button
@@ -171,7 +173,14 @@
 @if (scene().nodes.length === 0) {
   <p class="empty">This sequence diagram has no participants yet.</p>
 }
-@if (draft(); as link) {
+@for (name of pinned(); track name.id) {
+  <span class="pinned" aria-hidden="true" [style.left.px]="name.x" [style.top.px]="name.y">{{
+    name.name
+  }}</span>
+}
+@if (walkthrough.active()) {
+  <!-- Nothing is edited meanwhile. -->
+} @else if (draft(); as link) {
   <form
     class="actions new-message"
     cxCoversCanvas

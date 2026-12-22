@@ -73,7 +73,7 @@ export interface Scene {
   readonly connections: readonly CanvasConnection[];
 }
 
-const KINDS: Readonly<Record<MessageKind, string>> = {
+export const MESSAGE_WORDS: Readonly<Record<MessageKind, string>> = {
   sync: 'synchronous message',
   async: 'asynchronous message',
   reply: 'reply',
@@ -90,12 +90,27 @@ const PARTICIPANTS: Readonly<Record<ParticipantKind, string>> = {
   database: 'Database',
 };
 
-export function buildScene(diagram: SequenceDiagram): Scene {
+/** How far a walkthrough is. */
+export interface Reached {
+  /** The id of the current message; absent before the first one. */
+  readonly current?: string;
+  /** The ids of the current message and of the earlier ones. */
+  readonly seen: ReadonlySet<string>;
+}
+
+/**
+ * During a walkthrough (`reached`) nothing can be dragged, the current message and its participants
+ * stand out, and what is not reached yet is faded.
+ */
+export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
   const layout = layoutSequenceDiagram(diagram);
   const names = new Map(diagram.participants.map(({ id, name }) => [id, name]));
   // What has no place, because it names something unknown, is not shown.
   const messages = messagesIn(diagram.messages).filter(({ id }) => layout.routes.has(id));
 
+  const current = messages.find(({ id }) => id === reached?.current);
+  const later = (id: string) => !!reached && !reached.seen.has(id);
+  const marked = (name: string, mark: string | false) => (mark ? `${name} ${mark}` : name);
   const frames = fragmentsOf(diagram);
   const groups = frames.map(({ fragment, elementId }): FrameGroup => {
     const box = layout.elements.get(elementId)!;
@@ -109,6 +124,11 @@ export function buildScene(diagram: SequenceDiagram): Scene {
       size: { width: box.width, height: box.height },
       label: [`Fragment ${fragment.fragment}`, ...conditions.map((c) => `[${c}]`)].join(' '),
       draggable: false,
+      className:
+        reached &&
+        [fragment, ...branches].every((b) => messagesIn(b.messages).every((m) => later(m.id)))
+          ? 'cx-walk-later'
+          : undefined,
       operator: fragment.fragment,
       condition: fragment.label,
       dividers: layout.dividers.get(elementId)!.map((line, i) => ({
@@ -127,7 +147,11 @@ export function buildScene(diagram: SequenceDiagram): Scene {
       id,
       position: { x: box.x, y: box.y },
       label: `${PARTICIPANTS[kind]} ${name}, participant ${index + 1} of ${diagram.participants.length}`,
-      className: 'cx-seq-participant',
+      className: marked(
+        'cx-seq-participant',
+        (current?.from === id || current?.to === id) && 'cx-walk-current',
+      ),
+      ...(reached && { draggable: false }),
       ports: [],
       name,
       icon: kind === 'participant' ? undefined : PARTICIPANT_ICONS[kind],
@@ -164,9 +188,13 @@ export function buildScene(diagram: SequenceDiagram): Scene {
       id,
       position: { x: box.x, y: box.y },
       label:
-        `Message ${index + 1} of ${messages.length}: ${text || 'no text'}, ${KINDS[kind]} ` +
+        `Message ${index + 1} of ${messages.length}: ${text || 'no text'}, ${MESSAGE_WORDS[kind]} ` +
         `from ${names.get(from)} to ${names.get(to)}`,
-      className: 'cx-seq-message',
+      className: marked(
+        'cx-seq-message',
+        (id === current?.id && 'cx-walk-current') || (later(id) && 'cx-walk-later'),
+      ),
+      ...(reached && { draggable: false }),
       text,
       textLeft: self ? Math.max(...route.map((point) => point.x)) + 8 - box.x : undefined,
       width: box.width,
@@ -206,6 +234,7 @@ export function buildScene(diagram: SequenceDiagram): Scene {
       sides: { source: source!.side, target: target!.side },
       arrow: style.end === 'arrow' ? 'open' : 'filled',
       dashed: style.dashed,
+      emphasis: message.id === current?.id ? 'current' : later(message.id) ? 'faded' : undefined,
     };
   });
 
@@ -218,7 +247,10 @@ export function buildScene(diagram: SequenceDiagram): Scene {
         id: elementId,
         position: { x: box.x, y: box.y },
         label: `Note at ${names.get(note.on)}: ${note.text}`,
-        className: 'cx-seq-note',
+        className: marked(
+          'cx-seq-note',
+          note.after !== undefined && later(note.after) && 'cx-walk-later',
+        ),
         // No line ends at a note; without ports the canvas would take it for an end.
         ports: [],
         draggable: false,

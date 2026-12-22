@@ -62,7 +62,7 @@ import { CoversCanvas } from './covers-canvas';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from './canvas-node-template';
 import { alongRoute, ROUTED, routedBuilder, sideOf } from './connection-lines';
 import { fitAround, fitPadding, inTheWay } from './fit-padding';
-import { freeArea } from './free-area';
+import { freeArea, nearestFree, shrinkToFree } from './free-area';
 import { GridPreference } from './grid-preference';
 
 /** The radius of the corners of a line with a path. */
@@ -242,6 +242,10 @@ export class Canvas implements OnDestroy {
 
   protected readonly grid = inject(GridPreference);
 
+  private readonly views = signal(0);
+  /** Changes whenever the diagram is panned or zoomed, for what follows it with {@link toView}. */
+  readonly viewChanges = this.views.asReadonly();
+
   private readonly canvas = viewChild.required(FCanvasComponent);
   private readonly zoom = viewChild.required(FZoomDirective);
   private readonly flow = viewChild.required(FFlowComponent);
@@ -373,9 +377,48 @@ export class Canvas implements OnDestroy {
     return scale() < scale(panel) - 1e-6;
   }
 
+  /**
+   * Whether a part of an element, given in canvas coordinates, is outside the view or under a panel.
+   * False while the canvas is not laid out.
+   */
+  isHidden(rect: Rect): boolean {
+    const view = this.element.nativeElement.getBoundingClientRect();
+    if (view.width === 0 || view.height === 0) return false;
+    const from = this.toView(rect);
+    const to = this.toView({ x: rect.x + rect.width, y: rect.y + rect.height });
+    return (
+      from.x < 0 ||
+      from.y < 0 ||
+      to.x > view.width ||
+      to.y > view.height ||
+      this.panelsAt(view, this.controls?.covered() ?? []).some(
+        (p) => from.x < p.x + p.width && to.x > p.x && from.y < p.y + p.height && to.y > p.y,
+      )
+    );
+  }
+
+  /**
+   * The center and top, from the top left corner of the canvas, nearest to `at` where a label of
+   * this size lies under no panel and under none of the `taken` places.
+   */
+  placeClear(
+    size: { readonly width: number; readonly height: number },
+    at: CanvasPoint,
+    taken: readonly Rect[] = [],
+  ): CanvasPoint {
+    const view = this.element.nativeElement.getBoundingClientRect();
+    const panels = this.panelsAt(view, this.controls?.covered() ?? []);
+    return nearestFree(view, [...panels, ...taken], size, at);
+  }
+
   /** The panels Fit keeps clear of, relative to the canvas. */
   private panelsInTheWay(area: DOMRect, except?: Element): Rect[] {
-    return (this.controls?.keptClear(except) ?? []).map((panel) => ({
+    return this.panelsAt(area, this.controls?.keptClear(except) ?? []);
+  }
+
+  /** Panels in the coordinates of the window, relative to the canvas. */
+  private panelsAt(area: DOMRect, panels: readonly DOMRect[]): Rect[] {
+    return panels.map((panel) => ({
       x: panel.left - area.left,
       y: panel.top - area.top,
       width: panel.width,
@@ -404,6 +447,21 @@ export class Canvas implements OnDestroy {
     };
   }
 
+  /** The place of a point of the diagram, from the top left corner of the canvas. */
+  toView({ x, y }: CanvasPoint): CanvasPoint {
+    const canvas = this.canvas();
+    const { position, scaledPosition } = canvas.transform;
+    const scale = canvas.getScale();
+    return {
+      x: position.x + scaledPosition.x + x * scale,
+      y: position.y + scaledPosition.y + y * scale,
+    };
+  }
+
+  protected onViewChange(): void {
+    this.views.update((n) => n + 1);
+  }
+
   /**
    * Reveals the element with this id, by its rectangle in the layout of the document. It waits for
    * what the selection opens, e.g. the inspector, and does nothing if it is selected no more.
@@ -422,16 +480,25 @@ export class Canvas implements OnDestroy {
   /**
    * Centers an element, given in canvas coordinates, in the free area of the view, unless all of it
    * is in view already. What a panel floating over the canvas hides is not in view. Of an element
-   * larger than the free area it shows the top left corner, where the name is.
+   * larger than the free area it shows the top left corner, where the name is, unless `shrink` is
+   * set, which zooms out until a free area holds it.
    */
-  reveal(rect: Rect, animated = true): void {
+  reveal(rect: Rect, animated = true, shrink = false): void {
     const canvas = this.canvas();
     const view = this.element.nativeElement.getBoundingClientRect();
     // Not laid out: there is nothing to judge by.
     if (view.width === 0 || view.height === 0) return;
     const covered = this.controls?.covered() ?? [];
     const { position, scaledPosition } = canvas.transform;
-    const scale = canvas.getScale();
+    let scale = canvas.getScale();
+    const panels = this.panelsAt(view, covered);
+    const factor = shrink
+      ? shrinkToFree(view, panels, { width: rect.width * scale, height: rect.height * scale })
+      : 1;
+    if (factor < 1) {
+      scale *= factor;
+      canvas.transform.scale = scale;
+    }
     const width = rect.width * scale;
     const height = rect.height * scale;
     const left = position.x + scaledPosition.x + rect.x * scale;
@@ -443,7 +510,9 @@ export class Canvas implements OnDestroy {
         view.top + top < panel.bottom &&
         view.top + top + height > panel.top,
     );
+    // A new zoom is drawn only by moving.
     if (
+      factor === 1 &&
       !hidden &&
       left >= 0 &&
       top >= 0 &&
@@ -452,12 +521,6 @@ export class Canvas implements OnDestroy {
     ) {
       return;
     }
-    const panels = covered.map((panel) => ({
-      x: panel.left - view.left,
-      y: panel.top - view.top,
-      width: panel.width,
-      height: panel.height,
-    }));
     const free = freeArea(view, panels, { width, height });
     this.moveTo(
       {
@@ -490,10 +553,11 @@ export class Canvas implements OnDestroy {
    * Reveals an element that was just added, once it is drawn. Without animation: f-flow leaves the
    * lines behind when the view moves while it measures a new layout.
    */
-  revealWhenDrawn(rect: Rect): void {
+  revealWhenDrawn(rect: Rect, shrink = false): void {
     whenDrawn(() => {
       if (this.destroyed) return;
-      this.reveal(rect, false);
+      if (shrink) this.reveal(rect, false, true);
+      else this.reveal(rect, false);
     });
   }
 

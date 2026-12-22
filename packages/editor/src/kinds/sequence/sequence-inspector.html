@@ -1,227 +1,231 @@
-@for (id of key(); track id) {
-  @let now = shown();
-  @switch (now.type) {
-    @case ('participant') {
-      @let p = now.element;
-      <cx-inspector-frame
-        [icon]="icons.participant"
-        kind="Participant"
-        [name]="p.name"
-        closable
-        deleteLabel="Delete participant"
-        (closed)="close()"
-        (deleted)="remove()"
-      >
-        <label class="field">
-          <span>Name</span>
-          <input #name name="name" [value]="p.name" (change)="setParticipantName(p.id, name)" />
-        </label>
-        <label class="field">
-          <span>Kind</span>
-          <select #kind name="kind" (change)="setParticipantKind(p.id, kind.value)">
-            @for (known of participantKinds; track known) {
-              <option [value]="known" [selected]="p.kind === known">{{ known }}</option>
-            }
-          </select>
-        </label>
-      </cx-inspector-frame>
-    }
-    @case ('message') {
-      @let m = now.element;
-      <cx-inspector-frame
-        [icon]="icons.message"
-        kind="Message"
-        [name]="m.text || nameOf(m.from) + ' → ' + nameOf(m.to)"
-        closable
-        deleteLabel="Delete message"
-        (closed)="close()"
-        (deleted)="remove()"
-      >
-        <label class="field">
-          <span>Text</span>
-          <textarea
-            #text
-            name="text"
-            rows="2"
-            [value]="m.text ?? ''"
-            (change)="setMessage(m.id, { text: text.value.trim() })"
-            (keydown.enter)="onTextKey($event)"
-            (keydown.shift.enter)="onTextKey($event)"
-          ></textarea>
-        </label>
-        <label class="field">
-          <span>Kind</span>
-          <select #kind name="kind" (change)="setMessageKind(m.id, kind.value)">
-            @for (known of messageKinds; track known) {
-              <option [value]="known" [selected]="m.kind === known">
-                {{ messageKindNames[known] }}
-              </option>
-            }
-          </select>
-        </label>
-        <label class="check">
-          <input
-            #activate
-            type="checkbox"
-            name="activate"
-            [checked]="m.activate ?? false"
-            (change)="setMessage(m.id, { activate: activate.checked })"
-          />
-          Activates the receiver
-        </label>
-        <div class="pair">
+@if (walkthrough.active()) {
+  <cx-walkthrough-panel />
+} @else {
+  @for (id of key(); track id) {
+    @let now = shown();
+    @switch (now.type) {
+      @case ('participant') {
+        @let p = now.element;
+        <cx-inspector-frame
+          [icon]="icons.participant"
+          kind="Participant"
+          [name]="p.name"
+          closable
+          deleteLabel="Delete participant"
+          (closed)="close()"
+          (deleted)="remove()"
+        >
           <label class="field">
-            <span>From</span>
-            <select #from name="from" (change)="setMessage(m.id, { from: from.value })">
-              @for (p of diagram().participants; track p.id) {
-                <option [value]="p.id" [selected]="m.from === p.id">{{ p.name }}</option>
+            <span>Name</span>
+            <input #name name="name" [value]="p.name" (change)="setParticipantName(p.id, name)" />
+          </label>
+          <label class="field">
+            <span>Kind</span>
+            <select #kind name="kind" (change)="setParticipantKind(p.id, kind.value)">
+              @for (known of participantKinds; track known) {
+                <option [value]="known" [selected]="p.kind === known">{{ known }}</option>
+              }
+            </select>
+          </label>
+        </cx-inspector-frame>
+      }
+      @case ('message') {
+        @let m = now.element;
+        <cx-inspector-frame
+          [icon]="icons.message"
+          kind="Message"
+          [name]="m.text || nameOf(m.from) + ' → ' + nameOf(m.to)"
+          closable
+          deleteLabel="Delete message"
+          (closed)="close()"
+          (deleted)="remove()"
+        >
+          <label class="field">
+            <span>Text</span>
+            <textarea
+              #text
+              name="text"
+              rows="2"
+              [value]="m.text ?? ''"
+              (change)="setMessage(m.id, { text: text.value.trim() })"
+              (keydown.enter)="onTextKey($event)"
+              (keydown.shift.enter)="onTextKey($event)"
+            ></textarea>
+          </label>
+          <label class="field">
+            <span>Kind</span>
+            <select #kind name="kind" (change)="setMessageKind(m.id, kind.value)">
+              @for (known of messageKinds; track known) {
+                <option [value]="known" [selected]="m.kind === known">
+                  {{ messageKindNames[known] }}
+                </option>
+              }
+            </select>
+          </label>
+          <label class="check">
+            <input
+              #activate
+              type="checkbox"
+              name="activate"
+              [checked]="m.activate ?? false"
+              (change)="setMessage(m.id, { activate: activate.checked })"
+            />
+            Activates the receiver
+          </label>
+          <div class="pair">
+            <label class="field">
+              <span>From</span>
+              <select #from name="from" (change)="setMessage(m.id, { from: from.value })">
+                @for (p of diagram().participants; track p.id) {
+                  <option [value]="p.id" [selected]="m.from === p.id">{{ p.name }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              <span>To</span>
+              <select #to name="to" (change)="setMessage(m.id, { to: to.value })">
+                @for (p of diagram().participants; track p.id) {
+                  <option [value]="p.id" [selected]="m.to === p.id">{{ p.name }}</option>
+                }
+              </select>
+            </label>
+          </div>
+        </cx-inspector-frame>
+      }
+      @case ('fragment') {
+        @let f = now.element;
+        <cx-inspector-frame
+          [icon]="icons.fragment"
+          kind="Fragment"
+          [name]="f.label ? f.fragment + ' [' + f.label + ']' : f.fragment"
+          closable
+          deleteLabel="Dissolve fragment"
+          (closed)="close()"
+          (deleted)="remove()"
+        >
+          <label class="field">
+            <span>Operator</span>
+            <select #operator name="operator" (change)="setOperator(now.id, operator.value)">
+              @for (known of fragmentKinds; track known) {
+                <option [value]="known" [selected]="f.fragment === known">{{ known }}</option>
               }
             </select>
           </label>
           <label class="field">
-            <span>To</span>
-            <select #to name="to" (change)="setMessage(m.id, { to: to.value })">
+            <span>Condition</span>
+            <input
+              #label
+              name="label"
+              [value]="f.label ?? ''"
+              (change)="setCondition(now.id, label.value)"
+            />
+          </label>
+          <cx-inspector-section title="Further branches" [count]="f.else?.length">
+            @for (branch of f.else; track $index; let i = $index) {
+              <div class="row">
+                <input
+                  #condition
+                  name="branch"
+                  placeholder="Condition"
+                  [attr.aria-label]="'Condition of branch ' + (i + 2)"
+                  [value]="branch.label ?? ''"
+                  (change)="setBranch(now.id, i, condition.value)"
+                />
+                <button
+                  type="button"
+                  class="icon-button"
+                  [attr.aria-label]="'Remove branch ' + (i + 2) + ' with its messages'"
+                  title="Remove this branch with its messages"
+                  (click)="removeBranch(now.id, i)"
+                >
+                  <cx-icon name="close" />
+                </button>
+              </div>
+            }
+            <button type="button" class="ghost" data-add-branch (click)="addBranch(now.id)">
+              Add branch
+            </button>
+          </cx-inspector-section>
+        </cx-inspector-frame>
+      }
+      @case ('note') {
+        @let n = now.element;
+        <cx-inspector-frame
+          [icon]="icons.note"
+          kind="Note"
+          [name]="n.text"
+          closable
+          deleteLabel="Delete note"
+          (closed)="close()"
+          (deleted)="remove()"
+        >
+          <label class="field">
+            <span>Text</span>
+            <textarea
+              #text
+              name="text"
+              rows="3"
+              [value]="n.text"
+              (change)="setNoteText(now.id, text)"
+            ></textarea>
+          </label>
+          <label class="field">
+            <span>At</span>
+            <select #on name="on" (change)="setNote(now.id, { on: on.value })">
               @for (p of diagram().participants; track p.id) {
-                <option [value]="p.id" [selected]="m.to === p.id">{{ p.name }}</option>
+                <option [value]="p.id" [selected]="n.on === p.id">{{ p.name }}</option>
               }
             </select>
           </label>
-        </div>
-      </cx-inspector-frame>
-    }
-    @case ('fragment') {
-      @let f = now.element;
-      <cx-inspector-frame
-        [icon]="icons.fragment"
-        kind="Fragment"
-        [name]="f.label ? f.fragment + ' [' + f.label + ']' : f.fragment"
-        closable
-        deleteLabel="Dissolve fragment"
-        (closed)="close()"
-        (deleted)="remove()"
-      >
-        <label class="field">
-          <span>Operator</span>
-          <select #operator name="operator" (change)="setOperator(now.id, operator.value)">
-            @for (known of fragmentKinds; track known) {
-              <option [value]="known" [selected]="f.fragment === known">{{ known }}</option>
-            }
-          </select>
-        </label>
-        <label class="field">
-          <span>Condition</span>
-          <input
-            #label
-            name="label"
-            [value]="f.label ?? ''"
-            (change)="setCondition(now.id, label.value)"
-          />
-        </label>
-        <cx-inspector-section title="Further branches" [count]="f.else?.length">
-          @for (branch of f.else; track $index; let i = $index) {
-            <div class="row">
-              <input
-                #condition
-                name="branch"
-                placeholder="Condition"
-                [attr.aria-label]="'Condition of branch ' + (i + 2)"
-                [value]="branch.label ?? ''"
-                (change)="setBranch(now.id, i, condition.value)"
-              />
-              <button
-                type="button"
-                class="icon-button"
-                [attr.aria-label]="'Remove branch ' + (i + 2) + ' with its messages'"
-                title="Remove this branch with its messages"
-                (click)="removeBranch(now.id, i)"
-              >
-                <cx-icon name="close" />
-              </button>
-            </div>
-          }
-          <button type="button" class="ghost" data-add-branch (click)="addBranch(now.id)">
-            Add branch
-          </button>
-        </cx-inspector-section>
-      </cx-inspector-frame>
-    }
-    @case ('note') {
-      @let n = now.element;
-      <cx-inspector-frame
-        [icon]="icons.note"
-        kind="Note"
-        [name]="n.text"
-        closable
-        deleteLabel="Delete note"
-        (closed)="close()"
-        (deleted)="remove()"
-      >
-        <label class="field">
-          <span>Text</span>
-          <textarea
-            #text
-            name="text"
-            rows="3"
-            [value]="n.text"
-            (change)="setNoteText(now.id, text)"
-          ></textarea>
-        </label>
-        <label class="field">
-          <span>At</span>
-          <select #on name="on" (change)="setNote(now.id, { on: on.value })">
-            @for (p of diagram().participants; track p.id) {
-              <option [value]="p.id" [selected]="n.on === p.id">{{ p.name }}</option>
-            }
-          </select>
-        </label>
-        <label class="field">
-          <span>After</span>
-          <select
-            #after
-            name="after"
-            (change)="setNote(now.id, { after: after.value || undefined })"
-          >
-            <option value="" [selected]="!n.after">The start</option>
-            @for (m of messages(); track m.id) {
-              <option [value]="m.id" [selected]="n.after === m.id">{{ m.text || m.id }}</option>
-            }
-          </select>
-        </label>
-      </cx-inspector-frame>
-    }
-    @case ('several') {
-      <cx-inspector-frame
-        [icon]="icons.several"
-        kind="Selection"
-        [name]="now.count + ' elements'"
-        closable
-        deleteLabel="Delete selection"
-        (closed)="close()"
-        (deleted)="remove()"
-      />
-    }
-    @default {
-      <cx-inspector-frame
-        [icon]="icons.diagram"
-        kind="Sequence diagram"
-        [name]="diagram().name"
-        collapsible
-      >
-        <label class="field">
-          <span>Name</span>
-          <input #name name="name" [value]="diagram().name" (change)="setDiagramName(name)" />
-        </label>
-        <label class="field">
-          <span>Description</span>
-          <textarea
-            #description
-            name="description"
-            rows="3"
-            [value]="diagram().description ?? ''"
-            (change)="setDescription(description.value)"
-          ></textarea>
-        </label>
-      </cx-inspector-frame>
+          <label class="field">
+            <span>After</span>
+            <select
+              #after
+              name="after"
+              (change)="setNote(now.id, { after: after.value || undefined })"
+            >
+              <option value="" [selected]="!n.after">The start</option>
+              @for (m of messages(); track m.id) {
+                <option [value]="m.id" [selected]="n.after === m.id">{{ m.text || m.id }}</option>
+              }
+            </select>
+          </label>
+        </cx-inspector-frame>
+      }
+      @case ('several') {
+        <cx-inspector-frame
+          [icon]="icons.several"
+          kind="Selection"
+          [name]="now.count + ' elements'"
+          closable
+          deleteLabel="Delete selection"
+          (closed)="close()"
+          (deleted)="remove()"
+        />
+      }
+      @default {
+        <cx-inspector-frame
+          [icon]="icons.diagram"
+          kind="Sequence diagram"
+          [name]="diagram().name"
+          collapsible
+        >
+          <label class="field">
+            <span>Name</span>
+            <input #name name="name" [value]="diagram().name" (change)="setDiagramName(name)" />
+          </label>
+          <label class="field">
+            <span>Description</span>
+            <textarea
+              #description
+              name="description"
+              rows="3"
+              [value]="diagram().description ?? ''"
+              (change)="setDescription(description.value)"
+            ></textarea>
+          </label>
+        </cx-inspector-frame>
+      }
     }
   }
 }

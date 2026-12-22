@@ -73,7 +73,7 @@ export class FileWatch {
       if (this.watched.get(id) !== watched) return;
       const { model, notes } = store.kind.parse(content);
       if (store.kind.serialize(model) !== store.kind.serialize(store.model())) {
-        store.apply(() => model);
+        store.takeOver(model);
         this.keepSelected(document);
       }
       store.markSaved(store.model(), ref.name, ref);

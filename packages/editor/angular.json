@@ -22,7 +22,8 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "buildTarget": "editor:build",
-            "tsConfig": "tsconfig.json"
+            "tsConfig": "tsconfig.json",
+            "setupFiles": ["src/testing/setup.ts"]
           }
         }
       }

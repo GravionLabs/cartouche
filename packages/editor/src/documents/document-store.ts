@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, InjectionToken } from '@angular/core';
+import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import type { DiagramKind } from '@gravionlabs/cartouche-format';
 // The errors alone: the package as a whole brings YAML and the layout into the first bundle.
 import { DiagramFormatError } from '@gravionlabs/cartouche-format/errors';
@@ -84,14 +84,41 @@ export class DocumentStore<T = unknown> {
   readonly error = computed(() => this.state.error());
   /** Something to tell about the document that is no error. */
   readonly notice = computed(() => this.state.notice());
+  private readonly locks = signal(0);
+  /**
+   * While set, the document is only looked at: no edit and no undo changes its model. Only
+   * {@link takeOver} does.
+   */
+  readonly locked = computed(() => this.locks() > 0);
   readonly dirty = computed(() => this.state.model() !== this.state.saved());
-  readonly canUndo = computed(() => this.state.past().length > 0);
-  readonly canRedo = computed(() => this.state.future().length > 0);
+  readonly canUndo = computed(() => !this.locked() && this.state.past().length > 0);
+  readonly canRedo = computed(() => !this.locked() && this.state.future().length > 0);
+
+  /** Locks the model until the returned function is called; calling it again does nothing. */
+  lock(): () => void {
+    this.locks.update((n) => n + 1);
+    let held = true;
+    return () => {
+      if (held) this.locks.update((n) => n - 1);
+      held = false;
+    };
+  }
 
   /** Applies one edit as one undo step. An edit that returns the model it got records nothing. */
   apply(change: (model: T) => T): void {
+    if (!this.locked()) this.record(change(this.model()));
+  }
+
+  /**
+   * Takes over a model that was changed outside the editor, e.g. in the file or by the host that
+   * owns the document, as one undo step; also while the document is locked.
+   */
+  takeOver(next: T): void {
+    this.record(next);
+  }
+
+  private record(next: T): void {
     const before = this.model();
-    const next = change(before);
     if (next === before) return;
     patchState(this.state, ({ past }) => ({
       model: next,
@@ -107,6 +134,7 @@ export class DocumentStore<T = unknown> {
    * the name of an element just added. An edit that returns the model it got changes nothing.
    */
   amend(change: (model: T) => T): void {
+    if (this.locked()) return;
     const before = this.model();
     const next = change(before);
     if (next === before) return;
@@ -115,6 +143,7 @@ export class DocumentStore<T = unknown> {
   }
 
   undo(): void {
+    if (this.locked()) return;
     const { past, future, model } = this.snapshot();
     if (past.length === 0) return;
     patchState(this.state, {
@@ -127,6 +156,7 @@ export class DocumentStore<T = unknown> {
   }
 
   redo(): void {
+    if (this.locked()) return;
     const { past, future, model } = this.snapshot();
     if (future.length === 0) return;
     patchState(this.state, {
