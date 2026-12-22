@@ -18,6 +18,8 @@ async function read(text: string) {
   await mermaid.parse(text);
   const { db } = (await mermaid.mermaidAPI.getDiagramFromText(text)) as unknown as {
     db: {
+      getAccTitle(): string;
+      getAccDescription(): string;
       LINETYPE: Record<string, number>;
       getActors(): Map<string, { description: string; type: string }>;
       getMessages(): { from?: string; to?: string; message: unknown; type: number }[];
@@ -28,6 +30,8 @@ async function read(text: string) {
     value.replace(/ﬂ°°(\d+)¶ß/g, (_, code: string) => String.fromCharCode(Number(code)));
   const types = new Map(Object.entries(db.LINETYPE).map(([name, type]) => [type, name]));
   return {
+    title: shown(db.getAccTitle()),
+    description: shown(db.getAccDescription()),
     participants: [...db.getActors()].map(([id, a]) => [id, shown(a.description), a.type]),
     statements: db
       .getMessages()
@@ -73,7 +77,7 @@ describe('renderSequenceDiagramMermaid', () => {
 
   it('writes an empty diagram', async () => {
     const text = renderSequenceDiagramMermaid(sequenceDiagramKind.create('A'));
-    expect(text).toBe('sequenceDiagram\n');
+    expect(text).toBe('sequenceDiagram\n  accTitle: A\n  accDescr: An empty sequence diagram.\n');
     await read(text);
   });
 
@@ -185,9 +189,26 @@ describe('renderSequenceDiagramMermaid', () => {
       ],
     });
     expect(text).toBe(
-      'sequenceDiagram\n  participant p0 as A\n  participant p1 as B\n' +
+      'sequenceDiagram\n  accTitle: A\n  accDescr: 2 participants.\n  participant p0 as A\n  participant p1 as B\n' +
         '  note over p0: kept\n  note over p1: last\n',
     );
+    await read(text);
+  });
+
+  it('gives Mermaid the name and the text alternative', async () => {
+    const value = 'a: b; c #d; <e> direction LR style x:#f; %%{g}';
+    const text = renderSequenceDiagramMermaid({
+      ...sequenceDiagramKind.create(`${value}\nname`),
+      description: `${value}\r\ndescription:`,
+    });
+    const { title, description } = await read(text);
+    expect(title).toBe(`${value} name`);
+    expect(description).toBe(`${value} description: An empty sequence diagram.`);
+  });
+
+  it('writes no title for a name of spaces', async () => {
+    const text = renderSequenceDiagramMermaid(sequenceDiagramKind.create(' '));
+    expect(text).not.toContain('accTitle');
     await read(text);
   });
 

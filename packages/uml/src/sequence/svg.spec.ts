@@ -222,10 +222,23 @@ describe('renderSequenceDiagramSvg', () => {
     const svg = sequenceDiagramKind.svg(diagram, { theme: 'dark', idPrefix: 'one-' });
     expect(svg).toBe(renderSequenceDiagramSvg(diagram, { theme: 'dark', idPrefix: 'one-' }));
     const ids = all(svg, '[id]').map((element) => element.id);
-    expect(ids).toHaveLength(2);
+    expect(ids).toHaveLength(4);
     expect(ids.every((id) => id.startsWith('one-'))).toBe(true);
     const references = [...svg.matchAll(/url\(#([^)]*)\)/g)].map(([, id]) => id!);
     expect(references.length).toBeGreaterThan(0);
     expect(references.every((id) => ids.includes(id))).toBe(true);
+  });
+
+  it('has the text alternative as its description, and the root points to both', () => {
+    const svg = renderSequenceDiagramSvg(
+      { ...sequenceDiagramKind.create('A <b>'), description: 'One & "two"\nthree' },
+      { idPrefix: 'one-' },
+    );
+    const root = svg.slice(0, svg.indexOf('\n'));
+    expect(root).toContain('role="img" aria-labelledby="one-title" aria-describedby="one-desc">');
+    expect(svg.split('\n').slice(1, 3)).toEqual([
+      '<title id="one-title">A &lt;b&gt;</title>',
+      '<desc id="one-desc">One &amp; &quot;two&quot; three An empty sequence diagram.</desc>',
+    ]);
   });
 });
