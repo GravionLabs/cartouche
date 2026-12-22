@@ -112,7 +112,7 @@ describe('parseSequenceDiagram', () => {
     ],
     [
       'an unknown kind of fragment',
-      `${HEAD}messages: [{fragment: critical}]`,
+      `${HEAD}messages: [{fragment: neg}]`,
       ['messages', 0, 'fragment'],
       /must be one of alt/,
     ],

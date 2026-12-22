@@ -51,7 +51,7 @@
       "additionalProperties": false,
       "required": ["fragment"],
       "properties": {
-        "fragment": { "enum": ["alt", "opt", "loop", "par", "break"] },
+        "fragment": { "enum": ["alt", "opt", "loop", "par", "break", "critical"] },
         "label": { "type": "string" },
         "messages": { "$ref": "#/$defs/messages" },
         "else": { "type": "array", "items": { "$ref": "#/$defs/branch" } }

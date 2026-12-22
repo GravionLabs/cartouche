@@ -87,10 +87,12 @@ An entry of a list of messages with the field `fragment` is a fragment, any othe
 
 | Field | Required | Value |
 | :-- | :-- | :-- |
-| `fragment` | yes | `alt`, `opt`, `loop`, `par`, `break` |
+| `fragment` | yes | `alt`, `opt`, `loop`, `par`, `break`, `critical` |
 | `label` | no | text, e.g. the condition |
 | `messages` | no | list of messages and fragments |
 | `else` | no | list of further branches, each with `label` and `messages`, both optional |
+
+The first branch of a `critical` fragment is what has to happen; its further branches, under `else` as those of an `alt`, are its options, each with the circumstance it handles as `label`.
 
 ### Note
 
@@ -136,7 +138,7 @@ A diagram that can be read may still have mistakes. They are findings: they name
 | a `reply` has no earlier `sync` message in the other direction | warning | `reply-without-call` | path of the message |
 | a fragment has no message in any of its branches | info | `empty-fragment` | path of the fragment |
 
-The rules look into nested fragments, in the order of the file. The branches of a fragment exclude each other, as those of an `alt` do: each is checked from the state before the fragment, and what follows the fragment comes after every branch. Two exceptions: the branches of a `par` all run and are checked one after the other, and nothing of a `break` counts for what follows it, because it ends the enclosing fragment.
+The rules look into nested fragments, in the order of the file. The branches of a fragment exclude each other, as those of an `alt` do: each is checked from the state before the fragment, and what follows the fragment comes after every branch. Three exceptions: the first branch of a `critical` always runs, and each of its options is checked from the state after it; the branches of a `par` all run and are checked one after the other, and nothing of a `break` counts for what follows it, because it ends the enclosing fragment.
 
 ## Writing
 

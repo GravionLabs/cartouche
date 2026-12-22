@@ -6,3 +6,9 @@ if (!('getClientRects' in Range.prototype)) {
     getBoundingClientRect: () => new DOMRect(),
   });
 }
+
+// Nor elementsFromPoint, which f-flow asks where a line was dropped. It has to be here before any
+// spec file loads: axe-core installs one of its own into a page without it, which throws in jsdom.
+if (!('elementsFromPoint' in document)) {
+  Object.assign(document, { elementsFromPoint: () => [] });
+}
