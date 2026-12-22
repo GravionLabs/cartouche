@@ -1,5 +1,5 @@
-export { Canvas } from './canvas/canvas';
-export { CanvasGroupTemplate, CanvasNodeTemplate } from './canvas/canvas-node-template';
+// The canvas itself is `@gravionlabs/cartouche-editor/canvas`: it brings f-flow, which the start of a
+// program does not need.
 export type { CanvasGroupContext, CanvasNodeContext } from './canvas/canvas-node-template';
 export type {
   CanvasConnection,
@@ -9,7 +9,9 @@ export type {
   CanvasMove,
   CanvasNode,
   CanvasPoint,
+  CanvasPort,
   CanvasRelink,
+  CanvasSide,
   CanvasText,
 } from './canvas/canvas-model';
 export {
@@ -29,8 +31,11 @@ export {
 } from './documents/editor-kind';
 export { DocumentView, Selection, type Viewport } from './documents/view-state';
 export { HOST } from './host/host-token';
+export { AppErrorHandler, AppErrors, type AppError } from './shell/app-errors';
 export { classDiagramEditor } from './kinds/class/class-diagram-editor';
 export { DocumentFiles, type FileMessage } from './shell/document-files';
+export { DocumentMessages } from './shell/document-messages';
+export { ErrorBanner } from './shell/error-banner';
 export {
   Theme,
   THEME_CHOICES,

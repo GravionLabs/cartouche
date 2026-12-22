@@ -125,7 +125,7 @@ export class ClassCanvas {
         id,
         sourceId: from,
         targetId: to,
-        route: points,
+        path: points,
         dashed,
         startMarker: start,
         endMarker: end,

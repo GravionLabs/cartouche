@@ -6,7 +6,7 @@ A UML diagram editor for class and sequence diagrams that are kept in git as sma
 
 [**Website**](https://gravionlabs.github.io/cartouche/) · [**Try the editor**](https://gravionlabs.github.io/cartouche/app/) · [**Guide**](docs/guide/README.md)
 
-**Status: early.** You cannot draw or open a diagram in the app yet. The file formats and much of the logic behind the editor exist and are tested.
+**Status: early.** The web app creates, opens, shows and saves class and sequence diagrams. In a class diagram you can move and delete classes and packages, in a sequence diagram reorder and delete participants and messages. It does not yet show the relations of class diagrams or the fragments and notes of sequence diagrams, and new elements are mostly written in the source panel. The file formats and much of the logic behind the editor exist and are tested.
 
 ## What works today
 
@@ -14,15 +14,15 @@ A UML diagram editor for class and sequence diagrams that are kept in git as sma
 | :-- | :-- |
 | Class diagrams | [file format](docs/specs/class-diagram-format.md), reading and writing, validation, automatic layout, edits of the model, Mermaid and Markdown output |
 | Sequence diagrams | [file format](docs/specs/sequence-diagram-format.md), reading and writing, validation |
-| Editor | building blocks: a canvas, document tabs with undo and redo for each document |
-| Web app | runs locally: an empty editor frame with a light, dark or system theme |
+| Editor | a canvas, document tabs with undo and redo for each document, a source panel, and the editors of class and sequence diagrams |
+| Web app | [online](https://gravionlabs.github.io/cartouche/app/) and local: new, open and save class and sequence diagrams, with a light, dark or system theme |
 
 The logic is in packages of this repository; nothing is published to a package registry.
 
 ## Planned
 
-- editing class diagrams, then sequence diagrams, in the editor;
-- opening and saving files in the browser;
+- more of class diagrams in the editor: relations, and editing classes in the inspector;
+- more of sequence diagrams in the editor: fragments, notes and new messages;
 - SVG output;
 - a command line to check and export diagrams;
 - a VS Code extension and a desktop app.

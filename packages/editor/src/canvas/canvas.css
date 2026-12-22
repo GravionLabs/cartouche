@@ -54,3 +54,33 @@ cx-canvas .f-flow {
   width: 100%;
   height: 100%;
 }
+
+/* A port is a point: the theme's dot, with its size and border, would move the end of the line. */
+cx-canvas .f-node .f-connector.cx-port {
+  position: absolute;
+  width: 2px !important;
+  height: 2px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: -1px 0 0 -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  opacity: 0;
+  pointer-events: none;
+}
+
+cx-canvas .cx-dashed .f-connection-path {
+  stroke-dasharray: 6 4;
+}
+
+/* As specific as the theme's rules for markers, which would fill every arrow head. */
+cx-canvas marker .f-marker path.cx-arrow-open {
+  fill: none;
+  stroke: var(--h-text-muted-color);
+  stroke-width: 1.5;
+}
+
+cx-canvas marker .f-marker path.cx-arrow-filled {
+  fill: var(--h-text-muted-color);
+  stroke: var(--h-text-muted-color);
+}

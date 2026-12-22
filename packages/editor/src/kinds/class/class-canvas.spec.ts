@@ -490,7 +490,7 @@ describe('class diagram editor', () => {
 
   it('offers the choice for a line drawn with the keyboard from a class', async () => {
     const document = await open();
-    expect(node('Line').querySelector('.cx-port')).not.toBeNull();
+    expect(node('Line').querySelector('.cx-dot')).not.toBeNull();
     document.injector.get(Selection).set(['line']);
     await settle();
 

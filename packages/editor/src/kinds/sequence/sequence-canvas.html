@@ -1,0 +1,46 @@
+<cx-canvas
+  label="Sequence diagram"
+  [nodes]="scene().nodes"
+  [connections]="scene().connections"
+  (moved)="onMoved($event)"
+  (deleteRequested)="onDelete($event)"
+>
+  <ng-template cxNode [cxNodeOf]="scene().nodes" let-node>
+    @if (node.type === 'participant') {
+      <div class="head" [style.width.px]="node.width" [style.height.px]="node.height">
+        @if (node.icon) {
+          <svg class="icon" viewBox="-16 -16 32 32" aria-hidden="true">
+            <path [attr.d]="node.icon" />
+          </svg>
+        }
+        <span class="name">{{ node.name }}</span>
+      </div>
+      <div class="lifeline" [style.height.px]="node.lifeline"></div>
+      @for (bar of node.activations; track $index) {
+        <div
+          class="activation"
+          [style.left.px]="bar.x"
+          [style.top.px]="bar.y"
+          [style.width.px]="bar.width"
+          [style.height.px]="bar.height"
+        ></div>
+      }
+      @for (y of node.crosses; track $index) {
+        <svg class="cross" viewBox="0 0 16 16" aria-hidden="true" [style.top.px]="y">
+          <path d="M0 0L16 16M16 0L0 16" />
+        </svg>
+      }
+    } @else {
+      <div class="message" [style.width.px]="node.width" [style.height.px]="node.height">
+        @if (node.textLeft === undefined) {
+          <span class="text">{{ node.text }}</span>
+        } @else {
+          <span class="text beside" [style.left.px]="node.textLeft">{{ node.text }}</span>
+        }
+      </div>
+    }
+  </ng-template>
+</cx-canvas>
+@if (scene().nodes.length === 0) {
+  <p class="empty">This sequence diagram has no participants yet.</p>
+}

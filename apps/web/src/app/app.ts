@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import {
+  DocumentMessages,
+  ErrorBanner,
   FileActions,
   Icon,
   type IconName,
@@ -20,7 +22,16 @@ const THEMES: Record<ThemeChoice, { readonly label: string; readonly icon: IconN
 
 @Component({
   selector: 'app-root',
-  imports: [HxAppShell, HxAppToolbar, FileActions, Icon, QuestionDialog, RouterOutlet],
+  imports: [
+    DocumentMessages,
+    ErrorBanner,
+    FileActions,
+    HxAppShell,
+    HxAppToolbar,
+    Icon,
+    QuestionDialog,
+    RouterOutlet,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
