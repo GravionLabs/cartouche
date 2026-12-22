@@ -169,6 +169,50 @@ describe('walkthrough of a sequence diagram', () => {
     expect(all('[data-branch]')).toHaveLength(2);
   });
 
+  it('goes through a critical, then offers its options and to go on without one', async () => {
+    store.takeOver(
+      parseSequenceDiagram(`kind: sequence-diagram
+version: 1
+name: Critical
+participants:
+  - { id: a, name: Alice, kind: actor }
+  - { id: b, name: Bob, kind: participant }
+messages:
+  - fragment: critical
+    messages:
+      - { id: try, from: a, to: b, text: connect, kind: sync }
+    else:
+      - label: timeout
+        messages:
+          - { id: retry, from: a, to: b, text: retry, kind: sync }
+      - messages: []
+  - { id: after, from: a, to: b, text: done, kind: sync }
+`),
+    );
+    await fixture.whenStable();
+    await start();
+
+    expect(current()).toEqual(['connect']);
+    expect(said()).toContain('Choose an option of the critical fragment');
+    expect(all('[data-branch]').map((e) => e.textContent!.trim())).toEqual([
+      'No option',
+      '[timeout]',
+      'Option 2',
+    ]);
+
+    all('[data-branch]')[0]!.click();
+    await fixture.whenStable();
+    expect(current()).toEqual(['done']);
+    // An option not taken stays faded.
+    expect(later()).toEqual(['retry']);
+
+    await press('ArrowLeft');
+    all('[data-branch]')[1]!.click();
+    await fixture.whenStable();
+    expect(current()).toEqual(['retry']);
+    expect(said()).toContain('critical [timeout]');
+  });
+
   it.each([
     ['at the end of the diagram', ''],
     [

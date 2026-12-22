@@ -16,3 +16,17 @@ export {
   type TextStyle,
 } from './svg/markup';
 export { FONT, THEMES, type SvgTheme } from './svg/theme';
+export { accentColor } from './svg/accent';
+export { cut, viewOf } from './svg/frame';
+export {
+  freeOf,
+  LABEL_REACH,
+  labelPlace,
+  placeAt,
+  placesAround,
+  segmentIndex,
+  type Place,
+} from './route/labels';
+export { orthogonal, type Ends } from './route/orthogonal';
+export { overlaps, RectIndex } from './route/rect-index';
+export { byPair, LOOP, PARALLEL_GAP, pairOf, straightRoutes, type Link } from './route/straight';

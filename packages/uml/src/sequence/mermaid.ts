@@ -24,7 +24,11 @@ const ARROWS: Record<MessageKind, string> = {
 };
 
 /** The word between the branches of a fragment, where Mermaid has one. */
-const BRANCHES: Partial<Record<FragmentKind, string>> = { alt: 'else', par: 'and' };
+const BRANCHES: Partial<Record<FragmentKind, string>> = {
+  alt: 'else',
+  par: 'and',
+  critical: 'option',
+};
 
 /**
  * The diagram as a Mermaid `sequenceDiagram`. Participants are named `p0`, `p1`, … in the text and

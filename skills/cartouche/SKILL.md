@@ -186,8 +186,8 @@ the layout.
 - A participant has `id`, `name` and `kind`: `actor`, `participant`, `boundary`, `control`, `entity`, `database`.
 - A message has `id`, `from`, `to`, `kind` and may have `text` and `activate`. Kinds: `sync`, `async`, `reply`,
   `create`, `destroy`. A `reply` answers an earlier `sync` in the other direction.
-- A fragment stands in the list of messages and has no `id`: `fragment` (`alt`, `opt`, `loop`, `par`, `break`),
-  `label`, `messages`, and for further branches `else` (each with `label` and `messages`). Fragments nest.
+- A fragment stands in the list of messages and has no `id`: `fragment` (`alt`, `opt`, `loop`, `par`, `break`, `critical`),
+  `label`, `messages`, and for further branches `else` (each with `label` and `messages`). The options of a `critical` are its `else` branches. Fragments nest.
 - A note has `on` (a participant), `text`, and may have `after` (a message).
 
 ```yaml

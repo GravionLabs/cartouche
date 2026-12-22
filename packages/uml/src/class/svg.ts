@@ -5,15 +5,16 @@ import {
   textElement,
   textLines,
   type TextStyle,
-  MARGIN,
   svgDocument,
   markerAttribute,
   type SvgTheme,
   THEMES,
   textSize,
+  accentColor,
+  cut,
+  viewOf,
 } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
-import { accentColor } from './color';
 import { describeClassDiagram } from './describe';
 import { layoutClassDiagram } from './layout';
 import { classMarkerDefs, CLASS_RELATION_STYLES } from './markers';
@@ -64,28 +65,6 @@ export function renderClassDiagramSvg(diagram: ClassDiagram, options: SvgOptions
     classMarkerDefs(prefix, { line: theme.muted, hollow: theme.card }),
     drawn.map(({ svg }) => svg),
   );
-}
-
-/** What the boxes take together; without any, nothing within the margin. */
-function viewOf(boxes: readonly Rect[]): Rect {
-  if (boxes.length === 0) return { x: MARGIN, y: MARGIN, width: 0, height: 0 };
-  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const { x, y, width, height } of boxes) {
-    left = Math.min(left, x);
-    top = Math.min(top, y);
-    right = Math.max(right, x + width);
-    bottom = Math.max(bottom, y + height);
-  }
-  return { x: left, y: top, width: right - left, height: bottom - top };
-}
-
-/** The text cut to a width, as `text-overflow: ellipsis` does. */
-function cut(value: string, width: number): string {
-  const line = value.replace(/\s+/g, ' ');
-  if (textSize(line).width <= width) return line;
-  const characters = Array.from(line);
-  const fitting = Math.max(0, Math.floor(width / textSize('x').width) - 1);
-  return `${characters.slice(0, fitting).join('').trimEnd()}…`;
 }
 
 function packageBox(p: Package, box: Rect, theme: SvgTheme): Drawn {

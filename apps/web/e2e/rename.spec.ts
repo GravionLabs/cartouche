@@ -1,0 +1,175 @@
+// Renaming with a double click, against real clicks: the layout, f-flow and its zoom get them first.
+
+import { expect, openFile, test } from './fixtures';
+
+const CLASSES = `kind: class-diagram
+version: 1
+name: Orders
+packages:
+  - id: domain
+    name: Domain
+classes:
+  - id: order
+    name: Order
+    package: domain
+`;
+
+const SEQUENCE = `kind: sequence-diagram
+version: 1
+name: Sign in
+participants:
+  - id: user
+    name: User
+    kind: actor
+  - id: auth
+    name: Auth
+    kind: control
+messages:
+  - fragment: opt
+    label: password is right
+    messages:
+      - id: welcome
+        from: auth
+        to: user
+        text: welcome
+        kind: reply
+`;
+
+test('rename in a class diagram with a double click', async ({ page }) => {
+  await openFile(page, 'orders.uml.yaml', CLASSES);
+  const canvas = page.locator('cx-class-canvas');
+  const field = canvas.getByRole('textbox', { name: 'Name' });
+  const name = canvas.locator('.name');
+  const packageName = canvas.locator('.package-name');
+
+  // A click selects only, and so does a click followed by a drag.
+  await name.click();
+  await expect(canvas.locator('.f-node.f-selected')).toHaveCount(1);
+  const box = (await name.boundingBox())!;
+  await page.mouse.down();
+  await page.mouse.move(box.x + 120, box.y + 80, { steps: 10 });
+  await page.mouse.up();
+  await expect(field).toHaveCount(0);
+
+  await name.dblclick();
+  await expect(field).toBeFocused();
+  // The name is selected: typing replaces it.
+  await page.keyboard.type('Purchase');
+  await page.keyboard.press('Enter');
+  await expect(name).toHaveText('Purchase');
+
+  await packageName.dblclick();
+  await expect(field).toBeFocused();
+  await page.keyboard.type('Core');
+  await page.keyboard.press('Enter');
+  await expect(packageName).toHaveText('Core');
+  await page.locator('[data-action="undo"]').click();
+  await expect(packageName).toHaveText('Domain');
+});
+
+test('edit the texts of a sequence diagram with a double click', async ({ page }) => {
+  await openFile(page, 'sign-in.uml.yaml', SEQUENCE);
+  const canvas = page.locator('cx-sequence-canvas');
+  const field = canvas.locator('textarea.rename');
+
+  // By their texts: f-flow sorts a selected node behind the others.
+  for (const [selector, before, after] of [
+    ['.head .name', 'User', 'Guest'],
+    ['.message .text', 'welcome', 'hello'],
+    ['.condition', '[password is right]', '[known]'],
+  ] as const) {
+    const texts = canvas.locator(selector);
+    await texts.filter({ hasText: before }).dblclick();
+    await expect(field).toBeFocused();
+    await page.keyboard.type(after.replace(/^\[|\]$/g, ''));
+    await page.keyboard.press('Enter');
+    await expect(field).toHaveCount(0);
+    await expect(texts.filter({ hasText: after })).toHaveCount(1);
+  }
+
+  await page.locator('[data-action="walkthrough"]').click();
+  await canvas.locator('.head .name').filter({ hasText: 'Guest' }).dblclick();
+  await expect(field).toHaveCount(0);
+});
+
+for (const [kind, file, content, text] of [
+  ['class', 'orders.uml.yaml', CLASSES, 'Order'],
+  ['sequence', 'sign-in.uml.yaml', SEQUENCE, 'User'],
+] as const) {
+  test(`a drag that ends where it began does not rename: ${kind}`, async ({ page }) => {
+    await openFile(page, file, content);
+    const canvas = page.locator(`cx-${kind}-canvas`);
+    const name = canvas.locator('.name', { hasText: text });
+    const box = (await name.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+
+    await page.mouse.click(x, y);
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.move(x + 120, y + 80, { steps: 10 });
+    await page.mouse.move(x, y, { steps: 10 });
+    await page.mouse.up({ clickCount: 2 });
+    // The field would open only after this: without the wait, its absence says nothing.
+    await page.waitForTimeout(500);
+
+    await expect(canvas.getByRole('textbox', { name: 'Name' })).toHaveCount(0);
+  });
+}
+
+const WIDE_CLASSES = `kind: class-diagram
+version: 1
+name: Wide
+classes:
+  - { id: left, name: Left, position: { x: 0, y: 200 } }
+  - { id: right, name: Right, position: { x: 1400, y: 200 } }
+`;
+
+const WIDE_SEQUENCE = `kind: sequence-diagram
+version: 1
+name: Wide
+participants:
+  - { id: a, name: Alpha, kind: control }
+  - { id: b, name: Bravo, kind: control }
+  - { id: c, name: Charlie, kind: control }
+  - { id: d, name: Delta, kind: control }
+  - { id: e, name: Echo, kind: control }
+  - { id: f, name: Foxtrot, kind: control }
+  - { id: g, name: Golf, kind: control }
+  - { id: h, name: Right, kind: control }
+messages:
+  - { id: go, from: a, to: h, text: go, kind: sync }
+`;
+
+// Where the click opens the inspector over the name. A person's two clicks leave it the time to do
+// so, which `dblclick()` of Playwright does not.
+for (const [kind, file, content] of [
+  ['class', 'wide.uml.yaml', WIDE_CLASSES],
+  ['sequence', 'wide.sequence.yaml', WIDE_SEQUENCE],
+] as const) {
+  for (const width of [1280, 1600]) {
+    test(`a slow double click renames under the inspector: ${kind}, ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openFile(page, file, content);
+      const canvas = page.locator(`cx-${kind}-canvas`);
+      const name = canvas.locator('.name', { hasText: 'Right' });
+      const field = canvas.getByRole('textbox', { name: 'Name' });
+      const box = (await name.boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+
+      await page.mouse.click(x, y);
+      // It has opened over the name.
+      const inspector = page.locator('cx-inspector-frame');
+      await expect(inspector).toBeVisible();
+      const panel = (await inspector.boundingBox())!;
+      expect(x).toBeGreaterThan(panel.x);
+      await page.waitForTimeout(150);
+      await page.mouse.down({ clickCount: 2 });
+      await page.mouse.up({ clickCount: 2 });
+
+      await expect(field).toBeFocused();
+    });
+  }
+}

@@ -1,7 +1,7 @@
-// The accent of a class, in the plain colors an exported file needs.
+// The accent of a card, in the plain colors an exported file needs.
 
-import { type SvgTheme } from '@gravionlabs/cartouche-drawing';
 import type { NodeColor } from '@gravionlabs/cartouche-format';
+import type { SvgTheme } from './theme';
 
 /** `--h-<name>-500`, the same in light and dark. */
 const PALETTE: Readonly<Record<string, string>> = {

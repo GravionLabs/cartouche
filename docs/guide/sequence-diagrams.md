@@ -10,7 +10,7 @@ Choose **New…**, then **Empty** sequence diagram or one of the samples.
 
 The name and description of the diagram are in the card at the top left of the canvas. The inspector on the right appears when something is selected.
 
-**Add participant** in the toolbar below the canvas adds one. Rename it with `F2`, choose its kind (actor, participant, boundary, control, entity or database) in the inspector, and drag it to another place from left to right.
+**Add participant** in the toolbar below the canvas adds one. Rename it with a double click on its name or with `F2`, choose its kind (actor, participant, boundary, control, entity or database) in the inspector, and drag it to another place from left to right.
 
 ## Messages
 
@@ -26,9 +26,11 @@ Choose sender and receiver, type the text and press `Enter`. `Esc` adds nothing.
 
 In the inspector a message has a kind (synchronous, asynchronous, reply, create or destroy) and **Activates the receiver**. Drag a message up or down to change the order.
 
+A double click on the text of a message, on the condition of a fragment or on the name of a participant edits it in place, as `F2` does for the selection, with the text selected. `Enter` keeps what you type and `Escape` keeps the old text; a participant keeps its name when the field is left empty. During a walkthrough and in a locked document a double click does nothing.
+
 ## Fragments and notes
 
-Select messages that follow each other, then pick **alt**, **opt**, **loop**, **par** or **break** after **Put into**. Select a fragment to change its operator or condition, to add further branches, or to **Dissolve fragment**, which keeps its messages.
+Select messages that follow each other, then pick **alt**, **opt**, **loop**, **par**, **break** or **critical** after **Put into**. Select a fragment to change its operator or condition, to add further branches, or to **Dissolve fragment**, which keeps its messages. The first branch of a **critical** fragment is what has to happen; its further branches are its options.
 
 To add a note, select one participant or message, type the text and press **Add note**.
 

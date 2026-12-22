@@ -339,6 +339,22 @@ export class SequenceCanvas {
     const [id, ...more] = this.selection.ids();
     if (id === undefined || more.length > 0 || this.textOf(id) === undefined) return;
     event.preventDefault();
+    this.editText(id);
+  }
+
+  /** A double click on a name or a text does what F2 does to the selection. */
+  protected renameAt(event: MouseEvent, id: string): void {
+    // f-flow zooms in on a double click outside a node, as on the condition of a frame.
+    event.stopPropagation();
+    // With a modifier the clicks change the selection.
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    // A walkthrough locks the document.
+    if (this.store.locked() || !this.canvas().doubleClicked()) return;
+    this.selection.set([id]);
+    this.editText(id);
+  }
+
+  private editText(id: string): void {
     this.canvas().reveal(this.layout().elements.get(id)!, false);
     this.renaming.set(id);
   }

@@ -29,7 +29,7 @@
           (dblclick)="$event.stopPropagation()"
         />
       } @else {
-        <span class="package-name">{{ group.name }}</span>
+        <span class="package-name" (dblclick)="renameAt($event, group.id)">{{ group.name }}</span>
       }
       @if (group.layer) {
         <span class="package-layer">{{ group.layer }}</span>
@@ -57,9 +57,12 @@
             (dblclick)="$event.stopPropagation()"
           />
         } @else {
-          <strong class="name" [class.abstract]="node.source.abstract">{{
-            node.source.name
-          }}</strong>
+          <strong
+            class="name"
+            [class.abstract]="node.source.abstract"
+            (dblclick)="renameAt($event, node.id)"
+            >{{ node.source.name }}</strong
+          >
         }
       </div>
       @if (node.source.attributes.length) {

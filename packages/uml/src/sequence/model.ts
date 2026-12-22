@@ -19,7 +19,7 @@ export type ParticipantKind = (typeof PARTICIPANT_KINDS)[number];
 export const MESSAGE_KINDS = ['sync', 'async', 'reply', 'create', 'destroy'] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
 
-export const FRAGMENT_KINDS = ['alt', 'opt', 'loop', 'par', 'break'] as const;
+export const FRAGMENT_KINDS = ['alt', 'opt', 'loop', 'par', 'break', 'critical'] as const;
 export type FragmentKind = (typeof FRAGMENT_KINDS)[number];
 
 export interface SequenceDiagram {

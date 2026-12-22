@@ -18,6 +18,7 @@ import { Shell } from '../../shell/shell';
 import { removeElements } from './edits';
 import { sequenceEditor } from './index';
 import { SAMPLE } from './testing';
+import { WalkthroughStore } from './walkthrough-store';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -376,6 +377,15 @@ describe('sequence diagram editor', () => {
     expect(store.canUndo()).toBe(false);
   });
 
+  it('offers a critical fragment', async () => {
+    await show();
+    await select('first', 'second');
+
+    await click('[data-wrap="critical"]');
+
+    expect(messages()[0]).toMatchObject({ fragment: 'critical' });
+  });
+
   it('nests frames, each of which can be selected', async () => {
     await show();
     await select('inside');
@@ -677,6 +687,93 @@ describe('sequence diagram editor', () => {
     await f2();
     await type(renameField()!, 'kept');
     expect(store.model().notes![0]!.text).toBe('kept');
+  });
+
+  async function doubleClick(selector: string): Promise<void> {
+    element
+      .querySelector(selector)!
+      .dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+  }
+  const node = (label: string) => `[aria-label^="${label}"]`;
+
+  it.each([
+    [`${node('Actor Alice')} .name`, 'a', 'Alice'],
+    [`${node('Message 1 of 5')} .text`, 'first', 'hello'],
+    [`${node('Message 2 of 5')} .text.beside`, 'second', 'think'],
+    ['.f-group .condition', '@messages[2]', undefined],
+  ])('edits what a double click hits in place: %s', async (selector, id, value) => {
+    await show();
+    const shown = element.querySelector(selector)!.textContent!.replace(/^\[|\]$/g, '');
+    const before = store.model();
+
+    await doubleClick(selector);
+
+    expect(selection().ids()).toEqual([id]);
+    const field = renameField()!;
+    expect(field.value).toBe(value ?? shown);
+    expect(document.activeElement).toBe(field);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length]);
+    await type(field, 'changed');
+    expect(renameField()).toBeNull();
+    expect(store.model()).not.toBe(before);
+    store.undo();
+    expect(store.model()).toBe(before);
+    expect(store.canUndo()).toBe(false);
+  });
+
+  it.each([
+    ['Escape', 'Other'],
+    ['Enter', ''],
+  ])('keeps the name after a double click with %s and "%s"', async (key, value) => {
+    await show();
+    const before = store.model();
+
+    await doubleClick(`${node('Actor Alice')} .name`);
+    await type(renameField()!, value, key);
+
+    expect(renameField()).toBeNull();
+    expect(store.model()).toBe(before);
+  });
+
+  it('does not edit after a drag, during a walkthrough or in a locked document', async () => {
+    await show();
+    const name = `${node('Actor Alice')} .name`;
+    element.querySelector(name)!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    document.dispatchEvent(new MouseEvent('pointerup', { clientX: 40 }));
+    await doubleClick(name);
+    expect(renameField()).toBeNull();
+    // Nor after a drag that ends where it began.
+    element.querySelector(name)!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    document.dispatchEvent(new MouseEvent('pointerup'));
+    element.querySelector(name)!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    document.dispatchEvent(new MouseEvent('pointermove', { clientX: 40 }));
+    document.dispatchEvent(new MouseEvent('pointermove'));
+    document.dispatchEvent(new MouseEvent('pointerup'));
+    await doubleClick(name);
+    expect(renameField()).toBeNull();
+    // A press that stays where it is counts again after the one behind it.
+    for (let i = 0; i < 2; i++) {
+      element.querySelector(name)!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      document.dispatchEvent(new MouseEvent('pointerup'));
+    }
+
+    const unlock = store.lock();
+    await doubleClick(name);
+    expect(renameField()).toBeNull();
+    unlock();
+
+    const walkthrough = open.injector.get(WalkthroughStore);
+    walkthrough.start();
+    await fixture.whenStable();
+    expect(store.locked()).toBe(true);
+    await doubleClick(name);
+    expect(renameField()).toBeNull();
+    walkthrough.end();
+    await fixture.whenStable();
+
+    await doubleClick(name);
+    expect(renameField()!.value).toBe('Alice');
   });
 
   it('adds participants with the toolbar, each with a name of its own', async () => {

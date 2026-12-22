@@ -119,4 +119,42 @@ describe('walkSequenceDiagram', () => {
     expect(ids(walk)).toEqual(['only']);
     expect(walk.choice).toBeUndefined();
   });
+
+  const critical = diagram([
+    {
+      fragment: 'critical',
+      label: 'connect',
+      messages: [message('try')],
+      else: [{ label: 'timeout', messages: [message('retry')] }],
+    },
+    message('after'),
+  ]);
+
+  it('goes through the first branch of a critical, then asks for an option', () => {
+    const walk = walkSequenceDiagram(critical);
+
+    expect(ids(walk)).toEqual(['try']);
+    expect(walk.choice).toMatchObject({ fragment: 'critical', branches: ['connect', 'timeout'] });
+  });
+
+  it('takes an option of a critical, or none', () => {
+    const { elementId } = walkSequenceDiagram(critical).choice!;
+
+    const none = walkSequenceDiagram(critical, new Map([[elementId, 0]]));
+    const option = walkSequenceDiagram(critical, new Map([[elementId, 1]]));
+
+    expect(ids(none)).toEqual(['try', 'after']);
+    expect(ids(option)).toEqual(['try', 'retry', 'after']);
+    expect(option.steps[1]!.fragments).toEqual([{ fragment: 'critical', label: 'timeout' }]);
+  });
+
+  it('asks nothing for a critical without options, and first for a choice within it', () => {
+    const plain = diagram([{ fragment: 'critical', messages: [message('only')] }]);
+    const nested = diagram([
+      { fragment: 'critical', messages: alt.messages, else: [{ messages: [message('no')] }] },
+    ]);
+
+    expect(walkSequenceDiagram(plain).choice).toBeUndefined();
+    expect(walkSequenceDiagram(nested).choice?.fragment).toBe('alt');
+  });
 });

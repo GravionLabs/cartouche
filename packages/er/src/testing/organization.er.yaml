@@ -1,0 +1,67 @@
+kind: er-diagram
+version: 1
+name: Organization
+direction: left-right
+spacing: compact
+entities:
+  - id: employee
+    name: Employee
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: manager_id
+        type: uuid
+        foreign: true
+        optional: true
+      - name: mentor_id
+        type: uuid
+        foreign: true
+        optional: true
+  - id: badge
+    name: Badge
+  - id: team
+    name: Team
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: lead_id
+        type: uuid
+        foreign: true
+relationships:
+  - id: manages
+    from: employee
+    to: employee
+    label: manages
+    cardinality:
+      from: zero-or-one
+      to: zero-or-many
+  - id: mentors
+    from: employee
+    to: employee
+    label: mentors
+    cardinality:
+      from: zero-or-one
+      to: many
+  - id: wears
+    from: employee
+    to: badge
+    identifying: true
+    cardinality:
+      from: one
+      to: zero-or-one
+  - id: member-of
+    from: team
+    to: employee
+    label: has as a member
+    cardinality:
+      from: one
+      to: many
+  - id: leads
+    from: employee
+    to: team
+    label: leads
+    cardinality:
+      from: one
+      to: zero-or-many

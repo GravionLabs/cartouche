@@ -1,0 +1,29 @@
+# ADR 0008: Additions to version 1 of the UML formats
+
+- Status: Proposed
+- Date: 2026-12-22
+- Issues: #208, #182, #1
+- Amends: [ADR 0002](0002-uml-document-format.md)
+
+## Context
+
+[Feature #182](https://github.com/GravionLabs/cartouche/issues/182) adds what is commonly missed in the two UML formats. Rule 16 of ADR 0002 raises `version` with every change of the fields or of their meaning; rule 19 lets version 1 change until Cartouche 1.0 is released. Nothing is published yet.
+
+## Decision
+
+The owner decided on 2026-12-22: the additions of this Feature **join version 1**. No new version and no conversion.
+
+### `critical` fragments (#208)
+
+- `fragment` of a sequence diagram also takes `critical`.
+- Its first branch is what has to happen. Its options are its further branches, under `else` as those of an `alt`, so no field is new.
+
+## Consequences
+
+- A file without the additions is read and written as before.
+- A build of Cartouche from before an addition refuses a file that uses it, and names the value or field rather than a newer version. No such build is published.
+
+## Alternatives
+
+- **Version 2.** It would need a conversion and a test with a file of version 1, for good, for files nobody outside the project has.
+- **A field `option` for the branches of a `critical`.** It reads like Mermaid, but every program would have to handle a second kind of branch list.

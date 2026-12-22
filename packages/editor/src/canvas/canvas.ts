@@ -7,6 +7,7 @@ import {
   Component,
   computed,
   contentChild,
+  DestroyRef,
   effect,
   ElementRef,
   HostAttributeToken,
@@ -70,6 +71,9 @@ const CORNER = 8;
 
 /** A press that ends farther from where it began, in px, is a drag and not a click. */
 const CLICK_SLOP = 4;
+
+/** Within this time, in ms, a second click makes a double click of the first. */
+const DOUBLE_CLICK_TIME = 500;
 
 /** Held with a click; they select nothing themselves. */
 const MODIFIERS = new Set(['Alt', 'AltGraph', 'Control', 'Meta', 'Shift']);
@@ -278,8 +282,12 @@ export class Canvas implements OnDestroy {
   private byKeyboard = false;
   /** The last press on the canvas: whether it still holds, and whether it has moved. */
   private press = { x: 0, y: 0, down: false, dragged: false };
+  /** Whether the press before that one has moved. */
+  private draggedBefore = false;
   /** The element a press has selected, until the press is over. */
   private clicked: string | undefined;
+  /** The click whose second half may still come, see {@link uncoverClicked}. */
+  private awaited: AwaitedClick | undefined;
   /** Not for the selection the canvas starts with: it keeps the view that was left. */
   private followSelection = false;
   /** The model f-flow has had the time to draw and measure. */
@@ -313,10 +321,30 @@ export class Canvas implements OnDestroy {
       'pointerdown',
       ({ clientX, clientY }) => {
         this.byKeyboard = false;
+        this.draggedBefore = this.press.dragged;
         this.press = { x: clientX, y: clientY, down: true, dragged: false };
       },
       true,
     );
+    // On the document: the press or the movement may be on the panel over the canvas.
+    const onElsewhere = ({ clientX, clientY }: MouseEvent) => {
+      const at = this.awaited;
+      if (at && Math.hypot(clientX - at.x, clientY - at.y) > CLICK_SLOP) this.stopLettingThrough();
+    };
+    // A press that has been far from where it began stays a drag, also when it ends there again.
+    const onDrag = ({ clientX, clientY }: MouseEvent) => {
+      if (this.press.down) this.press.dragged ||= this.isDrag(clientX, clientY);
+    };
+    const document = element.ownerDocument;
+    document.addEventListener('pointermove', onDrag, true);
+    document.addEventListener('pointermove', onElsewhere, true);
+    document.addEventListener('pointerdown', onElsewhere, true);
+    inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('pointermove', onDrag, true);
+      document.removeEventListener('pointermove', onElsewhere, true);
+      document.removeEventListener('pointerdown', onElsewhere, true);
+      this.forgetAwaited();
+    });
   }
 
   /**
@@ -347,6 +375,18 @@ export class Canvas implements OnDestroy {
   /** Whether a line is being drawn, by key or pointer, and waits for its end. */
   connecting(): boolean {
     return this.connection().isActive;
+  }
+
+  /**
+   * Whether neither of the last two presses was a drag, so that a `dblclick` now is one: the browser
+   * also reports it for a click followed by a drag that ends on the element it began on.
+   */
+  doubleClicked(): boolean {
+    return !this.draggedBefore && !this.press.dragged;
+  }
+
+  private isDrag(clientX: number, clientY: number): boolean {
+    return Math.hypot(clientX - this.press.x, clientY - this.press.y) > CLICK_SLOP;
   }
 
   zoomIn(): void {
@@ -641,17 +681,51 @@ export class Canvas implements OnDestroy {
   /**
    * Once the press is over and what it opens is drawn, shows the clicked element if that covers it.
    * Not after a drag, and not for an element too large to be shown beside the panels.
+   *
+   * A second click may make a double click of this one, so the view waits for it, and a panel that
+   * has opened over the clicked point lets a press there through, until the pointer goes elsewhere.
    */
   private uncoverClicked(): void {
     if (this.clicked === undefined || this.press.down) return;
     const id = this.clicked;
     this.clicked = undefined;
     if (this.press.dragged) return;
+    this.forgetAwaited();
+    const { x, y } = this.press;
+    const awaited: AwaitedClick = { id, x, y, through: [], over: false };
+    this.awaited = awaited;
+    awaited.timer = setTimeout(() => {
+      awaited.over = true;
+      this.endDoubleClickTime();
+    }, DOUBLE_CLICK_TIME);
     whenDrawn(() => {
-      if (this.destroyed || !this.store || !this.selection?.ids().includes(id)) return;
-      const rect = this.store.kind.layout(this.store.model()).elements.get(id);
-      if (rect && this.isCoveredBySelection(rect)) this.reveal(rect);
+      if (this.destroyed || this.awaited !== awaited) return;
+      for (const panel of this.controls?.openedAt(x, y) ?? []) {
+        panel.style.pointerEvents = 'none';
+        awaited.through.push(panel);
+      }
     });
+  }
+
+  /** Shows the clicked element, once no second click can come and no press holds. */
+  private endDoubleClickTime(): void {
+    const awaited = this.awaited;
+    if (!awaited?.over || this.press.down) return;
+    this.forgetAwaited();
+    // The second press has become a drag.
+    if (this.press.dragged || !this.store || !this.selection?.ids().includes(awaited.id)) return;
+    const rect = this.store.kind.layout(this.store.model()).elements.get(awaited.id);
+    if (rect && this.isCoveredBySelection(rect)) this.reveal(rect);
+  }
+
+  private stopLettingThrough(): void {
+    for (const panel of this.awaited?.through.splice(0) ?? []) panel.style.pointerEvents = '';
+  }
+
+  private forgetAwaited(): void {
+    clearTimeout(this.awaited?.timer);
+    this.stopLettingThrough();
+    this.awaited = undefined;
   }
 
   private isCoveredBySelection(rect: Rect): boolean {
@@ -727,8 +801,9 @@ export class Canvas implements OnDestroy {
     if (this.press.down) {
       const { clientX, clientY } = event as PointerEvent;
       this.press.down = false;
-      this.press.dragged = Math.hypot(clientX - this.press.x, clientY - this.press.y) > CLICK_SLOP;
+      this.press.dragged ||= this.isDrag(clientX, clientY);
       this.uncoverClicked();
+      this.endDoubleClickTime();
     }
     if (this.detached().size > 0) this.detached.set(new Set());
   }
@@ -808,6 +883,16 @@ export class Canvas implements OnDestroy {
     );
     return added;
   }
+}
+
+/** A click that has selected an element, while a second one may follow. */
+interface AwaitedClick extends CanvasPoint {
+  readonly id: string;
+  /** The panels that let a press at the clicked point through. */
+  readonly through: HTMLElement[];
+  /** Whether the time for the second click has passed. */
+  over: boolean;
+  timer?: ReturnType<typeof setTimeout>;
 }
 
 function overlaps(panel: Rect, from: CanvasPoint, to: CanvasPoint): boolean {

@@ -11,6 +11,7 @@
     "url": "https://github.com/GravionLabs/cartouche.git",
     "directory": "apps/vscode"
   },
+  "icon": "icon.png",
   "engines": {
     "vscode": "^1.100.0"
   },
@@ -158,9 +159,11 @@
   },
   "scripts": {
     "build": "node build.mjs && ng build",
+    "package": "node scripts/package.mjs",
     "test": "vitest run && ng test --no-watch",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.webview.json && tsc --noEmit -p test",
-    "e2e": "node test/run.mjs"
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.webview.json && tsc --noEmit -p test && tsc --noEmit -p capture",
+    "e2e": "node test/run.mjs",
+    "capture": "pnpm run build && node test/run.mjs -c capture"
   },
   "dependencies": {
     "@angular/cdk": "^22.3.0",
@@ -190,10 +193,13 @@
     "@types/node": "^26.6.12",
     "@types/vscode": "~1.100.0",
     "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
+    "git-cliff": "^2.14.2",
     "jsdom": "^31.0.1",
     "markdown-it": "^15.0.0",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   },

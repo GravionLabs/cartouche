@@ -1,17 +1,17 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { type ErDiagramLayout, layoutErDiagram } from './layout';
 import { renderErDiagramMarkdown } from './markdown';
 import { renderErDiagramMermaid } from './mermaid';
 import { ER_DIAGRAM_KIND, ER_DIAGRAM_VERSION, type ErDiagram } from './model';
 import { parseErDiagram } from './parse';
 import { serializeErDiagram, serializeErDiagramJson } from './serialize';
+import { renderErDiagramSvg } from './svg';
+import { validateErDiagram } from './validate';
 
 const LISTS = ['entities', 'relationships'] as const;
 
-/**
- * What entity-relationship diagrams offer of their kind so far. Validation, layout and drawing are
- * missing, so no program can register it yet.
- */
-export const erDiagramKind: Omit<DiagramKind<ErDiagram>, 'validate' | 'layout' | 'svg'> = {
+/** What entity-relationship diagrams offer of their kind. No program registers it yet. */
+export const erDiagramKind: DiagramKind<ErDiagram, ErDiagramLayout> = {
   id: ER_DIAGRAM_KIND,
   label: 'entity-relationship diagram',
   filePatterns: ['*.er.yaml', '*.er.json'],
@@ -25,6 +25,9 @@ export const erDiagramKind: Omit<DiagramKind<ErDiagram>, 'validate' | 'layout' |
   }),
   parse: (text) => ({ model: parseErDiagram(text), notes: [] }),
   serialize: serializeErDiagram,
+  validate: validateErDiagram,
+  layout: layoutErDiagram,
+  svg: renderErDiagramSvg,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {

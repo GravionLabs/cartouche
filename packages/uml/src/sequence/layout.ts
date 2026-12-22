@@ -230,6 +230,10 @@ export function layoutSequenceDiagram(diagram: SequenceDiagram): SequenceDiagram
     const inner: Row[] = [];
     const dividers: number[] = [];
     const further = fragment.else ?? [];
+    // The first branch of a `critical` always runs: its options start from what is there after it,
+    // and none of them has to run.
+    const always = fragment.fragment === 'critical';
+    if (always) walk(fragment.messages, [...path, 'messages'], inner);
     const before = new Map(stacks);
     /** Those a branch of a `par` around this fragment has already ended. */
     const over = new Set([...before.values()].flat().filter((bar) => bar.end !== undefined));
@@ -238,7 +242,7 @@ export function layoutSequenceDiagram(diagram: SequenceDiagram): SequenceDiagram
     const ended = new Map<Bar, number>();
     /** For each participant, the arrows that destroy it, one for each branch that does. */
     const destructions = new Map<string, number[]>();
-    walk(fragment.messages, [...path, 'messages'], inner);
+    if (!always) walk(fragment.messages, [...path, 'messages'], inner);
     // Each branch starts with what was there before the fragment, and what one of them begins ends
     // with it.
     const finish = () => {

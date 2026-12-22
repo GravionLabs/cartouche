@@ -1,0 +1,18 @@
+# What goes into the .vsix: package.json, README, CHANGELOG, LICENSE, the icon, `dist` (the bundle, the webview,
+# the schemas, the fonts and the WebAssembly of the PNG export) and `media`. Everything else stays out.
+src/**
+test/**
+capture/**
+scripts/**
+vsix/**
+test-results/**
+.vscode-test/**
+.angular/**
+node_modules/**
+**/*.map
+.gitignore
+build.mjs
+angular.json
+tsconfig*.json
+vitest.config.ts
+DEVELOPING.md

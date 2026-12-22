@@ -1,4 +1,4 @@
-import { textSize } from '@gravionlabs/cartouche-drawing';
+import { byPair, pairOf, straightRoutes, textSize } from '@gravionlabs/cartouche-drawing';
 import {
   type DiagramLayout,
   type GraphEdge,
@@ -18,10 +18,6 @@ import { classSize } from './size';
 export const PACKAGE_PADDING = 24;
 export const PACKAGE_HEAD = 32;
 const MIN_PACKAGE: Size = { width: 200, height: 120 };
-/** How far apart relations between the same two classes run. */
-const PARALLEL_GAP = 16;
-/** How far the loop of a relation of a class to itself reaches out. */
-const LOOP = 32;
 
 export interface ClassDiagramLayout extends DiagramLayout {
   /**
@@ -249,7 +245,7 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
 
   for (const [id, rect] of classes) classes.set(id, rounded(rect));
   for (const [id, rect] of packages) packages.set(id, rounded(rect));
-  const routes = routesOf(diagram.relations, classes);
+  const routes = straightRoutes(diagram.relations, classes);
 
   // In the order of the diagram, whatever was placed first.
   const elements = new Map<string, Rect>();
@@ -417,82 +413,6 @@ function around({ position, size }: Package, classes: readonly Rect[]): Rect {
   };
 }
 
-const pairOf = ({ from, to }: Pick<Relation, 'from' | 'to'>) => JSON.stringify([from, to].sort());
-
-/** The relations between the same two classes together, whichever way they run. */
-function byPair(relations: readonly Relation[]): Map<string, Relation[]> {
-  const pairs = new Map<string, Relation[]>();
-  for (const relation of relations) {
-    const key = pairOf(relation);
-    const pair = pairs.get(key);
-    if (pair) pair.push(relation);
-    else pairs.set(key, [relation]);
-  }
-  return pairs;
-}
-
-function routesOf(
-  relations: readonly Relation[],
-  classes: ReadonlyMap<string, Rect>,
-): Map<string, readonly Point[]> {
-  const known = relations.filter(({ from, to }) => classes.has(from) && classes.has(to));
-  const pairs = byPair(known);
-
-  return new Map(
-    known.map((relation) => {
-      const pair = pairs.get(pairOf(relation))!;
-      const index = pair.indexOf(relation);
-      const from = classes.get(relation.from)!;
-      if (relation.from === relation.to) return [relation.id, loop(from, index)];
-      const to = classes.get(relation.to)!;
-      // The same side for both directions of a pair.
-      const [first, second] = relation.from < relation.to ? [from, to] : [to, from];
-      const a = center(first);
-      const b = center(second);
-      const length = Math.sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2) || 1;
-      const offset = (index - (pair.length - 1) / 2) * PARALLEL_GAP;
-      const shift = { x: (-(b.y - a.y) / length) * offset, y: ((b.x - a.x) / length) * offset };
-      const start = inside(from, add(center(from), shift));
-      const end = inside(to, add(center(to), shift));
-      return [relation.id, [border(from, start, end), border(to, end, start)]];
-    }),
-  );
-}
-
-/** Out of the right side and back into the top. */
-function loop({ x, y, width, height }: Rect, index: number): Point[] {
-  const reach = LOOP + index * PARALLEL_GAP;
-  const leave = { x: x + width, y: y + Math.round(height / 3) };
-  const enter = { x: x + Math.round((width * 2) / 3), y };
-  return [
-    leave,
-    { x: leave.x + reach, y: leave.y },
-    { x: leave.x + reach, y: y - reach },
-    { x: enter.x, y: y - reach },
-    enter,
-  ];
-}
-
-/** Where the line from a point inside the rectangle to another point leaves it. */
-function border(rect: Rect, from: Point, to: Point): Point {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const limit = (start: number, delta: number, min: number, max: number) =>
-    delta > 0 ? (max - start) / delta : delta < 0 ? (min - start) / delta : Infinity;
-  const t = Math.min(
-    1,
-    limit(from.x, dx, rect.x, right(rect)),
-    limit(from.y, dy, rect.y, bottom(rect)),
-  );
-  return { x: Math.round(from.x + t * dx) + 0, y: Math.round(from.y + t * dy) + 0 };
-}
-
-const inside = (rect: Rect, { x, y }: Point): Point => ({
-  x: Math.min(right(rect), Math.max(rect.x, x)),
-  y: Math.min(bottom(rect), Math.max(rect.y, y)),
-});
-
-const center = ({ x, y, width, height }: Rect): Point => ({ x: x + width / 2, y: y + height / 2 });
 const add = (a: Point, b: Point): Point => ({ x: a.x + b.x, y: a.y + b.y });
 const overlaps = (a: Rect, b: Rect): boolean =>
   a.x < right(b) && b.x < right(a) && a.y < bottom(b) && b.y < bottom(a);
