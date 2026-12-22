@@ -5,23 +5,28 @@ import { existsSync, globSync, readFileSync, statSync, writeFileSync } from 'nod
 import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
 import { DiagramFormatError, PNG_MAX_SIDE, PNG_SCALE } from '@gravionlabs/cartouche-format';
-import { TARGETS, type Target } from './targets';
+import { FORMS, TARGETS } from './targets';
 import { lintDocument, type LocatedFinding } from './lint';
 import { RenderError } from './render-error';
 
 const USAGE = `Usage: cartouche lint [--format text|json] <files or globs>
-       cartouche export <file> --to svg|png|mermaid|md [--out <path>] [--theme light|dark] [--force]
+       cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]
+       cartouche convert <file> --to yaml|json [--out <path>] [--force]
 
+A diagram file is YAML or JSON.
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
 export writes one diagram to --out, without it to standard output. --theme is for svg and png.
+convert writes one diagram in the other form; comments of a YAML file are not kept.
 A PNG has twice the size of the SVG, but at most ${PNG_MAX_SIDE} px per side; a reduced one is
-reported on standard error. An existing file is replaced only with --force.
+reported on standard error. An existing file is replaced only with --force, a YAML file never by
+JSON and a JSON file never by YAML.
 Exit codes: 0 written, 1 unreadable diagram or failed drawing, 2 wrong use.`;
 
 /** The options each command takes. */
 const OPTIONS = {
   lint: ['format'],
   export: ['to', 'out', 'theme', 'force'],
+  convert: ['to', 'out', 'force'],
 } as const;
 
 /** A mistake in how the command was called, or a file it names that cannot be read. */
@@ -40,14 +45,14 @@ async function run(args: string[]): Promise<number> {
 
   const [command, ...rest] = positionals;
   if (command === undefined) throw new UsageError('No command.');
-  if (command !== 'lint' && command !== 'export') {
+  if (command !== 'lint' && command !== 'export' && command !== 'convert') {
     throw new UsageError(`Unknown command "${command}".`);
   }
   const allowed: readonly string[] = OPTIONS[command];
   const stray = Object.keys(values).find((name) => !allowed.includes(name));
   if (stray !== undefined) throw new UsageError(`"${command}" has no option "--${stray}".`);
 
-  return command === 'lint' ? lint(rest, values) : exportFile(rest, values);
+  return command === 'lint' ? lint(rest, values) : writeDocument(command, rest, values);
 }
 
 type Values = ReturnType<typeof parse>['values'];
@@ -71,20 +76,33 @@ function lint(patterns: readonly string[], { format = 'text' }: Values): number 
   return findings.some(({ severity }) => severity === 'error') ? 1 : 0;
 }
 
-async function exportFile(files: readonly string[], values: Values): Promise<number> {
+/** `export` and `convert`: one file in, one output. */
+async function writeDocument(
+  command: 'export' | 'convert',
+  files: readonly string[],
+  values: Values,
+): Promise<number> {
   const { to, theme, out, force = false } = values;
   const [file, ...more] = files;
   if (file === undefined) throw new UsageError('No file.');
-  if (more.length > 0) throw new UsageError('"export" takes one file.');
+  if (more.length > 0) throw new UsageError(`"${command}" takes one file.`);
   if (to === undefined) throw new UsageError('No --to.');
-  if (!isTarget(to)) {
-    throw new UsageError(`Unknown target "${to}"; it is one of ${TARGETS.join(', ')}.`);
+  const targets = command === 'convert' ? FORMS : TARGETS;
+  if (!isOneOf(targets, to)) {
+    throw new UsageError(`Unknown target "${to}"; it is one of ${targets.join(', ')}.`);
   }
   if (theme !== undefined && theme !== 'light' && theme !== 'dark') {
     throw new UsageError(`Unknown theme "${theme}"; it is "light" or "dark".`);
   }
   if (to === 'png' && out === undefined && process.stdout.isTTY) {
     throw new UsageError('A PNG is not text; name a file with --out or pipe the output.');
+  }
+  // Not even with --force: the file that is kept does not change its form (ADR 0005).
+  if (out !== undefined && to === 'json' && /\.ya?ml$/i.test(out)) {
+    throw new UsageError(`"${out}" is a name for YAML; JSON is named *.uml.json.`);
+  }
+  if (out !== undefined && to === 'yaml' && /\.json$/i.test(out)) {
+    throw new UsageError(`"${out}" is a name for JSON; YAML is named *.uml.yaml.`);
   }
   // Before the work; the write below checks again.
   if (out !== undefined && !force && existsSync(out)) throw exists(out);
@@ -119,7 +137,8 @@ async function exportFile(files: readonly string[], values: Values): Promise<num
   return 0;
 }
 
-const isTarget = (to: string): to is Target => (TARGETS as readonly string[]).includes(to);
+const isOneOf = <T extends string>(allowed: readonly T[], value: string): value is T =>
+  (allowed as readonly string[]).includes(value);
 
 const line = ({ file, line, column, severity, code, message }: FileFinding) =>
   `${file}:${line}:${column}: ${severity} ${code}: ${message}`;

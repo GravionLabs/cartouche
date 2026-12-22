@@ -1,9 +1,11 @@
 import type { DocumentPath, Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
 import { textSize } from '../class/size';
+import { alternativeText } from '../alternative';
 import { svgDocument } from '../svg/document';
 import { type Marker, markerAttribute, markerDefs, OPEN_ARROW } from '../svg/markers';
 import { num, roundedPath, textElement, textLines } from '../svg/markup';
 import { type SvgTheme, THEMES } from '../svg/theme';
+import { describeSequenceDiagram } from './describe';
 import { sequenceElements } from './elements';
 import { layoutSequenceDiagram, type SequenceDiagramLayout } from './layout';
 import {
@@ -100,7 +102,11 @@ export function renderSequenceDiagramSvg(
   }
 
   return svgDocument(
-    diagram.name,
+    {
+      name: diagram.name,
+      alternative: alternativeText(diagram, describeSequenceDiagram(diagram)),
+      idPrefix: prefix,
+    },
     layout.bounds,
     theme,
     markerDefs(MARKERS, prefix, { line: theme.muted, hollow: theme.card }),

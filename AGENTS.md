@@ -27,7 +27,7 @@ Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
 
 | Command | Does |
 | :-- | :-- |
-| `scripts/verify.sh` | the gate, the same as in CI: install, format, lint, typecheck, build, test |
+| `scripts/verify.sh` | the gate, the same as in CI: install, format, lint, typecheck, build, test, performance budgets |
 | `pnpm install` | installs the workspace |
 | `pnpm start` | serves the web app at `http://localhost:4200`; `/dev/cards?count=500` draws cards to measure the canvas |
 | `pnpm run pages` | builds the public site and the web app into `dist/pages`, under `/cartouche/` |
@@ -35,6 +35,7 @@ Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
 | `pnpm format` | formats all files except Markdown; `pnpm format:check` only checks |
 | `pnpm lint` | oxlint, then the lint probe |
 | `pnpm typecheck`, `pnpm build`, `pnpm test` | run in every package that has the script |
+| `pnpm perf` | the benchmarks (`*.perf.ts`) against [their budgets](docs/specs/performance-budgets.md); `pnpm test` does not run them |
 | `pnpm --filter @gravionlabs/cartouche-format test` | the tests of one package |
 
 A new package or app:

@@ -22,6 +22,15 @@ export function writeYaml(document: object): string {
 }
 
 /**
+ * A document as JSON, the copy for exchange (ADR 0005): two spaces of indentation, a line break
+ * after each line and at the end, strings escaped as `JSON.stringify` does. The order of the keys
+ * and what is left out are those of the object, as for {@link writeYaml}.
+ */
+export function writeJson(document: object): string {
+  return `${JSON.stringify(document, undefined, 2)}\n`;
+}
+
+/**
  * A text of only white space with a line break: as a block scalar, or folded over several lines, the
  * library may write it so that it reads back as another text.
  */

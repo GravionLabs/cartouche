@@ -1,5 +1,7 @@
 import type { Direction } from '@gravionlabs/cartouche-format';
-import { escape, text } from '../mermaid';
+import { alternativeText } from '../alternative';
+import { accessibility, escape, text } from '../mermaid';
+import { describeClassDiagram } from './describe';
 import type { Class, ClassDiagram, Package, Relation, RelationKind } from './model';
 
 /** The arrow of each kind, written between `from` and `to`. */
@@ -24,9 +26,11 @@ const DIRECTIONS: Record<Direction, string> = {
  * in the text and labelled with their names. A package is a namespace; its label needs Mermaid 11.15
  * or later.
  *
+ * The name of the diagram is its `accTitle`; the description and a sentence on what is drawn are its
+ * `accDescr`.
+ *
  * Mermaid cannot express, or this text leaves out:
  *
- * - the name and description of the diagram
  * - the ids of elements
  * - positions, sizes, spacing and colors
  * - the layer and description of a package, and a package without classes
@@ -69,6 +73,8 @@ export function renderClassDiagramMermaid(diagram: ClassDiagram): string {
   }
   // Mermaid refuses a diagram without a statement.
   if (lines.length === 1) lines.push(`  direction ${DIRECTIONS['top-bottom']}`);
+  const alternative = alternativeText(diagram, describeClassDiagram(diagram));
+  lines.splice(1, 0, ...accessibility(diagram.name, alternative));
   return `${lines.join('\n')}\n`;
 }
 

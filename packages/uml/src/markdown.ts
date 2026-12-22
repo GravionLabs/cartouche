@@ -2,15 +2,17 @@
 
 /**
  * The first blocks of a page: the name, the description and the picture, which is referred to as
- * `<baseName>.svg`, next to the page.
+ * `<baseName>.svg`, next to the page. Its alternative text is the name and `summary`, the sentence on
+ * what is drawn; the description is a paragraph already.
  */
 export function heading(
   { name, description }: { readonly name: string; readonly description?: string },
   baseName: string,
+  summary: string,
 ): string[] {
   const blocks = [`# ${escape(name)}`];
   if (description) blocks.push(paragraph(description));
-  blocks.push(`![${escape(name)}](${destination(`${baseName}.svg`)})`);
+  blocks.push(`![${escape(`${name}: ${summary}`)}](${destination(`${baseName}.svg`)})`);
   return blocks;
 }
 

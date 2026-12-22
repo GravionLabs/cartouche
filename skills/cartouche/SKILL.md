@@ -67,7 +67,7 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
 
 ### export
 
-`cartouche export <file> --to svg|png|mermaid|md [--out <path>] [--theme light|dark] [--force]`
+`cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]`
 
 - Without `--out` the result goes to standard output.
 - An existing file is replaced only with `--force`, so exporting again after a change needs it. Do not use it on a
@@ -80,6 +80,15 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
   the text has to stay sharp.
 
 Exit codes: `0` written, `1` the diagram cannot be read or drawn, `2` wrong use. Export does not validate: lint first.
+
+### convert and JSON
+
+`cartouche convert <file> --to yaml|json [--out <path>] [--force]`
+
+A diagram can be JSON as well, with the same keys and checks; `lint` and `export` take it. Use JSON only to pass a
+diagram to an API or a tool, named `<name>.uml.json`. Keep the file in the repository as `*.uml.yaml`: `convert` never
+writes JSON into a `*.yaml` file or YAML into a `*.json` file. Comments of a YAML file are lost in the JSON copy. Exit
+codes: as for `export`.
 
 ## Rules for both formats
 

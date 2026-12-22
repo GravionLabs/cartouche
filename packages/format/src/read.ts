@@ -34,8 +34,9 @@ export const YAML_LIMITS = {
 const TOO_DEEP = `The file is nested more than ${YAML_LIMITS.maxDepth} levels deep.`;
 
 /**
- * The value of a YAML text (JSON is read as well, being YAML). Every failure is a
- * {@link DiagramFormatError}.
+ * The value of a YAML or JSON text: JSON is read as YAML 1.2, which contains it, with the same
+ * limits and checks (ADR 0005). Every failure is a {@link DiagramFormatError}; one of the syntax or
+ * of the keys has its line and column.
  */
 export function readYaml(text: string): unknown {
   return parseYaml(text).value;
@@ -48,6 +49,8 @@ export function parseYaml(text: string): {
   lines: LineCounter;
 } {
   checkSize(text);
+  // Only for the messages: JSON and YAML are read the same way.
+  const form = /^\s*[{[]/.test(text) ? 'JSON' : 'YAML';
   try {
     checkDepth(text);
     const lines = new LineCounter();
@@ -68,21 +71,21 @@ export function parseYaml(text: string): {
       const range = from < 0 ? undefined : rangeOf(lines, from, to);
       const where = range ? ` at line ${range.line}, column ${range.column}` : '';
       const reason = problem.message.split('\n')[0]!;
-      throw new DiagramFormatError(`Not valid YAML: ${reason}${where}`, [], range);
+      throw new DiagramFormatError(`Not valid ${form}: ${reason}${where}`, [], range);
     }
     // `%YAML 1.1` switches to a schema with dates, bytes, sets and other words for true.
     const { version } = document.directives!.yaml;
     if (version !== '1.2') {
       throw new DiagramFormatError(`Not valid YAML: version ${version} is not read, only 1.2`);
     }
-    checkNodes(document, lines);
+    checkNodes(document, lines, form);
     const value: unknown = document.toJS({ maxAliasCount: YAML_LIMITS.maxAliases });
     heightOf(value, 0, new Map(), new Set());
     return { value, document, lines };
   } catch (e) {
     if (e instanceof DiagramFormatError) throw e;
     // Whatever the parser throws, e.g. an alias without an anchor or too many aliases.
-    throw new DiagramFormatError(`Not valid YAML: ${(e as Error).message.split('\n')[0]}`);
+    throw new DiagramFormatError(`Not valid ${form}: ${(e as Error).message.split('\n')[0]}`);
   }
 }
 
@@ -149,7 +152,7 @@ function checkDepth(text: string): void {
  * And the aliases are counted: the library looks through the whole document for each of them,
  * and its own limit only counts the uses of one anchor.
  */
-function checkNodes(document: Document, lines: LineCounter): void {
+function checkNodes(document: Document, lines: LineCounter, form: string): void {
   const open: unknown[] = [document.contents];
   let aliases = 0;
   while (open.length > 0) {
@@ -169,7 +172,7 @@ function checkNodes(document: Document, lines: LineCounter): void {
             ? rangeOf(lines, key.range[0], key.range[1])
             : undefined;
         if (!isScalar(key)) {
-          throw new DiagramFormatError('Not valid YAML: a key must be a plain value', [], at);
+          throw new DiagramFormatError(`Not valid ${form}: a key must be a plain value`, [], at);
         }
         // The name that `toJS` gives the property: a null key becomes the empty one.
         const plain: unknown = key.value ?? '';
@@ -177,7 +180,7 @@ function checkNodes(document: Document, lines: LineCounter): void {
         if (seen.has(name)) {
           const where = at ? ` at line ${at.line}, column ${at.column}` : '';
           throw new DiagramFormatError(
-            `Not valid YAML: the key "${name}" appears twice${where}`,
+            `Not valid ${form}: the key "${name}" appears twice${where}`,
             [],
             at,
           );
