@@ -100,11 +100,20 @@ export class Shell {
   private readonly document = inject(DOCUMENT);
   private readonly dialog = viewChild.required(ShortcutsDialog);
 
-  /** What the dialog shows: the list, and what the kind of the active document adds. */
-  protected readonly shortcuts = computed(() => [
-    ...SHORTCUTS.filter(({ group }) => group !== 'File' || this.files.available),
-    ...kindShortcuts(this.registry.active()?.commands ?? []),
-  ]);
+  /** The shared shortcuts this host has. */
+  private readonly shared = SHORTCUTS.filter(
+    ({ group }) => group !== 'File' || this.files.available,
+  );
+
+  /**
+   * What the dialog shows: the shared ones and those of the kind of the active document; without a
+   * document only what works then.
+   */
+  protected readonly shortcuts = computed(() => {
+    const active = this.registry.active();
+    if (!active) return this.shared.filter(({ withoutDocument }) => withoutDocument);
+    return [...this.shared, ...(active.module.shortcuts ?? []), ...kindShortcuts(active.commands)];
+  });
 
   constructor() {
     const host = inject(HOST);
@@ -122,7 +131,7 @@ export class Shell {
    * never show. And `?`, outside fields.
    */
   protected onKey(event: KeyboardEvent): void {
-    const shortcut = shortcutOf(event, this.shortcuts());
+    const shortcut = shortcutOf(event, this.shared);
     if (!shortcut || (shortcut.group !== 'File' && shortcut.id !== 'shortcuts')) return;
     event.preventDefault();
     // Not while a question is asked.

@@ -9,6 +9,7 @@ import {
   shortcutById,
   shortcutOf,
 } from './shortcuts';
+import { CLASS_SHORTCUTS } from '../kinds/class/class-shortcuts';
 
 const press = (key: string, init: KeyboardEventInit = {}, target?: HTMLElement) => {
   const event = new KeyboardEvent('keydown', { key, cancelable: true, ...init });
@@ -20,7 +21,9 @@ const found = (event: KeyboardEvent) => shortcutOf(event, SHORTCUTS)?.id ?? null
 describe('the list of shortcuts', () => {
   it('gives every shortcut its own id, a name, a group and keys', () => {
     expect(new Set(SHORTCUTS.map(({ id }) => id)).size).toBe(SHORTCUTS.length);
-    for (const { name, group, keys } of SHORTCUTS) {
+    const all = [...SHORTCUTS, ...CLASS_SHORTCUTS];
+    expect(new Set(all.map(({ id }) => id)).size).toBe(all.length);
+    for (const { name, group, keys } of all) {
       expect(name).not.toBe('');
       expect(SHORTCUT_GROUPS).toContain(group);
       expect(keys.length).toBeGreaterThan(0);
@@ -43,15 +46,27 @@ describe('the list of shortcuts', () => {
       'Ctrl+Shift+Z, Ctrl+Y',
       'Delete, Backspace',
       'F2',
-      'N',
-      'C',
       '↑, ↓, ←, →',
-      'Ctrl+↑, Ctrl+↓, Ctrl+←, Ctrl+→',
-      'Alt+↑, Alt+↓, Alt+←, Alt+→',
       'Ctrl+A',
       'Esc',
     ]);
     expect(keys('View')).toEqual(['+', '-', '0', 'F']);
+  });
+
+  it('leaves what only class diagrams have to their own list', () => {
+    expect(CLASS_SHORTCUTS.map((shortcut) => keyText(shortcut, false))).toEqual([
+      'N',
+      'C',
+      'Ctrl+↑, Ctrl+↓, Ctrl+←, Ctrl+→',
+      'Alt+↑, Alt+↓, Alt+←, Alt+→',
+    ]);
+  });
+
+  it('works without a document only for opening and the list itself', () => {
+    expect(SHORTCUTS.filter((s) => s.withoutDocument).map(({ id }) => id)).toEqual([
+      'open',
+      'shortcuts',
+    ]);
   });
 
   it('finds the shortcut of an event', () => {
@@ -140,13 +155,24 @@ describe('the list of shortcuts', () => {
       rows.push([group, ...cells]);
     }
 
+    const lists = [
+      ['All', SHORTCUTS],
+      ['Class', CLASS_SHORTCUTS],
+    ] as const;
     expect(rows).toEqual(
-      SHORTCUTS.map((shortcut) => [
-        shortcut.group,
-        keyText(shortcut, false),
-        shortcut.name,
-        shortcut.where === 'everywhere' ? 'Everywhere' : 'Outside fields',
-      ]),
+      SHORTCUT_GROUPS.flatMap((title) =>
+        lists.flatMap(([diagram, list]) =>
+          list
+            .filter(({ group }) => group === title)
+            .map((shortcut) => [
+              title,
+              keyText(shortcut, false),
+              shortcut.name,
+              shortcut.where === 'everywhere' ? 'Everywhere' : 'Outside fields',
+              diagram,
+            ]),
+        ),
+      ),
     );
   });
 });

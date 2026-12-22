@@ -46,6 +46,7 @@ import type { Rect } from '@gravionlabs/cartouche-format';
 import { DocumentStore } from '../documents/document-store';
 import { DocumentFindings } from '../documents/findings';
 import { DocumentView, Selection, Viewport } from '../documents/view-state';
+import { isTextEntry } from '../shortcuts/shortcuts';
 import { CanvasControls } from './canvas-controls';
 import {
   CanvasConnection,
@@ -97,7 +98,8 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
  *
  * The canvas changes nothing itself; it says what was moved and what is to be removed. The same
  * with lines: on a `connectable` canvas, one drawn from the dot of a node to another node (or with
- * the key `c`), or an end of a selected one dragged elsewhere, is only reported.
+ * the key `c`), or an end of a selected one dragged elsewhere, is only reported. Only there do Ctrl
+ * or Cmd with an arrow follow a line; an arrow with Alt is never a step of the canvas.
  */
 @Component({
   selector: 'cx-canvas',
@@ -293,7 +295,21 @@ export class Canvas implements OnDestroy {
       if (!repeat && !MODIFIERS.has(key)) this.byKeyboard = true;
     };
     element.addEventListener('keydown', onKey, true);
+    element.addEventListener('keydown', (event) => this.keepFromFlow(event), true);
     element.addEventListener('pointerdown', () => (this.byKeyboard = false), true);
+  }
+
+  /**
+   * f-flow takes an arrow with a modifier for more than a kind without lines to draw offers: with
+   * Alt for an arrow alone, and with Ctrl or Cmd for a step along a line.
+   */
+  private keepFromFlow(event: KeyboardEvent): void {
+    const { key, altKey, ctrlKey, metaKey, target } = event;
+    if (!key.startsWith('Arrow') || isTextEntry(target)) return;
+    if (!altKey && (this.connectable() || !(ctrlKey || metaKey))) return;
+    // Nor the browser's Back or a scroll step.
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   ngOnDestroy(): void {

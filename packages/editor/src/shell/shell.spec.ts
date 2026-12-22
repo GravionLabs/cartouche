@@ -18,6 +18,7 @@ import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { CODE_EDITOR_FACTORY, type CodeEditorOptions } from '../source/code-editor';
 import { Shell } from './shell';
+import { shortcut } from '../shortcuts/shortcuts';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -366,6 +367,35 @@ describe('Shell', () => {
     await create();
     action('shortcuts').click();
     expect(help().open).toBe(true);
+  });
+
+  const listed = () => [...help().querySelectorAll('td')].map((cell) => cell.textContent);
+
+  it('lists only what works then while no document is open', async () => {
+    press('?');
+    await settle();
+
+    expect(listed()).toEqual(['Open a diagram', 'Keyboard shortcuts']);
+  });
+
+  it('lists the shortcuts of the kind of the active document with the shared ones', async () => {
+    const module = await boxEditor.load();
+    vi.spyOn(boxEditor, 'load').mockResolvedValueOnce({
+      ...module,
+      shortcuts: [shortcut('stack', 'Edit', 'Stack the boxes', ['K'])],
+    });
+    const own = await create();
+    expect(listed()).toContain('Stack the boxes');
+    expect(listed()).toContain('Undo');
+
+    const other = await create();
+    expect(listed()).not.toContain('Stack the boxes');
+    expect(listed()).toContain('Undo');
+
+    registry.activate(own.id);
+    await settle();
+    expect(listed()).toContain('Stack the boxes');
+    expect(other.id).not.toBe(own.id);
   });
 
   it('does nothing while the shortcuts are shown, or while the user types', async () => {

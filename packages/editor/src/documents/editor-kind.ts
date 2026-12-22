@@ -6,6 +6,7 @@ import {
   type Type,
 } from '@angular/core';
 import type { DiagramKind, Direction, Spacing } from '@gravionlabs/cartouche-format';
+import type { Shortcut } from '../shortcuts/shortcuts';
 
 /** The editor part of a kind of diagram (ADR 0003). */
 export interface DiagramEditorKind<T = unknown> {
@@ -41,6 +42,11 @@ export interface DiagramEditorModule<T = unknown> {
    * inject the `DocumentStore`, the `Selection` and the providers above.
    */
   commands?(): readonly CommandContribution[];
+  /**
+   * The shortcuts only this kind has, which its canvas listens for; the dialog of the shortcuts
+   * lists them for its documents. Those of its commands need not be repeated here.
+   */
+  readonly shortcuts?: readonly Shortcut[];
   /**
    * How the user arranges a document of the kind, for the layout menu of the toolbar; a kind without
    * leaves it out. Called as `commands` is.

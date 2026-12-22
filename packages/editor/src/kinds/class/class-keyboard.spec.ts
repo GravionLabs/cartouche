@@ -10,6 +10,7 @@ import { HOST } from '../../host/host-token';
 import { MemoryHost } from '../../host/memory-host';
 import { Shell } from '../../shell/shell';
 import { classDiagramEditor } from './class-diagram-editor';
+import { CLASS_SHORTCUTS } from './class-shortcuts';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -233,6 +234,18 @@ describe('class diagram editor with the keyboard', () => {
       } as DOMRect);
     }
   };
+
+  it('lists the shortcuts of class diagrams with the shared ones', async () => {
+    await press('?');
+
+    const names = [...element.querySelectorAll('cx-shortcuts-dialog td')].map((e) => e.textContent);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'Select the nearest element',
+        ...CLASS_SHORTCUTS.map(({ name }) => name),
+      ]),
+    );
+  });
 
   it('relates two classes with C, the arrows and Enter, and announces it', async () => {
     await select('order');

@@ -12,6 +12,7 @@ import { Selection } from '../../documents/view-state';
 import { diagramDetails } from '../diagram-details';
 import { ClassCanvas } from './class-canvas';
 import { ClassInspector } from './class-inspector';
+import { CLASS_SHORTCUTS } from './class-shortcuts';
 import {
   addNewClass,
   addNewPackage,
@@ -33,6 +34,7 @@ export const classDiagramModule: DiagramEditorModule<ClassDiagram> = {
   canvas: ClassCanvas,
   inspector: ClassInspector,
   providers: [],
+  shortcuts: CLASS_SHORTCUTS,
   details: diagramDetails,
   layout: () => {
     const store = inject<DocumentStore<ClassDiagram>>(DocumentStore);

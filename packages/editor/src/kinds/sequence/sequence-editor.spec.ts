@@ -232,6 +232,80 @@ describe('sequence diagram editor', () => {
     expect(button().getAttribute('aria-disabled')).toBe('true');
   });
 
+  it('lists the shortcuts that work in it, and none of class diagrams', async () => {
+    await show();
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }));
+    await fixture.whenStable();
+
+    const names = all('cx-shortcuts-dialog td').map((cell) => cell.textContent);
+    expect(names).toContain('Select the nearest element');
+    expect(names).toContain('Delete the selection');
+    for (const name of [
+      'Add a class beside the selected one',
+      'Draw a relation from the selected class',
+      'Follow a relation',
+      'Move the selected class by one grid step',
+    ]) {
+      expect(names).not.toContain(name);
+    }
+  });
+
+  /** In the page and drawn, so that f-flow takes keys and finds neighbors. */
+  async function showInPage(): Promise<void> {
+    await show();
+    document.body.appendChild(element);
+    await vi.waitFor(() => expect(canvas()['rendered']()).toBe(true), { timeout: 4000 });
+    // jsdom lays out nothing, so f-flow could tell no direction from another.
+    const { elements } = layoutSequenceDiagram(store.model());
+    const names = new Map(store.model().participants.map((p) => [p.name, p.id]));
+    for (const node of all('.f-node')) {
+      const id = names.get(node.querySelector('.name')?.textContent ?? '');
+      if (id === undefined) continue;
+      const { x, y, width, height } = elements.get(id)!;
+      const rect = { x, y, width, height, left: x, top: y, right: x + width, bottom: y + height };
+      vi.spyOn(node, 'getBoundingClientRect').mockReturnValue(rect as DOMRect);
+    }
+    flow().focus();
+    // Where the keys of the drawing area start from.
+    await keyInPage({ key: 'Home' });
+    expect(selection().ids()).toEqual(['a']);
+  }
+  async function keyInPage(init: KeyboardEventInit): Promise<void> {
+    flow().dispatchEvent(
+      new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await fixture.whenStable();
+  }
+
+  it.each([
+    ['N', { key: 'n' }],
+    ['C', { key: 'c' }],
+    ['Ctrl with an arrow', { key: 'ArrowRight', ctrlKey: true }],
+    ['Cmd with an arrow', { key: 'ArrowRight', metaKey: true }],
+    ['Alt with an arrow', { key: 'ArrowRight', altKey: true }],
+  ])('does nothing with %s, a key of class diagrams', async (_, init) => {
+    await showInPage();
+    const model = store.model();
+
+    await keyInPage(init);
+
+    expect(selection().ids()).toEqual(['a']);
+    expect(store.model()).toBe(model);
+    expect(canvas().connecting()).toBe(false);
+    element.remove();
+  });
+
+  it('moves on with an arrow alone', async () => {
+    await showInPage();
+
+    await keyInPage({ key: 'ArrowRight' });
+
+    expect(selection().ids()).toEqual(['first']);
+    element.remove();
+  });
+
   it('selects with the arrows and deletes from the keyboard', async () => {
     await show();
 

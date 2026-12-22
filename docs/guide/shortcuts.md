@@ -2,6 +2,8 @@
 
 Press `?` in the editor, or use the button with the keyboard in the bottom toolbar, to see this list. On macOS, Cmd replaces Ctrl and Option replaces Alt.
 
+The column Diagram says where a shortcut works: in every kind of diagram, or only in class diagrams. The dialog lists those of the open diagram.
+
 A field you type in keeps its own keys: only Open, Save and Save as work there too. No shortcut acts while a dialog is open.
 
 ## Drawing a class diagram
@@ -14,49 +16,49 @@ A class diagram can be drawn with the keyboard alone, and each step is announced
 
 ## File
 
-| Keys | Does | Where |
-| :-- | :-- | :-- |
-| `Ctrl+O` | Open a diagram | Everywhere |
-| `Ctrl+S` | Save | Everywhere |
-| `Ctrl+Shift+S` | Save as | Everywhere |
+| Keys | Does | Where | Diagram |
+| :-- | :-- | :-- | :-- |
+| `Ctrl+O` | Open a diagram | Everywhere | All |
+| `Ctrl+S` | Save | Everywhere | All |
+| `Ctrl+Shift+S` | Save as | Everywhere | All |
 
 ## Documents
 
-| Keys | Does | Where |
-| :-- | :-- | :-- |
-| `Alt+1` to `Alt+8` | Show the tab with that number | Outside fields |
-| `Alt+9` | Show the last tab | Outside fields |
-| `Alt+PageUp` | Show the previous tab | Outside fields |
-| `Alt+PageDown` | Show the next tab | Outside fields |
-| `Alt+W` | Close the tab | Outside fields |
+| Keys | Does | Where | Diagram |
+| :-- | :-- | :-- | :-- |
+| `Alt+1` to `Alt+8` | Show the tab with that number | Outside fields | All |
+| `Alt+9` | Show the last tab | Outside fields | All |
+| `Alt+PageUp` | Show the previous tab | Outside fields | All |
+| `Alt+PageDown` | Show the next tab | Outside fields | All |
+| `Alt+W` | Close the tab | Outside fields | All |
 
 ## Edit
 
-| Keys | Does | Where |
-| :-- | :-- | :-- |
-| `Ctrl+Z` | Undo | Outside fields |
-| `Ctrl+Shift+Z`, `Ctrl+Y` | Redo | Outside fields |
-| `Delete`, `Backspace` | Delete the selection | Outside fields |
-| `F2` | Rename the selection | Outside fields |
-| `N` | Add a class beside the selected one | Outside fields |
-| `C` | Draw a relation from the selected class | Outside fields |
-| `↑`, `↓`, `←`, `→` | Select the nearest element | Outside fields |
-| `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields |
-| `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected class by one grid step | Outside fields |
-| `Ctrl+A` | Select everything | Outside fields |
-| `Esc` | Clear the selection | Outside fields |
+| Keys | Does | Where | Diagram |
+| :-- | :-- | :-- | :-- |
+| `Ctrl+Z` | Undo | Outside fields | All |
+| `Ctrl+Shift+Z`, `Ctrl+Y` | Redo | Outside fields | All |
+| `Delete`, `Backspace` | Delete the selection | Outside fields | All |
+| `F2` | Rename the selection | Outside fields | All |
+| `↑`, `↓`, `←`, `→` | Select the nearest element | Outside fields | All |
+| `Ctrl+A` | Select everything | Outside fields | All |
+| `Esc` | Clear the selection | Outside fields | All |
+| `N` | Add a class beside the selected one | Outside fields | Class |
+| `C` | Draw a relation from the selected class | Outside fields | Class |
+| `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Class |
+| `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected class by one grid step | Outside fields | Class |
 
 ## View
 
-| Keys | Does | Where |
-| :-- | :-- | :-- |
-| `+` | Zoom in | Outside fields |
-| `-` | Zoom out | Outside fields |
-| `0` | Fit to screen | Outside fields |
-| `F` | Full screen | Outside fields |
+| Keys | Does | Where | Diagram |
+| :-- | :-- | :-- | :-- |
+| `+` | Zoom in | Outside fields | All |
+| `-` | Zoom out | Outside fields | All |
+| `0` | Fit to screen | Outside fields | All |
+| `F` | Full screen | Outside fields | All |
 
 ## Help
 
-| Keys | Does | Where |
-| :-- | :-- | :-- |
-| `?` | Keyboard shortcuts | Outside fields |
+| Keys | Does | Where | Diagram |
+| :-- | :-- | :-- | :-- |
+| `?` | Keyboard shortcuts | Outside fields | All |
