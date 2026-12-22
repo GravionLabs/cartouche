@@ -1,0 +1,63 @@
+// The import directions of ADR 0001 are only as good as the rule that checks them: an update of oxlint that drops or
+// changes the rule would pass `oxlint` in silence. The files below this directory mirror the workspace. Each line
+// marked `// forbidden` must be reported, every other line must not.
+import { spawnSync } from 'node:child_process';
+import { globSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const RULE = 'no-restricted-imports';
+const dir = fileURLToPath(new URL('.', import.meta.url));
+const oxlint = fileURLToPath(new URL('../node_modules/oxlint/bin/oxlint', import.meta.url));
+
+// The project's own configuration, as a copy next to the probes, so that its paths match them. Left out: the ignore
+// patterns, which name the probes, and the type-aware rules, which would need a tsconfig here.
+// Comments in the file stand on lines of their own.
+const source = readFileSync(new URL('../.oxlintrc.json', import.meta.url), 'utf8');
+const config = JSON.parse(source.replace(/^\s*\/\/.*$/gm, ''));
+delete config.ignorePatterns;
+delete config.options;
+const copy = `${dir}.oxlintrc.probe.json`;
+
+const files = globSync('{packages,apps}/**/*.ts', { cwd: dir }).map((f) => f.replaceAll('\\', '/'));
+const expected = new Set(
+  files.flatMap((file) =>
+    readFileSync(`${dir}${file}`, 'utf8')
+      .split('\n')
+      .flatMap((line, i) => (line.endsWith('// forbidden') ? [`${file}:${i + 1}`] : [])),
+  ),
+);
+
+let result;
+writeFileSync(copy, JSON.stringify(config));
+try {
+  result = spawnSync(
+    process.execPath,
+    [oxlint, '-c', '.oxlintrc.probe.json', '-f', 'json', 'packages', 'apps'],
+    { cwd: dir, encoding: 'utf8' },
+  );
+} finally {
+  rmSync(copy, { force: true });
+}
+
+let diagnostics;
+try {
+  ({ diagnostics } = JSON.parse(result.stdout));
+} catch {
+  console.error(`lint probe: oxlint gave no result\n${result.stdout}\n${result.stderr}`);
+  process.exit(1);
+}
+const reported = new Set(
+  diagnostics
+    .filter((d) => d.code?.includes(RULE))
+    .map((d) => `${d.filename.replaceAll('\\', '/')}:${d.labels[0].span.line}`),
+);
+
+const missing = [...expected].filter((line) => !reported.has(line));
+const extra = [...reported].filter((line) => !expected.has(line));
+if (expected.size === 0 || missing.length > 0 || extra.length > 0) {
+  console.error(`lint probe: ${RULE} does not hold the import directions of ADR 0001`);
+  for (const line of missing) console.error(`  not reported: ${line}`);
+  for (const line of extra) console.error(`  reported, but allowed: ${line}`);
+  process.exit(1);
+}
+console.log(`lint probe: ${expected.size} forbidden imports reported, the allowed ones pass`);

@@ -1,0 +1,10 @@
+packages:
+  - 'packages/*'
+  - 'apps/*'
+
+# A dependency with an install script must be decided here, as `true` (it may run) or `false` (it may not), with a
+# reason. pnpm refuses an undecided one.
+strictDepBuilds: true
+
+# 7 days, in minutes: a younger release reaches neither the lockfile nor an install.
+minimumReleaseAge: 10080
