@@ -65,3 +65,35 @@ export {
 } from './sequence/model';
 export { parseSequenceDiagram } from './sequence/parse';
 export { serializeSequenceDiagram } from './sequence/serialize';
+export {
+  layoutSequenceDiagram,
+  type Activation,
+  type Lifeline,
+  type SequenceDiagramLayout,
+} from './sequence/layout';
+export {
+  addBranch,
+  addFragment,
+  addMessage,
+  addNote,
+  addParticipant,
+  changeBranch,
+  changeFragment,
+  changeMessage,
+  changeNote,
+  changeParticipant,
+  dissolveFragment,
+  moveMessage,
+  moveParticipant,
+  removeBranch,
+  removeFragment,
+  removeMessage,
+  removeNote,
+  removeParticipant,
+  wrapInFragment,
+  type NewFragment,
+  type NewMessage,
+  type NewParticipant,
+  type Place,
+  type SequenceChanges,
+} from './sequence/edits';

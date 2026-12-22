@@ -1,0 +1,489 @@
+// The changes of a sequence diagram as pure functions. Each returns a new diagram and leaves its
+// input unchanged; when nothing changes, e.g. for an unknown id, it returns the diagram it got.
+// Participants and messages are named by their id, fragments and notes by their element id
+// (`sequence/elements.ts`), which holds only for the diagram it was made from.
+
+import { formatPath, type DocumentPath } from '@gravionlabs/cartouche-format';
+import { sequenceElements } from './elements';
+import {
+  type Branch,
+  type Fragment,
+  type Message,
+  type Note,
+  type Participant,
+  type SequenceDiagram,
+  type SequenceItem,
+  isFragment,
+} from './model';
+
+/** Fields to set; a field set to `undefined` is removed, unless the element needs it. */
+export type SequenceChanges<T> = { readonly [K in keyof T]?: T[K] | undefined };
+
+export type NewParticipant = Omit<Participant, 'id'>;
+export type NewMessage = Omit<Message, 'id'>;
+export type NewFragment = Pick<Fragment, 'fragment' | 'label'>;
+
+/** Where an entry goes in the lists of messages. */
+export interface Place {
+  /** The element id of a fragment; absent for the top list. */
+  readonly fragment?: string;
+  /** 0, or absent, for the messages of the fragment itself; `n` for its `else[n - 1]`. */
+  readonly branch?: number;
+  /** The position in the list; absent for its end. */
+  readonly index?: number;
+}
+
+export function addParticipant(diagram: SequenceDiagram, fields: NewParticipant): SequenceDiagram {
+  const { name, kind } = fields;
+  if (!name) return diagram;
+  const added: Participant = { id: newId(diagram, 'participant'), name, kind };
+  return { ...diagram, participants: [...diagram.participants, added] };
+}
+
+export function changeParticipant(
+  diagram: SequenceDiagram,
+  id: string,
+  changes: SequenceChanges<NewParticipant>,
+): SequenceDiagram {
+  const participants = diagram.participants.map((p) =>
+    p.id === id ? changed(p, changes, ['name', 'kind'], ['name', 'kind']) : p,
+  );
+  return same(participants, diagram.participants) ? diagram : { ...diagram, participants };
+}
+
+/** Removes the participant with its messages and notes. */
+export function removeParticipant(diagram: SequenceDiagram, id: string): SequenceDiagram {
+  const participants = diagram.participants.filter((p) => p.id !== id);
+  if (participants.length === diagram.participants.length) return diagram;
+  const messages = rebuild(diagram.messages, (items) =>
+    items.filter((item) => isFragment(item) || (item.from !== id && item.to !== id)),
+  );
+  const notes = diagram.notes?.filter((note) => note.on !== id);
+  return reanchored(diagram, { ...diagram, participants, messages }, notes);
+}
+
+/** Puts the participant at this position from the left. */
+export function moveParticipant(
+  diagram: SequenceDiagram,
+  id: string,
+  index: number,
+): SequenceDiagram {
+  const moved = diagram.participants.find((p) => p.id === id);
+  if (!moved) return diagram;
+  const participants = insert(
+    diagram.participants.filter((p) => p !== moved),
+    moved,
+    index,
+  );
+  return same(participants, diagram.participants) ? diagram : { ...diagram, participants };
+}
+
+/** Both ends have to be participants of the diagram. */
+export function addMessage(
+  diagram: SequenceDiagram,
+  fields: NewMessage,
+  place: Place = {},
+): SequenceDiagram {
+  const { from, to, kind } = fields;
+  if (!isParticipant(diagram, from) || !isParticipant(diagram, to)) return diagram;
+  const added = changed<Message>(
+    { id: newId(diagram, 'message'), from, to, kind },
+    fields,
+    MESSAGE_FIELDS,
+    MESSAGE_REQUIRED,
+  );
+  return inserted(diagram, added, place);
+}
+
+/** A new end has to be a participant of the diagram. */
+export function changeMessage(
+  diagram: SequenceDiagram,
+  id: string,
+  changes: SequenceChanges<NewMessage>,
+): SequenceDiagram {
+  const unknown = [changes.from, changes.to].some((end) => end && !isParticipant(diagram, end));
+  if (unknown) return diagram;
+  const messages = rebuild(diagram.messages, (items) =>
+    items.map((item) =>
+      !isFragment(item) && item.id === id
+        ? changed(item, changes, MESSAGE_FIELDS, MESSAGE_REQUIRED)
+        : item,
+    ),
+  );
+  return messages === diagram.messages ? diagram : { ...diagram, messages };
+}
+
+/** Notes anchored to the message move to the one before it. */
+export function removeMessage(diagram: SequenceDiagram, id: string): SequenceDiagram {
+  const messages = rebuild(diagram.messages, (items) =>
+    items.filter((item) => isFragment(item) || item.id !== id),
+  );
+  if (messages === diagram.messages) return diagram;
+  return reanchored(diagram, { ...diagram, messages }, diagram.notes);
+}
+
+/**
+ * Moves the message to a place, also into or out of fragments; the index counts without the message
+ * itself. Its notes go with it.
+ */
+export function moveMessage(diagram: SequenceDiagram, id: string, place: Place): SequenceDiagram {
+  const moved = allMessages(diagram.messages).find((message) => message.id === id);
+  if (!moved) return diagram;
+  const target = targetOf(diagram, place);
+  if (!target) return diagram;
+  const messages = rebuild(diagram.messages, (items, owner, branch) => {
+    const rest = items.filter((item) => item !== moved);
+    return owner === target.owner && branch === target.branch
+      ? insert(rest, moved, place.index ?? rest.length)
+      : rest;
+  });
+  return messages === diagram.messages ? diagram : { ...diagram, messages };
+}
+
+/** Adds an empty fragment; `wrapInFragment` puts one around entries that are there. */
+export function addFragment(
+  diagram: SequenceDiagram,
+  fields: NewFragment,
+  place: Place = {},
+): SequenceDiagram {
+  return inserted(diagram, newFragment(fields, []), place);
+}
+
+export function changeFragment(
+  diagram: SequenceDiagram,
+  elementId: string,
+  changes: SequenceChanges<NewFragment>,
+): SequenceDiagram {
+  return updateFragment(diagram, elementId, (fragment) =>
+    changed(fragment, changes, ['fragment', 'label'], ['fragment']),
+  );
+}
+
+/** Removes the fragment with all it holds. */
+export function removeFragment(diagram: SequenceDiagram, elementId: string): SequenceDiagram {
+  const found = fragmentOf(diagram, elementId);
+  if (!found) return diagram;
+  const messages = rebuild(diagram.messages, (items) => items.filter((item) => item !== found));
+  return reanchored(diagram, { ...diagram, messages }, diagram.notes);
+}
+
+/** Removes the frame only: the entries of all its branches take its place, in their order. */
+export function dissolveFragment(diagram: SequenceDiagram, elementId: string): SequenceDiagram {
+  const found = fragmentOf(diagram, elementId);
+  if (!found) return diagram;
+  const messages = rebuild(diagram.messages, (items) => {
+    // `rebuild` has already copied a fragment around a change, never the dissolved one.
+    const at = items.indexOf(found);
+    if (at < 0) return items;
+    const content = [found, ...(found.else ?? [])].flatMap((branch) => branch.messages);
+    return [...items.slice(0, at), ...content, ...items.slice(at + 1)];
+  });
+  return { ...diagram, messages };
+}
+
+/**
+ * Puts a new fragment around messages and fragments, named by element id. They have to follow each
+ * other in one list; otherwise nothing changes.
+ */
+export function wrapInFragment(
+  diagram: SequenceDiagram,
+  elementIds: readonly string[],
+  fields: NewFragment,
+): SequenceDiagram {
+  const chosen = new Set(elementIds.map((id) => itemOf(diagram, id)));
+  if (chosen.size === 0 || chosen.has(undefined)) return diagram;
+  const messages = rebuild(diagram.messages, (items) => {
+    const first = items.findIndex((item) => chosen.has(item));
+    if (first < 0) return items;
+    const run = items.slice(first, first + chosen.size);
+    if (run.length < chosen.size || !run.every((item) => chosen.has(item))) return items;
+    return [
+      ...items.slice(0, first),
+      newFragment(fields, run),
+      ...items.slice(first + chosen.size),
+    ];
+  });
+  return messages === diagram.messages ? diagram : { ...diagram, messages };
+}
+
+/** Adds an empty further branch at the end. */
+export function addBranch(
+  diagram: SequenceDiagram,
+  elementId: string,
+  label?: string,
+): SequenceDiagram {
+  return updateFragment(diagram, elementId, (fragment) => ({
+    ...fragment,
+    else: [...(fragment.else ?? []), label ? { label, messages: [] } : { messages: [] }],
+  }));
+}
+
+/** `index` counts the further branches, those of `else`. */
+export function changeBranch(
+  diagram: SequenceDiagram,
+  elementId: string,
+  index: number,
+  changes: SequenceChanges<Pick<Branch, 'label'>>,
+): SequenceDiagram {
+  return updateFragment(diagram, elementId, (fragment) => {
+    const before = fragment.else ?? [];
+    const after = before.map((b, i) => (i === index ? changed(b, changes, ['label'], []) : b));
+    return same(before, after) ? fragment : { ...fragment, else: after };
+  });
+}
+
+/** Removes the branch `else[index]` with all it holds. */
+export function removeBranch(
+  diagram: SequenceDiagram,
+  elementId: string,
+  index: number,
+): SequenceDiagram {
+  const next = updateFragment(diagram, elementId, (fragment) => {
+    const before = fragment.else ?? [];
+    const after = before.filter((_, i) => i !== index);
+    if (after.length === before.length) return fragment;
+    const { else: _, ...rest } = fragment;
+    return after.length > 0 ? { ...rest, else: after } : rest;
+  });
+  return next === diagram ? diagram : reanchored(diagram, next, next.notes);
+}
+
+/** `on` has to be a participant of the diagram, and `after`, if given, a message. */
+export function addNote(diagram: SequenceDiagram, fields: Note): SequenceDiagram {
+  const { on, after, text } = fields;
+  if (!text || !isParticipant(diagram, on) || !isAnchor(diagram, after)) return diagram;
+  const added: Note = after ? { on, after, text } : { on, text };
+  return { ...diagram, notes: [...(diagram.notes ?? []), added] };
+}
+
+export function changeNote(
+  diagram: SequenceDiagram,
+  elementId: string,
+  changes: SequenceChanges<Note>,
+): SequenceDiagram {
+  const index = noteIndex(diagram, elementId);
+  if (index === undefined) return diagram;
+  if (changes.on && !isParticipant(diagram, changes.on)) return diagram;
+  if (!isAnchor(diagram, changes.after)) return diagram;
+  const before = diagram.notes!;
+  const after = before.map((note, i) =>
+    i === index ? changed(note, changes, ['on', 'after', 'text'], ['on', 'text']) : note,
+  );
+  return same(before, after) ? diagram : { ...diagram, notes: after };
+}
+
+export function removeNote(diagram: SequenceDiagram, elementId: string): SequenceDiagram {
+  const index = noteIndex(diagram, elementId);
+  if (index === undefined) return diagram;
+  return withNotes(
+    diagram,
+    diagram.notes!.filter((_, i) => i !== index),
+  );
+}
+
+const MESSAGE_FIELDS = ['from', 'to', 'text', 'kind', 'activate'];
+const MESSAGE_REQUIRED = ['from', 'to', 'kind'];
+
+/**
+ * The element with the changes of the named fields, in the form the reader gives it (parse.ts):
+ * unset rather than empty or `false`. The element itself when that changes nothing.
+ */
+function changed<T extends object>(
+  element: T,
+  changes: object,
+  fields: readonly string[],
+  required: readonly string[],
+): T {
+  const result: Record<string, unknown> = { ...(element as Record<string, unknown>) };
+  let differs = false;
+  for (const [key, given] of Object.entries(changes)) {
+    if (!fields.includes(key) || (required.includes(key) && !given)) continue;
+    const value = given === '' || given === false ? undefined : (given as unknown);
+    if (result[key] === value) continue;
+    differs = true;
+    if (value === undefined) delete result[key];
+    else result[key] = value;
+  }
+  return differs ? (result as T) : element;
+}
+
+/** Whether two lists hold the same elements, by identity. */
+const same = (a: readonly unknown[], b: readonly unknown[]): boolean =>
+  a.length === b.length && a.every((item, i) => item === b[i]);
+
+function insert<T>(list: readonly T[], item: T, index: number): T[] {
+  const at = Math.max(0, Math.min(list.length, Math.trunc(index)));
+  return [...list.slice(0, at), item, ...list.slice(at)];
+}
+
+/**
+ * The lists of messages with `change` applied to each, the inner ones first; `owner` and `branch`
+ * say which list it is, as it was before. What does not change stays the same object.
+ */
+function rebuild(
+  items: readonly SequenceItem[],
+  change: (
+    items: readonly SequenceItem[],
+    owner: Fragment | undefined,
+    branch: number,
+  ) => readonly SequenceItem[],
+  owner?: Fragment,
+  branch = 0,
+): readonly SequenceItem[] {
+  const inner = items.map((item) => {
+    if (!isFragment(item)) return item;
+    const messages = rebuild(item.messages, change, item, 0);
+    const before = item.else ?? [];
+    const branches = before.map((b, i) => {
+      const own = rebuild(b.messages, change, item, i + 1);
+      return own === b.messages ? b : { ...b, messages: own };
+    });
+    if (messages === item.messages && same(before, branches)) return item;
+    return { ...item, messages, ...(item.else ? { else: branches } : {}) };
+  });
+  // `change` finds entries by identity; where an inner list changed, the fragment is a copy.
+  const result = change(same(items, inner) ? items : inner, owner, branch);
+  return same(items, result) ? items : result;
+}
+
+/** The diagram with these notes; absent rather than empty. */
+function withNotes(diagram: SequenceDiagram, notes: readonly Note[]): SequenceDiagram {
+  const { notes: _, ...rest } = diagram;
+  return notes.length > 0 ? { ...rest, notes } : rest;
+}
+
+/**
+ * `after` with `notes`, where a note behind a message that was removed follows the last message
+ * before it that stayed.
+ */
+function reanchored(
+  before: SequenceDiagram,
+  after: SequenceDiagram,
+  notes: readonly Note[] | undefined,
+): SequenceDiagram {
+  if (!notes) return after;
+  const left = new Set(allMessages(after.messages).map(({ id }) => id));
+  const anchors = new Map<string, string | undefined>();
+  let last: string | undefined;
+  for (const { id } of allMessages(before.messages)) {
+    if (left.has(id)) last = id;
+    else anchors.set(id, last);
+  }
+  const moved = notes.map((note) => {
+    if (note.after === undefined || !anchors.has(note.after)) return note;
+    const anchor = anchors.get(note.after);
+    return anchor === undefined ? { on: note.on, text: note.text } : { ...note, after: anchor };
+  });
+  return before.notes && same(before.notes, moved) ? after : withNotes(after, moved);
+}
+
+/** All messages in the order of the file. */
+function allMessages(items: readonly SequenceItem[], found: Message[] = []): Message[] {
+  for (const item of items) {
+    if (!isFragment(item)) {
+      found.push(item);
+      continue;
+    }
+    allMessages(item.messages, found);
+    item.else?.forEach((branch) => allMessages(branch.messages, found));
+  }
+  return found;
+}
+
+/** The value of the diagram at the path of the element with this id. */
+function valueOf(
+  diagram: SequenceDiagram,
+  elementId: string,
+): { path: DocumentPath; value: unknown } | undefined {
+  const element = sequenceElements(diagram).find((e) => e.elementId === elementId);
+  if (!element) return undefined;
+  const value = element.path.reduce<unknown>(
+    (at, step) => (at as Record<string | number, unknown>)[step as string],
+    diagram,
+  );
+  return { path: element.path, value };
+}
+
+/** The message or fragment with this element id. */
+function itemOf(diagram: SequenceDiagram, elementId: string): SequenceItem | undefined {
+  const found = valueOf(diagram, elementId);
+  return found && formatPath(found.path).startsWith('messages')
+    ? (found.value as SequenceItem)
+    : undefined;
+}
+
+function fragmentOf(diagram: SequenceDiagram, elementId: string): Fragment | undefined {
+  const item = itemOf(diagram, elementId);
+  return item && isFragment(item) ? item : undefined;
+}
+
+function noteIndex(diagram: SequenceDiagram, elementId: string): number | undefined {
+  const path = valueOf(diagram, elementId)?.path;
+  return path?.[0] === 'notes' ? (path[1] as number) : undefined;
+}
+
+/** The list a place names, if there is one. */
+function targetOf(
+  diagram: SequenceDiagram,
+  { fragment, branch = 0 }: Place,
+): { owner: Fragment | undefined; branch: number } | undefined {
+  if (fragment === undefined) return branch === 0 ? { owner: undefined, branch } : undefined;
+  const owner = fragmentOf(diagram, fragment);
+  const exists = owner && Number.isInteger(branch) && branch >= 0;
+  return exists && branch <= (owner.else?.length ?? 0) ? { owner, branch } : undefined;
+}
+
+function inserted(diagram: SequenceDiagram, item: SequenceItem, place: Place): SequenceDiagram {
+  const target = targetOf(diagram, place);
+  if (!target) return diagram;
+  // `rebuild` names each list by the fragment as it was, so copies further in do not matter.
+  const messages = rebuild(diagram.messages, (items, owner, branch) =>
+    owner === target.owner && branch === target.branch
+      ? insert(items, item, place.index ?? items.length)
+      : items,
+  );
+  return { ...diagram, messages };
+}
+
+function updateFragment(
+  diagram: SequenceDiagram,
+  elementId: string,
+  change: (fragment: Fragment) => Fragment,
+): SequenceDiagram {
+  const found = fragmentOf(diagram, elementId);
+  if (!found) return diagram;
+  const next = change(found);
+  if (next === found) return diagram;
+  const messages = rebuild(diagram.messages, (items) =>
+    items.map((item) => (item === found ? next : item)),
+  );
+  return { ...diagram, messages };
+}
+
+const newFragment = (
+  { fragment, label }: NewFragment,
+  messages: readonly SequenceItem[],
+): Fragment => (label ? { fragment, label, messages } : { fragment, messages });
+
+const isParticipant = (diagram: SequenceDiagram, id: string): boolean =>
+  diagram.participants.some((p) => p.id === id);
+
+/** Whether a note may follow this; nothing, also as empty text, is fine. */
+const isAnchor = (diagram: SequenceDiagram, id: string | undefined): boolean =>
+  !id || allMessages(diagram.messages).some((message) => message.id === id);
+
+/**
+ * An id no participant or message has. Ids that are only referred to are taken too, so that a new
+ * element does not silently repair a dangling reference.
+ */
+function newId(diagram: SequenceDiagram, prefix: string): string {
+  const messages = allMessages(diagram.messages);
+  const taken = new Set([
+    ...diagram.participants.map(({ id }) => id),
+    ...messages.flatMap(({ id, from, to }) => [id, from, to]),
+    ...(diagram.notes ?? []).flatMap(({ on, after }) => [on, after]),
+  ]);
+  let n = 1;
+  while (taken.has(`${prefix}-${n}`)) n += 1;
+  return `${prefix}-${n}`;
+}

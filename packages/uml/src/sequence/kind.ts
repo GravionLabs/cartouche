@@ -1,14 +1,15 @@
 import type { DiagramKind } from '@gravionlabs/cartouche-format';
 import { sequenceElements } from './elements';
+import { layoutSequenceDiagram, type SequenceDiagramLayout } from './layout';
 import { SEQUENCE_DIAGRAM_KIND, SEQUENCE_DIAGRAM_VERSION, type SequenceDiagram } from './model';
 import { parseSequenceDiagram } from './parse';
 import { serializeSequenceDiagram } from './serialize';
 
 /**
  * Sequence diagrams for the registry of a program. It reads and writes; `validate` finds nothing
- * yet (#35), and `layout` and `svg` fail until they exist.
+ * yet (#35), and `svg` fails until it exists.
  */
-export const sequenceDiagramKind: DiagramKind<SequenceDiagram> = {
+export const sequenceDiagramKind: DiagramKind<SequenceDiagram, SequenceDiagramLayout> = {
   id: SEQUENCE_DIAGRAM_KIND,
   label: 'Sequence diagram',
   filePatterns: ['*.uml.yaml'],
@@ -23,9 +24,7 @@ export const sequenceDiagramKind: DiagramKind<SequenceDiagram> = {
   parse: (text) => ({ model: parseSequenceDiagram(text), notes: [] }),
   serialize: serializeSequenceDiagram,
   validate: () => [],
-  layout: () => {
-    throw new Error('The layout of sequence diagrams does not exist yet');
-  },
+  layout: layoutSequenceDiagram,
 
   pathOf: (model, elementId) =>
     sequenceElements(model).find((element) => element.elementId === elementId)?.path,
