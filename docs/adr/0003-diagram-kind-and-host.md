@@ -4,6 +4,7 @@
 - Date: 2026-12-22
 - Issues: #12, #2, #1, #19
 - Builds on: [ADR 0001](0001-stack-workspace-and-packages.md), [ADR 0002](0002-uml-document-format.md)
+- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Proposed): the viewer and JSON
 
 ## Context
 
@@ -144,9 +145,9 @@ Checked by lint, with a probe file for each rule that proves that it fires:
 | "Go to code" in VS Code | a command of the kind; the jump is a host extension that only `VsCodeHost` offers | yes, with an extension |
 | Walkthrough and paths | `panels`, with a store in `providers`; the canvas of the kind highlights | yes |
 | Live view of a running saga | `panels` and the canvas of the kind; the data comes from a service in `providers` | yes in the editor |
-| Viewer that other apps embed | not covered: it is a component of its own, without the shell | open |
+| Viewer that other apps embed | not covered: it is a component of its own, without the shell | yes, ADR 0005 |
 
-The embeddable viewer uses only `DiagramKind.svg` and `layout` and needs no contract of the shell. Whether Cartouche offers one is a later decision.
+The embeddable viewer uses only `DiagramKind.svg` and `layout` and needs no contract of the shell. Cartouche offers one after 1.0 ([ADR 0005](0005-embeddable-viewer-and-json.md)).
 
 This table is an argument on paper. #19 checked the framework-free part with the real saga core: `testdata/saga-kind/` holds a copy of it and an adapter that registers it as a `DiagramKind`, and `packages/format/src/saga-kind.spec.ts` opens, checks, writes and draws a saga through the registry. It fails, or no longer type-checks, when the contract cannot carry sagas any more.
 
@@ -177,3 +178,11 @@ Left to a saga kind that ships: Ariadne ignores unknown fields, against rule 13 
 - **Plugins loaded at run time.** Nobody has asked for kinds from others; it would make the contract public and bring questions of trust.
 - **A `Host` with optional methods instead of `abilities`.** Shorter, but the shell could not tell "never" from "not yet known", and tests could not read what a host promises.
 - **Only `DiagramKind`, with each shell writing its own file handling.** Three times the code where a mistake loses files.
+
+## Amendment: JSON for exchange (ADR 0005, after 1.0)
+
+The two contracts keep their members. What changes is what goes through them:
+
+- `filePatterns` of a kind also name `*.uml.json`, so that open dialogs offer the copies. A new document and "save as" still suggest `*.uml.yaml`.
+- `serialize` stays YAML. The JSON copy is an `Exporter` of each kind.
+- A document opened from a file named `*.json` is never saved into that file: the shell treats its `FileRef` like a read-only one and saves with `saveAs`.
