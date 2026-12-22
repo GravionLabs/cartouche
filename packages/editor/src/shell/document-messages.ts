@@ -56,7 +56,8 @@ import { Icon } from './icon';
       display: flex;
       align-items: center;
       gap: var(--h-space-1);
-      min-width: 0;
+      /* Room for the close button and a bit of the text. */
+      min-width: 2.75rem;
       max-width: 26rem;
       margin: 0;
       padding-inline-start: var(--h-space-3);
@@ -71,6 +72,9 @@ import { Icon } from './icon';
     .error {
       background: color-mix(in srgb, var(--h-red-500) 10%, var(--h-surface-card));
       border-color: color-mix(in srgb, var(--h-red-500) 50%, var(--h-content-border-color));
+    }
+    button {
+      flex: none;
     }
     span {
       overflow: hidden;

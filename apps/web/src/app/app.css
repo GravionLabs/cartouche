@@ -48,6 +48,7 @@ cx-file-actions:not(:empty) {
 
 .theme {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--h-space-2);
 }
