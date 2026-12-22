@@ -3,13 +3,14 @@
 import { type KindRegistry, openDocument, type SvgOptions } from '@gravionlabs/cartouche-format';
 import { kindRegistry } from './kinds';
 import { renderPng } from './png';
-import type { Target } from './targets';
+import type { Form, Target } from './targets';
 
 /** The id of the exporter that a target is, where it is not the drawing. */
-const EXPORTERS = { mermaid: 'mermaid', md: 'markdown' } as const;
+const EXPORTERS = { mermaid: 'mermaid', md: 'markdown', json: 'json' } as const;
 
 export interface ExportRequest {
-  readonly to: Target;
+  /** `yaml` is the document itself, as its kind writes it. */
+  readonly to: Target | Extract<Form, 'yaml'>;
   /** For `svg` and `png`. */
   readonly theme?: SvgOptions['theme'];
   /** The name of the written file without extensions, which a Markdown page names its picture after. */
@@ -27,6 +28,7 @@ export async function exportDocument(
   registry: KindRegistry = kindRegistry,
 ): Promise<string | Uint8Array> {
   const { kind, model } = openDocument(text, registry);
+  if (to === 'yaml') return kind.serialize(model);
   if (to === 'svg') return kind.svg(model, { theme });
   if (to === 'png') return renderPng(kind.svg(model, { theme }));
 
