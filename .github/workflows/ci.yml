@@ -1,0 +1,31 @@
+# There is no code yet: this checks that the files of the repository parse. The job `ci` is required by the rulesets
+# main and release (with `pr-checks / PR checks`); keep its name when build, lint and test join it.
+name: CI
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main, "release/**"]
+  push:
+    branches: ["release/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: JSON and SVG files parse
+        run: |
+          git ls-files -z '*.json' | xargs -0 -r -n1 jq empty
+          git ls-files -z '*.svg' | xargs -0 -r -n1 python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])'
