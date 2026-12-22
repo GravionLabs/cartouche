@@ -53,8 +53,10 @@
         (pointercancel)="pointerOnGroup = false"
         (focus)="onGroupFocus(group.id)"
         [fGroupId]="group.id"
+        [fGroupParentId]="group.parentId"
         [fGroupPosition]="group.position"
         [fGroupSize]="group.size"
+        [fGroupDraggingDisabled]="group.draggable === false"
         [attr.aria-label]="group.label"
       >
         @if (groupTemplate(); as content) {

@@ -186,4 +186,181 @@ describe('sequence diagram editor', () => {
 
     expect(participants()).toEqual(['b', 'c']);
   });
+
+  const groups = () => all('.f-group');
+  const selection = () => open.injector.get(Selection);
+  async function select(...ids: string[]): Promise<void> {
+    selection().set(ids);
+    await fixture.whenStable();
+  }
+  async function click(selector: string): Promise<void> {
+    element.querySelector<HTMLButtonElement>(selector)!.click();
+    await fixture.whenStable();
+  }
+  const messages = () => store.model().messages;
+
+  it('shows frames with operator, conditions and dividers behind the nodes', async () => {
+    await show();
+    const layout = layoutSequenceDiagram(store.model());
+
+    expect(groups().map((g) => g.getAttribute('aria-label'))).toEqual(['Fragment alt [yes] [no]']);
+    expect(all('.f-group .operator').map((e) => e.textContent)).toEqual(['alt']);
+    expect(all('.f-group .condition').map((e) => e.textContent)).toEqual(['[yes]', '[no]']);
+    const box = layout.elements.get('@messages[2]')!;
+    expect(all('.divider')[0]!.style.top).toBe(
+      `${layout.dividers.get('@messages[2]')![0]! - box.y}px`,
+    );
+    // The layer of the groups comes before that of the nodes, which draw the lifelines.
+    const node = element.querySelector('.cx-seq-participant')!;
+    expect(
+      groups()[0]!.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('keeps a nested frame a child of the frame around it, and clears lifelines for labels', async () => {
+    await show();
+    await select('inside');
+    await click('[data-wrap="opt"]');
+
+    const [outer, inner] = canvas().groups();
+    expect(outer!.parentId).toBeUndefined();
+    expect(inner!.parentId).toBe(outer!.id);
+    const masks = canvas()
+      .nodes()
+      .flatMap((node) => ('lifelineMask' in node ? [node.lifelineMask] : []));
+    expect(masks.filter(Boolean)).not.toHaveLength(0);
+  });
+
+  it('puts selected messages into a fragment and selects it', async () => {
+    await show();
+    await select('first', 'second');
+
+    await click('[data-wrap="loop"]');
+
+    expect(messages()[0]).toMatchObject({
+      fragment: 'loop',
+      messages: [{ id: 'first' }, { id: 'second' }],
+    });
+    expect(selection().ids()).toEqual(['@messages[0]']);
+    expect(groups()).toHaveLength(2);
+    store.undo();
+    expect(store.canUndo()).toBe(false);
+  });
+
+  it('nests frames, each of which can be selected', async () => {
+    await show();
+    await select('inside');
+    await click('[data-wrap="opt"]');
+
+    expect(groups().map((g) => g.getAttribute('aria-label'))).toEqual([
+      'Fragment alt [yes] [no]',
+      'Fragment opt',
+    ]);
+    const [outer, inner] = canvas().groups();
+    expect(inner!.position.x).toBeGreaterThan(outer!.position.x);
+    expect(inner!.position.y).toBeGreaterThan(outer!.position.y);
+    groups()[0]!.focus();
+    await fixture.whenStable();
+    expect(selection().ids()).toEqual([outer!.id]);
+    groups()[1]!.focus();
+    await fixture.whenStable();
+    expect(selection().ids()).toEqual([inner!.id]);
+  });
+
+  it('refuses messages that do not follow each other, with a reason', async () => {
+    await show();
+    await select('first', 'last');
+    const before = store.model();
+
+    await click('[data-wrap="alt"]');
+
+    expect(element.querySelector('[role="alert"]')!.textContent).toContain(
+      'do not follow each other',
+    );
+    expect(store.model()).toBe(before);
+    await select('first');
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('dissolves a fragment and keeps its messages', async () => {
+    await show();
+    await select('@messages[2]');
+
+    await click('[data-dissolve]');
+
+    expect(messages().map((m) => 'id' in m && m.id)).toEqual([
+      'first',
+      'second',
+      'inside',
+      'other',
+      'last',
+    ]);
+    expect(groups()).toHaveLength(0);
+    store.undo();
+    expect(store.canUndo()).toBe(false);
+  });
+
+  it('changes the fragment of a message dragged into and out of a frame', async () => {
+    await show();
+    const drag = async (id: string, onto: string, by: number) => {
+      const layout = layoutSequenceDiagram(store.model());
+      const box = layout.elements.get(id)!;
+      const dy = layout.routes.get(onto)![0]!.y - layout.routes.get(id)![0]!.y + by;
+      canvas().moved.emit([{ id, position: { x: box.x, y: box.y + dy } }]);
+      await fixture.whenStable();
+    };
+
+    await drag('first', 'inside', 5);
+    expect(messages()[1]).toMatchObject({ messages: [{ id: 'inside' }, { id: 'first' }] });
+
+    await drag('first', 'last', 30);
+    expect(messages().at(-1)).toMatchObject({ id: 'first' });
+    expect(messages()[1]).toMatchObject({ messages: [{ id: 'inside' }] });
+  });
+
+  it('adds a note at a participant and after a message, and removes it', async () => {
+    await show();
+    const add = async (text: string) => {
+      element.querySelector<HTMLInputElement>('.add-note input')!.value = text;
+      await click('.add-note button');
+    };
+
+    await select('c');
+    await add('  ');
+    expect(store.model().notes).toBeUndefined();
+    await add('a store');
+    await select('first');
+    await add('says hello');
+    await select('b', 'second');
+    await add('thinks');
+
+    expect(store.model().notes).toEqual([
+      { on: 'c', text: 'a store' },
+      { on: 'a', after: 'first', text: 'says hello' },
+      { on: 'b', after: 'second', text: 'thinks' },
+    ]);
+    expect(labels()).toContain('Note at Carl: a store');
+    expect(all('.note-text').map((e) => e.textContent)).toEqual([
+      'a store',
+      'says hello',
+      'thinks',
+    ]);
+    const layout = layoutSequenceDiagram(store.model());
+    expect(
+      canvas()
+        .nodes()
+        .find((n) => n.id === '@notes[0]')!.position.x,
+    ).toBeGreaterThan(layout.lifelines.get('c')!.x);
+
+    await select('@notes[0]', '@notes[2]');
+    await click('[data-action="delete"]');
+
+    expect(store.model().notes).toEqual([{ on: 'a', after: 'first', text: 'says hello' }]);
+  });
+
+  it('offers nothing for an empty selection', async () => {
+    await show();
+
+    expect(element.querySelector('.actions')).toBeNull();
+  });
 });

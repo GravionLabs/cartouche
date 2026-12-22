@@ -25,6 +25,10 @@ export interface CanvasGroup {
   readonly size: { readonly width: number; readonly height: number };
   /** The name of the group for screen readers. */
   readonly label?: string;
+  /** The id of the group around this one; it stays in front of that, also when that is selected. */
+  readonly parentId?: string;
+  /** `false` for a group that stays where it is. */
+  readonly draggable?: boolean;
 }
 
 export type CanvasSide = 'left' | 'right';
