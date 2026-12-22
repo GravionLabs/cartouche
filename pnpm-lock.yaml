@@ -547,6 +547,9 @@ importers:
       '@codemirror/view':
         specifier: ^6.44.3
         version: 6.44.3
+      '@gravionlabs/cartouche-er':
+        specifier: workspace:*
+        version: link:../er
       '@gravionlabs/cartouche-format':
         specifier: workspace:*
         version: link:../format

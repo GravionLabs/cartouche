@@ -12,7 +12,6 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import type { NodeColor } from '@gravionlabs/cartouche-format';
 import {
   CLASS_MARKERS,
   CLASS_RELATION_STYLES,
@@ -35,6 +34,7 @@ import type {
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
+import { accentOf } from '../accent';
 import { Selection } from '../../documents/view-state';
 import { GridPreference } from '../../canvas/grid-preference';
 import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
@@ -508,10 +508,4 @@ export class ClassCanvas {
     this.selection.set([added]);
     this.canvas().fitWhenDrawn();
   }
-}
-
-/** The color of the accent bar, as the SVG draws it; the primary one without. */
-function accentOf(color: NodeColor | undefined): string {
-  if (!color) return 'var(--h-primary-color)';
-  return color.startsWith('#') ? color : `var(--h-${color}-500)`;
 }

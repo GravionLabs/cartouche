@@ -13,6 +13,7 @@ import type { Draft } from './host/host';
 import { HOST } from './host/host-token';
 import { MemoryHost } from './host/memory-host';
 import { classDiagramEditor } from './kinds/class/class-diagram-editor';
+import { erDiagramEditor } from './kinds/er/er-diagram-editor';
 import { AppErrors } from './shell/app-errors';
 import { DocumentFiles } from './shell/document-files';
 import { DocumentMessages } from './shell/document-messages';
@@ -58,6 +59,24 @@ relations:
     to: line
 `;
 
+const ER_SAMPLE = `kind: er-diagram
+version: 1
+name: Shop
+entities:
+  - id: customer
+    name: Customer
+    attributes:
+      - { name: id, type: uuid, key: true }
+  - id: order
+    name: Order
+relationships:
+  - id: places
+    from: customer
+    to: order
+    label: places
+    cardinality: { from: one, to: zero-or-many }
+`;
+
 async function openEditor(drafts: readonly Draft[] = []) {
   const host = new MemoryHost();
   // Drafts are looked for once, when the editor starts.
@@ -76,7 +95,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
           destroy: () => {},
         }),
       },
-      provideEditorKinds(classDiagramEditor),
+      provideEditorKinds(classDiagramEditor, erDiagramEditor),
     ],
   });
   const fixture = TestBed.createComponent(TestingProgram);
@@ -105,7 +124,16 @@ async function openEditor(drafts: readonly Draft[] = []) {
     registry.active()!.injector.get(Selection).set(ids);
     await settle();
   };
-  return { fixture, element, settle, click, open, select };
+  const openEr = async (text = ER_SAMPLE): Promise<OpenDocument> => {
+    const { kind } = await erDiagramEditor.load();
+    const opened = await registry.open(erDiagramEditor, {
+      model: kind.parse(text).model,
+      name: 'Shop',
+    });
+    await settle();
+    return opened;
+  };
+  return { fixture, element, settle, click, open, openEr, select };
 }
 
 type Editor = Awaited<ReturnType<typeof openEditor>>;
@@ -158,7 +186,15 @@ const VIEWS: readonly View[] = [
       savedAt: '2026-12-22T12:00:00.000Z',
     })),
     show: async (e) => {
-      expect(e.element.querySelector('cx-draft-banner [data-draft=delete]')).not.toBeNull();
+      // Reading a draft loads every registered kind, which may take longer than `settle`.
+      await vi.waitFor(
+        () => {
+          expect(e.element.querySelector('cx-draft-banner [data-draft=delete]')).not.toBeNull();
+          expect(e.element.querySelector('cx-draft-banner [data-draft=close]')).not.toBeNull();
+        },
+        { timeout: 4000 },
+      );
+      await e.settle();
     },
   },
   {
@@ -245,6 +281,31 @@ const VIEWS: readonly View[] = [
       e.fixture.debugElement
         .query(By.css('cx-canvas'))
         .triggerEventHandler('connectRequested', { sourceId: 'line', targetId: 'order' });
+      await e.settle();
+    },
+  },
+  { name: 'an entity-relationship diagram', shown: '.entity-card', show: (e) => e.openEr() },
+  {
+    name: 'an empty entity-relationship diagram',
+    shown: 'cx-er-canvas .empty-diagram button',
+    show: (e) => e.openEr('kind: er-diagram\nversion: 1\nname: Empty\n'),
+  },
+  {
+    name: 'the inspector of an entity',
+    shown: 'cx-er-inspector .footer',
+    show: async (e) => {
+      await e.openEr();
+      await e.select('customer');
+    },
+  },
+  {
+    name: 'the choice of the cardinalities of a relationship',
+    shown: 'cx-cardinality-choice dialog[open]',
+    show: async (e) => {
+      await e.openEr();
+      e.fixture.debugElement
+        .query(By.css('cx-canvas'))
+        .triggerEventHandler('connectRequested', { sourceId: 'customer', targetId: 'order' });
       await e.settle();
     },
   },
