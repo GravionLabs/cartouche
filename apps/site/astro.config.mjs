@@ -8,6 +8,7 @@ import helixStarlight from '@gravionlabs/helix-starlight';
 import { defineConfig } from 'astro/config';
 import starlightLinksValidator from 'starlight-links-validator';
 import { siteAssets } from './src/lib/assets';
+import { lintedExamples } from './src/lib/examples';
 import { remarkSite } from './src/lib/remark-site';
 import { REPO_URL } from './src/lib/repo-links';
 import { baseOf, isApp, NAV, sidebarOf } from './src/lib/sidebar';
@@ -52,5 +53,6 @@ export default defineConfig({
       ],
     }),
     siteAssets(repoRoot),
+    lintedExamples(repoRoot),
   ],
 });

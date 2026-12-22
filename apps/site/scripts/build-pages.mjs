@@ -20,6 +20,8 @@ const build = (name, ...args) =>
 for (const piece of Object.values(PIECES)) {
   rmSync(resolve(repo, piece), { recursive: true, force: true });
 }
+// The site checks its examples with the command `cartouche`.
+build('@gravionlabs/cartouche');
 build('@gravionlabs/cartouche-site');
 // `demo` adds the notice that diagrams stay in this browser; `production` has to be named with it.
 build(

@@ -19,16 +19,16 @@ hero:
 features:
   - title: Class diagrams
     details: Packages, classes, attributes, methods and six kinds of relations, with stereotypes, notes and colors.
-    link: /specs/class-diagram-format/
+    link: /guide/class-diagrams/
   - title: Sequence diagrams
     details: Participants, messages, fragments such as alt and loop, activations and notes. The order in the file is the layout.
-    link: /specs/sequence-diagram-format/
+    link: /guide/sequence-diagrams/
   - title: Plain files
     details: One YAML file per diagram that diffs and reviews like code. Saving the same diagram gives the same bytes.
     link: /guide/getting-started/#write-a-diagram
   - title: Checks and pictures
     details: The command line finds mistakes with file and line. The library lays diagrams out and writes SVG, Mermaid and Markdown.
-    link: /guide/getting-started/#check-it
+    link: /guide/command-line/
 ---
 
 ## The editor
