@@ -1,6 +1,11 @@
 # Guide
 
-Cartouche keeps UML class and sequence diagrams as small YAML files in git. It is at an early stage: the file formats, validation, layout and drawing exist. The editor in the browser opens, shows and saves sequence diagrams, where you can reorder and delete participants and messages; it does not yet create messages, show fragments and notes, or edit class diagrams.
+Cartouche keeps UML class and sequence diagrams as small YAML files in git. It is at an early stage: the file formats, validation, layout and drawing exist. The editor in the browser creates, opens, shows and saves both kinds:
+
+- **Class diagrams:** it shows packages and classes, which you can move and delete. It does not yet show relations.
+- **Sequence diagrams:** it shows participants and messages, which you can reorder and delete. It does not yet show fragments and notes, or create messages.
+
+What the canvas cannot do yet is written in the source panel.
 
 1. [Getting started](getting-started.md): write a diagram, check it and run the editor.
 

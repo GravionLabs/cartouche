@@ -22,7 +22,7 @@ function commands(): readonly CommandContribution[] {
       group: 'edit',
       // The canvas listens for the key.
       shortcut: 'Delete',
-      enabled: computed(() => selection.ids().length > 0),
+      enabled: computed(() => removeElements(store.model(), selection.ids()) !== store.model()),
       run: () => {
         store.apply((model) => removeElements(model, selection.ids()));
         selection.clear();

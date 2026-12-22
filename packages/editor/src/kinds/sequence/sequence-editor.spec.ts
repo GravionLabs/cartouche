@@ -13,6 +13,7 @@ import { Selection } from '../../documents/view-state';
 import { HOST } from '../../host/host-token';
 import { MemoryHost } from '../../host/memory-host';
 import { Shell } from '../../shell/shell';
+import { removeElements } from './edits';
 import { sequenceEditor } from './index';
 import { SAMPLE } from './testing';
 
@@ -160,6 +161,20 @@ describe('sequence diagram editor', () => {
     store.undo();
     expect(participants()).toEqual(['a', 'b', 'c']);
     expect(store.canUndo()).toBe(false);
+  });
+
+  it('offers delete only while a selected element is in the diagram', async () => {
+    await show();
+    open.injector.get(Selection).set(['last']);
+    await fixture.whenStable();
+    expect(button().getAttribute('aria-disabled')).not.toBe('true');
+
+    // Removed elsewhere, as in the source panel: the selection keeps the id.
+    store.apply((model) => removeElements(model, ['last']));
+    await fixture.whenStable();
+
+    expect(open.injector.get(Selection).ids()).toEqual(['last']);
+    expect(button().getAttribute('aria-disabled')).toBe('true');
   });
 
   it('selects with the arrows and deletes from the keyboard', async () => {
