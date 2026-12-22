@@ -54,10 +54,31 @@ function fakeCommands() {
   };
 
   const setUnsaved = vi.fn<DesktopCommands['setUnsaved']>(async () => {});
+  const recent: string[] = [];
+  const remember = (name: string) => {
+    const at = recent.indexOf(name);
+    if (at >= 0) recent.splice(at, 1);
+    recent.unshift(name);
+    recent.splice(10);
+  };
+  let clicked: ((id: string) => void) | undefined;
+  const setMenu = vi.fn<DesktopCommands['setMenu']>(async () => {});
   const commands: DesktopCommands = {
+    recentFiles: async () => recent.map((name) => ({ id: name, name })),
+    openRecent: async (id) => {
+      if (!recent.includes(id)) fail('denied');
+      if (!disk.has(id)) recent.splice(recent.indexOf(id), 1);
+      const file = read(id);
+      remember(id);
+      return file;
+    },
+    watchMenu: async (listener) => void (clicked = listener),
+    setMenu,
     openFiles: async (_filters, multiple) => {
       if (takeCancel()) return null;
-      return picked.slice(0, multiple ? undefined : 1).map(read);
+      const opened = picked.slice(0, multiple ? undefined : 1);
+      opened.forEach(remember);
+      return opened.map(read);
     },
     readFile: async (id) => read(nameOf(id)),
     saveFile: async (id, content, expected) => {
@@ -92,6 +113,8 @@ function fakeCommands() {
   return {
     commands,
     setUnsaved,
+    setMenu,
+    click: (id: string) => clicked?.(id),
     disk,
     pick: (...next: string[]) => (picked = next),
     cancel: () => (cancel = true),
@@ -117,6 +140,7 @@ function harness(): HostHarness {
   return {
     host,
     writeFile: (name, content) => void fake.disk.set(name, content),
+    removeFile: (name) => void fake.disk.delete(name),
     readFile: (name) => fake.disk.get(name),
     pickNext: fake.pick,
     cancelNextDialog: () => {
@@ -132,7 +156,16 @@ function harness(): HostHarness {
 
 describeHostContract(
   'TauriHost',
-  ['files', 'save-in-place', 'watch', 'drafts', 'clipboard-image', 'open-requests'],
+  [
+    'files',
+    'save-in-place',
+    'watch',
+    'drafts',
+    'clipboard-image',
+    'open-requests',
+    'recent-files',
+    'native-menu',
+  ],
   harness,
 );
 
@@ -203,6 +236,26 @@ describe('TauriHost', () => {
     });
   });
 
+  it('builds the menu anew only when it differs, and runs what was clicked last', () => {
+    const { fake, host } = create();
+    const first = vi.fn<() => void>();
+    const second = vi.fn<() => void>();
+    const command = { id: 'save', label: 'Save', group: 'File', shortcut: 'Mod+S' } as const;
+
+    host.setCommands([{ ...command, run: first }]);
+    host.setCommands([{ ...command, run: second }]);
+    fake.click('save');
+    fake.click('unknown');
+
+    expect(fake.setMenu).toHaveBeenCalledOnce();
+    expect(fake.setMenu).toHaveBeenCalledWith([{ ...command, enabled: true }]);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledOnce();
+
+    host.setCommands([{ ...command, enabled: false, run: second }]);
+    expect(fake.setMenu).toHaveBeenCalledTimes(2);
+  });
+
   it('exports text as UTF-8 bytes', async () => {
     const { fake, host } = create();
     const exported = vi.fn<DesktopCommands['exportFiles']>(async () => true);
@@ -232,6 +285,9 @@ describe('tauriCommands', () => {
     await commands.copyText('x');
     await commands.copyImage([1]);
     await commands.setUnsaved(true);
+    await commands.recentFiles();
+    await commands.openRecent('a');
+    await commands.setMenu([]);
 
     expect(calls).toEqual([
       ['open_files', { filters: [], multiple: true }],
@@ -244,6 +300,9 @@ describe('tauriCommands', () => {
       ['copy_text', { text: 'x' }],
       ['copy_image', { png: [1] }],
       ['set_unsaved', { unsaved: true }],
+      ['recent_files', {}],
+      ['open_recent', { id: 'a' }],
+      ['set_menu', { items: [] }],
     ]);
   });
 });

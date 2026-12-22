@@ -70,6 +70,7 @@ export {
   type HostAbility,
   type HostErrorCode,
   type MenuCommand,
+  type MenuGroup,
   type OpenOptions,
   type OpenedFile,
   type OutputFile,

@@ -143,6 +143,8 @@ interface Host {
 | The user cancelled | `null` (or `false`), no error |
 | It failed this time | `HostError` with a code: `denied`, `not-found`, `changed-on-disk`, `no-space`, `other` |
 
+Added with #48: a `MenuCommand` names the part of the menu it belongs to (`group`), so that a host can arrange it as its system does; the recent files are commands of the group `Recent`. A `FileRef` may have a `key`, equal for the same file, so that a file that is open comes to the front.
+
 - `FileRef` is opaque and remembers the state of the file when it was read. `save` fails with `changed-on-disk` if the file has changed since; the shell then asks, and `overwrite` carries the answer. A `FileRef` with `readOnly` is saved with `saveAs`.
 - **VS Code owns the document itself.** It has the ability `document-session` instead of `files`: `DocumentSession` gives the text with a version, reports changes and takes an edit together with the version it was made on. Undo, saving and the unsaved state then belong to VS Code, and the shell turns its own off.
 - Hosts: `BrowserHost` and `TauriHost` in `apps/web` (the second is loaded only inside Tauri), `VsCodeHost` in the webview of `apps/vscode`, `MemoryHost` in `packages/editor` for tests. One set of contract tests runs against all of them and skips what `abilities` leaves out.

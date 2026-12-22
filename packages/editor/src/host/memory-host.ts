@@ -27,6 +27,10 @@ class MemoryFileRef implements FileRef {
     /** The revision of the file when it was read or written. */
     readonly revision: number,
   ) {}
+
+  get key(): string {
+    return this.name;
+  }
 }
 
 export interface MemoryHostOptions {
@@ -219,6 +223,10 @@ export class MemoryHost implements Host {
 
   async openRecent(file: RecentFile): Promise<OpenedFile | null> {
     this.require('recent-files');
+    if (!this.recent.includes(file.id)) {
+      throw new HostError('denied', `${file.name} is not a recent file.`);
+    }
+    if (!this.files.has(file.id)) this.recent.splice(this.recent.indexOf(file.id), 1);
     const opened = this.readNow(file.id);
     this.remember(file.id);
     return opened;
@@ -277,6 +285,7 @@ export class MemoryHost implements Host {
     const at = this.recent.indexOf(name);
     if (at >= 0) this.recent.splice(at, 1);
     this.recent.unshift(name);
+    this.recent.splice(10);
   }
 
   private notify(name: string): void {

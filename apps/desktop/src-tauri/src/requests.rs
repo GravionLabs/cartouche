@@ -1,6 +1,5 @@
-//! Files opened with the app or dropped on it, kept until the web part takes them.
+//! Files opened with the app, by a second start or dropped on it, kept until the web part takes them.
 
-use std::ffi::OsString;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -16,12 +15,8 @@ struct Waiting {
 pub struct Requests(Mutex<Waiting>);
 
 impl Requests {
-    /// The files the app was started with; options are none.
-    pub fn from_arguments(arguments: impl Iterator<Item = OsString>) -> Self {
-        let paths = arguments
-            .filter(|argument| !argument.to_string_lossy().starts_with('-'))
-            .filter_map(|argument| std::path::absolute(argument).ok())
-            .collect();
+    /// The files the app was started with.
+    pub fn starting_with(paths: Vec<PathBuf>) -> Self {
         Requests(Mutex::new(Waiting {
             paths,
             listener: None,

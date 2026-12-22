@@ -18,6 +18,12 @@ export interface CodeEditor {
   destroy(): void;
 }
 
+/**
+ * Sent to the focused element to undo or redo in it, with `'undo'` or `'redo'` as detail. A code
+ * editor around the element answers with its own history and cancels the event.
+ */
+export const HISTORY_EVENT = 'cx-history';
+
 export interface CodeEditorOptions {
   readonly text: string;
   /** Undo and redo of the panel, and their keys; on by default. */
@@ -29,6 +35,8 @@ export interface CodeEditorOptions {
   onBlur(): void;
   /** The nonce for the styles the editor adds to the page. */
   readonly nonce?: string;
+  /** Whether a key of the history may act: not when the native menu has just run its command. */
+  claimKey?(id: 'undo' | 'redo'): boolean;
 }
 
 export type CodeEditorFactory = (

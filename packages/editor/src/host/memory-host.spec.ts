@@ -15,6 +15,7 @@ for (const [profile, abilities] of Object.entries(profiles)) {
     const host = new MemoryHost({ abilities });
     return {
       host,
+      removeFile: (name) => host.removeFile(name),
       writeFile: host.writeFile.bind(host),
       readFile: host.readFile.bind(host),
       pickNext: host.pickNext.bind(host),
@@ -77,7 +78,7 @@ describe('MemoryHost', () => {
   it('keeps what the editor hands over', async () => {
     const host = new MemoryHost();
     const file = { name: 'a.svg', mediaType: 'image/svg+xml', content: '<svg/>' };
-    const command = { id: 'save', label: 'Save', run: () => {} };
+    const command = { id: 'save', label: 'Save', group: 'File', run: () => {} } as const;
     const question = { title: 'T', message: 'M', answers: [] };
     await host.exportFiles([file]);
     await host.copy({ text: 'x' });

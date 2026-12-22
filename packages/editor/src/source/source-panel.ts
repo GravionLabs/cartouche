@@ -18,6 +18,7 @@ import {
 } from '@angular/core';
 import type { OpenDocument } from '../documents/document-registry';
 import { Selection, SourceDraft } from '../documents/view-state';
+import { KeyRuns } from '../shortcuts/key-runs';
 import { Icon } from '../shell/icon';
 import { CODE_EDITOR_FACTORY, type CodeEditor } from './code-editor';
 import { SourceSync } from './source-sync';
@@ -41,6 +42,7 @@ export class SourcePanel implements OnInit {
   readonly closed = output<void>();
 
   private readonly createEditor = inject(CODE_EDITOR_FACTORY);
+  private readonly runs = inject(KeyRuns);
   private readonly mount = viewChild.required<ElementRef<HTMLElement>>('editor');
 
   protected sync!: SourceSync;
@@ -131,6 +133,7 @@ export class SourcePanel implements OnInit {
         onChange: (text) => this.sync.edit(text),
         onCursor: (line, column) => this.select(line, column),
         onBlur: () => this.sync.flush(),
+        claimKey: (id) => this.runs.claim(id, 'key'),
       });
       if (this.destroyed) editor.destroy();
       else this.editor.set(editor);
