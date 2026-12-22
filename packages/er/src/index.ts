@@ -43,4 +43,5 @@ export {
   type RelationshipText,
 } from './relations';
 export { renderErDiagramSvg } from './svg';
+export { ENTITY_CARD, entityCompartments, marksWidth, oneLine, type AttributeRow } from './size';
 export { validateErDiagram, type ErFinding, type ErFindingCode } from './validate';

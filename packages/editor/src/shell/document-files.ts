@@ -247,7 +247,12 @@ export function suggestedName({ store }: OpenDocument): string {
   const file = store.file();
   if (file && !isJson(file.name)) return file.name;
   const ending = store.kind.filePatterns[0]?.replace(/^\*/, '') ?? '';
-  const name = (file?.name ?? store.name()).replace(/(\.uml)?\.json$/i, '');
+  const full = file?.name ?? store.name();
+  // The ending of a JSON file of the kind, such as `.er.json`, goes as a whole.
+  const json = store.kind.filePatterns
+    .map((pattern) => pattern.slice(1))
+    .find((candidate) => isJson(candidate) && full.toLowerCase().endsWith(candidate));
+  const name = json ? full.slice(0, -json.length) : full.replace(/\.json$/i, '');
   return name.endsWith(ending) ? name : `${name}${ending}`;
 }
 
