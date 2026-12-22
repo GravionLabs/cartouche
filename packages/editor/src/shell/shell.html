@@ -1,0 +1,37 @@
+<cx-document-tabs>
+  @for (editor of kinds; track editor.kind.id) {
+    <button hx-button type="button" variant="text" (click)="create(editor)">
+      New {{ editor.kind.label }}
+    </button>
+  }
+</cx-document-tabs>
+@if (failure(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+@for (document of shown(); track document.id) {
+  @if (document.store.error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+  <div class="editor">
+    <div class="canvas">
+      <ng-container
+        *ngComponentOutlet="
+          document.module.canvas;
+          injector: document.injector;
+          environmentInjector: document.injector
+        "
+      />
+    </div>
+    <aside class="inspector" aria-label="Inspector">
+      <ng-container
+        *ngComponentOutlet="
+          document.module.inspector;
+          injector: document.injector;
+          environmentInjector: document.injector
+        "
+      />
+    </aside>
+  </div>
+} @empty {
+  <p class="empty">No document is open.</p>
+}

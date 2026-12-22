@@ -3,12 +3,24 @@ import {
   ChangeDetectionStrategy,
   Component,
   contentChild,
+  effect,
+  inject,
   input,
+  OnDestroy,
+  signal,
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { EFConnectionBehavior, FCanvasComponent, FFlowModule, FZoomDirective } from '@foblex/flow';
+import {
+  EFConnectionBehavior,
+  FCanvasComponent,
+  FFlowComponent,
+  FFlowModule,
+  FSelectionChangeEvent,
+  FZoomDirective,
+} from '@foblex/flow';
 import { HxButton } from '@gravionlabs/helix-ui';
+import { DocumentView, Selection, Viewport } from '../documents/view-state';
 import { CanvasConnection, CanvasNode } from './canvas-model';
 import { CanvasNodeTemplate } from './canvas-node-template';
 
@@ -18,6 +30,9 @@ const FIT_PADDING = { x: 40, y: 40 };
 /**
  * The drawing area: a grid that pans (drag) and zooms (wheel, pinch, buttons), with the nodes and
  * connections it is given. It fills its parent and knows no kind of diagram.
+ *
+ * In the injector of a document it keeps zoom, position and selection there, and comes back as it
+ * was left.
  */
 @Component({
   selector: 'cx-canvas',
@@ -28,7 +43,7 @@ const FIT_PADDING = { x: 40, y: 40 };
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Canvas {
+export class Canvas implements OnDestroy {
   readonly nodes = input<readonly CanvasNode[]>([]);
   readonly connections = input<readonly CanvasConnection[]>([]);
 
@@ -37,6 +52,31 @@ export class Canvas {
 
   private readonly canvas = viewChild.required(FCanvasComponent);
   private readonly zoom = viewChild.required(FZoomDirective);
+  private readonly flow = viewChild.required(FFlowComponent);
+
+  private readonly view = inject(DocumentView, { optional: true });
+  private readonly selection = inject(Selection, { optional: true });
+  private readonly rendered = signal(false);
+  /** The selection the flow shows, as far as the canvas knows. */
+  private selected: readonly string[] = [];
+
+  constructor() {
+    // Shows a selection that was made elsewhere, or that was left here before.
+    effect(() => {
+      const ids = this.selection?.ids();
+      if (ids && this.rendered()) this.select(ids);
+    });
+  }
+
+  ngOnDestroy(): void {
+    // A canvas that never drew has nothing worth keeping.
+    if (!this.view || !this.rendered()) return;
+    const { position, scaledPosition, scale } = this.canvas().transform;
+    this.view.viewport = {
+      position: { x: position.x + scaledPosition.x, y: position.y + scaledPosition.y },
+      scale,
+    };
+  }
 
   zoomIn(): void {
     this.zoom().zoomIn();
@@ -67,7 +107,32 @@ export class Canvas {
   }
 
   protected onRendered(): void {
-    if (this.nodes().length > 0) this.fit(false);
+    const viewport = this.view?.viewport;
+    if (viewport) this.restore(viewport);
+    else if (this.nodes().length > 0) this.fit(false);
+    this.rendered.set(true);
+  }
+
+  protected onSelectionChange(event: FSelectionChangeEvent): void {
+    this.selected = [...event.nodeIds, ...event.groupIds, ...event.connectionIds];
+    this.selection?.set(this.selected);
+  }
+
+  private restore({ position, scale }: Viewport): void {
+    const canvas = this.canvas();
+    canvas.transform.position = { ...position };
+    canvas.transform.scaledPosition = { x: 0, y: 0 };
+    canvas.transform.scale = scale;
+    canvas.redraw();
+  }
+
+  private select(ids: readonly string[]): void {
+    if (ids.length === this.selected.length && ids.every((id, i) => id === this.selected[i]))
+      return;
+    this.selected = ids;
+    const among = (elements: readonly { readonly id: string }[]) =>
+      elements.map((element) => element.id).filter((id) => ids.includes(id));
+    this.flow().select(among(this.nodes()), among(this.connections()), false);
   }
 }
 

@@ -5,6 +5,7 @@
   "license": "MIT OR Apache-2.0",
   "description": "What every kind of diagram shares: YAML, errors, findings, layout helpers and the registry of kinds. No framework.",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
   },

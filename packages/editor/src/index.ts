@@ -3,6 +3,22 @@ export { CanvasNodeTemplate } from './canvas/canvas-node-template';
 export type { CanvasNodeContext } from './canvas/canvas-node-template';
 export type { CanvasConnection, CanvasNode } from './canvas/canvas-model';
 export {
+  DocumentRegistry,
+  type OpenContent,
+  type OpenDocument,
+} from './documents/document-registry';
+export { DocumentStore, HISTORY_LIMIT } from './documents/document-store';
+export {
+  EDITOR_KINDS,
+  provideEditorKinds,
+  type DiagramEditorKind,
+  type DiagramEditorModule,
+} from './documents/editor-kind';
+export { DocumentView, Selection, type Viewport } from './documents/view-state';
+export { HOST } from './host/host-token';
+export { DocumentTabs } from './shell/document-tabs';
+export { Shell } from './shell/shell';
+export {
   HOST_ABILITIES,
   HostError,
   HostExtensionToken,

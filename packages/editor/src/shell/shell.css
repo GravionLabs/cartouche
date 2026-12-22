@@ -1,0 +1,35 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.editor {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.canvas {
+  flex: 1;
+  min-width: 0;
+}
+
+.inspector {
+  flex: none;
+  width: 16rem;
+  overflow: auto;
+  border-left: 1px solid var(--h-content-border-color);
+}
+
+.empty {
+  margin: auto;
+  color: var(--h-text-muted-color);
+}
+
+.error {
+  margin: 0;
+  padding: var(--h-space-2) var(--h-space-4);
+  border-bottom: 1px solid var(--h-content-border-color);
+}
