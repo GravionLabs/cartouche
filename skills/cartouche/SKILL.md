@@ -1,17 +1,18 @@
 ---
 name: cartouche
-description: Write, check, compare and export UML class diagrams and sequence diagrams as YAML files (*.uml.yaml) with the cartouche command. Use when the user wants to draw, design, document, review or check a class diagram or a sequence diagram kept in git, lint a *.uml.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
+description: Write, check, compare and export UML class diagrams, sequence diagrams (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence or entity-relationship diagram kept in git, lint a *.uml.yaml or *.er.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
 license: MIT OR Apache-2.0
 compatibility: Needs the cartouche command (Node 22.17 or later); the skill says how to install it.
 ---
 
-# Cartouche: UML class and sequence diagrams in YAML
+# Cartouche: class, sequence and entity-relationship diagrams in YAML
 
-Cartouche keeps a UML diagram as a small YAML file (`*.uml.yaml`) next to the code it describes. One file holds one
-diagram; its `kind` is `class-diagram` or `sequence-diagram`. The `cartouche` command checks and draws them.
+Cartouche keeps a diagram as a small YAML file next to the code it describes: `*.uml.yaml` for UML, `*.er.yaml` for an
+entity-relationship diagram. One file holds one diagram; its `kind` is `class-diagram`, `sequence-diagram` or
+`er-diagram`. The `cartouche` command checks and draws them.
 
-Use this skill when the user asks for a class or sequence diagram that should live in the repository, or has a
-`*.uml.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
+Use this skill when the user asks for a class, sequence or entity-relationship diagram that should live in the
+repository, or has a `*.uml.yaml` or `*.er.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
 code and write the diagram from it.
 
 ## Before you start
@@ -41,7 +42,7 @@ Inside a clone of the Cartouche repository, `node packages/cartouche/dist/cli.js
 
 Do all four steps every time you write or change a diagram.
 
-1. **Write** the YAML file, named `<name>.uml.yaml`.
+1. **Write** the YAML file, named `<name>.uml.yaml`, or `<name>.er.yaml` for an entity-relationship diagram.
 2. **Check** it:
 
    ```sh
@@ -86,7 +87,7 @@ Exit codes: `0` written, `1` the diagram cannot be read or drawn, `2` wrong use.
 `cartouche convert <file> --to yaml|json [--out <path>] [--force]`
 
 A diagram can be JSON as well, with the same keys and checks; `lint` and `export` take it. Use JSON only to pass a
-diagram to an API or a tool, named `<name>.uml.json`. Keep the file in the repository as `*.uml.yaml`: `convert` never
+diagram to an API or a tool, named `<name>.uml.json` or `<name>.er.json`. Keep the file in the repository as YAML: `convert` never
 writes JSON into a `*.yaml` file or YAML into a `*.json` file. Comments of a YAML file are lost in the JSON copy. Exit
 codes: as for `export`.
 
@@ -102,7 +103,7 @@ What it leaves out is named on standard error; tell the user, then lint the resu
 
 `cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
 
-Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
+Compares class and sequence diagrams, not entity-relationship diagrams. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
 review a change of a diagram: `git show main:docs/order.uml.yaml | cartouche diff - docs/order.uml.yaml`. Changed
 positions are only counted unless `--positions` is given. Keep the ids of elements, as they are what is matched.
 
@@ -111,10 +112,10 @@ picture with added, removed and changed elements marked; use it to show the user
 
 Exit codes: `0` no difference, `1` a difference (`0` with `--exit-zero`), `2` error, such as two different kinds.
 
-## Rules for both formats
+## Rules for all formats
 
 - `kind`, `version: 1` and `name` are required. An unknown field is an error.
-- Ids are unique in the whole file. References (`from`, `to`, `package`, `on`, `after`) name ids, not names.
+- Ids are unique in the whole file. References (`from`, `to`, `package`, `on`, `after`) name ids, not names. Attributes and methods have no id.
 - Quote values that YAML would read as something else: the visibilities `"-"`, `"#"` and `"~"`, a multiplicity that is
   a number (`"1"`), and any text with `: ` in it.
 
@@ -243,3 +244,46 @@ notes:
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/sequence-diagram-format.md>
+
+## Entity-relationship diagrams
+
+A logical model in crow's foot notation, without indexes and SQL. Lists: `entities` and `relationships`.
+
+- An entity has `id`, `name`, and may have `description`, `attributes` and `color`.
+- An attribute has `name`, and may have `type`, `key`, `foreign`, `unique` and `optional` (each `true` or `false`).
+- A relationship has `id`, `from`, `to`, `cardinality` (`from`, `to`; both required), and may have `label` and
+  `identifying`. A cardinality is `one`, `zero-or-one`, `many` (at least one) or `zero-or-many`; it says how many of
+  the entity at that end belong to one of the other.
+- Leave out `position`: the layout is computed. Keep the ones a file already has.
+
+```yaml
+kind: er-diagram
+version: 1
+name: Shop
+entities:
+  - id: customer
+    name: Customer
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+  - id: order
+    name: Order
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: customer_id
+        type: uuid
+        foreign: true
+relationships:
+  - id: customer-orders
+    from: customer
+    to: order
+    label: places
+    cardinality:
+      from: one
+      to: zero-or-many
+```
+
+All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/er-diagram-format.md>

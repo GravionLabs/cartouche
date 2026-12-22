@@ -18,6 +18,7 @@
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.angular.json"
   },
   "dependencies": {
+    "@gravionlabs/cartouche-er": "workspace:*",
     "@gravionlabs/cartouche-format": "workspace:*",
     "@gravionlabs/cartouche-uml": "workspace:*"
   },

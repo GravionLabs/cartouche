@@ -2,7 +2,7 @@
   "name": "@gravionlabs/cartouche",
   "version": "0.0.0",
   "license": "MIT OR Apache-2.0",
-  "description": "UML class and sequence diagrams in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`, and a read-only viewer for web pages and Angular apps.",
+  "description": "UML class and sequence diagrams and entity-relationship diagrams in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`, and a read-only viewer for web pages and Angular apps.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/GravionLabs/cartouche.git",
@@ -25,7 +25,8 @@
     "./viewer/angular": {
       "types": "./dist/viewer/angular/index.d.ts",
       "default": "./dist/viewer/angular/index.js"
-    }
+    },
+    "./er-diagram.schema.json": "./dist/er-diagram.schema.json"
   },
   "files": [
     "dist",
@@ -55,6 +56,7 @@
     "@angular/platform-server": "22.3.3",
     "@angular/ssr": "^22.3.0",
     "@expo-google-fonts/inter": "~0.4.3",
+    "@gravionlabs/cartouche-er": "workspace:*",
     "@gravionlabs/cartouche-format": "workspace:*",
     "@gravionlabs/cartouche-uml": "workspace:*",
     "@gravionlabs/cartouche-viewer": "workspace:*",

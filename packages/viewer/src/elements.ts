@@ -57,7 +57,9 @@ function labelOf(
 ): string {
   const fields = (value ?? {}) as Record<string, unknown>;
   const list = [...path].reverse().find((step) => typeof step === 'string') ?? 'element';
-  const type = fields['fragment'] ? 'fragment' : list.replace(/(ss)es$|s$/, '$1');
+  const type = fields['fragment']
+    ? 'fragment'
+    : list.replace(/ies$/, 'y').replace(/(ss)es$|s$/, '$1');
   const own = [fields['fragment'], fields['name'], fields['label'], fields['text']]
     .map(text)
     .filter(Boolean)

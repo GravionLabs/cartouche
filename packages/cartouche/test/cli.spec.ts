@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { installPacked } from './pack';
 
@@ -308,6 +309,73 @@ describe('cartouche convert of a Mermaid sequence diagram', () => {
 
     expect(status).toBe(1);
     expect(stderr).toContain('Only class and sequence diagrams are read');
+  });
+});
+
+describe('cartouche and an entity-relationship diagram', () => {
+  const sample = readFileSync(
+    fileURLToPath(new URL('../../er/src/testing/shop.er.yaml', import.meta.url)),
+    'utf8',
+  );
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+  const read = (name: string) => readFileSync(join(project, name), 'utf8');
+
+  beforeAll(() => {
+    mkdirSync(join(project, 'er'));
+    save('er/shop.er.yaml', sample);
+  });
+
+  it('checks it, also by a glob and as JSON', () => {
+    expect(cartouche('lint', 'er/*.er.yaml')).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(
+      cartouche('convert', 'er/shop.er.yaml', '--to', 'json', '--out', 'er/shop.er.json').status,
+    ).toBe(0);
+    expect(cartouche('lint', 'er/*.er.json')).toEqual({ status: 0, stdout: '', stderr: '' });
+  });
+
+  it('places a finding', () => {
+    save('broken.er.yaml', sample.replace('to: order-line', 'to: nothing'));
+
+    const { status, stdout } = cartouche('lint', 'broken.er.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^broken\.er\.yaml:\d+:\d+: error /);
+  });
+
+  it.each([
+    ['svg', /^<svg /],
+    ['mermaid', /erDiagram/],
+    ['md', /!\[[^\]]*\]\(shop\.svg\)/],
+    ['json', /"kind": "er-diagram"/],
+  ])('exports %s', (to, expected) => {
+    const { status, stdout } = cartouche('export', 'er/shop.er.yaml', '--to', to);
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(expected);
+  });
+
+  it('converts its JSON copy back without loss', () => {
+    cartouche('convert', 'er/shop.er.yaml', '--to', 'json', '--out', 'copy.er.json', '--force');
+
+    expect(
+      cartouche('convert', 'copy.er.json', '--to', 'yaml', '--out', 'copy.er.yaml').status,
+    ).toBe(0);
+    expect(read('copy.er.yaml')).toBe(
+      cartouche('convert', 'er/shop.er.yaml', '--to', 'yaml').stdout,
+    );
+  });
+
+  it('says that it cannot be compared', () => {
+    const { status, stderr } = cartouche('diff', 'er/shop.er.yaml', 'er/shop.er.yaml');
+
+    expect(status).toBe(2);
+    expect(stderr).toBe('cartouche: Diagrams of the kind "er-diagram" cannot be compared.\n');
+  });
+
+  it('ships the schema of the format', () => {
+    const schema = JSON.parse(readFileSync(join(installed, 'dist/er-diagram.schema.json'), 'utf8'));
+
+    expect(schema).toHaveProperty('properties.entities');
   });
 });
 

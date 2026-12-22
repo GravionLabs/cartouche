@@ -47,7 +47,7 @@ describe('the samples', () => {
   const files = readdirSync(join(repo, 'samples'));
 
   it('are every file of samples/, with title and description', () => {
-    expect(samples.map(({ id }) => `${id}.uml.yaml`)).toEqual(files.sort());
+    expect(samples.map(({ file }) => file)).toEqual(files.sort());
     for (const { title, description } of samples) {
       expect(title).not.toBe('');
       expect(description).not.toBe('');

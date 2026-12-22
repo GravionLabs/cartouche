@@ -1,8 +1,10 @@
 # @gravionlabs/cartouche
 
-UML class and sequence diagrams in YAML.
+UML class and sequence diagrams and entity-relationship diagrams in YAML.
 
-A diagram file is `*.uml.yaml`. Every command also takes its JSON form, `*.uml.json`, for exchange with APIs and tools.
+A diagram file is `*.uml.yaml`, or `*.er.yaml` for an entity-relationship diagram. Every command also takes its JSON
+form, `*.uml.json` or `*.er.json`, for exchange with APIs and tools. `diff` does not compare entity-relationship
+diagrams.
 
 ```sh
 cartouche lint [--format text|json] <files or globs>
@@ -88,6 +90,9 @@ and branch, that holds a message or fragment; where old and new have the same wo
 or ends with `(another branch)`).
 
 The package also exports the functions behind the command, among them `openDocument`, `kindRegistry` and `lintDocument`.
+For entity-relationship diagrams it exports `erDiagramKind`, `parseErDiagram`, `validateErDiagram`, `layoutErDiagram`,
+`serializeErDiagram`, `renderErDiagramMermaid`, `renderErDiagramMarkdown` and the types of the model (the attribute is
+`ErAttribute`). Their JSON schema, for editors, is `@gravionlabs/cartouche/er-diagram.schema.json`.
 
 ## Viewer
 

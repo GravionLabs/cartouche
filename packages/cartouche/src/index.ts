@@ -72,6 +72,24 @@ export {
   type Visibility,
 } from '@gravionlabs/cartouche-uml';
 export {
+  erDiagramKind,
+  layoutErDiagram,
+  parseErDiagram,
+  renderErDiagramMarkdown,
+  renderErDiagramMermaid,
+  serializeErDiagram,
+  validateErDiagram,
+  type Attribute as ErAttribute,
+  type Cardinalities,
+  type Cardinality,
+  type Entity,
+  type ErDiagram,
+  type ErDiagramLayout,
+  type ErFinding,
+  type ErFindingCode,
+  type Relationship,
+} from '@gravionlabs/cartouche-er';
+export {
   diffDocuments,
   DiffError,
   drawDocumentDiff,
