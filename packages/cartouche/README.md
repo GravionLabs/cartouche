@@ -75,8 +75,10 @@ not. Changed positions of classes and packages, and sizes of packages, are only 
 | `changes[].fields` | for `changed`: `field`, `old` and `new`; `null` for a value that is not set |
 | `positionsChanged` | the number of elements whose position or size differs, listed or not |
 
-A field is one of the file, or `order` (the place among the participants, or in its list of messages, from 1) or
-`within` (the fragment, and branch, that holds a message or fragment).
+A field is one of the file, or `order` (the place among the participants, or in its list of messages, from 1) `branches` (the new
+order of the branches of a fragment, as their old numbers from 1, the first branch included) or `within` (the fragment,
+and branch, that holds a message or fragment; where old and new have the same words, the new one starts with `another`
+or ends with `(another branch)`).
 
 The package also exports the functions behind the command, among them `openDocument`, `kindRegistry` and `lintDocument`.
 

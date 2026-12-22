@@ -96,13 +96,22 @@ function items(from: SequenceDiagram, to: SequenceDiagram): ElementChange[] {
   const kept = [...messages.kept, ...fragments.kept];
   /** The new element of each old one that both have. */
   const now = new Map(kept);
+  /** For each kept fragment, the new branch of each old one that it still has. */
+  const branches = new Map(
+    fragments.kept.map(([old, next]) => [old, matchBranches(old.item, next.item)]),
+  );
+  const reorderedBranches = new Map(
+    fragments.kept.map(([old, next]) => [next, branchOrder(branches.get(old)!)]),
+  );
 
   /** The list an element of the new model stands in. */
   const list = ({ parent, branch }: Placed) => `${parent?.id ?? ''} ${branch}`;
   const stayed = kept.filter(([old, next]) => {
     const parent = old.parent && now.get(old.parent);
     return old.parent
-      ? parent !== undefined && parent === next.parent && old.branch === next.branch
+      ? parent !== undefined &&
+          parent === next.parent &&
+          branches.get(old.parent)!.get(old.branch) === next.branch
       : next.parent === undefined;
   });
   const order = new Map<Placed, readonly FieldChange[]>();
@@ -119,9 +128,10 @@ function items(from: SequenceDiagram, to: SequenceDiagram): ElementChange[] {
   const compare = ([old, next]: readonly [Placed, Placed]): ElementChange[] =>
     changed(isFragment(next.item) ? 'fragment' : 'message', itemName(next.item), next.id, [
       ...fieldChanges(itemFields(old.item), itemFields(next.item)),
+      ...(reorderedBranches.get(next) ?? []),
       ...(inPlace.has(next)
         ? (order.get(next) ?? [])
-        : [{ field: 'within', old: within(old), new: within(next) }]),
+        : [moved(old, next, old.parent !== undefined && now.get(old.parent) === next.parent)]),
     ]);
   const whole = (change: 'added' | 'removed', { item, id }: Placed) =>
     entry(change, isFragment(item) ? 'fragment' : 'message', itemName(item), id);
@@ -133,6 +143,68 @@ function items(from: SequenceDiagram, to: SequenceDiagram): ElementChange[] {
   ];
 }
 
+/** The branches of a fragment, the first included, each with its label and the ids it holds. */
+function branchesOf(item: SequenceItem) {
+  const { label, messages, else: others = [] } = item as Fragment;
+  return [{ label, messages }, ...others].map((branch) => ({
+    label: branch.label,
+    ids: new Set(messageIds(branch.messages)),
+  }));
+}
+
+/** The share of the ids of both sets that is in both. */
+function shared(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
+  const common = [...a].filter((id) => b.has(id)).length;
+  return common === 0 ? 0 : common / (a.size + b.size - common);
+}
+
+/** Takes the pairs with the highest scores first, each old and each new value only once. */
+function best<T>(scored: { old: T; now: T; score: number[] }[]): Map<T, T> {
+  scored.sort((a, b) => {
+    const i = a.score.findIndex((value, at) => value !== b.score[at]);
+    return i < 0 ? 0 : b.score[i]! - a.score[i]!;
+  });
+  const found = new Map<T, T>();
+  const taken = new Set<T>();
+  for (const { old, now } of scored) {
+    if (found.has(old) || taken.has(now)) continue;
+    found.set(old, now);
+    taken.add(now);
+  }
+  return found;
+}
+
+/**
+ * Pairs the branches of a kept fragment, by their number: by the messages they hold, then by label.
+ * Without such a message, the label has to be the same.
+ */
+function matchBranches(from: SequenceItem, to: SequenceItem): Map<number, number> {
+  const news = branchesOf(to);
+  return best(
+    branchesOf(from).flatMap((a, old) =>
+      news.flatMap((b, now) => {
+        const share = shared(a.ids, b.ids);
+        const sameLabel = a.label === b.label;
+        if (share === 0 && !sameLabel) return [];
+        return [{ old, now, score: [share, Number(sameLabel), -Math.abs(old - now)] }];
+      }),
+    ),
+  );
+}
+
+/**
+ * The `branches` field of a fragment whose kept branches changed their order: their old numbers,
+ * from 1, in the old and in the new order. The labels alone need not show it.
+ */
+function branchOrder(matched: ReadonlyMap<number, number>): FieldChange[] {
+  const old = [...matched.keys()].sort((a, b) => a - b);
+  const now = [...old].sort((a, b) => matched.get(a)! - matched.get(b)!);
+  const numbers = (branches: number[]) => branches.map((branch) => branch + 1);
+  return content(old) === content(now)
+    ? []
+    : [{ field: 'branches', old: numbers(old), new: numbers(now) }];
+}
+
 /**
  * Pairs the fragments, the most alike first: by the share of the messages of both models they hold,
  * then by kind and label. Without such a message, kind and label have to be the same.
@@ -140,36 +212,22 @@ function items(from: SequenceDiagram, to: SequenceDiagram): ElementChange[] {
 function matchFragments(before: readonly Placed[], after: readonly Placed[]) {
   const olds = before.filter(({ item }) => isFragment(item));
   const news = after.filter(({ item }) => isFragment(item));
-  const held = ({ item }: Placed) => {
-    const { messages, else: branches = [] } = item as Fragment;
-    return new Set([{ messages }, ...branches].flatMap((branch) => messageIds(branch.messages)));
-  };
-  const scored = olds.flatMap((old) =>
-    news.flatMap((now) => {
-      const a = old.item as Fragment;
-      const b = now.item as Fragment;
-      const mine = held(old);
-      const theirs = held(now);
-      const common = [...mine].filter((id) => theirs.has(id)).length;
-      const share = common === 0 ? 0 : common / (mine.size + theirs.size - common);
-      const sameKind = a.fragment === b.fragment;
-      const sameLabel = a.label === b.label;
-      if (share === 0 && !(sameKind && sameLabel)) return [];
-      const alike = Number(content(a) === content(b));
-      return [{ old, now, score: [share, alike, Number(sameKind), Number(sameLabel)] }];
-    }),
+  const held = ({ item }: Placed) => new Set(branchesOf(item).flatMap(({ ids }) => [...ids]));
+  const found = best(
+    olds.flatMap((old) =>
+      news.flatMap((now) => {
+        const a = old.item as Fragment;
+        const b = now.item as Fragment;
+        const share = shared(held(old), held(now));
+        const sameKind = a.fragment === b.fragment;
+        const sameLabel = a.label === b.label;
+        if (share === 0 && !(sameKind && sameLabel)) return [];
+        const alike = Number(content(a) === content(b));
+        return [{ old, now, score: [share, alike, Number(sameKind), Number(sameLabel)] }];
+      }),
+    ),
   );
-  scored.sort((a, b) => {
-    const i = a.score.findIndex((value, at) => value !== b.score[at]);
-    return i < 0 ? 0 : b.score[i]! - a.score[i]!;
-  });
-  const found = new Map<Placed, Placed>();
-  const taken = new Set<Placed>();
-  for (const { old, now } of scored) {
-    if (found.has(old) || taken.has(now)) continue;
-    found.set(old, now);
-    taken.add(now);
-  }
+  const taken = new Set(found.values());
   return {
     kept: [...found],
     removed: olds.filter((value) => !found.has(value)),
@@ -252,6 +310,17 @@ function within({ parent, branch }: Placed): string | null {
   if (branch === 0) return name;
   const label = (parent.item as Fragment).else?.[branch - 1]?.label;
   return `${name}, else ${label ?? branch}`;
+}
+
+/**
+ * The `within` field of an element that moved. Where both places have the same words, the new one
+ * says that it is another: branch of the same fragment, or fragment.
+ */
+function moved(old: Placed, next: Placed, sameFragment: boolean): FieldChange {
+  const before = within(old);
+  let after = within(next);
+  if (before === after) after = sameFragment ? `${after} (another branch)` : `another ${after}`;
+  return { field: 'within', old: before, new: after };
 }
 
 function itemFields(item: SequenceItem): Record<string, unknown> {

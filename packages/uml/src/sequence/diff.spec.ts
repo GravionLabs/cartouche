@@ -132,4 +132,94 @@ describe('diffSequenceDiagrams', () => {
       },
     ]);
   });
+
+  describe('the branches of a fragment', () => {
+    const later = { label: 'z', messages: [message('m2'), message('m3')] };
+    const first = { label: 'y', messages: [message('m4')] };
+    const of = (...branches: NonNullable<Fragment['else']>): SequenceDiagram => ({
+      ...base,
+      messages: [{ fragment: 'alt', label: 'x', messages: [message('m1')], else: branches }],
+    });
+    const changedElse = (old: string[], now: string[]) => ({
+      change: 'changed',
+      element: 'fragment',
+      name: 'alt x',
+      id: '@messages[0]',
+      fields: [{ field: 'else', old, new: now }],
+    });
+
+    it('does not move the messages of a branch when one is inserted before it', () => {
+      expect(diffSequenceDiagrams(of(later), of(first, later)).changes).toEqual([
+        { change: 'added', element: 'message', name: 'm4', id: 'm4' },
+        changedElse(['z'], ['y', 'z']),
+      ]);
+    });
+
+    it('does not move the messages of a branch when one before it is removed', () => {
+      expect(diffSequenceDiagrams(of(first, later), of(later)).changes).toEqual([
+        { change: 'removed', element: 'message', name: 'm4', id: 'm4' },
+        changedElse(['y', 'z'], ['z']),
+      ]);
+    });
+
+    it('counts a new order of the branches, also when the labels do not show it', () => {
+      const one = { messages: [message('m2')] };
+      const two = { messages: [message('m3')] };
+
+      expect(diffSequenceDiagrams(of(one, two), of(two, one)).changes).toEqual([
+        {
+          change: 'changed',
+          element: 'fragment',
+          name: 'alt x',
+          id: '@messages[0]',
+          fields: [{ field: 'branches', old: [1, 2, 3], new: [1, 3, 2] }],
+        },
+      ]);
+    });
+
+    it('says that a message moved to another branch of the same label', () => {
+      const one = { label: 'z', messages: [message('m2'), message('m3')] };
+      const two = { label: 'z', messages: [message('m4')] };
+      const other = of(
+        { label: 'z', messages: [message('m2')] },
+        { label: 'z', messages: [message('m4'), message('m3')] },
+      );
+
+      expect(diffSequenceDiagrams(of(one, two), other).changes).toEqual([
+        {
+          change: 'changed',
+          element: 'message',
+          name: 'm3',
+          id: 'm3',
+          fields: [
+            { field: 'within', old: 'alt x, else z', new: 'alt x, else z (another branch)' },
+          ],
+        },
+      ]);
+    });
+  });
+
+  it('says that a message moved to another fragment of the same kind and label', () => {
+    const opt = (...ids: string[]): Fragment => ({
+      fragment: 'opt',
+      label: 'x',
+      messages: ids.map(message),
+    });
+    const of = (...messages: Fragment[]): SequenceDiagram => ({ ...base, messages });
+
+    expect(
+      diffSequenceDiagrams(
+        of(opt('m1', 'm2'), opt('m3', 'm4')),
+        of(opt('m1'), opt('m3', 'm4', 'm2')),
+      ).changes,
+    ).toEqual([
+      {
+        change: 'changed',
+        element: 'message',
+        name: 'm2',
+        id: 'm2',
+        fields: [{ field: 'within', old: 'opt x', new: 'another opt x' }],
+      },
+    ]);
+  });
 });
