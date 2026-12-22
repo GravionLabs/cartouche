@@ -1,19 +1,9 @@
-import { escapeXml } from '../svg/markup';
+import { type Marker, markerDefs, OPEN_ARROW } from '../svg/markers';
 import type { RelationKind } from './model';
 
 // The ends of the relations of UML, once: the SVG and the canvas draw the same.
 
-export interface ClassMarker {
-  readonly width: number;
-  readonly height: number;
-  /** The point of the marker that lies on the end of the line. */
-  readonly refX: number;
-  readonly refY: number;
-  /** The `d` of its path, in the box of `width` and `height`. */
-  readonly path: string;
-  /** `line`: filled in the color of the line; `hollow`: in that of the background; `none`: open. */
-  readonly fill: 'line' | 'hollow' | 'none';
-}
+export type ClassMarker = Marker;
 
 /** The diamonds lie at the start of a line, the others at its end; all with `orient="auto"`. */
 export const CLASS_MARKERS = {
@@ -25,7 +15,7 @@ export const CLASS_MARKERS = {
     path: 'M1 1 L15 7 L1 13 Z',
     fill: 'hollow',
   },
-  arrow: { width: 12, height: 12, refX: 11, refY: 6, path: 'M1 1 L11 6 L1 11', fill: 'none' },
+  arrow: OPEN_ARROW,
   'diamond-filled': {
     width: 18,
     height: 12,
@@ -71,14 +61,5 @@ export function classMarkerDefs(
   idPrefix: string,
   colors: { readonly line: string; readonly hollow: string },
 ): string {
-  return Object.entries(CLASS_MARKERS)
-    .map(([name, { width, height, refX, refY, path, fill }]) => {
-      const paint = fill === 'none' ? 'none' : colors[fill];
-      return (
-        `<marker id="${escapeXml(idPrefix)}uml-${name}" viewBox="0 0 ${width} ${height}" refX="${refX}" refY="${refY}"` +
-        ` markerWidth="${width}" markerHeight="${height}" markerUnits="userSpaceOnUse" orient="auto">` +
-        `<path d="${path}" fill="${paint}" stroke="${colors.line}" stroke-width="1.5"/></marker>`
-      );
-    })
-    .join('\n');
+  return markerDefs(CLASS_MARKERS, idPrefix, colors);
 }
