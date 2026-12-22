@@ -1,4 +1,10 @@
-import { type EnvironmentProviders, InjectionToken, type Provider, type Type } from '@angular/core';
+import {
+  type EnvironmentProviders,
+  InjectionToken,
+  type Provider,
+  type Signal,
+  type Type,
+} from '@angular/core';
 import type { DiagramKind } from '@gravionlabs/cartouche-format';
 
 /** The editor part of a kind of diagram (ADR 0003). */
@@ -14,6 +20,30 @@ export interface DiagramEditorModule {
   readonly inspector: Type<unknown>;
   /** One set per open document. */
   readonly providers: readonly (Provider | EnvironmentProviders)[];
+  /**
+   * The actions of the kind in the toolbar. Called once per open document, in its injector, so it can
+   * inject the `DocumentStore`, the `Selection` and the providers above.
+   */
+  commands?(): readonly CommandContribution[];
+}
+
+/** Where a command sits in the toolbar; `edit` comes before undo and redo. */
+export type CommandGroup = 'edit' | 'layout' | 'problems';
+
+/** One action a kind adds to the toolbar, e.g. delete, layout or problems. */
+export interface CommandContribution {
+  /** Unique in the toolbar; `undo`, `redo`, `zoom-in`, `zoom-out`, `fit` and `full-screen` are taken. */
+  readonly id: string;
+  /** The name of the button, also shown in its tooltip. */
+  readonly label: string;
+  /** The `d` of a 24×24 SVG path. */
+  readonly icon: string;
+  readonly group: CommandGroup;
+  /** Shown in the tooltip, keys joined by `+`; the kind listens for it itself. */
+  readonly shortcut?: string;
+  /** Always enabled when left out. */
+  readonly enabled?: Signal<boolean>;
+  run(): void;
 }
 
 /** The kinds the editor offers; empty unless a program registers some. */

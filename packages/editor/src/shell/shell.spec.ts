@@ -1,4 +1,4 @@
-import { ApplicationRef } from '@angular/core';
+import { ApplicationRef, inject, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import {
@@ -6,10 +6,12 @@ import {
   FDraggableDirective,
   FFlowComponent,
   FSelectionChangeEvent,
+  FZoomDirective,
 } from '@foblex/flow';
 import { DocumentRegistry } from '../documents/document-registry';
-import { provideEditorKinds } from '../documents/editor-kind';
-import { BoxCanvas, boxEditor } from '../documents/testing-kind';
+import { DocumentStore } from '../documents/document-store';
+import { type CommandContribution, provideEditorKinds } from '../documents/editor-kind';
+import { addBox, BoxCanvas, boxEditor, type Boxes } from '../documents/testing-kind';
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
@@ -41,13 +43,24 @@ describe('Shell', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     await TestBed.inject(ApplicationRef).whenStable();
   };
+  const newButton = () =>
+    [...element.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'New box diagram',
+    );
   const create = async () => {
-    [...element.querySelectorAll('button')]
-      .find((button) => button.textContent?.trim() === 'New box diagram')!
-      .click();
+    const button = newButton();
+    // With a document open, the button is in the header of the program.
+    if (button) button.click();
+    else await registry.create(boxEditor);
     await settle();
     return registry.active()!;
   };
+  const action = (id: string) =>
+    element.querySelector<HTMLButtonElement>(`cx-editor-toolbar [data-action=${id}]`)!;
+  const press = (key: string, init: KeyboardEventInit = {}, target: EventTarget = document.body) =>
+    target.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+    );
   const show = async (id: string) => {
     registry.activate(id);
     await settle();
@@ -125,5 +138,133 @@ describe('Shell', () => {
 
     expect(element.querySelector('[role=alert]')?.textContent).toContain('could not be created');
     expect(registry.documents()).toEqual([]);
+  });
+
+  it('shows the icon, one sentence and the actions without a document', async () => {
+    fixture.componentRef.setInput('icon', 'icon.svg');
+    await settle();
+
+    expect(element.querySelector('.empty img')?.getAttribute('src')).toBe('icon.svg');
+    expect(newButton()).toBeDefined();
+    expect(element.querySelector('cx-document-tabs, cx-editor-toolbar')).toBeNull();
+
+    newButton()!.click();
+    await settle();
+
+    expect(element.querySelector('.empty')).toBeNull();
+    expect(element.querySelector('cx-document-tabs')).not.toBeNull();
+    expect(element.querySelector('[role=toolbar] [data-action=undo]')).not.toBeNull();
+  });
+
+  it('holds the actions that work for every kind, named and in order', async () => {
+    await create();
+
+    const buttons = [...element.querySelectorAll('cx-editor-toolbar button')];
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Undo',
+      'Redo',
+      'Zoom in',
+      'Zoom out',
+      'Fit to screen',
+      'Full screen',
+    ]);
+    expect(element.querySelectorAll('cx-editor-toolbar .divider')).toHaveLength(1);
+  });
+
+  it('shows the shortcut in the tooltip', async () => {
+    await create();
+
+    action('redo').dispatchEvent(new FocusEvent('focusin'));
+    await settle();
+
+    const tooltip = document.querySelector('[role=tooltip]');
+    expect(tooltip?.textContent).toContain('Redo');
+    expect(tooltip?.textContent).toContain('Shift');
+    action('redo').dispatchEvent(new FocusEvent('focusout'));
+  });
+
+  it('undoes and redoes with the buttons and the keys, and disables what cannot be done', async () => {
+    const document = await create();
+    const store = document.store as DocumentStore<Boxes>;
+    const boxes = () => store.model().boxes.length;
+    expect(action('undo').getAttribute('aria-disabled')).toBe('true');
+    expect(action('redo').getAttribute('aria-disabled')).toBe('true');
+
+    store.apply(addBox('c'));
+    await settle();
+    expect(action('undo').hasAttribute('aria-disabled')).toBe(false);
+
+    action('undo').click();
+    await settle();
+    expect(boxes()).toBe(2);
+    action('redo').click();
+    await settle();
+    expect(boxes()).toBe(3);
+
+    press('z', { ctrlKey: true });
+    expect(boxes()).toBe(2);
+    press('Z', { metaKey: true, shiftKey: true });
+    expect(boxes()).toBe(3);
+  });
+
+  it('zooms and fits the canvas of the document, but not while the user types', async () => {
+    await create();
+    const zoom = inside(FZoomDirective);
+    const zoomIn = vi.spyOn(zoom, 'zoomIn').mockImplementation(() => {});
+    const zoomOut = vi.spyOn(zoom, 'zoomOut').mockImplementation(() => {});
+    const fit = vi.spyOn(inside(FCanvasComponent), 'fitToScreen').mockImplementation(() => {});
+
+    action('zoom-in').click();
+    action('zoom-out').click();
+    action('fit').click();
+    press('+');
+    press('-');
+    press('0');
+    const input = globalThis.document.body.appendChild(globalThis.document.createElement('input'));
+    press('+', {}, input);
+    input.remove();
+
+    expect(zoomIn).toHaveBeenCalledTimes(2);
+    expect(zoomOut).toHaveBeenCalledTimes(2);
+    expect(fit).toHaveBeenCalledTimes(2);
+  });
+
+  it('adds what the kind contributes, in the order of the groups', async () => {
+    const run = vi.fn<() => void>();
+    const enabled = signal(false);
+    const command = (id: string, group: CommandContribution['group']) => ({
+      id,
+      group,
+      label: id,
+      icon: 'M0 0h24v24z',
+      enabled,
+      run,
+    });
+    const module = await boxEditor.load();
+    vi.spyOn(boxEditor, 'load').mockResolvedValueOnce({
+      ...module,
+      commands: () => {
+        // It runs in the injector of its document.
+        inject(DocumentStore);
+        return [
+          command('problems', 'problems'),
+          command('layout', 'layout'),
+          command('delete', 'edit'),
+        ];
+      },
+    });
+    await create();
+
+    const ids = [...element.querySelectorAll('cx-editor-toolbar button')].map((button) =>
+      button.getAttribute('data-action'),
+    );
+    expect(ids.slice(0, 5)).toEqual(['delete', 'undo', 'redo', 'layout', 'problems']);
+
+    action('delete').click();
+    expect(run).not.toHaveBeenCalled();
+    enabled.set(true);
+    await settle();
+    action('delete').click();
+    expect(run).toHaveBeenCalledOnce();
   });
 });

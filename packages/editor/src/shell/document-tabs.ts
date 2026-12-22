@@ -33,7 +33,29 @@ const DISCARD = 'discard';
       <ng-content />
     </hx-tab-bar>
   `,
-  styles: ':host { display: block; flex: none; }',
+  // The tabs of Ariadne: rounded at the top, the active one joined to the canvas with a bar above.
+  styles: `
+    :host {
+      display: block;
+      flex: none;
+      --h-tabbar-min-height: 2.5rem;
+      --h-tabbar-tab-focus-ring-width: 2px;
+      --h-tabbar-tab-focus-ring-offset: -3px;
+      --h-tabbar-tab-active-background: var(--h-surface-panel);
+    }
+    :host ::ng-deep .hx-tab-bar {
+      padding: var(--h-space-1) var(--h-space-3) 0;
+    }
+    :host ::ng-deep .hx-tab-bar-tab {
+      border: 1px solid transparent;
+      border-bottom: 0;
+      border-radius: var(--h-content-border-radius) var(--h-content-border-radius) 0 0;
+    }
+    :host ::ng-deep .hx-tab-bar-tab-active {
+      border-color: var(--h-tabbar-tab-border-color);
+      box-shadow: inset 0 var(--h-tabbar-active-bar-height) 0 var(--h-tabbar-active-bar-background);
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentTabs {

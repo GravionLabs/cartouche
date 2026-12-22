@@ -63,13 +63,25 @@ interface DiagramEditorModule {
   readonly inspector: Type<unknown>;
   readonly providers: readonly (Provider | EnvironmentProviders)[];  // one set per open document
   readonly panels?: readonly PanelContribution[];
-  readonly commands?: readonly CommandContribution[];
+  commands?(): readonly CommandContribution[];
+}
+
+interface CommandContribution {
+  readonly id: string;
+  readonly label: string;                      // name and tooltip of the button
+  readonly icon: string;                       // the `d` of a 24×24 SVG path
+  readonly group: 'edit' | 'layout' | 'problems';
+  readonly shortcut?: string;                  // shown in the tooltip
+  readonly enabled?: Signal<boolean>;
+  run(): void;
 }
 ```
 
 - The shell loads the module before it creates the injector of a document. The canvas and the inspector get the `DocumentStore<T>`, the selection and the `Host` by injection.
 - Undo, saved state, drafts, tabs, source panel, problems and the export menu belong to the shell and work only through the contract.
 - `panels` and `commands` are the place for what only one kind offers.
+- `commands` adds buttons to the floating toolbar over the canvas (#73). The shell calls it once per open document, in its injector. The toolbar holds undo, redo, zoom, fit and full screen for every kind; the groups keep Ariadne's order: `edit` (delete and the like, before undo and redo), `layout`, `problems`, then the view. A kind listens for its own shortcuts.
+- The toolbar reaches the canvas of a document through `CanvasControls`, where a `cx-canvas` registers itself. A canvas that is not a `cx-canvas` has no zoom and fit.
 
 ### `Host`
 

@@ -12,8 +12,16 @@
 }
 
 .canvas {
+  position: relative;
   flex: 1;
   min-width: 0;
+}
+
+cx-editor-toolbar {
+  position: absolute;
+  bottom: var(--h-space-4);
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .inspector {
@@ -24,8 +32,18 @@
 }
 
 .empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--h-space-3);
   margin: auto;
+  padding: var(--h-space-4);
   color: var(--h-text-muted-color);
+  text-align: center;
+}
+
+.empty p {
+  margin: 0;
 }
 
 .error {

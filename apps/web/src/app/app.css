@@ -7,9 +7,23 @@ hx-app-shell {
   height: 100%;
 }
 
+.start {
+  display: flex;
+  align-items: center;
+  gap: var(--h-space-3);
+}
+
 .brand {
   display: flex;
   align-items: center;
   gap: var(--h-space-2);
   padding-inline: var(--h-space-2);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+/* A line between the name and the file actions, when there are any. */
+cx-file-actions:not(:empty) {
+  padding-inline-start: var(--h-space-3);
+  border-inline-start: 1px solid var(--h-content-border-color);
 }

@@ -1,10 +1,6 @@
-<cx-document-tabs>
-  @for (editor of kinds; track editor.kind.id) {
-    <button hx-button type="button" variant="text" (click)="create(editor)">
-      New {{ editor.kind.label }}
-    </button>
-  }
-</cx-document-tabs>
+@if (shown().length > 0) {
+  <cx-document-tabs />
+}
 @if (failure(); as message) {
   <p class="error" role="alert">{{ message }}</p>
 }
@@ -21,6 +17,11 @@
           environmentInjector: document.injector
         "
       />
+      <cx-editor-toolbar
+        [canvas]="canvasOf(document)"
+        [store]="document.store"
+        [commands]="document.commands"
+      />
     </div>
     <aside class="inspector" aria-label="Inspector">
       <ng-container
@@ -33,5 +34,11 @@
     </aside>
   </div>
 } @empty {
-  <p class="empty">No document is open.</p>
+  <div class="empty">
+    @if (icon(); as src) {
+      <img [src]="src" alt="" width="64" height="64" />
+    }
+    <p>No document is open.</p>
+    <cx-file-actions />
+  </div>
 }

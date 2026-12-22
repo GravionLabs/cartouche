@@ -1,9 +1,11 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   contentChild,
   effect,
+  ElementRef,
   inject,
   input,
   OnDestroy,
@@ -19,16 +21,14 @@ import {
   FSelectionChangeEvent,
   FZoomDirective,
 } from '@foblex/flow';
-import { HxButton } from '@gravionlabs/helix-ui';
 import { DocumentView, Selection, Viewport } from '../documents/view-state';
+import { CanvasControls } from './canvas-controls';
 import { CanvasConnection, CanvasNode } from './canvas-model';
 import { CanvasNodeTemplate } from './canvas-node-template';
-
-/** Free space around the diagram after a fit, in px. */
-const FIT_PADDING = { x: 40, y: 40 };
+import { fitPadding } from './fit-padding';
 
 /**
- * The drawing area: a grid that pans (drag) and zooms (wheel, pinch, buttons), with the nodes and
+ * The drawing area: a grid that pans (drag) and zooms (wheel, pinch, toolbar), with the nodes and
  * connections it is given. It fills its parent and knows no kind of diagram.
  *
  * In the injector of a document it keeps zoom, position and selection there, and comes back as it
@@ -36,7 +36,7 @@ const FIT_PADDING = { x: 40, y: 40 };
  */
 @Component({
   selector: 'cx-canvas',
-  imports: [FFlowModule, HxButton, NgTemplateOutlet],
+  imports: [FFlowModule, NgTemplateOutlet],
   templateUrl: './canvas.html',
   styleUrl: './canvas.css',
   // The styles reach the elements f-flow draws; every rule starts with `cx-canvas`.
@@ -56,11 +56,15 @@ export class Canvas implements OnDestroy {
 
   private readonly view = inject(DocumentView, { optional: true });
   private readonly selection = inject(Selection, { optional: true });
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly controls = inject(CanvasControls, { optional: true });
   private readonly rendered = signal(false);
   /** The selection the flow shows, as far as the canvas knows. */
   private selected: readonly string[] = [];
 
   constructor() {
+    // After the render: the frame has read the signal by the time the canvas is made.
+    afterNextRender(() => this.controls?.register(this));
     // Shows a selection that was made elsewhere, or that was left here before.
     effect(() => {
       const ids = this.selection?.ids();
@@ -69,6 +73,7 @@ export class Canvas implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.controls?.unregister(this);
     // A canvas that never drew has nothing worth keeping.
     if (!this.view || !this.rendered()) return;
     const { position, scaledPosition, scale } = this.canvas().transform;
@@ -93,7 +98,26 @@ export class Canvas implements OnDestroy {
       this.reset(move);
       return;
     }
-    this.canvas().fitToScreen(FIT_PADDING, move, true, 1);
+    this.canvas().fitToScreen(this.padding(), move, true, 1);
+  }
+
+  private padding(): { x: number; y: number } {
+    const element = this.element.nativeElement;
+    const boxes = [...element.querySelectorAll('.f-node')].map((node) =>
+      node.getBoundingClientRect(),
+    );
+    const span = (from: number[], to: number[]) =>
+      (Math.max(...to) - Math.min(...from)) / this.canvas().getScale();
+    return fitPadding(element.getBoundingClientRect(), {
+      width: span(
+        boxes.map((box) => box.left),
+        boxes.map((box) => box.right),
+      ),
+      height: span(
+        boxes.map((box) => box.top),
+        boxes.map((box) => box.bottom),
+      ),
+    });
   }
 
   /** 100 % at the origin. The reset of f-flow does nothing without nodes. */
