@@ -3,8 +3,10 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { AppErrorHandler, provideEditorKinds } from '@gravionlabs/cartouche-editor';
 import { provideHxTheme } from '@gravionlabs/helix-ui';
 import { routes } from './app.routes';
+import { demoProviders } from './demo/demo-providers';
 import { provideBrowserHost } from './host/provide-browser-host';
 import { kinds } from './kinds';
+import { provideSampleLink } from './sample-link';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -15,5 +17,7 @@ export const appConfig: ApplicationConfig = {
     provideHxTheme({ manageDark: false }),
     provideBrowserHost(),
     provideEditorKinds(...kinds),
+    provideSampleLink(),
+    ...demoProviders,
   ],
 };

@@ -21,5 +21,12 @@ for (const piece of Object.values(PIECES)) {
   rmSync(resolve(repo, piece), { recursive: true, force: true });
 }
 build('@gravionlabs/cartouche-site');
-build('@gravionlabs/cartouche-web', '--base-href', `${base}app/`);
+// `demo` adds the notice that diagrams stay in this browser; `production` has to be named with it.
+build(
+  '@gravionlabs/cartouche-web',
+  '--configuration',
+  'production,demo',
+  '--base-href',
+  `${base}app/`,
+);
 console.log(`Assembled the site in ${assemble(repo, resolve(repo, 'dist/pages'))}`);

@@ -46,8 +46,13 @@ const editor = {
   load: async () => ({ ...(await boxEditor.load()), kind }),
   description: 'Boxes in a row.',
   samples: [
-    { name: 'One box', description: 'A single box.', load: async () => 'One\nx' },
-    { name: 'Three boxes', description: 'Three in a row.', load: async () => 'Three\nx\ny\nz' },
+    { id: 'one-box', name: 'One box', description: 'A single box.', load: async () => 'One\nx' },
+    {
+      id: 'three-boxes',
+      name: 'Three boxes',
+      description: 'Three in a row.',
+      load: async () => 'Three\nx\ny\nz',
+    },
   ],
 };
 

@@ -6,9 +6,9 @@ import { sequenceEditor } from './sequence';
 
 // The tests run in the folder of the package.
 const folder = resolve(process.cwd(), '../../samples');
-const files = readdirSync(folder)
-  .filter((name) => name.endsWith('.uml.yaml'))
-  .map((name) => readFileSync(resolve(folder, name), 'utf8'));
+const names = readdirSync(folder).filter((name) => name.endsWith('.uml.yaml'));
+const read = (name: string) => readFileSync(resolve(folder, name), 'utf8');
+const files = names.map(read);
 const editors = [classDiagramEditor, sequenceEditor];
 
 describe('the samples the new dialog lists', () => {
@@ -18,6 +18,16 @@ describe('the samples the new dialog lists', () => {
     );
 
     expect([...listed].sort()).toEqual([...files].sort());
+  });
+
+  // The id is what a link names (`?sample=<id>`), and the site builds those links from the files.
+  it('have the name of their file as id', async () => {
+    const samples = editors.flatMap((editor) => editor.samples!);
+
+    expect(samples.map(({ id }) => `${id}.uml.yaml`).sort()).toEqual([...names].sort());
+    for (const sample of samples) {
+      expect(await sample.load()).toBe(read(`${sample.id}.uml.yaml`));
+    }
   });
 
   it.each(editors)('have the title and description of their file: $label', async (editor) => {

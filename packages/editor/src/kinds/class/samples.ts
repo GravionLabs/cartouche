@@ -4,6 +4,7 @@ import type { DiagramSample } from '../../documents/editor-kind';
 
 export const CLASS_SAMPLES: readonly DiagramSample[] = [
   {
+    id: 'layered-orders',
     name: 'Layered orders',
     description: 'An order with its lines, a use case and a repository contract, in two layers.',
     load: () =>
@@ -12,6 +13,7 @@ export const CLASS_SAMPLES: readonly DiagramSample[] = [
       ),
   },
   {
+    id: 'observer',
     name: 'Observer',
     description: 'A subject tells the observers that subscribed to it when its state changes.',
     load: () =>
@@ -20,6 +22,7 @@ export const CLASS_SAMPLES: readonly DiagramSample[] = [
       ),
   },
   {
+    id: 'strategy',
     name: 'Strategy',
     description: 'A checkout calculates the shipping cost with a rule that can be exchanged.',
     load: () =>
@@ -28,6 +31,7 @@ export const CLASS_SAMPLES: readonly DiagramSample[] = [
       ),
   },
   {
+    id: 'composite',
     name: 'Composite',
     description: 'Files and folders are treated alike, and a folder holds more of both.',
     load: () =>

@@ -33,15 +33,22 @@ export class NewDocuments {
     }
   }
 
-  /** A new document with the content of a sample of a kind. */
-  async createSample(editor: DiagramEditorKind, sample: DiagramSample): Promise<void> {
+  /**
+   * A new document with the content of a sample of a kind. With `unsaved` it counts as changed from
+   * the start, so that it is kept as a draft and asked about before it is lost.
+   */
+  async createSample(
+    editor: DiagramEditorKind,
+    sample: DiagramSample,
+    { unsaved = false } = {},
+  ): Promise<void> {
     this.failed.set(null);
     try {
       const { kind } = await editor.load();
       const { model } = kind.parse(await sample.load());
-      await this.registry.open(editor, { model, name: sample.name });
+      await this.registry.open(editor, { model, name: sample.name, unsaved });
     } catch (error) {
-      this.fail(editor, error, () => void this.createSample(editor, sample));
+      this.fail(editor, error, () => void this.createSample(editor, sample, { unsaved }));
     }
   }
 
