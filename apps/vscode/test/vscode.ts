@@ -40,7 +40,10 @@ export interface VsCode {
 }
 
 /** A VS Code of its own, with the built extension, showing one file. */
-export async function startVsCode(file: string): Promise<VsCode> {
+export async function startVsCode(
+  file: string,
+  settings: Readonly<Record<string, unknown>> = {},
+): Promise<VsCode> {
   const executablePath =
     process.env['CARTOUCHE_VSCODE_PATH'] ??
     (await downloadAndUnzipVSCode({
@@ -52,7 +55,7 @@ export async function startVsCode(file: string): Promise<VsCode> {
   cpSync(samples, folder, { recursive: true });
   const user = join(root, 'user-data', 'User');
   mkdirSync(user, { recursive: true });
-  writeFileSync(join(user, 'settings.json'), JSON.stringify(SETTINGS));
+  writeFileSync(join(user, 'settings.json'), JSON.stringify({ ...SETTINGS, ...settings }));
 
   const application: ElectronApplication = await _electron.launch({
     executablePath,

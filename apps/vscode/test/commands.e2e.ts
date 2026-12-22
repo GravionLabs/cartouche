@@ -1,0 +1,175 @@
+import { expect, test, type Page } from '@playwright/test';
+import { existsSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { command, diagram, startVsCode, type VsCode } from './vscode';
+
+const FILE = 'observer.uml.yaml';
+/** The dialogs of VS Code inside its window, where they can be driven. */
+const DIALOGS = { 'files.simpleDialog.enable': true };
+
+let code: VsCode;
+
+test.afterEach(async () => {
+  expect(code.violations).toEqual([]);
+  await code.close();
+});
+
+const read = (file: string) => readFileSync(join(code.folder, file), 'utf8');
+const nameIn = (window: Page) => diagram(window).getByRole('textbox', { name: 'Diagram name' });
+const tabs = (window: Page) => window.locator('.tabs-container .tab');
+const textOf = (window: Page) => window.locator('.monaco-editor .view-lines');
+const problems = (window: Page) => window.locator('.markers-panel .monaco-list-row');
+const quickInput = (window: Page) => window.locator('.quick-input-widget input');
+const action = (window: Page, name: string) =>
+  window.locator('.editor-actions').getByRole('button', { name });
+
+/** Opens another file of the folder. */
+async function open(window: Page, file: string): Promise<void> {
+  await window.locator('.explorer-viewlet').getByRole('treeitem', { name: file }).dblclick();
+}
+
+async function pick(window: Page, label: string): Promise<void> {
+  await window.locator('.quick-input-list .monaco-list-row', { hasText: label }).first().click();
+}
+
+/** Names a file in the dialog for saving. */
+async function saveAs(window: Page, path: string): Promise<void> {
+  await expect(quickInput(window)).toHaveValue(/[\\/]/);
+  await quickInput(window).fill(path);
+  await quickInput(window).press('Enter');
+}
+
+test('lists what is wrong with the text, until it is fixed, closed or deleted', async () => {
+  code = await startVsCode(FILE, { 'cartouche.defaultView': 'text' });
+  const { window } = code;
+  // The setting: the text opens first.
+  await expect(textOf(window)).toBeVisible();
+  await expect(window.locator('iframe.webview')).toHaveCount(0);
+  const original = read(FILE);
+  await command(window, 'Problems: Focus on Problems View');
+  await expect(problems(window)).toHaveCount(0);
+
+  // The list is not closed: the reader notices where the text ends.
+  const broken = `${original}  - [\n`;
+  const line = broken.split('\n').length;
+  writeFileSync(join(code.folder, FILE), broken);
+  await expect(problems(window).filter({ hasText: `[Ln ${line}` })).toHaveCount(1);
+  writeFileSync(join(code.folder, FILE), original);
+  await expect(problems(window)).toHaveCount(0);
+
+  // Typed, a finding of the kind: listed after a pause, without saving.
+  await textOf(window).locator('.view-line').first().click();
+  await window.keyboard.press('Control+End');
+  await window.keyboard.insertText('  - { id: lost, kind: association, from: nobody, to: nobody }');
+  await expect(problems(window).filter({ hasText: 'unknown class "nobody"' })).toHaveCount(2);
+  await command(window, 'File: Revert File');
+  await expect(problems(window)).toHaveCount(0);
+
+  writeFileSync(join(code.folder, FILE), broken);
+  await expect(problems(window)).not.toHaveCount(0);
+  await command(window, 'View: Close All Editors');
+  await expect(problems(window)).toHaveCount(0);
+
+  await open(window, FILE);
+  await expect(problems(window)).not.toHaveCount(0);
+  unlinkSync(join(code.folder, FILE));
+  await expect(problems(window)).toHaveCount(0);
+});
+
+test('switches between text and diagram, and shows one beside the other', async () => {
+  code = await startVsCode(FILE);
+  const { window } = code;
+  await expect(nameIn(window)).toBeVisible();
+
+  await action(window, 'Show as Text').click();
+  await expect(textOf(window)).toBeVisible();
+  await expect(tabs(window)).toHaveCount(1);
+  await action(window, 'Show as Diagram').click();
+  await expect(nameIn(window)).toBeVisible();
+  await expect(tabs(window)).toHaveCount(1);
+
+  await command(window, 'Cartouche: Open Text to the Side');
+  await expect(window.locator('.editor-group-container')).toHaveCount(2);
+  await expect(textOf(window)).toBeVisible();
+  await expect(nameIn(window)).toBeVisible();
+
+  await command(window, 'View: Close All Editors');
+  await open(window, FILE);
+  await expect(nameIn(window)).toBeVisible();
+  await command(window, 'Cartouche: Show as Text');
+  await expect(textOf(window)).toBeVisible();
+  await command(window, 'Cartouche: Open Diagram to the Side');
+  await expect(window.locator('.editor-group-container')).toHaveCount(2);
+  await expect(textOf(window)).toBeVisible();
+  await expect(nameIn(window)).toBeVisible();
+});
+
+test('opens the diagram on request when the text opens first', async () => {
+  code = await startVsCode(FILE, { 'cartouche.defaultView': 'text' });
+  const { window } = code;
+  await expect(textOf(window)).toBeVisible();
+
+  await command(window, 'Cartouche: Show as Diagram');
+  await expect(nameIn(window)).toBeVisible();
+  await command(window, 'Cartouche: Show as Text');
+  await expect(textOf(window)).toBeVisible();
+  // The command of VS Code does the same as that of the extension.
+  await command(window, 'View: Reopen Editor With...');
+  await pick(window, 'Cartouche Diagram');
+  await expect(nameIn(window)).toBeVisible();
+  await expect(tabs(window)).toHaveCount(1);
+});
+
+test('creates a diagram of a kind and asks before it replaces one', async () => {
+  code = await startVsCode(FILE, DIALOGS);
+  const { window } = code;
+  await expect(nameIn(window)).toBeVisible();
+
+  await command(window, 'Cartouche: New Diagram');
+  await pick(window, 'sequence diagram');
+  await saveAs(window, join(code.folder, 'checkout.uml.yaml'));
+  await expect(nameIn(window)).toHaveValue('checkout');
+  await expect(diagram(window).locator('cx-sequence-canvas')).toBeVisible();
+  expect(read('checkout.uml.yaml')).toContain('kind: sequence-diagram');
+
+  // Without the ending the dialog knows of no file; the extension asks.
+  const original = read(FILE);
+  await command(window, 'Cartouche: New Diagram');
+  await pick(window, 'class diagram');
+  await saveAs(window, join(code.folder, 'observer'));
+  const question = window.locator('.monaco-dialog-box');
+  await expect(question).toContainText('already exists');
+  await question.getByRole('button', { name: 'Cancel' }).click();
+  await expect(question).toHaveCount(0);
+  expect(read(FILE)).toBe(original);
+});
+
+test('exports the open diagram as SVG and PNG', async () => {
+  code = await startVsCode(FILE, DIALOGS);
+  const { window } = code;
+  await expect(nameIn(window)).toBeVisible();
+
+  for (const format of ['SVG', 'PNG']) {
+    const target = join(code.folder, `picture.${format.toLowerCase()}`);
+    await command(window, 'Cartouche: Export Diagram');
+    await pick(window, format);
+    await saveAs(window, target);
+    await expect.poll(() => existsSync(target)).toBe(true);
+  }
+  expect(read('picture.svg')).toMatch(/^<svg/);
+  const png = readFileSync(join(code.folder, 'picture.png'));
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+  expect(readdirSync(code.folder).filter((name) => name.endsWith('.tmp'))).toEqual([]);
+});
+
+test('has the schema it names', async () => {
+  code = await startVsCode(FILE);
+  const extension = fileURLToPath(new URL('..', import.meta.url));
+  const { contributes } = JSON.parse(readFileSync(join(extension, 'package.json'), 'utf8'));
+  const [{ fileMatch, url }] = contributes.yamlValidation;
+  expect(fileMatch).toBe('*.uml.yaml');
+  const schema = join(extension, url);
+  const { oneOf } = JSON.parse(readFileSync(schema, 'utf8'));
+  for (const { $ref } of oneOf) expect(existsSync(join(dirname(schema), $ref))).toBe(true);
+});
