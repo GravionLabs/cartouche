@@ -8,7 +8,7 @@ import { boxEditor, boxKind, type Boxes } from '../documents/testing-kind';
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
-import { PNG_SCALE, SVG_TO_PNG, svgToPng } from './png';
+import { SVG_TO_PNG, svgToPng } from './png';
 import { Shell } from './shell';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
@@ -53,6 +53,7 @@ describe('Shell menus', () => {
   let registry: DocumentRegistry;
   let host: MemoryHost;
   let drawn: string[];
+  let reducedTo: number | undefined;
 
   const settle = async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -61,6 +62,7 @@ describe('Shell menus', () => {
   const setUp = async (options?: ConstructorParameters<typeof MemoryHost>[0]) => {
     host = new MemoryHost(options);
     drawn = [];
+    reducedTo = undefined;
     TestBed.configureTestingModule({
       providers: [
         { provide: HOST, useValue: host },
@@ -68,7 +70,7 @@ describe('Shell menus', () => {
           provide: SVG_TO_PNG,
           useValue: async (svg: string) => {
             drawn.push(svg);
-            return new Uint8Array([137]);
+            return { content: new Uint8Array([137]), reducedTo };
           },
         },
         provideEditorKinds(editor),
@@ -238,6 +240,22 @@ describe('Shell menus', () => {
       ).toBe('Copied');
     });
 
+    it('says that a picture was reduced, and only then', async () => {
+      await setUp();
+      const document = await open('a', 'x');
+
+      await click('[data-action=export]');
+      await click('[data-file="a.png"] [data-export=save]');
+      expect(document.store.notice()).toBeNull();
+
+      reducedTo = 0.4694;
+      await click('[data-action=export]');
+      await click('[data-file="a.png"] [data-export=save]');
+      expect(document.store.notice()).toBe(
+        '"a.png" is reduced to 0.47 times the size of the SVG instead of 2, to stay within 16384 px per side.',
+      );
+    });
+
     it('reports a file that could not be saved', async () => {
       await setUp();
       await open('a', 'x');
@@ -318,13 +336,14 @@ describe('svgToPng', () => {
     vi.unstubAllGlobals();
   });
 
-  it('draws the SVG at twice its size on white', async () => {
+  /** `svgToPng` of an image of this size, with what it did on the canvas. */
+  const draw = async (width: number, height: number) => {
     const calls: unknown[] = [];
     vi.stubGlobal(
       'Image',
       class {
-        readonly naturalWidth = 100;
-        readonly naturalHeight = 40;
+        readonly naturalWidth = width;
+        readonly naturalHeight = height;
         src = '';
         decode = async () => {};
       },
@@ -338,12 +357,26 @@ describe('svgToPng', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => {
       done({ arrayBuffer: async () => new Uint8Array([1, 2]).buffer } as Blob);
     });
+    return { png: await svgToPng('<svg/>'), calls };
+  };
 
-    expect(await svgToPng('<svg/>')).toEqual(new Uint8Array([1, 2]));
-    expect(PNG_SCALE).toBe(2);
+  it('draws the SVG at twice its size on white', async () => {
+    const { png, calls } = await draw(100, 40);
+
+    expect(png).toEqual({ content: new Uint8Array([1, 2]) });
     expect(calls).toEqual([
       ['fill', '#ffffff', 0, 0, 200, 80],
       ['draw', 0, 0, 200, 80],
+    ]);
+  });
+
+  it('reduces a large drawing to the longest side of a PNG', async () => {
+    const { png, calls } = await draw(65_536, 1_000);
+
+    expect(png.reducedTo).toBe(0.25);
+    expect(calls).toEqual([
+      ['fill', '#ffffff', 0, 0, 16_384, 250],
+      ['draw', 0, 0, 16_384, 250],
     ]);
   });
 });

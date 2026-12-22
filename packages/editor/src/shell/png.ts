@@ -1,20 +1,27 @@
 import { InjectionToken } from '@angular/core';
+import { PNG_MAX_SIDE, PNG_SCALE, pngScale } from '@gravionlabs/cartouche-format';
+
+export interface Png {
+  readonly content: Uint8Array;
+  /** The pixels per unit of the SVG, when the picture had to be reduced. */
+  readonly reducedTo?: number;
+}
 
 /** Makes a PNG of an SVG, or fails. */
-export type SvgToPng = (svg: string) => Promise<Uint8Array>;
+export type SvgToPng = (svg: string) => Promise<Png>;
 
-/** A PNG has this many pixels per unit of the SVG. */
-export const PNG_SCALE = 2;
-
-/** In the browser: the SVG is drawn as an image onto a white canvas of twice its size. */
-export async function svgToPng(svg: string): Promise<Uint8Array> {
+/** In the browser: the SVG is drawn as an image onto a white canvas, its size by `pngScale`. */
+export async function svgToPng(svg: string): Promise<Png> {
   const image = new Image();
   // A data URL: it needs no release, and the canvas may still be read.
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   await image.decode();
   const canvas = document.createElement('canvas');
-  canvas.width = Math.ceil(image.naturalWidth * PNG_SCALE);
-  canvas.height = Math.ceil(image.naturalHeight * PNG_SCALE);
+  const scale = pngScale(image.naturalWidth, image.naturalHeight);
+  // The minimum: a rounding error must not add a pixel above the limit.
+  const side = (length: number) => Math.min(PNG_MAX_SIDE, Math.ceil(length * scale));
+  canvas.width = side(image.naturalWidth);
+  canvas.height = side(image.naturalHeight);
   const context = canvas.getContext('2d');
   if (!context) throw new Error('The browser cannot draw the picture.');
   context.fillStyle = '#ffffff';
@@ -23,7 +30,8 @@ export async function svgToPng(svg: string): Promise<Uint8Array> {
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   // `null` when the canvas is larger than the browser can encode.
   if (!blob) throw new Error('The picture is too large for a PNG.');
-  return new Uint8Array(await blob.arrayBuffer());
+  const content = new Uint8Array(await blob.arrayBuffer());
+  return scale < PNG_SCALE ? { content, reducedTo: scale } : { content };
 }
 
 export const SVG_TO_PNG = new InjectionToken<SvgToPng>('SvgToPng', { factory: () => svgToPng });

@@ -113,6 +113,62 @@ describe('cartouche export', () => {
     expect(png('MMMM').equals(png('iiii'))).toBe(false);
   });
 
+  it.each([200, 500])('writes a reduced PNG of a class diagram with %i classes', (count) => {
+    const ids = Array.from({ length: count }, (_, i) => i);
+    writeFileSync(
+      join(out, 'large.uml.yaml'),
+      [
+        'kind: class-diagram',
+        'version: 1',
+        'name: large',
+        'classes:',
+        ...ids.map((i) => `  - id: c${i}\n    name: Class${i}`),
+        'relations:',
+        ...ids
+          .slice(1)
+          .map(
+            (i) =>
+              `  - id: r${i}\n    from: c${i}\n    to: c${Math.floor((i - 1) / 8)}\n    kind: inheritance`,
+          ),
+        '',
+      ].join('\n'),
+    );
+
+    const target = `large-${count}.png`;
+    const result = cartouche('export', 'large.uml.yaml', '--to', 'png', '--out', target);
+
+    expect(result.status).toBe(0);
+    expect(result.stderr).toMatch(
+      /^cartouche: The PNG is reduced to 0\.\d\d times the size of the SVG instead of 2, to stay within 16384 px per side\.\n$/,
+    );
+    expect(Math.max(...pngSize(written(target)))).toBe(16_384);
+  });
+
+  it('exits 1 with a short message when the renderer fails', () => {
+    // The built command with a renderer that traps as `resvg` did for very large pictures.
+    const trap =
+      'WebAssembly.instantiate = async () => { throw new WebAssembly.RuntimeError("unreachable"); };';
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [
+        '--import',
+        `data:text/javascript,${encodeURIComponent(trap)}`,
+        join(packageDir, 'dist', 'cli.js'),
+        'export',
+        file,
+        '--to',
+        'png',
+        '--out',
+        'failed.png',
+      ],
+      { cwd: out, encoding: 'utf8' },
+    );
+
+    expect(status).toBe(1);
+    expect(stderr).toBe('cartouche: The PNG could not be drawn: unreachable\n');
+    expect(existsSync(join(out, 'failed.png'))).toBe(false);
+  });
+
   it('names the picture of a Markdown page after --out', () => {
     cartouche('export', file, '--to', 'md', '--out', 'page.md');
 
