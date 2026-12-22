@@ -3,7 +3,9 @@ import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
 import { describeSequenceDiagram } from './describe';
 import {
   type FragmentKind,
+  type InteractionRef,
   isFragment,
+  isRef,
   type Message,
   type MessageKind,
   type Note,
@@ -44,6 +46,8 @@ const BRANCHES: Partial<Record<FragmentKind, string>> = {
  * Mermaid cannot express, or this text leaves out:
  *
  * - the ids of elements
+ * - a reference to another interaction, which becomes a note over its first and last participant with
+ *   its text; its file is left out
  * - further branches of `opt`, `loop` and `break`; each is written as a block of its own after the
  *   fragment
  * - a message from or to an unknown participant, and a note on one, which would otherwise invent one
@@ -113,10 +117,21 @@ export function renderSequenceDiagramMermaid(diagram: SequenceDiagram): string {
     notesAfter(id, indent);
   };
 
+  const reference = ({ id, ref, over }: InteractionRef, indent: string) => {
+    const covered = [...participants.values()].filter((p) => over.includes(p.id));
+    if (covered.length > 0) {
+      for (const p of covered) seen.add(p.id);
+      const ends = covered.length === 1 ? [covered[0]!] : [covered[0]!, covered.at(-1)!];
+      body.push(`${indent}note over ${ends.map((p) => p.alias).join(',')}: ${text(ref)}`);
+    }
+    notesAfter(id, indent);
+  };
+
   const walk = (items: readonly SequenceItem[], indent: string): void => {
     for (const item of items) {
       if (!isFragment(item)) {
-        message(item, indent);
+        if (isRef(item)) reference(item, indent);
+        else message(item, indent);
         continue;
       }
       const { fragment } = item;

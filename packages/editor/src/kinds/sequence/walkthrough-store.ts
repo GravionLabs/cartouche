@@ -75,8 +75,8 @@ export class WalkthroughStore {
     if (!this.active()) return undefined;
     const seen = this.walk().steps.slice(0, this.position() + 1);
     return {
-      current: this.current()?.message.id,
-      seen: new Set(seen.map(({ message }) => message.id)),
+      current: this.current()?.entry.id,
+      seen: new Set(seen.map(({ entry }) => entry.id)),
     };
   });
 

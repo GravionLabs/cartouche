@@ -21,7 +21,7 @@ const diagram = (messages: readonly SequenceItem[]): SequenceDiagram => ({
 });
 
 const ids = (walk: ReturnType<typeof walkSequenceDiagram>) =>
-  walk.steps.map(({ message }) => message.id);
+  walk.steps.map(({ entry }) => entry.id);
 
 describe('walkSequenceDiagram', () => {
   it('has no steps for a diagram without messages', () => {

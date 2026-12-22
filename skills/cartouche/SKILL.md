@@ -191,6 +191,9 @@ the layout.
 - A participant has `id`, `name` and `kind`: `actor`, `participant`, `boundary`, `control`, `entity`, `database`.
 - A message has `id`, `from`, `to`, `kind` and may have `text` and `activate`. Kinds: `sync`, `async`, `reply`,
   `create`, `destroy`. A `reply` answers an earlier `sync` in the other direction.
+- A reference to another interaction (UML `ref`) stands in the list of messages: `id`, `ref` (its text), `over`
+  (participant ids, at least one) and may have `file`, a relative path to another diagram. It has no `from`, `to` or
+  `kind`; a note may follow it. Mermaid export writes it as a note.
 - A fragment stands in the list of messages and has no `id`: `fragment` (`alt`, `opt`, `loop`, `par`, `break`, `critical`),
   `label`, `messages`, and for further branches `else` (each with `label` and `messages`). The options of a `critical` are its `else` branches. Fragments nest.
 - A note has `on` (a participant), `text`, and may have `after` (a message).
@@ -224,6 +227,12 @@ messages:
         to: orders
         text: save(order)
         kind: sync
+      - id: payment
+        ref: Take the payment
+        over:
+          - customer
+          - shop
+        file: payment.uml.yaml
       - id: accepted
         from: shop
         to: customer

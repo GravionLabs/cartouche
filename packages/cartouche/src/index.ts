@@ -57,6 +57,7 @@ export {
   type ClassFindingCode,
   type Fragment,
   type FragmentKind,
+  type InteractionRef,
   type Message,
   type MessageKind,
   type Method,

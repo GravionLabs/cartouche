@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-12-22
-- Issues: #207, #208, #182, #1
+- Issues: #207, #208, #209, #182, #1
 - Amends: [ADR 0002](0002-uml-document-format.md)
 
 ## Context
@@ -23,6 +23,13 @@ The owner decided on 2026-12-22: the additions of this Feature **join version 1*
 - A class has the optional field `values`, a list of texts, none of them empty, between `abstract` and `attributes`.
 - A value has no visibility, number or type. Any class may have the field; validation warns when its stereotype is not `enumeration` or `enum`.
 
+### References to other interactions (#209)
+
+- A list of messages also takes a reference, UML's interaction use: an entry with `id`, `ref` (what it refers to), `over` (at least one participant) and, optionally, `file`, a relative path to another diagram. It is told apart by its field `ref`.
+- Its `id` is in the name space of participants and messages, and a note can follow it as it follows a message.
+- `file` is only text. Nothing opens it; validation warns when it is absolute or has a scheme.
+- Mermaid has no `ref`: the export writes a note over the participants.
+
 ## Consequences
 
 - A file without the additions is read and written as before.
@@ -31,5 +38,6 @@ The owner decided on 2026-12-22: the additions of this Feature **join version 1*
 ## Alternatives
 
 - **Version 2.** It would need a conversion and a test with a file of version 1, for good, for files nobody outside the project has.
+- **A reference as a fragment `ref`.** A fragment holds messages and has no id; a reference holds none and is named by one.
 - **Values as attributes.** They would keep a visibility they do not have.
 - **A field `option` for the branches of a `critical`.** It reads like Mermaid, but every program would have to handle a second kind of branch list.

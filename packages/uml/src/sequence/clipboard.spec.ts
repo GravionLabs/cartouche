@@ -45,7 +45,9 @@ const shape = (items: SequenceDiagram['messages']): string =>
     .map((item) =>
       'fragment' in item
         ? `[${shape(item.messages)}|${(item.else ?? []).map((b) => shape(b.messages)).join('|')}]`
-        : `${item.id} ${item.from}>${item.to}`,
+        : 'ref' in item
+          ? `${item.id} ${item.over.join('+')}`
+          : `${item.id} ${item.from}>${item.to}`,
     )
     .join(', ');
 

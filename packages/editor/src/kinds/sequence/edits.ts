@@ -1,8 +1,10 @@
 // What the canvas does to a sequence diagram, as pure functions on the edits of the core. A drop
 // only ever changes an order: no coordinate reaches the model.
 import {
+  addInteractionRef,
   addMessage,
   addNote,
+  changeInteractionRef,
   addParticipant,
   changeFragment,
   changeMessage,
@@ -10,9 +12,12 @@ import {
   changeParticipant,
   dissolveFragment,
   isFragment,
+  isMessage,
+  isRef,
   layoutSequenceDiagram,
   moveMessage,
   moveParticipant,
+  participantsOf,
   removeMessage,
   removeNote,
   removeParticipant,
@@ -21,11 +26,13 @@ import {
   wrapInFragment,
   type Fragment,
   type FragmentKind,
+  type InteractionRef,
   type Message,
   type Note,
   type Place,
   type SequenceDiagram,
   type SequenceDiagramLayout,
+  type SequenceEntry,
   type SequenceItem,
 } from '@gravionlabs/cartouche-uml';
 import type { CanvasMove, CanvasPoint } from '../../canvas/canvas-model';
@@ -78,8 +85,9 @@ export function wrapSelection(
 }
 
 /**
- * Where a new note goes for this selection: at the selected participant, after the selected message,
- * or both. A message alone takes the note at its sender.
+ * Where a new note goes for this selection: at the selected participant, after the selected message
+ * or reference, or both. A message alone takes the note at its sender, a reference at the first of
+ * its participants.
  */
 export function notePlace(
   diagram: SequenceDiagram,
@@ -88,11 +96,11 @@ export function notePlace(
   const participants = diagram.participants.filter(({ id }) => ids.includes(id));
   const messages = itemsOf(diagram)
     .map(({ item }) => item)
-    .filter((item): item is Message => !isFragment(item) && ids.includes(item.id));
+    .filter((item): item is SequenceEntry => !isFragment(item) && ids.includes(item.id));
   if (participants.length + messages.length !== ids.length) return undefined;
   if (participants.length > 1 || messages.length > 1) return undefined;
   const after = messages[0]?.id;
-  const on = participants[0]?.id ?? messages[0]?.from;
+  const on = participants[0]?.id ?? (messages[0] && participantsOf(messages[0])[0]);
   if (on === undefined || !diagram.participants.some(({ id }) => id === on)) return undefined;
   return after === undefined ? { on } : { on, after };
 }
@@ -142,15 +150,16 @@ function dropMessages(
   layout: SequenceDiagramLayout,
   moves: readonly CanvasMove[],
 ): SequenceDiagram {
+  // The heights of the arrows and references that are where they belong: a dropped one only once it
+  // is put.
+  const arrows = heightsOf(diagram, layout);
   const drops = moves.flatMap(({ id, position }) => {
-    const route = layout.routes.get(id);
+    const height = arrows.get(id);
     const box = layout.elements.get(id);
-    if (!route || !box) return [];
-    const y = route[0]!.y + position.y - box.y;
-    return y === route[0]!.y ? [] : [{ id, y }];
+    if (height === undefined || !box) return [];
+    const y = height + position.y - box.y;
+    return y === height ? [] : [{ id, y }];
   });
-  // The heights of the arrows that are where they belong: a dropped one only once it is put.
-  const arrows = new Map([...layout.routes].map(([id, route]) => [id, route[0]!.y]));
   for (const { id } of drops) arrows.delete(id);
   const frames = fragmentsOf(diagram).map(({ elementId }) => elementId);
 
@@ -162,6 +171,16 @@ function dropMessages(
       arrows.set(id, y);
       return moveMessage(next, id, place);
     }, diagram);
+}
+
+/** The height that orders each entry: that of the arrow of a message, the middle of a reference. */
+function heightsOf(diagram: SequenceDiagram, layout: SequenceDiagramLayout): Map<string, number> {
+  const heights = new Map([...layout.routes].map(([id, route]) => [id, route[0]!.y]));
+  for (const { id } of entriesIn(diagram.messages).filter(isRef)) {
+    const box = layout.elements.get(id);
+    if (box) heights.set(id, box.y + box.height / 2);
+  }
+  return heights;
 }
 
 /** The frames of a diagram with their element ids, in the order of the file. */
@@ -262,6 +281,24 @@ export function addNewParticipant(diagram: SequenceDiagram): {
   return { diagram: next, id: next.participants.at(-1)?.id };
 }
 
+/** The selected participants, from left to right. */
+export function selectedParticipants(
+  diagram: SequenceDiagram,
+  ids: readonly string[],
+): readonly string[] {
+  return diagram.participants.flatMap(({ id }) => (ids.includes(id) ? [id] : []));
+}
+
+/** A new reference over these participants, at the end, and its id; nothing for none. */
+export function addNewRef(
+  diagram: SequenceDiagram,
+  over: readonly string[],
+): { diagram: SequenceDiagram; id?: string } {
+  const next = addInteractionRef(diagram, { ref: 'Interaction', over });
+  if (next === diagram) return { diagram };
+  return { diagram: next, id: refsIn(next.messages).at(-1)!.id };
+}
+
 /** The sender and receiver of a new message. */
 export interface Ends {
   readonly from: string;
@@ -282,8 +319,8 @@ export function createMessage(
 }
 
 /**
- * The name of a participant, the text of a message or note, or the first condition of a frame.
- * A participant keeps its name rather than getting an empty one.
+ * The name of a participant, the text of a message, reference or note, or the first condition of a
+ * frame. A participant keeps its name and a reference its text rather than getting an empty one.
  */
 export function renameElement(diagram: SequenceDiagram, id: string, text: string): SequenceDiagram {
   const value = text.trim();
@@ -295,6 +332,9 @@ export function renameElement(diagram: SequenceDiagram, id: string, text: string
   }
   if (fragmentsOf(diagram).some(({ elementId }) => elementId === id)) {
     return changeFragment(diagram, id, { label: value });
+  }
+  if (refsIn(diagram.messages).some((ref) => ref.id === id)) {
+    return changeInteractionRef(diagram, id, { ref: value });
   }
   return changeMessage(diagram, id, { text: value });
 }
@@ -319,7 +359,7 @@ export function lifelineAt(layout: SequenceDiagramLayout, point: CanvasPoint): s
 export function placeAtHeight(diagram: SequenceDiagram, y: number): Place {
   const layout = layoutSequenceDiagram(diagram);
   const frames = fragmentsOf(diagram).map(({ elementId }) => elementId);
-  const arrows = new Map([...layout.routes].map(([id, route]) => [id, route[0]!.y]));
+  const arrows = heightsOf(diagram, layout);
   // No message has an empty id, so none is left out.
   return placeAt(diagram, layout, frames, arrows, '', y);
 }
@@ -363,7 +403,7 @@ export function gapsOf(diagram: SequenceDiagram, layout: SequenceDiagramLayout):
         const rect = layout.elements.get(elementId);
         return rect ? [rect.y + rect.height] : [];
       });
-    const arrow = layout.routes.get(item.id)!.at(-1)!.y;
+    const arrow = layout.routes.get(item.id)?.at(-1)!.y ?? box.y + box.height;
     return { top: box.y, bottom: Math.max(arrow, ...below) };
   };
 
@@ -379,6 +419,10 @@ export function gapsOf(diagram: SequenceDiagram, layout: SequenceDiagramLayout):
       if (at) {
         gaps.push({ place: { ...list, index }, y: at.top - HALF_ROW, ends });
         bottom = at.bottom;
+      }
+      if (isRef(item)) {
+        ends = usual;
+        return;
       }
       if (!isFragment(item)) {
         const answerable = participants.has(item.from) && participants.has(item.to);
@@ -401,6 +445,14 @@ export function gapsOf(diagram: SequenceDiagram, layout: SequenceDiagramLayout):
   return gaps;
 }
 
+/** All messages and references in the order of the file. */
+export const entriesIn = (items: readonly SequenceItem[]): SequenceEntry[] =>
+  everything(items).filter((item): item is SequenceEntry => !isFragment(item));
+
 /** All messages in the order of the file. */
 export const messagesIn = (items: readonly SequenceItem[]): Message[] =>
-  everything(items).filter((item): item is Message => !isFragment(item));
+  entriesIn(items).filter(isMessage);
+
+/** All references in the order of the file. */
+export const refsIn = (items: readonly SequenceItem[]): InteractionRef[] =>
+  entriesIn(items).filter(isRef);

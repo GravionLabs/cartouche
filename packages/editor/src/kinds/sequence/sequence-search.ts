@@ -1,11 +1,17 @@
-import { isFragment, type SequenceDiagram, type SequenceItem } from '@gravionlabs/cartouche-uml';
+import {
+  isFragment,
+  isRef,
+  participantsOf,
+  type SequenceDiagram,
+  type SequenceItem,
+} from '@gravionlabs/cartouche-uml';
 import type { SearchableElement } from '../../documents/editor-kind';
 import { fragmentsOf, notesOf } from './edits';
 
 /**
- * Participants by name, then messages and fragments from the top down, a fragment by the conditions
- * of its branches, and then the notes. A message of an unknown participant is not drawn, so it is not
- * found either.
+ * Participants by name, then messages, references and fragments from the top down, a fragment by the
+ * conditions of its branches, and then the notes. What is not drawn, as a message of an unknown
+ * participant, is not found either.
  */
 export function searchableSequenceElements(diagram: SequenceDiagram): readonly SearchableElement[] {
   const participants = new Set(diagram.participants.map(({ id }) => id));
@@ -15,10 +21,12 @@ export function searchableSequenceElements(diagram: SequenceDiagram): readonly S
   const walk = (items: readonly SequenceItem[]): SearchableElement[] =>
     items.flatMap((item) => {
       if (!isFragment(item)) {
-        const { id, from, to, text } = item;
-        return text && participants.has(from) && participants.has(to)
-          ? [{ id, texts: [text] }]
-          : [];
+        const ends = participantsOf(item);
+        const text = isRef(item) ? item.ref : item.text;
+        const drawn = isRef(item)
+          ? ends.some((end) => participants.has(end))
+          : ends.every((end) => participants.has(end));
+        return text && drawn ? [{ id: item.id, texts: [text] }] : [];
       }
       const branches = [item, ...(item.else ?? [])];
       return [

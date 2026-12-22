@@ -7,6 +7,7 @@
 /* The nodes draw themselves; f-flow only places them. */
 ::ng-deep .cx-seq-participant.f-node,
 ::ng-deep .cx-seq-message.f-node,
+::ng-deep .cx-seq-reference.f-node,
 ::ng-deep .cx-seq-note.f-node {
   min-width: 0;
   min-height: 0;
@@ -112,6 +113,37 @@
 }
 
 ::ng-deep .cx-seq-message.f-selected .message {
+  box-shadow: 0 0 0 2px var(--h-primary-color);
+}
+
+.reference {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-text-muted-color);
+  cursor: grab;
+}
+
+.reference .operator {
+  align-self: flex-start;
+  line-height: 20px;
+}
+
+.reference-text {
+  margin-top: 1px;
+  white-space: pre;
+}
+
+::ng-deep .cx-seq-reference.f-selected .reference,
+::ng-deep .cx-seq-reference:focus-visible .reference {
+  border-color: var(--h-primary-color);
   box-shadow: 0 0 0 2px var(--h-primary-color);
 }
 

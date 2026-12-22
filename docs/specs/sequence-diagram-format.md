@@ -59,7 +59,7 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `name` | yes | text |
 | `description` | no | text |
 | `participants` | no | list of participants, from left to right |
-| `messages` | no | list of messages and fragments, from top to bottom |
+| `messages` | no | list of messages, references and fragments, from top to bottom |
 | `notes` | no | list of notes |
 
 ### Participant
@@ -83,28 +83,50 @@ The fields are written in the order of these tables. An unknown field is an erro
 
 ### Fragment
 
-An entry of a list of messages with the field `fragment` is a fragment, any other is a message. Fragments nest.
+An entry of a list of messages with the field `fragment` is a fragment, one with the field `ref` a reference, any other a message. Fragments nest.
 
 | Field | Required | Value |
 | :-- | :-- | :-- |
 | `fragment` | yes | `alt`, `opt`, `loop`, `par`, `break`, `critical` |
 | `label` | no | text, e.g. the condition |
-| `messages` | no | list of messages and fragments |
+| `messages` | no | list of messages, references and fragments |
 | `else` | no | list of further branches, each with `label` and `messages`, both optional |
 
 The first branch of a `critical` fragment is what has to happen; its further branches, under `else` as those of an `alt`, are its options, each with the circumstance it handles as `label`.
+
+### Reference
+
+A reference to another interaction (UML's interaction use). It stands wherever a message can, and is drawn as a frame with `ref` in the corner and the text in the middle, across all lifelines from the leftmost to the rightmost participant of `over`.
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `ref` | yes | text: what it refers to |
+| `over` | yes | list of `id`s of participants, at least one |
+| `file` | no | a relative path to another diagram; nothing opens it |
+
+```yaml
+- id: payment
+  ref: Take the payment
+  over:
+    - shop
+    - bank
+  file: payment.uml.yaml
+```
+
+Mermaid has no `ref`: the export writes a note over the participants with the text. The `file` is not exported to Mermaid.
 
 ### Note
 
 | Field | Required | Value |
 | :-- | :-- | :-- |
 | `on` | yes | the `id` of a participant |
-| `after` | no | the `id` of the message the note follows; without it the note stands before the first message |
+| `after` | no | the `id` of the message or reference the note follows; without it the note stands before the first message |
 | `text` | yes | text |
 
 ## Element ids
 
-`pathOf` and `elementAt` of the kind connect the diagram with its file. Participants and messages are named by their `id`. Fragments and notes have no `id` in the file; each is named `@` followed by its path, e.g.
+`pathOf` and `elementAt` of the kind connect the diagram with its file. Participants, messages and references are named by their `id`. Fragments and notes have no `id` in the file; each is named `@` followed by its path, e.g.
 
 | Element | Name |
 | :-- | :-- |
@@ -119,7 +141,7 @@ If a participant or message has that very `id`, a further `@` is put in front un
 ## Reading
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `messages[2].else[0].messages[0].to`.
-- The `id` of a participant or message is unique among all participants and messages, also those inside fragments.
+- The `id` of a participant, message or reference is unique among all of them, also those inside fragments.
 - Whether `from`, `to`, `on` and `after` name something that exists is not a matter of the format: such a diagram opens, and validation reports it.
 - An optional text that is empty is the same as an absent one, and so is an empty `else` or `notes`.
 - A newer `version` is refused with a request to update Cartouche.
@@ -132,11 +154,15 @@ A diagram that can be read may still have mistakes. They are findings: they name
 | :-- | :-- | :-- | :-- |
 | `from` or `to` of a message is no participant | error | `unknown-participant` | path of the message, `.from` or `.to` |
 | `on` of a note is no participant | error | `unknown-participant` | `notes[i].on` |
+| an entry of `over` of a reference is no participant | error | `unknown-participant` | path of the reference, `.over[i]` |
+| the `file` of a reference is an absolute path or has a scheme, such as `https:` or a drive letter | warning | `file-not-relative` | path of the reference, `.file` |
 | a message goes to a participant after a `destroy` message to it | error | `destroyed-participant` | path of the message, `.to` |
 | a `create` message goes to a participant that already took part, as sender or receiver | error | `created-participant-exists` | path of the message, `.to` |
-| `after` of a note is no message | error | `unknown-message` | `notes[i].after` |
+| `after` of a note is no message or reference | error | `unknown-message` | `notes[i].after` |
 | a `reply` has no earlier `sync` message in the other direction | warning | `reply-without-call` | path of the message |
 | a fragment has no message in any of its branches | info | `empty-fragment` | path of the fragment |
+
+A participant in `over` of a reference has taken part, so a later `create` message to it is an error.
 
 The rules look into nested fragments, in the order of the file. The branches of a fragment exclude each other, as those of an `alt` do: each is checked from the state before the fragment, and what follows the fragment comes after every branch. Three exceptions: the first branch of a `critical` always runs, and each of its options is checked from the state after it; the branches of a `par` all run and are checked one after the other, and nothing of a `break` counts for what follows it, because it ends the enclosing fragment.
 

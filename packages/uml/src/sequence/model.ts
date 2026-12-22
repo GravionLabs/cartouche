@@ -39,8 +39,14 @@ export interface Participant {
   readonly kind: ParticipantKind;
 }
 
-/** What a list of messages holds; a fragment is told apart by its field `fragment`. */
-export type SequenceItem = Message | Fragment;
+/**
+ * What a list of messages holds; a fragment is told apart by its field `fragment`, a reference by
+ * its field `ref`.
+ */
+export type SequenceItem = Message | Fragment | InteractionRef;
+
+/** An entry with an id: all but a fragment. */
+export type SequenceEntry = Message | InteractionRef;
 
 export interface Message {
   readonly id: string;
@@ -52,6 +58,17 @@ export interface Message {
   readonly kind: MessageKind;
   /** Absent rather than `false`. */
   readonly activate?: boolean;
+}
+
+/** A reference to another interaction: UML's interaction use. */
+export interface InteractionRef {
+  readonly id: string;
+  /** What it refers to. */
+  readonly ref: string;
+  /** The ids of the participants it is over; at least one. */
+  readonly over: readonly string[];
+  /** A relative path to another diagram. Nothing opens it. */
+  readonly file?: string;
 }
 
 export interface Fragment {
@@ -79,7 +96,15 @@ export function isFragment(item: SequenceItem): item is Fragment {
   return 'fragment' in item;
 }
 
-/** The ids of all messages, also of those within fragments, in their order. */
+export function isRef(item: SequenceItem): item is InteractionRef {
+  return 'ref' in item;
+}
+
+export function isMessage(item: SequenceItem): item is Message {
+  return 'from' in item;
+}
+
+/** The ids of all messages and references, also of those within fragments, in their order. */
 export function messageIds(items: readonly SequenceItem[]): string[] {
   return items.flatMap((item) =>
     isFragment(item)
