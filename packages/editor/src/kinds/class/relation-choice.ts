@@ -75,6 +75,9 @@ import { RELATION_KIND_TEXTS } from './relation-kinds';
       outline: 2px solid var(--h-primary-color);
       outline-offset: -2px;
     }
+    .kind:focus-visible {
+      outline-color: var(--h-focus-ring-color);
+    }
     .meaning {
       color: var(--h-text-muted-color);
       font-size: var(--h-font-size-xs);

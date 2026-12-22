@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { command, diagram, startVsCode, type VsCode } from './vscode';
@@ -245,6 +245,58 @@ const notOfVsCode = (window: Page) =>
       ].filter(([ours, theirs]) => !token(theirs!) || token(ours!) !== token(theirs!));
     });
 
+/** A color of VS Code, as the browser computes it. */
+const colorOfVsCode = (window: Page, variable: string) =>
+  diagram(window)
+    .locator('body')
+    .evaluate((body, name) => {
+      const probe = body.appendChild(body.ownerDocument.createElement('i'));
+      probe.style.color = `var(${name})`;
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    }, variable);
+
+/** Gives an element the focus as the keyboard does, so that it shows its ring. */
+const focusByKeyboard = (element: Locator) =>
+  element.evaluate((e: HTMLElement) => e.focus({ focusVisible: true } as FocusOptions));
+
+const shadowOf = (element: Locator) => element.evaluate((e) => getComputedStyle(e).boxShadow);
+
+/** Goes to an element of a canvas with the keyboard; the DOM focus stays on the flow. */
+async function selectByKeyboard(window: Page, canvas: string): Promise<void> {
+  await focusByKeyboard(diagram(window).locator(`${canvas} .f-flow`));
+  await window.keyboard.press('ArrowDown');
+}
+
+/** What is drawn on a class card, a field and a button: the focus and the text of the field. */
+async function drawsInColorsOfVsCode(window: Page): Promise<void> {
+  const page = diagram(window);
+  const ring = await colorOfVsCode(window, '--vscode-focusBorder');
+  const text = await colorOfVsCode(window, '--vscode-editor-foreground');
+
+  await expect(nameIn(window)).toHaveCSS('color', text);
+  await focusByKeyboard(nameIn(window));
+  await expect(nameIn(window)).toHaveCSS('border-top-color', ring);
+
+  const card = page.locator('cx-class-canvas .f-node.f-selected .class-card');
+  await selectByKeyboard(window, 'cx-class-canvas');
+  await expect.poll(() => shadowOf(card)).toContain(`${ring} 0px 0px 0px 1px`);
+
+  // Only an empty diagram has a button of Helix on its canvas.
+  const file = KINDS[0]!.file;
+  const original = read(file);
+  writeFileSync(join(code.folder, file), 'kind: class-diagram\nversion: 1\nname: Empty\n');
+  const button = page
+    .getByRole('button', { name: 'Add class', exact: true })
+    .and(page.locator('.empty-diagram button'));
+  await focusByKeyboard(button);
+  await expect(button).toHaveCSS('outline-style', 'solid');
+  await expect(button).toHaveCSS('outline-color', ring);
+  writeFileSync(join(code.folder, file), original);
+  await expect(page.locator('cx-class-canvas .class-card').first()).toBeVisible();
+}
+
 test('follows the theme of VS Code, when it changes and at the start', async () => {
   const file = KINDS[0]!.file;
   code = await startVsCode(file);
@@ -272,7 +324,21 @@ test('follows the theme of VS Code, when it changes and at the start', async () 
     await command(window, 'View: Reopen Closed Editor');
     await expect(nameIn(window)).toBeVisible();
     await follows(kind, own);
+    await drawsInColorsOfVsCode(window);
   }
+
+  // Under the last theme: the other canvas elements take their ring from another token.
+  await window
+    .locator('.explorer-viewlet')
+    .getByRole('treeitem', { name: KINDS[1]!.file })
+    .dblclick();
+  await expect(page.locator(KINDS[1]!.canvas)).toBeVisible();
+  const ring = await colorOfVsCode(window, '--vscode-focusBorder');
+  await selectByKeyboard(window, KINDS[1]!.canvas);
+  const selected = page.locator(
+    'cx-sequence-canvas .f-node.f-selected :is(.head, .message, .note)',
+  );
+  await expect.poll(() => shadowOf(selected)).toContain(ring);
   // VS Code is where a theme is chosen.
   await expect(page.getByRole('combobox', { name: 'Theme' })).toHaveCount(0);
 });

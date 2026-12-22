@@ -113,8 +113,8 @@ const COLLAPSE = 'm12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z';
     input:focus,
     textarea:focus {
       outline: none;
-      border-color: var(--h-primary-color);
-      box-shadow: 0 0 0 3px var(--h-highlight-background);
+      border-color: var(--h-focus-ring-color);
+      box-shadow: 0 0 0 3px var(--cx-focus-halo-color, var(--h-highlight-background));
     }
     .toggle {
       display: grid;
@@ -136,7 +136,7 @@ const COLLAPSE = 'm12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z';
       background: var(--h-surface-hover);
     }
     .toggle:focus-visible {
-      outline: 2px solid var(--h-primary-color);
+      outline: 2px solid var(--h-focus-ring-color);
       outline-offset: 1px;
     }
   `,

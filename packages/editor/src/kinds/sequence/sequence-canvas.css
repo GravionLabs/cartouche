@@ -130,10 +130,14 @@
   outline: none;
 }
 
-::ng-deep .f-flow .f-group.f-selected,
-::ng-deep .f-flow .f-group:focus-visible {
+::ng-deep .f-flow .f-group.f-selected {
   border-color: var(--h-primary-color);
   box-shadow: 0 0 0 2px var(--h-primary-color);
+}
+
+::ng-deep .f-flow .f-group:focus-visible {
+  border-color: var(--h-focus-ring-color);
+  box-shadow: 0 0 0 2px var(--h-focus-ring-color);
 }
 
 .operator-line,
@@ -190,6 +194,10 @@
 ::ng-deep .cx-seq-note:focus-visible .note {
   border: 2px solid var(--h-primary-color);
   padding: 6px;
+}
+
+::ng-deep .cx-seq-note:focus-visible .note {
+  border-color: var(--h-focus-ring-color);
 }
 
 .actions {
@@ -318,7 +326,7 @@
   field-sizing: content;
   color: var(--h-form-field-color);
   background: var(--h-form-field-background);
-  border: 1px solid var(--h-primary-color);
+  border: 1px solid var(--h-focus-ring-color);
   border-radius: var(--h-border-radius-md);
 }
 

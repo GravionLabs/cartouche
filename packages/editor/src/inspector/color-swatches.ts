@@ -73,7 +73,7 @@ import { NODE_COLORS, type NodeColor } from '@gravionlabs/cartouche-format';
     }
     .swatch:focus-visible,
     .custom:focus-within {
-      outline: 2px solid var(--h-primary-color);
+      outline: 2px solid var(--h-focus-ring-color);
       outline-offset: 2px;
     }
     .custom {

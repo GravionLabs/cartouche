@@ -24,10 +24,14 @@ cx-class-canvas .f-group:hover {
   border-color: var(--h-text-muted-color);
 }
 
-cx-class-canvas .f-group.f-selected,
-cx-class-canvas .f-group:focus-visible {
+cx-class-canvas .f-group.f-selected {
   border-color: var(--h-primary-color);
   box-shadow: 0 0 0 1px var(--h-primary-color);
+}
+
+cx-class-canvas .f-group:focus-visible {
+  border-color: var(--h-focus-ring-color);
+  box-shadow: 0 0 0 1px var(--h-focus-ring-color);
 }
 
 cx-class-canvas .package-head {
@@ -78,11 +82,20 @@ cx-class-canvas .f-node:hover .class-card {
     var(--h-overlay-navigation-shadow);
 }
 
+/*
+ * A host may give the card with the focus another ring than the accent of the class. With the
+ * keyboard the focus stays on the flow, and the selected card is the one that has it.
+ */
+cx-class-canvas .f-flow:focus-visible .f-node.f-selected .class-card,
+cx-class-canvas .f-node:focus-visible .class-card {
+  --ring: var(--cx-card-focus-color, var(--accent));
+}
+
 cx-class-canvas .f-node.f-selected .class-card,
 cx-class-canvas .f-node:focus-visible .class-card {
   box-shadow:
-    0 0 0 1px var(--accent),
-    0 0 0 6px color-mix(in srgb, var(--accent) 24%, transparent),
+    0 0 0 1px var(--ring, var(--accent)),
+    0 0 0 6px color-mix(in srgb, var(--ring, var(--accent)) 24%, transparent),
     var(--h-overlay-navigation-shadow);
 }
 
@@ -165,7 +178,7 @@ cx-class-canvas .rename {
   padding: 0 var(--h-space-1);
   color: var(--h-form-field-color);
   background: var(--h-form-field-background);
-  border: 1px solid var(--h-primary-color);
+  border: 1px solid var(--h-focus-ring-color);
   border-radius: var(--h-border-radius-md);
   font: inherit;
   font-weight: 600;
