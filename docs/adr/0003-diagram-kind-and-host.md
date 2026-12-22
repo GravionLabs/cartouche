@@ -66,6 +66,14 @@ interface DiagramEditorModule {
   readonly panels?: readonly PanelContribution[];
   commands?(): readonly CommandContribution[];
   layout?(): LayoutContribution;
+  details?(): DetailsContribution;
+}
+
+interface DetailsContribution {
+  readonly name: Signal<string>;
+  readonly description: Signal<string>;       // empty when there is none
+  setName(name: string): void;                // an empty name changes nothing
+  setDescription(description: string): void;  // an empty text removes it
 }
 
 interface CommandContribution {
@@ -84,6 +92,7 @@ interface CommandContribution {
 - `panels` and `commands` are the place for what only one kind offers.
 - `commands` adds buttons to the floating toolbar over the canvas (#73). The shell calls it once per open document, in its injector. The toolbar holds undo, redo, zoom, fit and full screen for every kind; the groups keep Ariadne's order: `edit` (delete and the like, before undo and redo), `layout`, `problems`, then the view. A kind listens for its own shortcuts.
 - `layout` gives direction, spacing and "lay out anew" of a document (#78). The shell shows the layout menu for a kind that has it. The grid menu is the same for every kind; the grid is a choice on the device.
+- `details` gives name and description of a document (#79). The shell shows a card at the top left of the canvas for a kind that has it: the name, editable in place, folding out for the description. Each change is one undo step. The card tells `CanvasControls` what it covers, so that Fit keeps the diagram below it.
 - The toolbar reaches the canvas of a document through `CanvasControls`, where a `cx-canvas` registers itself. A canvas that is not a `cx-canvas` has no zoom and fit.
 
 ### `Host`

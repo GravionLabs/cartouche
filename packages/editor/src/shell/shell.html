@@ -41,6 +41,9 @@
 @for (document of shown(); track document.id) {
   <div #body class="editor">
     <div class="canvas">
+      @if (document.details; as details) {
+        <cx-diagram-details [details]="details" [controls]="controlsOf(document)" />
+      }
       <ng-container
         *ngComponentOutlet="
           document.module.canvas;

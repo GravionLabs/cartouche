@@ -18,6 +18,7 @@ import type {
   CommandContribution,
   DiagramEditorKind,
   DiagramEditorModule,
+  DetailsContribution,
   LayoutContribution,
 } from './editor-kind';
 import { DocumentFindings } from './findings';
@@ -33,6 +34,8 @@ export interface OpenDocument {
   readonly commands: readonly CommandContribution[];
   /** Set for a kind the user can arrange. */
   readonly layout?: LayoutContribution;
+  /** Set for a kind whose name and description can be edited over the canvas. */
+  readonly details?: DetailsContribution;
 }
 
 export interface OpenContent<T> {
@@ -123,8 +126,9 @@ export class DocumentRegistry {
     );
     const commands = runInInjectionContext(injector, () => module.commands?.() ?? []);
     const layout = runInInjectionContext(injector, () => module.layout?.());
+    const details = runInInjectionContext(injector, () => module.details?.());
     const store = injector.get(DocumentStore);
-    const document = { id, module, injector, store, commands, layout };
+    const document = { id, module, injector, store, commands, layout, details };
     this.state.update(({ documents }) => ({ documents: [...documents, document], activeId: id }));
     return document;
   }

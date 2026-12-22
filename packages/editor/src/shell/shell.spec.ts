@@ -109,6 +109,12 @@ describe('Shell', () => {
     expect(inside(BoxCanvas).store).toBe(first.store);
   });
 
+  it('shows no card for the name of the diagram for a kind without details', async () => {
+    await create();
+
+    expect(element.querySelector('cx-diagram-details')).toBeNull();
+  });
+
   it('keeps zoom, position and selection over a change of tab', async () => {
     const first = await create();
     const canvas = inside(FCanvasComponent);

@@ -54,7 +54,7 @@ import {
 } from './canvas-model';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from './canvas-node-template';
 import { alongRoute, ROUTED, routedBuilder, sideOf } from './connection-lines';
-import { fitPadding } from './fit-padding';
+import { fitPadding, fitRoom } from './fit-padding';
 import { GridPreference } from './grid-preference';
 
 /** The radius of the corners of a line with a path. */
@@ -286,7 +286,8 @@ export class Canvas implements OnDestroy {
   reveal(rect: Rect, animated = true): void {
     const canvas = this.canvas();
     const view = this.element.nativeElement.getBoundingClientRect();
-    const covered = this.controls?.covered() ?? [];
+    const sides = this.controls?.covered() ?? [];
+    const covered = [...sides, ...(this.controls?.coveredTop() ?? [])];
     const { position, scaledPosition } = canvas.transform;
     const scale = canvas.getScale();
     const width = rect.width * scale;
@@ -309,8 +310,9 @@ export class Canvas implements OnDestroy {
     ) {
       return;
     }
-    // The panels are at the right. Where one leaves too little room, the whole width is used.
-    const beside = Math.min(view.width, ...covered.map((panel) => panel.left - view.left));
+    // Only panels at the right narrow the view: an element is centered below one at the top. Where
+    // one leaves too little room, the whole width is used.
+    const beside = Math.min(view.width, ...sides.map((panel) => panel.left - view.left));
     const free = beside >= width ? beside : view.width;
     canvas.transform.position = {
       x: Math.max((free - width) / 2, 0) - rect.x * scale,
@@ -352,7 +354,8 @@ export class Canvas implements OnDestroy {
     );
     const span = (from: number[], to: number[]) =>
       (Math.max(...to) - Math.min(...from)) / this.canvas().getScale();
-    return fitPadding(element.getBoundingClientRect(), {
+    const area = element.getBoundingClientRect();
+    const size = {
       width: span(
         boxes.map((box) => box.left),
         boxes.map((box) => box.right),
@@ -361,7 +364,8 @@ export class Canvas implements OnDestroy {
         boxes.map((box) => box.top),
         boxes.map((box) => box.bottom),
       ),
-    });
+    };
+    return fitPadding(area, size, fitRoom(area.top, this.controls?.coveredTop() ?? []));
   }
 
   /** 100 % at the origin. The reset of f-flow does nothing without nodes. */

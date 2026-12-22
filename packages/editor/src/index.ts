@@ -27,6 +27,7 @@ export {
   type DiagramEditorKind,
   type DiagramEditorModule,
   type DiagramSample,
+  type DetailsContribution,
   type CommandContribution,
   type CommandGroup,
   type LayoutContribution,
