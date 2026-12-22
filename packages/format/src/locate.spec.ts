@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { locatePath } from '@gravionlabs/cartouche-format';
+import { hasYamlComments, locatePath, pathAt } from '@gravionlabs/cartouche-format';
 
 const text = [
   'name: A',
@@ -41,4 +41,34 @@ describe('locatePath', () => {
     expect(locatePath('['.repeat(100_000), ['a'])).toBeNull();
     expect(locatePath('', ['a'])).toBeNull();
   });
+});
+
+describe('pathAt', () => {
+  const text = 'name: x\nitems:\n  - id: a\n    tags: [t, u]\n  - id: b\n';
+
+  it.each([
+    [1, 7, ['name']],
+    [3, 1, ['items', 0, 'id']],
+    [3, 9, ['items', 0, 'id']],
+    [4, 16, ['items', 0, 'tags', 1]],
+    [5, 3, ['items', 1, 'id']],
+    [9, 1, []],
+  ])('finds what is at line %i, column %i', (line, column, path) => {
+    expect(pathAt(text, line, column)).toEqual(path);
+  });
+
+  it('has no path in a text that cannot be read', () => {
+    expect(pathAt('a: [', 1, 1)).toBeNull();
+  });
+});
+
+describe('hasYamlComments', () => {
+  it.each(['# a\nb: 1', 'b: 1 # a', 'b: [1, # a\n 2]', 'b: |\n  text\n# a\n', 'b: [\n# a'])(
+    'finds the comment in %j',
+    (text) => expect(hasYamlComments(text)).toBe(true),
+  );
+
+  it.each(['b: 1', "b: '# a'", 'b: a#1', 'b: |\n  # text\n', ''])('finds none in %j', (text) =>
+    expect(hasYamlComments(text)).toBe(false),
+  );
 });

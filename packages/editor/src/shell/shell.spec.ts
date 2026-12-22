@@ -229,6 +229,34 @@ describe('Shell', () => {
     expect(fit).toHaveBeenCalledTimes(2);
   });
 
+  it('opens the source panel for every document, and keeps its width', async () => {
+    localStorage.clear();
+    const first = await create();
+    const panel = () => element.querySelector<HTMLElement>('cx-source-panel');
+    const toggle = () => element.querySelector<HTMLButtonElement>('.source-toggle')!;
+    expect(panel()).toBeNull();
+
+    toggle().click();
+    await settle();
+    await vi.waitFor(() => expect(panel()?.textContent).toContain('Valid'));
+    const resizer = element.querySelector('[role=separator][tabindex]')!;
+    resizer.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    await settle();
+    const width = panel()!.style.width;
+
+    await create();
+    await show(first.id);
+
+    expect(toggle().getAttribute('aria-pressed')).toBe('true');
+    expect(panel()!.style.width).toBe(width);
+    expect(localStorage.getItem('cartouche.source-width')).toBe(width.replace('px', ''));
+
+    panel()!.querySelector<HTMLButtonElement>('[aria-label="Close source"]')!.click();
+    await settle();
+    expect(panel()).toBeNull();
+    localStorage.clear();
+  });
+
   it('adds what the kind contributes, in the order of the groups', async () => {
     const run = vi.fn<() => void>();
     const enabled = signal(false);
