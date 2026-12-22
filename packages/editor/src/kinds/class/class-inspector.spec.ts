@@ -304,12 +304,14 @@ describe('class inspector', () => {
     await key(rename()!, 'Enter');
     expect(order().name).toBe('Purchase');
     expect(rename()).toBeNull();
+    expect(document.activeElement).toBe(element.querySelector('f-flow'));
 
     await key(document.body, 'F2');
     rename()!.value = 'Nothing';
     await key(rename()!, 'Escape');
     expect(order().name).toBe('Purchase');
     expect(rename()).toBeNull();
+    expect(document.activeElement).toBe(element.querySelector('f-flow'));
 
     await select('domain');
     await key(document.body, 'F2');
@@ -317,6 +319,17 @@ describe('class inspector', () => {
     rename()!.dispatchEvent(new Event('blur'));
     await settle();
     expect(model().packages[0]!.name).toBe('Core');
+  });
+
+  it('leaves F2 to a text that is being edited', async () => {
+    await select('order');
+    const text = element.appendChild(document.createElement('div'));
+    text.setAttribute('contenteditable', 'true');
+    const line = text.appendChild(document.createElement('div'));
+
+    await key(line, 'F2');
+
+    expect(element.querySelector('cx-class-canvas .rename')).toBeNull();
   });
 
   it('keeps the name typed on the canvas when the file is saved', async () => {

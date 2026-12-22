@@ -179,7 +179,8 @@ export class ClassCanvas {
     const { classes, packages } = this.store.model();
     if (more.length > 0 || ![...classes, ...packages].some((e) => e.id === id)) return;
     const target = event.target as Element | null;
-    if (target?.closest?.('input, textarea, select, dialog')) return;
+    // The source panel types into a contenteditable.
+    if (target?.closest?.('input, textarea, select, dialog, [contenteditable]')) return;
     event.preventDefault();
     this.renaming.set(id);
   }
@@ -196,11 +197,12 @@ export class ClassCanvas {
     event.stopPropagation();
     if (event.key !== 'Enter' && event.key !== 'Escape') return;
     event.preventDefault();
-    const node = field.closest<HTMLElement>('.f-node, .f-group');
+    // A package takes the focus itself; a class cannot, the flow had it before.
+    const back = field.closest<HTMLElement>('.f-group') ?? field.closest<HTMLElement>('f-flow');
     if (event.key === 'Enter') this.rename(id, field.value);
     else this.renaming.set(undefined);
     // The focus goes back to what was renamed.
-    node?.focus();
+    back?.focus();
   }
 
   protected rename(id: string, name: string): void {
