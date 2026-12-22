@@ -308,10 +308,30 @@ const VIEWS: readonly View[] = [
   },
   {
     name: 'the inspector of an entity',
-    shown: 'cx-er-inspector .footer',
+    shown: 'cx-er-inspector [name=new-attribute]',
     show: async (e) => {
       await e.openEr();
       await e.select('customer');
+    },
+  },
+  {
+    name: 'the inspector with a new attribute that cannot be read',
+    shown: 'cx-er-inspector [role=alert]',
+    show: async (e) => {
+      await e.openEr();
+      await e.select('customer');
+      const field = e.element.querySelector<HTMLInputElement>('[name=new-attribute]')!;
+      field.value = 'id:';
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await e.settle();
+    },
+  },
+  {
+    name: 'the inspector of a relationship',
+    shown: 'cx-er-inspector [name=cardinality-to]',
+    show: async (e) => {
+      await e.openEr();
+      await e.select('places');
     },
   },
   {
