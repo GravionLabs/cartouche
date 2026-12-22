@@ -63,6 +63,10 @@
         [commands]="document.commands"
       >
         @defer (on immediate) {
+          @if (document.layout; as layout) {
+            <cx-layout-menu [layout]="layout" [document]="document" />
+          }
+          <cx-grid-menu />
           <cx-problems-menu [document]="document" />
         }
       </cx-editor-toolbar>

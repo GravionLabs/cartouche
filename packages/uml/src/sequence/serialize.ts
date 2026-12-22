@@ -1,4 +1,4 @@
-import { omitUnset, writeYaml } from '@gravionlabs/cartouche-format';
+import { omitUnset, writeJson, writeYaml } from '@gravionlabs/cartouche-format';
 import {
   type Branch,
   type Note,
@@ -13,18 +13,25 @@ import {
  * keys of each mapping are built here in the order of `FIELDS`.
  */
 export function serializeSequenceDiagram(diagram: SequenceDiagram): string {
+  return writeYaml(documentEntry(diagram));
+}
+
+/** The JSON copy of a sequence diagram, with the fields of the file (ADR 0005). */
+export function serializeSequenceDiagramJson(diagram: SequenceDiagram): string {
+  return writeJson(documentEntry(diagram));
+}
+
+function documentEntry(diagram: SequenceDiagram): object {
   const { kind, version, name, description } = diagram;
-  return writeYaml(
-    omitUnset({
-      kind,
-      version,
-      name,
-      description,
-      participants: diagram.participants.map(participantEntry),
-      messages: diagram.messages.map(itemEntry),
-      notes: diagram.notes?.map(noteEntry),
-    }),
-  );
+  return omitUnset({
+    kind,
+    version,
+    name,
+    description,
+    participants: diagram.participants.map(participantEntry),
+    messages: diagram.messages.map(itemEntry),
+    notes: diagram.notes?.map(noteEntry),
+  });
 }
 
 function participantEntry({ id, name, kind }: Participant): object {

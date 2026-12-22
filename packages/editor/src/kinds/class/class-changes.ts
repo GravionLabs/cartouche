@@ -1,5 +1,5 @@
 // What the gestures on the canvas do to a class diagram; each is one call of `DocumentStore.apply`.
-import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import type { Direction, Point, Rect, Spacing } from '@gravionlabs/cartouche-format';
 import {
   addClass,
   addPackage,
@@ -103,6 +103,28 @@ export function moveRelation(
   { id, sourceId, targetId }: CanvasRelink,
 ): ClassDiagram {
   return changeRelation(diagram, id, { from: sourceId, to: targetId });
+}
+
+/** Choosing what holds already is no change. */
+export function setDirection(diagram: ClassDiagram, direction: Direction): ClassDiagram {
+  return direction === (diagram.direction ?? 'top-bottom') ? diagram : { ...diagram, direction };
+}
+
+/** `normal` is stored as no value. */
+export function setSpacing(diagram: ClassDiagram, spacing: Spacing): ClassDiagram {
+  if (spacing === (diagram.spacing ?? 'normal')) return diagram;
+  return spacing === 'normal' ? without(diagram, 'spacing') : { ...diagram, spacing };
+}
+
+/** Whether a class or package has a given position or size. */
+export function isArranged({ packages, classes }: ClassDiagram): boolean {
+  return packages.some((p) => p.position || p.size) || classes.some((c) => c.position);
+}
+
+function without<T extends object, K extends keyof T>(value: T, ...keys: K[]): Omit<T, K> {
+  const rest = { ...value };
+  for (const key of keys) delete rest[key];
+  return rest;
 }
 
 /** A first class, or another one, with a name no class has. */

@@ -5,7 +5,7 @@ import { renderSequenceDiagramMarkdown } from './markdown';
 import { renderSequenceDiagramMermaid } from './mermaid';
 import { SEQUENCE_DIAGRAM_KIND, SEQUENCE_DIAGRAM_VERSION, type SequenceDiagram } from './model';
 import { parseSequenceDiagram } from './parse';
-import { serializeSequenceDiagram } from './serialize';
+import { serializeSequenceDiagram, serializeSequenceDiagramJson } from './serialize';
 import { renderSequenceDiagramSvg } from './svg';
 import { validateSequenceDiagram } from './validate';
 
@@ -13,7 +13,7 @@ import { validateSequenceDiagram } from './validate';
 export const sequenceDiagramKind: DiagramKind<SequenceDiagram, SequenceDiagramLayout> = {
   id: SEQUENCE_DIAGRAM_KIND,
   label: 'sequence diagram',
-  filePatterns: ['*.uml.yaml'],
+  filePatterns: ['*.uml.yaml', '*.uml.json'],
 
   create: (name) => ({
     kind: SEQUENCE_DIAGRAM_KIND,
@@ -64,6 +64,17 @@ export const sequenceDiagramKind: DiagramKind<SequenceDiagram, SequenceDiagramLa
           name: `${options.baseName}.md`,
           mediaType: 'text/markdown',
           content: renderSequenceDiagramMarkdown(model, options),
+        },
+      ],
+    },
+    {
+      id: 'json',
+      label: 'JSON',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.uml.json`,
+          mediaType: 'application/json',
+          content: serializeSequenceDiagramJson(model),
         },
       ],
     },

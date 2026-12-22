@@ -201,6 +201,15 @@ describe('BrowserHost', () => {
     full.mockRestore();
   });
 
+  it('saves no diagram into a JSON file that the user picks', async () => {
+    const host = setUp();
+    fake.disk.set('a.uml.json', '{}');
+
+    // The fake dialog picks the suggested name.
+    await expect(host.saveAs('a.uml.json', 'kind: x')).rejects.toMatchObject({ code: 'other' });
+    expect(fake.disk.get('a.uml.json')).toBe('{}');
+  });
+
   it('marks an uploaded file as not writable in place', async () => {
     const host = setUp(false);
 

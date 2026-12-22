@@ -399,9 +399,9 @@ describe('class inspector', () => {
   });
 
   it('lays out anew as one undo step', async () => {
-    const layout = () =>
-      element.querySelector<HTMLElement>('cx-editor-toolbar [data-action="layout"]')!;
-    expect(layout().getAttribute('aria-disabled')).toBe('true');
+    const anew = () => element.querySelector<HTMLElement>('[data-layout=anew]')!;
+    await click('[data-action=layout]');
+    expect(anew().getAttribute('aria-disabled')).toBe('true');
 
     document_.store.apply(() => ({
       ...model(),
@@ -409,8 +409,8 @@ describe('class inspector', () => {
     }));
     await settle();
     const placed = model();
-    layout().click();
-    await settle();
+    expect(anew().getAttribute('aria-disabled')).toBeNull();
+    await click('[data-layout=anew]');
 
     expect(model().classes.every((c) => c.position === undefined)).toBe(true);
     document_.store.undo();

@@ -50,6 +50,10 @@ cx-canvas .f-flow {
   --ff-selection-area-border-color: var(--h-primary-color);
 }
 
+cx-canvas.cx-no-grid f-background {
+  display: none;
+}
+
 cx-canvas .f-flow .f-minimap.cx-minimap {
   position: absolute;
   inset: auto auto var(--h-space-4) var(--h-space-4);
