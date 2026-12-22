@@ -12,7 +12,21 @@
 >
   <ng-template cxGroup [cxGroupOf]="groups()" let-group>
     <div class="package-head">
-      <span class="package-name">{{ group.name }}</span>
+      @if (renaming() === group.id) {
+        <input
+          #nameField
+          class="rename"
+          aria-label="Name"
+          [value]="group.name"
+          (keydown)="onRenameKey($event, group.id)"
+          (blur)="rename(group.id, nameField.value)"
+          (pointerdown)="$event.stopPropagation()"
+          (mousedown)="$event.stopPropagation()"
+          (dblclick)="$event.stopPropagation()"
+        />
+      } @else {
+        <span class="package-name">{{ group.name }}</span>
+      }
       @if (group.layer) {
         <span class="package-layer">{{ group.layer }}</span>
       }
@@ -24,7 +38,23 @@
         @if (node.source.stereotype) {
           <span class="stereotype">«{{ node.source.stereotype }}»</span>
         }
-        <strong class="name" [class.abstract]="node.source.abstract">{{ node.source.name }}</strong>
+        @if (renaming() === node.id) {
+          <input
+            #nameField
+            class="rename"
+            aria-label="Name"
+            [value]="node.source.name"
+            (keydown)="onRenameKey($event, node.id)"
+            (blur)="rename(node.id, nameField.value)"
+            (pointerdown)="$event.stopPropagation()"
+            (mousedown)="$event.stopPropagation()"
+            (dblclick)="$event.stopPropagation()"
+          />
+        } @else {
+          <strong class="name" [class.abstract]="node.source.abstract">{{
+            node.source.name
+          }}</strong>
+        }
       </div>
       @if (node.source.attributes.length) {
         <ul class="part attributes">

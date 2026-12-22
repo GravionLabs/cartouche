@@ -2,7 +2,9 @@
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
 import {
   addClass,
+  addPackage,
   addRelation,
+  changeClass,
   changePackage,
   changeRelation,
   type ClassDiagram,
@@ -105,11 +107,28 @@ export function moveRelation(
 
 /** A first class, or another one, with a name no class has. */
 export function addNewClass(diagram: ClassDiagram): { diagram: ClassDiagram; id?: string } {
-  const names = new Set(diagram.classes.map((c) => c.name));
-  let name = 'Class';
-  for (let n = 2; names.has(name); n++) name = `Class${n}`;
-  const next = addClass(diagram, { name });
+  const next = addClass(diagram, { name: freeName('Class', diagram.classes) });
   return { diagram: next, id: next.classes.at(-1)?.id };
+}
+
+/** An empty package with a name no package has. */
+export function addNewPackage(diagram: ClassDiagram): { diagram: ClassDiagram; id?: string } {
+  const next = addPackage(diagram, { name: freeName('Package', diagram.packages) });
+  return { diagram: next, id: next.packages.at(-1)?.id };
+}
+
+/** The base, or else the base with the first number no element has. */
+function freeName(base: string, elements: readonly { readonly name: string }[]): string {
+  const names = new Set(elements.map((element) => element.name));
+  let name = base;
+  for (let n = 2; names.has(name); n++) name = `${base}${n}`;
+  return name;
+}
+
+/** A class or a package under another name; nothing changes for an empty one. */
+export function renameElement(diagram: ClassDiagram, id: string, name: string): ClassDiagram {
+  const trimmed = name.trim();
+  return changePackage(changeClass(diagram, id, { name: trimmed }), id, { name: trimmed });
 }
 
 function pinned(diagram: ClassDiagram, elements: ReadonlyMap<string, Rect>): ClassDiagram {
