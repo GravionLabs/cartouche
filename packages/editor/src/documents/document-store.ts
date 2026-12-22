@@ -17,6 +17,8 @@ export interface DocumentInit<T = unknown> {
   readonly unsaved?: boolean;
   /** The file it was read from. */
   readonly file?: FileRef;
+  /** Set when the document was restored from this draft, which it then takes over. */
+  readonly draftId?: string;
 }
 
 export const DOCUMENT_INIT = new InjectionToken<DocumentInit>('DocumentInit');
@@ -36,6 +38,11 @@ interface State {
   readonly file: FileRef | null;
 }
 
+function newDraftId(): string {
+  // `crypto.randomUUID` is missing on pages served without TLS.
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 /**
  * One open document of any kind: model, undo history, saved state and error. It works only through
  * {@link DiagramKind}. Each document has its own instance, in its own injector.
@@ -46,6 +53,9 @@ export class DocumentStore<T = unknown> {
 
   readonly id = this.init.id;
   readonly kind = this.init.kind;
+  /** Names the draft of this document; unlike `id` it differs from those of earlier sessions. */
+  readonly draftId = this.init.draftId ?? newDraftId();
+  readonly restored = this.init.draftId !== undefined;
 
   private readonly state = signalState<State>({
     name: this.init.name,

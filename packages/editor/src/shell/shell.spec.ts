@@ -320,4 +320,35 @@ describe('Shell', () => {
     action('delete').click();
     expect(run).toHaveBeenCalledOnce();
   });
+
+  it('offers the drafts of an earlier session, and restores or discards them', async () => {
+    const draft = (name: string) => ({
+      id: name,
+      name,
+      content: 'unused',
+      savedAt: '2026-01-01T10:00:00Z',
+    });
+    await host.drafts!.write(draft('a.boxes'));
+    host.breakDraft('broken');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(boxEditor)],
+    });
+    fixture = TestBed.createComponent(Shell);
+    element = fixture.nativeElement;
+    await settle();
+
+    const banner = () => element.querySelector('cx-draft-banner section');
+    expect(banner()?.textContent).toContain('Unsaved changes to a.boxes');
+    expect(banner()?.textContent).toContain('A saved draft could not be read');
+    expect(banner()?.querySelectorAll('[data-draft=restore]')).toHaveLength(1);
+
+    for (const button of banner()!.querySelectorAll<HTMLButtonElement>('[data-draft=discard]')) {
+      button.click();
+    }
+    await settle();
+
+    expect(banner()).toBeNull();
+    await expect(host.drafts!.list()).resolves.toEqual([]);
+  });
 });

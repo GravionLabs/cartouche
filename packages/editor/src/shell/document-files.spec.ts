@@ -25,7 +25,7 @@ const kind = {
   parse: (text: string) => {
     const { title, boxes } = JSON.parse(text) as Boxes & { kind: string };
     if (!Array.isArray(boxes)) throw new Error('boxes must be a list');
-    return { model: { title, boxes }, notes: [] };
+    return { model: { title, boxes }, notes: [] as string[] };
   },
   serialize: ({ title, boxes }: Boxes) => JSON.stringify({ kind: 'boxes', title, boxes }),
 };
@@ -140,6 +140,25 @@ describe('file actions of the shell', () => {
 
     expect(host.readFile('Untitled.boxes')).toBeDefined();
     expect(store().name()).toBe('Untitled.boxes');
+  });
+
+  it('shows the notes of the reader as the notice of the opened document', async () => {
+    await setUp();
+    const first = await openFile();
+    vi.spyOn(kind, 'parse').mockReturnValueOnce({
+      model: { title: 't', boxes: [] },
+      notes: ['Converted.', 'One box was dropped.'],
+    });
+    host.writeFile('old.boxes', text());
+    host.pickNext('old.boxes');
+
+    await files.open();
+    await settle();
+
+    expect(store().name()).toBe('old.boxes');
+    expect(store().notice()).toBe('Converted. One box was dropped.');
+    expect(first.store.notice()).toBeNull();
+    expect(files.messages()).toEqual([]);
   });
 
   it.each([

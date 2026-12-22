@@ -8,6 +8,7 @@ export {
   type OpenDocument,
 } from './documents/document-registry';
 export { DocumentStore, HISTORY_LIMIT } from './documents/document-store';
+export { DRAFT_PAUSE, DraftStore } from './documents/draft-store';
 export {
   EDITOR_KINDS,
   provideEditorKinds,
@@ -56,4 +57,6 @@ export {
   type RecentFile,
   type SaveOptions,
   type SessionDocument,
+  type StoredDraft,
+  type UnreadableDraft,
 } from './host/host';

@@ -17,6 +17,7 @@
     </button>
   </div>
 }
+<cx-draft-banner />
 @if (failure(); as message) {
   <p class="error" role="alert">{{ message }}</p>
 }
@@ -24,7 +25,7 @@
   <div class="messages">
     <div>
       @for (message of files.messages(); track $index) {
-        <p [attr.role]="message.role">{{ message.text }}</p>
+        <p role="alert">{{ message.text }}</p>
       }
     </div>
     <button hx-button type="button" variant="text" severity="secondary" (click)="files.dismiss()">

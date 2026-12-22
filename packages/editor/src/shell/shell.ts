@@ -17,6 +17,7 @@ import { HOST } from '../host/host-token';
 import { SourcePanel } from '../source/source-panel';
 import { DocumentFiles } from './document-files';
 import { DocumentTabs } from './document-tabs';
+import { DraftBanner } from './draft-banner';
 import { FileActions, NewDocuments } from './file-actions';
 import { Icon } from './icon';
 import { SOURCE_MIN_WIDTH, SourcePanelState } from './source-panel-state';
@@ -26,14 +27,16 @@ import { EditorToolbar } from './toolbar';
  * The frame of the editor: the tabs, the editor of the document shown, the toolbar over its canvas
  * and, when it is opened, the source panel. Only that editor is mounted, with the injector of its
  * document. It fills its parent and knows no kind of diagram. It listens for the shortcuts of the
- * file actions and opens what the host asks it to, e.g. dropped files. The messages about a
- * document are not its part: a program shows `DocumentMessages` in its header.
+ * file actions and opens what the host asks it to, e.g. dropped files. Above the editor it offers
+ * the drafts of an earlier session. The messages about a document are not its part: a program shows
+ * `DocumentMessages` in its header.
  */
 @Component({
   selector: 'cx-shell',
   // `SourcePanel` is only used in a `@defer` block, so it is a chunk of its own.
   imports: [
     DocumentTabs,
+    DraftBanner,
     EditorToolbar,
     FileActions,
     HxButton,
