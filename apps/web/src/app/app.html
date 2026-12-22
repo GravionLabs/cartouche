@@ -1,5 +1,8 @@
 <!-- First, so that it is rendered before what may fail. -->
 <cx-error-banner />
+@if (demoNotice) {
+  <ng-container *ngComponentOutlet="demoNotice" />
+}
 <hx-app-shell [collapsed]="true">
   <hx-app-toolbar slot="toolbar">
     <div class="start" slot="start">

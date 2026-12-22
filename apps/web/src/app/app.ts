@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import {
   DocumentMessages,
@@ -12,6 +13,7 @@ import {
   type ThemeChoice,
 } from '@gravionlabs/cartouche-editor';
 import { HxAppShell, HxAppToolbar } from '@gravionlabs/helix-app/frame';
+import { DEMO_NOTICE } from './demo/demo-notice-token';
 import { BrowserHost } from './host/browser-host';
 import { QUESTION_DIALOG } from './host/question-dialog-loader';
 
@@ -32,6 +34,7 @@ const THEMES: Record<ThemeChoice, { readonly label: string; readonly icon: IconN
     HxAppToolbar,
     Icon,
     LazyPart,
+    NgComponentOutlet,
     RouterOutlet,
   ],
   templateUrl: './app.html',
@@ -41,6 +44,7 @@ const THEMES: Record<ThemeChoice, { readonly label: string; readonly icon: IconN
 export class App {
   protected readonly theme = inject(Theme);
   private readonly host = inject(BrowserHost);
+  protected readonly demoNotice = inject(DEMO_NOTICE);
 
   /** From the first question on; the dialog stays, so that closing it gives the focus back. */
   protected readonly asked = linkedSignal<boolean, boolean>({

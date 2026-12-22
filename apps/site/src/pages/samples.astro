@@ -40,6 +40,8 @@ const headings = SAMPLE_GROUPS.map(({ kind, heading }) => ({
               alt={title}
             />
             <p>
+              <a href={`${base}/app/?sample=${id}`}>Open in the editor</a>
+              {' · '}
               <a href={`${REPO_URL}/blob/${REPO_BRANCH}/samples/${id}.uml.yaml`}>{id}.uml.yaml</a>
             </p>
           </article>

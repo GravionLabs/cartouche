@@ -46,6 +46,14 @@
               ],
               "outputHashing": "all"
             },
+            "demo": {
+              "fileReplacements": [
+                {
+                  "replace": "src/app/demo/demo-providers.ts",
+                  "with": "src/app/demo/demo-providers.demo.ts"
+                }
+              ]
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,

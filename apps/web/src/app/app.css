@@ -1,10 +1,13 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   height: 100%;
 }
 
+/* All of the window, or what the notice of the demo leaves of it. */
 hx-app-shell {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
 }
 
 /* helix-app's bar is a 26 px title bar, too low for the logo and the buttons. Ariadne's is 52 px. */

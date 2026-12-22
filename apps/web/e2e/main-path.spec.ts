@@ -51,6 +51,14 @@ async function save(page: Page): Promise<{ name: string; content: string }> {
   return { name: file.suggestedFilename(), content: await readFile(await file.path(), 'utf8') };
 }
 
+test('a link opens an unsaved copy of a sample', async ({ page, appUrl }) => {
+  await page.goto(`${appUrl}?sample=observer`);
+
+  await expect(page.getByRole('tab')).toHaveText(/Observer/);
+  await expect(classes(page).first()).toBeVisible();
+  await expect(page).toHaveURL(appUrl);
+});
+
 test('new, edit, undo, switch tabs, save and open again', async ({ page }) => {
   await newClassDiagram(page);
   await canvas(page).getByRole('button', { name: 'Add class' }).click();

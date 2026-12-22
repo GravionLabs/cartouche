@@ -23,6 +23,8 @@ export interface DiagramEditorKind<T = unknown> {
 }
 
 export interface DiagramSample {
+  /** The name of its file in `samples/` without `.uml.yaml`, unique across the kinds. */
+  readonly id: string;
   /** The title in the dialog, and the name of the document made from it. */
   readonly name: string;
   /** What the sample shows, in one sentence. */
