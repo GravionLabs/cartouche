@@ -46,6 +46,14 @@ export class CanvasControls {
     return rects([...this.opened]);
   }
 
+  /** The panels a selection has opened that lie over this point of the window. */
+  openedAt(x: number, y: number): HTMLElement[] {
+    return ([...this.opened] as HTMLElement[]).filter((panel) => {
+      const { left, right, top, bottom } = panel.getBoundingClientRect();
+      return x >= left && x < right && y >= top && y < bottom;
+    });
+  }
+
   /** As {@link covered}, for the panels Fit keeps clear of, without the given one. */
   keptClear(except?: Element): DOMRect[] {
     return rects(

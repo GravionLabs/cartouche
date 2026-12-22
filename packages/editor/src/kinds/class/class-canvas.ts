@@ -208,6 +208,21 @@ export class ClassCanvas {
     if (id === undefined || more.length > 0) return;
     if (![...classes, ...packages].some((e) => e.id === id)) return;
     event.preventDefault();
+    this.editName(id);
+  }
+
+  /** A double click on a name does what F2 does to the selection. */
+  protected renameAt(event: MouseEvent, id: string): void {
+    // f-flow zooms in on a double click outside a node, as on the name of a package.
+    event.stopPropagation();
+    // With a modifier the clicks change the selection.
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (this.store.locked() || !this.canvas().doubleClicked()) return;
+    this.selection.set([id]);
+    this.editName(id);
+  }
+
+  private editName(id: string): void {
     this.canvas().reveal(this.layout().elements.get(id)!, false);
     this.renaming.set(id);
   }
