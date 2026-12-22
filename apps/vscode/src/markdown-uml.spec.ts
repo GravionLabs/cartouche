@@ -105,6 +105,25 @@ describe('an image link', () => {
     expect(drawings(engine().render('![m](a.uml.yaml)', {}))).toHaveLength(2);
   });
 
+  it.each(['a.uml.yaml', '/docs/a.uml.yaml'])(
+    'whose src VS Code has rewritten is drawn: %s',
+    (link) => {
+      write(join(workspace, 'docs', 'a.uml.yaml'), CLASSES);
+      const md = engine();
+      // As the preview does: its rule runs before the one of the plugin.
+      const image = md.renderer.rules['image']!;
+      md.renderer.rules['image'] = (tokens, index, opts, env, self) => {
+        const token = tokens[index]!;
+        const src = token.attrGet('src')!;
+        token.attrSet('src', `https://file+.vscode-resource.vscode-cdn.net${workspace}/${src}`);
+        token.attrSet('data-src', src);
+        return image(tokens, index, opts, env, self);
+      };
+
+      expect(drawings(render(`![model](${link})`, md))).toHaveLength(2);
+    },
+  );
+
   it('of anything else is left alone', () => {
     const html = render('![a](a.png) ![b](https://example.com/b.uml.yaml)');
 

@@ -68,7 +68,9 @@ export function umlPlugin(md: MarkdownIt, options: UmlPluginOptions): MarkdownIt
   const image = md.renderer.rules['image'];
   md.renderer.rules['image'] = (tokens, index, opts, env, self) => {
     const token = tokens[index]!;
-    const link = decode(String(token.attrGet('src') ?? '').split(/[?#]/)[0]!);
+    // VS Code rewrites `src` for its webview before this rule runs and keeps the link in `data-src`.
+    const source = token.attrGet('data-src') ?? token.attrGet('src') ?? '';
+    const link = decode(String(source).split(/[?#]/)[0]!);
     if (!UML_FILE.test(link) || REMOTE.test(link)) {
       return image ? image(tokens, index, opts, env, self) : self.renderToken(tokens, index, opts);
     }
