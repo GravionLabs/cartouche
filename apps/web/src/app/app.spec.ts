@@ -72,9 +72,11 @@ describe('App', () => {
     expect(element.querySelector('select')?.value).toBe('dark');
   });
 
-  it('shows no action that does not exist', async () => {
+  it('offers a new class diagram, and no action that does not exist', async () => {
     const element = await render();
 
-    expect(element.querySelectorAll('hx-app-toolbar button')).toHaveLength(0);
+    expect(
+      [...element.querySelectorAll('hx-app-toolbar button')].map((b) => b.textContent?.trim()),
+    ).toEqual(['New class diagram']);
   });
 });

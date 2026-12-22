@@ -1,0 +1,149 @@
+/* Cards after Ariadne's node card (apps/web/src/app/editor/node-card.scss at 58d8016), with the Helix tokens. */
+cx-class-canvas {
+  position: relative;
+  display: block;
+  height: 100%;
+}
+
+cx-class-canvas .f-node {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+cx-class-canvas .f-node,
+cx-class-canvas .f-group {
+  cursor: grab;
+  outline: none;
+}
+
+cx-class-canvas .f-group:hover {
+  border-color: var(--h-text-muted-color);
+}
+
+cx-class-canvas .f-group.f-selected,
+cx-class-canvas .f-group:focus-visible {
+  border-color: var(--h-primary-color);
+  box-shadow: 0 0 0 1px var(--h-primary-color);
+}
+
+cx-class-canvas .package-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--h-space-3);
+  padding: var(--h-space-2) var(--h-space-3);
+  font-size: var(--h-font-size-sm);
+}
+
+cx-class-canvas .package-name {
+  font-weight: 600;
+}
+
+cx-class-canvas .package-layer {
+  color: var(--h-text-muted-color);
+  font-size: var(--h-font-size-xs);
+}
+
+cx-class-canvas .class-card {
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+  font-size: var(--h-font-size-xs);
+  line-height: 18px;
+  white-space: nowrap;
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border-radius: var(--h-border-radius-md);
+  box-shadow:
+    0 0 0 1px var(--h-content-border-color),
+    var(--h-overlay-popover-shadow);
+  transition: box-shadow 0.15s;
+}
+
+/* The accent bar in the color of the class. */
+cx-class-canvas .class-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--accent);
+}
+
+cx-class-canvas .f-node:hover .class-card {
+  box-shadow:
+    0 0 0 1px var(--h-content-border-color),
+    var(--h-overlay-navigation-shadow);
+}
+
+cx-class-canvas .f-node.f-selected .class-card,
+cx-class-canvas .f-node:focus-visible .class-card {
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 0 0 6px color-mix(in srgb, var(--accent) 24%, transparent),
+    var(--h-overlay-navigation-shadow);
+}
+
+cx-class-canvas .part {
+  margin: 0;
+  padding: var(--h-space-2) var(--h-space-3);
+  list-style: none;
+}
+
+cx-class-canvas .part + .part {
+  border-top: 1px solid var(--h-content-border-color);
+}
+
+cx-class-canvas .head {
+  display: flex;
+  flex-direction: column;
+}
+
+cx-class-canvas .stereotype,
+cx-class-canvas .visibility,
+cx-class-canvas .notes {
+  color: var(--h-text-muted-color);
+}
+
+cx-class-canvas .stereotype {
+  font-size: 0.6875rem;
+}
+
+cx-class-canvas .name {
+  font-size: var(--h-font-size-sm);
+}
+
+cx-class-canvas .abstract {
+  font-style: italic;
+}
+
+cx-class-canvas li {
+  display: flex;
+  gap: var(--h-space-2);
+}
+
+cx-class-canvas .visibility {
+  width: 1ch;
+  font-family: ui-monospace, monospace;
+}
+
+cx-class-canvas .empty-diagram {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: var(--h-space-3);
+  padding: var(--h-space-6) var(--h-space-7);
+  white-space: nowrap;
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-content-border-color);
+  border-radius: var(--h-border-radius-xl);
+  box-shadow: var(--h-overlay-popover-shadow);
+  transform: translate(-50%, -50%);
+}
+
+cx-class-canvas .empty-diagram p {
+  margin: 0;
+  color: var(--h-text-muted-color);
+}

@@ -1,0 +1,63 @@
+<cx-canvas
+  label="Class diagram"
+  [groups]="groups()"
+  [nodes]="nodes()"
+  (moved)="onMoved($event)"
+  (deleteRequested)="onDelete($event)"
+>
+  <ng-template cxGroup [cxGroupOf]="groups()" let-group>
+    <div class="package-head">
+      <span class="package-name">{{ group.name }}</span>
+      @if (group.layer) {
+        <span class="package-layer">{{ group.layer }}</span>
+      }
+    </div>
+  </ng-template>
+  <ng-template cxNode [cxNodeOf]="nodes()" let-node>
+    <div class="class-card" [style.--accent]="node.accent" [style.min-width.px]="node.width">
+      <div class="part head">
+        @if (node.source.stereotype) {
+          <span class="stereotype">«{{ node.source.stereotype }}»</span>
+        }
+        <strong class="name" [class.abstract]="node.source.abstract">{{ node.source.name }}</strong>
+      </div>
+      @if (node.source.attributes.length) {
+        <ul class="part attributes">
+          @for (attribute of node.source.attributes; track $index) {
+            <li>
+              <span class="visibility">{{ attribute.visibility }}</span>
+              <span>{{ attribute.name }}{{ attribute.type ? ': ' + attribute.type : '' }}</span>
+            </li>
+          }
+        </ul>
+      }
+      @if (node.source.methods.length) {
+        <ul class="part methods">
+          @for (method of node.source.methods; track $index) {
+            <li>
+              <span class="visibility">{{ method.visibility }}</span>
+              <span
+                >{{ method.name }}({{ method.params }}){{
+                  method.returns ? ': ' + method.returns : ''
+                }}</span
+              >
+            </li>
+          }
+        </ul>
+      }
+      @if (node.source.notes?.length) {
+        <ul class="part notes">
+          @for (note of node.source.notes; track $index) {
+            <li>{{ note }}</li>
+          }
+        </ul>
+      }
+    </div>
+  </ng-template>
+</cx-canvas>
+@if (empty()) {
+  <div class="empty-diagram">
+    <p>This class diagram is empty.</p>
+    <button hx-button type="button" (click)="addClass()">Add class</button>
+  </div>
+}
