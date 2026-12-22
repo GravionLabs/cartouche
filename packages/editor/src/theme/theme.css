@@ -8,6 +8,8 @@
  */
 :root {
   color-scheme: light;
+  /* The dot of unsaved changes. */
+  --cx-unsaved-color: #b45309;
   --cx-float-radius: 12px;
   --cx-float-border-color: var(--h-form-field-border-color);
   --cx-float-shadow: 0 4px 12px rgb(0 0 0 / 12%), 0 1px 3px rgb(0 0 0 / 10%);
@@ -15,6 +17,7 @@
 
 :root.app-dark {
   color-scheme: dark;
+  --cx-unsaved-color: #fbbf24;
   --cx-float-shadow: 0 4px 14px rgb(0 0 0 / 55%), 0 1px 3px rgb(0 0 0 / 40%);
 }
 
@@ -45,6 +48,38 @@
   --h-button-text-secondary-active-background: #333333;
   /* A dark shadow does not show on black: a light glow does. */
   --cx-float-shadow: 0 0 12px rgb(255 255 255 / 35%);
+}
+
+/*
+ * The compact buttons of the top bar, the tab row and the messages below it, in the proportions of
+ * Ariadne. `.cx-compact` marks such an area. The dialog of New is rendered inside the bar but is no
+ * part of it, so the rules leave it out; the custom properties are set on the buttons, as it would
+ * inherit them from the area.
+ */
+.cx-compact .hx-button:not(cx-new-dialog *) {
+  --h-button-gap: 6px;
+  --h-button-padding-x: 10px;
+  --h-button-padding-y: 0;
+  --h-button-icon-only-width: 32px;
+  --h-button-text-secondary-color: var(--h-text-color);
+  height: 32px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cx-compact .hx-button:not(cx-new-dialog *) cx-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* A quiet button has a muted icon until the pointer is on it. */
+.cx-compact .hx-button-text.hx-button-secondary:not(cx-new-dialog *) cx-icon {
+  color: var(--h-text-muted-color);
+}
+
+.cx-compact .hx-button-text.hx-button-secondary:not(cx-new-dialog *):hover cx-icon {
+  color: inherit;
 }
 
 /*

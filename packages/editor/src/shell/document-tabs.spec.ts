@@ -112,4 +112,17 @@ describe('DocumentTabs', () => {
     await settle();
     expect(registry.documents()).toEqual([documents[0]]);
   });
+
+  it('puts the dot of unsaved changes where the close button is', async () => {
+    const dots = () => tabs().map((tab) => tab.querySelector('.hx-tab-bar-modified'));
+    expect(dots()).toEqual([null, null]);
+
+    await edit(documents[1]!);
+
+    const slot = tabs()[1]!.querySelector('.hx-tab-bar-slot')!;
+    expect(dots()).toEqual([null, slot.querySelector('.hx-tab-bar-modified')]);
+    expect(slot.querySelector('.hx-tab-bar-close')).not.toBeNull();
+    // The slot is there without changes too, so that a tab keeps its width.
+    expect(tabs()[0]!.querySelector('.hx-tab-bar-slot')).not.toBeNull();
+  });
 });

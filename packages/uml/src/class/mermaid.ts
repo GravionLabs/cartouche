@@ -1,6 +1,6 @@
+import { alternativeText } from '@gravionlabs/cartouche-drawing';
+import { accessibility, escape, text } from '@gravionlabs/cartouche-drawing/mermaid';
 import type { Direction } from '@gravionlabs/cartouche-format';
-import { alternativeText } from '../alternative';
-import { accessibility, escape, text } from '../mermaid';
 import { describeClassDiagram } from './describe';
 import type { Class, ClassDiagram, Package, Relation, RelationKind } from './model';
 

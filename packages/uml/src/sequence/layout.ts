@@ -1,3 +1,4 @@
+import { textSize } from '@gravionlabs/cartouche-drawing';
 import {
   type DiagramLayout,
   formatPath,
@@ -6,7 +7,6 @@ import {
   type Rect,
   type Size,
 } from '@gravionlabs/cartouche-format';
-import { textSize } from '../class/size';
 import { sequenceElements } from './elements';
 import {
   type Fragment,

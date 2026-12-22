@@ -6,3 +6,4 @@ import '@gravionlabs/cartouche';
 import '@angular/core'; // forbidden
 import '@tauri-apps/api'; // forbidden
 import '@gravionlabs/cartouche-viewer';
+import '@gravionlabs/cartouche-drawing'; // forbidden

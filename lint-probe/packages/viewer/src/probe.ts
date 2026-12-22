@@ -7,3 +7,4 @@ import '@angular/core'; // forbidden
 import '@foblex/flow'; // forbidden
 import '../../uml/src/index'; // forbidden
 import './element';
+import '@gravionlabs/cartouche-drawing'; // forbidden

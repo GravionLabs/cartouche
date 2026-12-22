@@ -12,6 +12,7 @@ import { DraftStore } from '../documents/draft-store';
  */
 @Component({
   selector: 'cx-draft-banner',
+  host: { class: 'cx-compact' },
   imports: [DatePipe, HxButton],
   template: `
     @for (message of drafts.messages(); track $index) {

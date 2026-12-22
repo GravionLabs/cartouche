@@ -65,7 +65,7 @@ export {
   type ClassDiagramLayout,
 } from './class/layout';
 export { validateClassDiagram, type ClassFinding, type ClassFindingCode } from './class/validate';
-export { THEMES, type SvgTheme } from './svg/theme';
+export { textSize, THEMES, type SvgTheme } from '@gravionlabs/cartouche-drawing';
 export { sequenceDiagramKind } from './sequence/kind';
 export { renderSequenceDiagramMarkdown } from './sequence/markdown';
 export { renderSequenceDiagramMermaid } from './sequence/mermaid';
@@ -132,7 +132,6 @@ export {
   type Place,
   type SequenceChanges,
 } from './sequence/edits';
-export { textSize } from './class/size';
 export {
   walkSequenceDiagram,
   type Walk,
