@@ -121,6 +121,5 @@ relations:
     kind: association
     from: book
     to: author
-    label: written by
     multiplicity:
       to: "1..*"
