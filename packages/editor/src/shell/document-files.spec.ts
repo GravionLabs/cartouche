@@ -29,7 +29,7 @@ const kind = {
   },
   serialize: ({ title, boxes }: Boxes) => JSON.stringify({ kind: 'boxes', title, boxes }),
 };
-const editor = { ...boxEditor, kind };
+const editor = { ...boxEditor, load: async () => ({ ...(await boxEditor.load()), kind }) };
 const text = (...boxes: string[]) => kind.serialize({ title: 't', boxes });
 const FILE = 'a.boxes';
 
@@ -149,6 +149,31 @@ describe('file actions of the shell', () => {
     expect(host.readFile('b.boxes')).toBe(text('a', 'b'));
     expect(store().name()).toBe('b.boxes');
     expect(store().file()?.name).toBe('b.boxes');
+  });
+
+  it('opens, saves and saves as with the shortcuts from a field', async () => {
+    await setUp();
+    const input = document.body.appendChild(document.createElement('input'));
+    const pressInField = async (key: string, shiftKey = false) => {
+      const init = { key, shiftKey, ctrlKey: true, bubbles: true, cancelable: true };
+      const event = new KeyboardEvent('keydown', init);
+      input.dispatchEvent(event);
+      await settle();
+      return event;
+    };
+
+    host.pickNext(FILE);
+    expect((await pressInField('o')).defaultPrevented).toBe(true);
+    expect(store().name()).toBe(FILE);
+
+    await change();
+    expect((await pressInField('s')).defaultPrevented).toBe(true);
+    expect(host.readFile(FILE)).toBe(text('a', 'b'));
+
+    host.saveNextAs('b.boxes');
+    expect((await pressInField('S', true)).defaultPrevented).toBe(true);
+    expect(host.readFile('b.boxes')).toBe(text('a', 'b'));
+    input.remove();
   });
 
   it('suggests the ending of the kind for a new document', async () => {

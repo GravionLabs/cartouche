@@ -16,21 +16,41 @@
       Source
     </button>
     @for (document of shown(); track document.id) {
-      @defer (on immediate) {
-        <cx-export-menu [document]="document" />
-      }
+      <cx-lazy
+        [load]="exportMenu"
+        [bindings]="menuBindings"
+        message="The export menu could not be loaded."
+      />
     }
   </div>
 }
 <cx-draft-banner />
-@if (failure(); as message) {
-  <p class="error" role="alert">{{ message }}</p>
+@if (failure(); as failed) {
+  <p class="error" role="alert">
+    {{ failed.text }}
+    <button hx-button type="button" variant="text" data-retry (click)="failed.retry()">
+      Try again
+    </button>
+  </p>
 }
 @if (files.messages().length > 0) {
   <div class="messages">
     <div>
       @for (message of files.messages(); track $index) {
-        <p role="alert">{{ message.text }}</p>
+        <p role="alert">
+          {{ message.text }}
+          @if (message.retry) {
+            <button
+              hx-button
+              type="button"
+              variant="text"
+              data-retry
+              (click)="files.retry(message)"
+            >
+              Try again
+            </button>
+          }
+        </p>
       }
     </div>
     <button hx-button type="button" variant="text" severity="secondary" (click)="files.dismiss()">
@@ -39,7 +59,7 @@
   </div>
 }
 @for (document of shown(); track document.id) {
-  <div #body class="editor">
+  <div #body class="editor" [style.--cx-source-width.px]="source.width()">
     <div class="canvas">
       @if (document.details; as details) {
         <cx-diagram-details [details]="details" [controls]="controlsOf(document)" />
@@ -64,14 +84,14 @@
         [canvas]="canvasOf(document)"
         [store]="document.store"
         [commands]="document.commands"
+        [selection]="selectionOf(document)"
+        (help)="showShortcuts()"
       >
-        @defer (on immediate) {
-          @if (document.layout; as layout) {
-            <cx-layout-menu [layout]="layout" [document]="document" />
-          }
-          <cx-grid-menu />
-          <cx-problems-menu [document]="document" />
-        }
+        <cx-lazy
+          [load]="toolbarMenus"
+          [bindings]="menuBindings"
+          message="The menus of the toolbar could not be loaded."
+        />
       </cx-editor-toolbar>
     </div>
     @if (source.open()) {
@@ -86,18 +106,12 @@
         (pointerdown)="startResize($event)"
         (keydown)="resizeKey($event)"
       ></div>
-      @defer (on immediate) {
-        <cx-source-panel
-          #panel
-          [document]="document"
-          [style.width.px]="source.width()"
-          (closed)="closeSource()"
-        />
-      } @error {
-        <p class="error" role="alert">
-          The source panel could not be loaded. Check your connection and reload the page.
-        </p>
-      }
+      <cx-lazy
+        #sourceLazy
+        [load]="sourcePanel"
+        [bindings]="panelBindings"
+        message="The source panel could not be loaded."
+      />
     }
   </div>
 } @empty {
@@ -109,3 +123,4 @@
     <cx-file-actions />
   </div>
 }
+<cx-shortcuts-dialog [shortcuts]="shortcuts()" />

@@ -27,9 +27,9 @@ export interface NewChoice {
     <dialog #dialog aria-labelledby="cx-new-title" (cancel)="cancel($event)">
       <h2 id="cx-new-title">New diagram</h2>
       <ul>
-        @for (editor of kinds; track editor.kind.id) {
-          <li [attr.data-kind]="editor.kind.id">
-            <h3>{{ editor.kind.label }}</h3>
+        @for (editor of kinds; track editor.id) {
+          <li [attr.data-kind]="editor.id">
+            <h3>{{ editor.label }}</h3>
             @if (editor.description) {
               <p>{{ editor.description }}</p>
             }
@@ -38,7 +38,7 @@ export interface NewChoice {
                 hx-button
                 type="button"
                 data-start="empty"
-                [attr.aria-label]="'Empty ' + editor.kind.label"
+                [attr.aria-label]="'Empty ' + editor.label"
                 (click)="chosen.emit({ editor, sample: false })"
               >
                 Empty
@@ -49,7 +49,7 @@ export interface NewChoice {
                   type="button"
                   variant="outlined"
                   data-start="sample"
-                  [attr.aria-label]="'Sample ' + editor.kind.label"
+                  [attr.aria-label]="'Sample ' + editor.label"
                   (click)="chosen.emit({ editor, sample: true })"
                 >
                   Sample

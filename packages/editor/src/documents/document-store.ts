@@ -1,5 +1,7 @@
 import { computed, inject, Injectable, InjectionToken } from '@angular/core';
-import { DiagramFormatError, type DiagramKind } from '@gravionlabs/cartouche-format';
+import type { DiagramKind } from '@gravionlabs/cartouche-format';
+// The errors alone: the package as a whole brings YAML and the layout into the first bundle.
+import { DiagramFormatError } from '@gravionlabs/cartouche-format/errors';
 import { patchState, signalState } from '@ngrx/signals';
 import type { FileRef } from '../host/host';
 
