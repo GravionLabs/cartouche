@@ -8,7 +8,7 @@ A field you type in keeps its own keys: only Open, Save and Save as work there t
 
 A class diagram can be drawn with the keyboard alone, and each step is announced to screen readers. The keys below that select, relate and move act while the diagram has the focus.
 
-- `N` adds a class in the same package and starts renaming it. `Enter` confirms the name; one undo removes the class again.
+- `N` adds a class beside the selected one (to the right, or where there is room), in the same package, and starts renaming it. `Enter` confirms the name; one undo removes the class again.
 - `C` starts a relation from the selected class. The arrow keys choose the target, `Enter` opens the choice of the kind, `Esc` ends without a change.
 - `Home` and `End` select the first and the last element, `Tab` reaches the packages.
 

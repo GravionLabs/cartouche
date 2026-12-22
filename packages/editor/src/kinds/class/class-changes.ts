@@ -10,6 +10,8 @@ import {
   type ClassDiagram,
   layoutClassDiagram,
   moveClass,
+  PACKAGE_HEAD,
+  PACKAGE_PADDING,
   removeClass,
   removePackage,
   removeRelation,
@@ -137,8 +139,10 @@ export function addNewClass(diagram: ClassDiagram): { diagram: ClassDiagram; id?
 const BESIDE_GAP = 40;
 
 /**
- * A new class to the right of another one and in its package, past whatever is in the way there.
- * Like a move, it first stores where everything is, so that nothing else is arranged anew.
+ * A new class beside another one and in its package: to the right, else below, left or above,
+ * where it covers nothing and its package does not grow over anything else. A package with a given
+ * size is only enlarged when no such place is left inside. Like a move, it first stores where
+ * everything is, so that nothing else is arranged anew.
  */
 export function addClassBeside(
   diagram: ClassDiagram,
@@ -147,28 +151,97 @@ export function addClassBeside(
   const source = diagram.classes.find((c) => c.id === beside);
   if (!source) return { diagram };
   const { elements } = layoutClassDiagram(diagram);
-  const within = diagram.packages.find((p) => p.id === source.package)?.id;
-  const next = addClass(pinned(diagram, elements), {
+  const within = diagram.packages.find((p) => p.id === source.package);
+  const added = addClass(pinned(diagram, elements), {
     name: freeName('Class', diagram.classes),
-    package: within,
+    package: within?.id,
   });
-  const id = next.classes.at(-1)!.id;
+  const id = added.classes.at(-1)!.id;
+  const size = layoutClassDiagram(added).elements.get(id)!;
+  const box = within && elements.get(within.id)!;
+  const others = [...diagram.classes, ...diagram.packages]
+    .filter((element) => element.id !== within?.id)
+    .map((element) => elements.get(element.id)!);
+  // What the package covers already is no reason to look further.
+  const foreign = box ? others.filter((other) => !overlaps(box, other)) : [];
+
+  // Beside the class itself, else beside the nearest one of its package.
   const from = elements.get(beside)!;
-  const { width, height } = layoutClassDiagram(next).elements.get(id)!;
-  const obstacles = [...diagram.classes, ...diagram.packages]
-    .filter((element) => element.id !== within)
-    .map((element) => elements.get(element.id)!)
-    .sort((a, b) => a.x - b.x);
-  let x = from.x + from.width + BESIDE_GAP;
-  for (const other of obstacles) {
-    const inTheWay =
-      other.x < x + width &&
-      other.x + other.width > x &&
-      other.y < from.y + height &&
-      other.y + other.height > from.y;
-    if (inTheWay) x = other.x + other.width + BESIDE_GAP;
+  const distance = (r: Rect) => Math.hypot(r.x - from.x, r.y - from.y);
+  const anchors = diagram.classes
+    .filter((c) => c.id === beside || (within && c.package === within.id))
+    .map((c) => elements.get(c.id)!)
+    .sort((a, b) => distance(a) - distance(b));
+  const places = anchors
+    .flatMap((anchor) => placesBeside(anchor, size, others))
+    .map((rect) => ({ rect, grown: box && grow(box, rect, within!.size !== undefined) }));
+  const free = places.filter(
+    ({ grown }) => !grown || !foreign.some((other) => overlaps(grown, other)),
+  );
+  const { rect, grown } =
+    (within?.size && free.find((place) => place.grown === box)) || free[0] || places[0]!;
+
+  let next = moveClass(added, id, { x: rect.x, y: rect.y });
+  if (grown && grown !== box) {
+    const { x, y, width, height } = grown;
+    const moved = x !== box!.x || y !== box!.y;
+    next = changePackage(next, within!.id, {
+      ...(moved ? { position: { x, y } } : {}),
+      // A package without a size follows its classes by itself.
+      ...(within!.size ? { size: { width, height } } : {}),
+    });
   }
-  return { diagram: moveClass(next, id, { x, y: from.y }), id };
+  return { diagram: next, id };
+}
+
+/**
+ * The first free place to the right of a rectangle, below it, left of it and above it, each past
+ * whatever is in the way there.
+ */
+function placesBeside(
+  from: Rect,
+  { width, height }: Rect,
+  others: readonly Rect[],
+): readonly Rect[] {
+  const slide = (start: Point, past: (other: Rect) => Partial<Point>): Rect => {
+    let rect = { ...start, width, height };
+    for (;;) {
+      const other = others.find((candidate) => overlaps(rect, candidate));
+      if (!other) return rect;
+      rect = { ...rect, ...past(other) };
+    }
+  };
+  const { x, y } = from;
+  return [
+    slide({ x: x + from.width + BESIDE_GAP, y }, (o) => ({ x: o.x + o.width + BESIDE_GAP })),
+    slide({ x, y: y + from.height + BESIDE_GAP }, (o) => ({ y: o.y + o.height + BESIDE_GAP })),
+    slide({ x: x - BESIDE_GAP - width, y }, (o) => ({ x: o.x - BESIDE_GAP - width })),
+    slide({ x, y: y - BESIDE_GAP - height }, (o) => ({ y: o.y - BESIDE_GAP - height })),
+  ];
+}
+
+/**
+ * The box of a package that also holds a class: the same object when nothing changes. A package
+ * with a given size only changes for a class that sticks out of it; one without always keeps room
+ * right of and below its classes.
+ */
+function grow(box: Rect, rect: Rect, sized: boolean): Rect {
+  const right = rect.x + rect.width;
+  const bottom = rect.y + rect.height;
+  const x = rect.x < box.x ? rect.x - PACKAGE_PADDING : box.x;
+  const y = rect.y < box.y + PACKAGE_HEAD ? rect.y - PACKAGE_HEAD : box.y;
+  const far =
+    !sized || right > box.x + box.width
+      ? Math.max(box.x + box.width, right + PACKAGE_PADDING)
+      : box.x + box.width;
+  const low =
+    !sized || bottom > box.y + box.height
+      ? Math.max(box.y + box.height, bottom + PACKAGE_PADDING)
+      : box.y + box.height;
+  const grown = { x, y, width: far - x, height: low - y };
+  const same =
+    x === box.x && y === box.y && grown.width === box.width && grown.height === box.height;
+  return same ? box : grown;
 }
 
 /** A class moved by a distance, as if dragged there. */
@@ -212,6 +285,9 @@ function pinned(diagram: ClassDiagram, elements: ReadonlyMap<string, Rect>): Cla
   }
   return next;
 }
+
+const overlaps = (a: Rect, b: Rect): boolean =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 const contains = ({ x, y, width, height }: Rect, point: Point): boolean =>
   point.x >= x && point.x <= x + width && point.y >= y && point.y <= y + height;

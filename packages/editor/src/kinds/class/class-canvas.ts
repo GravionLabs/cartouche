@@ -218,7 +218,8 @@ export class ClassCanvas {
     // Neither a selection step of the canvas nor the browser's Back.
     event.preventDefault();
     event.stopPropagation();
-    if (!mayRun(event, shortcut, this.document)) return;
+    // While a relation waits for its target, the arrows and the selection belong to it.
+    if (!mayRun(event, shortcut, this.document) || this.canvas().connecting()) return;
     const [id, ...more] = this.selection.ids();
     const selected = this.store.model().classes.find((c) => c.id === id);
     if (!selected || more.length > 0) return;

@@ -28,6 +28,7 @@ import {
   F_CONNECTION_BUILDERS,
   FCanvasComponent,
   FCreateConnectionEvent,
+  FCreateConnectionSession,
   FDeleteSelectedEvent,
   FFlowComponent,
   FFlowModule,
@@ -228,6 +229,9 @@ export class Canvas implements OnDestroy {
   private readonly canvas = viewChild.required(FCanvasComponent);
   private readonly zoom = viewChild.required(FZoomDirective);
   private readonly flow = viewChild.required(FFlowComponent);
+  private readonly connection = viewChild.required(FFlowComponent, {
+    read: FCreateConnectionSession,
+  });
 
   private readonly view = inject(DocumentView, { optional: true });
   private readonly selection = inject(Selection, { optional: true });
@@ -263,6 +267,11 @@ export class Canvas implements OnDestroy {
       position: { x: position.x + scaledPosition.x, y: position.y + scaledPosition.y },
       scale,
     };
+  }
+
+  /** Whether a line is being drawn, by key or pointer, and waits for its end. */
+  connecting(): boolean {
+    return this.connection().isActive;
   }
 
   zoomIn(): void {

@@ -58,7 +58,12 @@ export {
   type NewPackage,
   type NewRelation,
 } from './class/edits';
-export { layoutClassDiagram, type ClassDiagramLayout } from './class/layout';
+export {
+  layoutClassDiagram,
+  PACKAGE_HEAD,
+  PACKAGE_PADDING,
+  type ClassDiagramLayout,
+} from './class/layout';
 export { validateClassDiagram, type ClassFinding, type ClassFindingCode } from './class/validate';
 export { THEMES, type SvgTheme } from './svg/theme';
 export { sequenceDiagramKind } from './sequence/kind';

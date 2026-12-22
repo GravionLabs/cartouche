@@ -12,8 +12,8 @@ import type { Class, ClassDiagram, Package, Relation } from './model';
 import { classSize, textSize } from './size';
 
 /** Room between the border of a package and its classes; at the top also for its name. */
-const PACKAGE_PADDING = 24;
-const PACKAGE_HEAD = 32;
+export const PACKAGE_PADDING = 24;
+export const PACKAGE_HEAD = 32;
 const MIN_PACKAGE: Size = { width: 200, height: 120 };
 /** How far apart relations between the same two classes run. */
 const PARALLEL_GAP = 16;
