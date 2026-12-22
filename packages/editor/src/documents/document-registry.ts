@@ -14,7 +14,12 @@ import {
 import { CanvasControls } from '../canvas/canvas-controls';
 import type { FileRef } from '../host/host';
 import { DOCUMENT_INIT, type DocumentInit, DocumentStore } from './document-store';
-import type { CommandContribution, DiagramEditorKind, DiagramEditorModule } from './editor-kind';
+import type {
+  CommandContribution,
+  DiagramEditorKind,
+  DiagramEditorModule,
+  LayoutContribution,
+} from './editor-kind';
 import { DocumentFindings } from './findings';
 import { DocumentView, Selection, SourceDraft } from './view-state';
 
@@ -26,6 +31,8 @@ export interface OpenDocument {
   readonly store: DocumentStore;
   /** What the kind adds to the toolbar. */
   readonly commands: readonly CommandContribution[];
+  /** Set for a kind the user can arrange. */
+  readonly layout?: LayoutContribution;
 }
 
 export interface OpenContent<T> {
@@ -115,7 +122,9 @@ export class DocumentRegistry {
       this.parent,
     );
     const commands = runInInjectionContext(injector, () => module.commands?.() ?? []);
-    const document = { id, module, injector, store: injector.get(DocumentStore), commands };
+    const layout = runInInjectionContext(injector, () => module.layout?.());
+    const store = injector.get(DocumentStore);
+    const document = { id, module, injector, store, commands, layout };
     this.state.update(({ documents }) => ({ documents: [...documents, document], activeId: id }));
     return document;
   }

@@ -29,6 +29,7 @@ export {
   type DiagramSample,
   type CommandContribution,
   type CommandGroup,
+  type LayoutContribution,
 } from './documents/editor-kind';
 export { DocumentFindings, type ElementMark } from './documents/findings';
 export { DocumentView, Selection, type Viewport } from './documents/view-state';
