@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-22
 - Issues: #10, #2, #1
+- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Proposed): the viewer in the published package
 
 ## Context
 
@@ -98,3 +99,11 @@ Reused from Ariadne: the parts of its core that are not about sagas (YAML limits
 - **Publish every package.** More flexible for users, but every internal change would become a public one.
 - **Extract a shared package from Ariadne first.** Cleaner in the long run, but it delays the first diagram and would fix an interface before a second user of it exists.
 - **`helix-shell` as the frame.** See above; it fits a website, not an editor.
+
+## Amendment: the viewer (ADR 0005, after 1.0)
+
+- **Workspace.** A private `packages/viewer/` (`@gravionlabs/cartouche-viewer`): the custom element, and the Angular wrapper below `src/angular/`.
+- **Imports.** `viewer` may import `format` and `uml`; only `src/angular/` may import Angular. `cartouche` may import `viewer` as well.
+- **Published.** Still only `@gravionlabs/cartouche`. Beside the functions and the command it offers the entries `/viewer` (the element) and `/viewer/angular` (the wrapper), with Angular as an optional peer dependency.
+- **No Angular and no DOM** holds for `format`, `uml`, the functions and the command of `cartouche`. The viewer uses the DOM, and its wrapper Angular.
+- The viewer is a program of its own and registers the kinds in its `kinds.ts`.
