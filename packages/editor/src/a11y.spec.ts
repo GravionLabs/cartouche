@@ -33,7 +33,7 @@ if (!('elementsFromPoint' in document)) {
   Object.assign(document, { elementsFromPoint: () => [] });
 }
 
-const parse = (text: string) => classDiagramEditor.kind.parse(text).model;
+const parse = async (text: string) => (await classDiagramEditor.load()).kind.parse(text).model;
 
 const THEMES: readonly ThemeName[] = ['light', 'dark', 'high-contrast'];
 
@@ -92,8 +92,11 @@ async function openEditor() {
     element.querySelector<HTMLElement>(selector)!.click();
     await settle();
   };
-  const open = async (model = parse(SAMPLE)): Promise<OpenDocument> => {
-    const opened = await registry.open(classDiagramEditor, { model, name: 'Orders' });
+  const open = async (model?: Awaited<ReturnType<typeof parse>>): Promise<OpenDocument> => {
+    const opened = await registry.open(classDiagramEditor, {
+      model: model ?? (await parse(SAMPLE)),
+      name: 'Orders',
+    });
     await settle();
     return opened;
   };
@@ -145,7 +148,7 @@ const VIEWS: readonly View[] = [
   {
     name: 'an empty class diagram',
     shown: '.empty-diagram button',
-    show: (e) => e.open(parse('kind: class-diagram\nversion: 1\nname: Empty\n')),
+    show: async (e) => e.open(await parse('kind: class-diagram\nversion: 1\nname: Empty\n')),
   },
   {
     name: 'the inspector of the diagram, unfolded',
@@ -234,8 +237,8 @@ const VIEWS: readonly View[] = [
     name: 'the problems menu',
     shown: 'cx-problems-menu .finding',
     show: async (e) => {
-      const model = parse(SAMPLE);
-      // Two classes of one name: something to point out.
+      const model = await parse(SAMPLE);
+      // Relations to a class that is not there: something to point out.
       await e.open({ ...model, relations: model.relations.map((r) => ({ ...r, to: 'gone' })) });
       await e.click('[data-action=problems]');
     },
