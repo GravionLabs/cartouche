@@ -8,7 +8,7 @@ A UML diagram editor for class and sequence diagrams that are kept in git as sma
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/guide/hero-dark.png">
-  <img src="docs/images/guide/hero-light.png" alt="A class diagram of an order domain in the Cartouche editor">
+  <img src="docs/images/guide/hero-light.png" alt="A class diagram of a library beside the YAML file it is drawn from, in the Cartouche editor">
 </picture>
 
 **Status: early.** Only the [website](https://gravionlabs.github.io/cartouche/) with the web app as a demo is published: there is no package on npm and no container image yet. To run Cartouche yourself, build it from a clone of this repository.
