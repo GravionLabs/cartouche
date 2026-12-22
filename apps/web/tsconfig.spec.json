@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vitest/globals"]
+  },
+  // The components of the editor are source; the test build has to compile them with the app.
+  "include": ["src/**/*.ts", "../../packages/editor/src/**/*.ts"],
+  "exclude": ["../../packages/editor/src/**/*.spec.ts"]
+}

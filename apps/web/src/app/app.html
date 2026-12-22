@@ -1,0 +1,12 @@
+<hx-app-shell [collapsed]="true">
+  <hx-app-toolbar slot="toolbar">
+    <div class="brand" slot="start">
+      <img class="logo" src="icon.svg" alt="" width="20" height="20" />
+      <span>Cartouche</span>
+    </div>
+    <button class="theme" slot="end" hx-button type="button" variant="text" (click)="switchTheme()">
+      {{ themeLabel() }}
+    </button>
+  </hx-app-toolbar>
+  <router-outlet />
+</hx-app-shell>
