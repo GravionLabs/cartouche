@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { command, diagram, startVsCode, type VsCode } from './vscode';
+import { command, diagram, pick, startVsCode, type VsCode } from './vscode';
 
 /** One sample of each kind, with what its canvas is and a text the sample writes. */
 const KINDS = [
@@ -68,10 +68,22 @@ for (const { kind, file, canvas } of KINDS) {
 
     // And the text editor beside the diagram.
     await command(window, 'View: Split Editor Right');
+    // The next command is for the second diagram, so that one has to be there.
+    const second = window.locator('iframe.webview.ready:visible').nth(1);
+    await expect(
+      second.contentFrame().frameLocator('iframe#active-frame').locator(canvas),
+    ).toBeVisible();
     await command(window, 'View: Reopen Editor With Text Editor');
-    const line = window.locator('.monaco-editor .view-line', { hasText: 'From disk' });
-    await line.click();
+    // By keyboard, as VS Code gives a text editor the focus when it opens: a click right after that can
+    // take the focus away, and the typed text goes nowhere.
+    await expect(window.locator('.monaco-editor.focused')).toBeVisible();
+    const cursor = window.locator('.statusbar-item', { hasText: /^Ln \d+, Col \d+$/ });
+    await expect(cursor).toHaveText('Ln 1, Col 1');
+    const lines = read(file).split('\n');
+    const line = lines.indexOf('name: From disk');
+    for (let i = 0; i < line; i++) await window.keyboard.press('ArrowDown');
     await window.keyboard.press('End');
+    await expect(cursor).toHaveText(`Ln ${line + 1}, Col ${lines[line]!.length + 1}`);
     await window.keyboard.type(' and text');
     await expect(nameIn(window)).toHaveValue('From disk and text');
     await expect(diagram(window).locator('.messages')).toHaveCount(0);
@@ -96,6 +108,7 @@ test('keeps a change when the tab is moved, closed and opened again', async () =
     .getByRole('button', { name: 'Save', exact: true })
     .click();
   await expect.poll(() => read(file)).toContain('name: Moved\n');
+  await expect(window.locator('.tabs-container .tab')).toHaveCount(0);
 
   await command(window, 'View: Reopen Closed Editor');
   await expect(nameIn(window)).toHaveValue('Moved');
@@ -314,8 +327,7 @@ test('follows the theme of VS Code, when it changes and at the start', async () 
   // gives another theme.
   for (const { label, kind, own } of THEMES) {
     await command(window, 'Preferences: Color Theme');
-    await window.locator('.quick-input-widget input').fill(label);
-    await window.locator('.quick-input-list .monaco-list-row', { hasText: label }).first().click();
+    await pick(window, label);
     await follows(kind, own);
 
     // A diagram opened under this theme has it from the start.
