@@ -11,14 +11,17 @@
   },
   "scripts": {
     "test": "vitest run",
+    "perf": "vitest run -c vitest.perf.config.ts",
     "typecheck": "tsc --noEmit -p ."
   },
   "devDependencies": {
     "ajv": "^8.20.0",
+    "fast-check": "^4.11.0",
     "jsdom": "^31.3.0",
     "mermaid": "^12.4.1",
     "typescript": "~6.0.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   },
   "dependencies": {
     "@gravionlabs/cartouche-format": "workspace:*"

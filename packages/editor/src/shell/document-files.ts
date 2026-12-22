@@ -77,7 +77,8 @@ export class DocumentFiles {
   async save(document: OpenDocument | null = this.registry.active()): Promise<void> {
     await this.exclusively(document, async (open) => {
       const ref = open.store.file();
-      if (ref && !ref.readOnly && this.host.abilities.has('save-in-place')) {
+      // A JSON file is a copy for exchange and is never written back (ADR 0005).
+      if (ref && !ref.readOnly && !isJson(ref.name) && this.host.abilities.has('save-in-place')) {
         await this.writeInPlace(open, ref);
       } else await this.writeAs(open);
     });
@@ -159,13 +160,20 @@ export class DocumentFiles {
   }
 }
 
-/** The name of its file, or the name of the document with the ending of its kind. */
+/**
+ * The name of its file, or the name of the document with the ending of its kind. For a JSON file it
+ * is the name of the YAML file beside it: a document is always saved as YAML (ADR 0005).
+ */
 export function suggestedName({ store }: OpenDocument): string {
   const file = store.file();
-  if (file) return file.name;
+  if (file && !isJson(file.name)) return file.name;
   const ending = store.kind.filePatterns[0]?.replace(/^\*/, '') ?? '';
-  const name = store.name();
+  const name = (file?.name ?? store.name()).replace(/(\.uml)?\.json$/i, '');
   return name.endsWith(ending) ? name : `${name}${ending}`;
+}
+
+function isJson(name: string): boolean {
+  return /\.json$/i.test(name);
 }
 
 function reason(error: unknown): string {

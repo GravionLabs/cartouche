@@ -5,7 +5,7 @@ import type { DiagramEditorKind } from '../../documents/editor-kind';
 export const sequenceEditor: DiagramEditorKind<SequenceDiagram> = {
   id: 'sequence-diagram',
   label: 'sequence diagram',
-  filePatterns: ['*.uml.yaml'],
+  filePatterns: ['*.uml.yaml', '*.uml.json'],
   load: async () => (await import('./module')).sequenceModule,
   description: 'Participants and the messages between them, in order.',
 };

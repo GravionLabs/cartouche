@@ -1,4 +1,10 @@
-import { type Point, omitUnset, roundPoint, writeYaml } from '@gravionlabs/cartouche-format';
+import {
+  type Point,
+  omitUnset,
+  roundPoint,
+  writeJson,
+  writeYaml,
+} from '@gravionlabs/cartouche-format';
 import type { Attribute, Class, ClassDiagram, Method, Package, Relation } from './model';
 
 /**
@@ -6,20 +12,27 @@ import type { Attribute, Class, ClassDiagram, Method, Package, Relation } from '
  * keys of each mapping are built here in the order of `FIELDS`.
  */
 export function serializeClassDiagram(diagram: ClassDiagram): string {
+  return writeYaml(documentEntry(diagram));
+}
+
+/** The JSON copy of a class diagram, with the fields of the file (ADR 0005). */
+export function serializeClassDiagramJson(diagram: ClassDiagram): string {
+  return writeJson(documentEntry(diagram));
+}
+
+function documentEntry(diagram: ClassDiagram): object {
   const { kind, version, name, description, direction, spacing } = diagram;
-  return writeYaml(
-    omitUnset({
-      kind,
-      version,
-      name,
-      description,
-      direction,
-      spacing,
-      packages: diagram.packages.map(packageEntry),
-      classes: diagram.classes.map(classEntry),
-      relations: diagram.relations.map(relationEntry),
-    }),
-  );
+  return omitUnset({
+    kind,
+    version,
+    name,
+    description,
+    direction,
+    spacing,
+    packages: diagram.packages.map(packageEntry),
+    classes: diagram.classes.map(classEntry),
+    relations: diagram.relations.map(relationEntry),
+  });
 }
 
 function packageEntry({ id, name, layer, description, position, size }: Package): object {

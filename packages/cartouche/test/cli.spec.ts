@@ -1,23 +1,12 @@
 // The built command, from the package that `npm pack` makes, installed outside the workspace.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-
-const packageDir = fileURLToPath(new URL('..', import.meta.url));
+import { installPacked } from './pack';
 
 let project: string;
 let installed: string;
@@ -38,48 +27,40 @@ const BROKEN = `${VALID}relations:
     to: order
 `;
 
+/** The same unknown class, in line 13. */
+const BROKEN_JSON = `{
+  "kind": "class-diagram",
+  "version": 1,
+  "name": "Shop",
+  "classes": [
+    { "id": "order", "name": "Order" }
+  ],
+  "relations": [
+    {
+      "id": "places",
+      "kind": "association",
+      "to": "order",
+      "from": "customer"
+    }
+  ]
+}
+`;
+
 /** Only an info: an empty package. */
 const INFO = `${VALID}packages:
   - id: empty
     name: Empty
 `;
 
-/**
- * What an install puts next to the package: its dependencies and theirs, and nothing of the workspace.
- * They are copied from the workspace's install, so that the test needs no registry.
- */
-function installDependencies(from: string, manifest: string, modules: string): void {
-  const { dependencies = {} } = JSON.parse(readFileSync(manifest, 'utf8')) as {
-    dependencies?: Record<string, string>;
-  };
-  for (const name of Object.keys(dependencies)) {
-    const source = realpathSync(join(from, name));
-    cpSync(source, join(modules, name), { recursive: true });
-    // In pnpm's store the dependencies of a package lie beside it.
-    installDependencies(
-      name.startsWith('@') ? dirname(dirname(source)) : dirname(source),
-      join(source, 'package.json'),
-      modules,
-    );
-  }
-}
-
 beforeAll(() => {
   project = mkdtempSync(join(tmpdir(), 'cartouche-'));
-  const packed = execFileSync('npm', ['pack', '--json', '--pack-destination', project], {
-    cwd: packageDir,
-    encoding: 'utf8',
-  });
-  const [{ filename }] = Object.values(JSON.parse(packed)) as [{ filename: string }];
-  const modules = join(project, 'node_modules');
-  installed = join(modules, '@gravionlabs', 'cartouche');
-  mkdirSync(installed, { recursive: true });
-  execFileSync('tar', ['-xzf', join(project, filename), '-C', installed, '--strip-components=1']);
-  installDependencies(join(packageDir, 'node_modules'), join(installed, 'package.json'), modules);
+  installed = installPacked(project);
 
   writeFileSync(join(project, 'valid.uml.yaml'), VALID);
   writeFileSync(join(project, 'broken.uml.yaml'), BROKEN);
   writeFileSync(join(project, 'info.uml.yaml'), INFO);
+  writeFileSync(join(project, 'broken.uml.json'), BROKEN_JSON);
+  writeFileSync(join(project, 'syntax.uml.json'), '{\n  "kind": "class-diagram",\n  "name" 1\n}\n');
   writeFileSync(join(project, 'unknown.uml.yaml'), 'name: x\nkind: state-diagram\n');
   writeFileSync(join(project, 'syntax.uml.yaml'), 'kind: class-diagram\nname: [\n');
   mkdirSync(join(project, 'links'));
@@ -111,6 +92,20 @@ describe('cartouche lint', () => {
     expect(stdout).toBe(
       'broken.uml.yaml:10:11: error unknown-class: The relation "places" refers to the unknown class "customer" in "from"\n',
     );
+  });
+
+  it('checks JSON and places its findings', () => {
+    const { status, stdout } = cartouche('lint', 'broken.uml.json');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^broken\.uml\.json:13:15: error unknown-class: /);
+  });
+
+  it('places a syntax error of JSON', () => {
+    const { status, stdout } = cartouche('lint', 'syntax.uml.json');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^syntax\.uml\.json:3:10: error format: Not valid JSON: /);
   });
 
   it('exits 0 when the findings are no errors', () => {
@@ -176,7 +171,7 @@ describe('cartouche lint', () => {
 
   it.each([
     ['no command', []],
-    ['an unknown command', ['convert', 'valid.uml.yaml']],
+    ['an unknown command', ['fix', 'valid.uml.yaml']],
     ['no files', ['lint']],
     ['an unknown option', ['lint', '--fix', 'valid.uml.yaml']],
     ['an unknown format', ['lint', '--format', 'xml', 'valid.uml.yaml']],
@@ -207,6 +202,96 @@ describe('cartouche lint', () => {
 
     expect(status).toBe(0);
     expect(stdout).toContain('Usage: cartouche lint');
+  });
+});
+
+describe('cartouche convert', () => {
+  const read = (name: string) => readFileSync(join(project, name), 'utf8');
+  const JSON_FORM = `{
+  "kind": "class-diagram",
+  "version": 1,
+  "name": "Shop",
+  "classes": [
+    {
+      "id": "order",
+      "name": "Order"
+    }
+  ]
+}
+`;
+
+  it('writes JSON in its fixed form and YAML back without loss', () => {
+    expect(cartouche('convert', 'valid.uml.yaml', '--to', 'json')).toEqual({
+      status: 0,
+      stdout: JSON_FORM,
+      stderr: '',
+    });
+
+    cartouche('convert', 'valid.uml.yaml', '--to', 'json', '--out', 'copy.uml.json');
+    const back = cartouche('convert', 'copy.uml.json', '--to', 'yaml', '--out', 'copy.uml.yaml');
+
+    expect(back).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(read('copy.uml.json')).toBe(JSON_FORM);
+    expect(read('copy.uml.yaml')).toBe(VALID);
+  });
+
+  it('converts a diagram that has findings', () => {
+    const { status, stdout } = cartouche('convert', 'broken.uml.json', '--to', 'yaml');
+
+    expect(status).toBe(0);
+    expect(stdout).toContain('from: customer');
+  });
+
+  it('takes JSON for export', () => {
+    const { status, stdout } = cartouche('export', 'broken.uml.json', '--to', 'svg');
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(/^<svg /);
+  });
+
+  it('replaces an existing file only with --force', () => {
+    writeFileSync(join(project, 'taken.uml.json'), 'mine');
+    const args = ['convert', 'valid.uml.yaml', '--to', 'json', '--out', 'taken.uml.json'];
+
+    expect(cartouche(...args).status).toBe(2);
+    expect(read('taken.uml.json')).toBe('mine');
+    expect(cartouche(...args, '--force').status).toBe(0);
+    expect(read('taken.uml.json')).toBe(JSON_FORM);
+  });
+
+  it.each([
+    ['convert', 'json', 'valid.uml.yaml'],
+    ['export', 'json', 'valid.uml.yaml'],
+    ['convert', 'yaml', 'broken.uml.json'],
+  ])('%s --to %s never changes the form of a kept file, %s', (command, to, file) => {
+    const before = read(file);
+
+    const { status, stderr } = cartouche(command, file, '--to', to, '--out', file, '--force');
+
+    expect(status).toBe(2);
+    expect(stderr).toContain(`"${file}" is a name for`);
+    expect(read(file)).toBe(before);
+  });
+
+  it('exits 1 for an unreadable diagram', () => {
+    const { status, stdout, stderr } = cartouche('convert', 'syntax.uml.json', '--to', 'yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toBe('');
+    expect(stderr).toMatch(/^syntax\.uml\.json:3:10: error format: /);
+  });
+
+  it.each([
+    ['no --to', ['valid.uml.yaml']],
+    ['a target of export', ['valid.uml.yaml', '--to', 'svg']],
+    ['an option of export', ['valid.uml.yaml', '--to', 'json', '--theme', 'dark']],
+    ['two files', ['valid.uml.yaml', 'info.uml.yaml', '--to', 'json']],
+  ])('exits 2 for %s', (_, args) => {
+    const { status, stdout, stderr } = cartouche('convert', ...args);
+
+    expect(status).toBe(2);
+    expect(stdout).toBe('');
+    expect(stderr).toContain('cartouche convert <file>');
   });
 });
 

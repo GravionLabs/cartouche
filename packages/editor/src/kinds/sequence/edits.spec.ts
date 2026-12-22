@@ -1,5 +1,5 @@
 import { layoutSequenceDiagram, parseSequenceDiagram } from '@gravionlabs/cartouche-uml';
-import { dropNodes, removeElements } from './edits';
+import { dropNodes, notePlace, removeElements, wrapSelection } from './edits';
 import { SAMPLE } from './testing';
 
 const diagram = parseSequenceDiagram(SAMPLE);
@@ -104,5 +104,53 @@ describe('removeElements', () => {
 
   it('keeps the diagram for ids it does not have', () => {
     expect(removeElements(diagram, ['nothing'])).toBe(diagram);
+  });
+});
+
+describe('frames and notes', () => {
+  const noted = {
+    ...diagram,
+    notes: [
+      { on: 'a', text: 'one' },
+      { on: 'b', after: 'inside', text: 'two' },
+    ],
+  };
+
+  it('dissolves nested frames and removes notes of one selection', () => {
+    const wrapped = wrapSelection(noted, ['inside'], 'opt');
+    if (!('diagram' in wrapped)) throw new Error(wrapped.refusal);
+    const next = removeElements(wrapped.diagram, [
+      '@messages[2]',
+      wrapped.id,
+      '@notes[0]',
+      '@notes[1]',
+    ]);
+
+    expect(ids(next.messages)).toEqual(['first', 'second', 'inside', 'other', 'last']);
+    expect(next.notes).toBeUndefined();
+  });
+
+  it('wraps a selected frame with what it holds', () => {
+    const wrapped = wrapSelection(diagram, ['second', '@messages[2]', 'inside'], 'loop');
+    if (!('diagram' in wrapped)) throw new Error(wrapped.refusal);
+
+    expect(wrapped.id).toBe('@messages[1]');
+    expect(ids(wrapped.diagram.messages)).toEqual([
+      'first',
+      [['second', [['inside'], ['other']]]],
+      'last',
+    ]);
+  });
+
+  it('refuses messages of two branches', () => {
+    expect(wrapSelection(diagram, ['inside', 'other'], 'alt')).toHaveProperty('refusal');
+    expect(wrapSelection(diagram, ['a'], 'alt')).toHaveProperty('refusal');
+  });
+
+  it('has a place for a note only for one participant, one message or both', () => {
+    expect(notePlace(diagram, ['a', 'b'])).toBeUndefined();
+    expect(notePlace(diagram, ['first', 'last'])).toBeUndefined();
+    expect(notePlace(diagram, ['@messages[2]'])).toBeUndefined();
+    expect(notePlace(diagram, [])).toBeUndefined();
   });
 });

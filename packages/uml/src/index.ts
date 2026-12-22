@@ -9,6 +9,12 @@ export {
   type ClassMarkerName,
   type RelationStyle,
 } from './class/markers';
+export {
+  CORNER as CLASS_RELATION_CORNER,
+  drawClassRelations,
+  type ClassRelationDrawing,
+  type RelationText,
+} from './class/relations';
 export { renderClassDiagramSvg } from './class/svg';
 export {
   CLASS_DIAGRAM_KIND,
@@ -25,6 +31,7 @@ export {
   type RelationKind,
   type Visibility,
 } from './class/model';
+export { formatAttribute, formatMethod, parseMemberLine, type MemberLine } from './class/member';
 export { parseClassDiagram } from './class/parse';
 export { serializeClassDiagram } from './class/serialize';
 export {
@@ -53,6 +60,7 @@ export {
 } from './class/edits';
 export { layoutClassDiagram, type ClassDiagramLayout } from './class/layout';
 export { validateClassDiagram, type ClassFinding, type ClassFindingCode } from './class/validate';
+export { THEMES, type SvgTheme } from './svg/theme';
 export { sequenceDiagramKind } from './sequence/kind';
 export { renderSequenceDiagramMarkdown } from './sequence/markdown';
 export { renderSequenceDiagramMermaid } from './sequence/mermaid';
@@ -119,3 +127,4 @@ export {
   type Place,
   type SequenceChanges,
 } from './sequence/edits';
+export { textSize } from './class/size';

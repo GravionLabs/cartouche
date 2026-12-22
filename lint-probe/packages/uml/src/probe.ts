@@ -7,3 +7,4 @@ import '@angular/core'; // forbidden
 import '@tauri-apps/api'; // forbidden
 import '../../format/src/index'; // forbidden
 import './class/model';
+import '@gravionlabs/cartouche-viewer'; // forbidden

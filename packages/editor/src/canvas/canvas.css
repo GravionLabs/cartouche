@@ -1,14 +1,22 @@
+/*
+ * `clip`, not `hidden`: the browser scrolls a hidden area to a focused field and to the text typed
+ * into it. The view is moved by the canvas alone; f-flow does not know a scroll offset.
+ */
+cx-canvas,
+cx-canvas .f-flow {
+  overflow: clip;
+}
+
 cx-canvas {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  overflow: hidden;
 }
 
 /* The default theme of f-flow, driven by the Helix tokens, so it follows light and dark. */
 cx-canvas,
-cx-canvas f-flow {
+cx-canvas .f-flow {
   --ff-flow-background-color: var(--h-surface-panel);
   --ff-canvas-background-color: transparent;
   --ff-background-dot-color: var(--h-form-field-border-color);
@@ -42,8 +50,7 @@ cx-canvas f-flow {
   --ff-selection-area-border-color: var(--h-primary-color);
 }
 
-/* Connections are not reassigned yet, so the handles at their ends stay hidden. */
-cx-canvas .f-connection-drag-handle {
+cx-canvas.cx-no-grid f-background {
   display: none;
 }
 
@@ -54,7 +61,7 @@ cx-canvas .f-flow .f-minimap.cx-minimap {
   height: 7.5rem;
 }
 
-cx-canvas f-flow {
+cx-canvas .f-flow {
   display: block;
   width: 100%;
   height: 100%;

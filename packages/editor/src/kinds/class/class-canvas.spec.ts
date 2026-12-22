@@ -18,6 +18,11 @@ globalThis.ResizeObserver ??= class {
   disconnect(): void {}
 };
 
+// Nor elementsFromPoint, which f-flow asks where a line was dropped.
+if (!('elementsFromPoint' in document)) {
+  Object.assign(document, { elementsFromPoint: () => [] });
+}
+
 const SAMPLE = `kind: class-diagram
 version: 1
 name: Orders
@@ -47,6 +52,17 @@ classes:
     color: "#8a2be2"
   - id: clock
     name: Clock
+relations:
+  - id: has
+    kind: composition
+    from: order
+    to: line
+    label: lines
+    multiplicity: { from: "1", to: "0..*" }
+  - id: reads
+    kind: dependency
+    from: order
+    to: clock
 `;
 
 describe('class diagram editor', () => {
@@ -71,8 +87,12 @@ describe('class diagram editor', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     await TestBed.inject(ApplicationRef).whenStable();
   };
+  /** On a busy machine f-flow takes longer than `settle`; before that it takes no input. */
+  const until = (check: () => void) => vi.waitFor(check, { timeout: 4000 });
   async function open(model: ClassDiagram = parseClassDiagram(SAMPLE)): Promise<OpenDocument> {
     const document = await registry.open(classDiagramEditor, { model, name: 'Orders' });
+    await settle();
+    await until(() => expect(canvas()['rendered']()).toBe(true));
     await settle();
     return document;
   }
@@ -151,7 +171,7 @@ describe('class diagram editor', () => {
     expect(element.querySelector('f-flow')!.getAttribute('aria-label')).toBe('Class diagram');
   });
 
-  it('reaches every class with the arrows', async () => {
+  it('reaches every class and relation with the arrows', async () => {
     const document = await open();
     const selection = document.injector.get(Selection);
 
@@ -166,7 +186,7 @@ describe('class diagram editor', () => {
       }
     }
 
-    expect([...reached].sort()).toEqual(['clock', 'line', 'order']);
+    expect([...reached].sort()).toEqual(['clock', 'has', 'line', 'order', 'reads']);
   });
 
   it('reaches every package with the tab key, and deletes it from there', async () => {
@@ -188,13 +208,14 @@ describe('class diagram editor', () => {
     const document = await open();
     const { x, y } = rect(document, 'clock');
     document.injector.get(Selection).set(['clock']);
-    await settle();
+    // Space grabs what f-flow has selected.
+    await until(() => expect(node('Clock').classList).toContain('f-selected'));
 
     // Held: grab, move, and let go to drop.
     await press(' ');
     await press('ArrowRight');
     element.querySelector('f-flow')!.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
-    await settle();
+    await until(() => expect(classOf(document, 'clock').position).toBeDefined());
 
     expect(classOf(document, 'clock').position!.x).toBeGreaterThan(x);
     expect(classOf(document, 'clock').position!.y).toBe(y);
@@ -375,5 +396,159 @@ describe('class diagram editor', () => {
     document.store.undo();
     await settle();
     expect(element.querySelector('.empty-diagram')).not.toBeNull();
+  });
+
+  const connection = (id: string) =>
+    element.querySelector<HTMLElement>(`f-connection[id="${id}"]`)!;
+  const choice = () => element.querySelector('cx-relation-choice dialog');
+  const connect = async (sourceId: string, targetId: string) => {
+    canvas().connectRequested.emit({ sourceId, targetId });
+    await settle();
+  };
+
+  it('draws the relations with the ends, dashes, labels and multiplicities of the SVG', async () => {
+    await open();
+    // f-flow copies each end into the definitions of the line.
+    const markers = (id: string) => [
+      ...new Set(
+        [...connection(id).querySelectorAll('[data-marker]')].map((m) =>
+          m.getAttribute('data-marker'),
+        ),
+      ),
+    ];
+
+    expect(element.querySelectorAll('f-connection')).toHaveLength(2);
+    expect(markers('has')).toEqual(['diamond-filled']);
+    expect(markers('reads')).toEqual(['arrow']);
+    expect(connection('has').classList).not.toContain('cx-dashed');
+    expect(connection('reads').classList).toContain('cx-dashed');
+    expect(texts(connection('has'), '.cx-line-text').sort()).toEqual(['0..*', '1', 'lines']);
+    expect(connection('has').getAttribute('aria-label')).toBe(
+      'Composition from Order to Line, from 1, to 0..*, lines',
+    );
+  });
+
+  it('explains the six kinds of relations in a legend', async () => {
+    await open();
+
+    expect(texts(element, 'cx-relation-legend li')).toEqual([
+      'Association',
+      'Dependency',
+      'Inheritance',
+      'Aggregation',
+      'Composition',
+      'Realization',
+    ]);
+  });
+
+  it('asks for the kind of a drawn line, association first, and creates it in one undo step', async () => {
+    const document = await open();
+    const before = model(document);
+
+    await connect('line', 'clock');
+    const options = [...choice()!.querySelectorAll<HTMLButtonElement>('.kind')];
+    expect(choice()!.querySelector('h2')!.textContent).toBe('Relation from Line to Clock');
+    expect(options.map((o) => o.dataset['kind'])[0]).toBe('association');
+    expect(globalThis.document.activeElement).toBe(options[0]);
+    expect(model(document)).toBe(before);
+    options[0]!.click();
+    await settle();
+
+    const added = model(document).relations.at(-1)!;
+    expect(added).toMatchObject({ kind: 'association', from: 'line', to: 'clock' });
+    expect(document.injector.get(Selection).ids()).toEqual([added.id]);
+    expect(choice()).toBeNull();
+    document.store.undo();
+    expect(document.store.model()).toBe(before);
+  });
+
+  it('moves through the kinds with the arrows', async () => {
+    const document = await open();
+    await connect('line', 'clock');
+    const press = (key: string) =>
+      globalThis.document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+
+    press('ArrowDown');
+    (globalThis.document.activeElement as HTMLButtonElement).click();
+    await settle();
+
+    expect(model(document).relations.at(-1)!.kind).toBe('dependency');
+  });
+
+  it('creates nothing when the choice is left with Escape or Cancel', async () => {
+    const document = await open();
+
+    await connect('line', 'clock');
+    choice()!
+      .querySelector('.kind')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+    await settle();
+    expect(choice()).toBeNull();
+
+    await connect('line', 'clock');
+    choice()!.querySelector<HTMLButtonElement>('.cancel')!.click();
+    await settle();
+    expect(choice()).toBeNull();
+    expect(document.store.canUndo()).toBe(false);
+  });
+
+  it('offers the choice for a line drawn with the keyboard from a class', async () => {
+    const document = await open();
+    expect(node('Line').querySelector('.cx-dot')).not.toBeNull();
+    document.injector.get(Selection).set(['line']);
+    await settle();
+
+    await press('c');
+    await press('Enter');
+
+    expect(choice()).not.toBeNull();
+    expect(document.store.canUndo()).toBe(false);
+  });
+
+  it('selects a relation and deletes it', async () => {
+    const document = await open();
+    const selection = document.injector.get(Selection);
+
+    selection.set(['reads']);
+    await settle();
+    expect(connection('reads').classList).toContain('f-selected');
+    await press('Delete');
+
+    expect(model(document).relations.map((r) => r.id)).toEqual(['has']);
+    expect(model(document).classes).toHaveLength(3);
+    document.store.undo();
+    expect(model(document).relations).toHaveLength(2);
+  });
+
+  it('moves an end of a relation to another class as one undo step', async () => {
+    const document = await open();
+    const before = model(document);
+
+    canvas().relinked.emit({ id: 'reads', sourceId: 'order', targetId: 'line' });
+    await settle();
+
+    expect(model(document).relations[1]).toMatchObject({ from: 'order', to: 'line' });
+    document.store.undo();
+    expect(document.store.model()).toBe(before);
+  });
+
+  it('marks a relation the document has a finding about', async () => {
+    await open(
+      parseClassDiagram(`${SAMPLE}  - id: self
+    kind: inheritance
+    from: clock
+    to: clock
+`),
+    );
+
+    expect(connection('self').getAttribute('data-severity')).toBe('error');
+    expect(connection('self').getAttribute('aria-label')).toMatch(
+      /^Inheritance from Clock to Clock, .+/,
+    );
+    expect(connection('has').getAttribute('data-severity')).toBeNull();
   });
 });

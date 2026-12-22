@@ -12,7 +12,9 @@ describe('renderSequenceDiagramMarkdown', () => {
   it('writes a page with the picture, the messages and the notes', () => {
     const page = renderSequenceDiagramMarkdown(parseSequenceDiagram(sample), options);
     expect(page).toMatch(/^# Place order\n\nA customer places an order/);
-    expect(page).toContain('\n![Place order](order.svg)\n');
+    expect(page).toContain(
+      '\n![Place order: 6 participants and 11 messages in 3 fragments.](order.svg)\n',
+    );
     expect(page).toContain('| 1 | Customer | Web shop | submit order | sync, activates |  |');
     expect(page).toContain(
       '| 8 | PlaceOrder | Web shop | subscribe(customer) | async |' +
@@ -27,7 +29,7 @@ describe('renderSequenceDiagramMarkdown', () => {
 
   it('says so when there is nothing to list', () => {
     expect(renderSequenceDiagramMarkdown(sequenceDiagramKind.create('A'), options)).toBe(
-      '# A\n\n![A](order.svg)\n\n## Messages\n\nNone.\n\n## Notes\n\nNone.\n',
+      '# A\n\n![A: An empty sequence diagram.](order.svg)\n\n## Messages\n\nNone.\n\n## Notes\n\nNone.\n',
     );
   });
 
@@ -51,7 +53,9 @@ describe('renderSequenceDiagramMarkdown', () => {
       { baseName: 'my order (v2)' },
     );
     expect(page).toContain(`# ${escaped}\n\n\\- not a list\n`);
-    expect(page).toContain(`![${escaped}](my%20order%20%28v2%29.svg)`);
+    expect(page).toContain(
+      `![${escaped}: 1 participant and 1 message in 1 fragment.](my%20order%20%28v2%29.svg)`,
+    );
     expect(page).toContain(`| 1 | ${escaped} | ${escaped} | ${escaped} | sync | opt: ${escaped} |`);
     expect(page).toContain(`| ${escaped} |  | ${escaped} |`);
   });

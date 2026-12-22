@@ -1,0 +1,195 @@
+/* After Ariadne's inspector (apps/web/src/app/editor/inspector.scss at 58d8016), in Helix tokens. */
+cx-inspector-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-content-border-color);
+  border-radius: var(--h-border-radius-xl);
+  box-shadow: var(--h-overlay-popover-shadow);
+  font-size: var(--h-font-size-sm);
+}
+
+cx-inspector-frame .header {
+  display: flex;
+  align-items: center;
+  gap: var(--h-space-3);
+  padding: var(--h-space-3) var(--h-space-3) var(--h-space-3) var(--h-space-4);
+}
+
+cx-inspector-frame .header:not(:last-child) {
+  border-bottom: 1px solid var(--h-content-border-color);
+}
+
+cx-inspector-frame .badge {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  color: var(--h-primary-color);
+  background: color-mix(in srgb, var(--h-primary-color) 12%, transparent);
+  border-radius: var(--h-border-radius-md);
+}
+
+cx-inspector-frame .heading {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+cx-inspector-frame .heading .kind {
+  color: var(--h-text-muted-color);
+  font-size: var(--h-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+cx-inspector-frame .heading h2 {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--h-font-size-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+cx-inspector-frame .content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--h-space-4);
+  min-height: 0;
+  padding: var(--h-space-4);
+  overflow-y: auto;
+}
+
+cx-inspector-frame .content p {
+  margin: 0;
+  color: var(--h-text-muted-color);
+}
+
+cx-inspector-frame .field {
+  display: grid;
+  gap: var(--h-space-1);
+  min-width: 0;
+}
+
+cx-inspector-frame .field > span {
+  color: var(--h-text-muted-color);
+  font-size: var(--h-font-size-xs);
+  font-weight: 600;
+}
+
+cx-inspector-frame .check {
+  display: flex;
+  align-items: center;
+  gap: var(--h-space-2);
+}
+
+cx-inspector-frame .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--h-space-3);
+}
+
+cx-inspector-frame :is(input:not([type='checkbox'], [type='color']), textarea, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: var(--h-space-2) var(--h-space-3);
+  color: var(--h-form-field-color);
+  background: var(--h-form-field-background);
+  border: 1px solid var(--h-form-field-border-color);
+  border-radius: var(--h-border-radius-md);
+  font: inherit;
+}
+
+cx-inspector-frame textarea {
+  resize: vertical;
+}
+
+cx-inspector-frame :is(input:not([type='color']), textarea, select):hover {
+  border-color: var(--h-primary-hover-color);
+}
+
+cx-inspector-frame :is(input:not([type='checkbox'], [type='color']), textarea, select):focus {
+  outline: none;
+  border-color: var(--h-primary-color);
+  box-shadow: 0 0 0 3px var(--h-highlight-background);
+}
+
+cx-inspector-frame input[aria-invalid='true'] {
+  border-color: var(--h-red-500);
+}
+
+cx-inspector-frame .content .error {
+  color: var(--h-red-500);
+  font-size: var(--h-font-size-xs);
+}
+
+cx-inspector-frame .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--h-space-1);
+}
+
+cx-inspector-frame .icon-button {
+  display: grid;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  place-items: center;
+  color: var(--h-text-muted-color);
+  background: transparent;
+  border: 0;
+  border-radius: var(--h-border-radius-md);
+  cursor: pointer;
+}
+
+cx-inspector-frame .icon-button:hover {
+  color: var(--h-text-color);
+  background: var(--h-surface-hover);
+}
+
+cx-inspector-frame button:focus-visible {
+  outline: 2px solid var(--h-primary-color);
+  outline-offset: 1px;
+}
+
+cx-inspector-frame .footer {
+  padding: var(--h-space-3) var(--h-space-4);
+  border-top: 1px solid var(--h-content-border-color);
+}
+
+cx-inspector-frame .ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--h-space-2);
+  padding: var(--h-space-1) var(--h-space-3);
+  color: var(--h-text-color);
+  background: transparent;
+  border: 1px solid var(--h-content-border-color);
+  border-radius: var(--h-border-radius-md);
+  font: inherit;
+  cursor: pointer;
+}
+
+cx-inspector-frame .ghost:hover {
+  background: var(--h-surface-hover);
+}
+
+cx-inspector-frame .ghost.danger {
+  color: var(--h-red-500);
+  border-color: color-mix(in srgb, var(--h-red-500) 30%, var(--h-content-border-color));
+}
+
+cx-inspector-frame .ghost.danger:hover {
+  background: color-mix(in srgb, var(--h-red-500) 8%, transparent);
+}

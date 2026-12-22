@@ -1,0 +1,32 @@
+/** Diagrams for the tests, one of each kind. */
+export const classes = `kind: class-diagram
+version: 1
+name: Shop
+packages:
+  - { id: sales, name: Sales }
+classes:
+  - id: order
+    name: Order
+    package: sales
+    attributes:
+      - { name: total, type: Money, visibility: '-' }
+  - { id: item, name: Item }
+relations:
+  - { id: has, kind: composition, from: order, to: item, label: holds }
+`;
+
+export const sequence = `kind: sequence-diagram
+version: 1
+name: Order
+participants:
+  - { id: client, name: Client, kind: actor }
+  - { id: shop, name: Shop, kind: participant }
+messages:
+  - { id: place, from: client, to: shop, kind: sync, text: place order }
+  - fragment: opt
+    label: in stock
+    messages:
+      - { id: done, from: shop, to: client, kind: reply, text: confirmed }
+notes:
+  - { on: shop, after: place, text: checks the stock }
+`;

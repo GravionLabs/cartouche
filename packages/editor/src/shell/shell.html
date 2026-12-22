@@ -68,27 +68,27 @@
           environmentInjector: document.injector
         "
       />
+      <aside class="inspector" aria-label="Inspector">
+        <ng-container
+          *ngComponentOutlet="
+            document.module.inspector;
+            injector: document.injector;
+            environmentInjector: document.injector
+          "
+        />
+      </aside>
       <cx-editor-toolbar
         [canvas]="canvasOf(document)"
         [store]="document.store"
         [commands]="document.commands"
       >
         <cx-lazy
-          [load]="problemsMenu"
+          [load]="toolbarMenus"
           [bindings]="menuBindings"
-          message="The problems could not be loaded."
+          message="The menus of the toolbar could not be loaded."
         />
       </cx-editor-toolbar>
     </div>
-    <aside class="inspector" aria-label="Inspector">
-      <ng-container
-        *ngComponentOutlet="
-          document.module.inspector;
-          injector: document.injector;
-          environmentInjector: document.injector
-        "
-      />
-    </aside>
     @if (source.open()) {
       <div
         class="resizer"

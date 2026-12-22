@@ -9,4 +9,4 @@ What the canvas cannot do yet is written in the source panel.
 
 1. [Getting started](getting-started.md): write a diagram, check it and run the editor.
 
-The fields of the files are described in the formats of [class diagrams](../specs/class-diagram-format.md) and [sequence diagrams](../specs/sequence-diagram-format.md).
+The fields of the files are described in the formats of [class diagrams](../specs/class-diagram-format.md) and [sequence diagrams](../specs/sequence-diagram-format.md). For APIs and tools a diagram can also be JSON; the editor opens it and saves YAML.

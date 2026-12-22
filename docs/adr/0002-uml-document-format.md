@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-22
 - Issues: #11, #2, #1
+- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Proposed): JSON as a second form for exchange
 
 ## Context
 
@@ -74,3 +75,9 @@ The full lists of fields are written with the models (#21, #34).
 - **Ignoring unknown fields.** Friendlier to older readers, but they would delete the new fields when saving.
 - **An existing text format such as Mermaid or PlantUML as the file.** Both leave the arrangement to their tool, and a change in the editor could not be written back without rewriting the user's text. Mermaid is an export.
 - **Keeping comments through the syntax tree of the YAML library.** Possible, but every edit would have to change the tree instead of the model, and the output would no longer be determined by the model alone.
+
+## Amendment: JSON for exchange (ADR 0005, after 1.0)
+
+- **Rule 1** holds for the files that people keep. A tool may write a copy of a document as JSON, named `*.uml.json`.
+- **Rules 3, 12 to 18** hold for JSON as for YAML: same model, same version, same reader.
+- **Rules 9 and 10.** The JSON copy has its own fixed form (ADR 0005). Saving in the editor always writes YAML: a JSON document that is opened and saved becomes a YAML file.

@@ -178,6 +178,7 @@ describe('Shell', () => {
     expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
       'Undo',
       'Redo',
+      'Grid: shown, normal',
       'Problems: No problems',
       'Zoom in',
       'Zoom out',

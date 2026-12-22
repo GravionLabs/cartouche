@@ -1,32 +1,40 @@
 <f-flow
   fDraggable
   [attr.aria-label]="label()"
-  [fCreateConnectionTrigger]="noNewConnection"
+  [fCreateConnectionTrigger]="startsAtDot"
+  [fConnectionWaypointsTrigger]="noWaypoints"
   [fDropToGroup]="false"
   (fFullRendered)="onRendered()"
   (fSelectionChange)="onSelectionChange($event)"
   (fMoveNodes)="onMove($event)"
+  (fCreateConnection)="onCreateConnection($event)"
+  (fReassignConnection)="onReassign($event)"
   (fDeleteSelected)="onDelete($event)"
 >
   <f-background>
-    <f-circle-pattern />
+    <f-circle-pattern [radius]="grid.gap()" />
   </f-background>
   <f-line-alignment />
   <f-selection-area />
   <f-canvas fZoom [fZoomMinimum]="0.05" [fZoomMaximum]="2">
-    @for (connection of connections(); track connection.id) {
+    <f-connection-for-create class="cx-draft" fType="segment" fBehavior="floating" [fRadius]="8" />
+    @for (connection of lines(); track connection.id) {
       <f-connection
         [fConnectionId]="connection.id"
-        [fSourceId]="connection.sourceId"
-        [fTargetId]="connection.targetId"
-        [fBehavior]="connection.route ? fixed : floating"
-        [fType]="types[connection.route ?? 'straight']"
+        [fSourceId]="connection.source"
+        [fTargetId]="connection.target"
+        [fBehavior]="connection.behavior"
+        [fType]="connection.type"
         [fOffset]="connection.offset ?? 12"
-        [fRadius]="6"
-        [fSourceSide]="connection.sides?.source ?? 'default'"
-        [fTargetSide]="connection.sides?.target ?? 'default'"
-        [fSelectionDisabled]="!!connection.route"
+        [fRadius]="connection.radius"
+        [fSourceSide]="connection.sourceSide"
+        [fTargetSide]="connection.targetSide"
+        [fSelectionDisabled]="connection.unselectable"
+        [fReassignableStart]="!!connection.path"
+        [fReassignDisabled]="!connection.path"
         [class.cx-dashed]="connection.dashed"
+        [class.cx-routed]="connection.path"
+        [attr.aria-label]="labelOf(connection)"
         [attr.data-severity]="severityOf(connection.id)"
       >
         @if (connection.arrow; as arrow) {
@@ -42,6 +50,50 @@
             <path [class]="'cx-arrow-' + arrow" d="M1 1 L11 6 L1 11" />
           </svg>
         }
+        @if (connection.start; as marker) {
+          <svg
+            fMarker
+            type="f-connection-marker-start-all-states"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            class="cx-marker"
+            [class]="'cx-marker-' + marker.fill"
+            [attr.data-marker]="marker.name"
+            [width]="marker.width"
+            [height]="marker.height"
+            [refX]="marker.refX"
+            [refY]="marker.refY"
+            [attr.viewBox]="'0 0 ' + marker.width + ' ' + marker.height"
+          >
+            <path [attr.d]="marker.path" />
+          </svg>
+        }
+        @if (connection.finish; as marker) {
+          <svg
+            fMarker
+            type="f-connection-marker-end-all-states"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            class="cx-marker"
+            [class]="'cx-marker-' + marker.fill"
+            [attr.data-marker]="marker.name"
+            [width]="marker.width"
+            [height]="marker.height"
+            [refX]="marker.refX"
+            [refY]="marker.refY"
+            [attr.viewBox]="'0 0 ' + marker.width + ' ' + marker.height"
+          >
+            <path [attr.d]="marker.path" />
+          </svg>
+        }
+        @if (connection.waypoints; as waypoints) {
+          <f-connection-waypoints [waypoints]="waypoints" [visibility]="false" />
+        }
+        @for (text of connection.texts; track text.key) {
+          <span class="cx-line-place" fConnectionContent [position]="text.position">
+            <span class="cx-line-text" [style.transform]="text.transform">{{ text.text }}</span>
+          </span>
+        }
       </f-connection>
     }
     @for (group of groups(); track group.id) {
@@ -54,8 +106,10 @@
         (pointercancel)="pointerOnGroup = false"
         (focus)="onGroupFocus(group.id)"
         [fGroupId]="group.id"
+        [fGroupParentId]="group.parentId"
         [fGroupPosition]="group.position"
         [fGroupSize]="group.size"
+        [fGroupDraggingDisabled]="group.draggable === false"
         [attr.aria-label]="labelOf(group)"
         [attr.data-severity]="severityOf(group.id)"
       >
@@ -109,6 +163,26 @@
       >
         @if (nodeTemplate(); as content) {
           <ng-container *ngTemplateOutlet="content.template; context: { $implicit: node }" />
+        }
+        @for (anchor of anchors().get(node.id); track anchor.id) {
+          <span
+            class="cx-anchor"
+            fConnector
+            [fConnectorType]="anchor.type"
+            [fConnectorId]="anchor.id"
+            [style.left.px]="anchor.x"
+            [style.top.px]="anchor.y"
+            aria-hidden="true"
+          ></span>
+        }
+        @if (connectable()) {
+          <span
+            class="cx-dot"
+            fConnector
+            fConnectorType="source"
+            [fConnectorId]="dotId(node.id)"
+            aria-hidden="true"
+          ></span>
         }
       </div>
     }

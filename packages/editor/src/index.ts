@@ -4,10 +4,15 @@ export type { CanvasGroupContext, CanvasNodeContext } from './canvas/canvas-node
 export type {
   CanvasConnection,
   CanvasGroup,
+  CanvasLink,
+  CanvasMarker,
   CanvasMove,
   CanvasNode,
+  CanvasPoint,
   CanvasPort,
+  CanvasRelink,
   CanvasSide,
+  CanvasText,
 } from './canvas/canvas-model';
 export {
   DocumentRegistry,
@@ -24,6 +29,7 @@ export {
   type DiagramSample,
   type CommandContribution,
   type CommandGroup,
+  type LayoutContribution,
 } from './documents/editor-kind';
 export { DocumentFindings, type ElementMark } from './documents/findings';
 export { DocumentView, Selection, type Viewport } from './documents/view-state';
@@ -41,7 +47,7 @@ export {
   type ThemeName,
 } from './theme/theme';
 export { DocumentTabs } from './shell/document-tabs';
-export { PNG_SCALE, SVG_TO_PNG, type SvgToPng } from './shell/png';
+export { SVG_TO_PNG, type Png, type SvgToPng } from './shell/png';
 export { FileActions, NewDocuments } from './shell/file-actions';
 export { Icon, type IconName } from './shell/icon';
 export { LazyPart } from './shell/lazy-part';

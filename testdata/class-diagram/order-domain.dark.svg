@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1412" height="608" viewBox="16 16 1412 608" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img">
-<title>Order domain</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1412" height="608" viewBox="16 16 1412 608" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Order domain</title>
+<desc id="desc">Orders and their payment, in three layers. 7 classes and 6 relations in 3 packages.</desc>
 <defs>
 <marker id="uml-triangle" viewBox="0 0 16 14" refX="15" refY="7" markerWidth="16" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L15 7 L1 13 Z" fill="#202127" stroke="#98989f" stroke-width="1.5"/></marker>
 <marker id="uml-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#98989f" stroke-width="1.5"/></marker>
