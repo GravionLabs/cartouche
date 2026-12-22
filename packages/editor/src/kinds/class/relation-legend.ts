@@ -36,7 +36,8 @@ import { RELATION_KIND_TEXTS } from './relation-kinds';
   styles: `
     :host {
       position: absolute;
-      top: var(--h-space-4);
+      /* Below the card with the name of the diagram, where the editor shows one. */
+      top: calc(var(--cx-top-left-taken, 0px) + var(--h-space-4));
       left: var(--h-space-4);
       font-size: var(--h-font-size-xs);
       color: var(--h-text-color);

@@ -21,6 +21,7 @@ import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
 import type { CanvasMove } from '../../canvas/canvas-model';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
@@ -67,7 +68,7 @@ const RENAME = shortcutById('rename')!;
 /** The canvas of a sequence diagram: frames, heads with their lifelines, messages and notes. */
 @Component({
   selector: 'cx-sequence-canvas',
-  imports: [Canvas, CanvasGroupTemplate, CanvasNodeTemplate, HxButton],
+  imports: [Canvas, CanvasGroupTemplate, CanvasNodeTemplate, CoversCanvas, HxButton],
   templateUrl: './sequence-canvas.html',
   styleUrl: './sequence-canvas.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

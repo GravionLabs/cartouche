@@ -194,6 +194,8 @@
 
 .actions {
   position: absolute;
+  /* Over the card with the name of the diagram, where the canvas is narrow. */
+  z-index: 1;
   top: var(--h-space-3);
   left: 50%;
   transform: translateX(-50%);
@@ -235,8 +237,9 @@
   color: var(--h-text-color);
 }
 
-/* At the left: the panel of the inspector floats at the right. */
+/* At the left, as the panel of the inspector floats at the right, and below the diagram details. */
 .new-message {
+  top: calc(var(--cx-top-left-taken, 0px) + var(--h-space-3));
   left: var(--h-space-3);
   transform: none;
 }

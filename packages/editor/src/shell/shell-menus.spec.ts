@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { FCanvasComponent } from '@foblex/flow';
 import { DocumentRegistry } from '../documents/document-registry';
+import { DocumentFindings } from '../documents/findings';
 import { provideEditorKinds } from '../documents/editor-kind';
 import { boxEditor, boxKind, type Boxes } from '../documents/testing-kind';
 import { Selection } from '../documents/view-state';
@@ -162,11 +163,24 @@ describe('Shell menus', () => {
       canvas.transform.scaledPosition = { x: 0, y: 0 };
       canvas.transform.scale = 1;
 
+      // jsdom gives nothing a size.
+      vi.spyOn(element.querySelector('cx-canvas')!, 'getBoundingClientRect').mockReturnValue(
+        DOMRect.fromRect({ width: 1000, height: 600 }),
+      );
+      const { store, injector } = registry.active()!;
+      const id = injector.get(DocumentFindings).all()[0]!.elementId!;
+      const box = store.kind.layout(store.model()).elements.get(id)!;
+
       await click('[data-action=problems]');
       await click('.finding');
 
-      // jsdom gives the canvas no size, so the box is larger and its corner lands at the origin.
-      expect(canvas.transform.position).toEqual({ x: -200, y: 0 });
+      expect(injector.get(Selection).ids()).toEqual([id]);
+      await vi.waitFor(() =>
+        expect(canvas.transform.position).toEqual({
+          x: (1000 - box.width) / 2 - box.x,
+          y: (600 - box.height) / 2 - box.y,
+        }),
+      );
     });
 
     it('closes the list with Escape', async () => {

@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { CanvasControls } from '../canvas/canvas-controls';
 import { Icon } from '../shell/icon';
+import { commitOnFileKey, commitOnPressElsewhere } from './commit-fields';
 
 // Material Icons (Apache 2.0): "expand_more", "expand_less" and "delete".
 const EXPAND = 'M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z';
@@ -100,23 +101,14 @@ export class InspectorFrame {
   constructor() {
     const controls = inject(CanvasControls, { optional: true });
     controls?.cover(this.element.nativeElement);
-    // Before the canvas, which keeps the focus where it is, changes the selection.
-    const leave = (event: Event) => {
-      const host = this.element.nativeElement;
-      if (host.contains(event.target as Node)) return;
-      const focused = this.document.activeElement as HTMLElement | null;
-      if (focused && host.contains(focused)) focused.blur();
-    };
-    this.document.addEventListener('pointerdown', leave, true);
+    const release = commitOnPressElsewhere(this.document, this.element.nativeElement);
     inject(DestroyRef).onDestroy(() => {
-      this.document.removeEventListener('pointerdown', leave, true);
+      release();
       controls?.uncover(this.element.nativeElement);
     });
   }
 
   protected onKey(event: KeyboardEvent): void {
-    const key = event.key.toLowerCase();
-    if (!(event.ctrlKey || event.metaKey) || (key !== 's' && key !== 'o')) return;
-    event.target?.dispatchEvent(new Event('change', { bubbles: true }));
+    commitOnFileKey(event);
   }
 }

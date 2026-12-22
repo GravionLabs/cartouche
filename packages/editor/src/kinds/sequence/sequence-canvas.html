@@ -174,6 +174,7 @@
 @if (draft(); as link) {
   <form
     class="actions new-message"
+    cxCoversCanvas
     aria-label="New message"
     (submit)="$event.preventDefault(); confirm(text.value)"
   >
@@ -207,7 +208,7 @@
     <button hx-button size="small" type="button" data-cancel (click)="cancel()">Cancel</button>
   </form>
 } @else if (actions(); as offered) {
-  <div class="actions" role="toolbar" aria-label="Fragments and notes">
+  <div class="actions" cxCoversCanvas role="toolbar" aria-label="Fragments and notes">
     @if (offered.wrap) {
       <span class="caption">Put into</span>
       @for (kind of fragmentKinds; track kind) {

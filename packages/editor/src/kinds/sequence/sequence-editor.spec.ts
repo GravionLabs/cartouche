@@ -7,6 +7,7 @@ import {
   type SequenceDiagram,
 } from '@gravionlabs/cartouche-uml';
 import { Canvas } from '../../canvas/canvas';
+import { CanvasControls } from '../../canvas/canvas-controls';
 import type { OpenDocument } from '../../documents/document-registry';
 import { DocumentRegistry } from '../../documents/document-registry';
 import type { DocumentStore } from '../../documents/document-store';
@@ -173,6 +174,32 @@ describe('sequence diagram editor', () => {
     expect(store.canUndo()).toBe(false);
     expect(canvas().nodes()[0]!.position).toEqual(before);
     expect(canvas().nodes()[0]!.position).not.toBe(before);
+  });
+
+  it('tells the canvas what floats over it, as long as it is there', async () => {
+    await show();
+    const controls = open.injector.get(CanvasControls);
+    const panels = () => [...controls['panels']];
+    const minimap = element.querySelector('f-minimap')!;
+    expect(panels()).toContain(minimap);
+
+    open.injector.get(Selection).set(['first']);
+    await fixture.whenStable();
+    const actions = element.querySelector('.actions')!;
+    expect(panels()).toContain(actions);
+
+    open.injector.get(Selection).clear();
+    await fixture.whenStable();
+    expect(panels()).not.toContain(actions);
+
+    await click('.plus');
+    const form = element.querySelector('.new-message')!;
+    expect(panels()).toContain(form);
+    await click('[data-cancel]');
+    expect(panels()).not.toContain(form);
+
+    fixture.destroy();
+    expect(panels()).not.toContain(minimap);
   });
 
   it('deletes the selection with the toolbar, as one undo step', async () => {
@@ -526,7 +553,7 @@ describe('sequence diagram editor', () => {
     }
     expect(reached).not.toHaveBeenCalled();
 
-    touch('.head');
+    touch('cx-sequence-canvas .head');
     expect(reached).toHaveBeenCalledOnce();
   });
 

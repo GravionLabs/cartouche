@@ -46,6 +46,22 @@ export interface DiagramEditorModule<T = unknown> {
    * leaves it out. Called as `commands` is.
    */
   layout?(): LayoutContribution;
+  /**
+   * The name and description of a document, for the card over the canvas; a kind without leaves it
+   * out. Called as `commands` is.
+   */
+  details?(): DetailsContribution;
+}
+
+/** The name and description of one document. Each call that changes one is one undo step. */
+export interface DetailsContribution {
+  readonly name: Signal<string>;
+  /** Empty when there is none. */
+  readonly description: Signal<string>;
+  /** An empty name changes nothing. */
+  setName(name: string): void;
+  /** An empty text removes the description. */
+  setDescription(description: string): void;
 }
 
 /** The direction and spacing of one document. Each call that changes it is one undo step. */
