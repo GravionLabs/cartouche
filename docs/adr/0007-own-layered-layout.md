@@ -1,4 +1,4 @@
-# ADR 0006: The layered layout is our own, rewritten from dagre
+# ADR 0007: The layered layout is our own, rewritten from dagre
 
 - Status: Proposed
 - Date: 2026-12-22
