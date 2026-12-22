@@ -33,6 +33,8 @@ interface State {
   readonly model: unknown;
   /** The model as last saved. Models are immutable, so identity means unchanged. */
   readonly saved: unknown;
+  /** Its file was deleted, and it was not written or read since. */
+  readonly missing: boolean;
   readonly past: readonly unknown[];
   readonly future: readonly unknown[];
   readonly error: string | null;
@@ -66,6 +68,7 @@ export class DocumentStore<T = unknown> {
     name: this.init.name,
     model: this.init.model,
     saved: this.init.unsaved ? NOT_SAVED : this.init.model,
+    missing: false,
     past: [],
     future: [],
     error: null,
@@ -104,7 +107,10 @@ export class DocumentStore<T = unknown> {
    * {@link takeOver} does.
    */
   readonly locked = computed(() => this.locks() > 0);
-  readonly dirty = computed(() => this.state.model() !== this.state.saved());
+  /** Whether the model differs from what was last saved or read: the changes made here. */
+  readonly edited = computed(() => this.state.model() !== this.state.saved());
+  /** Whether closing would lose something: changes made here, or the file is gone. */
+  readonly dirty = computed(() => this.edited() || this.state.missing());
   readonly canUndo = computed(() => !this.locked() && this.state.past().length > 0);
   readonly canRedo = computed(() => !this.locked() && this.state.future().length > 0);
 
@@ -224,12 +230,14 @@ export class DocumentStore<T = unknown> {
    * model by now.
    */
   markSaved(model: T, name: string = this.name(), file: FileRef | null = this.file()): void {
-    patchState(this.state, { saved: model, name, file, error: null });
+    patchState(this.state, { saved: model, missing: false, name, file, error: null });
   }
 
-  /** The model is no longer saved anywhere, e.g. its file was deleted. */
-  markUnsaved(): void {
-    patchState(this.state, { saved: NOT_SAVED });
+  /**
+   * The file of the document was deleted: it counts as unsaved, but that is no change made here.
+   */
+  markMissing(): void {
+    patchState(this.state, { missing: true });
   }
 
   setError(error: string | null): void {

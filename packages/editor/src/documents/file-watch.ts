@@ -61,16 +61,19 @@ export class FileWatch {
 
   /**
    * Replaces the model by that of the file, as one undo step. What is selected and still there stays
-   * selected. A file that cannot be read changes nothing, and the question stays.
+   * selected. A file that cannot be read changes nothing, and the question stays; so does a model
+   * edited while the file was read. A change reported meanwhile is handled afterwards.
    */
   async reload(document: OpenDocument): Promise<void> {
     const { id, store } = document;
     const watched = this.watched.get(id);
     if (!watched) return;
+    const before = store.model();
+    const reports = watched.reports;
     try {
       const { ref, content } = await this.host.read(watched.ref);
-      // Saved or closed meanwhile.
-      if (this.watched.get(id) !== watched) return;
+      // Saved or closed meanwhile, or edited: the user was not asked about losing that edit.
+      if (this.watched.get(id) !== watched || store.model() !== before) return;
       const { model, notes } = store.kind.parse(content);
       if (store.kind.serialize(model) !== store.kind.serialize(store.model())) {
         store.takeOver(model);
@@ -79,6 +82,12 @@ export class FileWatch {
       store.markSaved(store.model(), ref.name, ref);
       store.setNotice(notes.length > 0 ? notes.join(' ') : null);
       this.settle(id, null);
+      // What was read may be older than what was reported meanwhile. The new ref is watched at
+      // once, so that the change is not dropped with the old one.
+      if (watched.reports !== reports) {
+        this.follow(document, ref);
+        await this.report(document, this.watched.get(id)!);
+      }
     } catch (error) {
       console.error(error);
       const reason = error instanceof Error ? error.message : String(error);
@@ -121,7 +130,7 @@ export class FileWatch {
     if (this.watched.get(id) !== watched || watched.reports !== report) return;
     watched.gone = gone;
     if (gone) {
-      store.markUnsaved();
+      store.markMissing();
       this.settle(id, 'deleted');
     } else if (file && file.content === store.kind.serialize(store.model())) {
       // The file says what the document says: there is nothing to ask.
