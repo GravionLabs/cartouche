@@ -72,6 +72,10 @@ describe('the JSON Schema of sequence diagrams', () => {
     ['a message', withMessage({ text: '', activate: false })],
     ['a fragment without messages', withFragment({ label: '' })],
     ['nested fragments', withFragment({ else: [{ messages: [{ fragment: 'par' }] }] })],
+    [
+      'a critical with options',
+      withFragment({ fragment: 'critical', else: [{ label: 'timeout' }] }),
+    ],
     ['a note', withNote({ after: '' })],
   ])('and the reader both accept %s', (_what, document) => {
     expect(validate(document)).toBe(true);

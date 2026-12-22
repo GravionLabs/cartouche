@@ -26,7 +26,7 @@ In the inspector a message has a kind (synchronous, asynchronous, reply, create 
 
 ## Fragments and notes
 
-Select messages that follow each other, then pick **alt**, **opt**, **loop**, **par** or **break** after **Put into**. Select a fragment to change its operator or condition, to add further branches, or to **Dissolve fragment**, which keeps its messages.
+Select messages that follow each other, then pick **alt**, **opt**, **loop**, **par**, **break** or **critical** after **Put into**. Select a fragment to change its operator or condition, to add further branches, or to **Dissolve fragment**, which keeps its messages. The first branch of a **critical** fragment is what has to happen; its further branches are its options.
 
 To add a note, select one participant or message, type the text and press **Add note**.
 

@@ -65,6 +65,22 @@ describe('serializeSequenceDiagram', () => {
     expect(serializeSequenceDiagram(parseSequenceDiagram(written))).toBe(written);
   });
 
+  it('reads and writes a critical, its options under `else`', () => {
+    const written =
+      'kind: sequence-diagram\nversion: 1\nname: A\nmessages:\n' +
+      '  - fragment: critical\n    label: connect\n    else:\n      - label: timeout\n';
+    const read = parseSequenceDiagram(written);
+    expect(read.messages).toStrictEqual([
+      {
+        fragment: 'critical',
+        label: 'connect',
+        messages: [],
+        else: [{ label: 'timeout', messages: [] }],
+      },
+    ]);
+    expect(serializeSequenceDiagram(read)).toBe(written);
+  });
+
   it.each(['true', 'a: b', '# comment', ' spaced ', 'two\nlines', ' \n', 'é 😀'])(
     'keeps the text %j',
     (text) => {

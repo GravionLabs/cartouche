@@ -196,6 +196,17 @@ describe('validateSequenceDiagram', () => {
     expect(codes(destroy, msg('a', 'b'))).toEqual(['destroyed-participant']);
   });
 
+  it('runs the first branch of a critical before each of its options', () => {
+    const call = fragment('critical', [msg('a', 'b', 'sync')], [msg('b', 'a', 'reply')]);
+    expect(codes(call)).toEqual([]);
+    const gone = fragment('critical', [msg('a', 'b', 'destroy')], [msg('a', 'b')]);
+    expect(codes(gone)).toEqual(['destroyed-participant']);
+    // The options exclude each other, and what follows may come after any of them.
+    const options = fragment('critical', [], [msg('a', 'b', 'destroy')], [msg('a', 'b')]);
+    expect(codes(options)).toEqual([]);
+    expect(codes(options, msg('a', 'b'))).toEqual(['destroyed-participant']);
+  });
+
   it('keeps what a break did away from what follows', () => {
     expect(codes(fragment('break', [msg('a', 'b', 'destroy')]), msg('a', 'b'))).toEqual([]);
     expect(codes(fragment('break', [msg('a', 'b', 'sync')]), msg('b', 'a', 'reply'))).toEqual([

@@ -98,6 +98,29 @@ describe('renderSequenceDiagramMermaid', () => {
     await read(text);
   });
 
+  it('writes a critical with an option for each further branch', async () => {
+    const text = renderSequenceDiagramMermaid({
+      ...two(),
+      messages: [
+        {
+          fragment: 'critical',
+          label: 'connect',
+          messages: [{ id: '1', from: 'a', to: 'b', kind: 'sync' }],
+          else: [
+            { label: 'timeout', messages: [{ id: '2', from: 'b', to: 'a', kind: 'reply' }] },
+            { messages: [] },
+          ],
+        },
+      ],
+    });
+    expect(text).toContain('  critical connect\n    p0->>p1:\n  option timeout\n');
+    expect(text).toContain('  option\n  end\n');
+    const { statements } = await read(text);
+    expect(count(statements, 'CRITICAL_START')).toBe(1);
+    expect(count(statements, 'CRITICAL_OPTION')).toBe(2);
+    expect(count(statements, 'CRITICAL_END')).toBe(1);
+  });
+
   it('ends each activation once, also when both branches reply or none does', async () => {
     const reply = (id: string) => ({ id, from: 'b', to: 'a', kind: 'reply' as const });
     const call = { from: 'a', to: 'b', kind: 'sync' as const, activate: true };

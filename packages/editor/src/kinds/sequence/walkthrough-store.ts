@@ -4,7 +4,7 @@ import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import type { Reached } from './scene';
 
-/** A chosen branch, and how many messages come before its `alt`. */
+/** A chosen branch, and how many messages come before the choice. */
 interface Chosen {
   readonly branch: number;
   readonly at: number;
@@ -13,13 +13,13 @@ interface Chosen {
 interface State {
   /** The index of the current step; -1 before the first one. */
   readonly position: number;
-  /** By the element id of the `alt`. */
+  /** By the element id of the `alt` or `critical`. */
   readonly choices: ReadonlyMap<string, Chosen>;
 }
 
 /**
  * The walkthrough of one document. While it runs the document is locked, so nothing is edited and
- * the file does not change; a change from outside the editor ends it. A choice holds as long as the reader is behind its `alt`: going back
+ * the file does not change; a change from outside the editor ends it. A choice holds as long as the reader is behind the choice: going back
  * before it asks again.
  */
 @Injectable()
@@ -59,7 +59,7 @@ export class WalkthroughStore {
 
   readonly position = computed(() => this.state()?.position ?? -1);
   readonly current = computed(() => this.walk().steps[this.position()]);
-  /** The choice to make now: at the last step before an `alt`. */
+  /** The choice to make now: at the last step before it. */
   readonly choice = computed(() => {
     const { steps, choice } = this.walk();
     return this.position() === steps.length - 1 ? choice : undefined;
@@ -113,7 +113,7 @@ export class WalkthroughStore {
     this.state.update((state) => state && { ...state, position });
   }
 
-  /** Takes a branch of the `alt` that follows and goes to its first message. */
+  /** Takes a branch of the choice that follows and goes to its first message. */
   choose(branch: number): void {
     const choice = this.choice();
     const state = this.state();
@@ -124,7 +124,7 @@ export class WalkthroughStore {
     this.next();
   }
 
-  /** Forgets the choices of each `alt` that is then ahead. */
+  /** Forgets each choice that is then ahead. */
   private move(position: number): void {
     this.state.update(
       (state) =>

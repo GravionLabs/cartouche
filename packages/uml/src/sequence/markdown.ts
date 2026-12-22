@@ -42,8 +42,9 @@ export function renderSequenceDiagramMarkdown(
       const frame = (word: string, label: string | undefined) =>
         label ? `${word}: ${escape(label)}` : word;
       walk(item.messages, [...within, frame(item.fragment, item.label)]);
+      const further = item.fragment === 'critical' ? 'option' : 'else';
       for (const branch of item.else ?? []) {
-        walk(branch.messages, [...within, frame(`${item.fragment} else`, branch.label)]);
+        walk(branch.messages, [...within, frame(`${item.fragment} ${further}`, branch.label)]);
       }
     }
   };

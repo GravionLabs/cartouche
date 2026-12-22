@@ -131,8 +131,15 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
         for (const branch of branches) walk(branch.messages, branch.path, state);
         return;
       }
-      // Any other branches exclude each other: each starts from the state before the fragment.
-      const after = branches.map((branch) => {
+      // Any other branches exclude each other: each starts from the state before the fragment. The
+      // first branch of a `critical` always runs, and its options start from the state after it.
+      let excluding = branches;
+      if (item.fragment === 'critical') {
+        const [first, ...options] = branches;
+        walk(first!.messages, first!.path, state);
+        excluding = options;
+      }
+      const after = excluding.map((branch) => {
         const own = copy(state);
         walk(branch.messages, branch.path, own);
         return own;

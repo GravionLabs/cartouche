@@ -23,11 +23,18 @@ export interface WalkStep {
   readonly fragments: readonly WalkContext[];
 }
 
-/** An `alt` with several branches, of which the reader has to choose one to go on. */
+/**
+ * An `alt` with several branches, of which the reader has to choose one to go on, or a `critical`
+ * with options, of which the reader takes one or none.
+ */
 export interface WalkChoice {
+  readonly fragment: 'alt' | 'critical';
   /** The element id of the fragment. */
   readonly elementId: string;
-  /** The conditions of its branches, in their order. */
+  /**
+   * The conditions of its branches, in their order. The first branch of a `critical` has been gone
+   * through already: to choose it is to go on without an option.
+   */
   readonly branches: readonly (string | undefined)[];
 }
 
@@ -41,7 +48,8 @@ export interface Walk {
  * The messages in the order a reader goes through them. Every fragment is entered where it stands,
  * with all its branches, and a `loop` runs once. Only of an `alt` with several branches one is
  * taken: the one `choices` names by the element id of the fragment. Without it the walk stops
- * there. What is not drawn, such as a message to an unknown participant, is left out.
+ * there. The first branch of a `critical` is always gone through; if it has options, `choices`
+ * names one of them in the same way, or 0 for none. What is not drawn, such as a message to an unknown participant, is left out.
  */
 export function walkSequenceDiagram(
   diagram: SequenceDiagram,
@@ -76,22 +84,24 @@ export function walkSequenceDiagram(
           at: [...path, 'else', b, 'messages'],
         })),
       ];
-      let taken = branches;
-      if (item.fragment === 'alt' && branches.length > 1) {
-        const elementId = names.get(formatPath(path))!;
-        const branch = branches[choices.get(elementId) ?? -1];
-        if (!branch) {
-          choice = { elementId, branches: branches.map(({ label }) => label) };
-          return false;
-        }
-        taken = [branch];
-      }
-      return taken.every((branch) =>
+      const enter = (branch: (typeof branches)[number]) =>
         walk(branch.messages, branch.at, [
           ...fragments,
           { fragment: item.fragment, label: branch.label },
-        ]),
-      );
+        ]);
+      const kind = item.fragment;
+      if ((kind !== 'alt' && kind !== 'critical') || branches.length === 1) {
+        return branches.every(enter);
+      }
+      if (kind === 'critical' && !enter(branches[0]!)) return false;
+      const elementId = names.get(formatPath(path))!;
+      const chosen = choices.get(elementId) ?? -1;
+      const branch = branches[chosen];
+      if (!branch) {
+        choice = { fragment: kind, elementId, branches: branches.map(({ label }) => label) };
+        return false;
+      }
+      return (kind === 'critical' && chosen === 0) || enter(branch);
     });
 
   walk(diagram.messages, ['messages'], []);
