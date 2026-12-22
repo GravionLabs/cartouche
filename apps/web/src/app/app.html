@@ -7,19 +7,16 @@
       </div>
       <cx-file-actions />
     </div>
-    <button
-      class="theme"
-      slot="end"
-      hx-button
-      type="button"
-      variant="text"
-      severity="secondary"
-      [attr.title]="'Switch to the ' + next().label.toLowerCase()"
-      (click)="switchTheme()"
-    >
-      <cx-icon [name]="next().icon" />
-      {{ next().label }}
-    </button>
+    <div class="theme" slot="end">
+      <cx-icon [name]="icon()" />
+      <select #select aria-label="Theme" (change)="chooseTheme(select.value)">
+        @for (choice of choices; track choice.value) {
+          <option [value]="choice.value" [selected]="choice.value === theme.choice()">
+            {{ choice.label }}
+          </option>
+        }
+      </select>
+    </div>
   </hx-app-toolbar>
   <router-outlet />
 </hx-app-shell>

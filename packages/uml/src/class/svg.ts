@@ -1,21 +1,22 @@
 import type { Point, Rect, Size, SvgOptions } from '@gravionlabs/cartouche-format';
 import {
   distance,
-  escapeXml,
   num,
   roundedPath,
   textElement,
+  textLines,
   type TextStyle,
   toward,
 } from '../svg/markup';
+import { MARGIN, svgDocument } from '../svg/document';
+import { markerAttribute } from '../svg/markers';
 import { type Ends, orthogonal } from '../svg/orthogonal';
-import { accentColor, FONT, type SvgTheme, THEMES } from '../svg/theme';
+import { accentColor, type SvgTheme, THEMES } from '../svg/theme';
 import { layoutClassDiagram } from './layout';
 import { CLASS_MARKERS, classMarkerDefs, CLASS_RELATION_STYLES } from './markers';
 import type { Class, ClassDiagram, Package, Relation } from './model';
 import { CARD, classCompartments, textSize } from './size';
 
-const MARGIN = 24;
 const RADIUS = 6;
 const CORNER = 8;
 const ACCENT = 3;
@@ -83,21 +84,18 @@ export function renderClassDiagramSvg(diagram: ClassDiagram, options: SvgOptions
   ];
   const view = viewOf(drawn.map(({ box }) => box));
 
-  return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${num(view.width)}" height="${num(view.height)}" viewBox="${num(view.x)} ${num(view.y)} ${num(view.width)} ${num(view.height)}" font-family="${escapeXml(FONT)}" role="img">`,
-    `<title>${escapeXml(diagram.name)}</title>`,
-    '<defs>',
+  return svgDocument(
+    diagram.name,
+    view,
+    theme,
     classMarkerDefs(prefix, { line: theme.muted, hollow: theme.card }),
-    '</defs>',
-    `<rect x="${num(view.x)}" y="${num(view.y)}" width="${num(view.width)}" height="${num(view.height)}" fill="${theme.background}"/>`,
-    ...drawn.map(({ svg }) => svg),
-    '</svg>',
-    '',
-  ].join('\n');
+    drawn.map(({ svg }) => svg),
+  );
 }
 
+/** What the boxes take together; without any, nothing within the margin. */
 function viewOf(boxes: readonly Rect[]): Rect {
-  if (boxes.length === 0) return { x: 0, y: 0, width: 2 * MARGIN, height: 2 * MARGIN };
+  if (boxes.length === 0) return { x: MARGIN, y: MARGIN, width: 0, height: 0 };
   let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const { x, y, width, height } of boxes) {
     left = Math.min(left, x);
@@ -105,12 +103,7 @@ function viewOf(boxes: readonly Rect[]): Rect {
     right = Math.max(right, x + width);
     bottom = Math.max(bottom, y + height);
   }
-  return {
-    x: left - MARGIN,
-    y: top - MARGIN,
-    width: right - left + 2 * MARGIN,
-    height: bottom - top + 2 * MARGIN,
-  };
+  return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
 /** The text cut to a width, as `text-overflow: ellipsis` does. */
@@ -186,14 +179,12 @@ function relationLine(
   prefix: string,
 ): Drawn {
   const { start, end, dashed } = CLASS_RELATION_STYLES[kind];
-  const marker = (place: 'start' | 'end', name: string | undefined) =>
-    name ? ` marker-${place}="url(#${escapeXml(prefix)}uml-${name})"` : '';
   const xs = points.map(({ x }) => x);
   const ys = points.map(({ y }) => y);
   return {
     svg:
       `<path d="${roundedPath(points, CORNER)}" fill="none" stroke="${theme.muted}" stroke-width="1.5"` +
-      `${dashed ? ' stroke-dasharray="6 4"' : ''}${marker('start', start)}${marker('end', end)}/>`,
+      `${dashed ? ' stroke-dasharray="6 4"' : ''}${markerAttribute('start', start, prefix)}${markerAttribute('end', end, prefix)}/>`,
     box: {
       x: Math.min(...xs),
       y: Math.min(...ys),
@@ -323,15 +314,13 @@ function relationTexts(
         : freeOf(placesAround(middle, size), taken, segments);
     taken.push(place.box);
     const { box } = place;
-    const rows = label.split('\n').map((row, index) =>
-      textElement(row, place.x, box.y + (index + 0.5) * CARD.line, {
-        size: 12,
-        fill: theme.text,
-        anchor: 'middle',
-      }),
-    );
+    const rows = textLines(label, place.x, box.y, CARD.line, {
+      size: 12,
+      fill: theme.text,
+      anchor: 'middle',
+    });
     texts.push({
-      svg: `<g><rect x="${num(box.x)}" y="${num(box.y)}" width="${num(box.width)}" height="${num(box.height)}" rx="4" fill="${theme.background}"/>${rows.join('')}</g>`,
+      svg: `<g><rect x="${num(box.x)}" y="${num(box.y)}" width="${num(box.width)}" height="${num(box.height)}" rx="4" fill="${theme.background}"/>${rows}</g>`,
       box,
     });
   }

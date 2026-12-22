@@ -273,10 +273,16 @@ importers:
       '@dagrejs/dagre':
         specifier: ^3.1.5
         version: 3.1.5
+      '@resvg/resvg-wasm':
+        specifier: ~2.6.2
+        version: 2.6.2
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
     devDependencies:
+      '@expo-google-fonts/inter':
+        specifier: ~0.4.3
+        version: 0.4.3
       '@gravionlabs/cartouche-format':
         specifier: workspace:*
         version: link:../format
@@ -815,6 +821,9 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@expo-google-fonts/inter@0.4.3':
+    resolution: {integrity: sha512-wXmsU0xo/mE4B6MblYXLa0QAXbSnkHXqqaX31sXVbI2ZH9A+dMX7zukR+a0UeU3s46GdUt9ehZtsqKsJoDoptw==}
 
   '@foblex/flow@19.5.0':
     resolution: {integrity: sha512-kNXlDZLbjCGd1aoqkM9HeIC2TdtJWEPwfQ3HGH2toPwkhF0SXfGZdK4eCkA2IWbPl2tTqoswbsEvaPYXcR7vHw==}
@@ -1736,6 +1745,10 @@ packages:
 
   '@quansync/fs@1.1.0':
     resolution: {integrity: sha512-qAPG/t3HqML1TlN7sY/pTbEjzFVAKsMjNNMGheyDosro+kT4iw2KCUoHcVdmliwWjorm4elZbgNQyU2eD97eDg==}
+
+  '@resvg/resvg-wasm@2.6.2':
+    resolution: {integrity: sha512-FqALmHI8D4o6lk/LRWDnhw95z5eO+eAa6ORjVg09YRR7BkcM6oPHU9uyC0gtQG5vpFLvgpeU4+zEAz2H8APHNw==}
+    engines: {node: '>= 10'}
 
   '@rolldown/binding-android-arm-eabi@1.2.19':
     resolution: {integrity: sha512-e+Ebe0WT+9tbXmNKPIiC8YrWAHYwug3m6i4p3rZGGulfZri1jtI4HslT+OZnFf/OIHowWF71DTlHwXBP2SiA7A==}
@@ -4130,6 +4143,8 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
+  '@expo-google-fonts/inter@0.4.3': {}
+
   '@foblex/flow@19.5.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))':
     dependencies:
       '@angular/common': 22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
@@ -4730,6 +4745,8 @@ snapshots:
   '@quansync/fs@1.1.0':
     dependencies:
       quansync: 1.0.0
+
+  '@resvg/resvg-wasm@2.6.2': {}
 
   '@rolldown/binding-android-arm-eabi@1.2.19':
     optional: true

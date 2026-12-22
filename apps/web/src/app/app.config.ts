@@ -9,7 +9,8 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
-    provideHxTheme({ storageKey: 'cartouche-theme' }),
+    // The classes of the theme are set by `Theme` of the editor, which knows high contrast; Helix keeps off them.
+    provideHxTheme({ manageDark: false }),
     { provide: HOST, useExisting: BrowserHost },
   ],
 };

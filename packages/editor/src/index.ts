@@ -19,6 +19,13 @@ export {
 export { DocumentView, Selection, type Viewport } from './documents/view-state';
 export { HOST } from './host/host-token';
 export { DocumentFiles, type FileMessage } from './shell/document-files';
+export {
+  Theme,
+  THEME_CHOICES,
+  THEME_STORAGE_KEY,
+  type ThemeChoice,
+  type ThemeName,
+} from './theme/theme';
 export { DocumentTabs } from './shell/document-tabs';
 export { FileActions, NewDocuments } from './shell/file-actions';
 export { Icon, type IconName } from './shell/icon';

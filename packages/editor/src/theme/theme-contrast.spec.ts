@@ -1,0 +1,157 @@
+/**
+ * WCAG 2.2 AA for every theme, computed from the style sheets themselves, since jsdom does not
+ * resolve them: 1.4.3 (text, 4.5:1) and 1.4.11 (icons, lines and marks, 3:1).
+ */
+import tokens from '../../node_modules/@gravionlabs/helix-ui/tokens.css' with { loader: 'text' };
+import canvas from '../canvas/canvas.css' with { loader: 'text' };
+import themes from './theme.css' with { loader: 'text' };
+import type { ThemeName } from './theme';
+
+/** The selectors that apply to `<html>` in each theme, in the order of their specificity. */
+const SELECTORS: Record<ThemeName, readonly string[]> = {
+  light: [':root'],
+  dark: [':root', '.app-dark', ':root.app-dark'],
+  'high-contrast': [':root', '.app-dark', ':root.app-dark', ':root.app-dark.app-high-contrast'],
+};
+
+type Tokens = ReadonlyMap<string, string>;
+
+function declarations(css: string, applies: (selectors: string[]) => boolean): [string, string][] {
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g);
+  return [...rules]
+    .filter(([, selector]) => applies(selector!.split(',').map((part) => part.trim())))
+    .flatMap(([, , body]) =>
+      [...body!.matchAll(/(--[\w-]+)\s*:\s*([^;}]+)/g)].map((match): [string, string] => [
+        match[1]!,
+        match[2]!.trim(),
+      ]),
+    );
+}
+
+function tokensOf(theme: ThemeName): Tokens {
+  const all = new Map<string, string>();
+  for (const css of [tokens, themes]) {
+    for (const selector of SELECTORS[theme]) {
+      for (const [name, value] of declarations(css, (s) => s.includes(selector))) {
+        all.set(name, value);
+      }
+    }
+  }
+  // What the components set on top: the canvas, and the active tab.
+  for (const [name, value] of declarations(canvas, (s) => s.includes('cx-canvas'))) {
+    all.set(name, value);
+  }
+  // As the styles of `DocumentTabs` set it: the active tab joins the canvas.
+  all.set('--h-tabbar-tab-active-background', 'var(--h-surface-panel)');
+  return all;
+}
+
+type Color = readonly [red: number, green: number, blue: number, alpha: number];
+
+/** A token or a value as a color: hex, `var()` and `color-mix(in srgb, …, transparent n%)`. */
+function color(of: Tokens, value: string): Color {
+  if (value.startsWith('--')) {
+    const next = of.get(value);
+    if (next === undefined) throw new Error(`No token ${value}`);
+    return color(of, next);
+  }
+  const reference = /^var\((--[\w-]+)\)$/.exec(value);
+  if (reference) return color(of, reference[1]!);
+  const mix = /^color-mix\(in srgb,\s*(.+),\s*transparent (\d+)%\)$/.exec(value);
+  if (mix) {
+    const [r, g, b, a] = color(of, mix[1]!);
+    return [r, g, b, a * (1 - Number(mix[2]) / 100)];
+  }
+  if (value === 'transparent') return [0, 0, 0, 0];
+  const hex = /^#([0-9a-f]{6})$/i.exec(value);
+  if (!hex) throw new Error(`Not a color this test reads: ${value}`);
+  const channel = (at: number) => parseInt(hex[1]!.slice(at, at + 2), 16);
+  return [channel(0), channel(2), channel(4), 1];
+}
+
+/** `over` painted on the opaque `under`. */
+function blend(over: Color, under: Color): Color {
+  const mixed = (i: 0 | 1 | 2) => over[i] * over[3] + under[i] * (1 - over[3]);
+  return [mixed(0), mixed(1), mixed(2), 1];
+}
+
+function luminance([r, g, b]: Color): number {
+  const linear = (channel: number) => {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+}
+
+function contrast(of: Tokens, front: string, ground: string): number {
+  const under = blend(color(of, ground), color(of, '--h-surface-panel'));
+  const [high, low] = [blend(color(of, front), under), under].map(luminance).sort((a, b) => b - a);
+  return (high! + 0.05) / (low! + 0.05);
+}
+
+type Pair = readonly [front: string, ground: string];
+
+const GROUNDS = ['--h-surface-panel', '--h-surface-card', '--h-surface-frame'];
+const on = (front: string, grounds: readonly string[]) =>
+  grounds.map((ground): Pair => [front, ground]);
+
+const TEXT: readonly Pair[] = [
+  // The page, the cards, the header and the dialog.
+  ...on('--h-text-color', [...GROUNDS, '--h-surface-overlay']),
+  ...on('--h-text-muted-color', GROUNDS),
+  ['--ff-node-color', '--ff-node-background-color'],
+  // Text buttons, at rest and under the pointer.
+  ...on('--h-button-text-secondary-color', [
+    ...GROUNDS,
+    '--h-button-text-secondary-hover-background',
+  ]),
+  // The filled button of the dialog and the theme field.
+  ['--h-button-primary-color', '--h-button-primary-background'],
+  ['--h-button-primary-hover-color', '--h-button-primary-hover-background'],
+  ['--h-form-field-color', '--h-form-field-background'],
+  // Tabs and tooltips.
+  ['--h-tabbar-tab-color', '--h-tabbar-background'],
+  ['--h-tabbar-tab-hover-color', '--h-tabbar-tab-hover-background'],
+  ['--h-tabbar-tab-active-color', '--h-tabbar-tab-active-background'],
+  ['--h-tooltip-color', '--h-tooltip-background'],
+];
+
+const GRAPHICS: readonly Pair[] = [
+  // Icons take the color of their text; those of the toolbar and the close mark of a tab.
+  ['--h-button-text-secondary-color', '--h-surface-card'],
+  ['--h-tabbar-tab-color', '--h-tabbar-background'],
+  // Connections and selected elements on the canvas.
+  ['--ff-connection-color', '--ff-flow-background-color'],
+  ['--ff-node-border-color-selected', '--ff-flow-background-color'],
+  ['--ff-node-border-color-selected', '--ff-node-background-color'],
+  // The focus ring and the mark of the active tab.
+  ...on('--h-focus-ring-color', GROUNDS),
+  ['--h-tabbar-active-bar-background', '--h-tabbar-tab-active-background'],
+];
+
+describe.each(Object.keys(SELECTORS) as ThemeName[])('the colors of the %s theme', (name) => {
+  const of = tokensOf(name);
+  const failures = (pairs: readonly Pair[], least: number) =>
+    pairs
+      .map(([front, ground]) => ({ front, ground, ratio: contrast(of, front, ground) }))
+      .filter(({ ratio }) => ratio < least);
+
+  it('has text that reads', () => {
+    expect(failures(TEXT, 4.5)).toEqual([]);
+  });
+
+  it('has icons, connections and marks that stand out', () => {
+    expect(failures(GRAPHICS, 3)).toEqual([]);
+  });
+});
+
+describe('high contrast', () => {
+  it('outlines cards and fields, and keeps text far above the minimum', () => {
+    const of = tokensOf('high-contrast');
+
+    expect(contrast(of, '--ff-node-border-color', '--ff-flow-background-color')).toBeGreaterThan(3);
+    expect(contrast(of, '--h-form-field-border-color', '--h-surface-frame')).toBeGreaterThan(3);
+    expect(contrast(of, '--h-text-color', '--h-surface-card')).toBeGreaterThan(7);
+    expect(contrast(of, '--h-text-muted-color', '--h-surface-panel')).toBeGreaterThan(7);
+  });
+});

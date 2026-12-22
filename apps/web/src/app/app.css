@@ -38,3 +38,18 @@ cx-file-actions:not(:empty) {
   padding-inline-start: var(--h-space-3);
   border-inline-start: 1px solid var(--h-content-border-color);
 }
+
+.theme {
+  display: flex;
+  align-items: center;
+  gap: var(--h-space-2);
+}
+
+.theme select {
+  padding: var(--h-space-1) var(--h-space-2);
+  font: inherit;
+  color: var(--h-form-field-color);
+  background: var(--h-form-field-background);
+  border: 1px solid var(--h-form-field-border-color);
+  border-radius: var(--h-form-field-border-radius);
+}
