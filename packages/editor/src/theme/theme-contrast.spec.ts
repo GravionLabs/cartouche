@@ -119,6 +119,10 @@ const TEXT: readonly Pair[] = [
 const GRAPHICS: readonly Pair[] = [
   // Icons take the color of their text; those of the toolbar and the close mark of a tab.
   ['--h-button-text-secondary-color', '--h-surface-card'],
+  // The toolbar over the canvas: muted icons, and one whose setting is on or whose menu is open.
+  ['--h-text-muted-color', '--h-surface-card'],
+  ['--h-text-color', '--h-surface-hover'],
+  ['--h-primary-color', '--h-highlight-background'],
   ['--h-tabbar-tab-color', '--h-tabbar-background'],
   // Connections and selected elements on the canvas.
   ['--ff-connection-color', '--ff-flow-background-color'],
@@ -142,6 +146,16 @@ describe.each(Object.keys(SELECTORS) as ThemeName[])('the colors of the %s theme
 
   it('has icons, connections and marks that stand out', () => {
     expect(failures(GRAPHICS, 3)).toEqual([]);
+  });
+});
+
+describe.each(Object.keys(SELECTORS) as ThemeName[])('what floats in the %s theme', (name) => {
+  const of = tokensOf(name);
+
+  // No control of its own, so WCAG asks for no ratio: the frame only has to be seen.
+  it.each(['--h-surface-panel', '--h-surface-card'])('has a visible border on %s', (ground) => {
+    expect(contrast(of, '--cx-float-border-color', ground)).toBeGreaterThan(1.4);
+    expect(contrast(of, '--ff-minimap-border-color', ground)).toBeGreaterThan(1.4);
   });
 });
 
