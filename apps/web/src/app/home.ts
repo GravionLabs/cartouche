@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { Canvas } from '@gravionlabs/cartouche-editor';
+import { Shell } from '@gravionlabs/cartouche-editor';
 
-/** The start page: an empty canvas. */
+/** The start page: the editor, with no document open. */
 @Component({
   selector: 'app-home',
-  imports: [Canvas],
-  template: '<cx-canvas />',
+  imports: [Shell],
+  template: '<cx-shell />',
   styles: ':host { display: block; height: 100%; }',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -7,7 +7,8 @@
     "noEmit": true,
     // Without this the test build treats the editor as an external package and does not compile its templates.
     "paths": {
-      "@gravionlabs/cartouche-editor": ["../../packages/editor/src/index.ts"]
+      "@gravionlabs/cartouche-editor": ["../../packages/editor/src/index.ts"],
+      "@gravionlabs/cartouche-editor/testing": ["../../packages/editor/src/host/testing.ts"]
     }
   },
   "angularCompilerOptions": {
