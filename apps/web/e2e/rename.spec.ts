@@ -1,5 +1,6 @@
 // Renaming with a double click, against real clicks: the layout, f-flow and its zoom get them first.
 
+import type { Locator } from '@playwright/test';
 import { expect, openFile, test } from './fixtures';
 
 const CLASSES = `kind: class-diagram
@@ -122,6 +123,11 @@ test('edit the texts of a sequence diagram with a double click', async ({ page }
   await expect(field).toHaveCount(0);
 });
 
+/** The names are there before the diagram is fitted, and Fit moves them: wait before aiming. */
+async function fitted(canvas: Locator): Promise<void> {
+  await expect(canvas.locator('f-canvas')).not.toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+}
+
 for (const [kind, file, content, text] of [
   ['class', 'orders.uml.yaml', CLASSES, 'Order'],
   ['sequence', 'sign-in.uml.yaml', SEQUENCE, 'User'],
@@ -130,6 +136,7 @@ for (const [kind, file, content, text] of [
     await openFile(page, file, content);
     const canvas = page.locator(`cx-${kind}-canvas`);
     const name = canvas.locator('.name', { hasText: text });
+    await fitted(canvas);
     const box = (await name.boundingBox())!;
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
@@ -185,6 +192,7 @@ for (const [kind, file, content] of [
       const canvas = page.locator(`cx-${kind}-canvas`);
       const name = canvas.locator('.name', { hasText: 'Right' });
       const field = canvas.getByRole('textbox', { name: 'Name' });
+      await fitted(canvas);
       const box = (await name.boundingBox())!;
       const x = box.x + box.width / 2;
       const y = box.y + box.height / 2;
