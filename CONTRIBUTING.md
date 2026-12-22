@@ -15,6 +15,15 @@ pnpm start      # the web app at http://localhost:4200
 
 The other commands, also for a single package, are listed in [AGENTS.md](AGENTS.md#commands).
 
+### In a dev container
+
+[`.devcontainer/`](.devcontainer/) describes a container with all that `scripts/verify.sh` needs: Node.js, pnpm, the browser of the tests and a VS Code without a screen. The dependencies are installed when the container is created, which takes a few minutes the first time.
+
+- **VS Code:** with Docker running and the [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) extension installed, open the folder of your clone and run **Dev Containers: Reopen in Container**.
+- **GitHub Codespaces:** on the page of the repository, choose **Code → Codespaces**, then **Create codespace** on your branch.
+
+The tools for the desktop app are not in the container: the gate says that it skips its Rust checks.
+
 ## The workspace
 
 | Path | What |
