@@ -54,14 +54,14 @@ Classes without a position are placed by the automatic layout. The **layout** me
 
 ## The text, saving and exporting
 
-**Source** shows the YAML beside the diagram. Edit either side: a mistake in the text is reported with its line and column, and the diagram keeps its last valid state.
+**Source**, at the right end of the top bar (in VS Code above the diagram), shows the YAML beside the diagram. Edit either side: a mistake in the text is reported with its line and column, and the diagram keeps its last valid state.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/source-panel-dark.png">
   <img src="../images/guide/source-panel-light.png" alt="A class diagram next to its YAML in the source panel">
 </picture>
 
-**Save** writes the file. In Chrome and Edge it overwrites the file you opened; other browsers download a copy. Unsaved changes are kept in the browser and offered again after a crash or a closed tab. **Export** makes SVG, PNG, Mermaid, Markdown and JSON files.
+**Save** writes the file. In Chrome and Edge it overwrites the file you opened; other browsers download a copy. Unsaved changes are kept in the browser and offered again after a crash or a closed tab. **Export**, after **Save as** in the top bar, opens a menu that makes SVG, PNG, Mermaid, Markdown and JSON files. The theme is chosen at the right of the top bar.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/export-menu-dark.png">

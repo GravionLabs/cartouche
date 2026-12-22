@@ -86,10 +86,13 @@ export interface LayoutContribution {
   layOutAnew(): void;
 }
 
-/** Where a command sits in the toolbar; `edit` comes before undo and redo. */
-export type CommandGroup = 'edit' | 'layout' | 'problems';
+/**
+ * Where a command sits: `edit`, `layout` and `problems` in the toolbar over the canvas, `edit` before
+ * undo and redo; `bar` in the bar of the document, before "Source" (`ViewActions`).
+ */
+export type CommandGroup = 'edit' | 'layout' | 'problems' | 'bar';
 
-/** One action a kind adds to the toolbar, e.g. delete, layout or problems. */
+/** One action a kind adds, e.g. delete or a walkthrough. */
 export interface CommandContribution {
   /**
    * Unique in the toolbar; `undo`, `redo`, `zoom-in`, `zoom-out`, `fit`, `full-screen` and
@@ -103,11 +106,13 @@ export interface CommandContribution {
   readonly group: CommandGroup;
   /**
    * Keys joined by `+`, e.g. `Mod+D` or `N`. The toolbar listens for them, and the tooltip and the
-   * dialog of the shortcuts show them.
+   * dialog of the shortcuts show them. Not for the group `bar`.
    */
   readonly shortcut?: string;
   /** Always enabled when left out. */
   readonly enabled?: Signal<boolean>;
+  /** For a command of the group `bar` that switches something on and off: it is on. */
+  readonly pressed?: Signal<boolean>;
   run(): void;
 }
 

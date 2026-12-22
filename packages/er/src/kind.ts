@@ -1,0 +1,52 @@
+import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { ER_DIAGRAM_KIND, ER_DIAGRAM_VERSION, type ErDiagram } from './model';
+import { parseErDiagram } from './parse';
+import { serializeErDiagram, serializeErDiagramJson } from './serialize';
+
+const LISTS = ['entities', 'relationships'] as const;
+
+/**
+ * What entity-relationship diagrams offer of their kind so far. Validation, layout and drawing are
+ * missing, so no program can register it yet.
+ */
+export const erDiagramKind: Omit<DiagramKind<ErDiagram>, 'validate' | 'layout' | 'svg'> = {
+  id: ER_DIAGRAM_KIND,
+  label: 'entity-relationship diagram',
+  filePatterns: ['*.er.yaml', '*.er.json'],
+
+  create: (name) => ({
+    kind: ER_DIAGRAM_KIND,
+    version: ER_DIAGRAM_VERSION,
+    name,
+    entities: [],
+    relationships: [],
+  }),
+  parse: (text) => ({ model: parseErDiagram(text), notes: [] }),
+  serialize: serializeErDiagram,
+
+  pathOf(model, elementId): DocumentPath | undefined {
+    for (const list of LISTS) {
+      const index = model[list].findIndex(({ id }) => id === elementId);
+      if (index >= 0) return [list, index];
+    }
+    return undefined;
+  },
+  elementAt(model, [list, index]) {
+    const known = LISTS.find((name) => name === list);
+    return known && typeof index === 'number' ? model[known][index]?.id : undefined;
+  },
+
+  exporters: [
+    {
+      id: 'json',
+      label: 'JSON',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.er.json`,
+          mediaType: 'application/json',
+          content: serializeErDiagramJson(model),
+        },
+      ],
+    },
+  ],
+};
