@@ -1,0 +1,68 @@
+# Getting started
+
+You need [Git](https://git-scm.com/), Node.js 26 and [pnpm](https://pnpm.io/installation). Nothing of Cartouche is published to a package registry yet, so you work in its repository:
+
+```sh
+git clone https://github.com/GravionLabs/cartouche.git
+cd cartouche
+pnpm install
+pnpm build
+```
+
+## Write a diagram
+
+One `*.uml.yaml` file holds one diagram. Save this as `shop.uml.yaml`:
+
+```yaml
+kind: class-diagram
+version: 1
+name: Shop
+classes:
+  - id: order
+    name: Order
+  - id: line
+    name: OrderLine
+relations:
+  - id: order-lines
+    kind: composition
+    from: order
+    to: line
+    multiplicity:
+      to: 1..*
+```
+
+No class has a position: the automatic layout places them. All fields are in the [format of class diagrams](../specs/class-diagram-format.md) and of [sequence diagrams](../specs/sequence-diagram-format.md).
+
+## Check it
+
+```sh
+node packages/cartouche/dist/cli.js lint shop.uml.yaml
+```
+
+A mistake is printed with file, line and column. The command ends with `0` without errors, `1` with errors and `2` when it was called wrongly.
+
+## What it looks like
+
+These pictures are drawn from the files in [docs/examples](../examples/) by the SVG renderers.
+
+[order-domain.uml.yaml](../examples/order-domain.uml.yaml), a class diagram:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/examples/order-domain-dark.svg">
+  <img src="../images/examples/order-domain-light.svg" alt="A class diagram of orders">
+</picture>
+
+[place-order.uml.yaml](../examples/place-order.uml.yaml), a sequence diagram:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/examples/place-order-dark.svg">
+  <img src="../images/examples/place-order-light.svg" alt="How an order is placed">
+</picture>
+
+## Run the editor
+
+```sh
+pnpm start
+```
+
+The web app is then served at `http://localhost:4200`. It is also [online](https://gravionlabs.github.io/cartouche/app/).

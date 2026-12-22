@@ -1,0 +1,53 @@
+/** The addresses of the site's own navigation: header, sidebar, and the one to the web app. */
+// Adapted from apps/site/src/lib/sidebar.ts of GravionLabs/ariadne at 58d8016.
+
+export interface SidebarItem {
+  text: string;
+  link: string;
+}
+
+/** The links of the header, before the one to GitHub. */
+export const NAV: readonly SidebarItem[] = [
+  { text: 'Guide', link: '/guide/' },
+  // Not a page of this site: the web app is put next to it (`scripts/assemble.mjs`).
+  { text: 'Try the editor', link: '/app/' },
+  { text: 'File format', link: '/specs/class-diagram-format/' },
+];
+
+/** The `base` of the site, with a slash at both ends; the one of GitHub Pages unless one is given. */
+export function baseOf(value = '/cartouche/'): string {
+  return `/${value}/`.replace(/\/{2,}/g, '/');
+}
+
+/** Whether a link leads to the web app, which the link check of the site cannot see. */
+export function isApp(link: string, base: string): boolean {
+  return link.split(/[?#]/)[0] === `${base}app/`;
+}
+
+/**
+ * The pages of the guide in the order of the numbered list of `docs/guide/README.md`, so that a new
+ * page is added in one place: `1. [Getting started](getting-started.md): …`.
+ */
+export function guidePages(readme: string): SidebarItem[] {
+  const items: SidebarItem[] = [];
+  for (const line of readme.split('\n')) {
+    const [, text, page] = /^\d+\.\s+\[([^\]]+)\]\(([^)#\s]+)\.md(?:#[^)\s]*)?\)/.exec(line) ?? [];
+    if (text && page) items.push({ text, link: `/guide/${page}/` });
+  }
+  return items;
+}
+
+/** The sidebar of the site (Starlight items): the guide, then the file formats. */
+export function sidebarOf(readme: string) {
+  const pages = guidePages(readme).map(({ text, link }) => ({ label: text, link }));
+  return [
+    { label: 'Guide', items: [{ label: 'Overview', link: '/guide/' }, ...pages] },
+    {
+      label: 'File format',
+      items: [
+        { label: 'Class diagrams', link: '/specs/class-diagram-format/' },
+        { label: 'Sequence diagrams', link: '/specs/sequence-diagram-format/' },
+      ],
+    },
+  ];
+}
