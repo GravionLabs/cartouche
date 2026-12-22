@@ -5,6 +5,7 @@
   "license": "MIT OR Apache-2.0",
   "packageManager": "pnpm@12.29.0",
   "scripts": {
+    "start": "pnpm --filter @gravionlabs/cartouche-web start",
     "build": "pnpm -r --if-present run build",
     "test": "pnpm -r --if-present run test",
     "lint": "oxlint && node lint-probe/check.mjs",

@@ -1,0 +1,14 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--h-font-family-sans);
+  color: var(--h-text-color);
+  background: var(--h-surface-panel);
+}
+
+app-root {
+  display: block;
+  height: 100%;
+}

@@ -26,6 +26,7 @@ Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
 | :-- | :-- |
 | `scripts/verify.sh` | the gate, the same as in CI: install, format, lint, typecheck, build, test |
 | `pnpm install` | installs the workspace |
+| `pnpm start` | serves the web app at `http://localhost:4200`; `/dev/cards?count=500` draws cards to measure the canvas |
 | `pnpm format` | formats all files except Markdown; `pnpm format:check` only checks |
 | `pnpm lint` | oxlint, then the lint probe |
 | `pnpm typecheck`, `pnpm build`, `pnpm test` | run in every package that has the script |
@@ -36,6 +37,8 @@ A new package or app:
 - has the scripts `typecheck`, `test` and, when it is built, `build`; the gate and CI then include it without a change;
 - lists every package it imports in its own `package.json`, those of the workspace as `workspace:*`;
 - keeps to the import directions of ADR 0001. They are the `overrides` of `.oxlintrc.json`; `lint-probe/` proves that they hold. A new directory gets an override and a probe file there.
+
+An Angular app that imports components of a workspace package maps that package to its source in `paths` of its `tsconfig.json`; without it the test build does not compile their templates.
 
 A dependency younger than 7 days is not installed (`minimumReleaseAge`), and an install script has to be allowed in `pnpm-workspace.yaml`.
 
