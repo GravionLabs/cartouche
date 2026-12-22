@@ -19,6 +19,8 @@ interface Tracked {
   shownAt?: number;
   /** The name of the file the document had, also in an earlier session. */
   file?: string;
+  /** The notice that it was reopened without its file, until it is saved. */
+  told?: string;
   /** The model the draft was last scheduled for. */
   model: unknown;
   /** A write of the draft is waiting for the pause. */
@@ -206,8 +208,8 @@ export class DraftStore {
           model,
           stored: true,
           last: draft,
+          told: draft.file === undefined ? undefined : this.tell(id, draft.name),
         });
-        if (draft.file !== undefined) this.tell(id, draft.name);
         const shownAt = draft.shownAt ?? 0;
         if (!front || shownAt > front.shownAt) front = { id, shownAt };
         this.lastStamp = Math.max(this.lastStamp, shownAt, orderOf(draft));
@@ -221,11 +223,13 @@ export class DraftStore {
     this.count.update((reopened) => reopened + count);
   }
 
-  private tell(id: string, name: string): void {
+  private tell(id: string, name: string): string {
+    const notice = `"${name}" was reopened without its file. Save asks for the place again.`;
     this.registry
       .documents()
       .find((document) => document.id === id)
-      ?.store.setNotice(`"${name}" was reopened without its file. Save asks for the place again.`);
+      ?.store.setNotice(notice);
+    return notice;
   }
 
   private refuse(draft: Draft, error: unknown, retry?: Draft): void {
@@ -267,6 +271,11 @@ export class DraftStore {
         void this.storage!.claim(tracked.draftId).catch((error) => console.error(error));
       }
       if (file) tracked.file = file.name;
+      // Saved, also when it was edited while the file was written. Another notice stays.
+      if (tracked.told !== undefined && (file || !dirty)) {
+        if (store.notice() === tracked.told) store.setNotice(null);
+        tracked.told = undefined;
+      }
       if (!dirty) this.remove(tracked);
       else if (tracked.model !== model && (tracked.stored || !pristine)) {
         this.schedule(document, tracked);

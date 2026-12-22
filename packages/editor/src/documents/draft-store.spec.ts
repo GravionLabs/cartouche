@@ -271,6 +271,48 @@ describe('DraftStore with MemoryHost', () => {
     expect(third.registry.active()!.store.notice()).toBe(message);
   });
 
+  describe('the notice about the missing file', () => {
+    const reopen = async () => {
+      await storage.write({ ...earlier('one'), file: 'one.boxes' });
+      await start();
+      const store = registry.active()!.store as DocumentStore<Boxes>;
+      expect(store.notice()).toContain('was reopened without its file');
+      return store;
+    };
+
+    it('goes once the document is saved', async () => {
+      const store = await reopen();
+
+      store.markSaved(store.model(), 'one.boxes', { name: 'one.boxes' });
+      await settle();
+
+      expect(store.notice()).toBeNull();
+    });
+
+    it('goes also when the document was edited while it was saved', async () => {
+      const store = await reopen();
+      const written = store.model();
+      await change(registry.active()!, 'c');
+      expect(store.notice()).not.toBeNull();
+
+      store.markSaved(written, 'one.boxes', { name: 'one.boxes' });
+      await settle();
+
+      expect(store.dirty()).toBe(true);
+      expect(store.notice()).toBeNull();
+    });
+
+    it('leaves another notice that was set in the meantime', async () => {
+      const store = await reopen();
+      store.setNotice('Another notice.');
+
+      store.markSaved(store.model(), 'one.boxes', { name: 'one.boxes' });
+      await settle();
+
+      expect(store.notice()).toBe('Another notice.');
+    });
+  });
+
   it('says nothing about a file for a document that had none', async () => {
     await storage.write(earlier('one'));
     await start();
