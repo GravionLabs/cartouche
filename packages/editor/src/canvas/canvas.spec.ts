@@ -105,6 +105,19 @@ describe('Canvas', () => {
     expect(fit).toHaveBeenCalledWith({ x: 48, y: 160 }, true, true, 1);
   });
 
+  it('tells the point of the diagram under a point of a panned and zoomed view', () => {
+    const view = fixture.debugElement.query(By.directive(Canvas)).nativeElement as Element;
+    vi.spyOn(view, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 100, y: 50, width: 1000, height: 600 }),
+    );
+    const canvas = inside(FCanvasComponent);
+    canvas.setScale(2);
+    canvas.transform.position = { x: 30, y: 20 };
+    canvas.transform.scaledPosition = { x: 10, y: 5 };
+
+    expect(fixture.componentInstance.canvas().toCanvas(340, 275)).toEqual({ x: 100, y: 100 });
+  });
+
   describe('reveal', () => {
     const box = (x: number, y: number, width: number, height: number) =>
       DOMRect.fromRect({ x, y, width, height });

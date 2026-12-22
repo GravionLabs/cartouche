@@ -20,6 +20,7 @@
           (blur)="rename(group.id, renameField.value)"
           (pointerdown)="$event.stopPropagation()"
           (mousedown)="$event.stopPropagation()"
+          (touchstart)="$event.stopPropagation()"
           (dblclick)="$event.stopPropagation()"
         ></textarea>
       } @else if (group.condition) {
@@ -53,6 +54,7 @@
             (blur)="rename(node.id, renameField.value)"
             (pointerdown)="$event.stopPropagation()"
             (mousedown)="$event.stopPropagation()"
+            (touchstart)="$event.stopPropagation()"
             (dblclick)="$event.stopPropagation()"
           ></textarea>
         } @else {
@@ -86,6 +88,7 @@
         [style.height.px]="node.lifeline + reach"
         (pointerdown)="startDrag($event, node.id)"
         (mousedown)="$event.stopPropagation()"
+        (touchstart)="$event.stopPropagation()"
       ></div>
       @if (tools(); as tools) {
         @if (tools.owner === node.id) {
@@ -104,6 +107,7 @@
               (keydown.space)="$event.stopPropagation()"
               (pointerdown)="$event.stopPropagation()"
               (mousedown)="$event.stopPropagation()"
+              (touchstart)="$event.stopPropagation()"
               (dblclick)="$event.stopPropagation()"
             >
               +
@@ -132,6 +136,7 @@
             (blur)="rename(node.id, renameField.value)"
             (pointerdown)="$event.stopPropagation()"
             (mousedown)="$event.stopPropagation()"
+            (touchstart)="$event.stopPropagation()"
             (dblclick)="$event.stopPropagation()"
           ></textarea>
         } @else {
@@ -151,6 +156,7 @@
             (blur)="rename(node.id, renameField.value)"
             (pointerdown)="$event.stopPropagation()"
             (mousedown)="$event.stopPropagation()"
+            (touchstart)="$event.stopPropagation()"
             (dblclick)="$event.stopPropagation()"
           ></textarea>
         } @else if (node.textLeft === undefined) {

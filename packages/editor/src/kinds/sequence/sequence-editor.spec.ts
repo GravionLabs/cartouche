@@ -485,6 +485,51 @@ describe('sequence diagram editor', () => {
     expect(store.canUndo()).toBe(false);
   });
 
+  it.each([
+    ['from', 'ghost', 'b'],
+    ['to', 'b', 'ghost'],
+  ])('offers the usual ends after a message whose %s is no participant', async (_, from, to) => {
+    await show(
+      parseSequenceDiagram(
+        `${SAMPLE}  - id: lost\n    from: ${from}\n    to: ${to}\n    text: boo\n    kind: sync\n`,
+      ),
+    );
+
+    // The last plus is the one behind that message.
+    all('.plus').at(-1)!.click();
+    await fixture.whenStable();
+    expect([chosen('from'), chosen('to')]).toEqual(['a', 'b']);
+    await type(textField()!, 'kept');
+
+    expect(messages().at(-1)).toMatchObject({ from: 'a', to: 'b', text: 'kept' });
+  });
+
+  // f-flow listens for touchstart on the document and would drag the node under the finger.
+  it('keeps a touch on a lifeline, a plus or a rename field from f-flow', async () => {
+    await show(parseSequenceDiagram(`${SAMPLE}notes:\n  - on: c\n    text: a store\n`));
+    // On the way to the document; the event stops here, as f-flow cannot read one made by a test.
+    const reached = vi.fn<(event: Event) => void>((event) => event.stopPropagation());
+    flow().addEventListener('touchstart', reached);
+    const touch = (selector: string) =>
+      element
+        .querySelector(selector)!
+        .dispatchEvent(new Event('touchstart', { bubbles: true, cancelable: true }));
+
+    touch('[data-lifeline="a"]');
+    touch('.plus');
+    // A participant, a message, a note and the condition of a frame.
+    for (const id of ['a', 'first', '@notes[0]', '@messages[2]']) {
+      await select(id);
+      await f2();
+      touch('textarea.rename');
+      await type(renameField()!, 'as it was', 'Escape');
+    }
+    expect(reached).not.toHaveBeenCalled();
+
+    touch('.head');
+    expect(reached).toHaveBeenCalledOnce();
+  });
+
   it('adds the first message of a diagram, with the ends as chosen', async () => {
     await show(
       parseSequenceDiagram(SAMPLE.slice(0, SAMPLE.indexOf('messages:')) + 'messages: []\n'),

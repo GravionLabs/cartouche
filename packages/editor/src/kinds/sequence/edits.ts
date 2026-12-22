@@ -343,7 +343,10 @@ export interface Gap {
   readonly place: Place & { readonly index: number };
   /** The height in the diagram. */
   readonly y: number;
-  /** The ends offered for a message here: the answer to the one before, if there is one. */
+  /**
+   * The ends offered for a message here: the answer to the one before, if there is one between
+   * participants.
+   */
   readonly ends: Ends;
 }
 
@@ -357,6 +360,8 @@ export function gapsOf(diagram: SequenceDiagram, layout: SequenceDiagramLayout):
   const ids = new Map(fragmentsOf(diagram).map(({ fragment, elementId }) => [fragment, elementId]));
   const notes = notesOf(diagram);
   const gaps: Gap[] = [];
+  const usual: Ends = { from: first.id, to: second.id };
+  const participants = new Set(diagram.participants.map(({ id }) => id));
 
   /** The height an entry takes; undefined for one that has no place. */
   const extent = (item: SequenceItem): { top: number; bottom: number } | undefined => {
@@ -381,7 +386,7 @@ export function gapsOf(diagram: SequenceDiagram, layout: SequenceDiagramLayout):
     list: Omit<Place, 'index'>,
     empty: number,
   ): void => {
-    let ends: Ends = { from: first.id, to: second.id };
+    let ends = usual;
     let bottom: number | undefined;
     items.forEach((item, index) => {
       const at = extent(item);
@@ -390,7 +395,8 @@ export function gapsOf(diagram: SequenceDiagram, layout: SequenceDiagramLayout):
         bottom = at.bottom;
       }
       if (!isFragment(item)) {
-        ends = { from: item.to, to: item.from };
+        const answerable = participants.has(item.from) && participants.has(item.to);
+        ends = answerable ? { from: item.to, to: item.from } : usual;
         return;
       }
       const elementId = ids.get(item)!;
