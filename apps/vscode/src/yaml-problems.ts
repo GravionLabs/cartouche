@@ -18,9 +18,12 @@ const SEVERITIES = {
 const isChecked = (uri: vscode.Uri): boolean =>
   (uri.scheme === 'file' || uri.scheme === 'untitled') && isDiagramFile(uri);
 
+const isAtOrBelow = (uri: vscode.Uri, path: vscode.Uri): boolean =>
+  uri.toString() === path.toString() || uri.toString().startsWith(`${path.toString()}/`);
+
 /**
  * The problems panel for the open `*.uml.yaml` files, as a diagram or as text: checked on opening
- * and after a short pause in typing, until the file is closed or deleted.
+ * and after a short pause in typing, until the file is closed or it or a folder above it is gone.
  */
 export class YamlProblems implements vscode.Disposable {
   private readonly diagnostics = vscode.languages.createDiagnosticCollection('cartouche');
@@ -34,7 +37,7 @@ export class YamlProblems implements vscode.Disposable {
   constructor() {
     this.subscriptions.push(
       this.diagnostics,
-      this.watch('**/*.uml.yaml'),
+      this.watch('**'),
       vscode.workspace.onDidChangeWorkspaceFolders(() =>
         vscode.workspace.textDocuments.forEach((document) => this.check(document)),
       ),
@@ -78,14 +81,21 @@ export class YamlProblems implements vscode.Disposable {
     this.subscriptions.forEach((subscription) => subscription.dispose());
   }
 
-  /** Clears the problems of a file that is deleted and checks it when it is written again. */
+  /**
+   * Clears the problems of what is deleted and checks it when it is there again. Every name, not
+   * only those of diagrams: a folder that is deleted or renamed brings no event for its files.
+   */
   private watch(pattern: vscode.GlobPattern): vscode.Disposable {
-    const watcher = vscode.workspace.createFileSystemWatcher(pattern);
+    const watcher = vscode.workspace.createFileSystemWatcher(pattern, false, true, false);
     return vscode.Disposable.from(
       watcher,
-      watcher.onDidDelete((uri) => this.clear(uri)),
+      watcher.onDidDelete((uri) => this.remove(uri)),
       // As git does, a file can be deleted and written again.
-      watcher.onDidCreate((uri) => this.checkOpen(uri)),
+      watcher.onDidCreate((path) =>
+        vscode.workspace.textDocuments
+          .filter(({ uri }) => isAtOrBelow(uri, path))
+          .forEach((document) => this.check(document)),
+      ),
     );
   }
 
@@ -93,9 +103,16 @@ export class YamlProblems implements vscode.Disposable {
     const key = uri.toString();
     if (uri.scheme !== 'file' || this.watchers.has(key)) return;
     if (vscode.workspace.getWorkspaceFolder(uri)) return;
-    // Not the name of the file: it can hold characters that mean something in a pattern.
-    const directory = vscode.Uri.joinPath(uri, '..');
-    this.watchers.set(key, this.watch(new vscode.RelativePattern(directory, '*.uml.yaml')));
+    // Every folder above the file, each without what is below: any of them can be deleted or
+    // renamed. Not names in the patterns: they can hold characters that mean something there.
+    const watchers: vscode.Disposable[] = [];
+    for (let child = uri; ;) {
+      const folder = vscode.Uri.joinPath(child, '..');
+      if (folder.path === child.path) break;
+      watchers.push(this.watch(new vscode.RelativePattern(folder, '*')));
+      child = folder;
+    }
+    this.watchers.set(key, vscode.Disposable.from(...watchers));
   }
 
   private unwatch(uri: vscode.Uri): void {
@@ -149,10 +166,9 @@ export class YamlProblems implements vscode.Disposable {
 
   /** A file or a folder that is gone. */
   private remove(gone: vscode.Uri): void {
-    const under = `${gone.toString()}/`;
-    const inside: vscode.Uri[] = [gone];
+    const inside: vscode.Uri[] = [];
     this.diagnostics.forEach((uri) => {
-      if (uri.toString().startsWith(under)) inside.push(uri);
+      if (isAtOrBelow(uri, gone)) inside.push(uri);
     });
     inside.forEach((uri) => this.clear(uri));
   }

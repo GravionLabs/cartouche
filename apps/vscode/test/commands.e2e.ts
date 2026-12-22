@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   unlinkSync,
   writeFileSync,
@@ -99,6 +101,45 @@ test('lists what is wrong with the text, until it is fixed, closed or deleted', 
     await expect(problems(window)).toHaveCount(0);
     writeFileSync(file, broken);
     await expect(problems(window)).not.toHaveCount(0);
+  } finally {
+    rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test('clears the problems below a folder that is deleted or renamed', async () => {
+  code = await startVsCode(FILE, { ...DIALOGS, 'cartouche.defaultView': 'text' });
+  const { window } = code;
+  await expect(textOf(window)).toBeVisible();
+  const broken = `${read(FILE)}  - [\n`;
+  await command(window, 'View: Close All Editors');
+  await command(window, 'Problems: Focus on Problems View');
+
+  // Inside the folder that is open, and outside, where the watcher of the workspace sees nothing.
+  const outside = mkdtempSync(join(tmpdir(), 'cartouche-outside-'));
+  try {
+    for (const root of [code.folder, outside]) {
+      // The folder of the file and one further up.
+      const parent = join(root, 'above', 'aaa');
+      const file = join(parent, 'bad.uml.yaml');
+      for (const folder of [parent, dirname(parent)]) {
+        const away = `${folder}-away`;
+        for (const gone of [
+          () => rmSync(folder, { recursive: true }),
+          () => renameSync(folder, away),
+        ]) {
+          mkdirSync(parent, { recursive: true });
+          writeFileSync(file, broken);
+          await command(window, 'File: Open File...');
+          await enterPath(window, file);
+          // As text or, when VS Code remembers it so, as a diagram: the problems are the same.
+          await expect(problems(window)).not.toHaveCount(0);
+          gone();
+          await expect(problems(window)).toHaveCount(0);
+          await command(window, 'View: Close All Editors');
+          rmSync(away, { recursive: true, force: true });
+        }
+      }
+    }
   } finally {
     rmSync(outside, { recursive: true, force: true });
   }
