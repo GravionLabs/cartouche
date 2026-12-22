@@ -27,6 +27,7 @@
         [fTargetSide]="connection.sides?.target ?? 'default'"
         [fSelectionDisabled]="!!connection.route"
         [class.cx-dashed]="connection.dashed"
+        [attr.data-severity]="severityOf(connection.id)"
       >
         @if (connection.arrow; as arrow) {
           <svg
@@ -55,7 +56,8 @@
         [fGroupId]="group.id"
         [fGroupPosition]="group.position"
         [fGroupSize]="group.size"
-        [attr.aria-label]="group.label"
+        [attr.aria-label]="labelOf(group)"
+        [attr.data-severity]="severityOf(group.id)"
       >
         @if (groupTemplate(); as content) {
           <ng-container *ngTemplateOutlet="content.template; context: { $implicit: group }" />
@@ -68,7 +70,8 @@
         fNode
         fDragHandle
         [class]="node.className ?? ''"
-        [attr.aria-label]="node.label"
+        [attr.aria-label]="labelOf(node)"
+        [attr.data-severity]="severityOf(node.id)"
         [fNodeId]="node.id"
         [fNodePosition]="node.position"
         [fNodeDraggingDisabled]="node.draggable === false"
@@ -95,13 +98,14 @@
         fConnector
         fConnectorType="source-target"
         [class]="node.className ?? ''"
-        [attr.aria-label]="node.label"
+        [attr.aria-label]="labelOf(node)"
         [fConnectorId]="node.id"
         [fNodeId]="node.id"
         (pointerdown)="onNodePointerDown(node.id, $event)"
         [fNodeParentId]="detached().has(node.id) ? null : node.parentId"
         [fNodePosition]="node.position"
         [fNodeDraggingDisabled]="node.draggable === false"
+        [attr.data-severity]="severityOf(node.id)"
       >
         @if (nodeTemplate(); as content) {
           <ng-container *ngTemplateOutlet="content.template; context: { $implicit: node }" />

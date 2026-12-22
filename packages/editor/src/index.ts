@@ -21,9 +21,11 @@ export {
   provideEditorKinds,
   type DiagramEditorKind,
   type DiagramEditorModule,
+  type DiagramSample,
   type CommandContribution,
   type CommandGroup,
 } from './documents/editor-kind';
+export { DocumentFindings, type ElementMark } from './documents/findings';
 export { DocumentView, Selection, type Viewport } from './documents/view-state';
 export { HOST } from './host/host-token';
 export { AppErrorHandler, AppErrors, type AppError } from './shell/app-errors';
@@ -39,6 +41,7 @@ export {
   type ThemeName,
 } from './theme/theme';
 export { DocumentTabs } from './shell/document-tabs';
+export { PNG_SCALE, SVG_TO_PNG, type SvgToPng } from './shell/png';
 export { FileActions, NewDocuments } from './shell/file-actions';
 export { Icon, type IconName } from './shell/icon';
 export { Shell } from './shell/shell';

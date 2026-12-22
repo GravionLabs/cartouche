@@ -5,4 +5,6 @@ import type { DiagramEditorKind } from '../../documents/editor-kind';
 export const classDiagramEditor: DiagramEditorKind<ClassDiagram> = {
   kind: classDiagramKind,
   load: () => import('./class-diagram-module').then((m) => m.classDiagramModule),
+  description: 'Classes, their members and relations, in packages.',
+  sample: { name: 'Orders', load: () => import('./class-sample').then((m) => m.CLASS_SAMPLE) },
 };

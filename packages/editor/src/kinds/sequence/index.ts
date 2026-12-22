@@ -5,4 +5,5 @@ import type { DiagramEditorKind } from '../../documents/editor-kind';
 export const sequenceEditor: DiagramEditorKind<SequenceDiagram> = {
   kind: sequenceDiagramKind,
   load: async () => (await import('./module')).sequenceModule,
+  description: 'Participants and the messages between them, in order.',
 };
