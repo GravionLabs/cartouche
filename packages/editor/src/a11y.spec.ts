@@ -186,7 +186,15 @@ const VIEWS: readonly View[] = [
       savedAt: '2026-12-22T12:00:00.000Z',
     })),
     show: async (e) => {
-      expect(e.element.querySelector('cx-draft-banner [data-draft=delete]')).not.toBeNull();
+      // Reading a draft loads every registered kind, which may take longer than `settle`.
+      await vi.waitFor(
+        () => {
+          expect(e.element.querySelector('cx-draft-banner [data-draft=delete]')).not.toBeNull();
+          expect(e.element.querySelector('cx-draft-banner [data-draft=close]')).not.toBeNull();
+        },
+        { timeout: 4000 },
+      );
+      await e.settle();
     },
   },
   {

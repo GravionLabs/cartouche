@@ -50,6 +50,8 @@ import {
 
 interface EntityNode extends CanvasNode {
   readonly source: Entity;
+  /** The name as the card shows it, on one line. */
+  readonly name: string;
   readonly width: number;
   readonly height: number;
   readonly marks: number;
@@ -105,6 +107,7 @@ export class ErCanvas {
         position: { x, y },
         label: `Entity ${e.name}`,
         source: e,
+        name: oneLine(e.name),
         width,
         height,
         marks: marksWidth(e),

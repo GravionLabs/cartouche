@@ -134,6 +134,23 @@ describe('entity-relationship diagram editor', () => {
     expect(canvas().nodes()[0]!.position).toEqual({ x: rect.x, y: rect.y });
   });
 
+  it('shows a name with a line break on one line, as the SVG does, and edits it as stored', async () => {
+    const text = SAMPLE.replace('name: Customer\n', 'name: "Customer\\naccount"\n');
+    const document = await open(parseErDiagram(text));
+    expect(model(document).entities[0]!.name).toBe('Customer\naccount');
+    const name = () => node('Customer').querySelector('.name')!;
+
+    expect(name().textContent).toBe('Customer account');
+
+    name().dispatchEvent(new MouseEvent('dblclick'));
+    await settle();
+    const field = element.querySelector<HTMLInputElement>('.rename')!;
+    // The field has the stored name, not that of the card; an input itself drops the break.
+    expect(field.value).toBe('Customeraccount');
+    await press(field, 'Escape');
+    expect(model(document).entities[0]!.name).toBe('Customer\naccount');
+  });
+
   it('draws the lines, signs, dashes and labels of the SVG', async () => {
     await open();
     const diagram = parseErDiagram(SAMPLE);

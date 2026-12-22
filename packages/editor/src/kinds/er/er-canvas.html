@@ -34,9 +34,7 @@
             (dblclick)="$event.stopPropagation()"
           />
         } @else {
-          <strong class="name" (dblclick)="renameAt($event, node.id)">{{
-            node.source.name
-          }}</strong>
+          <strong class="name" (dblclick)="renameAt($event, node.id)">{{ node.name }}</strong>
         }
       </div>
       @for (rows of node.compartments; track $index) {
