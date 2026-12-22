@@ -17,7 +17,7 @@ import { FileWatch } from '../documents/file-watch';
           @if (message.change === 'deleted') {
             "{{ message.document.store.name() }}" was deleted. The document stays open and is not
             saved.
-          } @else if (message.document.store.dirty()) {
+          } @else if (message.document.store.edited()) {
             "{{ message.document.store.name() }}" has changed outside the editor, and it has unsaved
             changes here.
           } @else {
@@ -53,7 +53,7 @@ import { FileWatch } from '../documents/file-watch';
             data-answer="reload"
             (click)="watch.reload(message.document)"
           >
-            {{ message.document.store.dirty() ? 'Reload and lose my changes' : 'Reload' }}
+            {{ message.document.store.edited() ? 'Reload and lose my changes' : 'Reload' }}
           </button>
           <button
             hx-button
@@ -63,7 +63,7 @@ import { FileWatch } from '../documents/file-watch';
             data-answer="keep"
             (click)="watch.keep(message.document.id)"
           >
-            {{ message.document.store.dirty() ? 'Keep my changes' : 'Keep as it is' }}
+            {{ message.document.store.edited() ? 'Keep my changes' : 'Keep as it is' }}
           </button>
         }
       </div>

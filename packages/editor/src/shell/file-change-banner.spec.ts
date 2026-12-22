@@ -187,6 +187,157 @@ describe('a file changed by others', () => {
     expect(store().dirty()).toBe(false);
   });
 
+  /** Holds back the next read, which gives what the file said when it was asked. */
+  const holdRead = () => {
+    const read = host.read.bind(host);
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    vi.spyOn(host, 'read').mockImplementationOnce(async (ref) => {
+      const file = await read(ref);
+      await released;
+      return file;
+    });
+    return async () => {
+      release();
+      await settle();
+    };
+  };
+  const reloadHeld = async () => {
+    const release = holdRead();
+    await answer('reload');
+    return release;
+  };
+  /** Saving must ask before it writes over `content`. */
+  const expectSaveToAsk = async (content: string) => {
+    await files.save();
+    expect(host.questions.map(({ title }) => title)).toEqual(['File changed on disk']);
+    expect(host.readFile(FILE)).toBe(content);
+  };
+
+  it.each([
+    ['once', [text('d')]],
+    ['twice', [text('d'), text('e')]],
+  ])('offers what changed %s while the file was reloaded', async (_, later) => {
+    await setUp();
+    await open();
+    await writeFile(text('c'));
+    const release = await reloadHeld();
+
+    for (const content of later) await writeFile(content);
+    await release();
+
+    expect(store().model().boxes).toEqual(['c']);
+    expect(messages()).toEqual(['"a.boxes" has changed outside the editor.']);
+    await expectSaveToAsk(later.at(-1)!);
+    await answer('reload');
+    expect(messages()).toEqual([]);
+    expect(store().model().boxes).toEqual([later.at(-1)!.split('\n')[1]]);
+  });
+
+  it('asks nothing when a change during the reload brings back what was read', async () => {
+    await setUp();
+    await open();
+    await writeFile(text('c'));
+    const release = await reloadHeld();
+
+    await writeFile(text('d'));
+    await writeFile(text('c'));
+    await release();
+
+    expect(messages()).toEqual([]);
+    expect(store().dirty()).toBe(false);
+    await files.save();
+    expect(host.questions).toEqual([]);
+  });
+
+  it('says that the file was deleted while it was reloaded', async () => {
+    await setUp();
+    await open();
+    await writeFile(text('c'));
+    const release = await reloadHeld();
+
+    host.removeFile(FILE);
+    await settle();
+    await release();
+
+    expect(messages()).toEqual([
+      '"a.boxes" was deleted. The document stays open and is not saved.',
+    ]);
+    expect(store().dirty()).toBe(true);
+    host.cancelNextDialog();
+    await files.save();
+    expect(host.readFile(FILE)).toBeUndefined();
+  });
+
+  it('keeps an edit made while the file was reloaded, and warns', async () => {
+    await setUp();
+    await open();
+    await writeFile(text('c'));
+    const release = await reloadHeld();
+
+    await edit('mine');
+    await release();
+
+    expect(store().model().boxes).toEqual(['a', 'b', 'mine']);
+    expect(messages()).toEqual([
+      '"a.boxes" has changed outside the editor, and it has unsaved changes here.',
+    ]);
+    await expectSaveToAsk(text('c'));
+  });
+
+  it('speaks of no unsaved changes when an unedited file is deleted and created again', async () => {
+    await setUp();
+    await open();
+    host.removeFile(FILE);
+    await settle();
+
+    await writeFile(text('c'));
+
+    expect(messages()).toEqual(['"a.boxes" has changed outside the editor.']);
+    expect(element().querySelector('[data-answer=reload]')?.textContent?.trim()).toBe('Reload');
+    expect(element().querySelector('[data-answer=keep]')?.textContent?.trim()).toBe(
+      'Keep as it is',
+    );
+    // The model is in no file, so closing still asks.
+    expect(store().dirty()).toBe(true);
+    await expectSaveToAsk(text('c'));
+    await answer('reload');
+    expect(store().model().boxes).toEqual(['c']);
+    expect(store().dirty()).toBe(false);
+  });
+
+  it('is saved again when the deleted file comes back as it was', async () => {
+    await setUp();
+    await open();
+    host.removeFile(FILE);
+    await settle();
+
+    await writeFile(text('a', 'b'));
+
+    expect(messages()).toEqual([]);
+    expect(store().dirty()).toBe(false);
+    await files.save();
+    expect(host.questions).toEqual([]);
+  });
+
+  it('warns about the changes of an edited document whose file was created again', async () => {
+    await setUp();
+    await open();
+    await edit('mine');
+    host.removeFile(FILE);
+    await settle();
+
+    await writeFile(text('theirs'));
+
+    expect(messages()).toEqual([
+      '"a.boxes" has changed outside the editor, and it has unsaved changes here.',
+    ]);
+    expect(element().querySelector('[data-answer=reload]')?.textContent?.trim()).toBe(
+      'Reload and lose my changes',
+    );
+    await expectSaveToAsk(text('theirs'));
+  });
+
   it('takes its own saving for no change, and watches the file of save as', async () => {
     await setUp();
     await open();
