@@ -1,7 +1,7 @@
 // Copied and adapted from Ariadne (https://github.com/GravionLabs/ariadne):
 // packages/core/src/diagram-yaml.ts at commit 58d8016414153d1d95d87b334252690f5e75b6d6.
 
-import { stringify } from 'yaml';
+import { Document, Scalar, visit } from 'yaml';
 
 /**
  * A document as text, the same bytes for the same value on every system (ADR 0002, rule 9): keys
@@ -11,7 +11,22 @@ import { stringify } from 'yaml';
  */
 export function writeYaml(document: object): string {
   // An object used twice is written twice, never as an anchor and an alias.
-  return stringify(document, { lineWidth: 0, aliasDuplicateObjects: false });
+  const yaml = new Document(document, { aliasDuplicateObjects: false });
+  visit(yaml, {
+    Scalar(_, scalar) {
+      if (isBrokenAsBlock(scalar.value)) scalar.type = Scalar.QUOTE_DOUBLE;
+    },
+  });
+  // A quoted text stays on one line, its line breaks escaped (rule 9: no line wrapped).
+  return yaml.toString({ lineWidth: 0, doubleQuotedMinMultiLineLength: Number.MAX_SAFE_INTEGER });
+}
+
+/**
+ * A text of only white space with a line break: as a block scalar, or folded over several lines, the
+ * library may write it so that it reads back as another text.
+ */
+function isBrokenAsBlock(value: unknown): boolean {
+  return typeof value === 'string' && value.includes('\n') && /^[ \t\r\n]*$/.test(value);
 }
 
 /**
