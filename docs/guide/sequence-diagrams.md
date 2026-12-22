@@ -53,6 +53,12 @@ To add a note, select one participant or message, type the text and press **Add 
   <img src="../images/guide/sequence-fragment-light.png" alt="A sequence diagram with loop, alt and opt fragments">
 </picture>
 
+## Copy and paste
+
+`Ctrl+C`, `Ctrl+X`, `Ctrl+V` and `Ctrl+D` (on macOS with Cmd) copy, cut, paste and duplicate the selected messages and fragments, within a diagram and into another one. Notes on a copied message come along. They are pasted behind the selected message or fragment, else at the end, and `Ctrl+D` puts the copies behind the originals. What was added is selected, and one undo takes it away.
+
+In another diagram a participant of a copied message is the one with the same id, else with the same name; a missing one is added at the right. Copied alone, a participant is pasted as a copy without messages. A cut fragment goes with all it holds, and a cut participant with its messages; `Delete` on a fragment only takes its frame away. The clipboard holds a sequence diagram in YAML. During a walkthrough nothing is cut or pasted.
+
 ## Check, save and export
 
 **Problems**, **Source**, **Save** and **Export** work as for [class diagrams](class-diagrams.md#check). A sequence diagram has no layout menu.

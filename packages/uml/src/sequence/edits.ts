@@ -320,7 +320,7 @@ function insert<T>(list: readonly T[], item: T, index: number): T[] {
  * The lists of messages with `change` applied to each, the inner ones first; `owner` and `branch`
  * say which list it is, as it was before. What does not change stays the same object.
  */
-function rebuild(
+export function rebuild(
   items: readonly SequenceItem[],
   change: (
     items: readonly SequenceItem[],
@@ -347,7 +347,7 @@ function rebuild(
 }
 
 /** The diagram with these notes; absent rather than empty. */
-function withNotes(diagram: SequenceDiagram, notes: readonly Note[]): SequenceDiagram {
+export function withNotes(diagram: SequenceDiagram, notes: readonly Note[]): SequenceDiagram {
   const { notes: _, ...rest } = diagram;
   return notes.length > 0 ? { ...rest, notes } : rest;
 }
@@ -378,7 +378,7 @@ function reanchored(
 }
 
 /** All messages in the order of the file. */
-function allMessages(items: readonly SequenceItem[], found: Message[] = []): Message[] {
+export function allMessages(items: readonly SequenceItem[], found: Message[] = []): Message[] {
   for (const item of items) {
     if (!isFragment(item)) {
       found.push(item);
@@ -473,17 +473,26 @@ const isAnchor = (diagram: SequenceDiagram, id: string | undefined): boolean =>
   !id || allMessages(diagram.messages).some((message) => message.id === id);
 
 /**
- * An id no participant or message has. Ids that are only referred to are taken too, so that a new
- * element does not silently repair a dangling reference.
+ * The ids of all participants and messages. Ids that are only referred to are taken too, so that a
+ * new element does not silently repair a dangling reference.
  */
-function newId(diagram: SequenceDiagram, prefix: string): string {
+export function takenIds(diagram: SequenceDiagram): Set<string> {
   const messages = allMessages(diagram.messages);
-  const taken = new Set([
-    ...diagram.participants.map(({ id }) => id),
-    ...messages.flatMap(({ id, from, to }) => [id, from, to]),
-    ...(diagram.notes ?? []).flatMap(({ on, after }) => [on, after]),
-  ]);
+  return new Set(
+    [
+      ...diagram.participants.map(({ id }) => id),
+      ...messages.flatMap(({ id, from, to }) => [id, from, to]),
+      ...(diagram.notes ?? []).flatMap(({ on, after }) => [on, after]),
+    ].filter((id) => id !== undefined),
+  );
+}
+
+/** The first id with this prefix that is not taken. */
+export function freeId(taken: ReadonlySet<string>, prefix: string): string {
   let n = 1;
   while (taken.has(`${prefix}-${n}`)) n += 1;
   return `${prefix}-${n}`;
 }
+
+const newId = (diagram: SequenceDiagram, prefix: string): string =>
+  freeId(takenIds(diagram), prefix);

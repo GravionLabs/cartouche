@@ -20,7 +20,7 @@ import { DocumentStore } from '../../documents/document-store';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { mayRun, shortcutOf } from '../../shortcuts/shortcuts';
 import { MESSAGE_WORDS } from './scene';
-import { SEQUENCE_SHORTCUTS } from './sequence-shortcuts';
+import { WALKTHROUGH_SHORTCUTS } from './sequence-shortcuts';
 import { WalkthroughStore } from './walkthrough-store';
 
 // Material Icons (Apache 2.0): "play_arrow".
@@ -215,7 +215,7 @@ export class WalkthroughPanel {
   }
 
   private onKey(event: KeyboardEvent): void {
-    const shortcut = shortcutOf(event, SEQUENCE_SHORTCUTS);
+    const shortcut = shortcutOf(event, WALKTHROUGH_SHORTCUTS);
     const target = event.target;
     // `shortcutOf` leaves a field its own keys.
     if (!shortcut) return;

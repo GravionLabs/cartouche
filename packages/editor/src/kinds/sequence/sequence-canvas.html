@@ -185,6 +185,7 @@
     }
   </ng-template>
 </cx-canvas>
+<p class="announcement" role="status">{{ announcement() }}</p>
 @if (scene().nodes.length === 0) {
   <p class="empty">This sequence diagram has no participants yet.</p>
 }

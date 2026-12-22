@@ -86,6 +86,12 @@ export {
   SEQUENCE_MESSAGE_STYLES,
   renderSequenceDiagramSvg,
 } from './sequence/svg';
+export {
+  copySequenceElements,
+  cutSequenceElements,
+  pasteSequenceElements,
+  selectedSequenceItems,
+} from './sequence/clipboard';
 export { sequenceElements, type SequenceElement } from './sequence/elements';
 export {
   FRAGMENT_KINDS,

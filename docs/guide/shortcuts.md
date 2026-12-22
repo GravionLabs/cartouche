@@ -72,6 +72,10 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 | `Ctrl+X` | Cut the selected classes and packages | Outside fields | Class |
 | `Ctrl+V` | Paste classes and packages | Outside fields | Class |
 | `Ctrl+D` | Duplicate the selected classes and packages | Outside fields | Class |
+| `Ctrl+C` | Copy the selected messages, fragments and participants | Outside fields | Sequence |
+| `Ctrl+X` | Cut the selected messages, fragments and participants | Outside fields | Sequence |
+| `Ctrl+V` | Paste messages, fragments and participants | Outside fields | Sequence |
+| `Ctrl+D` | Duplicate the selected messages, fragments and participants | Outside fields | Sequence |
 
 ## View
 
