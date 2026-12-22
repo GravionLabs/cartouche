@@ -97,6 +97,7 @@ Changed with #110: the editor part holds no `DiagramKind` itself, so that readin
 
 - The shell loads the module before it creates the injector of a document. The canvas and the inspector get the `DocumentStore<T>`, the selection and the `Host` by injection.
 - Undo, saved state, drafts, tabs, source panel, problems and the export menu belong to the shell and work only through the contract.
+- The windows of a program share the storage of the drafts (#221). A window `claim`s each draft it opens or writes and keeps it until it `release`s it or is gone; a draft another window has is neither opened nor removed.
 - `panels` and `commands` are the place for what only one kind offers.
 - `commands` adds buttons to the floating toolbar over the canvas (#73). The shell calls it once per open document, in its injector. The toolbar holds undo, redo, zoom, fit and full screen for every kind; the groups keep Ariadne's order: `edit` (delete and the like, before undo and redo), `layout`, `problems`, then the view. The `shortcut` of a command joins the one list of shortcuts (#77): the toolbar listens for it, and the tooltip and the dialog of `?` show it. A command `delete` gets the keys for deleting the selection.
 - `shortcuts` are the keys only this kind has and its canvas listens for. The shared list holds those that work for every kind. The dialog of `?` shows the shared ones and those of the active document, from `shortcuts` and the commands; without a document only those that work then.
