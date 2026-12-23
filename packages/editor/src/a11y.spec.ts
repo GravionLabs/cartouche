@@ -621,10 +621,26 @@ const VIEWS: readonly View[] = [
   },
   {
     name: 'the inspector of a component',
-    shown: 'cx-component-inspector .footer button',
+    shown: 'cx-component-inspector [name=stereotype]',
     show: async (e) => {
       await e.openComponent();
       await e.select('orders');
+    },
+  },
+  {
+    name: 'the inspector of an interface of a component diagram',
+    shown: 'cx-component-inspector .entries button',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('api');
+    },
+  },
+  {
+    name: 'the inspector of a relation of a component diagram',
+    shown: 'cx-component-inspector [name=label]',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('requires');
     },
   },
   {
