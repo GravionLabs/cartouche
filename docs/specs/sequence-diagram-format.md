@@ -106,12 +106,23 @@ A reference to another interaction (UML's interaction use). It stands wherever a
 | `file` | no | a relative path to another diagram; nothing opens it |
 
 ```yaml
-- id: payment
-  ref: Take the payment
-  over:
-    - shop
-    - bank
-  file: payment.uml.yaml
+kind: sequence-diagram
+version: 1
+name: Check out
+participants:
+  - id: shop
+    name: Shop
+    kind: participant
+  - id: bank
+    name: Bank
+    kind: boundary
+messages:
+  - id: payment
+    ref: Take the payment
+    over:
+      - shop
+      - bank
+    file: payment.uml.yaml
 ```
 
 Mermaid has no `ref`: the export writes a note over the participants with the text. The `file` is not exported to Mermaid.

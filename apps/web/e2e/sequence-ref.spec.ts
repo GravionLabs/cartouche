@@ -16,7 +16,9 @@ test('add a reference for the selected participants and name it', async ({ page 
   await openFile(page, 'checkout.uml.yaml', CHECKOUT);
   const canvas = page.locator('cx-sequence-canvas');
   await canvas.locator('.head .name', { hasText: 'User' }).click();
-  await canvas.locator('.head .name', { hasText: 'Shop' }).click({ modifiers: ['ControlOrMeta'] });
+  // The browser of the tests says that it runs on Windows, so the canvas adds to the selection with
+  // Control on every host.
+  await canvas.locator('.head .name', { hasText: 'Shop' }).click({ modifiers: ['Control'] });
   await page.locator('[data-action="add-ref"]').click();
 
   const reference = canvas.locator('.reference');
