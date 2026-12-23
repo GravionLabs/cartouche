@@ -1,6 +1,6 @@
 # Format of state diagrams, version 1
 
-No program opens such a diagram yet: validation, layout and drawing are still to come.
+No program opens such a diagram yet: layout and drawing are still to come.
 
 A state diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows the states of an object and the transitions between them ([ADR 0009](../adr/0009-state-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [state-diagram.schema.json](state-diagram.schema.json) describes the same fields for editors.
 
@@ -116,6 +116,31 @@ A transition may start or end at a state with others inside, may cross its borde
 - Whether `parent`, `from` and `to` name something that exists is not a matter of the format, and neither is whether states lie in each other in a circle: such a diagram opens.
 - An optional text that is empty is the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
+
+## Validation
+
+A diagram that can be read may still have mistakes. They are findings: they name the element by its `id` and the place in the document by its path, and they never stop a diagram from opening or being saved.
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| `from` or `to` names no state | error | `unknown-state` | `transitions[i].from` or `.to` |
+| `parent` names no state | error | `unknown-parent` | `states[i].parent` |
+| states lie in each other in a circle, or a state in itself; once per circle, at its first state | error | `parent-cycle` | `states[i].parent` |
+| `parent` is an initial or final state | error | `pseudostate-parent` | `states[i].parent` |
+| a transition leads into an initial state | error | `transition-into-initial` | `transitions[i].to` |
+| a transition leaves a final state | error | `transition-out-of-final` | `transitions[i].from` |
+| a second initial state with the same parent, or a second one of the diagram | error | `duplicate-initial-state` | `states[i]` |
+| no transition reaches a state, see below; not for initial states | warning | `unreachable-state` | `states[i]` |
+| a state with states inside, or a diagram with states, has no initial state among them | warning | `missing-initial-state` | `states[i]`, or `states` without an element |
+| two states of the type `state` with the same parent have the same name | warning | `duplicate-state-name` | `states[i].name` |
+| two transitions from one state have the same `trigger` and `guard`, also if both have none | warning | `duplicate-transition` | `transitions[i]` |
+
+Which states are reached follows from a walk that starts at the initial states of the diagram:
+
+- A transition leads on from a state that is reached to its target.
+- Entering a state, as the target of a transition, enters it at the initial state inside, and from there the transitions of that one lead on.
+- A state that is reached also reaches the states it lies in, and their transitions count for all states in them. Entering a state inside does not enter the others at their initial state.
+- A diagram without an initial state of its own has no known start: every state that a transition from another state leads to counts as entered.
 
 ## Writing
 
