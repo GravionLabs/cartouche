@@ -100,10 +100,16 @@ messages:
             to: checkout
             text: missing items
             kind: reply
-          - id: soldout
+          - id: backorder
             from: checkout
-            to: web
-            text: items sold out
+            to: stock
+            text: backOrder(missing)
+            kind: sync
+            activate: true
+          - id: backordered
+            from: stock
+            to: checkout
+            text: reservation
             kind: reply
   - id: take-payment
     ref: Take the payment
