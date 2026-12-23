@@ -11,7 +11,7 @@ import {
 } from './shortcuts';
 import { CLASS_SHORTCUTS } from '../kinds/class/class-shortcuts';
 import { ER_SHORTCUTS } from '../kinds/er/er-shortcuts';
-import { SEQUENCE_SHORTCUTS } from '../kinds/sequence/sequence-shortcuts';
+import { SEQUENCE_SHORTCUTS, WALKTHROUGH_SHORTCUTS } from '../kinds/sequence/sequence-shortcuts';
 
 const press = (key: string, init: KeyboardEventInit = {}, target?: HTMLElement) => {
   const event = new KeyboardEvent('keydown', { key, cancelable: true, ...init });
@@ -71,7 +71,7 @@ describe('the list of shortcuts', () => {
   });
 
   it('keeps the keys of the walkthrough with the sequence diagrams', () => {
-    expect(SEQUENCE_SHORTCUTS.map((shortcut) => keyText(shortcut, false))).toEqual([
+    expect(WALKTHROUGH_SHORTCUTS.map((shortcut) => keyText(shortcut, false))).toEqual([
       '←',
       '→',
       '↑, Home',

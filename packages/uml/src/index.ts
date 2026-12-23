@@ -46,6 +46,7 @@ export {
   addMethod,
   addPackage,
   addRelation,
+  alignClasses,
   changeAttribute,
   changeValue,
   moveValue,
@@ -54,6 +55,7 @@ export {
   changePackage,
   changeRelation,
   clearPositions,
+  distributeClasses,
   moveClass,
   removeAttribute,
   removeValue,
@@ -86,6 +88,12 @@ export {
   SEQUENCE_MESSAGE_STYLES,
   renderSequenceDiagramSvg,
 } from './sequence/svg';
+export {
+  copySequenceElements,
+  cutSequenceElements,
+  pasteSequenceElements,
+  selectedSequenceItems,
+} from './sequence/clipboard';
 export { sequenceElements, type SequenceElement } from './sequence/elements';
 export {
   FRAGMENT_KINDS,

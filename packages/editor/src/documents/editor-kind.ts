@@ -5,7 +5,13 @@ import {
   type Signal,
   type Type,
 } from '@angular/core';
-import type { DiagramKind, Direction, Spacing } from '@gravionlabs/cartouche-format';
+import type {
+  Alignment,
+  Axis,
+  DiagramKind,
+  Direction,
+  Spacing,
+} from '@gravionlabs/cartouche-format';
 import type { Shortcut } from '../shortcuts/shortcuts';
 
 /** The editor part of a kind of diagram (ADR 0003). */
@@ -97,6 +103,18 @@ export interface LayoutContribution {
   setSpacing(spacing: Spacing): void;
   /** Clears the given positions. */
   layOutAnew(): void;
+  /** Aligning and distributing the selection; left out by a kind without. */
+  readonly arrange?: ArrangeContribution;
+}
+
+/** Brings the selected elements of one document into line. Each call is one undo step. */
+export interface ArrangeContribution {
+  /** Enough is selected to align. */
+  readonly canAlign: Signal<boolean>;
+  /** Enough is selected to distribute. */
+  readonly canDistribute: Signal<boolean>;
+  align(alignment: Alignment): void;
+  distribute(axis: Axis): void;
 }
 
 /**

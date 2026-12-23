@@ -16,6 +16,7 @@ import {
   removeMessage,
   removeNote,
   removeParticipant,
+  selectedSequenceItems as selectedItems,
   sequenceElements,
   wrapInFragment,
   type Fragment,
@@ -28,6 +29,8 @@ import {
   type SequenceItem,
 } from '@gravionlabs/cartouche-uml';
 import type { CanvasMove, CanvasPoint } from '../../canvas/canvas-model';
+
+export { selectedItems };
 
 /**
  * Removes the participants, messages and notes with these element ids. A frame is dissolved: what it
@@ -72,23 +75,6 @@ export function wrapSelection(
   const first = chosen[0]!.item;
   const made = fragmentsOf(next).find(({ fragment }) => fragment.messages.includes(first))!;
   return { diagram: next, id: made.elementId };
-}
-
-/** The selected messages and frames that no selected frame holds, in the order of the file. */
-export function selectedItems(
-  diagram: SequenceDiagram,
-  ids: readonly string[],
-): { readonly item: SequenceItem; readonly elementId: string }[] {
-  const items = itemsOf(diagram);
-  const chosen = items.filter(({ elementId }) => ids.includes(elementId));
-  const held = new Set(
-    chosen.flatMap(({ item }) =>
-      isFragment(item)
-        ? [item, ...(item.else ?? [])].flatMap((branch) => everything(branch.messages))
-        : [],
-    ),
-  );
-  return chosen.filter(({ item }) => !held.has(item));
 }
 
 /**

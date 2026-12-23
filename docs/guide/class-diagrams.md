@@ -72,6 +72,12 @@ The inspector on the right appears when something is selected, and shows it. The
 
 Classes without a position are placed by the automatic layout. The **layout** menu of the toolbar sets the direction and the spacing, and **Lay out anew** removes all positions; one undo brings them back. The **grid** menu shows or hides the grid; that is a setting of your browser, not of the diagram.
 
+The same **layout** menu brings selected classes into line. With two or more selected, **Align left**, **center**, **right**, **top**, **middle** and **bottom** move them to that edge of the outermost one, or to the middle between the outer edges. With three or more, **Distribute across** and **Distribute down** leave the outer edges where they are and make the gaps between the classes equal. In the menu, the arrow keys move between the entries and `Enter` chooses one.
+
+- Classes without a position get one, and the other classes stay where they are.
+- No class changes its package; a package with a given position or size grows when a class would stick out of it.
+- Classes may lie on each other afterwards, for instance after **Align left** on classes in one row. One undo brings everything back.
+
 ## Check
 
 **Problems** in the toolbar lists what is wrong, such as a relation to a class that does not exist. Choose an entry to select the element. These are the same findings as of [the command line](command-line.md).
