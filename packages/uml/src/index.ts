@@ -213,3 +213,15 @@ export {
   type StateChanges,
   type TransitionChanges,
 } from './state/edits';
+export { activityDiagramKind } from './activity/kind';
+export {
+  ACTIVITY_DIAGRAM_KIND,
+  ACTIVITY_DIAGRAM_VERSION,
+  ACTIVITY_NODE_TYPES,
+  type ActivityDiagram,
+  type ActivityFlow,
+  type ActivityNode,
+  type ActivityNodeType,
+} from './activity/model';
+export { parseActivityDiagram } from './activity/parse';
+export { serializeActivityDiagram, serializeActivityDiagramJson } from './activity/serialize';
