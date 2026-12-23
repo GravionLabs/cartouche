@@ -9,10 +9,15 @@ const KINDS = [
   { kind: 'sequence', file: 'sign-in.uml.yaml', canvas: 'cx-sequence-canvas' },
   { kind: 'entity-relationship', file: 'shop.er.yaml', canvas: 'cx-er-canvas' },
   { kind: 'state', file: 'order.uml.yaml', canvas: 'cx-state-canvas' },
+  { kind: 'activity', file: 'handle-order.uml.yaml', canvas: 'cx-activity-canvas' },
 ];
 
-/** Beside `samples/`: the diagrams of the tests of the entity-relationship and state kinds. */
+/** Beside `samples/`: the diagrams of the tests of the other kinds. */
 const FILES = {
+  'handle-order.uml.yaml': readFileSync(
+    new URL('../../../testdata/activity-diagram/order.uml.yaml', import.meta.url),
+    'utf8',
+  ),
   'order.uml.yaml': readFileSync(
     new URL('../../../testdata/state-diagram/order.uml.yaml', import.meta.url),
     'utf8',

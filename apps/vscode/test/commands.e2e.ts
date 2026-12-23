@@ -215,6 +215,13 @@ test('creates a diagram of a kind and asks before it replaces one', async () => 
   await expect(diagram(window).locator('cx-state-canvas')).toBeVisible();
   expect(read('door.uml.yaml')).toContain('kind: state-diagram');
 
+  await command(window, 'Cartouche: New Diagram');
+  await pick(window, 'activity diagram');
+  await enterPath(window, join(code.folder, 'parcel.uml.yaml'));
+  await expect(nameIn(window)).toHaveValue('parcel');
+  await expect(diagram(window).locator('cx-activity-canvas')).toBeVisible();
+  expect(read('parcel.uml.yaml')).toContain('kind: activity-diagram');
+
   // Without the ending the dialog knows of no file; the extension asks.
   const original = read(FILE);
   await command(window, 'Cartouche: New Diagram');

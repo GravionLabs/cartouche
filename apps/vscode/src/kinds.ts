@@ -4,6 +4,7 @@
 import { erDiagramKind } from '@gravionlabs/cartouche-er';
 import { createKindRegistry, type KindRegistry } from '@gravionlabs/cartouche-format';
 import {
+  activityDiagramKind,
   classDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,
@@ -14,6 +15,7 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   sequenceDiagramKind,
   erDiagramKind,
   stateDiagramKind,
+  activityDiagramKind,
 ]);
 
 /**
