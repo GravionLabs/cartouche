@@ -272,6 +272,90 @@ describe('use case diagram editor', () => {
     expect(model(document)).toEqual(parseUseCaseDiagram(SAMPLE));
   });
 
+  it('marks the system a use case would be dropped into', async () => {
+    await open();
+    const marked = () =>
+      [...element.querySelectorAll('.drop-target .name')].map((e) => e.textContent);
+    const { x, y } = layoutUseCaseDiagram(parseUseCaseDiagram(SAMPLE)).elements.get('empty')!;
+    const at = { x: x + 5, y: y + 5 };
+
+    canvas().draggedOver.emit({ ids: ['pay'], at });
+    await settle();
+    expect(marked()).toEqual(['Empty']);
+    canvas().draggedOver.emit({ ids: ['vip'], at });
+    await settle();
+    expect(marked()).toEqual([]);
+    canvas().draggedOver.emit({ ids: ['pay'], at });
+    canvas().draggedOver.emit(undefined);
+    await settle();
+    expect(marked()).toEqual([]);
+  });
+
+  it('drops a use case into an empty system in one step, and says so', async () => {
+    const document = await open();
+    const before = model(document);
+    const { x, y } = layoutUseCaseDiagram(before).elements.get('empty')!;
+    const at = { x: x + 5, y: y + 5 };
+
+    canvas().moved.emit([{ id: 'pay', position: at, at }]);
+    await settle();
+
+    expect(elementOf(document, 'pay')?.parent).toBe('empty');
+    expect(spoken()).toBe('Pay moved into Empty');
+    expect(model(document).relations).toEqual(before.relations);
+    document.store.undo();
+    expect(model(document)).toBe(before);
+  });
+
+  const parentField = () =>
+    element.querySelector<HTMLSelectElement>('cx-use-case-inspector select[name=parent]');
+  const inspectorSpoken = () =>
+    element.querySelector('cx-use-case-inspector .announcement')!.textContent;
+
+  it('puts one use case into a system with the field Parent of the inspector', async () => {
+    const document = await open();
+    const before = model(document);
+    await select(document, 'pay');
+    const field = parentField()!;
+
+    expect(field.value).toBe('shop');
+    expect([...field.options].map((o) => o.textContent?.trim())).toEqual(['None', 'Shop', 'Empty']);
+    field.value = 'empty';
+    field.dispatchEvent(new Event('change'));
+    await settle();
+
+    expect(elementOf(document, 'pay')?.parent).toBe('empty');
+    expect(inspectorSpoken()).toBe('Pay moved into Empty');
+    expect(parentField()!.value).toBe('empty');
+    document.store.undo();
+    expect(model(document)).toBe(before);
+  });
+
+  it('has no field Parent for an actor or a system', async () => {
+    const document = await open();
+    for (const id of ['customer', 'shop']) {
+      await select(document, id);
+      expect(parentField()).toBeNull();
+    }
+  });
+
+  it('puts several use cases out of their system with the field Inside', async () => {
+    const document = await open();
+    const before = model(document);
+    await select(document, 'order', 'pay');
+    const field = parentField()!;
+
+    expect(field.closest('label')!.textContent).toContain('Inside');
+    field.value = '';
+    await click('cx-use-case-inspector [data-action="move-into"]');
+
+    expect(elementOf(document, 'order')?.parent).toBeUndefined();
+    expect(elementOf(document, 'pay')?.parent).toBeUndefined();
+    expect(inspectorSpoken()).toBe('Order goods and Pay moved out of Shop');
+    document.store.undo();
+    expect(model(document)).toBe(before);
+  });
+
   it('renames an element in place, also a system with use cases inside', async () => {
     const document = await open();
     for (const [id, label] of [

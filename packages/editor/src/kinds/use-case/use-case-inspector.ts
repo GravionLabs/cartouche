@@ -1,9 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import type { UseCaseDiagram } from '@gravionlabs/cartouche-uml';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  ViewEncapsulation,
+} from '@angular/core';
+import type { UseCaseDiagram, UseCaseElement } from '@gravionlabs/cartouche-uml';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { InspectorFrame } from '../../inspector/inspector-frame';
-import { removeElements } from './use-case-changes';
+import { InspectorSection } from '../../inspector/inspector-section';
+import { announcer } from '../diagram-keys';
+import { chosenParent, parentChoiceOf, parentOptionsOf } from '../nested-changes';
+import { NestingSection } from '../nesting-section';
+import { removeElements, USE_CASE_NESTING } from './use-case-changes';
 import { elementName, RELATION_TEXTS, TYPE_TEXTS } from './use-case-texts';
 
 // Material Icons (Apache 2.0): "schema", "crop_square", "trending_flat" and "select_all".
@@ -22,12 +32,17 @@ interface Shown {
   readonly name: string;
   /** Without it there is nothing to delete or close. */
   readonly deleteLabel?: string;
+  /** Only for one use case, which has the field Parent. */
+  readonly useCase?: UseCaseElement;
 }
 
-/** The name of the diagram or of the selection, which can be deleted. */
+/**
+ * The name of the diagram or of the selection, which can be deleted; use cases can be put into a
+ * system.
+ */
 @Component({
   selector: 'cx-use-case-inspector',
-  imports: [InspectorFrame],
+  imports: [InspectorFrame, InspectorSection, NestingSection],
   template: `
     @let now = shown();
     <cx-inspector-frame
@@ -38,8 +53,53 @@ interface Shown {
       [deleteLabel]="now.deleteLabel"
       (closed)="close()"
       (deleted)="remove()"
-    />
+    >
+      @if (now.useCase; as useCase) {
+        <!-- Another use case gets a field of its own. -->
+        @for (id of [useCase.id]; track id) {
+          <cx-inspector-section title="Details">
+            <label class="field">
+              <span>Parent</span>
+              <select #parent name="parent" (change)="move(parent.value)">
+                <option value="" [selected]="useCase.parent === undefined">None</option>
+                @for (option of parents(); track option.id) {
+                  <option
+                    [value]="option.id"
+                    [selected]="useCase.parent === option.id"
+                    [disabled]="option.refused"
+                  >
+                    {{ option.label }}
+                  </option>
+                }
+              </select>
+            </label>
+          </cx-inspector-section>
+        }
+      } @else {
+        <cx-nesting-section
+          [choice]="choice()"
+          none="No system"
+          mixed="Different systems"
+          (chosen)="move($event)"
+        />
+      }
+    </cx-inspector-frame>
+    <p class="announcement" role="status">{{ announcement() }}</p>
   `,
+  styles: `
+    /* Read by screen readers, not seen. */
+    cx-use-case-inspector .announcement {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  `,
+  // The styles reach the frame.
+  encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UseCaseInspector {
@@ -62,6 +122,7 @@ export class UseCaseInspector {
             kind,
             name: elementName(element),
             deleteLabel: `Delete ${kind.toLowerCase()}`,
+            ...(element.type === 'use-case' ? { useCase: element } : {}),
           },
         ];
       }
@@ -87,6 +148,35 @@ export class UseCaseInspector {
     }
     return found[0] ?? { icon: ICONS.diagram, kind: 'Diagram', name };
   });
+
+  /** Where the selected elements can be put, as without a pointer on the canvas. */
+  protected readonly choice = computed(() =>
+    parentChoiceOf(USE_CASE_NESTING, this.store.model(), this.selection.ids()),
+  );
+
+  /** The options for the one selected use case. */
+  protected readonly parents = computed(() =>
+    parentOptionsOf(
+      USE_CASE_NESTING,
+      this.store.model(),
+      this.choice(),
+      this.shown().useCase?.parent,
+    ),
+  );
+
+  private readonly spoken = announcer();
+  protected readonly announcement = this.spoken.announcement;
+
+  protected move(to: string): void {
+    const ids = this.selection.ids();
+    let message: string | undefined;
+    this.store.apply((model) => {
+      const result = chosenParent(USE_CASE_NESTING, model, ids, to);
+      message = result.message;
+      return result.diagram;
+    });
+    if (message && !this.store.locked()) this.spoken.announce(message);
+  }
 
   protected remove(): void {
     const ids = this.selection.ids();

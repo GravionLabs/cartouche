@@ -705,6 +705,14 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the inspector of several use cases',
+    shown: 'cx-use-case-inspector [data-action="move-into"]',
+    show: async (e) => {
+      await e.openUseCase();
+      await e.select('order', 'pay');
+    },
+  },
+  {
     name: 'the choice of the kind of a relation of use cases',
     shown: 'cx-relation-choice dialog[open]',
     show: async (e) => {

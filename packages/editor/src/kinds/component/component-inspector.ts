@@ -23,7 +23,7 @@ import { ColorSwatches } from '../../inspector/color-swatches';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
 import { announcer } from '../diagram-keys';
-import { chosenParent, parentChoiceOf, type ParentOption } from '../nested-changes';
+import { chosenParent, parentChoiceOf, parentOptionsOf } from '../nested-changes';
 import { NestingSection } from '../nesting-section';
 import { COMPONENT_NESTING, removeElements, renameElement } from './component-changes';
 import { elementName, RELATION_TEXTS, TYPE_TEXTS } from './component-texts';
@@ -231,21 +231,11 @@ export class ComponentInspector {
     parentChoiceOf(COMPONENT_NESTING, this.store.model(), this.selection.ids()),
   );
 
-  /** The options for the one selected element; a parent it may not have cannot be chosen. */
-  protected readonly parents = computed<readonly (ParentOption & { refused?: boolean })[]>(() => {
+  /** The options for the one selected element. */
+  protected readonly parents = computed(() => {
     const shown = this.shown();
     const parent = shown.type === 'element' ? shown.element.parent : undefined;
-    const { parents } = this.choice();
-    if (parent === undefined || parents.some(({ id }) => id === parent)) return parents;
-    const holder = this.store.model().elements.find((e) => e.id === parent);
-    return [
-      ...parents,
-      {
-        id: parent,
-        label: holder ? elementName(holder) : parent,
-        refused: true,
-      },
-    ];
+    return parentOptionsOf(COMPONENT_NESTING, this.store.model(), this.choice(), parent);
   });
 
   private readonly spoken = announcer();
