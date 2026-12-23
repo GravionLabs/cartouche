@@ -168,6 +168,7 @@ export {
   type WalkStep,
 } from './sequence/walkthrough';
 export { stateDiagramKind } from './state/kind';
+export { ancestorsOf as stateAncestorsOf, type Nesting, nestingOf } from './state/nesting';
 export {
   STATE_DIAGRAM_KIND,
   STATE_DIAGRAM_VERSION,

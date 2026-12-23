@@ -16,9 +16,11 @@ import {
   CLASS_MARKERS,
   drawStateTransitions,
   layoutStateDiagram,
+  nestingOf,
   type State,
   STATE_CARD,
   type StateDiagram,
+  stateAncestorsOf,
   stateSize,
   transitionText,
 } from '@gravionlabs/cartouche-uml';
@@ -40,7 +42,6 @@ import { accentOf } from '../accent';
 import { announcer } from '../diagram-keys';
 import {
   addNewState,
-  ancestorsOf,
   holdersOf,
   moveElements,
   moveTransitionEnd,
@@ -110,6 +111,7 @@ export class StateCanvas {
   }
 
   private readonly layout = computed(() => layoutStateDiagram(this.store.model()));
+  private readonly nesting = computed(() => nestingOf(this.store.model().states));
   private readonly holders = computed(() => holdersOf(this.store.model()));
 
   private content(state: State): Content {
@@ -122,8 +124,8 @@ export class StateCanvas {
   }
 
   /** The id of the group a state lies in. */
-  private parentOf({ parent }: State): string | undefined {
-    return parent !== undefined && this.holders().has(parent) ? parent : undefined;
+  private parentOf({ id }: State): string | undefined {
+    return this.nesting().parentOf.get(id);
   }
 
   protected readonly nodes = computed<readonly StateNode[]>(() => {
@@ -153,7 +155,7 @@ export class StateCanvas {
     const holders = this.holders();
     return diagram.states
       .filter(({ id }) => holders.has(id))
-      .map((state) => ({ state, depth: ancestorsOf(diagram, state.id).length }))
+      .map((state) => ({ state, depth: stateAncestorsOf(this.nesting(), state.id).length }))
       .sort((a, b) => a.depth - b.depth)
       .map(({ state }) => {
         const { x, y, width, height } = elements.get(state.id)!;

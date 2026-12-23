@@ -290,7 +290,7 @@ export class Canvas implements OnDestroy {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly rendered = signal(false);
-  /** The nodes f-flow does not know to be in their group while a pointer is down on a node. */
+  /** What f-flow does not know to be in its group while a pointer is down on a node or group. */
   protected readonly detached = signal<ReadonlySet<string>>(new Set());
   /** Set while a pointer is down on a group, whose focus is then not a choice by keyboard. */
   protected pointerOnGroup = false;
@@ -788,20 +788,28 @@ export class Canvas implements OnDestroy {
   }
 
   /**
-   * f-flow keeps the drag of a node inside the box of its group, so a press on a node takes the
-   * nodes out of their groups, except those of a group that is dragged along. A drag of a group
-   * finds them in it, so they move with it.
+   * f-flow keeps the drag of a node or group inside the box of its group, so a press takes out of
+   * their groups all nodes and the groups that are dragged, except what lies, however deep, in a
+   * group that is dragged along. A drag of a group finds the rest in it, so that moves with it.
    *
    * f-flow reads the parent at `mousedown`, which follows at once: the change is drawn here.
    */
-  protected onNodePointerDown(id: string, event: PointerEvent): void {
+  protected onElementPointerDown(id: string, event: PointerEvent): void {
     const along = this.selected.includes(id) || event.ctrlKey || event.metaKey || event.shiftKey;
-    const stays = (parentId: string) => along && this.selected.includes(parentId);
+    const moving = new Set(along ? [...this.selected, id] : [id]);
+    const parents = new Map([...this.groups(), ...this.nodes()].map((e) => [e.id, e.parentId]));
+    const carried = (element: string) => {
+      for (let at = parents.get(element); at !== undefined; at = parents.get(at)) {
+        if (moving.has(at)) return true;
+      }
+      return false;
+    };
+    const dragged = this.groups().filter((group) => moving.has(group.id));
     this.detached.set(
       new Set(
-        this.nodes()
-          .filter(({ parentId }) => parentId !== undefined && !stays(parentId))
-          .map((node) => node.id),
+        [...this.nodes(), ...dragged]
+          .filter(({ id, parentId }) => parentId !== undefined && !carried(id))
+          .map((element) => element.id),
       ),
     );
     this.changes.detectChanges();

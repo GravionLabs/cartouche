@@ -5,10 +5,12 @@ import {
   changeState,
   changeTransition,
   layoutStateDiagram,
+  nestingOf,
   removeState,
   removeTransition,
   setStateDirection,
   setStateSpacing,
+  stateAncestorsOf,
   type State,
   type StateDiagram,
   type StateType,
@@ -25,23 +27,9 @@ import {
 } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
 
-/** The ids of the states that others lie in. */
+/** The ids of the states that others lie in; none of a circle of parents, as in layout and SVG. */
 export function holdersOf({ states }: StateDiagram): ReadonlySet<string> {
-  const ids = new Set(states.map(({ id }) => id));
-  return new Set(
-    states.flatMap(({ parent }) => (parent !== undefined && ids.has(parent) ? [parent] : [])),
-  );
-}
-
-/** The ids of the states the state lies in, the nearest first; safe for a circle of parents. */
-export function ancestorsOf({ states }: StateDiagram, id: string): readonly string[] {
-  const parents = new Map(states.map((s) => [s.id, s.parent]));
-  const found: string[] = [];
-  for (let at = parents.get(id); at !== undefined && parents.has(at); at = parents.get(at)) {
-    if (at === id || found.includes(at)) break;
-    found.push(at);
-  }
-  return found;
+  return new Set(nestingOf(states).childrenOf.keys());
 }
 
 /**
@@ -63,12 +51,13 @@ export function moveElements(diagram: StateDiagram, moves: readonly CanvasMove[]
   if (moved.size === 0) return diagram;
 
   const holders = holdersOf(diagram);
+  const nesting = nestingOf(diagram.states);
   return place(diagram, (state) => {
     if (holders.has(state.id)) return undefined;
     const own = moved.get(state.id);
     if (own) return own;
     const rect = elements.get(state.id)!;
-    const holder = ancestorsOf(diagram, state.id).find((id) => moved.has(id));
+    const holder = stateAncestorsOf(nesting, state.id).find((id) => moved.has(id));
     if (holder === undefined) return rect;
     const from = elements.get(holder)!;
     const to = moved.get(holder)!;

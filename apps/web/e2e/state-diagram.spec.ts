@@ -121,3 +121,55 @@ states:
     canvas(page).locator('.f-connection[aria-label^="Transition from Off to Active"]'),
   ).toHaveCount(2);
 });
+
+test('drag a state with others inside out of the box of the state around it', async ({ page }) => {
+  await openFile(
+    page,
+    'deep.uml.yaml',
+    `kind: state-diagram
+version: 1
+name: Deep
+states:
+  - id: outer
+    name: Outer
+  - id: inner
+    name: Inner
+    parent: outer
+  - id: leaf
+    name: Leaf
+    parent: inner
+    position: { x: 40, y: 120 }
+  - id: plain
+    name: Plain
+    parent: outer
+    position: { x: 320, y: 120 }
+`,
+  );
+  await expect(groups(page)).toHaveCount(2);
+  const outer = groups(page).and(page.locator('[aria-label^="State Outer"]'));
+  const inner = groups(page).and(page.locator('[aria-label^="State Inner"]'));
+  const leaf = state(page, 'Leaf');
+  const plain = state(page, 'Plain');
+  await middle(leaf);
+  const before = {
+    inner: (await inner.boundingBox())!,
+    leaf: (await leaf.boundingBox())!,
+    plain: (await plain.boundingBox())!,
+    outer: (await outer.boundingBox())!,
+  };
+
+  const heading = await middle(inner.locator('.state-heading'));
+  await drag(page, heading, { x: heading.x, y: heading.y + 150 });
+
+  // All the way, not only within the padding of the state around, which grows.
+  await expect
+    .poll(async () => (await inner.boundingBox())!.y - before.inner.y)
+    .toBeGreaterThan(120);
+  const moved = (await inner.boundingBox())!.y - before.inner.y;
+  expect((await leaf.boundingBox())!.y - before.leaf.y).toBeCloseTo(moved, 0);
+  expect((await plain.boundingBox())!.y).toBeCloseTo(before.plain.y, 0);
+  const grown = (await outer.boundingBox())!;
+  const held = (await inner.boundingBox())!;
+  expect(grown.height).toBeGreaterThan(before.outer.height);
+  expect(grown.y + grown.height).toBeGreaterThan(held.y + held.height);
+});

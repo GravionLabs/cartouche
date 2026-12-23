@@ -2,7 +2,6 @@ import { layoutStateDiagram, parseStateDiagram } from '@gravionlabs/cartouche-um
 import {
   addNewState,
   alignStates,
-  ancestorsOf,
   isArranged,
   moveElements,
   placeable,
@@ -27,10 +26,6 @@ states:
 `);
 
 describe('changes of a state diagram', () => {
-  it('knows the states a state lies in', () => {
-    expect(ancestorsOf(diagram, 'a')).toEqual(['inner', 'outer']);
-  });
-
   it('moves the states however deep inside a moved state', () => {
     const at = layoutStateDiagram(diagram).elements;
     const { x, y } = at.get('outer')!;

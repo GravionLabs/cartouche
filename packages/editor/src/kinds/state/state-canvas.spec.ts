@@ -150,9 +150,7 @@ describe('state diagram editor', () => {
     );
     const draft = named('State Draft').querySelector<HTMLElement>('.state-card')!;
     expect(draft.querySelector('.name')!.textContent).toBe('Draft');
-    expect(draft.querySelector('.activities')!.textContent!.trim()).toBe(
-      'entry / reset\nexit / log',
-    );
+    expect(draft.querySelector('.activities')!.textContent).toBe('entry / reset\nexit / log');
     expect(draft.style.width).toBe(`${rect('draft').width}px`);
     expect(draft.style.height).toBe(`${rect('draft').height}px`);
     expect(named('State Open').querySelector('.name')!.textContent).toBe('Open');
@@ -179,6 +177,43 @@ describe('state diagram editor', () => {
     // Ends on the group, so that it can be drawn from and to it.
     expect(element.querySelector('.f-group .cx-dot')).not.toBeNull();
     expect(element.querySelectorAll('.f-group .cx-anchor')).toHaveLength(2);
+  });
+
+  it('shows the activities of a state with others inside as they are', async () => {
+    await open(parseStateDiagram(SAMPLE.replace('name: Open\n', 'name: Open\n    entry: greet\n')));
+
+    expect(named('State Open').querySelector('.activities')!.textContent).toBe('entry / greet');
+  });
+
+  it.each([
+    ['two states in each other', '    parent: b\n', '    parent: a\n'],
+    ['a state in itself', '    parent: a\n', ''],
+  ])('opens %s as plain cards, which can be moved', async (_, first, second) => {
+    const document = await open(
+      parseStateDiagram(`kind: state-diagram
+version: 1
+name: Circle
+states:
+  - id: a
+    name: A
+${first}  - id: b
+    name: B
+${second}`),
+    );
+
+    expect(canvas().groups()).toEqual([]);
+    expect(
+      canvas()
+        .nodes()
+        .map((node) => [node.id, node.parentId]),
+    ).toEqual([
+      ['a', undefined],
+      ['b', undefined],
+    ]);
+
+    canvas().moved.emit([{ id: 'a', position: { x: 300, y: 40 } }]);
+    await settle();
+    expect(state(document, 'a')!.position).toEqual({ x: 300, y: 40 });
   });
 
   it('changes nothing by opening', async () => {
