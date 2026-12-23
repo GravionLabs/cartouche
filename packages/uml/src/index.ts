@@ -170,6 +170,7 @@ export {
 export { stateDiagramKind } from './state/kind';
 export { renderStateDiagramMarkdown } from './state/markdown';
 export { renderStateDiagramMermaid } from './state/mermaid';
+export { ancestorsOf as stateAncestorsOf, type Nesting, nestingOf } from './state/nesting';
 export {
   STATE_DIAGRAM_KIND,
   STATE_DIAGRAM_VERSION,
