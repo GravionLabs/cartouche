@@ -46,6 +46,14 @@ elements:
     name: Cart
 `;
 
+const USE_CASES = `kind: use-case-diagram
+version: 1
+name: Shop
+elements:
+  - id: pay
+    name: Pay
+`;
+
 let base: string;
 let workspace: string;
 let outside: string;
@@ -85,7 +93,7 @@ const drawings = (html: string) =>
   );
 
 describe('a fence', () => {
-  it.each([CLASSES, SEQUENCE, STATES, ACTIVITY, COMPONENTS])(
+  it.each([CLASSES, SEQUENCE, STATES, ACTIVITY, COMPONENTS, USE_CASES])(
     'is drawn for light and for dark themes',
     (diagram) => {
       const html = render('Before\n\n' + fence(diagram) + '\nAfter\n');

@@ -17,6 +17,7 @@ import componentSchema from '../../../docs/specs/component-diagram.schema.json';
 import sequenceSchema from '../../../docs/specs/sequence-diagram.schema.json';
 import stateSchema from '../../../docs/specs/state-diagram.schema.json';
 import umlSchema from '../../../docs/specs/uml.schema.json';
+import useCaseSchema from '../../../docs/specs/use-case-diagram.schema.json';
 
 const registry = createKindRegistry([classDiagramKind, sequenceDiagramKind]);
 const ajv = new Ajv2020();
@@ -25,6 +26,7 @@ ajv.addSchema(sequenceSchema, 'sequence-diagram.schema.json');
 ajv.addSchema(stateSchema, 'state-diagram.schema.json');
 ajv.addSchema(activitySchema, 'activity-diagram.schema.json');
 ajv.addSchema(componentSchema, 'component-diagram.schema.json');
+ajv.addSchema(useCaseSchema, 'use-case-diagram.schema.json');
 const validate = ajv.compile(umlSchema);
 
 describe.each([
