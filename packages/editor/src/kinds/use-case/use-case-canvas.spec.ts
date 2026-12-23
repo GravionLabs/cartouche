@@ -65,6 +65,36 @@ relations:
     to: customer
 `;
 
+/** A use case and a line lie on an empty system, which comes after them. */
+const COVERED = `kind: use-case-diagram
+version: 1
+name: Shop
+elements:
+  - id: customer
+    type: actor
+    name: Customer
+    position: { x: 0, y: 100 }
+  - id: order
+    name: Order
+    position: { x: 260, y: 130 }
+  - id: pay
+    name: Pay
+    position: { x: 600, y: 130 }
+  - id: empty
+    type: system
+    name: Empty
+    position: { x: 220, y: 80 }
+relations:
+  - id: orders
+    kind: association
+    from: customer
+    to: order
+  - id: pays
+    kind: association
+    from: customer
+    to: pay
+`;
+
 describe('use case diagram editor', () => {
   let fixture: ComponentFixture<Shell>;
   let element: HTMLElement;
@@ -135,15 +165,15 @@ describe('use case diagram editor', () => {
     const rect = (id: string) => layout.elements.get(id)!;
     const boxOf = (id: string) => ({ position: { x: rect(id).x, y: rect(id).y } });
 
-    expect(canvas().groups()).toMatchObject([
-      {
-        id: 'shop',
-        ...boxOf('shop'),
-        size: { width: rect('shop').width, height: rect('shop').height },
-      },
-    ]);
+    expect(canvas().groups()).toMatchObject(
+      ['shop', 'empty'].map((id) => ({
+        id,
+        ...boxOf(id),
+        size: { width: rect(id).width, height: rect(id).height },
+      })),
+    );
     expect(canvas().nodes()).toMatchObject(
-      ['customer', 'order', 'pay', 'vip', 'empty'].map((id) => ({ id, ...boxOf(id) })),
+      ['customer', 'order', 'pay', 'vip'].map((id) => ({ id, ...boxOf(id) })),
     );
     const drawing = drawUseCaseRelations(diagram, layout);
     expect(
@@ -169,6 +199,25 @@ describe('use case diagram editor', () => {
     expect(element.querySelectorAll('.element-use-case')).toHaveLength(2);
     expect(element.querySelectorAll('.element-system')).toHaveLength(2);
     expect(named('Actor Customer, «person»').textContent).toContain('«person»');
+  });
+
+  it('draws an empty system below a line and a use case that lie on it', async () => {
+    await open(parseUseCaseDiagram(COVERED));
+
+    expect(canvas().groups()).toMatchObject([{ id: 'empty', holds: false }]);
+    expect(
+      canvas()
+        .nodes()
+        .map(({ id }) => id),
+    ).toEqual(['customer', 'order', 'pay']);
+    const system = named('System Empty');
+    expect(system.classList).toContain('f-group');
+    expect(system.getAttribute('aria-label')).toBe('System Empty');
+    expect(system.querySelector('.element-system.holds')).toBeNull();
+    // What is later in the document lies on top.
+    for (const above of [named('Use case Order'), element.querySelector('.f-connection')!]) {
+      expect(system.compareDocumentPosition(above)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
   });
 
   it('changes nothing by opening', async () => {

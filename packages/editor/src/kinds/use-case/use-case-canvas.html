@@ -9,7 +9,7 @@
   (deleteRequested)="onDelete($event)"
 >
   <ng-template cxGroup [cxGroupOf]="groups()" let-group>
-    <ng-container *ngTemplateOutlet="shape; context: { $implicit: group, holds: true }" />
+    <ng-container *ngTemplateOutlet="shape; context: { $implicit: group, holds: group.holds }" />
   </ng-template>
   <ng-template cxNode [cxNodeOf]="nodes()" let-node>
     <ng-container *ngTemplateOutlet="shape; context: { $implicit: node, holds: false }" />

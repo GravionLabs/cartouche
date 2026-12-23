@@ -39,7 +39,7 @@ import { RenameInPlace } from '../rename-in-place';
 import { addNewElement, moveElements, removeElements, renameElement } from './use-case-changes';
 import { elementName, RELATION_TEXTS, TYPE_TEXTS } from './use-case-texts';
 
-/** What a node and the group of a system with use cases in it show. */
+/** What a node and the group of a system show. */
 interface Content {
   readonly type: UseCaseElement['type'];
   readonly name: string;
@@ -59,11 +59,13 @@ interface ElementNode extends CanvasNode, Content {
 interface SystemGroup extends CanvasGroup, Content {
   readonly width: number;
   readonly height: number;
+  /** Whether use cases lie in it. */
+  readonly holds: boolean;
 }
 
 /**
- * The canvas of a use case diagram: actors, use cases and systems, those with use cases in them as
- * groups. Its relations can be selected and deleted.
+ * The canvas of a use case diagram: actors and use cases as nodes, systems as groups, which lie
+ * below the lines and the nodes as in the SVG. Its relations can be selected and deleted.
  */
 @Component({
   selector: 'cx-use-case-canvas',
@@ -130,9 +132,8 @@ export class UseCaseCanvas {
 
   protected readonly nodes = computed<readonly ElementNode[]>(() => {
     const { elements } = this.layout();
-    const holders = this.holders();
     return this.elements()
-      .filter(({ id }) => !holders.has(id))
+      .filter(({ type }) => type !== 'system')
       .map((element) => {
         const { x, y, width, height } = elements.get(element.id)!;
         return {
@@ -147,12 +148,12 @@ export class UseCaseCanvas {
       });
   });
 
-  /** The systems that use cases lie in. */
+  /** Every system, also an empty one: a node would lie over the lines and the other nodes. */
   protected readonly groups = computed<readonly SystemGroup[]>(() => {
     const { elements } = this.layout();
     const holders = this.holders();
     return this.elements()
-      .filter(({ id }) => holders.has(id))
+      .filter(({ type }) => type === 'system')
       .map((element) => {
         const { x, y, width, height } = elements.get(element.id)!;
         return {
@@ -160,7 +161,10 @@ export class UseCaseCanvas {
           id: element.id,
           position: { x, y },
           size: { width, height },
-          label: `${labelOf(element)}, with use cases inside`,
+          label: holders.has(element.id)
+            ? `${labelOf(element)}, with use cases inside`
+            : labelOf(element),
+          holds: holders.has(element.id),
           // Lines end at a system too.
           headHeight: useCaseSize(element, true).height,
           width,

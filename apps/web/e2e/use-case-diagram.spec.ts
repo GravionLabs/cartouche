@@ -26,7 +26,9 @@ test('new, add, rename, save and open a use case diagram', async ({ page }) => {
   await field.press('Enter');
   await page.locator('[data-action="add-actor"]').click();
   await page.locator('[data-action="add-system"]').click();
-  await expect(nodes).toHaveCount(3);
+  // An empty system is a group too.
+  await expect(nodes).toHaveCount(2);
+  await expect(canvas.locator('.f-group')).toHaveCount(1);
 
   const download = page.waitForEvent('download');
   await page.keyboard.press('Control+s');
@@ -38,7 +40,8 @@ test('new, add, rename, save and open a use case diagram', async ({ page }) => {
 
   await openFile(page, 'again.uml.yaml', content);
   await expect(page.getByRole('tab')).toHaveCount(2);
-  await expect(nodes).toHaveCount(3);
+  await expect(nodes).toHaveCount(2);
+  await expect(canvas.locator('.f-group')).toHaveCount(1);
 });
 
 test('move a system with its use cases and delete a relation', async ({ page }) => {
@@ -89,4 +92,63 @@ relations:
 
   await page.keyboard.press('Control+z');
   await expect(relation).toHaveCount(1);
+});
+
+test('an empty system hides neither a use case nor a line on it', async ({ page }) => {
+  const canvas = page.locator('cx-use-case-canvas');
+  await openFile(
+    page,
+    'covered.uml.yaml',
+    `kind: use-case-diagram
+version: 1
+name: Shop
+elements:
+  - id: customer
+    type: actor
+    name: Customer
+    position: { x: 0, y: 100 }
+  - id: order
+    name: Order
+    position: { x: 260, y: 130 }
+  - id: pay
+    name: Pay
+    position: { x: 600, y: 130 }
+  - id: empty
+    type: system
+    name: Empty
+    position: { x: 220, y: 80 }
+relations:
+  - id: orders
+    kind: association
+    from: customer
+    to: order
+  - id: pays
+    kind: association
+    from: customer
+    to: pay
+`,
+  );
+  const useCase = canvas.locator('.f-node[aria-label="Use case Order"]');
+  // A trial click fails where something else lies over the middle of the element.
+  await useCase.click({ trial: true });
+
+  // The line to `Pay` is what lies on top where it crosses the system.
+  const system = canvas.locator('.f-group[aria-label="System Empty"]');
+  await middle(system.locator('.name'));
+  const line = canvas.locator('.f-connection[aria-label^="Association from Customer to Pay"]');
+  const onTop = await line.evaluate((connection) => {
+    const frame = document.querySelector('cx-use-case-canvas .element-system')!;
+    const { left, right } = frame.getBoundingClientRect();
+    return [...connection.querySelectorAll('path')].some((path) => {
+      const length = path.getTotalLength();
+      const matrix = path.getScreenCTM()!;
+      for (let at = 0; at <= length; at += 2) {
+        const point = path.getPointAtLength(at).matrixTransform(matrix);
+        if (point.x < left + 4 || point.x > right - 4) continue;
+        if (connection.contains(document.elementFromPoint(point.x, point.y))) return true;
+      }
+      return false;
+    });
+  });
+  expect(onTop).toBe(true);
 });
