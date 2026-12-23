@@ -1,0 +1,82 @@
+kind: activity-diagram
+version: 1
+name: Placed
+direction: left-right
+nodes:
+  - id: start
+    type: initial
+    position:
+      x: 0
+      y: 90
+  - id: split
+    type: fork
+    position:
+      x: 100
+      y: 36
+  - id: pick
+    name: Pick goods
+    color: blue
+    position:
+      x: 240
+      y: 0
+  - id: wrap
+    name: Print labels
+    position:
+      x: 240
+      y: 80
+  - id: notify
+    name: Notify customer
+    position:
+      x: 240
+      y: 160
+  - id: join
+    type: fork
+    position:
+      x: 440
+      y: 36
+  - id: checked
+    type: decision
+    name: All there?
+  - id: fix
+    name: |-
+      Order the
+      missing goods
+  - id: end
+    type: final
+    color: red
+flows:
+  - id: begin
+    from: start
+    to: split
+  - id: to-pick
+    from: split
+    to: pick
+  - id: to-wrap
+    from: split
+    to: wrap
+  - id: to-notify
+    from: split
+    to: notify
+  - id: picked
+    from: pick
+    to: join
+  - id: wrapped
+    from: wrap
+    to: join
+  - id: notified
+    from: notify
+    to: join
+  - id: check
+    from: join
+    to: checked
+  - id: missing
+    from: checked
+    to: fix
+    guard: goods are missing
+  - id: complete
+    from: checked
+    to: end
+    guard: complete
+  - id: recheck
+    from: fix
+    to: checked

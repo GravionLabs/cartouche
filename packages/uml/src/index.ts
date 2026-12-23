@@ -227,3 +227,12 @@ export {
 } from './activity/model';
 export { parseActivityDiagram } from './activity/parse';
 export { serializeActivityDiagram, serializeActivityDiagramJson } from './activity/serialize';
+export { layoutActivityDiagram, type ActivityDiagramLayout } from './activity/layout';
+export {
+  CORNER as ACTIVITY_FLOW_CORNER,
+  drawActivityFlows,
+  type ActivityFlowDrawing,
+  type ActivityText,
+} from './activity/flows';
+export { renderActivityDiagramSvg } from './activity/svg';
+export { ACTIVITY_CARD, activitySize, flowText } from './activity/size';

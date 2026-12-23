@@ -1,0 +1,56 @@
+kind: activity-diagram
+version: 1
+name: Handle order
+nodes:
+  - id: start
+    type: initial
+  - id: check
+    name: Check order
+  - id: complete
+    type: decision
+    name: Complete?
+  - id: ask
+    name: Ask for the missing data
+  - id: split
+    type: fork
+  - id: pack
+    name: Pack goods
+  - id: bill
+    name: Send invoice
+  - id: join
+    type: fork
+  - id: end
+    type: final
+flows:
+  - id: begin
+    from: start
+    to: check
+  - id: checked
+    from: check
+    to: complete
+  - id: incomplete
+    from: complete
+    to: ask
+    guard: data is missing
+  - id: again
+    from: ask
+    to: check
+  - id: accept
+    from: complete
+    to: split
+    guard: else
+  - id: to-pack
+    from: split
+    to: pack
+  - id: to-bill
+    from: split
+    to: bill
+  - id: packed
+    from: pack
+    to: join
+  - id: billed
+    from: bill
+    to: join
+  - id: done
+    from: join
+    to: end

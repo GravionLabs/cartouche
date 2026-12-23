@@ -1,17 +1,19 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { layoutActivityDiagram, type ActivityDiagramLayout } from './layout';
 import { ACTIVITY_DIAGRAM_KIND, ACTIVITY_DIAGRAM_VERSION, type ActivityDiagram } from './model';
 import { parseActivityDiagram } from './parse';
 import { serializeActivityDiagram, serializeActivityDiagramJson } from './serialize';
+import { renderActivityDiagramSvg } from './svg';
 
 const LISTS = ['nodes', 'flows'] as const;
 
 /**
- * What activity diagrams offer of their kind so far. Validation, layout and drawing are missing, so
- * no program can register it yet.
+ * What activity diagrams offer of their kind so far. Validation is missing, so no program can
+ * register it yet.
  */
 export const activityDiagramKind: Omit<
-  DiagramKind<ActivityDiagram>,
-  'validate' | 'layout' | 'svg'
+  DiagramKind<ActivityDiagram, ActivityDiagramLayout>,
+  'validate'
 > = {
   id: ACTIVITY_DIAGRAM_KIND,
   label: 'activity diagram',
@@ -26,6 +28,7 @@ export const activityDiagramKind: Omit<
   }),
   parse: (text) => ({ model: parseActivityDiagram(text), notes: [] }),
   serialize: serializeActivityDiagram,
+  layout: layoutActivityDiagram,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
@@ -39,6 +42,7 @@ export const activityDiagramKind: Omit<
     return known && typeof index === 'number' ? model[known][index]?.id : undefined;
   },
 
+  svg: renderActivityDiagramSvg,
   exporters: [
     {
       id: 'json',

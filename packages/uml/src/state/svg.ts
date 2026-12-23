@@ -1,6 +1,8 @@
 import {
   accentColor,
   alternativeText,
+  dot,
+  lineLabel,
   markerAttribute,
   markerDefs,
   num,
@@ -127,18 +129,8 @@ function stateShape(state: State, box: Rect, theme: SvgTheme): Drawn {
     );
     return { svg: `<g>${card}${content(state, box, theme).join('')}</g>`, box };
   }
-  const cx = num(box.x + box.width / 2);
-  const cy = num(box.y + box.height / 2);
-  const radius = box.width / 2;
   const fill = state.color ? accentColor(state.color, theme) : theme.text;
-  const circle = (r: number, attributes: string) =>
-    `<circle cx="${cx}" cy="${cy}" r="${num(r)}" ${attributes}/>`;
-  const svg =
-    state.type === 'initial'
-      ? circle(radius, `fill="${fill}"`)
-      : circle(radius - 1, `fill="${theme.card}" stroke="${fill}" stroke-width="2"`) +
-        circle(radius - 6, `fill="${fill}"`);
-  return { svg: `<g>${svg}</g>`, box };
+  return { svg: `<g>${dot(box, fill, theme, state.type === 'final')}</g>`, box };
 }
 
 function transitionLine(points: readonly Point[], theme: SvgTheme, prefix: string): Drawn {
@@ -156,13 +148,5 @@ function transitionLine(points: readonly Point[], theme: SvgTheme, prefix: strin
 }
 
 function label({ text, x, box }: TransitionText, theme: SvgTheme): Drawn {
-  const rows = textLines(text, x, box.y, STATE_CARD.line, {
-    size: 12,
-    fill: theme.text,
-    anchor: 'middle',
-  });
-  return {
-    svg: `<g><rect x="${num(box.x)}" y="${num(box.y)}" width="${num(box.width)}" height="${num(box.height)}" rx="4" fill="${theme.background}"/>${rows}</g>`,
-    box,
-  };
+  return { svg: lineLabel(text, x, box, STATE_CARD.line, theme), box };
 }
