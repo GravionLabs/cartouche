@@ -35,12 +35,14 @@ import {
   FDeleteSelectedEvent,
   FFlowComponent,
   FFlowModule,
+  FMediator,
   FMoveNodesEvent,
   FReassignConnectionEvent,
   FSelectionChangeEvent,
   FZoomDirective,
   mergeA11yConfig,
   provideFFlow,
+  SelectRequest,
   withA11y,
 } from '@foblex/flow';
 import type { Rect } from '@gravionlabs/cartouche-format';
@@ -267,6 +269,7 @@ export class Canvas implements OnDestroy {
   private readonly connection = viewChild.required(FFlowComponent, {
     read: FCreateConnectionSession,
   });
+  private readonly mediator = viewChild.required(FFlowComponent, { read: FMediator });
 
   private readonly view = inject(DocumentView, { optional: true });
   private readonly selection = inject(Selection, { optional: true });
@@ -285,6 +288,8 @@ export class Canvas implements OnDestroy {
   private releaseHandle: (() => void) | undefined;
   /** The selection the flow shows, as far as the canvas knows. */
   private selected: readonly string[] = [];
+  /** Whether f-flow may not have taken `selected` yet, see {@link applySelection}. */
+  private unapplied = false;
   /** Whether the last input on the canvas was a key, not a pointer. */
   private byKeyboard = false;
   /** The last press on the canvas: whether it still holds, and whether it has moved. */
@@ -322,8 +327,10 @@ export class Canvas implements OnDestroy {
     // Before f-flow handles them, which says at once what a key has selected.
     const element = this.element.nativeElement;
     // A held key repeats while a pointer is down, and f-flow reports a click only when it is up.
-    const onKey = ({ key, repeat }: KeyboardEvent) => {
-      if (!repeat && !MODIFIERS.has(key)) this.byKeyboard = true;
+    const onKey = ({ key, repeat, target }: KeyboardEvent) => {
+      if (MODIFIERS.has(key)) return;
+      if (!repeat) this.byKeyboard = true;
+      if (!isTextEntry(target)) this.applySelection();
     };
     element.addEventListener('keydown', onKey, true);
     element.addEventListener('keydown', (event) => this.keepFromFlow(event), true);
@@ -686,6 +693,7 @@ export class Canvas implements OnDestroy {
   }
 
   protected onSelectionChange(event: FSelectionChangeEvent): void {
+    this.unapplied = false;
     const before = this.selected;
     this.selected = [...event.nodeIds, ...event.groupIds, ...event.connectionIds];
     this.selection?.set(this.selected);
@@ -894,14 +902,26 @@ export class Canvas implements OnDestroy {
       return [];
     const added = ids.filter((id) => !this.selected.includes(id));
     this.selected = ids;
-    const among = (elements: readonly { readonly id: string }[]) =>
-      elements.map((element) => element.id).filter((id) => ids.includes(id));
-    this.flow().select(
-      among([...this.groups(), ...this.nodes()]),
-      among(this.connections()),
-      false,
-    );
+    this.flow().select(...this.flowSelection(), false);
+    this.unapplied = true;
     return added;
+  }
+
+  /** The selected ids of nodes and groups, and those of connections. */
+  private flowSelection(): [string[], string[]] {
+    const among = (elements: readonly { readonly id: string }[]) =>
+      elements.map((element) => element.id).filter((id) => this.selected.includes(id));
+    return [among([...this.groups(), ...this.nodes()]), among(this.connections())];
+  }
+
+  /**
+   * `select` of f-flow takes effect only after a timer of its own. A key that comes first, as on a
+   * busy machine, would act on the selection before: `c` would not start a line.
+   */
+  private applySelection(): void {
+    if (!this.unapplied) return;
+    this.unapplied = false;
+    this.mediator().execute(new SelectRequest(...this.flowSelection(), false));
   }
 }
 

@@ -435,6 +435,18 @@ describe('class diagram editor with the keyboard', () => {
     expect(model()).not.toBe(before);
   });
 
+  it('starts a relation with C pressed before f-flow has taken the selection', async () => {
+    selection().set(['order']);
+    // The canvas has asked f-flow for it, whose timer has not run yet.
+    TestBed.tick();
+    flow().dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'c', bubbles: true, cancelable: true }),
+    );
+    await settle();
+
+    expect(canvasSaid()).toContain('Class Line, in package Domain, target');
+  });
+
   it('ends a relation started with C without a change on Escape', async () => {
     const before = model();
     await select('order');
