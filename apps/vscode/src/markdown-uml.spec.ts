@@ -38,6 +38,14 @@ nodes:
     name: Pack goods
 `;
 
+const COMPONENTS = `kind: component-diagram
+version: 1
+name: Shop
+elements:
+  - id: cart
+    name: Cart
+`;
+
 let base: string;
 let workspace: string;
 let outside: string;
@@ -77,7 +85,7 @@ const drawings = (html: string) =>
   );
 
 describe('a fence', () => {
-  it.each([CLASSES, SEQUENCE, STATES, ACTIVITY])(
+  it.each([CLASSES, SEQUENCE, STATES, ACTIVITY, COMPONENTS])(
     'is drawn for light and for dark themes',
     (diagram) => {
       const html = render('Before\n\n' + fence(diagram) + '\nAfter\n');
