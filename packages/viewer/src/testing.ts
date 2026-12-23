@@ -47,3 +47,18 @@ entities:
 relationships:
   - { id: places, from: customer, to: order, label: places, cardinality: { from: one, to: many } }
 `;
+
+export const states = `kind: state-diagram
+version: 1
+name: Order
+states:
+  - { id: start, type: initial }
+  - { id: open, name: Open }
+  - { id: unpaid, name: Unpaid, parent: open }
+  - { id: paid, name: Paid, parent: open }
+  - { id: end, type: final }
+transitions:
+  - { id: create, from: start, to: unpaid }
+  - { id: pay, from: unpaid, to: paid, trigger: payment received, guard: complete, action: book }
+  - { id: cancel, from: open, to: end, trigger: cancel }
+`;

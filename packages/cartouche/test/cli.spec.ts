@@ -62,7 +62,7 @@ beforeAll(() => {
   writeFileSync(join(project, 'info.uml.yaml'), INFO);
   writeFileSync(join(project, 'broken.uml.json'), BROKEN_JSON);
   writeFileSync(join(project, 'syntax.uml.json'), '{\n  "kind": "class-diagram",\n  "name" 1\n}\n');
-  writeFileSync(join(project, 'unknown.uml.yaml'), 'name: x\nkind: state-diagram\n');
+  writeFileSync(join(project, 'unknown.uml.yaml'), 'name: x\nkind: flow-chart\n');
   writeFileSync(join(project, 'syntax.uml.yaml'), 'kind: class-diagram\nname: [\n');
   mkdirSync(join(project, 'links'));
   symlinkSync(join(project, 'nowhere'), join(project, 'links', 'dangling.uml.yaml'));
@@ -148,7 +148,7 @@ describe('cartouche lint', () => {
     const { status, stdout } = cartouche('lint', 'unknown.uml.yaml');
 
     expect(status).toBe(1);
-    expect(stdout).toMatch(/^unknown\.uml\.yaml:2:7: error format: Unknown kind "state-diagram"\./);
+    expect(stdout).toMatch(/^unknown\.uml\.yaml:2:7: error format: Unknown kind "flow-chart"\./);
   });
 
   it('reports a syntax error with its line', () => {
@@ -309,6 +309,71 @@ describe('cartouche convert of a Mermaid sequence diagram', () => {
 
     expect(status).toBe(1);
     expect(stderr).toContain('Only class and sequence diagrams are read');
+  });
+});
+
+describe('cartouche and a state diagram', () => {
+  const sample = readFileSync(
+    fileURLToPath(new URL('../../../testdata/state-diagram/order.uml.yaml', import.meta.url)),
+    'utf8',
+  );
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+  const read = (name: string) => readFileSync(join(project, name), 'utf8');
+
+  beforeAll(() => save('order.state.uml.yaml', sample));
+
+  it('checks it and places a finding', () => {
+    const sampled = cartouche('lint', 'order.state.uml.yaml');
+    expect(sampled).toMatchObject({ status: 0, stderr: '' });
+    // The sample leaves the initial state inside "Open" out: a warning, which is no error.
+    expect(sampled.stdout).toMatch(
+      /^order\.state\.uml\.yaml:\d+:\d+: warning missing-initial-state: /,
+    );
+    save('broken.state.uml.yaml', sample.replace('to: paid', 'to: nothing'));
+
+    const { status, stdout } = cartouche('lint', 'broken.state.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^broken\.state\.uml\.yaml:\d+:\d+: error /);
+  });
+
+  it.each([
+    ['svg', /^<svg /],
+    ['mermaid', /stateDiagram-v2/],
+    ['md', /!\[[^\]]*\]\(order\.state\.svg\)/],
+    ['json', /"kind": "state-diagram"/],
+  ])('exports %s', (to, expected) => {
+    const { status, stdout } = cartouche('export', 'order.state.uml.yaml', '--to', to);
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(expected);
+  });
+
+  it('converts to JSON and back without loss', () => {
+    cartouche('convert', 'order.state.uml.yaml', '--to', 'json', '--out', 'state-copy.uml.json');
+
+    expect(
+      cartouche('convert', 'state-copy.uml.json', '--to', 'yaml', '--out', 'state-copy.uml.yaml')
+        .status,
+    ).toBe(0);
+    expect(read('state-copy.uml.yaml')).toBe(
+      cartouche('convert', 'order.state.uml.yaml', '--to', 'yaml').stdout,
+    );
+  });
+
+  it('says that it cannot be compared', () => {
+    const { status, stderr } = cartouche('diff', 'order.state.uml.yaml', 'order.state.uml.yaml');
+
+    expect(status).toBe(2);
+    expect(stderr).toBe('cartouche: Diagrams of the kind "state-diagram" cannot be compared.\n');
+  });
+
+  it('ships the schema of the format', () => {
+    const schema = JSON.parse(
+      readFileSync(join(installed, 'dist/state-diagram.schema.json'), 'utf8'),
+    );
+
+    expect(schema).toHaveProperty('properties.states');
   });
 });
 
