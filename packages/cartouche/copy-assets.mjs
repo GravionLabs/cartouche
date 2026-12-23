@@ -7,8 +7,16 @@ const copy = (from, to) =>
 // The licenses are those of the repository.
 for (const file of ['LICENSE-APACHE', 'LICENSE-MIT']) copy(`../../${file}`, file);
 
-// The schema of the format, for editors.
-copy('../../docs/specs/er-diagram.schema.json', 'dist/er-diagram.schema.json');
+// The schemas of the formats, for editors.
+for (const schema of [
+  'activity-diagram.schema.json',
+  'component-diagram.schema.json',
+  'er-diagram.schema.json',
+  'state-diagram.schema.json',
+  'use-case-diagram.schema.json',
+]) {
+  copy(`../../docs/specs/${schema}`, `dist/${schema}`);
+}
 
 // The fonts of the PNG export, with their license (OFL-1.1).
 const inter = 'node_modules/@expo-google-fonts/inter';

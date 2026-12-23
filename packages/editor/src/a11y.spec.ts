@@ -12,8 +12,11 @@ import { Selection } from './documents/view-state';
 import type { Draft } from './host/host';
 import { HOST } from './host/host-token';
 import { MemoryHost } from './host/memory-host';
+import { activityDiagramEditor } from './kinds/activity/activity-diagram-editor';
 import { classDiagramEditor } from './kinds/class/class-diagram-editor';
+import { componentDiagramEditor } from './kinds/component/component-diagram-editor';
 import { erDiagramEditor } from './kinds/er/er-diagram-editor';
+import { stateDiagramEditor } from './kinds/state/state-diagram-editor';
 import { AppErrors } from './shell/app-errors';
 import { DocumentFiles } from './shell/document-files';
 import { DocumentMessages } from './shell/document-messages';
@@ -77,6 +80,85 @@ relationships:
     cardinality: { from: one, to: zero-or-many }
 `;
 
+const STATE_SAMPLE = `kind: state-diagram
+version: 1
+name: Order
+states:
+  - id: start
+    type: initial
+  - id: open
+    name: Open
+  - id: draft
+    name: Draft
+    parent: open
+    entry: reset
+  - id: done
+    type: final
+transitions:
+  - id: begin
+    from: start
+    to: open
+  - id: close
+    from: open
+    to: done
+    trigger: close
+`;
+
+const ACTIVITY_SAMPLE = `kind: activity-diagram
+version: 1
+name: Order
+nodes:
+  - id: start
+    type: initial
+  - id: check
+    name: Check
+  - id: paid
+    type: decision
+    name: Paid?
+  - id: split
+    type: fork
+  - id: done
+    type: final
+flows:
+  - id: begin
+    from: start
+    to: check
+  - id: yes
+    from: paid
+    to: done
+    guard: paid
+`;
+
+const COMPONENT_SAMPLE = `kind: component-diagram
+version: 1
+name: Shop
+elements:
+  - id: shop
+    type: package
+    name: Shop
+  - id: orders
+    name: Orders
+    stereotype: service
+    parent: shop
+  - id: cart
+    name: Cart
+    parent: orders
+  - id: web
+    name: Web
+  - id: api
+    type: interface
+    name: Orders API
+relations:
+  - id: provides
+    kind: provides
+    from: orders
+    to: api
+  - id: requires
+    kind: requires
+    from: web
+    to: api
+`;
+
 async function openEditor(drafts: readonly Draft[] = []) {
   const host = new MemoryHost();
   // Drafts are looked for once, when the editor starts.
@@ -95,7 +177,13 @@ async function openEditor(drafts: readonly Draft[] = []) {
           destroy: () => {},
         }),
       },
-      provideEditorKinds(classDiagramEditor, erDiagramEditor),
+      provideEditorKinds(
+        classDiagramEditor,
+        erDiagramEditor,
+        stateDiagramEditor,
+        activityDiagramEditor,
+        componentDiagramEditor,
+      ),
     ],
   });
   const fixture = TestBed.createComponent(TestingProgram);
@@ -133,7 +221,45 @@ async function openEditor(drafts: readonly Draft[] = []) {
     await settle();
     return opened;
   };
-  return { fixture, element, settle, click, open, openEr, select };
+  const openState = async (text = STATE_SAMPLE): Promise<OpenDocument> => {
+    const { kind } = await stateDiagramEditor.load();
+    const opened = await registry.open(stateDiagramEditor, {
+      model: kind.parse(text).model,
+      name: 'Order',
+    });
+    await settle();
+    return opened;
+  };
+  const openActivity = async (text = ACTIVITY_SAMPLE): Promise<OpenDocument> => {
+    const { kind } = await activityDiagramEditor.load();
+    const opened = await registry.open(activityDiagramEditor, {
+      model: kind.parse(text).model,
+      name: 'Order',
+    });
+    await settle();
+    return opened;
+  };
+  const openComponent = async (text = COMPONENT_SAMPLE): Promise<OpenDocument> => {
+    const { kind } = await componentDiagramEditor.load();
+    const opened = await registry.open(componentDiagramEditor, {
+      model: kind.parse(text).model,
+      name: 'Shop',
+    });
+    await settle();
+    return opened;
+  };
+  return {
+    fixture,
+    element,
+    settle,
+    click,
+    open,
+    openEr,
+    openState,
+    openActivity,
+    openComponent,
+    select,
+  };
 }
 
 type Editor = Awaited<ReturnType<typeof openEditor>>;
@@ -361,6 +487,215 @@ const VIEWS: readonly View[] = [
       e.fixture.debugElement
         .query(By.css('cx-canvas'))
         .triggerEventHandler('connectRequested', { sourceId: 'customer', targetId: 'order' });
+      await e.settle();
+    },
+  },
+  {
+    name: 'the name of a state added with N',
+    shown: 'cx-state-canvas .rename',
+    show: async (e) => {
+      await e.openState();
+      await e.select('done');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', cancelable: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-state-canvas .rename')).not.toBeNull(),
+      );
+    },
+  },
+  { name: 'a state diagram', shown: '.state-card', show: (e) => e.openState() },
+  {
+    name: 'an empty state diagram',
+    shown: 'cx-state-canvas .empty-diagram button',
+    show: (e) => e.openState('kind: state-diagram\nversion: 1\nname: Empty\n'),
+  },
+  {
+    name: 'the inspector of a state',
+    shown: 'cx-state-inspector [name=name]',
+    show: async (e) => {
+      await e.openState();
+      await e.select('open');
+    },
+  },
+  {
+    name: 'the inspector of several states, to put them into another',
+    shown: 'cx-state-inspector [name=parent]',
+    show: async (e) => {
+      await e.openState();
+      await e.select('draft', 'done');
+    },
+  },
+  {
+    name: 'the inspector of a transition',
+    shown: 'cx-state-inspector [name=line]',
+    show: async (e) => {
+      await e.openState();
+      await e.select('close');
+    },
+  },
+  {
+    name: 'the inspector with a line of a transition that cannot be read',
+    shown: 'cx-state-inspector [role=alert]',
+    show: async (e) => {
+      await e.openState();
+      await e.select('close');
+      const field = e.element.querySelector<HTMLInputElement>('[name=line]')!;
+      field.value = 'close [';
+      field.dispatchEvent(new Event('change'));
+      await e.settle();
+    },
+  },
+  {
+    name: 'the name of a state being typed',
+    shown: 'cx-state-canvas .rename',
+    show: async (e) => {
+      await e.openState();
+      await e.select('draft');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-state-canvas .rename')).not.toBeNull(),
+      );
+      await e.settle();
+    },
+  },
+  { name: 'an activity diagram', shown: '.activity-action', show: (e) => e.openActivity() },
+  {
+    name: 'an empty activity diagram',
+    shown: 'cx-activity-canvas .empty-diagram button',
+    show: (e) => e.openActivity('kind: activity-diagram\nversion: 1\nname: Empty\n'),
+  },
+  {
+    name: 'the inspector of a node of an activity diagram',
+    shown: 'cx-activity-inspector cx-inspector-frame',
+    show: async (e) => {
+      await e.openActivity();
+      await e.select('check');
+    },
+  },
+  {
+    name: 'the name of an action added with N',
+    shown: 'cx-activity-canvas .rename',
+    show: async (e) => {
+      await e.openActivity();
+      await e.select('done');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', cancelable: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-activity-canvas .rename')).not.toBeNull(),
+      );
+    },
+  },
+  {
+    name: 'the inspector of a decision',
+    shown: 'cx-activity-inspector [name=guard-yes]',
+    show: async (e) => {
+      await e.openActivity();
+      await e.select('paid');
+    },
+  },
+  {
+    name: 'the inspector of a flow of an activity diagram',
+    shown: 'cx-activity-inspector [name=to]',
+    show: async (e) => {
+      await e.openActivity();
+      await e.select('yes');
+    },
+  },
+  {
+    name: 'the question for the name of a new action',
+    shown: 'cx-activity-inspector [role=alert]',
+    show: async (e) => {
+      await e.openActivity();
+      await e.select('split');
+      const type = document.querySelector<HTMLSelectElement>('cx-activity-inspector [name=type]')!;
+      type.value = 'action';
+      type.dispatchEvent(new Event('change'));
+      await e.settle();
+      await e.click('cx-activity-inspector [type=submit]');
+    },
+  },
+  {
+    name: 'the name of a decision being typed',
+    shown: 'cx-activity-canvas .rename',
+    show: async (e) => {
+      await e.openActivity();
+      await e.select('paid');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-activity-canvas .rename')).not.toBeNull(),
+      );
+      await e.settle();
+    },
+  },
+  {
+    name: 'the name of a component added with N',
+    shown: 'cx-component-canvas .rename',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('web');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', cancelable: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-component-canvas .rename')).not.toBeNull(),
+      );
+    },
+  },
+  { name: 'a component diagram', shown: '.element-circle', show: (e) => e.openComponent() },
+  {
+    name: 'an empty component diagram',
+    shown: 'cx-component-canvas .empty-diagram button',
+    show: (e) => e.openComponent('kind: component-diagram\nversion: 1\nname: Empty\n'),
+  },
+  {
+    name: 'the inspector of a component',
+    shown: 'cx-component-inspector [name=stereotype]',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('orders');
+    },
+  },
+  {
+    name: 'the inspector of an interface of a component diagram',
+    shown: 'cx-component-inspector .entries button',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('api');
+    },
+  },
+  {
+    name: 'the inspector of a relation of a component diagram',
+    shown: 'cx-component-inspector [name=label]',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('requires');
+    },
+  },
+  {
+    name: 'the inspector of several components, to put them into another',
+    shown: 'cx-component-inspector [name=parent]',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('cart', 'web');
+    },
+  },
+  {
+    name: 'the name of a component being typed',
+    shown: 'cx-component-canvas .rename',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('web');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-component-canvas .rename')).not.toBeNull(),
+      );
+      await e.settle();
+    },
+  },
+  {
+    name: 'the choice of the kind of a relation of components',
+    shown: 'cx-relation-choice dialog[open]',
+    show: async (e) => {
+      await e.openComponent();
+      e.fixture.debugElement
+        .query(By.css('cx-canvas'))
+        .triggerEventHandler('connectRequested', { sourceId: 'web', targetId: 'api' });
       await e.settle();
     },
   },

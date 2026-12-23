@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cartouche state diagram, version 1",
+  "description": "A *.uml.yaml file, or its JSON copy *.uml.json. See state-diagram-format.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "version", "name"],
+  "properties": {
+    "$schema": {},
+    "kind": { "const": "state-diagram" },
+    "version": { "const": 1 },
+    "name": { "$ref": "#/$defs/requiredText" },
+    "description": { "type": "string" },
+    "direction": { "enum": ["top-bottom", "bottom-top", "left-right", "right-left"] },
+    "spacing": { "enum": ["compact", "normal", "spacious"] },
+    "states": { "type": "array", "items": { "$ref": "#/$defs/state" } },
+    "transitions": { "type": "array", "items": { "$ref": "#/$defs/transition" } }
+  },
+  "$defs": {
+    "requiredText": { "type": "string", "minLength": 1 },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "type": { "enum": ["state", "initial", "final"] },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "color": {
+          "anyOf": [
+            { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
+            { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+          ]
+        },
+        "position": { "$ref": "#/$defs/point" },
+        "parent": { "type": "string" },
+        "entry": { "type": "string" },
+        "do": { "type": "string" },
+        "exit": { "type": "string" }
+      },
+      "if": {
+        "required": ["type"],
+        "properties": { "type": { "enum": ["initial", "final"] } }
+      },
+      "else": {
+        "required": ["name"],
+        "properties": { "name": { "$ref": "#/$defs/requiredText" } }
+      }
+    },
+    "transition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "from", "to"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "from": { "$ref": "#/$defs/requiredText" },
+        "to": { "$ref": "#/$defs/requiredText" },
+        "trigger": { "type": "string" },
+        "guard": { "type": "string" },
+        "action": { "type": "string" }
+      }
+    }
+  }
+}

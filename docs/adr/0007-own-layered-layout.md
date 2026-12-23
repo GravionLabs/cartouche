@@ -28,3 +28,9 @@ The layout has to stay the same: a diagram without positions must not move becau
 
 - **A pnpm patch of dagre:** it reaches this repository but not those who install the published package, unless dagre were bundled into it, and a patch of built files cannot be reviewed.
 - **A copy of dagre's sources with changes:** several thousand lines for general graphs, and still the string-keyed graph underneath.
+
+## Note of 2026-12-23: nodes inside nodes ([#290](https://github.com/GravionLabs/cartouche/issues/290))
+
+State diagrams need states inside states. `layoutGraph` now takes a parent per node, with the room for its heading and padding. It does this around `layered/`, which still knows no nodes inside nodes (decision 2 holds for it): the nodes of one parent are a graph of their own, placed from the inside to the outside, and a parent is then one node of the graph around it, as large as its content needs. An edge that crosses a border counts for the outermost nodes it joins that share a parent.
+
+A graph without any parent goes the same way as before and is placed as before. With parents, dagre is no longer what the result is compared with: property tests in `layout.spec.ts` check containment and overlap. The nodes inside one parent are ordered without looking at the edges that leave it, so such edges may cross more than with a layout of the whole graph at once, as dagre's compound layout does it. That is accepted for its simplicity; the lines between nodes are a matter of their own.

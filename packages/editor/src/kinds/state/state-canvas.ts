@@ -1,0 +1,321 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DOCUMENT,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+  ViewEncapsulation,
+} from '@angular/core';
+import {
+  activityTexts,
+  CLASS_MARKERS,
+  drawStateTransitions,
+  layoutStateDiagram,
+  nestingOf,
+  type State,
+  STATE_CARD,
+  type StateDiagram,
+  stateAncestorsOf,
+  stateSize,
+  transitionText,
+} from '@gravionlabs/cartouche-uml';
+import { HxButton } from '@gravionlabs/helix-ui';
+import { Canvas } from '../../canvas/canvas';
+import type {
+  CanvasConnection,
+  CanvasDrag,
+  CanvasGroup,
+  CanvasLink,
+  CanvasMove,
+  CanvasNode,
+  CanvasRelink,
+} from '../../canvas/canvas-model';
+import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import { DocumentStore } from '../../documents/document-store';
+import { Selection } from '../../documents/view-state';
+import { accentOf } from '../accent';
+import { DiagramClipboard } from '../diagram-clipboard';
+import { announcer, onDiagramKeys } from '../diagram-keys';
+import { droppedElements, markedTarget } from '../nested-changes';
+import { RenameField } from '../rename-field';
+import { RenameInPlace } from '../rename-in-place';
+import {
+  addNewState,
+  addStateBeside,
+  holdersOf,
+  moveTransitionEnd,
+  relate,
+  removeElements,
+  renameState,
+  STATE_NESTING,
+} from './state-changes';
+import { copyText, duplicate, pasteText } from './state-clipboard';
+import { ADD_BESIDE, DUPLICATE } from './state-shortcuts';
+import { stateName } from './state-texts';
+
+/** What a card and the frame of a state with others inside show. */
+interface Content {
+  readonly source: State;
+  /** The rows of the name, as the SVG shows them. */
+  readonly name: string;
+  /** The rows below the name. */
+  readonly activities: string;
+  /** Only for a state with a color of its own. */
+  readonly accent: string | undefined;
+}
+
+interface StateNode extends CanvasNode, Content {
+  readonly width: number;
+  readonly height: number;
+}
+
+interface StateGroup extends CanvasGroup, Content {
+  /** The height of the name and activities, above what lies inside. */
+  readonly headHeight: number;
+}
+
+/** The canvas of a state diagram: states as cards, those with others inside as groups. */
+@Component({
+  selector: 'cx-state-canvas',
+  imports: [Canvas, CanvasGroupTemplate, CanvasNodeTemplate, HxButton, RenameField],
+  templateUrl: './state-canvas.html',
+  styleUrls: ['../nested-canvas.css', './state-canvas.css'],
+  // The styles reach the elements f-flow draws; every rule starts with `cx-state-canvas`.
+  encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown)': 'onKey($event)',
+    '(document:copy)': 'clipboard.onCopy($event)',
+    '(document:cut)': 'clipboard.onCut($event)',
+    '(document:paste)': 'clipboard.onPaste($event)',
+  },
+})
+export class StateCanvas {
+  private readonly store = inject<DocumentStore<StateDiagram>>(DocumentStore);
+  private readonly selection = inject(Selection);
+  private readonly canvas = viewChild.required(Canvas);
+
+  protected readonly card = STATE_CARD;
+
+  /** The state that would take what is being dragged, which is marked. */
+  protected readonly target = signal<string | undefined>(undefined);
+
+  /** What a screen reader is told; the canvas says itself what is selected and connected. */
+  private readonly spoken = announcer();
+  protected readonly announcement = this.spoken.announcement;
+
+  protected readonly renaming = new RenameInPlace<StateDiagram>({
+    store: this.store,
+    selection: this.selection,
+    canvas: () => this.canvas(),
+    announce: (message) => this.announce(message),
+    has: (id) => this.stateOf(id) !== undefined,
+    nameOf: (id) => this.nameOf(id),
+    areaOf: (id) => this.layout().elements.get(id)!,
+    rename: renameState,
+  });
+
+  constructor() {
+    onDiagramKeys(
+      [ADD_BESIDE],
+      () => this.canvas().connecting(),
+      () => this.renaming.addBeside(addStateBeside),
+    );
+  }
+
+  private readonly layout = computed(() => layoutStateDiagram(this.store.model()));
+  private readonly nesting = computed(() => nestingOf(this.store.model().states));
+  private readonly holders = computed(() => holdersOf(this.store.model()));
+
+  private content(state: State): Content {
+    return {
+      source: state,
+      name: state.name ?? '',
+      activities: activityTexts(state).join('\n'),
+      accent: state.color === undefined ? undefined : accentOf(state.color),
+    };
+  }
+
+  /** The id of the group a state lies in. */
+  private parentOf({ id }: State): string | undefined {
+    return this.nesting().parentOf.get(id);
+  }
+
+  protected readonly nodes = computed<readonly StateNode[]>(() => {
+    const { elements } = this.layout();
+    const holders = this.holders();
+    return this.store
+      .model()
+      .states.filter(({ id }) => !holders.has(id))
+      .map((state) => {
+        const { x, y, width, height } = elements.get(state.id)!;
+        return {
+          ...this.content(state),
+          id: state.id,
+          position: { x, y },
+          parentId: this.parentOf(state),
+          label: labelOf(state),
+          width,
+          height,
+        };
+      });
+  });
+
+  /** The outer ones first, so that what lies in them is on top. */
+  protected readonly groups = computed<readonly StateGroup[]>(() => {
+    const diagram = this.store.model();
+    const { elements } = this.layout();
+    const holders = this.holders();
+    return diagram.states
+      .filter(({ id }) => holders.has(id))
+      .map((state) => ({ state, depth: stateAncestorsOf(this.nesting(), state.id).length }))
+      .sort((a, b) => a.depth - b.depth)
+      .map(({ state }) => {
+        const { x, y, width, height } = elements.get(state.id)!;
+        return {
+          ...this.content(state),
+          id: state.id,
+          position: { x, y },
+          size: { width, height },
+          parentId: this.parentOf(state),
+          label: `${labelOf(state)}, with states inside`,
+          headHeight: stateSize(state, true).height,
+        };
+      });
+  });
+
+  protected readonly markers = { arrow: CLASS_MARKERS.arrow };
+
+  /** The transitions as the SVG draws them: the same lines and texts in the same places. */
+  protected readonly connections = computed<readonly CanvasConnection[]>(() => {
+    const diagram = this.store.model();
+    const { transitions, texts } = drawStateTransitions(diagram, this.layout());
+    const names = new Map(diagram.states.map((s) => [s.id, stateName(s)]));
+    return transitions.map(({ transition, points }) => {
+      const { id, from, to } = transition;
+      return {
+        id,
+        sourceId: from,
+        targetId: to,
+        path: points,
+        endMarker: 'arrow',
+        label: [
+          `Transition from ${names.get(from)} to ${names.get(to)}`,
+          transitionText(transition).replace(/\s*\n\s*/g, ' '),
+        ]
+          .filter(Boolean)
+          .join(', '),
+        texts: texts
+          .filter((text) => text.transitionId === id)
+          .map(({ text, x, y }) => ({ key: 'label', text, position: { x, y } })),
+      };
+    });
+  });
+
+  protected readonly empty = computed(() => this.store.model().states.length === 0);
+
+  protected readonly clipboard = new DiagramClipboard({
+    document: inject(DOCUMENT),
+    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    locked: () => this.store.locked(),
+    busy: () => this.canvas().connecting(),
+    copy: () => copyText(this.store.model(), this.selection.ids()),
+    cut: ({ ids }) => {
+      this.store.apply((model) => removeElements(model, ids));
+      this.selection.clear();
+    },
+    paste: (text) => pasteText(this.store, text, this.canvas().viewMiddle()),
+    duplicate: () => {
+      this.renaming.forgetAdded();
+      return duplicate(this.store, this.selection.ids());
+    },
+    show: ({ ids, area }) => {
+      this.selection.set(ids);
+      this.canvas().revealWhenDrawn(area, true);
+    },
+    announce: (message) => this.announce(message),
+  });
+
+  protected onKey(event: KeyboardEvent): void {
+    this.renaming.onKey(event);
+    this.clipboard.onDuplicate(event, DUPLICATE);
+  }
+
+  private stateOf(id: string): State | undefined {
+    return this.store.model().states.find((s) => s.id === id);
+  }
+
+  private nameOf(id: string): string {
+    const state = this.stateOf(id);
+    return state ? stateName(state) : '';
+  }
+
+  private announce(message: string): void {
+    this.spoken.announce(message);
+  }
+
+  protected onDraggedOver(drag: CanvasDrag | undefined): void {
+    this.target.set(
+      drag && !this.store.locked()
+        ? markedTarget(STATE_NESTING, this.store.model(), drag)
+        : undefined,
+    );
+  }
+
+  protected onMoved(moves: readonly CanvasMove[]): void {
+    let message: string | undefined;
+    this.store.apply((model) => {
+      const dropped = droppedElements(STATE_NESTING, model, moves);
+      message = dropped.message;
+      return dropped.diagram;
+    });
+    if (message && !this.store.locked()) this.announce(message);
+  }
+
+  protected onDelete(ids: readonly string[]): void {
+    this.store.apply((model) => removeElements(model, ids));
+    this.selection.clear();
+  }
+
+  protected onConnect(link: CanvasLink): void {
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = relate(model, link);
+      added = result.id;
+      return result.diagram;
+    });
+    const ends = `from ${this.nameOf(link.sourceId)} to ${this.nameOf(link.targetId)}`;
+    // Nothing leads into a start or out of an end.
+    if (added === undefined) {
+      this.announce(`No transition ${ends}`);
+      return;
+    }
+    this.selection.set([added]);
+    this.announce(`Transition ${ends} added`);
+  }
+
+  protected onRelinked(change: CanvasRelink): void {
+    this.store.apply((model) => moveTransitionEnd(model, change));
+  }
+
+  protected addState(): void {
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = addNewState(model);
+      added = result.id;
+      return result.diagram;
+    });
+    if (added === undefined) return;
+    this.selection.set([added]);
+    this.canvas().fitWhenDrawn();
+  }
+}
+
+/** The name of a state for screen readers, with what is done in it. */
+function labelOf(state: State): string {
+  const name = state.type === 'state' ? `State ${stateName(state)}` : stateName(state);
+  return [name, ...activityTexts(state)].join(', ').replace(/\s*\n\s*/g, ' ');
+}

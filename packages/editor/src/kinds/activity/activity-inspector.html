@@ -1,0 +1,156 @@
+@for (id of key(); track id) {
+  @let now = shown();
+  @switch (now.type) {
+    @case ('node') {
+      @let n = now.element;
+      <cx-inspector-frame
+        [icon]="icons.node"
+        [kind]="types[n.type]"
+        [name]="nodeName(n)"
+        closable
+        [deleteLabel]="'Delete ' + types[n.type].toLowerCase()"
+        (closed)="close()"
+        (deleted)="remove()"
+      >
+        <cx-inspector-section title="Details">
+          <label class="field">
+            <span>Type</span>
+            <select #type name="type" (change)="setType(n, type)">
+              @for (option of nodeTypes; track option) {
+                <option [value]="option" [selected]="option === (naming() ? 'action' : n.type)">
+                  {{ types[option] }}
+                </option>
+              }
+            </select>
+          </label>
+          @if (naming()) {
+            <!-- Nothing changes before the form is sent, so that Cancel can take it back. -->
+            <form
+              (submit)="makeAction($event, n.id, newName)"
+              (keydown.escape)="keepType($event, n)"
+            >
+              <label class="field">
+                <span>Name of the action</span>
+                <input
+                  #newName
+                  name="new-name"
+                  autocomplete="off"
+                  [attr.aria-invalid]="unnamed() || null"
+                  [attr.aria-describedby]="unnamed() ? 'cx-activity-name-error' : null"
+                  (input)="unnamed.set(false)"
+                />
+              </label>
+              @if (unnamed()) {
+                <p class="error" id="cx-activity-name-error" role="alert">
+                  An action needs a name.
+                </p>
+              }
+              <button type="submit" class="ghost">Change type</button>
+              <button
+                type="button"
+                class="ghost"
+                data-action="keep-type"
+                (click)="keepType($event, n)"
+              >
+                Cancel
+              </button>
+            </form>
+          } @else if (mayHaveName(n.type)) {
+            <label class="field">
+              <span>Name</span>
+              <input #name name="name" [value]="n.name ?? ''" (change)="setName(n.id, name)" />
+            </label>
+          }
+          <label class="field">
+            <span>Description</span>
+            <textarea
+              #description
+              name="description"
+              rows="3"
+              [value]="n.description ?? ''"
+              (change)="setDescription(n, description.value)"
+            ></textarea>
+          </label>
+          <div class="field">
+            <span>Color</span>
+            <cx-color-swatches [value]="n.color" (chosen)="setNode(n.id, { color: $event })" />
+          </div>
+        </cx-inspector-section>
+
+        @if (n.type === 'decision') {
+          <cx-inspector-section title="Flows out" [count]="outgoing().length">
+            @for (flow of outgoing(); track flow.id) {
+              <label class="field">
+                <span>Guard to {{ titleOf(flow.to) }}</span>
+                <input
+                  #guard
+                  [name]="'guard-' + flow.id"
+                  [value]="flow.guard ?? ''"
+                  (change)="setGuard(flow, guard.value)"
+                />
+              </label>
+            } @empty {
+              <p>No flow leaves this decision.</p>
+            }
+          </cx-inspector-section>
+        }
+      </cx-inspector-frame>
+    }
+    @case ('flow') {
+      @let f = now.element;
+      <cx-inspector-frame
+        [icon]="icons.flow"
+        kind="Flow"
+        [name]="titleOf(f.from) + ' → ' + titleOf(f.to)"
+        closable
+        deleteLabel="Delete flow"
+        (closed)="close()"
+        (deleted)="remove()"
+      >
+        <cx-inspector-section title="Details">
+          <div class="pair">
+            @for (side of ends; track side.end) {
+              <label class="field">
+                <span>{{ side.text }}</span>
+                <select #node [name]="side.end" (change)="setEnd(f.id, side.end, node.value)">
+                  @for (option of endNodes()[side.end]; track option.id) {
+                    <option
+                      [value]="option.id"
+                      [selected]="f[side.end] === option.id"
+                      [disabled]="option.refused"
+                    >
+                      {{ option.text }}
+                    </option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
+          <label class="field">
+            <span>Guard</span>
+            <input
+              #guard
+              name="guard"
+              [value]="f.guard ?? ''"
+              (change)="setGuard(f, guard.value)"
+            />
+          </label>
+        </cx-inspector-section>
+      </cx-inspector-frame>
+    }
+    @case ('several') {
+      <cx-inspector-frame
+        [icon]="icons.several"
+        kind="Selection"
+        [name]="now.count + ' elements'"
+        closable
+        deleteLabel="Delete selection"
+        (closed)="close()"
+        (deleted)="remove()"
+      />
+    }
+    @case ('diagram') {
+      <cx-inspector-frame [icon]="icons.diagram" kind="Diagram" [name]="now.name" />
+    }
+  }
+}

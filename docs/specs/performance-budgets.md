@@ -4,13 +4,17 @@ How fast the core functions of Cartouche must stay on large diagrams, and how th
 
 ## Core functions
 
-`pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh`, so CI runs it too. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`.
+`pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh`, so CI runs it too. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`. These are `packages/format`, `packages/uml`, `packages/er` and `packages/editor`. The last one runs its benchmarks with the Angular builder (the target `perf` of its `angular.json`), one file after the other like the others.
 
-`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid and Markdown exporters at 500. `parse`, `serialize`, `layout`, `svg` and the two exporters of `erDiagramKind` are measured at 200 entities. The diagrams come from `packages/uml/src/testing/large.ts` and `packages/er/src/testing/large.ts`, the same on every run:
+`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid and Markdown exporters at 500. `parse`, `serialize`, `layout`, `svg` and the two exporters of `erDiagramKind` are measured at 200 entities, `parse`, `serialize`, `layout` and `svg` of `stateDiagramKind` at 200 states of `activityDiagramKind` at 200 nodes and of `componentDiagramKind` and `useCaseDiagramKind` at 200 elements. The diagrams come from `packages/uml/src/testing/large.ts` and `packages/er/src/testing/large.ts`, the same on every run:
 
 - **Class diagrams:** packages of ten classes, 7 members per class (4 attributes, 3 methods), 1.3 relations per class of all six kinds between random classes, no positions.
 - **Sequence diagrams:** 12 participants, calls with their replies, `alt`, `loop`, `opt` and `par` fragments nested three deep, a note after every tenth message.
 - **Entity-relationship diagrams:** 6 attributes per entity, 1.3 relationships per entity between random entities, one in 20 of them also to itself, every other relationship with a label, no positions.
+- **State diagrams:** every 20th state holds the next nine, of which the first holds three of the others, a third of the states have two activities, 1.3 transitions per state between any two states, one in 20 of them to itself, every other one with a trigger and a guard, no positions.
+- **Activity diagrams:** blocks of ten nodes with actions, a decision with guards and two paths between two bars, 1.2 flows per node, every third block leads back to its start, no positions.
+- **Component diagrams:** blocks of ten elements with a package of six components, of which the first holds two of the others, and three interfaces beside it, 1.3 relations per element of all three kinds, every other one with a label, no positions.
+- **Use case diagrams:** blocks of ten elements with a system of six use cases, a use case outside of it and two actors, 1.3 relations per element, two of three of them associations of an actor with a use case, the others between use cases, every fourth with a label, no positions.
 
 Each measurement is the median of 5 runs after 2 warm-up runs and prints one `perf:` line with its number. Above its budget it fails; above 70 % of it it passes with a warning (`::warning`, shown on the CI run).
 
@@ -68,6 +72,69 @@ Set with the layout and drawing ([#213](https://github.com/GravionLabs/cartouche
 | svg | 17 / **60** |
 | Mermaid | 1.5 / **50** |
 | Markdown | 1.9 / **50** |
+
+### State diagrams
+
+Set with the layout and drawing ([#292](https://github.com/GravionLabs/cartouche/issues/292)) on a developer machine (load average 5 and higher, the highest of repeated runs).
+
+| Function | 200: seen / budget |
+| :-- | --: |
+| parse | 78 / **240** |
+| serialize | 27 / **90** |
+| layout | 53 / **160** |
+| svg | 85 / **260** |
+
+### Activity diagrams
+
+Set with the layout and drawing ([#325](https://github.com/GravionLabs/cartouche/issues/325)) on a developer machine (load average 27 to 41).
+
+| Function | 200: seen / budget |
+| :-- | --: |
+| parse | 23 / **70** |
+| serialize | 5.3 / **50** |
+| layout | 4.9 / **50** |
+| svg | 13 / **50** |
+
+### Component diagrams
+
+Set with the layout and drawing ([#312](https://github.com/GravionLabs/cartouche/issues/312)) on a developer machine (16 cores, load average 8 to 13, the highest of repeated runs).
+
+| Function | 200: seen / budget |
+| :-- | --: |
+| parse | 77 / **240** |
+| serialize | 20 / **60** |
+| layout | 48 / **150** |
+| svg | 99 / **300** |
+
+### Use case diagrams
+
+Set with the layout and drawing ([#362](https://github.com/GravionLabs/cartouche/issues/362)) on a developer machine (load average 12 to 16, the highest of repeated runs).
+
+| Function | 200: seen / budget |
+| :-- | --: |
+| parse | 46 / **140** |
+| serialize | 6.3 / **50** |
+| layout | 10 / **50** |
+| svg | 29 / **90** |
+
+### Layout of nodes inside nodes
+
+`layoutGraph` of `packages/format` alone, on 200 nodes at 3 levels with 260 edges between random nodes (`src/testing/nested.ts`). Set on 2026-12-23 ([#290](https://github.com/GravionLabs/cartouche/issues/290)) on a developer machine (load average 6 to 7).
+
+| Function | 200: seen / budget |
+| :-- | --: |
+| layout | 7.9 / **50** |
+
+### Search in the editor
+
+A key in the search field of the editor with a class diagram of 500 classes, each with one attribute and one method, in jsdom: from typing until the count of hits is shown (`packages/editor/src/kinds/class/class-find.perf.ts`). One key is far below the smallest budget, so a timed run is a batch of keys. A first key is the first one on a model that was not searched yet, so it also collects the texts of the diagram; a further key finds them collected. Giving the document a new model, emptying the field and finding the field in the page are not timed. The 40 first keys are the median of 9 runs after 2 warm-up runs, the 200 further keys that of 15 runs after 3.
+
+Set on 2026-12-23 ([#358](https://github.com/GravionLabs/cartouche/issues/358)) on a developer machine (16 cores, the highest of nine runs at load averages of 9 to 16).
+
+| Batch | 500: seen / budget |
+| :-- | --: |
+| 40 first keys | 52 / **160** |
+| 200 further keys | 24 / **80** |
 
 ### Browser
 

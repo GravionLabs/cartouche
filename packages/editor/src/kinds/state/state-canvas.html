@@ -1,0 +1,89 @@
+<cx-canvas
+  #canvas
+  label="State diagram"
+  [nodes]="nodes()"
+  [groups]="groups()"
+  [connections]="connections()"
+  [markers]="markers"
+  connectable
+  (connectRequested)="onConnect($event)"
+  (relinked)="onRelinked($event)"
+  (moved)="onMoved($event)"
+  (draggedOver)="onDraggedOver($event)"
+  (deleteRequested)="onDelete($event)"
+>
+  <ng-template cxGroup [cxGroupOf]="groups()" let-group>
+    <div
+      class="state-frame"
+      [class.drop-target]="target() === group.id"
+      [style.--accent]="group.accent"
+      [style.line-height.px]="card.line"
+    >
+      <div
+        class="state-heading"
+        [style.height.px]="group.headHeight"
+        [style.padding]="card.paddingY + 'px 0'"
+      >
+        <div class="part" [style.padding]="'0 ' + card.paddingX + 'px'">
+          @if (renaming.renaming() === group.id) {
+            <cx-rename-field [rename]="renaming" [elementId]="group.id" [name]="group.name" />
+          } @else {
+            <strong class="name" (dblclick)="renaming.at($event, group.id)">{{
+              group.name
+            }}</strong>
+          }
+        </div>
+        @if (group.activities) {
+          <div
+            class="part activities"
+            [style.margin-top.px]="card.paddingY"
+            [style.padding]="card.paddingY + 'px ' + card.paddingX + 'px 0'"
+            [textContent]="group.activities"
+          ></div>
+        }
+      </div>
+    </div>
+  </ng-template>
+  <ng-template cxNode [cxNodeOf]="nodes()" let-node>
+    @if (node.source.type === 'state') {
+      <div
+        class="state-card"
+        [class.drop-target]="target() === node.id"
+        [style.--accent]="node.accent"
+        [style.width.px]="node.width"
+        [style.height.px]="node.height"
+        [style.line-height.px]="card.line"
+      >
+        <div class="part head" [style.padding]="card.paddingY + 'px ' + card.paddingX + 'px'">
+          @if (renaming.renaming() === node.id) {
+            <cx-rename-field [rename]="renaming" [elementId]="node.id" [name]="node.name" />
+          } @else {
+            <strong class="name" (dblclick)="renaming.at($event, node.id)">{{ node.name }}</strong>
+          }
+        </div>
+        @if (node.activities) {
+          <div
+            class="part activities"
+            [style.padding]="card.paddingY + 'px ' + card.paddingX + 'px'"
+            [textContent]="node.activities"
+          ></div>
+        }
+      </div>
+    } @else {
+      <div
+        class="state-dot"
+        [class.final]="node.source.type === 'final'"
+        [style.--accent]="node.accent"
+        [style.width.px]="node.width"
+        [style.height.px]="node.height"
+      ></div>
+    }
+  </ng-template>
+</cx-canvas>
+<p class="announcement" role="status">{{ announcement() }}</p>
+@if (empty()) {
+  <div class="empty-diagram">
+    <p>This state diagram is empty.</p>
+    <button hx-button type="button" (click)="addState()">Add state</button>
+  </div>
+}

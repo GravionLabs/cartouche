@@ -167,3 +167,209 @@ export {
   type WalkContext,
   type WalkStep,
 } from './sequence/walkthrough';
+export { stateDiagramKind } from './state/kind';
+export { copyStateElements, pasteStateElements } from './state/clipboard';
+export { coversElements } from './nested/overlaps';
+export { renderStateDiagramMarkdown } from './state/markdown';
+export { renderStateDiagramMermaid } from './state/mermaid';
+export { ancestorsOf as stateAncestorsOf, type Nesting, nestingOf } from './state/nesting';
+export {
+  STATE_DIAGRAM_KIND,
+  STATE_DIAGRAM_VERSION,
+  STATE_TYPES,
+  type State,
+  type StateDiagram,
+  type StateType,
+  type Transition,
+} from './state/model';
+export { parseStateDiagram } from './state/parse';
+export { serializeStateDiagram, serializeStateDiagramJson } from './state/serialize';
+export { layoutStateDiagram, STATE_PADDING, type StateDiagramLayout } from './state/layout';
+export {
+  CORNER as STATE_TRANSITION_CORNER,
+  drawStateTransitions,
+  type StateTransitionDrawing,
+  type TransitionText,
+} from './state/transitions';
+export { renderStateDiagramSvg } from './state/svg';
+export { STATE_CARD, activityTexts, stateSize } from './state/size';
+export { transitionText } from './state/labels';
+export { parseTransitionLine, type TransitionLine } from './state/transition-line';
+export { validateStateDiagram, type StateFinding, type StateFindingCode } from './state/validate';
+export {
+  addState,
+  addTransition,
+  allowedStateParents,
+  changeState,
+  changeTransition,
+  clearStatePositions,
+  moveState,
+  moveTransition,
+  removeState,
+  removeTransition,
+  setStateDirection,
+  setStateParent,
+  setStateSpacing,
+  type NewState,
+  type NewTransition,
+  type StateChanges,
+  type TransitionChanges,
+} from './state/edits';
+export { copyActivityElements, pasteActivityElements } from './activity/clipboard';
+export { activityDiagramKind } from './activity/kind';
+export { renderActivityDiagramMarkdown } from './activity/markdown';
+export { renderActivityDiagramMermaid } from './activity/mermaid';
+export {
+  ACTIVITY_DIAGRAM_KIND,
+  ACTIVITY_DIAGRAM_VERSION,
+  ACTIVITY_NODE_TYPES,
+  mayHaveName as mayHaveActivityName,
+  type ActivityDiagram,
+  type ActivityFlow,
+  type ActivityNode,
+  type ActivityNodeType,
+} from './activity/model';
+export { parseActivityDiagram } from './activity/parse';
+export { serializeActivityDiagram, serializeActivityDiagramJson } from './activity/serialize';
+export { layoutActivityDiagram, type ActivityDiagramLayout } from './activity/layout';
+export {
+  CORNER as ACTIVITY_FLOW_CORNER,
+  drawActivityFlows,
+  type ActivityFlowDrawing,
+  type ActivityText,
+} from './activity/flows';
+export { renderActivityDiagramSvg } from './activity/svg';
+export { ACTIVITY_CARD, activitySize, flowText } from './activity/size';
+export {
+  validateActivityDiagram,
+  type ActivityFinding,
+  type ActivityFindingCode,
+} from './activity/validate';
+export {
+  addActivityFlow,
+  addActivityNode,
+  changeActivityFlow,
+  changeActivityNode,
+  clearActivityPositions,
+  moveActivityFlow,
+  moveActivityNode,
+  removeActivityFlow,
+  removeActivityNode,
+  setActivityDirection,
+  setActivitySpacing,
+  type ActivityFlowChanges,
+  type ActivityNodeChanges,
+  type NewActivityFlow,
+  type NewActivityNode,
+} from './activity/edits';
+export { ancestorsOf } from './nested/nesting';
+export { componentDiagramKind } from './component/kind';
+export {
+  COMPONENT_PADDING,
+  layoutComponentDiagram,
+  type ComponentDiagramLayout,
+} from './component/layout';
+export { fitsRelationEnd, mayLieIn } from './component/rules';
+export {
+  CORNER as COMPONENT_RELATION_CORNER,
+  drawComponentRelations,
+  type ComponentRelationDrawing,
+  type ComponentSocket,
+  type ComponentText,
+} from './component/relations';
+export { renderComponentDiagramSvg } from './component/svg';
+export { copyComponentElements, pasteComponentElements } from './component/clipboard';
+export {
+  COMPONENT_CARD,
+  componentSize,
+  componentTexts,
+  interfaceCircle,
+  tabSize,
+} from './component/size';
+export { renderComponentDiagramMarkdown } from './component/markdown';
+export { renderComponentDiagramMermaid } from './component/mermaid';
+export {
+  COMPONENT_DIAGRAM_KIND,
+  COMPONENT_DIAGRAM_VERSION,
+  COMPONENT_ELEMENT_TYPES,
+  COMPONENT_RELATION_KINDS,
+  type ComponentDiagram,
+  type ComponentElement,
+  type ComponentElementType,
+  type ComponentRelation,
+  type ComponentRelationKind,
+} from './component/model';
+export { parseComponentDiagram } from './component/parse';
+export { serializeComponentDiagram, serializeComponentDiagramJson } from './component/serialize';
+export {
+  validateComponentDiagram,
+  type ComponentFinding,
+  type ComponentFindingCode,
+} from './component/validate';
+export {
+  addComponentElement,
+  addComponentRelation,
+  allowedComponentParents,
+  changeComponentElement,
+  changeComponentRelation,
+  clearComponentPositions,
+  moveComponentElement,
+  moveComponentRelation,
+  removeComponentElement,
+  removeComponentRelation,
+  setComponentDirection,
+  setComponentParent,
+  setComponentSpacing,
+  type ComponentElementChanges,
+  type ComponentRelationChanges,
+  type NewComponentElement,
+  type NewComponentRelation,
+} from './component/edits';
+export { useCaseDiagramKind } from './use-case/kind';
+export { renderUseCaseDiagramMarkdown } from './use-case/markdown';
+export { renderUseCaseDiagramMermaid } from './use-case/mermaid';
+export {
+  USE_CASE_DIAGRAM_KIND,
+  USE_CASE_DIAGRAM_VERSION,
+  USE_CASE_ELEMENT_TYPES,
+  USE_CASE_RELATION_KINDS,
+  type UseCaseDiagram,
+  type UseCaseElement,
+  type UseCaseElementType,
+  type UseCaseRelation,
+  type UseCaseRelationKind,
+} from './use-case/model';
+export { parseUseCaseDiagram } from './use-case/parse';
+export { serializeUseCaseDiagram, serializeUseCaseDiagramJson } from './use-case/serialize';
+export { layoutUseCaseDiagram, SYSTEM_PADDING, type UseCaseDiagramLayout } from './use-case/layout';
+export {
+  drawUseCaseRelations,
+  type UseCaseRelationDrawing,
+  type UseCaseText,
+} from './use-case/relations';
+export { renderUseCaseDiagramSvg } from './use-case/svg';
+export { actorFigure, actorTexts, USE_CASE_CARD, useCaseLines, useCaseSize } from './use-case/size';
+export {
+  validateUseCaseDiagram,
+  type UseCaseFinding,
+  type UseCaseFindingCode,
+} from './use-case/validate';
+export {
+  addUseCaseElement,
+  addUseCaseRelation,
+  allowedUseCaseParents,
+  changeUseCaseElement,
+  changeUseCaseRelation,
+  clearUseCasePositions,
+  moveUseCaseElement,
+  moveUseCaseRelation,
+  removeUseCaseElement,
+  removeUseCaseRelation,
+  setUseCaseDirection,
+  setUseCaseParent,
+  setUseCaseSpacing,
+  type NewUseCaseElement,
+  type NewUseCaseRelation,
+  type UseCaseElementChanges,
+  type UseCaseRelationChanges,
+} from './use-case/edits';

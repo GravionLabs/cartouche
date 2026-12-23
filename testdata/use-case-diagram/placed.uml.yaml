@@ -1,0 +1,63 @@
+kind: use-case-diagram
+version: 1
+name: Placed
+elements:
+  - id: admin
+    type: actor
+    name: Administrator
+    position:
+      x: 0
+      y: 0
+  - id: guest
+    type: actor
+    name: Guest
+  - id: site
+    type: system
+    name: Site
+  - id: configure
+    name: Configure
+    parent: site
+    position:
+      x: 320
+      y: 40
+  - id: browse
+    name: Browse
+    parent: site
+    position:
+      x: 320
+      y: 200
+  - id: search
+    name: Search
+    parent: site
+relations:
+  - id: configures
+    kind: association
+    from: admin
+    to: configure
+  - id: browses
+    kind: association
+    from: guest
+    to: browse
+  - id: finds
+    kind: include
+    from: browse
+    to: search
+  - id: again
+    kind: association
+    from: search
+    to: search
+    label: again
+  - id: one
+    kind: association
+    from: admin
+    to: browse
+    label: looks
+  - id: two
+    kind: association
+    from: admin
+    to: browse
+    label: checks
+  - id: admin-is-guest
+    kind: generalization
+    from: admin
+    to: guest

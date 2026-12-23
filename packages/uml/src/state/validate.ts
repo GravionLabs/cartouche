@@ -1,0 +1,250 @@
+import type { DocumentPath, Finding } from '@gravionlabs/cartouche-format';
+import type { State, StateDiagram } from './model';
+
+export type StateFindingCode =
+  | 'unknown-state'
+  | 'unknown-parent'
+  | 'parent-cycle'
+  | 'pseudostate-parent'
+  | 'transition-into-initial'
+  | 'transition-out-of-final'
+  | 'duplicate-initial-state'
+  | 'unreachable-state'
+  | 'missing-initial-state'
+  | 'duplicate-state-name'
+  | 'duplicate-transition';
+
+export interface StateFinding extends Finding<StateFindingCode> {
+  /** The value in the document the finding is about. */
+  readonly path: DocumentPath;
+}
+
+/**
+ * The mistakes of a state diagram that can be read; docs/specs/state-diagram-format.md lists the
+ * rules. Transitions come first, then states, then the diagram as a whole.
+ */
+export function validateStateDiagram(diagram: StateDiagram): readonly StateFinding[] {
+  const states = new Map(diagram.states.map((s) => [s.id, s]));
+  const findings: StateFinding[] = [];
+  const report = (
+    severity: 'error' | 'warning',
+    code: StateFindingCode,
+    message: string,
+    path: DocumentPath,
+    elementId?: string,
+  ) => {
+    findings.push({ severity, code, message, path, ...(elementId ? { elementId } : {}) });
+  };
+
+  /** The triggers and guards seen so far, by the state they leave. */
+  const leaving = new Set<string>();
+  diagram.transitions.forEach((t, i) => {
+    for (const end of ['from', 'to'] as const) {
+      if (states.has(t[end])) continue;
+      report(
+        'error',
+        'unknown-state',
+        `The transition "${t.id}" refers to the unknown state "${t[end]}" in "${end}"`,
+        ['transitions', i, end],
+        t.id,
+      );
+    }
+    if (states.get(t.to)?.type === 'initial') {
+      report(
+        'error',
+        'transition-into-initial',
+        `The transition "${t.id}" leads into an initial state`,
+        ['transitions', i, 'to'],
+        t.id,
+      );
+    }
+    if (states.get(t.from)?.type === 'final') {
+      report(
+        'error',
+        'transition-out-of-final',
+        `The transition "${t.id}" leaves a final state`,
+        ['transitions', i, 'from'],
+        t.id,
+      );
+    }
+    const key = JSON.stringify([t.from, t.trigger ?? '', t.guard ?? '']);
+    if (leaving.has(key)) {
+      report(
+        'warning',
+        'duplicate-transition',
+        `The transition "${t.id}" has the same trigger and guard as another one from the same state`,
+        ['transitions', i],
+        t.id,
+      );
+    }
+    leaving.add(key);
+  });
+
+  const parents = new Set(diagram.states.map(({ parent }) => parent));
+  const cycles = firstOfCycles(diagram.states, states);
+  const reached = reachedStates(diagram, states);
+  const initials = new Set<string | undefined>();
+  const names = new Set<string>();
+
+  diagram.states.forEach((s, i) => {
+    const label = s.name ?? s.id;
+    if (s.parent !== undefined) {
+      const parent = states.get(s.parent);
+      if (!parent) {
+        report(
+          'error',
+          'unknown-parent',
+          `The state "${label}" lies in the unknown state "${s.parent}"`,
+          ['states', i, 'parent'],
+          s.id,
+        );
+      } else if (parent.type !== 'state') {
+        report(
+          'error',
+          'pseudostate-parent',
+          `The state "${label}" lies in the ${parent.type} state "${parent.name ?? parent.id}"`,
+          ['states', i, 'parent'],
+          s.id,
+        );
+      }
+    }
+    const cycle = cycles.get(s.id);
+    if (cycle) {
+      report(
+        'error',
+        'parent-cycle',
+        `States lie in each other in a circle: ${cycle.join(' → ')}`,
+        ['states', i, 'parent'],
+        s.id,
+      );
+    }
+    if (s.type === 'initial') {
+      if (initials.has(s.parent)) {
+        report(
+          'error',
+          'duplicate-initial-state',
+          `The state "${label}" is a second initial state of the same parent`,
+          ['states', i],
+          s.id,
+        );
+      }
+      initials.add(s.parent);
+    } else if (!reached.has(s.id)) {
+      report(
+        'warning',
+        'unreachable-state',
+        `No transition reaches the state "${label}"`,
+        ['states', i],
+        s.id,
+      );
+    }
+    if (s.type === 'state' && s.name !== undefined) {
+      const key = JSON.stringify([s.parent ?? null, s.name]);
+      if (names.has(key)) {
+        report(
+          'warning',
+          'duplicate-state-name',
+          `More than one state with the same parent is named "${s.name}"`,
+          ['states', i, 'name'],
+          s.id,
+        );
+      }
+      names.add(key);
+    }
+  });
+
+  diagram.states.forEach((s, i) => {
+    if (s.type !== 'state' || !parents.has(s.id) || initials.has(s.id)) return;
+    report(
+      'warning',
+      'missing-initial-state',
+      `The state "${s.name ?? s.id}" has states inside but no initial state`,
+      ['states', i],
+      s.id,
+    );
+  });
+  if (diagram.states.length > 0 && !initials.has(undefined)) {
+    report('warning', 'missing-initial-state', 'The diagram has no initial state', ['states']);
+  }
+
+  return findings;
+}
+
+/**
+ * For each circle of parents, its first state in the document with the names along the circle.
+ */
+function firstOfCycles(
+  list: readonly State[],
+  states: ReadonlyMap<string, State>,
+): ReadonlyMap<string, readonly string[]> {
+  const result = new Map<string, string[]>();
+  const done = new Set<string>();
+  const order = new Map(list.map((s, i) => [s.id, i]));
+  for (const start of list) {
+    const way: State[] = [];
+    let at: State | undefined = start;
+    while (at && !done.has(at.id) && !way.includes(at)) {
+      way.push(at);
+      at = at.parent === undefined ? undefined : states.get(at.parent);
+    }
+    if (at && way.includes(at)) {
+      const circle = way.slice(way.indexOf(at));
+      const first = circle.reduce((a, b) => (order.get(b.id)! < order.get(a.id)! ? b : a));
+      const from = circle.indexOf(first);
+      const turned = [...circle.slice(from), ...circle.slice(0, from), first];
+      result.set(
+        first.id,
+        turned.map((s) => s.name ?? s.id),
+      );
+    }
+    for (const s of way) done.add(s.id);
+  }
+  return result;
+}
+
+/**
+ * The states the diagram can be in, walked from its initial states. Entering a state enters it at
+ * the initial states inside. Being in a state is also being in the states it lies in, so their
+ * transitions can be taken too. Without an initial state of the diagram the start is unknown, and
+ * every state that a transition from another one leads to counts as entered.
+ */
+function reachedStates(
+  { states: list, transitions }: StateDiagram,
+  states: ReadonlyMap<string, State>,
+): ReadonlySet<string> {
+  const top = list.filter((s) => s.type === 'initial' && s.parent === undefined);
+  const entered = new Set(
+    top.length > 0
+      ? top.map((s) => s.id)
+      : transitions.filter((t) => t.from !== t.to && states.has(t.to)).map((t) => t.to),
+  );
+  const initialsIn = new Map<string, string[]>();
+  for (const s of list) {
+    if (s.type !== 'initial' || s.parent === undefined) continue;
+    initialsIn.set(s.parent, [...(initialsIn.get(s.parent) ?? []), s.id]);
+  }
+  const targets = new Map<string, string[]>();
+  for (const { from, to } of transitions) {
+    if (!states.has(to)) continue;
+    const known = targets.get(from);
+    if (known) known.push(to);
+    else targets.set(from, [to]);
+  }
+
+  const active = new Set<string>();
+  const activate = (start: string) => {
+    let id: string | undefined = start;
+    // Stops at a state already active, which also ends a circle of parents.
+    while (id !== undefined && states.has(id) && !active.has(id)) {
+      active.add(id);
+      for (const to of targets.get(id) ?? []) entered.add(to);
+      id = states.get(id)!.parent;
+    }
+  };
+  // A set is iterated including what is added during the loop.
+  for (const id of entered) {
+    activate(id);
+    for (const initial of initialsIn.get(id) ?? []) entered.add(initial);
+  }
+  return active;
+}

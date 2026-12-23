@@ -1,0 +1,56 @@
+kind: use-case-diagram
+version: 1
+name: Shop
+elements:
+  - id: customer
+    type: actor
+    name: Customer
+  - id: member
+    type: actor
+    name: Member
+    position:
+      x: 0
+      y: 160
+  - id: bank
+    type: actor
+    name: Bank
+    stereotype: system
+  - id: shop
+    type: system
+    name: Web shop
+  - id: order
+    name: Place an order
+    position:
+      x: 240
+      y: 0
+    parent: shop
+  - id: pay
+    name: Pay
+    parent: shop
+  - id: coupon
+    name: Redeem a coupon
+    parent: shop
+  - id: help
+    name: Ask for help
+relations:
+  - id: orders
+    kind: association
+    from: customer
+    to: order
+  - id: paid
+    kind: association
+    from: bank
+    to: pay
+  - id: payment
+    kind: include
+    from: order
+    to: pay
+  - id: discount
+    kind: extend
+    from: coupon
+    to: order
+    label: has a coupon
+  - id: is-customer
+    kind: generalization
+    from: member
+    to: customer

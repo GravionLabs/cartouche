@@ -1,7 +1,7 @@
 # Cartouche
 
-Edit UML class and sequence diagrams (`*.uml.yaml`) and entity-relationship diagrams (`*.er.yaml`) that are kept as YAML
-files, as diagrams, next to the text.
+Edit UML class, sequence, state, activity and component diagrams (`*.uml.yaml`) and entity-relationship diagrams (`*.er.yaml`)
+that are kept as YAML files, as diagrams, next to the text.
 
 - A `*.uml.yaml` or `*.er.yaml` file opens as a diagram. The file stays a text document of VS Code, so undo, redo and saving work as
   usual, and you can show the text instead or beside the diagram.

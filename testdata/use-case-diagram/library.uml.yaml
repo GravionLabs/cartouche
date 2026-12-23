@@ -1,0 +1,66 @@
+kind: use-case-diagram
+version: 1
+name: Library
+description: Who does what in a library.
+direction: top-bottom
+elements:
+  - id: reader
+    type: actor
+    name: Reader
+  - id: student
+    type: actor
+    name: Student
+  - id: librarian
+    type: actor
+    name: Librarian
+    color: teal
+  - id: mail
+    type: actor
+    name: Mail server
+    stereotype: system
+  - id: lending
+    type: system
+    name: Lending
+  - id: borrow
+    name: Borrow a book
+    parent: lending
+  - id: return
+    name: Return a book
+    parent: lending
+  - id: remind
+    name: Send a reminder about an overdue book
+    parent: lending
+  - id: fine
+    name: Pay a fine
+    parent: lending
+    color: red
+  - id: archive
+    type: system
+    name: Archive
+relations:
+  - id: borrows
+    kind: association
+    from: reader
+    to: borrow
+  - id: returns
+    kind: association
+    from: reader
+    to: return
+  - id: reminds
+    kind: association
+    from: librarian
+    to: remind
+  - id: sends
+    kind: association
+    from: remind
+    to: mail
+    label: mails
+  - id: late
+    kind: extend
+    from: fine
+    to: return
+    label: too late
+  - id: studies
+    kind: generalization
+    from: student
+    to: reader

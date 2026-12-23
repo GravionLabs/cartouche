@@ -1,6 +1,7 @@
 // What can be picked in a drawing, from `layout` and `pathOf` of its kind.
 
 import type { DiagramKind, DocumentPath, Point, Rect } from '@gravionlabs/cartouche-format';
+import { componentDiagramKind, useCaseDiagramKind } from '@gravionlabs/cartouche-uml';
 
 export interface PickableElement {
   readonly id: string;
@@ -40,7 +41,7 @@ export function pickableElements(
     if (!path) return [];
     const value = valueAt(path);
     const line = lines.get(id);
-    return [{ id, path, value, label: labelOf(id, path, value, nameOf), rect, line }];
+    return [{ id, path, value, label: labelOf(kind.id, id, path, value, nameOf), rect, line }];
   });
   const area = ({ rect }: PickableElement) => rect.width * rect.height;
   return found.sort((a, b) => Number(!!a.line) - Number(!!b.line) || area(b) - area(a));
@@ -50,6 +51,7 @@ const text = (value: unknown): string => (typeof value === 'string' ? value.trim
 
 /** `class Order`, `relation from Order to Item`: the list the element is in, and what it says. */
 function labelOf(
+  diagramKind: string,
   id: string,
   path: DocumentPath,
   value: unknown,
@@ -59,12 +61,35 @@ function labelOf(
   const list = [...path].reverse().find((step) => typeof step === 'string') ?? 'element';
   const type = fields['fragment']
     ? 'fragment'
-    : list.replace(/ies$/, 'y').replace(/(ss)es$|s$/, '$1');
-  const own = [fields['fragment'], fields['name'], fields['label'], fields['text']]
-    .map(text)
+    : (typeOf(diagramKind, list, fields) ?? list.replace(/ies$/, 'y').replace(/(ss)es$|s$/, '$1'));
+  const guard = text(fields['guard']);
+  const action = text(fields['action']);
+  // The last three are those of a transition, as its label in the drawing says them.
+  const own = [
+    ...[fields['fragment'], fields['name'], fields['label'], fields['text']].map(text),
+    text(fields['trigger']),
+    guard && `[${guard}]`,
+    action && `/ ${action}`,
+  ]
     .filter(Boolean)
     .join(' ');
   const ends =
     fields['from'] === undefined ? '' : `from ${nameOf(fields['from'])} to ${nameOf(fields['to'])}`;
   return [type, own, ends].filter(Boolean).join(' ') + (own || ends ? '' : ` ${id}`);
+}
+
+/**
+ * What a list of mixed things holds: the elements of a component or use case diagram are told apart
+ * by their type, and their relations by their kind, without which two of the same ends would sound
+ * alike. The relations of other diagrams have some of the same kinds, so the diagram decides.
+ */
+function typeOf(
+  diagramKind: string,
+  list: string,
+  { type, kind }: Record<string, unknown>,
+): string | undefined {
+  // `use-case` is read as two words.
+  if (list === 'elements') return text(type).replaceAll('-', ' ') || undefined;
+  const mixed = [componentDiagramKind.id, useCaseDiagramKind.id].includes(diagramKind);
+  return list === 'relations' && mixed ? `${text(kind)} relation` : undefined;
 }

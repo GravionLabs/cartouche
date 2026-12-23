@@ -18,6 +18,8 @@ export {
 export { FONT, THEMES, type SvgTheme } from './svg/theme';
 export { accentColor } from './svg/accent';
 export { cut, viewOf } from './svg/frame';
+export { ACTOR_FIGURE, dot, lineLabel, type Side, socket } from './svg/shapes';
+export { leaving, type Outline } from './route/outline';
 export {
   freeOf,
   LABEL_REACH,

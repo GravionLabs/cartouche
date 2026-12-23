@@ -8,16 +8,36 @@ import {
 } from '@gravionlabs/cartouche-er';
 import { createKindRegistry, type KindRegistry, type Point } from '@gravionlabs/cartouche-format';
 import {
+  type ActivityDiagram,
+  activityDiagramKind,
   classDiagramKind,
   type ClassDiagram,
+  type ComponentDiagram,
+  componentDiagramKind,
+  drawActivityFlows,
   drawClassRelations,
+  drawComponentRelations,
+  drawStateTransitions,
+  drawUseCaseRelations,
+  layoutActivityDiagram,
   layoutClassDiagram,
+  layoutComponentDiagram,
+  layoutStateDiagram,
+  layoutUseCaseDiagram,
   sequenceDiagramKind,
+  type StateDiagram,
+  stateDiagramKind,
+  type UseCaseDiagram,
+  useCaseDiagramKind,
 } from '@gravionlabs/cartouche-uml';
 
 export const kindRegistry: KindRegistry = createKindRegistry([
   classDiagramKind,
   sequenceDiagramKind,
+  stateDiagramKind,
+  activityDiagramKind,
+  componentDiagramKind,
+  useCaseDiagramKind,
   erDiagramKind,
 ]);
 
@@ -29,6 +49,26 @@ export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, re
   if (kind === classDiagramKind.id) {
     const diagram = model as ClassDiagram;
     const { relations } = drawClassRelations(diagram, layoutClassDiagram(diagram));
+    return new Map(relations.map(({ relation, points }) => [relation.id, points]));
+  }
+  if (kind === stateDiagramKind.id) {
+    const diagram = model as StateDiagram;
+    const { transitions } = drawStateTransitions(diagram, layoutStateDiagram(diagram));
+    return new Map(transitions.map(({ transition, points }) => [transition.id, points]));
+  }
+  if (kind === activityDiagramKind.id) {
+    const diagram = model as ActivityDiagram;
+    const { flows } = drawActivityFlows(diagram, layoutActivityDiagram(diagram));
+    return new Map(flows.map(({ flow, points }) => [flow.id, points]));
+  }
+  if (kind === componentDiagramKind.id) {
+    const diagram = model as ComponentDiagram;
+    const { relations } = drawComponentRelations(diagram, layoutComponentDiagram(diagram));
+    return new Map(relations.map(({ relation, points }) => [relation.id, points]));
+  }
+  if (kind === useCaseDiagramKind.id) {
+    const diagram = model as UseCaseDiagram;
+    const { relations } = drawUseCaseRelations(diagram, layoutUseCaseDiagram(diagram));
     return new Map(relations.map(({ relation, points }) => [relation.id, points]));
   }
   if (kind === erDiagramKind.id) {

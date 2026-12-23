@@ -17,6 +17,10 @@ const samples = [
     .filter((name) => name.endsWith('.uml.yaml'))
     .map((name) => join(examples, name)),
   shop,
+  fileURLToPath(new URL('../../../testdata/state-diagram/order.uml.yaml', import.meta.url)),
+  fileURLToPath(new URL('../../../testdata/activity-diagram/review.uml.yaml', import.meta.url)),
+  fileURLToPath(new URL('../../../testdata/component-diagram/shared.uml.yaml', import.meta.url)),
+  fileURLToPath(new URL('../../../testdata/use-case-diagram/library.uml.yaml', import.meta.url)),
 ].map((file) => {
   const { kind, model } = openDocument(readFileSync(file, 'utf8'), kindRegistry);
   const [name, ending] = basename(file).split(/\.(?=(?:uml|er)\.yaml$)/) as [string, string];
@@ -195,7 +199,7 @@ describe('cartouche export', () => {
   });
 
   it('exits 1 for an unreadable diagram and writes nothing', () => {
-    writeFileSync(join(out, 'unknown.uml.yaml'), 'name: x\nkind: state-diagram\n');
+    writeFileSync(join(out, 'unknown.uml.yaml'), 'name: x\nkind: flow-chart\n');
 
     const result = cartouche('export', 'unknown.uml.yaml', '--to', 'svg', '--out', 'unknown.svg');
 

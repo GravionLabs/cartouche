@@ -47,3 +47,65 @@ entities:
 relationships:
   - { id: places, from: customer, to: order, label: places, cardinality: { from: one, to: many } }
 `;
+
+export const states = `kind: state-diagram
+version: 1
+name: Order
+states:
+  - { id: start, type: initial }
+  - { id: open, name: Open }
+  - { id: unpaid, name: Unpaid, parent: open }
+  - { id: paid, name: Paid, parent: open }
+  - { id: end, type: final }
+transitions:
+  - { id: create, from: start, to: unpaid }
+  - { id: pay, from: unpaid, to: paid, trigger: payment received, guard: complete, action: book }
+  - { id: cancel, from: open, to: end, trigger: cancel }
+`;
+
+export const activities = `kind: activity-diagram
+version: 1
+name: Order
+nodes:
+  - { id: start, type: initial }
+  - { id: check, name: Check order }
+  - { id: complete, type: decision, name: Complete? }
+  - { id: end, type: final }
+flows:
+  - { id: begin, from: start, to: check }
+  - { id: checked, from: check, to: complete }
+  - { id: again, from: complete, to: check, guard: data is missing }
+  - { id: accept, from: complete, to: end, guard: else }
+`;
+
+export const components = `kind: component-diagram
+version: 1
+name: Shop
+elements:
+  - { id: backend, type: package, name: Backend }
+  - { id: orders, name: Orders, stereotype: service, parent: backend }
+  - { id: payments, type: interface, name: Payments }
+  - { id: provider, name: Payment provider }
+  - { id: store, name: Order store }
+relations:
+  - { id: pays, kind: requires, from: orders, to: payments }
+  - { id: offers, kind: provides, from: provider, to: payments }
+  - { id: saves, kind: depends-on, from: orders, to: store, label: saves orders }
+`;
+
+export const useCases = `kind: use-case-diagram
+version: 1
+name: Shop
+elements:
+  - { id: customer, type: actor, name: Customer }
+  - { id: member, type: actor, name: Member }
+  - { id: shop, type: system, name: Web shop }
+  - { id: order, name: Place an order, parent: shop }
+  - { id: pay, name: Pay, parent: shop }
+  - { id: coupon, name: Redeem a coupon, parent: shop }
+relations:
+  - { id: orders, kind: association, from: customer, to: order }
+  - { id: payment, kind: include, from: order, to: pay }
+  - { id: discount, kind: extend, from: coupon, to: order, label: has a coupon }
+  - { id: is-customer, kind: generalization, from: member, to: customer }
+`;

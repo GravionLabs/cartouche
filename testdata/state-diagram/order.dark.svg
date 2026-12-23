@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="752" height="356" viewBox="-64 -24 752 356" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Order</title>
+<desc id="desc">3 states and 4 transitions. In Open: Unpaid and Paid.</desc>
+<defs>
+<marker id="state-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#98989f" stroke-width="1.5"/></marker>
+</defs>
+<rect x="-64" y="-24" width="752" height="356" fill="#1b1b1f"/>
+<g><rect x="-40" y="74" width="600" height="234" rx="12" fill="#98989f" fill-opacity="0.06" stroke="#2e2e32" stroke-width="1.5"/><text x="-28" y="91" font-size="13" font-weight="700" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Open</text><path d="M-40 108H560" stroke="#2e2e32"/><text x="-28" y="125" font-size="12" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">entry / reserve stock</text><text x="-28" y="143" font-size="12" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">exit / release stock</text><path d="M-40 160H560" stroke="#2e2e32"/></g>
+<path d="M10 20 L10 102 Q10 110 18 110 L75 110 Q83 110 83 118 L83 200" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M192 223 L216 223 Q224 223 224 215 L224 176 Q224 168 216 168 L136 168 Q128 168 128 176 L128 200" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M192 230 L291 230 Q296 230 296 225 L296 225 Q296 220 301 220 L400 220" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M516 74 L516 20 Q516 12 524 12 L640 12" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<g><circle cx="10" cy="10" r="10" fill="#dfdfd6"/></g>
+<g><rect x="0" y="200" width="192" height="68" rx="12" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/><text x="96" y="217" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Unpaid</text><path d="M0 234H192" stroke="#2e2e32"/><text x="12" y="251" font-size="12" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">do / wait for payment</text></g>
+<g><rect x="400" y="200" width="120" height="34" rx="12" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/><text x="460" y="217" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Paid</text></g>
+<g><circle cx="652" cy="12" r="11" fill="#202127" stroke="#dfdfd6" stroke-width="2"/><circle cx="652" cy="12" r="6" fill="#dfdfd6"/></g>
+<g><rect x="112" y="269.3" width="224" height="18" rx="4" fill="#1b1b1f"/><text x="224" y="278.3" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">after 7 days / send reminder</text></g>
+<g><rect x="197.5" y="236" width="296" height="18" rx="4" fill="#1b1b1f"/><text x="345.5" y="245" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">payment received [amount is complete]</text></g>
+<g><rect x="523" y="3" width="48" height="18" rx="4" fill="#1b1b1f"/><text x="547" y="12" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">cancel</text></g>
+</svg>

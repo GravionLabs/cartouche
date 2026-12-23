@@ -2,11 +2,22 @@
 
 import { erDiagramKind } from '@gravionlabs/cartouche-er';
 import { createKindRegistry, type KindRegistry } from '@gravionlabs/cartouche-format';
-import { classDiagramKind, sequenceDiagramKind } from '@gravionlabs/cartouche-uml';
+import {
+  activityDiagramKind,
+  classDiagramKind,
+  componentDiagramKind,
+  sequenceDiagramKind,
+  stateDiagramKind,
+  useCaseDiagramKind,
+} from '@gravionlabs/cartouche-uml';
 
 /** All kinds of diagrams that Cartouche knows. */
 export const kindRegistry: KindRegistry = createKindRegistry([
   classDiagramKind,
   sequenceDiagramKind,
+  stateDiagramKind,
+  activityDiagramKind,
+  componentDiagramKind,
+  useCaseDiagramKind,
   erDiagramKind,
 ]);

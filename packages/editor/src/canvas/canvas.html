@@ -104,13 +104,13 @@
         fDragHandle
         [class]="group.className ?? ''"
         tabindex="0"
-        (pointerdown)="pointerOnGroup = true"
+        (pointerdown)="pointerOnGroup = true; onElementPointerDown(group.id, $event)"
         (pointerup)="pointerOnGroup = false"
         (pointercancel)="pointerOnGroup = false"
         (focus)="onGroupFocus(group.id)"
         [fGroupId]="group.id"
-        [fGroupParentId]="group.parentId"
-        [fGroupPosition]="group.position"
+        [fGroupParentId]="detached().has(group.id) ? null : group.parentId"
+        [fGroupPosition]="positions().get(group.id)!"
         [fGroupSize]="group.size"
         [fGroupDraggingDisabled]="group.draggable === false"
         [attr.aria-label]="labelOf(group)"
@@ -118,6 +118,39 @@
       >
         @if (groupTemplate(); as content) {
           <ng-container *ngTemplateOutlet="content.template; context: { $implicit: group }" />
+        }
+        @if (group.headHeight !== undefined) {
+          <!-- Not the group itself: f-flow would take it before the nodes inside. -->
+          <span
+            class="cx-group-end"
+            fConnector
+            fConnectorType="source-target"
+            [fConnectorId]="group.id"
+            [style.height.px]="group.headHeight"
+            aria-hidden="true"
+          ></span>
+        }
+        @for (anchor of anchors().get(group.id); track anchor.id) {
+          <!-- As those of a node. -->
+          <span
+            class="cx-anchor"
+            fConnector
+            fConnectorDisabled
+            [fConnectorType]="anchor.type"
+            [fConnectorId]="anchor.id"
+            [style.left.px]="anchor.x"
+            [style.top.px]="anchor.y"
+            aria-hidden="true"
+          ></span>
+        }
+        @if (connectable() && group.headHeight !== undefined) {
+          <span
+            class="cx-dot"
+            fConnector
+            fConnectorType="source"
+            [fConnectorId]="dotId(group.id)"
+            aria-hidden="true"
+          ></span>
         }
       </div>
     }
@@ -130,7 +163,7 @@
         [attr.aria-label]="labelOf(node)"
         [attr.data-severity]="severityOf(node.id)"
         [fNodeId]="node.id"
-        [fNodePosition]="node.position"
+        [fNodePosition]="positions().get(node.id)!"
         [fNodeDraggingDisabled]="node.draggable === false"
       >
         @for (port of node.ports; track port.id) {
@@ -158,9 +191,9 @@
         [attr.aria-label]="labelOf(node)"
         [fConnectorId]="node.id"
         [fNodeId]="node.id"
-        (pointerdown)="onNodePointerDown(node.id, $event)"
+        (pointerdown)="onElementPointerDown(node.id, $event)"
         [fNodeParentId]="detached().has(node.id) ? null : node.parentId"
-        [fNodePosition]="node.position"
+        [fNodePosition]="positions().get(node.id)!"
         [fNodeDraggingDisabled]="node.draggable === false"
         [attr.data-severity]="severityOf(node.id)"
       >

@@ -1,0 +1,52 @@
+kind: activity-diagram
+version: 1
+name: Review
+spacing: compact
+nodes:
+  - id: start
+    type: initial
+  - id: merge
+    type: decision
+  - id: write
+    name: Write the change
+  - id: review
+    name: Review it
+  - id: verdict
+    type: decision
+    name: Good enough?
+  - id: publish
+    name: Publish
+  - id: end
+    type: final
+flows:
+  - id: begin
+    from: start
+    to: merge
+  - id: go
+    from: merge
+    to: write
+  - id: ready
+    from: write
+    to: review
+  - id: judged
+    from: review
+    to: verdict
+  - id: rework
+    from: verdict
+    to: merge
+    guard: changes wanted
+  - id: clarify
+    from: verdict
+    to: review
+    guard: unclear
+  - id: accept
+    from: verdict
+    to: publish
+    guard: yes
+  - id: hold
+    from: verdict
+    to: publish
+    guard: with remarks
+  - id: published
+    from: publish
+    to: end

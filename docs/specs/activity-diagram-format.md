@@ -1,0 +1,198 @@
+# Format of activity diagrams, version 1
+
+The command `cartouche` checks, converts and exports these diagrams ([guide](../guide/command-line.md)), the viewer shows them, and the web app, the desktop app and the VS Code extension edit them. `diff` does not compare them. Reading, writing and drawing are in `packages/uml/src/activity/`.
+
+An activity diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows a flow of work with decisions and parallel paths ([ADR 0010](../adr/0010-activity-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [activity-diagram.schema.json](activity-diagram.schema.json) describes the same fields for editors.
+
+```yaml
+kind: activity-diagram
+version: 1
+name: Handle order
+nodes:
+  - id: start
+    type: initial
+    position:
+      x: 0
+      y: 0
+  - id: check
+    name: Check order
+  - id: complete
+    type: decision
+    name: Complete?
+  - id: ask
+    name: Ask for the missing data
+  - id: split
+    type: fork
+  - id: pack
+    name: Pack goods
+  - id: bill
+    name: Send invoice
+  - id: join
+    type: fork
+  - id: end
+    type: final
+flows:
+  - id: begin
+    from: start
+    to: check
+  - id: checked
+    from: check
+    to: complete
+  - id: incomplete
+    from: complete
+    to: ask
+    guard: data is missing
+  - id: again
+    from: ask
+    to: check
+  - id: accept
+    from: complete
+    to: split
+    guard: else
+  - id: to-pack
+    from: split
+    to: pack
+  - id: to-bill
+    from: split
+    to: bill
+  - id: packed
+    from: pack
+    to: join
+  - id: billed
+    from: bill
+    to: join
+  - id: done
+    from: join
+    to: end
+```
+
+## Fields
+
+The fields are written in the order of these tables. An unknown field is an error; only a top-level `$schema` is accepted, ignored and not written.
+
+### Diagram
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `kind` | yes | `activity-diagram` |
+| `version` | yes | `1` |
+| `name` | yes | text |
+| `description` | no | text |
+| `direction` | no | `top-bottom`, `bottom-top`, `left-right`, `right-left` |
+| `spacing` | no | `compact`, `normal`, `spacious` |
+| `nodes` | no | list of nodes |
+| `flows` | no | list of flows |
+
+### Node
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | no | `action`, `initial`, `final`, `decision` or `fork`; `action` is the default and is not written |
+| `name` | for `action` | text; optional for `decision`; not allowed for the other types, also not empty |
+| `description` | no | text |
+| `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
+| `position` | no | `x` and `y`, the top-left corner |
+
+| Type | What |
+| :-- | :-- |
+| `action` | a step of the work |
+| `initial` | where the flow starts |
+| `final` | where it ends |
+| `decision` | the diamond: it splits the flow into alternatives, or merges them again |
+| `fork` | the bar: it forks the flow into parallel paths, or joins them again |
+
+Whether a diamond splits or merges, and whether a bar forks or joins, follows from the flows that lead to it and from it.
+
+### Flow
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `from` | yes | the `id` of a node |
+| `to` | yes | the `id` of a node |
+| `guard` | no | text without the square brackets, the condition under which the flow is taken |
+
+A flow may lead back to an earlier node.
+
+## Reading
+
+- A document is read completely or not at all. An error names the path of the value, e.g. `nodes[2].name`.
+- The `id` of a node or flow is unique in the whole document.
+- Whether `from` and `to` name something that exists is not a matter of the format: such a diagram opens.
+- An optional text that is empty is the same as an absent one.
+- A newer `version` is refused with a request to update Cartouche.
+
+## Findings
+
+A diagram that can be read may still have mistakes. They are findings: they name the element by its `id` and the place in the document by its path, and they never stop a diagram from opening or being saved.
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| `from` or `to` names no node | error | `unknown-node` | `flows[i].from` or `.to` |
+| a flow leads into an initial node | error | `flow-into-initial` | `flows[i].to` |
+| a flow leaves a final node | error | `flow-out-of-final` | `flows[i].from` |
+| no path of flows from an initial node reaches a node; not in a diagram without an initial node | warning | `unreachable-node` | `nodes[i]` |
+| a diagram with nodes has no initial node | warning | `missing-initial-node` | `nodes`, without an element |
+| no flow leaves an action or a decision | warning | `no-outgoing-flow` | `nodes[i]` |
+| more than one flow leaves an action or an initial node; a decision or a fork says which is meant | warning | `multiple-outgoing-flows` | `nodes[i]` |
+| more than one flow out of a decision has no guard | warning | `missing-guard` | `nodes[i]` |
+| a flow out of a decision has the same guard as an earlier one out of it | warning | `duplicate-guard` | `flows[i].guard` |
+| a flow out of a fork has a guard | warning | `guard-after-fork` | `flows[i].guard` |
+| a decision or fork has exactly one flow in and one out | warning | `needless-node` | `nodes[i]` |
+| a flow leads between the same nodes as an earlier one, in the same direction, with the same guard or also none | warning | `duplicate-flow` | `flows[i]` |
+
+The findings on flows come first, then those on nodes, then the one on the diagram as a whole.
+
+## Writing
+
+The same diagram always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out, and so is the type `action`. Positions are whole numbers. Comments, anchors and `$schema` are not kept.
+
+## JSON
+
+A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 0005](../adr/0005-embeddable-viewer-and-json.md)). The file that is kept stays `*.uml.yaml`; a tool that writes a JSON copy names it `*.uml.json`.
+
+```json
+{
+  "kind": "activity-diagram",
+  "version": 1,
+  "name": "Handle order"
+}
+```
+
+A JSON document has the keys, values and version of the YAML one. It is read with the same checks and written in the fixed form of [the JSON of class diagrams](class-diagram-format.md#json).
+
+## Exports
+
+Besides [JSON](#json), an activity diagram is exported as Mermaid (`*.mmd`) and as Markdown (`*.md`). Cartouche does not read Mermaid flowcharts.
+
+### Mermaid
+
+Mermaid has no activity diagram, so the text is a `flowchart`:
+
+- `direction` is written as `TB`, `BT`, `LR` or `RL`; without one it is `TB`.
+- A node is named `n0`, `n1`, … and has a shape for its type:
+
+| Type | Shape in the text | Looks like |
+| :-- | :-- | :-- |
+| `action` | `n0("name")` | a box with rounded corners, with the name |
+| `decision` | `n0{"name"}` | a diamond, with the name or empty |
+| `initial` | `n0@{ shape: f-circ }` | a filled circle |
+| `final` | `n0@{ shape: fr-circ }` | a framed circle |
+| `fork` | `n0@{ shape: fork }` | a bar |
+
+- A flow is an arrow, labelled `[guard]` when it has a guard.
+- The name of the diagram is its `accTitle`; the description and the text on what follows on what are its `accDescr`.
+
+A flowchart cannot show the following. Each is written as a comment (`%%`) that names it:
+
+- the `description` of a node
+- a flow whose `from` or `to` names no node
+
+Left out without a comment are the ids of nodes and flows, except in those comments, positions, spacing and colors, and line breaks within a name or text, which become spaces.
+
+Names and texts are written with Mermaid's entity codes, such as `#58;` for a colon, so that none is read as a part of the syntax. An empty label becomes a space that does not break.
+
+### Markdown
+
+The page has the name, the description and the picture, referred to as `<name of the file>.svg` next to the page; the export does not write the picture. It has a table of the nodes with type, name and description, and a table of the flows with from, to and guard. A node without a name has its id in parentheses as the name, and a flow shows it as its type and id, such as `(fork split)`. A flow from or to a node that does not exist shows the id, marked as unknown.

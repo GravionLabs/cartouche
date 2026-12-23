@@ -6,7 +6,7 @@ import {
   type DiagramSelectDetail,
 } from './element';
 import type { ViewerError } from './load';
-import { classes, entities, sequence } from './testing';
+import { activities, components, classes, entities, sequence, states, useCases } from './testing';
 
 defineCartoucheDiagram();
 
@@ -64,6 +64,10 @@ describe('loading', () => {
       [classes, 'class-diagram', 'class diagram: Shop'],
       [sequence, 'sequence-diagram', 'sequence diagram: Order'],
       [entities, 'er-diagram', 'entity-relationship diagram: Shop'],
+      [states, 'state-diagram', 'state diagram: Order'],
+      [activities, 'activity-diagram', 'activity diagram: Order'],
+      [components, 'component-diagram', 'component diagram: Shop'],
+      [useCases, 'use-case-diagram', 'use case diagram: Shop'],
     ] as const) {
       const element = create({ source });
       expect(await next(element, 'load')).toEqual({ kind });
@@ -436,4 +440,101 @@ describe('an entity-relationship diagram', () => {
     expect(find(element, 'svg.drawing [data-fill="card"]')).not.toBeNull();
     expect(find(element, 'svg.drawing [fill="#aa5500"]')?.hasAttribute('data-fill')).not.toBe(true);
   });
+});
+
+describe('a state diagram', () => {
+  it.each(['light', 'dark'])(
+    'is drawn %s, and its states and transitions picked',
+    async (theme) => {
+      const element = await loaded({ source: states, theme });
+
+      expect(find(element, 'svg.drawing')).not.toBeNull();
+      const labels = [...element.shadowRoot!.querySelectorAll('.hit')].map((hit) =>
+        hit.getAttribute('aria-label'),
+      );
+      expect(labels).toEqual(
+        expect.arrayContaining([
+          'state Unpaid',
+          'transition payment received [complete] / book from Unpaid to Paid',
+        ]),
+      );
+      // A transition is picked along its line, not by a rectangle.
+      expect(hit(element, 'pay').querySelector('path')).not.toBeNull();
+      expect(hit(element, 'unpaid').querySelector('rect')).not.toBeNull();
+    },
+  );
+});
+
+describe('an activity diagram', () => {
+  it.each(['light', 'dark'])('is drawn %s, and its nodes and flows picked', async (theme) => {
+    const element = await loaded({ source: activities, theme });
+
+    expect(find(element, 'svg.drawing')).not.toBeNull();
+    const labels = [...element.shadowRoot!.querySelectorAll('.hit')].map((hit) =>
+      hit.getAttribute('aria-label'),
+    );
+    expect(labels).toEqual(
+      expect.arrayContaining([
+        'node Check order',
+        'flow [data is missing] from Complete? to Check order',
+      ]),
+    );
+    // A flow is picked along its line, not by a rectangle.
+    expect(hit(element, 'again').querySelector('path')).not.toBeNull();
+    expect(hit(element, 'check').querySelector('rect')).not.toBeNull();
+  });
+});
+
+describe('a component diagram', () => {
+  it.each(['light', 'dark'])(
+    'is drawn %s, and its elements and relations picked',
+    async (theme) => {
+      const element = await loaded({ source: components, theme });
+
+      expect(find(element, 'svg.drawing')).not.toBeNull();
+      const labels = [...element.shadowRoot!.querySelectorAll('.hit')].map((hit) =>
+        hit.getAttribute('aria-label'),
+      );
+      expect(labels).toEqual(
+        expect.arrayContaining([
+          'package Backend',
+          'component Orders',
+          'interface Payments',
+          'requires relation from Orders to Payments',
+          'depends-on relation saves orders from Orders to Order store',
+        ]),
+      );
+      // A relation is picked along its line, not by a rectangle.
+      expect(hit(element, 'pays').querySelector('path')).not.toBeNull();
+      expect(hit(element, 'orders').querySelector('rect')).not.toBeNull();
+    },
+  );
+});
+
+describe('a use case diagram', () => {
+  it.each(['light', 'dark'])(
+    'is drawn %s, and its elements and relations picked',
+    async (theme) => {
+      const element = await loaded({ source: useCases, theme });
+
+      expect(find(element, 'svg.drawing')).not.toBeNull();
+      const labels = [...element.shadowRoot!.querySelectorAll('.hit')].map((hit) =>
+        hit.getAttribute('aria-label'),
+      );
+      expect(labels).toEqual(
+        expect.arrayContaining([
+          'actor Customer',
+          'system Web shop',
+          'use case Place an order',
+          'association relation from Customer to Place an order',
+          'include relation from Place an order to Pay',
+          'extend relation has a coupon from Redeem a coupon to Place an order',
+          'generalization relation from Member to Customer',
+        ]),
+      );
+      // A relation is picked along its line, not by a rectangle.
+      expect(hit(element, 'payment').querySelector('path')).not.toBeNull();
+      expect(hit(element, 'order').querySelector('rect')).not.toBeNull();
+    },
+  );
 });

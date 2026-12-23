@@ -1,6 +1,6 @@
 # Cartouche in VS Code
 
-The VS Code extension opens class and sequence diagrams (`*.uml.yaml`) and entity-relationship diagrams (`*.er.yaml`) as diagrams, next to the text. The file stays a normal text document of VS Code, so save, undo, redo, git and "Reopen Editor With" work as always.
+The VS Code extension opens class, sequence, state, activity and component diagrams (`*.uml.yaml`) and entity-relationship diagrams (`*.er.yaml`) as diagrams, next to the text. The file stays a normal text document of VS Code, so save, undo, redo, git and "Reopen Editor With" work as always.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/vscode-beside-text-dark.png">

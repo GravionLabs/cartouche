@@ -2,7 +2,7 @@
 
 The command `cartouche` checks diagrams, draws, converts and compares them, without a browser. Use it in CI and in documentation builds.
 
-It handles class and sequence diagrams (`*.uml.yaml`) and [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`); `diff` compares only the first two. Every command also takes the JSON form, `*.uml.json` or `*.er.json`. A folder is not searched: name files or a glob.
+It handles class, sequence, [state](../specs/state-diagram-format.md), [activity](../specs/activity-diagram-format.md), [component](../specs/component-diagram-format.md) and [use case diagrams](../specs/use-case-diagram-format.md) (`*.uml.yaml`) and [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`); `diff` compares only class and sequence diagrams. Every command also takes the JSON form, `*.uml.json` or `*.er.json`. A folder is not searched: name files or a glob.
 
 ## Install
 
@@ -27,7 +27,7 @@ cartouche lint [--format text|json] <files or globs>
 cartouche lint "docs/**/*.uml.yaml" "docs/**/*.er.yaml"
 ```
 
-Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--format json` gives `{ "findings": [...] }` for other tools. A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation), [sequence](../specs/sequence-diagram-format.md#validation) and [entity-relationship diagrams](../specs/er-diagram-format.md#validation).
+Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--format json` gives `{ "findings": [...] }` for other tools. A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation), [sequence](../specs/sequence-diagram-format.md#validation), [state](../specs/state-diagram-format.md#validation), [activity](../specs/activity-diagram-format.md#findings), [component](../specs/component-diagram-format.md#findings), [use case](../specs/use-case-diagram-format.md#findings) and [entity-relationship diagrams](../specs/er-diagram-format.md#validation).
 
 | Exit code | Meaning |
 | :-- | :-- |

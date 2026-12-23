@@ -1,16 +1,26 @@
 /// <reference types="node" />
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { activityDiagramEditor } from './activity/activity-diagram-editor';
 import { classDiagramEditor } from './class/class-diagram-editor';
+import { componentDiagramEditor } from './component/component-diagram-editor';
 import { erDiagramEditor } from './er/er-diagram-editor';
 import { sequenceEditor } from './sequence';
+import { stateDiagramEditor } from './state/state-diagram-editor';
 
 // The tests run in the folder of the package.
 const folder = resolve(process.cwd(), '../../samples');
 const names = readdirSync(folder).filter((name) => /\.(uml|er)\.yaml$/.test(name));
 const read = (name: string) => readFileSync(resolve(folder, name), 'utf8');
 const files = names.map(read);
-const editors = [classDiagramEditor, sequenceEditor, erDiagramEditor];
+const editors = [
+  classDiagramEditor,
+  sequenceEditor,
+  erDiagramEditor,
+  stateDiagramEditor,
+  activityDiagramEditor,
+  componentDiagramEditor,
+];
 
 describe('the samples the new dialog lists', () => {
   it('are all files of samples/', async () => {

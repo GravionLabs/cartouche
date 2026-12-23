@@ -1,0 +1,45 @@
+kind: component-diagram
+version: 1
+name: Shared interface
+direction: left-right
+elements:
+  - id: web
+    name: Web shop
+  - id: mobile
+    name: Mobile app
+  - id: desk
+    name: Service desk
+  - id: catalog
+    type: interface
+    name: Product catalog
+  - id: products
+    name: Products
+    stereotype: service
+  - id: cache
+    name: Cache
+    stereotype: service
+relations:
+  - id: web-reads
+    kind: requires
+    from: web
+    to: catalog
+    label: browses
+  - id: mobile-reads
+    kind: requires
+    from: mobile
+    to: catalog
+    label: searches
+  - id: desk-reads
+    kind: requires
+    from: desk
+    to: catalog
+    label: looks up
+  - id: products-offer
+    kind: provides
+    from: products
+    to: catalog
+  - id: cache-offers
+    kind: provides
+    from: cache
+    to: catalog
+    label: copies

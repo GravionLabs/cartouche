@@ -1,0 +1,77 @@
+kind: component-diagram
+version: 1
+name: Shop
+description: The parts of a web shop.
+elements:
+  - id: front
+    type: package
+    name: Frontend
+  - id: web
+    name: Web shop
+    stereotype: application
+    parent: front
+  - id: backend
+    type: package
+    name: Backend
+  - id: orders
+    name: Orders
+    stereotype: service
+    parent: backend
+  - id: cart
+    name: Cart
+    parent: orders
+  - id: checkout
+    name: Checkout
+    parent: orders
+  - id: store
+    name: Order store
+    stereotype: database
+  - id: ordering
+    type: interface
+    name: Ordering
+    parent: backend
+  - id: payments
+    type: interface
+    name: Payments
+  - id: provider
+    name: Payment provider
+    color: teal
+  - id: reports
+    type: package
+    name: Reports
+relations:
+  - id: offers-orders
+    kind: provides
+    from: orders
+    to: ordering
+  - id: uses-orders
+    kind: requires
+    from: web
+    to: ordering
+    label: places orders
+  - id: pays
+    kind: requires
+    from: orders
+    to: payments
+  - id: offers-payments
+    kind: provides
+    from: provider
+    to: payments
+  - id: saves
+    kind: depends-on
+    from: orders
+    to: store
+    label: saves orders
+  - id: fills
+    kind: depends-on
+    from: checkout
+    to: cart
+    label: reads
+  - id: part
+    kind: depends-on
+    from: cart
+    to: orders
+  - id: counts
+    kind: depends-on
+    from: reports
+    to: store

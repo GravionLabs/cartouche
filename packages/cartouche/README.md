@@ -1,10 +1,9 @@
 # @gravionlabs/cartouche
 
-UML class and sequence diagrams and entity-relationship diagrams in YAML.
+UML class, sequence, state, activity, component and use case diagrams and entity-relationship diagrams in YAML.
 
 A diagram file is `*.uml.yaml`, or `*.er.yaml` for an entity-relationship diagram. Every command also takes its JSON
-form, `*.uml.json` or `*.er.json`, for exchange with APIs and tools. `diff` does not compare entity-relationship
-diagrams.
+form, `*.uml.json` or `*.er.json`, for exchange with APIs and tools. `diff` compares class and sequence diagrams only.
 
 ```sh
 cartouche lint [--format text|json] <files or globs>
@@ -93,6 +92,18 @@ The package also exports the functions behind the command, among them `openDocum
 For entity-relationship diagrams it exports `erDiagramKind`, `parseErDiagram`, `validateErDiagram`, `layoutErDiagram`,
 `serializeErDiagram`, `renderErDiagramMermaid`, `renderErDiagramMarkdown` and the types of the model (the attribute is
 `ErAttribute`). Their JSON schema, for editors, is `@gravionlabs/cartouche/er-diagram.schema.json`.
+For state diagrams it exports `stateDiagramKind`, `parseStateDiagram`, `validateStateDiagram`, `layoutStateDiagram`,
+`serializeStateDiagram`, `renderStateDiagramMermaid`, `renderStateDiagramMarkdown` and the types of the model. Their
+JSON schema is `@gravionlabs/cartouche/state-diagram.schema.json`.
+For activity diagrams it exports `activityDiagramKind`, `parseActivityDiagram`, `validateActivityDiagram`,
+`layoutActivityDiagram`, `serializeActivityDiagram`, `renderActivityDiagramMermaid`, `renderActivityDiagramMarkdown`
+and the types of the model. Their JSON schema is `@gravionlabs/cartouche/activity-diagram.schema.json`.
+For component diagrams it exports `componentDiagramKind`, `parseComponentDiagram`, `validateComponentDiagram`,
+`layoutComponentDiagram`, `serializeComponentDiagram`, `renderComponentDiagramMermaid`, `renderComponentDiagramMarkdown`
+and the types of the model. Their JSON schema is `@gravionlabs/cartouche/component-diagram.schema.json`.
+For use case diagrams it exports `useCaseDiagramKind`, `parseUseCaseDiagram`, `validateUseCaseDiagram`,
+`layoutUseCaseDiagram`, `serializeUseCaseDiagram`, `renderUseCaseDiagramMermaid`, `renderUseCaseDiagramMarkdown`
+and the types of the model. Their JSON schema is `@gravionlabs/cartouche/use-case-diagram.schema.json`.
 
 ## Viewer
 

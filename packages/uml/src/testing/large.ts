@@ -1,6 +1,13 @@
 // Large diagrams for the benchmarks and their tests, the same on every run.
 
 import {
+  USE_CASE_DIAGRAM_KIND,
+  USE_CASE_DIAGRAM_VERSION,
+  type UseCaseDiagram,
+  type UseCaseElement,
+  type UseCaseRelation,
+} from '../use-case/model';
+import {
   CLASS_DIAGRAM_KIND,
   CLASS_DIAGRAM_VERSION,
   type Class,
@@ -9,6 +16,28 @@ import {
   type Relation,
   type RelationKind,
 } from '../class/model';
+import {
+  ACTIVITY_DIAGRAM_KIND,
+  ACTIVITY_DIAGRAM_VERSION,
+  type ActivityDiagram,
+  type ActivityFlow,
+  type ActivityNode,
+} from '../activity/model';
+import {
+  COMPONENT_DIAGRAM_KIND,
+  COMPONENT_DIAGRAM_VERSION,
+  COMPONENT_RELATION_KINDS,
+  type ComponentDiagram,
+  type ComponentElement,
+  type ComponentRelation,
+} from '../component/model';
+import {
+  STATE_DIAGRAM_KIND,
+  STATE_DIAGRAM_VERSION,
+  type State,
+  type StateDiagram,
+  type Transition,
+} from '../state/model';
 import {
   MESSAGE_KINDS,
   PARTICIPANT_KINDS,
@@ -176,5 +205,184 @@ export function largeSequenceDiagram(count: number, seed = 1): SequenceDiagram {
     participants,
     messages,
     notes,
+  };
+}
+
+/**
+ * A state diagram of `count` states: every 20th holds the next nine, of which the first holds three
+ * of the others. There are 1.3 transitions per state, between any two, one in 20 of them to itself,
+ * and every other one with a label. There are no positions.
+ */
+export function largeStateDiagram(count: number, seed = 1): StateDiagram {
+  const random = seededRandom(seed);
+
+  const states: State[] = Array.from({ length: count }, (_, i) => {
+    const at = i % 20;
+    const parent = at >= 1 && at <= 9 ? i - at + (at >= 2 && at <= 4 ? 1 : 0) : undefined;
+    return {
+      id: `state-${i + 1}`,
+      type: 'state',
+      name: `State${i + 1}`,
+      ...(parent === undefined ? {} : { parent: `state-${parent + 1}` }),
+      ...(i % 3 === 0 ? { entry: `prepare ${i + 1}`, exit: 'clean up' } : {}),
+    };
+  });
+  const transitions: Transition[] = Array.from({ length: Math.round(count * 1.3) }, (_, i) => {
+    const from = i < count ? i : random(count);
+    const to = i % 20 === 5 ? from : random(count);
+    return {
+      id: `transition-${i + 1}`,
+      from: `state-${from + 1}`,
+      to: `state-${to + 1}`,
+      ...(i % 2 === 0 ? { trigger: `event ${i + 1}`, guard: 'ready' } : {}),
+    };
+  });
+
+  return {
+    kind: STATE_DIAGRAM_KIND,
+    version: STATE_DIAGRAM_VERSION,
+    name: `Large state diagram (${count} states)`,
+    states,
+    transitions,
+  };
+}
+
+/**
+ * An activity diagram of `count` nodes in blocks of ten: actions, a decision that leads on and past
+ * one action, and two paths between two bars. There is one flow from each node to the next, two more
+ * per block, and every third block leads back to its start. Guards are on the flows of the decisions.
+ * There are no positions.
+ */
+export function largeActivityDiagram(count: number): ActivityDiagram {
+  const nodes: ActivityNode[] = Array.from({ length: count }, (_, i): ActivityNode => {
+    const id = `node-${i + 1}`;
+    if (i === 0) return { id, type: 'initial' };
+    if (i === count - 1) return { id, type: 'final' };
+    const at = i % 10;
+    if (at === 2) return { id, type: 'decision', name: `Ready ${i + 1}?` };
+    if (at === 5 || at === 8) return { id, type: 'fork' };
+    return { id, type: 'action', name: `Action ${i + 1}` };
+  });
+
+  const flows: ActivityFlow[] = [];
+  const add = (from: number, to: number, guard?: string): void => {
+    if (from >= count || to >= count) return;
+    flows.push({
+      id: `flow-${flows.length + 1}`,
+      from: `node-${from + 1}`,
+      to: `node-${to + 1}`,
+      ...(guard === undefined ? {} : { guard }),
+    });
+  };
+  for (let i = 0; i + 1 < count; i++) {
+    // The second path of a fork starts at its bar, not at the end of the first.
+    if (i % 10 !== 6) add(i, i + 1, i % 10 === 2 ? 'ready' : undefined);
+  }
+  for (let at = 0; at < count; at += 10) {
+    add(at + 2, at + 4, 'else');
+    add(at + 5, at + 7);
+    add(at + 6, at + 8);
+    if (at % 30 === 0) add(at + 9, at + 1);
+  }
+
+  return {
+    kind: ACTIVITY_DIAGRAM_KIND,
+    version: ACTIVITY_DIAGRAM_VERSION,
+    name: `Large activity diagram (${count} nodes)`,
+    nodes,
+    flows,
+  };
+}
+
+/**
+ * A component diagram of `count` elements in blocks of ten: a package with six components, of which
+ * the first holds two of the others, and three interfaces beside it. There are 1.3 relations per
+ * element, of all kinds, every other one with a label. There are no positions.
+ */
+export function largeComponentDiagram(count: number, seed = 1): ComponentDiagram {
+  const random = seededRandom(seed);
+  const idOf = (i: number) => `element-${i + 1}`;
+
+  const elements: ComponentElement[] = Array.from({ length: count }, (_, i): ComponentElement => {
+    const at = i % 10;
+    const id = idOf(i);
+    if (at === 0) return { id, type: 'package', name: `Package${i + 1}` };
+    if (at >= 7) return { id, type: 'interface', name: `Interface${i + 1}` };
+    return {
+      id,
+      type: 'component',
+      name: `Component${i + 1}`,
+      parent: idOf(i - at + (at === 2 || at === 3 ? 1 : 0)),
+      ...(at % 2 === 0 ? { stereotype: 'service' } : {}),
+    };
+  });
+  const components = elements.filter(({ type }) => type === 'component');
+  const interfaces = elements.filter(({ type }) => type === 'interface');
+  const any = (list: readonly ComponentElement[]) => list[random(list.length)]!.id;
+  const relations: ComponentRelation[] = Array.from(
+    { length: Math.round(count * 1.3) },
+    (_, i): ComponentRelation => {
+      const kind = interfaces.length > 0 ? COMPONENT_RELATION_KINDS[i % 3]! : 'depends-on';
+      return {
+        id: `relation-${i + 1}`,
+        kind,
+        from: any(components),
+        to: any(kind === 'depends-on' ? components : interfaces),
+        ...(i % 2 === 0 ? { label: `uses ${i + 1}` } : {}),
+      };
+    },
+  );
+
+  return {
+    kind: COMPONENT_DIAGRAM_KIND,
+    version: COMPONENT_DIAGRAM_VERSION,
+    name: `Large component diagram (${count} elements)`,
+    elements,
+    relations,
+  };
+}
+
+/**
+ * Blocks of ten elements: a system with six use cases, a use case outside of it and two actors. 1.3 relations per element: two of three are associations of an actor
+ * with a use case, the others lead between use cases, every fifth is a generalization.
+ */
+export function largeUseCaseDiagram(count: number, seed = 1): UseCaseDiagram {
+  const random = seededRandom(seed);
+  const idOf = (i: number) => `element-${i + 1}`;
+
+  const elements: UseCaseElement[] = Array.from({ length: count }, (_, i): UseCaseElement => {
+    const at = i % 10;
+    const id = idOf(i);
+    if (at === 0) return { id, type: 'system', name: `System${i + 1}` };
+    if (at >= 8) return { id, type: 'actor', name: `Actor${i + 1}` };
+    return {
+      id,
+      type: 'use-case',
+      name: `Do the thing number ${i + 1}`,
+      ...(at < 7 ? { parent: idOf(i - at) } : {}),
+    };
+  });
+  const useCases = elements.filter(({ type }) => type === 'use-case');
+  const actors = elements.filter(({ type }) => type === 'actor');
+  const any = (list: readonly UseCaseElement[]) => list[random(list.length)]!.id;
+  const relations: UseCaseRelation[] = Array.from(
+    { length: useCases.length > 0 ? Math.round(count * 1.3) : 0 },
+    (_, i): UseCaseRelation => {
+      const id = `relation-${i + 1}`;
+      const label = i % 4 === 0 ? { label: `step ${i + 1}` } : {};
+      if (actors.length > 0 && i % 3 !== 0) {
+        return { id, kind: 'association', from: any(actors), to: any(useCases), ...label };
+      }
+      const kind = (['include', 'extend', 'include', 'extend', 'generalization'] as const)[i % 5]!;
+      return { id, kind, from: any(useCases), to: any(useCases), ...label };
+    },
+  );
+
+  return {
+    kind: USE_CASE_DIAGRAM_KIND,
+    version: USE_CASE_DIAGRAM_VERSION,
+    name: `Large use case diagram (${count} elements)`,
+    elements,
+    relations,
   };
 }

@@ -59,6 +59,29 @@ describe('the samples', () => {
     expect(er.map(({ id }) => id)).toEqual(['blog', 'library', 'shop']);
   });
 
+  it('include an order, a door and a player of state diagrams', () => {
+    const state = samples.filter(({ kind }) => kind === 'state-diagram');
+    expect(state.map(({ id }) => id)).toEqual(['door-lock', 'media-player', 'order-lifecycle']);
+  });
+
+  it('include an order, a sign-in and a review of activity diagrams', () => {
+    const activity = samples.filter(({ kind }) => kind === 'activity-diagram');
+    expect(activity.map(({ id }) => id)).toEqual([
+      'change-review',
+      'order-fulfillment',
+      'sign-in-retry',
+    ]);
+  });
+
+  it('include a web shop, layers and parts of component diagrams', () => {
+    const component = samples.filter(({ kind }) => kind === 'component-diagram');
+    expect(component.map(({ id }) => id)).toEqual([
+      'layered-application',
+      'order-service-parts',
+      'web-shop-services',
+    ]);
+  });
+
   it('are drawn in light and dark', () => {
     expect([...drawSamples(repo).keys()]).toEqual(
       samples.flatMap(({ id }) => [`samples/${id}-light.svg`, `samples/${id}-dark.svg`]),

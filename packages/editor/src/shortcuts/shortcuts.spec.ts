@@ -9,8 +9,11 @@ import {
   shortcutById,
   shortcutOf,
 } from './shortcuts';
+import { ACTIVITY_SHORTCUTS } from '../kinds/activity/activity-shortcuts';
+import { COMPONENT_SHORTCUTS } from '../kinds/component/component-shortcuts';
 import { CLASS_SHORTCUTS } from '../kinds/class/class-shortcuts';
 import { ER_SHORTCUTS } from '../kinds/er/er-shortcuts';
+import { STATE_SHORTCUTS } from '../kinds/state/state-shortcuts';
 import { SEQUENCE_SHORTCUTS, WALKTHROUGH_SHORTCUTS } from '../kinds/sequence/sequence-shortcuts';
 
 const press = (key: string, init: KeyboardEventInit = {}, target?: HTMLElement) => {
@@ -179,6 +182,9 @@ describe('the list of shortcuts', () => {
       ['Class', CLASS_SHORTCUTS],
       ['Entity-relationship', ER_SHORTCUTS],
       ['Sequence', SEQUENCE_SHORTCUTS],
+      ['State', STATE_SHORTCUTS],
+      ['Activity', ACTIVITY_SHORTCUTS],
+      ['Component', COMPONENT_SHORTCUTS],
     ] as const;
     expect(rows).toEqual(
       SHORTCUT_GROUPS.flatMap((title) =>

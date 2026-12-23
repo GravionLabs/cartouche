@@ -62,7 +62,7 @@ beforeAll(() => {
   writeFileSync(join(project, 'info.uml.yaml'), INFO);
   writeFileSync(join(project, 'broken.uml.json'), BROKEN_JSON);
   writeFileSync(join(project, 'syntax.uml.json'), '{\n  "kind": "class-diagram",\n  "name" 1\n}\n');
-  writeFileSync(join(project, 'unknown.uml.yaml'), 'name: x\nkind: state-diagram\n');
+  writeFileSync(join(project, 'unknown.uml.yaml'), 'name: x\nkind: flow-chart\n');
   writeFileSync(join(project, 'syntax.uml.yaml'), 'kind: class-diagram\nname: [\n');
   mkdirSync(join(project, 'links'));
   symlinkSync(join(project, 'nowhere'), join(project, 'links', 'dangling.uml.yaml'));
@@ -148,7 +148,7 @@ describe('cartouche lint', () => {
     const { status, stdout } = cartouche('lint', 'unknown.uml.yaml');
 
     expect(status).toBe(1);
-    expect(stdout).toMatch(/^unknown\.uml\.yaml:2:7: error format: Unknown kind "state-diagram"\./);
+    expect(stdout).toMatch(/^unknown\.uml\.yaml:2:7: error format: Unknown kind "flow-chart"\./);
   });
 
   it('reports a syntax error with its line', () => {
@@ -309,6 +309,315 @@ describe('cartouche convert of a Mermaid sequence diagram', () => {
 
     expect(status).toBe(1);
     expect(stderr).toContain('Only class and sequence diagrams are read');
+  });
+});
+
+describe('cartouche and a state diagram', () => {
+  const sample = readFileSync(
+    fileURLToPath(new URL('../../../testdata/state-diagram/order.uml.yaml', import.meta.url)),
+    'utf8',
+  );
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+  const read = (name: string) => readFileSync(join(project, name), 'utf8');
+
+  beforeAll(() => save('order.state.uml.yaml', sample));
+
+  it('checks it and places a finding', () => {
+    const sampled = cartouche('lint', 'order.state.uml.yaml');
+    expect(sampled).toMatchObject({ status: 0, stderr: '' });
+    // The sample leaves the initial state inside "Open" out: a warning, which is no error.
+    expect(sampled.stdout).toMatch(
+      /^order\.state\.uml\.yaml:\d+:\d+: warning missing-initial-state: /,
+    );
+    save('broken.state.uml.yaml', sample.replace('to: paid', 'to: nothing'));
+
+    const { status, stdout } = cartouche('lint', 'broken.state.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^broken\.state\.uml\.yaml:\d+:\d+: error /);
+  });
+
+  it.each([
+    ['svg', /^<svg /],
+    ['mermaid', /stateDiagram-v2/],
+    ['md', /!\[[^\]]*\]\(order\.state\.svg\)/],
+    ['json', /"kind": "state-diagram"/],
+  ])('exports %s', (to, expected) => {
+    const { status, stdout } = cartouche('export', 'order.state.uml.yaml', '--to', to);
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(expected);
+  });
+
+  it('converts to JSON and back without loss', () => {
+    cartouche('convert', 'order.state.uml.yaml', '--to', 'json', '--out', 'state-copy.uml.json');
+
+    expect(
+      cartouche('convert', 'state-copy.uml.json', '--to', 'yaml', '--out', 'state-copy.uml.yaml')
+        .status,
+    ).toBe(0);
+    expect(read('state-copy.uml.yaml')).toBe(
+      cartouche('convert', 'order.state.uml.yaml', '--to', 'yaml').stdout,
+    );
+  });
+
+  it('says that it cannot be compared', () => {
+    const { status, stderr } = cartouche('diff', 'order.state.uml.yaml', 'order.state.uml.yaml');
+
+    expect(status).toBe(2);
+    expect(stderr).toBe('cartouche: Diagrams of the kind "state-diagram" cannot be compared.\n');
+  });
+
+  it('ships the schema of the format', () => {
+    const schema = JSON.parse(
+      readFileSync(join(installed, 'dist/state-diagram.schema.json'), 'utf8'),
+    );
+
+    expect(schema).toHaveProperty('properties.states');
+  });
+});
+
+describe('cartouche and an activity diagram', () => {
+  const sample = readFileSync(
+    fileURLToPath(new URL('../../../testdata/activity-diagram/order.uml.yaml', import.meta.url)),
+    'utf8',
+  );
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+  const read = (name: string) => readFileSync(join(project, name), 'utf8');
+
+  beforeAll(() => save('order.activity.uml.yaml', sample));
+
+  it('checks it and places a finding', () => {
+    expect(cartouche('lint', 'order.activity.uml.yaml')).toMatchObject({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    save('broken.activity.uml.yaml', sample.replace('to: check', 'to: nothing'));
+
+    const { status, stdout } = cartouche('lint', 'broken.activity.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^broken\.activity\.uml\.yaml:\d+:\d+: error unknown-node: /);
+  });
+
+  it.each([
+    ['svg', /^<svg /],
+    ['mermaid', /flowchart/],
+    ['md', /\]\(order\.activity\.svg\)/],
+    ['json', /"kind": "activity-diagram"/],
+  ])('exports %s', (to, expected) => {
+    const { status, stdout } = cartouche('export', 'order.activity.uml.yaml', '--to', to);
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(expected);
+  });
+
+  it('converts to JSON and back without loss', () => {
+    cartouche(
+      'convert',
+      'order.activity.uml.yaml',
+      '--to',
+      'json',
+      '--out',
+      'activity-copy.uml.json',
+    );
+
+    expect(
+      cartouche(
+        'convert',
+        'activity-copy.uml.json',
+        '--to',
+        'yaml',
+        '--out',
+        'activity-copy.uml.yaml',
+      ).status,
+    ).toBe(0);
+    expect(read('activity-copy.uml.yaml')).toBe(
+      cartouche('convert', 'order.activity.uml.yaml', '--to', 'yaml').stdout,
+    );
+  });
+
+  it('says that it cannot be compared', () => {
+    const { status, stderr } = cartouche(
+      'diff',
+      'order.activity.uml.yaml',
+      'order.activity.uml.yaml',
+    );
+
+    expect(status).toBe(2);
+    expect(stderr).toBe('cartouche: Diagrams of the kind "activity-diagram" cannot be compared.\n');
+  });
+
+  it('ships the schema of the format', () => {
+    const schema = JSON.parse(
+      readFileSync(join(installed, 'dist/activity-diagram.schema.json'), 'utf8'),
+    );
+
+    expect(schema).toHaveProperty('properties.nodes');
+  });
+});
+
+describe('cartouche and a component diagram', () => {
+  const sample = readFileSync(
+    fileURLToPath(new URL('../../../testdata/component-diagram/shop.uml.yaml', import.meta.url)),
+    'utf8',
+  );
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+  const read = (name: string) => readFileSync(join(project, name), 'utf8');
+
+  beforeAll(() => save('shop.component.uml.yaml', sample));
+
+  it('checks it and places a finding', () => {
+    expect(cartouche('lint', 'shop.component.uml.yaml')).toMatchObject({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    save('broken.component.uml.yaml', sample.replace('to: store', 'to: nothing'));
+
+    const { status, stdout } = cartouche('lint', 'broken.component.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^broken\.component\.uml\.yaml:\d+:\d+: error unknown-element: /);
+  });
+
+  it.each([
+    ['svg', /^<svg /],
+    ['mermaid', /flowchart/],
+    ['md', /\]\(shop\.component\.svg\)/],
+    ['json', /"kind": "component-diagram"/],
+  ])('exports %s', (to, expected) => {
+    const { status, stdout } = cartouche('export', 'shop.component.uml.yaml', '--to', to);
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(expected);
+  });
+
+  it('converts to JSON and back without loss', () => {
+    cartouche(
+      'convert',
+      'shop.component.uml.yaml',
+      '--to',
+      'json',
+      '--out',
+      'component-copy.uml.json',
+    );
+
+    expect(
+      cartouche(
+        'convert',
+        'component-copy.uml.json',
+        '--to',
+        'yaml',
+        '--out',
+        'component-copy.uml.yaml',
+      ).status,
+    ).toBe(0);
+    expect(read('component-copy.uml.yaml')).toBe(
+      cartouche('convert', 'shop.component.uml.yaml', '--to', 'yaml').stdout,
+    );
+  });
+
+  it('says that it cannot be compared', () => {
+    const { status, stderr } = cartouche(
+      'diff',
+      'shop.component.uml.yaml',
+      'shop.component.uml.yaml',
+    );
+
+    expect(status).toBe(2);
+    expect(stderr).toBe(
+      'cartouche: Diagrams of the kind "component-diagram" cannot be compared.\n',
+    );
+  });
+
+  it('ships the schema of the format', () => {
+    const schema = JSON.parse(
+      readFileSync(join(installed, 'dist/component-diagram.schema.json'), 'utf8'),
+    );
+
+    expect(schema).toHaveProperty('properties.elements');
+  });
+});
+
+describe('cartouche and a use case diagram', () => {
+  const sample = readFileSync(
+    fileURLToPath(new URL('../../../testdata/use-case-diagram/shop.uml.yaml', import.meta.url)),
+    'utf8',
+  );
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+  const read = (name: string) => readFileSync(join(project, name), 'utf8');
+
+  beforeAll(() => save('shop.use-case.uml.yaml', sample));
+
+  it('checks it and places a finding', () => {
+    // The sample has a use case that nobody takes part in, which is only a warning.
+    const checked = cartouche('lint', 'shop.use-case.uml.yaml');
+    expect(checked).toMatchObject({ status: 0, stderr: '' });
+    expect(checked.stdout).toMatch(/^shop\.use-case\.uml\.yaml:\d+:\d+: warning unused-use-case: /);
+    save('broken.use-case.uml.yaml', sample.replace('to: pay', 'to: nothing'));
+
+    const { status, stdout } = cartouche('lint', 'broken.use-case.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^broken\.use-case\.uml\.yaml:\d+:\d+: error unknown-element: /);
+  });
+
+  it.each([
+    ['svg', /^<svg /],
+    ['mermaid', /flowchart/],
+    ['md', /\]\(shop\.use-case\.svg\)/],
+    ['json', /"kind": "use-case-diagram"/],
+  ])('exports %s', (to, expected) => {
+    const { status, stdout } = cartouche('export', 'shop.use-case.uml.yaml', '--to', to);
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(expected);
+  });
+
+  it('converts to JSON and back without loss', () => {
+    cartouche(
+      'convert',
+      'shop.use-case.uml.yaml',
+      '--to',
+      'json',
+      '--out',
+      'use-case-copy.uml.json',
+    );
+
+    expect(
+      cartouche(
+        'convert',
+        'use-case-copy.uml.json',
+        '--to',
+        'yaml',
+        '--out',
+        'use-case-copy.uml.yaml',
+      ).status,
+    ).toBe(0);
+    expect(read('use-case-copy.uml.yaml')).toBe(
+      cartouche('convert', 'shop.use-case.uml.yaml', '--to', 'yaml').stdout,
+    );
+  });
+
+  it('says that it cannot be compared', () => {
+    const { status, stderr } = cartouche(
+      'diff',
+      'shop.use-case.uml.yaml',
+      'shop.use-case.uml.yaml',
+    );
+
+    expect(status).toBe(2);
+    expect(stderr).toBe('cartouche: Diagrams of the kind "use-case-diagram" cannot be compared.\n');
+  });
+
+  it('ships the schema of the format', () => {
+    const schema = JSON.parse(
+      readFileSync(join(installed, 'dist/use-case-diagram.schema.json'), 'utf8'),
+    );
+
+    expect(schema).toHaveProperty('properties.elements');
   });
 });
 

@@ -22,6 +22,30 @@ participants:
     kind: actor
 `;
 
+const STATES = `kind: state-diagram
+version: 1
+name: Door
+states:
+  - id: closed
+    name: Closed
+`;
+
+const ACTIVITY = `kind: activity-diagram
+version: 1
+name: Parcel
+nodes:
+  - id: pack
+    name: Pack goods
+`;
+
+const COMPONENTS = `kind: component-diagram
+version: 1
+name: Shop
+elements:
+  - id: cart
+    name: Cart
+`;
+
 let base: string;
 let workspace: string;
 let outside: string;
@@ -61,18 +85,21 @@ const drawings = (html: string) =>
   );
 
 describe('a fence', () => {
-  it.each([CLASSES, SEQUENCE])('is drawn for light and for dark themes', (diagram) => {
-    const html = render('Before\n\n' + fence(diagram) + '\nAfter\n');
+  it.each([CLASSES, SEQUENCE, STATES, ACTIVITY, COMPONENTS])(
+    'is drawn for light and for dark themes',
+    (diagram) => {
+      const html = render('Before\n\n' + fence(diagram) + '\nAfter\n');
 
-    expect(html).toContain('<p>Before</p>');
-    expect(html).toContain('<p>After</p>');
-    expect(html).toContain('class="cartouche-uml-light"');
-    expect(html).toContain('class="cartouche-uml-dark"');
-    const [light, dark] = drawings(html);
-    expect(light).toContain('<svg');
-    expect(dark).toContain('<svg');
-    expect(dark).not.toBe(light);
-  });
+      expect(html).toContain('<p>Before</p>');
+      expect(html).toContain('<p>After</p>');
+      expect(html).toContain('class="cartouche-uml-light"');
+      expect(html).toContain('class="cartouche-uml-dark"');
+      const [light, dark] = drawings(html);
+      expect(light).toContain('<svg');
+      expect(dark).toContain('<svg');
+      expect(dark).not.toBe(light);
+    },
+  );
 
   it('has its name and what is in it as the alternative text', () => {
     expect(render(fence(CLASSES))).toContain('alt="Orders. 1 class."');

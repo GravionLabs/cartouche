@@ -1,0 +1,155 @@
+@for (id of key(); track id) {
+  @let now = shown();
+  @switch (now.type) {
+    @case ('state') {
+      @let s = now.element;
+      <cx-inspector-frame
+        [icon]="icons.state"
+        [kind]="types[s.type]"
+        [name]="stateName(s)"
+        closable
+        [deleteLabel]="'Delete ' + types[s.type].toLowerCase()"
+        (closed)="close()"
+        (deleted)="remove()"
+      >
+        <cx-inspector-section title="Details">
+          <label class="field">
+            <span>Name</span>
+            <input #name name="name" [value]="s.name ?? ''" (change)="setName(s.id, name)" />
+          </label>
+          <label class="field">
+            <span>Description</span>
+            <textarea
+              #description
+              name="description"
+              rows="3"
+              [value]="s.description ?? ''"
+              (change)="setState(s.id, { description: description.value.trim() })"
+            ></textarea>
+          </label>
+          <label class="field">
+            <span>Parent</span>
+            <select #parent name="parent" (change)="move(parent.value)">
+              <option value="" [selected]="s.parent === undefined">None</option>
+              @for (option of parents(); track option.id) {
+                <option
+                  [value]="option.id"
+                  [selected]="s.parent === option.id"
+                  [disabled]="option.refused"
+                >
+                  {{ option.text }}
+                </option>
+              }
+            </select>
+          </label>
+          <div class="field">
+            <span>Color</span>
+            <cx-color-swatches [value]="s.color" (chosen)="setState(s.id, { color: $event })" />
+          </div>
+        </cx-inspector-section>
+
+        <!-- A start or end has no activities; those of a file can still be removed. -->
+        @if (s.type === 'state' || s.entry || s.do || s.exit) {
+          <cx-inspector-section title="Activities">
+            @for (option of activities; track option.activity) {
+              <label class="field">
+                <span>{{ option.text }}</span>
+                <textarea
+                  #activity
+                  rows="2"
+                  [name]="option.activity"
+                  [value]="s[option.activity] ?? ''"
+                  (change)="setActivity(s.id, option.activity, activity.value)"
+                ></textarea>
+              </label>
+            }
+          </cx-inspector-section>
+        }
+      </cx-inspector-frame>
+    }
+    @case ('transition') {
+      @let t = now.element;
+      <cx-inspector-frame
+        [icon]="icons.transition"
+        kind="Transition"
+        [name]="nameOf(t.from) + ' → ' + nameOf(t.to)"
+        closable
+        deleteLabel="Delete transition"
+        (closed)="close()"
+        (deleted)="remove()"
+      >
+        <cx-inspector-section title="Details">
+          <div class="pair">
+            @for (side of ends; track side.end) {
+              <label class="field">
+                <span>{{ side.text }}</span>
+                <select #state [name]="side.end" (change)="setEnd(t.id, side.end, state.value)">
+                  @for (option of endStates()[side.end]; track option.id) {
+                    <option
+                      [value]="option.id"
+                      [selected]="t[side.end] === option.id"
+                      [disabled]="option.refused"
+                    >
+                      {{ option.text }}
+                    </option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
+          <div>
+            <label class="field">
+              <span>Trigger [guard] / action</span>
+              <input
+                #line
+                name="line"
+                spellcheck="false"
+                [value]="lineOf(t)"
+                [attr.aria-invalid]="error() !== undefined || null"
+                [attr.aria-describedby]="error() !== undefined ? 'cx-state-line-error' : null"
+                (input)="error.set(undefined)"
+                (change)="setLine(t, line)"
+              />
+            </label>
+            @if (error(); as message) {
+              <p class="error" id="cx-state-line-error" role="alert">{{ message }}</p>
+            }
+          </div>
+          @for (event of events; track event.part) {
+            <label class="field">
+              <span>{{ event.text }}</span>
+              <input
+                #value
+                [name]="event.part"
+                [value]="t[event.part] ?? ''"
+                (change)="setPart(t, event.part, value.value)"
+              />
+            </label>
+          }
+        </cx-inspector-section>
+      </cx-inspector-frame>
+    }
+    @case ('several') {
+      <cx-inspector-frame
+        [icon]="icons.several"
+        kind="Selection"
+        [name]="now.count + ' elements'"
+        closable
+        deleteLabel="Delete selection"
+        (closed)="close()"
+        (deleted)="remove()"
+      >
+        <cx-nesting-section
+          [choice]="nesting()"
+          none="No state"
+          mixed="Different states"
+          (chosen)="move($event)"
+        />
+      </cx-inspector-frame>
+    }
+    @case ('diagram') {
+      <cx-inspector-frame [icon]="icons.diagram" kind="Diagram" [name]="now.name" />
+    }
+  }
+}
+<p class="announcement" role="status">{{ announcement() }}</p>

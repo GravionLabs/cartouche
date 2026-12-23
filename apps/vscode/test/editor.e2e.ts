@@ -8,10 +8,25 @@ const KINDS = [
   { kind: 'class', file: 'observer.uml.yaml', canvas: 'cx-class-canvas' },
   { kind: 'sequence', file: 'sign-in.uml.yaml', canvas: 'cx-sequence-canvas' },
   { kind: 'entity-relationship', file: 'shop.er.yaml', canvas: 'cx-er-canvas' },
+  { kind: 'state', file: 'order.uml.yaml', canvas: 'cx-state-canvas' },
+  { kind: 'activity', file: 'activity.uml.yaml', canvas: 'cx-activity-canvas' },
+  { kind: 'component', file: 'component.uml.yaml', canvas: 'cx-component-canvas' },
 ];
 
-/** `samples/` has no entity-relationship diagram yet: that of the tests of its package. */
+/** Beside `samples/`: the diagrams of the tests of the other kinds. */
 const FILES = {
+  'activity.uml.yaml': readFileSync(
+    new URL('../../../testdata/activity-diagram/order.uml.yaml', import.meta.url),
+    'utf8',
+  ),
+  'component.uml.yaml': readFileSync(
+    new URL('../../../testdata/component-diagram/shop.uml.yaml', import.meta.url),
+    'utf8',
+  ),
+  'order.uml.yaml': readFileSync(
+    new URL('../../../testdata/state-diagram/order.uml.yaml', import.meta.url),
+    'utf8',
+  ),
   'shop.er.yaml': readFileSync(
     new URL('../../../packages/er/src/testing/shop.er.yaml', import.meta.url),
     'utf8',

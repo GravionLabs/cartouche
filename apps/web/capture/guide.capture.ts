@@ -265,3 +265,87 @@ test('er-export', async ({ page, appUrl }) => {
   await unhover(page);
   await shots(page, 'er-export');
 });
+
+async function openSample(page: Page, appUrl: string, id: string): Promise<void> {
+  await openApp(page, appUrl);
+  await openDiagram(
+    page,
+    `${id}.uml.yaml`,
+    readFileSync(join(import.meta.dirname, `../../../samples/${id}.uml.yaml`), 'utf8'),
+  );
+}
+
+test('state-inspector', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'order-lifecycle');
+  await page
+    .locator('cx-state-canvas .f-node')
+    .filter({ has: page.locator('.name', { hasText: /^Paid$/ }) })
+    .click();
+  await expect(page.locator('aside.inspector input').first()).toBeVisible();
+  await unhover(page);
+  await shots(page, 'state-inspector');
+});
+
+test('state-nested', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'media-player');
+  await expect(page.locator('cx-state-canvas .name', { hasText: /^Track loaded$/ })).toBeVisible();
+  await unhover(page);
+  await shots(page, 'state-nested');
+});
+
+test('state-transition', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'order-lifecycle');
+  const line = page.locator('cx-state-canvas .f-connection[aria-label*="payment received"]');
+  // A point of the line itself: it has corners, so the middle of its box is beside it.
+  const point = await line
+    .locator('.f-connection-path')
+    .first()
+    .evaluate((path: SVGPathElement) => {
+      const at = path.getPointAtLength(path.getTotalLength() / 8);
+      const { x, y } = at.matrixTransform(path.getScreenCTM()!);
+      return { x, y };
+    });
+  await page.mouse.click(point.x, point.y);
+  await expect(page.locator('aside.inspector input[name="line"]')).toBeVisible();
+  await unhover(page);
+  await shots(page, 'state-transition');
+});
+
+test('activity-decision', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'sign-in-retry');
+  await page.locator('cx-activity-canvas .activity-decision').first().click();
+  await expect(page.locator('aside.inspector input[name^="guard-"]').first()).toBeVisible();
+  await unhover(page);
+  await shots(page, 'activity-decision');
+});
+
+test('activity-fork', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'order-fulfillment');
+  await expect(page.locator('cx-activity-canvas .activity-fork')).toHaveCount(2);
+  await unhover(page);
+  await shots(page, 'activity-fork');
+});
+
+test('component-inspector', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'web-shop-services');
+  await page
+    .locator('cx-component-canvas .f-node[aria-label="Component Orders, «service»"]')
+    .click();
+  await expect(page.locator('aside.inspector input[name="stereotype"]')).toHaveValue('service');
+  await unhover(page);
+  await shots(page, 'component-inspector');
+});
+
+test('component-packages', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'layered-application');
+  await expect(page.locator('cx-component-canvas .f-group')).toHaveCount(3);
+  await unhover(page);
+  await shots(page, 'component-packages');
+});
+
+test('component-parts', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'order-service-parts');
+  await expect(page.locator('cx-component-canvas .f-group')).toHaveCount(1);
+  await unhover(page);
+  await shots(page, 'component-parts');
+});

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="348" viewBox="-24 -98 1120 348" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Shop</title>
+<desc id="desc">3 actors, 4 use cases and 5 relations in 1 system. In Web shop: Place an order, Pay and Redeem a coupon. Customer takes part in Place an order. Bank takes part in Pay. Place an order includes Pay. Redeem a coupon extends Place an order. Member is a special case of Customer.</desc>
+<defs>
+<marker id="use-case-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#98989f" stroke-width="1.5"/></marker>
+<marker id="use-case-triangle" viewBox="0 0 16 14" refX="15" refY="7" markerWidth="16" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L15 7 L1 13 Z" fill="#1b1b1f" stroke="#98989f" stroke-width="1.5"/></marker>
+</defs>
+<rect x="-24" y="-98" width="1120" height="348" fill="#1b1b1f"/>
+<g><rect x="200" y="-74" width="512" height="298" rx="6" fill="#98989f" fill-opacity="0.06" stroke="#2e2e32" stroke-width="1.5"/><text x="456" y="-57" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Web shop</text></g>
+<path d="M120 95.6 L268.1 45.3" fill="none" stroke="#98989f" stroke-width="1.5"/>
+<path d="M1020 8.6 L640.8 23.6" fill="none" stroke="#98989f" stroke-width="1.5"/>
+<path d="M410 26 L521 26" fill="none" stroke="#98989f" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#use-case-arrow)"/>
+<path d="M536.9 135.3 L368.4 48.4" fill="none" stroke="#98989f" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#use-case-arrow)"/>
+<path d="M44 166.5 L72 135.9" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#use-case-triangle)"/>
+<g><path transform="translate(104 101) scale(2)" d="M-4 -8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M0 -4V4M-8 -1H8M-7 12L0 4L7 12" fill="none" stroke="#98989f" stroke-width="0.75"/><rect x="72" y="125" width="64" height="18" fill="#1b1b1f"/><text x="104" y="134" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Customer</text></g>
+<g><path transform="translate(28 184) scale(2)" d="M-4 -8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M0 -4V4M-8 -1H8M-7 12L0 4L7 12" fill="none" stroke="#98989f" stroke-width="0.75"/><rect x="4" y="208" width="48" height="18" fill="#1b1b1f"/><text x="28" y="217" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Member</text></g>
+<g><path transform="translate(1036 8) scale(2)" d="M-4 -8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M0 -4V4M-8 -1H8M-7 12L0 4L7 12" fill="none" stroke="#98989f" stroke-width="0.75"/><rect x="1004" y="32" width="64" height="18" fill="#1b1b1f"/><text x="1036" y="41" font-size="11" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#98989f">«system»</text><rect x="1020" y="50" width="32" height="18" fill="#1b1b1f"/><text x="1036" y="59" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Bank</text></g>
+<g><ellipse cx="325" cy="26" rx="85" ry="26" fill="#202127" stroke="#98989f" stroke-width="1.5"/><text x="325" y="26" font-size="13" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Place an order</text></g>
+<g><ellipse cx="581" cy="26" rx="60" ry="26" fill="#202127" stroke="#98989f" stroke-width="1.5"/><text x="581" y="26" font-size="13" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Pay</text></g>
+<g><ellipse cx="581" cy="158" rx="91" ry="26" fill="#202127" stroke="#98989f" stroke-width="1.5"/><text x="581" y="158" font-size="13" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Redeem a coupon</text></g>
+<g><ellipse cx="866" cy="-48" rx="74" ry="26" fill="#202127" stroke="#98989f" stroke-width="1.5"/><text x="866" y="-48" font-size="13" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Ask for help</text></g>
+<g><rect x="429.5" y="17" width="72" height="18" rx="4" fill="#1b1b1f"/><text x="465.5" y="26" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">«include»</text></g>
+<g><rect x="404.6" y="73.8" width="96" height="36" rx="4" fill="#1b1b1f"/><text x="452.6" y="82.8" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">«extend»</text><text x="452.6" y="100.8" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">has a coupon</text></g>
+</svg>
