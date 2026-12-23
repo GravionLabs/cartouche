@@ -33,44 +33,25 @@ import {
   SPACING_GAPS,
 } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
+import {
+  arrangeableIn,
+  arrangingMoves,
+  holdersOf as holdersIn,
+  movedElements,
+  placeElements,
+} from '../nested-changes';
 import { stateName } from './state-texts';
 
 /** The ids of the states that others lie in; none of a circle of parents, as in layout and SVG. */
-export function holdersOf({ states }: StateDiagram): ReadonlySet<string> {
-  return new Set(nestingOf(states).childrenOf.keys());
-}
+export const holdersOf = ({ states }: StateDiagram): ReadonlySet<string> => holdersIn(states);
 
-/**
- * Stores where states were moved to. A state that others lie in has no position, so a move of it
- * moves those inside; f-flow may report only it, as for a move with the keyboard. The automatic
- * layout would arrange the rest anew around what has a position, so the first move also stores where
- * everything else is.
- */
+const withStates = (diagram: StateDiagram, states: readonly State[]): StateDiagram =>
+  states === diagram.states ? diagram : { ...diagram, states };
+
+/** Stores where states were moved to, with those inside them; see {@link movedElements}. */
 export function moveElements(diagram: StateDiagram, moves: readonly CanvasMove[]): StateDiagram {
   const { elements } = layoutStateDiagram(diagram);
-  const states = new Set(diagram.states.map(({ id }) => id));
-  const moved = new Map(
-    moves.flatMap(({ id, position }): [string, Point][] => {
-      const rect = elements.get(id);
-      const to = { x: Math.round(position.x), y: Math.round(position.y) };
-      return states.has(id) && rect && (to.x !== rect.x || to.y !== rect.y) ? [[id, to]] : [];
-    }),
-  );
-  if (moved.size === 0) return diagram;
-
-  const holders = holdersOf(diagram);
-  const nesting = nestingOf(diagram.states);
-  return place(diagram, (state) => {
-    if (holders.has(state.id)) return undefined;
-    const own = moved.get(state.id);
-    if (own) return own;
-    const rect = elements.get(state.id)!;
-    const holder = stateAncestorsOf(nesting, state.id).find((id) => moved.has(id));
-    if (holder === undefined) return rect;
-    const from = elements.get(holder)!;
-    const to = moved.get(holder)!;
-    return { x: rect.x + to.x - from.x, y: rect.y + to.y - from.y };
-  });
+  return withStates(diagram, movedElements(diagram.states, elements, moves));
 }
 
 /**
@@ -270,20 +251,8 @@ export function parentChangeText(
 }
 
 /** The diagram with the positions `at` gives; a state without one keeps what it has. */
-function place(diagram: StateDiagram, at: (state: State) => Point | undefined): StateDiagram {
-  let differs = false;
-  const states = diagram.states.map((state) => {
-    const point = at(state);
-    if (!point) return state;
-    // A position the state has already stays as it is.
-    if (state.position && state.position.x === point.x && state.position.y === point.y) {
-      return state;
-    }
-    differs = true;
-    return { ...state, position: { x: point.x, y: point.y } };
-  });
-  return differs ? { ...diagram, states } : diagram;
-}
+const place = (diagram: StateDiagram, at: (state: State) => Point | undefined): StateDiagram =>
+  withStates(diagram, placeElements(diagram.states, at));
 
 /** Removes the transitions, and the states with those inside and all their transitions. */
 export function removeElements(diagram: StateDiagram, ids: readonly string[]): StateDiagram {
@@ -363,19 +332,9 @@ export function renameState(diagram: StateDiagram, id: string, name: string): St
   return changeState(diagram, id, { name: name.trim() || undefined });
 }
 
-/**
- * The selected states that can be aligned and distributed: those of the selection that lie in no
- * other selected one, as they move with it; none unless they all have the same parent.
- */
-export function arrangeable(diagram: StateDiagram, ids: readonly string[]): readonly string[] {
-  const nesting = nestingOf(diagram.states);
-  const chosen = new Set(ids);
-  const outer = diagram.states.filter(
-    ({ id }) => chosen.has(id) && !stateAncestorsOf(nesting, id).some((a) => chosen.has(a)),
-  );
-  const parents = new Set(outer.map(({ id }) => nesting.parentOf.get(id)));
-  return parents.size > 1 ? [] : outer.map(({ id }) => id);
-}
+/** The selected states that can be aligned and distributed; see {@link arrangeableIn}. */
+export const arrangeable = ({ states }: StateDiagram, ids: readonly string[]): readonly string[] =>
+  arrangeableIn(states, ids);
 
 export function alignStates(
   diagram: StateDiagram,
@@ -399,14 +358,8 @@ function arrange(
   least: number,
   places: (rects: readonly Rect[]) => readonly Point[],
 ): StateDiagram {
-  const chosen = arrangeable(diagram, ids);
-  if (chosen.length < least) return diagram;
   const { elements } = layoutStateDiagram(diagram);
-  const to = places(chosen.map((id) => elements.get(id)!));
-  return moveElements(
-    diagram,
-    chosen.map((id, i) => ({ id, position: to[i]! })),
-  );
+  return moveElements(diagram, arrangingMoves(diagram.states, elements, ids, least, places));
 }
 
 /** Choosing what holds already is no change. */

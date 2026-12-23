@@ -1,28 +1,4 @@
 /* The nodes of the SVG of the activity diagram, with its measures. */
-cx-activity-canvas {
-  position: relative;
-  display: block;
-  height: 100%;
-}
-
-/* The nodes draw themselves. The theme of f-flow frames them with `.f-flow .f-node`, so the reset needs more than that,
-   and once more for a selected and a dragged one. The outline is left to the marks of findings. */
-cx-activity-canvas .f-flow .f-node {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  cursor: grab;
-}
-
-cx-activity-canvas .f-flow .f-node:is(.f-selected, .f-dragging) {
-  box-shadow: none;
-}
-
-cx-activity-canvas .f-node {
-  outline: none;
-}
-
 cx-activity-canvas .activity-action {
   box-sizing: border-box;
   overflow: hidden;
@@ -117,53 +93,4 @@ cx-activity-canvas
 cx-activity-canvas .f-node:is(.f-selected, :focus-visible) .activity-decision svg {
   outline: 2px solid var(--cx-card-focus-color, var(--h-primary-color));
   outline-offset: 2px;
-}
-
-cx-activity-canvas .rename {
-  box-sizing: border-box;
-  display: block;
-  width: 100%;
-  min-width: 0;
-  padding: 0 var(--h-space-1);
-  resize: none;
-  color: var(--h-form-field-color);
-  background: var(--h-form-field-background);
-  border: 1px solid var(--h-focus-ring-color);
-  border-radius: var(--h-border-radius-md);
-  font: inherit;
-  line-height: inherit;
-  font-weight: 600;
-  text-align: inherit;
-}
-
-cx-activity-canvas .empty-diagram {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: grid;
-  justify-items: center;
-  gap: var(--h-space-3);
-  padding: var(--h-space-6) var(--h-space-7);
-  white-space: nowrap;
-  background: var(--h-surface-card);
-  border: 1px solid var(--h-content-border-color);
-  border-radius: var(--h-border-radius-xl);
-  box-shadow: var(--h-overlay-popover-shadow);
-  transform: translate(-50%, -50%);
-}
-
-cx-activity-canvas .empty-diagram p {
-  margin: 0;
-  color: var(--h-text-muted-color);
-}
-
-/* Read by screen readers, not seen. */
-cx-activity-canvas .announcement {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }

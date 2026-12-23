@@ -20,10 +20,10 @@
           [style.height.px]="node.height"
           [style.line-height.px]="card.line"
           [style.padding]="card.paddingY + 'px 0'"
-          (dblclick)="renameAt($event, node.id)"
+          (dblclick)="renaming.at($event, node.id)"
         >
-          @if (renaming() === node.id) {
-            <ng-container *ngTemplateOutlet="field; context: { $implicit: node }" />
+          @if (renaming.renaming() === node.id) {
+            <cx-rename-field [rename]="renaming" [elementId]="node.id" [name]="node.name" />
           } @else {
             <strong class="name">{{ node.name }}</strong>
           }
@@ -35,7 +35,7 @@
           [style.--accent]="node.accent"
           [style.width.px]="node.width"
           [style.height.px]="node.height"
-          (dblclick)="renameAt($event, node.id)"
+          (dblclick)="renaming.at($event, node.id)"
         >
           <svg
             [attr.width]="node.width"
@@ -61,7 +61,7 @@
               "
             />
           </svg>
-          @if (renaming() === node.id) {
+          @if (renaming.renaming() === node.id) {
             <div
               class="decision-field"
               [style.left.px]="node.nameBox.x"
@@ -69,7 +69,7 @@
               [style.width.px]="fieldWidth(node.nameBox)"
               [style.line-height.px]="card.line"
             >
-              <ng-container *ngTemplateOutlet="field; context: { $implicit: node }" />
+              <cx-rename-field [rename]="renaming" [elementId]="node.id" [name]="node.name" />
             </div>
           } @else if (node.name) {
             <span
@@ -94,22 +94,6 @@
     }
   </ng-template>
 </cx-canvas>
-<ng-template #field let-node>
-  <textarea
-    #nameField
-    class="rename"
-    aria-label="Name"
-    [rows]="node.name.split('\n').length"
-    [value]="node.name"
-    (keydown)="onRenameKey($event, node.id)"
-    (blur)="rename(node.id, nameField.value)"
-    data-preview="cxpreview"
-    (cxpreview)="previewRename(node.id, nameField.value)"
-    (pointerdown)="$event.stopPropagation()"
-    (mousedown)="$event.stopPropagation()"
-    (dblclick)="$event.stopPropagation()"
-  ></textarea>
-</ng-template>
 <p class="announcement" role="status">{{ announcement() }}</p>
 @if (empty()) {
   <div class="empty-diagram">

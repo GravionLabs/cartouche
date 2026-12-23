@@ -3,14 +3,12 @@ import {
   Component,
   computed,
   DOCUMENT,
-  effect,
   ElementRef,
   inject,
   signal,
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
 import {
   activityTexts,
   CLASS_MARKERS,
@@ -38,10 +36,11 @@ import type {
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
-import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
 import { accentOf } from '../accent';
 import { DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
+import { RenameField } from '../rename-field';
+import { RenameInPlace } from '../rename-in-place';
 import {
   addNewState,
   addStateBeside,
@@ -80,14 +79,12 @@ interface StateGroup extends CanvasGroup, Content {
   readonly headHeight: number;
 }
 
-const RENAME = shortcutById('rename')!;
-
 /** The canvas of a state diagram: states as cards, those with others inside as groups. */
 @Component({
   selector: 'cx-state-canvas',
-  imports: [Canvas, CanvasGroupTemplate, CanvasNodeTemplate, HxButton, NgTemplateOutlet],
+  imports: [Canvas, CanvasGroupTemplate, CanvasNodeTemplate, HxButton, RenameField],
   templateUrl: './state-canvas.html',
-  styleUrl: './state-canvas.css',
+  styleUrls: ['../nested-canvas.css', './state-canvas.css'],
   // The styles reach the elements f-flow draws; every rule starts with `cx-state-canvas`.
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -101,14 +98,9 @@ const RENAME = shortcutById('rename')!;
 export class StateCanvas {
   private readonly store = inject<DocumentStore<StateDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
-  private readonly document = inject(DOCUMENT);
   private readonly canvas = viewChild.required(Canvas);
-  private readonly nameField = viewChild<ElementRef<HTMLTextAreaElement>>('nameField');
 
   protected readonly card = STATE_CARD;
-
-  /** The state whose name is being typed on the canvas. */
-  protected readonly renaming = signal<string | undefined>(undefined);
 
   /** The state that would take what is being dragged, which is marked. */
   protected readonly target = signal<string | undefined>(undefined);
@@ -117,8 +109,16 @@ export class StateCanvas {
   private readonly spoken = announcer();
   protected readonly announcement = this.spoken.announcement;
 
-  /** The model right after a state was added by key: its name then belongs to the same step. */
-  private added: StateDiagram | undefined;
+  protected readonly renaming = new RenameInPlace<StateDiagram>({
+    store: this.store,
+    selection: this.selection,
+    canvas: () => this.canvas(),
+    announce: (message) => this.announce(message),
+    has: (id) => this.stateOf(id) !== undefined,
+    nameOf: (id) => this.nameOf(id),
+    areaOf: (id) => this.layout().elements.get(id)!,
+    rename: renameState,
+  });
 
   constructor() {
     onDiagramKeys(
@@ -126,12 +126,6 @@ export class StateCanvas {
       () => this.canvas().connecting(),
       () => this.addBeside(),
     );
-    effect(() => {
-      const field = this.nameField()?.nativeElement;
-      // The canvas has brought it into view; the browser would scroll the drawing area instead.
-      field?.focus({ preventScroll: true });
-      field?.select();
-    });
   }
 
   private readonly layout = computed(() => layoutStateDiagram(this.store.model()));
@@ -237,7 +231,7 @@ export class StateCanvas {
     },
     paste: (text) => pasteText(this.store, text, this.canvas().viewMiddle()),
     duplicate: () => {
-      this.added = undefined;
+      this.renaming.forgetAdded();
       return duplicate(this.store, this.selection.ids());
     },
     show: ({ ids, area }) => {
@@ -248,7 +242,7 @@ export class StateCanvas {
   });
 
   protected onKey(event: KeyboardEvent): void {
-    this.startRename(event);
+    this.renaming.onKey(event);
     this.clipboard.onDuplicate(event, DUPLICATE);
   }
 
@@ -263,38 +257,11 @@ export class StateCanvas {
       return result.diagram;
     });
     if (id === undefined) return;
-    this.added = this.store.model();
     this.selection.set([id]);
     this.canvas().revealWhenDrawn(this.layout().elements.get(id)!);
-    // Only then the field: the flow sorts a new card among the others, which takes its focus.
-    this.canvas().afterSorted(() => this.renaming.set(id));
+    this.renaming.nameAdded(id);
     const name = this.nameOf(id);
     this.announce(`${name} added beside ${stateName(beside)}. Type its name, then press Enter.`);
-  }
-
-  private startRename(event: KeyboardEvent): void {
-    const shortcut = shortcutOf(event, [RENAME]);
-    if (!shortcut || !mayRun(event, shortcut, this.document)) return;
-    const [id, ...more] = this.selection.ids();
-    if (id === undefined || more.length > 0 || !this.stateOf(id)) return;
-    event.preventDefault();
-    this.editName(id);
-  }
-
-  /** A double click on a name does what F2 does to the selection. */
-  protected renameAt(event: MouseEvent, id: string): void {
-    // f-flow zooms in on a double click outside a node, as on the name of a group.
-    event.stopPropagation();
-    // With a modifier the clicks change the selection.
-    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (this.store.locked() || !this.canvas().doubleClicked()) return;
-    this.selection.set([id]);
-    this.editName(id);
-  }
-
-  private editName(id: string): void {
-    this.canvas().reveal(this.layout().elements.get(id)!, false);
-    this.renaming.set(id);
   }
 
   private stateOf(id: string): State | undefined {
@@ -308,44 +275,6 @@ export class StateCanvas {
 
   private announce(message: string): void {
     this.spoken.announce(message);
-  }
-
-  /** Enter and leaving the field keep the name, Escape does not; Shift+Enter breaks the line. */
-  protected onRenameKey(event: KeyboardEvent, id: string): void {
-    const field = event.target as HTMLTextAreaElement;
-    // Save and Open go on to the editor, with the name as typed.
-    if ((event.ctrlKey || event.metaKey) && ['s', 'o'].includes(event.key.toLowerCase())) {
-      this.rename(id, field.value);
-      return;
-    }
-    // Arrows, space and delete are for the text, not for the canvas.
-    event.stopPropagation();
-    if (event.key !== 'Escape' && (event.key !== 'Enter' || event.shiftKey)) return;
-    event.preventDefault();
-    const back = field.closest<HTMLElement>('.f-group') ?? field.closest<HTMLElement>('f-flow');
-    if (event.key === 'Enter') this.rename(id, field.value);
-    else {
-      this.renaming.set(undefined);
-      this.added = undefined;
-      this.announce(`Name kept: ${this.nameOf(id)}`);
-    }
-    back?.focus({ preventScroll: true });
-  }
-
-  /** As {@link rename}, but the field stays. */
-  protected previewRename(id: string, name: string): void {
-    this.store.apply((model) => renameState(model, id, name));
-  }
-
-  protected rename(id: string, name: string): void {
-    if (this.renaming() !== id) return;
-    this.renaming.set(undefined);
-    const change = (model: StateDiagram) => renameState(model, id, name);
-    // Only while nothing else has happened since the state was added.
-    if (this.added === this.store.model()) this.store.amend(change);
-    else this.store.apply(change);
-    this.added = undefined;
-    this.announce(`Named ${this.nameOf(id)}`);
   }
 
   protected onDraggedOver(drag: CanvasDrag | undefined): void {

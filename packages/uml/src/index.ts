@@ -261,6 +261,7 @@ export {
   type NewActivityFlow,
   type NewActivityNode,
 } from './activity/edits';
+export { ancestorsOf } from './nested/nesting';
 export { componentDiagramKind } from './component/kind';
 export { layoutComponentDiagram, type ComponentDiagramLayout } from './component/layout';
 export {
@@ -271,7 +272,13 @@ export {
   type ComponentText,
 } from './component/relations';
 export { renderComponentDiagramSvg } from './component/svg';
-export { COMPONENT_CARD, componentSize, interfaceCircle } from './component/size';
+export {
+  COMPONENT_CARD,
+  componentSize,
+  componentTexts,
+  interfaceCircle,
+  tabSize,
+} from './component/size';
 export { renderComponentDiagramMarkdown } from './component/markdown';
 export { renderComponentDiagramMermaid } from './component/mermaid';
 export {
