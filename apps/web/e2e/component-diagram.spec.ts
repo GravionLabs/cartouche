@@ -91,3 +91,80 @@ relations:
   await page.keyboard.press('Control+z');
   await expect(relation).toHaveCount(1);
 });
+
+test('draw relations between elements and move an end', async ({ page }) => {
+  const canvas = page.locator('cx-component-canvas');
+  await openFile(
+    page,
+    'draw.uml.yaml',
+    `kind: component-diagram
+version: 1
+name: Draw
+elements:
+  - id: web
+    name: Web
+    position: { x: 0, y: 0 }
+  - id: shop
+    type: package
+    name: Shop
+  - id: orders
+    name: Orders
+    parent: shop
+    position: { x: 300, y: 80 }
+  - id: api
+    type: interface
+    name: Api
+    position: { x: 0, y: 220 }
+`,
+  );
+  const node = (label: string) => canvas.locator(`.f-node[aria-label^="${label}"]`);
+  const relation = (label: string) => canvas.locator(`.f-connection[aria-label^="${label}"]`);
+  const draw = async (from: Locator, to: Locator) => {
+    // A click beside everything: the selected element has a panel over the canvas.
+    await page.keyboard.press('Escape');
+    await from.hover();
+    const start = await middle(from.locator(':scope > .cx-dot'));
+    const end = await middle(to);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 10 });
+    await page.mouse.up();
+  };
+
+  // From the interface: the file still leads from the component.
+  await draw(node('Interface Api'), node('Component Web'));
+  await page.getByRole('button', { name: /^Requires/ }).click();
+  await expect(relation('Requires from Web to Api')).toHaveCount(1);
+
+  // From a component inside to the outside, without a question.
+  await draw(node('Component Orders'), node('Component Web'));
+  await expect(relation('Dependency from Orders to Web')).toHaveCount(1);
+  await expect(page.locator('cx-relation-choice')).toHaveCount(0);
+
+  // The end of the dependency, still selected, is dragged to the package around.
+  const handle = await middle(
+    canvas.locator('.f-connection.f-selected circle[f-connection-drag-handle-end]'),
+  );
+  const tab = await middle(canvas.locator('.f-group .folder-tab'));
+  await page.mouse.move(handle.x, handle.y);
+  await page.mouse.down();
+  await page.mouse.move(tab.x, tab.y, { steps: 10 });
+  await page.mouse.up();
+  await expect(relation('Dependency from Orders to Shop')).toHaveCount(1);
+
+  // From the package, which has others inside.
+  await page.keyboard.press('Escape');
+  const group = canvas.locator('.f-group');
+  await group.locator('.folder-tab').hover();
+  const dot = await middle(group.locator(':scope > .cx-dot'));
+  const web = await middle(node('Component Web'));
+  await page.mouse.move(dot.x, dot.y);
+  await page.mouse.down();
+  await page.mouse.move(web.x, web.y, { steps: 10 });
+  await page.mouse.up();
+  await expect(relation('Dependency from Shop to Web')).toHaveCount(1);
+  await page.keyboard.press('Control+z');
+  await expect(relation('Dependency from Shop to Web')).toHaveCount(0);
+
+  await expect(canvas.locator('cx-relation-legend li')).toHaveCount(3);
+});

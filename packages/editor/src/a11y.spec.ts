@@ -538,6 +538,17 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the choice of the kind of a relation of components',
+    shown: 'cx-relation-choice dialog[open]',
+    show: async (e) => {
+      await e.openComponent();
+      e.fixture.debugElement
+        .query(By.css('cx-canvas'))
+        .triggerEventHandler('connectRequested', { sourceId: 'web', targetId: 'api' });
+      await e.settle();
+    },
+  },
+  {
     name: 'the search field with its hits',
     shown: 'cx-find [role=search]',
     show: async (e) => {

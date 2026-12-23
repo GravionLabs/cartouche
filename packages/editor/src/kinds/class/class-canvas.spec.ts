@@ -19,7 +19,7 @@ import { HOST } from '../../host/host-token';
 import { MemoryHost } from '../../host/memory-host';
 import { Shell } from '../../shell/shell';
 import { classDiagramEditor } from './class-diagram-editor';
-import { LEGEND_STORAGE_KEY } from './relation-legend';
+import { LEGEND_STORAGE_KEY } from '../relation-legend';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {

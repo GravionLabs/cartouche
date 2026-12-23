@@ -2,10 +2,15 @@
 // `DocumentStore.apply`.
 import {
   addComponentElement,
+  addComponentRelation,
   changeComponentElement,
+  changeComponentRelation,
+  COMPONENT_RELATION_KINDS,
   type ComponentDiagram,
   type ComponentElement,
   type ComponentElementType,
+  type ComponentRelationKind,
+  fitsRelationEnd,
   layoutComponentDiagram,
   removeComponentElement,
   removeComponentRelation,
@@ -22,9 +27,9 @@ import {
   type Rect,
   type Spacing,
 } from '@gravionlabs/cartouche-format';
-import type { CanvasMove } from '../../canvas/canvas-model';
+import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
 import { arrangeableIn, arrangingMoves, movedElements } from '../nested-changes';
-import { TYPE_TEXTS } from './component-texts';
+import { elementName, TYPE_TEXTS } from './component-texts';
 
 /** Stores where elements were moved to, with those inside them; see {@link movedElements}. */
 export function moveElements(
@@ -34,6 +39,61 @@ export function moveElements(
   const { elements } = layoutComponentDiagram(diagram);
   const moved = movedElements(diagram.elements, elements, moves);
   return moved === diagram.elements ? diagram : { ...diagram, elements: moved };
+}
+
+/**
+ * What a drawn line can become: the ends in the direction of the file and the kinds that fit them,
+ * or why there is none.
+ */
+export type DrawnLine =
+  | {
+      readonly from: ComponentElement;
+      readonly to: ComponentElement;
+      readonly kinds: readonly ComponentRelationKind[];
+    }
+  | { readonly refused: string };
+
+/** A line to a component from an interface is the same as one the other way round. */
+export function drawnLine(
+  { elements }: ComponentDiagram,
+  { sourceId, targetId }: CanvasLink,
+): DrawnLine | undefined {
+  const source = elements.find((e) => e.id === sourceId);
+  const target = elements.find((e) => e.id === targetId);
+  if (!source || !target) return undefined;
+  const fitting = (from: ComponentElement, to: ComponentElement) =>
+    COMPONENT_RELATION_KINDS.filter(
+      (kind) => fitsRelationEnd(kind, 'from', from.type) && fitsRelationEnd(kind, 'to', to.type),
+    );
+  const [from, to] = fitting(source, target).length > 0 ? [source, target] : [target, source];
+  const kinds = fitting(from, to);
+  if (from === to && kinds.includes('depends-on')) {
+    return { refused: `${elementName(from)} cannot depend on itself` };
+  }
+  if (kinds.length > 0) return { from, to, kinds };
+  const why =
+    source.type === 'interface' && target.type === 'interface'
+      ? 'two interfaces cannot be related'
+      : 'a package neither provides nor requires an interface';
+  return {
+    refused: `No relation between ${elementName(source)} and ${elementName(target)}: ${why}`,
+  };
+}
+
+export function relate(
+  diagram: ComponentDiagram,
+  { from, to, kind }: { from: string; to: string; kind: ComponentRelationKind },
+): { diagram: ComponentDiagram; id?: string } {
+  const next = addComponentRelation(diagram, { kind, from, to });
+  return next === diagram ? { diagram } : { diagram: next, id: next.relations.at(-1)?.id };
+}
+
+/** A relation whose end was dragged elsewhere; nothing changes where its kind does not allow it. */
+export function moveRelationEnd(
+  diagram: ComponentDiagram,
+  { id, sourceId, targetId }: CanvasRelink,
+): ComponentDiagram {
+  return changeComponentRelation(diagram, id, { from: sourceId, to: targetId });
 }
 
 /** Removes the relations, and the elements with those inside and all their relations. */

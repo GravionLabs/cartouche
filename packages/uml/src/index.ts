@@ -262,6 +262,7 @@ export {
 } from './activity/edits';
 export { ancestorsOf } from './nested/nesting';
 export { componentDiagramKind } from './component/kind';
+export { fitsRelationEnd } from './component/rules';
 export { layoutComponentDiagram, type ComponentDiagramLayout } from './component/layout';
 export {
   CORNER as COMPONENT_RELATION_CORNER,

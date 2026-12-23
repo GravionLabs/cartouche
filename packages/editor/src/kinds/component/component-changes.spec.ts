@@ -4,7 +4,10 @@ import {
   alignElements,
   arrangeable,
   distributeElements,
+  drawnLine,
   moveElements,
+  moveRelationEnd,
+  relate,
   removeElements,
   renameElement,
   setDirection,
@@ -98,6 +101,62 @@ describe('changes of a component diagram', () => {
     const next = alignElements(diagram, ['other', 'api'], 'top');
 
     expect(rect(next, 'api').y).toBe(rect(next, 'other').y);
+  });
+
+  const line = (sourceId: string, targetId: string) => {
+    const found = drawnLine(diagram, { sourceId, targetId })!;
+    return 'refused' in found
+      ? found
+      : { from: found.from.id, to: found.to.id, kinds: found.kinds };
+  };
+
+  it('offers both kinds between a component and an interface, from the component', () => {
+    const expected = { from: 'leaf', to: 'api', kinds: ['provides', 'requires'] };
+
+    expect(line('leaf', 'api')).toEqual(expected);
+    expect(line('api', 'leaf')).toEqual(expected);
+  });
+
+  it('takes a line between components or packages as a dependency, in its direction', () => {
+    for (const [sourceId, targetId] of [
+      ['leaf', 'other'],
+      ['other', 'outer'],
+      ['outer', 'leaf'],
+      ['leaf', 'inner'],
+    ] as const) {
+      expect(line(sourceId, targetId)).toEqual({
+        from: sourceId,
+        to: targetId,
+        kinds: ['depends-on'],
+      });
+    }
+  });
+
+  it('says why no relation fits', () => {
+    expect(line('api', 'api')).toEqual({
+      refused: 'No relation between Api and Api: two interfaces cannot be related',
+    });
+    expect(line('outer', 'api')).toEqual({
+      refused:
+        'No relation between Outer and Api: a package neither provides nor requires an interface',
+    });
+    expect(line('api', 'outer')).toHaveProperty('refused');
+    expect(line('leaf', 'leaf')).toEqual({ refused: 'Leaf cannot depend on itself' });
+    expect(drawnLine(diagram, { sourceId: 'leaf', targetId: 'gone' })).toBeUndefined();
+  });
+
+  it('adds a relation and moves its ends only where the kind allows it', () => {
+    const added = relate(diagram, { from: 'leaf', to: 'other', kind: 'depends-on' });
+    const move = (id: string, sourceId: string, targetId: string) =>
+      moveRelationEnd(added.diagram, { id, sourceId, targetId });
+
+    expect(added.diagram.relations.at(-1)).toMatchObject({ id: added.id, kind: 'depends-on' });
+    expect(move(added.id!, 'outer', 'other').relations.at(-1)).toMatchObject({ from: 'outer' });
+    expect(move('uses', 'inner', 'api').relations[0]).toMatchObject({ from: 'inner' });
+    expect(move('uses', 'api', 'api')).toBe(added.diagram);
+    expect(move('uses', 'other', 'leaf')).toBe(added.diagram);
+    expect(move(added.id!, 'leaf', 'api')).toBe(added.diagram);
+    expect(move(added.id!, 'leaf', 'leaf')).toBe(added.diagram);
   });
 
   it('takes a choice that holds already as no change', () => {
