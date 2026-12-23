@@ -33,7 +33,13 @@ import {
   type Spacing,
 } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
-import { arrangeableIn, arrangingMoves, movedInDiagram, type NestedKind } from '../nested-changes';
+import {
+  addedBeside,
+  arrangeableIn,
+  arrangingMoves,
+  movedInDiagram,
+  type NestedKind,
+} from '../nested-changes';
 import { elementName, TYPE_TEXTS } from './component-texts';
 
 /** How components and packages hold elements. */
@@ -128,13 +134,27 @@ export function removeElements(
 export function addNewElement(
   diagram: ComponentDiagram,
   type: ComponentElementType = 'component',
+  parent?: string,
 ): { diagram: ComponentDiagram; id?: string } {
   const names = new Set(diagram.elements.map((e) => e.name));
   let name = TYPE_TEXTS[type];
   for (let n = 2; names.has(name); n++) name = `${TYPE_TEXTS[type]}${n}`;
-  const next = addComponentElement(diagram, { type, name });
+  const next = addComponentElement(diagram, {
+    type,
+    name,
+    ...(parent === undefined ? {} : { parent }),
+  });
   return next === diagram ? { diagram } : { diagram: next, id: next.elements.at(-1)?.id };
 }
+
+/** A new component beside another element; see {@link addedBeside}. */
+export const addComponentBeside = (
+  diagram: ComponentDiagram,
+  beside: string,
+): { diagram: ComponentDiagram; id?: string } =>
+  addedBeside(COMPONENT_NESTING, diagram, beside, (next, parent) =>
+    addNewElement(next, 'component', parent),
+  );
 
 /** Nothing changes for an empty name. */
 export function renameElement(

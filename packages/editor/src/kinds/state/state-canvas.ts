@@ -122,7 +122,7 @@ export class StateCanvas {
     onDiagramKeys(
       [ADD_BESIDE],
       () => this.canvas().connecting(),
-      () => this.addBeside(),
+      () => this.renaming.addBeside(addStateBeside),
     );
   }
 
@@ -242,24 +242,6 @@ export class StateCanvas {
   protected onKey(event: KeyboardEvent): void {
     this.renaming.onKey(event);
     this.clipboard.onDuplicate(event, DUPLICATE);
-  }
-
-  private addBeside(): void {
-    const [selected, ...more] = this.selection.ids();
-    const beside = selected === undefined ? undefined : this.stateOf(selected);
-    if (!beside || more.length > 0) return;
-    let id: string | undefined;
-    this.store.apply((model) => {
-      const result = addStateBeside(model, beside.id);
-      id = result.id;
-      return result.diagram;
-    });
-    if (id === undefined) return;
-    this.selection.set([id]);
-    this.canvas().revealWhenDrawn(this.layout().elements.get(id)!);
-    this.renaming.nameAdded(id);
-    const name = this.nameOf(id);
-    this.announce(`${name} added beside ${stateName(beside)}. Type its name, then press Enter.`);
   }
 
   private stateOf(id: string): State | undefined {
