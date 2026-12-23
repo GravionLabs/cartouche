@@ -25,6 +25,7 @@ import {
   type Spacing,
 } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
+import { TYPE_TEXTS } from './activity-texts';
 
 /**
  * Stores where nodes were moved to. The automatic layout would arrange the rest anew around what has
@@ -106,6 +107,32 @@ export function addNewNode(
 /** Nothing changes for an empty name of an action; a decision loses its name. */
 export function renameNode(diagram: ActivityDiagram, id: string, name: string): ActivityDiagram {
   return changeActivityNode(diagram, id, { name: name.trim() || undefined });
+}
+
+/**
+ * What giving a node another type takes away, as a question to ask before; `undefined` if it takes
+ * nothing.
+ */
+export function typeChangeLoss(
+  diagram: ActivityDiagram,
+  id: string,
+  type: ActivityNodeType,
+): string | undefined {
+  const next = changeActivityNode(diagram, id, { type });
+  if (next === diagram) return undefined;
+  const name = diagram.nodes.find((n) => n.id === id)?.name;
+  const flows = diagram.flows.length - next.flows.length;
+  const lost = [
+    name !== undefined && next.nodes.find((n) => n.id === id)?.name === undefined
+      ? `its name "${name.replace(/\s*\n\s*/g, ' ')}"`
+      : '',
+    flows === 0
+      ? ''
+      : `${flows === 1 ? 'the flow' : `the ${flows} flows`} ${type === 'initial' ? 'into' : 'out of'} it`,
+  ].filter(Boolean);
+  return lost.length === 0
+    ? undefined
+    : `As ${TYPE_TEXTS[type].toLowerCase()} the node loses ${lost.join(' and ')}.`;
 }
 
 /** The nodes among `ids`, which can be aligned and distributed. */
