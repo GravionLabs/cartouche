@@ -347,3 +347,27 @@ export {
 } from './use-case/relations';
 export { renderUseCaseDiagramSvg } from './use-case/svg';
 export { actorFigure, actorTexts, USE_CASE_CARD, useCaseLines, useCaseSize } from './use-case/size';
+export {
+  validateUseCaseDiagram,
+  type UseCaseFinding,
+  type UseCaseFindingCode,
+} from './use-case/validate';
+export {
+  addUseCaseElement,
+  addUseCaseRelation,
+  allowedUseCaseParents,
+  changeUseCaseElement,
+  changeUseCaseRelation,
+  clearUseCasePositions,
+  moveUseCaseElement,
+  moveUseCaseRelation,
+  removeUseCaseElement,
+  removeUseCaseRelation,
+  setUseCaseDirection,
+  setUseCaseParent,
+  setUseCaseSpacing,
+  type NewUseCaseElement,
+  type NewUseCaseRelation,
+  type UseCaseElementChanges,
+  type UseCaseRelationChanges,
+} from './use-case/edits';

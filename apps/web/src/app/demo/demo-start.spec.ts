@@ -9,6 +9,7 @@ import {
   provideEditorKinds,
 } from '@gravionlabs/cartouche-editor';
 import { sequenceEditor } from '@gravionlabs/cartouche-editor/kinds/sequence';
+import { appImportsSettled } from '../../testing/settle-imports';
 import { appConfig } from '../app.config';
 import { demoProviders as demo } from './demo-providers.demo';
 
@@ -59,6 +60,7 @@ describe('the start of the demo', () => {
   const settled = () => new Promise((resolve) => setTimeout(resolve, 100));
 
   async function expectSamples(registry: DocumentRegistry): Promise<void> {
+    await appImportsSettled();
     await vi.waitFor(() => expect(names(registry)).toEqual(['Observer', 'Sign in']));
     expect(registry.active()!.store.name()).toBe('Observer');
   }
@@ -96,6 +98,7 @@ describe('the start of the demo', () => {
     leaveDraft(await goodDraft());
     const { registry } = start();
 
+    await appImportsSettled();
     await vi.waitFor(() => expect(names(registry)).toEqual(['Mine']));
     await settled();
 
@@ -130,6 +133,7 @@ describe('the start of the demo', () => {
   it('opens only the sample the address names', async () => {
     const { registry } = start('?sample=strategy');
 
+    await appImportsSettled();
     await vi.waitFor(() => expect(registry.active()).not.toBeNull());
     await settled();
 

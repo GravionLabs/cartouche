@@ -4,17 +4,14 @@ import { USE_CASE_DIAGRAM_KIND, USE_CASE_DIAGRAM_VERSION, type UseCaseDiagram } 
 import { parseUseCaseDiagram } from './parse';
 import { serializeUseCaseDiagram, serializeUseCaseDiagramJson } from './serialize';
 import { renderUseCaseDiagramSvg } from './svg';
+import { validateUseCaseDiagram } from './validate';
 
 const LISTS = ['elements', 'relations'] as const;
 
 /**
- * What use case diagrams offer of their kind so far. Validation is missing, so no program can register
- * it yet.
+ * The kind of use case diagrams. No program registers it yet.
  */
-export const useCaseDiagramKind: Omit<
-  DiagramKind<UseCaseDiagram, UseCaseDiagramLayout>,
-  'validate'
-> = {
+export const useCaseDiagramKind: DiagramKind<UseCaseDiagram, UseCaseDiagramLayout> = {
   id: USE_CASE_DIAGRAM_KIND,
   label: 'use case diagram',
   filePatterns: ['*.uml.yaml', '*.uml.json'],
@@ -28,6 +25,7 @@ export const useCaseDiagramKind: Omit<
   }),
   parse: (text) => ({ model: parseUseCaseDiagram(text), notes: [] }),
   serialize: serializeUseCaseDiagram,
+  validate: validateUseCaseDiagram,
   layout: layoutUseCaseDiagram,
   svg: renderUseCaseDiagramSvg,
 
