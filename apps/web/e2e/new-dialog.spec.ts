@@ -99,10 +99,11 @@ test('each sample has a picture that the browser can show', async ({ page, appUr
 
   for (const kind of await dialog.getByRole('tab').all()) {
     await kind.click();
+    const id = await kind.getAttribute('data-kind');
+    await expect(dialog.locator(`[role=tabpanel][data-kind="${id}"]`)).toBeVisible();
     // The kind of use case diagrams has no samples.
-    const samples = await dialog.locator('[data-start=sample]').count();
+    await expect(dialog.locator('[data-start=sample]:not(:has(img))')).toHaveCount(0);
     const pictures = dialog.locator('[data-start=sample] img');
-    await expect(pictures).toHaveCount(samples);
     for (const picture of await pictures.all()) {
       await expect
         .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))

@@ -262,7 +262,7 @@ export const NARROW_QUERY = '(width < 600px)';
       align-items: center;
       justify-content: center;
       width: 100%;
-      aspect-ratio: 16 / 10;
+      height: 8rem;
       overflow: hidden;
       background: #ffffff;
       border-radius: var(--h-content-border-radius);
