@@ -2,14 +2,15 @@ import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
 import { STATE_DIAGRAM_KIND, STATE_DIAGRAM_VERSION, type StateDiagram } from './model';
 import { parseStateDiagram } from './parse';
 import { serializeStateDiagram, serializeStateDiagramJson } from './serialize';
+import { validateStateDiagram } from './validate';
 
 const LISTS = ['states', 'transitions'] as const;
 
 /**
- * What state diagrams offer of their kind so far. Validation, layout and drawing are missing, so no
+ * What state diagrams offer of their kind so far. Layout and drawing are missing, so no
  * program can register it yet.
  */
-export const stateDiagramKind: Omit<DiagramKind<StateDiagram>, 'validate' | 'layout' | 'svg'> = {
+export const stateDiagramKind: Omit<DiagramKind<StateDiagram>, 'layout' | 'svg'> = {
   id: STATE_DIAGRAM_KIND,
   label: 'state diagram',
   filePatterns: ['*.uml.yaml', '*.uml.json'],
@@ -23,6 +24,7 @@ export const stateDiagramKind: Omit<DiagramKind<StateDiagram>, 'validate' | 'lay
   }),
   parse: (text) => ({ model: parseStateDiagram(text), notes: [] }),
   serialize: serializeStateDiagram,
+  validate: validateStateDiagram,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {

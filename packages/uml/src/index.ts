@@ -179,3 +179,22 @@ export {
 } from './state/model';
 export { parseStateDiagram } from './state/parse';
 export { serializeStateDiagram, serializeStateDiagramJson } from './state/serialize';
+export { validateStateDiagram, type StateFinding, type StateFindingCode } from './state/validate';
+export {
+  addState,
+  addTransition,
+  changeState,
+  changeTransition,
+  clearStatePositions,
+  moveState,
+  moveTransition,
+  removeState,
+  removeTransition,
+  setStateDirection,
+  setStateParent,
+  setStateSpacing,
+  type NewState,
+  type NewTransition,
+  type StateChanges,
+  type TransitionChanges,
+} from './state/edits';
