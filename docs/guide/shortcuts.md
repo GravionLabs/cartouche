@@ -2,7 +2,7 @@
 
 Press `?` in the editor, or use the button with the keyboard in the bottom toolbar, to see this list. On macOS, Cmd replaces Ctrl and Option replaces Alt.
 
-The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state, activity or component diagrams. The dialog lists those of the open diagram.
+The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state, activity or component diagrams. Those for All work in use case diagrams too. The dialog lists those of the open diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/shortcuts-dark.png">
@@ -52,6 +52,10 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 - `N` adds a component beside the selected element (to the right, or where there is room), in the same parent, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the component again.
 - `C` starts a relation from the selected element. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change. Between a component and an interface a dialog asks whether the component provides or requires it: the arrow keys choose, `Enter` adds, `Esc` cancels.
 - `F2` renames the selected element. `Home` and `End` select the first and the last element, `Tab` reaches the elements with others inside. The first component of an empty diagram, packages and interfaces are added with buttons, which `Tab` reaches. An element is put into a package or component, or out of it, with **Parent** in the inspector.
+
+## Drawing a use case diagram
+
+The keys for All work: `F2` renames the selected element (`Enter` confirms the name, `Shift+Enter` breaks the line), `Delete` removes the selected elements or relations, the arrow keys select, and `Home` and `End` select the first and the last element. Actors, use cases and systems are added with the buttons of the toolbar, which `Tab` reaches. Relations are written in the source panel.
 
 ## Moving with the keyboard
 

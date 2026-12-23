@@ -1,0 +1,345 @@
+import { ApplicationRef } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import {
+  drawUseCaseRelations,
+  layoutUseCaseDiagram,
+  parseUseCaseDiagram,
+  type UseCaseDiagram,
+  useCaseDiagramKind,
+} from '@gravionlabs/cartouche-uml';
+import { Canvas } from '../../canvas/canvas';
+import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
+import { provideEditorKinds } from '../../documents/editor-kind';
+import { Selection } from '../../documents/view-state';
+import { HOST } from '../../host/host-token';
+import { MemoryHost } from '../../host/memory-host';
+import { DocumentFiles } from '../../shell/document-files';
+import { Shell } from '../../shell/shell';
+import { useCaseDiagramEditor } from './use-case-diagram-editor';
+
+// jsdom has no ResizeObserver; f-flow uses it to track node sizes.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
+
+const SAMPLE = `kind: use-case-diagram
+version: 1
+name: Shop
+elements:
+  - id: customer
+    type: actor
+    name: Customer
+    stereotype: person
+    color: blue
+  - id: shop
+    type: system
+    name: Shop
+  - id: order
+    name: Order goods
+    parent: shop
+  - id: pay
+    name: Pay
+    parent: shop
+  - id: vip
+    type: actor
+    name: Regular
+  - id: empty
+    type: system
+    name: Empty
+relations:
+  - id: orders
+    kind: association
+    from: customer
+    to: order
+  - id: includes
+    kind: include
+    from: order
+    to: pay
+    label: always
+  - id: is
+    kind: generalization
+    from: vip
+    to: customer
+`;
+
+/** A use case and a line lie on an empty system, which comes after them. */
+const COVERED = `kind: use-case-diagram
+version: 1
+name: Shop
+elements:
+  - id: customer
+    type: actor
+    name: Customer
+    position: { x: 0, y: 100 }
+  - id: order
+    name: Order
+    position: { x: 260, y: 130 }
+  - id: pay
+    name: Pay
+    position: { x: 600, y: 130 }
+  - id: empty
+    type: system
+    name: Empty
+    position: { x: 220, y: 80 }
+relations:
+  - id: orders
+    kind: association
+    from: customer
+    to: order
+  - id: pays
+    kind: association
+    from: customer
+    to: pay
+`;
+
+describe('use case diagram editor', () => {
+  let fixture: ComponentFixture<Shell>;
+  let element: HTMLElement;
+  let registry: DocumentRegistry;
+  let host: MemoryHost;
+
+  beforeEach(async () => {
+    host = new MemoryHost();
+    TestBed.configureTestingModule({
+      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(useCaseDiagramEditor)],
+    });
+    registry = TestBed.inject(DocumentRegistry);
+    fixture = TestBed.createComponent(Shell);
+    element = fixture.nativeElement;
+    await settle();
+  });
+
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await TestBed.inject(ApplicationRef).whenStable();
+  };
+  /** On a busy machine f-flow takes longer than `settle`; before that it takes no input. */
+  async function drawn(): Promise<void> {
+    await settle();
+    await vi.waitFor(() => expect(canvas()['rendered']()).toBe(true), { timeout: 4000 });
+    await settle();
+  }
+  async function open(model: UseCaseDiagram = parseUseCaseDiagram(SAMPLE)): Promise<OpenDocument> {
+    const document = await registry.open(useCaseDiagramEditor, { model, name: 'Shop' });
+    await drawn();
+    return document;
+  }
+  const canvas = () => fixture.debugElement.query(By.directive(Canvas)).componentInstance as Canvas;
+  const model = (document: OpenDocument) => document.store.model() as UseCaseDiagram;
+  const elementOf = (document: OpenDocument, id: string) =>
+    model(document).elements.find((e) => e.id === id);
+  const named = (label: string) =>
+    element.querySelector<HTMLElement>(`[aria-label^="${label}"]:is(.f-node, .f-group)`)!;
+  const click = async (selector: string) => {
+    element.querySelector<HTMLElement>(selector)!.click();
+    await settle();
+  };
+  const select = async (document: OpenDocument, ...ids: string[]) => {
+    document.injector.get(Selection).set(ids);
+    await settle();
+  };
+  const press = async (target: Element, key: string) => {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    await settle();
+  };
+  const heading = () =>
+    [...element.querySelectorAll('cx-use-case-inspector .heading > *')].map((e) =>
+      e.textContent?.trim(),
+    );
+
+  it('loads its components only when a document is made', async () => {
+    const module = await useCaseDiagramEditor.load();
+    const { id, label, filePatterns } = module.kind;
+
+    expect(useCaseDiagramEditor).toMatchObject({ id, label, filePatterns });
+    expect(module.kind).toBe(useCaseDiagramKind);
+  });
+
+  it('shows what the SVG shows, at the same places', async () => {
+    await open();
+    const diagram = parseUseCaseDiagram(SAMPLE);
+    const layout = layoutUseCaseDiagram(diagram);
+    const rect = (id: string) => layout.elements.get(id)!;
+    const boxOf = (id: string) => ({ position: { x: rect(id).x, y: rect(id).y } });
+
+    expect(canvas().groups()).toMatchObject(
+      ['shop', 'empty'].map((id) => ({
+        id,
+        ...boxOf(id),
+        size: { width: rect(id).width, height: rect(id).height },
+      })),
+    );
+    expect(canvas().nodes()).toMatchObject(
+      ['customer', 'order', 'pay', 'vip'].map((id) => ({ id, ...boxOf(id) })),
+    );
+    const drawing = drawUseCaseRelations(diagram, layout);
+    expect(
+      canvas()
+        .connections()
+        .map(({ path }) => path),
+    ).toEqual(drawing.relations.map(({ points }) => points));
+    expect(
+      canvas()
+        .connections()
+        .map(({ dashed, endMarker }) => [dashed, endMarker]),
+    ).toEqual([
+      [undefined, undefined],
+      [true, 'arrow'],
+      [undefined, 'triangle'],
+    ]);
+    expect(
+      canvas()
+        .connections()
+        .flatMap(({ texts }) => texts!.map(({ text, position }) => [text, position])),
+    ).toEqual(drawing.texts.map(({ text, x, y }) => [text, { x, y }]));
+    expect(element.querySelectorAll('.element-actor path')).toHaveLength(2);
+    expect(element.querySelectorAll('.element-use-case')).toHaveLength(2);
+    expect(element.querySelectorAll('.element-system')).toHaveLength(2);
+    expect(named('Actor Customer, «person»').textContent).toContain('«person»');
+  });
+
+  it('draws an empty system below a line and a use case that lie on it', async () => {
+    await open(parseUseCaseDiagram(COVERED));
+
+    expect(canvas().groups()).toMatchObject([{ id: 'empty', holds: false }]);
+    expect(
+      canvas()
+        .nodes()
+        .map(({ id }) => id),
+    ).toEqual(['customer', 'order', 'pay']);
+    const system = named('System Empty');
+    expect(system.classList).toContain('f-group');
+    expect(system.getAttribute('aria-label')).toBe('System Empty');
+    expect(system.querySelector('.element-system.holds')).toBeNull();
+    // What is later in the document lies on top.
+    for (const above of [named('Use case Order'), element.querySelector('.f-connection')!]) {
+      expect(system.compareDocumentPosition(above)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+  });
+
+  it('changes nothing by opening', async () => {
+    const document = await open();
+
+    expect(document.store.canUndo()).toBe(false);
+    expect(model(document)).toEqual(parseUseCaseDiagram(SAMPLE));
+  });
+
+  it('saves a new diagram with the ending of the kind', async () => {
+    const document = await open(useCaseDiagramKind.create('New'));
+
+    await TestBed.inject(DocumentFiles).saveAs(document);
+
+    expect(host.readFile('Shop.uml.yaml')).toContain('kind: use-case-diagram');
+  });
+
+  it('adds a use case, an actor and a system, selects and deletes them', async () => {
+    const document = await open({ ...parseUseCaseDiagram(SAMPLE), elements: [], relations: [] });
+    await click('cx-use-case-canvas .empty-diagram button');
+    await click('[data-action="add-actor"]');
+    await click('[data-action="add-system"]');
+
+    expect(model(document).elements.map(({ type }) => type)).toEqual([
+      'use-case',
+      'actor',
+      'system',
+    ]);
+    expect(document.injector.get(Selection).ids()).toEqual(['system']);
+    expect(heading()).toEqual(['System', 'System']);
+
+    await click('cx-use-case-inspector .footer button');
+
+    expect(model(document).elements).toHaveLength(2);
+  });
+
+  it('moves the use cases with their system, as one undo step', async () => {
+    const document = await open();
+    const places = () => layoutUseCaseDiagram(model(document)).elements;
+    const before = places();
+    const { x, y } = before.get('shop')!;
+    canvas().moved.emit([{ id: 'shop', position: { x: x + 300, y: y + 20 } }]);
+    await settle();
+
+    for (const id of ['shop', 'order', 'pay']) {
+      expect(places().get(id)).toMatchObject({
+        x: before.get(id)!.x + 300,
+        y: before.get(id)!.y + 20,
+      });
+    }
+    document.store.undo();
+    expect(model(document)).toEqual(parseUseCaseDiagram(SAMPLE));
+  });
+
+  it('renames an element in place, also a system with use cases inside', async () => {
+    const document = await open();
+    for (const [id, label] of [
+      ['customer', 'Actor Customer'],
+      ['pay', 'Use case Pay'],
+      ['shop', 'System Shop'],
+    ] as const) {
+      await select(document, id);
+      await press(named(label), 'F2');
+      const field = await vi.waitFor(() => {
+        const found = element.querySelector<HTMLTextAreaElement>('cx-use-case-canvas .rename')!;
+        expect(found).not.toBeNull();
+        return found;
+      });
+      field.value = `${id} renamed`;
+      await press(field, 'Enter');
+
+      expect(elementOf(document, id)?.name).toBe(`${id} renamed`);
+    }
+  });
+
+  it('selects a relation, names its ends in the inspector and deletes it', async () => {
+    const document = await open();
+    await select(document, 'includes');
+
+    expect(heading()).toEqual(['Include', 'Order goods → Pay']);
+
+    await click('cx-use-case-inspector .footer button');
+
+    expect(model(document).relations.map(({ id }) => id)).toEqual(['orders', 'is']);
+  });
+
+  it('does not let the ends of a relation be dragged', async () => {
+    const document = await open();
+    await select(document, 'orders');
+
+    expect(
+      canvas()
+        .connections()
+        .every(({ fixedEnds }) => fixedEnds),
+    ).toBe(true);
+    expect(element.querySelectorAll('.f-connection.cx-fixed-ends')).toHaveLength(3);
+  });
+
+  it('shows the name of the diagram or of the selection in the inspector', async () => {
+    const document = await open();
+
+    expect(heading()).toEqual(['Diagram', 'Shop']);
+
+    await select(document, 'customer');
+    expect(heading()).toEqual(['Actor', 'Customer']);
+
+    await select(document, 'customer', 'pay');
+    expect(heading()).toEqual(['Selection', '2 elements']);
+  });
+
+  it('lays out anew and changes the direction', async () => {
+    const document = await open();
+    canvas().moved.emit([{ id: 'vip', position: { x: 900, y: 40 } }]);
+    await settle();
+    await click('[data-action=layout]');
+    await click('[data-layout=anew]');
+
+    expect(model(document).elements.some((e) => e.position)).toBe(false);
+
+    await click('[data-action=layout]');
+    await click('[data-direction=top-bottom]');
+
+    expect(model(document).direction).toBe('top-bottom');
+  });
+});

@@ -70,6 +70,8 @@ export interface CanvasConnection {
   /** An arrow head at the target. */
   readonly arrow?: 'open' | 'filled';
   readonly dashed?: boolean;
+  /** The ends of a line with a `path` cannot be dragged elsewhere. */
+  readonly fixedEnds?: boolean;
   /** Stands out from the other lines, or steps back behind them. */
   readonly emphasis?: 'current' | 'faded';
   /**

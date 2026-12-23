@@ -1,6 +1,6 @@
 # Format of use case diagrams, version 1
 
-The command `cartouche` checks, converts and exports these diagrams ([guide](../guide/command-line.md)), and the viewer shows them; the editor does not open them yet. `diff` does not compare them. Model, reader, writer, [findings](#findings), edits, layout and drawing are in `packages/uml/src/use-case/`.
+The command `cartouche` checks, converts and exports these diagrams ([guide](../guide/command-line.md)), and the viewer shows them. The editor opens them: actors, use cases and systems are made, moved, renamed and deleted on the canvas, relations are shown and deleted there and drawn in the source panel. `diff` does not compare them. Model, reader, writer, [findings](#findings), edits, layout and drawing are in `packages/uml/src/use-case/`.
 
 A use case diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows what the users of a system do with it ([ADR 0012](../adr/0012-use-case-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [use-case-diagram.schema.json](use-case-diagram.schema.json) describes the same fields for editors.
 
