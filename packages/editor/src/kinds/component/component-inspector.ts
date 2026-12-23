@@ -1,9 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import type { ComponentDiagram } from '@gravionlabs/cartouche-uml';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  ViewEncapsulation,
+} from '@angular/core';
+import type { ComponentDiagram, ComponentElement } from '@gravionlabs/cartouche-uml';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { InspectorFrame } from '../../inspector/inspector-frame';
-import { removeElements } from './component-changes';
+import { InspectorSection } from '../../inspector/inspector-section';
+import { announcer } from '../diagram-keys';
+import { chosenParent, parentChoiceOf, type ParentOption } from '../nested-changes';
+import { NestingSection } from '../nesting-section';
+import { COMPONENT_NESTING, removeElements } from './component-changes';
 import { elementName, RELATION_TEXTS, TYPE_TEXTS } from './component-texts';
 
 // Material Icons (Apache 2.0): "schema", "crop_square", "trending_flat" and "select_all".
@@ -22,24 +32,75 @@ interface Shown {
   readonly name: string;
   /** What deletes the selection is called; none for the diagram. */
   readonly delete?: string;
+  /** The one element that is selected. */
+  readonly element?: ComponentElement;
+  readonly several?: boolean;
 }
 
-/** What is selected and its name, or else the name of the diagram; it can be deleted here. */
+/**
+ * What is selected and its name, or else the name of the diagram; it can be deleted here, and
+ * elements can be put into a package or component.
+ */
 @Component({
   selector: 'cx-component-inspector',
-  imports: [InspectorFrame],
+  imports: [InspectorFrame, InspectorSection, NestingSection],
   template: `
-    @let now = shown();
-    <cx-inspector-frame
-      [icon]="now.icon"
-      [kind]="now.kind"
-      [name]="now.name"
-      [closable]="!!now.delete"
-      [deleteLabel]="now.delete"
-      (closed)="close()"
-      (deleted)="remove()"
-    />
+    @for (id of key(); track id) {
+      @let now = shown();
+      <cx-inspector-frame
+        [icon]="now.icon"
+        [kind]="now.kind"
+        [name]="now.name"
+        [closable]="!!now.delete"
+        [deleteLabel]="now.delete"
+        (closed)="close()"
+        (deleted)="remove()"
+      >
+        @if (now.element; as element) {
+          <cx-inspector-section title="Details">
+            <label class="field">
+              <span>Parent</span>
+              <select #parent name="parent" (change)="move(parent.value)">
+                <option value="" [selected]="element.parent === undefined">None</option>
+                @for (option of parents(); track option.id) {
+                  <option
+                    [value]="option.id"
+                    [selected]="element.parent === option.id"
+                    [disabled]="option.refused"
+                  >
+                    {{ option.label }}
+                  </option>
+                }
+              </select>
+            </label>
+          </cx-inspector-section>
+        }
+        @if (now.several) {
+          <cx-nesting-section
+            [choice]="choice()"
+            none="No parent"
+            mixed="Different parents"
+            (chosen)="move($event)"
+          />
+        }
+      </cx-inspector-frame>
+    }
+    <p class="announcement" role="status">{{ announcement() }}</p>
   `,
+  styles: `
+    /* Read by screen readers, not seen. */
+    cx-component-inspector .announcement {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  `,
+  // The styles reach the frame.
+  encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ComponentInspector {
@@ -62,6 +123,7 @@ export class ComponentInspector {
             kind,
             name: elementName(element),
             delete: `Delete ${kind.toLowerCase()}`,
+            element,
           },
         ];
       }
@@ -83,10 +145,48 @@ export class ComponentInspector {
         kind: 'Selection',
         name: `${found.length} elements`,
         delete: 'Delete selection',
+        several: true,
       };
     }
     return found[0] ?? { icon: ICONS.diagram, kind: 'Diagram', name };
   });
+
+  /** What is shown, as a list: another element gets fields of its own. */
+  protected readonly key = computed(() => {
+    const { element, several } = this.shown();
+    return [element?.id ?? (several ? 'several' : 'other')];
+  });
+
+  /** Where the selected elements can be put, as without a pointer on the canvas. */
+  protected readonly choice = computed(() =>
+    parentChoiceOf(COMPONENT_NESTING, this.store.model(), this.selection.ids()),
+  );
+
+  /** The options for the one selected element; a parent it may not have cannot be chosen. */
+  protected readonly parents = computed<readonly (ParentOption & { refused?: boolean })[]>(() => {
+    const parent = this.shown().element?.parent;
+    const { parents } = this.choice();
+    if (parent === undefined || parents.some(({ id }) => id === parent)) return parents;
+    const holder = this.store.model().elements.find((e) => e.id === parent);
+    return [
+      ...parents,
+      { id: parent, label: holder ? elementName(holder) : parent, refused: true },
+    ];
+  });
+
+  private readonly spoken = announcer();
+  protected readonly announcement = this.spoken.announcement;
+
+  protected move(to: string): void {
+    const ids = this.selection.ids();
+    let message: string | undefined;
+    this.store.apply((model) => {
+      const result = chosenParent(COMPONENT_NESTING, model, ids, to);
+      message = result.message;
+      return result.diagram;
+    });
+    if (message && !this.store.locked()) this.spoken.announce(message);
+  }
 
   protected remove(): void {
     const ids = this.selection.ids();

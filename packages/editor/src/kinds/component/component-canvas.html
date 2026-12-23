@@ -6,6 +6,7 @@
   [connections]="connections()"
   [markers]="markers"
   (moved)="onMoved($event)"
+  (draggedOver)="onDraggedOver($event)"
   (deleteRequested)="onDelete($event)"
 >
   <ng-template cxGroup [cxGroupOf]="groups()" let-group>
@@ -20,6 +21,7 @@
     class="element-shape"
     [class]="'element-' + item.shape"
     [class.holds]="holds"
+    [class.drop-target]="target() === item.id"
     [style.--accent]="item.accent"
     [style.width.px]="item.width"
     [style.height.px]="item.height"
