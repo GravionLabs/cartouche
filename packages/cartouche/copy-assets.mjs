@@ -8,7 +8,11 @@ const copy = (from, to) =>
 for (const file of ['LICENSE-APACHE', 'LICENSE-MIT']) copy(`../../${file}`, file);
 
 // The schemas of the formats, for editors.
-for (const schema of ['er-diagram.schema.json', 'state-diagram.schema.json']) {
+for (const schema of [
+  'activity-diagram.schema.json',
+  'er-diagram.schema.json',
+  'state-diagram.schema.json',
+]) {
   copy(`../../docs/specs/${schema}`, `dist/${schema}`);
 }
 

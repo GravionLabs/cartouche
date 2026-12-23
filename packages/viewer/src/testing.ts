@@ -62,3 +62,18 @@ transitions:
   - { id: pay, from: unpaid, to: paid, trigger: payment received, guard: complete, action: book }
   - { id: cancel, from: open, to: end, trigger: cancel }
 `;
+
+export const activities = `kind: activity-diagram
+version: 1
+name: Order
+nodes:
+  - { id: start, type: initial }
+  - { id: check, name: Check order }
+  - { id: complete, type: decision, name: Complete? }
+  - { id: end, type: final }
+flows:
+  - { id: begin, from: start, to: check }
+  - { id: checked, from: check, to: complete }
+  - { id: again, from: complete, to: check, guard: data is missing }
+  - { id: accept, from: complete, to: end, guard: else }
+`;

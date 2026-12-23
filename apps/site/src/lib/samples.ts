@@ -2,7 +2,13 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { classDiagramKind, erDiagramKind, sequenceDiagramKind, stateDiagramKind } from './kinds';
+import {
+  activityDiagramKind,
+  classDiagramKind,
+  erDiagramKind,
+  sequenceDiagramKind,
+  stateDiagramKind,
+} from './kinds';
 
 export interface Sample {
   /** The name of the file without `.uml.yaml` or `.er.yaml`. */
@@ -16,7 +22,13 @@ export interface Sample {
   readonly text: string;
 }
 
-const KINDS = [classDiagramKind, sequenceDiagramKind, stateDiagramKind, erDiagramKind];
+const KINDS = [
+  classDiagramKind,
+  sequenceDiagramKind,
+  stateDiagramKind,
+  activityDiagramKind,
+  erDiagramKind,
+];
 
 /** The ending of a diagram file in YAML. */
 export const DIAGRAM_FILE = /\.(uml|er)\.yaml$/;
@@ -47,5 +59,6 @@ export const SAMPLE_GROUPS = [
   { kind: classDiagramKind.id, heading: 'Class diagrams' },
   { kind: sequenceDiagramKind.id, heading: 'Sequence diagrams' },
   { kind: stateDiagramKind.id, heading: 'State diagrams' },
+  { kind: activityDiagramKind.id, heading: 'Activity diagrams' },
   { kind: erDiagramKind.id, heading: 'Entity-relationship diagrams' },
 ] as const;

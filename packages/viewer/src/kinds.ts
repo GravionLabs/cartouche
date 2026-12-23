@@ -8,10 +8,14 @@ import {
 } from '@gravionlabs/cartouche-er';
 import { createKindRegistry, type KindRegistry, type Point } from '@gravionlabs/cartouche-format';
 import {
+  type ActivityDiagram,
+  activityDiagramKind,
   classDiagramKind,
   type ClassDiagram,
+  drawActivityFlows,
   drawClassRelations,
   drawStateTransitions,
+  layoutActivityDiagram,
   layoutClassDiagram,
   layoutStateDiagram,
   sequenceDiagramKind,
@@ -23,6 +27,7 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   classDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,
+  activityDiagramKind,
   erDiagramKind,
 ]);
 
@@ -40,6 +45,11 @@ export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, re
     const diagram = model as StateDiagram;
     const { transitions } = drawStateTransitions(diagram, layoutStateDiagram(diagram));
     return new Map(transitions.map(({ transition, points }) => [transition.id, points]));
+  }
+  if (kind === activityDiagramKind.id) {
+    const diagram = model as ActivityDiagram;
+    const { flows } = drawActivityFlows(diagram, layoutActivityDiagram(diagram));
+    return new Map(flows.map(({ flow, points }) => [flow.id, points]));
   }
   if (kind === erDiagramKind.id) {
     const diagram = model as ErDiagram;

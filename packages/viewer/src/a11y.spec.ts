@@ -1,7 +1,7 @@
 import axe from 'axe-core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineCartoucheDiagram } from './element';
-import { classes, sequence, states } from './testing';
+import { activities, classes, sequence, states } from './testing';
 
 defineCartoucheDiagram();
 
@@ -17,7 +17,7 @@ afterEach(() => document.body.replaceChildren());
 
 describe('axe', () => {
   it.each(['light', 'dark'])('finds nothing serious, %s theme', async (theme) => {
-    const elements = [classes, sequence, states, 'not a diagram'].map((source) => {
+    const elements = [classes, sequence, states, activities, 'not a diagram'].map((source) => {
       const element = document.createElement('cartouche-diagram');
       element.setAttribute('theme', theme);
       element.setAttribute('source', source);

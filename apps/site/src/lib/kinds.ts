@@ -2,12 +2,19 @@
 
 import { erDiagramKind } from '@gravionlabs/cartouche-er';
 import {
+  activityDiagramKind,
   classDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,
 } from '@gravionlabs/cartouche-uml';
 
-export { classDiagramKind, erDiagramKind, sequenceDiagramKind, stateDiagramKind };
+export {
+  activityDiagramKind,
+  classDiagramKind,
+  erDiagramKind,
+  sequenceDiagramKind,
+  stateDiagramKind,
+};
 
 /** The example of `docs/examples` that is drawn for each kind, and how its pictures are called. */
 export const EXAMPLES = [
