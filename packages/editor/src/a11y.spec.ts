@@ -698,10 +698,34 @@ const VIEWS: readonly View[] = [
   },
   {
     name: 'the inspector of a use case',
-    shown: 'cx-use-case-inspector .footer button',
+    shown: 'cx-use-case-inspector .entries button',
     show: async (e) => {
       await e.openUseCase();
-      await e.select('pay');
+      await e.select('order');
+    },
+  },
+  {
+    name: 'the inspector of an actor',
+    shown: 'cx-use-case-inspector [name=stereotype]',
+    show: async (e) => {
+      await e.openUseCase();
+      await e.select('customer');
+    },
+  },
+  {
+    name: 'the inspector of a system',
+    shown: 'cx-use-case-inspector [name=description]',
+    show: async (e) => {
+      await e.openUseCase();
+      await e.select('shop');
+    },
+  },
+  {
+    name: 'the inspector of a relation of use cases',
+    shown: 'cx-use-case-inspector [name=label]',
+    show: async (e) => {
+      await e.openUseCase();
+      await e.select('includes');
     },
   },
   {

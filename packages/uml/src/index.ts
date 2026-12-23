@@ -359,6 +359,7 @@ export {
   type UseCaseFinding,
   type UseCaseFindingCode,
 } from './use-case/validate';
+export { fitsEnd as fitsUseCaseRelationEnd } from './use-case/rules';
 export {
   addUseCaseElement,
   addUseCaseRelation,
