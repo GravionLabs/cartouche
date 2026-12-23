@@ -4,14 +4,12 @@ import { STATE_DIAGRAM_KIND, STATE_DIAGRAM_VERSION, type StateDiagram } from './
 import { parseStateDiagram } from './parse';
 import { serializeStateDiagram, serializeStateDiagramJson } from './serialize';
 import { renderStateDiagramSvg } from './svg';
+import { validateStateDiagram } from './validate';
 
 const LISTS = ['states', 'transitions'] as const;
 
-/**
- * What state diagrams offer of their kind so far. Validation is missing, so no program can register
- * it yet.
- */
-export const stateDiagramKind: Omit<DiagramKind<StateDiagram, StateDiagramLayout>, 'validate'> = {
+/** State diagrams as a kind. No program registers it yet. */
+export const stateDiagramKind: DiagramKind<StateDiagram, StateDiagramLayout> = {
   id: STATE_DIAGRAM_KIND,
   label: 'state diagram',
   filePatterns: ['*.uml.yaml', '*.uml.json'],
@@ -25,6 +23,7 @@ export const stateDiagramKind: Omit<DiagramKind<StateDiagram, StateDiagramLayout
   }),
   parse: (text) => ({ model: parseStateDiagram(text), notes: [] }),
   serialize: serializeStateDiagram,
+  validate: validateStateDiagram,
   layout: layoutStateDiagram,
 
   pathOf(model, elementId): DocumentPath | undefined {
