@@ -1,6 +1,6 @@
 # Coding agents
 
-An AI coding agent can write class and sequence diagrams for you: it writes the YAML file, checks it with the `cartouche` command, fixes what is reported and exports the picture. Cartouche gives it a **skill**, [`skills/cartouche`](../../skills/cartouche/SKILL.md), that explains the two formats and the command.
+An AI coding agent can write class, sequence and entity-relationship diagrams for you: it writes the YAML file, checks it with the `cartouche` command, fixes what is reported and exports the picture. Cartouche gives it a **skill**, [`skills/cartouche`](../../skills/cartouche/SKILL.md), that explains the three formats and the command.
 
 ## Install
 
@@ -30,6 +30,7 @@ An AI coding agent can write class and sequence diagrams for you: it writes the 
 
 - "Draw a class diagram of the order module in `docs/`." The agent reads the code, writes `*.uml.yaml`, lints it until it is clean and exports an SVG.
 - "Draw what happens when a customer places an order." The same with a sequence diagram.
-- "Check the diagrams in `docs/`." It runs `cartouche lint "docs/**/*.uml.yaml"` and explains the findings.
+- "Draw the data model of the shop." The same with an entity-relationship diagram, in a `*.er.yaml` file.
+- "Check the diagrams in `docs/`." It runs `cartouche lint "docs/**/*.{uml,er}.yaml"` and explains the findings.
 
 The agent runs the command on your machine, with the permissions you give it. Cartouche does not read source code by itself: the diagram is as good as what the agent read, so look at the picture.

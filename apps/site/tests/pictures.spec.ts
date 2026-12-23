@@ -11,7 +11,7 @@ const repo = fileURLToPath(new URL('../../..', import.meta.url));
 describe('the pictures of the examples', () => {
   const pictures = drawPictures(repo);
 
-  it('are of both kinds, in light and dark', () => {
+  it('are of class and sequence diagrams, in light and dark', () => {
     expect([...pictures.keys()]).toEqual([
       'examples/order-domain-light.svg',
       'examples/order-domain-dark.svg',
@@ -52,6 +52,11 @@ describe('the samples', () => {
       expect(title).not.toBe('');
       expect(description).not.toBe('');
     }
+  });
+
+  it('include a shop, a blog and a library of entity-relationship diagrams', () => {
+    const er = samples.filter(({ kind }) => kind === 'er-diagram');
+    expect(er.map(({ id }) => id)).toEqual(['blog', 'library', 'shop']);
   });
 
   it('are drawn in light and dark', () => {

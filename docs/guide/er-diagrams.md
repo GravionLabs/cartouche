@@ -1,0 +1,107 @@
+# Entity-relationship diagrams
+
+The entity-relationship editor draws a logical data model in crow's foot notation: entities, their attributes and the relationships between them, without indexes and SQL. Each change is written into one `*.er.yaml` file, which you can also edit by hand: see [the format of entity-relationship diagrams](../specs/er-diagram-format.md). The web app, the desktop app and the [VS Code extension](vscode.md) edit these diagrams.
+
+## Start a diagram
+
+Choose **New…**, then **Empty** entity-relationship diagram or one of the samples: a shop, a blog or a library. **Open…** opens a file, and so does dropping it on the page.
+
+## Draw
+
+- **Add an entity** with **Add entity** in the toolbar below the canvas.
+- **Rename** it with a double click on its name, with `F2`, or in the inspector. `Enter` keeps what you type, `Escape` or an empty name keeps the old one.
+- **Relate** two entities by dragging from the dot of one to the other, or with `C` and the arrow keys. The editor then asks for the cardinality at each end.
+- **Move** an entity by dragging it. Drag an end of a selected relationship to another entity to move that end.
+- **Delete** the selection with `Delete`. `Ctrl+Z` brings it back.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/er-inspector-dark.png">
+  <img src="../images/guide/er-inspector-light.png" alt="The data model of a shop with the entity Order selected and its attributes in the inspector">
+</picture>
+
+## Attributes
+
+Select an entity to edit its name, description, color and attributes in the inspector. A new attribute is typed as one line, then `Enter`: the name, the type after a `:`, then any of `key`, `foreign`, `unique` and `optional`, as in `id: uuid key` or `email: text unique optional`. The type is one word, apart from what stands in brackets, as in `decimal(10, 2)`.
+
+On the card, `PK` marks a part of the primary key, `FK` of a foreign key and `U` a unique attribute. A `?` behind the name marks an optional one. The attributes of the key come first.
+
+## Cardinalities
+
+Each end of a relationship says how many of the entity at that end belong to one of the other:
+
+| Cardinality | In the editor | Sign at the end of the line |
+| :-- | :-- | :-- |
+| `one` | exactly one | two bars |
+| `zero-or-one` | zero or one | a circle and a bar |
+| `many` | one or many | a bar and a crow's foot |
+| `zero-or-many` | zero or many | a circle and a crow's foot |
+
+A customer who places any number of orders, each of one customer, is **exactly one** at the customer and **zero or many** at the order.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/er-cardinality-dark.png">
+  <img src="../images/guide/er-cardinality-light.png" alt="The choice of the cardinalities of a new relationship from Category to Payment">
+</picture>
+
+Select a relationship to change its ends, cardinalities and label. An **Identifying** relationship, one whose key is a part of the key of the other entity, is drawn solid; any other is dashed.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/er-relationship-dark.png">
+  <img src="../images/guide/er-relationship-light.png" alt="The relationship between Order and OrderLine selected, with its cardinalities in the inspector">
+</picture>
+
+## Arrange and check
+
+Entities without a position are placed by the automatic layout; the **layout** menu of the toolbar sets the direction and the spacing and has **Lay out anew**, as for [class diagrams](class-diagrams.md#arrange); aligning and distributing are only in class diagrams. **Problems** lists what is wrong, such as an entity without a key; the rules are in [the format](../specs/er-diagram-format.md#validation). **Source** and **Save** work as for [class diagrams](class-diagrams.md#the-text-saving-and-exporting).
+
+## Export
+
+**Export**, after **Save as** in the top bar, makes SVG and PNG pictures, a Mermaid `erDiagram`, a Markdown page with a table of each entity, and JSON. Mermaid cannot say that an attribute is optional, and it leaves out positions and colors.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/er-export-dark.png">
+  <img src="../images/guide/er-export-light.png" alt="The export menu of an entity-relationship diagram">
+</picture>
+
+The [command line](command-line.md) does the same:
+
+```sh
+cartouche lint shop.er.yaml
+cartouche export shop.er.yaml --to svg --out shop.svg
+```
+
+It does not read Mermaid `erDiagram` files, and `cartouche diff` does not compare entity-relationship diagrams.
+
+## Write it by hand
+
+```yaml
+kind: er-diagram
+version: 1
+name: Orders
+entities:
+  - id: customer
+    name: Customer
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+  - id: order
+    name: Order
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: customer_id
+        type: uuid
+        foreign: true
+relationships:
+  - id: customer-orders
+    from: customer
+    to: order
+    label: places
+    cardinality:
+      from: one
+      to: zero-or-many
+```
+
+Every field is listed in [the format of entity-relationship diagrams](../specs/er-diagram-format.md).

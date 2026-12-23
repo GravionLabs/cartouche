@@ -6,8 +6,8 @@ head:
     content: Cartouche
 vpHero:
   name: Cartouche
-  text: UML diagrams that live in git
-  tagline: Class and sequence diagrams as small YAML files, next to the code they describe.
+  text: UML and ER diagrams that live in git
+  tagline: Class, sequence and entity-relationship diagrams as small YAML files, next to the code they describe.
 hero:
   actions:
     - text: Try the editor
@@ -26,6 +26,9 @@ features:
   - title: Sequence diagrams
     details: Messages, activations and fragments such as alt and loop. The order in the file is the layout.
     link: /guide/sequence-diagrams/
+  - title: Entity-relationship diagrams
+    details: Entities, attributes and relationships in crow's foot notation, without indexes and SQL.
+    link: /guide/er-diagrams/
   - title: Plain files
     details: One YAML file per diagram that diffs and reviews like code.
     link: /guide/getting-started/#write-a-diagram
