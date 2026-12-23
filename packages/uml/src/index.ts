@@ -179,3 +179,13 @@ export {
 } from './state/model';
 export { parseStateDiagram } from './state/parse';
 export { serializeStateDiagram, serializeStateDiagramJson } from './state/serialize';
+export { layoutStateDiagram, STATE_PADDING, type StateDiagramLayout } from './state/layout';
+export {
+  CORNER as STATE_TRANSITION_CORNER,
+  drawStateTransitions,
+  type StateTransitionDrawing,
+  type TransitionText,
+} from './state/transitions';
+export { renderStateDiagramSvg } from './state/svg';
+export { STATE_CARD, activityTexts, stateSize } from './state/size';
+export { transitionText } from './state/label';

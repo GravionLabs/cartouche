@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1416" height="464" viewBox="-24 -24 1416 464" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Media player</title>
+<desc id="desc">A player with states in states. 6 states and 11 transitions. In On: the initial state, Stopped and Active. In Active: Playing and Paused.</desc>
+<defs>
+<marker id="state-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#67676c" stroke-width="1.5"/></marker>
+</defs>
+<rect x="-24" y="-24" width="1416" height="464" fill="#ffffff"/>
+<g><rect x="300" y="0" width="928" height="416" rx="12" fill="#67676c" fill-opacity="0.06" stroke="#e2e2e3" stroke-width="1.5"/><text x="312" y="17" font-size="13" font-weight="700" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">On</text><path d="M300 34H1228" stroke="#e2e2e3"/><text x="312" y="51" font-size="12" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">entry / load settings</text><text x="312" y="69" font-size="12" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">exit / save settings</text><path d="M300 86H1228" stroke="#e2e2e3"/></g>
+<g><rect x="728" y="126" width="460" height="250" rx="12" fill="#67676c" fill-opacity="0.06" stroke="#e2e2e3" stroke-width="1.5"/><text x="740" y="143" font-size="13" font-weight="700" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Active</text><path d="M728 160H1188" stroke="#e2e2e3"/></g>
+<path d="M20 208 L80 208" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M200 200 L300 200" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M300 216 L200 216" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M360 251 L420 251" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M540 248 L649 248 Q654 248 654 243 L654 243 Q654 238 659 238 L768 238" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M928 242 L1028 242" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M1028 226 L928 226" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M928 223 L952 223 Q960 223 960 215 L960 176 Q960 168 952 168 L883 168 Q875 168 875 176 L875 200" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M728 251 L540 251" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M1148 234 L1228 234" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M928 230 L934 230 Q940 230 940 224 L940 216 Q940 208 948 208 L1344 208" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<g><circle cx="10" cy="208" r="10" fill="#3c3c43"/></g>
+<g><rect x="80" y="191" width="120" height="34" rx="12" fill="#ffffff" stroke="#e2e2e3" stroke-width="1.5"/><text x="140" y="208" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Off</text></g>
+<g><circle cx="350" cy="251" r="10" fill="#3c3c43"/></g>
+<g><rect x="420" y="234" width="120" height="34" rx="12" fill="#ffffff" stroke="#e2e2e3" stroke-width="1.5"/><text x="480" y="251" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Stopped</text></g>
+<g><rect x="768" y="200" width="160" height="68" rx="12" fill="#ffffff" stroke="#74b881" stroke-width="1.5"/><text x="848" y="217" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Playing</text><path d="M768 234H928" stroke="#74b881"/><text x="780" y="251" font-size="12" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">do / decode audio</text></g>
+<g><rect x="1028" y="217" width="120" height="34" rx="12" fill="#ffffff" stroke="#e2e2e3" stroke-width="1.5"/><text x="1088" y="234" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Paused</text></g>
+<g><circle cx="1356" cy="208" r="11" fill="#ffffff" stroke="#3c3c43" stroke-width="2"/><circle cx="1356" cy="208" r="6" fill="#3c3c43"/></g>
+<g><rect x="230" y="191" width="40" height="18" rx="4" fill="#ffffff"/><text x="250" y="200" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">power</text></g>
+<g><rect x="230" y="220" width="40" height="18" rx="4" fill="#ffffff"/><text x="250" y="229" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">power</text></g>
+<g><rect x="590" y="234" width="128" height="18" rx="4" fill="#ffffff"/><text x="654" y="243" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">play [has media]</text></g>
+<g><rect x="958" y="233" width="40" height="18" rx="4" fill="#ffffff"/><text x="978" y="242" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">pause</text></g>
+<g><rect x="962" y="188" width="32" height="18" rx="4" fill="#ffffff"/><text x="978" y="197" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">play</text></g>
+<g><rect x="901" y="106" width="88" height="18" rx="4" fill="#ffffff"/><text x="945" y="115" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">seek / move</text></g>
+<g><rect x="618" y="255" width="32" height="18" rx="4" fill="#ffffff"/><text x="634" y="264" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">stop</text></g>
+<g><rect x="1228" y="225" width="40" height="18" rx="4" fill="#ffffff"/><text x="1248" y="234" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">eject</text></g>
+<g><rect x="1097" y="199" width="56" height="18" rx="4" fill="#ffffff"/><text x="1125" y="208" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">failure</text></g>
+</svg>

@@ -1,6 +1,6 @@
 # Format of state diagrams, version 1
 
-No program opens such a diagram yet: validation, layout and drawing are still to come.
+No program opens such a diagram yet: validation is still to come. The layout and the SVG are in `packages/uml/src/state/`.
 
 A state diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows the states of an object and the transitions between them ([ADR 0009](../adr/0009-state-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [state-diagram.schema.json](state-diagram.schema.json) describes the same fields for editors.
 
