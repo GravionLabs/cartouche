@@ -66,6 +66,20 @@ describe('exportChoices', () => {
     );
   });
 
+  it('offers those of an activity diagram', async () => {
+    const text = readFileSync(
+      new URL('../../../testdata/activity-diagram/order.uml.yaml', import.meta.url),
+      'utf8',
+    );
+    const made = await Promise.all(
+      exportChoices(text, 'order', kindRegistry, rasterise).map((choice) => choice.make()),
+    );
+
+    expect(made.flat().map(({ file }) => file.name)).toEqual(
+      ['svg', 'png', 'mmd', 'md', 'uml.json'].map((ending) => `order.${ending}`),
+    );
+  });
+
   it('refuses a text that is not a diagram', () => {
     expect(() => exportChoices('kind: [', 'x', kindRegistry, rasterise)).toThrow(
       DiagramFormatError,
