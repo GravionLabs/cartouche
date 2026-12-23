@@ -1,0 +1,147 @@
+# Format of use case diagrams, version 1
+
+No program opens these diagrams yet. Model, reader and writer are in `packages/uml/src/use-case/`.
+
+A use case diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows what the users of a system do with it ([ADR 0012](../adr/0012-use-case-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [use-case-diagram.schema.json](use-case-diagram.schema.json) describes the same fields for editors.
+
+```yaml
+kind: use-case-diagram
+version: 1
+name: Shop
+elements:
+  - id: customer
+    type: actor
+    name: Customer
+  - id: member
+    type: actor
+    name: Member
+    position:
+      x: 0
+      y: 160
+  - id: bank
+    type: actor
+    name: Bank
+    stereotype: system
+  - id: shop
+    type: system
+    name: Web shop
+  - id: order
+    name: Place an order
+    position:
+      x: 240
+      y: 0
+    parent: shop
+  - id: pay
+    name: Pay
+    parent: shop
+  - id: coupon
+    name: Redeem a coupon
+    parent: shop
+  - id: help
+    name: Ask for help
+relations:
+  - id: orders
+    kind: association
+    from: customer
+    to: order
+  - id: paid
+    kind: association
+    from: bank
+    to: pay
+  - id: payment
+    kind: include
+    from: order
+    to: pay
+  - id: discount
+    kind: extend
+    from: coupon
+    to: order
+    label: has a coupon
+  - id: is-customer
+    kind: generalization
+    from: member
+    to: customer
+```
+
+## Fields
+
+The fields are written in the order of these tables. An unknown field is an error; only a top-level `$schema` is accepted, ignored and not written.
+
+### Diagram
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `kind` | yes | `use-case-diagram` |
+| `version` | yes | `1` |
+| `name` | yes | text |
+| `description` | no | text |
+| `direction` | no | `top-bottom`, `bottom-top`, `left-right`, `right-left` |
+| `spacing` | no | `compact`, `normal`, `spacious` |
+| `elements` | no | list of elements |
+| `relations` | no | list of relations |
+
+### Element
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | no | `use-case`, `actor` or `system`; `use-case` is the default and is not written |
+| `name` | yes | text |
+| `stereotype` | no | text without the «», such as `system` for an actor that is no person; only of an actor |
+| `description` | no | text |
+| `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
+| `position` | no | `x` and `y`, the top-left corner; not for a system that use cases lie in |
+| `parent` | no | the `id` of the system a use case lies in |
+
+### Use cases in systems
+
+The list of elements is flat: a use case that lies in a system names it in `parent`. Systems do not lie in each other, and actors lie outside of them.
+
+A system that use cases lie in has no `position` of its own, because its place and size follow from them. An empty system may have one. A `position` is always one of the whole diagram, not relative to the system, so moving a use case into or out of one leaves its position as it is.
+
+There are no extension points, packages or multiplicities.
+
+### Relation
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `kind` | yes | `association`, `include`, `extend` or `generalization` |
+| `from` | yes | the `id` of an element |
+| `to` | yes | the `id` of an element |
+| `label` | no | text |
+
+| Kind | Leads from | to |
+| :-- | :-- | :-- |
+| `association` | one of the two that take part, such as the actor | the other, such as the use case |
+| `include` | the use case that includes | the included one |
+| `extend` | the extending use case | the extended one |
+| `generalization` | the special element | the general one |
+
+## Reading
+
+- A document is read completely or not at all. An error names the path of the value, e.g. `elements[2].position`.
+- The `id` of an element or relation is unique in the whole document.
+- A `stereotype` on a use case or a system is an error, also an empty one.
+- A `position` of a system that a use case names as its `parent` is an error. The JSON Schema cannot say this.
+- Whether `parent`, `from` and `to` name something that exists, and something of a fitting type, is not checked, and neither is a `parent` on an actor or a system: such a diagram opens.
+- An optional text that is empty is otherwise the same as an absent one.
+- A newer `version` is refused with a request to update Cartouche.
+
+## Writing
+
+The same diagram always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out, and so are the type `use-case`, the position of a system that use cases lie in and a stereotype of another type than an actor. Positions are whole numbers. Comments, anchors and `$schema` are not kept.
+
+## JSON
+
+A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 0005](../adr/0005-embeddable-viewer-and-json.md)). The file that is kept stays `*.uml.yaml`; a tool that writes a JSON copy names it `*.uml.json`.
+
+```json
+{
+  "kind": "use-case-diagram",
+  "version": 1,
+  "name": "Shop"
+}
+```
+
+A JSON document has the keys, values and version of the YAML one. It is read with the same checks and written in the fixed form of [the JSON of class diagrams](class-diagram-format.md#json).
