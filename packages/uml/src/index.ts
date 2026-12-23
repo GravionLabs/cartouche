@@ -222,6 +222,7 @@ export {
   ACTIVITY_DIAGRAM_KIND,
   ACTIVITY_DIAGRAM_VERSION,
   ACTIVITY_NODE_TYPES,
+  mayHaveName as mayHaveActivityName,
   type ActivityDiagram,
   type ActivityFlow,
   type ActivityNode,

@@ -12,6 +12,7 @@ import { Selection } from './documents/view-state';
 import type { Draft } from './host/host';
 import { HOST } from './host/host-token';
 import { MemoryHost } from './host/memory-host';
+import { activityDiagramEditor } from './kinds/activity/activity-diagram-editor';
 import { classDiagramEditor } from './kinds/class/class-diagram-editor';
 import { erDiagramEditor } from './kinds/er/er-diagram-editor';
 import { stateDiagramEditor } from './kinds/state/state-diagram-editor';
@@ -102,6 +103,31 @@ transitions:
     trigger: close
 `;
 
+const ACTIVITY_SAMPLE = `kind: activity-diagram
+version: 1
+name: Order
+nodes:
+  - id: start
+    type: initial
+  - id: check
+    name: Check
+  - id: paid
+    type: decision
+    name: Paid?
+  - id: split
+    type: fork
+  - id: done
+    type: final
+flows:
+  - id: begin
+    from: start
+    to: check
+  - id: yes
+    from: paid
+    to: done
+    guard: paid
+`;
+
 async function openEditor(drafts: readonly Draft[] = []) {
   const host = new MemoryHost();
   // Drafts are looked for once, when the editor starts.
@@ -120,7 +146,12 @@ async function openEditor(drafts: readonly Draft[] = []) {
           destroy: () => {},
         }),
       },
-      provideEditorKinds(classDiagramEditor, erDiagramEditor, stateDiagramEditor),
+      provideEditorKinds(
+        classDiagramEditor,
+        erDiagramEditor,
+        stateDiagramEditor,
+        activityDiagramEditor,
+      ),
     ],
   });
   const fixture = TestBed.createComponent(TestingProgram);
@@ -167,7 +198,16 @@ async function openEditor(drafts: readonly Draft[] = []) {
     await settle();
     return opened;
   };
-  return { fixture, element, settle, click, open, openEr, openState, select };
+  const openActivity = async (text = ACTIVITY_SAMPLE): Promise<OpenDocument> => {
+    const { kind } = await activityDiagramEditor.load();
+    const opened = await registry.open(activityDiagramEditor, {
+      model: kind.parse(text).model,
+      name: 'Order',
+    });
+    await settle();
+    return opened;
+  };
+  return { fixture, element, settle, click, open, openEr, openState, openActivity, select };
 }
 
 type Editor = Awaited<ReturnType<typeof openEditor>>;
@@ -461,6 +501,33 @@ const VIEWS: readonly View[] = [
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
       await vi.waitFor(() =>
         expect(document.querySelector('cx-state-canvas .rename')).not.toBeNull(),
+      );
+      await e.settle();
+    },
+  },
+  { name: 'an activity diagram', shown: '.activity-action', show: (e) => e.openActivity() },
+  {
+    name: 'an empty activity diagram',
+    shown: 'cx-activity-canvas .empty-diagram button',
+    show: (e) => e.openActivity('kind: activity-diagram\nversion: 1\nname: Empty\n'),
+  },
+  {
+    name: 'the inspector of a node of an activity diagram',
+    shown: 'cx-activity-inspector cx-inspector-frame',
+    show: async (e) => {
+      await e.openActivity();
+      await e.select('check');
+    },
+  },
+  {
+    name: 'the name of a decision being typed',
+    shown: 'cx-activity-canvas .rename',
+    show: async (e) => {
+      await e.openActivity();
+      await e.select('paid');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-activity-canvas .rename')).not.toBeNull(),
       );
       await e.settle();
     },

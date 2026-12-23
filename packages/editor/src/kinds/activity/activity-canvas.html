@@ -1,0 +1,119 @@
+<cx-canvas
+  #canvas
+  label="Activity diagram"
+  [nodes]="nodes()"
+  [connections]="connections()"
+  [markers]="markers"
+  connectable
+  (connectRequested)="onConnect($event)"
+  (relinked)="onRelinked($event)"
+  (moved)="onMoved($event)"
+  (deleteRequested)="onDelete($event)"
+>
+  <ng-template cxNode [cxNodeOf]="nodes()" let-node>
+    @switch (node.source.type) {
+      @case ('action') {
+        <div
+          class="activity-action"
+          [style.--accent]="node.accent"
+          [style.width.px]="node.width"
+          [style.height.px]="node.height"
+          [style.line-height.px]="card.line"
+          [style.padding]="card.paddingY + 'px 0'"
+          (dblclick)="renameAt($event, node.id)"
+        >
+          @if (renaming() === node.id) {
+            <ng-container *ngTemplateOutlet="field; context: { $implicit: node }" />
+          } @else {
+            <strong class="name">{{ node.name }}</strong>
+          }
+        </div>
+      }
+      @case ('decision') {
+        <div
+          class="activity-decision"
+          [style.--accent]="node.accent"
+          [style.width.px]="node.width"
+          [style.height.px]="node.height"
+          (dblclick)="renameAt($event, node.id)"
+        >
+          <svg
+            [attr.width]="node.width"
+            [attr.height]="node.height"
+            [attr.viewBox]="'0 0 ' + node.width + ' ' + node.height"
+            aria-hidden="true"
+          >
+            <path
+              [attr.d]="
+                'M' +
+                node.width / 2 +
+                ' 0L' +
+                node.width +
+                ' ' +
+                node.height / 2 +
+                'L' +
+                node.width / 2 +
+                ' ' +
+                node.height +
+                'L0 ' +
+                node.height / 2 +
+                'Z'
+              "
+            />
+          </svg>
+          @if (renaming() === node.id) {
+            <div
+              class="decision-field"
+              [style.left.px]="node.nameBox.x"
+              [style.top.px]="node.nameBox.y"
+              [style.width.px]="fieldWidth(node.nameBox)"
+              [style.line-height.px]="card.line"
+            >
+              <ng-container *ngTemplateOutlet="field; context: { $implicit: node }" />
+            </div>
+          } @else if (node.name) {
+            <span
+              class="decision-name"
+              [style.left.px]="node.nameBox.x"
+              [style.top.px]="node.nameBox.y"
+              [style.width.px]="node.nameBox.width"
+              [style.line-height.px]="card.line"
+              >{{ node.name }}</span
+            >
+          }
+        </div>
+      }
+      @default {
+        <div
+          [class]="'activity-' + node.source.type"
+          [style.--accent]="node.accent"
+          [style.width.px]="node.width"
+          [style.height.px]="node.height"
+        ></div>
+      }
+    }
+  </ng-template>
+</cx-canvas>
+<ng-template #field let-node>
+  <textarea
+    #nameField
+    class="rename"
+    aria-label="Name"
+    [rows]="node.name.split('\n').length"
+    [value]="node.name"
+    (keydown)="onRenameKey($event, node.id)"
+    (blur)="rename(node.id, nameField.value)"
+    data-preview="cxpreview"
+    (cxpreview)="previewRename(node.id, nameField.value)"
+    (pointerdown)="$event.stopPropagation()"
+    (mousedown)="$event.stopPropagation()"
+    (dblclick)="$event.stopPropagation()"
+  ></textarea>
+</ng-template>
+<p class="announcement" role="status">{{ announcement() }}</p>
+@if (empty()) {
+  <div class="empty-diagram">
+    <p>This activity diagram is empty.</p>
+    <button hx-button type="button" (click)="addAction()">Add action</button>
+  </div>
+}

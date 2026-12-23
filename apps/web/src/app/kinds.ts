@@ -1,4 +1,5 @@
 import {
+  activityDiagramEditor,
   classDiagramEditor,
   type DiagramEditorKind,
   erDiagramEditor,
@@ -22,4 +23,5 @@ export const kinds = [
   withCanvasStyles(sequenceEditor),
   withCanvasStyles(erDiagramEditor),
   withCanvasStyles(stateDiagramEditor),
+  withCanvasStyles(activityDiagramEditor),
 ];

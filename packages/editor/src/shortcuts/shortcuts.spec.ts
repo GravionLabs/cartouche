@@ -9,6 +9,7 @@ import {
   shortcutById,
   shortcutOf,
 } from './shortcuts';
+import { ACTIVITY_SHORTCUTS } from '../kinds/activity/activity-shortcuts';
 import { CLASS_SHORTCUTS } from '../kinds/class/class-shortcuts';
 import { ER_SHORTCUTS } from '../kinds/er/er-shortcuts';
 import { STATE_SHORTCUTS } from '../kinds/state/state-shortcuts';
@@ -181,6 +182,7 @@ describe('the list of shortcuts', () => {
       ['Entity-relationship', ER_SHORTCUTS],
       ['Sequence', SEQUENCE_SHORTCUTS],
       ['State', STATE_SHORTCUTS],
+      ['Activity', ACTIVITY_SHORTCUTS],
     ] as const;
     expect(rows).toEqual(
       SHORTCUT_GROUPS.flatMap((title) =>
