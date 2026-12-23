@@ -1,6 +1,13 @@
 // Large diagrams for the benchmarks and their tests, the same on every run.
 
 import {
+  USE_CASE_DIAGRAM_KIND,
+  USE_CASE_DIAGRAM_VERSION,
+  type UseCaseDiagram,
+  type UseCaseElement,
+  type UseCaseRelation,
+} from '../use-case/model';
+import {
   CLASS_DIAGRAM_KIND,
   CLASS_DIAGRAM_VERSION,
   type Class,
@@ -330,6 +337,51 @@ export function largeComponentDiagram(count: number, seed = 1): ComponentDiagram
     kind: COMPONENT_DIAGRAM_KIND,
     version: COMPONENT_DIAGRAM_VERSION,
     name: `Large component diagram (${count} elements)`,
+    elements,
+    relations,
+  };
+}
+
+/**
+ * Blocks of ten elements: a system with six use cases, a use case outside of it and two actors. 1.3 relations per element: two of three are associations of an actor
+ * with a use case, the others lead between use cases, every fifth is a generalization.
+ */
+export function largeUseCaseDiagram(count: number, seed = 1): UseCaseDiagram {
+  const random = seededRandom(seed);
+  const idOf = (i: number) => `element-${i + 1}`;
+
+  const elements: UseCaseElement[] = Array.from({ length: count }, (_, i): UseCaseElement => {
+    const at = i % 10;
+    const id = idOf(i);
+    if (at === 0) return { id, type: 'system', name: `System${i + 1}` };
+    if (at >= 8) return { id, type: 'actor', name: `Actor${i + 1}` };
+    return {
+      id,
+      type: 'use-case',
+      name: `Do the thing number ${i + 1}`,
+      ...(at < 7 ? { parent: idOf(i - at) } : {}),
+    };
+  });
+  const useCases = elements.filter(({ type }) => type === 'use-case');
+  const actors = elements.filter(({ type }) => type === 'actor');
+  const any = (list: readonly UseCaseElement[]) => list[random(list.length)]!.id;
+  const relations: UseCaseRelation[] = Array.from(
+    { length: useCases.length > 0 ? Math.round(count * 1.3) : 0 },
+    (_, i): UseCaseRelation => {
+      const id = `relation-${i + 1}`;
+      const label = i % 4 === 0 ? { label: `step ${i + 1}` } : {};
+      if (actors.length > 0 && i % 3 !== 0) {
+        return { id, kind: 'association', from: any(actors), to: any(useCases), ...label };
+      }
+      const kind = (['include', 'extend', 'include', 'extend', 'generalization'] as const)[i % 5]!;
+      return { id, kind, from: any(useCases), to: any(useCases), ...label };
+    },
+  );
+
+  return {
+    kind: USE_CASE_DIAGRAM_KIND,
+    version: USE_CASE_DIAGRAM_VERSION,
+    name: `Large use case diagram (${count} elements)`,
     elements,
     relations,
   };

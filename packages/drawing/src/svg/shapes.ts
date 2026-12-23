@@ -50,3 +50,6 @@ export function socket(center: Point, radius: number, side: Side, stroke: string
   const [fromX, fromY, toX, toY] = ends;
   return `<path d="M${num(fromX)} ${num(fromY)}A${radius} ${radius} 0 0 1 ${num(toX)} ${num(toY)}" fill="none" stroke="${stroke}" stroke-width="1.5"/>`;
 }
+
+/** The stick figure of an actor, around its center, 16 wide and 24 high; for a `<path>` without fill. */
+export const ACTOR_FIGURE = 'M-4 -8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M0 -4V4M-8 -1H8M-7 12L0 4L7 12';

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="374" viewBox="-24 -58 768 374" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Placed</title>
+<desc id="desc">2 actors, 3 use cases and 7 relations in 1 system. In Site: Configure, Browse and Search. Administrator takes part in Configure and Browse. Guest takes part in Browse. Browse includes Search. Search is associated with Search. Administrator is a special case of Guest.</desc>
+<defs>
+<marker id="use-case-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#98989f" stroke-width="1.5"/></marker>
+<marker id="use-case-triangle" viewBox="0 0 16 14" refX="15" refY="7" markerWidth="16" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L15 7 L1 13 Z" fill="#1b1b1f" stroke="#98989f" stroke-width="1.5"/></marker>
+</defs>
+<rect x="-24" y="-58" width="768" height="374" fill="#1b1b1f"/>
+<g><rect x="280" y="-34" width="400" height="326" rx="6" fill="#98989f" fill-opacity="0.06" stroke="#2e2e32" stroke-width="1.5"/><text x="480" y="-17" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Site</text></g>
+<path d="M72 26.1 L322.5 58.5" fill="none" stroke="#98989f" stroke-width="1.5"/>
+<path d="M212 130.1 L343.7 205.3" fill="none" stroke="#98989f" stroke-width="1.5"/>
+<path d="M408.6 203.1 L551.4 88.9" fill="none" stroke="#98989f" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#use-case-arrow)"/>
+<path d="M636.6 57.3 L664 57.3 Q672 57.3 672 49.3 L672 16 Q672 8 664 8 L608 8 Q600 8 600 16 L600 41.5" fill="none" stroke="#98989f" stroke-width="1.5"/>
+<path d="M72 24.5 L356.7 202" fill="none" stroke="#98989f" stroke-width="1.5"/>
+<path d="M72 43.4 L336.3 208.2" fill="none" stroke="#98989f" stroke-width="1.5"/>
+<path d="M72 35.1 L180 109.9" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#use-case-triangle)"/>
+<g><path transform="translate(56 24) scale(2)" d="M-4 -8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M0 -4V4M-8 -1H8M-7 12L0 4L7 12" fill="none" stroke="#98989f" stroke-width="0.75"/><rect x="4" y="48" width="104" height="18" fill="#1b1b1f"/><text x="56" y="57" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Administrator</text></g>
+<g><path transform="translate(196 121) scale(2)" d="M-4 -8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M0 -4V4M-8 -1H8M-7 12L0 4L7 12" fill="none" stroke="#98989f" stroke-width="0.75"/><rect x="176" y="145" width="40" height="18" fill="#1b1b1f"/><text x="196" y="154" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Guest</text></g>
+<g><ellipse cx="380" cy="66" rx="60" ry="26" fill="#202127" stroke="#98989f" stroke-width="1.5"/><text x="380" y="66" font-size="13" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Configure</text></g>
+<g><ellipse cx="380" cy="226" rx="60" ry="26" fill="#202127" stroke="#98989f" stroke-width="1.5"/><text x="380" y="226" font-size="13" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Browse</text></g>
+<g><ellipse cx="580" cy="66" rx="60" ry="26" fill="#202127" stroke="#98989f" stroke-width="1.5"/><text x="580" y="66" font-size="13" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Search</text></g>
+<g><rect x="444" y="137" width="72" height="18" rx="4" fill="#1b1b1f"/><text x="480" y="146" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">«include»</text></g>
+<g><rect x="680" y="36.2" width="40" height="18" rx="4" fill="#1b1b1f"/><text x="700" y="45.2" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">again</text></g>
+<g><rect x="194.3" y="75.3" width="40" height="18" rx="4" fill="#1b1b1f"/><text x="214.3" y="84.3" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">looks</text></g>
+<g><rect x="114.1" y="112.6" width="48" height="18" rx="4" fill="#1b1b1f"/><text x="138.1" y="121.6" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">checks</text></g>
+</svg>

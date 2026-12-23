@@ -9,3 +9,18 @@ export function parentsOfUseCases(elements: readonly UseCaseElement[]): Readonly
     elements.flatMap(({ type, parent }) => (type === 'use-case' && parent ? [parent] : [])),
   );
 }
+
+/**
+ * The elements with a `parent` only where it is one that the format means: of a use case, and the id
+ * of a system. Such a diagram may say otherwise and still be opened.
+ */
+export function inSystems(elements: readonly UseCaseElement[]): readonly UseCaseElement[] {
+  const systems = new Set(elements.filter((e) => e.type === 'system').map((e) => e.id));
+  return elements.map((element) => {
+    const { parent, ...rest } = element;
+    if (parent === undefined || (element.type === 'use-case' && systems.has(parent))) {
+      return element;
+    }
+    return rest;
+  });
+}

@@ -1,6 +1,6 @@
 # Format of use case diagrams, version 1
 
-No program opens these diagrams yet. Model, reader and writer are in `packages/uml/src/use-case/`.
+No program opens these diagrams yet. Model, reader, writer, layout and drawing are in `packages/uml/src/use-case/`.
 
 A use case diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows what the users of a system do with it ([ADR 0012](../adr/0012-use-case-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [use-case-diagram.schema.json](use-case-diagram.schema.json) describes the same fields for editors.
 
@@ -117,6 +117,10 @@ There are no extension points, packages or multiplicities.
 | `include` | the use case that includes | the included one |
 | `extend` | the extending use case | the extended one |
 | `generalization` | the special element | the general one |
+
+## Picture
+
+A diagram without `direction` goes to the right. A system encloses its use cases. An actor without a `position` stands outside of all systems and use cases, beside those it takes part in, on the side where its lines cross the fewest use cases. An actor is a stick figure with «stereotype» and name below, a use case an ellipse, a system a frame with its name at the top. Relations are straight lines from outline to outline: `include` and `extend` dashed with an open arrow and their keyword, `generalization` with a hollow triangle at the general element.
 
 ## Reading
 

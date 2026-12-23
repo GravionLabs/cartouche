@@ -1,4 +1,5 @@
 import {
+  ACTOR_FIGURE,
   textSize,
   alternativeText,
   svgDocument,
@@ -83,7 +84,7 @@ export const SEQUENCE_MESSAGE_STYLES: Readonly<
 /** The symbol above the name, around its center, 24 high. A `participant` is only its name. */
 export const PARTICIPANT_ICONS: Readonly<Record<Exclude<ParticipantKind, 'participant'>, string>> =
   {
-    actor: 'M-4 -8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M0 -4V4M-8 -1H8M-7 12L0 4L7 12',
+    actor: ACTOR_FIGURE,
     boundary: 'M-14 -10V10M-14 0H-6M-6 0a10 10 0 1 0 20 0a10 10 0 1 0 -20 0',
     control: 'M-10 2a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M5 -12L-1 -8L5 -4',
     entity: 'M-10 -1a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M-10 11H10',

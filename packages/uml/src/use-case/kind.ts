@@ -1,17 +1,19 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { layoutUseCaseDiagram, type UseCaseDiagramLayout } from './layout';
 import { USE_CASE_DIAGRAM_KIND, USE_CASE_DIAGRAM_VERSION, type UseCaseDiagram } from './model';
 import { parseUseCaseDiagram } from './parse';
 import { serializeUseCaseDiagram, serializeUseCaseDiagramJson } from './serialize';
+import { renderUseCaseDiagramSvg } from './svg';
 
 const LISTS = ['elements', 'relations'] as const;
 
 /**
- * What use case diagrams offer of their kind so far. Validation, layout and drawing are missing, so no
- * program can register it yet.
+ * What use case diagrams offer of their kind so far. Validation is missing, so no program can register
+ * it yet.
  */
 export const useCaseDiagramKind: Omit<
-  DiagramKind<UseCaseDiagram>,
-  'validate' | 'layout' | 'svg'
+  DiagramKind<UseCaseDiagram, UseCaseDiagramLayout>,
+  'validate'
 > = {
   id: USE_CASE_DIAGRAM_KIND,
   label: 'use case diagram',
@@ -26,6 +28,8 @@ export const useCaseDiagramKind: Omit<
   }),
   parse: (text) => ({ model: parseUseCaseDiagram(text), notes: [] }),
   serialize: serializeUseCaseDiagram,
+  layout: layoutUseCaseDiagram,
+  svg: renderUseCaseDiagramSvg,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {

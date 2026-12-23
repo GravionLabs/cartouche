@@ -339,3 +339,11 @@ export {
 } from './use-case/model';
 export { parseUseCaseDiagram } from './use-case/parse';
 export { serializeUseCaseDiagram, serializeUseCaseDiagramJson } from './use-case/serialize';
+export { layoutUseCaseDiagram, SYSTEM_PADDING, type UseCaseDiagramLayout } from './use-case/layout';
+export {
+  drawUseCaseRelations,
+  type UseCaseRelationDrawing,
+  type UseCaseText,
+} from './use-case/relations';
+export { renderUseCaseDiagramSvg } from './use-case/svg';
+export { actorFigure, actorTexts, USE_CASE_CARD, useCaseLines, useCaseSize } from './use-case/size';
