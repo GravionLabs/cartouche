@@ -4,6 +4,7 @@ import {
   computed,
   DOCUMENT,
   inject,
+  signal,
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
@@ -26,6 +27,7 @@ import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
 import type {
   CanvasConnection,
+  CanvasDrag,
   CanvasGroup,
   CanvasMove,
   CanvasNode,
@@ -35,9 +37,15 @@ import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { announcer } from '../diagram-keys';
+import { droppedElements, markedTarget } from '../nested-changes';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
-import { addNewElement, moveElements, removeElements, renameElement } from './component-changes';
+import {
+  addNewElement,
+  COMPONENT_NESTING,
+  removeElements,
+  renameElement,
+} from './component-changes';
 import { elementName, RELATION_TEXTS, TYPE_TEXTS } from './component-texts';
 
 type Side = 'top' | 'right' | 'bottom' | 'left';
@@ -74,7 +82,7 @@ interface ElementGroup extends CanvasGroup, Content {
 
 /**
  * The canvas of a component diagram: components, packages and interfaces, those with others inside
- * as groups. Relations are shown, selected and deleted.
+ * as groups, into and out of which elements are dragged. Relations are shown, selected and deleted.
  */
 @Component({
   selector: 'cx-component-canvas',
@@ -102,6 +110,9 @@ export class ComponentCanvas {
   private readonly canvas = viewChild.required(Canvas);
 
   protected readonly card = COMPONENT_CARD;
+
+  /** The element that would take what is being dragged, which is marked. */
+  protected readonly target = signal<string | undefined>(undefined);
 
   /** What a screen reader is told; the canvas says itself what is selected and connected. */
   private readonly spoken = announcer();
@@ -241,8 +252,22 @@ export class ComponentCanvas {
     return this.store.model().elements.find((e) => e.id === id);
   }
 
+  protected onDraggedOver(drag: CanvasDrag | undefined): void {
+    this.target.set(
+      drag && !this.store.locked()
+        ? markedTarget(COMPONENT_NESTING, this.store.model(), drag)
+        : undefined,
+    );
+  }
+
   protected onMoved(moves: readonly CanvasMove[]): void {
-    this.store.apply((model) => moveElements(model, moves));
+    let message: string | undefined;
+    this.store.apply((model) => {
+      const dropped = droppedElements(COMPONENT_NESTING, model, moves);
+      message = dropped.message;
+      return dropped.diagram;
+    });
+    if (message && !this.store.locked()) this.spoken.announce(message);
   }
 
   protected onDelete(ids: readonly string[]): void {

@@ -599,6 +599,14 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the inspector of several components, to put them into another',
+    shown: 'cx-component-inspector [name=parent]',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('cart', 'web');
+    },
+  },
+  {
     name: 'the name of a component being typed',
     shown: 'cx-component-canvas .rename',
     show: async (e) => {

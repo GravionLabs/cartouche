@@ -227,6 +227,70 @@ describe('component diagram editor', () => {
     expect(model(document)).toEqual(parseComponentDiagram(SAMPLE));
   });
 
+  it('marks the element that would take what is dragged, and drops into it as one step', async () => {
+    const document = await open();
+    const before = model(document);
+    const { x, y, width, height } = layout(document).get('empty')!;
+    const at = { x: x + width / 2, y: y + height / 2 };
+    const marked = () =>
+      [...element.querySelectorAll('.drop-target .name')].map((e) => e.textContent);
+
+    // A package goes into no component.
+    const cart = layout(document).get('cart')!;
+    canvas().draggedOver.emit({ ids: ['empty'], at: { x: cart.x + 5, y: cart.y + 5 } });
+    await settle();
+    expect(marked()).not.toContain('Cart');
+
+    canvas().draggedOver.emit({ ids: ['api'], at });
+    await settle();
+    expect(marked()).toEqual(['Empty']);
+    canvas().draggedOver.emit(undefined);
+    await settle();
+    expect(marked()).toEqual([]);
+
+    canvas().moved.emit([{ id: 'api', position: { x: x + 10, y: y + 30 }, at }]);
+    await settle();
+    expect(elementOf(document, 'api')?.parent).toBe('empty');
+    expect(model(document).relations).toHaveLength(3);
+    expect(element.querySelector('cx-component-canvas .announcement')!.textContent).toBe(
+      'Orders API moved into Empty',
+    );
+    document.store.undo();
+    expect(model(document)).toBe(before);
+  });
+
+  it('puts elements into others and out again from the inspector', async () => {
+    const document = await open();
+    const list = () =>
+      element.querySelector<HTMLSelectElement>('cx-component-inspector [name=parent]')!;
+    const options = () => [...list().options].map((o) => o.textContent!.trim());
+    const said = () => element.querySelector('cx-component-inspector .announcement')!.textContent;
+
+    // A package goes only into a package.
+    await select(document, 'empty');
+    expect(options()).toEqual(['None', 'Shop']);
+
+    await select(document, 'cart');
+    expect(options()).toEqual(['None', 'Shop', 'Web', 'Orders', 'Empty']);
+    expect(list().value).toBe('orders');
+    list().value = 'empty';
+    list().dispatchEvent(new Event('change'));
+    await settle();
+    expect(elementOf(document, 'cart')?.parent).toBe('empty');
+    expect(said()).toBe('Cart moved into Empty');
+
+    await select(document, 'cart', 'web');
+    expect(options()).toEqual(['Different parents', 'No parent', 'Shop', 'Orders', 'Empty']);
+    list().value = '';
+    await click('[data-action=move-into]');
+    expect(['cart', 'web'].map((id) => elementOf(document, id)?.parent)).toEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(said()).toBe('Web and Cart moved out of Shop and Empty');
+    expect(model(document).relations).toHaveLength(3);
+  });
+
   it('renames an element in place, also one with others inside', async () => {
     const document = await open();
     for (const [id, label] of [
