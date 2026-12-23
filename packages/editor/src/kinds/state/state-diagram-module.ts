@@ -15,9 +15,9 @@ import { StateCanvas } from './state-canvas';
 import {
   addNewState,
   alignStates,
+  arrangeable,
   distributeStates,
   isArranged,
-  placeable,
   removeElements,
   setDirection,
   setSpacing,
@@ -58,7 +58,7 @@ export const stateDiagramModule: DiagramEditorModule<StateDiagram> = {
     const selection = inject(Selection);
     /** How many selected states can be arranged; none while the document is locked. */
     const selected = computed(() =>
-      store.locked() ? 0 : placeable(store.model(), selection.ids()).length,
+      store.locked() ? 0 : arrangeable(store.model(), selection.ids()).length,
     );
     return {
       arrange: {

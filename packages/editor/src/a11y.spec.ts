@@ -398,6 +398,18 @@ const VIEWS: readonly View[] = [
       await e.settle();
     },
   },
+  {
+    name: 'the name of a state added with N',
+    shown: 'cx-state-canvas .rename',
+    show: async (e) => {
+      await e.openState();
+      await e.select('done');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', cancelable: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-state-canvas .rename')).not.toBeNull(),
+      );
+    },
+  },
   { name: 'a state diagram', shown: '.state-card', show: (e) => e.openState() },
   {
     name: 'an empty state diagram',
@@ -418,6 +430,26 @@ const VIEWS: readonly View[] = [
     show: async (e) => {
       await e.openState();
       await e.select('draft', 'done');
+    },
+  },
+  {
+    name: 'the inspector of a transition',
+    shown: 'cx-state-inspector [name=line]',
+    show: async (e) => {
+      await e.openState();
+      await e.select('close');
+    },
+  },
+  {
+    name: 'the inspector with a line of a transition that cannot be read',
+    shown: 'cx-state-inspector [role=alert]',
+    show: async (e) => {
+      await e.openState();
+      await e.select('close');
+      const field = e.element.querySelector<HTMLInputElement>('[name=line]')!;
+      field.value = 'close [';
+      field.dispatchEvent(new Event('change'));
+      await e.settle();
     },
   },
   {

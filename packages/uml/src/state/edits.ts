@@ -99,6 +99,13 @@ export function setStateParent(
   return withoutPositionsOfParents({ ...diagram, states }, parent);
 }
 
+/** The states that `setStateParent` accepts as the parent of the state, in their order. */
+export function allowedStateParents(diagram: StateDiagram, id: string): readonly State[] {
+  if (!diagram.states.some((s) => s.id === id)) return [];
+  const inside = withStatesInside(diagram, id);
+  return diagram.states.filter((s) => s.type === 'state' && !inside.has(s.id));
+}
+
 /** Removes the state, those in it, and the transitions of them all. */
 export function removeState(diagram: StateDiagram, id: string): StateDiagram {
   if (!diagram.states.some((s) => s.id === id)) return diagram;

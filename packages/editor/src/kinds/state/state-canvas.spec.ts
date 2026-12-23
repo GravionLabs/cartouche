@@ -410,6 +410,13 @@ ${second}`),
       element.querySelector<HTMLSelectElement>('cx-state-inspector [name=parent]')!.value = value;
       await click('[data-action=move-into]');
     };
+    /** One state has a list that applies what is chosen. */
+    const pick = async (value: string) => {
+      const list = element.querySelector<HTMLSelectElement>('cx-state-inspector [name=parent]')!;
+      list.value = value;
+      list.dispatchEvent(new Event('change'));
+      await settle();
+    };
     const options = () =>
       [...element.querySelectorAll('cx-state-inspector [name=parent] option')].map((o) =>
         o.textContent!.trim(),
@@ -418,13 +425,13 @@ ${second}`),
 
     // Nothing can take it, and it lies in nothing.
     await select(document, 'open');
-    expect(options()).toEqual([]);
+    expect(options()).toEqual(['None']);
     await select(document, 'ready');
-    expect(options()).toEqual(['No state', 'Open', 'Draft']);
-    await choose('draft');
+    expect(options()).toEqual(['None', 'Open', 'Draft']);
+    await pick('draft');
     expect(state(document, 'ready')!.parent).toBe('draft');
     expect(said()).toBe('Ready moved into Draft');
-    await choose('');
+    await pick('');
     expect(state(document, 'ready')!.parent).toBeUndefined();
     expect(said()).toBe('Ready moved out of Draft');
     document.store.undo();

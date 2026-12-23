@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-22
 - Issues: #11, #2, #1
-- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Proposed): JSON as a second form for exchange; [ADR 0006](0006-entity-relationship-diagrams.md) (Proposed): the file name of entity-relationship diagrams; [ADR 0008](0008-additions-to-version-1.md) (Proposed): additions to version 1; [ADR 0009](0009-state-diagrams.md) (Proposed): a third UML kind, state diagrams
+- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Proposed): JSON as a second form for exchange; [ADR 0006](0006-entity-relationship-diagrams.md) (Proposed): the file name of entity-relationship diagrams; [ADR 0008](0008-additions-to-version-1.md) (Proposed): additions to version 1; [ADR 0009](0009-state-diagrams.md) (Proposed): a third UML kind, state diagrams; [ADR 0010](0010-activity-diagrams.md) (Proposed): a fourth UML kind, activity diagrams
 
 ## Context
 

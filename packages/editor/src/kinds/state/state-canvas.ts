@@ -40,9 +40,11 @@ import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
 import { accentOf } from '../accent';
-import { announcer } from '../diagram-keys';
+import { DiagramClipboard } from '../diagram-clipboard';
+import { announcer, onDiagramKeys } from '../diagram-keys';
 import {
   addNewState,
+  addStateBeside,
   changingParent,
   dropElements,
   dropTarget,
@@ -53,6 +55,8 @@ import {
   removeElements,
   renameState,
 } from './state-changes';
+import { copyText, duplicate, pasteText } from './state-clipboard';
+import { ADD_BESIDE, DUPLICATE } from './state-shortcuts';
 import { stateName } from './state-texts';
 
 /** What a card and the frame of a state with others inside show. */
@@ -87,7 +91,12 @@ const RENAME = shortcutById('rename')!;
   // The styles reach the elements f-flow draws; every rule starts with `cx-state-canvas`.
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown)': 'onKey($event)' },
+  host: {
+    '(document:keydown)': 'onKey($event)',
+    '(document:copy)': 'clipboard.onCopy($event)',
+    '(document:cut)': 'clipboard.onCut($event)',
+    '(document:paste)': 'clipboard.onPaste($event)',
+  },
 })
 export class StateCanvas {
   private readonly store = inject<DocumentStore<StateDiagram>>(DocumentStore);
@@ -108,7 +117,15 @@ export class StateCanvas {
   private readonly spoken = announcer();
   protected readonly announcement = this.spoken.announcement;
 
+  /** The model right after a state was added by key: its name then belongs to the same step. */
+  private added: StateDiagram | undefined;
+
   constructor() {
+    onDiagramKeys(
+      [ADD_BESIDE],
+      () => this.canvas().connecting(),
+      () => this.addBeside(),
+    );
     effect(() => {
       const field = this.nameField()?.nativeElement;
       // The canvas has brought it into view; the browser would scroll the drawing area instead.
@@ -208,7 +225,54 @@ export class StateCanvas {
 
   protected readonly empty = computed(() => this.store.model().states.length === 0);
 
+  protected readonly clipboard = new DiagramClipboard({
+    document: inject(DOCUMENT),
+    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    locked: () => this.store.locked(),
+    busy: () => this.canvas().connecting(),
+    copy: () => copyText(this.store.model(), this.selection.ids()),
+    cut: ({ ids }) => {
+      this.store.apply((model) => removeElements(model, ids));
+      this.selection.clear();
+    },
+    paste: (text) => pasteText(this.store, text, this.canvas().viewMiddle()),
+    duplicate: () => {
+      this.added = undefined;
+      return duplicate(this.store, this.selection.ids());
+    },
+    show: ({ ids, area }) => {
+      this.selection.set(ids);
+      this.canvas().revealWhenDrawn(area, true);
+    },
+    announce: (message) => this.announce(message),
+  });
+
   protected onKey(event: KeyboardEvent): void {
+    this.startRename(event);
+    this.clipboard.onDuplicate(event, DUPLICATE);
+  }
+
+  private addBeside(): void {
+    const [selected, ...more] = this.selection.ids();
+    const beside = selected === undefined ? undefined : this.stateOf(selected);
+    if (!beside || more.length > 0) return;
+    let id: string | undefined;
+    this.store.apply((model) => {
+      const result = addStateBeside(model, beside.id);
+      id = result.id;
+      return result.diagram;
+    });
+    if (id === undefined) return;
+    this.added = this.store.model();
+    this.selection.set([id]);
+    this.canvas().revealWhenDrawn(this.layout().elements.get(id)!);
+    // Only then the field: the flow sorts a new card among the others, which takes its focus.
+    this.canvas().afterSorted(() => this.renaming.set(id));
+    const name = this.nameOf(id);
+    this.announce(`${name} added beside ${stateName(beside)}. Type its name, then press Enter.`);
+  }
+
+  private startRename(event: KeyboardEvent): void {
     const shortcut = shortcutOf(event, [RENAME]);
     if (!shortcut || !mayRun(event, shortcut, this.document)) return;
     const [id, ...more] = this.selection.ids();
@@ -262,6 +326,7 @@ export class StateCanvas {
     if (event.key === 'Enter') this.rename(id, field.value);
     else {
       this.renaming.set(undefined);
+      this.added = undefined;
       this.announce(`Name kept: ${this.nameOf(id)}`);
     }
     back?.focus({ preventScroll: true });
@@ -275,7 +340,11 @@ export class StateCanvas {
   protected rename(id: string, name: string): void {
     if (this.renaming() !== id) return;
     this.renaming.set(undefined);
-    this.store.apply((model) => renameState(model, id, name));
+    const change = (model: StateDiagram) => renameState(model, id, name);
+    // Only while nothing else has happened since the state was added.
+    if (this.added === this.store.model()) this.store.amend(change);
+    else this.store.apply(change);
+    this.added = undefined;
     this.announce(`Named ${this.nameOf(id)}`);
   }
 
