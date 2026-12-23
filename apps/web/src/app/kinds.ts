@@ -2,6 +2,7 @@ import {
   classDiagramEditor,
   type DiagramEditorKind,
   erDiagramEditor,
+  stateDiagramEditor,
 } from '@gravionlabs/cartouche-editor';
 import { sequenceEditor } from '@gravionlabs/cartouche-editor/kinds/sequence';
 import { loadStylesheet } from './load-stylesheet';
@@ -20,4 +21,5 @@ export const kinds = [
   withCanvasStyles(classDiagramEditor),
   withCanvasStyles(sequenceEditor),
   withCanvasStyles(erDiagramEditor),
+  withCanvasStyles(stateDiagramEditor),
 ];

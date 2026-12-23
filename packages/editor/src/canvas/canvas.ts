@@ -228,9 +228,15 @@ export class Canvas implements OnDestroy {
     }),
   );
 
+  /** What lines can end at. */
+  private readonly ends = computed(() => [
+    ...this.nodes(),
+    ...this.groups().filter((group) => group.headHeight !== undefined),
+  ]);
+
   /** The ends of the lines at each node, from its top left corner. */
   protected readonly anchors = computed(() => {
-    const nodes = new Map(this.nodes().map((node) => [node.id, node]));
+    const nodes = new Map(this.ends().map((node) => [node.id, node]));
     const anchors = new Map<string, Anchor[]>();
     for (const { id, sourceId, targetId, path } of this.connections()) {
       if (!path) continue;
@@ -882,7 +888,7 @@ export class Canvas implements OnDestroy {
       this.anchors()
         .get(id)
         ?.some((anchor) => anchor.id === connectorId);
-    return this.nodes().find(({ id }) => holds(id))?.id;
+    return this.ends().find(({ id }) => holds(id))?.id;
   }
 
   protected dotId(id: string): string {

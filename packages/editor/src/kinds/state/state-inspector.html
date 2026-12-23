@@ -1,0 +1,50 @@
+@for (id of key(); track id) {
+  @let now = shown();
+  @switch (now.type) {
+    @case ('state') {
+      @let s = now.element;
+      <cx-inspector-frame
+        [icon]="icons.state"
+        [kind]="types[s.type]"
+        [name]="stateName(s)"
+        closable
+        [deleteLabel]="'Delete ' + types[s.type].toLowerCase()"
+        (closed)="close()"
+        (deleted)="remove()"
+      >
+        <cx-inspector-section title="Details">
+          <label class="field">
+            <span>Name</span>
+            <input #name name="name" [value]="s.name ?? ''" (change)="setName(s.id, name)" />
+          </label>
+        </cx-inspector-section>
+      </cx-inspector-frame>
+    }
+    @case ('transition') {
+      @let t = now.element;
+      <cx-inspector-frame
+        [icon]="icons.transition"
+        kind="Transition"
+        [name]="nameOf(t.from) + ' → ' + nameOf(t.to)"
+        closable
+        deleteLabel="Delete transition"
+        (closed)="close()"
+        (deleted)="remove()"
+      />
+    }
+    @case ('several') {
+      <cx-inspector-frame
+        [icon]="icons.several"
+        kind="Selection"
+        [name]="now.count + ' elements'"
+        closable
+        deleteLabel="Delete selection"
+        (closed)="close()"
+        (deleted)="remove()"
+      />
+    }
+    @case ('diagram') {
+      <cx-inspector-frame [icon]="icons.diagram" kind="Diagram" [name]="now.name" />
+    }
+  }
+}

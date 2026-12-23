@@ -119,6 +119,39 @@
         @if (groupTemplate(); as content) {
           <ng-container *ngTemplateOutlet="content.template; context: { $implicit: group }" />
         }
+        @if (group.headHeight !== undefined) {
+          <!-- Not the group itself: f-flow would take it before the nodes inside. -->
+          <span
+            class="cx-group-end"
+            fConnector
+            fConnectorType="source-target"
+            [fConnectorId]="group.id"
+            [style.height.px]="group.headHeight"
+            aria-hidden="true"
+          ></span>
+        }
+        @for (anchor of anchors().get(group.id); track anchor.id) {
+          <!-- As those of a node. -->
+          <span
+            class="cx-anchor"
+            fConnector
+            fConnectorDisabled
+            [fConnectorType]="anchor.type"
+            [fConnectorId]="anchor.id"
+            [style.left.px]="anchor.x"
+            [style.top.px]="anchor.y"
+            aria-hidden="true"
+          ></span>
+        }
+        @if (connectable() && group.headHeight !== undefined) {
+          <span
+            class="cx-dot"
+            fConnector
+            fConnectorType="source"
+            [fConnectorId]="dotId(group.id)"
+            aria-hidden="true"
+          ></span>
+        }
       </div>
     }
     <!-- One loop each: f-canvas only takes a node that is the only root of its block. -->
