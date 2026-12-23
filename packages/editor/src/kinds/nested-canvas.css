@@ -62,7 +62,10 @@
 
 /* Would take what is being dragged. The class twice, to replace the outlines of a kind for a
    hovered and a selected element. */
-:is(cx-state-canvas, cx-component-canvas) .f-flow :is(.f-node, .f-group) .drop-target.drop-target {
+:is(cx-state-canvas, cx-component-canvas, cx-use-case-canvas)
+  .f-flow
+  :is(.f-node, .f-group)
+  .drop-target.drop-target {
   outline: 2px dashed var(--cx-card-focus-color, var(--h-primary-color));
   outline-offset: 3px;
 }

@@ -7,35 +7,63 @@ import {
   changeUseCaseRelation,
   inSystems,
   layoutUseCaseDiagram,
+  mayLieInUseCaseDiagram,
+  moveUseCaseElement,
   removeUseCaseElement,
   removeUseCaseRelation,
   setUseCaseDirection,
+  setUseCaseParent,
   setUseCaseSpacing,
+  SYSTEM_PADDING,
   USE_CASE_RELATION_KINDS,
   type UseCaseDiagram,
   type UseCaseElement,
   type UseCaseElementType,
   type UseCaseRelationKind,
+  useCaseSize,
 } from '@gravionlabs/cartouche-uml';
 import type { Direction, Spacing } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
-import { movedElements } from '../nested-changes';
+import { movedInDiagram, type NestedKind } from '../nested-changes';
 import { elementName, TYPE_TEXTS } from './use-case-texts';
 
+/**
+ * How systems hold use cases. The elements are as they are drawn: a `parent` the format does not
+ * mean puts nothing anywhere, and stays in the file.
+ */
+export const USE_CASE_NESTING: NestedKind<UseCaseDiagram, UseCaseElement> = {
+  elements: ({ elements }) => inSystems(elements),
+  withElements: withPositions,
+  rects: (diagram) => layoutUseCaseDiagram(diagram).elements,
+  spacing: ({ spacing }) => spacing,
+  mayHold: (parent, element) => mayLieInUseCaseDiagram(element.type, parent.type),
+  setParent: setUseCaseParent,
+  move: (diagram, id, by) => moveUseCaseElement(diagram, id, by),
+  firstPlace: (parent) => ({
+    x: SYSTEM_PADDING,
+    y: useCaseSize(parent, true).height + SYSTEM_PADDING,
+  }),
+  nameOf: elementName,
+};
+
+/** Takes over the positions; the diagram itself when none differs. */
+function withPositions(diagram: UseCaseDiagram, placed: readonly UseCaseElement[]): UseCaseDiagram {
+  let differs = false;
+  const elements = diagram.elements.map((element, i) => {
+    const { position } = placed[i]!;
+    const was = element.position;
+    if (!position || (was && was.x === position.x && was.y === position.y)) return element;
+    differs = true;
+    return { ...element, position };
+  });
+  return differs ? { ...diagram, elements } : diagram;
+}
+
 /** Stores where elements were moved to, a system with the use cases in it. */
-export function moveElements(
+export const moveElements = (
   diagram: UseCaseDiagram,
   moves: readonly CanvasMove[],
-): UseCaseDiagram {
-  // What lies where is as it is drawn; a `parent` the format does not mean stays in the file.
-  const drawn = inSystems(diagram.elements);
-  const moved = movedElements(drawn, layoutUseCaseDiagram(diagram).elements, moves);
-  if (moved === drawn) return diagram;
-  const elements = diagram.elements.map((element, i) =>
-    moved[i] === drawn[i] ? element : { ...element, position: moved[i]!.position! },
-  );
-  return { ...diagram, elements };
-}
+): UseCaseDiagram => movedInDiagram(USE_CASE_NESTING, diagram, moves);
 
 /**
  * What a line drawn between two elements becomes: the ends in the direction of the file and the

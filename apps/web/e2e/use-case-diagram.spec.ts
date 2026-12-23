@@ -240,3 +240,77 @@ elements:
 
   await expect(canvas.locator('cx-relation-legend li')).toHaveCount(4);
 });
+
+test('drop a use case into a system and out again, and give a drag up with Escape', async ({
+  page,
+}) => {
+  const canvas = page.locator('cx-use-case-canvas');
+  await openFile(
+    page,
+    'drop.uml.yaml',
+    `kind: use-case-diagram
+version: 1
+name: Drop
+elements:
+  - id: customer
+    type: actor
+    name: Customer
+    position: { x: 0, y: 100 }
+  - id: box
+    type: system
+    name: Box
+    position: { x: 160, y: 60 }
+  - id: order
+    name: Order
+    position: { x: 520, y: 100 }
+relations:
+  - id: orders
+    kind: association
+    from: customer
+    to: order
+`,
+  );
+  const useCase = canvas.locator('.f-node[aria-label="Use case Order"]');
+  const system = canvas.locator('.f-group[aria-label^="System Box"]');
+  const full = canvas.locator('.f-group[aria-label="System Box, with use cases inside"]');
+  const relation = canvas.locator(
+    '.f-connection[aria-label^="Association from Customer to Order"]',
+  );
+  const marked = canvas.locator('.drop-target');
+  const spoken = canvas.locator('.announcement');
+  const over = async (to: { x: number; y: number }) => {
+    const at = await middle(useCase);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+  };
+  await middle(useCase);
+  const start = (await useCase.boundingBox())!;
+
+  await over(await middle(system));
+  await expect(marked).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(marked).toHaveCount(0);
+  await page.mouse.up();
+  await expect(full).toHaveCount(0);
+  await expect.poll(async () => (await useCase.boundingBox())!.x).toBeCloseTo(start.x, 0);
+  await expect(page.locator('.hx-tab-bar-tab-modified')).toHaveCount(0);
+
+  await over(await middle(system));
+  await page.mouse.up();
+  await expect(full).toHaveCount(1);
+  await expect(spoken).toHaveText('Order moved into Box');
+  await expect(marked).toHaveCount(0);
+  await expect(relation).toHaveCount(1);
+
+  // Far below the system.
+  const inside = await middle(useCase);
+  await over({ x: inside.x, y: inside.y + 250 });
+  await page.mouse.up();
+  await expect(full).toHaveCount(0);
+  await expect(spoken).toHaveText('Order moved out of Box');
+  await expect(relation).toHaveCount(1);
+
+  await page.keyboard.press('Control+z');
+  await expect(full).toHaveCount(1);
+});
