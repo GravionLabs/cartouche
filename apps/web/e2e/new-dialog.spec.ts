@@ -33,6 +33,8 @@ test('the dialog of New fits the window and is used with the keyboard', async ({
     await expect(cancel).toBeInViewport({ ratio: 1 });
   }
   await page.keyboard.press('Home');
+  // Tab follows the chosen kind, which the dialog renders after the key.
+  await expect(kinds.first()).toHaveAttribute('aria-selected', 'true');
 
   // Tab goes to the right side: every button there is reached, in order, and scrolled into view.
   const buttons = await dialog.getByRole('button').all();
