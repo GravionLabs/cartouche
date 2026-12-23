@@ -6,6 +6,7 @@ import {
   provideEditorKinds,
 } from '@gravionlabs/cartouche-editor';
 import { sequenceEditor } from '@gravionlabs/cartouche-editor/kinds/sequence';
+import { appImportsSettled } from '../testing/settle-imports';
 import { appConfig } from './app.config';
 import { takeSampleParam } from './sample-link';
 
@@ -57,6 +58,7 @@ describe('a link to a sample', () => {
     start(`?sample=${id}`);
     const registry = TestBed.inject(DocumentRegistry);
 
+    await appImportsSettled();
     await vi.waitFor(() => expect(registry.active()).not.toBeNull());
 
     expect(registry.active()!.store.name()).toBe(name);
