@@ -38,7 +38,8 @@ import { DocumentStore } from '../../documents/document-store';
 import { accentOf } from '../accent';
 import { Selection } from '../../documents/view-state';
 import { GridPreference } from '../../canvas/grid-preference';
-import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
+import { mayRun, type Shortcut, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
+import { announcer, onDiagramKeys } from '../diagram-keys';
 import {
   addClassBeside,
   addLine,
@@ -165,16 +166,23 @@ export class ClassCanvas {
   });
 
   /** What a screen reader is told; the canvas says itself what is selected and connected. */
-  protected readonly announcement = signal('');
+  private readonly spoken = announcer();
+  protected readonly announcement = this.spoken.announcement;
 
   /** The model right after a class was added by key: its name then belongs to the same step. */
   private added: ClassDiagram | undefined;
 
   constructor() {
-    // Before the canvas, which takes an arrow with Alt for one without.
-    const onKey = (event: KeyboardEvent) => this.onDiagramKey(event);
-    this.document.addEventListener('keydown', onKey, true);
-    inject(DestroyRef).onDestroy(() => this.document.removeEventListener('keydown', onKey, true));
+    onDiagramKeys(
+      [ADD_BESIDE, ADD_ATTRIBUTE, ADD_METHOD, MOVE_CLASS],
+      () => this.canvas().connecting(),
+      (shortcut, event) => this.onDiagramKey(shortcut, event),
+    );
+    const onTab = (event: KeyboardEvent) => {
+      if (event.key === 'Tab') this.tabToBar(event);
+    };
+    this.document.addEventListener('keydown', onTab, true);
+    inject(DestroyRef).onDestroy(() => this.document.removeEventListener('keydown', onTab, true));
     effect(() => {
       const field = this.nameField()?.nativeElement ?? this.lineField()?.nativeElement;
       // The canvas has brought it into view; the browser would scroll the drawing area instead.
@@ -461,20 +469,8 @@ export class ClassCanvas {
     return result.part;
   }
 
-  /** N, A, M and Alt with an arrow, from the diagram or from nowhere in particular. */
-  private onDiagramKey(event: KeyboardEvent): void {
-    if (event.key === 'Tab') {
-      this.tabToBar(event);
-      return;
-    }
-    const shortcut = shortcutOf(event, [ADD_BESIDE, ADD_ATTRIBUTE, ADD_METHOD, MOVE_CLASS]);
-    const target = event.target as Node;
-    if (!shortcut || !this.inDiagram(target)) return;
-    // Neither a selection step of the canvas nor the browser's Back.
-    event.preventDefault();
-    event.stopPropagation();
-    // While a relation waits for its target, the arrows and the selection belong to it.
-    if (!mayRun(event, shortcut, this.document) || this.canvas().connecting()) return;
+  /** N, A, M and Alt with an arrow. */
+  private onDiagramKey(shortcut: Shortcut, event: KeyboardEvent): void {
     const [id, ...more] = this.selection.ids();
     const selected = this.store.model().classes.find((c) => c.id === id);
     if (!selected || more.length > 0) return;
@@ -557,8 +553,7 @@ export class ClassCanvas {
   }
 
   private announce(message: string): void {
-    // The same words again are only read after a change of the text.
-    this.announcement.update((last) => (last === message ? `${message}\u00a0` : message));
+    this.spoken.announce(message);
   }
 
   /** Enter and leaving the field keep the name, Escape does not. */

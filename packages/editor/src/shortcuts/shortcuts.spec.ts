@@ -177,8 +177,8 @@ describe('the list of shortcuts', () => {
     const lists = [
       ['All', SHORTCUTS],
       ['Class', CLASS_SHORTCUTS],
-      ['Sequence', SEQUENCE_SHORTCUTS],
       ['Entity-relationship', ER_SHORTCUTS],
+      ['Sequence', SEQUENCE_SHORTCUTS],
     ] as const;
     expect(rows).toEqual(
       SHORTCUT_GROUPS.flatMap((title) =>

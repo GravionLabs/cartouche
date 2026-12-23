@@ -31,11 +31,13 @@ import {
 } from '../comparison';
 import { describeSequenceDiagram } from './describe';
 import { sequenceElements } from './elements';
-import { layoutSequenceDiagram, type SequenceDiagramLayout } from './layout';
+import { layoutSequenceDiagram, REF_TAB, type SequenceDiagramLayout } from './layout';
 import {
   type Branch,
   type Fragment,
+  type InteractionRef,
   isFragment,
+  isRef,
   type Message,
   type MessageKind,
   type Note,
@@ -127,6 +129,7 @@ export function drawSequenceDiagram(
   // From back to front.
   const frames: string[] = [];
   const messages: string[] = [];
+  const references: string[] = [];
   const heads: string[] = [];
   const crosses: string[] = [];
   const notes: string[] = [];
@@ -142,6 +145,8 @@ export function drawSequenceDiagram(
     } else if (isFragment(value as SequenceItem)) {
       const dividers = layout.dividers.get(elementId) ?? [];
       frames.push(frame(value as Fragment, box, dividers, theme, paint));
+    } else if (isRef(value as SequenceItem)) {
+      references.push(reference(value as InteractionRef, box, theme, paint));
     } else {
       const message = value as Message;
       const route = layout.routes.get(message.id)!;
@@ -154,6 +159,7 @@ export function drawSequenceDiagram(
     ...lifelines(diagram, layout, theme, paint),
     ...activations(layout, theme),
     ...frames,
+    ...references,
     ...messages,
     ...heads,
     ...crosses,
@@ -365,6 +371,28 @@ function frame(
   });
   if (mark) parts.push(badge(mark, x, y, paint!.colors, theme));
   return `<g>${parts.join('')}</g>`;
+}
+
+/** A frame that covers the lifelines it is over, with `ref` in a tab and its text in the middle. */
+function reference(value: InteractionRef, box: Rect, theme: SvgTheme, paint?: Paint): string {
+  const mark = paint?.marks.get(value);
+  const text = paint && !mark ? theme.muted : theme.text;
+  const { x, y, width } = box;
+  const tabRight = x + textSize('ref').width + 2 * PADDING;
+  return (
+    '<g>' +
+    rectElement(box, ` fill="${theme.card}" stroke="${theme.muted}"`) +
+    `<path d="M${num(x)} ${num(y)}H${num(tabRight)}V${num(y + REF_TAB - FOLD)}L${num(tabRight - FOLD)} ${num(y + REF_TAB)}H${num(x)}Z" fill="${theme.card}" stroke="${theme.muted}"/>` +
+    textElement('ref', x + PADDING, y + REF_TAB / 2, { size: 12, weight: 700, fill: text }) +
+    (mark ? outline(mark, box, 0, paint!.colors) : '') +
+    textLines(value.ref, x + width / 2, y + REF_TAB, LINE, {
+      size: 12,
+      fill: text,
+      anchor: 'middle',
+    }) +
+    (mark ? badge(mark, x, y, paint!.colors, theme) : '') +
+    '</g>'
+  );
 }
 
 function note(value: Note, box: Rect, theme: SvgTheme, paint?: Paint): string {

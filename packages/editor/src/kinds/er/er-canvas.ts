@@ -37,9 +37,14 @@ import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
 import { accentOf } from '../accent';
+import { DiagramClipboard } from '../diagram-clipboard';
+import { announcer, onDiagramKeys } from '../diagram-keys';
 import { CardinalityChoice } from './cardinality-choice';
 import { CARDINALITY_TEXTS } from './cardinality-texts';
+import { copyText, duplicate, pasteText } from './er-clipboard';
+import { ADD_BESIDE, DUPLICATE } from './er-shortcuts';
 import {
+  addEntityBeside,
   addNewEntity,
   moveElements,
   moveRelationshipEnd,
@@ -70,7 +75,12 @@ const RENAME = shortcutById('rename')!;
   // The styles reach the elements f-flow draws; every rule starts with `cx-er-canvas`.
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown)': 'startRename($event)' },
+  host: {
+    '(document:keydown)': 'onKey($event)',
+    '(document:copy)': 'clipboard.onCopy($event)',
+    '(document:cut)': 'clipboard.onCut($event)',
+    '(document:paste)': 'clipboard.onPaste($event)',
+  },
 })
 export class ErCanvas {
   private readonly store = inject<DocumentStore<ErDiagram>>(DocumentStore);
@@ -85,9 +95,18 @@ export class ErCanvas {
   protected readonly renaming = signal<string | undefined>(undefined);
 
   /** What a screen reader is told; the canvas says itself what is selected and connected. */
-  protected readonly announcement = signal('');
+  private readonly spoken = announcer();
+  protected readonly announcement = this.spoken.announcement;
+
+  /** The model right after an entity was added by key: its name then belongs to the same step. */
+  private added: ErDiagram | undefined;
 
   constructor() {
+    onDiagramKeys(
+      [ADD_BESIDE],
+      () => this.canvas().connecting(),
+      () => this.addBeside(),
+    );
     effect(() => {
       const field = this.nameField()?.nativeElement;
       // The canvas has brought it into view; the browser would scroll the drawing area instead.
@@ -156,7 +175,54 @@ export class ErCanvas {
 
   protected readonly empty = computed(() => this.store.model().entities.length === 0);
 
-  protected startRename(event: KeyboardEvent): void {
+  protected readonly clipboard = new DiagramClipboard({
+    document: inject(DOCUMENT),
+    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    locked: () => this.store.locked(),
+    busy: () => this.canvas().connecting(),
+    copy: () => copyText(this.store.model(), this.selection.ids()),
+    cut: ({ ids }) => {
+      this.store.apply((model) => removeElements(model, ids));
+      this.selection.clear();
+    },
+    paste: (text) => pasteText(this.store, text, this.canvas().viewMiddle()),
+    duplicate: () => {
+      this.added = undefined;
+      return duplicate(this.store, this.selection.ids());
+    },
+    show: ({ ids, area }) => {
+      this.selection.set(ids);
+      this.canvas().revealWhenDrawn(area, true);
+    },
+    announce: (message) => this.announce(message),
+  });
+
+  protected onKey(event: KeyboardEvent): void {
+    this.startRename(event);
+    this.clipboard.onDuplicate(event, DUPLICATE);
+  }
+
+  private addBeside(): void {
+    const [selected, ...more] = this.selection.ids();
+    const beside = this.store.model().entities.find((e) => e.id === selected);
+    if (!beside || more.length > 0) return;
+    let id: string | undefined;
+    this.store.apply((model) => {
+      const result = addEntityBeside(model, beside.id);
+      id = result.id;
+      return result.diagram;
+    });
+    if (id === undefined) return;
+    this.added = this.store.model();
+    this.selection.set([id]);
+    this.canvas().revealWhenDrawn(this.layout().elements.get(id)!);
+    // Only then the field: the flow sorts a new card among the others, which takes its focus.
+    this.canvas().afterSorted(() => this.renaming.set(id));
+    const name = this.nameOf(id);
+    this.announce(`${name} added beside ${beside.name}. Type its name, then press Enter.`);
+  }
+
+  private startRename(event: KeyboardEvent): void {
     const shortcut = shortcutOf(event, [RENAME]);
     if (!shortcut || !mayRun(event, shortcut, this.document)) return;
     const [id, ...more] = this.selection.ids();
@@ -186,8 +252,7 @@ export class ErCanvas {
   }
 
   private announce(message: string): void {
-    // The same words again are only read after a change of the text.
-    this.announcement.update((last) => (last === message ? `${message}\u00a0` : message));
+    this.spoken.announce(message);
   }
 
   /** Enter and leaving the field keep the name, Escape does not. */
@@ -206,6 +271,7 @@ export class ErCanvas {
     if (event.key === 'Enter') this.rename(id, field.value);
     else {
       this.renaming.set(undefined);
+      this.added = undefined;
       this.announce(`Name kept: ${this.nameOf(id)}`);
     }
     back?.focus({ preventScroll: true });
@@ -219,7 +285,11 @@ export class ErCanvas {
   protected rename(id: string, name: string): void {
     if (this.renaming() !== id) return;
     this.renaming.set(undefined);
-    this.store.apply((model) => renameEntity(model, id, name));
+    const change = (model: ErDiagram) => renameEntity(model, id, name);
+    // Only while nothing else has happened since the entity was added.
+    if (this.added === this.store.model()) this.store.amend(change);
+    else this.store.apply(change);
+    this.added = undefined;
     this.announce(`Named ${this.nameOf(id)}`);
   }
 

@@ -8,7 +8,7 @@ A diagram editor for UML class and sequence diagrams and entity-relationship dia
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/guide/hero-dark.png">
-  <img src="docs/images/guide/hero-light.png" alt="A class diagram of an order domain in the Cartouche editor">
+  <img src="docs/images/guide/hero-light.png" alt="A class diagram of a library beside the YAML file it is drawn from, in the Cartouche editor">
 </picture>
 
 **Status: early.** Only the [website](https://gravionlabs.github.io/cartouche/) with the web app as a demo is published: there is no package on npm and no container image yet. To run Cartouche yourself, build it from a clone of this repository.
@@ -22,7 +22,7 @@ A diagram editor for UML class and sequence diagrams and entity-relationship dia
 | Entity-relationship diagrams | crow's foot notation: [file format](docs/specs/er-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; [guide](docs/guide/er-diagrams.md) |
 | Web app | [online](https://gravionlabs.github.io/cartouche/app/) as a demo, or on your machine: draw and edit all three kinds, see below |
 | Desktop app | the editor as a [Tauri app](docs/desktop.md) that opens and saves files directly; you build it yourself, there is no installer yet |
-| VS Code | an extension that edits class and sequence diagrams beside their text, which you [build and install yourself](docs/guide/vscode.md) |
+| VS Code | an extension that edits class, sequence and entity-relationship diagrams beside their text, which you [build and install yourself](docs/guide/vscode.md) |
 | Command line | `cartouche lint`, `export` and `convert` (YAML and JSON); [usage](packages/cartouche/README.md) |
 | Viewer | the read-only element `<cartouche-diagram>` for web pages, with an Angular component; [usage](packages/cartouche/README.md#viewer) |
 | Coding agents | a [skill and a Claude Code plugin](docs/guide/agents.md) to write, check and export diagrams |

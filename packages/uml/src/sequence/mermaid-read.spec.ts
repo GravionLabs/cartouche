@@ -4,6 +4,8 @@ import { DiagramFormatError } from '@gravionlabs/cartouche-format';
 import {
   FRAGMENT_KINDS,
   isFragment,
+  isMessage,
+  isRef,
   MESSAGE_KINDS,
   PARTICIPANT_KINDS,
   parseSequenceDiagram,
@@ -43,7 +45,11 @@ function thrownBy(text: string): unknown {
 
 const messagesOf = (model: SequenceDiagram) =>
   model.messages.map((m) =>
-    isFragment(m) ? m.fragment : [m.from, m.to, m.kind, m.text, m.activate ?? false],
+    isFragment(m)
+      ? m.fragment
+      : isRef(m)
+        ? m.ref
+        : [m.from, m.to, m.kind, m.text, m.activate ?? false],
   );
 
 describe('readSequenceDiagramMermaid', () => {
@@ -358,7 +364,7 @@ function withoutIds(diagram: SequenceDiagram): SequenceDiagram {
   const messages = new Map<string, string>();
   const items = (list: readonly SequenceItem[]): SequenceItem[] =>
     list.map((item) => {
-      if (!isFragment(item)) {
+      if (isMessage(item)) {
         const id = `m${messages.size}`;
         messages.set(item.id, id);
         return {
@@ -368,6 +374,7 @@ function withoutIds(diagram: SequenceDiagram): SequenceDiagram {
           to: participants.get(item.to)!,
         };
       }
+      if (!isFragment(item)) return item;
       const first = items(item.messages);
       const further = item.else?.map((b) => ({ ...b, messages: items(b.messages) }));
       return { ...item, messages: first, ...(further && { else: further }) };

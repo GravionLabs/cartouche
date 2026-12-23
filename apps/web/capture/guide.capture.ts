@@ -60,11 +60,38 @@ async function drawRelation(page: Page, from: Locator, to: Locator): Promise<voi
   await page.locator('dialog button[data-kind="association"]').waitFor();
 }
 
-// The picture of the start page of the site and of the README.
-test('hero', async ({ page, appUrl }) => {
-  await openClassDiagram(page, appUrl);
-  await unhover(page);
-  await shots(page, 'hero');
+// The picture of the start page of the site and of the README: a diagram and its YAML. The site
+// shows it 1152 px wide, so the window is smaller than that of the other pictures, with more pixels
+// for each one: the text stays readable there, and the file is 3200 px by 1800 px all the same.
+test.describe('the start page picture', () => {
+  test.use({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2.5 });
+
+  test('hero', async ({ page, appUrl }) => {
+    await openApp(page, appUrl);
+    await openDiagram(
+      page,
+      'library.uml.yaml',
+      readFileSync(join(import.meta.dirname, 'library.uml.yaml'), 'utf8'),
+    );
+    await page.locator('.source-toggle').click();
+    await page.locator('.cm-content').waitFor();
+    // A panel narrower than it opens with: the toolbar then stays clear of the minimap.
+    const resizer = await middle(page.locator('[cxSourceResizer]'));
+    await page.mouse.move(resizer.x, resizer.y);
+    await page.mouse.down();
+    await page.mouse.move(resizer.x + 60, resizer.y, { steps: 5 });
+    await page.mouse.up();
+    // The list of the kinds of relation would take a quarter of the canvas.
+    const legend = page.locator('cx-relation-legend details');
+    if (await legend.evaluate((details: HTMLDetailsElement) => details.open)) {
+      await legend.locator('summary').click();
+    }
+    // The panel takes room from the canvas, so the diagram is fitted into what is left.
+    await settle(page);
+    await page.locator('[data-action="fit"]').click();
+    await unhover(page);
+    await shots(page, 'hero', { lossless: true });
+  });
 });
 
 test('start-page', async ({ page, appUrl }) => {

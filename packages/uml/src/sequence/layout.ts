@@ -11,12 +11,14 @@ import { sequenceElements } from './elements';
 import {
   type Branch,
   type Fragment,
+  type InteractionRef,
   type Message,
   type Note,
   type Participant,
   type SequenceDiagram,
   type SequenceItem,
   isFragment,
+  isRef,
 } from './model';
 
 // All in whole pixels; nothing is measured, so the same diagram gives the same layout everywhere.
@@ -35,6 +37,12 @@ const ARROW_GAP = 4;
 const LOOP_WIDTH = 32;
 const LOOP_HEIGHT = 24;
 const BAR = 10;
+/** How far the frame of a reference reaches beyond the outer lifelines it is over. */
+const REF_OVERHANG = 24;
+/** The least width of a reference over one participant. */
+const MIN_REF_WIDTH = 80;
+/** The height of the tab with `ref` in the corner of a reference. */
+export const REF_TAB = textSize('ref').height + PADDING / 2;
 /** Room between the frame of a fragment and what it holds. */
 const FRAME_PADDING = 12;
 
@@ -53,7 +61,8 @@ export interface Activation {
 
 /**
  * The places by element id (`sequence/elements.ts`): the head of each participant, each message with
- * its text, the frame of each fragment and each note. What names something unknown has none.
+ * its text, the frame of each reference and fragment and each note. What names something unknown has
+ * none; a reference has one over those of its participants that there are.
  */
 export interface SequenceDiagramLayout extends DiagramLayout {
   /** By participant id. */
@@ -86,6 +95,17 @@ type Row =
       readonly start: number;
       readonly end: number;
       readonly creates: boolean;
+    }
+  | {
+      readonly type: 'ref';
+      readonly id: string;
+      /** The participants at the left and right end. */
+      readonly left: string;
+      readonly right: string;
+      readonly top: number;
+      readonly height: number;
+      /** The least width; over one participant, the width. */
+      readonly width: number;
     }
   | {
       readonly type: 'note';
@@ -228,6 +248,26 @@ export function layoutSequenceDiagram(
     rows.push({ type: 'message', message, top, y: arrow, text, start, end, creates });
   };
 
+  const placeRef = ({ id, ref, over }: InteractionRef, rows: Row[]) => {
+    const covered = diagram.participants.filter((p) => over.includes(p.id));
+    const [first] = covered;
+    if (!first) return;
+    const last = covered.at(-1)!;
+    const text = textSize(ref);
+    const width = Math.max(MIN_REF_WIDTH, text.width + 2 * PADDING);
+    const height = REF_TAB + text.height + PADDING;
+    const [left, right] = [participants.get(first.id)!, participants.get(last.id)!];
+    if (left === right) {
+      // Centered on the one lifeline: it needs room to both sides.
+      if (left > 0) apart[left]!.push({ from: left - 1, by: width / 2 + PADDING });
+      roomRight(left, width / 2);
+    } else {
+      apart[right]!.push({ from: left, by: width - 2 * REF_OVERHANG });
+    }
+    rows.push({ type: 'ref', id, left: first.id, right: last.id, top: y, height, width });
+    y += height + ROW_GAP;
+  };
+
   const placeFragment = (fragment: Fragment, path: DocumentPath, rows: Row[]) => {
     const top = y;
     const head = textSize(
@@ -328,7 +368,8 @@ export function layoutSequenceDiagram(
       if (isFragment(item)) {
         placeFragment(item, [...at, i], rows);
       } else {
-        placeMessage(item, rows);
+        if (isRef(item)) placeRef(item, rows);
+        else placeMessage(item, rows);
         placeNotes(item.id, rows);
       }
     });
@@ -365,6 +406,15 @@ export function layoutSequenceDiagram(
     if (row.type === 'note') {
       const rect = { x: xOf(row.on) + row.offset, y: row.top, ...row.size };
       elements.set(row.elementId, rect);
+      return rect;
+    }
+    if (row.type === 'ref') {
+      const [left, right] = [xOf(row.left), xOf(row.right)];
+      const span = right - left + (row.left === row.right ? 0 : 2 * REF_OVERHANG);
+      const width = Math.max(span, row.width);
+      const x = (left + right - width) / 2;
+      const rect = { x, y: row.top, width, height: row.height };
+      elements.set(row.id, rect);
       return rect;
     }
     if (row.type === 'fragment') {
@@ -494,6 +544,11 @@ function creations(
         continue;
       }
       ids.add(item.id);
+      if (isRef(item)) {
+        // It takes part in what it is over, so none of them is created later.
+        if (!ghosts.has(item)) for (const end of item.over) seen.add(end);
+        continue;
+      }
       const { id, from, to, kind } = item;
       if (ghosts.has(item) || !participants.has(from) || !participants.has(to)) continue;
       seen.add(from);

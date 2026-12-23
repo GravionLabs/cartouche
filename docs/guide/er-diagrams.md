@@ -1,6 +1,6 @@
 # Entity-relationship diagrams
 
-The entity-relationship editor draws a logical data model in crow's foot notation: entities, their attributes and the relationships between them, without indexes and SQL. Each change is written into one `*.er.yaml` file, which you can also edit by hand: see [the format of entity-relationship diagrams](../specs/er-diagram-format.md). The web app and the desktop app edit these diagrams; the [VS Code extension](vscode.md) does not yet.
+The entity-relationship editor draws a logical data model in crow's foot notation: entities, their attributes and the relationships between them, without indexes and SQL. Each change is written into one `*.er.yaml` file, which you can also edit by hand: see [the format of entity-relationship diagrams](../specs/er-diagram-format.md). The web app, the desktop app and the [VS Code extension](vscode.md) edit these diagrams.
 
 ## Start a diagram
 

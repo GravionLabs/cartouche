@@ -1,6 +1,8 @@
 import { computed, inject } from '@angular/core';
 import {
+  alignEntities,
   clearPositions,
+  distributeEntities,
   type ErDiagram,
   erDiagramKind,
   layoutErDiagram,
@@ -13,6 +15,7 @@ import { diagramDetails } from '../diagram-details';
 import { ErCanvas } from './er-canvas';
 import { addNewEntity, isArranged, removeElements, setDirection, setSpacing } from './er-changes';
 import { ErInspector } from './er-inspector';
+import { searchableErElements } from './er-search';
 import { ER_SHORTCUTS } from './er-shortcuts';
 
 // Material Icons (Apache 2.0): "add_box" and "delete".
@@ -27,9 +30,28 @@ export const erDiagramModule: DiagramEditorModule<ErDiagram> = {
   providers: [],
   shortcuts: ER_SHORTCUTS,
   details: diagramDetails,
+  searchable: () => {
+    const store = inject<DocumentStore<ErDiagram>>(DocumentStore);
+    return computed(() => searchableErElements(store.model()));
+  },
   layout: () => {
     const store = inject<DocumentStore<ErDiagram>>(DocumentStore);
+    const selection = inject(Selection);
+    /** How many entities are selected; none while the document is locked. */
+    const selected = computed(() => {
+      if (store.locked()) return 0;
+      const ids = new Set(selection.ids());
+      return store.model().entities.filter((e) => ids.has(e.id)).length;
+    });
     return {
+      arrange: {
+        canAlign: computed(() => selected() >= 2),
+        canDistribute: computed(() => selected() >= 3),
+        align: (alignment) =>
+          store.apply((model) => alignEntities(model, selection.ids(), alignment)),
+        distribute: (axis) =>
+          store.apply((model) => distributeEntities(model, selection.ids(), axis)),
+      },
       direction: computed(() => store.model().direction ?? 'top-bottom'),
       spacing: computed(() => store.model().spacing ?? 'normal'),
       arranged: computed(() => isArranged(store.model())),

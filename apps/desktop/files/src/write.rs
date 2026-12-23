@@ -37,9 +37,15 @@ pub fn refuse_json(path: &Path) -> Result<(), Error> {
     if !json {
         return Ok(());
     }
+    let name = name_of(path);
+    let kind = if name.to_ascii_lowercase().ends_with(".er.json") {
+        "er"
+    } else {
+        "uml"
+    };
     Err(Error::new(
         Code::Other,
-        format!("{} is a JSON file; save as *.uml.yaml.", name_of(path)),
+        format!("{name} is a JSON file; save as *.{kind}.yaml."),
     ))
 }
 
@@ -451,5 +457,10 @@ mod tests {
     fn saves_no_diagram_into_json() {
         assert!(refuse_json(Path::new("a.uml.yaml")).is_ok());
         assert!(refuse_json(Path::new("a.uml.JSON")).is_err());
+        assert!(refuse_json(Path::new("a.er.yaml")).is_ok());
+        for (name, yaml) in [("a.uml.json", "*.uml.yaml"), ("a.ER.json", "*.er.yaml")] {
+            let error = refuse_json(Path::new(name)).unwrap_err();
+            assert!(error.message.contains(yaml), "{}", error.message);
+        }
     }
 }

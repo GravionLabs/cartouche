@@ -7,5 +7,6 @@ export const FIELDS = {
   message: ['id', 'from', 'to', 'text', 'kind', 'activate'],
   fragment: ['fragment', 'label', 'messages', 'else'],
   branch: ['label', 'messages'],
+  reference: ['id', 'ref', 'over', 'file'],
   note: ['on', 'after', 'text'],
 } as const;
