@@ -88,7 +88,11 @@ states:
   await drag(page, heading, { x: heading.x, y: heading.y + 120 });
   await expect.poll(async () => (await idle.boundingBox())!.y).toBeGreaterThan(before.y + 80);
 
+  // The inspector of what a gesture selects lies over a part of the canvas.
+  const close = () => page.getByRole('button', { name: 'Close', exact: true }).click();
+
   // To the state with others inside: dropped on its heading.
+  await close();
   const off = state(page, 'Off');
   await off.hover();
   await drag(
@@ -99,11 +103,13 @@ states:
   await expect(transitions(page)).toHaveAttribute('aria-label', 'Transition from Off to Active');
 
   // From it, and to a state inside: the innermost under the pointer is the end.
+  await close();
   await group.locator('.state-heading').hover();
   await drag(page, await middle(group.locator(':scope > .cx-dot')), await middle(off));
   await expect(
     canvas(page).locator('.f-connection[aria-label^="Transition from Active to Off"]'),
   ).toHaveCount(1);
+  await close();
   await off.hover();
   await drag(page, await middle(off.locator('.cx-dot')), await middle(state(page, 'Busy')));
   await expect(
@@ -111,6 +117,7 @@ states:
   ).toHaveCount(1);
 
   // On the empty part of the state around, the line ends at that state.
+  await close();
   const box = (await group.boundingBox())!;
   await off.hover();
   await drag(page, await middle(off.locator('.cx-dot')), {
