@@ -22,6 +22,14 @@ participants:
     kind: actor
 `;
 
+const STATES = `kind: state-diagram
+version: 1
+name: Door
+states:
+  - id: closed
+    name: Closed
+`;
+
 let base: string;
 let workspace: string;
 let outside: string;
@@ -61,7 +69,7 @@ const drawings = (html: string) =>
   );
 
 describe('a fence', () => {
-  it.each([CLASSES, SEQUENCE])('is drawn for light and for dark themes', (diagram) => {
+  it.each([CLASSES, SEQUENCE, STATES])('is drawn for light and for dark themes', (diagram) => {
     const html = render('Before\n\n' + fence(diagram) + '\nAfter\n');
 
     expect(html).toContain('<p>Before</p>');
