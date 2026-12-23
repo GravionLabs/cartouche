@@ -12,7 +12,7 @@ The stack, the packages and the allowed imports are decided in [ADR 0001](docs/a
 | :-- | :-- |
 | `packages/format/` | YAML, errors, findings, layout helpers, registry of kinds; no framework |
 | `packages/drawing/` | what every drawn diagram needs: the frame of an SVG, themes, text sizes, text alternatives, escaping, routing of lines and their labels; imports `format` only; no framework |
-| `packages/uml/` | class, sequence and state diagrams: model, format, validation, layout, drawing; activity diagrams: model, format, layout, drawing, Mermaid and Markdown so far; component diagrams: model, format, validation and edits so far; use case diagrams: model and format so far; no framework |
+| `packages/uml/` | class, sequence and state diagrams: model, format, validation, layout, drawing; activity diagrams: model, format, layout, drawing, Mermaid and Markdown so far; component diagrams: model, format, validation and edits so far; use case diagrams: model, format, Mermaid and Markdown so far; no framework |
 | `packages/er/` | entity-relationship diagrams: model, format, layout, drawing; no framework |
 | `packages/editor/` | the editor: canvas, tabs, inspector, source panel (Angular) |
 | `packages/editor-protocol/` | messages between the VS Code extension and its webview |
