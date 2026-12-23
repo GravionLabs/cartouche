@@ -413,6 +413,26 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the inspector of a transition',
+    shown: 'cx-state-inspector [name=line]',
+    show: async (e) => {
+      await e.openState();
+      await e.select('close');
+    },
+  },
+  {
+    name: 'the inspector with a line of a transition that cannot be read',
+    shown: 'cx-state-inspector [role=alert]',
+    show: async (e) => {
+      await e.openState();
+      await e.select('close');
+      const field = e.element.querySelector<HTMLInputElement>('[name=line]')!;
+      field.value = 'close [';
+      field.dispatchEvent(new Event('change'));
+      await e.settle();
+    },
+  },
+  {
     name: 'the name of a state being typed',
     shown: 'cx-state-canvas .rename',
     show: async (e) => {

@@ -192,10 +192,12 @@ export {
 export { renderStateDiagramSvg } from './state/svg';
 export { STATE_CARD, activityTexts, stateSize } from './state/size';
 export { transitionText } from './state/labels';
+export { parseTransitionLine, type TransitionLine } from './state/transition-line';
 export { validateStateDiagram, type StateFinding, type StateFindingCode } from './state/validate';
 export {
   addState,
   addTransition,
+  allowedStateParents,
   changeState,
   changeTransition,
   clearStatePositions,

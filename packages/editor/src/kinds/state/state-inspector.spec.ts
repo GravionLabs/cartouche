@@ -1,0 +1,227 @@
+import { ApplicationRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { changeState, parseStateDiagram, type StateDiagram } from '@gravionlabs/cartouche-uml';
+import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
+import { provideEditorKinds } from '../../documents/editor-kind';
+import { Selection } from '../../documents/view-state';
+import { HOST } from '../../host/host-token';
+import { MemoryHost } from '../../host/memory-host';
+import { Shell } from '../../shell/shell';
+import { stateDiagramEditor } from './state-diagram-editor';
+
+// jsdom has no ResizeObserver; f-flow uses it to track node sizes.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
+
+const SAMPLE = `kind: state-diagram
+version: 1
+name: Order
+states:
+  - id: start
+    type: initial
+  - id: open
+    name: Open
+  - id: draft
+    name: Draft
+    parent: open
+  - id: ready
+    name: Ready
+    parent: draft
+  - id: closed
+    name: Closed
+  - id: done
+    type: final
+transitions:
+  - id: submit
+    from: draft
+    to: closed
+    trigger: submit
+`;
+
+describe('state diagram inspector', () => {
+  let element: HTMLElement;
+  let document_: OpenDocument;
+
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await TestBed.inject(ApplicationRef).whenStable();
+  };
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: HOST, useValue: new MemoryHost() },
+        provideEditorKinds(stateDiagramEditor),
+      ],
+    });
+    element = TestBed.createComponent(Shell).nativeElement;
+    // In the page, so that fields can have the focus.
+    document.body.append(element);
+    document_ = await TestBed.inject(DocumentRegistry).open(stateDiagramEditor, {
+      model: parseStateDiagram(SAMPLE),
+      name: 'Order',
+    });
+    await settle();
+  });
+  afterEach(() => element.remove());
+
+  const model = () => document_.store.model() as StateDiagram;
+  const state = (id: string) => model().states.find((s) => s.id === id)!;
+  const transition = () => model().transitions[0]!;
+  const select = async (id: string) => {
+    document_.injector.get(Selection).set([id]);
+    await settle();
+  };
+  const inspector = () => element.querySelector<HTMLElement>('cx-state-inspector')!;
+  const field = (name: string) => inspector().querySelector<HTMLInputElement>(`[name="${name}"]`)!;
+  const change = async (name: string, value: string) => {
+    const input = field(name);
+    input.value = value;
+    input.dispatchEvent(new Event('change'));
+    await settle();
+  };
+  const options = (name: string) =>
+    [...field(name).querySelectorAll('option')].map((o) => o.textContent!.trim());
+  const errors = () =>
+    [...inspector().querySelectorAll('.error')].map((error) => error.textContent!.trim());
+  /** Each change can be taken back on its own. */
+  const oneUndoStep = async (act: () => Promise<unknown>) => {
+    const before = model();
+    await act();
+    const after = model();
+    expect(after).not.toBe(before);
+    document_.store.undo();
+    expect(model()).toBe(before);
+    document_.store.redo();
+    expect(model()).toBe(after);
+    await settle();
+  };
+
+  it('edits the name, description, color and activities of a state', async () => {
+    await select('closed');
+    await oneUndoStep(() => change('name', 'Archived'));
+    await oneUndoStep(() => change('description', 'Over.'));
+    await oneUndoStep(async () => {
+      inspector().querySelector<HTMLElement>('cx-color-swatches [aria-label="red"]')!.click();
+      await settle();
+    });
+    await oneUndoStep(() => change('entry', 'lock'));
+    await oneUndoStep(() => change('do', 'wait'));
+    await oneUndoStep(() => change('exit', 'unlock'));
+    expect(state('closed')).toMatchObject({
+      name: 'Archived',
+      description: 'Over.',
+      color: 'red',
+      entry: 'lock',
+      do: 'wait',
+      exit: 'unlock',
+    });
+
+    await oneUndoStep(() => change('do', '  '));
+    expect(state('closed').do).toBeUndefined();
+  });
+
+  it('offers as parent only states that are allowed, and sets it', async () => {
+    // Not the state itself, nothing inside it, no start or end.
+    await select('draft');
+    expect(options('parent')).toEqual(['None', 'Open', 'Closed']);
+    await select('open');
+    expect(options('parent')).toEqual(['None', 'Closed']);
+
+    await select('draft');
+    expect(field('parent').value).toBe('open');
+    await oneUndoStep(() => change('parent', 'closed'));
+    expect(state('draft').parent).toBe('closed');
+    await oneUndoStep(() => change('parent', ''));
+    expect(state('draft').parent).toBeUndefined();
+  });
+
+  it('shows no activities for a start, but those a file gives it', async () => {
+    await select('start');
+    expect(field('entry')).toBeNull();
+    expect(field('parent')).not.toBeNull();
+
+    document_.store.apply(() => changeState(model(), 'start', { entry: 'x' }));
+    await settle();
+    await change('entry', '');
+    expect(state('start').entry).toBeUndefined();
+  });
+
+  it('edits both states of a transition and offers only those that can be', async () => {
+    await select('submit');
+    expect(options('from')).toEqual(['Start', 'Open', 'Draft', 'Ready', 'Closed']);
+    expect(options('to')).toEqual(['Open', 'Draft', 'Ready', 'Closed', 'End']);
+
+    await oneUndoStep(() => change('from', 'ready'));
+    await oneUndoStep(() => change('to', 'done'));
+    expect(transition()).toMatchObject({ from: 'ready', to: 'done' });
+  });
+
+  it('edits the trigger, guard and action each on its own and as one line', async () => {
+    await select('submit');
+    await oneUndoStep(() => change('guard', 'complete'));
+    await oneUndoStep(() => change('action', 'book'));
+    await oneUndoStep(() => change('trigger', 'send'));
+    expect(field('line').value).toBe('send [complete] / book');
+
+    await oneUndoStep(() => change('line', 'pay [paid]/ ship '));
+    expect(transition()).toMatchObject({ trigger: 'pay', guard: 'paid', action: 'ship' });
+    expect(field('line').value).toBe('pay [paid] / ship');
+    expect(field('trigger').value).toBe('pay');
+
+    await oneUndoStep(() => change('line', ''));
+    expect(transition()).toEqual({ id: 'submit', from: 'draft', to: 'closed' });
+  });
+
+  it('explains a mistake of the line at the field', async () => {
+    await select('submit');
+    const before = model();
+    await change('line', 'submit [ok');
+
+    expect(model()).toBe(before);
+    expect(field('line').value).toBe('submit [ok');
+    expect(field('line').getAttribute('aria-invalid')).toBe('true');
+    expect(errors()).toEqual(['The "]" after the guard is missing.']);
+
+    field('line').dispatchEvent(new Event('input'));
+    await settle();
+    expect(errors()).toEqual([]);
+
+    await change('line', 'submit []');
+    await change('trigger', 'send');
+    expect(errors()).toEqual([]);
+    expect(field('line').value).toBe('send');
+  });
+
+  it('leaves a line nobody typed in as it is, although it would be read otherwise', async () => {
+    await select('submit');
+    await change('trigger', 'I/O done');
+    const before = model();
+
+    // As saving with the keyboard does.
+    field('line').dispatchEvent(new Event('change'));
+    await settle();
+
+    expect(model()).toBe(before);
+  });
+
+  it('keeps the focus while typing', async () => {
+    await select('closed');
+    const name = field('name');
+    name.focus();
+    await change('name', 'Archived');
+
+    expect(field('name')).toBe(name);
+    expect(document.activeElement).toBe(name);
+
+    await select('submit');
+    const line = field('line');
+    line.focus();
+    await change('line', 'go');
+    expect(field('line')).toBe(line);
+    expect(document.activeElement).toBe(line);
+  });
+});
