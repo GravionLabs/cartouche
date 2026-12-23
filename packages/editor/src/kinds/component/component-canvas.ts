@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DOCUMENT,
+  ElementRef,
   inject,
   signal,
   viewChild,
@@ -40,13 +41,15 @@ import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
-import { announcer } from '../diagram-keys';
+import { DiagramClipboard } from '../diagram-clipboard';
+import { announcer, onDiagramKeys } from '../diagram-keys';
 import { RelationChoice } from '../relation-choice';
 import { RelationLegend } from '../relation-legend';
 import { droppedElements, markedTarget } from '../nested-changes';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
+  addComponentBeside,
   addNewElement,
   drawnLine,
   moveRelationEnd,
@@ -55,7 +58,9 @@ import {
   removeElements,
   renameElement,
 } from './component-changes';
+import { copyText, duplicate, pasteText } from './component-clipboard';
 import { COMPONENT_LEGEND_ROWS } from './component-relations';
+import { ADD_BESIDE, DUPLICATE } from './component-shortcuts';
 import { elementName, RELATION_MEANINGS, RELATION_TEXTS, TYPE_TEXTS } from './component-texts';
 
 type Side = 'top' | 'right' | 'bottom' | 'left';
@@ -114,7 +119,10 @@ interface ElementGroup extends CanvasGroup, Content {
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:keydown)': 'renaming.onKey($event)',
+    '(document:keydown)': 'onKey($event)',
+    '(document:copy)': 'clipboard.onCopy($event)',
+    '(document:cut)': 'clipboard.onCut($event)',
+    '(document:paste)': 'clipboard.onPaste($event)',
   },
 })
 export class ComponentCanvas {
@@ -162,6 +170,41 @@ export class ComponentCanvas {
     areaOf: (id) => this.layout().elements.get(id)!,
     rename: renameElement,
   });
+
+  protected readonly clipboard = new DiagramClipboard({
+    document: inject(DOCUMENT),
+    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    locked: () => this.store.locked(),
+    busy: () => this.canvas().connecting(),
+    copy: () => copyText(this.store.model(), this.selection.ids()),
+    cut: ({ ids }) => {
+      this.store.apply((model) => removeElements(model, ids));
+      this.selection.clear();
+    },
+    paste: (text) => pasteText(this.store, text, this.canvas().viewMiddle()),
+    duplicate: () => {
+      this.renaming.forgetAdded();
+      return duplicate(this.store, this.selection.ids());
+    },
+    show: ({ ids, area }) => {
+      this.selection.set(ids);
+      this.canvas().revealWhenDrawn(area, true);
+    },
+    announce: (message) => this.spoken.announce(message),
+  });
+
+  constructor() {
+    onDiagramKeys(
+      [ADD_BESIDE],
+      () => this.canvas().connecting(),
+      () => this.renaming.addBeside(addComponentBeside),
+    );
+  }
+
+  protected onKey(event: KeyboardEvent): void {
+    this.renaming.onKey(event);
+    this.clipboard.onDuplicate(event, DUPLICATE);
+  }
 
   private readonly layout = computed(() => layoutComponentDiagram(this.store.model()));
   private readonly nesting = computed(() => nestingOf(this.store.model().elements));

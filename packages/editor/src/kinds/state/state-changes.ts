@@ -4,17 +4,14 @@ import {
   addTransition,
   changeState,
   changeTransition,
-  coversStates,
   layoutStateDiagram,
   moveState,
-  nestingOf,
   removeState,
   removeTransition,
   setStateDirection,
   setStateParent,
   setStateSpacing,
   STATE_PADDING,
-  stateAncestorsOf,
   stateSize,
   type State,
   type StateDiagram,
@@ -26,13 +23,13 @@ import {
   type Axis,
   type Direction,
   distributedPlaces,
-  placesBeside,
   type Point,
   type Rect,
   type Spacing,
 } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
 import {
+  addedBeside,
   arrangeableIn,
   arrangingMoves,
   changingParentOf,
@@ -44,16 +41,12 @@ import {
   outermostOf,
   parentChangeTextOf,
   parentsFor,
-  placeElements,
   putIntoParent,
 } from '../nested-changes';
 import { stateName } from './state-texts';
 
 /** The ids of the states that others lie in; none of a circle of parents, as in layout and SVG. */
 export const holdersOf = ({ states }: StateDiagram): ReadonlySet<string> => holdersIn(states);
-
-const withStates = (diagram: StateDiagram, states: readonly State[]): StateDiagram =>
-  states === diagram.states ? diagram : { ...diagram, states };
 
 /** How states lie in each other. */
 export const STATE_NESTING: NestedKind<StateDiagram, State> = {
@@ -112,10 +105,6 @@ export const parentChangeText = (
   parent: string | undefined,
 ): string | undefined => parentChangeTextOf(STATE_NESTING, diagram, ids, parent);
 
-/** The diagram with the positions `at` gives; a state without one keeps what it has. */
-const place = (diagram: StateDiagram, at: (state: State) => Point | undefined): StateDiagram =>
-  withStates(diagram, placeElements(diagram.states, at));
-
 /** Removes the transitions, and the states with those inside and all their transitions. */
 export function removeElements(diagram: StateDiagram, ids: readonly string[]): StateDiagram {
   return ids.reduce((next, id) => removeTransition(removeState(next, id), id), diagram);
@@ -158,36 +147,12 @@ export function addNewState(
   return next === diagram ? { diagram } : { diagram: next, id: next.states.at(-1)?.id };
 }
 
-/**
- * A new state beside another one, in the same parent: to the right, else below, left or above, where
- * it covers nothing. Like a move, it first stores where everything is, so that nothing else is
- * arranged anew.
- */
-export function addStateBeside(
+/** A new state beside another one; see {@link addedBeside}. */
+export const addStateBeside = (
   diagram: StateDiagram,
   beside: string,
-): { diagram: StateDiagram; id?: string } {
-  if (!diagram.states.some((s) => s.id === beside)) return { diagram };
-  const { elements } = layoutStateDiagram(diagram);
-  const holders = holdersOf(diagram);
-  const pinned = place(diagram, (state) =>
-    holders.has(state.id) ? undefined : elements.get(state.id),
-  );
-  const nesting = nestingOf(diagram.states);
-  const { diagram: added, id } = addNewState(pinned, 'state', nesting.parentOf.get(beside));
-  if (id === undefined) return { diagram };
-  const above = new Set(stateAncestorsOf(nesting, beside));
-  const places = placesBeside(
-    elements.get(beside)!,
-    layoutStateDiagram(added).elements.get(id)!,
-    diagram.states.filter((s) => !above.has(s.id)).map((s) => elements.get(s.id)!),
-  );
-  const candidates = places.map(({ x, y }) =>
-    place(added, (state) => (state.id === id ? { x, y } : undefined)),
-  );
-  // The states around the new one grow, and must not grow over others.
-  return { diagram: candidates.find((next) => !coversStates(diagram, next)) ?? candidates[0]!, id };
-}
+): { diagram: StateDiagram; id?: string } =>
+  addedBeside(STATE_NESTING, diagram, beside, (next, parent) => addNewState(next, 'state', parent));
 
 /** Nothing changes for an empty name of a state; a start or end may lose its name. */
 export function renameState(diagram: StateDiagram, id: string, name: string): StateDiagram {

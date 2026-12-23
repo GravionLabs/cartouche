@@ -613,6 +613,18 @@ const VIEWS: readonly View[] = [
       await e.settle();
     },
   },
+  {
+    name: 'the name of a component added with N',
+    shown: 'cx-component-canvas .rename',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('web');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', cancelable: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-component-canvas .rename')).not.toBeNull(),
+      );
+    },
+  },
   { name: 'a component diagram', shown: '.element-circle', show: (e) => e.openComponent() },
   {
     name: 'an empty component diagram',
