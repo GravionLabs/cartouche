@@ -9,6 +9,7 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import classSample from '../../../../docs/examples/order-domain.uml.yaml?raw';
 import sample from '../../../../docs/examples/place-order.uml.yaml?raw';
+import stateSample from '../../../../testdata/state-diagram/order.uml.yaml?raw';
 import classSchema from '../../../../docs/specs/class-diagram.schema.json';
 import schema from '../../../../docs/specs/sequence-diagram.schema.json';
 import stateSchema from '../../../../docs/specs/state-diagram.schema.json';
@@ -127,6 +128,7 @@ describe('the JSON Schema of all UML diagrams', () => {
   it('picks the schema by "kind"', () => {
     expect(validateUml(readYaml(classSample))).toBe(true);
     expect(validateUml(readYaml(sample))).toBe(true);
+    expect(validateUml(readYaml(stateSample))).toBe(true);
     expect(validateUml({ kind: 'other', version: 1, name: 'A' })).toBe(false);
     expect(validateUml({ ...HEAD, classes: [] })).toBe(false);
   });
