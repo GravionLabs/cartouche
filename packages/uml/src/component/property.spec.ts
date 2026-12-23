@@ -82,10 +82,11 @@ const ERRORS = [
   'unknown-element',
   'unknown-parent',
 ];
+/** Without the place in the list, which shifts when an edit removes an earlier one. */
 const errors = (d: ComponentDiagram) =>
   validateComponentDiagram(d)
     .filter((f) => ERRORS.includes(f.code))
-    .map((f) => `${f.code} ${f.elementId} ${f.path.at(-1)}`);
+    .map((f) => `${f.code} ${f.elementId} ${f.path[2] ?? ''}`);
 
 describe('component diagram edits, property-based', () => {
   it('make nothing the reader refuses, and no new error', () => {
