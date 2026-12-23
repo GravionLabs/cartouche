@@ -2,7 +2,7 @@
 
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
-import { expect, openFile, test } from './fixtures';
+import { expect, newDiagram, newDiagramByKeys, openFile, test } from './fixtures';
 
 const canvas = (page: Page) => page.locator('cx-er-canvas');
 const entities = (page: Page) => canvas(page).locator('.f-node');
@@ -33,8 +33,7 @@ async function rename(page: Page, node: Locator, name: string): Promise<void> {
 }
 
 test('new, relate, move, save and open an entity-relationship diagram', async ({ page }) => {
-  await page.locator('[data-file="new"]').first().click();
-  await page.getByRole('button', { name: 'Empty entity-relationship diagram' }).click();
+  await newDiagram(page, 'entity-relationship diagram');
   await canvas(page).getByRole('button', { name: 'Add entity' }).click();
   await expect(entities(page)).toHaveCount(1);
   await rename(page, entities(page), 'Customer');
@@ -84,10 +83,7 @@ test('draw an entity-relationship diagram without the mouse', async ({ page }) =
     await expect(entity(page, text)).toBeVisible();
   };
 
-  await page.locator('[data-file="new"]').first().focus();
-  await press('Enter');
-  await page.getByRole('button', { name: 'Empty entity-relationship diagram' }).focus();
-  await press('Enter');
+  await newDiagramByKeys(page, 'entity-relationship diagram');
   await canvas(page).getByRole('button', { name: 'Add entity' }).focus();
   await press('Enter');
   await expect(entities(page)).toHaveCount(1);

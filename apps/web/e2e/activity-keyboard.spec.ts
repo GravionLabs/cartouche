@@ -1,6 +1,6 @@
 // An activity diagram drawn with the keyboard alone.
 
-import { expect, test } from './fixtures';
+import { expect, newDiagramByKeys, test } from './fixtures';
 
 test('draw an activity diagram without the mouse', async ({ page }) => {
   const canvas = page.locator('cx-activity-canvas');
@@ -9,8 +9,7 @@ test('draw an activity diagram without the mouse', async ({ page }) => {
   const field = canvas.getByRole('textbox', { name: 'Name' });
   const flows = canvas.locator('.f-connection[aria-label^="Flow from "]');
 
-  await page.locator('[data-file="new"]').first().press('Enter');
-  await page.getByRole('button', { name: 'Empty activity diagram' }).press('Enter');
+  await newDiagramByKeys(page, 'activity diagram');
   await page.locator('[data-action="add-start"]').press('Enter');
   await expect(nodes).toHaveCount(1);
 

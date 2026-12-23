@@ -2,7 +2,7 @@
 
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
-import { expect, openFile, test } from './fixtures';
+import { expect, newDiagram, openFile, test } from './fixtures';
 
 const canvas = (page: Page) => page.locator('cx-class-canvas');
 const classes = (page: Page) => canvas(page).locator('.f-node');
@@ -11,8 +11,7 @@ const classNamed = (page: Page, name: string) =>
 const relations = (page: Page) => canvas(page).locator('.f-connection[aria-label*=" from "]');
 
 async function newClassDiagram(page: Page): Promise<void> {
-  await page.locator('[data-file="new"]').first().click();
-  await page.getByRole('button', { name: 'Empty class diagram' }).click();
+  await newDiagram(page, 'class diagram');
   await expect(canvas(page).getByText('This class diagram is empty.')).toBeVisible();
 }
 

@@ -4,11 +4,11 @@ The class diagram editor draws packages, classes and the relations between them.
 
 ## Start a diagram
 
-Choose **New…** and take **Empty** or one of the samples. **Open…** opens a file, and so does dropping it on the page.
+Choose **New…**, then **Class diagram** on the left, and take **Empty class diagram** or one of the samples on the right. The dialog opens with the kind you last created. **Open…** opens a file, and so does dropping it on the page.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/new-dialog-dark.png">
-  <img src="../images/guide/new-dialog-light.png" alt="The New diagram dialog with a card for each kind of diagram and its samples">
+  <img src="../images/guide/new-dialog-light.png" alt="The New diagram dialog with the kinds of diagrams on the left and the samples of the chosen kind on the right">
 </picture>
 
 ## From Mermaid

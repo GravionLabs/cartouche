@@ -2,7 +2,7 @@
 
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
-import { expect, openFile, test } from './fixtures';
+import { expect, newDiagram, openFile, test } from './fixtures';
 
 const canvas = (page: Page) => page.locator('cx-activity-canvas');
 const nodes = (page: Page) => canvas(page).locator('.f-node');
@@ -24,8 +24,7 @@ async function drag(page: Page, from: { x: number; y: number }, to: { x: number;
 }
 
 test('new, rename, connect, move, save and open an activity diagram', async ({ page }) => {
-  await page.locator('[data-file="new"]').first().click();
-  await page.getByRole('button', { name: 'Empty activity diagram' }).click();
+  await newDiagram(page, 'activity diagram');
   await canvas(page).getByRole('button', { name: 'Add action' }).click();
   await expect(nodes(page)).toHaveCount(1);
   await nodes(page).locator('.name').dblclick();

@@ -10,6 +10,7 @@ import { boxEditor, boxKind, type Boxes } from '../documents/testing-kind';
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
+import { LAST_KIND_STORAGE_KEY } from './last-kind';
 import { SVG_TO_PNG, svgToPng } from './png';
 import { TestingProgram } from './testing-program';
 
@@ -57,6 +58,9 @@ const editor = {
   ],
 };
 
+/** A second kind, without a description and samples. */
+const plain = { ...editor, id: 'plain', label: 'plain list', description: undefined, samples: [] };
+
 describe('Shell menus', () => {
   let fixture: ComponentFixture<TestingProgram>;
   let element: HTMLElement;
@@ -83,7 +87,7 @@ describe('Shell menus', () => {
             return { content: new Uint8Array([137]), reducedTo };
           },
         },
-        provideEditorKinds(editor),
+        provideEditorKinds(editor, plain),
       ],
     });
     registry = TestBed.inject(DocumentRegistry);
@@ -439,16 +443,31 @@ describe('Shell menus', () => {
   });
 
   describe('new dialog', () => {
-    beforeEach(() => setUp());
+    beforeEach(() => {
+      localStorage.clear();
+      return setUp();
+    });
+    afterEach(() => localStorage.clear());
 
     const dialog = () => element.querySelector<HTMLDialogElement>('cx-new-dialog dialog');
+    const radios = () => [
+      ...element.querySelectorAll<HTMLInputElement>('cx-new-dialog input[type=radio]'),
+    ];
+    const heading = () => element.querySelector('cx-new-dialog h3')?.textContent;
 
-    it('shows a card per kind and starts from an empty document', async () => {
+    it('lists the kinds, shows the first one and starts from an empty document', async () => {
       await click('[data-file=new]');
 
       expect(dialog()?.open).toBe(true);
-      expect(element.querySelectorAll('cx-new-dialog .kinds > li')).toHaveLength(1);
-      expect(element.querySelector('cx-new-dialog li')?.textContent).toContain('Boxes in a row.');
+      expect(radios().map((radio) => [radio.closest('label')?.textContent, radio.checked])).toEqual(
+        [
+          [editor.label, true],
+          ['plain list', false],
+        ],
+      );
+      expect(document.activeElement).toBe(radios()[0]);
+      expect(heading()).toBe(editor.label);
+      expect(element.querySelector('cx-new-dialog p')?.textContent).toBe('Boxes in a row.');
 
       await click('[data-start=empty]');
 
@@ -470,6 +489,57 @@ describe('Shell menus', () => {
 
       expect(registry.active()?.store.name()).toBe('Three boxes');
       expect(registry.active()?.store.model()).toEqual({ title: 'Three', boxes: ['x', 'y', 'z'] });
+    });
+
+    it('shows only what the chosen kind offers', async () => {
+      await click('[data-file=new]');
+      radios()[1]!.click();
+      await settle();
+
+      expect(heading()).toBe('plain list');
+      expect(element.querySelector('cx-new-dialog p')).toBeNull();
+      expect(element.querySelectorAll('cx-new-dialog [data-start=sample]')).toHaveLength(0);
+      expect(element.querySelector('cx-new-dialog [data-start=empty]')?.textContent?.trim()).toBe(
+        'Empty plain list',
+      );
+    });
+
+    it('changes the kind with the select field of narrow windows too', async () => {
+      await click('[data-file=new]');
+      const select = element.querySelector<HTMLSelectElement>('cx-new-dialog select')!;
+      select.selectedIndex = 1;
+      select.dispatchEvent(new Event('change'));
+      await settle();
+
+      expect(heading()).toBe('plain list');
+      expect(radios().map(({ checked }) => checked)).toEqual([false, true]);
+    });
+
+    it('opens with the kind a document was last made of, not with one only looked at', async () => {
+      await click('[data-file=new]');
+      radios()[1]!.click();
+      await settle();
+      await click('cx-new-dialog .actions button');
+      await click('[data-file=new]');
+      expect(heading()).toBe(editor.label);
+
+      radios()[1]!.click();
+      await settle();
+      await click('[data-start=empty]');
+      registry.close(registry.active()!.id);
+      await settle();
+      await click('[data-file=new]');
+
+      expect(heading()).toBe('plain list');
+      expect(document.activeElement).toBe(radios()[1]);
+    });
+
+    it('opens with the first kind when the last one is not registered', async () => {
+      localStorage.setItem(LAST_KIND_STORAGE_KEY, 'gone');
+
+      await click('[data-file=new]');
+
+      expect(heading()).toBe(editor.label);
     });
 
     it('makes nothing when it is cancelled', async () => {

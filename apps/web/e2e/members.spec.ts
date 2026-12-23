@@ -1,12 +1,11 @@
 // Members typed one after the other directly at a new class.
 
-import { expect, test } from './fixtures';
+import { expect, newDiagram, test } from './fixtures';
 
 test('adds two attributes and a method to a new class without the mouse in between', async ({
   page,
 }) => {
-  await page.locator('[data-file="new"]').first().click();
-  await page.getByRole('button', { name: /Empty/ }).first().click();
+  await newDiagram(page, 'class diagram');
   const canvas = page.locator('cx-class-canvas');
   await canvas.getByRole('button', { name: 'Add class' }).click();
 

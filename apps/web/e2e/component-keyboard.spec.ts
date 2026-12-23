@@ -1,6 +1,6 @@
 // A component diagram drawn with the keyboard alone.
 
-import { expect, test } from './fixtures';
+import { expect, newDiagramByKeys, test } from './fixtures';
 
 test('draw a component diagram without the mouse', async ({ page }) => {
   const canvas = page.locator('cx-component-canvas');
@@ -9,8 +9,7 @@ test('draw a component diagram without the mouse', async ({ page }) => {
   const field = canvas.getByRole('textbox', { name: 'Name' });
   const relations = canvas.locator('.f-connection[aria-label*=" from "]');
 
-  await page.locator('[data-file="new"]').first().press('Enter');
-  await page.getByRole('button', { name: 'Empty component diagram' }).press('Enter');
+  await newDiagramByKeys(page, 'component diagram');
   await canvas.getByRole('button', { name: 'Add component' }).press('Enter');
   await expect(elements).toHaveCount(1);
 

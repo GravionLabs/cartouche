@@ -1,6 +1,6 @@
 // Unsaved diagrams are open again after the page is loaded anew, and stay with their window.
 
-import { expect, test } from './fixtures';
+import { expect, newDiagram, test } from './fixtures';
 
 test('a changed diagram is open again after a reload, and only in one window', async ({
   page,
@@ -9,8 +9,7 @@ test('a changed diagram is open again after a reload, and only in one window', a
 }) => {
   // The browser asks before a page with unsaved changes is left.
   page.on('dialog', (dialog) => void dialog.accept());
-  await page.locator('[data-file="new"]').first().click();
-  await page.getByRole('button', { name: 'Empty class diagram' }).click();
+  await newDiagram(page, 'class diagram');
   await page.locator('cx-class-canvas').getByRole('button', { name: 'Add class' }).click();
   const classes = page.locator('cx-class-canvas .f-node');
   await expect(classes).toHaveCount(1);

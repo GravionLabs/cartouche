@@ -66,6 +66,28 @@ export const test = base.extend<object, { appUrl: string }>({
   },
 });
 
+/** Makes an empty document in the dialog of New; `label` is that of the kind, "class diagram". */
+export async function newDiagram(page: Page, label: string): Promise<void> {
+  await page.locator('[data-file="new"]').first().click();
+  await page.getByRole('radio', { name: label }).check();
+  await page.getByRole('button', { name: `Empty ${label}` }).click();
+}
+
+/** The same without the mouse. */
+export async function newDiagramByKeys(page: Page, label: string): Promise<void> {
+  await page.locator('[data-file="new"]').first().press('Enter');
+  const radios = page.locator('cx-new-dialog').getByRole('radio');
+  const wanted = page.getByRole('radio', { name: label });
+  await expect(radios.first()).toBeFocused();
+  for (let left = await radios.count(); left > 0 && !(await wanted.isChecked()); left--) {
+    await page.keyboard.press('ArrowDown');
+  }
+  await expect(wanted).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: `Empty ${label}` })).toBeFocused();
+  await page.keyboard.press('Enter');
+}
+
 /** Opens a file through the upload fallback. */
 export async function openFile(page: Page, name: string, content: string): Promise<void> {
   const chooser = page.waitForEvent('filechooser');
