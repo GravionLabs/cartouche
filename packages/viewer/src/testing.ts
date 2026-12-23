@@ -77,3 +77,18 @@ flows:
   - { id: again, from: complete, to: check, guard: data is missing }
   - { id: accept, from: complete, to: end, guard: else }
 `;
+
+export const components = `kind: component-diagram
+version: 1
+name: Shop
+elements:
+  - { id: backend, type: package, name: Backend }
+  - { id: orders, name: Orders, stereotype: service, parent: backend }
+  - { id: payments, type: interface, name: Payments }
+  - { id: provider, name: Payment provider }
+  - { id: store, name: Order store }
+relations:
+  - { id: pays, kind: requires, from: orders, to: payments }
+  - { id: offers, kind: provides, from: provider, to: payments }
+  - { id: saves, kind: depends-on, from: orders, to: store, label: saves orders }
+`;

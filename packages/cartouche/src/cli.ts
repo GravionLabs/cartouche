@@ -17,8 +17,8 @@ const USAGE = `Usage: cartouche lint [--format text|json] <files or globs>
        cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
        cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force] [--exit-zero]
 
-A diagram file is YAML or JSON: a class, sequence, state or activity diagram (*.uml.yaml,
-*.uml.json) or an entity-relationship diagram (*.er.yaml, *.er.json).
+A diagram file is YAML or JSON: a class, sequence, state, activity or component diagram
+(*.uml.yaml, *.uml.json) or an entity-relationship diagram (*.er.yaml, *.er.json).
 convert also reads a Mermaid class or sequence diagram (*.mmd, *.mermaid, or the one Mermaid block
 of a *.md file); what it leaves out is named on standard error.
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.

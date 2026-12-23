@@ -4,6 +4,7 @@ import { erDiagramKind } from '@gravionlabs/cartouche-er';
 import {
   activityDiagramKind,
   classDiagramKind,
+  componentDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,
 } from '@gravionlabs/cartouche-uml';
@@ -11,6 +12,7 @@ import {
 export {
   activityDiagramKind,
   classDiagramKind,
+  componentDiagramKind,
   erDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,

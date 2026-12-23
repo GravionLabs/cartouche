@@ -1,6 +1,6 @@
 # @gravionlabs/cartouche
 
-UML class, sequence, state and activity diagrams and entity-relationship diagrams in YAML.
+UML class, sequence, state, activity and component diagrams and entity-relationship diagrams in YAML.
 
 A diagram file is `*.uml.yaml`, or `*.er.yaml` for an entity-relationship diagram. Every command also takes its JSON
 form, `*.uml.json` or `*.er.json`, for exchange with APIs and tools. `diff` compares class and sequence diagrams only.
@@ -98,6 +98,9 @@ JSON schema is `@gravionlabs/cartouche/state-diagram.schema.json`.
 For activity diagrams it exports `activityDiagramKind`, `parseActivityDiagram`, `validateActivityDiagram`,
 `layoutActivityDiagram`, `serializeActivityDiagram`, `renderActivityDiagramMermaid`, `renderActivityDiagramMarkdown`
 and the types of the model. Their JSON schema is `@gravionlabs/cartouche/activity-diagram.schema.json`.
+For component diagrams it exports `componentDiagramKind`, `parseComponentDiagram`, `validateComponentDiagram`,
+`layoutComponentDiagram`, `serializeComponentDiagram`, `renderComponentDiagramMermaid`, `renderComponentDiagramMarkdown`
+and the types of the model. Their JSON schema is `@gravionlabs/cartouche/component-diagram.schema.json`.
 
 ## Viewer
 

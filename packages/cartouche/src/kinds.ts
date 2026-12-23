@@ -5,6 +5,7 @@ import { createKindRegistry, type KindRegistry } from '@gravionlabs/cartouche-fo
 import {
   activityDiagramKind,
   classDiagramKind,
+  componentDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,
 } from '@gravionlabs/cartouche-uml';
@@ -15,5 +16,6 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   sequenceDiagramKind,
   stateDiagramKind,
   activityDiagramKind,
+  componentDiagramKind,
   erDiagramKind,
 ]);

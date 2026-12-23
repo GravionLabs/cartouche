@@ -458,6 +458,89 @@ describe('cartouche and an activity diagram', () => {
   });
 });
 
+describe('cartouche and a component diagram', () => {
+  const sample = readFileSync(
+    fileURLToPath(new URL('../../../testdata/component-diagram/shop.uml.yaml', import.meta.url)),
+    'utf8',
+  );
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+  const read = (name: string) => readFileSync(join(project, name), 'utf8');
+
+  beforeAll(() => save('shop.component.uml.yaml', sample));
+
+  it('checks it and places a finding', () => {
+    expect(cartouche('lint', 'shop.component.uml.yaml')).toMatchObject({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    save('broken.component.uml.yaml', sample.replace('to: store', 'to: nothing'));
+
+    const { status, stdout } = cartouche('lint', 'broken.component.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^broken\.component\.uml\.yaml:\d+:\d+: error unknown-element: /);
+  });
+
+  it.each([
+    ['svg', /^<svg /],
+    ['mermaid', /flowchart/],
+    ['md', /\]\(shop\.component\.svg\)/],
+    ['json', /"kind": "component-diagram"/],
+  ])('exports %s', (to, expected) => {
+    const { status, stdout } = cartouche('export', 'shop.component.uml.yaml', '--to', to);
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(expected);
+  });
+
+  it('converts to JSON and back without loss', () => {
+    cartouche(
+      'convert',
+      'shop.component.uml.yaml',
+      '--to',
+      'json',
+      '--out',
+      'component-copy.uml.json',
+    );
+
+    expect(
+      cartouche(
+        'convert',
+        'component-copy.uml.json',
+        '--to',
+        'yaml',
+        '--out',
+        'component-copy.uml.yaml',
+      ).status,
+    ).toBe(0);
+    expect(read('component-copy.uml.yaml')).toBe(
+      cartouche('convert', 'shop.component.uml.yaml', '--to', 'yaml').stdout,
+    );
+  });
+
+  it('says that it cannot be compared', () => {
+    const { status, stderr } = cartouche(
+      'diff',
+      'shop.component.uml.yaml',
+      'shop.component.uml.yaml',
+    );
+
+    expect(status).toBe(2);
+    expect(stderr).toBe(
+      'cartouche: Diagrams of the kind "component-diagram" cannot be compared.\n',
+    );
+  });
+
+  it('ships the schema of the format', () => {
+    const schema = JSON.parse(
+      readFileSync(join(installed, 'dist/component-diagram.schema.json'), 'utf8'),
+    );
+
+    expect(schema).toHaveProperty('properties.elements');
+  });
+});
+
 describe('cartouche and an entity-relationship diagram', () => {
   const sample = readFileSync(
     fileURLToPath(new URL('../../er/src/testing/shop.er.yaml', import.meta.url)),
