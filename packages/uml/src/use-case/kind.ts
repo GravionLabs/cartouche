@@ -10,9 +10,7 @@ import { validateUseCaseDiagram } from './validate';
 
 const LISTS = ['elements', 'relations'] as const;
 
-/**
- * The kind of use case diagrams. No program registers it yet.
- */
+/** Use case diagrams as a kind. */
 export const useCaseDiagramKind: DiagramKind<UseCaseDiagram, UseCaseDiagramLayout> = {
   id: USE_CASE_DIAGRAM_KIND,
   label: 'use case diagram',

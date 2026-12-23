@@ -92,3 +92,20 @@ relations:
   - { id: offers, kind: provides, from: provider, to: payments }
   - { id: saves, kind: depends-on, from: orders, to: store, label: saves orders }
 `;
+
+export const useCases = `kind: use-case-diagram
+version: 1
+name: Shop
+elements:
+  - { id: customer, type: actor, name: Customer }
+  - { id: member, type: actor, name: Member }
+  - { id: shop, type: system, name: Web shop }
+  - { id: order, name: Place an order, parent: shop }
+  - { id: pay, name: Pay, parent: shop }
+  - { id: coupon, name: Redeem a coupon, parent: shop }
+relations:
+  - { id: orders, kind: association, from: customer, to: order }
+  - { id: payment, kind: include, from: order, to: pay }
+  - { id: discount, kind: extend, from: coupon, to: order, label: has a coupon }
+  - { id: is-customer, kind: generalization, from: member, to: customer }
+`;

@@ -8,6 +8,7 @@ import {
   componentDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,
+  useCaseDiagramKind,
 } from '@gravionlabs/cartouche-uml';
 
 /** All kinds of diagrams that Cartouche knows. */
@@ -17,5 +18,6 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   stateDiagramKind,
   activityDiagramKind,
   componentDiagramKind,
+  useCaseDiagramKind,
   erDiagramKind,
 ]);

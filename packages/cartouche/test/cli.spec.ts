@@ -541,6 +541,86 @@ describe('cartouche and a component diagram', () => {
   });
 });
 
+describe('cartouche and a use case diagram', () => {
+  const sample = readFileSync(
+    fileURLToPath(new URL('../../../testdata/use-case-diagram/shop.uml.yaml', import.meta.url)),
+    'utf8',
+  );
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+  const read = (name: string) => readFileSync(join(project, name), 'utf8');
+
+  beforeAll(() => save('shop.use-case.uml.yaml', sample));
+
+  it('checks it and places a finding', () => {
+    // The sample has a use case that nobody takes part in, which is only a warning.
+    const checked = cartouche('lint', 'shop.use-case.uml.yaml');
+    expect(checked).toMatchObject({ status: 0, stderr: '' });
+    expect(checked.stdout).toMatch(/^shop\.use-case\.uml\.yaml:\d+:\d+: warning unused-use-case: /);
+    save('broken.use-case.uml.yaml', sample.replace('to: pay', 'to: nothing'));
+
+    const { status, stdout } = cartouche('lint', 'broken.use-case.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^broken\.use-case\.uml\.yaml:\d+:\d+: error unknown-element: /);
+  });
+
+  it.each([
+    ['svg', /^<svg /],
+    ['mermaid', /flowchart/],
+    ['md', /\]\(shop\.use-case\.svg\)/],
+    ['json', /"kind": "use-case-diagram"/],
+  ])('exports %s', (to, expected) => {
+    const { status, stdout } = cartouche('export', 'shop.use-case.uml.yaml', '--to', to);
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(expected);
+  });
+
+  it('converts to JSON and back without loss', () => {
+    cartouche(
+      'convert',
+      'shop.use-case.uml.yaml',
+      '--to',
+      'json',
+      '--out',
+      'use-case-copy.uml.json',
+    );
+
+    expect(
+      cartouche(
+        'convert',
+        'use-case-copy.uml.json',
+        '--to',
+        'yaml',
+        '--out',
+        'use-case-copy.uml.yaml',
+      ).status,
+    ).toBe(0);
+    expect(read('use-case-copy.uml.yaml')).toBe(
+      cartouche('convert', 'shop.use-case.uml.yaml', '--to', 'yaml').stdout,
+    );
+  });
+
+  it('says that it cannot be compared', () => {
+    const { status, stderr } = cartouche(
+      'diff',
+      'shop.use-case.uml.yaml',
+      'shop.use-case.uml.yaml',
+    );
+
+    expect(status).toBe(2);
+    expect(stderr).toBe('cartouche: Diagrams of the kind "use-case-diagram" cannot be compared.\n');
+  });
+
+  it('ships the schema of the format', () => {
+    const schema = JSON.parse(
+      readFileSync(join(installed, 'dist/use-case-diagram.schema.json'), 'utf8'),
+    );
+
+    expect(schema).toHaveProperty('properties.elements');
+  });
+});
+
 describe('cartouche and an entity-relationship diagram', () => {
   const sample = readFileSync(
     fileURLToPath(new URL('../../er/src/testing/shop.er.yaml', import.meta.url)),

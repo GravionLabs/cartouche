@@ -7,6 +7,7 @@ import {
   componentDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,
+  useCaseDiagramKind,
 } from '@gravionlabs/cartouche-uml';
 
 export {
@@ -16,6 +17,7 @@ export {
   erDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,
+  useCaseDiagramKind,
 };
 
 /** The example of `docs/examples` that is drawn for each kind, and how its pictures are called. */

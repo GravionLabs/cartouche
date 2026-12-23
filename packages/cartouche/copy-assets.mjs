@@ -13,6 +13,7 @@ for (const schema of [
   'component-diagram.schema.json',
   'er-diagram.schema.json',
   'state-diagram.schema.json',
+  'use-case-diagram.schema.json',
 ]) {
   copy(`../../docs/specs/${schema}`, `dist/${schema}`);
 }

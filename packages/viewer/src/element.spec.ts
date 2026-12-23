@@ -6,7 +6,7 @@ import {
   type DiagramSelectDetail,
 } from './element';
 import type { ViewerError } from './load';
-import { activities, components, classes, entities, sequence, states } from './testing';
+import { activities, components, classes, entities, sequence, states, useCases } from './testing';
 
 defineCartoucheDiagram();
 
@@ -67,6 +67,7 @@ describe('loading', () => {
       [states, 'state-diagram', 'state diagram: Order'],
       [activities, 'activity-diagram', 'activity diagram: Order'],
       [components, 'component-diagram', 'component diagram: Shop'],
+      [useCases, 'use-case-diagram', 'use case diagram: Shop'],
     ] as const) {
       const element = create({ source });
       expect(await next(element, 'load')).toEqual({ kind });
@@ -506,6 +507,34 @@ describe('a component diagram', () => {
       // A relation is picked along its line, not by a rectangle.
       expect(hit(element, 'pays').querySelector('path')).not.toBeNull();
       expect(hit(element, 'orders').querySelector('rect')).not.toBeNull();
+    },
+  );
+});
+
+describe('a use case diagram', () => {
+  it.each(['light', 'dark'])(
+    'is drawn %s, and its elements and relations picked',
+    async (theme) => {
+      const element = await loaded({ source: useCases, theme });
+
+      expect(find(element, 'svg.drawing')).not.toBeNull();
+      const labels = [...element.shadowRoot!.querySelectorAll('.hit')].map((hit) =>
+        hit.getAttribute('aria-label'),
+      );
+      expect(labels).toEqual(
+        expect.arrayContaining([
+          'actor Customer',
+          'system Web shop',
+          'use case Place an order',
+          'association relation from Customer to Place an order',
+          'include relation from Place an order to Pay',
+          'extend relation has a coupon from Redeem a coupon to Place an order',
+          'generalization relation from Member to Customer',
+        ]),
+      );
+      // A relation is picked along its line, not by a rectangle.
+      expect(hit(element, 'payment').querySelector('path')).not.toBeNull();
+      expect(hit(element, 'order').querySelector('rect')).not.toBeNull();
     },
   );
 });
