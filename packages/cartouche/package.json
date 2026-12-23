@@ -2,7 +2,7 @@
   "name": "@gravionlabs/cartouche",
   "version": "0.0.0",
   "license": "MIT OR Apache-2.0",
-  "description": "UML class, sequence, state, activity and component diagrams and entity-relationship diagrams in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`, and a read-only viewer for web pages and Angular apps.",
+  "description": "UML class, sequence, state, activity, component and use case diagrams and entity-relationship diagrams in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`, and a read-only viewer for web pages and Angular apps.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/GravionLabs/cartouche.git",
@@ -29,7 +29,8 @@
     "./er-diagram.schema.json": "./dist/er-diagram.schema.json",
     "./state-diagram.schema.json": "./dist/state-diagram.schema.json",
     "./activity-diagram.schema.json": "./dist/activity-diagram.schema.json",
-    "./component-diagram.schema.json": "./dist/component-diagram.schema.json"
+    "./component-diagram.schema.json": "./dist/component-diagram.schema.json",
+    "./use-case-diagram.schema.json": "./dist/use-case-diagram.schema.json"
   },
   "files": [
     "dist",

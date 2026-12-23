@@ -9,6 +9,7 @@ import {
   erDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,
+  useCaseDiagramKind,
 } from './kinds';
 
 export interface Sample {
@@ -29,6 +30,7 @@ const KINDS = [
   stateDiagramKind,
   activityDiagramKind,
   componentDiagramKind,
+  useCaseDiagramKind,
   erDiagramKind,
 ];
 
@@ -63,5 +65,6 @@ export const SAMPLE_GROUPS = [
   { kind: stateDiagramKind.id, heading: 'State diagrams' },
   { kind: activityDiagramKind.id, heading: 'Activity diagrams' },
   { kind: componentDiagramKind.id, heading: 'Component diagrams' },
+  { kind: useCaseDiagramKind.id, heading: 'Use case diagrams' },
   { kind: erDiagramKind.id, heading: 'Entity-relationship diagrams' },
 ] as const;

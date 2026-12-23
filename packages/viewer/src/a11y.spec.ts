@@ -1,7 +1,7 @@
 import axe from 'axe-core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineCartoucheDiagram } from './element';
-import { activities, classes, sequence, states, components } from './testing';
+import { activities, classes, sequence, states, components, useCases } from './testing';
 
 defineCartoucheDiagram();
 
@@ -17,19 +17,18 @@ afterEach(() => document.body.replaceChildren());
 
 describe('axe', () => {
   it.each(['light', 'dark'])('finds nothing serious, %s theme', async (theme) => {
-    const elements = [classes, sequence, states, activities, components, 'not a diagram'].map(
-      (source) => {
-        const element = document.createElement('cartouche-diagram');
-        element.setAttribute('theme', theme);
-        element.setAttribute('source', source);
-        const settled = new Promise((resolve) => {
-          element.addEventListener('load', resolve);
-          element.addEventListener('error', resolve);
-        });
-        document.body.append(element);
-        return settled;
-      },
-    );
+    const sources = [classes, sequence, states, activities, components, useCases, 'not a diagram'];
+    const elements = sources.map((source) => {
+      const element = document.createElement('cartouche-diagram');
+      element.setAttribute('theme', theme);
+      element.setAttribute('source', source);
+      const settled = new Promise((resolve) => {
+        element.addEventListener('load', resolve);
+        element.addEventListener('error', resolve);
+      });
+      document.body.append(element);
+      return settled;
+    });
     await Promise.all(elements);
     expect(await findings(document.body)).toEqual([]);
   });

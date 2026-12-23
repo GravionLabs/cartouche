@@ -10,6 +10,7 @@ import {
   EXAMPLES,
   sequenceDiagramKind,
   stateDiagramKind,
+  useCaseDiagramKind,
 } from './kinds';
 import { DIAGRAM_FILE, readSamples } from './samples';
 
@@ -21,6 +22,7 @@ const KINDS = [
   stateDiagramKind,
   activityDiagramKind,
   componentDiagramKind,
+  useCaseDiagramKind,
   erDiagramKind,
 ];
 
