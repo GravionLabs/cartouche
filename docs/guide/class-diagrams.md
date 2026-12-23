@@ -98,6 +98,8 @@ The same **layout** menu brings selected classes into line. With two or more sel
 
 **Save** writes the file. In Chrome and Edge it overwrites the file you opened; other browsers download a copy. Unsaved diagrams are kept in the browser and are [open again at the next start](getting-started.md#unsaved-diagrams). **Export**, after **Save as** in the top bar, opens a menu that makes SVG, PNG, Mermaid, Markdown and JSON files. The theme is chosen at the right of the top bar.
 
+With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected classes, those of a selected package, the packages around them and the relations between them, where they are in the diagram. It is named after the file with `-selection` added. The other files always have the whole diagram.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/export-menu-dark.png">
   <img src="../images/guide/export-menu-light.png" alt="The export menu">

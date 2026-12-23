@@ -1,5 +1,6 @@
 import type { DiagramKind } from '@gravionlabs/cartouche-format';
 import { carrySequenceElements } from './carry';
+import { copySequenceElements } from './clipboard';
 import { renderSequenceDiagramDiffSvg } from './compare';
 import { diffSequenceDiagrams } from './diff';
 import { sequenceElements } from './elements';
@@ -50,6 +51,8 @@ export const sequenceDiagramKind: DiagramKind<SequenceDiagram, SequenceDiagramLa
   carry: carrySequenceElements,
   diff: diffSequenceDiagrams,
   diffSvg: renderSequenceDiagramDiffSvg,
+  // What a copy takes is what takes part.
+  part: copySequenceElements,
 
   svg: renderSequenceDiagramSvg,
   importers: [sequenceDiagramMermaidImporter],

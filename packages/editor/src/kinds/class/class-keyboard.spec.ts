@@ -101,6 +101,11 @@ describe('class diagram editor with the keyboard', () => {
     selection().set(ids);
     await settle();
   };
+  /** What f-flow shows as selected. */
+  const marked = () =>
+    [...flow().querySelectorAll<HTMLElement>('.f-selected')].map(
+      (e) => e.dataset['fNodeId'] ?? e.dataset['fGroupId'] ?? e.id,
+    );
   const rect = (id: string) => classDiagramKind.layout(model()).elements.get(id)!;
   const field = () => element.querySelector<HTMLInputElement>('input.rename')!;
   const said = () => element.querySelector('cx-class-canvas [role=status]')!.textContent?.trim();
@@ -434,6 +439,36 @@ describe('class diagram editor with the keyboard', () => {
     await alt('ArrowRight');
     expect(model()).not.toBe(before);
   });
+
+  it('starts a relation with C pressed before f-flow has taken the selection', async () => {
+    selection().set(['order']);
+    // The canvas has asked f-flow for it, whose timer has not run yet.
+    TestBed.tick();
+    flow().dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'c', bubbles: true, cancelable: true }),
+    );
+    await settle();
+
+    expect(canvasSaid()).toContain('Class Line, in package Domain, target');
+  });
+
+  it.each([
+    ['Ctrl with an arrow', 'ArrowRight', { ctrlKey: true }, ['has']],
+    ['Escape', 'Escape', {}, []],
+  ])(
+    'keeps what %s selects before f-flow has taken the selection',
+    async (_, key, init, selected) => {
+      selection().set(['order']);
+      TestBed.tick();
+      flow().dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+      );
+      await settle();
+
+      expect(selection().ids()).toEqual(selected);
+      expect(marked()).toEqual(selected);
+    },
+  );
 
   it('ends a relation started with C without a change on Escape', async () => {
     const before = model();

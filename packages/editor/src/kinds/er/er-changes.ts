@@ -14,7 +14,7 @@ import {
   setDirection as storeDirection,
   setSpacing as storeSpacing,
 } from '@gravionlabs/cartouche-er';
-import type { Direction, Spacing } from '@gravionlabs/cartouche-format';
+import { type Direction, placesBeside, type Spacing } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
 
 /**
@@ -72,6 +72,30 @@ export function addNewEntity(diagram: ErDiagram): { diagram: ErDiagram; id?: str
   for (let n = 2; names.has(name); n++) name = `Entity${n}`;
   const next = addEntity(diagram, { name });
   return { diagram: next, id: next.entities.at(-1)?.id };
+}
+
+/**
+ * A new entity beside another one: to the right, else below, left or above, where it covers nothing.
+ * Like a move, it first stores where everything is, so that nothing else is arranged anew.
+ */
+export function addEntityBeside(
+  diagram: ErDiagram,
+  beside: string,
+): { diagram: ErDiagram; id?: string } {
+  const { elements } = layoutErDiagram(diagram);
+  if (!diagram.entities.some((e) => e.id === beside)) return { diagram };
+  const pinned = diagram.entities.reduce((next, { id, position }) => {
+    if (position) return next;
+    const { x, y } = elements.get(id)!;
+    return moveEntity(next, id, { x, y });
+  }, diagram);
+  const { diagram: added, id } = addNewEntity(pinned);
+  const [place] = placesBeside(
+    elements.get(beside)!,
+    layoutErDiagram(added).elements.get(id!)!,
+    diagram.entities.map((e) => elements.get(e.id)!),
+  );
+  return { diagram: moveEntity(added, id!, { x: place!.x, y: place!.y }), id };
 }
 
 /** Nothing changes for an empty name. */

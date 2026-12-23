@@ -1,6 +1,6 @@
 // The way of the clipboard, the same for every kind of diagram: the events of the page, Mod+D, what
 // is told about them, and the reading of a pasted text. A kind says what it copies and pastes.
-import type { Rect } from '@gravionlabs/cartouche-format';
+import type { Point, Rect } from '@gravionlabs/cartouche-format';
 import { DiagramFormatError } from '@gravionlabs/cartouche-format/errors';
 import type { DocumentStore } from '../documents/document-store';
 import { isTextEntry, mayRun, type Shortcut, shortcutOf } from '../shortcuts/shortcuts';
@@ -163,5 +163,50 @@ export function unionOf(rects: readonly Rect[]): Rect | undefined {
     y,
     width: Math.max(...rects.map((r) => r.x + r.width)) - x,
     height: Math.max(...rects.map((r) => r.y + r.height)) - y,
+  };
+}
+
+/** How a kind takes elements out of its diagrams and puts them into one. */
+export interface KindClipboard<M> {
+  /** The elements among `ids` as a diagram of their own; `undefined` for none. */
+  readonly copy: (model: M, ids: readonly string[]) => M | undefined;
+  readonly add: (model: M, copy: M, middle?: Point) => { diagram: M; ids: readonly string[] };
+  /** The ids of the copied elements that stand for themselves, not lines between them. */
+  readonly idsOf: (copy: M) => readonly string[];
+  /** E.g. `2 classes`. */
+  readonly whatOf: (copy: M) => string;
+  readonly serialize: (model: M) => string;
+  readonly parse: (text: string) => M;
+  /** By id, where the elements of a diagram are drawn. */
+  readonly layout: (model: M) => ReadonlyMap<string, Rect>;
+}
+
+/** What the events of the clipboard and Mod+D take from a diagram and put into it. */
+export function clipboardOf<M>(kind: KindClipboard<M>) {
+  /** One undo step; `undefined` when nothing was added. */
+  const paste = (store: DocumentStore<M>, copy: M, middle?: Point): Pasted | undefined => {
+    let ids: readonly string[] = [];
+    store.apply((model) => {
+      const result = kind.add(model, copy, middle);
+      ids = result.ids;
+      return result.diagram;
+    });
+    const elements = kind.layout(store.model());
+    const area = unionOf(ids.flatMap((id) => elements.get(id) ?? []));
+    return area && { ids, area, what: kind.whatOf(copy) };
+  };
+  return {
+    /** The selection as text; `undefined` when there is nothing to copy. */
+    copyText: (model: M, ids: readonly string[]): Copied | undefined => {
+      const copy = kind.copy(model, ids);
+      return copy && { text: kind.serialize(copy), ids: kind.idsOf(copy), what: kind.whatOf(copy) };
+    },
+    duplicate: (store: DocumentStore<M>, ids: readonly string[]): Pasted | undefined => {
+      const copy = kind.copy(store.model(), ids);
+      return copy && paste(store, copy);
+    },
+    pasteText: (store: DocumentStore<M>, text: string, middle: Point): Pasted | undefined => {
+      return pasteDiagramText(store, text, kind.parse, (copy) => paste(store, copy, middle));
+    },
   };
 }

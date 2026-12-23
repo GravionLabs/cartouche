@@ -27,7 +27,7 @@ There are no automatic updates: to update, install a newer file over the old one
 
 ## Edit beside the text
 
-Open a `*.uml.yaml` or `*.er.yaml` file, or start one with **Cartouche: New Diagram…** (also in the context menu of a folder in the Explorer). The diagram opens first; the buttons at the top right of the editor switch to the text or open it to the side. Diagram and text show the same document: a change in one is in the other at once, and one change in the diagram is one undo step. Draw as in the editor in the browser: see [class diagrams](class-diagrams.md), [sequence diagrams](sequence-diagrams.md), the [format of entity-relationship diagrams](../specs/er-diagram-format.md) and the [keyboard shortcuts](shortcuts.md). The diagram follows the color theme of VS Code.
+Open a `*.uml.yaml` or `*.er.yaml` file, or start one with **Cartouche: New Diagram…** (also in the context menu of a folder in the Explorer). The diagram opens first; the buttons at the top right of the editor switch to the text or open it to the side. Diagram and text show the same document: a change in one is in the other at once, and one change in the diagram is one undo step. Draw as in the editor in the browser: see [class diagrams](class-diagrams.md), [sequence diagrams](sequence-diagrams.md), [entity-relationship diagrams](er-diagrams.md) and the [keyboard shortcuts](shortcuts.md). The diagram follows the color theme of VS Code.
 
 ## Problems
 

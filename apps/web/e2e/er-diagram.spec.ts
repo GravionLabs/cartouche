@@ -72,3 +72,36 @@ test('new, relate, move, save and open an entity-relationship diagram', async ({
   await expect(page.getByRole('tab')).toHaveCount(2);
   await expect(relationships(page)).toHaveCount(1);
 });
+
+test('draw an entity-relationship diagram without the mouse', async ({ page }) => {
+  const press = (key: string) => page.keyboard.press(key);
+  /** Waits for the field of a new or renamed entity, types the name and confirms it. */
+  const name = async (text: string) => {
+    const field = canvas(page).getByRole('textbox', { name: 'Name' });
+    await expect(field).toBeFocused();
+    await field.fill(text);
+    await press('Enter');
+    await expect(entity(page, text)).toBeVisible();
+  };
+
+  await page.locator('[data-file="new"]').first().focus();
+  await press('Enter');
+  await page.getByRole('button', { name: 'Empty entity-relationship diagram' }).focus();
+  await press('Enter');
+  await canvas(page).getByRole('button', { name: 'Add entity' }).focus();
+  await press('Enter');
+  await expect(entities(page)).toHaveCount(1);
+  await canvas(page).locator('f-flow').focus();
+  await press('F2');
+  await name('Customer');
+
+  await press('n');
+  await name('Order');
+  await expect(entities(page)).toHaveCount(2);
+
+  await press('c');
+  await press('Enter');
+  await page.getByRole('button', { name: 'Add relationship' }).focus();
+  await press('Enter');
+  await expect(relationships(page)).toHaveAttribute('aria-label', /from Order .* to Customer /);
+});

@@ -4,11 +4,17 @@
 // which this package may not import (ADR 0001).
 
 import {
+  alignedPlaces,
+  type Alignment,
+  type Axis,
   type Direction,
+  distributedPlaces,
   type Point,
+  type Rect,
   type Spacing,
   roundPoint,
 } from '@gravionlabs/cartouche-format';
+import { layoutErDiagram } from './layout';
 import type { Attribute, Entity, ErDiagram, Relationship } from './model';
 
 /** Fields to set; a field set to `undefined` is removed, unless the element needs it. */
@@ -31,6 +37,27 @@ export function changeEntity(diagram: ErDiagram, id: string, changes: Changes<En
 
 export function moveEntity(diagram: ErDiagram, id: string, position: Point): ErDiagram {
   return changeEntity(diagram, id, { position });
+}
+
+/**
+ * Brings two or more entities to the left, right, top or bottom edge of the outermost of them, or to
+ * the middle between these edges. Ids of other elements are ignored.
+ */
+export function alignEntities(
+  diagram: ErDiagram,
+  ids: readonly string[],
+  alignment: Alignment,
+): ErDiagram {
+  return arrange(diagram, ids, 2, (rects) => alignedPlaces(rects, alignment));
+}
+
+/** Spreads three or more entities between the outermost edges, with the same gap in between. */
+export function distributeEntities(
+  diagram: ErDiagram,
+  ids: readonly string[],
+  axis: Axis,
+): ErDiagram {
+  return arrange(diagram, ids, 3, (rects) => distributedPlaces(rects, axis));
 }
 
 /** Removes the entity and its relationships. */
@@ -128,6 +155,36 @@ export function setDirection(diagram: ErDiagram, direction: Direction | undefine
 /** `undefined` unsets the spacing. */
 export function setSpacing(diagram: ErDiagram, spacing: Spacing | undefined): ErDiagram {
   return changed(diagram, { spacing });
+}
+
+/**
+ * Moves the entities among `ids`, if there are at least `least`, to where `place` puts them. The
+ * automatic layout would arrange the rest anew around what has a position, so a move also stores
+ * where every other entity is.
+ */
+function arrange(
+  diagram: ErDiagram,
+  ids: readonly string[],
+  least: number,
+  place: (rects: readonly Rect[]) => readonly Point[],
+): ErDiagram {
+  const selected = diagram.entities.filter((e) => ids.includes(e.id));
+  if (selected.length < least) return diagram;
+  const { elements } = layoutErDiagram(diagram);
+  const rects = selected.map((e) => elements.get(e.id)!);
+  const targets = new Map(
+    place(rects).map((point, i) => [selected[i]!.id, roundPoint(point)] as const),
+  );
+  const still = selected.every((e, i) => {
+    const { x, y } = targets.get(e.id)!;
+    return x === rects[i]!.x && y === rects[i]!.y;
+  });
+  if (still) return diagram;
+  return diagram.entities.reduce((next, e) => {
+    if (e.position && !targets.has(e.id)) return next;
+    const { x, y } = targets.get(e.id) ?? elements.get(e.id)!;
+    return moveEntity(next, e.id, { x, y });
+  }, diagram);
 }
 
 /** Without these an element cannot be read again. */

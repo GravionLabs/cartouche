@@ -49,6 +49,7 @@ export function sidebarOf(readme: string) {
       items: [
         { label: 'Class diagrams', link: '/specs/class-diagram-format/' },
         { label: 'Sequence diagrams', link: '/specs/sequence-diagram-format/' },
+        { label: 'Entity-relationship diagrams', link: '/specs/er-diagram-format/' },
       ],
     },
   ];
