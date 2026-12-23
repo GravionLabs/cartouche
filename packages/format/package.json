@@ -11,10 +11,12 @@
     "./errors": "./src/errors.ts",
     "./finding": "./src/finding.ts",
     "./color": "./src/color.ts",
-    "./png-size": "./src/png-size.ts"
+    "./png-size": "./src/png-size.ts",
+    "./testing/perf": "./src/testing/perf.ts"
   },
   "scripts": {
     "test": "vitest run",
+    "perf": "vitest run -c vitest.perf.config.ts",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.saga.json"
   },
   "devDependencies": {
