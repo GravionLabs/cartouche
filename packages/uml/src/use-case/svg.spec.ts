@@ -76,6 +76,37 @@ const onBorder = ({ x, y }: { x: number; y: number }, box: Box) =>
     (d) => Math.abs(d) < 0.01,
   );
 
+/** The generalizations whose triangle lies under the name or stereotype of an actor. */
+function coveredTriangles(diagram: UseCaseDiagram): string[] {
+  const svg = renderUseCaseDiagramSvg(diagram);
+  // The backgrounds of the rows below the figures.
+  const rows = [...read(svg).querySelectorAll('g > path + rect, g > text + rect')].map((e) => {
+    const [x, y, width, height] = ['x', 'y', 'width', 'height'].map((a) =>
+      Number(e.getAttribute(a)),
+    );
+    return { x: x!, y: y!, width: width!, height: height! };
+  });
+  const { relations } = drawUseCaseRelations(diagram, layoutUseCaseDiagram(diagram));
+  return relations.flatMap(({ relation: r, points }) => {
+    if (r.kind !== 'generalization') return [];
+    const [from, to] = [points.at(-2)!, points.at(-1)!];
+    const length = Math.hypot(from.x - to.x, from.y - to.y);
+    const back = { x: (from.x - to.x) / length, y: (from.y - to.y) / length };
+    // Points all over the triangle, which is 14 long and 12 wide.
+    const covered = Array.from({ length: 14 }, (_, i) => i + 1).some((far) =>
+      [-1, -0.5, 0, 0.5, 1].some((side) => {
+        const x = to.x + back.x * far - back.y * side * far * (6 / 14);
+        const y = to.y + back.y * far + back.x * side * far * (6 / 14);
+        return rows.some(
+          (b) =>
+            x > b.x + 0.1 && x < b.x + b.width - 0.1 && y > b.y + 0.1 && y < b.y + b.height - 0.1,
+        );
+      }),
+    );
+    return covered ? [r.id] : [];
+  });
+}
+
 const samples = Object.entries({ shop, library, placed });
 
 describe.each(samples)('the sample %s', (name, text) => {
@@ -93,7 +124,10 @@ describe.each(samples)('the sample %s', (name, text) => {
   const endsOn = (point: { x: number; y: number }, id: string): boolean => {
     const { type } = diagram.elements.find((e) => e.id === id)!;
     if (type === 'use-case') return Math.abs(onEllipse(point, rect(id)) - 1) < 0.01;
-    return onBorder(point, type === 'actor' ? actorFigure(rect(id)) : rect(id));
+    if (type !== 'actor') return onBorder(point, rect(id));
+    // Or outside of the name, where that would else cover the end of the line.
+    const box = rect(id);
+    return onBorder(point, actorFigure(box)) || point.y > actorFigure(box).y;
   };
 
   it.each(['light', 'dark'] as const)('is drawn in %s as stored', async (theme) => {
@@ -123,6 +157,10 @@ describe.each(samples)('the sample %s', (name, text) => {
       ).flatMap(([id, point]) => (endsOn(point, id) ? [] : [`${r.id} at ${id}`])),
     );
     expect(off).toEqual([]);
+  });
+
+  it('covers no triangle with the name of an actor', () => {
+    expect(coveredTriangles(diagram)).toEqual([]);
   });
 
   it('keeps every text off the elements and off the other texts', () => {
@@ -257,6 +295,59 @@ describe('layoutUseCaseDiagram', () => {
     expect(overlap(elements.get('free')!, elements.get('put')!)).toBe(false);
     expect(elements.get('free')!.x).toBeLessThan(elements.get('put')!.x);
   });
+
+  it('keeps free actors off each other where one moves further out', () => {
+    const { elements } = layoutUseCaseDiagram(
+      aDiagram({
+        elements: [
+          element('buy', { name: 'Buy', position: { x: 0, y: 0 } }),
+          actor('admin', { name: 'Admin', position: { x: -175, y: 0 } }),
+          actor('customer', { name: 'Customer' }),
+          actor('member', { name: 'Member' }),
+        ],
+        relations: [relation('customer', 'buy'), relation('member', 'customer', 'generalization')],
+      }),
+    );
+    const [admin, customer, member] = ['admin', 'customer', 'member'].map((id) =>
+      elements.get(id)!,
+    );
+    expect(overlap(customer!, admin!)).toBe(false);
+    expect(overlap(member!, customer!)).toBe(false);
+    expect(member!.x + member!.width).toBeLessThan(customer!.x);
+  });
+
+  it('keeps the triangle at an actor clear of its name, in the automatic layout', () => {
+    const diagram = aDiagram({
+      elements: [
+        actor('customer', { name: 'Customer' }),
+        actor('member', { name: 'Member' }),
+        element('browse'),
+        element('order'),
+        element('review'),
+      ],
+      relations: [
+        relation('customer', 'browse'),
+        relation('customer', 'order'),
+        relation('member', 'review'),
+        relation('member', 'customer', 'generalization'),
+      ],
+    });
+    expect(coveredTriangles(diagram)).toEqual([]);
+  });
+
+  it.each([-200, -60, 0, 60, 200])(
+    'keeps the triangle clear of the name of a general actor above, %s to the side',
+    (x) => {
+      const diagram = aDiagram({
+        elements: [
+          actor('general', { name: 'A long name', stereotype: 'system', position: { x: 0, y: 0 } }),
+          actor('special', { position: { x, y: 160 } }),
+        ],
+        relations: [relation('special', 'general', 'generalization')],
+      });
+      expect(coveredTriangles(diagram)).toEqual([]);
+    },
+  );
 
   it('places actors without anything beside them', () => {
     const { elements } = layoutUseCaseDiagram(

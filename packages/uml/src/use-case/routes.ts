@@ -5,12 +5,14 @@ import {
   leaving,
   LOOP,
   type Outline,
+  overlaps,
   PARALLEL_GAP,
   pairOf,
 } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import { CLASS_MARKERS } from '../class/markers';
 import type { UseCaseElement, UseCaseRelation } from './model';
-import { actorFigure } from './size';
+import { actorFigure, actorRows } from './size';
 
 /** What of an element a line ends at: an ellipse, the figure of an actor or the frame of a system. */
 function shapeOf({ type }: UseCaseElement, rect: Rect): { shape: Outline; box: Rect } {
@@ -19,6 +21,44 @@ function shapeOf({ type }: UseCaseElement, rect: Rect): { shape: Outline; box: R
 }
 
 const center = ({ x, y, width, height }: Rect): Point => ({ x: x + width / 2, y: y + height / 2 });
+
+/** The box around the marker at the end of a line that comes from the direction of `from`. */
+function markerBox(end: Point, from: Point, to: Point): Rect {
+  // The triangle is the largest of the markers.
+  const { refX, height } = CLASS_MARKERS.triangle;
+  const length = Math.hypot(from.x - to.x, from.y - to.y) || 1;
+  const back = { x: (from.x - to.x) / length, y: (from.y - to.y) / length };
+  const base = { x: end.x + back.x * refX, y: end.y + back.y * refX };
+  const half = height / 2;
+  const xs = [end.x, base.x - back.y * half, base.x + back.y * half];
+  const ys = [end.y, base.y + back.x * half, base.y - back.x * half];
+  return {
+    x: Math.min(...xs),
+    y: Math.min(...ys),
+    width: Math.max(...xs) - Math.min(...xs),
+    height: Math.max(...ys) - Math.min(...ys),
+  };
+}
+
+/**
+ * Where a line with a marker ends at an actor: at the figure, unless the name, which is drawn over
+ * the line, would cover the marker. Then the line ends earlier, outside of the name.
+ */
+function markedEnd(
+  element: UseCaseElement,
+  rect: Rect,
+  inner: Point,
+  outer: Point,
+): Point | undefined {
+  if (element.type !== 'actor') return undefined;
+  const figure = actorFigure(rect);
+  const rows = actorRows(element, rect);
+  const atFigure = leaving('rect', figure, inner, outer);
+  if (!overlaps(markerBox(atFigure, outer, inner), rows)) return atFigure;
+  const width = Math.max(figure.width, rows.width);
+  const both = { x: rect.x + (rect.width - width) / 2, y: rect.y, width, height: rect.height };
+  return leaving('rect', both, inner, outer);
+}
 
 /** Whether one rectangle lies in the other. */
 const inside = (a: Rect, b: Rect): boolean =>
@@ -83,9 +123,15 @@ export function useCaseRoutes(
         const { x, y } = center(box);
         return { x: x + shift.x, y: y + shift.y };
       };
+      // All but an association has a marker at `to`.
+      const marked =
+        relation.kind === 'association' ? undefined : markedEnd(b.element, b.rect, aim(b), aim(a));
       return [
         relation.id,
-        [leaving(a.shape, a.box, aim(a), aim(b)), leaving(b.shape, b.box, aim(b), aim(a))],
+        [
+          leaving(a.shape, a.box, aim(a), aim(b)),
+          marked ?? leaving(b.shape, b.box, aim(b), aim(a)),
+        ],
       ];
     }),
   );

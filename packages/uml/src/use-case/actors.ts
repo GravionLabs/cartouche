@@ -126,6 +126,7 @@ export function placeActors(around: Surroundings): Map<string, Rect> {
   };
   for (const actor of actors) placing(actor);
 
+  // The actors with a position, and every free one as soon as it is placed.
   const obstacles = [...fixed].map((id) => placed.get(id)!);
   const rects = new Map<string, Rect>();
   for (const side of ['start', 'end'] as const) {
@@ -161,7 +162,7 @@ export function placeActors(around: Surroundings): Map<string, Rect> {
         });
         let main = middle;
         let rect = at(main);
-        // Further out where an actor with a position stands.
+        // Further out where another actor stands.
         for (
           let other = obstacles.find((o) => overlaps(rect, o));
           other;
@@ -174,6 +175,11 @@ export function placeActors(around: Surroundings): Map<string, Rect> {
           rect = at(main);
         }
         rects.set(actor.element.id, rect);
+        obstacles.push(rect);
+        // The next column goes beyond what was moved out.
+        border = before
+          ? Math.min(border, level ? rect.x : rect.y)
+          : Math.max(border, level ? rect.x + rect.width : rect.y + rect.height);
       });
     }
   }

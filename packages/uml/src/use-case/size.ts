@@ -83,6 +83,18 @@ export function useCaseSize(element: UseCaseElement, holds = false): Size {
   };
 }
 
+/** The room of the rows below the figure of an actor, as wide as the longest one. */
+export function actorRows(element: UseCaseElement, { x, y, width, height }: Rect): Rect {
+  const texts = actorTexts(element);
+  const room = textSize([...texts.stereotype, ...texts.name].join('\n')).width;
+  return {
+    x: x + (width - room) / 2,
+    y: y + FIGURE.height,
+    width: room,
+    height: height - FIGURE.height,
+  };
+}
+
 /** The room of the figure of an actor in its rectangle. */
 export const actorFigure = ({ x, y, width }: Rect): Rect => ({
   x: x + (width - FIGURE.width) / 2,
