@@ -15,6 +15,7 @@
   },
   "scripts": {
     "test": "ng test --no-watch",
+    "pictures": "UPDATE_PICTURES=1 ng test --no-watch --include=src/kinds/pictures.spec.ts",
     "perf": "ng run editor:perf --no-watch",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

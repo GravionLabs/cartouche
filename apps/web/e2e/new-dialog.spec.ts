@@ -33,6 +33,8 @@ test('the dialog of New fits the window and is used with the keyboard', async ({
     await expect(cancel).toBeInViewport({ ratio: 1 });
   }
   await page.keyboard.press('Home');
+  // Tab follows the chosen kind, which the dialog renders after the key.
+  await expect(kinds.first()).toHaveAttribute('aria-selected', 'true');
 
   // Tab goes to the right side: every button there is reached, in order, and scrolled into view.
   const buttons = await dialog.getByRole('button').all();
@@ -90,6 +92,26 @@ test('a narrow window has a select field instead of the list of kinds', async ({
 
   await page.setViewportSize({ width: 1000, height: 700 });
   await expect(dialog.getByRole('tab', { name: 'State diagram' })).toBeFocused();
+});
+
+test('each sample has a picture that the browser can show', async ({ page, appUrl }) => {
+  await page.goto(appUrl);
+  await page.locator('.empty [data-file=new]').click();
+  const dialog = page.locator('cx-new-dialog dialog');
+
+  for (const kind of await dialog.getByRole('tab').all()) {
+    await kind.click();
+    const id = await kind.getAttribute('data-kind');
+    await expect(dialog.locator(`[role=tabpanel][data-kind="${id}"]`)).toBeVisible();
+    // The kind of use case diagrams has no samples.
+    await expect(dialog.locator('[data-start=sample]:not(:has(img))')).toHaveCount(0);
+    const pictures = dialog.locator('[data-start=sample] img');
+    for (const picture of await pictures.all()) {
+      await expect
+        .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+        .toBeGreaterThan(0);
+    }
+  }
 });
 
 test('Escape closes the dialog of New', async ({ page, appUrl }) => {

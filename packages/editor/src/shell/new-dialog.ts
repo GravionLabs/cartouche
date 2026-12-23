@@ -2,6 +2,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  effect,
   ElementRef,
   DestroyRef,
   inject,
@@ -12,8 +13,15 @@ import {
   viewChildren,
 } from '@angular/core';
 import { HxButton } from '@gravionlabs/helix-ui';
-import { type DiagramEditorKind, type DiagramSample, EDITOR_KINDS } from '../documents/editor-kind';
+import {
+  type DiagramEditorKind,
+  type DiagramSample,
+  EDITOR_KINDS,
+  type SamplePicture,
+} from '../documents/editor-kind';
+import { Theme } from '../theme/theme';
 import { lastKind } from './last-kind';
+import { samplePictureSrc } from './sample-picture-src';
 
 /** What was chosen in the dialog. */
 export interface NewChoice {
@@ -90,32 +98,37 @@ export const NARROW_QUERY = '(width < 600px)';
             @if (editor.description) {
               <p>{{ editor.description }}</p>
             }
-            <button
-              hx-button
-              type="button"
-              data-start="empty"
-              [attr.aria-label]="'Empty ' + editor.label"
-              (click)="chosen.emit({ editor })"
-            >
-              Empty
-            </button>
-            @if (editor.samples?.length) {
-              <h4>Samples</h4>
-              <ul class="samples">
-                @for (sample of editor.samples; track sample.name) {
-                  <li>
-                    <button
-                      type="button"
-                      data-start="sample"
-                      (click)="chosen.emit({ editor, sample })"
-                    >
-                      <strong>{{ sample.name }}</strong>
-                      <span>{{ sample.description }}</span>
-                    </button>
-                  </li>
-                }
-              </ul>
-            }
+            <ul class="tiles">
+              <li>
+                <button
+                  type="button"
+                  data-start="empty"
+                  [attr.aria-label]="'Empty ' + editor.label"
+                  (click)="chosen.emit({ editor })"
+                >
+                  <span class="picture empty" aria-hidden="true">+</span>
+                  <strong>Empty</strong>
+                  <span class="description">A new {{ editor.label }} without content.</span>
+                </button>
+              </li>
+              @for (sample of editor.samples; track sample.name) {
+                <li>
+                  <button
+                    type="button"
+                    data-start="sample"
+                    (click)="chosen.emit({ editor, sample })"
+                  >
+                    <span class="picture" aria-hidden="true">
+                      @if (source(sample); as src) {
+                        <img alt="" [src]="src" (error)="drop(sample)" />
+                      }
+                    </span>
+                    <strong>{{ sample.name }}</strong>
+                    <span class="description">{{ sample.description }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
           </div>
         }
       </div>
@@ -215,21 +228,21 @@ export const NARROW_QUERY = '(width < 600px)';
       margin: 0;
       color: var(--h-text-muted-color);
     }
-    h4 {
-      margin: var(--h-space-2) 0 0;
-      font-size: 0.9rem;
-    }
-    .samples {
-      display: flex;
-      flex-direction: column;
-      gap: var(--h-space-1);
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+      gap: var(--h-space-2);
       margin: 0;
       padding: 0;
       list-style: none;
     }
-    .samples button {
+    .tiles li {
+      display: flex;
+    }
+    .tiles button {
       display: flex;
       flex-direction: column;
+      gap: var(--h-space-1);
       width: 100%;
       padding: var(--h-space-2);
       font: inherit;
@@ -240,10 +253,36 @@ export const NARROW_QUERY = '(width < 600px)';
       border-radius: var(--h-content-border-radius);
       cursor: pointer;
     }
-    .samples button:hover {
+    .tiles button:hover {
       border-color: currentColor;
     }
-    .samples span {
+    /* The ground of the drawings, so that one that does not fill the box has no edge. */
+    .picture {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 8rem;
+      overflow: hidden;
+      background: #ffffff;
+      border-radius: var(--h-content-border-radius);
+    }
+    :host-context(.app-dark) .picture {
+      background: #1b1b1f;
+    }
+    :host-context(.app-high-contrast) .picture {
+      background: #000000;
+    }
+    .picture img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .picture.empty {
+      font-size: 2rem;
+      color: var(--h-text-muted-color);
+    }
+    .description {
       color: var(--h-text-muted-color);
       font-size: 0.85rem;
     }
@@ -266,6 +305,10 @@ export class NewDialog {
   );
   protected readonly narrow = signal(false);
 
+  private readonly theme = inject(Theme);
+  /** Those loaded so far; a sample without one keeps an empty box. */
+  private readonly pictures = signal<ReadonlyMap<DiagramSample, SamplePicture>>(new Map());
+
   private readonly injector = inject(Injector);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly tabs = viewChildren<ElementRef<HTMLButtonElement>>('tab');
@@ -273,6 +316,10 @@ export class NewDialog {
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
 
   constructor() {
+    // Only the pictures of the chosen kind are loaded.
+    effect(() => {
+      for (const sample of this.chosenKind()?.samples ?? []) void this.loadPicture(sample);
+    });
     // jsdom has no `matchMedia`.
     const media = globalThis.matchMedia?.(NARROW_QUERY);
     if (media) {
@@ -294,6 +341,29 @@ export class NewDialog {
       else dialog.open = true;
       this.focusKind();
     });
+  }
+
+  protected source(sample: DiagramSample): string | undefined {
+    const picture = this.pictures().get(sample);
+    return picture && samplePictureSrc(picture, this.theme.name());
+  }
+
+  /** A picture that cannot be shown is left out. */
+  protected drop(sample: DiagramSample): void {
+    this.pictures.update((pictures) => {
+      const rest = new Map(pictures);
+      rest.delete(sample);
+      return rest;
+    });
+  }
+
+  private async loadPicture(sample: DiagramSample): Promise<void> {
+    try {
+      const picture = await sample.picture?.();
+      if (picture) this.pictures.update((pictures) => new Map(pictures).set(sample, picture));
+    } catch {
+      // The tile works without it.
+    }
   }
 
   protected title({ label }: DiagramEditorKind): string {
