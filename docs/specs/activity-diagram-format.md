@@ -1,6 +1,6 @@
 # Format of activity diagrams, version 1
 
-No program of Cartouche opens these diagrams yet; `packages/uml/src/activity/` reads and writes them.
+No program of Cartouche opens these diagrams yet; `packages/uml/src/activity/` reads, writes and draws them.
 
 An activity diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows a flow of work with decisions and parallel paths ([ADR 0010](../adr/0010-activity-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [activity-diagram.schema.json](activity-diagram.schema.json) describes the same fields for editors.
 
@@ -182,7 +182,7 @@ Mermaid has no activity diagram, so the text is a `flowchart`:
 | `fork` | `n0@{ shape: fork }` | a bar |
 
 - A flow is an arrow, labelled `[guard]` when it has a guard.
-- The name of the diagram is its `accTitle`; the description and the sentence on what is drawn are its `accDescr`.
+- The name of the diagram is its `accTitle`; the description and the text on what follows on what are its `accDescr`.
 
 A flowchart cannot show the following. Each is written as a comment (`%%`) that names it:
 

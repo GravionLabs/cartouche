@@ -25,7 +25,7 @@ describe('renderActivityDiagramMarkdown', () => {
     expect(renderActivityDiagramMarkdown(sample, options)).toBe(
       `# Order
 
-![Order: 3 nodes and 2 flows.](orders.svg)
+![Order: 1 action and 2 flows. After the start: Check. After Check: the fork \\[complete\\].](orders.svg)
 
 ## Nodes
 

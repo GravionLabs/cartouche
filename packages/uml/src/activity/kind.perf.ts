@@ -1,0 +1,12 @@
+// Budgets in milliseconds: docs/specs/performance-budgets.md, which says how to set one.
+
+import { benchmark } from '@gravionlabs/cartouche-drawing/testing/benchmark';
+import { largeActivityDiagram } from '../testing/large';
+import { activityDiagramKind } from './kind';
+
+benchmark(activityDiagramKind, '200 nodes', largeActivityDiagram(200), {
+  parse: 70,
+  serialize: 50,
+  layout: 50,
+  svg: 50,
+});

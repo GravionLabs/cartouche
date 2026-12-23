@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="315" height="540" viewBox="0 -24 315 540" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Review</title>
+<desc id="desc">3 actions and 9 flows. After the start: the merge. After the merge: Write the change. After Write the change: Review it. After Review it: Good enough?. After Good enough?: the merge [changes wanted], Review it [unclear], Publish [yes] and Publish [with remarks]. After Publish: the end.</desc>
+<defs>
+<marker id="activity-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#98989f" stroke-width="1.5"/></marker>
+</defs>
+<rect x="0" y="-24" width="315" height="540" fill="#1b1b1f"/>
+<path d="M120 20 L120 56" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M120 88 L120 94 Q120 100 126 100 L167 100 Q175 100 175 108 L175 124" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M175 162 L175 216" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M167 254 L167 265 Q167 273 159 273 L155 273 Q147 273 147 281 L147 308" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M131 324 L96 324 Q88 324 88 316 L88 116 Q88 108 96 108 L144 108 Q152 108 152 100 L152 80 Q152 72 144 72 L136 72" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M131 324 L119 324 Q111 324 111 316 L111 245 Q111 243 113 243 L115 243" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M147 340 L147 355 Q147 359 143 359 L143 359 Q139 359 139 363 L139 394" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M163 324 L169 324 Q175 324 175 330 L175 366 Q175 374 167 374 L163 374 Q155 374 155 382 L155 394" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M147 432 L147 468" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<g><circle cx="120" cy="10" r="10" fill="#dfdfd6"/></g>
+<g><path d="M120 56L136 72L120 88L104 72Z" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/></g>
+<g><rect x="99" y="124" width="152" height="38" rx="12" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/><text x="175" y="143" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Write the change</text></g>
+<g><rect x="115" y="216" width="120" height="38" rx="12" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/><text x="175" y="235" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Review it</text></g>
+<g><path d="M147 308L163 324L147 340L131 324Z" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/></g>
+<g><rect x="87" y="394" width="120" height="38" rx="12" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/><text x="147" y="413" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Publish</text></g>
+<g><circle cx="147" cy="480" r="11" fill="#202127" stroke="#dfdfd6" stroke-width="2"/><circle cx="147" cy="480" r="6" fill="#dfdfd6"/></g>
+<g><text x="215" y="311" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Good enough?</text></g>
+<g><rect x="24" y="170.5" width="128" height="18" rx="4" fill="#1b1b1f"/><text x="88" y="179.5" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">[changes wanted]</text></g>
+<g><rect x="75" y="282.5" width="72" height="18" rx="4" fill="#1b1b1f"/><text x="111" y="291.5" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">[unclear]</text></g>
+<g><rect x="119" y="354" width="40" height="18" rx="4" fill="#1b1b1f"/><text x="139" y="363" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">[yes]</text></g>
+<g><rect x="179" y="354" width="112" height="18" rx="4" fill="#1b1b1f"/><text x="235" y="363" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">[with remarks]</text></g>
+</svg>

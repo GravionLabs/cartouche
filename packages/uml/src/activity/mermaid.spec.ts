@@ -84,7 +84,7 @@ describe('renderActivityDiagramMermaid', () => {
     const written = renderActivityDiagramMermaid(sample);
     expect(written).toBe(`flowchart LR
   accTitle: Order
-  accDescr: 5 nodes and 4 flows.
+  accDescr: 1 action and 4 flows. After the start#58; Check order. After Check order#58; the decision. After the decision#58; the fork #91;all is there#93;. After the fork#58; the end.
   n0@{ shape: f-circ }
   n1("Check order")
   n2{"#160;"}

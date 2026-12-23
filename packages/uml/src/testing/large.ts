@@ -10,6 +10,13 @@ import {
   type RelationKind,
 } from '../class/model';
 import {
+  ACTIVITY_DIAGRAM_KIND,
+  ACTIVITY_DIAGRAM_VERSION,
+  type ActivityDiagram,
+  type ActivityFlow,
+  type ActivityNode,
+} from '../activity/model';
+import {
   STATE_DIAGRAM_KIND,
   STATE_DIAGRAM_VERSION,
   type State,
@@ -222,5 +229,52 @@ export function largeStateDiagram(count: number, seed = 1): StateDiagram {
     name: `Large state diagram (${count} states)`,
     states,
     transitions,
+  };
+}
+
+/**
+ * An activity diagram of `count` nodes in blocks of ten: actions, a decision that leads on and past
+ * one action, and two paths between two bars. There is one flow from each node to the next, two more
+ * per block, and every third block leads back to its start. Guards are on the flows of the decisions.
+ * There are no positions.
+ */
+export function largeActivityDiagram(count: number): ActivityDiagram {
+  const nodes: ActivityNode[] = Array.from({ length: count }, (_, i): ActivityNode => {
+    const id = `node-${i + 1}`;
+    if (i === 0) return { id, type: 'initial' };
+    if (i === count - 1) return { id, type: 'final' };
+    const at = i % 10;
+    if (at === 2) return { id, type: 'decision', name: `Ready ${i + 1}?` };
+    if (at === 5 || at === 8) return { id, type: 'fork' };
+    return { id, type: 'action', name: `Action ${i + 1}` };
+  });
+
+  const flows: ActivityFlow[] = [];
+  const add = (from: number, to: number, guard?: string): void => {
+    if (from >= count || to >= count) return;
+    flows.push({
+      id: `flow-${flows.length + 1}`,
+      from: `node-${from + 1}`,
+      to: `node-${to + 1}`,
+      ...(guard === undefined ? {} : { guard }),
+    });
+  };
+  for (let i = 0; i + 1 < count; i++) {
+    // The second path of a fork starts at its bar, not at the end of the first.
+    if (i % 10 !== 6) add(i, i + 1, i % 10 === 2 ? 'ready' : undefined);
+  }
+  for (let at = 0; at < count; at += 10) {
+    add(at + 2, at + 4, 'else');
+    add(at + 5, at + 7);
+    add(at + 6, at + 8);
+    if (at % 30 === 0) add(at + 9, at + 1);
+  }
+
+  return {
+    kind: ACTIVITY_DIAGRAM_KIND,
+    version: ACTIVITY_DIAGRAM_VERSION,
+    name: `Large activity diagram (${count} nodes)`,
+    nodes,
+    flows,
   };
 }
