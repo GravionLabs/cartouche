@@ -1,0 +1,180 @@
+// Where the lines and labels of the links between elements go, which may lie in others.
+
+import {
+  byPair,
+  type Ends,
+  labelPlace,
+  type Link,
+  orthogonal,
+  pairOf,
+  PARALLEL_GAP,
+  RectIndex,
+  segmentIndex,
+  textSize,
+} from '@gravionlabs/cartouche-drawing';
+import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import { ancestorsOf, type Nestable, type Nesting, nestingOf } from './nesting';
+
+/** The room of the border of an element with others inside, which no label is to lie on. */
+const BORDER = 2;
+
+/** A diagram with elements in others and its layout, as far as its lines need them. */
+export interface NestedLines<E extends Nestable, L extends Link> {
+  readonly elements: readonly E[];
+  readonly links: readonly L[];
+  /** Where each element is. */
+  readonly rects: ReadonlyMap<string, Rect>;
+  /** The first lines, as of `nestedRoutes`; a link without one is left out. */
+  readonly routes: ReadonlyMap<string, readonly Point[]>;
+  /** Whether an element is drawn as a circle that fills its box, unless others lie in it. */
+  readonly isDot: (element: E) => boolean;
+  /** The height of the heading of an element with others inside. */
+  readonly headingOf: (element: E) => number;
+  /** The label of a link; empty for none. */
+  readonly labelOf: (link: L) => string;
+  /** The room of the ends of a line. */
+  readonly ends: Ends;
+}
+
+export interface RoutedLink<L extends Link> {
+  readonly link: L;
+  /** Its line of right angles from `from` to `to`. */
+  readonly points: readonly Point[];
+}
+
+export interface LinkLabel {
+  readonly linkId: string;
+  readonly text: string;
+  /** The middle of the text. */
+  readonly x: number;
+  readonly y: number;
+  /** The room it takes there. */
+  readonly box: Rect;
+}
+
+/** The elements with their places, and what of them holds others. */
+interface Placed<E extends Nestable> extends Pick<
+  NestedLines<E, Link>,
+  'elements' | 'rects' | 'isDot' | 'headingOf'
+> {
+  readonly nesting: Nesting<E>;
+}
+
+/**
+ * The line of each link with a first line, at right angles, and the labels in the order of the
+ * links, clear of the cards, of the headings and of each other.
+ */
+export function drawNestedLines<E extends Nestable, L extends Link>(
+  diagram: NestedLines<E, L>,
+): { readonly lines: readonly RoutedLink<L>[]; readonly labels: readonly LinkLabel[] } {
+  const { rects, routes, ends } = diagram;
+  const placed: Placed<E> = { ...diagram, nesting: nestingOf(diagram.elements) };
+  const rect = (id: string) => rects.get(id)!;
+  const elements = new Map(diagram.elements.map((element) => [element.id, element]));
+  const known = diagram.links.filter(({ id }) => routes.has(id));
+  const pairs = byPair(known);
+  const obstaclesFor = obstacleIndex(placed);
+
+  const lines = known.map((link) => {
+    const { from, to } = link;
+    const route = routes.get(link.id)!;
+    const above = [ancestorsOf(placed.nesting, from), ancestorsOf(placed.nesting, to)] as const;
+    // The loop and the line between an element and one that holds it already run at right angles.
+    if (from === to || above[0].includes(to) || above[1].includes(from)) {
+      return { link, points: route };
+    }
+    const pair = pairs.get(pairOf(link))!;
+    const points = orthogonal(
+      onDot(route[0]!, elements.get(from)!, placed, rect(from)),
+      onDot(route[route.length - 1]!, elements.get(to)!, placed, rect(to)),
+      rect(from),
+      rect(to),
+      obstaclesFor(new Set([...above[0], ...above[1]])),
+      (pair.indexOf(link) - (pair.length - 1) / 2) * PARALLEL_GAP,
+      ends,
+    );
+    return { link, points };
+  });
+  return { lines, labels: linkLabels(lines, diagram.labelOf, placed) };
+}
+
+/** A line ends on the middle of a side of the box of a dot: elsewhere it would miss the circle. */
+function onDot<E extends Nestable>(
+  point: Point,
+  element: E,
+  { nesting, isDot }: Placed<E>,
+  rect: Rect,
+): Point {
+  if (nesting.childrenOf.has(element.id) || !isDot(element)) return point;
+  const level = point.y === rect.y || point.y === rect.y + rect.height;
+  return level
+    ? { x: rect.x + rect.width / 2, y: point.y }
+    : { x: point.x, y: rect.y + rect.height / 2 };
+}
+
+/** The heading of an element with others inside, at its top. */
+function headingBox<E extends Nestable>(element: E, { headingOf, rects }: Placed<E>): Rect {
+  const { x, y, width } = rects.get(element.id)!;
+  return { x, y, width, height: headingOf(element) };
+}
+
+/**
+ * What a line should go around: every card, but of the elements that one of its ends lies in only
+ * the headings, as it has to cross their borders.
+ */
+function obstacleIndex<E extends Nestable>(
+  placed: Placed<E>,
+): (holders: ReadonlySet<string>) => RectIndex {
+  const { elements, nesting, rects } = placed;
+  const made = new Map<string, RectIndex>();
+  return (holders) => {
+    const key = JSON.stringify([...holders].sort());
+    let index = made.get(key);
+    if (!index) {
+      index = new RectIndex(
+        elements.map((e) =>
+          nesting.childrenOf.has(e.id) && holders.has(e.id)
+            ? headingBox(e, placed)
+            : rects.get(e.id)!,
+        ),
+      );
+      made.set(key, index);
+    }
+    return index;
+  };
+}
+
+/**
+ * The labels in the middle of their lines, else beside them. An element with others inside takes
+ * only its heading and its border: between those, labels have their place.
+ */
+function linkLabels<E extends Nestable, L extends Link>(
+  lines: readonly RoutedLink<L>[],
+  labelOf: (link: L) => string,
+  diagram: Placed<E>,
+): LinkLabel[] {
+  const { elements, nesting, rects } = diagram;
+  const segments = segmentIndex(lines.map(({ points }) => points));
+  const taken = new RectIndex(
+    elements.flatMap((element) => {
+      const box = rects.get(element.id)!;
+      if (!nesting.childrenOf.has(element.id)) return [box];
+      const { x, y, width, height } = box;
+      return [
+        headingBox(element, diagram),
+        { x, y, width: BORDER, height },
+        { x: x + width - BORDER, y, width: BORDER, height },
+        { x, y: y + height - BORDER, width, height: BORDER },
+      ];
+    }),
+  );
+  const placed = new RectIndex();
+  return lines.flatMap(({ link, points }) => {
+    const text = labelOf(link);
+    if (!text) return [];
+    const { x, y, box } = labelPlace(points, textSize(text), taken, placed, segments);
+    taken.add(box);
+    placed.add(box);
+    return [{ linkId: link.id, text, x, y, box }];
+  });
+}

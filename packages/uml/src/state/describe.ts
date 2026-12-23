@@ -1,6 +1,6 @@
 import { count, sentence } from '@gravionlabs/cartouche-drawing';
 import type { State, StateDiagram } from './model';
-import { nestingOf } from './nesting';
+import { nestingOf } from '../nested/nesting';
 
 const nameOf = ({ type, name }: State): string =>
   name || (type === 'initial' ? 'the initial state' : 'a final state');
