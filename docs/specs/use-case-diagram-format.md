@@ -48,6 +48,10 @@ relations:
     kind: association
     from: bank
     to: pay
+  - id: asks
+    kind: association
+    from: customer
+    to: help
   - id: payment
     kind: include
     from: order

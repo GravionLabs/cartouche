@@ -37,6 +37,7 @@ describe('the examples of the skill', () => {
       'er-diagram',
       'sequence-diagram',
       'state-diagram',
+      'use-case-diagram',
     ]);
   });
 

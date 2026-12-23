@@ -18,7 +18,7 @@ describe('the start page', () => {
     expect(values('text').slice(-2)).toEqual(['Try the editor', 'Read the guide']);
   });
 
-  it('has twelve feature cards of at most two sentences', () => {
+  it('has thirteen feature cards of at most two sentences', () => {
     expect(values('title')).toEqual([
       'Editor in the browser',
       'Class diagrams',
@@ -26,6 +26,7 @@ describe('the start page', () => {
       'State diagrams',
       'Activity diagrams',
       'Component diagrams',
+      'Use case diagrams',
       'Entity-relationship diagrams',
       'Plain files',
       'Checks and pictures',
