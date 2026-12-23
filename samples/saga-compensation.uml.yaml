@@ -1,0 +1,107 @@
+kind: sequence-diagram
+version: 1
+name: Saga with compensation
+description: An orchestrator runs the steps of an order and undoes the finished ones when a later step fails.
+participants:
+  - id: client
+    name: Client
+    kind: actor
+  - id: saga
+    name: Order saga
+    kind: control
+  - id: inventory
+    name: Inventory
+    kind: participant
+  - id: payment
+    name: Payment
+    kind: participant
+  - id: shipping
+    name: Shipping
+    kind: participant
+messages:
+  - id: place
+    from: client
+    to: saga
+    text: place order
+    kind: sync
+    activate: true
+  - id: reserve
+    from: saga
+    to: inventory
+    text: reserve items
+    kind: sync
+    activate: true
+  - id: reserved
+    from: inventory
+    to: saga
+    text: reserved
+    kind: reply
+  - id: charge
+    from: saga
+    to: payment
+    text: charge card
+    kind: sync
+    activate: true
+  - id: charged
+    from: payment
+    to: saga
+    text: charged
+    kind: reply
+  - id: ship
+    from: saga
+    to: shipping
+    text: book shipment
+    kind: sync
+    activate: true
+  - fragment: alt
+    label: shipment booked
+    messages:
+      - id: booked
+        from: shipping
+        to: saga
+        text: shipment number
+        kind: reply
+      - id: confirmed
+        from: saga
+        to: client
+        text: order confirmed
+        kind: reply
+    else:
+      - label: no carrier available
+        messages:
+          - id: failed
+            from: shipping
+            to: saga
+            text: booking failed
+            kind: reply
+          - id: refund
+            from: saga
+            to: payment
+            text: refund charge
+            kind: sync
+            activate: true
+          - id: refunded
+            from: payment
+            to: saga
+            text: refunded
+            kind: reply
+          - id: release
+            from: saga
+            to: inventory
+            text: release items
+            kind: sync
+            activate: true
+          - id: released
+            from: inventory
+            to: saga
+            text: released
+            kind: reply
+          - id: cancelled
+            from: saga
+            to: client
+            text: order cancelled
+            kind: reply
+notes:
+  - on: saga
+    after: charged
+    text: Every finished step has one that undoes it.

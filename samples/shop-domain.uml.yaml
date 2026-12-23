@@ -1,0 +1,492 @@
+kind: class-diagram
+version: 1
+name: Shop domain
+description: The domain of an online shop in five packages, with its enumerations.
+direction: top-bottom
+packages:
+  - id: catalog
+    name: Catalog
+  - id: customers
+    name: Customers
+  - id: ordering
+    name: Ordering
+  - id: billing
+    name: Payment
+  - id: shipping
+    name: Shipping
+classes:
+  - id: category
+    name: Category
+    package: catalog
+    attributes:
+      - visibility: "-"
+        name: name
+        type: string
+    position:
+      x: 0
+      y: 420
+  - id: product
+    name: Product
+    package: catalog
+    attributes:
+      - visibility: "-"
+        name: name
+        type: string
+      - visibility: "-"
+        name: price
+        type: Money
+    methods:
+      - visibility: +
+        name: isAvailable
+        returns: boolean
+    position:
+      x: 260
+      y: 420
+  - id: variant
+    name: Variant
+    package: catalog
+    attributes:
+      - visibility: "-"
+        name: sku
+        type: string
+      - visibility: "-"
+        name: size
+        type: string
+    position:
+      x: 400
+      y: 660
+  - id: stock
+    name: Stock
+    package: catalog
+    attributes:
+      - visibility: "-"
+        name: quantity
+        type: number
+    methods:
+      - visibility: +
+        name: reserve
+        params: "quantity: number"
+        returns: void
+    position:
+      x: 0
+      y: 660
+  - id: product-status
+    name: ProductStatus
+    package: catalog
+    stereotype: enumeration
+    values:
+      - DRAFT
+      - ACTIVE
+      - RETIRED
+    position:
+      x: 260
+      y: 200
+  - id: customer
+    name: Customer
+    package: customers
+    attributes:
+      - visibility: "-"
+        name: name
+        type: string
+      - visibility: "-"
+        name: email
+        type: string
+    position:
+      x: 960
+      y: 1100
+  - id: address
+    name: Address
+    package: customers
+    attributes:
+      - visibility: "-"
+        name: street
+        type: string
+      - visibility: "-"
+        name: city
+        type: string
+      - visibility: "-"
+        name: country
+        type: string
+    position:
+      x: 1220
+      y: 1100
+  - id: cart
+    name: Cart
+    package: customers
+    methods:
+      - visibility: +
+        name: add
+        params: "variant: Variant, quantity: number"
+        returns: void
+      - visibility: +
+        name: total
+        returns: Money
+    position:
+      x: 360
+      y: 1300
+  - id: cart-item
+    name: CartItem
+    package: customers
+    attributes:
+      - visibility: "-"
+        name: quantity
+        type: number
+    position:
+      x: 400
+      y: 1100
+  - id: customer-status
+    name: CustomerStatus
+    package: customers
+    stereotype: enumeration
+    values:
+      - ACTIVE
+      - BLOCKED
+    position:
+      x: 960
+      y: 1300
+  - id: order
+    name: Order
+    package: ordering
+    attributes:
+      - visibility: "-"
+        name: number
+        type: string
+      - visibility: "-"
+        name: placedAt
+        type: Date
+    methods:
+      - visibility: +
+        name: cancel
+        returns: void
+      - visibility: +
+        name: total
+        returns: Money
+    position:
+      x: 960
+      y: 420
+  - id: order-line
+    name: OrderLine
+    package: ordering
+    attributes:
+      - visibility: "-"
+        name: quantity
+        type: number
+      - visibility: "-"
+        name: price
+        type: Money
+    position:
+      x: 720
+      y: 660
+  - id: discount
+    name: Discount
+    package: ordering
+    attributes:
+      - visibility: "-"
+        name: code
+        type: string
+      - visibility: "-"
+        name: percent
+        type: number
+    position:
+      x: 720
+      y: 420
+  - id: money
+    name: Money
+    package: ordering
+    attributes:
+      - visibility: "-"
+        name: amount
+        type: number
+      - visibility: "-"
+        name: currency
+        type: string
+    position:
+      x: 720
+      y: 880
+  - id: order-status
+    name: OrderStatus
+    package: ordering
+    stereotype: enumeration
+    values:
+      - OPEN
+      - PAID
+      - SHIPPED
+      - CANCELLED
+    position:
+      x: 1200
+      y: 660
+  - id: payment
+    name: Payment
+    package: billing
+    attributes:
+      - visibility: "-"
+        name: amount
+        type: Money
+    methods:
+      - visibility: +
+        name: capture
+        returns: void
+    position:
+      x: 960
+      y: 0
+  - id: refund
+    name: Refund
+    package: billing
+    attributes:
+      - visibility: "-"
+        name: amount
+        type: Money
+      - visibility: "-"
+        name: reason
+        type: string
+    position:
+      x: 1220
+      y: 0
+  - id: invoice
+    name: Invoice
+    package: billing
+    attributes:
+      - visibility: "-"
+        name: number
+        type: string
+      - visibility: "-"
+        name: issuedAt
+        type: Date
+    position:
+      x: 720
+      y: 0
+  - id: payment-method
+    name: PaymentMethod
+    package: billing
+    stereotype: enumeration
+    values:
+      - CARD
+      - TRANSFER
+      - WALLET
+    position:
+      x: 1220
+      y: 180
+  - id: payment-status
+    name: PaymentStatus
+    package: billing
+    stereotype: enumeration
+    values:
+      - PENDING
+      - CAPTURED
+      - FAILED
+    position:
+      x: 720
+      y: 180
+  - id: shipment
+    name: Shipment
+    package: shipping
+    attributes:
+      - visibility: "-"
+        name: shippedAt
+        type: Date
+    methods:
+      - visibility: +
+        name: track
+        returns: string
+    position:
+      x: 1480
+      y: 420
+  - id: parcel
+    name: Parcel
+    package: shipping
+    attributes:
+      - visibility: "-"
+        name: weight
+        type: number
+    position:
+      x: 1480
+      y: 660
+  - id: carrier
+    name: Carrier
+    package: shipping
+    attributes:
+      - visibility: "-"
+        name: name
+        type: string
+    position:
+      x: 1480
+      y: 200
+  - id: tracking-event
+    name: TrackingEvent
+    package: shipping
+    attributes:
+      - visibility: "-"
+        name: at
+        type: Date
+      - visibility: "-"
+        name: place
+        type: string
+    position:
+      x: 1720
+      y: 660
+  - id: shipment-status
+    name: ShipmentStatus
+    package: shipping
+    stereotype: enumeration
+    values:
+      - PACKED
+      - IN_TRANSIT
+      - DELIVERED
+    position:
+      x: 1720
+      y: 420
+relations:
+  - id: product-category
+    kind: association
+    from: product
+    to: category
+    multiplicity:
+      from: 0..*
+      to: "1"
+  - id: product-variant
+    kind: composition
+    from: product
+    to: variant
+    multiplicity:
+      from: "1"
+      to: 1..*
+  - id: variant-stock
+    kind: association
+    from: variant
+    to: stock
+    multiplicity:
+      from: "1"
+      to: "1"
+  - id: product-product-status
+    kind: dependency
+    from: product
+    to: product-status
+  - id: customer-address
+    kind: composition
+    from: customer
+    to: address
+    multiplicity:
+      from: "1"
+      to: 0..*
+  - id: customer-cart
+    kind: association
+    from: customer
+    to: cart
+    multiplicity:
+      from: "1"
+      to: 0..1
+  - id: cart-cart-item
+    kind: composition
+    from: cart
+    to: cart-item
+    multiplicity:
+      from: "1"
+      to: 0..*
+  - id: customer-customer-status
+    kind: dependency
+    from: customer
+    to: customer-status
+  - id: order-order-line
+    kind: composition
+    from: order
+    to: order-line
+    multiplicity:
+      from: "1"
+      to: 1..*
+  - id: order-discount
+    kind: association
+    from: order
+    to: discount
+    multiplicity:
+      from: 0..*
+      to: 0..1
+  - id: order-order-status
+    kind: dependency
+    from: order
+    to: order-status
+  - id: order-line-money
+    kind: dependency
+    from: order-line
+    to: money
+  - id: payment-refund
+    kind: association
+    from: payment
+    to: refund
+    multiplicity:
+      from: "1"
+      to: 0..*
+  - id: invoice-payment
+    kind: association
+    from: invoice
+    to: payment
+    multiplicity:
+      from: "1"
+      to: 0..*
+  - id: payment-payment-method
+    kind: dependency
+    from: payment
+    to: payment-method
+  - id: payment-payment-status
+    kind: dependency
+    from: payment
+    to: payment-status
+  - id: shipment-parcel
+    kind: composition
+    from: shipment
+    to: parcel
+    multiplicity:
+      from: "1"
+      to: 1..*
+  - id: shipment-carrier
+    kind: association
+    from: shipment
+    to: carrier
+    multiplicity:
+      from: 0..*
+      to: "1"
+  - id: shipment-tracking-event
+    kind: composition
+    from: shipment
+    to: tracking-event
+    multiplicity:
+      from: "1"
+      to: 0..*
+  - id: shipment-shipment-status
+    kind: dependency
+    from: shipment
+    to: shipment-status
+  - id: cart-item-variant
+    kind: association
+    from: cart-item
+    to: variant
+    multiplicity:
+      from: 0..*
+      to: "1"
+  - id: order-customer
+    kind: association
+    from: order
+    to: customer
+    multiplicity:
+      from: 0..*
+      to: "1"
+  - id: order-line-variant
+    kind: association
+    from: order-line
+    to: variant
+    multiplicity:
+      from: 0..*
+      to: "1"
+  - id: payment-order
+    kind: association
+    from: payment
+    to: order
+    multiplicity:
+      from: 0..*
+      to: "1"
+  - id: shipment-order
+    kind: association
+    from: shipment
+    to: order
+    multiplicity:
+      from: 0..*
+      to: "1"
