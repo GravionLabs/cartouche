@@ -7,6 +7,7 @@ import { drawClassRelations } from './class/relations';
 import { sequenceDiagramKind } from './sequence/kind';
 import { layoutSequenceDiagram } from './sequence/layout';
 import { isFragment, type SequenceDiagram, type SequenceItem } from './sequence/model';
+import { stateDiagramKind } from './state/kind';
 
 const samples = Object.entries(
   import.meta.glob('../../../samples/*.uml.yaml', {
@@ -16,7 +17,7 @@ const samples = Object.entries(
   }),
 ).map(([path, text]) => ({ name: path.split('/').pop()!, text }));
 
-const kinds = [classDiagramKind, sequenceDiagramKind];
+const kinds = [classDiagramKind, sequenceDiagramKind, stateDiagramKind];
 const kindOf = (text: string) => kinds.find(({ id }) => text.startsWith(`kind: ${id}\n`));
 
 describe('the samples', () => {

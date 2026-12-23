@@ -72,7 +72,7 @@ export interface NewChoice {
   `,
   styles: `
     dialog {
-      /* Room for the three kinds side by side; the list of them scrolls when the window is low. */
+      /* Room for three kinds side by side; the list of them wraps and scrolls. */
       width: min(52rem, 90vw);
       box-sizing: border-box;
       max-height: calc(100vh - 2rem);

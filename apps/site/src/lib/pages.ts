@@ -11,6 +11,7 @@ export const PAGE_PATTERN = [
   'specs/class-diagram-format.md',
   'specs/sequence-diagram-format.md',
   'specs/er-diagram-format.md',
+  'specs/state-diagram-format.md',
 ];
 
 /** Whether the file at this path of the repository is a page of the site. */
