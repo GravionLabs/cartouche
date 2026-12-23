@@ -4,6 +4,7 @@ import {
   addTransition,
   changeState,
   changeTransition,
+  coversStates,
   layoutStateDiagram,
   nestingOf,
   removeState,
@@ -21,6 +22,7 @@ import {
   type Axis,
   type Direction,
   distributedPlaces,
+  placesBeside,
   type Point,
   type Rect,
   type Spacing,
@@ -107,6 +109,7 @@ export function moveTransitionEnd(
 export function addNewState(
   diagram: StateDiagram,
   type: StateType = 'state',
+  parent?: string,
 ): { diagram: StateDiagram; id?: string } {
   let name: string | undefined;
   if (type === 'state') {
@@ -114,8 +117,43 @@ export function addNewState(
     name = 'State';
     for (let n = 2; names.has(name); n++) name = `State${n}`;
   }
-  const next = addState(diagram, name === undefined ? { type } : { type, name });
+  const next = addState(diagram, {
+    type,
+    ...(name === undefined ? {} : { name }),
+    ...(parent === undefined ? {} : { parent }),
+  });
   return next === diagram ? { diagram } : { diagram: next, id: next.states.at(-1)?.id };
+}
+
+/**
+ * A new state beside another one, in the same parent: to the right, else below, left or above, where
+ * it covers nothing. Like a move, it first stores where everything is, so that nothing else is
+ * arranged anew.
+ */
+export function addStateBeside(
+  diagram: StateDiagram,
+  beside: string,
+): { diagram: StateDiagram; id?: string } {
+  if (!diagram.states.some((s) => s.id === beside)) return { diagram };
+  const { elements } = layoutStateDiagram(diagram);
+  const holders = holdersOf(diagram);
+  const pinned = place(diagram, (state) =>
+    holders.has(state.id) ? undefined : elements.get(state.id),
+  );
+  const nesting = nestingOf(diagram.states);
+  const { diagram: added, id } = addNewState(pinned, 'state', nesting.parentOf.get(beside));
+  if (id === undefined) return { diagram };
+  const above = new Set(stateAncestorsOf(nesting, beside));
+  const places = placesBeside(
+    elements.get(beside)!,
+    layoutStateDiagram(added).elements.get(id)!,
+    diagram.states.filter((s) => !above.has(s.id)).map((s) => elements.get(s.id)!),
+  );
+  const candidates = places.map(({ x, y }) =>
+    place(added, (state) => (state.id === id ? { x, y } : undefined)),
+  );
+  // The states around the new one grow, and must not grow over others.
+  return { diagram: candidates.find((next) => !coversStates(diagram, next)) ?? candidates[0]!, id };
 }
 
 /** Nothing changes for an empty name of a state; a start or end may lose its name. */
@@ -123,11 +161,18 @@ export function renameState(diagram: StateDiagram, id: string, name: string): St
   return changeState(diagram, id, { name: name.trim() || undefined });
 }
 
-/** The selected states that have a position of their own, which those with others inside have not. */
-export function placeable(diagram: StateDiagram, ids: readonly string[]): readonly string[] {
-  const holders = holdersOf(diagram);
+/**
+ * The selected states that can be aligned and distributed: those of the selection that lie in no
+ * other selected one, as they move with it; none unless they all have the same parent.
+ */
+export function arrangeable(diagram: StateDiagram, ids: readonly string[]): readonly string[] {
+  const nesting = nestingOf(diagram.states);
   const chosen = new Set(ids);
-  return diagram.states.flatMap(({ id }) => (chosen.has(id) && !holders.has(id) ? [id] : []));
+  const outer = diagram.states.filter(
+    ({ id }) => chosen.has(id) && !stateAncestorsOf(nesting, id).some((a) => chosen.has(a)),
+  );
+  const parents = new Set(outer.map(({ id }) => nesting.parentOf.get(id)));
+  return parents.size > 1 ? [] : outer.map(({ id }) => id);
 }
 
 export function alignStates(
@@ -152,7 +197,7 @@ function arrange(
   least: number,
   places: (rects: readonly Rect[]) => readonly Point[],
 ): StateDiagram {
-  const chosen = placeable(diagram, ids);
+  const chosen = arrangeable(diagram, ids);
   if (chosen.length < least) return diagram;
   const { elements } = layoutStateDiagram(diagram);
   const to = places(chosen.map((id) => elements.get(id)!));
