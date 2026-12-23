@@ -11,6 +11,7 @@ const KINDS = [
   { kind: 'state', file: 'order.uml.yaml', canvas: 'cx-state-canvas' },
   { kind: 'activity', file: 'activity.uml.yaml', canvas: 'cx-activity-canvas' },
   { kind: 'component', file: 'component.uml.yaml', canvas: 'cx-component-canvas' },
+  { kind: 'use case', file: 'use-case.uml.yaml', canvas: 'cx-use-case-canvas' },
 ];
 
 /** Beside `samples/`: the diagrams of the tests of the other kinds. */
@@ -21,6 +22,10 @@ const FILES = {
   ),
   'component.uml.yaml': readFileSync(
     new URL('../../../testdata/component-diagram/shop.uml.yaml', import.meta.url),
+    'utf8',
+  ),
+  'use-case.uml.yaml': readFileSync(
+    new URL('../../../testdata/use-case-diagram/shop.uml.yaml', import.meta.url),
     'utf8',
   ),
   'order.uml.yaml': readFileSync(

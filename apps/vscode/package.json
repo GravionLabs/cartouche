@@ -3,7 +3,7 @@
   "displayName": "Cartouche",
   "version": "0.0.0",
   "private": true,
-  "description": "Edit class, sequence, state, activity, component (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) as diagrams, next to the text.",
+  "description": "Edit class, sequence, state, activity, component, use case (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) as diagrams, next to the text.",
   "publisher": "gravionlabs",
   "license": "MIT OR Apache-2.0",
   "repository": {

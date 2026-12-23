@@ -2,7 +2,7 @@
 
 To draw such a diagram in the editor, see [sequence diagrams](../guide/sequence-diagrams.md) in the guide.
 
-A sequence diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [sequence-diagram.schema.json](sequence-diagram.schema.json) describes the same fields for editors, and [uml.schema.json](uml.schema.json) chooses by `kind` between it and the schemas of class, state, activity and component diagrams; [place-order.uml.yaml](../examples/place-order.uml.yaml) is a sample.
+A sequence diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [sequence-diagram.schema.json](sequence-diagram.schema.json) describes the same fields for editors, and [uml.schema.json](uml.schema.json) chooses by `kind` between it and the schemas of class, state, activity, component and use case diagrams; [place-order.uml.yaml](../examples/place-order.uml.yaml) is a sample.
 
 The file holds no coordinate: the order of participants and messages is the layout.
 
