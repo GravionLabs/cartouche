@@ -123,6 +123,27 @@ A flow may lead back to an earlier node.
 - An optional text that is empty is the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
 
+## Findings
+
+A diagram that can be read may still have mistakes. They are findings: they name the element by its `id` and the place in the document by its path, and they never stop a diagram from opening or being saved.
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| `from` or `to` names no node | error | `unknown-node` | `flows[i].from` or `.to` |
+| a flow leads into an initial node | error | `flow-into-initial` | `flows[i].to` |
+| a flow leaves a final node | error | `flow-out-of-final` | `flows[i].from` |
+| no path of flows from an initial node reaches a node; not in a diagram without an initial node | warning | `unreachable-node` | `nodes[i]` |
+| a diagram with nodes has no initial node | warning | `missing-initial-node` | `nodes`, without an element |
+| no flow leaves an action or a decision | warning | `no-outgoing-flow` | `nodes[i]` |
+| more than one flow leaves an action or an initial node; a decision or a fork says which is meant | warning | `multiple-outgoing-flows` | `nodes[i]` |
+| more than one flow out of a decision has no guard | warning | `missing-guard` | `nodes[i]` |
+| a flow out of a decision has the same guard as an earlier one out of it | warning | `duplicate-guard` | `flows[i].guard` |
+| a flow out of a fork has a guard | warning | `guard-after-fork` | `flows[i].guard` |
+| a decision or fork has exactly one flow in and one out | warning | `needless-node` | `nodes[i]` |
+| a flow leads between the same nodes as an earlier one, in the same direction, with the same guard or also none | warning | `duplicate-flow` | `flows[i]` |
+
+The findings on flows come first, then those on nodes, then the one on the diagram as a whole.
+
 ## Writing
 
 The same diagram always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out, and so is the type `action`. Positions are whole numbers. Comments, anchors and `$schema` are not kept.
