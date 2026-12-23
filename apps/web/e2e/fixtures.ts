@@ -66,6 +66,24 @@ export const test = base.extend<object, { appUrl: string }>({
   },
 });
 
+/** A new, empty diagram with the mouse: New, its kind, Empty. */
+export async function newDiagram(page: Page, kind: string): Promise<void> {
+  await page.locator('[data-file="new"]').first().click();
+  await page.locator('cx-new-dialog').getByRole('tab', { name: kind }).click();
+  await page.getByRole('button', { name: `Empty ${kind.toLowerCase()}` }).click();
+}
+
+/** The same with the keyboard: Enter on New, the arrow keys to the kind, Enter. */
+export async function newDiagramByKeyboard(page: Page, kind: string): Promise<void> {
+  await page.locator('[data-file="new"]').first().press('Enter');
+  const kinds = page.locator('cx-new-dialog').getByRole('tab');
+  await expect(kinds.first()).toBeFocused();
+  const names = (await kinds.allTextContents()).map((name) => name.trim());
+  expect(names).toContain(kind);
+  for (let at = 0; at < names.indexOf(kind); at++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+}
+
 /** Opens a file through the upload fallback. */
 export async function openFile(page: Page, name: string, content: string): Promise<void> {
   const chooser = page.waitForEvent('filechooser');
