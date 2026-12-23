@@ -129,7 +129,7 @@ states:
   ).toHaveCount(2);
 });
 
-test('drag a state with others inside out of the box of the state around it', async ({ page }) => {
+test('a state around grows with what is dragged in it', async ({ page }) => {
   await openFile(
     page,
     'deep.uml.yaml',
@@ -166,12 +166,12 @@ states:
   };
 
   const heading = await middle(inner.locator('.state-heading'));
-  await drag(page, heading, { x: heading.x, y: heading.y + 150 });
+  await drag(page, heading, { x: heading.x, y: heading.y + 90 });
 
   // All the way, not only within the padding of the state around, which grows.
   await expect
     .poll(async () => (await inner.boundingBox())!.y - before.inner.y)
-    .toBeGreaterThan(120);
+    .toBeGreaterThan(60);
   const moved = (await inner.boundingBox())!.y - before.inner.y;
   expect((await leaf.boundingBox())!.y - before.leaf.y).toBeCloseTo(moved, 0);
   expect((await plain.boundingBox())!.y).toBeCloseTo(before.plain.y, 0);
@@ -179,6 +179,81 @@ states:
   const held = (await inner.boundingBox())!;
   expect(grown.height).toBeGreaterThan(before.outer.height);
   expect(grown.y + grown.height).toBeGreaterThan(held.y + held.height);
+});
+
+test('drop a state into another and out again, and give a drag up with Escape', async ({
+  page,
+}) => {
+  await openFile(
+    page,
+    'drop.uml.yaml',
+    `kind: state-diagram
+version: 1
+name: Drop
+states:
+  - id: box
+    name: Box
+    position: { x: 40, y: 80 }
+  - id: item
+    name: Item
+    position: { x: 360, y: 80 }
+  - id: other
+    name: Other
+    position: { x: 360, y: 260 }
+transitions:
+  - id: go
+    from: item
+    to: other
+`,
+  );
+  const item = state(page, 'Item');
+  const other = state(page, 'Other');
+  const box = state(page, 'Box');
+  await middle(item);
+  const start = (await item.boundingBox())!;
+  const marked = canvas(page).locator('.drop-target');
+  const over = async (from: Locator, to: Locator) => {
+    const at = await middle(from);
+    const target = await middle(to);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(target.x, target.y, { steps: 10 });
+  };
+
+  await over(item, box);
+  await expect(marked).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(marked).toHaveCount(0);
+  await page.mouse.move(10, 300, { steps: 3 });
+  await page.mouse.up();
+  await expect(groups(page)).toHaveCount(0);
+  await expect.poll(async () => (await item.boundingBox())!.x).toBeCloseTo(start.x, 0);
+  expect((await item.boundingBox())!.y).toBeCloseTo(start.y, 0);
+  await expect(page.locator('.hx-tab-bar-tab-modified')).toHaveCount(0);
+
+  const stays = (await other.boundingBox())!;
+  await over(item, box);
+  await page.mouse.up();
+  const group = groups(page);
+  await expect(group).toHaveAttribute('aria-label', /^State Box/);
+  await expect(canvas(page).getByRole('status')).toHaveText('Item moved into Box');
+  expect((await other.boundingBox())!.x).toBeCloseTo(stays.x, 0);
+  await expect(transitions(page)).toHaveCount(1);
+
+  // Below all of them, outside.
+  const frame = await middle(group.locator('.state-heading'));
+  const held = await middle(item);
+  const bottom = (await group.boundingBox())!;
+  await page.mouse.move(held.x, held.y);
+  await page.mouse.down();
+  await page.mouse.move(frame.x, bottom.y + bottom.height + 80, { steps: 10 });
+  await page.mouse.up();
+  await expect(groups(page)).toHaveCount(0);
+  await expect(canvas(page).getByRole('status')).toHaveText('Item moved out of Box');
+  await expect(transitions(page)).toHaveCount(1);
+
+  await page.keyboard.press('Control+z');
+  await expect(groups(page)).toHaveCount(1);
 });
 
 test('states are drawn without the frame of the canvas, where the layout puts them', async ({

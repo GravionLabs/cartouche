@@ -139,6 +139,16 @@ describe('state diagram inspector', () => {
     expect(state('draft').parent).toBeUndefined();
   });
 
+  it('takes a state out of a circle of parents', async () => {
+    document_.store.apply(() => ({
+      ...model(),
+      states: model().states.map((s) => (s.id === 'open' ? { ...s, parent: 'draft' } : s)),
+    }));
+    await select('open');
+    await change('parent', '');
+    expect(state('open').parent).toBeUndefined();
+  });
+
   it('shows no activities for a start, but those a file gives it', async () => {
     await select('start');
     expect(field('entry')).toBeNull();

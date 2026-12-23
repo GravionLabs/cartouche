@@ -119,4 +119,13 @@ export interface CanvasRelink extends CanvasLink {
 export interface CanvasMove {
   readonly id: string;
   readonly position: { readonly x: number; readonly y: number };
+  /** Where the pointer let go, of the diagram; only for a drag with the pointer. */
+  readonly at?: CanvasPoint;
+}
+
+/** Nodes and groups that a pointer is dragging, and where it is in the diagram. */
+export interface CanvasDrag {
+  /** Those that were pressed or selected; what lies in them is dragged along. */
+  readonly ids: readonly string[];
+  readonly at: CanvasPoint;
 }

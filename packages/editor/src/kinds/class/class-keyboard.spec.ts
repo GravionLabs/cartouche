@@ -101,11 +101,11 @@ describe('class diagram editor with the keyboard', () => {
     selection().set(ids);
     await settle();
   };
-  /** What f-flow shows as selected. */
+  /** What f-flow shows as selected; not the minimap, which redraws only as the view moves. */
   const marked = () =>
-    [...flow().querySelectorAll<HTMLElement>('.f-selected')].map(
-      (e) => e.dataset['fNodeId'] ?? e.dataset['fGroupId'] ?? e.id,
-    );
+    [...flow().querySelectorAll<HTMLElement>('.f-selected')]
+      .filter((e) => !e.closest('f-minimap'))
+      .map((e) => e.dataset['fNodeId'] ?? e.dataset['fGroupId'] ?? e.id);
   const rect = (id: string) => classDiagramKind.layout(model()).elements.get(id)!;
   const field = () => element.querySelector<HTMLInputElement>('input.rename')!;
   const said = () => element.querySelector('cx-class-canvas [role=status]')!.textContent?.trim();
