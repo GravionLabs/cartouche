@@ -20,39 +20,24 @@ import {
   type Axis,
   type Direction,
   distributedPlaces,
+  placesBeside,
   type Point,
   type Rect,
   type Spacing,
 } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
+import { arrangeableIn, arrangingMoves, movedElements, placeElements } from '../nested-changes';
 
-/**
- * Stores where nodes were moved to. The automatic layout would arrange the rest anew around what has
- * a position, so the first move also stores where everything else is.
- */
+const withNodes = (diagram: ActivityDiagram, nodes: readonly ActivityNode[]): ActivityDiagram =>
+  nodes === diagram.nodes ? diagram : { ...diagram, nodes };
+
+/** Stores where nodes were moved to; see {@link movedElements}. */
 export function moveElements(
   diagram: ActivityDiagram,
   moves: readonly CanvasMove[],
 ): ActivityDiagram {
   const { elements } = layoutActivityDiagram(diagram);
-  const nodes = new Set(diagram.nodes.map(({ id }) => id));
-  const moved = new Map(
-    moves.flatMap(({ id, position }): [string, Point][] => {
-      const rect = elements.get(id);
-      const to = { x: Math.round(position.x), y: Math.round(position.y) };
-      return nodes.has(id) && rect && (to.x !== rect.x || to.y !== rect.y) ? [[id, to]] : [];
-    }),
-  );
-  if (moved.size === 0) return diagram;
-  return {
-    ...diagram,
-    nodes: diagram.nodes.map((node): ActivityNode => {
-      const { x, y } = moved.get(node.id) ?? elements.get(node.id)!;
-      return node.position?.x === x && node.position.y === y
-        ? node
-        : { ...node, position: { x, y } };
-    }),
-  };
+  return withNodes(diagram, movedElements(diagram.nodes, elements, moves));
 }
 
 /** Removes the flows, and the nodes with all their flows. */
@@ -103,16 +88,39 @@ export function addNewNode(
   return next === diagram ? { diagram } : { diagram: next, id: next.nodes.at(-1)?.id };
 }
 
+/**
+ * A new action beside a node: to the right, else below, left or above, where it covers no node. Like
+ * a move, it first stores where everything is, so that nothing else is arranged anew.
+ */
+export function addActionBeside(
+  diagram: ActivityDiagram,
+  beside: string,
+): { diagram: ActivityDiagram; id?: string } {
+  if (!diagram.nodes.some((n) => n.id === beside)) return { diagram };
+  const { elements } = layoutActivityDiagram(diagram);
+  const pinned = withNodes(
+    diagram,
+    placeElements(diagram.nodes, ({ id }) => elements.get(id)),
+  );
+  const { diagram: added, id } = addNewNode(pinned);
+  if (id === undefined) return { diagram };
+  const [place] = placesBeside(
+    elements.get(beside)!,
+    layoutActivityDiagram(added).elements.get(id)!,
+    diagram.nodes.map((n) => elements.get(n.id)!),
+  );
+  const nodes = placeElements(added.nodes, (node) => (node.id === id ? place : undefined));
+  return { diagram: withNodes(added, nodes), id };
+}
+
 /** Nothing changes for an empty name of an action; a decision loses its name. */
 export function renameNode(diagram: ActivityDiagram, id: string, name: string): ActivityDiagram {
   return changeActivityNode(diagram, id, { name: name.trim() || undefined });
 }
 
-/** The nodes among `ids`, which can be aligned and distributed. */
-export function arrangeable(diagram: ActivityDiagram, ids: readonly string[]): readonly string[] {
-  const chosen = new Set(ids);
-  return diagram.nodes.filter(({ id }) => chosen.has(id)).map(({ id }) => id);
-}
+/** The selected nodes, which can be aligned and distributed. */
+export const arrangeable = ({ nodes }: ActivityDiagram, ids: readonly string[]) =>
+  arrangeableIn(nodes, ids);
 
 export function alignNodes(
   diagram: ActivityDiagram,
@@ -136,14 +144,8 @@ function arrange(
   least: number,
   places: (rects: readonly Rect[]) => readonly Point[],
 ): ActivityDiagram {
-  const chosen = arrangeable(diagram, ids);
-  if (chosen.length < least) return diagram;
   const { elements } = layoutActivityDiagram(diagram);
-  const to = places(chosen.map((id) => elements.get(id)!));
-  return moveElements(
-    diagram,
-    chosen.map((id, i) => ({ id, position: to[i]! })),
-  );
+  return moveElements(diagram, arrangingMoves(diagram.nodes, elements, ids, least, places));
 }
 
 /** Choosing what holds already is no change. */

@@ -572,6 +572,18 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the name of an action added with N',
+    shown: 'cx-activity-canvas .rename',
+    show: async (e) => {
+      await e.openActivity();
+      await e.select('done');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', cancelable: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-activity-canvas .rename')).not.toBeNull(),
+      );
+    },
+  },
+  {
     name: 'the name of a decision being typed',
     shown: 'cx-activity-canvas .rename',
     show: async (e) => {
