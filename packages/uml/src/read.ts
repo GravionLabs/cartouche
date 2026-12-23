@@ -4,8 +4,13 @@ import {
   DiagramFormatError,
   DiagramVersionError,
   type DocumentPath,
+  NODE_COLORS,
+  type NodeColor,
+  type Point,
   formatPath,
+  isNodeColor,
   readYaml,
+  roundPoint,
 } from '@gravionlabs/cartouche-format';
 
 /**
@@ -132,6 +137,27 @@ export function oneOf<T extends string>(
 export function flag(value: unknown, at: DocumentPath): boolean | undefined {
   if (value !== undefined && typeof value !== 'boolean') fail(at, 'must be true or false');
   return value === true ? true : undefined;
+}
+
+export function number(value: unknown, at: DocumentPath): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) fail(at, 'must be a number');
+  return value;
+}
+
+/** An optional position, in whole numbers. */
+export function point(value: unknown, at: DocumentPath): Point | undefined {
+  if (value === undefined) return undefined;
+  const record = element(value, ['x', 'y'], at);
+  return roundPoint({
+    x: number(record['x'], [...at, 'x']),
+    y: number(record['y'], [...at, 'y']),
+  });
+}
+
+export function color(value: unknown, at: DocumentPath): NodeColor | undefined {
+  if (value === undefined) return undefined;
+  if (!isNodeColor(value)) fail(at, `must be one of ${NODE_COLORS.join(', ')} or a #rrggbb value`);
+  return value;
 }
 
 /** The object without its `undefined` fields; empty lists and texts of required fields stay. */

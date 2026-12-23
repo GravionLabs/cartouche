@@ -1,15 +1,6 @@
+import { DIRECTIONS, type DocumentPath, SPACINGS, type Size } from '@gravionlabs/cartouche-format';
 import {
-  DIRECTIONS,
-  type DocumentPath,
-  NODE_COLORS,
-  type NodeColor,
-  type Point,
-  SPACINGS,
-  type Size,
-  isNodeColor,
-  roundPoint,
-} from '@gravionlabs/cartouche-format';
-import {
+  color,
   compact,
   element,
   fail,
@@ -17,8 +8,10 @@ import {
   idReader,
   list,
   member,
+  number,
   oneOf,
   optional,
+  point,
   readDocument,
   required,
 } from '../read';
@@ -132,15 +125,6 @@ function multiplicity(value: unknown, at: DocumentPath): Multiplicity | undefine
   return Object.keys(result).length > 0 ? result : undefined;
 }
 
-function point(value: unknown, at: DocumentPath): Point | undefined {
-  if (value === undefined) return undefined;
-  const record = element(value, FIELDS.point, at);
-  return roundPoint({
-    x: number(record['x'], [...at, 'x']),
-    y: number(record['y'], [...at, 'y']),
-  });
-}
-
 function size(value: unknown, at: DocumentPath): Size | undefined {
   if (value === undefined) return undefined;
   const record = element(value, FIELDS.size, at);
@@ -150,15 +134,4 @@ function size(value: unknown, at: DocumentPath): Size | undefined {
     return Math.round(result) + 0;
   };
   return { width: extent('width'), height: extent('height') };
-}
-
-function number(value: unknown, at: DocumentPath): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) fail(at, 'must be a number');
-  return value;
-}
-
-function color(value: unknown, at: DocumentPath): NodeColor | undefined {
-  if (value === undefined) return undefined;
-  if (!isNodeColor(value)) fail(at, `must be one of ${NODE_COLORS.join(', ')} or a #rrggbb value`);
-  return value;
 }
