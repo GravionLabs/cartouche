@@ -168,8 +168,11 @@ export {
   type WalkStep,
 } from './sequence/walkthrough';
 export { stateDiagramKind } from './state/kind';
+export { copyStateElements, pasteStateElements } from './state/clipboard';
+export { coversStates } from './state/overlaps';
 export { renderStateDiagramMarkdown } from './state/markdown';
 export { renderStateDiagramMermaid } from './state/mermaid';
+export { ancestorsOf as stateAncestorsOf, type Nesting, nestingOf } from './state/nesting';
 export {
   STATE_DIAGRAM_KIND,
   STATE_DIAGRAM_VERSION,
@@ -191,10 +194,12 @@ export {
 export { renderStateDiagramSvg } from './state/svg';
 export { STATE_CARD, activityTexts, stateSize } from './state/size';
 export { transitionText } from './state/labels';
+export { parseTransitionLine, type TransitionLine } from './state/transition-line';
 export { validateStateDiagram, type StateFinding, type StateFindingCode } from './state/validate';
 export {
   addState,
   addTransition,
+  allowedStateParents,
   changeState,
   changeTransition,
   clearStatePositions,
@@ -210,3 +215,15 @@ export {
   type StateChanges,
   type TransitionChanges,
 } from './state/edits';
+export { activityDiagramKind } from './activity/kind';
+export {
+  ACTIVITY_DIAGRAM_KIND,
+  ACTIVITY_DIAGRAM_VERSION,
+  ACTIVITY_NODE_TYPES,
+  type ActivityDiagram,
+  type ActivityFlow,
+  type ActivityNode,
+  type ActivityNodeType,
+} from './activity/model';
+export { parseActivityDiagram } from './activity/parse';
+export { serializeActivityDiagram, serializeActivityDiagramJson } from './activity/serialize';

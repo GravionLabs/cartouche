@@ -31,6 +31,12 @@ export interface CanvasGroup {
   readonly className?: string;
   /** `false` for a group that stays where it is. */
   readonly draggable?: boolean;
+  /**
+   * Lines can end at the group, as at a node, and on a `connectable` canvas it has a dot to draw one.
+   * The height of its head: a line dropped there ends at the group, one dropped on a node inside at
+   * the node.
+   */
+  readonly headHeight?: number;
 }
 
 export type CanvasSide = 'left' | 'right';

@@ -207,6 +207,8 @@ describe('Shell menus', () => {
 
   describe('the look of the menu buttons', () => {
     beforeEach(() => setUp());
+    // The choice of the grid is stored, and the other spec files share the storage.
+    afterEach(() => localStorage.clear());
 
     const button = (id: string) => element.querySelector<HTMLElement>(`[data-action=${id}]`)!;
 

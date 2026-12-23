@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addState,
   addTransition,
+  allowedStateParents,
   changeState,
   changeTransition,
   clearStatePositions,
@@ -108,6 +109,19 @@ describe('edits of a state diagram', () => {
     expect(setStateParent(diagram, 'late', 'end')).toBe(diagram);
     expect(setStateParent(diagram, 'late', 'x')).toBe(diagram);
     expect(setStateParent(diagram, 'late', 'unpaid')).toBe(diagram);
+  });
+
+  it('offers as parent what it accepts as one', () => {
+    for (const { id } of diagram.states) {
+      const allowed = allowedStateParents(diagram, id).map((s) => s.id);
+      for (const parent of ids(diagram)) {
+        const holds = get(diagram, id)!.parent === parent;
+        const accepted = setStateParent(diagram, id, parent) !== diagram;
+        expect(allowed.includes(parent), `${id} in ${parent}`).toBe(accepted || holds);
+      }
+    }
+    expect(allowedStateParents(diagram, 'open').map((s) => s.id)).toEqual(['done']);
+    expect(allowedStateParents(diagram, 'x')).toEqual([]);
   });
 
   it('removes a state with those in it and their transitions', () => {

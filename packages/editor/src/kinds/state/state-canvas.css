@@ -1,0 +1,147 @@
+/* The states of the SVG of the state diagram, with its measures. */
+cx-state-canvas {
+  position: relative;
+  display: block;
+  height: 100%;
+}
+
+/* The nodes draw themselves. The theme of f-flow frames them with `.f-flow .f-node`, so the reset needs more than that,
+   and once more for a selected and a dragged one. The outline is left to the marks of findings. */
+cx-state-canvas .f-flow :is(.f-node, .f-group) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: grab;
+}
+
+cx-state-canvas .f-flow :is(.f-node, .f-group):is(.f-selected, .f-dragging) {
+  box-shadow: none;
+}
+
+cx-state-canvas .f-node,
+cx-state-canvas .f-group {
+  outline: none;
+}
+
+cx-state-canvas .state-card,
+cx-state-canvas .state-frame {
+  box-sizing: border-box;
+  text-align: left;
+  font-size: var(--h-font-size-xs);
+  color: var(--h-text-color);
+  border-radius: 12px;
+  /* The border is a ring, which takes no room: the layout knows the size of the card. */
+  box-shadow: 0 0 0 1.5px var(--accent, var(--cx-card-border-color));
+}
+
+cx-state-canvas .state-card {
+  overflow: hidden;
+  background: var(--h-surface-card);
+}
+
+cx-state-canvas .state-frame {
+  width: 100%;
+  height: 100%;
+  background: color-mix(in srgb, var(--h-text-muted-color) 6%, transparent);
+}
+
+cx-state-canvas .state-heading {
+  box-sizing: border-box;
+  overflow: hidden;
+  box-shadow: inset 0 -1px 0 var(--accent, var(--cx-card-border-color));
+}
+
+cx-state-canvas .head {
+  text-align: center;
+}
+
+cx-state-canvas .name {
+  display: block;
+  min-height: 1lh;
+  font-size: 13px;
+  white-space: pre;
+}
+
+cx-state-canvas .activities {
+  white-space: pre;
+  /* A line that takes no room. */
+  box-shadow: inset 0 1px 0 var(--accent, var(--cx-card-border-color));
+}
+
+/* A start is a filled dot, an end a dot in a ring. */
+cx-state-canvas .state-dot {
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--accent, var(--h-text-color));
+}
+
+cx-state-canvas .state-dot.final {
+  background: radial-gradient(
+    circle,
+    var(--accent, var(--h-text-color)) 0 6px,
+    var(--h-surface-card) 6.5px
+  );
+  border: 2px solid var(--accent, var(--h-text-color));
+}
+
+cx-state-canvas .f-node:hover :is(.state-card, .state-dot),
+cx-state-canvas .f-group:hover > .state-frame {
+  outline: 1px solid var(--h-text-muted-color);
+  outline-offset: 1.5px;
+}
+
+cx-state-canvas .f-node:is(.f-selected, :focus-visible) :is(.state-card, .state-dot),
+cx-state-canvas .f-group:is(.f-selected, :focus-visible) > .state-frame {
+  outline: 2px solid var(--cx-card-focus-color, var(--h-primary-color));
+  outline-offset: 2px;
+}
+
+cx-state-canvas .rename {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0 var(--h-space-1);
+  resize: none;
+  color: var(--h-form-field-color);
+  background: var(--h-form-field-background);
+  border: 1px solid var(--h-focus-ring-color);
+  border-radius: var(--h-border-radius-md);
+  font: inherit;
+  line-height: inherit;
+  font-weight: 600;
+  text-align: inherit;
+}
+
+cx-state-canvas .empty-diagram {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: var(--h-space-3);
+  padding: var(--h-space-6) var(--h-space-7);
+  white-space: nowrap;
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-content-border-color);
+  border-radius: var(--h-border-radius-xl);
+  box-shadow: var(--h-overlay-popover-shadow);
+  transform: translate(-50%, -50%);
+}
+
+cx-state-canvas .empty-diagram p {
+  margin: 0;
+  color: var(--h-text-muted-color);
+}
+
+/* Read by screen readers, not seen. */
+cx-state-canvas .announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
