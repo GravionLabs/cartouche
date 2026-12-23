@@ -92,6 +92,56 @@
           </div>
         </cx-inspector-frame>
       }
+      @case ('reference') {
+        @let r = now.element;
+        <cx-inspector-frame
+          [icon]="icons.reference"
+          kind="Reference"
+          [name]="r.ref"
+          closable
+          deleteLabel="Delete reference"
+          (closed)="close()"
+          (deleted)="remove()"
+        >
+          <label class="field">
+            <span>Text</span>
+            <textarea
+              #text
+              name="ref"
+              rows="2"
+              [value]="r.ref"
+              (change)="setRefText(r.id, text)"
+              (keydown.enter)="onTextKey($event)"
+              (keydown.shift.enter)="onTextKey($event)"
+            ></textarea>
+          </label>
+          <cx-inspector-section title="Over" [count]="r.over.length">
+            @for (p of coverable(r); track p.id) {
+              <label class="check">
+                <input
+                  #covered
+                  type="checkbox"
+                  name="over"
+                  [value]="p.id"
+                  [checked]="r.over.includes(p.id)"
+                  (change)="setCovered(r, p.id, covered)"
+                />
+                {{ p.name }}
+              </label>
+            }
+          </cx-inspector-section>
+          <label class="field">
+            <span>File</span>
+            <input
+              #file
+              name="file"
+              placeholder="Relative path to a diagram"
+              [value]="r.file ?? ''"
+              (change)="setRefFile(r.id, file.value)"
+            />
+          </label>
+        </cx-inspector-frame>
+      }
       @case ('fragment') {
         @let f = now.element;
         <cx-inspector-frame
@@ -185,8 +235,8 @@
               (change)="setNote(now.id, { after: after.value || undefined })"
             >
               <option value="" [selected]="!n.after">The start</option>
-              @for (m of messages(); track m.id) {
-                <option [value]="m.id" [selected]="n.after === m.id">{{ m.text || m.id }}</option>
+              @for (m of entries(); track m.id) {
+                <option [value]="m.id" [selected]="n.after === m.id">{{ textOf(m) }}</option>
               }
             </select>
           </label>

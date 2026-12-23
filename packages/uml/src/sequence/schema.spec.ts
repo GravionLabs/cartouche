@@ -42,6 +42,10 @@ const withFragment = (fields: object) => ({
   ...HEAD,
   messages: [{ fragment: 'alt', ...fields }],
 });
+const withRef = (fields: object) => ({
+  ...HEAD,
+  messages: [{ id: 'r', ref: 'Sign in', over: ['a'], ...fields }],
+});
 const withNote = (fields: object) => ({ ...HEAD, notes: [{ on: 'a', text: 't', ...fields }] });
 
 describe('the JSON Schema of sequence diagrams', () => {
@@ -49,7 +53,8 @@ describe('the JSON Schema of sequence diagrams', () => {
     const { $defs, properties } = schema;
     const of = (definition: { properties: object }) => Object.keys(definition.properties);
     expect(Object.keys(properties)).toEqual(['$schema', ...FIELDS.diagram]);
-    for (const name of ['participant', 'message', 'fragment', 'branch', 'note'] as const) {
+    const names = ['participant', 'message', 'fragment', 'branch', 'reference', 'note'] as const;
+    for (const name of names) {
       expect({ [name]: of($defs[name]) }).toEqual({ [name]: FIELDS[name] });
     }
   });
@@ -77,6 +82,9 @@ describe('the JSON Schema of sequence diagrams', () => {
       withFragment({ fragment: 'critical', else: [{ label: 'timeout' }] }),
     ],
     ['a note', withNote({ after: '' })],
+    ['a reference', withRef({})],
+    ['a reference with a file', withRef({ file: '../sign-in.uml.yaml' })],
+    ['a reference with an empty file', withRef({ file: '' })],
   ])('and the reader both accept %s', (_what, document) => {
     expect(validate(document)).toBe(true);
     expect(validateUml(document)).toBe(true);
@@ -97,6 +105,12 @@ describe('the JSON Schema of sequence diagrams', () => {
     ['a message with a fragment field', withMessage({ fragment: 'opt' })],
     ['an unknown kind of fragment', withFragment({ fragment: 'ref' })],
     ['an unknown field of a branch', withFragment({ else: [{ other: 1 }] })],
+    ['a reference without id', withRef({ id: undefined })],
+    ['a reference with an empty text', withRef({ ref: '' })],
+    ['a reference without participants', withRef({ over: undefined })],
+    ['a reference over nobody', withRef({ over: [] })],
+    ['a reference over an empty id', withRef({ over: [''] })],
+    ['a reference with a sender', withRef({ from: 'a' })],
     ['a note without text', withNote({ text: undefined })],
     ['an empty anchor of a note', withNote({ on: '' })],
   ])('and the reader both refuse %s', (_what, document) => {

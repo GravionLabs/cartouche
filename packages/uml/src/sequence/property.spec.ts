@@ -39,7 +39,17 @@ function items(participants: readonly string[], levels: number): fc.Arbitrary<Se
     },
     ['id', 'from', 'to', 'kind'],
   );
-  if (levels === 0) return fc.array(message, { maxLength: 2 });
+  const ref = record(
+    {
+      id: nonEmpty,
+      ref: nonEmpty,
+      over: fc.array(reference(participants), { minLength: 1, maxLength: 3 }),
+      file: nonEmpty,
+    },
+    ['id', 'ref', 'over'],
+  );
+  const entry = fc.oneof({ weight: 3, arbitrary: message }, { weight: 1, arbitrary: ref });
+  if (levels === 0) return fc.array(entry, { maxLength: 2 });
   const inner = items(participants, levels - 1);
   const branch = record({ label: nonEmpty, messages: inner }, ['messages']);
   const fragment = record(
@@ -51,7 +61,7 @@ function items(participants: readonly string[], levels: number): fc.Arbitrary<Se
     },
     ['fragment', 'messages'],
   );
-  return fc.array(fc.oneof({ weight: 2, arbitrary: message }, { weight: 1, arbitrary: fragment }), {
+  return fc.array(fc.oneof({ weight: 2, arbitrary: entry }, { weight: 1, arbitrary: fragment }), {
     maxLength: 3,
   });
 }

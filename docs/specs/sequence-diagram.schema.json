@@ -19,7 +19,13 @@
     "requiredText": { "type": "string", "minLength": 1 },
     "messages": {
       "type": "array",
-      "items": { "anyOf": [{ "$ref": "#/$defs/message" }, { "$ref": "#/$defs/fragment" }] }
+      "items": {
+        "anyOf": [
+          { "$ref": "#/$defs/message" },
+          { "$ref": "#/$defs/fragment" },
+          { "$ref": "#/$defs/reference" }
+        ]
+      }
     },
     "participant": {
       "type": "object",
@@ -63,6 +69,21 @@
       "properties": {
         "label": { "type": "string" },
         "messages": { "$ref": "#/$defs/messages" }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "ref", "over"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "ref": { "$ref": "#/$defs/requiredText" },
+        "over": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/requiredText" }
+        },
+        "file": { "type": "string" }
       }
     },
     "note": {

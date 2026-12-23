@@ -1,7 +1,7 @@
 import { escape, heading, table } from '@gravionlabs/cartouche-drawing/markdown';
 import type { ExportOptions } from '@gravionlabs/cartouche-format';
 import { describeSequenceDiagram } from './describe';
-import { isFragment, type SequenceDiagram, type SequenceItem } from './model';
+import { isFragment, isRef, type SequenceDiagram, type SequenceItem } from './model';
 
 /**
  * A documentation page of the diagram: its name and description, the picture, a table of the messages
@@ -29,6 +29,19 @@ export function renderSequenceDiagramMarkdown(
       if (!isFragment(item)) {
         const number = rows.length + 1;
         numbers.set(item.id, number);
+        if (isRef(item)) {
+          // Over its participants; it goes from nobody to nobody.
+          const file = item.file === undefined ? '' : ` (${escape(item.file)})`;
+          rows.push([
+            String(number),
+            item.over.map(named).join(', '),
+            '',
+            `${escape(item.ref)}${file}`,
+            'ref',
+            within.join(' › '),
+          ]);
+          continue;
+        }
         rows.push([
           String(number),
           named(item.from),

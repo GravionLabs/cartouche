@@ -19,8 +19,9 @@ import {
   FRAGMENT_KINDS,
   type FragmentKind,
   layoutSequenceDiagram,
-  type Message,
+  participantsOf,
   type SequenceDiagram,
+  type SequenceEntry,
 } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
@@ -43,6 +44,7 @@ import {
   LIFELINE_REACH,
   messagesIn,
   notePlace,
+  refsIn,
   notesOf,
   placeAtHeight,
   removeElements,
@@ -210,8 +212,8 @@ export class SequenceCanvas {
       this.renaming.set(undefined);
     });
     effect(() => {
-      const message = this.walkthrough.current()?.message;
-      if (message) untracked(() => this.revealMessage(message));
+      const entry = this.walkthrough.current()?.entry;
+      if (entry) untracked(() => this.revealEntry(entry));
     });
     let walked = false;
     effect(() => {
@@ -221,21 +223,22 @@ export class SequenceCanvas {
     });
     // After the render: the names keep clear of the panels as they are now.
     afterRenderEffect(() => {
-      const message = this.walkthrough.current()?.message;
+      const entry = this.walkthrough.current()?.entry;
       this.canvas().viewChanges();
       this.layout();
-      untracked(() => this.pinned.set(message ? this.namesToPin(message) : []));
+      untracked(() => this.pinned.set(entry ? this.namesToPin(entry) : []));
     });
     inject(DestroyRef).onDestroy(() => this.stopDrag?.());
   }
 
-  private namesToPin({ from, to }: Message): PinnedName[] {
+  private namesToPin(entry: SequenceEntry): PinnedName[] {
+    const ends = participantsOf(entry);
     const layout = this.layout();
     const canvas = this.canvas();
     const taken: Rect[] = [];
     return this.store.model().participants.flatMap(({ id, name }) => {
       const head = layout.elements.get(id)!;
-      if ((id !== from && id !== to) || !canvas.isHidden(head)) return [];
+      if (!ends.includes(id) || !canvas.isHidden(head)) return [];
       // The label is no larger than the head at 100 %, but for its border.
       const size = { width: head.width + 8, height: name.split('\n').length * 20 + 12 };
       const line = canvas.toView({ x: layout.lifelines.get(id)!.x, y: 0 });
@@ -245,11 +248,13 @@ export class SequenceCanvas {
     });
   }
 
-  /** The message with the heads and lifelines of its participants, across. */
-  private revealMessage({ id, from, to }: Message): void {
+  /** The message or reference with the heads and lifelines of its participants, across. */
+  private revealEntry(entry: SequenceEntry): void {
     const layout = this.layout();
-    const box = layout.elements.get(id)!;
-    const heads = [from, to].map((participant) => layout.elements.get(participant)!);
+    const box = layout.elements.get(entry.id)!;
+    const heads = participantsOf(entry).flatMap(
+      (participant) => layout.elements.get(participant) ?? [],
+    );
     const left = Math.min(box.x, ...heads.map(({ x }) => x)) - NAME_GAP;
     const right = Math.max(box.x + box.width, ...heads.map(({ x, width }) => x + width)) + NAME_GAP;
     this.canvas().revealWhenDrawn(
@@ -436,6 +441,9 @@ export class SequenceCanvas {
       fragmentsOf(diagram)
         .filter(({ elementId }) => elementId === id)
         .map(({ fragment }) => fragment.label ?? '')[0] ??
+      refsIn(diagram.messages)
+        .filter((ref) => ref.id === id)
+        .map(({ ref }) => ref)[0] ??
       messagesIn(diagram.messages)
         .filter((message) => message.id === id)
         .map(({ text }) => text ?? '')[0]

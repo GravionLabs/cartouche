@@ -1,6 +1,13 @@
 import { type DocumentPath, type Finding, formatPath } from '@gravionlabs/cartouche-format';
 import { sequenceElements } from './elements';
-import { type Message, type SequenceDiagram, type SequenceItem, isFragment } from './model';
+import {
+  type InteractionRef,
+  type Message,
+  type SequenceDiagram,
+  type SequenceItem,
+  isFragment,
+  isRef,
+} from './model';
 
 export type SequenceFindingCode =
   | 'unknown-participant'
@@ -8,7 +15,8 @@ export type SequenceFindingCode =
   | 'created-participant-exists'
   | 'unknown-message'
   | 'reply-without-call'
-  | 'empty-fragment';
+  | 'empty-fragment'
+  | 'file-not-relative';
 
 export interface SequenceFinding extends Finding<SequenceFindingCode> {
   /** The element id of the message, fragment or note the finding is about. */
@@ -24,6 +32,9 @@ interface State {
   /** The `sync` messages, each as `callKey(from, to)`. */
   readonly calls: Set<string>;
 }
+
+/** A scheme, which a drive letter looks like too, or a leading slash or backslash. */
+const NOT_RELATIVE = /^(?:[a-z][a-z0-9+.-]*:|[/\\])/i;
 
 const callKey = (from: string, to: string): string => JSON.stringify([from, to]);
 
@@ -109,11 +120,38 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
     if (kind === 'sync') state.calls.add(callKey(from, to));
   };
 
+  const checkRef = ({ id, over, file }: InteractionRef, at: DocumentPath, state: State): void => {
+    messageIds.add(id);
+    over.forEach((end, i) => {
+      if (participants.has(end)) {
+        state.tookPart.add(end);
+        return;
+      }
+      report(
+        'error',
+        'unknown-participant',
+        `The reference "${id}" refers to the unknown participant "${end}" in "over"`,
+        at,
+        [...at, 'over', i],
+      );
+    });
+    if (file !== undefined && NOT_RELATIVE.test(file)) {
+      report(
+        'warning',
+        'file-not-relative',
+        `The file "${file}" of the reference "${id}" is not a relative path`,
+        at,
+        [...at, 'file'],
+      );
+    }
+  };
+
   const walk = (items: readonly SequenceItem[], at: DocumentPath, state: State): void => {
     items.forEach((item, i) => {
       const path = [...at, i];
       if (!isFragment(item)) {
-        checkMessage(item, path, state);
+        if (isRef(item)) checkRef(item, path, state);
+        else checkMessage(item, path, state);
         return;
       }
       const branches = [

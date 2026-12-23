@@ -1,7 +1,15 @@
 // Taking a part of a sequence diagram over into the same or another one, as pure functions. Elements
 // are named by their element id (`sequence/elements.ts`), see `edits.ts`.
 
-import { allMessages, freeId, rebuild, removeParticipant, takenIds, withNotes } from './edits';
+import {
+  allEntries,
+  freeId,
+  participantsOf,
+  rebuild,
+  removeParticipant,
+  takenIds,
+  withNotes,
+} from './edits';
 import { sequenceElements } from './elements';
 import {
   SEQUENCE_DIAGRAM_KIND,
@@ -11,6 +19,7 @@ import {
   type SequenceDiagram,
   type SequenceItem,
   isFragment,
+  isMessage,
 } from './model';
 
 /**
@@ -46,15 +55,12 @@ export function copySequenceElements(
 ): SequenceDiagram | undefined {
   const items = selectedSequenceItems(diagram, ids).map(({ item }) => item);
   const selected = new Set(ids);
-  const messages = allMessages(items);
+  const messages = allEntries(items);
   const copied = new Set(messages.map((message) => message.id));
   const notes = (diagram.notes ?? []).filter(
     ({ after }) => after !== undefined && copied.has(after),
   );
-  const needed = new Set([
-    ...messages.flatMap(({ from, to }) => [from, to]),
-    ...notes.map(({ on }) => on),
-  ]);
+  const needed = new Set([...messages.flatMap(participantsOf), ...notes.map(({ on }) => on)]);
   const participants = diagram.participants.filter(({ id }) => selected.has(id) || needed.has(id));
   if (items.length === 0 && participants.length === 0) return undefined;
   return {
@@ -78,7 +84,7 @@ export function cutSequenceElements(
   const chosen = new Set(selectedSequenceItems(diagram, ids).map(({ item }) => item));
   let next = diagram;
   if (chosen.size > 0) {
-    const removed = new Set(allMessages([...chosen]).map((message) => message.id));
+    const removed = new Set(allEntries([...chosen]).map((entry) => entry.id));
     const messages = rebuild(diagram.messages, (items) =>
       items.filter((item) => !chosen.has(item)),
     );
@@ -107,7 +113,7 @@ export function pasteSequenceElements(
 ): { diagram: SequenceDiagram; ids: readonly string[] } {
   const taken = takenIds(diagram);
   // References of the copy to nothing stay as they are, so no new element may get their ids.
-  const own = new Set([...copy.participants, ...allMessages(copy.messages)].map(({ id }) => id));
+  const own = new Set([...copy.participants, ...allEntries(copy.messages)].map(({ id }) => id));
   for (const id of takenIds(copy)) if (!own.has(id)) taken.add(id);
   const take = (prefix: string): string => {
     const id = freeId(taken, prefix);
@@ -143,8 +149,11 @@ export function pasteSequenceElements(
   const renewed = (items: readonly SequenceItem[]): SequenceItem[] =>
     items.map((item) => {
       if (!isFragment(item)) {
-        const id = take('message');
+        const id = take(isMessage(item) ? 'message' : 'ref');
         messageIds.set(item.id, id);
+        if (!isMessage(item)) {
+          return { ...item, id, over: item.over.map((end) => ends.get(end) ?? end) };
+        }
         return {
           ...item,
           id,

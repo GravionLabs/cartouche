@@ -153,6 +153,29 @@
           <span class="note-text">{{ node.text }}</span>
         }
       </div>
+    } @else if (node.type === 'reference') {
+      <div class="reference" [style.width.px]="node.width" [style.height.px]="node.height">
+        <span class="operator">ref</span>
+        @if (renaming() === node.id) {
+          <textarea
+            #renameField
+            class="rename"
+            rows="1"
+            aria-label="Reference text"
+            [value]="node.text"
+            (keydown)="onRenameKey($event, node.id)"
+            (blur)="rename(node.id, renameField.value)"
+            data-preview="cxpreview"
+            (cxpreview)="previewRename(node.id, renameField.value)"
+            (pointerdown)="$event.stopPropagation()"
+            (mousedown)="$event.stopPropagation()"
+            (touchstart)="$event.stopPropagation()"
+            (dblclick)="$event.stopPropagation()"
+          ></textarea>
+        } @else {
+          <span class="reference-text" (dblclick)="renameAt($event, node.id)">{{ node.text }}</span>
+        }
+      </div>
     } @else {
       <div class="message" [style.width.px]="node.width" [style.height.px]="node.height">
         @if (renaming() === node.id) {

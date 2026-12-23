@@ -5,12 +5,13 @@ import { sequenceElements } from './elements';
 import {
   type FragmentKind,
   isFragment,
-  type Message,
+  isMessage,
   type SequenceDiagram,
+  type SequenceEntry,
   type SequenceItem,
 } from './model';
 
-/** The fragment, and the branch of it, a message is in. */
+/** The fragment, and the branch of it, a message or reference is in. */
 export interface WalkContext {
   readonly fragment: FragmentKind;
   /** The condition of the branch. */
@@ -18,8 +19,9 @@ export interface WalkContext {
 }
 
 export interface WalkStep {
-  readonly message: Message;
-  /** The fragments around the message, the outermost first. */
+  /** A message or a reference. */
+  readonly entry: SequenceEntry;
+  /** The fragments around it, the outermost first. */
   readonly fragments: readonly WalkContext[];
 }
 
@@ -45,7 +47,7 @@ export interface Walk {
 }
 
 /**
- * The messages in the order a reader goes through them. Every fragment is entered where it stands,
+ * The messages and references in the order a reader goes through them. Every fragment is entered where it stands,
  * with all its branches, and a `loop` runs once. Only of an `alt` with several branches one is
  * taken: the one `choices` names by the element id of the fragment. Without it the walk stops
  * there. The first branch of a `critical` is always gone through; if it has options, `choices`
@@ -70,9 +72,11 @@ export function walkSequenceDiagram(
   ): boolean =>
     items.every((item, i) => {
       if (!isFragment(item)) {
-        if (participants.has(item.from) && participants.has(item.to)) {
-          steps.push({ message: item, fragments });
-        }
+        // A reference is drawn over those of its participants that there are.
+        const drawn = isMessage(item)
+          ? participants.has(item.from) && participants.has(item.to)
+          : item.over.some((id) => participants.has(id));
+        if (drawn) steps.push({ entry: item, fragments });
         return true;
       }
       const path = [...at, i];

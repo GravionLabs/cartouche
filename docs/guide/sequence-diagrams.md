@@ -1,6 +1,6 @@
 # Sequence diagrams
 
-The sequence diagram editor draws participants, the messages between them, fragments and notes. The file holds no coordinates: the order of participants and messages is the layout. See [the format of sequence diagrams](../specs/sequence-diagram-format.md).
+The sequence diagram editor draws participants, the messages between them, references to other interactions, fragments and notes. The file holds no coordinates: the order of participants and messages is the layout. See [the format of sequence diagrams](../specs/sequence-diagram-format.md).
 
 ## Start a diagram
 
@@ -41,6 +41,12 @@ Choose sender and receiver, type the text and press `Enter`. `Esc` adds nothing.
 In the inspector a message has a kind (synchronous, asynchronous, reply, create or destroy) and **Activates the receiver**. Drag a message up or down to change the order.
 
 A double click on the text of a message, on the condition of a fragment or on the name of a participant edits it in place, as `F2` does for the selection, with the text selected. `Enter` keeps what you type and `Escape` keeps the old text; a participant keeps its name when the field is left empty. During a walkthrough and in a locked document a double click does nothing.
+
+## References
+
+A long sequence can be split: a reference (`ref`) stands for another interaction. Select the participants it is over (`Ctrl` or `Cmd` with a click for more than one) and press **Add reference** in the toolbar; it is added at the end. Drag it up or down to its place, also into a fragment, and copy and delete it as a message.
+
+In the inspector it has a text, the participants it is over (at least one) and a file: a relative path to the diagram it refers to. Cartouche does not open that file. It is drawn across all lifelines from the first to the last of its participants. Mermaid has no `ref`, so the Mermaid export writes a note over them. A walkthrough stops at it as one step.
 
 ## Fragments and notes
 
