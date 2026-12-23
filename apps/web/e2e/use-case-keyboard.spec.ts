@@ -24,18 +24,20 @@ test('draw a use case diagram without the mouse', async ({ page }) => {
   await expect(field).toBeFocused();
   await page.keyboard.type('Pay');
   await page.keyboard.press('Enter');
+  await expect(said).toHaveText('Named Pay');
   await expect(nodes).toHaveCount(2);
 
   // From the new use case, which is selected, to the first one.
   await page.keyboard.press('c');
-  await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('body > [aria-live]')).toContainText(['Use case Order, target']);
+  await expect(page.locator('body > [aria-live]')).toContainText([
+    'Use case Order, 1 warning, target',
+  ]);
   await page.keyboard.press('Enter');
   const choice = page.locator('cx-relation-choice dialog');
   await expect(choice.locator('.kind').first()).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(said).toHaveText('Include from Pay to Order added');
+  await expect(said).toHaveText('Extend from Pay to Order added');
   await expect(relations).toHaveCount(1);
 
   await page.locator('[data-action="add-actor"]').press('Enter');
