@@ -1,6 +1,6 @@
 # Format of component diagrams, version 1
 
-No program opens these diagrams yet. Model, reader, writer, layout and drawing are in `packages/uml/src/component/`.
+No program opens these diagrams yet. Model, reader, writer, [findings](#findings), edits, layout and drawing are in `packages/uml/src/component/`.
 
 A component diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows the parts of a system, their interfaces and dependencies ([ADR 0011](../adr/0011-component-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [component-diagram.schema.json](component-diagram.schema.json) describes the same fields for editors.
 
@@ -109,6 +109,27 @@ There are no ports.
 - Whether `parent`, `from` and `to` name something that exists, and something of a fitting type, is not checked: such a diagram opens.
 - An optional text that is empty is otherwise the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
+
+## Findings
+
+A diagram that can be read may still have mistakes. They are findings: they name an element or relation by its `id` and the place in the document by its path, and they never stop a diagram from opening or being saved.
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| `from` or `to` names no element | error | `unknown-element` | `relations[i].from` or `.to` |
+| `parent` names no element | error | `unknown-parent` | `elements[i].parent` |
+| elements lie in each other in a circle; reported once, at the first of them | error | `parent-cycle` | `elements[i].parent` |
+| an element lies in an interface | error | `interface-parent` | `elements[i].parent` |
+| a package lies in a component | error | `package-in-component` | `elements[i].parent` |
+| a `provides` or `requires` does not lead from a component to an interface | error | `not-component-to-interface` | `relations[i].from` or `.to` |
+| a `depends-on` leads from or to an interface | error | `depends-on-interface` | `relations[i].from` or `.to` |
+| a `depends-on` leads from an element to itself | error | `self-dependency` | `relations[i]` |
+| no relation leads to or from an interface | warning | `unused-interface` | `elements[i]` |
+| an element has the same name as an earlier one of the same type and parent | warning | `duplicate-element-name` | `elements[i].name` |
+| a relation has the same kind, `from` and `to` as an earlier one | warning | `duplicate-relation` | `relations[i]` |
+| a component both provides and requires an interface; reported once | warning | `provided-and-required` | `relations[i]`, the later one |
+
+The findings on relations come first, then those on elements. An interface that is required and not provided is no finding: its provider may lie outside the diagram.
 
 ## Writing
 

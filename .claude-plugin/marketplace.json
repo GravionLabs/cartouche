@@ -5,13 +5,13 @@
     "url": "https://github.com/GravionLabs"
   },
   "metadata": {
-    "description": "Cartouche: UML class and sequence diagrams and entity-relationship diagrams, for coding agents."
+    "description": "Cartouche: UML class, sequence and state diagrams and entity-relationship diagrams, for coding agents."
   },
   "plugins": [
     {
       "name": "cartouche",
       "source": "./",
-      "description": "Write, check and export UML class and sequence diagrams (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) with the cartouche command.",
+      "description": "Write, check and export UML class, sequence and state diagrams (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) with the cartouche command.",
       "category": "development"
     }
   ]

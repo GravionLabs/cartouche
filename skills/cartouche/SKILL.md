@@ -1,17 +1,17 @@
 ---
 name: cartouche
-description: Write, check, compare and export UML class diagrams, sequence diagrams (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence or entity-relationship diagram kept in git, lint a *.uml.yaml or *.er.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
+description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state or entity-relationship diagram kept in git, lint a *.uml.yaml or *.er.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
 license: MIT OR Apache-2.0
 compatibility: Needs the cartouche command (Node 22.17 or later); the skill says how to install it.
 ---
 
-# Cartouche: class, sequence and entity-relationship diagrams in YAML
+# Cartouche: class, sequence, state and entity-relationship diagrams in YAML
 
 Cartouche keeps a diagram as a small YAML file next to the code it describes: `*.uml.yaml` for UML, `*.er.yaml` for an
-entity-relationship diagram. One file holds one diagram; its `kind` is `class-diagram`, `sequence-diagram` or
-`er-diagram`. The `cartouche` command checks and draws them.
+entity-relationship diagram. One file holds one diagram; its `kind` is `class-diagram`, `sequence-diagram`,
+`state-diagram` or `er-diagram`. The `cartouche` command checks and draws them.
 
-Use this skill when the user asks for a class, sequence or entity-relationship diagram that should live in the
+Use this skill when the user asks for a class, sequence, state or entity-relationship diagram that should live in the
 repository, or has a `*.uml.yaml` or `*.er.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
 code and write the diagram from it.
 
@@ -103,7 +103,7 @@ What it leaves out is named on standard error; tell the user, then lint the resu
 
 `cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
 
-Compares class and sequence diagrams, not entity-relationship diagrams. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
+Compares class and sequence diagrams, not state or entity-relationship diagrams. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
 review a change of a diagram: `git show main:docs/order.uml.yaml | cartouche diff - docs/order.uml.yaml`. Changed
 positions are only counted unless `--positions` is given. Keep the ids of elements, as they are what is matched.
 
@@ -253,6 +253,65 @@ notes:
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/sequence-diagram-format.md>
+
+## State diagrams
+
+The states of one object and the transitions between them. Lists: `states` and `transitions`. There are no
+orthogonal regions, history states, choices, forks or joins.
+
+- A state has `id` and `name`, and may have `type`, `description`, `color`, `parent`, `entry`, `do` and `exit`.
+- `type` is `state` (the default, leave it out), `initial` or `final`; the last two need no `name`.
+- A state inside another names it in `parent`; the list is flat. Give each state with others inside, and the
+  diagram, one `initial` state.
+- A transition has `id`, `from`, `to`, and may have `trigger` (the event), `guard` (the condition, without square
+  brackets) and `action`. It is drawn as `trigger [guard] / action`.
+- No transition leads into an `initial` state or leaves a `final` one.
+- Quote names that YAML would read as something else, such as `"On"` and `"Off"`.
+- Leave out `position`: the layout is computed. Keep the ones a file already has.
+- Mermaid export cannot show a transition between states that lie in different states; it writes it as a comment.
+
+```yaml
+kind: state-diagram
+version: 1
+name: Order
+states:
+  - id: start
+    type: initial
+  - id: open
+    name: Open
+    entry: reserve stock
+  - id: open-start
+    type: initial
+    parent: open
+  - id: unpaid
+    name: Unpaid
+    parent: open
+  - id: paid
+    name: Paid
+    parent: open
+    do: pick and pack
+  - id: end
+    type: final
+transitions:
+  - id: create
+    from: start
+    to: open
+  - id: begin
+    from: open-start
+    to: unpaid
+  - id: pay
+    from: unpaid
+    to: paid
+    trigger: payment received
+    guard: amount is complete
+    action: send receipt
+  - id: cancel
+    from: open
+    to: end
+    trigger: cancel
+```
+
+All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/state-diagram-format.md>
 
 ## Entity-relationship diagrams
 

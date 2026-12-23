@@ -6,17 +6,13 @@ import { COMPONENT_DIAGRAM_KIND, COMPONENT_DIAGRAM_VERSION, type ComponentDiagra
 import { parseComponentDiagram } from './parse';
 import { serializeComponentDiagram, serializeComponentDiagramJson } from './serialize';
 import { renderComponentDiagramSvg } from './svg';
+import { validateComponentDiagram } from './validate';
 
 const LISTS = ['elements', 'relations'] as const;
 
 /**
- * What component diagrams offer of their kind so far. Validation is missing, so no program can
- * register it yet.
- */
-export const componentDiagramKind: Omit<
-  DiagramKind<ComponentDiagram, ComponentDiagramLayout>,
-  'validate'
-> = {
+/** What component diagrams offer of their kind. No program registers it yet. */
+export const componentDiagramKind: DiagramKind<ComponentDiagram, ComponentDiagramLayout> = {
   id: COMPONENT_DIAGRAM_KIND,
   label: 'component diagram',
   filePatterns: ['*.uml.yaml', '*.uml.json'],
@@ -30,6 +26,7 @@ export const componentDiagramKind: Omit<
   }),
   parse: (text) => ({ model: parseComponentDiagram(text), notes: [] }),
   serialize: serializeComponentDiagram,
+  validate: validateComponentDiagram,
   layout: layoutComponentDiagram,
   svg: renderComponentDiagramSvg,
 

@@ -265,3 +265,48 @@ test('er-export', async ({ page, appUrl }) => {
   await unhover(page);
   await shots(page, 'er-export');
 });
+
+async function openStateSample(page: Page, appUrl: string, id: string): Promise<void> {
+  await openApp(page, appUrl);
+  await openDiagram(
+    page,
+    `${id}.uml.yaml`,
+    readFileSync(join(import.meta.dirname, `../../../samples/${id}.uml.yaml`), 'utf8'),
+  );
+}
+
+test('state-inspector', async ({ page, appUrl }) => {
+  await openStateSample(page, appUrl, 'order-lifecycle');
+  await page
+    .locator('cx-state-canvas .f-node')
+    .filter({ has: page.locator('.name', { hasText: /^Paid$/ }) })
+    .click();
+  await expect(page.locator('aside.inspector input').first()).toBeVisible();
+  await unhover(page);
+  await shots(page, 'state-inspector');
+});
+
+test('state-nested', async ({ page, appUrl }) => {
+  await openStateSample(page, appUrl, 'media-player');
+  await expect(page.locator('cx-state-canvas .name', { hasText: /^Track loaded$/ })).toBeVisible();
+  await unhover(page);
+  await shots(page, 'state-nested');
+});
+
+test('state-transition', async ({ page, appUrl }) => {
+  await openStateSample(page, appUrl, 'order-lifecycle');
+  const line = page.locator('cx-state-canvas .f-connection[aria-label*="payment received"]');
+  // A point of the line itself: it has corners, so the middle of its box is beside it.
+  const point = await line
+    .locator('.f-connection-path')
+    .first()
+    .evaluate((path: SVGPathElement) => {
+      const at = path.getPointAtLength(path.getTotalLength() / 8);
+      const { x, y } = at.matrixTransform(path.getScreenCTM()!);
+      return { x, y };
+    });
+  await page.mouse.click(point.x, point.y);
+  await expect(page.locator('aside.inspector input[name="line"]')).toBeVisible();
+  await unhover(page);
+  await shots(page, 'state-transition');
+});

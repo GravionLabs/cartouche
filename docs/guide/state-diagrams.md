@@ -1,0 +1,102 @@
+# State diagrams
+
+The state diagram editor draws the states of one object and the transitions between them, with states inside others. Each change is written into one `*.uml.yaml` file, which you can also edit by hand: see [the format of state diagrams](../specs/state-diagram-format.md). The web app, the desktop app and the [VS Code extension](vscode.md) edit these diagrams. There are no orthogonal regions, history states, choices, forks or joins.
+
+## Start a diagram
+
+Choose **New…**, then **Empty** state diagram or one of the samples: the life of an order, a door with a lock or a media player. **Open…** opens a file, and so does dropping it on the page.
+
+## Draw
+
+- **Add a state** with **Add state** in the toolbar below the canvas, or `N` for one beside the selected state. **Add start** and **Add end** add where the diagram begins and where it is over.
+- **Rename** a state with a double click on its name, with `F2`, or in the inspector.
+- **Draw a transition** by dragging from the dot of a state to another one, or with `C` and the arrow keys. It may lead back to the state it comes from. Nothing leads into a start or out of an end.
+- **Move** a state by dragging it. Drag an end of a selected transition to another state to move that end.
+- **Delete** the selection with `Delete`; the states inside a state and their transitions go with it. `Ctrl+Z` brings them back.
+
+In the inspector a state has a name, a description, a color and its activities: **Entry** is done on entering the state, **Do** while it lasts and **Exit** on leaving it. The card shows them as `entry / …`, `do / …` and `exit / …`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-inspector-dark.png">
+  <img src="../images/guide/state-inspector-light.png" alt="The life of an order with the state Paid selected and its activities in the inspector">
+</picture>
+
+## Triggers, guards and actions
+
+A transition says when it is taken and what happens on the way, written as `trigger [guard] / action`:
+
+- the **trigger** is the event that causes it, such as `payment received`;
+- the **guard** is the condition under which it is taken, such as `amount is complete`;
+- the **action** is what is done on the way, such as `send receipt`.
+
+Each part can be left out. Select a transition and type the whole line, or each part in its own field.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-transition-dark.png">
+  <img src="../images/guide/state-transition-light.png" alt="The transition from New to Paid selected, with its trigger, guard and action in the inspector">
+</picture>
+
+## States inside others
+
+A state can hold other states, over several levels: the media player is **On**, and while it is, it is **Stopped** or has a **Track loaded**, which is **Playing** or **Paused**. A transition from the outer state, such as `power` from **On**, counts for all states in it. Give each state with others inside its own start, which says where it is entered.
+
+Drag a state into another one to put it inside, and out of it to take it out; or choose its **Parent** in the inspector. With several states selected, **Inside** moves them together.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-nested-dark.png">
+  <img src="../images/guide/state-nested-light.png" alt="A media player whose state On holds Stopped and Track loaded, which holds Playing and Paused">
+</picture>
+
+## Arrange and check
+
+States without a position are placed by the automatic layout; the **layout** menu of the toolbar sets the direction and the spacing and has **Lay out anew**. **Problems** lists what is wrong, such as a state that no transition reaches; the rules are in [the format](../specs/state-diagram-format.md#validation). **Source** and **Save** work as for [class diagrams](class-diagrams.md#the-text-saving-and-exporting).
+
+## Export
+
+**Export** makes SVG and PNG pictures, a Mermaid `stateDiagram-v2`, a Markdown page with a table of the states and one of the transitions, and JSON. The [command line](command-line.md) does the same:
+
+```sh
+cartouche lint order.uml.yaml
+cartouche export order.uml.yaml --to mermaid --out order.mmd
+```
+
+### What Mermaid cannot show
+
+The export writes each of these as a comment (`%%`) in the text instead of drawing it:
+
+- a transition between states that lie in different states, also between a state and one inside it;
+- a transition from an end or into a start, or one that names no state;
+- the name, description and activities of a start or end;
+- a start or end without a transition that is shown.
+
+It leaves out positions, spacing and colors without a comment, and line breaks within a text become spaces. Mermaid draws all starts inside one state as one, and all ends as one. The description and activities of a state with others inside become a note next to it.
+
+Cartouche does not read Mermaid state diagrams, and `cartouche diff` does not compare state diagrams.
+
+## Write it by hand
+
+```yaml
+kind: state-diagram
+version: 1
+name: Order
+states:
+  - id: start
+    type: initial
+  - id: new
+    name: New
+    entry: reserve stock
+  - id: paid
+    name: Paid
+transitions:
+  - id: create
+    from: start
+    to: new
+  - id: pay
+    from: new
+    to: paid
+    trigger: payment received
+    guard: amount is complete
+    action: send receipt
+```
+
+Every field is listed in [the format of state diagrams](../specs/state-diagram-format.md).
