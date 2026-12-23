@@ -23,6 +23,7 @@ import { DocumentFiles } from './shell/document-files';
 import { DocumentMessages } from './shell/document-messages';
 import { ErrorBanner } from './shell/error-banner';
 import { FileActions } from './shell/file-actions';
+import { NARROW_QUERY } from './shell/new-dialog';
 import { TestingProgram } from './shell/testing-program';
 import { CODE_EDITOR_FACTORY } from './source/code-editor';
 import { axeFindings, smallTargets } from './testing/axe';
@@ -329,6 +330,19 @@ const VIEWS: readonly View[] = [
     name: 'the new diagram dialog',
     shown: 'cx-new-dialog dialog[open]',
     show: (e) => e.click('[data-file=new]'),
+  },
+  {
+    name: 'the new diagram dialog in a narrow window',
+    shown: 'cx-new-dialog select',
+    show: async (e) => {
+      const matchMedia = globalThis.matchMedia;
+      vi.stubGlobal('matchMedia', (query: string) =>
+        query === NARROW_QUERY
+          ? { matches: true, addEventListener: () => {}, removeEventListener: () => {} }
+          : matchMedia?.(query),
+      );
+      await e.click('[data-file=new]');
+    },
   },
   {
     name: 'the tabs of several documents, one of them unsaved',
@@ -873,6 +887,7 @@ beforeAll(() => {
 afterAll(() => style.remove());
 beforeEach(() => localStorage.clear());
 afterEach(() => {
+  vi.unstubAllGlobals();
   TestBed.resetTestingModule();
   document.body.replaceChildren();
 });
