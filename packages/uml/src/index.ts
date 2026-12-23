@@ -268,7 +268,7 @@ export {
   layoutComponentDiagram,
   type ComponentDiagramLayout,
 } from './component/layout';
-export { mayLieIn } from './component/rules';
+export { fitsRelationEnd, mayLieIn } from './component/rules';
 export {
   CORNER as COMPONENT_RELATION_CORNER,
   drawComponentRelations,

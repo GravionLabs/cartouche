@@ -47,7 +47,7 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 The shortcuts of every kind of diagram work here, and each step is announced to screen readers.
 
 - `F2` renames the selected component, package or interface, `Enter` confirms the name. `Delete` deletes the selected element, with those inside, or the selected relation.
-- `Home` and `End` select the first and the last element, `Tab` reaches the elements with others inside. Components, packages and interfaces are added with buttons, which `Tab` reaches; relations are typed in the source panel.
+- `Home` and `End` select the first and the last element, `Tab` reaches the elements with others inside. Components, packages and interfaces are added with buttons, which `Tab` reaches. A relation is drawn from the dot of an element to another one; between a component and an interface a dialog asks whether the component provides or requires it.
 
 ## Moving with the keyboard
 

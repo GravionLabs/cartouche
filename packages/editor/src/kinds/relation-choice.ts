@@ -7,11 +7,16 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { RELATION_KINDS, type RelationKind } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
-import { RELATION_KIND_TEXTS } from './relation-kinds';
 
-/** Asks which kind of relation was drawn: a modal dialog, association first and focused. */
+/** A kind of relation that can be chosen. */
+export interface RelationOption<K extends string> {
+  readonly kind: K;
+  readonly name: string;
+  readonly meaning: string;
+}
+
+/** Asks which kind of relation was drawn: a modal dialog, the first kind focused. */
 @Component({
   selector: 'cx-relation-choice',
   imports: [HxButton],
@@ -24,11 +29,16 @@ import { RELATION_KIND_TEXTS } from './relation-kinds';
     >
       <h2 id="cx-relation-choice-title">Relation from {{ from() }} to {{ to() }}</h2>
       <ul>
-        @for (kind of kinds; track kind) {
+        @for (option of options(); track option.kind) {
           <li>
-            <button type="button" class="kind" [attr.data-kind]="kind" (click)="choose(kind)">
-              <span class="name">{{ texts[kind].name }}</span>
-              <span class="meaning">{{ texts[kind].meaning }}</span>
+            <button
+              type="button"
+              class="kind"
+              [attr.data-kind]="option.kind"
+              (click)="choose(option.kind)"
+            >
+              <span class="name">{{ option.name }}</span>
+              <span class="meaning">{{ option.meaning }}</span>
             </button>
           </li>
         }
@@ -90,15 +100,14 @@ import { RELATION_KIND_TEXTS } from './relation-kinds';
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RelationChoice {
-  /** The names of the two classes. */
+export class RelationChoice<K extends string> {
+  /** The names of the two ends. */
   readonly from = input.required<string>();
   readonly to = input.required<string>();
-  readonly chosen = output<RelationKind>();
+  readonly options = input.required<readonly RelationOption<K>[]>();
+  readonly chosen = output<K>();
   readonly cancelled = output<void>();
 
-  protected readonly kinds = RELATION_KINDS;
-  protected readonly texts = RELATION_KIND_TEXTS;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {
@@ -107,11 +116,11 @@ export class RelationChoice {
       // jsdom has no modal dialogs.
       if (dialog.showModal) dialog.showModal();
       else dialog.setAttribute('open', '');
-      this.options()[0]?.focus();
+      this.buttons()[0]?.focus();
     });
   }
 
-  protected choose(kind: RelationKind): void {
+  protected choose(kind: K): void {
     this.close();
     this.chosen.emit(kind);
   }
@@ -132,12 +141,12 @@ export class RelationChoice {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (step === undefined) return;
     event.preventDefault();
-    const options = this.options();
+    const options = this.buttons();
     const at = options.indexOf(document.activeElement as HTMLElement);
     options[(at + step + options.length) % options.length]?.focus();
   }
 
-  private options(): HTMLElement[] {
+  private buttons(): HTMLElement[] {
     return [...this.dialog().nativeElement.querySelectorAll<HTMLElement>('.kind')];
   }
 

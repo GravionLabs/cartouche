@@ -268,12 +268,13 @@
   <cx-relation-choice
     [from]="link.from"
     [to]="link.to"
+    [options]="relationOptions"
     (chosen)="onKind($event)"
     (cancelled)="onCancel()"
   />
 }
 @if (connections().length) {
-  <cx-relation-legend cxCoversCanvas [canvas]="canvas" />
+  <cx-relation-legend cxCoversCanvas [canvas]="canvas" [rows]="legendRows" />
 }
 @if (empty()) {
   <div class="empty-diagram">

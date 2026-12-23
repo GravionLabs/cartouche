@@ -323,6 +323,106 @@ describe('component diagram editor', () => {
     expect(model(document).relations.map(({ id }) => id)).toEqual(['provides', 'requires']);
   });
 
+  const choice = () => element.querySelector('cx-relation-choice dialog');
+  const spoken = () => element.querySelector('cx-component-canvas .announcement')!.textContent;
+  const connect = async (sourceId: string, targetId: string) => {
+    canvas().connectRequested.emit({ sourceId, targetId });
+    await settle();
+  };
+
+  it.each([
+    ['component to the interface', 'cart', 'api'],
+    ['interface to the component', 'api', 'cart'],
+  ])('asks what a line from the %s is, and adds it in one step', async (_, sourceId, targetId) => {
+    const document = await open();
+    const before = model(document);
+
+    await connect(sourceId, targetId);
+    const options = [...choice()!.querySelectorAll<HTMLButtonElement>('.kind')];
+    expect(choice()!.querySelector('h2')!.textContent).toBe('Relation from Cart to Orders API');
+    expect(options.map((o) => o.dataset['kind'])).toEqual(['provides', 'requires']);
+    expect(globalThis.document.activeElement).toBe(options[0]);
+    expect(model(document)).toBe(before);
+    await press(options[0]!, 'ArrowDown');
+    expect(globalThis.document.activeElement).toBe(options[1]);
+    options[1]!.click();
+    await settle();
+
+    const added = model(document).relations.at(-1)!;
+    expect(added).toMatchObject({ kind: 'requires', from: 'cart', to: 'api' });
+    expect(document.injector.get(Selection).ids()).toEqual([added.id]);
+    expect(spoken()).toContain('Requires from Cart to Orders API added');
+    expect(choice()).toBeNull();
+    document.store.undo();
+    expect(model(document)).toBe(before);
+  });
+
+  it('changes nothing when the choice is left with Escape or Cancel', async () => {
+    const document = await open();
+
+    await connect('cart', 'api');
+    await press(choice()!.querySelector('.kind')!, 'Escape');
+    expect(choice()).toBeNull();
+    await connect('cart', 'api');
+    await click('cx-relation-choice .cancel');
+
+    expect(choice()).toBeNull();
+    expect(document.store.canUndo()).toBe(false);
+    expect(spoken()).toContain('No relation added');
+  });
+
+  it('adds a dependency without a question, also from and to elements with others inside', async () => {
+    const document = await open();
+    const before = model(document);
+
+    await connect('shop', 'cart');
+
+    expect(choice()).toBeNull();
+    expect(model(document).relations.at(-1)).toMatchObject({
+      kind: 'depends-on',
+      from: 'shop',
+      to: 'cart',
+    });
+    document.store.undo();
+    expect(model(document)).toBe(before);
+  });
+
+  it('adds nothing where no relation fits and says why', async () => {
+    const document = await open();
+
+    await connect('api', 'api');
+
+    expect(choice()).toBeNull();
+    expect(document.store.canUndo()).toBe(false);
+    expect(spoken()).toContain('two interfaces cannot be related');
+  });
+
+  it('moves an end of a relation in one step, only where its kind allows it', async () => {
+    const document = await open();
+    const before = model(document);
+    const relink = async (id: string, sourceId: string, targetId: string) => {
+      canvas().relinked.emit({ id, sourceId, targetId });
+      await settle();
+    };
+
+    await relink('requires', 'web', 'cart');
+    expect(model(document)).toBe(before);
+    expect(spoken()).toContain('Requires cannot lead from Web to Cart');
+
+    await relink('requires', 'cart', 'api');
+    expect(model(document).relations[1]).toMatchObject({ from: 'cart', to: 'api' });
+    document.store.undo();
+    expect(model(document)).toBe(before);
+  });
+
+  it('explains the three kinds of lines in a legend', async () => {
+    await open();
+
+    expect(
+      [...element.querySelectorAll('cx-relation-legend li')].map((li) => li.textContent?.trim()),
+    ).toEqual(['Provides', 'Requires', 'Dependency']);
+  });
+
   it('shows the name of the diagram or of the selection in the inspector', async () => {
     const document = await open();
 

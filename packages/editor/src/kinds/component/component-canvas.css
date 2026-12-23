@@ -1,5 +1,11 @@
 /* The elements of the SVG of the component diagram, with its measures. A border is a ring, which
    takes no room: the layout knows the size of an element. */
+
+/* The legend goes by the width, see relation-legend.ts. */
+cx-component-canvas {
+  container-type: inline-size;
+}
+
 cx-component-canvas .element-shape {
   position: relative;
   box-sizing: border-box;
