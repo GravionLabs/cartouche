@@ -261,6 +261,8 @@ export {
   type NewActivityNode,
 } from './activity/edits';
 export { componentDiagramKind } from './component/kind';
+export { renderComponentDiagramMarkdown } from './component/markdown';
+export { renderComponentDiagramMermaid } from './component/mermaid';
 export {
   COMPONENT_DIAGRAM_KIND,
   COMPONENT_DIAGRAM_VERSION,

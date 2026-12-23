@@ -127,3 +127,45 @@ A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 
 ```
 
 A JSON document has the keys, values and version of the YAML one. It is read with the same checks and written in the fixed form of [the JSON of class diagrams](class-diagram-format.md#json).
+
+## Exports
+
+Besides [JSON](#json), a component diagram is exported as Mermaid (`*.mmd`) and as Markdown (`*.md`). Cartouche does not read Mermaid flowcharts.
+
+### Mermaid
+
+Mermaid has no component diagram, so the text is a `flowchart`:
+
+- `direction` is written as `TB`, `BT`, `LR` or `RL`; without one it is `TB`.
+- An element is named `n0`, `n1`, … in the text:
+
+| Element | In the text |
+| :-- | :-- |
+| package, component with others inside | `subgraph n0["name"]` … `end` |
+| component | `n0["«stereotype»<br/>name"]`, a box |
+| interface | `n0(("name"))`, a circle |
+
+- `provides` is a line without an arrow (`---`), `requires` one with an arrow (`-->`), `depends-on` a dotted one with an arrow (`-.->`). Each has its `label`; without one, `provides` and `requires` are labelled with the name of their kind.
+- The name of the diagram is its `accTitle`; the description and a text on what is there, what lies in what and what is connected are its `accDescr`.
+
+A flowchart cannot show the following. Each is written as a comment (`%%`) that names it:
+
+- a relation whose `from` or `to` names no element
+- a relation between a block and something inside it, over any number of levels
+- the `description` of an element
+
+Left out without a comment are the ids of elements and relations, except in those comments, positions, spacing and colors, a `parent` that names no element or an interface, the elements of a circle of parents as their parents, and line breaks within a name or text, which become spaces.
+
+Names and texts are written with Mermaid's entity codes, such as `#58;` for a colon, so that none is read as a part of the syntax. An empty name becomes a space that does not break.
+
+### Markdown
+
+The page has the name, the description and the picture, referred to as `<name of the file>.svg` next to the page; the export does not write the picture. It has these tables:
+
+- packages with what they lie in and their description
+- components with stereotype, what they lie in, the interfaces they provide and require, each with the label of the relation in parentheses, and their description
+- interfaces with what they lie in and their description
+- dependencies (`depends-on`) with from, to and label
+- only if there are any, the other relations: a `provides` or `requires` that does not start at a component or does not lead to an interface
+
+A name of an element that does not exist is its id, marked as unknown.
