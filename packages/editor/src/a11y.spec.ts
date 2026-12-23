@@ -13,6 +13,7 @@ import type { Draft } from './host/host';
 import { HOST } from './host/host-token';
 import { MemoryHost } from './host/memory-host';
 import { classDiagramEditor } from './kinds/class/class-diagram-editor';
+import { componentDiagramEditor } from './kinds/component/component-diagram-editor';
 import { erDiagramEditor } from './kinds/er/er-diagram-editor';
 import { stateDiagramEditor } from './kinds/state/state-diagram-editor';
 import { AppErrors } from './shell/app-errors';
@@ -102,6 +103,36 @@ transitions:
     trigger: close
 `;
 
+const COMPONENT_SAMPLE = `kind: component-diagram
+version: 1
+name: Shop
+elements:
+  - id: shop
+    type: package
+    name: Shop
+  - id: orders
+    name: Orders
+    stereotype: service
+    parent: shop
+  - id: cart
+    name: Cart
+    parent: orders
+  - id: web
+    name: Web
+  - id: api
+    type: interface
+    name: Orders API
+relations:
+  - id: provides
+    kind: provides
+    from: orders
+    to: api
+  - id: requires
+    kind: requires
+    from: web
+    to: api
+`;
+
 async function openEditor(drafts: readonly Draft[] = []) {
   const host = new MemoryHost();
   // Drafts are looked for once, when the editor starts.
@@ -120,7 +151,12 @@ async function openEditor(drafts: readonly Draft[] = []) {
           destroy: () => {},
         }),
       },
-      provideEditorKinds(classDiagramEditor, erDiagramEditor, stateDiagramEditor),
+      provideEditorKinds(
+        classDiagramEditor,
+        erDiagramEditor,
+        stateDiagramEditor,
+        componentDiagramEditor,
+      ),
     ],
   });
   const fixture = TestBed.createComponent(TestingProgram);
@@ -167,7 +203,16 @@ async function openEditor(drafts: readonly Draft[] = []) {
     await settle();
     return opened;
   };
-  return { fixture, element, settle, click, open, openEr, openState, select };
+  const openComponent = async (text = COMPONENT_SAMPLE): Promise<OpenDocument> => {
+    const { kind } = await componentDiagramEditor.load();
+    const opened = await registry.open(componentDiagramEditor, {
+      model: kind.parse(text).model,
+      name: 'Shop',
+    });
+    await settle();
+    return opened;
+  };
+  return { fixture, element, settle, click, open, openEr, openState, openComponent, select };
 }
 
 type Editor = Awaited<ReturnType<typeof openEditor>>;
@@ -461,6 +506,33 @@ const VIEWS: readonly View[] = [
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
       await vi.waitFor(() =>
         expect(document.querySelector('cx-state-canvas .rename')).not.toBeNull(),
+      );
+      await e.settle();
+    },
+  },
+  { name: 'a component diagram', shown: '.element-circle', show: (e) => e.openComponent() },
+  {
+    name: 'an empty component diagram',
+    shown: 'cx-component-canvas .empty-diagram button',
+    show: (e) => e.openComponent('kind: component-diagram\nversion: 1\nname: Empty\n'),
+  },
+  {
+    name: 'the inspector of a component',
+    shown: 'cx-component-inspector .footer button',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('orders');
+    },
+  },
+  {
+    name: 'the name of a component being typed',
+    shown: 'cx-component-canvas .rename',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('web');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-component-canvas .rename')).not.toBeNull(),
       );
       await e.settle();
     },

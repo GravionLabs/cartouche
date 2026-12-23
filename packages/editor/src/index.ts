@@ -38,6 +38,7 @@ export { DocumentView, Selection, type Viewport } from './documents/view-state';
 export { HOST } from './host/host-token';
 export { AppErrorHandler, AppErrors, type AppError } from './shell/app-errors';
 export { classDiagramEditor } from './kinds/class/class-diagram-editor';
+export { componentDiagramEditor } from './kinds/component/component-diagram-editor';
 export { erDiagramEditor } from './kinds/er/er-diagram-editor';
 export { stateDiagramEditor } from './kinds/state/state-diagram-editor';
 export { DocumentFiles, type FileMessage } from './shell/document-files';
