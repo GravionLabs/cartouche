@@ -2,7 +2,6 @@ import {
   STATE_DIAGRAM_KIND,
   STATE_DIAGRAM_VERSION,
   STATE_TYPES,
-  type State,
   type StateDiagram,
   addState,
   addTransition,
