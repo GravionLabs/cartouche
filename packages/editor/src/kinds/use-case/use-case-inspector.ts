@@ -23,7 +23,10 @@ import { Selection } from '../../documents/view-state';
 import { ColorSwatches } from '../../inspector/color-swatches';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
-import { removeElements, renameElement } from './use-case-changes';
+import { announcer } from '../diagram-keys';
+import { chosenParent, parentChoiceOf, parentOptionsOf } from '../nested-changes';
+import { NestingSection } from '../nesting-section';
+import { removeElements, renameElement, USE_CASE_NESTING } from './use-case-changes';
 import { elementName, RELATION_TEXTS, TYPE_TEXTS } from './use-case-texts';
 
 // Material Icons (Apache 2.0): "schema", "crop_square", "trending_flat" and "select_all".
@@ -83,9 +86,19 @@ let inspectors = 0;
 /** The fields of the selected element or relation, and else the name of the diagram. */
 @Component({
   selector: 'cx-use-case-inspector',
-  imports: [ColorSwatches, InspectorFrame, InspectorSection],
+  imports: [ColorSwatches, InspectorFrame, InspectorSection, NestingSection],
   templateUrl: './use-case-inspector.html',
   styles: `
+    /* Read by screen readers, not seen. */
+    cx-use-case-inspector .announcement {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
     cx-use-case-inspector .entries {
       display: grid;
       gap: var(--h-space-1);
@@ -278,6 +291,36 @@ export class UseCaseInspector {
   protected setLabel(relation: UseCaseRelation, value: string): void {
     if (value === oneLine(relation.label ?? '')) return;
     this.setRelation(relation.id, { label: value.trim() });
+  }
+
+  /** Where the selected elements can be put, as without a pointer on the canvas. */
+  protected readonly choice = computed(() =>
+    parentChoiceOf(USE_CASE_NESTING, this.store.model(), this.selection.ids()),
+  );
+
+  /** The options for the one selected use case. */
+  protected readonly parents = computed(() => {
+    const shown = this.shown();
+    return parentOptionsOf(
+      USE_CASE_NESTING,
+      this.store.model(),
+      this.choice(),
+      shown.type === 'element' ? shown.element.parent : undefined,
+    );
+  });
+
+  private readonly spoken = announcer();
+  protected readonly announcement = this.spoken.announcement;
+
+  protected move(to: string): void {
+    const ids = this.selection.ids();
+    let message: string | undefined;
+    this.store.apply((model) => {
+      const result = chosenParent(USE_CASE_NESTING, model, ids, to);
+      message = result.message;
+      return result.diagram;
+    });
+    if (message && !this.store.locked()) this.spoken.announce(message);
   }
 
   protected remove(): void {

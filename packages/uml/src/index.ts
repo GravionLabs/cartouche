@@ -350,6 +350,7 @@ export {
 export { renderUseCaseDiagramSvg } from './use-case/svg';
 export { actorFigure, actorTexts, USE_CASE_CARD, useCaseLines, useCaseSize } from './use-case/size';
 export { USE_CASE_MARKERS } from './use-case/markers';
+export { mayLieIn as mayLieInUseCaseDiagram } from './use-case/rules';
 export { inSystems } from './use-case/systems';
 /** The stick figure of an actor, around the point (0, 0). */
 export { ACTOR_FIGURE } from '@gravionlabs/cartouche-drawing';

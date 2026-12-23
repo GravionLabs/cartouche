@@ -27,6 +27,7 @@ import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
 import type {
   CanvasConnection,
+  CanvasDrag,
   CanvasGroup,
   CanvasLink,
   CanvasMove,
@@ -39,6 +40,7 @@ import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { announcer } from '../diagram-keys';
+import { droppedElements, markedTarget } from '../nested-changes';
 import { RelationChoice, type RelationOption } from '../relation-choice';
 import { RelationLegend } from '../relation-legend';
 import { RenameField } from '../rename-field';
@@ -46,11 +48,11 @@ import { RenameInPlace } from '../rename-in-place';
 import {
   addNewElement,
   drawnLine,
-  moveElements,
   moveRelationEnd,
   relate,
   removeElements,
   renameElement,
+  USE_CASE_NESTING,
 } from './use-case-changes';
 import { relationMeaning, USE_CASE_LEGEND_ROWS } from './use-case-relations';
 import { elementName, RELATION_TEXTS, TYPE_TEXTS } from './use-case-texts';
@@ -81,8 +83,8 @@ interface SystemGroup extends CanvasGroup, Content {
 
 /**
  * The canvas of a use case diagram: actors and use cases as nodes, systems as groups, which lie
- * below the lines and the nodes as in the SVG. A line drawn between two elements becomes the
- * relation that fits them.
+ * below the lines and the nodes as in the SVG, and into and out of which use cases are dragged. A
+ * line drawn between two elements becomes the relation that fits them.
  */
 @Component({
   selector: 'cx-use-case-canvas',
@@ -127,6 +129,9 @@ export class UseCaseCanvas {
   protected readonly card = USE_CASE_CARD;
   protected readonly figure = ACTOR_FIGURE;
   protected readonly markers = USE_CASE_MARKERS;
+
+  /** The system that would take what is being dragged, which is marked. */
+  protected readonly target = signal<string | undefined>(undefined);
 
   /** What a screen reader is told; the canvas says itself what is selected. */
   private readonly spoken = announcer();
@@ -239,8 +244,22 @@ export class UseCaseCanvas {
     return this.store.model().elements.find((e) => e.id === id);
   }
 
+  protected onDraggedOver(drag: CanvasDrag | undefined): void {
+    this.target.set(
+      drag && !this.store.locked()
+        ? markedTarget(USE_CASE_NESTING, this.store.model(), drag)
+        : undefined,
+    );
+  }
+
   protected onMoved(moves: readonly CanvasMove[]): void {
-    this.store.apply((model) => moveElements(model, moves));
+    let message: string | undefined;
+    this.store.apply((model) => {
+      const dropped = droppedElements(USE_CASE_NESTING, model, moves);
+      message = dropped.message;
+      return dropped.diagram;
+    });
+    if (message && !this.store.locked()) this.spoken.announce(message);
   }
 
   protected onDelete(ids: readonly string[]): void {
