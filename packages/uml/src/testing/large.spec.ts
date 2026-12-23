@@ -5,7 +5,8 @@ import type { ClassDiagram } from '../class/model';
 import { sequenceElements } from '../sequence/elements';
 import { sequenceDiagramKind } from '../sequence/kind';
 import { type SequenceDiagram, isFragment, type SequenceItem } from '../sequence/model';
-import { largeClassDiagram, largeSequenceDiagram } from './large';
+import { activityDiagramKind } from '../activity/kind';
+import { largeActivityDiagram, largeClassDiagram, largeSequenceDiagram } from './large';
 
 /** What the kind makes of a generated diagram. */
 function use<T, L extends DiagramLayout>(kind: DiagramKind<T, L>, model: T) {
@@ -80,5 +81,21 @@ describe.each([50, 200, 500])('largeSequenceDiagram(%i)', (size) => {
     expect(findings).toEqual([]);
     expect(reread).toEqual(model);
     expect(svg).toContain('<svg');
+  });
+});
+
+describe('largeActivityDiagram(200)', () => {
+  const model = largeActivityDiagram(200);
+
+  it('is the same every time, with nodes of every type', () => {
+    expect(largeActivityDiagram(200)).toEqual(model);
+    expect(model.nodes).toHaveLength(200);
+    expect(new Set(model.nodes.map(({ type }) => type)).size).toBe(5);
+    expect(model.flows.length).toBeGreaterThan(200);
+  });
+
+  it('is drawn and read again as it was written', () => {
+    expect(activityDiagramKind.parse(activityDiagramKind.serialize(model)).model).toEqual(model);
+    expect(activityDiagramKind.svg(model, {})).toContain('<svg');
   });
 });

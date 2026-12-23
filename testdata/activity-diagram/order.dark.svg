@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="577" height="622" viewBox="-40 -24 577 622" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Handle order</title>
+<desc id="desc">4 actions and 10 flows. After the start: Check order. After Check order: Complete?. After Complete?: Ask for the missing data [data is missing] and the fork [else]. After Ask for the missing data: Check order. After the fork: Pack goods and Send invoice. After Pack goods: the join. After Send invoice: the join. After the join: the end.</desc>
+<defs>
+<marker id="activity-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#98989f" stroke-width="1.5"/></marker>
+</defs>
+<rect x="-40" y="-24" width="577" height="622" fill="#1b1b1f"/>
+<path d="M226 20 L226 80" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M226 118 L226 140 Q226 148 234 148 L289 148 Q297 148 297 156 L297 178" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M281 194 L116 194 Q108 194 108 202 L108 288" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M0 307 L-8 307 Q-16 307 -16 299 L-16 107 Q-16 99 -8 99 L166 99" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M297 210 L297 249 Q297 257 305 257 L345 257 Q353 257 353 265 L353 304" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M369 310 L369 340 Q369 348 377 348 L445 348 Q453 348 453 356 L453 386" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M337 310 L337 340 Q337 348 329 348 L261 348 Q253 348 253 356 L253 386" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M453 424 L453 446 Q453 454 445 454 L377 454 Q369 454 369 462 L369 484" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M253 424 L253 446 Q253 454 261 454 L329 454 Q337 454 337 462 L337 484" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M353 490 L353 550" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<g><circle cx="226" cy="10" r="10" fill="#dfdfd6"/></g>
+<g><rect x="166" y="80" width="120" height="38" rx="12" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/><text x="226" y="99" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Check order</text></g>
+<g><path d="M297 178L313 194L297 210L281 194Z" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/></g>
+<g><rect x="0" y="288" width="216" height="38" rx="12" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/><text x="108" y="307" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Ask for the missing data</text></g>
+<g><rect x="305" y="304" width="96" height="6" rx="2" fill="#dfdfd6"/></g>
+<g><rect x="393" y="386" width="120" height="38" rx="12" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/><text x="453" y="405" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Pack goods</text></g>
+<g><rect x="193" y="386" width="120" height="38" rx="12" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/><text x="253" y="405" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Send invoice</text></g>
+<g><rect x="305" y="484" width="96" height="6" rx="2" fill="#dfdfd6"/></g>
+<g><circle cx="353" cy="562" r="11" fill="#202127" stroke="#dfdfd6" stroke-width="2"/><circle cx="353" cy="562" r="6" fill="#dfdfd6"/></g>
+<g><text x="353" y="181" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Complete?</text></g>
+<g><rect x="79.5" y="185" width="136" height="18" rx="4" fill="#1b1b1f"/><text x="147.5" y="194" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">[data is missing]</text></g>
+<g><rect x="301" y="248" width="48" height="18" rx="4" fill="#1b1b1f"/><text x="325" y="257" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">[else]</text></g>
+</svg>

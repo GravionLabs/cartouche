@@ -3,12 +3,17 @@
 
 import { erDiagramKind } from '@gravionlabs/cartouche-er';
 import { createKindRegistry, type KindRegistry } from '@gravionlabs/cartouche-format';
-import { classDiagramKind, sequenceDiagramKind } from '@gravionlabs/cartouche-uml';
+import {
+  classDiagramKind,
+  sequenceDiagramKind,
+  stateDiagramKind,
+} from '@gravionlabs/cartouche-uml';
 
 export const kindRegistry: KindRegistry = createKindRegistry([
   classDiagramKind,
   sequenceDiagramKind,
   erDiagramKind,
+  stateDiagramKind,
 ]);
 
 /**
