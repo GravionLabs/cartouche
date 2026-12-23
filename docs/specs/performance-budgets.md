@@ -69,6 +69,14 @@ Set with the layout and drawing ([#213](https://github.com/GravionLabs/cartouche
 | Mermaid | 1.5 / **50** |
 | Markdown | 1.9 / **50** |
 
+### Layout of nodes inside nodes
+
+`layoutGraph` of `packages/format` alone, on 200 nodes at 3 levels with 260 edges between random nodes (`src/testing/nested.ts`). Set on 2026-12-23 ([#290](https://github.com/GravionLabs/cartouche/issues/290)) on a developer machine (load average 6 to 7).
+
+| Function | 200: seen / budget |
+| :-- | --: |
+| layout | 7.9 / **50** |
+
 ### Browser
 
 Milliseconds, set on 2026-12-22.
