@@ -10,7 +10,7 @@ import { validateActivityDiagram } from './validate';
 
 const LISTS = ['nodes', 'flows'] as const;
 
-/** Activity diagrams as a kind. No program registers it yet. */
+/** Activity diagrams as a kind. */
 export const activityDiagramKind: DiagramKind<ActivityDiagram, ActivityDiagramLayout> = {
   id: ACTIVITY_DIAGRAM_KIND,
   label: 'activity diagram',

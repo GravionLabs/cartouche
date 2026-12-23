@@ -377,6 +377,87 @@ describe('cartouche and a state diagram', () => {
   });
 });
 
+describe('cartouche and an activity diagram', () => {
+  const sample = readFileSync(
+    fileURLToPath(new URL('../../../testdata/activity-diagram/order.uml.yaml', import.meta.url)),
+    'utf8',
+  );
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+  const read = (name: string) => readFileSync(join(project, name), 'utf8');
+
+  beforeAll(() => save('order.activity.uml.yaml', sample));
+
+  it('checks it and places a finding', () => {
+    expect(cartouche('lint', 'order.activity.uml.yaml')).toMatchObject({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    save('broken.activity.uml.yaml', sample.replace('to: check', 'to: nothing'));
+
+    const { status, stdout } = cartouche('lint', 'broken.activity.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^broken\.activity\.uml\.yaml:\d+:\d+: error unknown-node: /);
+  });
+
+  it.each([
+    ['svg', /^<svg /],
+    ['mermaid', /flowchart/],
+    ['md', /\]\(order\.activity\.svg\)/],
+    ['json', /"kind": "activity-diagram"/],
+  ])('exports %s', (to, expected) => {
+    const { status, stdout } = cartouche('export', 'order.activity.uml.yaml', '--to', to);
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(expected);
+  });
+
+  it('converts to JSON and back without loss', () => {
+    cartouche(
+      'convert',
+      'order.activity.uml.yaml',
+      '--to',
+      'json',
+      '--out',
+      'activity-copy.uml.json',
+    );
+
+    expect(
+      cartouche(
+        'convert',
+        'activity-copy.uml.json',
+        '--to',
+        'yaml',
+        '--out',
+        'activity-copy.uml.yaml',
+      ).status,
+    ).toBe(0);
+    expect(read('activity-copy.uml.yaml')).toBe(
+      cartouche('convert', 'order.activity.uml.yaml', '--to', 'yaml').stdout,
+    );
+  });
+
+  it('says that it cannot be compared', () => {
+    const { status, stderr } = cartouche(
+      'diff',
+      'order.activity.uml.yaml',
+      'order.activity.uml.yaml',
+    );
+
+    expect(status).toBe(2);
+    expect(stderr).toBe('cartouche: Diagrams of the kind "activity-diagram" cannot be compared.\n');
+  });
+
+  it('ships the schema of the format', () => {
+    const schema = JSON.parse(
+      readFileSync(join(installed, 'dist/activity-diagram.schema.json'), 'utf8'),
+    );
+
+    expect(schema).toHaveProperty('properties.nodes');
+  });
+});
+
 describe('cartouche and an entity-relationship diagram', () => {
   const sample = readFileSync(
     fileURLToPath(new URL('../../er/src/testing/shop.er.yaml', import.meta.url)),
