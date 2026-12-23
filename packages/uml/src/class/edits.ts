@@ -3,8 +3,10 @@
 // element is the last of its list.
 
 import {
+  alignedPlaces,
   type Alignment,
   type Axis,
+  distributedPlaces,
   type Point,
   type Rect,
   roundPoint,
@@ -84,21 +86,7 @@ export function alignClasses(
   ids: readonly string[],
   alignment: Alignment,
 ): ClassDiagram {
-  return arrange(diagram, ids, 2, (rects) => {
-    const across = alignment === 'left' || alignment === 'center' || alignment === 'right';
-    const [at, size] = across ? (['x', 'width'] as const) : (['y', 'height'] as const);
-    const start = Math.min(...rects.map((r) => r[at]));
-    const end = Math.max(...rects.map((r) => r[at] + r[size]));
-    return rects.map((r) => {
-      const value =
-        alignment === 'left' || alignment === 'top'
-          ? start
-          : alignment === 'right' || alignment === 'bottom'
-            ? end - r[size]
-            : (start + end - r[size]) / 2;
-      return { x: r.x, y: r.y, [at]: value };
-    });
-  });
+  return arrange(diagram, ids, 2, (rects) => alignedPlaces(rects, alignment));
 }
 
 /**
@@ -110,21 +98,7 @@ export function distributeClasses(
   ids: readonly string[],
   axis: Axis,
 ): ClassDiagram {
-  return arrange(diagram, ids, 3, (rects) => {
-    const [at, size] = axis === 'across' ? (['x', 'width'] as const) : (['y', 'height'] as const);
-    const start = Math.min(...rects.map((r) => r[at]));
-    const end = Math.max(...rects.map((r) => r[at] + r[size]));
-    const taken = rects.reduce((sum, r) => sum + r[size], 0);
-    const gap = (end - start - taken) / (rects.length - 1);
-    const middle = (r: Rect) => r[at] + r[size] / 2;
-    const places = new Map<Rect, number>();
-    let next = start;
-    for (const r of [...rects].sort((a, b) => middle(a) - middle(b))) {
-      places.set(r, next);
-      next += r[size] + gap;
-    }
-    return rects.map((r) => ({ x: r.x, y: r.y, [at]: places.get(r)! }));
-  });
+  return arrange(diagram, ids, 3, (rects) => distributedPlaces(rects, axis));
 }
 
 /** `undefined` takes the class out of its package; an unknown package changes nothing. */

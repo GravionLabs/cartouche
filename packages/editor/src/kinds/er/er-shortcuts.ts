@@ -1,7 +1,17 @@
 // The shortcuts of entity-relationship diagrams. The drawing area listens for them.
 import { ARROWS, shortcut } from '../../shortcuts/shortcuts';
 
+export const ADD_BESIDE = shortcut('add-beside', 'Edit', 'Add an entity beside the selected one', [
+  'N',
+]);
+
+export const DUPLICATE = shortcut('duplicate', 'Edit', 'Duplicate the selected entities', [
+  'Mod+D',
+]);
+
 export const ER_SHORTCUTS = [
+  ADD_BESIDE,
+  // The drawing area listens for this one and the next, where it is `connectable`.
   shortcut('relate', 'Edit', 'Draw a relationship from the selected entity', ['C']),
   shortcut(
     'follow-relation',
@@ -10,4 +20,9 @@ export const ER_SHORTCUTS = [
     ARROWS.map((arrow) => `Mod+${arrow}`),
     { repeats: true },
   ),
+  // The canvas listens for the events of the clipboard, not for these keys.
+  shortcut('copy', 'Edit', 'Copy the selected entities', ['Mod+C']),
+  shortcut('cut', 'Edit', 'Cut the selected entities', ['Mod+X']),
+  shortcut('paste', 'Edit', 'Paste entities', ['Mod+V']),
+  DUPLICATE,
 ];

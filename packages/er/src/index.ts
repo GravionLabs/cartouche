@@ -1,13 +1,16 @@
 export { parseAttributeLine, type AttributeLine } from './attribute-line';
+export { copyErElements, pasteErElements } from './clipboard';
 export { describeErDiagram } from './describe';
 export {
   addAttribute,
   addEntity,
   addRelationship,
+  alignEntities,
   changeAttribute,
   changeEntity,
   changeRelationship,
   clearPositions,
+  distributeEntities,
   moveAttribute,
   moveEntity,
   moveRelationship,
