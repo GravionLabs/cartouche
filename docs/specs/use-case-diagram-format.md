@@ -1,6 +1,6 @@
 # Format of use case diagrams, version 1
 
-No program opens these diagrams yet. Model, reader and writer are in `packages/uml/src/use-case/`.
+No program opens these diagrams yet. Model, reader, writer, [findings](#findings) and edits are in `packages/uml/src/use-case/`.
 
 A use case diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows what the users of a system do with it ([ADR 0012](../adr/0012-use-case-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [use-case-diagram.schema.json](use-case-diagram.schema.json) describes the same fields for editors.
 
@@ -127,6 +127,30 @@ There are no extension points, packages or multiplicities.
 - Whether `parent`, `from` and `to` name something that exists, and something of a fitting type, is not checked, and neither is a `parent` on an actor or a system: such a diagram opens.
 - An optional text that is empty is otherwise the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
+
+## Findings
+
+A diagram that can be read may still have mistakes. They are findings: they name an element or relation by its `id` and the place in the document by its path, and they never stop a diagram from opening or being saved.
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| `from` or `to` of a relation names no element | error | `unknown-element` | `relations[i].from`, `.to` |
+| `parent` names no element | error | `unknown-parent` | `elements[i].parent` |
+| `parent` names an element that is no system | error | `parent-not-system` | `elements[i].parent` |
+| an actor or a system has a `parent` | error | `only-use-case-in-system` | `elements[i].parent` |
+| a relation connects an element with itself | error | `self-relation` | `relations[i]` |
+| a relation from or to a system, of any kind | error | `system-relation` | `relations[i].from`, `.to` |
+| an `association` that does not connect an actor and a use case | error | `association-not-actor-and-use-case` | `relations[i]` |
+| an `include` or `extend` with an actor at an end | error | `not-between-use-cases` | `relations[i].from`, `.to` |
+| a `generalization` between elements of different types | error | `generalization-of-different-types` | `relations[i]` |
+| `generalization` relations run in a circle | error | `generalization-cycle` | `relations[i]` |
+| `include` relations run in a circle | error | `include-cycle` | `relations[i]` |
+| a use case without any relation | warning | `unused-use-case` | `elements[i]` |
+| an actor without any relation | warning | `unused-actor` | `elements[i]` |
+| two elements of the same type and parent have the same name | warning | `duplicate-element-name` | `elements[i].name` of the later one |
+| two relations of the same kind between the same two elements; for `association` in either direction | warning | `duplicate-relation` | `relations[i]` of the later one |
+
+The findings on relations come first, then those on elements. A circle is reported once for all relations of its kind that are connected both ways, at the first of them. A relation of an element with itself is only a `self-relation`, not also a circle or a wrong pair of types.
 
 ## Writing
 
