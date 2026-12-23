@@ -25,10 +25,12 @@
         [style.padding]="card.paddingY + 'px 0'"
       >
         <div class="part" [style.padding]="'0 ' + card.paddingX + 'px'">
-          @if (renaming() === group.id) {
-            <ng-container *ngTemplateOutlet="field; context: { $implicit: group }" />
+          @if (renaming.renaming() === group.id) {
+            <cx-rename-field [rename]="renaming" [elementId]="group.id" [name]="group.name" />
           } @else {
-            <strong class="name" (dblclick)="renameAt($event, group.id)">{{ group.name }}</strong>
+            <strong class="name" (dblclick)="renaming.at($event, group.id)">{{
+              group.name
+            }}</strong>
           }
         </div>
         @if (group.activities) {
@@ -53,10 +55,10 @@
         [style.line-height.px]="card.line"
       >
         <div class="part head" [style.padding]="card.paddingY + 'px ' + card.paddingX + 'px'">
-          @if (renaming() === node.id) {
-            <ng-container *ngTemplateOutlet="field; context: { $implicit: node }" />
+          @if (renaming.renaming() === node.id) {
+            <cx-rename-field [rename]="renaming" [elementId]="node.id" [name]="node.name" />
           } @else {
-            <strong class="name" (dblclick)="renameAt($event, node.id)">{{ node.name }}</strong>
+            <strong class="name" (dblclick)="renaming.at($event, node.id)">{{ node.name }}</strong>
           }
         </div>
         @if (node.activities) {
@@ -78,22 +80,6 @@
     }
   </ng-template>
 </cx-canvas>
-<ng-template #field let-state>
-  <textarea
-    #nameField
-    class="rename"
-    aria-label="Name"
-    [rows]="state.name.split('\n').length"
-    [value]="state.name"
-    (keydown)="onRenameKey($event, state.id)"
-    (blur)="rename(state.id, nameField.value)"
-    data-preview="cxpreview"
-    (cxpreview)="previewRename(state.id, nameField.value)"
-    (pointerdown)="$event.stopPropagation()"
-    (mousedown)="$event.stopPropagation()"
-    (dblclick)="$event.stopPropagation()"
-  ></textarea>
-</ng-template>
 <p class="announcement" role="status">{{ announcement() }}</p>
 @if (empty()) {
   <div class="empty-diagram">
