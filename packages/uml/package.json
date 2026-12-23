@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT OR Apache-2.0",
-  "description": "Class, sequence, state, activity and component diagrams: model, format, validation, layout and drawing. No framework.",
+  "description": "Class, sequence, state, activity, component and use case diagrams: model, format, validation, layout and drawing. No framework.",
   "type": "module",
   "sideEffects": false,
   "exports": {

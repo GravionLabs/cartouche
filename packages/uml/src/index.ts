@@ -325,3 +325,17 @@ export {
   type NewComponentElement,
   type NewComponentRelation,
 } from './component/edits';
+export { useCaseDiagramKind } from './use-case/kind';
+export {
+  USE_CASE_DIAGRAM_KIND,
+  USE_CASE_DIAGRAM_VERSION,
+  USE_CASE_ELEMENT_TYPES,
+  USE_CASE_RELATION_KINDS,
+  type UseCaseDiagram,
+  type UseCaseElement,
+  type UseCaseElementType,
+  type UseCaseRelation,
+  type UseCaseRelationKind,
+} from './use-case/model';
+export { parseUseCaseDiagram } from './use-case/parse';
+export { serializeUseCaseDiagram, serializeUseCaseDiagramJson } from './use-case/serialize';

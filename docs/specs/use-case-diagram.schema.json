@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cartouche use case diagram, version 1",
+  "description": "A *.uml.yaml file, or its JSON copy *.uml.json. See use-case-diagram-format.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "version", "name"],
+  "properties": {
+    "$schema": {},
+    "kind": { "const": "use-case-diagram" },
+    "version": { "const": 1 },
+    "name": { "$ref": "#/$defs/requiredText" },
+    "description": { "type": "string" },
+    "direction": { "enum": ["top-bottom", "bottom-top", "left-right", "right-left"] },
+    "spacing": { "enum": ["compact", "normal", "spacious"] },
+    "elements": { "type": "array", "items": { "$ref": "#/$defs/element" } },
+    "relations": { "type": "array", "items": { "$ref": "#/$defs/relation" } }
+  },
+  "$defs": {
+    "requiredText": { "type": "string", "minLength": 1 },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+    },
+    "element": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "type": { "enum": ["use-case", "actor", "system"] },
+        "name": { "$ref": "#/$defs/requiredText" },
+        "stereotype": { "type": "string" },
+        "description": { "type": "string" },
+        "color": {
+          "anyOf": [
+            { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
+            { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+          ]
+        },
+        "position": { "$ref": "#/$defs/point" },
+        "parent": { "type": "string" }
+      },
+      "if": {
+        "required": ["type"],
+        "properties": { "type": { "const": "actor" } }
+      },
+      "else": { "properties": { "stereotype": false } }
+    },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "from", "to"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "kind": { "enum": ["association", "include", "extend", "generalization"] },
+        "from": { "$ref": "#/$defs/requiredText" },
+        "to": { "$ref": "#/$defs/requiredText" },
+        "label": { "type": "string" }
+      }
+    }
+  }
+}

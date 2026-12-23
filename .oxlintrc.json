@@ -35,6 +35,7 @@
           "state-diagram",
           "activity-diagram",
           "component-diagram",
+          "use-case-diagram",
           "er-diagram"
         ]
       }
