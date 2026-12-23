@@ -2,17 +2,15 @@ import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
 import { COMPONENT_DIAGRAM_KIND, COMPONENT_DIAGRAM_VERSION, type ComponentDiagram } from './model';
 import { parseComponentDiagram } from './parse';
 import { serializeComponentDiagram, serializeComponentDiagramJson } from './serialize';
+import { validateComponentDiagram } from './validate';
 
 const LISTS = ['elements', 'relations'] as const;
 
 /**
- * What component diagrams offer of their kind so far. Validation, layout and drawing are missing, so no
- * program can register it yet.
+ * What component diagrams offer of their kind so far. Layout and drawing are missing, so no program
+ * can register it yet.
  */
-export const componentDiagramKind: Omit<
-  DiagramKind<ComponentDiagram>,
-  'validate' | 'layout' | 'svg'
-> = {
+export const componentDiagramKind: Omit<DiagramKind<ComponentDiagram>, 'layout' | 'svg'> = {
   id: COMPONENT_DIAGRAM_KIND,
   label: 'component diagram',
   filePatterns: ['*.uml.yaml', '*.uml.json'],
@@ -26,6 +24,7 @@ export const componentDiagramKind: Omit<
   }),
   parse: (text) => ({ model: parseComponentDiagram(text), notes: [] }),
   serialize: serializeComponentDiagram,
+  validate: validateComponentDiagram,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
