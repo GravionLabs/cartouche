@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DOCUMENT,
+  ElementRef,
   inject,
   viewChild,
   ViewEncapsulation,
@@ -30,10 +32,12 @@ import { CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
-import { announcer } from '../diagram-keys';
+import { DiagramClipboard } from '../diagram-clipboard';
+import { announcer, onDiagramKeys } from '../diagram-keys';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
+  addActionBeside,
   addNewNode,
   moveElements,
   moveFlowEnd,
@@ -42,6 +46,8 @@ import {
   removeElements,
   renameNode,
 } from './activity-changes';
+import { copyText, duplicate, pasteText } from './activity-clipboard';
+import { ADD_BESIDE, DUPLICATE } from './activity-shortcuts';
 import { nodeLabel, nodeName } from './activity-texts';
 
 interface ActivityCanvasNode extends CanvasNode {
@@ -68,7 +74,12 @@ const NAME_FIELD = 96;
   // The styles reach the elements f-flow draws; every rule starts with `cx-activity-canvas`.
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown)': 'onKey($event)' },
+  host: {
+    '(document:keydown)': 'onKey($event)',
+    '(document:copy)': 'clipboard.onCopy($event)',
+    '(document:cut)': 'clipboard.onCut($event)',
+    '(document:paste)': 'clipboard.onPaste($event)',
+  },
 })
 export class ActivityCanvas {
   private readonly store = inject<DocumentStore<ActivityDiagram>>(DocumentStore);
@@ -86,11 +97,42 @@ export class ActivityCanvas {
     selection: this.selection,
     canvas: () => this.canvas(),
     announce: (message) => this.announce(message),
+    // Starts, ends and bars have no name.
     has: (id) => this.mayRename(id),
     nameOf: (id) => this.nameOf(id),
     areaOf: (id) => this.layout().elements.get(id)!,
     rename: renameNode,
   });
+
+  protected readonly clipboard = new DiagramClipboard({
+    document: inject(DOCUMENT),
+    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    locked: () => this.store.locked(),
+    busy: () => this.canvas().connecting(),
+    copy: () => copyText(this.store.model(), this.selection.ids()),
+    cut: ({ ids }) => {
+      this.store.apply((model) => removeElements(model, ids));
+      this.selection.clear();
+    },
+    paste: (text) => pasteText(this.store, text, this.canvas().viewMiddle()),
+    duplicate: () => {
+      this.renaming.forgetAdded();
+      return duplicate(this.store, this.selection.ids());
+    },
+    show: ({ ids, area }) => {
+      this.selection.set(ids);
+      this.canvas().revealWhenDrawn(area, true);
+    },
+    announce: (message) => this.announce(message),
+  });
+
+  constructor() {
+    onDiagramKeys(
+      [ADD_BESIDE],
+      () => this.canvas().connecting(),
+      () => this.renaming.addBeside(addActionBeside),
+    );
+  }
 
   private readonly layout = computed(() => layoutActivityDiagram(this.store.model()));
   private readonly drawing = computed(() => drawActivityFlows(this.store.model(), this.layout()));
@@ -151,6 +193,7 @@ export class ActivityCanvas {
 
   protected onKey(event: KeyboardEvent): void {
     this.renaming.onKey(event);
+    this.clipboard.onDuplicate(event, DUPLICATE);
   }
 
   private nodeOf(id: string): ActivityNode | undefined {
