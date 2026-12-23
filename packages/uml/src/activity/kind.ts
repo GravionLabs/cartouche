@@ -1,0 +1,55 @@
+import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { ACTIVITY_DIAGRAM_KIND, ACTIVITY_DIAGRAM_VERSION, type ActivityDiagram } from './model';
+import { parseActivityDiagram } from './parse';
+import { serializeActivityDiagram, serializeActivityDiagramJson } from './serialize';
+
+const LISTS = ['nodes', 'flows'] as const;
+
+/**
+ * What activity diagrams offer of their kind so far. Validation, layout and drawing are missing, so
+ * no program can register it yet.
+ */
+export const activityDiagramKind: Omit<
+  DiagramKind<ActivityDiagram>,
+  'validate' | 'layout' | 'svg'
+> = {
+  id: ACTIVITY_DIAGRAM_KIND,
+  label: 'activity diagram',
+  filePatterns: ['*.uml.yaml', '*.uml.json'],
+
+  create: (name) => ({
+    kind: ACTIVITY_DIAGRAM_KIND,
+    version: ACTIVITY_DIAGRAM_VERSION,
+    name,
+    nodes: [],
+    flows: [],
+  }),
+  parse: (text) => ({ model: parseActivityDiagram(text), notes: [] }),
+  serialize: serializeActivityDiagram,
+
+  pathOf(model, elementId): DocumentPath | undefined {
+    for (const list of LISTS) {
+      const index = model[list].findIndex(({ id }) => id === elementId);
+      if (index >= 0) return [list, index];
+    }
+    return undefined;
+  },
+  elementAt(model, [list, index]) {
+    const known = LISTS.find((name) => name === list);
+    return known && typeof index === 'number' ? model[known][index]?.id : undefined;
+  },
+
+  exporters: [
+    {
+      id: 'json',
+      label: 'JSON',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.uml.json`,
+          mediaType: 'application/json',
+          content: serializeActivityDiagramJson(model),
+        },
+      ],
+    },
+  ],
+};
