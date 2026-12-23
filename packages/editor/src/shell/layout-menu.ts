@@ -2,7 +2,7 @@
 // apps/web/src/app/editor/layout-menu.ts and .html at commit 58d8016414153d1d95d87b334252690f5e75b6d6.
 
 import { ChangeDetectionStrategy, Component, computed, input, viewChild } from '@angular/core';
-import type { Direction, Spacing } from '@gravionlabs/cartouche-format';
+import type { Alignment, Axis, Direction, Spacing } from '@gravionlabs/cartouche-format';
 import { HxTooltip } from '@gravionlabs/helix-ui';
 import type { OpenDocument } from '../documents/document-registry';
 import type { LayoutContribution } from '../documents/editor-kind';
@@ -21,10 +21,23 @@ const SPACINGS: readonly { id: Spacing; label: string }[] = [
   { id: 'normal', label: 'Normal' },
   { id: 'spacious', label: 'Spacious' },
 ];
+const ALIGNMENTS: readonly { id: Alignment; label: string; icon: IconName }[] = [
+  { id: 'left', label: 'Align left', icon: 'alignLeft' },
+  { id: 'center', label: 'Align center', icon: 'alignCenter' },
+  { id: 'right', label: 'Align right', icon: 'alignRight' },
+  { id: 'top', label: 'Align top', icon: 'alignTop' },
+  { id: 'middle', label: 'Align middle', icon: 'alignMiddle' },
+  { id: 'bottom', label: 'Align bottom', icon: 'alignBottom' },
+];
+const AXES: readonly { id: Axis; label: string; icon: IconName }[] = [
+  { id: 'across', label: 'Distribute across', icon: 'distributeAcross' },
+  { id: 'down', label: 'Distribute down', icon: 'distributeDown' },
+];
 
 /**
  * The layout menu of the toolbar, for a kind that has a {@link LayoutContribution}: the direction,
- * the spacing and "lay out anew". After each choice the whole diagram is in view.
+ * the spacing, aligning and distributing the selection, and "lay out anew". After a choice that
+ * arranges the whole diagram anew, all of it is in view.
  */
 @Component({
   selector: 'cx-layout-menu',
@@ -73,6 +86,41 @@ const SPACINGS: readonly { id: Spacing; label: string }[] = [
           </button>
         }
       </div>
+      @if (layout().arrange; as arrange) {
+        <hr />
+        <div role="group" aria-label="Align">
+          <header aria-hidden="true">Align</header>
+          @for (alignment of alignments; track alignment.id) {
+            <button
+              type="button"
+              role="menuitem"
+              class="item"
+              [attr.data-align]="alignment.id"
+              [attr.aria-disabled]="arrange.canAlign() ? null : true"
+              (click)="align(alignment.id)"
+            >
+              <cx-icon class="mark" [name]="alignment.icon" />
+              <span class="name">{{ alignment.label }}</span>
+            </button>
+          }
+        </div>
+        <div role="group" aria-label="Distribute">
+          <header aria-hidden="true">Distribute</header>
+          @for (axis of axes; track axis.id) {
+            <button
+              type="button"
+              role="menuitem"
+              class="item"
+              [attr.data-distribute]="axis.id"
+              [attr.aria-disabled]="arrange.canDistribute() ? null : true"
+              (click)="distribute(axis.id)"
+            >
+              <cx-icon class="mark" [name]="axis.icon" />
+              <span class="name">{{ axis.label }}</span>
+            </button>
+          }
+        </div>
+      }
       <hr />
       <button
         type="button"
@@ -100,6 +148,8 @@ export class LayoutMenu {
 
   protected readonly directions = DIRECTIONS;
   protected readonly spacings = SPACINGS;
+  protected readonly alignments = ALIGNMENTS;
+  protected readonly axes = AXES;
   protected readonly current = computed(() =>
     DIRECTIONS.find(({ id }) => id === this.layout().direction())!,
   );
@@ -117,6 +167,21 @@ export class LayoutMenu {
     if (!this.layout().arranged()) return;
     this.layout().layOutAnew();
     this.finish();
+  }
+
+  // Only the selection moves, so the view stays where it is.
+  protected align(alignment: Alignment): void {
+    const arrange = this.layout().arrange;
+    if (!arrange?.canAlign()) return;
+    arrange.align(alignment);
+    this.menu().done();
+  }
+
+  protected distribute(axis: Axis): void {
+    const arrange = this.layout().arrange;
+    if (!arrange?.canDistribute()) return;
+    arrange.distribute(axis);
+    this.menu().done();
   }
 
   private finish(): void {

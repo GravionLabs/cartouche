@@ -101,6 +101,11 @@ describe('class diagram editor with the keyboard', () => {
     selection().set(ids);
     await settle();
   };
+  /** What f-flow shows as selected. */
+  const marked = () =>
+    [...flow().querySelectorAll<HTMLElement>('.f-selected')].map(
+      (e) => e.dataset['fNodeId'] ?? e.dataset['fGroupId'] ?? e.id,
+    );
   const rect = (id: string) => classDiagramKind.layout(model()).elements.get(id)!;
   const field = () => element.querySelector<HTMLInputElement>('input.rename')!;
   const said = () => element.querySelector('cx-class-canvas [role=status]')!.textContent?.trim();
@@ -163,6 +168,73 @@ describe('class diagram editor with the keyboard', () => {
     await type('Timer');
     document_.store.undo();
     expect(model().classes.at(-1)!.name).toBe('Class');
+  });
+
+  const addField = () => element.querySelector<HTMLTextAreaElement>('textarea.add')!;
+  const barButtons = () => [...element.querySelectorAll<HTMLElement>('cx-member-bar button')];
+
+  it.each([
+    ['a', 'New attribute'],
+    ['m', 'New method'],
+  ])('opens a field with %s and ends it with Escape', async (key, name) => {
+    const before = model();
+    await select('order');
+    await press(key);
+
+    expect(addField().getAttribute('aria-label')).toBe(name);
+    expect(document.activeElement).toBe(addField());
+
+    await press('Escape', {}, addField());
+    expect(addField()).toBeNull();
+    expect(document.activeElement).toBe(flow());
+    expect(model()).toBe(before);
+  });
+
+  it('adds nothing with A or M without one selected class, or in a field', async () => {
+    for (const ids of [[], ['has'], ['order', 'line'], ['domain']]) {
+      await select(...ids);
+      await press('a');
+      await press('m');
+    }
+    expect(addField()).toBeNull();
+
+    await select('order');
+    await press('F2');
+    await press('a', {}, field());
+    await press('m', {}, field());
+    expect(addField()).toBeNull();
+  });
+
+  it('reaches the bar with Tab, and from its end the packages', async () => {
+    await select('order');
+    await press('Tab');
+    expect(document.activeElement).toBe(barButtons()[0]);
+
+    await press('Tab', { shiftKey: true }, barButtons()[0]);
+    expect(document.activeElement).toBe(flow());
+
+    barButtons()[2]!.focus();
+    await press('Tab', {}, barButtons()[2]);
+    expect(document.activeElement).toBe(element.querySelector('.f-group'));
+  });
+
+  it('works the menu of the bar with the keyboard, without moving the diagram', async () => {
+    const before = model();
+    await select('clock');
+    const more = barButtons()[2]!;
+    more.focus();
+    more.click();
+    await settle();
+    const items = [...element.querySelectorAll<HTMLElement>('cx-member-bar [role=menuitem]')];
+    expect(document.activeElement).toBe(items[0]);
+
+    await press('ArrowDown', {}, items[0]);
+    expect(document.activeElement).toBe(items[1]);
+    await press('Escape', {}, items[1]);
+    expect(document.activeElement).toBe(more);
+    expect(element.querySelector('cx-member-bar [role=menu]')).toBeNull();
+    expect(selection().ids()).toEqual(['clock']);
+    expect(model()).toBe(before);
   });
 
   it('adds nothing with N without one selected class, or in a field', async () => {
@@ -367,6 +439,36 @@ describe('class diagram editor with the keyboard', () => {
     await alt('ArrowRight');
     expect(model()).not.toBe(before);
   });
+
+  it('starts a relation with C pressed before f-flow has taken the selection', async () => {
+    selection().set(['order']);
+    // The canvas has asked f-flow for it, whose timer has not run yet.
+    TestBed.tick();
+    flow().dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'c', bubbles: true, cancelable: true }),
+    );
+    await settle();
+
+    expect(canvasSaid()).toContain('Class Line, in package Domain, target');
+  });
+
+  it.each([
+    ['Ctrl with an arrow', 'ArrowRight', { ctrlKey: true }, ['has']],
+    ['Escape', 'Escape', {}, []],
+  ])(
+    'keeps what %s selects before f-flow has taken the selection',
+    async (_, key, init, selected) => {
+      selection().set(['order']);
+      TestBed.tick();
+      flow().dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+      );
+      await settle();
+
+      expect(selection().ids()).toEqual(selected);
+      expect(marked()).toEqual(selected);
+    },
+  );
 
   it('ends a relation started with C without a change on Escape', async () => {
     const before = model();

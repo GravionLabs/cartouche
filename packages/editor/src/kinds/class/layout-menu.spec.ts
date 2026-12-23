@@ -1,6 +1,7 @@
 import { classDiagramKind, type ClassDiagram } from '@gravionlabs/cartouche-uml';
 import { Canvas } from '../../canvas/canvas';
 import { CanvasControls } from '../../canvas/canvas-controls';
+import { Selection } from '../../documents/view-state';
 import { classDiagramEditor } from './class-diagram-editor';
 import { sequenceEditor } from '../sequence';
 import { settle, shellWith } from '../../shell/menu-testing';
@@ -46,14 +47,15 @@ describe('LayoutMenu', () => {
     const text = () => classDiagramKind.serialize(current());
     /** The fit comes once the new layout is drawn, two frames on. */
     const fitted = () => vi.waitFor(() => expect(fit).toHaveBeenCalled(), { timeout: 4000 });
-    return { ...shell, store, current, text, choose, fit, fitted, canvas };
+    const selection = injector.get(Selection);
+    return { ...shell, store, current, text, choose, fit, fitted, canvas, selection };
   };
   const checked = (element: HTMLElement) =>
     [...element.querySelectorAll('[role=menuitemradio][aria-checked=true] .name')].map((name) =>
       name.textContent!.trim(),
     );
 
-  it('offers the four directions, the three spacings and to lay out anew', async () => {
+  it('offers the directions, the spacings, to arrange the selection and to lay out anew', async () => {
     const { element, click } = await setUp();
 
     await click('[data-action=layout]');
@@ -67,6 +69,14 @@ describe('LayoutMenu', () => {
       'Compact',
       'Normal',
       'Spacious',
+      'Align left',
+      'Align center',
+      'Align right',
+      'Align top',
+      'Align middle',
+      'Align bottom',
+      'Distribute across',
+      'Distribute down',
       'Lay out anew',
     ]);
     expect(checked(element)).toEqual(['Top to bottom', 'Normal']);
@@ -178,6 +188,67 @@ describe('LayoutMenu', () => {
 
     expect(find('cx-layout-menu [role=menu]')).toBeNull();
     expect(document.activeElement).toBe(find('[data-action=layout]'));
+  });
+
+  const row: ClassDiagram = {
+    ...classDiagramKind.create('Row'),
+    classes: [
+      { id: 'a', name: 'A', position: { x: 0, y: 0 }, attributes: [], methods: [] },
+      { id: 'b', name: 'B', position: { x: 200, y: 90 }, attributes: [], methods: [] },
+      { id: 'c', name: 'C', position: { x: 600, y: 30 }, attributes: [], methods: [] },
+    ],
+  };
+  const places = (diagram: ClassDiagram) =>
+    diagram.classes.map(({ position }) => [position!.x, position!.y]);
+  const disabled = (element: HTMLElement) =>
+    [...element.querySelectorAll('cx-layout-menu :is([data-align], [data-distribute])')].map(
+      (item) => item.getAttribute('aria-disabled') === 'true',
+    );
+
+  it.each([
+    [[], false, false],
+    [['a'], false, false],
+    [['a', 'b'], true, false],
+    [['a', 'b', 'c'], true, true],
+  ])('enables with %j selected what applies', async (ids, align, distribute) => {
+    const { element, click, selection, store } = await setUp(row);
+    selection.set(ids);
+
+    await click('[data-action=layout]');
+
+    expect(disabled(element)).toEqual([...Array(6).fill(!align), ...Array(2).fill(!distribute)]);
+    await click('[data-distribute=across]');
+    expect(store.canUndo()).toBe(distribute);
+  });
+
+  it.each([
+    ['[data-align=left]', [0, 0, 0], [0, 90, 30]],
+    ['[data-align=top]', [0, 200, 600], [0, 0, 0]],
+    ['[data-distribute=across]', [0, 300, 600], [0, 90, 30]],
+  ])('arranges with %s as one undo step, and keeps the view', async (selector, xs, ys) => {
+    const { store, current, choose, selection, find, fit } = await setUp(row);
+    selection.set(['a', 'b', 'c']);
+
+    await choose(selector);
+
+    expect(places(current())).toEqual(xs.map((x, i) => [x, ys[i]]));
+    expect(find('cx-layout-menu [role=menu]')).toBeNull();
+    expect(document.activeElement).toBe(find('[data-action=layout]'));
+    expect(selection.ids()).toEqual(['a', 'b', 'c']);
+    expect(fit).not.toHaveBeenCalled();
+    store.undo();
+    expect(store.model()).toBe(row);
+    expect(store.canUndo()).toBe(false);
+  });
+
+  it('arranges nothing while the document is locked', async () => {
+    const { element, click, selection, store } = await setUp(row);
+    selection.set(['a', 'b', 'c']);
+    store.lock();
+
+    await click('[data-action=layout]');
+
+    expect(disabled(element)).toEqual(Array(8).fill(true));
   });
 
   it('is not there for a kind without direction and spacing', async () => {

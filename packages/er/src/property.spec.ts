@@ -153,14 +153,18 @@ describe('edits of entity-relationship diagrams, property-based', () => {
     fc.assert(
       fc.property(diagrams, fc.array(edit, { maxLength: 8 }), (start, edits) => {
         let model = start;
+        // The file of `model`, kept so that no step writes it a second time.
+        let written = serialize(start);
         for (const apply of edits) {
           const next = apply(freeze(model));
-          expect(parse(serialize(next))).toStrictEqual(next);
+          const file = serialize(next);
+          expect(parse(file)).toStrictEqual(next);
           // The same model exactly when the file is the same.
-          expect(next === model).toBe(serialize(next) === serialize(model));
+          expect(next === model).toBe(file === written);
           const ids = [...next.entities, ...next.relationships].map(({ id }) => id);
           expect(new Set(ids).size).toBe(ids.length);
           model = next;
+          written = file;
         }
       }),
       RUNS,

@@ -11,7 +11,7 @@ pnpm build
 
 ## Write a diagram
 
-One `*.uml.yaml` file holds one diagram. Save this as `shop.uml.yaml`:
+One `*.uml.yaml` file holds one UML diagram; an [entity-relationship diagram](er-diagrams.md) is a `*.er.yaml` file. Save this as `shop.uml.yaml`:
 
 ```yaml
 kind: class-diagram
@@ -61,7 +61,7 @@ These pictures are drawn from the files in [docs/examples](../examples/) by the 
 
 ## Samples
 
-The **New…** dialog of the editor offers samples of both kinds, among them common design patterns. They are the files of [samples](../../samples/).
+The **New…** dialog of the editor offers samples of all three kinds, among them common design patterns and the data models of a shop, a blog and a library. They are the files of [samples](../../samples/).
 
 ## Run the editor
 

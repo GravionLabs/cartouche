@@ -2,6 +2,7 @@
 import {
   isFragment,
   layoutSequenceDiagram,
+  participantsOf,
   type Fragment,
   PARTICIPANT_ICONS,
   SEQUENCE_MESSAGE_STYLES,
@@ -12,7 +13,7 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import type { Rect } from '@gravionlabs/cartouche-format';
 import type { CanvasConnection, CanvasGroup, CanvasNode } from '../../canvas/canvas-model';
-import { fragmentsOf, messagesIn, notesOf } from './edits';
+import { entriesIn, fragmentsOf, messagesIn, notesOf, refsIn } from './edits';
 
 /** Room below the arrow of a message, so that the line lies inside its node. */
 const BELOW = 6;
@@ -49,6 +50,14 @@ export interface MessageNode extends CanvasNode {
   readonly height: number;
 }
 
+/** The frame of a reference to another interaction; it covers the lifelines it is over. */
+export interface ReferenceNode extends CanvasNode {
+  readonly type: 'reference';
+  readonly text: string;
+  readonly width: number;
+  readonly height: number;
+}
+
 export interface NoteNode extends CanvasNode {
   readonly type: 'note';
   readonly text: string;
@@ -56,7 +65,7 @@ export interface NoteNode extends CanvasNode {
   readonly height: number;
 }
 
-export type SequenceNode = ParticipantNode | MessageNode | NoteNode;
+export type SequenceNode = ParticipantNode | MessageNode | ReferenceNode | NoteNode;
 
 /** The frame of a fragment; it lies behind the lifelines, a nested one above the one around it. */
 export interface FrameGroup extends CanvasGroup {
@@ -92,15 +101,15 @@ const PARTICIPANTS: Readonly<Record<ParticipantKind, string>> = {
 
 /** How far a walkthrough is. */
 export interface Reached {
-  /** The id of the current message; absent before the first one. */
+  /** The id of the current message or reference; absent before the first one. */
   readonly current?: string;
-  /** The ids of the current message and of the earlier ones. */
+  /** The ids of the current one and of the earlier ones. */
   readonly seen: ReadonlySet<string>;
 }
 
 /**
- * During a walkthrough (`reached`) nothing can be dragged, the current message and its participants
- * stand out, and what is not reached yet is faded.
+ * During a walkthrough (`reached`) nothing can be dragged, the current message or reference and its
+ * participants stand out, and what is not reached yet is faded.
  */
 export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
   const layout = layoutSequenceDiagram(diagram);
@@ -108,7 +117,9 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
   // What has no place, because it names something unknown, is not shown.
   const messages = messagesIn(diagram.messages).filter(({ id }) => layout.routes.has(id));
 
-  const current = messages.find(({ id }) => id === reached?.current);
+  const current = entriesIn(diagram.messages).find(({ id }) => id === reached?.current);
+  const currentEnds = current ? participantsOf(current) : [];
+  const refs = refsIn(diagram.messages).filter(({ id }) => layout.elements.has(id));
   const later = (id: string) => !!reached && !reached.seen.has(id);
   const marked = (name: string, mark: string | false) => (mark ? `${name} ${mark}` : name);
   const frames = fragmentsOf(diagram);
@@ -126,7 +137,7 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
       draggable: false,
       className:
         reached &&
-        [fragment, ...branches].every((b) => messagesIn(b.messages).every((m) => later(m.id)))
+        [fragment, ...branches].every((b) => entriesIn(b.messages).every((m) => later(m.id)))
           ? 'cx-walk-later'
           : undefined,
       operator: fragment.fragment,
@@ -137,7 +148,11 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
       })),
     };
   });
-  const labelBoxes = groups.flatMap(labelsOf);
+  // Lifelines and activations are hidden behind the labels of frames and behind references.
+  const labelBoxes = [
+    ...groups.flatMap(labelsOf),
+    ...refs.map(({ id }) => layout.elements.get(id)!),
+  ];
 
   const participants = diagram.participants.map(({ id, name, kind }, index): ParticipantNode => {
     const box = layout.elements.get(id)!;
@@ -147,10 +162,7 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
       id,
       position: { x: box.x, y: box.y },
       label: `${PARTICIPANTS[kind]} ${name}, participant ${index + 1} of ${diagram.participants.length}`,
-      className: marked(
-        'cx-seq-participant',
-        (current?.from === id || current?.to === id) && 'cx-walk-current',
-      ),
+      className: marked('cx-seq-participant', currentEnds.includes(id) && 'cx-walk-current'),
       ...(reached && { draggable: false }),
       ports: [],
       name,
@@ -216,6 +228,27 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
     };
   });
 
+  const references = refs.map(({ id, ref, over }): ReferenceNode => {
+    const box = layout.elements.get(id)!;
+    const covered = diagram.participants.filter((p) => over.includes(p.id)).map((p) => p.name);
+    return {
+      type: 'reference',
+      id,
+      position: { x: box.x, y: box.y },
+      label: `Reference: ${ref}, over ${covered.join(', ')}`,
+      className: marked(
+        'cx-seq-reference',
+        (id === current?.id && 'cx-walk-current') || (later(id) && 'cx-walk-later'),
+      ),
+      // No line ends at it.
+      ports: [],
+      ...(reached && { draggable: false }),
+      text: ref,
+      width: box.width,
+      height: box.height,
+    };
+  });
+
   const connections = nodes.map((node, i): CanvasConnection => {
     const message = messages[i]!;
     const style = SEQUENCE_MESSAGE_STYLES[message.kind];
@@ -261,7 +294,7 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
     ];
   });
 
-  return { groups, nodes: [...participants, ...nodes, ...notes], connections };
+  return { groups, nodes: [...participants, ...references, ...nodes, ...notes], connections };
 }
 
 /** Whether a fragment holds another one, however deep. */

@@ -1,5 +1,5 @@
-// The pictures of the guide, one test for each, named after its pictures. The samples are the
-// diagrams of `docs/examples`.
+// The pictures of the guide, one test for each, named after its pictures. The diagrams are those of
+// `docs/examples`, and the shop of `samples/` for the entity-relationship diagrams.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,6 +18,18 @@ import {
 
 const sample = (name: string) =>
   readFileSync(join(import.meta.dirname, '../../../docs/examples', name), 'utf8');
+
+const shop = readFileSync(join(import.meta.dirname, '../../../samples/shop.er.yaml'), 'utf8');
+
+const entityNamed = (page: Page, name: string) =>
+  page
+    .locator('cx-er-canvas .f-node')
+    .filter({ has: page.locator('.name', { hasText: new RegExp(`^${name}$`) }) });
+
+async function openShop(page: Page, appUrl: string): Promise<void> {
+  await openApp(page, appUrl);
+  await openDiagram(page, 'shop.er.yaml', shop);
+}
 
 const classNamed = (page: Page, name: string) =>
   page
@@ -48,11 +60,38 @@ async function drawRelation(page: Page, from: Locator, to: Locator): Promise<voi
   await page.locator('dialog button[data-kind="association"]').waitFor();
 }
 
-// The picture of the start page of the site and of the README.
-test('hero', async ({ page, appUrl }) => {
-  await openClassDiagram(page, appUrl);
-  await unhover(page);
-  await shots(page, 'hero');
+// The picture of the start page of the site and of the README: a diagram and its YAML. The site
+// shows it 1152 px wide, so the window is smaller than that of the other pictures, with more pixels
+// for each one: the text stays readable there, and the file is 3200 px by 1800 px all the same.
+test.describe('the start page picture', () => {
+  test.use({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2.5 });
+
+  test('hero', async ({ page, appUrl }) => {
+    await openApp(page, appUrl);
+    await openDiagram(
+      page,
+      'library.uml.yaml',
+      readFileSync(join(import.meta.dirname, 'library.uml.yaml'), 'utf8'),
+    );
+    await page.locator('.source-toggle').click();
+    await page.locator('.cm-content').waitFor();
+    // A panel narrower than it opens with: the toolbar then stays clear of the minimap.
+    const resizer = await middle(page.locator('[cxSourceResizer]'));
+    await page.mouse.move(resizer.x, resizer.y);
+    await page.mouse.down();
+    await page.mouse.move(resizer.x + 60, resizer.y, { steps: 5 });
+    await page.mouse.up();
+    // The list of the kinds of relation would take a quarter of the canvas.
+    const legend = page.locator('cx-relation-legend details');
+    if (await legend.evaluate((details: HTMLDetailsElement) => details.open)) {
+      await legend.locator('summary').click();
+    }
+    // The panel takes room from the canvas, so the diagram is fitted into what is left.
+    await settle(page);
+    await page.locator('[data-action="fit"]').click();
+    await unhover(page);
+    await shots(page, 'hero', { lossless: true });
+  });
 });
 
 test('start-page', async ({ page, appUrl }) => {
@@ -176,4 +215,53 @@ test('shortcuts', async ({ page, appUrl }) => {
   await page.locator('dialog[open]').waitFor();
   await unhover(page);
   await shots(page, 'shortcuts');
+});
+
+test('er-inspector', async ({ page, appUrl }) => {
+  await openShop(page, appUrl);
+  await entityNamed(page, 'Order').click();
+  await expect(page.locator('aside.inspector input').first()).toBeVisible();
+  await unhover(page);
+  await shots(page, 'er-inspector');
+});
+
+test('er-cardinality', async ({ page, appUrl }) => {
+  await openShop(page, appUrl);
+  const from = entityNamed(page, 'Category');
+  await from.hover();
+  const start = await middle(from.locator('.cx-dot'));
+  const end = await middle(entityNamed(page, 'Payment'));
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 10 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Add relationship' }).waitFor();
+  await unhover(page);
+  await shots(page, 'er-cardinality');
+});
+
+test('er-relationship', async ({ page, appUrl }) => {
+  await openShop(page, appUrl);
+  const line = page.locator('cx-er-canvas .f-connection[aria-label$="contains"]');
+  // A point of the line itself: it has corners, so the middle of its box is beside it.
+  const point = await line
+    .locator('.f-connection-path')
+    .first()
+    .evaluate((path: SVGPathElement) => {
+      const at = path.getPointAtLength(path.getTotalLength() / 4);
+      const { x, y } = at.matrixTransform(path.getScreenCTM()!);
+      return { x, y };
+    });
+  await page.mouse.click(point.x, point.y);
+  await expect(page.locator('aside.inspector select[name="from"]')).toBeVisible();
+  await unhover(page);
+  await shots(page, 'er-relationship');
+});
+
+test('er-export', async ({ page, appUrl }) => {
+  await openShop(page, appUrl);
+  await page.locator('[data-action="export"]').click();
+  await page.locator('[data-export="save"]').first().waitFor();
+  await unhover(page);
+  await shots(page, 'er-export');
 });

@@ -8,7 +8,8 @@ import { sequenceElements } from './elements';
 import {
   type Fragment,
   isFragment,
-  type Message,
+  isMessage,
+  isRef,
   messageIds,
   type Note,
   type SequenceDiagram,
@@ -88,11 +89,7 @@ export function placed(diagram: SequenceDiagram): Placed[] {
 function items(from: SequenceDiagram, to: SequenceDiagram): ElementChange[] {
   const before = placed(from);
   const after = placed(to);
-  const messages = pair(
-    before.filter(({ item }) => !isFragment(item)),
-    after.filter(({ item }) => !isFragment(item)),
-    ({ id }) => id,
-  );
+  const messages = matchEntries(before, after);
   const fragments = matchFragments(before, after);
   const kept = [...messages.kept, ...fragments.kept];
   /** The new element of each old one that both have. */
@@ -130,7 +127,7 @@ function items(from: SequenceDiagram, to: SequenceDiagram): ElementChange[] {
   const inPlace = new Set(stayed.map(([, next]) => next));
 
   const compare = ([old, next]: readonly [Placed, Placed]): ElementChange[] =>
-    changed(isFragment(next.item) ? 'fragment' : 'message', itemName(next.item), next.id, [
+    changed(elementOf(next.item), itemName(next.item), next.id, [
       ...fieldChanges(itemFields(old.item), itemFields(next.item)),
       ...(reorderedBranches.get(next) ?? []),
       ...(inPlace.has(next)
@@ -138,7 +135,7 @@ function items(from: SequenceDiagram, to: SequenceDiagram): ElementChange[] {
         : [moved(old, next, old.parent !== undefined && now.get(old.parent) === next.parent)]),
     ]);
   const whole = (change: 'added' | 'removed', { item, id }: Placed) =>
-    entry(change, isFragment(item) ? 'fragment' : 'message', itemName(item), id);
+    entry(change, elementOf(item), itemName(item), id);
 
   return [
     ...[...messages.removed, ...fragments.removed].map((value) => whole('removed', value)),
@@ -146,6 +143,32 @@ function items(from: SequenceDiagram, to: SequenceDiagram): ElementChange[] {
     ...kept.sort(([, a], [, b]) => after.indexOf(a) - after.indexOf(b)).flatMap(compare),
   ];
 }
+
+/**
+ * Pairs the messages by id, and the references by id: a message that became a reference, or the
+ * other way round, is removed and added.
+ */
+export function matchEntries(before: readonly Placed[], after: readonly Placed[]): Pairs<Placed> {
+  const messages = pair(
+    before.filter(({ item }) => isMessage(item)),
+    after.filter(({ item }) => isMessage(item)),
+    ({ id }) => id,
+  );
+  const refs = pair(
+    before.filter(({ item }) => isRef(item)),
+    after.filter(({ item }) => isRef(item)),
+    ({ id }) => id,
+  );
+  return {
+    removed: [...messages.removed, ...refs.removed],
+    added: [...messages.added, ...refs.added],
+    kept: [...messages.kept, ...refs.kept],
+  };
+}
+
+/** What a change of an item calls it. */
+const elementOf = (item: SequenceItem): string =>
+  isFragment(item) ? 'fragment' : isRef(item) ? 'reference' : 'message';
 
 /** The branches of a fragment, the first included, each with its label and the ids it holds. */
 export function branchesOf(item: SequenceItem) {
@@ -332,6 +355,7 @@ const entry = (
 
 function itemName(item: SequenceItem): string {
   if (isFragment(item)) return `${item.fragment}${item.label ? ` ${item.label}` : ''}`;
+  if (isRef(item)) return item.ref;
   return item.text ?? `${item.from} → ${item.to}`;
 }
 
@@ -363,6 +387,10 @@ function itemFields(item: SequenceItem): Record<string, unknown> {
       else: item.else?.map((branch) => branch.label ?? ''),
     };
   }
-  const { from, to, text, kind, activate = false }: Message = item;
+  if (isRef(item)) {
+    const { ref, over, file } = item;
+    return { ref, over, file };
+  }
+  const { from, to, text, kind, activate = false } = item;
   return { from, to, text, kind, activate };
 }

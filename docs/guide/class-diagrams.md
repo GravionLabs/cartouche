@@ -31,6 +31,7 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 
 - **Add a class** with **Add class** in the toolbar below the canvas, or press `N` to add one beside the selected class. **Add package** adds a package.
 - **Rename** a class or package with a double click on its name, with `F2`, or in the inspector. The field opens with the name selected: `Enter` keeps what you type, `Escape` or an empty name keeps the old one. A double click does nothing while the document is locked.
+- **Add to a class** with the bar below the selected class: **Attribute**, **Method**, and under **More** a note, the stereotype when the class has none, and a value when it is an enumeration. An empty field opens at the end of that part of the card and shows the form, such as `+name: Type` or `+name(param: Type): Type`. `Enter` adds the line and opens the next field, so several are typed in a row; `Enter` on an empty field or `Esc` ends. Leaving the field adds what can be read. A line with parentheses typed as an attribute becomes a method, and the next field follows there. Each added line is one step to undo, and an empty field is not saved or exported. `A` adds an attribute and `M` a method with the keyboard. The bar is not shown with several elements selected, while dragging or while the document is locked.
 - **Edit a line on the card** with a double click on an attribute, a method, a note, the stereotype or a value of an enumeration. A member is edited as one line, such as `+total: Money` or `+pay(amount: Money): void`. `Enter` or leaving the field keeps what you type, `Escape` keeps the old text; in a note, `Shift+Enter` starts a new line. An attribute typed as a method moves to the methods, and the other way round. An empty text removes the line, and `Ctrl+Z` brings it back. When a member cannot be read, `Enter` leaves the field open and says why; leaving the field then keeps the old member. Nothing opens while the document is locked.
 - **Move** a class by dragging it, or with `Alt` and an arrow key. A class that is moved into or out of a package changes its package.
 - **Relate** two classes by dragging from the dot of one to the other, or with `C` and the arrow keys. The editor then asks for the kind.
@@ -42,6 +43,17 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 </picture>
 
 The six kinds are association, dependency, inheritance, aggregation, composition and realization. The **Relations** legend at the top of the canvas shows which line is which. Drag an end of a selected relation to another class to move it.
+
+## Copy and paste
+
+`Ctrl+C`, `Ctrl+X` and `Ctrl+V` copy, cut and paste the selected classes and packages, within a diagram, between tabs and between windows. `Ctrl+D` duplicates the selection and leaves the clipboard alone. On macOS, Cmd replaces Ctrl.
+
+- A selected package takes its classes with it. Relations come along when both of their classes are copied.
+- The copies keep names, members, notes and colors and get new ids. They are selected, and one undo removes them.
+- They stand beside the originals, else in the middle of the view. A copy also joins the package of its original, unless that package has a given size without room for it. Where the automatic layout places classes of the diagram, it places the copies too.
+- The clipboard holds a class diagram in YAML with only the selection, which you can also paste into a file. A whole class diagram copied from a file is pasted the same way. Other text is ignored; a Cartouche file that cannot be pasted says why.
+
+A field you type in and the source panel keep these keys for their text.
 
 ## Edit the details
 
@@ -59,6 +71,12 @@ The inspector on the right appears when something is selected, and shows it. The
 ## Arrange
 
 Classes without a position are placed by the automatic layout. The **layout** menu of the toolbar sets the direction and the spacing, and **Lay out anew** removes all positions; one undo brings them back. The **grid** menu shows or hides the grid; that is a setting of your browser, not of the diagram.
+
+The same **layout** menu brings selected classes into line. With two or more selected, **Align left**, **center**, **right**, **top**, **middle** and **bottom** move them to that edge of the outermost one, or to the middle between the outer edges. With three or more, **Distribute across** and **Distribute down** leave the outer edges where they are and make the gaps between the classes equal. In the menu, the arrow keys move between the entries and `Enter` chooses one.
+
+- Classes without a position get one, and the other classes stay where they are.
+- No class changes its package; a package with a given position or size grows when a class would stick out of it.
+- Classes may lie on each other afterwards, for instance after **Align left** on classes in one row. One undo brings everything back.
 
 ## Check
 
@@ -79,6 +97,8 @@ Classes without a position are placed by the automatic layout. The **layout** me
 </picture>
 
 **Save** writes the file. In Chrome and Edge it overwrites the file you opened; other browsers download a copy. Unsaved diagrams are kept in the browser and are [open again at the next start](getting-started.md#unsaved-diagrams). **Export**, after **Save as** in the top bar, opens a menu that makes SVG, PNG, Mermaid, Markdown and JSON files. The theme is chosen at the right of the top bar.
+
+With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected classes, those of a selected package, the packages around them and the relations between them, where they are in the diagram. It is named after the file with `-selection` added. The other files always have the whole diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/export-menu-dark.png">

@@ -13,14 +13,14 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { type SequenceDiagram, type WalkContext } from '@gravionlabs/cartouche-uml';
+import { isRef, type SequenceDiagram, type WalkContext } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { mayRun, shortcutOf } from '../../shortcuts/shortcuts';
 import { MESSAGE_WORDS } from './scene';
-import { SEQUENCE_SHORTCUTS } from './sequence-shortcuts';
+import { WALKTHROUGH_SHORTCUTS } from './sequence-shortcuts';
 import { WalkthroughStore } from './walkthrough-store';
 
 // Material Icons (Apache 2.0): "play_arrow".
@@ -30,7 +30,7 @@ const ICON = 'M8 5v14l11-7z';
 const OWN_KEYS = '[role=tab], [role=menu], [role^=menuitem], [role=separator], dialog';
 
 /**
- * The panel of a walkthrough, where the inspector is otherwise: the current message, the choice of
+ * The panel of a walkthrough, where the inspector is otherwise: the current message or reference, the choice of
  * a branch and the buttons to go on. Each step is announced. It listens for the keys of the
  * walkthrough before the canvas and the toolbar get them.
  */
@@ -174,15 +174,18 @@ export class WalkthroughPanel {
   protected readonly step = computed(() => {
     const current = this.walk.current();
     if (!current) return undefined;
-    const { message, fragments } = current;
+    const { entry, fragments } = current;
     const { steps, choice } = this.walk.walk();
     const name = (id: string) => this.diagram().participants.find((p) => p.id === id)?.name ?? id;
     const number = this.walk.position() + 1;
+    // How many there are is not known before every branch is chosen.
+    const of = choice ? '' : ` of ${steps.length}`;
     return {
-      // How many there are is not known before every branch is chosen.
-      count: `Message ${number}${choice ? '' : ` of ${steps.length}`}`,
-      text: message.text || 'no text',
-      way: `${MESSAGE_WORDS[message.kind]} from ${name(message.from)} to ${name(message.to)}`,
+      count: `${isRef(entry) ? 'Reference' : 'Message'} ${number}${of}`,
+      text: (isRef(entry) ? entry.ref : entry.text) || 'no text',
+      way: isRef(entry)
+        ? `reference over ${entry.over.map(name).join(', ')}`
+        : `${MESSAGE_WORDS[entry.kind]} from ${name(entry.from)} to ${name(entry.to)}`,
       fragments: fragments.map(context).join(', '),
     };
   });
@@ -215,7 +218,7 @@ export class WalkthroughPanel {
   }
 
   private onKey(event: KeyboardEvent): void {
-    const shortcut = shortcutOf(event, SEQUENCE_SHORTCUTS);
+    const shortcut = shortcutOf(event, WALKTHROUGH_SHORTCUTS);
     const target = event.target;
     // `shortcutOf` leaves a field its own keys.
     if (!shortcut) return;

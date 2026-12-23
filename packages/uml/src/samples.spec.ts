@@ -1,7 +1,12 @@
 // Every file of `samples/`, which the new dialog and the site list: read, checked and drawn.
 import { describe, expect, it } from 'vitest';
 import { classDiagramKind } from './class/kind';
+import { layoutClassDiagram } from './class/layout';
+import type { ClassDiagram } from './class/model';
+import { drawClassRelations } from './class/relations';
 import { sequenceDiagramKind } from './sequence/kind';
+import { layoutSequenceDiagram } from './sequence/layout';
+import { isFragment, type SequenceDiagram, type SequenceItem } from './sequence/model';
 
 const samples = Object.entries(
   import.meta.glob('../../../samples/*.uml.yaml', {
@@ -28,5 +33,96 @@ describe('the samples', () => {
     expect((model as { name: string }).name).toBeTruthy();
     expect(kind.validate(model as never)).toEqual([]);
     expect(kind.svg(model as never, { theme: 'light' })).toMatch(/^<svg[\s>]/);
+  });
+});
+
+type Box = { x: number; y: number; width: number; height: number };
+
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/** The pairs of boxes of which one lies over the other. */
+const over = (some: readonly (readonly [string, Box])[]) =>
+  some.flatMap(([name, box], i) =>
+    some
+      .slice(i + 1)
+      .filter(([, other]) => overlaps(box, other))
+      .map(([other]) => `${name} / ${other}`),
+  );
+
+const classSamples = samples.filter(({ text }) => kindOf(text) === classDiagramKind);
+
+describe('the layout of the class diagram samples', () => {
+  it.each(classSamples)('$name has no element over another', ({ text }) => {
+    const model = classDiagramKind.parse(text).model as ClassDiagram;
+    const layout = layoutClassDiagram(model);
+    const boxes = (ids: readonly { id: string }[]) =>
+      ids.map(({ id }) => [id, layout.elements.get(id)!] as const);
+    const cards = boxes(model.classes);
+    const { relations, texts } = drawClassRelations(model, layout);
+
+    expect(over(cards)).toEqual([]);
+    expect(over(boxes(model.packages))).toEqual([]);
+    const strangers = model.packages.flatMap(({ id }) =>
+      model.classes
+        .filter((c) => c.package !== id)
+        .filter((c) => overlaps(layout.elements.get(id)!, layout.elements.get(c.id)!))
+        .map((c) => `${c.id} in ${id}`),
+    );
+    expect(strangers).toEqual([]);
+
+    // No text over a card or another text, and no line across a card it does not end at.
+    const labels = texts.map((t) => [`${t.relationId} ${t.role}`, t.box] as const);
+    expect(over(labels)).toEqual([]);
+    expect(
+      labels.flatMap(([name, box]) =>
+        cards.filter(([, card]) => overlaps(box, card)).map(([id]) => `${name} over ${id}`),
+      ),
+    ).toEqual([]);
+    const crossed = relations.flatMap(({ relation, points }) =>
+      cards
+        .filter(([id]) => id !== relation.from && id !== relation.to)
+        .filter(([, card]) =>
+          points.slice(1).some((to, i) => {
+            const from = points[i]!;
+            return overlaps(card, {
+              x: Math.min(from.x, to.x),
+              y: Math.min(from.y, to.y),
+              width: Math.abs(to.x - from.x) || 1,
+              height: Math.abs(to.y - from.y) || 1,
+            });
+          }),
+        )
+        .map(([id]) => `${relation.id} across ${id}`),
+    );
+    expect(crossed).toEqual([]);
+  });
+});
+
+const fragmentsOf = (items: readonly SequenceItem[]): string[] =>
+  items
+    .filter(isFragment)
+    .flatMap((fragment) => [
+      fragment.fragment,
+      ...[fragment, ...(fragment.else ?? [])].flatMap(({ messages }) => fragmentsOf(messages)),
+    ]);
+
+describe('the sequence diagram samples', () => {
+  const sequences = samples.filter(({ text }) => kindOf(text) === sequenceDiagramKind);
+  const read = (text: string) => sequenceDiagramKind.parse(text).model as SequenceDiagram;
+
+  it.each(sequences)('$name has no element over another', ({ text }) => {
+    const { elements } = layoutSequenceDiagram(read(text));
+    // A fragment is a frame around what it holds; everything else stands on its own.
+    const boxes = [...elements].filter(([id]) => !id.startsWith('@messages'));
+
+    expect(over(boxes)).toEqual([]);
+  });
+
+  it('show a critical region and a reference in the checkout', () => {
+    const checkout = read(sequences.find(({ name }) => name === 'shop-checkout.uml.yaml')!.text);
+
+    expect(fragmentsOf(checkout.messages)).toContain('critical');
+    expect(checkout.messages.some((item) => 'ref' in item)).toBe(true);
   });
 });

@@ -2,6 +2,7 @@ import type { DocumentPath } from '@gravionlabs/cartouche-format';
 import {
   compact,
   element,
+  fail,
   flag,
   idReader,
   list,
@@ -16,6 +17,7 @@ import {
   type Branch,
   FRAGMENT_KINDS,
   type Fragment,
+  type InteractionRef,
   MESSAGE_KINDS,
   type Message,
   type Note,
@@ -44,8 +46,21 @@ export function parseSequenceDiagram(text: string): SequenceDiagram {
   // Participants and messages share one name space.
   const id = idReader();
 
-  const item = (value: unknown, at: DocumentPath): SequenceItem =>
-    Object.hasOwn(mapping(value, at), 'fragment') ? fragment(value, at) : message(value, at);
+  const item = (value: unknown, at: DocumentPath): SequenceItem => {
+    const record = mapping(value, at);
+    if (Object.hasOwn(record, 'fragment')) return fragment(value, at);
+    return Object.hasOwn(record, 'ref') ? reference(value, at) : message(value, at);
+  };
+
+  const reference = (value: unknown, at: DocumentPath): InteractionRef => {
+    const record = element(value, FIELDS.reference, at);
+    const own = id(record, at);
+    const ref = required(record['ref'], [...at, 'ref']);
+    const over = list(record['over'], [...at, 'over'], required);
+    if (over.length === 0) fail([...at, 'over'], 'must name at least one participant');
+    const file = optional(record['file'], [...at, 'file']);
+    return compact<InteractionRef>({ id: own, ref, over, file });
+  };
 
   const message = (value: unknown, at: DocumentPath): Message => {
     const record = element(value, FIELDS.message, at);

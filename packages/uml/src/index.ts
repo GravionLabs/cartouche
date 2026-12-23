@@ -1,4 +1,5 @@
 export { classDiagramKind } from './class/kind';
+export { copyClassElements, pasteClassElements } from './class/clipboard';
 export { renderClassDiagramDiffSvg } from './class/compare';
 export { diffClassDiagrams } from './class/diff';
 export { renderClassDiagramMarkdown } from './class/markdown';
@@ -45,6 +46,7 @@ export {
   addMethod,
   addPackage,
   addRelation,
+  alignClasses,
   changeAttribute,
   changeValue,
   moveValue,
@@ -53,6 +55,7 @@ export {
   changePackage,
   changeRelation,
   clearPositions,
+  distributeClasses,
   moveClass,
   removeAttribute,
   removeValue,
@@ -85,6 +88,12 @@ export {
   SEQUENCE_MESSAGE_STYLES,
   renderSequenceDiagramSvg,
 } from './sequence/svg';
+export {
+  copySequenceElements,
+  cutSequenceElements,
+  pasteSequenceElements,
+  selectedSequenceItems,
+} from './sequence/clipboard';
 export { sequenceElements, type SequenceElement } from './sequence/elements';
 export {
   FRAGMENT_KINDS,
@@ -93,7 +102,11 @@ export {
   SEQUENCE_DIAGRAM_KIND,
   SEQUENCE_DIAGRAM_VERSION,
   isFragment,
+  isMessage,
+  isRef,
   type Branch,
+  type InteractionRef,
+  type SequenceEntry,
   type Fragment,
   type FragmentKind,
   type Message,
@@ -120,6 +133,10 @@ export {
 export {
   addBranch,
   addFragment,
+  addInteractionRef,
+  changeInteractionRef,
+  participantsOf,
+  type NewInteractionRef,
   addMessage,
   addNote,
   addParticipant,

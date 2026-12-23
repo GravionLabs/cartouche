@@ -41,4 +41,33 @@ export const SEQUENCE_SAMPLES: readonly DiagramSample[] = [
         (m) => m.default,
       ),
   },
+  {
+    id: 'oauth-code-flow',
+    name: 'OAuth 2.0 authorization code flow',
+    description: 'An application gets an access token for a user without ever seeing the password.',
+    load: () =>
+      import('../../../../../samples/oauth-code-flow.uml.yaml', { with: { loader: 'text' } }).then(
+        (m) => m.default,
+      ),
+  },
+  {
+    id: 'saga-compensation',
+    name: 'Saga with compensation',
+    description:
+      'An orchestrator runs the steps of an order and undoes the finished ones when a later step fails.',
+    load: () =>
+      import('../../../../../samples/saga-compensation.uml.yaml', {
+        with: { loader: 'text' },
+      }).then((m) => m.default),
+  },
+  {
+    id: 'shop-checkout',
+    name: 'Checkout',
+    description:
+      'A customer pays for a cart, with the stock reserved in a critical region and the payment described elsewhere.',
+    load: () =>
+      import('../../../../../samples/shop-checkout.uml.yaml', { with: { loader: 'text' } }).then(
+        (m) => m.default,
+      ),
+  },
 ];

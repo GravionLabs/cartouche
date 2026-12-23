@@ -2,6 +2,7 @@ import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { FCanvasComponent } from '@foblex/flow';
+import type { DiagramKind } from '@gravionlabs/cartouche-format';
 import { DocumentRegistry } from '../documents/document-registry';
 import { DocumentFindings } from '../documents/findings';
 import { provideEditorKinds } from '../documents/editor-kind';
@@ -281,6 +282,79 @@ describe('Shell menus', () => {
       await click('[data-action=export]');
 
       expect(offered()[0]?.[0]).toBe(`${baseName}.svg`);
+    });
+
+    describe('of the selection', () => {
+      const toggle = () => element.querySelector<HTMLInputElement>('[data-export=selection]');
+      const files = () => offered().map(([name]) => name);
+      /** Takes the selected boxes; draws each box it is given. */
+      const withPart: DiagramKind<Boxes> = {
+        ...kind,
+        svg: (model: Boxes) => `<svg>${model.boxes.join()}</svg>`,
+        part: (model: Boxes, ids: readonly string[]) => {
+          const boxes = model.boxes.filter((box) => ids.includes(box));
+          return boxes.length > 0 ? { ...model, boxes } : undefined;
+        },
+      };
+      const openWith = async (diagramKind: DiagramKind<Boxes>, selected: readonly string[]) => {
+        const module = await editor.load();
+        const document = registry.openLoaded(
+          { ...module, kind: diagramKind },
+          { model: { title: 'a', boxes: ['x', 'y'] }, name: 'a' },
+        );
+        await settle();
+        document.injector.get(Selection).set(selected);
+        await settle();
+        await click('[data-action=export]');
+        return document;
+      };
+
+      beforeEach(() => setUp());
+
+      it('exports only the selection as SVG and PNG, and changes nothing', async () => {
+        const document = await openWith(withPart, ['y']);
+        const model = document.store.model();
+        expect(toggle()!.checked).toBe(false);
+        expect(files()).toEqual(['a.svg', 'a.png', 'a.txt', 'a.bin']);
+
+        await click('[data-export=selection]');
+        expect(files()).toEqual(['a-selection.svg', 'a-selection.png', 'a.txt', 'a.bin']);
+        await click('[data-file="a-selection.svg"] [data-export=save]');
+        await click('[data-action=export]');
+        // The choice is made anew each time.
+        expect(toggle()!.checked).toBe(false);
+        await click('[data-export=selection]');
+        await click('[data-file="a-selection.png"] [data-export=save]');
+
+        expect(host.exported[0]).toEqual({
+          name: 'a-selection.svg',
+          mediaType: 'image/svg+xml',
+          content: '<svg>y</svg>',
+        });
+        expect(drawn).toEqual(['<svg>y</svg>']);
+        expect(document.store.model()).toBe(model);
+        expect(document.store.canUndo()).toBe(false);
+      });
+
+      it.each([
+        ['without a selection', withPart, []],
+        ['for a selection without a part', withPart, ['gone']],
+        ['for a kind without parts', kind, ['y']],
+      ])('is not offered %s', async (_, diagramKind, selected) => {
+        await openWith(diagramKind, selected);
+
+        expect(toggle()).toBeNull();
+        expect(files()).toEqual(['a.svg', 'a.png', 'a.txt', 'a.bin']);
+      });
+
+      it('closes the menu when the selection changes', async () => {
+        const document = await openWith(withPart, ['y']);
+
+        document.injector.get(Selection).set(['x']);
+        await settle();
+
+        expect(element.querySelector('[role=dialog]')).toBeNull();
+      });
     });
 
     it('downloads and copies the chosen file', async () => {

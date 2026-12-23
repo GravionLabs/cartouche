@@ -8,12 +8,16 @@ import { sequenceElements } from './elements';
 import {
   type Branch,
   type Fragment,
+  type InteractionRef,
   type Message,
   type Note,
   type Participant,
   type SequenceDiagram,
+  type SequenceEntry,
   type SequenceItem,
   isFragment,
+  isMessage,
+  isRef,
 } from './model';
 
 /** Fields to set; a field set to `undefined` is removed, unless the element needs it. */
@@ -21,6 +25,7 @@ export type SequenceChanges<T> = { readonly [K in keyof T]?: T[K] | undefined };
 
 export type NewParticipant = Omit<Participant, 'id'>;
 export type NewMessage = Omit<Message, 'id'>;
+export type NewInteractionRef = Omit<InteractionRef, 'id'>;
 export type NewFragment = Pick<Fragment, 'fragment' | 'label'>;
 
 /** Where an entry goes in the lists of messages. */
@@ -51,13 +56,23 @@ export function changeParticipant(
   return same(participants, diagram.participants) ? diagram : { ...diagram, participants };
 }
 
-/** Removes the participant with its messages and notes. */
+/**
+ * Removes the participant with its messages and notes. A reference stays over its other
+ * participants, if it has any.
+ */
 export function removeParticipant(diagram: SequenceDiagram, id: string): SequenceDiagram {
   const participants = diagram.participants.filter((p) => p.id !== id);
   if (participants.length === diagram.participants.length) return diagram;
-  const messages = rebuild(diagram.messages, (items) =>
-    items.filter((item) => isFragment(item) || (item.from !== id && item.to !== id)),
-  );
+  const messages = rebuild(diagram.messages, (items) => {
+    const next = items.flatMap((item): SequenceItem[] => {
+      if (isFragment(item)) return [item];
+      if (isMessage(item)) return item.from === id || item.to === id ? [] : [item];
+      if (!item.over.includes(id)) return [item];
+      const over = item.over.filter((other) => other !== id);
+      return over.length > 0 ? [{ ...item, over }] : [];
+    });
+    return same(items, next) ? items : next;
+  });
   const notes = diagram.notes?.filter((note) => note.on !== id);
   return reanchored(diagram, { ...diagram, participants, messages }, notes);
 }
@@ -105,7 +120,7 @@ export function changeMessage(
   if (unknown) return diagram;
   const messages = rebuild(diagram.messages, (items) =>
     items.map((item) =>
-      !isFragment(item) && item.id === id
+      isMessage(item) && item.id === id
         ? changed(item, changes, MESSAGE_FIELDS, MESSAGE_REQUIRED)
         : item,
     ),
@@ -113,7 +128,47 @@ export function changeMessage(
   return messages === diagram.messages ? diagram : { ...diagram, messages };
 }
 
-/** Notes anchored to the message move to the one before it. */
+/** Every participant of `over` has to be one of the diagram, and there has to be one. */
+export function addInteractionRef(
+  diagram: SequenceDiagram,
+  fields: NewInteractionRef,
+  place: Place = {},
+): SequenceDiagram {
+  const { ref, over, file } = fields;
+  if (!ref || over.length === 0 || !over.every((id) => isParticipant(diagram, id))) return diagram;
+  const id = newId(diagram, 'ref');
+  const listed = [...new Set(over)];
+  const added: InteractionRef = file ? { id, ref, over: listed, file } : { id, ref, over: listed };
+  return inserted(diagram, added, place);
+}
+
+/**
+ * A participant that is new in `over` has to be one of the diagram; an empty `over` changes nothing.
+ */
+export function changeInteractionRef(
+  diagram: SequenceDiagram,
+  id: string,
+  changes: SequenceChanges<NewInteractionRef>,
+): SequenceDiagram {
+  const messages = rebuild(diagram.messages, (items) => {
+    const next = items.map((item) => {
+      if (!isRef(item) || item.id !== id) return item;
+      const { over, ...rest } = changes;
+      const result = changed(item, rest, ['ref', 'file'], ['ref']);
+      const listed = over && [...new Set(over)];
+      const fine =
+        listed &&
+        listed.length > 0 &&
+        listed.every((end) => item.over.includes(end) || isParticipant(diagram, end)) &&
+        !same(listed, item.over);
+      return fine ? { ...result, over: listed } : result;
+    });
+    return same(items, next) ? items : next;
+  });
+  return messages === diagram.messages ? diagram : { ...diagram, messages };
+}
+
+/** Removes a message or reference. Notes anchored to it move to the one before it. */
 export function removeMessage(diagram: SequenceDiagram, id: string): SequenceDiagram {
   const messages = rebuild(diagram.messages, (items) =>
     items.filter((item) => isFragment(item) || item.id !== id),
@@ -123,11 +178,11 @@ export function removeMessage(diagram: SequenceDiagram, id: string): SequenceDia
 }
 
 /**
- * Moves the message to a place, also into or out of fragments; the index counts without the message
+ * Moves the message or reference to a place, also into or out of fragments; the index counts without the message
  * itself. Its notes go with it.
  */
 export function moveMessage(diagram: SequenceDiagram, id: string, place: Place): SequenceDiagram {
-  const moved = allMessages(diagram.messages).find((message) => message.id === id);
+  const moved = allEntries(diagram.messages).find((entry) => entry.id === id);
   if (!moved) return diagram;
   const target = targetOf(diagram, place);
   if (!target) return diagram;
@@ -320,7 +375,7 @@ function insert<T>(list: readonly T[], item: T, index: number): T[] {
  * The lists of messages with `change` applied to each, the inner ones first; `owner` and `branch`
  * say which list it is, as it was before. What does not change stays the same object.
  */
-function rebuild(
+export function rebuild(
   items: readonly SequenceItem[],
   change: (
     items: readonly SequenceItem[],
@@ -347,7 +402,7 @@ function rebuild(
 }
 
 /** The diagram with these notes; absent rather than empty. */
-function withNotes(diagram: SequenceDiagram, notes: readonly Note[]): SequenceDiagram {
+export function withNotes(diagram: SequenceDiagram, notes: readonly Note[]): SequenceDiagram {
   const { notes: _, ...rest } = diagram;
   return notes.length > 0 ? { ...rest, notes } : rest;
 }
@@ -362,10 +417,10 @@ function reanchored(
   notes: readonly Note[] | undefined,
 ): SequenceDiagram {
   if (!notes) return after;
-  const left = new Set(allMessages(after.messages).map(({ id }) => id));
+  const left = new Set(allEntries(after.messages).map(({ id }) => id));
   const anchors = new Map<string, string | undefined>();
   let last: string | undefined;
-  for (const { id } of allMessages(before.messages)) {
+  for (const { id } of allEntries(before.messages)) {
     if (left.has(id)) last = id;
     else anchors.set(id, last);
   }
@@ -377,15 +432,18 @@ function reanchored(
   return before.notes && same(before.notes, moved) ? after : withNotes(after, moved);
 }
 
-/** All messages in the order of the file. */
-function allMessages(items: readonly SequenceItem[], found: Message[] = []): Message[] {
+/** All messages and references in the order of the file. */
+export function allEntries(
+  items: readonly SequenceItem[],
+  found: SequenceEntry[] = [],
+): SequenceEntry[] {
   for (const item of items) {
     if (!isFragment(item)) {
       found.push(item);
       continue;
     }
-    allMessages(item.messages, found);
-    item.else?.forEach((branch) => allMessages(branch.messages, found));
+    allEntries(item.messages, found);
+    item.else?.forEach((branch) => allEntries(branch.messages, found));
   }
   return found;
 }
@@ -404,7 +462,11 @@ function valueOf(
   return { path: element.path, value };
 }
 
-/** The message or fragment with this element id. */
+/** The participants a message or reference names. */
+export const participantsOf = (entry: SequenceEntry): readonly string[] =>
+  isMessage(entry) ? [entry.from, entry.to] : entry.over;
+
+/** The message, reference or fragment with this element id. */
 function itemOf(diagram: SequenceDiagram, elementId: string): SequenceItem | undefined {
   const found = valueOf(diagram, elementId);
   return found && formatPath(found.path).startsWith('messages')
@@ -470,20 +532,28 @@ const isParticipant = (diagram: SequenceDiagram, id: string): boolean =>
 
 /** Whether a note may follow this; nothing, also as empty text, is fine. */
 const isAnchor = (diagram: SequenceDiagram, id: string | undefined): boolean =>
-  !id || allMessages(diagram.messages).some((message) => message.id === id);
+  !id || allEntries(diagram.messages).some((entry) => entry.id === id);
 
 /**
- * An id no participant or message has. Ids that are only referred to are taken too, so that a new
- * element does not silently repair a dangling reference.
+ * The ids of all participants and messages. Ids that are only referred to are taken too, so that a
+ * new element does not silently repair a dangling reference.
  */
-function newId(diagram: SequenceDiagram, prefix: string): string {
-  const messages = allMessages(diagram.messages);
-  const taken = new Set([
-    ...diagram.participants.map(({ id }) => id),
-    ...messages.flatMap(({ id, from, to }) => [id, from, to]),
-    ...(diagram.notes ?? []).flatMap(({ on, after }) => [on, after]),
-  ]);
+export function takenIds(diagram: SequenceDiagram): Set<string> {
+  return new Set(
+    [
+      ...diagram.participants.map(({ id }) => id),
+      ...allEntries(diagram.messages).flatMap((entry) => [entry.id, ...participantsOf(entry)]),
+      ...(diagram.notes ?? []).flatMap(({ on, after }) => [on, after]),
+    ].filter((id) => id !== undefined),
+  );
+}
+
+/** The first id with this prefix that is not taken. */
+export function freeId(taken: ReadonlySet<string>, prefix: string): string {
   let n = 1;
   while (taken.has(`${prefix}-${n}`)) n += 1;
   return `${prefix}-${n}`;
 }
+
+const newId = (diagram: SequenceDiagram, prefix: string): string =>
+  freeId(takenIds(diagram), prefix);

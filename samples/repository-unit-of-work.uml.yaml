@@ -1,0 +1,121 @@
+kind: class-diagram
+version: 1
+name: Repository and unit of work
+description: A service works with repositories, and a unit of work saves all their changes in one transaction.
+direction: top-bottom
+classes:
+  - id: service
+    name: TransferService
+    methods:
+      - visibility: +
+        name: transfer
+        params: "from: string, to: string, amount: Money"
+        returns: void
+  - id: unit
+    name: UnitOfWork
+    stereotype: interface
+    methods:
+      - visibility: +
+        name: accounts
+        returns: AccountRepository
+      - visibility: +
+        name: commit
+        returns: void
+      - visibility: +
+        name: rollback
+        returns: void
+  - id: repository
+    name: AccountRepository
+    stereotype: interface
+    methods:
+      - visibility: +
+        name: findById
+        params: "id: string"
+        returns: Account
+      - visibility: +
+        name: add
+        params: "account: Account"
+        returns: void
+      - visibility: +
+        name: remove
+        params: "account: Account"
+        returns: void
+  - id: sql-unit
+    name: SqlUnitOfWork
+    attributes:
+      - visibility: "-"
+        name: changes
+        type: Account[]
+    methods:
+      - visibility: +
+        name: accounts
+        returns: AccountRepository
+      - visibility: +
+        name: commit
+        returns: void
+      - visibility: +
+        name: rollback
+        returns: void
+  - id: sql-repository
+    name: SqlAccountRepository
+    methods:
+      - visibility: +
+        name: findById
+        params: "id: string"
+        returns: Account
+      - visibility: +
+        name: add
+        params: "account: Account"
+        returns: void
+      - visibility: +
+        name: remove
+        params: "account: Account"
+        returns: void
+  - id: account
+    name: Account
+    attributes:
+      - visibility: "-"
+        name: id
+        type: string
+      - visibility: "-"
+        name: balance
+        type: Money
+    methods:
+      - visibility: +
+        name: withdraw
+        params: "amount: Money"
+        returns: void
+      - visibility: +
+        name: deposit
+        params: "amount: Money"
+        returns: void
+relations:
+  - id: service-unit
+    kind: dependency
+    from: service
+    to: unit
+    label: commits
+  - id: service-repository
+    kind: dependency
+    from: service
+    to: repository
+  - id: sql-unit-unit
+    kind: realization
+    from: sql-unit
+    to: unit
+  - id: sql-repository-repository
+    kind: realization
+    from: sql-repository
+    to: repository
+  - id: sql-unit-sql-repository
+    kind: composition
+    from: sql-unit
+    to: sql-repository
+    multiplicity:
+      from: "1"
+      to: "1"
+  - id: repository-account
+    kind: dependency
+    from: repository
+    to: account
+    label: holds

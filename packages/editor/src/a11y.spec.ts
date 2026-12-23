@@ -274,6 +274,22 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the bar of a selected class, with its menu',
+    shown: 'cx-member-bar [role=menu]',
+    show: async (e) => {
+      await selected('order')(e);
+      await e.click('cx-member-bar .more');
+    },
+  },
+  {
+    name: 'a new member being typed',
+    shown: 'cx-class-canvas textarea.add',
+    show: async (e) => {
+      await selected('order')(e);
+      await e.click('cx-member-bar [data-add=attributes]');
+    },
+  },
+  {
     name: 'the choice of the kind of a relation',
     shown: 'cx-relation-choice dialog[open]',
     show: async (e) => {
@@ -286,16 +302,55 @@ const VIEWS: readonly View[] = [
   },
   { name: 'an entity-relationship diagram', shown: '.entity-card', show: (e) => e.openEr() },
   {
+    name: 'the name of an entity added by key',
+    shown: 'cx-er-canvas .rename',
+    show: async (e) => {
+      await e.openEr();
+      await e.select('customer');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', bubbles: true }));
+      await vi.waitFor(() => expect(document.querySelector('cx-er-canvas .rename')).not.toBeNull());
+      await e.settle();
+    },
+  },
+  {
+    name: 'the keyboard shortcuts of an entity-relationship diagram',
+    shown: 'cx-shortcuts-dialog dialog[open]',
+    show: async (e) => {
+      await e.openEr();
+      await e.click('[data-action=shortcuts]');
+    },
+  },
+  {
     name: 'an empty entity-relationship diagram',
     shown: 'cx-er-canvas .empty-diagram button',
     show: (e) => e.openEr('kind: er-diagram\nversion: 1\nname: Empty\n'),
   },
   {
     name: 'the inspector of an entity',
-    shown: 'cx-er-inspector .footer',
+    shown: 'cx-er-inspector [name=new-attribute]',
     show: async (e) => {
       await e.openEr();
       await e.select('customer');
+    },
+  },
+  {
+    name: 'the inspector with a new attribute that cannot be read',
+    shown: 'cx-er-inspector [role=alert]',
+    show: async (e) => {
+      await e.openEr();
+      await e.select('customer');
+      const field = e.element.querySelector<HTMLInputElement>('[name=new-attribute]')!;
+      field.value = 'id:';
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await e.settle();
+    },
+  },
+  {
+    name: 'the inspector of a relationship',
+    shown: 'cx-er-inspector [name=cardinality-to]',
+    show: async (e) => {
+      await e.openEr();
+      await e.select('places');
     },
   },
   {

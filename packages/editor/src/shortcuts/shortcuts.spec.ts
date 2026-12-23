@@ -10,7 +10,8 @@ import {
   shortcutOf,
 } from './shortcuts';
 import { CLASS_SHORTCUTS } from '../kinds/class/class-shortcuts';
-import { SEQUENCE_SHORTCUTS } from '../kinds/sequence/sequence-shortcuts';
+import { ER_SHORTCUTS } from '../kinds/er/er-shortcuts';
+import { SEQUENCE_SHORTCUTS, WALKTHROUGH_SHORTCUTS } from '../kinds/sequence/sequence-shortcuts';
 
 const press = (key: string, init: KeyboardEventInit = {}, target?: HTMLElement) => {
   const event = new KeyboardEvent('keydown', { key, cancelable: true, ...init });
@@ -57,14 +58,20 @@ describe('the list of shortcuts', () => {
   it('leaves what only class diagrams have to their own list', () => {
     expect(CLASS_SHORTCUTS.map((shortcut) => keyText(shortcut, false))).toEqual([
       'N',
+      'A',
+      'M',
       'C',
       'Ctrl+↑, Ctrl+↓, Ctrl+←, Ctrl+→',
       'Alt+↑, Alt+↓, Alt+←, Alt+→',
+      'Ctrl+C',
+      'Ctrl+X',
+      'Ctrl+V',
+      'Ctrl+D',
     ]);
   });
 
   it('keeps the keys of the walkthrough with the sequence diagrams', () => {
-    expect(SEQUENCE_SHORTCUTS.map((shortcut) => keyText(shortcut, false))).toEqual([
+    expect(WALKTHROUGH_SHORTCUTS.map((shortcut) => keyText(shortcut, false))).toEqual([
       '←',
       '→',
       '↑, Home',
@@ -170,6 +177,7 @@ describe('the list of shortcuts', () => {
     const lists = [
       ['All', SHORTCUTS],
       ['Class', CLASS_SHORTCUTS],
+      ['Entity-relationship', ER_SHORTCUTS],
       ['Sequence', SEQUENCE_SHORTCUTS],
     ] as const;
     expect(rows).toEqual(

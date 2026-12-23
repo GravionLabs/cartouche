@@ -688,6 +688,205 @@ describe('class diagram editor', () => {
     expect(connection('has').getAttribute('data-severity')).toBeNull();
   });
 
+  describe('the bar of a selected class', () => {
+    let document_: OpenDocument;
+
+    beforeEach(async () => {
+      document_ = await open();
+      await select('order');
+    });
+
+    const select = async (...ids: string[]) => {
+      document_.injector.get(Selection).set(ids);
+      await settle();
+    };
+    const order = () => classOf(document_, 'order');
+    const bar = () => element.querySelector<HTMLElement>('cx-member-bar');
+    const buttons = () => [...bar()!.querySelectorAll('button')].map((b) => b.textContent!.trim());
+    const click = async (button: string) => {
+      const found = [...bar()!.querySelectorAll('button')].find(
+        (b) => b.textContent!.trim() === button,
+      )!;
+      // As a mouse does it; the keyboard has a `detail` of 0.
+      found.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+      await settle();
+    };
+    const field = () => element.querySelector<HTMLTextAreaElement>('textarea.add')!;
+    const key = async (name: string, value?: string) => {
+      if (value !== undefined) field().value = value;
+      field().dispatchEvent(
+        new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }),
+      );
+      await settle();
+    };
+    const said = () => element.querySelector('cx-class-canvas [role=status]')!.textContent?.trim();
+
+    it('offers what can be added, to one selected class in an unlocked document only', async () => {
+      expect(element.querySelectorAll('cx-member-bar')).toHaveLength(1);
+      expect(bar()!.getAttribute('aria-label')).toBe('Add to Order');
+      expect(buttons()).toEqual(['Attribute', 'Method', 'More']);
+      await click('More');
+      // It has a stereotype and is no enumeration.
+      expect(buttons()).toEqual(['Attribute', 'Method', 'More', 'Note']);
+
+      await select('clock');
+      await click('More');
+      expect(buttons()).toEqual(['Attribute', 'Method', 'More', 'Note', 'Stereotype']);
+
+      for (const ids of [[], ['has'], ['domain'], ['order', 'line']]) {
+        await select(...ids);
+        expect(bar()).toBeNull();
+      }
+      await select('order');
+      const unlock = document_.store.lock();
+      await settle();
+      expect(bar()).toBeNull();
+      unlock();
+      await settle();
+      expect(bar()).not.toBeNull();
+    });
+
+    it('offers a value to an enumeration, and adds it to a part that was empty', async () => {
+      document_.store.apply((m) => changeClass(m as ClassDiagram, 'clock', { stereotype: 'enum' }));
+      await select('clock');
+      await click('More');
+      expect(buttons()).toEqual(['Attribute', 'Method', 'More', 'Note', 'Value']);
+
+      await click('Value');
+      expect(field().getAttribute('aria-label')).toBe('New value');
+      expect(field().closest('ul')!.classList).toContain('values');
+      await key('Enter', 'NOON');
+
+      expect(classOf(document_, 'clock').values).toEqual(['NOON']);
+      expect(said()).toBe('Value NOON added to Clock');
+      expect(field().value).toBe('');
+    });
+
+    it('adds a note and a stereotype, the latter only once', async () => {
+      await select('clock');
+      await click('More');
+      await click('Stereotype');
+      await key('Enter', 'service');
+
+      expect(classOf(document_, 'clock').stereotype).toBe('service');
+      expect(field()).toBeNull();
+
+      await click('More');
+      await click('Note');
+      await key('Enter', 'Ticks');
+      expect(classOf(document_, 'clock').notes).toEqual(['Ticks']);
+      expect(field().getAttribute('aria-label')).toBe('New note');
+    });
+
+    it('adds attributes in a row, each as one undo step, and ends on an empty line', async () => {
+      const before = model(document_);
+      await click('Attribute');
+      expect(field().placeholder).toBe('+name: Type');
+      // The empty field is no part of the document.
+      expect(model(document_)).toBe(before);
+      expect(document_.store.canUndo()).toBe(false);
+
+      await key('Enter', 'id: string');
+      const first = model(document_);
+      await key('Enter', '-paid: boolean');
+      expect(order().attributes.map(formatAttribute)).toEqual([
+        '-total: Money',
+        '+id: string',
+        '-paid: boolean',
+      ]);
+      expect(said()).toBe('Attribute paid added to Order');
+
+      await key('Enter', '');
+      expect(field()).toBeNull();
+      document_.store.undo();
+      expect(model(document_)).toBe(first);
+      document_.store.undo();
+      expect(model(document_)).toBe(before);
+    });
+
+    it('goes on with methods after a line with parentheses in an attribute field', async () => {
+      await click('Attribute');
+      await key('Enter', 'pay(amount: Money): void');
+
+      expect(order().methods.map(formatMethod)).toContain('+pay(amount: Money): void');
+      expect(field().closest('ul')!.classList).toContain('methods');
+      expect(field().placeholder).toBe('+name(param: Type): Type');
+      expect(field().value).toBe('');
+    });
+
+    it('drops the typed text on Escape, and keeps what can be read when left', async () => {
+      const before = model(document_);
+      await click('Method');
+      await key('Escape', 'a(): void');
+      expect(field()).toBeNull();
+      expect(model(document_)).toBe(before);
+
+      await click('Method');
+      field().value = 'no method';
+      field().dispatchEvent(new FocusEvent('blur'));
+      await settle();
+      expect(field()).toBeNull();
+      expect(model(document_)).toBe(before);
+
+      await click('Method');
+      field().value = 'b(): void';
+      field().dispatchEvent(new FocusEvent('blur'));
+      await settle();
+      expect(field()).toBeNull();
+      expect(order().methods.at(-1)!.name).toBe('b');
+    });
+
+    it('keeps the field open on a line that cannot be read, and says why there', async () => {
+      await click('Attribute');
+      await key('Enter', 'no member');
+
+      expect(field().value).toBe('no member');
+      const error = element.querySelector('cx-class-canvas .line-error')!;
+      expect(field().getAttribute('aria-describedby')).toBe(error.id);
+    });
+
+    it('takes the line of the open field before it opens another one', async () => {
+      await click('Attribute');
+      field().value = 'id: string';
+      await click('Method');
+
+      expect(order().attributes.at(-1)!.name).toBe('id');
+      expect(field().closest('ul')!.classList).toContain('methods');
+      expect(element.querySelectorAll('textarea.add')).toHaveLength(1);
+    });
+
+    it('tries the typed line without adding it, and takes it when saved', async () => {
+      const before = model(document_);
+      await click('Attribute');
+      field().value = 'id: string';
+      const tried = document_.store.preview(() => {
+        field().dispatchEvent(new Event(field().dataset['preview']!));
+      }) as ClassDiagram;
+      expect(tried.classes[0]!.attributes).toHaveLength(2);
+      expect(model(document_)).toBe(before);
+
+      field().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true }),
+      );
+      expect(order().attributes.at(-1)!.name).toBe('id');
+    });
+
+    it('is gone while the pointer drags, and keeps the size of the card', async () => {
+      const before = rect(document_, 'order');
+      const card = node('Order').querySelector('.class-card')!;
+      expect(card.contains(bar())).toBe(false);
+      node('Order').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      document.dispatchEvent(new MouseEvent('pointermove', { clientX: 40 }));
+      await settle();
+      expect(bar()).toBeNull();
+
+      document.dispatchEvent(new MouseEvent('pointerup', { clientX: 40 }));
+      await settle();
+      expect(bar()).not.toBeNull();
+      expect(rect(document_, 'order')).toEqual(before);
+    });
+  });
+
   describe('a line of a card', () => {
     let document_: OpenDocument;
 

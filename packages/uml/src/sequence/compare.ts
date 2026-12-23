@@ -7,6 +7,7 @@ import { content, merge, pair } from '../diff';
 import {
   diffSequenceDiagrams,
   matchBranches,
+  matchEntries,
   matchFragments,
   matchNotes,
   type Placed,
@@ -16,6 +17,7 @@ import {
   type Branch,
   type Fragment,
   isFragment,
+  isRef,
   messageIds,
   type Note,
   type Participant,
@@ -90,18 +92,16 @@ function together(
   // Messages and fragments: which old one each new one is.
   const before = placed(from);
   const after = placed(to);
-  const messages = pair(
-    before.filter(({ item }) => !isFragment(item)),
-    after.filter(({ item }) => !isFragment(item)),
-    ({ id }) => id,
-  );
+  const messages = matchEntries(before, after);
   const fragments = matchFragments(before, after);
   const kept = [...messages.kept, ...fragments.kept];
   /** The new item of each old one that both have, and the other way round. */
   const is = new Map(kept.map(([old, now]) => [old.item, now.item]));
   const was = new Map(kept.map(([old, now]) => [now.item, old.item]));
   const places = new Map<SequenceItem, Placed>(after.map((value) => [value.item, value]));
-  const changed = new Set([...changedIds('message'), ...changedIds('fragment')]);
+  const changed = new Set(
+    ['message', 'reference', 'fragment'].flatMap((element) => [...changedIds(element)]),
+  );
   const removedMessages = new Map<string, string>();
   /** The drawn item of each new one. */
   const drawn = new Map<SequenceItem, SequenceItem>();
@@ -121,7 +121,9 @@ function together(
     } else {
       const id = free(item.id);
       removedMessages.set(item.id, id);
-      back = { ...item, id, from: person(item.from), to: person(item.to) };
+      back = isRef(item)
+        ? { ...item, id, over: item.over.map(person) }
+        : { ...item, id, from: person(item.from), to: person(item.to) };
     }
     marks.set(back, 'removed');
     ghosts.add(back);

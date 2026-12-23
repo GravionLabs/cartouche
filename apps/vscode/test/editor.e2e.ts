@@ -7,7 +7,16 @@ import { command, diagram, pick, startVsCode, type VsCode } from './vscode';
 const KINDS = [
   { kind: 'class', file: 'observer.uml.yaml', canvas: 'cx-class-canvas' },
   { kind: 'sequence', file: 'sign-in.uml.yaml', canvas: 'cx-sequence-canvas' },
+  { kind: 'entity-relationship', file: 'shop.er.yaml', canvas: 'cx-er-canvas' },
 ];
+
+/** `samples/` has no entity-relationship diagram yet: that of the tests of its package. */
+const FILES = {
+  'shop.er.yaml': readFileSync(
+    new URL('../../../packages/er/src/testing/shop.er.yaml', import.meta.url),
+    'utf8',
+  ),
+};
 
 let code: VsCode;
 
@@ -34,8 +43,8 @@ const closeByMouse = (window: Page) =>
 const read = (file: string) => readFileSync(join(code.folder, file), 'utf8');
 
 for (const { kind, file, canvas } of KINDS) {
-  test(`opens a ${kind} diagram, changes, saves, undoes and follows the text`, async () => {
-    code = await startVsCode(file);
+  test(`${kind}: opens a diagram, changes, saves, undoes and follows the text`, async () => {
+    code = await startVsCode(file, {}, FILES);
     const { window } = code;
     const original = read(file);
     const title = /^name: (.*)$/m.exec(original)![1]!;

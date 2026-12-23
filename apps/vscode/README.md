@@ -1,8 +1,9 @@
 # Cartouche
 
-Edit UML class and sequence diagrams that are kept as YAML files (`*.uml.yaml`), as diagrams, next to the text.
+Edit UML class and sequence diagrams (`*.uml.yaml`) and entity-relationship diagrams (`*.er.yaml`) that are kept as YAML
+files, as diagrams, next to the text.
 
-- A `*.uml.yaml` file opens as a diagram. The file stays a text document of VS Code, so undo, redo and saving work as
+- A `*.uml.yaml` or `*.er.yaml` file opens as a diagram. The file stays a text document of VS Code, so undo, redo and saving work as
   usual, and you can show the text instead or beside the diagram.
 - **Cartouche: New Diagram…** starts a diagram.
 - **Cartouche: Export Diagram…** writes SVG, PNG and the other formats of the kind of diagram.
@@ -10,7 +11,7 @@ Edit UML class and sequence diagrams that are kept as YAML files (`*.uml.yaml`),
 - With the [YAML extension of Red Hat](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml)
   (`redhat.vscode-yaml`), which you install yourself, the YAML is also checked against the schema of the format. Without
   it there is no schema check.
-- The Markdown preview draws ```` ```uml ```` fences and image links to `*.uml.yaml` files.
+- The Markdown preview draws ```` ```uml ```` and ```` ```er ```` fences and image links to `*.uml.yaml` and `*.er.yaml` files.
 
 The setting `cartouche.defaultView` decides whether a file opens as a diagram or as text.
 

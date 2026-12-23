@@ -178,7 +178,8 @@ messages:
 `;
 
 // Where the click opens the inspector over the name. A person's two clicks leave it the time to do
-// so, which `dblclick()` of Playwright does not.
+// so, which `dblclick()` of Playwright does not. The canvas takes them for a double click only within
+// 500 ms, so the test holds the clock of the page: how busy the machine is does not count.
 for (const [kind, file, content] of [
   ['class', 'wide.uml.yaml', WIDE_CLASSES],
   ['sequence', 'wide.sequence.yaml', WIDE_SEQUENCE],
@@ -188,6 +189,7 @@ for (const [kind, file, content] of [
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
+      await page.clock.install();
       await openFile(page, file, content);
       const canvas = page.locator(`cx-${kind}-canvas`);
       const name = canvas.locator('.name', { hasText: 'Right' });
@@ -197,15 +199,20 @@ for (const [kind, file, content] of [
       const x = box.x + box.width / 2;
       const y = box.y + box.height / 2;
 
+      // From here on time passes only by `runFor`. The pause has to lie ahead of the clock.
+      await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
       await page.mouse.click(x, y);
+      // Long enough to draw what the selection opens, short of the time of a double click.
+      await page.clock.runFor(200);
       // It has opened over the name.
       const inspector = page.locator('cx-inspector-frame');
       await expect(inspector).toBeVisible();
       const panel = (await inspector.boundingBox())!;
       expect(x).toBeGreaterThan(panel.x);
-      await page.waitForTimeout(150);
       await page.mouse.down({ clickCount: 2 });
       await page.mouse.up({ clickCount: 2 });
+      // The field opens and takes the focus some frames later.
+      await page.clock.runFor(200);
 
       await expect(field).toBeFocused();
     });

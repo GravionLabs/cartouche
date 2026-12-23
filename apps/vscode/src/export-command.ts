@@ -15,7 +15,7 @@ import { saveFile } from './save-file';
 export async function exportCommand(uri: unknown, rasterise: Rasterise): Promise<void> {
   const diagram = targetUri(uri);
   if (!diagram) {
-    void vscode.window.showWarningMessage('Open a diagram (*.uml.yaml) to export it.');
+    void vscode.window.showWarningMessage('Open a diagram (*.uml.yaml, *.er.yaml) to export it.');
     return;
   }
   const file = diagram.path.slice(diagram.path.lastIndexOf('/') + 1);

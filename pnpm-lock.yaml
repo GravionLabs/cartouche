@@ -276,6 +276,9 @@ importers:
       '@gravionlabs/cartouche-editor-protocol':
         specifier: workspace:*
         version: link:../../packages/editor-protocol
+      '@gravionlabs/cartouche-er':
+        specifier: workspace:*
+        version: link:../../packages/er
       '@gravionlabs/cartouche-format':
         specifier: workspace:*
         version: link:../../packages/format

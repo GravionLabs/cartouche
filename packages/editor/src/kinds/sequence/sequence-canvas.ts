@@ -15,11 +15,13 @@ import {
 } from '@angular/core';
 import type { Rect } from '@gravionlabs/cartouche-format';
 import {
+  cutSequenceElements,
   FRAGMENT_KINDS,
   type FragmentKind,
   layoutSequenceDiagram,
-  type Message,
+  participantsOf,
   type SequenceDiagram,
+  type SequenceEntry,
 } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
@@ -29,6 +31,7 @@ import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
+import { DiagramClipboard } from '../diagram-clipboard';
 import {
   addNoteAt,
   createMessage,
@@ -41,6 +44,7 @@ import {
   LIFELINE_REACH,
   messagesIn,
   notePlace,
+  refsIn,
   notesOf,
   placeAtHeight,
   removeElements,
@@ -49,6 +53,8 @@ import {
   wrapSelection,
 } from './edits';
 import { buildScene } from './scene';
+import { copyText, duplicate, pasteText } from './sequence-clipboard';
+import { DUPLICATE } from './sequence-shortcuts';
 import { WalkthroughStore } from './walkthrough-store';
 
 /** A message that is being made: where it goes and the line that shows it. */
@@ -89,7 +95,12 @@ interface PinnedName {
   templateUrl: './sequence-canvas.html',
   styleUrl: './sequence-canvas.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown)': 'startRename($event)' },
+  host: {
+    '(document:keydown)': 'onKey($event)',
+    '(document:copy)': 'clipboard.onCopy($event)',
+    '(document:cut)': 'clipboard.onCut($event)',
+    '(document:paste)': 'clipboard.onPaste($event)',
+  },
 })
 export class SequenceCanvas {
   private readonly store = inject<DocumentStore<SequenceDiagram>>(DocumentStore);
@@ -201,8 +212,8 @@ export class SequenceCanvas {
       this.renaming.set(undefined);
     });
     effect(() => {
-      const message = this.walkthrough.current()?.message;
-      if (message) untracked(() => this.revealMessage(message));
+      const entry = this.walkthrough.current()?.entry;
+      if (entry) untracked(() => this.revealEntry(entry));
     });
     let walked = false;
     effect(() => {
@@ -212,21 +223,22 @@ export class SequenceCanvas {
     });
     // After the render: the names keep clear of the panels as they are now.
     afterRenderEffect(() => {
-      const message = this.walkthrough.current()?.message;
+      const entry = this.walkthrough.current()?.entry;
       this.canvas().viewChanges();
       this.layout();
-      untracked(() => this.pinned.set(message ? this.namesToPin(message) : []));
+      untracked(() => this.pinned.set(entry ? this.namesToPin(entry) : []));
     });
     inject(DestroyRef).onDestroy(() => this.stopDrag?.());
   }
 
-  private namesToPin({ from, to }: Message): PinnedName[] {
+  private namesToPin(entry: SequenceEntry): PinnedName[] {
+    const ends = participantsOf(entry);
     const layout = this.layout();
     const canvas = this.canvas();
     const taken: Rect[] = [];
     return this.store.model().participants.flatMap(({ id, name }) => {
       const head = layout.elements.get(id)!;
-      if ((id !== from && id !== to) || !canvas.isHidden(head)) return [];
+      if (!ends.includes(id) || !canvas.isHidden(head)) return [];
       // The label is no larger than the head at 100 %, but for its border.
       const size = { width: head.width + 8, height: name.split('\n').length * 20 + 12 };
       const line = canvas.toView({ x: layout.lifelines.get(id)!.x, y: 0 });
@@ -236,11 +248,13 @@ export class SequenceCanvas {
     });
   }
 
-  /** The message with the heads and lifelines of its participants, across. */
-  private revealMessage({ id, from, to }: Message): void {
+  /** The message or reference with the heads and lifelines of its participants, across. */
+  private revealEntry(entry: SequenceEntry): void {
     const layout = this.layout();
-    const box = layout.elements.get(id)!;
-    const heads = [from, to].map((participant) => layout.elements.get(participant)!);
+    const box = layout.elements.get(entry.id)!;
+    const heads = participantsOf(entry).flatMap(
+      (participant) => layout.elements.get(participant) ?? [],
+    );
     const left = Math.min(box.x, ...heads.map(({ x }) => x)) - NAME_GAP;
     const right = Math.max(box.x + box.width, ...heads.map(({ x, width }) => x + width)) + NAME_GAP;
     this.canvas().revealWhenDrawn(
@@ -333,7 +347,37 @@ export class SequenceCanvas {
     this.focusFlow();
   }
 
-  protected startRename(event: KeyboardEvent): void {
+  /** What was last done with the clipboard, for screen readers. */
+  protected readonly announcement = signal('');
+
+  protected readonly clipboard = new DiagramClipboard({
+    document: inject(DOCUMENT),
+    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    // A walkthrough locks the document.
+    locked: () => this.store.locked(),
+    busy: () => this.drag() !== undefined,
+    copy: () => copyText(this.store.model(), this.selection.ids()),
+    cut: ({ ids }) => {
+      this.store.apply((model) => cutSequenceElements(model, ids));
+      this.selection.clear();
+    },
+    paste: (text) => pasteText(this.store, text, this.selection.ids()),
+    duplicate: () => duplicate(this.store, this.selection.ids()),
+    show: ({ ids, area }) => {
+      this.selection.set(ids);
+      this.canvas().revealWhenDrawn(area, true);
+    },
+    // The same words again are only read after a change of the text.
+    announce: (message) =>
+      this.announcement.update((last) => (last === message ? `${message}\u00a0` : message)),
+  });
+
+  protected onKey(event: KeyboardEvent): void {
+    this.startRename(event);
+    this.clipboard.onDuplicate(event, DUPLICATE);
+  }
+
+  private startRename(event: KeyboardEvent): void {
     const shortcut = shortcutOf(event, [RENAME]);
     if (!shortcut || !mayRun(event, shortcut, this.document) || this.walkthrough.active()) return;
     const [id, ...more] = this.selection.ids();
@@ -397,6 +441,9 @@ export class SequenceCanvas {
       fragmentsOf(diagram)
         .filter(({ elementId }) => elementId === id)
         .map(({ fragment }) => fragment.label ?? '')[0] ??
+      refsIn(diagram.messages)
+        .filter((ref) => ref.id === id)
+        .map(({ ref }) => ref)[0] ??
       messagesIn(diagram.messages)
         .filter((message) => message.id === id)
         .map(({ text }) => text ?? '')[0]

@@ -77,12 +77,17 @@ describe('the check of the examples', () => {
 describe('the guide', () => {
   const readme = readFileSync(join(repo, 'docs/guide/README.md'), 'utf8');
 
-  it('has a page for each diagram, the command line, the keys and accessibility', () => {
+  it('has a page for each kind of diagram, the command line, the keys and accessibility', () => {
     expect(guidePages(readme).map(({ link }) => link)).toEqual(
       expect.arrayContaining(
-        ['class-diagrams', 'sequence-diagrams', 'command-line', 'shortcuts', 'accessibility'].map(
-          (page) => `/guide/${page}/`,
-        ),
+        [
+          'class-diagrams',
+          'sequence-diagrams',
+          'er-diagrams',
+          'command-line',
+          'shortcuts',
+          'accessibility',
+        ].map((page) => `/guide/${page}/`),
       ),
     );
   });

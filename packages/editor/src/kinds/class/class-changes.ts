@@ -1,3 +1,4 @@
+import { overlaps, placesBeside } from '@gravionlabs/cartouche-format';
 // What the gestures on the canvas do to a class diagram; each is one call of `DocumentStore.apply`.
 import type { Direction, Point, Rect, Spacing } from '@gravionlabs/cartouche-format';
 import {
@@ -6,6 +7,7 @@ import {
   addMethod,
   addPackage,
   addRelation,
+  addValue,
   type Attribute,
   changeAttribute,
   changeClass,
@@ -148,9 +150,6 @@ export function addNewClass(diagram: ClassDiagram): { diagram: ClassDiagram; id?
   return { diagram: next, id: next.classes.at(-1)?.id };
 }
 
-/** The room left between a class and one added beside it. */
-const BESIDE_GAP = 40;
-
 /**
  * A new class beside another one and in its package: to the right, else below, left or above,
  * where it covers nothing and its package does not grow over anything else. A package with a given
@@ -205,32 +204,6 @@ export function addClassBeside(
     });
   }
   return { diagram: next, id };
-}
-
-/**
- * The first free place to the right of a rectangle, below it, left of it and above it, each past
- * whatever is in the way there.
- */
-function placesBeside(
-  from: Rect,
-  { width, height }: Rect,
-  others: readonly Rect[],
-): readonly Rect[] {
-  const slide = (start: Point, past: (other: Rect) => Partial<Point>): Rect => {
-    let rect = { ...start, width, height };
-    for (;;) {
-      const other = others.find((candidate) => overlaps(rect, candidate));
-      if (!other) return rect;
-      rect = { ...rect, ...past(other) };
-    }
-  };
-  const { x, y } = from;
-  return [
-    slide({ x: x + from.width + BESIDE_GAP, y }, (o) => ({ x: o.x + o.width + BESIDE_GAP })),
-    slide({ x, y: y + from.height + BESIDE_GAP }, (o) => ({ y: o.y + o.height + BESIDE_GAP })),
-    slide({ x: x - BESIDE_GAP - width, y }, (o) => ({ x: o.x - BESIDE_GAP - width })),
-    slide({ x, y: y - BESIDE_GAP - height }, (o) => ({ y: o.y - BESIDE_GAP - height })),
-  ];
 }
 
 /**
@@ -298,9 +271,6 @@ function pinned(diagram: ClassDiagram, elements: ReadonlyMap<string, Rect>): Cla
   }
   return next;
 }
-
-const overlaps = (a: Rect, b: Rect): boolean =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 const contains = ({ x, y, width, height }: Rect, point: Point): boolean =>
   point.x >= x && point.x <= x + width && point.y >= y && point.y <= y + height;
@@ -387,6 +357,59 @@ export function changeLine(diagram: ClassDiagram, line: CardLine, text: string):
     case 'notes': {
       const notes = c.notes!.map((note, i) => (i === index ? trimmed : note));
       return { diagram: changeClass(diagram, classId, { notes }) };
+    }
+  }
+}
+
+/** A changed model and the part the line went to, or why the typed line cannot be read. */
+export type AddedLine =
+  | { readonly diagram: ClassDiagram; readonly part: CardLine['part']; readonly name: string }
+  | { readonly error: string };
+
+/**
+ * A new line at the end of a part of a class. In a part for members the line says which list it
+ * goes to; an empty one adds nothing.
+ */
+export function addLine(
+  diagram: ClassDiagram,
+  classId: string,
+  part: CardLine['part'],
+  text: string,
+): AddedLine {
+  const trimmed = text.trim();
+  if (!trimmed) return { diagram, part, name: '' };
+  switch (part) {
+    case 'attributes':
+    case 'methods': {
+      const read = parseMemberLine(trimmed);
+      if ('error' in read) return read;
+      return 'method' in read
+        ? {
+            diagram: addMethod(diagram, classId, read.method),
+            part: 'methods',
+            name: read.method.name,
+          }
+        : {
+            diagram: addAttribute(diagram, classId, read.attribute),
+            part: 'attributes',
+            name: read.attribute.name,
+          };
+    }
+    case 'stereotype':
+      return {
+        diagram: changeClass(diagram, classId, { stereotype: trimmed }),
+        part,
+        name: trimmed,
+      };
+    case 'values':
+      return { diagram: addValue(diagram, classId, trimmed), part, name: trimmed };
+    case 'notes': {
+      const notes = diagram.classes.find((c) => c.id === classId)?.notes ?? [];
+      return {
+        diagram: changeClass(diagram, classId, { notes: [...notes, trimmed] }),
+        part,
+        name: '',
+      };
     }
   }
 }

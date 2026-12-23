@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { HERO_PICTURE, heroPictures } from '../src/lib/hero';
 
@@ -18,11 +18,12 @@ describe('the start page', () => {
     expect(values('text').slice(-2)).toEqual(['Try the editor', 'Read the guide']);
   });
 
-  it('has eight feature cards of at most two sentences', () => {
+  it('has nine feature cards of at most two sentences', () => {
     expect(values('title')).toEqual([
       'Editor in the browser',
       'Class diagrams',
       'Sequence diagrams',
+      'Entity-relationship diagrams',
       'Plain files',
       'Checks and pictures',
       'VS Code',
@@ -43,7 +44,12 @@ describe('the picture of the hero', () => {
       ['/cartouche/images/guide/hero-light.png', 'dark:sl-hidden'],
       ['/cartouche/images/guide/hero-dark.png', 'light:sl-hidden'],
     ]);
-    expect(HERO_PICTURE.alt).not.toBe('');
+    expect(HERO_PICTURE.alt).toContain('class diagram');
+    expect(HERO_PICTURE.alt).toContain('YAML');
+  });
+
+  it('has the same alternative text in the README', () => {
+    expect(read('README.md')).toContain(`alt="${HERO_PICTURE.alt}"`);
   });
 
   it.each(['light', 'dark'])('has the size the page gives it: %s', (theme) => {
@@ -53,6 +59,11 @@ describe('the picture of the hero', () => {
       HERO_PICTURE.width,
       HERO_PICTURE.height,
     ]);
+  });
+
+  it.each(['light', 'dark'])('is at most 700 KB: %s', (theme) => {
+    const { size } = statSync(`${repo}docs/images/guide/hero-${theme}.png`);
+    expect(size).toBeLessThanOrEqual(700_000);
   });
 
   it('is the first picture of the README', () => {

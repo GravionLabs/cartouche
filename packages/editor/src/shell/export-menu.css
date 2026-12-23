@@ -31,10 +31,18 @@ ul {
   list-style: none;
 }
 
-li {
+li,
+.selection {
   display: flex;
   align-items: center;
   gap: var(--h-space-2);
+}
+
+.selection {
+  min-height: 24px;
+  padding-inline-start: var(--h-space-2);
+  border-bottom: 1px solid var(--h-content-border-color);
+  cursor: pointer;
 }
 
 .what {

@@ -2,7 +2,16 @@
 // unchanged; when nothing changes, e.g. for an unknown id, it returns the diagram it got. An added
 // element is the last of its list.
 
-import { type Point, roundPoint } from '@gravionlabs/cartouche-format';
+import {
+  alignedPlaces,
+  type Alignment,
+  type Axis,
+  distributedPlaces,
+  type Point,
+  type Rect,
+  roundPoint,
+} from '@gravionlabs/cartouche-format';
+import { layoutClassDiagram, PACKAGE_HEAD, PACKAGE_PADDING } from './layout';
 import type { Attribute, Class, ClassDiagram, Method, Package, Relation } from './model';
 
 /** Fields to set; a field set to `undefined` is removed, unless the element needs it. */
@@ -65,6 +74,31 @@ export function removeClass(diagram: ClassDiagram, id: string): ClassDiagram {
 
 export function moveClass(diagram: ClassDiagram, id: string, position: Point): ClassDiagram {
   return changeClass(diagram, id, { position });
+}
+
+/**
+ * Brings two or more classes to the left, right, top or bottom edge of the outermost of them, or to
+ * the middle between these edges. Ids of other elements are ignored. What lies on each other
+ * afterwards stays so.
+ */
+export function alignClasses(
+  diagram: ClassDiagram,
+  ids: readonly string[],
+  alignment: Alignment,
+): ClassDiagram {
+  return arrange(diagram, ids, 2, (rects) => alignedPlaces(rects, alignment));
+}
+
+/**
+ * Spreads three or more classes between the outermost edges, with the same gap from one to the next
+ * and in the order of their middles. Without room for all, the gap is negative and they overlap.
+ */
+export function distributeClasses(
+  diagram: ClassDiagram,
+  ids: readonly string[],
+  axis: Axis,
+): ClassDiagram {
+  return arrange(diagram, ids, 3, (rects) => distributedPlaces(rects, axis));
 }
 
 /** `undefined` takes the class out of its package; an unknown package changes nothing. */
@@ -193,6 +227,76 @@ export function changeRelation(
 export function removeRelation(diagram: ClassDiagram, id: string): ClassDiagram {
   const relations = diagram.relations.filter((r) => r.id !== id);
   return relations.length === diagram.relations.length ? diagram : { ...diagram, relations };
+}
+
+/**
+ * Moves the classes among `ids`, if there are at least `least`, to where `place` puts them. No class
+ * changes its package. The automatic layout would arrange the rest anew around what has a position,
+ * so a move also stores where every other class and every empty package is. A package with a given
+ * position or size grows to hold the classes moved out of it.
+ */
+function arrange(
+  diagram: ClassDiagram,
+  ids: readonly string[],
+  least: number,
+  place: (rects: readonly Rect[]) => readonly Point[],
+): ClassDiagram {
+  const selected = diagram.classes.filter((c) => ids.includes(c.id));
+  if (selected.length < least) return diagram;
+  const { elements } = layoutClassDiagram(diagram);
+  const rects = selected.map((c) => elements.get(c.id)!);
+  const targets = new Map(
+    place(rects).map((point, i) => [selected[i]!.id, roundPoint(point)] as const),
+  );
+  const moved = selected.filter((c, i) => {
+    const { x, y } = targets.get(c.id)!;
+    return x !== rects[i]!.x || y !== rects[i]!.y;
+  });
+  if (moved.length === 0) return diagram;
+
+  let next = diagram;
+  for (const c of diagram.classes) {
+    const { x, y } = targets.get(c.id) ?? elements.get(c.id)!;
+    if (targets.has(c.id) || !c.position) next = moveClass(next, c.id, { x, y });
+  }
+  for (const p of diagram.packages) {
+    const box = elements.get(p.id)!;
+    if (!diagram.classes.some((c) => c.package === p.id)) {
+      if (!p.position) next = changePackage(next, p.id, { position: { x: box.x, y: box.y } });
+      continue;
+    }
+    // Without either, the package follows its classes by itself.
+    if (!p.position && !p.size) continue;
+    const grown = moved
+      .filter((c) => c.package === p.id)
+      .reduce(
+        (held, c) =>
+          holding(held, elements.get(c.id)!, {
+            ...elements.get(c.id)!,
+            ...targets.get(c.id)!,
+          }),
+        box,
+      );
+    if (grown === box) continue;
+    next = changePackage(next, p.id, {
+      position: { x: grown.x, y: grown.y },
+      ...(p.size ? { size: { width: grown.width, height: grown.height } } : {}),
+    });
+  }
+  return next;
+}
+
+/** The box of a package, grown on the sides a class moved out of; the same object if on none. */
+function holding(box: Rect, before: Rect, after: Rect): Rect {
+  const right = box.x + box.width;
+  const bottom = box.y + box.height;
+  const x = after.x < box.x ? after.x - PACKAGE_PADDING : box.x;
+  const y = after.y < before.y && after.y < box.y + PACKAGE_HEAD ? after.y - PACKAGE_HEAD : box.y;
+  const far = after.x + after.width > right ? after.x + after.width + PACKAGE_PADDING : right;
+  const low = after.y + after.height > bottom ? after.y + after.height + PACKAGE_PADDING : bottom;
+  return x === box.x && y === box.y && far === right && low === bottom
+    ? box
+    : { x, y, width: far - x, height: low - y };
 }
 
 /** Without these an element cannot be read again. */

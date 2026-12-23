@@ -6,6 +6,7 @@ import {
   type SequenceDiagram,
   type SequenceItem,
   isFragment,
+  isRef,
 } from './model';
 
 /**
@@ -46,6 +47,10 @@ function itemEntry(item: SequenceItem): object {
       messages: item.messages.map(itemEntry),
       else: item.else?.map(branchEntry),
     });
+  }
+  if (isRef(item)) {
+    const { id, ref, over, file } = item;
+    return omitUnset({ id, ref, over, file });
   }
   const { id, from, to, text, kind, activate } = item;
   return omitUnset({ id, from, to, text, kind, activate: activate || undefined });

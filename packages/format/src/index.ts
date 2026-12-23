@@ -1,3 +1,12 @@
+export {
+  alignedPlaces,
+  distributedPlaces,
+  overlaps,
+  PASTE_GAP,
+  placesBeside,
+  placesFor,
+  unionRects,
+} from './arrange';
 export { hasYamlComments } from './comments';
 export { NODE_COLORS, isNodeColor, type NodeColor } from './color';
 export {
@@ -6,6 +15,8 @@ export {
   SPACING_GAPS,
   isHorizontal,
   isReversed,
+  type Alignment,
+  type Axis,
   type Direction,
   type Spacing,
 } from './direction';

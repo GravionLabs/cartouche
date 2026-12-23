@@ -1,0 +1,215 @@
+@for (id of key(); track id) {
+  @let now = shown();
+  @switch (now.type) {
+    @case ('entity') {
+      @let e = now.element;
+      <cx-inspector-frame
+        [icon]="icons.entity"
+        kind="Entity"
+        [name]="e.name"
+        closable
+        deleteLabel="Delete entity"
+        (closed)="close()"
+        (deleted)="remove()"
+      >
+        <cx-inspector-section title="Details">
+          <label class="field">
+            <span>Name</span>
+            <input #name name="name" [value]="e.name" (change)="setName(e.id, name)" />
+          </label>
+          <label class="field">
+            <span>Description</span>
+            <textarea
+              #description
+              name="description"
+              rows="3"
+              [value]="e.description ?? ''"
+              (change)="setEntity(e.id, { description: description.value.trim() })"
+            ></textarea>
+          </label>
+          <div class="field">
+            <span>Color</span>
+            <cx-color-swatches [value]="e.color" (chosen)="setEntity(e.id, { color: $event })" />
+          </div>
+        </cx-inspector-section>
+
+        <cx-inspector-section title="Attributes" [count]="e.attributes.length">
+          <!-- Tracked by place: a changed attribute keeps its fields, and with them the focus. -->
+          @for (attribute of e.attributes; track $index; let i = $index; let last = $last) {
+            <div class="attribute" role="group" [attr.aria-label]="'Attribute ' + attribute.name">
+              <div class="pair">
+                <input
+                  #attributeName
+                  name="attribute-name"
+                  aria-label="Name"
+                  placeholder="name"
+                  spellcheck="false"
+                  [value]="attribute.name"
+                  (change)="setAttributeName(e.id, i, attributeName)"
+                />
+                <input
+                  #type
+                  name="attribute-type"
+                  aria-label="Type"
+                  placeholder="type"
+                  spellcheck="false"
+                  [value]="attribute.type"
+                  (change)="setAttribute(e.id, i, { type: type.value.trim() })"
+                />
+              </div>
+              <div class="flags">
+                @for (option of flags; track option.flag) {
+                  <label class="check">
+                    <input
+                      #box
+                      type="checkbox"
+                      [name]="option.flag"
+                      [checked]="attribute[option.flag] ?? false"
+                      (change)="setFlag(e.id, i, option.flag, box.checked)"
+                    />
+                    {{ option.text }}
+                  </label>
+                }
+              </div>
+              <div class="actions">
+                <button
+                  type="button"
+                  class="icon-button"
+                  [attr.aria-label]="'Move ' + attribute.name + ' up'"
+                  [disabled]="i === 0"
+                  (click)="moveAttribute(e.id, i, i - 1)"
+                >
+                  <cx-icon name="directionUp" />
+                </button>
+                <button
+                  type="button"
+                  class="icon-button"
+                  [attr.aria-label]="'Move ' + attribute.name + ' down'"
+                  [disabled]="last"
+                  (click)="moveAttribute(e.id, i, i + 1)"
+                >
+                  <cx-icon name="directionDown" />
+                </button>
+                <button
+                  type="button"
+                  class="icon-button"
+                  [attr.aria-label]="'Remove ' + attribute.name"
+                  (click)="removeAttribute(e.id, i)"
+                >
+                  <cx-icon name="close" />
+                </button>
+              </div>
+            </div>
+          }
+          <div>
+            <input
+              #adding
+              name="new-attribute"
+              aria-label="Add an attribute"
+              placeholder="name: type key, then Enter"
+              spellcheck="false"
+              [attr.aria-invalid]="error() !== undefined || null"
+              [attr.aria-describedby]="error() !== undefined ? 'cx-er-attribute-error' : null"
+              (input)="error.set(undefined)"
+              (keydown.enter)="addAttribute(e.id, adding)"
+            />
+            @if (error(); as message) {
+              <p #explanation class="error" id="cx-er-attribute-error" role="alert">
+                {{ message }}
+              </p>
+            }
+          </div>
+        </cx-inspector-section>
+      </cx-inspector-frame>
+    }
+    @case ('relationship') {
+      @let r = now.element;
+      <cx-inspector-frame
+        [icon]="icons.relationship"
+        kind="Relationship"
+        [name]="r.label || nameOf(r.from) + ' → ' + nameOf(r.to)"
+        closable
+        deleteLabel="Delete relationship"
+        (closed)="close()"
+        (deleted)="remove()"
+      >
+        <cx-inspector-section title="Details">
+          <div class="pair">
+            @for (end of ends; track end) {
+              <label class="field">
+                <span>{{ end === 'from' ? 'From' : 'To' }}</span>
+                <select #entity [name]="end" (change)="setEnd(r.id, end, entity.value)">
+                  @for (e of diagram().entities; track e.id) {
+                    <option [value]="e.id" [selected]="r[end] === e.id">{{ e.name }}</option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
+          @for (end of ends; track end) {
+            <label class="field">
+              <span>How many of {{ nameOf(r[end]) }}</span>
+              <span class="cardinality">
+                <select
+                  #cardinality
+                  [name]="'cardinality-' + end"
+                  (change)="setCardinality(r, end, cardinality.value)"
+                >
+                  @for (option of cardinalities; track option) {
+                    <option [value]="option" [selected]="r.cardinality[end] === option">
+                      {{ cardinalityTexts[option] }}
+                    </option>
+                  }
+                </select>
+                <svg
+                  class="sign"
+                  viewBox="0 0 24 14"
+                  width="36"
+                  height="21"
+                  aria-hidden="true"
+                  [attr.data-sign]="r.cardinality[end]"
+                >
+                  <path d="M0 7 L24 7" />
+                  <path [attr.d]="sign(r.cardinality[end])" />
+                </svg>
+              </span>
+            </label>
+          }
+          <label class="check">
+            <input
+              #identifying
+              type="checkbox"
+              name="identifying"
+              [checked]="r.identifying ?? false"
+              (change)="setRelationship(r.id, { identifying: identifying.checked })"
+            />
+            Identifying
+          </label>
+          <label class="field">
+            <span>Label</span>
+            <input
+              #label
+              name="label"
+              [value]="r.label ?? ''"
+              (change)="setRelationship(r.id, { label: label.value.trim() })"
+            />
+          </label>
+        </cx-inspector-section>
+      </cx-inspector-frame>
+    }
+    @case ('several') {
+      <cx-inspector-frame
+        [icon]="icons.several"
+        kind="Selection"
+        [name]="now.count + ' elements'"
+        closable
+        deleteLabel="Delete selection"
+        (closed)="close()"
+        (deleted)="remove()"
+      />
+    }
+    @case ('diagram') {
+      <cx-inspector-frame [icon]="icons.diagram" kind="Diagram" [name]="now.name" />
+    }
+  }
+}

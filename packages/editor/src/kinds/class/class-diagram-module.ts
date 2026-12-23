@@ -1,8 +1,10 @@
 import { computed, inject } from '@angular/core';
 import {
+  alignClasses,
   type ClassDiagram,
   classDiagramKind,
   clearPositions,
+  distributeClasses,
   layoutClassDiagram,
 } from '@gravionlabs/cartouche-uml';
 import { CanvasControls } from '../../canvas/canvas-controls';
@@ -43,7 +45,22 @@ export const classDiagramModule: DiagramEditorModule<ClassDiagram> = {
   },
   layout: () => {
     const store = inject<DocumentStore<ClassDiagram>>(DocumentStore);
+    const selection = inject(Selection);
+    /** How many classes are selected; none while the document is locked. */
+    const selected = computed(() => {
+      if (store.locked()) return 0;
+      const ids = new Set(selection.ids());
+      return store.model().classes.filter((c) => ids.has(c.id)).length;
+    });
     return {
+      arrange: {
+        canAlign: computed(() => selected() >= 2),
+        canDistribute: computed(() => selected() >= 3),
+        align: (alignment) =>
+          store.apply((model) => alignClasses(model, selection.ids(), alignment)),
+        distribute: (axis) =>
+          store.apply((model) => distributeClasses(model, selection.ids(), axis)),
+      },
       direction: computed(() => store.model().direction ?? 'top-bottom'),
       spacing: computed(() => store.model().spacing ?? 'normal'),
       arranged: computed(() => isArranged(store.model())),

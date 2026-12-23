@@ -1,0 +1,136 @@
+kind: er-diagram
+version: 1
+name: Blog
+description: Authors write posts, which are tagged and commented on.
+entities:
+  - id: author
+    name: Author
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: email
+        type: text
+        unique: true
+      - name: display_name
+        type: text
+    color: blue
+  - id: profile
+    name: Profile
+    attributes:
+      - name: author_id
+        type: uuid
+        key: true
+        foreign: true
+      - name: bio
+        type: text
+        optional: true
+      - name: website
+        type: text
+        optional: true
+    color: blue
+  - id: post
+    name: Post
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: author_id
+        type: uuid
+        foreign: true
+      - name: slug
+        type: text
+        unique: true
+      - name: title
+        type: text
+      - name: body
+        type: text
+      - name: published_at
+        type: timestamp
+        optional: true
+    color: orange
+  - id: comment
+    name: Comment
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: post_id
+        type: uuid
+        foreign: true
+      - name: reply_to_id
+        type: uuid
+        foreign: true
+        optional: true
+      - name: name
+        type: text
+      - name: body
+        type: text
+  - id: tag
+    name: Tag
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: name
+        type: text
+        unique: true
+    color: green
+  - id: post-tag
+    name: PostTag
+    attributes:
+      - name: post_id
+        type: uuid
+        key: true
+        foreign: true
+      - name: tag_id
+        type: uuid
+        key: true
+        foreign: true
+    color: green
+relationships:
+  - id: author-profile
+    from: author
+    to: profile
+    label: describes
+    identifying: true
+    cardinality:
+      from: one
+      to: zero-or-one
+  - id: author-posts
+    from: author
+    to: post
+    label: writes
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: post-comments
+    from: post
+    to: comment
+    label: receives
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: comment-replies
+    from: comment
+    to: comment
+    label: answers
+    cardinality:
+      from: zero-or-one
+      to: zero-or-many
+  - id: post-tags
+    from: post
+    to: post-tag
+    label: is tagged
+    identifying: true
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: tag-posts
+    from: tag
+    to: post-tag
+    label: marks
+    identifying: true
+    cardinality:
+      from: one
+      to: zero-or-many
