@@ -1,0 +1,12 @@
+// Budgets in milliseconds: docs/specs/performance-budgets.md, which says how to set one.
+
+import { benchmark } from '@gravionlabs/cartouche-drawing/testing/benchmark';
+import { largeStateDiagram } from '../testing/large';
+import { stateDiagramKind } from './kind';
+
+benchmark(stateDiagramKind, '200 states', largeStateDiagram(200), {
+  parse: 240,
+  serialize: 90,
+  layout: 160,
+  svg: 260,
+});

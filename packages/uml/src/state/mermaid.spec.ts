@@ -124,7 +124,7 @@ describe('renderStateDiagramMermaid', () => {
     const written = renderStateDiagramMermaid(sample);
     expect(written).toBe(`stateDiagram-v2
   accTitle: Order
-  accDescr: 3 states and 5 transitions.
+  accDescr: 3 states and 5 transitions. In Open#58; the initial state, Unpaid and Paid.
   direction LR
   state "Open" as s1 {
     state "Unpaid" as s3

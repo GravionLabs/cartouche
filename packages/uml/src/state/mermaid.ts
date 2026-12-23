@@ -4,6 +4,7 @@ import type { Direction } from '@gravionlabs/cartouche-format';
 import { describeStateDiagram } from './describe';
 import { stateTexts, transitionLabel } from './labels';
 import type { State, StateDiagram } from './model';
+import { nestingOf } from './nesting';
 
 const DIRECTIONS: Record<Direction, string> = {
   'top-bottom': 'TB',
@@ -114,28 +115,20 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
 function parentsShown(
   states: readonly State[],
   byId: ReadonlyMap<string, State>,
-): Map<string, string | undefined> {
-  const holder = (state: State) => {
-    const parent = state.parent === undefined ? undefined : byId.get(state.parent);
-    return parent?.type === 'state' ? parent : undefined;
-  };
-  return new Map(
-    states.map((state) => {
-      const seen = new Set<State>();
-      let next = holder(state);
-      while (next && next !== state && !seen.has(next)) {
-        seen.add(next);
-        next = holder(next);
-      }
-      return [state.id, next === state ? undefined : holder(state)?.id];
-    }),
-  );
+): ReadonlyMap<string, string> {
+  return nestingOf(
+    states.map((state) =>
+      state.parent !== undefined && byId.get(state.parent)?.type !== 'state'
+        ? { ...state, parent: undefined }
+        : state,
+    ),
+  ).parentOf;
 }
 
 function whyNotShown(
   from: State | undefined,
   to: State | undefined,
-  parents: ReadonlyMap<string, string | undefined>,
+  parents: ReadonlyMap<string, string>,
 ): string | undefined {
   if (!from || !to) return 'a state it names does not exist';
   if (from.type === 'final') return 'it starts at a final state';

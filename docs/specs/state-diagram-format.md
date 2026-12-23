@@ -1,6 +1,6 @@
 # Format of state diagrams, version 1
 
-No program opens such a diagram yet: layout and drawing are still to come.
+No program opens such a diagram yet. Validation, the layout and the SVG are in `packages/uml/src/state/`.
 
 A state diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows the states of an object and the transitions between them ([ADR 0009](../adr/0009-state-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [state-diagram.schema.json](state-diagram.schema.json) describes the same fields for editors.
 
@@ -173,7 +173,7 @@ The text is a `stateDiagram-v2`:
 - `direction` is written for the diagram.
 - A transition has the label `trigger [guard] / action`, with the parts that are set. It is written in the block that both of its states lie in.
 - The `description` and then `entry / …`, `do / …` and `exit / …` are lines of the state. Mermaid allows no such lines on a state with others inside, so there they are a note next to it.
-- The name of the diagram is its `accTitle`; the description and a sentence on what is drawn are its `accDescr`.
+- The name of the diagram is its `accTitle`; the description and the sentences on what is drawn are its `accDescr`.
 
 Mermaid cannot show the following. Each is written as a comment (`%%`) that names it:
 

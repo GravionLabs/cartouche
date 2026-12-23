@@ -24,7 +24,9 @@ const sample: StateDiagram = {
 describe('renderStateDiagramMarkdown', () => {
   it('writes a page with the picture, the states and the transitions', () => {
     const page = renderStateDiagramMarkdown(sample, options);
-    expect(page).toMatch(/^# Order\n\n!\[Order: 2 states and 2 transitions\.\]\(orders\.svg\)\n/);
+    expect(page).toMatch(
+      /^# Order\n\n!\[Order: 2 states and 2 transitions\. In Open: Unpaid\.\]\(orders\.svg\)\n/,
+    );
     expect(page).toContain('| State | Lies in | Entry | Do | Exit | Description |');
     expect(page).toContain('| (initial) |  |  |  |  |  |');
     expect(page).toContain('| Open |  | reserve |  | release |  |');

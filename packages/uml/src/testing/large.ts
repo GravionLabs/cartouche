@@ -10,6 +10,13 @@ import {
   type RelationKind,
 } from '../class/model';
 import {
+  STATE_DIAGRAM_KIND,
+  STATE_DIAGRAM_VERSION,
+  type State,
+  type StateDiagram,
+  type Transition,
+} from '../state/model';
+import {
   MESSAGE_KINDS,
   PARTICIPANT_KINDS,
   SEQUENCE_DIAGRAM_KIND,
@@ -176,5 +183,44 @@ export function largeSequenceDiagram(count: number, seed = 1): SequenceDiagram {
     participants,
     messages,
     notes,
+  };
+}
+
+/**
+ * A state diagram of `count` states: every 20th holds the next nine, of which the first holds three
+ * of the others. There are 1.3 transitions per state, between any two, one in 20 of them to itself,
+ * and every other one with a label. There are no positions.
+ */
+export function largeStateDiagram(count: number, seed = 1): StateDiagram {
+  const random = seededRandom(seed);
+
+  const states: State[] = Array.from({ length: count }, (_, i) => {
+    const at = i % 20;
+    const parent = at >= 1 && at <= 9 ? i - at + (at >= 2 && at <= 4 ? 1 : 0) : undefined;
+    return {
+      id: `state-${i + 1}`,
+      type: 'state',
+      name: `State${i + 1}`,
+      ...(parent === undefined ? {} : { parent: `state-${parent + 1}` }),
+      ...(i % 3 === 0 ? { entry: `prepare ${i + 1}`, exit: 'clean up' } : {}),
+    };
+  });
+  const transitions: Transition[] = Array.from({ length: Math.round(count * 1.3) }, (_, i) => {
+    const from = i < count ? i : random(count);
+    const to = i % 20 === 5 ? from : random(count);
+    return {
+      id: `transition-${i + 1}`,
+      from: `state-${from + 1}`,
+      to: `state-${to + 1}`,
+      ...(i % 2 === 0 ? { trigger: `event ${i + 1}`, guard: 'ready' } : {}),
+    };
+  });
+
+  return {
+    kind: STATE_DIAGRAM_KIND,
+    version: STATE_DIAGRAM_VERSION,
+    name: `Large state diagram (${count} states)`,
+    states,
+    transitions,
   };
 }

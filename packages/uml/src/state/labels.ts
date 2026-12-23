@@ -1,15 +1,11 @@
-// The texts of states and transitions that both exporters write.
+// The texts of states and transitions that the drawing and the exporters write.
 
 import type { State, Transition } from './model';
+import { activityTexts } from './size';
 
 /** The description and then the activities, each as `entry / …`, `do / …` and `exit / …`. */
 export function stateTexts(state: State): string[] {
-  return [
-    state.description,
-    state.entry && `entry / ${state.entry}`,
-    state.do && `do / ${state.do}`,
-    state.exit && `exit / ${state.exit}`,
-  ].filter((value): value is string => Boolean(value));
+  return [...(state.description ? [state.description] : []), ...activityTexts(state)];
 }
 
 /** `trigger [guard] / action` with the parts that are set, each written by `write`. */
@@ -21,3 +17,7 @@ export function transitionLabel(
     .filter(Boolean)
     .join(' ');
 }
+
+/** `trigger [guard] / action`, with the parts that are set; empty without any. */
+export const transitionText = (transition: Transition): string =>
+  transitionLabel(transition, (value) => value);

@@ -1,0 +1,37 @@
+kind: state-diagram
+version: 1
+name: Order, placed by the layout
+states:
+  - id: start
+    type: initial
+  - id: open
+    name: Open
+    entry: reserve stock
+    exit: release stock
+  - id: unpaid
+    name: Unpaid
+    parent: open
+    do: wait for payment
+  - id: paid
+    name: Paid
+    parent: open
+  - id: end
+    type: final
+transitions:
+  - id: create
+    from: start
+    to: unpaid
+  - id: remind
+    from: unpaid
+    to: unpaid
+    trigger: after 7 days
+    action: send reminder
+  - id: pay
+    from: unpaid
+    to: paid
+    trigger: payment received
+    guard: amount is complete
+  - id: cancel
+    from: open
+    to: end
+    trigger: cancel
