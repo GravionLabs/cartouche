@@ -168,6 +168,8 @@ export {
   type WalkStep,
 } from './sequence/walkthrough';
 export { stateDiagramKind } from './state/kind';
+export { copyStateElements, pasteStateElements } from './state/clipboard';
+export { coversStates } from './state/overlaps';
 export { renderStateDiagramMarkdown } from './state/markdown';
 export { renderStateDiagramMermaid } from './state/mermaid';
 export { ancestorsOf as stateAncestorsOf, type Nesting, nestingOf } from './state/nesting';

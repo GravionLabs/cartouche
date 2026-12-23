@@ -31,8 +31,11 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 ## Drawing a state diagram
 
+It is drawn with the keyboard like a class diagram, and each step is announced to screen readers.
+
+- `N` adds a state beside the selected one (to the right, or where there is room), in the same parent, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the state again.
 - `C` starts a transition from the selected state. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change.
-- `F2` renames the selected state; `Shift+Enter` breaks the line. States, starts and ends are added with the buttons in the bottom toolbar.
+- `Home` and `End` select the first and the last element, `Tab` reaches the states with others inside. The first state of an empty diagram, starts and ends are added with buttons, which `Tab` reaches; activities and the texts of a transition are typed in the source panel.
 
 ## Moving with the keyboard
 
@@ -96,8 +99,13 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 | `Ctrl+X` | Cut the selected messages, fragments and participants | Outside fields | Sequence |
 | `Ctrl+V` | Paste messages, fragments and participants | Outside fields | Sequence |
 | `Ctrl+D` | Duplicate the selected messages, fragments and participants | Outside fields | Sequence |
+| `N` | Add a state beside the selected one | Outside fields | State |
 | `C` | Draw a transition from the selected state | Outside fields | State |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a transition | Outside fields | State |
+| `Ctrl+C` | Copy the selected states | Outside fields | State |
+| `Ctrl+X` | Cut the selected states | Outside fields | State |
+| `Ctrl+V` | Paste states | Outside fields | State |
+| `Ctrl+D` | Duplicate the selected states | Outside fields | State |
 
 ## View
 

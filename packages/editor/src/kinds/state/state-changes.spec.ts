@@ -1,10 +1,12 @@
 import { layoutStateDiagram, parseStateDiagram } from '@gravionlabs/cartouche-uml';
 import {
   addNewState,
+  addStateBeside,
   alignStates,
+  arrangeable,
+  distributeStates,
   isArranged,
   moveElements,
-  placeable,
   setDirection,
   setSpacing,
 } from './state-changes';
@@ -45,12 +47,38 @@ describe('changes of a state diagram', () => {
     expect(next.states.find((s) => s.id === id)!.name).toBe('State2');
   });
 
-  it('aligns only states that have a position of their own', () => {
-    expect(placeable(diagram, ['outer', 'a', 'b'])).toEqual(['a', 'b']);
-    const next = alignStates(diagram, ['a', 'b'], 'left');
+  it('aligns and distributes states of the same parent only', () => {
+    expect(arrangeable(diagram, ['outer', 'b'])).toEqual(['outer', 'b']);
+    // What lies in a selected state moves with it.
+    expect(arrangeable(diagram, ['outer', 'inner', 'a'])).toEqual(['outer']);
+    expect(arrangeable(diagram, ['a', 'b'])).toEqual([]);
+    expect(alignStates(diagram, ['a', 'b'], 'left')).toBe(diagram);
+    expect(distributeStates(diagram, ['outer', 'b'], 'across')).toBe(diagram);
+  });
+
+  it('aligns a state with others inside, which move with it', () => {
+    const next = alignStates(diagram, ['outer', 'b'], 'left');
+
     const at = layoutStateDiagram(next).elements;
-    expect(at.get('a')!.x).toBe(at.get('b')!.x);
-    expect(alignStates(diagram, ['outer', 'a'], 'left')).toBe(diagram);
+    expect(at.get('outer')!.x).toBe(at.get('b')!.x);
+    const before = layoutStateDiagram(diagram).elements;
+    expect(at.get('a')!.x - at.get('outer')!.x).toBe(before.get('a')!.x - before.get('outer')!.x);
+  });
+
+  it('adds a state beside another in the same parent, over nothing', () => {
+    const { diagram: next, id } = addStateBeside(diagram, 'a');
+
+    const added = next.states.find((s) => s.id === id)!;
+    expect(added).toMatchObject({ name: 'State2', parent: 'inner' });
+    const at = layoutStateDiagram(next).elements;
+    const [outer, other] = [at.get('outer')!, at.get('b')!];
+    expect(
+      outer.x + outer.width <= other.x ||
+        outer.x >= other.x + other.width ||
+        outer.y + outer.height <= other.y ||
+        outer.y >= other.y + other.height,
+    ).toBe(true);
+    expect(at.get('b')).toEqual(layoutStateDiagram(diagram).elements.get('b'));
   });
 
   it('takes a choice that holds already as no change', () => {
