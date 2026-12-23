@@ -158,6 +158,45 @@ describe('layoutActivityDiagram', () => {
     expect(new Set(ys).size).toBe(4);
   });
 
+  /** The ids from the top down; each has to have a height of its own. */
+  const downwards = (ids: readonly string[], diagram: ActivityDiagram) => {
+    const { elements } = layoutActivityDiagram(diagram);
+    expect(new Set(ids.map((id) => elements.get(id)!.y)).size).toBe(ids.length);
+    return [...ids].sort((a, b) => elements.get(a)!.y - elements.get(b)!.y);
+  };
+  const placedStart = node('s', { type: 'initial', position: { x: 0, y: 0 } });
+
+  it.each([
+    ['c', 'b', 'a'],
+    ['b', 'c', 'a'],
+    ['1', '3', '2'],
+  ])('keeps the order behind a placed start, listed %s, %s, %s', (...listed) => {
+    // The ids in the order of the list; the flow goes from the last to the first of them.
+    const [third, second, first] = listed as [string, string, string];
+    const nodes = [placedStart, ...listed.map((id) => node(id))];
+    const flows = [flow('s', first), flow(first, second), flow(second, third), flow(third, first)];
+    expect(downwards(listed, aDiagram({ nodes, flows }))).toEqual([first, second, third]);
+  });
+
+  it.each([placedStart, node('s', { type: 'initial' })])(
+    'enters a loop from the start, not from another way in (%o)',
+    (start) => {
+      const nodes = [node('x'), ...[...chain].reverse(), start];
+      const flows = [flow('x', 'c'), flow('s', 'a'), ...forward, flow('c', 'a')];
+      expect(downwards(['a', 'b', 'c'], aDiagram({ nodes, flows }))).toEqual(['a', 'b', 'c']);
+    },
+  );
+
+  it('keeps the order of the example when its start is placed and its list differs', () => {
+    const { nodes, ...rest } = parseActivityDiagram(order);
+    const ask = nodes.find(({ id }) => id === 'ask')!;
+    const others = nodes.filter((n) => n !== ask);
+    const at = others.findIndex(({ id }) => id === 'check');
+    const listed = [...others.slice(0, at), ask, ...others.slice(at)];
+    const ids = ['check', 'complete', 'ask'];
+    expect(downwards(ids, { ...rest, nodes: listed })).toEqual(ids);
+  });
+
   it('puts nodes without a position beside the given ones', () => {
     const nodes = [node('a', { position: { x: 5, y: 7 } }), node('b')];
     const { elements } = layoutActivityDiagram(aDiagram({ nodes }));

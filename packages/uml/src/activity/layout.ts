@@ -30,7 +30,7 @@ export interface ActivityDiagramLayout extends DiagramLayout {
  *
  * Nodes without a position are placed in layers, in the direction and spacing of the diagram; where
  * some are placed already, to the right of those. A flow that leads back is the one turned around
- * for the layers, seen from where the flow starts.
+ * for the layers, seen from where the flow starts, wherever that is placed.
  */
 export function layoutActivityDiagram(diagram: ActivityDiagram): ActivityDiagramLayout {
   const options = { direction: diagram.direction, spacing: diagram.spacing };
@@ -45,11 +45,7 @@ export function layoutActivityDiagram(diagram: ActivityDiagram): ActivityDiagram
     if (position) rects.set(id, { ...position, ...sizes.get(id)! });
   }
 
-  // The layers follow a search from the first nodes: from the initial ones, so that a flow back to
-  // an earlier node is the one turned around.
-  const free = diagram.nodes
-    .filter(({ position }) => !position)
-    .sort((a, b) => Number(b.type === 'initial') - Number(a.type === 'initial'));
+  const free = diagram.nodes.filter(({ position }) => !position);
   if (free.length > 0) {
     const ids = new Set(free.map(({ id }) => id));
     /** The room a node takes in the layers: a decision with room for its name on both sides. */
@@ -57,7 +53,10 @@ export function layoutActivityDiagram(diagram: ActivityDiagram): ActivityDiagram
     const graph = layoutGraph(
       {
         nodes: free.map(({ id }) => ({ id, ...rooms.get(id)! })),
-        edges: diagram.flows.filter((f) => ids.has(f.from) && ids.has(f.to)).map(edge),
+        edges: withoutCycles(
+          searchStarts(diagram, ids),
+          diagram.flows.filter((f) => ids.has(f.from) && ids.has(f.to)).map(edge),
+        ),
       },
       options,
     );
@@ -86,6 +85,58 @@ export function layoutActivityDiagram(diagram: ActivityDiagram): ActivityDiagram
   const all = [...elements.values()];
   const bounds = all.length > 0 ? unionRects(all) : { x: 0, y: 0, width: 0, height: 0 };
   return { bounds, elements, routes };
+}
+
+/**
+ * The free nodes in the order in which the search for flows that lead back starts from them: the
+ * initial ones, those that flows from placed nodes lead to (from initial ones first), those that no
+ * flow from a free node leads to, then all others.
+ */
+function searchStarts({ nodes, flows }: ActivityDiagram, free: ReadonlySet<string>): string[] {
+  const initial = new Set(nodes.filter((n) => n.type === 'initial').map(({ id }) => id));
+  const entries = flows
+    .filter(({ from, to }) => !free.has(from) && free.has(to))
+    .sort((a, b) => Number(initial.has(b.from)) - Number(initial.has(a.from)));
+  const entered = new Set(flows.filter(({ from }) => free.has(from)).map(({ to }) => to));
+  return [
+    ...[...free].filter((id) => initial.has(id)),
+    ...entries.map(({ to }) => to),
+    ...[...free].filter((id) => !entered.has(id)),
+    ...free,
+  ];
+}
+
+/**
+ * The edges with each one turned around that leads back in a depth-first search from `starts`, so
+ * that `layoutGraph` finds no cycle and does not choose by the order of the nodes. The turned ones
+ * come last, as where it turns them itself.
+ */
+function withoutCycles(starts: readonly string[], edges: readonly GraphEdge[]): GraphEdge[] {
+  const out = new Map<string, GraphEdge[]>();
+  for (const e of edges) {
+    const known = out.get(e.source);
+    if (known) known.push(e);
+    else out.set(e.source, [e]);
+  }
+  const visited = new Set<string>();
+  const path = new Set<string>();
+  const turned = new Set<GraphEdge>();
+  const visit = (id: string): void => {
+    if (visited.has(id)) return;
+    visited.add(id);
+    path.add(id);
+    for (const e of out.get(id) ?? []) {
+      // A flow from a node to itself stays as it is.
+      if (e.target !== id && path.has(e.target)) turned.add(e);
+      else visit(e.target);
+    }
+    path.delete(id);
+  };
+  starts.forEach(visit);
+  return [
+    ...edges.filter((e) => !turned.has(e)),
+    ...[...turned].map((e) => ({ ...e, source: e.target, target: e.source })),
+  ];
 }
 
 /** For each node, how many flows leave it or how many lead to it, whichever is more. */
