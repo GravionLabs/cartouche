@@ -1,0 +1,77 @@
+/* The elements of the SVG of the use case diagram, with its measures. A border is a ring, which
+   takes no room: the layout knows the size of an element. */
+
+cx-use-case-canvas .element-shape {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-size: var(--h-font-size-xs);
+  color: var(--h-text-color);
+  border-radius: 6px;
+}
+
+cx-use-case-canvas .element-use-case {
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--h-surface-card);
+  box-shadow: 0 0 0 1.5px var(--accent, var(--h-text-muted-color));
+}
+
+cx-use-case-canvas .element-system {
+  background: var(--h-surface-card);
+  box-shadow: 0 0 0 1.5px var(--accent, var(--cx-card-border-color));
+}
+
+cx-use-case-canvas .element-system.holds {
+  background: color-mix(in srgb, var(--h-text-muted-color) 6%, transparent);
+}
+
+cx-use-case-canvas .name {
+  min-height: 1lh;
+  font-size: 13px;
+  white-space: pre;
+}
+
+cx-use-case-canvas :is(.element-actor, .element-system) .name {
+  font-weight: 700;
+}
+
+cx-use-case-canvas .actor-figure {
+  flex: none;
+  overflow: visible;
+}
+
+cx-use-case-canvas .actor-figure path {
+  fill: none;
+  stroke: var(--accent, var(--h-text-muted-color));
+}
+
+/* On the background, so that a line does not run through them. */
+cx-use-case-canvas .element-actor :is(.name, .stereotype) {
+  background: var(--h-surface-panel);
+  white-space: pre;
+}
+
+cx-use-case-canvas .stereotype {
+  font-size: 11px;
+  color: var(--h-text-muted-color);
+}
+
+/* A use case may be narrower than a name can be typed in. */
+cx-use-case-canvas cx-rename-field {
+  width: max(80%, 8rem);
+}
+
+cx-use-case-canvas .f-node:hover .element-shape,
+cx-use-case-canvas .f-group:hover > .element-shape {
+  outline: 1px solid var(--h-text-muted-color);
+  outline-offset: 1.5px;
+}
+
+cx-use-case-canvas .f-node:is(.f-selected, :focus-visible) .element-shape,
+cx-use-case-canvas .f-group:is(.f-selected, :focus-visible) > .element-shape {
+  outline: 2px solid var(--cx-card-focus-color, var(--h-primary-color));
+  outline-offset: 2px;
+}

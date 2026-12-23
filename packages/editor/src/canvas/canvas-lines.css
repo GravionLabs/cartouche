@@ -157,3 +157,8 @@ cx-canvas .f-flow .f-group .cx-group-end.cx-group-end.cx-group-end {
 cx-canvas .f-connection:not(.cx-routed) .f-connection-drag-handle {
   display: none;
 }
+
+/* Nor one whose ends stay where they are. */
+cx-canvas .f-flow f-connection.f-connection.cx-fixed-ends .f-connection-drag-handle {
+  display: none;
+}

@@ -17,6 +17,7 @@ import { classDiagramEditor } from './kinds/class/class-diagram-editor';
 import { componentDiagramEditor } from './kinds/component/component-diagram-editor';
 import { erDiagramEditor } from './kinds/er/er-diagram-editor';
 import { stateDiagramEditor } from './kinds/state/state-diagram-editor';
+import { useCaseDiagramEditor } from './kinds/use-case/use-case-diagram-editor';
 import { AppErrors } from './shell/app-errors';
 import { DocumentFiles } from './shell/document-files';
 import { DocumentMessages } from './shell/document-messages';
@@ -159,6 +160,33 @@ relations:
     to: api
 `;
 
+const USE_CASE_SAMPLE = `kind: use-case-diagram
+version: 1
+name: Shop
+elements:
+  - id: customer
+    type: actor
+    name: Customer
+  - id: shop
+    type: system
+    name: Shop
+  - id: order
+    name: Order goods
+    parent: shop
+  - id: pay
+    name: Pay
+    parent: shop
+relations:
+  - id: orders
+    kind: association
+    from: customer
+    to: order
+  - id: includes
+    kind: include
+    from: order
+    to: pay
+`;
+
 async function openEditor(drafts: readonly Draft[] = []) {
   const host = new MemoryHost();
   // Drafts are looked for once, when the editor starts.
@@ -183,6 +211,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
         stateDiagramEditor,
         activityDiagramEditor,
         componentDiagramEditor,
+        useCaseDiagramEditor,
       ),
     ],
   });
@@ -248,6 +277,15 @@ async function openEditor(drafts: readonly Draft[] = []) {
     await settle();
     return opened;
   };
+  const openUseCase = async (text = USE_CASE_SAMPLE): Promise<OpenDocument> => {
+    const { kind } = await useCaseDiagramEditor.load();
+    const opened = await registry.open(useCaseDiagramEditor, {
+      model: kind.parse(text).model,
+      name: 'Shop',
+    });
+    await settle();
+    return opened;
+  };
   return {
     fixture,
     element,
@@ -258,6 +296,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
     openState,
     openActivity,
     openComponent,
+    openUseCase,
     select,
   };
 }
@@ -635,6 +674,33 @@ const VIEWS: readonly View[] = [
       await vi.waitFor(() =>
         expect(document.querySelector('cx-component-canvas .rename')).not.toBeNull(),
       );
+    },
+  },
+  { name: 'a use case diagram', shown: '.element-actor', show: (e) => e.openUseCase() },
+  {
+    name: 'an empty use case diagram',
+    shown: 'cx-use-case-canvas .empty-diagram button',
+    show: (e) => e.openUseCase('kind: use-case-diagram\nversion: 1\nname: Empty\n'),
+  },
+  {
+    name: 'the inspector of a use case',
+    shown: 'cx-use-case-inspector .footer button',
+    show: async (e) => {
+      await e.openUseCase();
+      await e.select('pay');
+    },
+  },
+  {
+    name: 'the name of a use case being typed',
+    shown: 'cx-use-case-canvas .rename',
+    show: async (e) => {
+      await e.openUseCase();
+      await e.select('pay');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-use-case-canvas .rename')).not.toBeNull(),
+      );
+      await e.settle();
     },
   },
   { name: 'a component diagram', shown: '.element-circle', show: (e) => e.openComponent() },
