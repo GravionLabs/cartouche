@@ -167,3 +167,15 @@ export {
   type WalkContext,
   type WalkStep,
 } from './sequence/walkthrough';
+export { stateDiagramKind } from './state/kind';
+export {
+  STATE_DIAGRAM_KIND,
+  STATE_DIAGRAM_VERSION,
+  STATE_TYPES,
+  type State,
+  type StateDiagram,
+  type StateType,
+  type Transition,
+} from './state/model';
+export { parseStateDiagram } from './state/parse';
+export { serializeStateDiagram, serializeStateDiagramJson } from './state/serialize';

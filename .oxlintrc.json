@@ -28,7 +28,7 @@
   "rules": {
     "cartouche/no-concrete-kind": [
       "error",
-      { "kinds": ["class-diagram", "sequence-diagram", "er-diagram"] }
+      { "kinds": ["class-diagram", "sequence-diagram", "state-diagram", "er-diagram"] }
     ],
     "no-var": "error",
     "prefer-const": "error",
