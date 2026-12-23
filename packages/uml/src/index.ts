@@ -216,6 +216,8 @@ export {
   type TransitionChanges,
 } from './state/edits';
 export { activityDiagramKind } from './activity/kind';
+export { renderActivityDiagramMarkdown } from './activity/markdown';
+export { renderActivityDiagramMermaid } from './activity/mermaid';
 export {
   ACTIVITY_DIAGRAM_KIND,
   ACTIVITY_DIAGRAM_VERSION,
