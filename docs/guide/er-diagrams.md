@@ -52,7 +52,7 @@ Select a relationship to change its ends, cardinalities and label. An **Identify
 
 ## Arrange and check
 
-Entities without a position are placed by the automatic layout; the **layout** menu of the toolbar works as for [class diagrams](class-diagrams.md#arrange). **Problems** lists what is wrong, such as an entity without a key; the rules are in [the format](../specs/er-diagram-format.md#validation). **Source** and **Save** work as for [class diagrams](class-diagrams.md#the-text-saving-and-exporting).
+Entities without a position are placed by the automatic layout; the **layout** menu of the toolbar sets the direction and the spacing and has **Lay out anew**, as for [class diagrams](class-diagrams.md#arrange); aligning and distributing are only in class diagrams. **Problems** lists what is wrong, such as an entity without a key; the rules are in [the format](../specs/er-diagram-format.md#validation). **Source** and **Save** work as for [class diagrams](class-diagrams.md#the-text-saving-and-exporting).
 
 ## Export
 
