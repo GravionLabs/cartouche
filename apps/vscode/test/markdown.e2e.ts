@@ -19,6 +19,15 @@ classes:
 \`\`\`
 
 \`\`\`uml
+kind: state-diagram
+version: 1
+name: Door
+states:
+  - id: closed
+    name: Closed
+\`\`\`
+
+\`\`\`uml
 kind: nothing
 \`\`\`
 
@@ -40,7 +49,7 @@ test('draws diagrams in the Markdown preview and follows the saved file', async 
 
   // One picture of each diagram is shown: the one for the theme.
   const shown = preview.locator('.cartouche-uml img:visible');
-  await expect(shown).toHaveCount(3);
+  await expect(shown).toHaveCount(4);
   const dark = await preview.locator('body.vscode-dark').count();
   for (const picture of await shown.all()) {
     await expect(picture).toHaveClass(`cartouche-uml-${dark ? 'dark' : 'light'}`);

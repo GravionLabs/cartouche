@@ -278,6 +278,20 @@ mod tests {
     }
 
     #[test]
+    fn opens_and_saves_a_state_diagram_as_it_is() {
+        let content = include_str!("../../../../testdata/state-diagram/order.uml.yaml");
+        let folder = Folder::new("state");
+        let path = folder.file("order.uml.yaml", content);
+
+        let opened = read(&path).unwrap();
+        assert_eq!(opened.content, content);
+        let changed = opened.content.replace("name: Order", "name: Purchase");
+        write(&path, changed.as_bytes(), Expect::Stamp(&opened.stamp)).unwrap();
+
+        assert_eq!(read(&path).unwrap().content, changed);
+    }
+
+    #[test]
     fn keeps_the_old_file_when_the_content_is_not_complete() {
         let folder = Folder::new("incomplete");
         let path = folder.file("a", "old");
