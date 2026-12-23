@@ -4,17 +4,15 @@ import { renderUseCaseDiagramMermaid } from './mermaid';
 import { USE_CASE_DIAGRAM_KIND, USE_CASE_DIAGRAM_VERSION, type UseCaseDiagram } from './model';
 import { parseUseCaseDiagram } from './parse';
 import { serializeUseCaseDiagram, serializeUseCaseDiagramJson } from './serialize';
+import { validateUseCaseDiagram } from './validate';
 
 const LISTS = ['elements', 'relations'] as const;
 
 /**
- * What use case diagrams offer of their kind so far. Validation, layout and drawing are missing, so no
- * program can register it yet.
+ * What use case diagrams offer of their kind so far. Layout and drawing are missing, so no program can
+ * register it yet.
  */
-export const useCaseDiagramKind: Omit<
-  DiagramKind<UseCaseDiagram>,
-  'validate' | 'layout' | 'svg'
-> = {
+export const useCaseDiagramKind: Omit<DiagramKind<UseCaseDiagram>, 'layout' | 'svg'> = {
   id: USE_CASE_DIAGRAM_KIND,
   label: 'use case diagram',
   filePatterns: ['*.uml.yaml', '*.uml.json'],
@@ -28,6 +26,7 @@ export const useCaseDiagramKind: Omit<
   }),
   parse: (text) => ({ model: parseUseCaseDiagram(text), notes: [] }),
   serialize: serializeUseCaseDiagram,
+  validate: validateUseCaseDiagram,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {

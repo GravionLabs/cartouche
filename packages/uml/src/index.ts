@@ -341,3 +341,27 @@ export {
 } from './use-case/model';
 export { parseUseCaseDiagram } from './use-case/parse';
 export { serializeUseCaseDiagram, serializeUseCaseDiagramJson } from './use-case/serialize';
+export {
+  validateUseCaseDiagram,
+  type UseCaseFinding,
+  type UseCaseFindingCode,
+} from './use-case/validate';
+export {
+  addUseCaseElement,
+  addUseCaseRelation,
+  allowedUseCaseParents,
+  changeUseCaseElement,
+  changeUseCaseRelation,
+  clearUseCasePositions,
+  moveUseCaseElement,
+  moveUseCaseRelation,
+  removeUseCaseElement,
+  removeUseCaseRelation,
+  setUseCaseDirection,
+  setUseCaseParent,
+  setUseCaseSpacing,
+  type NewUseCaseElement,
+  type NewUseCaseRelation,
+  type UseCaseElementChanges,
+  type UseCaseRelationChanges,
+} from './use-case/edits';
