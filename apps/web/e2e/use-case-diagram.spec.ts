@@ -210,6 +210,8 @@ elements:
   await expect(page.locator('cx-relation-choice')).toHaveCount(0);
 
   await draw(node('Use case Order'), node('Use case Pay'));
+  // The choice opens a moment after the mouse is released: Escape is for the choice.
+  await expect(page.getByRole('button', { name: /Order includes Pay/ })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.locator('cx-relation-choice')).toHaveCount(0);
   await expect(canvas.locator('.f-connection[aria-label]')).toHaveCount(2);
