@@ -33,6 +33,7 @@ describe('the examples of the skill', () => {
     expect(examples.map(({ name }) => name).sort()).toEqual([
       'activity-diagram',
       'class-diagram',
+      'component-diagram',
       'er-diagram',
       'sequence-diagram',
       'state-diagram',

@@ -32,7 +32,7 @@ export default defineConfig({
     starlight({
       title: 'Cartouche',
       description:
-        'UML class, sequence, state and activity diagrams and entity-relationship diagrams as small YAML files, kept in git next to the code they describe.',
+        'UML class, sequence, state, activity and component diagrams and entity-relationship diagrams as small YAML files, kept in git next to the code they describe.',
       favicon: '/logo.svg',
       social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
       // Resolved against the path of a page from this folder (`../../docs/…`).

@@ -4,6 +4,7 @@ import { activityDiagramKind } from './activity/kind';
 import { classDiagramKind } from './class/kind';
 import { layoutClassDiagram } from './class/layout';
 import type { ClassDiagram } from './class/model';
+import { componentDiagramKind } from './component/kind';
 import { drawClassRelations } from './class/relations';
 import { sequenceDiagramKind } from './sequence/kind';
 import { layoutSequenceDiagram } from './sequence/layout';
@@ -18,7 +19,13 @@ const samples = Object.entries(
   }),
 ).map(([path, text]) => ({ name: path.split('/').pop()!, text }));
 
-const kinds = [classDiagramKind, sequenceDiagramKind, stateDiagramKind, activityDiagramKind];
+const kinds = [
+  classDiagramKind,
+  sequenceDiagramKind,
+  stateDiagramKind,
+  activityDiagramKind,
+  componentDiagramKind,
+];
 const kindOf = (text: string) => kinds.find(({ id }) => text.startsWith(`kind: ${id}\n`));
 
 describe('the samples', () => {

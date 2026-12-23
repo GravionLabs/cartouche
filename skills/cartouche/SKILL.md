@@ -1,17 +1,17 @@
 ---
 name: cartouche
-description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity or entity-relationship diagram kept in git, lint a *.uml.yaml or *.er.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
+description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams, component diagrams (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity, component or entity-relationship diagram kept in git, lint a *.uml.yaml or *.er.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
 license: MIT OR Apache-2.0
 compatibility: Needs the cartouche command (Node 22.17 or later); the skill says how to install it.
 ---
 
-# Cartouche: class, sequence, state, activity and entity-relationship diagrams in YAML
+# Cartouche: class, sequence, state, activity, component and entity-relationship diagrams in YAML
 
 Cartouche keeps a diagram as a small YAML file next to the code it describes: `*.uml.yaml` for UML, `*.er.yaml` for an
 entity-relationship diagram. One file holds one diagram; its `kind` is `class-diagram`, `sequence-diagram`,
-`state-diagram`, `activity-diagram` or `er-diagram`. The `cartouche` command checks and draws them.
+`state-diagram`, `activity-diagram`, `component-diagram` or `er-diagram`. The `cartouche` command checks and draws them.
 
-Use this skill when the user asks for a class, sequence, state, activity or entity-relationship diagram that should live in the
+Use this skill when the user asks for a class, sequence, state, activity, component or entity-relationship diagram that should live in the
 repository, or has a `*.uml.yaml` or `*.er.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
 code and write the diagram from it.
 
@@ -103,7 +103,7 @@ What it leaves out is named on standard error; tell the user, then lint the resu
 
 `cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
 
-Compares class and sequence diagrams, not state, activity or entity-relationship diagrams. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
+Compares class and sequence diagrams, not state, activity, component or entity-relationship diagrams. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
 review a change of a diagram: `git show main:docs/order.uml.yaml | cartouche diff - docs/order.uml.yaml`. Changed
 positions are only counted unless `--positions` is given. Keep the ids of elements, as they are what is matched.
 
@@ -390,6 +390,65 @@ flows:
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/activity-diagram-format.md>
+
+## Component diagrams
+
+The parts of a system, the interfaces between them and what depends on what. Lists: `elements` and `relations`.
+There are no ports.
+
+- An element has `id` and `name`, and may have `type`, `stereotype`, `description`, `color` and `parent`.
+- `type` is `component` (the default, leave it out), `package` or `interface`.
+- A `stereotype`, without guillemets, such as `service` or `database`, is only for a component.
+- An element inside another names it in `parent`; the list is flat. A package lies only in a package, never in a
+  component, and nothing lies in an interface.
+- A relation has `id`, `kind`, `from`, `to`, and may have `label`. Kinds: `provides`, `requires`, `depends-on`.
+- `provides` (implements) and `requires` (uses) lead from a component to an interface. `depends-on` connects
+  components and packages, never an interface.
+- For what a component with parts offers or needs at its border, leave the interface outside and relate the part
+  to it.
+- Leave out `position`: the layout is computed. Keep the ones a file already has.
+- Mermaid export is a flowchart. It writes descriptions, and a relation between an element and something inside it,
+  as comments.
+
+```yaml
+kind: component-diagram
+version: 1
+name: Shop
+elements:
+  - id: storefront
+    name: Storefront
+    stereotype: web app
+  - id: ordering-api
+    type: interface
+    name: Ordering
+  - id: backend
+    type: package
+    name: Backend
+  - id: orders
+    name: Orders
+    stereotype: service
+    parent: backend
+  - id: database
+    name: Order database
+    stereotype: database
+    parent: backend
+relations:
+  - id: storefront-ordering
+    kind: requires
+    from: storefront
+    to: ordering-api
+  - id: orders-ordering
+    kind: provides
+    from: orders
+    to: ordering-api
+  - id: orders-database
+    kind: depends-on
+    from: orders
+    to: database
+    label: stores orders
+```
+
+All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/component-diagram-format.md>
 
 ## Entity-relationship diagrams
 
