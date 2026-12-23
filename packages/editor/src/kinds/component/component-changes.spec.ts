@@ -3,6 +3,7 @@ import {
   addNewElement,
   alignElements,
   arrangeable,
+  COMPONENT_NESTING,
   distributeElements,
   drawnLine,
   moveElements,
@@ -13,6 +14,13 @@ import {
   setDirection,
   setSpacing,
 } from './component-changes';
+import {
+  chosenParent,
+  droppedElements,
+  markedTarget,
+  parentChoiceOf,
+  putIntoParent,
+} from '../nested-changes';
 
 const diagram = parseComponentDiagram(`kind: component-diagram
 version: 1
@@ -163,5 +171,116 @@ describe('changes of a component diagram', () => {
     expect(setDirection(diagram, 'top-bottom')).toBe(diagram);
     expect(setSpacing(diagram, 'normal')).toBe(diagram);
     expect(setDirection(diagram, 'left-right').direction).toBe('left-right');
+  });
+});
+
+const boxes = parseComponentDiagram(`kind: component-diagram
+version: 1
+name: Boxes
+elements:
+  - id: box
+    type: package
+    name: Box
+    position: { x: 0, y: 0 }
+  - id: tool
+    name: Tool
+    position: { x: 300, y: 0 }
+  - id: one
+    name: One
+    position: { x: 600, y: 0 }
+  - id: api
+    type: interface
+    name: Api
+    position: { x: 900, y: 0 }
+relations:
+  - id: uses
+    kind: requires
+    from: one
+    to: api
+`);
+
+const middle = (model: typeof diagram, id: string) => {
+  const { x, y, width, height } = rect(model, id);
+  return { x: x + width / 2, y: y + height / 2 };
+};
+
+/** A drag of the element by its middle to the point. */
+const drop = (model: typeof diagram, id: string, at: { x: number; y: number }) =>
+  droppedElements(COMPONENT_NESTING, model, [{ id, position: { x: at.x - 10, y: at.y - 10 }, at }]);
+
+const parentOf = (model: typeof diagram, id: string) =>
+  model.elements.find((e) => e.id === id)?.parent;
+
+describe('elements dropped into packages and components', () => {
+  it('takes into an empty package or component, which grows around it', () => {
+    for (const holder of ['box', 'tool']) {
+      const { diagram: next, message } = drop(boxes, 'one', middle(boxes, holder));
+      const frame = rect(next, holder);
+      const held = rect(next, 'one');
+
+      expect(parentOf(next, 'one')).toBe(holder);
+      expect(message).toBe(`One moved into ${holder === 'box' ? 'Box' : 'Tool'}`);
+      expect(frame.x).toBeLessThan(held.x);
+      expect(frame.y).toBeLessThan(held.y);
+      expect(frame.x + frame.width).toBeGreaterThan(held.x + held.width);
+      expect(frame.y + frame.height).toBeGreaterThan(held.y + held.height);
+      expect(rect(next, 'api')).toEqual(rect(boxes, 'api'));
+      expect(next.relations).toBe(boxes.relations);
+    }
+  });
+
+  it('lets an element leave when dropped outside, and the parent shrinks to where it was', () => {
+    const inside = drop(boxes, 'one', middle(boxes, 'box')).diagram;
+    const frame = rect(inside, 'box');
+    const { diagram: next, message } = drop(inside, 'one', { x: 600, y: 600 });
+
+    expect(parentOf(next, 'one')).toBeUndefined();
+    expect(message).toBe('One moved out of Box');
+    expect(rect(next, 'box')).toMatchObject({ x: frame.x, y: frame.y });
+    expect(rect(next, 'box').height).toBeLessThan(frame.height);
+    expect(rect(next, 'tool')).toEqual(rect(boxes, 'tool'));
+    expect(next.relations).toBe(boxes.relations);
+  });
+
+  it('marks no element that cannot take what is dragged', () => {
+    const marked = (ids: string[], over: string) =>
+      markedTarget(COMPONENT_NESTING, boxes, { ids, at: middle(boxes, over) });
+
+    expect(marked(['one'], 'box')).toBe('box');
+    expect(marked(['one'], 'tool')).toBe('tool');
+    expect(marked(['one'], 'api')).toBeUndefined();
+    expect(marked(['one'], 'one')).toBeUndefined();
+    expect(marked(['box'], 'tool')).toBeUndefined();
+    expect(marked(['box', 'one'], 'tool')).toBeUndefined();
+    const nested = putIntoParent(COMPONENT_NESTING, boxes, ['one'], 'tool');
+    expect(
+      markedTarget(COMPONENT_NESTING, nested, { ids: ['tool'], at: middle(nested, 'one') }),
+    ).toBeUndefined();
+    expect(putIntoParent(COMPONENT_NESTING, nested, ['tool'], 'one')).toBe(nested);
+    expect(putIntoParent(COMPONENT_NESTING, nested, ['box'], 'tool')).toBe(nested);
+  });
+
+  it('puts several together into a parent without a pointer, moving no other element', () => {
+    const { diagram: next, message } = chosenParent(
+      COMPONENT_NESTING,
+      boxes,
+      ['one', 'api'],
+      'box',
+    );
+
+    expect(['one', 'api'].map((id) => parentOf(next, id))).toEqual(['box', 'box']);
+    expect(message).toBe('One and Api moved into Box');
+    expect(rect(next, 'tool')).toEqual(rect(boxes, 'tool'));
+    expect(next.relations).toBe(boxes.relations);
+  });
+
+  it('offers only the parents that all selected elements may lie in', () => {
+    const ids = (selected: string[]) =>
+      parentChoiceOf(COMPONENT_NESTING, boxes, selected).parents.map(({ id }) => id);
+
+    expect(ids(['one'])).toEqual(['box', 'tool']);
+    expect(ids(['box'])).toEqual([]);
+    expect(ids(['box', 'one'])).toEqual([]);
+    expect(ids(['api', 'one'])).toEqual(['box', 'tool']);
   });
 });

@@ -168,3 +168,73 @@ elements:
 
   await expect(canvas.locator('cx-relation-legend li')).toHaveCount(3);
 });
+
+test('drop a component into a package and out again, and give a drag up with Escape', async ({
+  page,
+}) => {
+  const canvas = page.locator('cx-component-canvas');
+  await openFile(
+    page,
+    'drop.uml.yaml',
+    `kind: component-diagram
+version: 1
+name: Drop
+elements:
+  - id: box
+    type: package
+    name: Box
+    position: { x: 40, y: 80 }
+  - id: item
+    name: Item
+    position: { x: 360, y: 80 }
+  - id: api
+    type: interface
+    name: Api
+    position: { x: 360, y: 280 }
+relations:
+  - id: uses
+    kind: requires
+    from: item
+    to: api
+`,
+  );
+  const item = canvas.locator('.f-node[aria-label="Component Item"]');
+  const box = canvas.locator('.f-node[aria-label="Package Box"]');
+  const group = canvas.locator('.f-group');
+  const relations = canvas.locator('.f-connection[aria-label^="Requires from Item to Api"]');
+  const marked = canvas.locator('.drop-target');
+  const over = async (to: { x: number; y: number }) => {
+    const at = await middle(item);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+  };
+  await middle(item);
+  const start = (await item.boundingBox())!;
+
+  await over(await middle(box));
+  await expect(marked).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(marked).toHaveCount(0);
+  await page.mouse.up();
+  await expect(group).toHaveCount(0);
+  await expect.poll(async () => (await item.boundingBox())!.x).toBeCloseTo(start.x, 0);
+  await expect(page.locator('.hx-tab-bar-tab-modified')).toHaveCount(0);
+
+  await over(await middle(box));
+  await page.mouse.up();
+  await expect(group).toHaveAttribute('aria-label', /^Package Box/);
+  await expect(canvas.getByRole('status')).toHaveText('Item moved into Box');
+  await expect(relations).toHaveCount(1);
+
+  // Below the package, outside.
+  const frame = (await group.boundingBox())!;
+  await over({ x: frame.x + frame.width / 2, y: frame.y + frame.height + 80 });
+  await page.mouse.up();
+  await expect(group).toHaveCount(0);
+  await expect(canvas.getByRole('status')).toHaveText('Item moved out of Box');
+  await expect(relations).toHaveCount(1);
+
+  await page.keyboard.press('Control+z');
+  await expect(group).toHaveCount(1);
+});

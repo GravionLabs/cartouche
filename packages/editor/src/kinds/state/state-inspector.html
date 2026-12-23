@@ -139,33 +139,12 @@
         (closed)="close()"
         (deleted)="remove()"
       >
-        @let into = nesting();
-        @if (into.shown) {
-          <cx-inspector-section title="Nesting">
-            <label class="field">
-              <span>Inside</span>
-              <select #parent name="parent">
-                @if (into.current === undefined) {
-                  <option value="" disabled selected>Different states</option>
-                }
-                <option value="" [selected]="into.current === ''">No state</option>
-                @for (option of into.parents; track option.id) {
-                  <option [value]="option.id" [selected]="into.current === option.id">
-                    {{ option.label }}
-                  </option>
-                }
-              </select>
-            </label>
-            <button
-              type="button"
-              class="ghost"
-              data-action="move-into"
-              (click)="move(parent.value)"
-            >
-              Move
-            </button>
-          </cx-inspector-section>
-        }
+        <cx-nesting-section
+          [choice]="nesting()"
+          none="No state"
+          mixed="Different states"
+          (chosen)="move($event)"
+        />
       </cx-inspector-frame>
     }
     @case ('diagram') {

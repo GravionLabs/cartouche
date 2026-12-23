@@ -11,10 +11,15 @@ import {
   type ComponentElementType,
   type ComponentRelationKind,
   fitsRelationEnd,
+  COMPONENT_PADDING,
+  componentSize,
   layoutComponentDiagram,
+  mayLieIn,
+  moveComponentElement,
   removeComponentElement,
   removeComponentRelation,
   setComponentDirection,
+  setComponentParent,
   setComponentSpacing,
 } from '@gravionlabs/cartouche-uml';
 import {
@@ -28,18 +33,30 @@ import {
   type Spacing,
 } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
-import { arrangeableIn, arrangingMoves, movedElements } from '../nested-changes';
+import { arrangeableIn, arrangingMoves, movedInDiagram, type NestedKind } from '../nested-changes';
 import { elementName, TYPE_TEXTS } from './component-texts';
 
-/** Stores where elements were moved to, with those inside them; see {@link movedElements}. */
-export function moveElements(
+/** How components and packages hold elements. */
+export const COMPONENT_NESTING: NestedKind<ComponentDiagram, ComponentElement> = {
+  elements: ({ elements }) => elements,
+  withElements: (diagram, elements) => ({ ...diagram, elements }),
+  rects: (diagram) => layoutComponentDiagram(diagram).elements,
+  spacing: ({ spacing }) => spacing,
+  mayHold: (parent, element) => mayLieIn(element.type, parent.type),
+  setParent: setComponentParent,
+  move: (diagram, id, by) => moveComponentElement(diagram, id, by),
+  firstPlace: (parent) => ({
+    x: COMPONENT_PADDING,
+    y: componentSize(parent, true).height + COMPONENT_PADDING,
+  }),
+  nameOf: elementName,
+};
+
+/** Stores where elements were moved to, with those inside them. */
+export const moveElements = (
   diagram: ComponentDiagram,
   moves: readonly CanvasMove[],
-): ComponentDiagram {
-  const { elements } = layoutComponentDiagram(diagram);
-  const moved = movedElements(diagram.elements, elements, moves);
-  return moved === diagram.elements ? diagram : { ...diagram, elements: moved };
-}
+): ComponentDiagram => movedInDiagram(COMPONENT_NESTING, diagram, moves);
 
 /**
  * What a drawn line can become: the ends in the direction of the file and the kinds that fit them,

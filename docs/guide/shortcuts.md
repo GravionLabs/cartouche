@@ -2,7 +2,7 @@
 
 Press `?` in the editor, or use the button with the keyboard in the bottom toolbar, to see this list. On macOS, Cmd replaces Ctrl and Option replaces Alt.
 
-The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence or state diagrams. Component diagrams have only those of every kind of diagram. The dialog lists those of the open diagram.
+The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state or activity diagrams. Component diagrams have only those of every kind of diagram. The dialog lists those of the open diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/shortcuts-dark.png">
@@ -37,6 +37,11 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 - `C` starts a transition from the selected state. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change.
 - `Home` and `End` select the first and the last element, `Tab` reaches the states with others inside. The first state of an empty diagram, starts and ends are added with buttons, which `Tab` reaches; activities and the texts of a transition are typed in the source panel.
 
+## Drawing an activity diagram
+
+- `C` starts a flow from the selected node. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change.
+- `Home` and `End` select the first and the last element. `F2` renames an action or a decision: `Enter` confirms the name, `Shift+Enter` breaks the line. Nodes are added with buttons, which `Tab` reaches; guards are typed in the source panel.
+
 ## Drawing a component diagram
 
 The shortcuts of every kind of diagram work here, and each step is announced to screen readers.
@@ -54,7 +59,7 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 
 ## Finding an element
 
-`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes and packages by their name, attributes, values and methods by theirs and relations by their label; in an entity-relationship diagram entities by their name and by those of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name and activities and transitions by their label; in a component diagram elements by their name and stereotype and relations by their label. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
+`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes and packages by their name, attributes, values and methods by theirs and relations by their label; in an entity-relationship diagram entities by their name and by those of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name and activities and transitions by their label; in an activity diagram actions and decisions by their name and flows by their guard; in a component diagram elements by their name and stereotype and relations by their label. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
 
 ## File
 
@@ -113,6 +118,8 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 | `Ctrl+X` | Cut the selected states | Outside fields | State |
 | `Ctrl+V` | Paste states | Outside fields | State |
 | `Ctrl+D` | Duplicate the selected states | Outside fields | State |
+| `C` | Draw a flow from the selected node | Outside fields | Activity |
+| `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a flow | Outside fields | Activity |
 
 ## View
 

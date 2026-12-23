@@ -222,6 +222,7 @@ export {
   ACTIVITY_DIAGRAM_KIND,
   ACTIVITY_DIAGRAM_VERSION,
   ACTIVITY_NODE_TYPES,
+  mayHaveName as mayHaveActivityName,
   type ActivityDiagram,
   type ActivityFlow,
   type ActivityNode,
@@ -262,8 +263,12 @@ export {
 } from './activity/edits';
 export { ancestorsOf } from './nested/nesting';
 export { componentDiagramKind } from './component/kind';
-export { fitsRelationEnd } from './component/rules';
-export { layoutComponentDiagram, type ComponentDiagramLayout } from './component/layout';
+export {
+  COMPONENT_PADDING,
+  layoutComponentDiagram,
+  type ComponentDiagramLayout,
+} from './component/layout';
+export { fitsRelationEnd, mayLieIn } from './component/rules';
 export {
   CORNER as COMPONENT_RELATION_CORNER,
   drawComponentRelations,

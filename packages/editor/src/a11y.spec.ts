@@ -12,6 +12,7 @@ import { Selection } from './documents/view-state';
 import type { Draft } from './host/host';
 import { HOST } from './host/host-token';
 import { MemoryHost } from './host/memory-host';
+import { activityDiagramEditor } from './kinds/activity/activity-diagram-editor';
 import { classDiagramEditor } from './kinds/class/class-diagram-editor';
 import { componentDiagramEditor } from './kinds/component/component-diagram-editor';
 import { erDiagramEditor } from './kinds/er/er-diagram-editor';
@@ -103,6 +104,31 @@ transitions:
     trigger: close
 `;
 
+const ACTIVITY_SAMPLE = `kind: activity-diagram
+version: 1
+name: Order
+nodes:
+  - id: start
+    type: initial
+  - id: check
+    name: Check
+  - id: paid
+    type: decision
+    name: Paid?
+  - id: split
+    type: fork
+  - id: done
+    type: final
+flows:
+  - id: begin
+    from: start
+    to: check
+  - id: yes
+    from: paid
+    to: done
+    guard: paid
+`;
+
 const COMPONENT_SAMPLE = `kind: component-diagram
 version: 1
 name: Shop
@@ -155,6 +181,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
         classDiagramEditor,
         erDiagramEditor,
         stateDiagramEditor,
+        activityDiagramEditor,
         componentDiagramEditor,
       ),
     ],
@@ -203,6 +230,15 @@ async function openEditor(drafts: readonly Draft[] = []) {
     await settle();
     return opened;
   };
+  const openActivity = async (text = ACTIVITY_SAMPLE): Promise<OpenDocument> => {
+    const { kind } = await activityDiagramEditor.load();
+    const opened = await registry.open(activityDiagramEditor, {
+      model: kind.parse(text).model,
+      name: 'Order',
+    });
+    await settle();
+    return opened;
+  };
   const openComponent = async (text = COMPONENT_SAMPLE): Promise<OpenDocument> => {
     const { kind } = await componentDiagramEditor.load();
     const opened = await registry.open(componentDiagramEditor, {
@@ -212,7 +248,18 @@ async function openEditor(drafts: readonly Draft[] = []) {
     await settle();
     return opened;
   };
-  return { fixture, element, settle, click, open, openEr, openState, openComponent, select };
+  return {
+    fixture,
+    element,
+    settle,
+    click,
+    open,
+    openEr,
+    openState,
+    openActivity,
+    openComponent,
+    select,
+  };
 }
 
 type Editor = Awaited<ReturnType<typeof openEditor>>;
@@ -510,6 +557,33 @@ const VIEWS: readonly View[] = [
       await e.settle();
     },
   },
+  { name: 'an activity diagram', shown: '.activity-action', show: (e) => e.openActivity() },
+  {
+    name: 'an empty activity diagram',
+    shown: 'cx-activity-canvas .empty-diagram button',
+    show: (e) => e.openActivity('kind: activity-diagram\nversion: 1\nname: Empty\n'),
+  },
+  {
+    name: 'the inspector of a node of an activity diagram',
+    shown: 'cx-activity-inspector cx-inspector-frame',
+    show: async (e) => {
+      await e.openActivity();
+      await e.select('check');
+    },
+  },
+  {
+    name: 'the name of a decision being typed',
+    shown: 'cx-activity-canvas .rename',
+    show: async (e) => {
+      await e.openActivity();
+      await e.select('paid');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-activity-canvas .rename')).not.toBeNull(),
+      );
+      await e.settle();
+    },
+  },
   { name: 'a component diagram', shown: '.element-circle', show: (e) => e.openComponent() },
   {
     name: 'an empty component diagram',
@@ -522,6 +596,14 @@ const VIEWS: readonly View[] = [
     show: async (e) => {
       await e.openComponent();
       await e.select('orders');
+    },
+  },
+  {
+    name: 'the inspector of several components, to put them into another',
+    shown: 'cx-component-inspector [name=parent]',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('cart', 'web');
     },
   },
   {
