@@ -4,7 +4,7 @@ The class diagram editor draws packages, classes and the relations between them.
 
 ## Start a diagram
 
-Choose **New…**. The dialog lists the kinds of diagram on the left and shows the chosen one on the right: take **Empty** or one of its samples. It opens with the kind you last created a diagram of on this device. **Open…** opens a file, and so does dropping it on the page.
+Choose **New…**. The dialog lists the kinds of diagram on the left and shows the chosen one on the right: take **Empty** or one of its samples, each shown with a small picture of its diagram. It opens with the kind you last created a diagram of on this device. **Open…** opens a file, and so does dropping it on the page.
 
 With the keyboard: the arrow keys change the kind, `Tab` goes to the right side, and `Enter` creates the diagram; on a kind, an empty one. In a narrow window the kinds are a select field above the samples.
 

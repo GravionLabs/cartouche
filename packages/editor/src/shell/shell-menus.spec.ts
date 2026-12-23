@@ -462,7 +462,8 @@ describe('Shell menus', () => {
     it('lists the samples of the kind with title and description, and starts from one', async () => {
       await click('[data-file=new]');
       const samples = [...element.querySelectorAll('cx-new-dialog [data-start=sample]')];
-      expect(samples.map((s) => [...s.children].map((c) => c.textContent))).toEqual([
+      const texts = (s: Element) => [...s.querySelectorAll('strong, .description')];
+      expect(samples.map((s) => texts(s).map((c) => c.textContent))).toEqual([
         ['One box', 'A single box.'],
         ['Three boxes', 'Three in a row.'],
       ]);

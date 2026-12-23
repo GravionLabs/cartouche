@@ -92,6 +92,25 @@ test('a narrow window has a select field instead of the list of kinds', async ({
   await expect(dialog.getByRole('tab', { name: 'State diagram' })).toBeFocused();
 });
 
+test('each sample has a picture that the browser can show', async ({ page, appUrl }) => {
+  await page.goto(appUrl);
+  await page.locator('.empty [data-file=new]').click();
+  const dialog = page.locator('cx-new-dialog dialog');
+
+  for (const kind of await dialog.getByRole('tab').all()) {
+    await kind.click();
+    // The kind of use case diagrams has no samples.
+    const samples = await dialog.locator('[data-start=sample]').count();
+    const pictures = dialog.locator('[data-start=sample] img');
+    await expect(pictures).toHaveCount(samples);
+    for (const picture of await pictures.all()) {
+      await expect
+        .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+        .toBeGreaterThan(0);
+    }
+  }
+});
+
 test('Escape closes the dialog of New', async ({ page, appUrl }) => {
   await page.goto(appUrl);
   await page.locator('.empty [data-file=new]').click();

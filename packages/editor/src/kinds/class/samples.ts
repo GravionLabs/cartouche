@@ -1,10 +1,14 @@
 // The samples of class diagrams, from `samples/` at the top of the repository. Name and description
 // repeat those of the file; `samples.spec.ts` compares them. Each text is a chunk of its own.
 import type { DiagramSample } from '../../documents/editor-kind';
+import { pictureIn } from '../sample-picture';
+
+const pictures = () => import('./pictures.json');
 
 export const CLASS_SAMPLES: readonly DiagramSample[] = [
   {
     id: 'layered-orders',
+    picture: pictureIn(pictures, 'layered-orders'),
     name: 'Layered orders',
     description: 'An order with its lines, a use case and a repository contract, in two layers.',
     load: () =>
@@ -14,6 +18,7 @@ export const CLASS_SAMPLES: readonly DiagramSample[] = [
   },
   {
     id: 'observer',
+    picture: pictureIn(pictures, 'observer'),
     name: 'Observer',
     description: 'A subject tells the observers that subscribed to it when its state changes.',
     load: () =>
@@ -23,6 +28,7 @@ export const CLASS_SAMPLES: readonly DiagramSample[] = [
   },
   {
     id: 'strategy',
+    picture: pictureIn(pictures, 'strategy'),
     name: 'Strategy',
     description: 'A checkout calculates the shipping cost with a rule that can be exchanged.',
     load: () =>
@@ -32,6 +38,7 @@ export const CLASS_SAMPLES: readonly DiagramSample[] = [
   },
   {
     id: 'composite',
+    picture: pictureIn(pictures, 'composite'),
     name: 'Composite',
     description: 'Files and folders are treated alike, and a folder holds more of both.',
     load: () =>
@@ -41,6 +48,7 @@ export const CLASS_SAMPLES: readonly DiagramSample[] = [
   },
   {
     id: 'state',
+    picture: pictureIn(pictures, 'state'),
     name: 'State pattern',
     description:
       'A document behaves differently in each state, and every state decides which one comes next.',
@@ -51,6 +59,7 @@ export const CLASS_SAMPLES: readonly DiagramSample[] = [
   },
   {
     id: 'repository-unit-of-work',
+    picture: pictureIn(pictures, 'repository-unit-of-work'),
     name: 'Repository and unit of work',
     description:
       'A service works with repositories, and a unit of work saves all their changes in one transaction.',
@@ -61,6 +70,7 @@ export const CLASS_SAMPLES: readonly DiagramSample[] = [
   },
   {
     id: 'shop-domain',
+    picture: pictureIn(pictures, 'shop-domain'),
     name: 'Shop domain',
     description: 'The domain of an online shop in five packages, with its enumerations.',
     load: () =>

@@ -104,6 +104,16 @@ test('new-dialog', async ({ page, appUrl }) => {
   await openApp(page, appUrl);
   await page.locator('[data-file="new"]').first().click();
   await page.getByRole('button', { name: 'Empty class diagram' }).waitFor();
+  // The pictures of the samples come in their own chunk.
+  await expect
+    .poll(() =>
+      page
+        .locator('cx-new-dialog img')
+        .evaluateAll((images: HTMLImageElement[]) =>
+          images.length > 0 ? images.every((image) => image.complete) : false,
+        ),
+    )
+    .toBe(true);
   await unhover(page);
   await shots(page, 'new-dialog');
 });

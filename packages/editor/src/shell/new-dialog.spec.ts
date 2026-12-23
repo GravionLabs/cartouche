@@ -4,6 +4,7 @@ import { type DiagramEditorKind, provideEditorKinds } from '../documents/editor-
 import { boxEditor } from '../documents/testing-kind';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
+import { THEME_STORAGE_KEY } from '../theme/theme';
 import { NewDocuments } from './file-actions';
 import { LAST_KIND_STORAGE_KEY } from './last-kind';
 import { NARROW_QUERY, type NewChoice, NewDialog } from './new-dialog';
@@ -155,6 +156,72 @@ describe('NewDialog', () => {
     await press('Enter');
 
     expect(chosen).toEqual([{ editor: KINDS[1] }]);
+  });
+
+  describe('pictures', () => {
+    const picture = { light: '<svg fill="#ffffff"/>', dark: '<svg fill="#8a94ce"/>' };
+    const loaded: string[] = [];
+    const pictured = (id: string): DiagramEditorKind => ({
+      ...kindCalled(id),
+      samples: kindCalled(id, [`${id}-sample`]).samples!.map((sample) => ({
+        ...sample,
+        picture: async () => {
+          loaded.push(sample.id);
+          return picture;
+        },
+      })),
+    });
+    const image = () => element.querySelector<HTMLImageElement>('[data-start=sample] img');
+    const drawing = () => decodeURIComponent(image()!.getAttribute('src')!.split(',')[1]!);
+
+    beforeEach(() => (loaded.length = 0));
+
+    it('loads those of a kind only when it is chosen', async () => {
+      await open([pictured('first'), pictured('second')]);
+
+      expect(loaded).toEqual(['first-sample']);
+      tabs()[1]!.click();
+      await settle();
+
+      expect(loaded).toEqual(['first-sample', 'second-sample']);
+      expect(drawing()).toBe(picture.light);
+    });
+
+    it.each([
+      ['light', picture.light],
+      ['dark', picture.dark],
+      ['high-contrast', '<svg fill="#ffd60a"/>'],
+    ])('draws in the colors of the %s theme', async (theme, expected) => {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+
+      await open([pictured('first')]);
+
+      expect(drawing()).toBe(expected);
+    });
+
+    it('hides them from screen readers', async () => {
+      await open([pictured('first')]);
+
+      expect(image()!.getAttribute('alt')).toBe('');
+      expect(image()!.closest('[aria-hidden=true]')).not.toBeNull();
+    });
+
+    it.each([
+      ['cannot be loaded', () => Promise.reject(new Error('offline'))],
+      ['cannot be shown', async () => picture],
+    ])('keeps a working tile when one %s', async (_, load) => {
+      const kind = kindCalled('first', ['one']);
+      const editor = { ...kind, samples: [{ ...kind.samples![0]!, picture: load }] };
+      await open([editor]);
+
+      image()?.dispatchEvent(new Event('error'));
+      await settle();
+      element.querySelector<HTMLElement>('[data-start=sample]')!.click();
+
+      expect(image()).toBeNull();
+      expect(samples()).toEqual(['one']);
+      expect(chosen).toEqual([{ editor, sample: editor.samples[0] }]);
+    });
   });
 
   it('has a select field instead of the list in a narrow window', async () => {
