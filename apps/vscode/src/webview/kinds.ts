@@ -1,6 +1,7 @@
 import {
   activityDiagramEditor,
   classDiagramEditor,
+  componentDiagramEditor,
   erDiagramEditor,
   stateDiagramEditor,
 } from '@gravionlabs/cartouche-editor';
@@ -13,4 +14,5 @@ export const kinds = [
   erDiagramEditor,
   stateDiagramEditor,
   activityDiagramEditor,
+  componentDiagramEditor,
 ];

@@ -6,6 +6,7 @@
     { "$ref": "class-diagram.schema.json" },
     { "$ref": "sequence-diagram.schema.json" },
     { "$ref": "state-diagram.schema.json" },
-    { "$ref": "activity-diagram.schema.json" }
+    { "$ref": "activity-diagram.schema.json" },
+    { "$ref": "component-diagram.schema.json" }
   ]
 }

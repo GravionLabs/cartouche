@@ -67,6 +67,17 @@ describe('checkDiagramText', () => {
     expect(check(lost)).toContainEqual(expect.objectContaining({ severity: 'error' }));
   });
 
+  it('checks a component diagram', () => {
+    const text = readFileSync(
+      new URL('../../../testdata/component-diagram/shop.uml.yaml', import.meta.url),
+      'utf8',
+    );
+    const lost = `${text}  - { id: lost, kind: depends-on, from: cart, to: nowhere }\n`;
+
+    expect(check(text)).toEqual([]);
+    expect(check(lost)).toContainEqual(expect.objectContaining({ severity: 'error' }));
+  });
+
   it('places a syntax error in its line', () => {
     const [problem, ...rest] = check('kind: class-diagram\nversion: 1\nname: [\n');
 
@@ -86,7 +97,7 @@ describe('checkDiagramText', () => {
     const [problem] = check('kind: flow-chart\n');
 
     expect(problem!.message).toContain(
-      'class-diagram, sequence-diagram, er-diagram, state-diagram, activity-diagram',
+      'class-diagram, sequence-diagram, er-diagram, state-diagram, activity-diagram, component-diagram',
     );
     expect(problem!.range.line).toBe(0);
   });

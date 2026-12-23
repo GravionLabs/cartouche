@@ -9,10 +9,12 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import activitySample from '../../../../testdata/activity-diagram/order.uml.yaml?raw';
 import classSample from '../../../../docs/examples/order-domain.uml.yaml?raw';
+import componentSample from '../../../../testdata/component-diagram/shop.uml.yaml?raw';
 import sample from '../../../../docs/examples/place-order.uml.yaml?raw';
 import stateSample from '../../../../testdata/state-diagram/order.uml.yaml?raw';
 import activitySchema from '../../../../docs/specs/activity-diagram.schema.json';
 import classSchema from '../../../../docs/specs/class-diagram.schema.json';
+import componentSchema from '../../../../docs/specs/component-diagram.schema.json';
 import schema from '../../../../docs/specs/sequence-diagram.schema.json';
 import stateSchema from '../../../../docs/specs/state-diagram.schema.json';
 import umlSchema from '../../../../docs/specs/uml.schema.json';
@@ -25,6 +27,7 @@ const validateUml = new Ajv2020()
   .addSchema(schema, 'sequence-diagram.schema.json')
   .addSchema(stateSchema, 'state-diagram.schema.json')
   .addSchema(activitySchema, 'activity-diagram.schema.json')
+  .addSchema(componentSchema, 'component-diagram.schema.json')
   .compile(umlSchema);
 
 const reads = (text: string): boolean => {
@@ -133,6 +136,7 @@ describe('the JSON Schema of all UML diagrams', () => {
     expect(validateUml(readYaml(sample))).toBe(true);
     expect(validateUml(readYaml(stateSample))).toBe(true);
     expect(validateUml(readYaml(activitySample))).toBe(true);
+    expect(validateUml(readYaml(componentSample))).toBe(true);
     expect(validateUml({ kind: 'other', version: 1, name: 'A' })).toBe(false);
     expect(validateUml({ ...HEAD, classes: [] })).toBe(false);
   });

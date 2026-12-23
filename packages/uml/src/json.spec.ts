@@ -13,6 +13,7 @@ import orderDomain from '../../../docs/examples/order-domain.uml.yaml?raw';
 import placeOrder from '../../../docs/examples/place-order.uml.yaml?raw';
 import activitySchema from '../../../docs/specs/activity-diagram.schema.json';
 import classSchema from '../../../docs/specs/class-diagram.schema.json';
+import componentSchema from '../../../docs/specs/component-diagram.schema.json';
 import sequenceSchema from '../../../docs/specs/sequence-diagram.schema.json';
 import stateSchema from '../../../docs/specs/state-diagram.schema.json';
 import umlSchema from '../../../docs/specs/uml.schema.json';
@@ -23,6 +24,7 @@ ajv.addSchema(classSchema, 'class-diagram.schema.json');
 ajv.addSchema(sequenceSchema, 'sequence-diagram.schema.json');
 ajv.addSchema(stateSchema, 'state-diagram.schema.json');
 ajv.addSchema(activitySchema, 'activity-diagram.schema.json');
+ajv.addSchema(componentSchema, 'component-diagram.schema.json');
 const validate = ajv.compile(umlSchema);
 
 describe.each([
