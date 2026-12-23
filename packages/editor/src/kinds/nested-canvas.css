@@ -1,5 +1,5 @@
-/* What the canvases of kinds with elements inside others share. */
-:is(cx-state-canvas, cx-component-canvas) {
+/* What the canvases of state, component and activity diagrams share. */
+:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas) {
   position: relative;
   display: block;
   height: 100%;
@@ -7,7 +7,7 @@
 
 /* The nodes draw themselves. The theme of f-flow frames them with `.f-flow .f-node`, so the reset needs more than that,
    and once more for a selected and a dragged one. The outline is left to the marks of findings. */
-:is(cx-state-canvas, cx-component-canvas) .f-flow :is(.f-node, .f-group) {
+:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas) .f-flow :is(.f-node, .f-group) {
   padding: 0;
   border: 0;
   background: transparent;
@@ -15,18 +15,18 @@
   cursor: grab;
 }
 
-:is(cx-state-canvas, cx-component-canvas)
+:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas)
   .f-flow
   :is(.f-node, .f-group):is(.f-selected, .f-dragging) {
   box-shadow: none;
 }
 
-:is(cx-state-canvas, cx-component-canvas) .f-node,
-:is(cx-state-canvas, cx-component-canvas) .f-group {
+:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas) .f-node,
+:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas) .f-group {
   outline: none;
 }
 
-:is(cx-state-canvas, cx-component-canvas) .empty-diagram {
+:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas) .empty-diagram {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -42,13 +42,13 @@
   transform: translate(-50%, -50%);
 }
 
-:is(cx-state-canvas, cx-component-canvas) .empty-diagram p {
+:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas) .empty-diagram p {
   margin: 0;
   color: var(--h-text-muted-color);
 }
 
 /* Read by screen readers, not seen. */
-:is(cx-state-canvas, cx-component-canvas) .announcement {
+:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas) .announcement {
   position: absolute;
   width: 1px;
   height: 1px;
