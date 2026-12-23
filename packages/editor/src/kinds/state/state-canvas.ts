@@ -37,12 +37,11 @@ import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-nod
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
-import { addBeside } from '../add-beside';
 import { DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
 import { droppedElements, markedTarget } from '../nested-changes';
 import { RenameField } from '../rename-field';
-import { type RenameCanvas, RenameInPlace } from '../rename-in-place';
+import { RenameInPlace } from '../rename-in-place';
 import {
   addNewState,
   addStateBeside,
@@ -108,8 +107,7 @@ export class StateCanvas {
   private readonly spoken = announcer();
   protected readonly announcement = this.spoken.announcement;
 
-  /** What renaming and adding beside need of this canvas. */
-  private readonly naming: RenameCanvas<StateDiagram> = {
+  protected readonly renaming = new RenameInPlace<StateDiagram>({
     store: this.store,
     selection: this.selection,
     canvas: () => this.canvas(),
@@ -118,15 +116,13 @@ export class StateCanvas {
     nameOf: (id) => this.nameOf(id),
     areaOf: (id) => this.layout().elements.get(id)!,
     rename: renameState,
-  };
-
-  protected readonly renaming = new RenameInPlace<StateDiagram>(this.naming);
+  });
 
   constructor() {
     onDiagramKeys(
       [ADD_BESIDE],
       () => this.canvas().connecting(),
-      () => addBeside(this.naming, this.renaming, addStateBeside),
+      () => this.renaming.addBeside(addStateBeside),
     );
   }
 

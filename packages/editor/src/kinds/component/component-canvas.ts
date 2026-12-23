@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DOCUMENT,
+  ElementRef,
   inject,
   signal,
   viewChild,
@@ -15,6 +16,7 @@ import {
   COMPONENT_CARD,
   type ComponentDiagram,
   type ComponentElement,
+  type ComponentRelationKind,
   componentSize,
   componentTexts,
   drawComponentRelations,
@@ -29,24 +31,37 @@ import type {
   CanvasConnection,
   CanvasDrag,
   CanvasGroup,
+  CanvasLink,
   CanvasMove,
   CanvasNode,
+  CanvasRelink,
 } from '../../canvas/canvas-model';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
-import { announcer } from '../diagram-keys';
+import { DiagramClipboard } from '../diagram-clipboard';
+import { announcer, onDiagramKeys } from '../diagram-keys';
+import { RelationChoice } from '../relation-choice';
+import { RelationLegend } from '../relation-legend';
 import { droppedElements, markedTarget } from '../nested-changes';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
+  addComponentBeside,
   addNewElement,
+  drawnLine,
+  moveRelationEnd,
+  relate,
   COMPONENT_NESTING,
   removeElements,
   renameElement,
 } from './component-changes';
-import { elementName, RELATION_TEXTS, TYPE_TEXTS } from './component-texts';
+import { copyText, duplicate, pasteText } from './component-clipboard';
+import { COMPONENT_LEGEND_ROWS } from './component-relations';
+import { ADD_BESIDE, DUPLICATE } from './component-shortcuts';
+import { elementName, RELATION_MEANINGS, RELATION_TEXTS, TYPE_TEXTS } from './component-texts';
 
 type Side = 'top' | 'right' | 'bottom' | 'left';
 
@@ -82,7 +97,8 @@ interface ElementGroup extends CanvasGroup, Content {
 
 /**
  * The canvas of a component diagram: components, packages and interfaces, those with others inside
- * as groups, into and out of which elements are dragged. Relations are shown, selected and deleted.
+ * as groups, into and out of which elements are dragged. A line drawn between two elements becomes
+ * the relation that fits them.
  */
 @Component({
   selector: 'cx-component-canvas',
@@ -90,8 +106,11 @@ interface ElementGroup extends CanvasGroup, Content {
     Canvas,
     CanvasGroupTemplate,
     CanvasNodeTemplate,
+    CoversCanvas,
     HxButton,
     NgTemplateOutlet,
+    RelationChoice,
+    RelationLegend,
     RenameField,
   ],
   templateUrl: './component-canvas.html',
@@ -100,7 +119,10 @@ interface ElementGroup extends CanvasGroup, Content {
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:keydown)': 'renaming.onKey($event)',
+    '(document:keydown)': 'onKey($event)',
+    '(document:copy)': 'clipboard.onCopy($event)',
+    '(document:cut)': 'clipboard.onCut($event)',
+    '(document:paste)': 'clipboard.onPaste($event)',
   },
 })
 export class ComponentCanvas {
@@ -108,6 +130,23 @@ export class ComponentCanvas {
   private readonly selection = inject(Selection);
   private readonly document = inject(DOCUMENT);
   private readonly canvas = viewChild.required(Canvas);
+  protected readonly legend = viewChild(RelationLegend);
+  protected readonly legendRows = COMPONENT_LEGEND_ROWS;
+
+  /** A line that was drawn and waits for its kind, its ends in the direction of the file. */
+  protected readonly drawn = signal<
+    | {
+        readonly from: ComponentElement;
+        readonly to: ComponentElement;
+        readonly options: readonly {
+          readonly kind: ComponentRelationKind;
+          readonly name: string;
+          readonly meaning: string;
+        }[];
+      }
+    | undefined
+  >(undefined);
+  protected readonly nameOf = elementName;
 
   protected readonly card = COMPONENT_CARD;
 
@@ -131,6 +170,41 @@ export class ComponentCanvas {
     areaOf: (id) => this.layout().elements.get(id)!,
     rename: renameElement,
   });
+
+  protected readonly clipboard = new DiagramClipboard({
+    document: inject(DOCUMENT),
+    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    locked: () => this.store.locked(),
+    busy: () => this.canvas().connecting(),
+    copy: () => copyText(this.store.model(), this.selection.ids()),
+    cut: ({ ids }) => {
+      this.store.apply((model) => removeElements(model, ids));
+      this.selection.clear();
+    },
+    paste: (text) => pasteText(this.store, text, this.canvas().viewMiddle()),
+    duplicate: () => {
+      this.renaming.forgetAdded();
+      return duplicate(this.store, this.selection.ids());
+    },
+    show: ({ ids, area }) => {
+      this.selection.set(ids);
+      this.canvas().revealWhenDrawn(area, true);
+    },
+    announce: (message) => this.spoken.announce(message),
+  });
+
+  constructor() {
+    onDiagramKeys(
+      [ADD_BESIDE],
+      () => this.canvas().connecting(),
+      () => this.renaming.addBeside(addComponentBeside),
+    );
+  }
+
+  protected onKey(event: KeyboardEvent): void {
+    this.renaming.onKey(event);
+    this.clipboard.onDuplicate(event, DUPLICATE);
+  }
 
   private readonly layout = computed(() => layoutComponentDiagram(this.store.model()));
   private readonly nesting = computed(() => nestingOf(this.store.model().elements));
@@ -273,6 +347,68 @@ export class ComponentCanvas {
   protected onDelete(ids: readonly string[]): void {
     this.store.apply((model) => removeElements(model, ids));
     this.selection.clear();
+  }
+
+  protected onConnect(link: CanvasLink): void {
+    if (this.store.locked()) return;
+    const line = drawnLine(this.store.model(), link);
+    if (!line) return;
+    if ('refused' in line) {
+      this.spoken.announce(line.refused);
+      return;
+    }
+    const { from, to, kinds } = line;
+    if (kinds.length === 1) {
+      this.addRelation(from, to, kinds[0]!);
+      return;
+    }
+    const options = kinds.map((kind) => ({
+      kind,
+      name: RELATION_TEXTS[kind],
+      meaning: RELATION_MEANINGS[kind],
+    }));
+    this.drawn.set({ from, to, options });
+  }
+
+  protected onKind(kind: ComponentRelationKind): void {
+    const line = this.drawn();
+    this.drawn.set(undefined);
+    if (line) this.addRelation(line.from, line.to, kind);
+  }
+
+  protected onCancel(): void {
+    this.drawn.set(undefined);
+    this.spoken.announce('No relation added');
+  }
+
+  private addRelation(
+    from: ComponentElement,
+    to: ComponentElement,
+    kind: ComponentRelationKind,
+  ): void {
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = relate(model, { from: from.id, to: to.id, kind });
+      added = result.id;
+      return result.diagram;
+    });
+    if (added === undefined) return;
+    this.selection.set([added]);
+    const ends = `from ${elementName(from)} to ${elementName(to)}`;
+    this.spoken.announce(`${RELATION_TEXTS[kind]} ${ends} added`);
+  }
+
+  protected onRelinked(change: CanvasRelink): void {
+    if (this.store.locked()) return;
+    const before = this.store.model();
+    this.store.apply((model) => moveRelationEnd(model, change));
+    if (this.store.model() !== before) return;
+    const relation = before.relations.find((r) => r.id === change.id);
+    const from = this.elementOf(change.sourceId);
+    const to = this.elementOf(change.targetId);
+    if (!relation || !from || !to) return;
+    const ends = `from ${elementName(from)} to ${elementName(to)}`;
+    this.spoken.announce(`${RELATION_TEXTS[relation.kind]} cannot lead ${ends}`);
   }
 
   protected addComponent(): void {

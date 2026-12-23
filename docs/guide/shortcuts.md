@@ -2,7 +2,7 @@
 
 Press `?` in the editor, or use the button with the keyboard in the bottom toolbar, to see this list. On macOS, Cmd replaces Ctrl and Option replaces Alt.
 
-The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state or activity diagrams. Component diagrams have only those of every kind of diagram. The dialog lists those of the open diagram.
+The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state, activity or component diagrams. The dialog lists those of the open diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/shortcuts-dark.png">
@@ -47,10 +47,11 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 ## Drawing a component diagram
 
-The shortcuts of every kind of diagram work here, and each step is announced to screen readers.
+It is drawn with the keyboard like a class diagram, and each step is announced to screen readers.
 
-- `F2` renames the selected component, package or interface, `Enter` confirms the name. `Delete` deletes the selected element, with those inside, or the selected relation.
-- `Home` and `End` select the first and the last element, `Tab` reaches the elements with others inside. Components, packages and interfaces are added with buttons, which `Tab` reaches; relations are typed in the source panel.
+- `N` adds a component beside the selected element (to the right, or where there is room), in the same parent, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the component again.
+- `C` starts a relation from the selected element. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change. Between a component and an interface a dialog asks whether the component provides or requires it: the arrow keys choose, `Enter` adds, `Esc` cancels.
+- `F2` renames the selected element. `Home` and `End` select the first and the last element, `Tab` reaches the elements with others inside. The first component of an empty diagram, packages and interfaces are added with buttons, which `Tab` reaches. An element is put into a package or component, or out of it, with **Parent** in the inspector.
 
 ## Moving with the keyboard
 
@@ -62,7 +63,7 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 
 ## Finding an element
 
-`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes and packages by their name, attributes, values and methods by theirs and relations by their label; in an entity-relationship diagram entities by their name and by those of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name and activities and transitions by their label; in an activity diagram nodes by their name and description and flows by their guard; in a component diagram elements by their name and stereotype and relations by their label. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
+`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes and packages by their name, attributes, values and methods by theirs and relations by their label; in an entity-relationship diagram entities by their name and by those of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name and activities and transitions by their label; in an activity diagram nodes by their name and description and flows by their guard; in a component diagram elements by their name, stereotype and description and relations by their label. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
 
 ## File
 
@@ -128,6 +129,13 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 | `Ctrl+X` | Cut the selected nodes | Outside fields | Activity |
 | `Ctrl+V` | Paste nodes | Outside fields | Activity |
 | `Ctrl+D` | Duplicate the selected nodes | Outside fields | Activity |
+| `N` | Add a component beside the selected element | Outside fields | Component |
+| `C` | Draw a relation from the selected element | Outside fields | Component |
+| `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Component |
+| `Ctrl+C` | Copy the selected elements | Outside fields | Component |
+| `Ctrl+X` | Cut the selected elements | Outside fields | Component |
+| `Ctrl+V` | Paste elements | Outside fields | Component |
+| `Ctrl+D` | Duplicate the selected elements | Outside fields | Component |
 
 ## View
 

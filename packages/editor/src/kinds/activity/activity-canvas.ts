@@ -32,11 +32,10 @@ import { CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
-import { addBeside } from '../add-beside';
 import { DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
 import { RenameField } from '../rename-field';
-import { type RenameCanvas, RenameInPlace } from '../rename-in-place';
+import { RenameInPlace } from '../rename-in-place';
 import {
   addActionBeside,
   addNewNode,
@@ -93,22 +92,16 @@ export class ActivityCanvas {
   private readonly spoken = announcer();
   protected readonly announcement = this.spoken.announcement;
 
-  /** What renaming and adding beside need of this canvas. */
-  private readonly naming: RenameCanvas<ActivityDiagram> = {
+  protected readonly renaming = new RenameInPlace<ActivityDiagram>({
     store: this.store,
     selection: this.selection,
     canvas: () => this.canvas(),
     announce: (message) => this.announce(message),
-    has: (id) => this.nodeOf(id) !== undefined,
+    // Starts, ends and bars have no name.
+    has: (id) => this.mayRename(id),
     nameOf: (id) => this.nameOf(id),
     areaOf: (id) => this.layout().elements.get(id)!,
     rename: renameNode,
-  };
-
-  protected readonly renaming = new RenameInPlace<ActivityDiagram>({
-    ...this.naming,
-    // Starts, ends and bars have no name.
-    has: (id) => this.mayRename(id),
   });
 
   protected readonly clipboard = new DiagramClipboard({
@@ -137,7 +130,7 @@ export class ActivityCanvas {
     onDiagramKeys(
       [ADD_BESIDE],
       () => this.canvas().connecting(),
-      () => addBeside(this.naming, this.renaming, addActionBeside),
+      () => this.renaming.addBeside(addActionBeside),
     );
   }
 

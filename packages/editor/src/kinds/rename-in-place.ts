@@ -36,6 +36,28 @@ export class RenameInPlace<M> {
 
   constructor(private readonly of: RenameCanvas<M>) {}
 
+  /**
+   * For N: adds an element beside the one that is selected, if it is the only one, and names it.
+   * `add` adds it, as `DocumentStore.apply` takes a change; it gives no id when nothing can be added
+   * there. The selected element may be one without a name.
+   */
+  addBeside(add: (model: M, beside: string) => { diagram: M; id?: string }): void {
+    const [beside, ...more] = this.of.selection.ids();
+    if (beside === undefined || more.length > 0) return;
+    let id: string | undefined;
+    this.of.store.apply((model) => {
+      const result = add(model, beside);
+      id = result.id;
+      return result.diagram;
+    });
+    if (id === undefined) return;
+    this.of.selection.set([id]);
+    this.of.canvas().revealWhenDrawn(this.of.areaOf(id));
+    this.nameAdded(id);
+    const [name, other] = [this.of.nameOf(id), this.of.nameOf(beside)];
+    this.of.announce(`${name} added beside ${other}. Type its name, then press Enter.`);
+  }
+
   /** Shows the field of an element that was just added, so that naming it is part of adding it. */
   nameAdded(id: string): void {
     this.added = this.of.store.model();

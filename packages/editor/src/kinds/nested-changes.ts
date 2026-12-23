@@ -1,6 +1,12 @@
 // What the gestures on a canvas do to elements that lie in others, for whatever kind has them.
-import { type Point, type Rect, type Spacing, SPACING_GAPS } from '@gravionlabs/cartouche-format';
-import { ancestorsOf, nestingOf } from '@gravionlabs/cartouche-uml';
+import {
+  placesBeside,
+  type Point,
+  type Rect,
+  type Spacing,
+  SPACING_GAPS,
+} from '@gravionlabs/cartouche-format';
+import { ancestorsOf, coversElements, nestingOf } from '@gravionlabs/cartouche-uml';
 import type { CanvasDrag, CanvasMove } from '../canvas/canvas-model';
 
 export interface NestedElement {
@@ -299,6 +305,41 @@ export function chosenParent<D, E extends NestedElement>(
     diagram: next === diagram && ids.length === 1 ? kind.setParent(diagram, ids[0]!, parent) : next,
     message: parentChangeTextOf(kind, diagram, ids, parent),
   };
+}
+
+/**
+ * A new element beside another one, in the same parent: to the right, else below, left or above,
+ * where it covers nothing. Like a move, it first stores where everything is, so that nothing else
+ * is arranged anew. `add` adds the element, as the last one.
+ */
+export function addedBeside<D, E extends NestedElement>(
+  kind: NestedKind<D, E>,
+  diagram: D,
+  beside: string,
+  add: (diagram: D, parent: string | undefined) => { diagram: D; id?: string },
+): { diagram: D; id?: string } {
+  const before = kind.elements(diagram);
+  if (!before.some((e) => e.id === beside)) return { diagram };
+  const rects = kind.rects(diagram);
+  const holders = holdersOf(before);
+  const pinned = placed(kind, diagram, ({ id }) => (holders.has(id) ? undefined : rects.get(id)));
+  const nesting = nestingOf(before);
+  const { diagram: added, id } = add(pinned, nesting.parentOf.get(beside));
+  if (id === undefined) return { diagram };
+  const above = new Set(ancestorsOf(nesting, beside));
+  const places = placesBeside(
+    rects.get(beside)!,
+    kind.rects(added).get(id)!,
+    before.filter((e) => !above.has(e.id)).map((e) => rects.get(e.id)!),
+  );
+  const candidates = places.map(({ x, y }) =>
+    placed(kind, added, (element) => (element.id === id ? { x, y } : undefined)),
+  );
+  // The elements around the new one grow, and must not grow over others.
+  const clear = candidates.find(
+    (next) => !coversElements(before, kind.elements(next), rects, kind.rects(next)),
+  );
+  return { diagram: clear ?? candidates[0]!, id };
 }
 
 export interface ParentOption {

@@ -58,9 +58,9 @@ import { DiagramClipboard } from '../diagram-clipboard';
 import { copyText, duplicate, pasteText } from './class-clipboard';
 import { ADD_ATTRIBUTE, ADD_BESIDE, ADD_METHOD, DUPLICATE, MOVE_CLASS } from './class-shortcuts';
 import { MemberBar } from './member-bar';
-import { RelationChoice } from './relation-choice';
-import { RELATION_KIND_TEXTS } from './relation-kinds';
-import { RelationLegend } from './relation-legend';
+import { RelationChoice } from '../relation-choice';
+import { RelationLegend } from '../relation-legend';
+import { RELATION_KIND_TEXTS, RELATION_LEGEND_ROWS, RELATION_OPTIONS } from './relation-kinds';
 
 interface ClassNode extends CanvasNode {
   readonly source: Class;
@@ -235,6 +235,8 @@ export class ClassCanvas {
   });
 
   protected readonly markers = CLASS_MARKERS;
+  protected readonly relationOptions = RELATION_OPTIONS;
+  protected readonly legendRows = RELATION_LEGEND_ROWS;
 
   /** The relations as the SVG draws them: the same lines, texts in the same places. */
   protected readonly connections = computed<readonly CanvasConnection[]>(() => {

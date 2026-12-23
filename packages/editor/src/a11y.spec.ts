@@ -625,6 +625,18 @@ const VIEWS: readonly View[] = [
       await e.settle();
     },
   },
+  {
+    name: 'the name of a component added with N',
+    shown: 'cx-component-canvas .rename',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('web');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', cancelable: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-component-canvas .rename')).not.toBeNull(),
+      );
+    },
+  },
   { name: 'a component diagram', shown: '.element-circle', show: (e) => e.openComponent() },
   {
     name: 'an empty component diagram',
@@ -633,10 +645,26 @@ const VIEWS: readonly View[] = [
   },
   {
     name: 'the inspector of a component',
-    shown: 'cx-component-inspector .footer button',
+    shown: 'cx-component-inspector [name=stereotype]',
     show: async (e) => {
       await e.openComponent();
       await e.select('orders');
+    },
+  },
+  {
+    name: 'the inspector of an interface of a component diagram',
+    shown: 'cx-component-inspector .entries button',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('api');
+    },
+  },
+  {
+    name: 'the inspector of a relation of a component diagram',
+    shown: 'cx-component-inspector [name=label]',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('requires');
     },
   },
   {
@@ -657,6 +685,17 @@ const VIEWS: readonly View[] = [
       await vi.waitFor(() =>
         expect(document.querySelector('cx-component-canvas .rename')).not.toBeNull(),
       );
+      await e.settle();
+    },
+  },
+  {
+    name: 'the choice of the kind of a relation of components',
+    shown: 'cx-relation-choice dialog[open]',
+    show: async (e) => {
+      await e.openComponent();
+      e.fixture.debugElement
+        .query(By.css('cx-canvas'))
+        .triggerEventHandler('connectRequested', { sourceId: 'web', targetId: 'api' });
       await e.settle();
     },
   },

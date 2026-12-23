@@ -169,7 +169,7 @@ export {
 } from './sequence/walkthrough';
 export { stateDiagramKind } from './state/kind';
 export { copyStateElements, pasteStateElements } from './state/clipboard';
-export { coversStates } from './state/overlaps';
+export { coversElements } from './nested/overlaps';
 export { renderStateDiagramMarkdown } from './state/markdown';
 export { renderStateDiagramMermaid } from './state/mermaid';
 export { ancestorsOf as stateAncestorsOf, type Nesting, nestingOf } from './state/nesting';
@@ -269,7 +269,7 @@ export {
   layoutComponentDiagram,
   type ComponentDiagramLayout,
 } from './component/layout';
-export { mayLieIn } from './component/rules';
+export { fitsRelationEnd, mayLieIn } from './component/rules';
 export {
   CORNER as COMPONENT_RELATION_CORNER,
   drawComponentRelations,
@@ -278,6 +278,7 @@ export {
   type ComponentText,
 } from './component/relations';
 export { renderComponentDiagramSvg } from './component/svg';
+export { copyComponentElements, pasteComponentElements } from './component/clipboard';
 export {
   COMPONENT_CARD,
   componentSize,

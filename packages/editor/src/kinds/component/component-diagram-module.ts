@@ -24,6 +24,7 @@ import {
 } from './component-changes';
 import { ComponentInspector } from './component-inspector';
 import { searchableComponentElements } from './component-search';
+import { COMPONENT_SHORTCUTS } from './component-shortcuts';
 
 // Material Icons (Apache 2.0): "add_box", "create_new_folder", "add_circle_outline" and "delete".
 const ADD_ICONS: Readonly<Record<ComponentElementType, string>> = {
@@ -47,6 +48,7 @@ export const componentDiagramModule: DiagramEditorModule<ComponentDiagram> = {
   canvas: ComponentCanvas,
   inspector: ComponentInspector,
   providers: [],
+  shortcuts: COMPONENT_SHORTCUTS,
   details: diagramDetails,
   searchable: () => {
     const store = inject<DocumentStore<ComponentDiagram>>(DocumentStore);
