@@ -31,6 +31,7 @@ afterAll(() => rmSync(folder, { recursive: true, force: true }));
 describe('the examples of the skill', () => {
   it('are one of each format', () => {
     expect(examples.map(({ name }) => name).sort()).toEqual([
+      'activity-diagram',
       'class-diagram',
       'er-diagram',
       'sequence-diagram',

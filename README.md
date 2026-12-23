@@ -2,7 +2,7 @@
 
 # Cartouche
 
-A diagram editor for UML class, sequence and state diagrams and entity-relationship diagrams that are kept in git as small YAML files, next to the code they describe. You draw in the browser or write the YAML, check it on the command line and export a picture. A cartouche is the title block in the corner of a technical drawing: it says what the sheet shows.
+A diagram editor for UML class, sequence, state and activity diagrams and entity-relationship diagrams that are kept in git as small YAML files, next to the code they describe. You draw in the browser or write the YAML, check it on the command line and export a picture. A cartouche is the title block in the corner of a technical drawing: it says what the sheet shows.
 
 [**Website**](https://gravionlabs.github.io/cartouche/) · [**Try it online**](https://gravionlabs.github.io/cartouche/app/) · [**Guide**](docs/guide/README.md) · [**Getting started**](#getting-started) · [**Coding agents**](docs/guide/agents.md)
 
@@ -20,10 +20,11 @@ A diagram editor for UML class, sequence and state diagrams and entity-relations
 | Class diagrams | [file format](docs/specs/class-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output |
 | Sequence diagrams | [file format](docs/specs/sequence-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output |
 | State diagrams | [file format](docs/specs/state-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; [guide](docs/guide/state-diagrams.md) |
+| Activity diagrams | [file format](docs/specs/activity-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; [guide](docs/guide/activity-diagrams.md) |
 | Entity-relationship diagrams | crow's foot notation: [file format](docs/specs/er-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; [guide](docs/guide/er-diagrams.md) |
-| Web app | [online](https://gravionlabs.github.io/cartouche/app/) as a demo, or on your machine: draw and edit all four kinds, see below |
+| Web app | [online](https://gravionlabs.github.io/cartouche/app/) as a demo, or on your machine: draw and edit every kind, see below |
 | Desktop app | the editor as a [Tauri app](docs/desktop.md) that opens and saves files directly; you build it yourself, there is no installer yet |
-| VS Code | an extension that edits class, sequence, state and entity-relationship diagrams beside their text, which you [build and install yourself](docs/guide/vscode.md) |
+| VS Code | an extension that edits class, sequence, state, activity and entity-relationship diagrams beside their text, which you [build and install yourself](docs/guide/vscode.md) |
 | Command line | `cartouche lint`, `export` and `convert` (YAML and JSON); [usage](packages/cartouche/README.md) |
 | Viewer | the read-only element `<cartouche-diagram>` for web pages, with an Angular component; [usage](packages/cartouche/README.md#viewer) |
 | Coding agents | a [skill and a Claude Code plugin](docs/guide/agents.md) to write, check and export diagrams |
@@ -36,6 +37,7 @@ A diagram editor for UML class, sequence and state diagrams and entity-relations
 - In class diagrams: add, move and delete classes and packages, draw relations, and edit everything in the inspector. A class diagram can be [drawn with the keyboard alone](docs/guide/shortcuts.md#drawing-a-class-diagram).
 - In sequence diagrams: add, reorder and delete participants and messages, work with fragments and notes, rename in place and edit in the inspector.
 - In state diagrams: add states, draw transitions, put states into others and edit triggers, guards, actions and activities in the inspector.
+- In activity diagrams: add actions, decisions and forks, draw flows and edit names and guards in the inspector.
 - In entity-relationship diagrams: add and move entities, draw relationships with their cardinalities and edit attributes in the inspector.
 - A source panel with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid and Markdown.
 - Light, dark, high contrast or system theme.
