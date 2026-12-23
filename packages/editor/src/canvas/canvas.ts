@@ -929,9 +929,9 @@ export class Canvas implements OnDestroy {
     this.revealElement(id);
   }
 
-  protected onCreateConnection({ sourceId, targetId, dropPosition }: FCreateConnectionEvent): void {
+  protected onCreateConnection({ sourceId, targetId }: FCreateConnectionEvent): void {
     const source = this.nodeOf(sourceId);
-    const target = this.nodeOf(targetId) ?? this.groupTakingDropAt(dropPosition);
+    const target = this.nodeOf(targetId);
     if (source !== undefined && target !== undefined) {
       this.connectRequested.emit({ sourceId: source, targetId: target });
     }
@@ -945,21 +945,6 @@ export class Canvas implements OnDestroy {
     const target = this.nodeOf(event.nextTargetId) ?? connection.targetId;
     if (source === connection.sourceId && target === connection.targetId) return;
     this.relinked.emit({ id: connection.id, sourceId: source, targetId: target });
-  }
-
-  /** The group on top that takes a line dropped at this point of the window. */
-  private groupTakingDropAt(at: { x: number; y: number }): string | undefined {
-    const { x, y } = this.toCanvas(at.x, at.y);
-    return [...this.groups()]
-      .reverse()
-      .find(
-        ({ takesDrops, position, size }) =>
-          takesDrops &&
-          x >= position.x &&
-          x <= position.x + size.width &&
-          y >= position.y &&
-          y <= position.y + size.height,
-      )?.id;
   }
 
   /** The node a connector is of. */

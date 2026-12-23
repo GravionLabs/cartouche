@@ -201,7 +201,6 @@ export class UseCaseCanvas {
           holds: holders.has(element.id),
           // Lines end at a system too, so that one drawn to it is refused with the reason.
           headHeight: useCaseSize(element, true).height,
-          takesDrops: true,
           width,
           height,
         };
