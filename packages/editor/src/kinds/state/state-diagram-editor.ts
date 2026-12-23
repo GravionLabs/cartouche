@@ -1,5 +1,6 @@
 import type { StateDiagram } from '@gravionlabs/cartouche-uml';
 import type { DiagramEditorKind } from '../../documents/editor-kind';
+import { STATE_SAMPLES } from './samples';
 
 /**
  * The editor of state diagrams. Its components and the functions of the kind are a chunk that is
@@ -11,4 +12,5 @@ export const stateDiagramEditor: DiagramEditorKind<StateDiagram> = {
   filePatterns: ['*.uml.yaml', '*.uml.json'],
   load: () => import('./state-diagram-module').then((m) => m.stateDiagramModule),
   description: 'States, what is done in them and the transitions between them.',
+  samples: STATE_SAMPLES,
 };

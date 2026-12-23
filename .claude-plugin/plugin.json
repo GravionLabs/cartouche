@@ -1,11 +1,11 @@
 {
   "name": "cartouche",
-  "description": "Write, check and export UML class and sequence diagrams (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) with the cartouche command.",
+  "description": "Write, check and export UML class, sequence and state diagrams (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) with the cartouche command.",
   "author": {
     "name": "GravionLabs",
     "url": "https://github.com/GravionLabs"
   },
   "repository": "https://github.com/GravionLabs/cartouche",
   "license": "MIT OR Apache-2.0",
-  "keywords": ["uml", "class-diagram", "sequence-diagram", "er-diagram", "diagram"]
+  "keywords": ["uml", "class-diagram", "sequence-diagram", "er-diagram", "state-diagram", "diagram"]
 }
