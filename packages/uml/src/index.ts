@@ -260,3 +260,17 @@ export {
   type NewActivityFlow,
   type NewActivityNode,
 } from './activity/edits';
+export { componentDiagramKind } from './component/kind';
+export {
+  COMPONENT_DIAGRAM_KIND,
+  COMPONENT_DIAGRAM_VERSION,
+  COMPONENT_ELEMENT_TYPES,
+  COMPONENT_RELATION_KINDS,
+  type ComponentDiagram,
+  type ComponentElement,
+  type ComponentElementType,
+  type ComponentRelation,
+  type ComponentRelationKind,
+} from './component/model';
+export { parseComponentDiagram } from './component/parse';
+export { serializeComponentDiagram, serializeComponentDiagramJson } from './component/serialize';

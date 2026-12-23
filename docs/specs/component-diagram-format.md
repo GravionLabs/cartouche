@@ -1,0 +1,129 @@
+# Format of component diagrams, version 1
+
+No program opens these diagrams yet. Model, reader and writer are in `packages/uml/src/component/`.
+
+A component diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows the parts of a system, their interfaces and dependencies ([ADR 0011](../adr/0011-component-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [component-diagram.schema.json](component-diagram.schema.json) describes the same fields for editors.
+
+```yaml
+kind: component-diagram
+version: 1
+name: Shop
+elements:
+  - id: backend
+    type: package
+    name: Backend
+  - id: orders
+    name: Orders
+    stereotype: service
+    parent: backend
+  - id: cart
+    name: Cart
+    position:
+      x: 0
+      y: 0
+    parent: orders
+  - id: store
+    name: Order store
+    stereotype: database
+    position:
+      x: 240
+      y: 0
+    parent: backend
+  - id: payments
+    type: interface
+    name: Payments
+  - id: provider
+    name: Payment provider
+relations:
+  - id: pays
+    kind: requires
+    from: orders
+    to: payments
+  - id: offers
+    kind: provides
+    from: provider
+    to: payments
+  - id: saves
+    kind: depends-on
+    from: orders
+    to: store
+    label: saves orders
+```
+
+## Fields
+
+The fields are written in the order of these tables. An unknown field is an error; only a top-level `$schema` is accepted, ignored and not written.
+
+### Diagram
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `kind` | yes | `component-diagram` |
+| `version` | yes | `1` |
+| `name` | yes | text |
+| `description` | no | text |
+| `direction` | no | `top-bottom`, `bottom-top`, `left-right`, `right-left` |
+| `spacing` | no | `compact`, `normal`, `spacious` |
+| `elements` | no | list of elements |
+| `relations` | no | list of relations |
+
+### Element
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | no | `component`, `package` or `interface`; `component` is the default and is not written |
+| `name` | yes | text |
+| `stereotype` | no | text without the «», such as `service` or `database`; only of a component |
+| `description` | no | text |
+| `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
+| `position` | no | `x` and `y`, the top-left corner; not for an element that others lie in |
+| `parent` | no | the `id` of the package or component this one lies in |
+
+### Elements in elements
+
+The list of elements is flat: an element that lies in a package or a component names it in `parent`. This can go on over several levels. A package lies only in a package, never in a component, and nothing lies in an interface.
+
+An element that others lie in has no `position` of its own, because its place and size follow from the elements in it. A package or component without anything inside may have one. A `position` is always one of the whole diagram, not relative to the parent, so moving an element into or out of another leaves its position as it is.
+
+There are no ports.
+
+### Relation
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `kind` | yes | `provides`, `requires` or `depends-on` |
+| `from` | yes | the `id` of an element |
+| `to` | yes | the `id` of an element |
+| `label` | no | text |
+
+`provides` and `requires` lead from the component to the interface. `depends-on` connects components and packages; to an interface a component has `requires`.
+
+## Reading
+
+- A document is read completely or not at all. An error names the path of the value, e.g. `elements[2].position`.
+- The `id` of an element or relation is unique in the whole document.
+- A `stereotype` on a package or an interface is an error, also an empty one.
+- A `position` of an element that others lie in is an error. The JSON Schema cannot say this.
+- Whether `parent`, `from` and `to` name something that exists, and something of a fitting type, is not checked: such a diagram opens.
+- An optional text that is empty is otherwise the same as an absent one.
+- A newer `version` is refused with a request to update Cartouche.
+
+## Writing
+
+The same diagram always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out, and so are the type `component`, the position of an element that others lie in and a stereotype of another type than a component. Positions are whole numbers. Comments, anchors and `$schema` are not kept.
+
+## JSON
+
+A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 0005](../adr/0005-embeddable-viewer-and-json.md)). The file that is kept stays `*.uml.yaml`; a tool that writes a JSON copy names it `*.uml.json`.
+
+```json
+{
+  "kind": "component-diagram",
+  "version": 1,
+  "name": "Shop"
+}
+```
+
+A JSON document has the keys, values and version of the YAML one. It is read with the same checks and written in the fixed form of [the JSON of class diagrams](class-diagram-format.md#json).

@@ -34,6 +34,7 @@
           "sequence-diagram",
           "state-diagram",
           "activity-diagram",
+          "component-diagram",
           "er-diagram"
         ]
       }
