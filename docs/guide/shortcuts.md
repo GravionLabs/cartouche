@@ -2,7 +2,7 @@
 
 Press `?` in the editor, or use the button with the keyboard in the bottom toolbar, to see this list. On macOS, Cmd replaces Ctrl and Option replaces Alt.
 
-The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state, activity or component diagrams. Those for All work in use case diagrams too. The dialog lists those of the open diagram.
+The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state, activity, component or use case diagrams. The dialog lists those of the open diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/shortcuts-dark.png">
@@ -55,7 +55,11 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 ## Drawing a use case diagram
 
-The keys for All work: `F2` renames the selected element (`Enter` confirms the name, `Shift+Enter` breaks the line), `Delete` removes the selected elements or relations, the arrow keys select, and `Home` and `End` select the first and the last element. Actors, use cases and systems are added with the buttons of the toolbar, which `Tab` reaches. Relations are written in the source panel.
+It is drawn with the keyboard like a class diagram, and each step is announced to screen readers.
+
+- `N` adds a use case beside the selected element (to the right, or where there is room), in the same system, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the use case again.
+- `C` starts a relation from the selected element. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change. Between two use cases a dialog asks for the kind: the arrow keys choose, `Enter` adds, `Esc` cancels.
+- `F2` renames the selected element. `Home` and `End` select the first and the last element, `Tab` reaches the systems. Actors and systems, and the first use case of an empty diagram, are added with buttons, which `Tab` reaches. A use case is put into a system, or out of it, with **Parent** in the inspector.
 
 ## Moving with the keyboard
 
@@ -67,7 +71,7 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 
 ## Finding an element
 
-`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes and packages by their name, attributes, values and methods by theirs and relations by their label; in an entity-relationship diagram entities by their name and by those of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name and activities and transitions by their label; in an activity diagram nodes by their name and description and flows by their guard; in a component diagram elements by their name, stereotype and description and relations by their label. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
+`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes and packages by their name, attributes, values and methods by theirs and relations by their label; in an entity-relationship diagram entities by their name and by those of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name and activities and transitions by their label; in an activity diagram nodes by their name and description and flows by their guard; in a component diagram elements by their name, stereotype and description and relations by their label; in a use case diagram actors, use cases and systems by their name, stereotype and description and relations by their label. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
 
 ## File
 
@@ -140,6 +144,13 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 | `Ctrl+X` | Cut the selected elements | Outside fields | Component |
 | `Ctrl+V` | Paste elements | Outside fields | Component |
 | `Ctrl+D` | Duplicate the selected elements | Outside fields | Component |
+| `N` | Add a use case beside the selected element | Outside fields | Use case |
+| `C` | Draw a relation from the selected element | Outside fields | Use case |
+| `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Use case |
+| `Ctrl+C` | Copy the selected elements | Outside fields | Use case |
+| `Ctrl+X` | Cut the selected elements | Outside fields | Use case |
+| `Ctrl+V` | Paste elements | Outside fields | Use case |
+| `Ctrl+D` | Duplicate the selected elements | Outside fields | Use case |
 
 ## View
 

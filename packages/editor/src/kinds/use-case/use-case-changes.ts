@@ -22,9 +22,24 @@ import {
   type UseCaseRelationKind,
   useCaseSize,
 } from '@gravionlabs/cartouche-uml';
-import type { Direction, Spacing } from '@gravionlabs/cartouche-format';
+import {
+  alignedPlaces,
+  type Alignment,
+  type Axis,
+  type Direction,
+  distributedPlaces,
+  type Point,
+  type Rect,
+  type Spacing,
+} from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
-import { movedInDiagram, type NestedKind } from '../nested-changes';
+import {
+  addedBeside,
+  arrangeableIn,
+  arrangingMoves,
+  movedInDiagram,
+  type NestedKind,
+} from '../nested-changes';
 import { elementName, TYPE_TEXTS } from './use-case-texts';
 
 /**
@@ -136,13 +151,27 @@ export function removeElements(diagram: UseCaseDiagram, ids: readonly string[]):
 export function addNewElement(
   diagram: UseCaseDiagram,
   type: UseCaseElementType = 'use-case',
+  parent?: string,
 ): { diagram: UseCaseDiagram; id?: string } {
   const names = new Set(diagram.elements.map((e) => e.name));
   let name = TYPE_TEXTS[type];
   for (let n = 2; names.has(name); n++) name = `${TYPE_TEXTS[type]} ${n}`;
-  const next = addUseCaseElement(diagram, { type, name });
+  const next = addUseCaseElement(diagram, {
+    type,
+    name,
+    ...(parent === undefined ? {} : { parent }),
+  });
   return next === diagram ? { diagram } : { diagram: next, id: next.elements.at(-1)?.id };
 }
+
+/** A new use case beside another element; see {@link addedBeside}. */
+export const addUseCaseBeside = (
+  diagram: UseCaseDiagram,
+  beside: string,
+): { diagram: UseCaseDiagram; id?: string } =>
+  addedBeside(USE_CASE_NESTING, diagram, beside, (next, parent) =>
+    addNewElement(next, 'use-case', parent),
+  );
 
 /** Nothing changes for an empty name. */
 export function renameElement(diagram: UseCaseDiagram, id: string, name: string): UseCaseDiagram {
@@ -165,3 +194,38 @@ export function setSpacing(diagram: UseCaseDiagram, spacing: Spacing): UseCaseDi
 /** Whether an element has a given position. */
 export const isArranged = ({ elements }: UseCaseDiagram): boolean =>
   elements.some((e) => e.position);
+
+/** The selected elements that can be aligned and distributed; see {@link arrangeableIn}. */
+export const arrangeable = (
+  { elements }: UseCaseDiagram,
+  ids: readonly string[],
+): readonly string[] => arrangeableIn(inSystems(elements), ids);
+
+export function alignElements(
+  diagram: UseCaseDiagram,
+  ids: readonly string[],
+  alignment: Alignment,
+): UseCaseDiagram {
+  return arrange(diagram, ids, 2, (rects) => alignedPlaces(rects, alignment));
+}
+
+export function distributeElements(
+  diagram: UseCaseDiagram,
+  ids: readonly string[],
+  axis: Axis,
+): UseCaseDiagram {
+  return arrange(diagram, ids, 3, (rects) => distributedPlaces(rects, axis));
+}
+
+function arrange(
+  diagram: UseCaseDiagram,
+  ids: readonly string[],
+  least: number,
+  places: (rects: readonly Rect[]) => readonly Point[],
+): UseCaseDiagram {
+  const { elements } = layoutUseCaseDiagram(diagram);
+  return moveElements(
+    diagram,
+    arrangingMoves(inSystems(diagram.elements), elements, ids, least, places),
+  );
+}

@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DOCUMENT,
+  ElementRef,
   inject,
   signal,
   viewChild,
@@ -39,7 +40,8 @@ import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
-import { announcer } from '../diagram-keys';
+import { DiagramClipboard } from '../diagram-clipboard';
+import { announcer, onDiagramKeys } from '../diagram-keys';
 import { droppedElements, markedTarget } from '../nested-changes';
 import { RelationChoice, type RelationOption } from '../relation-choice';
 import { RelationLegend } from '../relation-legend';
@@ -47,6 +49,7 @@ import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
   addNewElement,
+  addUseCaseBeside,
   drawnLine,
   moveRelationEnd,
   relate,
@@ -54,7 +57,9 @@ import {
   renameElement,
   USE_CASE_NESTING,
 } from './use-case-changes';
+import { copyText, duplicate, pasteText } from './use-case-clipboard';
 import { relationMeaning, USE_CASE_LEGEND_ROWS } from './use-case-relations';
+import { ADD_BESIDE, DUPLICATE } from './use-case-shortcuts';
 import { elementName, RELATION_TEXTS, TYPE_TEXTS } from './use-case-texts';
 
 /** What a node and the group of a system show. */
@@ -104,7 +109,12 @@ interface SystemGroup extends CanvasGroup, Content {
   // The styles reach the elements f-flow draws.
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown)': 'renaming.onKey($event)' },
+  host: {
+    '(document:keydown)': 'onKey($event)',
+    '(document:copy)': 'clipboard.onCopy($event)',
+    '(document:cut)': 'clipboard.onCut($event)',
+    '(document:paste)': 'clipboard.onPaste($event)',
+  },
 })
 export class UseCaseCanvas {
   private readonly store = inject<DocumentStore<UseCaseDiagram>>(DocumentStore);
@@ -150,6 +160,41 @@ export class UseCaseCanvas {
     areaOf: (id) => this.layout().elements.get(id)!,
     rename: renameElement,
   });
+
+  protected readonly clipboard = new DiagramClipboard({
+    document: inject(DOCUMENT),
+    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    locked: () => this.store.locked(),
+    busy: () => this.canvas().connecting(),
+    copy: () => copyText(this.store.model(), this.selection.ids()),
+    cut: ({ ids }) => {
+      this.store.apply((model) => removeElements(model, ids));
+      this.selection.clear();
+    },
+    paste: (text) => pasteText(this.store, text, this.canvas().viewMiddle()),
+    duplicate: () => {
+      this.renaming.forgetAdded();
+      return duplicate(this.store, this.selection.ids());
+    },
+    show: ({ ids, area }) => {
+      this.selection.set(ids);
+      this.canvas().revealWhenDrawn(area, true);
+    },
+    announce: (message) => this.spoken.announce(message),
+  });
+
+  constructor() {
+    onDiagramKeys(
+      [ADD_BESIDE],
+      () => this.canvas().connecting(),
+      () => this.renaming.addBeside(addUseCaseBeside),
+    );
+  }
+
+  protected onKey(event: KeyboardEvent): void {
+    this.renaming.onKey(event);
+    this.clipboard.onDuplicate(event, DUPLICATE);
+  }
 
   private readonly layout = computed(() => layoutUseCaseDiagram(this.store.model()));
   /** With a `parent` only where it puts a use case into a system. */
