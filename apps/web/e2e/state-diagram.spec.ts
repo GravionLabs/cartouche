@@ -88,6 +88,9 @@ states:
   await drag(page, heading, { x: heading.x, y: heading.y + 120 });
   await expect.poll(async () => (await idle.boundingBox())!.y).toBeGreaterThan(before.y + 80);
 
+  // The inspector of the moved state would lie over the states at the right.
+  await page.locator('cx-state-inspector').getByRole('button', { name: 'Close' }).click();
+
   // To the state with others inside: dropped on its heading.
   const off = state(page, 'Off');
   await off.hover();
@@ -234,7 +237,7 @@ transitions:
   await expect(transitions(page)).toHaveCount(1);
 
   // Below all of them, outside.
-  const frame = await middle(group);
+  const frame = await middle(group.locator('.state-heading'));
   const held = await middle(item);
   const bottom = (await group.boundingBox())!;
   await page.mouse.move(held.x, held.y);
