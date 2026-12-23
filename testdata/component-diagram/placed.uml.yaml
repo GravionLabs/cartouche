@@ -1,0 +1,70 @@
+kind: component-diagram
+version: 1
+name: Placed by hand
+elements:
+  - id: app
+    name: App
+  - id: core
+    name: Core
+    position:
+      x: 0
+      y: 0
+    parent: app
+  - id: ui
+    name: User interface
+    position:
+      x: 0
+      y: 200
+    parent: app
+  - id: api
+    type: interface
+    name: Application programming interface
+    position:
+      x: 320
+      y: 100
+  - id: host
+    name: Host
+    position:
+      x: 700
+      y: 100
+  - id: inner
+    type: interface
+    name: Settings
+    position:
+      x: 200
+      y: 100
+    parent: app
+  - id: lib
+    type: package
+    name: Libraries
+    position:
+      x: 640
+      y: 300
+relations:
+  - id: core-offers
+    kind: provides
+    from: core
+    to: api
+  - id: ui-needs
+    kind: requires
+    from: ui
+    to: api
+    label: calls
+  - id: host-needs
+    kind: requires
+    from: host
+    to: api
+  - id: app-needs
+    kind: requires
+    from: app
+    to: inner
+    label: reads settings
+  - id: host-uses
+    kind: depends-on
+    from: host
+    to: lib
+  - id: app-uses
+    kind: depends-on
+    from: app
+    to: lib
+    label: links

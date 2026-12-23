@@ -53,7 +53,7 @@ export interface LinkLabel {
 }
 
 /** The elements with their places, and what of them holds others. */
-interface Placed<E extends Nestable> extends Pick<
+export interface Placed<E extends Nestable> extends Pick<
   NestedLines<E, Link>,
   'elements' | 'rects' | 'isDot' | 'headingOf'
 > {
@@ -122,20 +122,20 @@ function headingBox<E extends Nestable>(element: E, { headingOf, rects }: Placed
  * What a line should go around: every card, but of the elements that one of its ends lies in only
  * the headings, as it has to cross their borders.
  */
-function obstacleIndex<E extends Nestable>(
+export function obstacleIndex<E extends Nestable>(
   placed: Placed<E>,
+  /** What a line goes around of an element without the whole of its rectangle. */
+  boxesOf: (element: E) => readonly Rect[] = (element) => [placed.rects.get(element.id)!],
 ): (holders: ReadonlySet<string>) => RectIndex {
-  const { elements, nesting, rects } = placed;
+  const { elements, nesting } = placed;
   const made = new Map<string, RectIndex>();
   return (holders) => {
     const key = JSON.stringify([...holders].sort());
     let index = made.get(key);
     if (!index) {
       index = new RectIndex(
-        elements.map((e) =>
-          nesting.childrenOf.has(e.id) && holders.has(e.id)
-            ? headingBox(e, placed)
-            : rects.get(e.id)!,
+        elements.flatMap((e) =>
+          nesting.childrenOf.has(e.id) && holders.has(e.id) ? [headingBox(e, placed)] : boxesOf(e),
         ),
       );
       made.set(key, index);
@@ -148,7 +148,7 @@ function obstacleIndex<E extends Nestable>(
  * The labels in the middle of their lines, else beside them. An element with others inside takes
  * only its heading and its border: between those, labels have their place.
  */
-function linkLabels<E extends Nestable, L extends Link>(
+export function linkLabels<E extends Nestable, L extends Link>(
   lines: readonly RoutedLink<L>[],
   labelOf: (link: L) => string,
   diagram: Placed<E>,
