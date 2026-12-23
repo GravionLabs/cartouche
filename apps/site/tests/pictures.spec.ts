@@ -64,6 +64,15 @@ describe('the samples', () => {
     expect(state.map(({ id }) => id)).toEqual(['door-lock', 'media-player', 'order-lifecycle']);
   });
 
+  it('include an order, a sign-in and a review of activity diagrams', () => {
+    const activity = samples.filter(({ kind }) => kind === 'activity-diagram');
+    expect(activity.map(({ id }) => id)).toEqual([
+      'change-review',
+      'order-fulfillment',
+      'sign-in-retry',
+    ]);
+  });
+
   it('are drawn in light and dark', () => {
     expect([...drawSamples(repo).keys()]).toEqual(
       samples.flatMap(({ id }) => [`samples/${id}-light.svg`, `samples/${id}-dark.svg`]),

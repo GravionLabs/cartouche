@@ -266,7 +266,7 @@ test('er-export', async ({ page, appUrl }) => {
   await shots(page, 'er-export');
 });
 
-async function openStateSample(page: Page, appUrl: string, id: string): Promise<void> {
+async function openSample(page: Page, appUrl: string, id: string): Promise<void> {
   await openApp(page, appUrl);
   await openDiagram(
     page,
@@ -276,7 +276,7 @@ async function openStateSample(page: Page, appUrl: string, id: string): Promise<
 }
 
 test('state-inspector', async ({ page, appUrl }) => {
-  await openStateSample(page, appUrl, 'order-lifecycle');
+  await openSample(page, appUrl, 'order-lifecycle');
   await page
     .locator('cx-state-canvas .f-node')
     .filter({ has: page.locator('.name', { hasText: /^Paid$/ }) })
@@ -287,14 +287,14 @@ test('state-inspector', async ({ page, appUrl }) => {
 });
 
 test('state-nested', async ({ page, appUrl }) => {
-  await openStateSample(page, appUrl, 'media-player');
+  await openSample(page, appUrl, 'media-player');
   await expect(page.locator('cx-state-canvas .name', { hasText: /^Track loaded$/ })).toBeVisible();
   await unhover(page);
   await shots(page, 'state-nested');
 });
 
 test('state-transition', async ({ page, appUrl }) => {
-  await openStateSample(page, appUrl, 'order-lifecycle');
+  await openSample(page, appUrl, 'order-lifecycle');
   const line = page.locator('cx-state-canvas .f-connection[aria-label*="payment received"]');
   // A point of the line itself: it has corners, so the middle of its box is beside it.
   const point = await line
@@ -309,4 +309,19 @@ test('state-transition', async ({ page, appUrl }) => {
   await expect(page.locator('aside.inspector input[name="line"]')).toBeVisible();
   await unhover(page);
   await shots(page, 'state-transition');
+});
+
+test('activity-decision', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'sign-in-retry');
+  await page.locator('cx-activity-canvas .activity-decision').first().click();
+  await expect(page.locator('aside.inspector input[name^="guard-"]').first()).toBeVisible();
+  await unhover(page);
+  await shots(page, 'activity-decision');
+});
+
+test('activity-fork', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'order-fulfillment');
+  await expect(page.locator('cx-activity-canvas .activity-fork')).toHaveCount(2);
+  await unhover(page);
+  await shots(page, 'activity-fork');
 });

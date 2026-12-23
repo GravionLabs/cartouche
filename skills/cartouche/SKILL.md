@@ -1,17 +1,17 @@
 ---
 name: cartouche
-description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state or entity-relationship diagram kept in git, lint a *.uml.yaml or *.er.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
+description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity or entity-relationship diagram kept in git, lint a *.uml.yaml or *.er.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
 license: MIT OR Apache-2.0
 compatibility: Needs the cartouche command (Node 22.17 or later); the skill says how to install it.
 ---
 
-# Cartouche: class, sequence, state and entity-relationship diagrams in YAML
+# Cartouche: class, sequence, state, activity and entity-relationship diagrams in YAML
 
 Cartouche keeps a diagram as a small YAML file next to the code it describes: `*.uml.yaml` for UML, `*.er.yaml` for an
 entity-relationship diagram. One file holds one diagram; its `kind` is `class-diagram`, `sequence-diagram`,
-`state-diagram` or `er-diagram`. The `cartouche` command checks and draws them.
+`state-diagram`, `activity-diagram` or `er-diagram`. The `cartouche` command checks and draws them.
 
-Use this skill when the user asks for a class, sequence, state or entity-relationship diagram that should live in the
+Use this skill when the user asks for a class, sequence, state, activity or entity-relationship diagram that should live in the
 repository, or has a `*.uml.yaml` or `*.er.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
 code and write the diagram from it.
 
@@ -103,7 +103,7 @@ What it leaves out is named on standard error; tell the user, then lint the resu
 
 `cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
 
-Compares class and sequence diagrams, not state or entity-relationship diagrams. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
+Compares class and sequence diagrams, not state, activity or entity-relationship diagrams. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
 review a change of a diagram: `git show main:docs/order.uml.yaml | cartouche diff - docs/order.uml.yaml`. Changed
 positions are only counted unless `--positions` is given. Keep the ids of elements, as they are what is matched.
 
@@ -312,6 +312,84 @@ transitions:
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/state-diagram-format.md>
+
+## Activity diagrams
+
+A flow of work with decisions and parallel paths. Lists: `nodes` and `flows`. There are no swimlanes, object
+nodes or activities inside others. For the states of one object use a state diagram, for messages between
+participants a sequence diagram.
+
+- A node has `id`, and may have `type`, `name`, `description` and `color`.
+- `type` is `action` (the default, leave it out), `initial`, `final`, `decision` (the diamond) or `fork` (the bar).
+  An action needs a `name`, a decision may have one, the others must not have one.
+- A decision splits into alternatives or merges them; a fork starts parallel paths or joins them. There is no
+  `merge` or `join` type: it follows from the flows.
+- A flow has `id`, `from`, `to`, and may have `guard` (the condition, without square brackets). It may lead back.
+- Only a decision or a fork has more than one flow out. At most one flow out of a decision is without a guard;
+  flows out of a fork have none. No flow leads into an `initial` node or leaves a `final` one.
+- Quote guards and names that YAML would read as something else.
+- Leave out `position`: the layout is computed. Keep the ones a file already has.
+
+```yaml
+kind: activity-diagram
+version: 1
+name: Handle order
+nodes:
+  - id: start
+    type: initial
+  - id: check
+    name: Check order
+  - id: complete
+    type: decision
+    name: Complete?
+  - id: ask
+    name: Ask for the missing data
+  - id: split
+    type: fork
+  - id: pack
+    name: Pack goods
+  - id: bill
+    name: Send invoice
+  - id: join
+    type: fork
+  - id: end
+    type: final
+flows:
+  - id: begin
+    from: start
+    to: check
+  - id: checked
+    from: check
+    to: complete
+  - id: incomplete
+    from: complete
+    to: ask
+    guard: data is missing
+  - id: again
+    from: ask
+    to: check
+  - id: accept
+    from: complete
+    to: split
+    guard: else
+  - id: to-pack
+    from: split
+    to: pack
+  - id: to-bill
+    from: split
+    to: bill
+  - id: packed
+    from: pack
+    to: join
+  - id: billed
+    from: bill
+    to: join
+  - id: done
+    from: join
+    to: end
+```
+
+All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/activity-diagram-format.md>
 
 ## Entity-relationship diagrams
 
