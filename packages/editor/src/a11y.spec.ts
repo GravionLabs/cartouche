@@ -748,6 +748,18 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the name of a use case added with N',
+    shown: 'cx-use-case-canvas .rename',
+    show: async (e) => {
+      await e.openUseCase();
+      await e.select('pay');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', cancelable: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-use-case-canvas .rename')).not.toBeNull(),
+      );
+    },
+  },
+  {
     name: 'the name of a use case being typed',
     shown: 'cx-use-case-canvas .rename',
     show: async (e) => {

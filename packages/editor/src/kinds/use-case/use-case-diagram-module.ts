@@ -14,12 +14,17 @@ import { diagramDetails } from '../diagram-details';
 import { UseCaseCanvas } from './use-case-canvas';
 import {
   addNewElement,
+  alignElements,
+  arrangeable,
+  distributeElements,
   isArranged,
   removeElements,
   setDirection,
   setSpacing,
 } from './use-case-changes';
 import { UseCaseInspector } from './use-case-inspector';
+import { searchableUseCaseElements } from './use-case-search';
+import { USE_CASE_SHORTCUTS } from './use-case-shortcuts';
 
 // Material Icons (Apache 2.0): "person_add", "add_circle_outline", "add_box" and "delete".
 const ADD_ICONS: Readonly<Record<UseCaseElementType, string>> = {
@@ -43,10 +48,28 @@ export const useCaseDiagramModule: DiagramEditorModule<UseCaseDiagram> = {
   canvas: UseCaseCanvas,
   inspector: UseCaseInspector,
   providers: [],
+  shortcuts: USE_CASE_SHORTCUTS,
   details: diagramDetails,
+  searchable: () => {
+    const store = inject<DocumentStore<UseCaseDiagram>>(DocumentStore);
+    return computed(() => searchableUseCaseElements(store.model()));
+  },
   layout: () => {
     const store = inject<DocumentStore<UseCaseDiagram>>(DocumentStore);
+    const selection = inject(Selection);
+    /** How many selected elements can be arranged; none while the document is locked. */
+    const selected = computed(() =>
+      store.locked() ? 0 : arrangeable(store.model(), selection.ids()).length,
+    );
     return {
+      arrange: {
+        canAlign: computed(() => selected() >= 2),
+        canDistribute: computed(() => selected() >= 3),
+        align: (alignment) =>
+          store.apply((model) => alignElements(model, selection.ids(), alignment)),
+        distribute: (axis) =>
+          store.apply((model) => distributeElements(model, selection.ids(), axis)),
+      },
       direction: computed(() => store.model().direction ?? 'left-right'),
       spacing: computed(() => store.model().spacing ?? 'normal'),
       arranged: computed(() => isArranged(store.model())),
