@@ -73,6 +73,15 @@ describe('the samples', () => {
     ]);
   });
 
+  it('include a web shop, layers and parts of component diagrams', () => {
+    const component = samples.filter(({ kind }) => kind === 'component-diagram');
+    expect(component.map(({ id }) => id)).toEqual([
+      'layered-application',
+      'order-service-parts',
+      'web-shop-services',
+    ]);
+  });
+
   it('are drawn in light and dark', () => {
     expect([...drawSamples(repo).keys()]).toEqual(
       samples.flatMap(({ id }) => [`samples/${id}-light.svg`, `samples/${id}-dark.svg`]),

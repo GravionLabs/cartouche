@@ -1,0 +1,66 @@
+kind: component-diagram
+version: 1
+name: Layered application
+description: Presentation, business and data layers as packages, where each layer uses only the one below it.
+elements:
+  - id: presentation
+    type: package
+    name: Presentation
+  - id: web-ui
+    name: Web UI
+    parent: presentation
+  - id: rest-api
+    name: REST API
+    parent: presentation
+  - id: business
+    type: package
+    name: Business
+  - id: ordering
+    name: Ordering
+    parent: business
+  - id: billing
+    name: Billing
+    parent: business
+  - id: repositories
+    type: interface
+    name: Repositories
+    parent: business
+  - id: data
+    type: package
+    name: Data
+  - id: persistence
+    name: Persistence
+    parent: data
+  - id: database
+    name: Database
+    stereotype: database
+    parent: data
+relations:
+  - id: ui-api
+    kind: depends-on
+    from: web-ui
+    to: rest-api
+  - id: api-ordering
+    kind: depends-on
+    from: rest-api
+    to: ordering
+  - id: api-billing
+    kind: depends-on
+    from: rest-api
+    to: billing
+  - id: ordering-repositories
+    kind: requires
+    from: ordering
+    to: repositories
+  - id: billing-repositories
+    kind: requires
+    from: billing
+    to: repositories
+  - id: persistence-repositories
+    kind: provides
+    from: persistence
+    to: repositories
+  - id: persistence-database
+    kind: depends-on
+    from: persistence
+    to: database

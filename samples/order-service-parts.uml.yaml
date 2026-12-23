@@ -1,0 +1,54 @@
+kind: component-diagram
+version: 1
+name: Parts of an order service
+description: A component with the parts inside it, and the interfaces it provides and requires at its border.
+elements:
+  - id: place-orders
+    type: interface
+    name: Place orders
+  - id: order-service
+    name: Order service
+    stereotype: service
+  - id: api
+    name: Order API
+    parent: order-service
+  - id: pricing
+    name: Pricing
+    parent: order-service
+  - id: store
+    name: Order store
+    parent: order-service
+  - id: publisher
+    name: Event publisher
+    parent: order-service
+  - id: stock
+    type: interface
+    name: Stock
+  - id: events
+    type: interface
+    name: Order events
+relations:
+  - id: api-provides
+    kind: provides
+    from: api
+    to: place-orders
+  - id: api-pricing
+    kind: depends-on
+    from: api
+    to: pricing
+  - id: api-store
+    kind: depends-on
+    from: api
+    to: store
+  - id: api-publisher
+    kind: depends-on
+    from: api
+    to: publisher
+  - id: pricing-stock
+    kind: requires
+    from: pricing
+    to: stock
+  - id: publisher-events
+    kind: provides
+    from: publisher
+    to: events
