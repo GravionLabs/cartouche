@@ -3,7 +3,7 @@
   "displayName": "Cartouche",
   "version": "0.0.0",
   "private": true,
-  "description": "Edit UML diagrams (*.uml.yaml) as diagrams, next to the text.",
+  "description": "Edit class, sequence (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) as diagrams, next to the text.",
   "publisher": "gravionlabs",
   "license": "MIT OR Apache-2.0",
   "repository": {
@@ -27,6 +27,9 @@
         "selector": [
           {
             "filenamePattern": "*.uml.yaml"
+          },
+          {
+            "filenamePattern": "*.er.yaml"
           }
         ],
         "priority": "default"
@@ -81,15 +84,15 @@
         },
         {
           "command": "cartouche.showDiagram",
-          "when": "resourceFilename =~ /\\.uml\\.yaml$/ && activeCustomEditorId != cartouche.diagram"
+          "when": "resourceFilename =~ /\\.(uml|er)\\.yaml$/ && activeCustomEditorId != cartouche.diagram"
         },
         {
           "command": "cartouche.openDiagramToSide",
-          "when": "resourceFilename =~ /\\.uml\\.yaml$/ && activeCustomEditorId != cartouche.diagram"
+          "when": "resourceFilename =~ /\\.(uml|er)\\.yaml$/ && activeCustomEditorId != cartouche.diagram"
         },
         {
           "command": "cartouche.export",
-          "when": "activeCustomEditorId == cartouche.diagram || resourceFilename =~ /\\.uml\\.yaml$/"
+          "when": "activeCustomEditorId == cartouche.diagram || resourceFilename =~ /\\.(uml|er)\\.yaml$/"
         }
       ],
       "editor/title": [
@@ -105,17 +108,17 @@
         },
         {
           "command": "cartouche.showDiagram",
-          "when": "resourceFilename =~ /\\.uml\\.yaml$/ && activeCustomEditorId != cartouche.diagram",
+          "when": "resourceFilename =~ /\\.(uml|er)\\.yaml$/ && activeCustomEditorId != cartouche.diagram",
           "group": "navigation"
         },
         {
           "command": "cartouche.openDiagramToSide",
-          "when": "resourceFilename =~ /\\.uml\\.yaml$/ && activeCustomEditorId != cartouche.diagram",
+          "when": "resourceFilename =~ /\\.(uml|er)\\.yaml$/ && activeCustomEditorId != cartouche.diagram",
           "group": "navigation"
         },
         {
           "command": "cartouche.export",
-          "when": "activeCustomEditorId == cartouche.diagram || resourceFilename =~ /\\.uml\\.yaml$/",
+          "when": "activeCustomEditorId == cartouche.diagram || resourceFilename =~ /\\.(uml|er)\\.yaml$/",
           "group": "navigation"
         }
       ],
@@ -142,7 +145,7 @@
           ],
           "default": "diagram",
           "scope": "resource",
-          "description": "What a *.uml.yaml file opens as."
+          "description": "What a *.uml.yaml or *.er.yaml file opens as."
         }
       }
     },
@@ -150,6 +153,10 @@
       {
         "fileMatch": "*.uml.yaml",
         "url": "./dist/schema/uml.schema.json"
+      },
+      {
+        "fileMatch": "*.er.yaml",
+        "url": "./dist/schema/er-diagram.schema.json"
       }
     ],
     "markdown.markdownItPlugins": true,
@@ -175,6 +182,7 @@
     "@foblex/flow": "^19.5.0",
     "@gravionlabs/cartouche-editor": "workspace:*",
     "@gravionlabs/cartouche-editor-protocol": "workspace:*",
+    "@gravionlabs/cartouche-er": "workspace:*",
     "@gravionlabs/cartouche-format": "workspace:*",
     "@gravionlabs/cartouche-uml": "workspace:*",
     "@gravionlabs/helix-ui": "^23.9.0",
@@ -205,6 +213,7 @@
   },
   "activationEvents": [
     "onLanguage:yaml",
-    "workspaceContains:**/*.uml.yaml"
+    "workspaceContains:**/*.uml.yaml",
+    "workspaceContains:**/*.er.yaml"
   ]
 }

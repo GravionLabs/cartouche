@@ -35,6 +35,16 @@ describe('checkDiagramText', () => {
     ]);
   });
 
+  it('checks an entity-relationship diagram', () => {
+    const text =
+      'kind: er-diagram\nversion: 1\nname: Shop\nentities:\n  - id: a\n    name: Order\n' +
+      '    attributes:\n      - { name: id, key: true }\n';
+    const lost = `${text}relationships:\n  - { id: r, from: a, to: nobody, cardinality: { from: one, to: many } }\n`;
+
+    expect(check(text)).toEqual([]);
+    expect(check(lost)).toMatchObject([{ severity: 'error', range: { line: 9 } }]);
+  });
+
   it('places a syntax error in its line', () => {
     const [problem, ...rest] = check('kind: class-diagram\nversion: 1\nname: [\n');
 

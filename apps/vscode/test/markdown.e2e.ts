@@ -49,7 +49,7 @@ test('draws diagrams in the Markdown preview and follows the saved file', async 
       .toBeGreaterThan(0);
   }
   await expect(preview.locator('.cartouche-uml-error')).toContainText(
-    'UML diagram, line 1: Unknown kind "nothing"',
+    'Diagram, line 1: Unknown kind "nothing"',
   );
   await expect(preview.getByText('The end.')).toBeVisible();
 

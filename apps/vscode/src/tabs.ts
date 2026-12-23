@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { yamlEnding } from './kinds';
 
 /** The file a tab shows, as text or as a diagram. */
 export function tabUri(tab: vscode.Tab | undefined): vscode.Uri | undefined {
@@ -15,7 +16,7 @@ export function isShown(uri: vscode.Uri): boolean {
   );
 }
 
-export const isDiagramFile = (uri: vscode.Uri): boolean => uri.path.endsWith('.uml.yaml');
+export const isDiagramFile = (uri: vscode.Uri): boolean => yamlEnding(uri.path) !== undefined;
 
 /** The diagram a command is about: the one it was called on, else the one of the active tab. */
 export function targetUri(uri: unknown): vscode.Uri | undefined {
