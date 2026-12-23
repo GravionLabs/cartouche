@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { activityDiagramEditor } from './activity/activity-diagram-editor';
 import { classDiagramEditor } from './class/class-diagram-editor';
+import { componentDiagramEditor } from './component/component-diagram-editor';
 import { erDiagramEditor } from './er/er-diagram-editor';
 import { sequenceEditor } from './sequence';
 import { stateDiagramEditor } from './state/state-diagram-editor';
@@ -18,6 +19,7 @@ const editors = [
   erDiagramEditor,
   stateDiagramEditor,
   activityDiagramEditor,
+  componentDiagramEditor,
 ];
 
 describe('the samples the new dialog lists', () => {

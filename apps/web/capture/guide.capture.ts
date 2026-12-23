@@ -325,3 +325,27 @@ test('activity-fork', async ({ page, appUrl }) => {
   await unhover(page);
   await shots(page, 'activity-fork');
 });
+
+test('component-inspector', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'web-shop-services');
+  await page
+    .locator('cx-component-canvas .f-node[aria-label="Component Orders, «service»"]')
+    .click();
+  await expect(page.locator('aside.inspector input[name="stereotype"]')).toHaveValue('service');
+  await unhover(page);
+  await shots(page, 'component-inspector');
+});
+
+test('component-packages', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'layered-application');
+  await expect(page.locator('cx-component-canvas .f-group')).toHaveCount(3);
+  await unhover(page);
+  await shots(page, 'component-packages');
+});
+
+test('component-parts', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'order-service-parts');
+  await expect(page.locator('cx-component-canvas .f-group')).toHaveCount(1);
+  await unhover(page);
+  await shots(page, 'component-parts');
+});
