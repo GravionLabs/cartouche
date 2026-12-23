@@ -1,6 +1,6 @@
 # Format of component diagrams, version 1
 
-No program opens these diagrams yet. Model, reader and writer are in `packages/uml/src/component/`.
+No program opens these diagrams yet. Model, reader, writer, [findings](#findings) and edits are in `packages/uml/src/component/`.
 
 A component diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows the parts of a system, their interfaces and dependencies ([ADR 0011](../adr/0011-component-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [component-diagram.schema.json](component-diagram.schema.json) describes the same fields for editors.
 
@@ -110,6 +110,27 @@ There are no ports.
 - An optional text that is empty is otherwise the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
 
+## Findings
+
+A diagram that can be read may still have mistakes. They are findings: they name an element or relation by its `id` and the place in the document by its path, and they never stop a diagram from opening or being saved.
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| `from` or `to` names no element | error | `unknown-element` | `relations[i].from` or `.to` |
+| `parent` names no element | error | `unknown-parent` | `elements[i].parent` |
+| elements lie in each other in a circle; reported once, at the first of them | error | `parent-cycle` | `elements[i].parent` |
+| an element lies in an interface | error | `interface-parent` | `elements[i].parent` |
+| a package lies in a component | error | `package-in-component` | `elements[i].parent` |
+| a `provides` or `requires` does not lead from a component to an interface | error | `not-component-to-interface` | `relations[i].from` or `.to` |
+| a `depends-on` leads from or to an interface | error | `depends-on-interface` | `relations[i].from` or `.to` |
+| a `depends-on` leads from an element to itself | error | `self-dependency` | `relations[i]` |
+| no relation leads to or from an interface | warning | `unused-interface` | `elements[i]` |
+| an element has the same name as an earlier one of the same type and parent | warning | `duplicate-element-name` | `elements[i].name` |
+| a relation has the same kind, `from` and `to` as an earlier one | warning | `duplicate-relation` | `relations[i]` |
+| a component both provides and requires an interface; reported once | warning | `provided-and-required` | `relations[i]`, the later one |
+
+The findings on relations come first, then those on elements. An interface that is required and not provided is no finding: its provider may lie outside the diagram.
+
 ## Writing
 
 The same diagram always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out, and so are the type `component`, the position of an element that others lie in and a stereotype of another type than a component. Positions are whole numbers. Comments, anchors and `$schema` are not kept.
@@ -127,3 +148,45 @@ A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 
 ```
 
 A JSON document has the keys, values and version of the YAML one. It is read with the same checks and written in the fixed form of [the JSON of class diagrams](class-diagram-format.md#json).
+
+## Exports
+
+Besides [JSON](#json), a component diagram is exported as Mermaid (`*.mmd`) and as Markdown (`*.md`). Cartouche does not read Mermaid flowcharts.
+
+### Mermaid
+
+Mermaid has no component diagram, so the text is a `flowchart`:
+
+- `direction` is written as `TB`, `BT`, `LR` or `RL`; without one it is `TB`.
+- An element is named `n0`, `n1`, … in the text:
+
+| Element | In the text |
+| :-- | :-- |
+| package, component with others inside | `subgraph n0["name"]` … `end` |
+| component | `n0["«stereotype»<br/>name"]`, a box |
+| interface | `n0(("name"))`, a circle |
+
+- `provides` is a line without an arrow (`---`), `requires` one with an arrow (`-->`), `depends-on` a dotted one with an arrow (`-.->`). Each has its `label`; without one, `provides` and `requires` are labelled with the name of their kind.
+- The name of the diagram is its `accTitle`; the description and a text on what is there, what lies in what and what is connected are its `accDescr`.
+
+A flowchart cannot show the following. Each is written as a comment (`%%`) that names it:
+
+- a relation whose `from` or `to` names no element
+- a relation between a block and something inside it, over any number of levels
+- the `description` of an element
+
+Left out without a comment are the ids of elements and relations, except in those comments, positions, spacing and colors, a `parent` that names no element or an interface, the elements of a circle of parents as their parents, and line breaks within a name or text, which become spaces.
+
+Names and texts are written with Mermaid's entity codes, such as `#58;` for a colon, so that none is read as a part of the syntax. An empty name becomes a space that does not break.
+
+### Markdown
+
+The page has the name, the description and the picture, referred to as `<name of the file>.svg` next to the page; the export does not write the picture. It has these tables:
+
+- packages with what they lie in and their description
+- components with stereotype, what they lie in, the interfaces they provide and require, each with the label of the relation in parentheses, and their description
+- interfaces with what they lie in and their description
+- dependencies (`depends-on`) with from, to and label
+- only if there are any, the other relations: a `provides` or `requires` that does not start at a component or does not lead to an interface
+
+A name of an element that does not exist is its id, marked as unknown.

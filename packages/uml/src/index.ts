@@ -261,6 +261,8 @@ export {
   type NewActivityNode,
 } from './activity/edits';
 export { componentDiagramKind } from './component/kind';
+export { renderComponentDiagramMarkdown } from './component/markdown';
+export { renderComponentDiagramMermaid } from './component/mermaid';
 export {
   COMPONENT_DIAGRAM_KIND,
   COMPONENT_DIAGRAM_VERSION,
@@ -274,3 +276,27 @@ export {
 } from './component/model';
 export { parseComponentDiagram } from './component/parse';
 export { serializeComponentDiagram, serializeComponentDiagramJson } from './component/serialize';
+export {
+  validateComponentDiagram,
+  type ComponentFinding,
+  type ComponentFindingCode,
+} from './component/validate';
+export {
+  addComponentElement,
+  addComponentRelation,
+  allowedComponentParents,
+  changeComponentElement,
+  changeComponentRelation,
+  clearComponentPositions,
+  moveComponentElement,
+  moveComponentRelation,
+  removeComponentElement,
+  removeComponentRelation,
+  setComponentDirection,
+  setComponentParent,
+  setComponentSpacing,
+  type ComponentElementChanges,
+  type ComponentRelationChanges,
+  type NewComponentElement,
+  type NewComponentRelation,
+} from './component/edits';
