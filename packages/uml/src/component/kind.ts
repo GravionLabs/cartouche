@@ -1,4 +1,6 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderComponentDiagramMarkdown } from './markdown';
+import { renderComponentDiagramMermaid } from './mermaid';
 import { COMPONENT_DIAGRAM_KIND, COMPONENT_DIAGRAM_VERSION, type ComponentDiagram } from './model';
 import { parseComponentDiagram } from './parse';
 import { serializeComponentDiagram, serializeComponentDiagramJson } from './serialize';
@@ -40,6 +42,28 @@ export const componentDiagramKind: Omit<
   },
 
   exporters: [
+    {
+      id: 'mermaid',
+      label: 'Mermaid',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.mmd`,
+          mediaType: 'text/vnd.mermaid',
+          content: renderComponentDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'markdown',
+      label: 'Markdown',
+      export: (model, options) => [
+        {
+          name: `${options.baseName}.md`,
+          mediaType: 'text/markdown',
+          content: renderComponentDiagramMarkdown(model, options),
+        },
+      ],
+    },
     {
       id: 'json',
       label: 'JSON',
