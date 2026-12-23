@@ -15,7 +15,7 @@ import {
   SPACING_GAPS,
   type Size,
 } from '@gravionlabs/cartouche-format';
-import { transitionText } from './label';
+import { transitionText } from './labels';
 import type { State, StateDiagram, Transition } from './model';
 import { ancestorsOf, type Nesting, nestingOf } from './nesting';
 import { stateSize } from './size';

@@ -13,7 +13,7 @@ import {
   textSize,
 } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
-import { transitionText } from './label';
+import { transitionText } from './labels';
 import type { StateDiagramLayout } from './layout';
 import type { State, StateDiagram, Transition } from './model';
 import { ancestorsOf, type Nesting, nestingOf } from './nesting';

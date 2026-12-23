@@ -168,6 +168,8 @@ export {
   type WalkStep,
 } from './sequence/walkthrough';
 export { stateDiagramKind } from './state/kind';
+export { renderStateDiagramMarkdown } from './state/markdown';
+export { renderStateDiagramMermaid } from './state/mermaid';
 export { ancestorsOf as stateAncestorsOf, type Nesting, nestingOf } from './state/nesting';
 export {
   STATE_DIAGRAM_KIND,
@@ -189,7 +191,7 @@ export {
 } from './state/transitions';
 export { renderStateDiagramSvg } from './state/svg';
 export { STATE_CARD, activityTexts, stateSize } from './state/size';
-export { transitionText } from './state/label';
+export { transitionText } from './state/labels';
 export { validateStateDiagram, type StateFinding, type StateFindingCode } from './state/validate';
 export {
   addState,

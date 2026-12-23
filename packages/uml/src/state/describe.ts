@@ -10,8 +10,8 @@ const listed = (names: readonly string[]): string =>
 
 /**
  * What the picture of the diagram shows, in one sentence, and then one for each state with others
- * inside that says what lies in it. As in the SVG, a transition from or to a state that does not
- * exist is not there.
+ * inside that says what lies in it. The pseudostates where it starts and ends are not counted. As in
+ * the SVG, a transition from or to a state that does not exist is not there.
  */
 export function describeStateDiagram({ states, transitions }: StateDiagram): string {
   const ids = new Set(states.map(({ id }) => id));
