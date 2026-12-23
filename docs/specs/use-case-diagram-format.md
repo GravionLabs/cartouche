@@ -173,3 +173,59 @@ A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 
 ```
 
 A JSON document has the keys, values and version of the YAML one. It is read with the same checks and written in the fixed form of [the JSON of class diagrams](class-diagram-format.md#json).
+
+## Exports
+
+Besides [JSON](#json), a use case diagram is exported as Mermaid (`*.mmd`) and as Markdown (`*.md`). Cartouche does not read Mermaid flowcharts.
+
+### Mermaid
+
+Mermaid has no use case diagram, so the text is a `flowchart`:
+
+- `direction` is written as `TB`, `BT`, `LR` or `RL`; without one it is `TB`.
+- An element is named `n0`, `n1`, … in the text:
+
+| Element | In the text |
+| :-- | :-- |
+| system | `subgraph n0["name"]` … `end`, with its use cases inside |
+| use case | `n0(["name"])`, a node with round ends |
+| actor | `n0(("«stereotype»<br/>name"))`, a circle |
+
+- The relations are lines. A `label` follows the text of the kind, after a space:
+
+| Kind | In the text | Text on the line |
+| :-- | :-- | :-- |
+| `association` | `---`, without an arrow | only the `label` |
+| `include` | `-.->`, dotted with an arrow | «include» |
+| `extend` | `-.->`, dotted with an arrow | «extend» |
+| `generalization` | `-->`, with an arrow | `is a` |
+
+- The name of the diagram is its `accTitle`; the description and a text on what is there, what lies in which system and what is connected are its `accDescr`.
+
+Compared with UML, the picture of Mermaid lacks the following:
+
+- an actor is a circle, not a stick figure
+- a use case is a box with round ends, not an ellipse
+- a generalization has an ordinary arrow and the text `is a`, not a hollow triangle
+- `include` and `extend` have a filled arrowhead, not an open one
+- actors are not kept outside of the systems on the left and right; Mermaid places all nodes by itself
+- `position`, `spacing` and `color` are left out
+
+A flowchart also cannot show the following. Each is written as a comment (`%%`) that names it:
+
+- a relation whose `from` or `to` names no element
+- a relation between a system and a use case inside it
+- the `description` of an element
+
+A `parent` that is not the `id` of a system, or one of an actor or a system, is left out: the element is written outside of all systems.
+
+### Markdown
+
+The page has the name and the description of the diagram, a reference to the picture `<name>.svg` next to it (the export does not write that file), and:
+
+- **Actors**: a table with the stereotype, the use cases the actor takes part in (by an `association` in either direction) and the description
+- **Use cases**: for each system a heading, its description and a table of its use cases with what they include and extend and their descriptions; use cases in no system follow in a table of their own
+- **Generalizations**: a list, one `A is a B` each
+- **Other relations**: a table of the relations that none of the above shows, such as an association of two actors; only if there is one
+
+A `label` follows the name in parentheses. A name that a relation does not find is its `id`, marked as unknown.

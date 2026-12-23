@@ -326,6 +326,8 @@ export {
   type NewComponentRelation,
 } from './component/edits';
 export { useCaseDiagramKind } from './use-case/kind';
+export { renderUseCaseDiagramMarkdown } from './use-case/markdown';
+export { renderUseCaseDiagramMermaid } from './use-case/mermaid';
 export {
   USE_CASE_DIAGRAM_KIND,
   USE_CASE_DIAGRAM_VERSION,
