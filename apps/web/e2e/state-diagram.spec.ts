@@ -2,7 +2,7 @@
 
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
-import { expect, openFile, test } from './fixtures';
+import { expect, openFile, test, newDiagram } from './fixtures';
 
 const canvas = (page: Page) => page.locator('cx-state-canvas');
 const states = (page: Page) => canvas(page).locator('.f-node');
@@ -26,8 +26,7 @@ async function drag(page: Page, from: { x: number; y: number }, to: { x: number;
 }
 
 test('new, rename, connect, save and open a state diagram', async ({ page }) => {
-  await page.locator('[data-file="new"]').first().click();
-  await page.getByRole('button', { name: 'Empty state diagram' }).click();
+  await newDiagram(page, 'State diagram');
   await canvas(page).getByRole('button', { name: 'Add state' }).click();
   await expect(states(page)).toHaveCount(1);
   await states(page).locator('.name').dblclick();

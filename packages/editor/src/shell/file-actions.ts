@@ -17,6 +17,7 @@ import { type DiagramEditorKind, type DiagramSample, EDITOR_KINDS } from '../doc
 import { isMac, keyText, shortcutById } from '../shortcuts/shortcuts';
 import { DocumentFiles } from './document-files';
 import { Icon } from './icon';
+import { rememberKind } from './last-kind';
 import { LazyPart } from './lazy-part';
 import type { NewChoice } from './new-dialog';
 import { NEW_DIALOG } from './new-dialog-loader';
@@ -32,6 +33,7 @@ export class NewDocuments {
     this.failed.set(null);
     try {
       await this.registry.create(editor);
+      rememberKind(editor.id);
     } catch (error) {
       this.fail(editor, error, () => void this.create(editor));
     }
@@ -51,6 +53,7 @@ export class NewDocuments {
       const { kind } = await editor.load();
       const { model } = kind.parse(await sample.load());
       await this.registry.open(editor, { model, name: sample.name, unsaved });
+      rememberKind(editor.id);
     } catch (error) {
       this.fail(editor, error, () => void this.createSample(editor, sample, { unsaved }));
     }

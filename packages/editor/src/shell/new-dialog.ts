@@ -3,12 +3,17 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  DestroyRef,
   inject,
+  Injector,
   output,
+  signal,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { type DiagramEditorKind, type DiagramSample, EDITOR_KINDS } from '../documents/editor-kind';
+import { lastKind } from './last-kind';
 
 /** What was chosen in the dialog. */
 export interface NewChoice {
@@ -17,9 +22,13 @@ export interface NewChoice {
   readonly sample?: DiagramSample;
 }
 
+/** Below this width the list of the kinds is a select field. */
+export const NARROW_QUERY = '(width < 600px)';
+
 /**
- * The "New diagram" dialog: one card per registered kind, to start empty or from one of its
- * samples. It is open for as long as it exists.
+ * The "New diagram" dialog: the registered kinds on the left, and on the right the chosen one, to
+ * start empty or from one of its samples. In a narrow window the kinds are a select field above.
+ * It is open for as long as it exists.
  */
 @Component({
   selector: 'cx-new-dialog',
@@ -27,10 +36,57 @@ export interface NewChoice {
   template: `
     <dialog #dialog aria-labelledby="cx-new-title" (cancel)="cancel($event)">
       <h2 id="cx-new-title">New diagram</h2>
-      <ul class="kinds">
-        @for (editor of kinds; track editor.id) {
-          <li [attr.data-kind]="editor.id">
-            <h3>{{ editor.label }}</h3>
+      <div class="body" [class.narrow]="narrow()">
+        @if (narrow()) {
+          <label class="select">
+            Kind
+            <select
+              #chooser
+              (change)="choose($any($event.target).value)"
+              (keydown.enter)="createEmpty($event)"
+            >
+              @for (editor of kinds; track editor.id) {
+                <option [value]="editor.id" [selected]="editor === chosenKind()">
+                  {{ title(editor) }}
+                </option>
+              }
+            </select>
+          </label>
+        } @else {
+          <div
+            class="kinds"
+            role="tablist"
+            aria-orientation="vertical"
+            aria-label="Kind of diagram"
+          >
+            @for (editor of kinds; track editor.id) {
+              <button
+                #tab
+                type="button"
+                role="tab"
+                [id]="'cx-new-tab-' + editor.id"
+                [attr.data-kind]="editor.id"
+                [attr.aria-selected]="editor === chosenKind()"
+                [attr.aria-controls]="editor === chosenKind() ? 'cx-new-panel' : null"
+                [attr.tabindex]="editor === chosenKind() ? 0 : -1"
+                (click)="choose(editor.id)"
+                (keydown)="move($event)"
+              >
+                {{ title(editor) }}
+              </button>
+            }
+          </div>
+        }
+        @if (chosenKind(); as editor) {
+          <div
+            #panel
+            class="panel"
+            id="cx-new-panel"
+            [attr.data-kind]="editor.id"
+            [attr.role]="narrow() ? null : 'tabpanel'"
+            [attr.aria-labelledby]="narrow() ? null : 'cx-new-tab-' + editor.id"
+          >
+            <h3>{{ title(editor) }}</h3>
             @if (editor.description) {
               <p>{{ editor.description }}</p>
             }
@@ -60,9 +116,9 @@ export interface NewChoice {
                 }
               </ul>
             }
-          </li>
+          </div>
         }
-      </ul>
+      </div>
       <div class="actions">
         <button hx-button type="button" variant="text" severity="secondary" (click)="closed.emit()">
           Cancel
@@ -72,8 +128,9 @@ export interface NewChoice {
   `,
   styles: `
     dialog {
-      /* Room for three kinds side by side; the list of them wraps and scrolls. */
       width: min(52rem, 90vw);
+      /* The same for every kind: only the chosen one scrolls. */
+      height: min(36rem, calc(100vh - 2rem));
       box-sizing: border-box;
       max-height: calc(100vh - 2rem);
       /* Opened from the top bar, the dialog is inside it and would take its small text. */
@@ -92,30 +149,67 @@ export interface NewChoice {
       margin-top: 0;
       font-size: 1.1rem;
     }
-    .kinds {
+    .body {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+      grid-template-columns: 15rem minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
       gap: var(--h-space-3);
+      flex: 1;
       min-height: 0;
-      margin: 0;
-      padding: 0;
-      list-style: none;
+    }
+    .body.narrow {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    .kinds {
+      display: flex;
+      flex-direction: column;
+      gap: var(--h-space-1);
+      /* Only in a window too low for the list. */
       overflow-y: auto;
     }
-    .kinds > li {
+    .kinds button {
+      flex-shrink: 0;
+      padding: var(--h-space-2);
+      font: inherit;
+      color: inherit;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--h-content-border-radius);
+      cursor: pointer;
+    }
+    .kinds button:hover {
+      border-color: var(--cx-button-border-color);
+    }
+    .kinds button[aria-selected='true'] {
+      font-weight: 600;
+      border-color: currentColor;
+    }
+    .select {
+      display: flex;
+      align-items: center;
+      gap: var(--h-space-2);
+    }
+    .select select {
+      flex: 1;
+      font: inherit;
+    }
+    .panel {
       display: flex;
       flex-direction: column;
       gap: var(--h-space-2);
-      padding: var(--h-space-3);
-      border: 1px solid var(--h-content-border-color);
-      border-radius: var(--h-content-border-radius);
+      min-height: 0;
+      /* Room for the focus ring, which the scrolling would cut off. */
+      padding: var(--h-space-1);
+      overflow-y: auto;
+    }
+    .panel > * {
+      flex-shrink: 0;
     }
     h3 {
       margin: 0;
       font-size: 1rem;
-    }
-    h3::first-letter {
-      text-transform: uppercase;
     }
     p {
       margin: 0;
@@ -166,15 +260,82 @@ export class NewDialog {
   readonly closed = output<void>();
 
   protected readonly kinds = inject(EDITOR_KINDS);
+  /** The kind of the last new document, or the first one. */
+  protected readonly chosenKind = signal(
+    this.kinds.find(({ id }) => id === lastKind()) ?? this.kinds[0],
+  );
+  protected readonly narrow = signal(false);
+
+  private readonly injector = inject(Injector);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly tabs = viewChildren<ElementRef<HTMLButtonElement>>('tab');
+  private readonly chooser = viewChild<ElementRef<HTMLSelectElement>>('chooser');
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
 
   constructor() {
+    // jsdom has no `matchMedia`.
+    const media = globalThis.matchMedia?.(NARROW_QUERY);
+    if (media) {
+      this.narrow.set(media.matches);
+      const resized = () => {
+        const active = document.activeElement;
+        const onKinds = active?.matches('[role=tab], select') ?? false;
+        this.narrow.set(media.matches);
+        // The focused control is replaced by the other one.
+        if (onKinds) afterNextRender(() => this.focusKind(), { injector: this.injector });
+      };
+      media.addEventListener('change', resized);
+      inject(DestroyRef).onDestroy(() => media.removeEventListener('change', resized));
+    }
     afterNextRender(() => {
       const dialog = this.dialog().nativeElement;
       // jsdom has no `showModal`.
       if (dialog.showModal) dialog.showModal();
       else dialog.open = true;
+      this.focusKind();
     });
+  }
+
+  protected title({ label }: DiagramEditorKind): string {
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  }
+
+  protected choose(id: string): void {
+    this.chosenKind.set(this.kinds.find((editor) => editor.id === id)!);
+    const panel = this.panel()?.nativeElement;
+    if (panel) panel.scrollTop = 0;
+  }
+
+  /** The keys of the list of kinds: the arrows choose another one, Enter starts it empty. */
+  protected move(event: KeyboardEvent): void {
+    if (event.key === 'Enter') return this.createEmpty(event);
+    const at = this.kinds.indexOf(this.chosenKind()!);
+    const count = this.kinds.length;
+    const targets: Readonly<Record<string, number>> = {
+      ArrowUp: (at + count - 1) % count,
+      ArrowLeft: (at + count - 1) % count,
+      ArrowDown: (at + 1) % count,
+      ArrowRight: (at + 1) % count,
+      Home: 0,
+      End: count - 1,
+    };
+    const to = targets[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    this.choose(this.kinds[to]!.id);
+    this.tabs()[to]!.nativeElement.focus();
+  }
+
+  protected createEmpty(event: Event): void {
+    event.preventDefault();
+    // A key held down since it opened the dialog creates nothing.
+    if ((event as KeyboardEvent).repeat) return;
+    this.chosen.emit({ editor: this.chosenKind()! });
+  }
+
+  private focusKind(): void {
+    const tab = this.tabs()[this.kinds.indexOf(this.chosenKind()!)];
+    (tab ?? this.chooser())?.nativeElement.focus();
   }
 
   protected cancel(event: Event): void {

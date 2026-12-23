@@ -1,4 +1,4 @@
-// The dialog of New with all samples, at 1280×800: it fits, and the keyboard reaches all of it.
+// The dialog of New at 1280×800: it fits, keeps its size, and the keyboard reaches all of it.
 
 import { expect, test } from './fixtures';
 
@@ -22,21 +22,74 @@ test('the dialog of New fits the window and is used with the keyboard', async ({
   await expect(dialog.getByRole('heading', { name: 'New diagram' })).toBeInViewport({ ratio: 1 });
   await expect(cancel).toBeInViewport({ ratio: 1 });
 
-  // Every button is reached with Tab, in order, and scrolled into view; Cancel stays where it is.
+  // The focus starts on the chosen kind; the arrows change it, and the dialog stays as large.
+  const kinds = dialog.getByRole('tab');
+  await expect(kinds.first()).toBeFocused();
+  for (let at = 1; at < (await kinds.count()); at++) {
+    await page.keyboard.press('ArrowDown');
+    await expect(kinds.nth(at)).toBeFocused();
+    await expect(kinds.nth(at)).toHaveAttribute('aria-selected', 'true');
+    expect(await dialog.boundingBox()).toEqual(box);
+    await expect(cancel).toBeInViewport({ ratio: 1 });
+  }
+  await page.keyboard.press('Home');
+
+  // Tab goes to the right side: every button there is reached, in order, and scrolled into view.
   const buttons = await dialog.getByRole('button').all();
-  await buttons[0]!.focus();
   for (const button of buttons) {
+    await page.keyboard.press('Tab');
     await expect(button).toBeFocused();
     await expect(button).toBeInViewport({ ratio: 1 });
     await expect(cancel).toBeInViewport({ ratio: 1 });
-    if (button !== buttons.at(-1)) await page.keyboard.press('Tab');
   }
 
+  await kinds.filter({ hasText: 'Sequence diagram' }).click();
   const checkout = dialog.getByRole('button', { name: /^Checkout A customer/ });
   await checkout.focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('cx-new-dialog')).toHaveCount(0);
   await expect(page.getByRole('tab')).toHaveText(/Checkout/);
+
+  // The next time, the dialog opens with the kind of that document.
+  await page.locator('hx-app-toolbar [data-file=new]').click();
+  await expect(kinds.filter({ hasText: 'Sequence diagram' })).toBeFocused();
+});
+
+test('only the right side of the dialog of New scrolls', async ({ page, appUrl }) => {
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await page.goto(appUrl);
+  await page.locator('.empty [data-file=new]').click();
+  const dialog = page.locator('cx-new-dialog dialog');
+  const panel = dialog.getByRole('tabpanel');
+  await expect(panel).toBeVisible();
+
+  const scrolls = (element: Element) => element.scrollHeight > element.clientHeight;
+  expect(await panel.evaluate(scrolls)).toBe(true);
+  expect(await dialog.evaluate(scrolls)).toBe(false);
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeInViewport({ ratio: 1 });
+});
+
+test('a narrow window has a select field instead of the list of kinds', async ({
+  page,
+  appUrl,
+}) => {
+  await page.setViewportSize({ width: 400, height: 700 });
+  await page.goto(appUrl);
+  await page.locator('.empty [data-file=new]').click();
+  const dialog = page.locator('cx-new-dialog dialog');
+  const kind = dialog.getByRole('combobox', { name: 'Kind' });
+
+  await expect(kind).toBeFocused();
+  await expect(dialog.getByRole('tab')).toHaveCount(0);
+  await kind.selectOption({ label: 'State diagram' });
+  await expect(dialog.getByRole('button', { name: 'Empty state diagram' })).toBeInViewport();
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeInViewport({ ratio: 1 });
+  const above = (await kind.boundingBox())!;
+  const empty = (await dialog.getByRole('button', { name: /^Empty/ }).boundingBox())!;
+  expect(above.y + above.height).toBeLessThanOrEqual(empty.y);
+
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await expect(dialog.getByRole('tab', { name: 'State diagram' })).toBeFocused();
 });
 
 test('Escape closes the dialog of New', async ({ page, appUrl }) => {

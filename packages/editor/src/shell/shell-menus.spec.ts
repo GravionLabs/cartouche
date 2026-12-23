@@ -443,12 +443,14 @@ describe('Shell menus', () => {
 
     const dialog = () => element.querySelector<HTMLDialogElement>('cx-new-dialog dialog');
 
-    it('shows a card per kind and starts from an empty document', async () => {
+    it('lists the kinds and starts from an empty document', async () => {
       await click('[data-file=new]');
 
       expect(dialog()?.open).toBe(true);
-      expect(element.querySelectorAll('cx-new-dialog .kinds > li')).toHaveLength(1);
-      expect(element.querySelector('cx-new-dialog li')?.textContent).toContain('Boxes in a row.');
+      expect(element.querySelectorAll('cx-new-dialog [role=tab]')).toHaveLength(1);
+      expect(element.querySelector('cx-new-dialog [role=tabpanel]')?.textContent).toContain(
+        'Boxes in a row.',
+      );
 
       await click('[data-start=empty]');
 
