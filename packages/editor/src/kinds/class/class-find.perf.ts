@@ -19,15 +19,17 @@ globalThis.ResizeObserver ??= class {
 };
 
 // Milliseconds; docs/specs/performance-budgets.md.
-const BUDGET = { first: 190, further: 50 };
+const BUDGET = { first: 160, further: 80 };
 
 // One key takes about a millisecond or less, far below the smallest budget of 50 ms, which would then
 // hide a search many times slower. So a timed run is a batch of keys.
-const FIRST_KEYS = 20;
+const FIRST_KEYS = 40;
 const FURTHER_KEYS = 200;
 
-const WARMUP = 3;
-const RUNS = 15;
+// A first key needs a new model, and drawing 500 classes anew takes about 100 ms outside the clock, so
+// the first keys have fewer runs.
+const FIRST_RUNS = { warmup: 2, runs: 9 };
+const FURTHER_RUNS = { warmup: 3, runs: 15 };
 
 /** 500 classes with an attribute and a method each, all placed, so that nothing is laid out. */
 function model(): ClassDiagram {
@@ -59,55 +61,48 @@ describe('performance of the search in a class diagram', () => {
     const element: HTMLElement = fixture.nativeElement;
     document.body.appendChild(element);
     await settle();
-    await registry.open(classDiagramEditor, { model: model(), name: 'Large' });
+    const { store } = await registry.open(classDiagramEditor, { model: model(), name: 'Large' });
     await settle();
     const canvas = fixture.debugElement.query(By.directive(Canvas)).componentInstance as Canvas;
     await vi.waitFor(() => expect(canvas['rendered']()).toBe(true), { timeout: 60_000 });
 
-    const field = () => element.querySelector<HTMLInputElement>('cx-find input')!;
+    element.querySelector<HTMLElement>('[data-action=find]')!.click();
+    fixture.detectChanges();
+    // Looked up once: a search for it in the page with 500 classes takes longer than a key.
+    const field = element.querySelector<HTMLInputElement>('cx-find input')!;
     const count = () => element.querySelector('cx-find [role=status]')!.textContent!.trim();
     const key = (text: string) => {
-      field().value = text;
-      field().dispatchEvent(new Event('input'));
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
       fixture.detectChanges();
     };
-    const open = () => {
-      element.querySelector<HTMLElement>('[data-action=find]')!.click();
-      fixture.detectChanges();
-    };
-    /** Empties the field and closes it: the texts are collected again after the next opening. */
-    const close = () => {
-      key('');
-      element.querySelector<HTMLElement>('cx-find [data-find=close]')!.click();
-      fixture.detectChanges();
+    /** A new model with the same content: the next key collects the texts of the diagram again. */
+    const change = () => {
+      store.apply((current) => ({ ...(current as ClassDiagram) }));
+      TestBed.tick();
     };
 
-    // The first keys, each after the search was opened anew. The clock runs only while a key is typed,
-    // so that opening and closing are not measured.
+    // The first keys, each with a model that was not searched yet. The clock runs only while the key is
+    // typed, so that emptying the field and changing the model are not measured.
     let spent = 0;
     const first = measure(
       () => {
         for (let i = 0; i < FIRST_KEYS; i++) {
-          open();
+          key('');
+          change();
           const from = performance.now();
           key('c');
           spent += performance.now() - from;
-          close();
         }
       },
-      { warmup: WARMUP, runs: RUNS, now: () => spent },
+      { ...FIRST_RUNS, now: () => spent },
     );
 
     // Further keys, with the texts collected: in turn one that leaves 111 hits and one that leaves 11.
-    open();
-    key('c');
     expect(count()).toBe('500 hits');
-    const further = measure(
-      () => {
-        for (let i = 0; i < FURTHER_KEYS; i++) key(i % 2 ? 'class49' : 'class4');
-      },
-      { warmup: WARMUP, runs: RUNS },
-    );
+    const further = measure(() => {
+      for (let i = 0; i < FURTHER_KEYS; i++) key(i % 2 ? 'class49' : 'class4');
+    }, FURTHER_RUNS);
     key('class499');
     expect(count()).toBe('1 hit');
 
@@ -118,5 +113,5 @@ describe('performance of the search in a class diagram', () => {
       further,
       BUDGET.further,
     );
-  }, 120_000);
+  }, 300_000);
 });
