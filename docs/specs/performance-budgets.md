@@ -6,7 +6,7 @@ How fast the core functions of Cartouche must stay on large diagrams, and how th
 
 `pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh`, so CI runs it too. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`. These are `packages/format`, `packages/uml`, `packages/er` and `packages/editor`. The last one runs its benchmarks with the Angular builder (the target `perf` of its `angular.json`), one file after the other like the others.
 
-`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid and Markdown exporters at 500. `parse`, `serialize`, `layout`, `svg` and the two exporters of `erDiagramKind` are measured at 200 entities, `parse`, `serialize`, `layout` and `svg` of `stateDiagramKind` at 200 states of `activityDiagramKind` at 200 nodes and of `componentDiagramKind` at 200 elements. The diagrams come from `packages/uml/src/testing/large.ts` and `packages/er/src/testing/large.ts`, the same on every run:
+`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid and Markdown exporters at 500. `parse`, `serialize`, `layout`, `svg` and the two exporters of `erDiagramKind` are measured at 200 entities, `parse`, `serialize`, `layout` and `svg` of `stateDiagramKind` at 200 states of `activityDiagramKind` at 200 nodes and of `componentDiagramKind` and `useCaseDiagramKind` at 200 elements. The diagrams come from `packages/uml/src/testing/large.ts` and `packages/er/src/testing/large.ts`, the same on every run:
 
 - **Class diagrams:** packages of ten classes, 7 members per class (4 attributes, 3 methods), 1.3 relations per class of all six kinds between random classes, no positions.
 - **Sequence diagrams:** 12 participants, calls with their replies, `alt`, `loop`, `opt` and `par` fragments nested three deep, a note after every tenth message.
@@ -14,6 +14,7 @@ How fast the core functions of Cartouche must stay on large diagrams, and how th
 - **State diagrams:** every 20th state holds the next nine, of which the first holds three of the others, a third of the states have two activities, 1.3 transitions per state between any two states, one in 20 of them to itself, every other one with a trigger and a guard, no positions.
 - **Activity diagrams:** blocks of ten nodes with actions, a decision with guards and two paths between two bars, 1.2 flows per node, every third block leads back to its start, no positions.
 - **Component diagrams:** blocks of ten elements with a package of six components, of which the first holds two of the others, and three interfaces beside it, 1.3 relations per element of all three kinds, every other one with a label, no positions.
+- **Use case diagrams:** blocks of ten elements with a system of six use cases, a use case outside of it and two actors, 1.3 relations per element, two of three of them associations of an actor with a use case, the others between use cases, every fourth with a label, no positions.
 
 Each measurement is the median of 5 runs after 2 warm-up runs and prints one `perf:` line with its number. Above its budget it fails; above 70 % of it it passes with a warning (`::warning`, shown on the CI run).
 
@@ -104,6 +105,17 @@ Set with the layout and drawing ([#312](https://github.com/GravionLabs/cartouche
 | serialize | 20 / **60** |
 | layout | 48 / **150** |
 | svg | 99 / **300** |
+
+### Use case diagrams
+
+Set with the layout and drawing ([#362](https://github.com/GravionLabs/cartouche/issues/362)) on a developer machine (load average 12 to 16, the highest of repeated runs).
+
+| Function | 200: seen / budget |
+| :-- | --: |
+| parse | 46 / **140** |
+| serialize | 6.3 / **50** |
+| layout | 10 / **50** |
+| svg | 29 / **90** |
 
 ### Layout of nodes inside nodes
 
