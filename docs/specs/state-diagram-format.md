@@ -159,3 +159,35 @@ A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 
 ```
 
 A JSON document has the keys, values and version of the YAML one. It is read with the same checks and written in the fixed form of [the JSON of class diagrams](class-diagram-format.md#json).
+
+## Exports
+
+Besides [JSON](#json), a state diagram is exported as Mermaid (`*.mmd`) and as Markdown (`*.md`). Cartouche does not read Mermaid state diagrams.
+
+### Mermaid
+
+The text is a `stateDiagram-v2`:
+
+- A state is named `s0`, `s1`, … and labelled with its `name`. A state that others lie in is written as a block around them.
+- `initial` and `final` states are `[*]`, in the block of their `parent`. Mermaid draws all initial states of one block as one start, and all final states as one end.
+- `direction` is written for the diagram.
+- A transition has the label `trigger [guard] / action`, with the parts that are set. It is written in the block that both of its states lie in.
+- The `description` and then `entry / …`, `do / …` and `exit / …` are lines of the state. Mermaid allows no such lines on a state with others inside, so there they are a note next to it.
+- The name of the diagram is its `accTitle`; the description and a sentence on what is drawn are its `accDescr`.
+
+Mermaid cannot show the following. Each is written as a comment (`%%`) that names it:
+
+- a transition between states that lie in different states, also between a state and one inside it
+- a transition from a final state or to an initial state
+- a transition whose `from` or `to` names no state
+- the `name`, `description` and activities of an initial or final state
+- an initial or final state without a transition that is shown
+
+Left out without a comment are the ids of states, except in those comments, positions, spacing and colors, and line breaks within a name or text, which become spaces. A `parent` that names no state of the type `state`, or that leads in a circle back to the state itself, leaves the state outside every block.
+
+Names and texts are written with Mermaid's entity codes, such as `#58;` for a colon, so that none is read as a part of the syntax. An empty label becomes a space that does not break.
+
+### Markdown
+
+The page has the name, the description and the picture, referred to as `<name of the file>.svg` next to the page; the export does not write the picture. It has a table of the states with what each lies in, its activities and its description, and a table of the transitions with from, to, trigger, guard and action. A reference to a state that does not exist shows the id, marked as unknown.
+

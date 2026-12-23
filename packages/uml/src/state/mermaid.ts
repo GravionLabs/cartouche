@@ -1,0 +1,160 @@
+import { alternativeText } from '@gravionlabs/cartouche-drawing';
+import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
+import type { Direction } from '@gravionlabs/cartouche-format';
+import { describeStateDiagram } from './describe';
+import { stateTexts, transitionLabel } from './labels';
+import type { State, StateDiagram } from './model';
+
+const DIRECTIONS: Record<Direction, string> = {
+  'top-bottom': 'TB',
+  'bottom-top': 'BT',
+  'left-right': 'LR',
+  'right-left': 'RL',
+};
+
+/**
+ * The diagram as a Mermaid `stateDiagram-v2`. States are named `s0`, `s1`, … in the text and labelled
+ * with their names; initial and final states are `[*]`. docs/specs/state-diagram-format.md says
+ * what Mermaid cannot show and what this text leaves out.
+ */
+export function renderStateDiagramMermaid(diagram: StateDiagram): string {
+  const { states, transitions } = diagram;
+  const byId = new Map(states.map((state) => [state.id, state]));
+  const aliases = new Map(states.map(({ id }, i) => [id, `s${i}`]));
+  const parents = parentsShown(states, byId);
+
+  const nameOf = (id: string) => {
+    const state = byId.get(id);
+    if (!state) return `${safe(id)} (unknown)`;
+    return state.name ? safe(state.name) : `the ${state.type} state ${safe(id)}`;
+  };
+  const comments: string[] = [];
+  /** The lines of the transitions that are shown, by the state they lie in. */
+  const shown = new Map<string | undefined, string[]>();
+  /** The pseudostates that a shown transition starts or ends at. */
+  const connected = new Set<string>();
+
+  for (const transition of transitions) {
+    const from = byId.get(transition.from);
+    const to = byId.get(transition.to);
+    const label = transitionLabel(transition, safe);
+    const problem = whyNotShown(from, to, parents);
+    if (problem !== undefined) {
+      comments.push(
+        `  %% not shown: transition ${safe(transition.id)} from ${nameOf(transition.from)}` +
+          ` to ${nameOf(transition.to)}${label && ` with ${label}`}, ${problem}`,
+      );
+      continue;
+    }
+    const end = (state: State) => {
+      if (state.type === 'state') return aliases.get(state.id)!;
+      connected.add(state.id);
+      return '[*]';
+    };
+    const line = `${end(from!)} --> ${end(to!)}${label && ` : ${label}`}`;
+    const parent = parents.get(from!.id);
+    shown.set(parent, [...(shown.get(parent) ?? []), line]);
+  }
+
+  // Initial and final states have no place for a text, and without a transition none at all.
+  for (const state of states) {
+    if (state.type === 'state') continue;
+    const texts = [...(state.name ? [state.name] : []), ...stateTexts(state)].map(safe);
+    if (texts.length > 0) {
+      comments.push(`  %% text of ${state.type} state ${safe(state.id)}: ${texts.join('; ')}`);
+    }
+    if (!connected.has(state.id)) {
+      comments.push(`  %% not shown: ${state.type} state ${safe(state.id)} without a transition`);
+    }
+  }
+
+  const children = new Map<string | undefined, State[]>();
+  for (const state of states) {
+    if (state.type !== 'state') continue;
+    const parent = parents.get(state.id);
+    children.set(parent, [...(children.get(parent) ?? []), state]);
+  }
+
+  const block = (parent: string | undefined, indent: string): string[] => [
+    ...(children.get(parent) ?? []).flatMap((state) => {
+      const alias = aliases.get(state.id)!;
+      const head = `${indent}state "${safe(state.name ?? state.id)}" as ${alias}`;
+      const texts = stateTexts(state).map(safe);
+      const inside = block(state.id, `${indent}  `);
+      if (inside.length === 0) {
+        return [head, ...texts.map((line) => `${indent}${alias} : ${line}`)];
+      }
+      // Mermaid refuses a description of a state with others inside, so it is a note.
+      const note =
+        texts.length === 0
+          ? []
+          : [
+              `${indent}note right of ${alias}`,
+              // `end note` would end the note early.
+              ...texts.map((line) => `${indent}  ${line.replace(/(end) (?=note)/gi, '$1#32;')}`),
+              `${indent}end note`,
+            ];
+      return [`${head} {`, ...inside, `${indent}}`, ...note];
+    }),
+    ...(shown.get(parent) ?? []).map((line) => `${indent}${line}`),
+  ];
+
+  const lines = ['stateDiagram-v2'];
+  const alternative = alternativeText(diagram, describeStateDiagram(diagram));
+  lines.push(...accessibility(diagram.name, alternative).map(withoutDirection));
+  if (diagram.direction) lines.push(`  direction ${DIRECTIONS[diagram.direction]}`);
+  lines.push(...block(undefined, '  '), ...comments);
+  return `${lines.join('\n')}\n`;
+}
+
+/**
+ * The state each state is written in. A `parent` that names no state of the type `state`, or a state
+ * that lies in itself over its parents, is none.
+ */
+function parentsShown(
+  states: readonly State[],
+  byId: ReadonlyMap<string, State>,
+): Map<string, string | undefined> {
+  const holder = (state: State) => {
+    const parent = state.parent === undefined ? undefined : byId.get(state.parent);
+    return parent?.type === 'state' ? parent : undefined;
+  };
+  return new Map(
+    states.map((state) => {
+      const seen = new Set<State>();
+      let next = holder(state);
+      while (next && next !== state && !seen.has(next)) {
+        seen.add(next);
+        next = holder(next);
+      }
+      return [state.id, next === state ? undefined : holder(state)?.id];
+    }),
+  );
+}
+
+function whyNotShown(
+  from: State | undefined,
+  to: State | undefined,
+  parents: ReadonlyMap<string, string | undefined>,
+): string | undefined {
+  if (!from || !to) return 'a state it names does not exist';
+  if (from.type === 'final') return 'it starts at a final state';
+  if (to.type === 'initial') return 'it ends at an initial state';
+  if (parents.get(from.id) !== parents.get(to.id)) return 'its states lie in different states';
+  return undefined;
+}
+
+/**
+ * A name or text. Mermaid reads `direction tb` in any case as a statement, wherever it stands, and
+ * takes a list at the start of a label as Markdown that it cannot draw.
+ */
+function safe(value: string): string {
+  // Mermaid refuses an empty name, so a text of only spaces is one that does not break.
+  return withoutDirection(text(value.trim()) || '#160;')
+    .replace(/^([-+])/, (sign) => `#${sign.charCodeAt(0)};`)
+    .replace(/^(\d+)\./, '$1#46;');
+}
+
+function withoutDirection(line: string): string {
+  return line.replace(/(direction) (?=tb|bt|lr|rl)/gi, '$1#32;');
+}

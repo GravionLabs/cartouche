@@ -1,4 +1,6 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderStateDiagramMarkdown } from './markdown';
+import { renderStateDiagramMermaid } from './mermaid';
 import { STATE_DIAGRAM_KIND, STATE_DIAGRAM_VERSION, type StateDiagram } from './model';
 import { parseStateDiagram } from './parse';
 import { serializeStateDiagram, serializeStateDiagramJson } from './serialize';
@@ -39,6 +41,28 @@ export const stateDiagramKind: Omit<DiagramKind<StateDiagram>, 'layout' | 'svg'>
   },
 
   exporters: [
+    {
+      id: 'mermaid',
+      label: 'Mermaid',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.mmd`,
+          mediaType: 'text/vnd.mermaid',
+          content: renderStateDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'markdown',
+      label: 'Markdown',
+      export: (model, options) => [
+        {
+          name: `${options.baseName}.md`,
+          mediaType: 'text/markdown',
+          content: renderStateDiagramMarkdown(model, options),
+        },
+      ],
+    },
     {
       id: 'json',
       label: 'JSON',
