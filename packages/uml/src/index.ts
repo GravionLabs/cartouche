@@ -236,3 +236,25 @@ export {
 } from './activity/flows';
 export { renderActivityDiagramSvg } from './activity/svg';
 export { ACTIVITY_CARD, activitySize, flowText } from './activity/size';
+export {
+  validateActivityDiagram,
+  type ActivityFinding,
+  type ActivityFindingCode,
+} from './activity/validate';
+export {
+  addActivityFlow,
+  addActivityNode,
+  changeActivityFlow,
+  changeActivityNode,
+  clearActivityPositions,
+  moveActivityFlow,
+  moveActivityNode,
+  removeActivityFlow,
+  removeActivityNode,
+  setActivityDirection,
+  setActivitySpacing,
+  type ActivityFlowChanges,
+  type ActivityNodeChanges,
+  type NewActivityFlow,
+  type NewActivityNode,
+} from './activity/edits';
