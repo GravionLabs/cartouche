@@ -413,6 +413,14 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the inspector of several states, to put them into another',
+    shown: 'cx-state-inspector [name=parent]',
+    show: async (e) => {
+      await e.openState();
+      await e.select('draft', 'done');
+    },
+  },
+  {
     name: 'the name of a state being typed',
     shown: 'cx-state-canvas .rename',
     show: async (e) => {

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -5,12 +6,25 @@ import {
   inject,
   ViewEncapsulation,
 } from '@angular/core';
-import type { State, StateDiagram, Transition } from '@gravionlabs/cartouche-uml';
+import {
+  nestingOf,
+  type State,
+  type StateDiagram,
+  type Transition,
+} from '@gravionlabs/cartouche-uml';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
-import { removeElements, renameState } from './state-changes';
+import { announcer } from '../diagram-keys';
+import {
+  outermost,
+  parentChangeText,
+  possibleParents,
+  putInto,
+  removeElements,
+  renameState,
+} from './state-changes';
 import { stateName, TYPE_TEXTS } from './state-texts';
 
 // Material Icons (Apache 2.0): "schema", "crop_square", "trending_flat" and "select_all".
@@ -32,8 +46,20 @@ type Shown =
 /** The name of the selected state, or what is selected; else the name of the diagram. */
 @Component({
   selector: 'cx-state-inspector',
-  imports: [InspectorFrame, InspectorSection],
+  imports: [InspectorFrame, InspectorSection, NgTemplateOutlet],
   templateUrl: './state-inspector.html',
+  styles: `
+    /* Read by screen readers, not seen. */
+    cx-state-inspector .announcement {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  `,
   // The styles reach the frame.
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,6 +89,46 @@ export class StateInspector {
     const shown = this.shown();
     return [shown.type === 'diagram' || shown.type === 'several' ? shown.type : shown.element.id];
   });
+
+  private readonly spoken = announcer();
+  protected readonly announcement = this.spoken.announcement;
+
+  /**
+   * Where the selected states can be put, as without a pointer on the canvas: the states that can
+   * take them, and the one they are in now, which is `undefined` where they differ.
+   */
+  protected readonly nesting = computed(() => {
+    const model = this.store.model();
+    const ids = this.selection.ids();
+    const moved = outermost(model, ids);
+    const { parentOf } = nestingOf(model.states);
+    const [first, ...others] = moved.map((id) => parentOf.get(id) ?? '');
+    const parents = possibleParents(model, ids).map((state) => ({
+      id: state.id,
+      name: stateName(state),
+    }));
+    const names = parents.map(({ name }) => name);
+    return {
+      shown: parents.length > 0 || !!first,
+      current: others.every((id) => id === first) ? (first ?? '') : undefined,
+      // Two states of one name are told apart by their ids.
+      parents: parents.map(({ id, name }) => ({
+        id,
+        label: names.indexOf(name) === names.lastIndexOf(name) ? name : `${name} (${id})`,
+      })),
+    };
+  });
+
+  protected move(to: string): void {
+    const ids = this.selection.ids();
+    const parent = to || undefined;
+    let message: string | undefined;
+    this.store.apply((model) => {
+      message = parentChangeText(model, ids, parent);
+      return putInto(model, ids, parent);
+    });
+    if (message && !this.store.locked()) this.spoken.announce(message);
+  }
 
   protected nameOf(id: string): string {
     const state = this.store.model().states.find((s) => s.id === id);

@@ -370,6 +370,77 @@ ${second}`),
     expect(state(document, 'draft')!.name).toBe('Draft');
   });
 
+  it('marks the state that would take what is dragged, and drops into it as one step', async () => {
+    const document = await open();
+    const before = model(document);
+    const { x, y, width, height } = layout(document).get('done')!;
+    const ready = layout(document).get('ready')!;
+    const at = { x: ready.x + ready.width / 2, y: ready.y + ready.height / 2 };
+    const marked = () =>
+      [...element.querySelectorAll('.drop-target')].map(
+        (e) => e.querySelector('.name')!.textContent,
+      );
+
+    canvas().draggedOver.emit({ ids: ['open'], at });
+    await settle();
+    expect(marked()).toEqual([]);
+
+    canvas().draggedOver.emit({ ids: ['draft'], at });
+    await settle();
+    expect(marked()).toEqual(['Ready']);
+    canvas().draggedOver.emit(undefined);
+    await settle();
+    expect(marked()).toEqual([]);
+
+    canvas().moved.emit([{ id: 'done', position: { x: x + width, y: y + height }, at }]);
+    await settle();
+    // Nothing lies in an end, but it may lie in a state.
+    expect(state(document, 'done')!.parent).toBe('ready');
+    expect(element.querySelector('cx-state-canvas .announcement')!.textContent).toBe(
+      'End moved into Ready',
+    );
+    document.store.undo();
+    expect(model(document)).toBe(before);
+  });
+
+  it('puts states into another and out again from the inspector', async () => {
+    const document = await open();
+    const before = model(document);
+    const choose = async (value: string) => {
+      element.querySelector<HTMLSelectElement>('cx-state-inspector [name=parent]')!.value = value;
+      await click('[data-action=move-into]');
+    };
+    const options = () =>
+      [...element.querySelectorAll('cx-state-inspector [name=parent] option')].map((o) =>
+        o.textContent!.trim(),
+      );
+    const said = () => element.querySelector('cx-state-inspector .announcement')!.textContent;
+
+    // Nothing can take it, and it lies in nothing.
+    await select(document, 'open');
+    expect(options()).toEqual([]);
+    await select(document, 'ready');
+    expect(options()).toEqual(['No state', 'Open', 'Draft']);
+    await choose('draft');
+    expect(state(document, 'ready')!.parent).toBe('draft');
+    expect(said()).toBe('Ready moved into Draft');
+    await choose('');
+    expect(state(document, 'ready')!.parent).toBeUndefined();
+    expect(said()).toBe('Ready moved out of Draft');
+    document.store.undo();
+    document.store.undo();
+    expect(model(document)).toBe(before);
+
+    await select(document, 'draft', 'done');
+    expect(options()[0]).toBe('Different states');
+    await choose('ready');
+    expect([state(document, 'draft')!.parent, state(document, 'done')!.parent]).toEqual([
+      'ready',
+      'ready',
+    ]);
+    expect(said()).toBe('Draft and End moved into Ready');
+  });
+
   it('lays out anew and changes the direction', async () => {
     const document = await open();
     canvas().moved.emit([{ id: 'done', position: { x: 900, y: 40 } }]);

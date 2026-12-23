@@ -97,6 +97,12 @@ cx-state-canvas .f-group:is(.f-selected, :focus-visible) > .state-frame {
   outline-offset: 2px;
 }
 
+/* Would take what is being dragged; after the other outlines, which it replaces. */
+cx-state-canvas :is(.f-node, .f-group) :is(.state-card, .state-frame).drop-target {
+  outline: 2px dashed var(--cx-card-focus-color, var(--h-primary-color));
+  outline-offset: 3px;
+}
+
 cx-state-canvas .rename {
   box-sizing: border-box;
   display: block;

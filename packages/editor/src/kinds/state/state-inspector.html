@@ -18,6 +18,7 @@
             <input #name name="name" [value]="s.name ?? ''" (change)="setName(s.id, name)" />
           </label>
         </cx-inspector-section>
+        <ng-container *ngTemplateOutlet="inside" />
       </cx-inspector-frame>
     }
     @case ('transition') {
@@ -41,10 +42,37 @@
         deleteLabel="Delete selection"
         (closed)="close()"
         (deleted)="remove()"
-      />
+      >
+        <ng-container *ngTemplateOutlet="inside" />
+      </cx-inspector-frame>
     }
     @case ('diagram') {
       <cx-inspector-frame [icon]="icons.diagram" kind="Diagram" [name]="now.name" />
     }
   }
 }
+<ng-template #inside>
+  @let into = nesting();
+  @if (into.shown) {
+    <cx-inspector-section title="Nesting">
+      <label class="field">
+        <span>Inside</span>
+        <select #parent name="parent">
+          @if (into.current === undefined) {
+            <option value="" disabled selected>Different states</option>
+          }
+          <option value="" [selected]="into.current === ''">No state</option>
+          @for (option of into.parents; track option.id) {
+            <option [value]="option.id" [selected]="into.current === option.id">
+              {{ option.label }}
+            </option>
+          }
+        </select>
+      </label>
+      <button type="button" class="ghost" data-action="move-into" (click)="move(parent.value)">
+        Move
+      </button>
+    </cx-inspector-section>
+  }
+</ng-template>
+<p class="announcement" role="status">{{ announcement() }}</p>

@@ -110,7 +110,7 @@
         (focus)="onGroupFocus(group.id)"
         [fGroupId]="group.id"
         [fGroupParentId]="detached().has(group.id) ? null : group.parentId"
-        [fGroupPosition]="group.position"
+        [fGroupPosition]="positions().get(group.id)!"
         [fGroupSize]="group.size"
         [fGroupDraggingDisabled]="group.draggable === false"
         [attr.aria-label]="labelOf(group)"
@@ -163,7 +163,7 @@
         [attr.aria-label]="labelOf(node)"
         [attr.data-severity]="severityOf(node.id)"
         [fNodeId]="node.id"
-        [fNodePosition]="node.position"
+        [fNodePosition]="positions().get(node.id)!"
         [fNodeDraggingDisabled]="node.draggable === false"
       >
         @for (port of node.ports; track port.id) {
@@ -193,7 +193,7 @@
         [fNodeId]="node.id"
         (pointerdown)="onElementPointerDown(node.id, $event)"
         [fNodeParentId]="detached().has(node.id) ? null : node.parentId"
-        [fNodePosition]="node.position"
+        [fNodePosition]="positions().get(node.id)!"
         [fNodeDraggingDisabled]="node.draggable === false"
         [attr.data-severity]="severityOf(node.id)"
       >

@@ -56,6 +56,7 @@ import { isTextEntry } from '../shortcuts/shortcuts';
 import { CanvasControls } from './canvas-controls';
 import {
   CanvasConnection,
+  CanvasDrag,
   CanvasGroup,
   CanvasLink,
   CanvasMarker,
@@ -108,6 +109,8 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
  * In the injector of a document it keeps zoom, position and selection there, and comes back as it
  * was left. It marks the elements the document has findings about.
  *
+ * A drag of nodes and groups is reported while it goes on, and Escape ends it without a move.
+ *
  * The canvas changes nothing itself; it says what was moved and what is to be removed. The same
  * with lines: on a `connectable` canvas, one drawn from the dot of a node to another node (or with
  * the key `c`), or an end of a selected one dragged elsewhere, is only reported. Only there do Ctrl
@@ -156,6 +159,8 @@ export class Canvas implements OnDestroy {
 
   /** Nodes and groups were dragged or moved with the keyboard, all of one gesture at once. */
   readonly moved = output<readonly CanvasMove[]>();
+  /** Nodes or groups are being dragged with the pointer; `undefined` once that is over. */
+  readonly draggedOver = output<CanvasDrag | undefined>();
   /** A line was drawn from a node to a node. */
   readonly connectRequested = output<CanvasLink>();
   /** An end of a connection was dragged to another node. */
@@ -175,9 +180,20 @@ export class Canvas implements OnDestroy {
   protected readonly noWaypoints = () => false;
   protected readonly end = EFMarkerType.END;
 
+  /** The number of drags that were given up, after which everything is put back. */
+  private readonly restores = signal(0);
+  /** Copies: f-flow takes a position again only as another object, as after a drag given up. */
+  protected readonly positions = computed(() => {
+    this.restores();
+    return new Map(
+      [...this.nodes(), ...this.groups()].map(({ id, position }) => [id, { ...position }]),
+    );
+  });
+
   /** The connections with what the template needs of them. */
-  protected readonly lines = computed(() =>
-    this.connections().map((connection) => {
+  protected readonly lines = computed(() => {
+    this.restores();
+    return this.connections().map((connection) => {
       const { id, sourceId, targetId, path, route, sides } = connection;
       const markers = this.markers();
       const end = (name: string | undefined) =>
@@ -225,8 +241,8 @@ export class Canvas implements OnDestroy {
         unselectable: false,
         waypoints: path.map(({ x, y }) => ({ x, y })),
       };
-    }),
-  );
+    });
+  });
 
   /** What lines can end at. */
   private readonly ends = computed(() => [
@@ -304,6 +320,10 @@ export class Canvas implements OnDestroy {
   private byKeyboard = false;
   /** The last press on the canvas: whether it still holds, and whether it has moved. */
   private press = { x: 0, y: 0, down: false, dragged: false };
+  /** The nodes and groups under the last press, which a drag takes along. */
+  private grabbed:
+    | { readonly ids: readonly string[]; at: CanvasPoint; givenUp?: boolean }
+    | undefined;
   /** Whether the press before that one has moved. */
   private draggedBefore = false;
   /** The element a press has selected, until the press is over. */
@@ -340,6 +360,8 @@ export class Canvas implements OnDestroy {
     const onKey = ({ key, repeat, target }: KeyboardEvent) => {
       if (MODIFIERS.has(key)) return;
       if (!repeat) this.byKeyboard = true;
+      // A move by key is none of the pointer.
+      if (!this.press.down) this.grabbed = undefined;
       if (!isTextEntry(target)) this.applySelection();
     };
     element.addEventListener('keydown', onKey, true);
@@ -350,6 +372,7 @@ export class Canvas implements OnDestroy {
         this.byKeyboard = false;
         this.draggedBefore = this.press.dragged;
         this.press = { x: clientX, y: clientY, down: true, dragged: false };
+        this.grabbed = undefined;
       },
       true,
     );
@@ -362,13 +385,36 @@ export class Canvas implements OnDestroy {
     const onDrag = ({ clientX, clientY }: MouseEvent) => {
       if (!this.press.down) return;
       this.press.dragged ||= this.isDrag(clientX, clientY);
-      if (this.press.dragged) this.pointerDragging.set(true);
+      if (!this.press.dragged) return;
+      this.pointerDragging.set(true);
+      const grabbed = this.grabbed;
+      if (!grabbed || grabbed.givenUp) return;
+      grabbed.at = this.toCanvas(clientX, clientY);
+      this.draggedOver.emit({ ids: grabbed.ids, at: grabbed.at });
+    };
+    // Before f-flow and the panels, for which Escape means something else.
+    const onEscape = (event: KeyboardEvent) => {
+      const grabbed = this.grabbed;
+      if (event.key !== 'Escape' || !grabbed || !this.press.down || !this.press.dragged) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (grabbed.givenUp) return;
+      grabbed.givenUp = true;
+      // f-flow cannot cancel a drag by pointer, only end it; the move it then reports is dropped.
+      const { x, y } = this.toView(grabbed.at);
+      const view = this.element.nativeElement.getBoundingClientRect();
+      element.ownerDocument.dispatchEvent(
+        new MouseEvent('pointerup', { clientX: view.left + x, clientY: view.top + y }),
+      );
+      this.restores.update((n) => n + 1);
     };
     const document = element.ownerDocument;
+    document.addEventListener('keydown', onEscape, true);
     document.addEventListener('pointermove', onDrag, true);
     document.addEventListener('pointermove', onElsewhere, true);
     document.addEventListener('pointerdown', onElsewhere, true);
     inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('keydown', onEscape, true);
       document.removeEventListener('pointermove', onDrag, true);
       document.removeEventListener('pointermove', onElsewhere, true);
       document.removeEventListener('pointerdown', onElsewhere, true);
@@ -797,6 +843,10 @@ export class Canvas implements OnDestroy {
   protected onElementPointerDown(id: string, event: PointerEvent): void {
     const along = this.selected.includes(id) || event.ctrlKey || event.metaKey || event.shiftKey;
     const moving = new Set(along ? [...this.selected, id] : [id]);
+    // Not from the dot, where a line begins.
+    if (!(event.target as Element).closest('.cx-dot')) {
+      this.grabbed = { ids: [...moving], at: this.toCanvas(event.clientX, event.clientY) };
+    }
     const parents = new Map([...this.groups(), ...this.nodes()].map((e) => [e.id, e.parentId]));
     const carried = (element: string) => {
       for (let at = parents.get(element); at !== undefined; at = parents.get(at)) {
@@ -849,6 +899,11 @@ export class Canvas implements OnDestroy {
       const { clientX, clientY } = event as PointerEvent;
       this.press.down = false;
       this.press.dragged ||= this.isDrag(clientX, clientY);
+      if (this.press.dragged && this.grabbed) {
+        // f-flow reports the move right after this.
+        if (!this.grabbed.givenUp) this.grabbed.at = this.toCanvas(clientX, clientY);
+        this.draggedOver.emit(undefined);
+      }
       this.uncoverClicked();
       this.endDoubleClickTime();
     }
@@ -856,7 +911,12 @@ export class Canvas implements OnDestroy {
   }
 
   protected onMove(event: FMoveNodesEvent): void {
-    this.moved.emit(event.nodes);
+    const grabbed = this.press.dragged ? this.grabbed : undefined;
+    if (grabbed?.givenUp) {
+      this.restores.update((n) => n + 1);
+      return;
+    }
+    this.moved.emit(grabbed ? event.nodes.map((n) => ({ ...n, at: grabbed.at })) : event.nodes);
   }
 
   /** The arrows of f-flow pass groups by, so each is a tab stop, and reaching one selects it. */

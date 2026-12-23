@@ -9,10 +9,16 @@
   (connectRequested)="onConnect($event)"
   (relinked)="onRelinked($event)"
   (moved)="onMoved($event)"
+  (draggedOver)="onDraggedOver($event)"
   (deleteRequested)="onDelete($event)"
 >
   <ng-template cxGroup [cxGroupOf]="groups()" let-group>
-    <div class="state-frame" [style.--accent]="group.accent" [style.line-height.px]="card.line">
+    <div
+      class="state-frame"
+      [class.drop-target]="target() === group.id"
+      [style.--accent]="group.accent"
+      [style.line-height.px]="card.line"
+    >
       <div
         class="state-heading"
         [style.height.px]="group.headHeight"
@@ -40,6 +46,7 @@
     @if (node.source.type === 'state') {
       <div
         class="state-card"
+        [class.drop-target]="target() === node.id"
         [style.--accent]="node.accent"
         [style.width.px]="node.width"
         [style.height.px]="node.height"

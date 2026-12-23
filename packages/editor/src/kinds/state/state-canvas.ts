@@ -28,6 +28,7 @@ import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
 import type {
   CanvasConnection,
+  CanvasDrag,
   CanvasGroup,
   CanvasLink,
   CanvasMove,
@@ -42,9 +43,12 @@ import { accentOf } from '../accent';
 import { announcer } from '../diagram-keys';
 import {
   addNewState,
+  changingParent,
+  dropElements,
+  dropTarget,
   holdersOf,
-  moveElements,
   moveTransitionEnd,
+  parentChangeText,
   relate,
   removeElements,
   renameState,
@@ -96,6 +100,9 @@ export class StateCanvas {
 
   /** The state whose name is being typed on the canvas. */
   protected readonly renaming = signal<string | undefined>(undefined);
+
+  /** The state that would take what is being dragged, which is marked. */
+  protected readonly target = signal<string | undefined>(undefined);
 
   /** What a screen reader is told; the canvas says itself what is selected and connected. */
   private readonly spoken = announcer();
@@ -272,8 +279,28 @@ export class StateCanvas {
     this.announce(`Named ${this.nameOf(id)}`);
   }
 
+  protected onDraggedOver(drag: CanvasDrag | undefined): void {
+    if (!drag || this.store.locked()) {
+      this.target.set(undefined);
+      return;
+    }
+    const model = this.store.model();
+    const target = dropTarget(model, drag.ids, drag.at);
+    this.target.set(changingParent(model, drag.ids, target).length > 0 ? target : undefined);
+  }
+
   protected onMoved(moves: readonly CanvasMove[]): void {
-    this.store.apply((model) => moveElements(model, moves));
+    let message: string | undefined;
+    this.store.apply((model) => {
+      const next = dropElements(model, moves);
+      const at = moves.find((move) => move.at)?.at;
+      if (at && next !== model) {
+        const ids = moves.map(({ id }) => id);
+        message = parentChangeText(model, ids, dropTarget(model, ids, at));
+      }
+      return next;
+    });
+    if (message) this.announce(message);
   }
 
   protected onDelete(ids: readonly string[]): void {
