@@ -2,7 +2,7 @@
   "name": "@gravionlabs/cartouche",
   "version": "0.0.0",
   "license": "MIT OR Apache-2.0",
-  "description": "UML class, sequence and state diagrams and entity-relationship diagrams in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`, and a read-only viewer for web pages and Angular apps.",
+  "description": "UML class, sequence, state and activity diagrams and entity-relationship diagrams in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`, and a read-only viewer for web pages and Angular apps.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/GravionLabs/cartouche.git",
@@ -27,7 +27,8 @@
       "default": "./dist/viewer/angular/index.js"
     },
     "./er-diagram.schema.json": "./dist/er-diagram.schema.json",
-    "./state-diagram.schema.json": "./dist/state-diagram.schema.json"
+    "./state-diagram.schema.json": "./dist/state-diagram.schema.json",
+    "./activity-diagram.schema.json": "./dist/activity-diagram.schema.json"
   },
   "files": [
     "dist",
@@ -38,7 +39,7 @@
     "node": ">=22.17"
   },
   "scripts": {
-    "build": "tsdown && ngc -p tsconfig.angular.json && node copy-assets.mjs",
+    "build": "node --max-old-space-size=8192 node_modules/tsdown/dist/run.mjs && ngc -p tsconfig.angular.json && node copy-assets.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.node.json"
   },

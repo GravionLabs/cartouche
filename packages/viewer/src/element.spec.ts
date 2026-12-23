@@ -6,7 +6,7 @@ import {
   type DiagramSelectDetail,
 } from './element';
 import type { ViewerError } from './load';
-import { classes, entities, sequence, states } from './testing';
+import { activities, classes, entities, sequence, states } from './testing';
 
 defineCartoucheDiagram();
 
@@ -65,6 +65,7 @@ describe('loading', () => {
       [sequence, 'sequence-diagram', 'sequence diagram: Order'],
       [entities, 'er-diagram', 'entity-relationship diagram: Shop'],
       [states, 'state-diagram', 'state diagram: Order'],
+      [activities, 'activity-diagram', 'activity diagram: Order'],
     ] as const) {
       const element = create({ source });
       expect(await next(element, 'load')).toEqual({ kind });
@@ -460,4 +461,24 @@ describe('a state diagram', () => {
       expect(hit(element, 'unpaid').querySelector('rect')).not.toBeNull();
     },
   );
+});
+
+describe('an activity diagram', () => {
+  it.each(['light', 'dark'])('is drawn %s, and its nodes and flows picked', async (theme) => {
+    const element = await loaded({ source: activities, theme });
+
+    expect(find(element, 'svg.drawing')).not.toBeNull();
+    const labels = [...element.shadowRoot!.querySelectorAll('.hit')].map((hit) =>
+      hit.getAttribute('aria-label'),
+    );
+    expect(labels).toEqual(
+      expect.arrayContaining([
+        'node Check order',
+        'flow [data is missing] from Complete? to Check order',
+      ]),
+    );
+    // A flow is picked along its line, not by a rectangle.
+    expect(hit(element, 'again').querySelector('path')).not.toBeNull();
+    expect(hit(element, 'check').querySelector('rect')).not.toBeNull();
+  });
 });

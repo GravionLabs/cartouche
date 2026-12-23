@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="908" height="480" viewBox="-64 -98 908 480" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
 <title id="title">Placed by hand</title>
-<desc id="desc">4 components, 1 package, 2 interfaces and 6 relations. In App: Core, User interface and Settings. Application programming interface is provided by Core and required by User interface and Host. Settings is required by App.</desc>
+<desc id="desc">4 components, 2 interfaces and 6 relations in 1 package. In App: Core, User interface and Settings. Core provides Application programming interface. User interface requires Application programming interface. Host requires Application programming interface. App requires Settings. Host depends on Libraries. App depends on Libraries.</desc>
 <defs>
 <marker id="component-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#67676c" stroke-width="1.5"/></marker>
 </defs>

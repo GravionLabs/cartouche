@@ -271,6 +271,8 @@ export {
 } from './component/relations';
 export { renderComponentDiagramSvg } from './component/svg';
 export { COMPONENT_CARD, componentSize, interfaceCircle } from './component/size';
+export { renderComponentDiagramMarkdown } from './component/markdown';
+export { renderComponentDiagramMermaid } from './component/mermaid';
 export {
   COMPONENT_DIAGRAM_KIND,
   COMPONENT_DIAGRAM_VERSION,

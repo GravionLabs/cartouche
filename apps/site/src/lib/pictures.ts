@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  activityDiagramKind,
   classDiagramKind,
   erDiagramKind,
   EXAMPLES,
@@ -13,7 +14,13 @@ import { DIAGRAM_FILE, readSamples } from './samples';
 
 export const THEMES = ['light', 'dark'] as const;
 
-const KINDS = [classDiagramKind, sequenceDiagramKind, stateDiagramKind, erDiagramKind];
+const KINDS = [
+  classDiagramKind,
+  sequenceDiagramKind,
+  stateDiagramKind,
+  activityDiagramKind,
+  erDiagramKind,
+];
 
 type Kind = (typeof KINDS)[number];
 

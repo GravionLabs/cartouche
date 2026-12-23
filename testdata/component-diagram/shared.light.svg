@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="670" height="310" viewBox="-24 -24 670 310" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
 <title id="title">Shared interface</title>
-<desc id="desc">5 components, 1 interface and 5 relations. Product catalog is provided by Products and Cache and required by Web shop, Mobile app and Service desk.</desc>
+<desc id="desc">5 components, 1 interface and 5 relations. Web shop requires Product catalog. Mobile app requires Product catalog. Service desk requires Product catalog. Products provides Product catalog. Cache provides Product catalog.</desc>
 <defs>
 <marker id="component-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#67676c" stroke-width="1.5"/></marker>
 </defs>

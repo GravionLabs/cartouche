@@ -5,8 +5,13 @@ import {
   alignStates,
   arrangeable,
   distributeStates,
+  dropElements,
+  dropTarget,
   isArranged,
   moveElements,
+  parentChangeText,
+  possibleParents,
+  putInto,
   setDirection,
   setSpacing,
 } from './state-changes';
@@ -84,5 +89,132 @@ describe('changes of a state diagram', () => {
   it('takes a choice that holds already as no change', () => {
     expect(setDirection(diagram, 'top-bottom')).toBe(diagram);
     expect(setSpacing(diagram, 'normal')).toBe(diagram);
+  });
+});
+
+const boxes = parseStateDiagram(`kind: state-diagram
+version: 1
+name: Boxes
+states:
+  - id: box
+    name: Box
+  - id: in
+    name: In
+    parent: box
+    position: { x: 40, y: 120 }
+  - id: one
+    name: One
+    position: { x: 500, y: 100 }
+  - id: two
+    name: Two
+    position: { x: 800, y: 100 }
+  - id: start
+    type: initial
+    position: { x: 500, y: 400 }
+  - id: end
+    type: final
+    position: { x: 800, y: 400 }
+transitions:
+  - id: go
+    from: one
+    to: two
+  - id: stay
+    from: in
+    to: one
+`);
+
+describe('a state put into another', () => {
+  const of = (diagram: typeof boxes, id: string) => diagram.states.find((s) => s.id === id)!;
+  const rect = (diagram: typeof boxes, id: string) => layoutStateDiagram(diagram).elements.get(id)!;
+  const middle = (id: string) => {
+    const { x, y, width, height } = rect(boxes, id);
+    return { x: x + width / 2, y: y + height / 2 };
+  };
+  /** A drag of `id` by the pointer to the point, with the state under it. */
+  const drag = (diagram: typeof boxes, id: string, at: { x: number; y: number }) =>
+    dropElements(diagram, [{ id, position: { x: at.x - 10, y: at.y - 10 }, at }]);
+
+  it('takes the innermost state under the pointer, but not itself, a start or an end', () => {
+    expect(dropTarget(boxes, ['one'], middle('in'))).toBe('in');
+    expect(dropTarget(boxes, ['one'], middle('start'))).toBeUndefined();
+    expect(dropTarget(boxes, ['one'], middle('end'))).toBeUndefined();
+    expect(dropTarget(boxes, ['one'], middle('one'))).toBeUndefined();
+    expect(dropTarget(boxes, ['box'], middle('in'))).toBeUndefined();
+    expect(possibleParents(boxes, ['box']).map((s) => s.id)).toEqual(['one', 'two']);
+    expect(putInto(boxes, ['box'], 'in')).toBe(boxes);
+    expect(putInto(boxes, ['one'], 'start')).toBe(boxes);
+    expect(putInto(boxes, ['one'], 'one')).toBe(boxes);
+  });
+
+  it('lies in what it is dropped on, which grows around it, and keeps every transition', () => {
+    const next = drag(boxes, 'one', middle('two'));
+
+    expect(of(next, 'one').parent).toBe('two');
+    expect(of(next, 'two').position).toBeUndefined();
+    expect(of(next, 'in').position).toEqual({ x: 40, y: 120 });
+    expect(of(next, 'start').position).toEqual({ x: 500, y: 400 });
+    expect(next.transitions).toEqual(boxes.transitions);
+    const outer = rect(next, 'two');
+    const inner = rect(next, 'one');
+    expect(outer.x).toBeLessThan(inner.x);
+    expect(outer.y + outer.height).toBeGreaterThan(inner.y + inner.height);
+  });
+
+  it('leaves its parent when dropped outside, which stays where it was', () => {
+    const before = rect(boxes, 'box');
+
+    const next = drag(boxes, 'in', { x: 300, y: 700 });
+
+    expect(of(next, 'in').parent).toBeUndefined();
+    expect(of(next, 'box').position).toEqual({ x: before.x, y: before.y });
+    expect(of(next, 'one').position).toEqual({ x: 500, y: 100 });
+    expect(next.transitions).toEqual(boxes.transitions);
+  });
+
+  it('stays in its parent when dropped inside it', () => {
+    const { x, y } = rect(boxes, 'box');
+
+    const next = drag(boxes, 'in', { x: x + 5, y: y + 5 });
+
+    expect(of(next, 'in').parent).toBe('box');
+  });
+
+  it('only moves without a pointer', () => {
+    const next = dropElements(boxes, [{ id: 'one', position: { x: 800, y: 100 } }]);
+
+    expect(of(next, 'one').parent).toBeUndefined();
+  });
+
+  it('takes several states along, with what lies in them', () => {
+    const next = putInto(boxes, ['box', 'in', 'one'], 'two');
+
+    expect(of(next, 'box').parent).toBe('two');
+    expect(of(next, 'one').parent).toBe('two');
+    expect(of(next, 'in').parent).toBe('box');
+    expect(of(next, 'start').position).toEqual({ x: 500, y: 400 });
+    const holder = rect(next, 'two');
+    for (const id of ['box', 'one']) {
+      const child = rect(next, id);
+      expect(child.x).toBeGreaterThan(holder.x);
+      expect(child.x + child.width).toBeLessThan(holder.x + holder.width);
+    }
+    expect(rect(next, 'one').x).toBeGreaterThanOrEqual(
+      rect(next, 'box').x + rect(next, 'box').width,
+    );
+  });
+
+  it('is set down beside the state it is taken out of', () => {
+    const next = putInto(boxes, ['in'], undefined);
+    const box = rect(next, 'box');
+    const out = rect(next, 'in');
+
+    expect(of(next, 'in').parent).toBeUndefined();
+    expect(out.x >= box.x + box.width || out.y >= box.y + box.height).toBe(true);
+  });
+
+  it('says what happens', () => {
+    expect(parentChangeText(boxes, ['one', 'two'], 'box')).toBe('One and Two moved into Box');
+    expect(parentChangeText(boxes, ['in'], undefined)).toBe('In moved out of Box');
+    expect(parentChangeText(boxes, ['in'], 'box')).toBeUndefined();
   });
 });

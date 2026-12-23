@@ -10,6 +10,7 @@ import {
   allowedStateParents,
   changeState,
   changeTransition,
+  nestingOf,
   parseTransitionLine,
   setStateParent,
   type State,
@@ -24,7 +25,15 @@ import { Selection } from '../../documents/view-state';
 import { ColorSwatches } from '../../inspector/color-swatches';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
-import { removeElements, renameState } from './state-changes';
+import { announcer } from '../diagram-keys';
+import {
+  outermost,
+  parentChangeText,
+  possibleParents,
+  putInto,
+  removeElements,
+  renameState,
+} from './state-changes';
 import { stateName, TYPE_TEXTS } from './state-texts';
 
 // Material Icons (Apache 2.0): "schema", "crop_square", "trending_flat" and "select_all".
@@ -77,6 +86,18 @@ type Shown =
   selector: 'cx-state-inspector',
   imports: [ColorSwatches, InspectorFrame, InspectorSection],
   templateUrl: './state-inspector.html',
+  styles: `
+    /* Read by screen readers, not seen. */
+    cx-state-inspector .announcement {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  `,
   // The styles reach the frame.
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -110,6 +131,48 @@ export class StateInspector {
     const shown = this.shown();
     return [shown.type === 'diagram' || shown.type === 'several' ? shown.type : shown.element.id];
   });
+
+  private readonly spoken = announcer();
+  protected readonly announcement = this.spoken.announcement;
+
+  /**
+   * Where the selected states can be put, as without a pointer on the canvas: the states that can
+   * take them, and the one they are in now, which is `undefined` where they differ.
+   */
+  protected readonly nesting = computed(() => {
+    const model = this.store.model();
+    const ids = this.selection.ids();
+    const moved = outermost(model, ids);
+    const { parentOf } = nestingOf(model.states);
+    const [first, ...others] = moved.map((id) => parentOf.get(id) ?? '');
+    const parents = possibleParents(model, ids).map((state) => ({
+      id: state.id,
+      name: stateName(state),
+    }));
+    const names = parents.map(({ name }) => name);
+    return {
+      shown: parents.length > 0 || !!first,
+      current: others.every((id) => id === first) ? (first ?? '') : undefined,
+      // Two states of one name are told apart by their ids.
+      parents: parents.map(({ id, name }) => ({
+        id,
+        label: names.indexOf(name) === names.lastIndexOf(name) ? name : `${name} (${id})`,
+      })),
+    };
+  });
+
+  protected move(to: string): void {
+    const ids = this.selection.ids();
+    const parent = to || undefined;
+    let message: string | undefined;
+    this.store.apply((model) => {
+      message = parentChangeText(model, ids, parent);
+      const next = putInto(model, ids, parent);
+      // A state of a circle of parents counts as in none; "None" still has to take its parent away.
+      return next === model && ids.length === 1 ? setStateParent(model, ids[0]!, parent) : next;
+    });
+    if (message && !this.store.locked()) this.spoken.announce(message);
+  }
 
   /** How each state is called in the lists; with what it lies in when the name is not enough. */
   private readonly titles = computed<ReadonlyMap<string, string>>(() => {
@@ -202,10 +265,6 @@ export class StateInspector {
     value: string,
   ): void {
     this.setState(id, { [activity]: value.trim() });
-  }
-
-  protected setParent(id: string, parent: string): void {
-    this.store.apply((model) => setStateParent(model, id, parent || undefined));
   }
 
   protected setTransition(id: string, changes: TransitionChanges): void {

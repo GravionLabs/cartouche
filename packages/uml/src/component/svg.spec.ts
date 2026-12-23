@@ -241,10 +241,11 @@ describe('renderComponentDiagramSvg', () => {
   it('says in the text alternative what lies in what and who shares which interface', () => {
     const svg = renderComponentDiagramSvg(parseComponentDiagram(shop));
     expect(read(svg).querySelector('desc')?.textContent).toBe(
-      'The parts of a web shop. 6 components, 3 packages, 2 interfaces and 8 relations. ' +
-        'In Frontend: Web shop. In Backend: Orders and Ordering. ' +
-        'In Orders: Cart and Checkout. Ordering is provided by Orders and required by Web shop. ' +
-        'Payments is provided by Payment provider and required by Orders.',
+      'The parts of a web shop. 6 components, 2 interfaces and 8 relations in 3 packages. ' +
+        'In Frontend: Web shop. In Backend: Orders and Ordering. In Orders: Cart and Checkout. ' +
+        'Orders provides Ordering. Web shop requires Ordering. Orders requires Payments. ' +
+        'Payment provider provides Payments. Orders depends on Order store. ' +
+        'Checkout depends on Cart. Cart depends on Orders. Reports depends on Order store.',
     );
   });
 

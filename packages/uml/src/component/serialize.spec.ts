@@ -58,7 +58,7 @@ describe('serializeComponentDiagram', () => {
     expect(content).toBe(writeJson(readYaml(sample) as object));
     expect(parseComponentDiagram(content)).toStrictEqual(model);
 
-    const [exporter] = componentDiagramKind.exporters;
+    const exporter = componentDiagramKind.exporters.find((e) => e.id === 'json');
     expect(await exporter!.export(model, { baseName: 'shop' })).toEqual([
       { name: 'shop.uml.json', mediaType: 'application/json', content },
     ]);
