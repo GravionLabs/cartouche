@@ -4,7 +4,7 @@ import type { Direction } from '@gravionlabs/cartouche-format';
 import { describeStateDiagram } from './describe';
 import { stateTexts, transitionLabel } from './labels';
 import type { State, StateDiagram } from './model';
-import { nestingOf } from './nesting';
+import { nestingOf } from '../nested/nesting';
 
 const DIRECTIONS: Record<Direction, string> = {
   'top-bottom': 'TB',

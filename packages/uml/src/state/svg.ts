@@ -19,7 +19,7 @@ import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
 import { describeStateDiagram } from './describe';
 import { layoutStateDiagram } from './layout';
 import type { State, StateDiagram } from './model';
-import { ancestorsOf, nestingOf } from './nesting';
+import { ancestorsOf, nestingOf } from '../nested/nesting';
 import { activityTexts, STATE_CARD, stateSize } from './size';
 import { CORNER, drawStateTransitions, type TransitionText } from './transitions';
 
