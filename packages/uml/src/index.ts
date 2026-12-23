@@ -227,6 +227,28 @@ export {
 } from './activity/model';
 export { parseActivityDiagram } from './activity/parse';
 export { serializeActivityDiagram, serializeActivityDiagramJson } from './activity/serialize';
+export {
+  validateActivityDiagram,
+  type ActivityFinding,
+  type ActivityFindingCode,
+} from './activity/validate';
+export {
+  addActivityFlow,
+  addActivityNode,
+  changeActivityFlow,
+  changeActivityNode,
+  clearActivityPositions,
+  moveActivityFlow,
+  moveActivityNode,
+  removeActivityFlow,
+  removeActivityNode,
+  setActivityDirection,
+  setActivitySpacing,
+  type ActivityFlowChanges,
+  type ActivityNodeChanges,
+  type NewActivityFlow,
+  type NewActivityNode,
+} from './activity/edits';
 export { componentDiagramKind } from './component/kind';
 export {
   COMPONENT_DIAGRAM_KIND,
