@@ -43,7 +43,8 @@ export interface NestedPasting<D, E extends Placeable> {
   readonly isOriginal: (element: E, copied: E) => boolean;
   /** Adds an element like this one, which has no parent, under a new id, as the last. */
   readonly add: (diagram: D, like: E) => D;
-  readonly setParent: (diagram: D, id: string, parent: string) => D;
+  /** Left out by a kind whose elements lie in no other. */
+  readonly setParent?: (diagram: D, id: string, parent: string) => D;
   /**
    * The lines of `copy` added between the added elements; `idOf` has the new id of each copied one.
    * `ids` are those of the added lines.
@@ -119,7 +120,8 @@ export function pasteNested<D, E extends Placeable>(
     for (const { id } of copies) {
       const inside = own.parentOf.get(id);
       const parent = inside === undefined ? joined.get(id) : idOf.get(inside);
-      if (parent !== undefined) next = kind.setParent(next, idOf.get(id)!, parent);
+      if (parent !== undefined && kind.setParent)
+        next = kind.setParent(next, idOf.get(id)!, parent);
     }
     const lines = kind.addLines(next, copy, idOf);
     return { diagram: lines.diagram, ids: [...idOf.values(), ...lines.ids] };
