@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import {
   activityDiagramKind,
   classDiagramKind,
+  componentDiagramKind,
   erDiagramKind,
   EXAMPLES,
   sequenceDiagramKind,
@@ -19,6 +20,7 @@ const KINDS = [
   sequenceDiagramKind,
   stateDiagramKind,
   activityDiagramKind,
+  componentDiagramKind,
   erDiagramKind,
 ];
 

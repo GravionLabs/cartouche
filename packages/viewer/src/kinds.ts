@@ -12,11 +12,15 @@ import {
   activityDiagramKind,
   classDiagramKind,
   type ClassDiagram,
+  type ComponentDiagram,
+  componentDiagramKind,
   drawActivityFlows,
   drawClassRelations,
+  drawComponentRelations,
   drawStateTransitions,
   layoutActivityDiagram,
   layoutClassDiagram,
+  layoutComponentDiagram,
   layoutStateDiagram,
   sequenceDiagramKind,
   type StateDiagram,
@@ -28,6 +32,7 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   sequenceDiagramKind,
   stateDiagramKind,
   activityDiagramKind,
+  componentDiagramKind,
   erDiagramKind,
 ]);
 
@@ -50,6 +55,11 @@ export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, re
     const diagram = model as ActivityDiagram;
     const { flows } = drawActivityFlows(diagram, layoutActivityDiagram(diagram));
     return new Map(flows.map(({ flow, points }) => [flow.id, points]));
+  }
+  if (kind === componentDiagramKind.id) {
+    const diagram = model as ComponentDiagram;
+    const { relations } = drawComponentRelations(diagram, layoutComponentDiagram(diagram));
+    return new Map(relations.map(({ relation, points }) => [relation.id, points]));
   }
   if (kind === erDiagramKind.id) {
     const diagram = model as ErDiagram;

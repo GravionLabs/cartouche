@@ -10,6 +10,7 @@ for (const file of ['LICENSE-APACHE', 'LICENSE-MIT']) copy(`../../${file}`, file
 // The schemas of the formats, for editors.
 for (const schema of [
   'activity-diagram.schema.json',
+  'component-diagram.schema.json',
   'er-diagram.schema.json',
   'state-diagram.schema.json',
 ]) {

@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import {
   activityDiagramKind,
   classDiagramKind,
+  componentDiagramKind,
   erDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,
@@ -27,6 +28,7 @@ const KINDS = [
   sequenceDiagramKind,
   stateDiagramKind,
   activityDiagramKind,
+  componentDiagramKind,
   erDiagramKind,
 ];
 
@@ -60,5 +62,6 @@ export const SAMPLE_GROUPS = [
   { kind: sequenceDiagramKind.id, heading: 'Sequence diagrams' },
   { kind: stateDiagramKind.id, heading: 'State diagrams' },
   { kind: activityDiagramKind.id, heading: 'Activity diagrams' },
+  { kind: componentDiagramKind.id, heading: 'Component diagrams' },
   { kind: erDiagramKind.id, heading: 'Entity-relationship diagrams' },
 ] as const;

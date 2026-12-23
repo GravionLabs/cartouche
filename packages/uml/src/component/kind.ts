@@ -10,8 +10,7 @@ import { validateComponentDiagram } from './validate';
 
 const LISTS = ['elements', 'relations'] as const;
 
-/**
-/** What component diagrams offer of their kind. No program registers it yet. */
+/** Component diagrams as a kind. */
 export const componentDiagramKind: DiagramKind<ComponentDiagram, ComponentDiagramLayout> = {
   id: COMPONENT_DIAGRAM_KIND,
   label: 'component diagram',

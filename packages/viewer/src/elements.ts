@@ -1,6 +1,7 @@
 // What can be picked in a drawing, from `layout` and `pathOf` of its kind.
 
 import type { DiagramKind, DocumentPath, Point, Rect } from '@gravionlabs/cartouche-format';
+import { COMPONENT_RELATION_KINDS } from '@gravionlabs/cartouche-uml';
 
 export interface PickableElement {
   readonly id: string;
@@ -59,7 +60,7 @@ function labelOf(
   const list = [...path].reverse().find((step) => typeof step === 'string') ?? 'element';
   const type = fields['fragment']
     ? 'fragment'
-    : list.replace(/ies$/, 'y').replace(/(ss)es$|s$/, '$1');
+    : (typeOf(list, fields) ?? list.replace(/ies$/, 'y').replace(/(ss)es$|s$/, '$1'));
   const guard = text(fields['guard']);
   const action = text(fields['action']);
   // The last three are those of a transition, as its label in the drawing says them.
@@ -74,4 +75,14 @@ function labelOf(
   const ends =
     fields['from'] === undefined ? '' : `from ${nameOf(fields['from'])} to ${nameOf(fields['to'])}`;
   return [type, own, ends].filter(Boolean).join(' ') + (own || ends ? '' : ` ${id}`);
+}
+
+/**
+ * What a list of mixed things holds: the elements of a component diagram are told apart by their
+ * type, and its relations by their kind, without which two of the same ends would sound alike.
+ */
+function typeOf(list: string, { type, kind }: Record<string, unknown>): string | undefined {
+  if (list === 'elements') return text(type) || undefined;
+  const ofComponents = (COMPONENT_RELATION_KINDS as readonly unknown[]).includes(kind);
+  return list === 'relations' && ofComponents ? `${text(kind)} relation` : undefined;
 }

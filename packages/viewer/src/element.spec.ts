@@ -6,7 +6,7 @@ import {
   type DiagramSelectDetail,
 } from './element';
 import type { ViewerError } from './load';
-import { activities, classes, entities, sequence, states } from './testing';
+import { activities, components, classes, entities, sequence, states } from './testing';
 
 defineCartoucheDiagram();
 
@@ -66,6 +66,7 @@ describe('loading', () => {
       [entities, 'er-diagram', 'entity-relationship diagram: Shop'],
       [states, 'state-diagram', 'state diagram: Order'],
       [activities, 'activity-diagram', 'activity diagram: Order'],
+      [components, 'component-diagram', 'component diagram: Shop'],
     ] as const) {
       const element = create({ source });
       expect(await next(element, 'load')).toEqual({ kind });
@@ -481,4 +482,30 @@ describe('an activity diagram', () => {
     expect(hit(element, 'again').querySelector('path')).not.toBeNull();
     expect(hit(element, 'check').querySelector('rect')).not.toBeNull();
   });
+});
+
+describe('a component diagram', () => {
+  it.each(['light', 'dark'])(
+    'is drawn %s, and its elements and relations picked',
+    async (theme) => {
+      const element = await loaded({ source: components, theme });
+
+      expect(find(element, 'svg.drawing')).not.toBeNull();
+      const labels = [...element.shadowRoot!.querySelectorAll('.hit')].map((hit) =>
+        hit.getAttribute('aria-label'),
+      );
+      expect(labels).toEqual(
+        expect.arrayContaining([
+          'package Backend',
+          'component Orders',
+          'interface Payments',
+          'requires relation from Orders to Payments',
+          'depends-on relation saves orders from Orders to Order store',
+        ]),
+      );
+      // A relation is picked along its line, not by a rectangle.
+      expect(hit(element, 'pays').querySelector('path')).not.toBeNull();
+      expect(hit(element, 'orders').querySelector('rect')).not.toBeNull();
+    },
+  );
 });
