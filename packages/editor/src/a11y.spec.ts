@@ -14,6 +14,7 @@ import { HOST } from './host/host-token';
 import { MemoryHost } from './host/memory-host';
 import { classDiagramEditor } from './kinds/class/class-diagram-editor';
 import { erDiagramEditor } from './kinds/er/er-diagram-editor';
+import { stateDiagramEditor } from './kinds/state/state-diagram-editor';
 import { AppErrors } from './shell/app-errors';
 import { DocumentFiles } from './shell/document-files';
 import { DocumentMessages } from './shell/document-messages';
@@ -77,6 +78,30 @@ relationships:
     cardinality: { from: one, to: zero-or-many }
 `;
 
+const STATE_SAMPLE = `kind: state-diagram
+version: 1
+name: Order
+states:
+  - id: start
+    type: initial
+  - id: open
+    name: Open
+  - id: draft
+    name: Draft
+    parent: open
+    entry: reset
+  - id: done
+    type: final
+transitions:
+  - id: begin
+    from: start
+    to: open
+  - id: close
+    from: open
+    to: done
+    trigger: close
+`;
+
 async function openEditor(drafts: readonly Draft[] = []) {
   const host = new MemoryHost();
   // Drafts are looked for once, when the editor starts.
@@ -95,7 +120,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
           destroy: () => {},
         }),
       },
-      provideEditorKinds(classDiagramEditor, erDiagramEditor),
+      provideEditorKinds(classDiagramEditor, erDiagramEditor, stateDiagramEditor),
     ],
   });
   const fixture = TestBed.createComponent(TestingProgram);
@@ -133,7 +158,16 @@ async function openEditor(drafts: readonly Draft[] = []) {
     await settle();
     return opened;
   };
-  return { fixture, element, settle, click, open, openEr, select };
+  const openState = async (text = STATE_SAMPLE): Promise<OpenDocument> => {
+    const { kind } = await stateDiagramEditor.load();
+    const opened = await registry.open(stateDiagramEditor, {
+      model: kind.parse(text).model,
+      name: 'Order',
+    });
+    await settle();
+    return opened;
+  };
+  return { fixture, element, settle, click, open, openEr, openState, select };
 }
 
 type Editor = Awaited<ReturnType<typeof openEditor>>;
@@ -361,6 +395,65 @@ const VIEWS: readonly View[] = [
       e.fixture.debugElement
         .query(By.css('cx-canvas'))
         .triggerEventHandler('connectRequested', { sourceId: 'customer', targetId: 'order' });
+      await e.settle();
+    },
+  },
+  {
+    name: 'the name of a state added with N',
+    shown: 'cx-state-canvas .rename',
+    show: async (e) => {
+      await e.openState();
+      await e.select('done');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', cancelable: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-state-canvas .rename')).not.toBeNull(),
+      );
+    },
+  },
+  { name: 'a state diagram', shown: '.state-card', show: (e) => e.openState() },
+  {
+    name: 'an empty state diagram',
+    shown: 'cx-state-canvas .empty-diagram button',
+    show: (e) => e.openState('kind: state-diagram\nversion: 1\nname: Empty\n'),
+  },
+  {
+    name: 'the inspector of a state',
+    shown: 'cx-state-inspector [name=name]',
+    show: async (e) => {
+      await e.openState();
+      await e.select('open');
+    },
+  },
+  {
+    name: 'the inspector of a transition',
+    shown: 'cx-state-inspector [name=line]',
+    show: async (e) => {
+      await e.openState();
+      await e.select('close');
+    },
+  },
+  {
+    name: 'the inspector with a line of a transition that cannot be read',
+    shown: 'cx-state-inspector [role=alert]',
+    show: async (e) => {
+      await e.openState();
+      await e.select('close');
+      const field = e.element.querySelector<HTMLInputElement>('[name=line]')!;
+      field.value = 'close [';
+      field.dispatchEvent(new Event('change'));
+      await e.settle();
+    },
+  },
+  {
+    name: 'the name of a state being typed',
+    shown: 'cx-state-canvas .rename',
+    show: async (e) => {
+      await e.openState();
+      await e.select('draft');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-state-canvas .rename')).not.toBeNull(),
+      );
       await e.settle();
     },
   },

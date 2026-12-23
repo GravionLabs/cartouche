@@ -1,4 +1,4 @@
-// The model of a component diagram; docs/specs/component-diagram-format.md describes its file (ADR 0010).
+// The model of a component diagram; docs/specs/component-diagram-format.md describes its file (ADR 0011).
 
 import type { Direction, NodeColor, Point, Spacing } from '@gravionlabs/cartouche-format';
 

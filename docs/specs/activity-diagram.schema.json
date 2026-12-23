@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cartouche activity diagram, version 1",
+  "description": "A *.uml.yaml file, or its JSON copy *.uml.json. See activity-diagram-format.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "version", "name"],
+  "properties": {
+    "$schema": {},
+    "kind": { "const": "activity-diagram" },
+    "version": { "const": 1 },
+    "name": { "$ref": "#/$defs/requiredText" },
+    "description": { "type": "string" },
+    "direction": { "enum": ["top-bottom", "bottom-top", "left-right", "right-left"] },
+    "spacing": { "enum": ["compact", "normal", "spacious"] },
+    "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+    "flows": { "type": "array", "items": { "$ref": "#/$defs/flow" } }
+  },
+  "$defs": {
+    "requiredText": { "type": "string", "minLength": 1 },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "type": { "enum": ["action", "initial", "final", "decision", "fork"] },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "color": {
+          "anyOf": [
+            { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
+            { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+          ]
+        },
+        "position": { "$ref": "#/$defs/point" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["type"],
+            "properties": { "type": { "enum": ["initial", "final", "fork"] } }
+          },
+          "then": { "properties": { "name": false } }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": { "type": { "enum": ["initial", "final", "decision", "fork"] } }
+          },
+          "else": {
+            "required": ["name"],
+            "properties": { "name": { "$ref": "#/$defs/requiredText" } }
+          }
+        }
+      ]
+    },
+    "flow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "from", "to"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "from": { "$ref": "#/$defs/requiredText" },
+        "to": { "$ref": "#/$defs/requiredText" },
+        "guard": { "type": "string" }
+      }
+    }
+  }
+}

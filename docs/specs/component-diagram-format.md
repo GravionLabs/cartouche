@@ -2,7 +2,7 @@
 
 No program opens these diagrams yet. Model, reader and writer are in `packages/uml/src/component/`.
 
-A component diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows the parts of a system, their interfaces and dependencies ([ADR 0010](../adr/0010-component-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [component-diagram.schema.json](component-diagram.schema.json) describes the same fields for editors.
+A component diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows the parts of a system, their interfaces and dependencies ([ADR 0011](../adr/0011-component-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [component-diagram.schema.json](component-diagram.schema.json) describes the same fields for editors.
 
 ```yaml
 kind: component-diagram

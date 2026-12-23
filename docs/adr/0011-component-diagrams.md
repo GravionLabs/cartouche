@@ -1,4 +1,4 @@
-# ADR 0010: Component diagrams
+# ADR 0011: Component diagrams
 
 - Status: Proposed
 - Date: 2026-12-23

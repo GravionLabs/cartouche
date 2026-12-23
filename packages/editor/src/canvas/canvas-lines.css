@@ -97,7 +97,7 @@ cx-canvas .f-flow f-connection.f-connection.cx-routed.f-selected .f-connection-d
 
 /* Where a line ends on a node: nothing to see. The theme of f-flow draws every connector, so these
    two say their class twice to weigh more. */
-cx-canvas .f-flow .f-node .cx-anchor.cx-anchor.cx-anchor {
+cx-canvas .f-flow :is(.f-node, .f-group) .cx-anchor.cx-anchor.cx-anchor {
   position: absolute;
   width: 8px;
   height: 8px;
@@ -110,7 +110,7 @@ cx-canvas .f-flow .f-node .cx-anchor.cx-anchor.cx-anchor {
 }
 
 /* The dot a line is drawn from, as Ariadne's connectors: shows on hover, focus and selection. */
-cx-canvas .f-flow .f-node .cx-dot.cx-dot.cx-dot {
+cx-canvas .f-flow :is(.f-node, .f-group) .cx-dot.cx-dot.cx-dot {
   position: absolute;
   top: calc(50% - 6px);
   right: -6px;
@@ -127,16 +127,30 @@ cx-canvas .f-flow .f-node .cx-dot.cx-dot.cx-dot {
 }
 
 /* The dot is small to see and 24 px to hit (WCAG 2.5.8): the area around its 8 px inside. */
-cx-canvas .f-flow .f-node .cx-dot.cx-dot.cx-dot::after {
+cx-canvas .f-flow :is(.f-node, .f-group) .cx-dot.cx-dot.cx-dot::after {
   content: '';
   position: absolute;
   inset: -8px;
 }
 
-cx-canvas .f-flow .f-node:hover .cx-dot.cx-dot.cx-dot,
-cx-canvas .f-flow .f-node:focus-visible .cx-dot.cx-dot.cx-dot,
-cx-canvas .f-flow .f-node.f-selected .cx-dot.cx-dot.cx-dot {
+cx-canvas .f-flow :is(.f-node, .f-group):hover .cx-dot.cx-dot.cx-dot,
+cx-canvas .f-flow :is(.f-node, .f-group):focus-visible .cx-dot.cx-dot.cx-dot,
+cx-canvas .f-flow :is(.f-node, .f-group).f-selected .cx-dot.cx-dot.cx-dot {
   opacity: 1;
+}
+
+/* Where a line can be dropped on a group: not seen, and no hindrance to the pointer. */
+cx-canvas .f-flow .f-group .cx-group-end.cx-group-end.cx-group-end {
+  position: absolute;
+  inset: 0 0 auto;
+  width: auto;
+  margin: 0;
+  transform: none;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  pointer-events: none;
 }
 
 /* Only a line with a path can be moved to another node. */
