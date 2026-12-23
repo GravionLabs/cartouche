@@ -5,6 +5,10 @@
   [groups]="groups()"
   [connections]="connections()"
   [markers]="markers"
+  connectable
+  (connectRequested)="onConnect($event)"
+  (relinked)="onRelinked($event)"
+  (showing)="legend()?.arrange()"
   (moved)="onMoved($event)"
   (deleteRequested)="onDelete($event)"
 >
@@ -63,6 +67,18 @@
   </div>
 </ng-template>
 <p class="announcement" role="status">{{ announcement() }}</p>
+@if (drawn(); as line) {
+  <cx-relation-choice
+    [from]="nameOf(line.from)"
+    [to]="nameOf(line.to)"
+    [options]="line.options"
+    (chosen)="onKind($event)"
+    (cancelled)="onCancel()"
+  />
+}
+@if (connections().length) {
+  <cx-relation-legend cxCoversCanvas [canvas]="canvas" [rows]="legendRows" />
+}
 @if (empty()) {
   <div class="empty-diagram">
     <p>This use case diagram is empty.</p>

@@ -304,16 +304,130 @@ describe('use case diagram editor', () => {
     expect(model(document).relations.map(({ id }) => id)).toEqual(['orders', 'is']);
   });
 
-  it('does not let the ends of a relation be dragged', async () => {
+  const choice = () => element.querySelector('cx-relation-choice dialog');
+  const options = () => [...choice()!.querySelectorAll<HTMLButtonElement>('.kind')];
+  const spoken = () => element.querySelector('cx-use-case-canvas .announcement')!.textContent;
+  const connect = async (sourceId: string, targetId: string) => {
+    canvas().connectRequested.emit({ sourceId, targetId });
+    await settle();
+  };
+
+  it.each([
+    ['association', 'from the actor', 'vip', 'pay', 'vip', 'pay'],
+    ['association', 'from the use case', 'pay', 'vip', 'vip', 'pay'],
+    ['generalization', 'between actors', 'customer', 'customer2', 'customer', 'customer2'],
+  ])(
+    'adds an %s drawn %s without a question, as one step',
+    async (kind, _, sourceId, targetId, from, to) => {
+      const sample = parseUseCaseDiagram(SAMPLE);
+      const extra = { id: 'customer2', type: 'actor' as const, name: 'Guest' };
+      const document = await open({ ...sample, elements: [...sample.elements, extra] });
+      const before = model(document);
+
+      await connect(sourceId, targetId);
+
+      expect(choice()).toBeNull();
+      const added = model(document).relations.at(-1)!;
+      expect(added).toMatchObject({ kind, from, to });
+      expect(document.injector.get(Selection).ids()).toEqual([added.id]);
+      expect(spoken()).toContain('added');
+      document.store.undo();
+      expect(model(document)).toBe(before);
+    },
+  );
+
+  it('asks what a line between two use cases is, in words, with the keyboard', async () => {
     const document = await open();
-    await select(document, 'orders');
+    const before = model(document);
+
+    await connect('pay', 'order');
+
+    expect(choice()!.querySelector('h2')!.textContent).toBe('Relation from Pay to Order goods');
+    // An include back would close a circle.
+    expect(options().map((o) => o.dataset['kind'])).toEqual(['extend', 'generalization']);
+    expect(options()[0]!.textContent).toContain('Pay extends Order goods');
+    expect(globalThis.document.activeElement).toBe(options()[0]);
+    expect(model(document)).toBe(before);
+    await press(options()[0]!, 'ArrowDown');
+    expect(globalThis.document.activeElement).toBe(options()[1]);
+    options()[1]!.click();
+    await settle();
+
+    expect(choice()).toBeNull();
+    expect(model(document).relations.at(-1)).toMatchObject({
+      kind: 'generalization',
+      from: 'pay',
+      to: 'order',
+    });
+    document.store.undo();
+    expect(model(document)).toBe(before);
+  });
+
+  it('changes nothing when the choice is left with Escape or Cancel', async () => {
+    const document = await open();
+
+    await connect('order', 'pay');
+    expect(options().map((o) => o.querySelector('.meaning')!.textContent)).toEqual([
+      'Order goods includes Pay',
+      'Order goods extends Pay',
+      'Order goods is a special kind of Pay',
+    ]);
+    await press(options()[0]!, 'Escape');
+    expect(choice()).toBeNull();
+    await connect('order', 'pay');
+    await click('cx-relation-choice .cancel');
+
+    expect(choice()).toBeNull();
+    expect(document.store.canUndo()).toBe(false);
+    expect(spoken()).toContain('No relation added');
+  });
+
+  it.each([
+    ['customer', 'shop', 'No relation between Customer and Shop: a system has no relations'],
+    ['empty', 'pay', 'a system has no relations'],
+    ['pay', 'pay', 'Pay cannot be related to itself'],
+    ['customer', 'vip', 'the generalizations would run in a circle'],
+  ])('adds nothing for a line from %s to %s and says why', async (sourceId, targetId, why) => {
+    const document = await open();
+
+    await connect(sourceId, targetId);
+
+    expect(choice()).toBeNull();
+    expect(document.store.canUndo()).toBe(false);
+    expect(spoken()).toContain(why);
+  });
+
+  it('moves an end of a relation in one step, only where its kind allows it', async () => {
+    const document = await open();
+    const before = model(document);
+    const relink = async (id: string, sourceId: string, targetId: string) => {
+      canvas().relinked.emit({ id, sourceId, targetId });
+      await settle();
+    };
 
     expect(
       canvas()
         .connections()
-        .every(({ fixedEnds }) => fixedEnds),
-    ).toBe(true);
-    expect(element.querySelectorAll('.f-connection.cx-fixed-ends')).toHaveLength(3);
+        .some(({ fixedEnds }) => fixedEnds),
+    ).toBe(false);
+    await relink('includes', 'order', 'customer');
+    expect(model(document)).toBe(before);
+    expect(spoken()).toContain('Include cannot lead from Order goods to Customer');
+    await relink('orders', 'customer', 'shop');
+    expect(model(document)).toBe(before);
+
+    await relink('orders', 'vip', 'order');
+    expect(model(document).relations[0]).toMatchObject({ from: 'vip', to: 'order' });
+    document.store.undo();
+    expect(model(document)).toBe(before);
+  });
+
+  it('explains the four kinds of lines in a legend', async () => {
+    await open();
+
+    expect(
+      [...element.querySelectorAll('cx-relation-legend li')].map((li) => li.textContent?.trim()),
+    ).toEqual(['Association', 'Include «include»', 'Extend «extend»', 'Generalization']);
   });
 
   it('shows the name of the diagram or of the selection in the inspector', async () => {

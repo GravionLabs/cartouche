@@ -151,3 +151,92 @@ relations:
   });
   expect(onTop).toBe(true);
 });
+
+test('draw relations between elements and move an end', async ({ page }) => {
+  const canvas = page.locator('cx-use-case-canvas');
+  await openFile(
+    page,
+    'draw.uml.yaml',
+    `kind: use-case-diagram
+version: 1
+name: Draw
+elements:
+  - id: customer
+    type: actor
+    name: Customer
+    position: { x: 0, y: 0 }
+  - id: guest
+    type: actor
+    name: Guest
+    position: { x: 0, y: 220 }
+  - id: order
+    name: Order
+    position: { x: 300, y: 0 }
+  - id: pay
+    name: Pay
+    position: { x: 300, y: 220 }
+  - id: empty
+    type: system
+    name: Empty
+    position: { x: 600, y: 0 }
+  - id: ship
+    name: Ship
+    position: { x: 640, y: 60 }
+`,
+  );
+  const node = (label: string) => canvas.locator(`.f-node[aria-label^="${label}"]`);
+  const system = canvas.locator('.f-group[aria-label="System Empty"]');
+  const relation = (label: string) => canvas.locator(`.f-connection[aria-label^="${label}"]`);
+  const spoken = canvas.locator('.announcement');
+  const drag = async (start: { x: number; y: number }, end: { x: number; y: number }) => {
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 10 });
+    await page.mouse.up();
+  };
+  const draw = async (from: Locator, to: Locator) => {
+    // A click beside everything: the selected element has a panel over the canvas.
+    await page.keyboard.press('Escape');
+    await from.hover();
+    await drag(await middle(from.locator(':scope > .cx-dot')), await middle(to));
+  };
+
+  // From the use case: the association still leads from the actor.
+  await draw(node('Use case Order'), node('Actor Customer'));
+  await expect(relation('Association from Customer to Order')).toHaveCount(1);
+  await draw(node('Actor Guest'), node('Actor Customer'));
+  await expect(relation('Generalization from Guest to Customer')).toHaveCount(1);
+  await expect(page.locator('cx-relation-choice')).toHaveCount(0);
+
+  await draw(node('Use case Order'), node('Use case Pay'));
+  // The choice opens a moment after the mouse is released: Escape is for the choice.
+  await expect(page.getByRole('button', { name: /Order includes Pay/ })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('cx-relation-choice')).toHaveCount(0);
+  await expect(canvas.locator('.f-connection[aria-label]')).toHaveCount(2);
+
+  // With the keyboard: the second kind.
+  await draw(node('Use case Order'), node('Use case Pay'));
+  await expect(page.getByRole('button', { name: /Order includes Pay/ })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(relation('Extend from Order to Pay')).toHaveCount(1);
+
+  // The middle of an empty system, below its heading; a use case on it still takes a line.
+  await draw(node('Actor Customer'), system);
+  await expect(spoken).toHaveText(/between Customer and Empty: a system has no relations/);
+  await expect(canvas.locator('.f-connection[aria-label]')).toHaveCount(3);
+  await draw(node('Actor Customer'), node('Use case Ship'));
+  await expect(relation('Association from Customer to Ship')).toHaveCount(1);
+
+  // The end of this association, still selected, is dragged to the other use case and back.
+  await drag(
+    await middle(canvas.locator('.f-connection.f-selected circle[f-connection-drag-handle-end]')),
+    await middle(node('Use case Pay')),
+  );
+  await expect(relation('Association from Customer to Pay')).toHaveCount(1);
+  await page.keyboard.press('Control+z');
+  await expect(relation('Association from Customer to Ship')).toHaveCount(1);
+
+  await expect(canvas.locator('cx-relation-legend li')).toHaveCount(4);
+});
