@@ -149,9 +149,14 @@ export async function unhover(page: Page): Promise<void> {
 
 /**
  * Writes `docs/images/guide/<name>-light.png` and `-dark.png` of what is shown. The app follows the
- * color scheme of the system, so an open menu or dialog stays open.
+ * color scheme of the system, so an open menu or dialog stays open. With `lossless`, every color is
+ * kept: the palette shows as bands in the large plain areas of a picture with many pixels.
  */
-export async function shots(page: Page, name: string): Promise<void> {
+export async function shots(
+  page: Page,
+  name: string,
+  { lossless = false }: { lossless?: boolean } = {},
+): Promise<void> {
   for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await expect(page.locator('html')).toHaveClass(
@@ -161,7 +166,7 @@ export async function shots(page: Page, name: string): Promise<void> {
     const raw = await page.screenshot({ animations: 'disabled', caret: 'hide' });
     // A palette image: an interface has few colors, and the file is much smaller.
     const png = await sharp(raw)
-      .png({ palette: true, quality: 90, compressionLevel: 9 })
+      .png(lossless ? { compressionLevel: 9 } : { palette: true, quality: 90, compressionLevel: 9 })
       .toBuffer();
     if (png.length > MAX_PNG_BYTES) {
       throw new Error(`${name}-${theme}.png is ${png.length} bytes, over ${MAX_PNG_BYTES}.`);

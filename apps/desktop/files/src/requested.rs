@@ -19,11 +19,11 @@ mod tests {
     #[test]
     fn resolves_files_and_leaves_options_out() {
         let folder = std::env::temp_dir();
-        let arguments = ["a.uml.yaml", "--flag", ""].map(OsString::from);
+        let arguments = ["a.uml.yaml", "--flag", "", "b.er.yaml"].map(OsString::from);
 
         assert_eq!(
             requested_paths(arguments.into_iter(), &folder),
-            [folder.join("a.uml.yaml")]
+            [folder.join("a.uml.yaml"), folder.join("b.er.yaml")]
         );
     }
 }

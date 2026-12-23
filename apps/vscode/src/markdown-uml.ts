@@ -8,7 +8,7 @@ import {
   type SvgOptions,
 } from '@gravionlabs/cartouche-format';
 import type MarkdownItClass from 'markdown-it';
-import { kindRegistry } from './kinds';
+import { kindRegistry, yamlEnding } from './kinds';
 import { readWorkspaceFile, resolveLink } from './paths';
 
 /** An instance of markdown-it: the preview hands one over. */
@@ -24,7 +24,8 @@ interface PreviewEnv {
   currentDocument?: { scheme?: string; fsPath?: string };
 }
 
-const UML_FILE = /\.uml\.yaml$/i;
+/** A fence of one of these languages holds a diagram; its `kind` says which one. */
+const FENCES = ['uml', 'er'];
 // A scheme has two characters at least, so that a drive of Windows is a path.
 const REMOTE = /^([a-z][a-z0-9+.-]+:|\/\/)/i;
 /** Far more than a page holds, so that no diagram of a page is drawn again. */
@@ -32,8 +33,9 @@ const CACHE_SIZE = 200;
 const MAX_MESSAGE = 200;
 
 /**
- * Draws UML diagrams in Markdown: a fence ` ```uml ` holds the YAML, an image link to a
- * `*.uml.yaml` file shows that file. A diagram that cannot be read is a short message in its place.
+ * Draws diagrams in Markdown: a fence ` ```uml ` or ` ```er ` holds the YAML, an image link to a
+ * `*.uml.yaml` or `*.er.yaml` file shows that file. A diagram that cannot be read is a short message in
+ * its place.
  *
  * The picture is an `<img>` with a `data:` URI: nothing in it can run or load anything, and its ids
  * and styles cannot reach the page. There is one for light and one for dark themes;
@@ -58,7 +60,7 @@ export function umlPlugin(md: MarkdownIt, options: UmlPluginOptions): MarkdownIt
   const fence = md.renderer.rules['fence'];
   md.renderer.rules['fence'] = (tokens, index, opts, env, self) => {
     const token = tokens[index]!;
-    if (token.info.trim().split(/\s+/)[0] === 'uml') {
+    if (FENCES.includes(token.info.trim().split(/\s+/)[0]!)) {
       // The attributes carry the line of the source, for scrolling along with the editor.
       return `<div${self.renderAttrs(token)}>${render(token.content)}</div>\n`;
     }
@@ -71,7 +73,7 @@ export function umlPlugin(md: MarkdownIt, options: UmlPluginOptions): MarkdownIt
     // VS Code rewrites `src` for its webview before this rule runs and keeps the link in `data-src`.
     const source = token.attrGet('data-src') ?? token.attrGet('src') ?? '';
     const link = decode(String(source).split(/[?#]/)[0]!);
-    if (!UML_FILE.test(link) || REMOTE.test(link)) {
+    if (!yamlEnding(link) || REMOTE.test(link)) {
       return image ? image(tokens, index, opts, env, self) : self.renderToken(tokens, index, opts);
     }
     const document = (env as PreviewEnv | undefined)?.currentDocument;
@@ -84,7 +86,7 @@ export function umlPlugin(md: MarkdownIt, options: UmlPluginOptions): MarkdownIt
     );
     const text = file === undefined ? undefined : readWorkspaceFile(file, folders);
     if (text === undefined) {
-      return problemHtml(md, `UML diagram: ${link} cannot be read from the workspace.`);
+      return problemHtml(md, `Diagram: ${link} cannot be read from the workspace.`);
     }
     return render(text);
   };
@@ -127,10 +129,10 @@ function alternative(svg: string): string {
 
 /** The first line of what is wrong, cut short, with the line of the diagram it is about. */
 function problem(text: string, error: unknown): string {
-  if (!(error instanceof DiagramFormatError)) return 'UML diagram: it could not be drawn.';
+  if (!(error instanceof DiagramFormatError)) return 'Diagram: it could not be drawn.';
   const line = error.range?.line ?? locatePath(text, error.path)?.line;
   // A syntax error names its place itself; it is said once, in front.
   const message = error.message.split('\n')[0]!.replace(/ at line \d+, column \d+$/, '');
   const short = message.length > MAX_MESSAGE ? `${message.slice(0, MAX_MESSAGE)}…` : message;
-  return `UML diagram${line === undefined ? '' : `, line ${line}`}: ${short}`;
+  return `Diagram${line === undefined ? '' : `, line ${line}`}: ${short}`;
 }

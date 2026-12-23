@@ -1,0 +1,125 @@
+kind: class-diagram
+version: 1
+name: Library
+classes:
+  - id: loan
+    name: Loan
+    attributes:
+      - visibility: "-"
+        name: dueDate
+        type: Date
+      - visibility: "-"
+        name: returned
+        type: boolean
+    methods:
+      - visibility: +
+        name: extend
+        params: "days: number"
+        returns: void
+    position:
+      x: 340
+      y: 0
+  - id: member
+    name: Member
+    attributes:
+      - visibility: "-"
+        name: name
+        type: string
+      - visibility: "-"
+        name: email
+        type: string
+    methods:
+      - visibility: +
+        name: borrow
+        params: "book: Book"
+        returns: Loan
+    position:
+      x: 0
+      y: 0
+  - id: book
+    name: Book
+    attributes:
+      - visibility: "-"
+        name: title
+        type: string
+      - visibility: "-"
+        name: isbn
+        type: string
+    methods:
+      - visibility: +
+        name: isAvailable
+        returns: boolean
+    position:
+      x: 680
+      y: 0
+  - id: card
+    name: LibraryCard
+    attributes:
+      - visibility: "-"
+        name: number
+        type: string
+      - visibility: "-"
+        name: expires
+        type: Date
+    position:
+      x: 0
+      y: 260
+  - id: fine
+    name: Fine
+    attributes:
+      - visibility: "-"
+        name: amount
+        type: number
+      - visibility: "-"
+        name: paid
+        type: boolean
+    position:
+      x: 340
+      y: 260
+  - id: author
+    name: Author
+    attributes:
+      - visibility: "-"
+        name: name
+        type: string
+      - visibility: "-"
+        name: born
+        type: Date
+    position:
+      x: 680
+      y: 260
+relations:
+  - id: member-loans
+    kind: association
+    from: member
+    to: loan
+    multiplicity:
+      from: "1"
+      to: "*"
+  - id: loan-book
+    kind: association
+    from: loan
+    to: book
+    multiplicity:
+      from: "*"
+      to: "1"
+  - id: member-card
+    kind: association
+    from: member
+    to: card
+    multiplicity:
+      from: "1"
+      to: "1"
+  - id: loan-fine
+    kind: association
+    from: loan
+    to: fine
+    multiplicity:
+      from: "1"
+      to: "0..1"
+  - id: book-author
+    kind: association
+    from: book
+    to: author
+    multiplicity:
+      to: "1..*"

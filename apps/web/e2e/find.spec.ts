@@ -19,7 +19,8 @@ test('find a class, bring it into view and close the search', async ({ page }) =
   await openFile(page, 'far.uml.yaml', CLASSES);
   const canvas = page.locator('cx-class-canvas');
   const card = canvas.locator('.f-node', { hasText: 'Invoice' });
-  await expect(card).toBeAttached();
+  // In view only once the diagram was fitted on opening; a zoom before that fit would be undone by it.
+  await expect(card).toBeInViewport();
   // From 100 % the other class is far outside.
   for (let i = 0; i < 8; i++) await page.keyboard.press('+');
   await expect(card).not.toBeInViewport();

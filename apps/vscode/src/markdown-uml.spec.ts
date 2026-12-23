@@ -105,6 +105,15 @@ describe('an image link', () => {
     expect(drawings(engine().render('![m](a.uml.yaml)', {}))).toHaveLength(2);
   });
 
+  it('draws an entity-relationship diagram of a fence and of a linked file', () => {
+    const shop =
+      'kind: er-diagram\nversion: 1\nname: Shop\nentities:\n  - id: a\n    name: Order\n';
+    write(join(workspace, 'docs', 'a.er.yaml'), shop);
+
+    expect(drawings(render('```er\n' + shop + '```\n'))).toHaveLength(2);
+    expect(drawings(render('![m](a.er.yaml)'))).toHaveLength(2);
+  });
+
   it.each(['a.uml.yaml', '/docs/a.uml.yaml'])(
     'whose src VS Code has rewritten is drawn: %s',
     (link) => {
@@ -146,7 +155,7 @@ describe('an image link', () => {
 describe('only files of the workspace are read', () => {
   // Nothing but the message: no picture and nothing of the file.
   const REFUSED =
-    /^<p><span class="cartouche-uml cartouche-uml-error">UML diagram: [^<]* cannot be read from the workspace\.<\/span><\/p>\n$/;
+    /^<p><span class="cartouche-uml cartouche-uml-error">Diagram: [^<]* cannot be read from the workspace\.<\/span><\/p>\n$/;
 
   beforeEach(() => write(join(outside, 'secret.uml.yaml'), CLASSES));
 
@@ -202,7 +211,7 @@ describe('an error', () => {
   it('of the syntax is said with its line, and the rest of the page is drawn', () => {
     const html = render(fence('kind: class-diagram\nname: [\n') + '\nAfter\n');
 
-    expect(html).toMatch(/UML diagram, line \d+: Not valid YAML/);
+    expect(html).toMatch(/Diagram, line \d+: Not valid YAML/);
     expect(html).not.toMatch(/column \d+/);
     expect(html).toContain('<p>After</p>');
     expect(html).not.toContain('<img');
@@ -211,13 +220,13 @@ describe('an error', () => {
   it('of a value is said with the line of the value', () => {
     write(join(workspace, 'docs', 'a.uml.yaml'), CLASSES + '    color: mauve\n');
 
-    expect(render('![m](a.uml.yaml)')).toContain('UML diagram, line 7: classes[0].color');
+    expect(render('![m](a.uml.yaml)')).toContain('Diagram, line 7: classes[0].color');
   });
 
   it('of an unknown kind is short', () => {
     const html = render(fence(`kind: ${'x'.repeat(1000)}\n`));
 
-    expect(html).toContain('UML diagram, line 1: Unknown kind');
+    expect(html).toContain('Diagram, line 1: Unknown kind');
     expect(html.length).toBeLessThan(400);
   });
 });

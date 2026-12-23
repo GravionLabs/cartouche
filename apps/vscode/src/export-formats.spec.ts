@@ -15,6 +15,7 @@ describe('baseName', () => {
   it('takes the ending of a diagram off', () => {
     expect(baseName('/a/b/order.uml.yaml')).toBe('order');
     expect(baseName('order.v2.uml.yaml')).toBe('order.v2');
+    expect(baseName('/a/shop.er.yaml')).toBe('shop');
   });
 });
 
@@ -35,6 +36,20 @@ describe('exportChoices', () => {
     );
     expect(made[0]![0]!.file.content).toMatch(/^<svg/);
     expect(made[1]![0]!.reducedTo).toBe(1);
+  });
+
+  it('offers those of an entity-relationship diagram', async () => {
+    const text = readFileSync(
+      new URL('../../../packages/er/src/testing/shop.er.yaml', import.meta.url),
+      'utf8',
+    );
+    const made = await Promise.all(
+      exportChoices(text, 'shop', kindRegistry, rasterise).map((choice) => choice.make()),
+    );
+
+    expect(made.flat().map(({ file }) => file.name)).toEqual(
+      ['svg', 'png', 'mmd', 'md', 'er.json'].map((ending) => `shop.${ending}`),
+    );
   });
 
   it('refuses a text that is not a diagram', () => {
