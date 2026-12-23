@@ -40,20 +40,18 @@ import { accentOf } from '../accent';
 import { addBeside } from '../add-beside';
 import { DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
+import { droppedElements, markedTarget } from '../nested-changes';
 import { RenameField } from '../rename-field';
 import { type RenameCanvas, RenameInPlace } from '../rename-in-place';
 import {
   addNewState,
   addStateBeside,
-  changingParent,
-  dropElements,
-  dropTarget,
   holdersOf,
   moveTransitionEnd,
-  parentChangeText,
   relate,
   removeElements,
   renameState,
+  STATE_NESTING,
 } from './state-changes';
 import { copyText, duplicate, pasteText } from './state-clipboard';
 import { ADD_BESIDE, DUPLICATE } from './state-shortcuts';
@@ -264,27 +262,21 @@ export class StateCanvas {
   }
 
   protected onDraggedOver(drag: CanvasDrag | undefined): void {
-    if (!drag || this.store.locked()) {
-      this.target.set(undefined);
-      return;
-    }
-    const model = this.store.model();
-    const target = dropTarget(model, drag.ids, drag.at);
-    this.target.set(changingParent(model, drag.ids, target).length > 0 ? target : undefined);
+    this.target.set(
+      drag && !this.store.locked()
+        ? markedTarget(STATE_NESTING, this.store.model(), drag)
+        : undefined,
+    );
   }
 
   protected onMoved(moves: readonly CanvasMove[]): void {
     let message: string | undefined;
     this.store.apply((model) => {
-      const next = dropElements(model, moves);
-      const at = moves.find((move) => move.at)?.at;
-      if (at && next !== model) {
-        const ids = moves.map(({ id }) => id);
-        message = parentChangeText(model, ids, dropTarget(model, ids, at));
-      }
-      return next;
+      const dropped = droppedElements(STATE_NESTING, model, moves);
+      message = dropped.message;
+      return dropped.diagram;
     });
-    if (message) this.announce(message);
+    if (message && !this.store.locked()) this.announce(message);
   }
 
   protected onDelete(ids: readonly string[]): void {

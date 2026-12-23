@@ -264,7 +264,12 @@ export {
 } from './activity/edits';
 export { ancestorsOf } from './nested/nesting';
 export { componentDiagramKind } from './component/kind';
-export { layoutComponentDiagram, type ComponentDiagramLayout } from './component/layout';
+export {
+  COMPONENT_PADDING,
+  layoutComponentDiagram,
+  type ComponentDiagramLayout,
+} from './component/layout';
+export { mayLieIn } from './component/rules';
 export {
   CORNER as COMPONENT_RELATION_CORNER,
   drawComponentRelations,

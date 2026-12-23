@@ -10,9 +10,7 @@ import {
   allowedStateParents,
   changeState,
   changeTransition,
-  nestingOf,
   parseTransitionLine,
-  setStateParent,
   type State,
   type StateChanges,
   type StateDiagram,
@@ -26,14 +24,9 @@ import { ColorSwatches } from '../../inspector/color-swatches';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
 import { announcer } from '../diagram-keys';
-import {
-  outermost,
-  parentChangeText,
-  possibleParents,
-  putInto,
-  removeElements,
-  renameState,
-} from './state-changes';
+import { chosenParent, parentChoiceOf } from '../nested-changes';
+import { NestingSection } from '../nesting-section';
+import { removeElements, renameState, STATE_NESTING } from './state-changes';
 import { stateName, TYPE_TEXTS } from './state-texts';
 
 // Material Icons (Apache 2.0): "schema", "crop_square", "trending_flat" and "select_all".
@@ -84,7 +77,7 @@ type Shown =
 /** The fields of the selected state or transition, and else the name of the diagram. */
 @Component({
   selector: 'cx-state-inspector',
-  imports: [ColorSwatches, InspectorFrame, InspectorSection],
+  imports: [ColorSwatches, InspectorFrame, InspectorSection, NestingSection],
   templateUrl: './state-inspector.html',
   styles: `
     /* Read by screen readers, not seen. */
@@ -135,41 +128,18 @@ export class StateInspector {
   private readonly spoken = announcer();
   protected readonly announcement = this.spoken.announcement;
 
-  /**
-   * Where the selected states can be put, as without a pointer on the canvas: the states that can
-   * take them, and the one they are in now, which is `undefined` where they differ.
-   */
-  protected readonly nesting = computed(() => {
-    const model = this.store.model();
-    const ids = this.selection.ids();
-    const moved = outermost(model, ids);
-    const { parentOf } = nestingOf(model.states);
-    const [first, ...others] = moved.map((id) => parentOf.get(id) ?? '');
-    const parents = possibleParents(model, ids).map((state) => ({
-      id: state.id,
-      name: stateName(state),
-    }));
-    const names = parents.map(({ name }) => name);
-    return {
-      shown: parents.length > 0 || !!first,
-      current: others.every((id) => id === first) ? (first ?? '') : undefined,
-      // Two states of one name are told apart by their ids.
-      parents: parents.map(({ id, name }) => ({
-        id,
-        label: names.indexOf(name) === names.lastIndexOf(name) ? name : `${name} (${id})`,
-      })),
-    };
-  });
+  /** Where the selected states can be put, as without a pointer on the canvas. */
+  protected readonly nesting = computed(() =>
+    parentChoiceOf(STATE_NESTING, this.store.model(), this.selection.ids()),
+  );
 
   protected move(to: string): void {
     const ids = this.selection.ids();
-    const parent = to || undefined;
     let message: string | undefined;
     this.store.apply((model) => {
-      message = parentChangeText(model, ids, parent);
-      const next = putInto(model, ids, parent);
-      // A state of a circle of parents counts as in none; "None" still has to take its parent away.
-      return next === model && ids.length === 1 ? setStateParent(model, ids[0]!, parent) : next;
+      const result = chosenParent(STATE_NESTING, model, ids, to);
+      message = result.message;
+      return result.diagram;
     });
     if (message && !this.store.locked()) this.spoken.announce(message);
   }

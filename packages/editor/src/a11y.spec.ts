@@ -584,6 +584,35 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the inspector of a decision',
+    shown: 'cx-activity-inspector [name=guard-yes]',
+    show: async (e) => {
+      await e.openActivity();
+      await e.select('paid');
+    },
+  },
+  {
+    name: 'the inspector of a flow of an activity diagram',
+    shown: 'cx-activity-inspector [name=to]',
+    show: async (e) => {
+      await e.openActivity();
+      await e.select('yes');
+    },
+  },
+  {
+    name: 'the question for the name of a new action',
+    shown: 'cx-activity-inspector [role=alert]',
+    show: async (e) => {
+      await e.openActivity();
+      await e.select('split');
+      const type = document.querySelector<HTMLSelectElement>('cx-activity-inspector [name=type]')!;
+      type.value = 'action';
+      type.dispatchEvent(new Event('change'));
+      await e.settle();
+      await e.click('cx-activity-inspector [type=submit]');
+    },
+  },
+  {
     name: 'the name of a decision being typed',
     shown: 'cx-activity-canvas .rename',
     show: async (e) => {
@@ -608,6 +637,14 @@ const VIEWS: readonly View[] = [
     show: async (e) => {
       await e.openComponent();
       await e.select('orders');
+    },
+  },
+  {
+    name: 'the inspector of several components, to put them into another',
+    shown: 'cx-component-inspector [name=parent]',
+    show: async (e) => {
+      await e.openComponent();
+      await e.select('cart', 'web');
     },
   },
   {
