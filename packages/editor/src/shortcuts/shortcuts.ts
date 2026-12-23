@@ -78,6 +78,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   shortcut('clear-selection', 'Edit', 'Clear the selection', ['Escape']),
   // The source panel keeps the key for its text, see the toolbar.
   shortcut('find', 'View', 'Find an element', ['Mod+F']),
+  shortcut('view-mode', 'View', 'View mode', ['V']),
   shortcut('zoom-in', 'View', 'Zoom in', ['+'], REPEATS),
   shortcut('zoom-out', 'View', 'Zoom out', ['-'], REPEATS),
   shortcut('fit', 'View', 'Fit to screen', ['0'], REPEATS),

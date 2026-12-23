@@ -57,6 +57,10 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 In every kind of diagram `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. While you type a new message, `Enter` adds it and `Esc` ends without one.
 
+## View mode
+
+`V` or the eye in the bottom toolbar hides the controls that add something, to read a diagram or take a screenshot: the "+" between messages, the dots lines are drawn from, and the bars that appear for a selection. Nothing else changes: you can still select, move, use the inspector and the keyboard. It holds for all open diagrams until you switch it off or close the editor, which always opens in edit mode. Exports never contain these controls.
+
 ## Walking through a sequence diagram
 
 The button **Walkthrough** in the top bar (in VS Code above the diagram) goes through a sequence diagram message by message, for a review or a presentation. The current message and its participants are highlighted, earlier messages stay visible and later ones are faded. Fragments are entered in order and a `loop` runs once; at an `alt` you choose the branch. After the first branch of a `critical` with options, you choose one of the options or **No option**. Nothing can be edited meanwhile; the button, `Esc` or **End walkthrough** ends it. Each step is announced to screen readers.
@@ -142,6 +146,7 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 | Keys | Does | Where | Diagram |
 | :-- | :-- | :-- | :-- |
 | `Ctrl+F` | Find an element | Outside fields | All |
+| `V` | View mode | Outside fields | All |
 | `+` | Zoom in | Outside fields | All |
 | `-` | Zoom out | Outside fields | All |
 | `0` | Fit to screen | Outside fields | All |

@@ -188,6 +188,7 @@ describe('Shell', () => {
       'Redo',
       'Grid: shown, normal',
       'Problems: No problems',
+      'View mode',
       'Zoom in',
       'Zoom out',
       'Fit to screen',
@@ -239,6 +240,27 @@ describe('Shell', () => {
     await change(null);
     expect(button().getAttribute('aria-pressed')).toBe('false');
     Reflect.deleteProperty(document, 'fullscreenElement');
+  });
+
+  it('switches the view mode with its button and with V, and starts without it', async () => {
+    await create();
+    const on = () => [
+      action('view-mode').getAttribute('aria-pressed'),
+      element.querySelector('cx-canvas')!.classList.contains('cx-view-mode'),
+    ];
+    expect(on()).toEqual(['false', false]);
+
+    action('view-mode').click();
+    await settle();
+    expect(on()).toEqual(['true', true]);
+    // Nothing about it is kept for the next start.
+    expect(Object.values(localStorage).concat(Object.keys(localStorage)).join()).not.toContain(
+      'view-mode',
+    );
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }));
+    await settle();
+    expect(on()).toEqual(['false', false]);
   });
 
   it('gives its buttons 34 by 34 px and only switches the pressed state of switches', async () => {

@@ -38,6 +38,7 @@ import { DocumentStore } from '../../documents/document-store';
 import { accentOf } from '../accent';
 import { Selection } from '../../documents/view-state';
 import { GridPreference } from '../../canvas/grid-preference';
+import { ViewMode } from '../../canvas/view-mode';
 import { mayRun, type Shortcut, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
 import { announcer, onDiagramKeys } from '../diagram-keys';
 import {
@@ -131,6 +132,7 @@ let canvases = 0;
 export class ClassCanvas {
   private readonly store = inject<DocumentStore<ClassDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
+  protected readonly viewMode = inject(ViewMode);
   private readonly document = inject(DOCUMENT);
   private readonly canvas = viewChild.required(Canvas);
   protected readonly legend = viewChild(RelationLegend);
@@ -162,7 +164,7 @@ export class ClassCanvas {
   /** The class that has the bar to add to it. */
   protected readonly barClass = computed(() => {
     const [id, ...more] = this.selection.ids();
-    return more.length > 0 || this.store.locked() ? undefined : id;
+    return more.length > 0 || this.store.locked() || this.viewMode.on() ? undefined : id;
   });
 
   /** What a screen reader is told; the canvas says itself what is selected and connected. */

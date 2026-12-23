@@ -28,6 +28,7 @@ import { Canvas } from '../../canvas/canvas';
 import type { CanvasMove } from '../../canvas/canvas-model';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { CoversCanvas } from '../../canvas/covers-canvas';
+import { ViewMode } from '../../canvas/view-mode';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
@@ -108,6 +109,7 @@ export class SequenceCanvas {
   private readonly document = inject(DOCUMENT);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly walkthrough = inject(WalkthroughStore);
+  protected readonly viewMode = inject(ViewMode);
   private readonly canvas = viewChild.required(Canvas);
   private readonly renameField = viewChild<ElementRef<HTMLTextAreaElement>>('renameField');
   private readonly textField = viewChild<ElementRef<HTMLInputElement>>('textField');
@@ -149,7 +151,7 @@ export class SequenceCanvas {
   protected readonly participants = computed(() => this.store.model().participants);
 
   /**
-   * The pluses between the rows and the line of a new message. They are drawn in the first head, so
+   * The pluses between the rows, none of them in view mode, and the line of a new message. They are drawn in the first head, so
    * that they pan and zoom with the diagram: every place is relative to its top left corner.
    */
   protected readonly tools = computed(() => {
@@ -159,7 +161,8 @@ export class SequenceCanvas {
     if (!first) return undefined;
     const origin = layout.elements.get(first.id)!;
     const left = layout.lifelines.get(first.id)!.x - origin.x;
-    const gaps = gapsOf(diagram, layout).map((gap, index) => ({
+    const shown = this.viewMode.on() ? [] : gapsOf(diagram, layout);
+    const gaps = shown.map((gap, index) => ({
       gap,
       index,
       x: left - 28,
@@ -168,8 +171,9 @@ export class SequenceCanvas {
     return { owner: first.id, gaps, line: this.lineOf(origin) };
   });
 
-  /** What can be done with the selection; absent when that is nothing. */
+  /** What can be done with the selection; absent when that is nothing, and in view mode. */
   protected readonly actions = computed(() => {
+    if (this.viewMode.on()) return undefined;
     const diagram = this.store.model();
     const ids = this.selection.ids();
     const offered = {

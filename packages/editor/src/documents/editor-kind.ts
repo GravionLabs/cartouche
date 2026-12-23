@@ -126,8 +126,8 @@ export type CommandGroup = 'edit' | 'layout' | 'problems' | 'bar';
 /** One action a kind adds, e.g. delete or a walkthrough. */
 export interface CommandContribution {
   /**
-   * Unique in the toolbar; `undo`, `redo`, `zoom-in`, `zoom-out`, `find`, `fit`, `full-screen`
-   * and `shortcuts` are taken. The command `delete` gets the keys of deleting the selection.
+   * Unique in the toolbar; `undo`, `redo`, `view-mode`, `zoom-in`, `zoom-out`, `find`, `fit`,
+   * `full-screen` and `shortcuts` are taken. The command `delete` gets the keys of deleting the selection.
    */
   readonly id: string;
   /** The name of the button, also shown in its tooltip. */
