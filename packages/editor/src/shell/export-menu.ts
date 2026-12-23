@@ -4,6 +4,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   ElementRef,
   inject,
@@ -15,6 +16,7 @@ import {
 import { PNG_MAX_SIDE, PNG_SCALE } from '@gravionlabs/cartouche-format';
 import { HxButton, HxTooltip } from '@gravionlabs/helix-ui';
 import type { OpenDocument } from '../documents/document-registry';
+import { Selection } from '../documents/view-state';
 import type { OutputFile } from '../host/host';
 import { HOST } from '../host/host-token';
 import { DocumentFiles } from './document-files';
@@ -32,9 +34,20 @@ interface Entry {
   make(): Promise<{ readonly file: OutputFile; readonly reducedTo?: number }>;
 }
 
+/** What the open menu offers. */
+interface Offer {
+  /** SVG and PNG of the whole diagram. */
+  readonly pictures: readonly Entry[];
+  /** SVG and PNG of the selection; empty without one, or for a kind that cannot take a part. */
+  readonly selected: readonly Entry[];
+  /** The files of the exporters, always of the whole diagram. */
+  readonly files: readonly Entry[];
+}
+
 /**
- * The "Export" menu: the drawing as SVG and PNG, and each file of the exporters of the kind, saved
- * or, when it is text, copied. It knows the kind only through its contract.
+ * The "Export" menu: the drawing as SVG and PNG, of the whole diagram or of the selection, and each
+ * file of the exporters of the kind, saved or, when it is text, copied. It knows the kind only
+ * through its contract.
  */
 @Component({
   selector: 'cx-export-menu',
@@ -62,6 +75,20 @@ interface Entry {
     </button>
     @if (entries(); as list) {
       <section class="panel" role="dialog" aria-label="Export">
+        @if (hasSelection()) {
+          <label class="selection">
+            <input
+              type="checkbox"
+              data-export="selection"
+              [checked]="onlySelection()"
+              (change)="chooseSelection($event)"
+            />
+            <span class="what">
+              Selection only
+              <small>SVG and PNG</small>
+            </span>
+          </label>
+        }
         <ul>
           @for (entry of list; track entry.name) {
             <li [attr.data-file]="entry.name">
@@ -122,23 +149,37 @@ export class ExportMenu {
 
   protected readonly canSave = this.host.abilities.has('files');
   /** `null` while the menu is closed. */
-  protected readonly entries = signal<readonly Entry[] | null>(null);
+  private readonly offer = signal<Offer | null>(null);
+  protected readonly onlySelection = signal(false);
+  protected readonly hasSelection = computed(() => (this.offer()?.selected.length ?? 0) > 0);
+  /** The files listed; `null` while the menu is closed. */
+  protected readonly entries = computed<readonly Entry[] | null>(() => {
+    const offer = this.offer();
+    if (!offer) return null;
+    return [...(this.onlySelection() ? offer.selected : offer.pictures), ...offer.files];
+  });
   /** The name of the file copied last, while the menu stays open. */
   protected readonly copied = signal<string | null>(null);
   /** Counts openings and closings, so that a late exporter does not open a closed menu. */
   private generation = 0;
 
   constructor() {
-    // The files are those of one model: a change, e.g. undo by key, closes the menu.
+    const selected = computed(() => this.document().injector.get(Selection).ids(), {
+      equal: (a, b) => a.length === b.length && a.every((id, i) => id === b[i]),
+    });
+    // The files are those of one model and one selection: a change, e.g. undo by key, closes the
+    // menu.
     effect(() => {
       this.document().store.model();
+      selected();
       untracked(() => this.close());
     });
   }
 
   protected close(): void {
     this.generation++;
-    this.entries.set(null);
+    this.offer.set(null);
+    this.onlySelection.set(false);
     this.copied.set(null);
   }
 
@@ -149,36 +190,60 @@ export class ExportMenu {
     const model = store.model();
     const file = store.file();
     const baseName = baseNameOf(file?.name ?? store.name(), kind.filePatterns, file !== null);
-    const entries: Entry[] = [];
+    const pictures = this.pictures(() => model, baseName, 'The diagram');
+    const ids = this.document().injector.get(Selection).ids();
+    const selected =
+      kind.part && ids.length > 0
+        ? this.pictures(() => kind.part!(model, ids), `${baseName}-selection`, 'The selection')
+        : [];
+    const files: Entry[] = [];
+    for (const exporter of kind.exporters) {
+      try {
+        const made = await exporter.export(model, { baseName });
+        files.push(...made.map((file) => entry(exporter.label, file)));
+      } catch (error) {
+        this.failed(`${exporter.label} could not be made`, error);
+      }
+    }
+    // Without files, a binary file can be neither saved nor copied.
+    const usable = (list: readonly Entry[]) =>
+      list.filter((offered) => this.canSave || offered.text !== undefined);
+    if (generation !== this.generation) return;
+    this.offer.set({
+      pictures: usable(pictures),
+      selected: usable(selected),
+      files: usable(files),
+    });
+  }
+
+  protected chooseSelection(event: Event): void {
+    this.copied.set(null);
+    this.onlySelection.set((event.target as HTMLInputElement).checked);
+  }
+
+  /** SVG and PNG of a model, or nothing when there is none or it cannot be drawn. */
+  private pictures(of: () => unknown, baseName: string, what: string): Entry[] {
+    const { kind } = this.document().store;
     try {
+      const model = of();
+      if (model === undefined) return [];
       const svg = kind.svg(model, { theme: 'light' });
-      entries.push(entry('SVG', { name: `${baseName}.svg`, mediaType: SVG_TYPE, content: svg }));
-      // A PNG cannot be copied as text, so without files there is nothing to do with it.
-      if (this.canSave) {
-        const name = `${baseName}.png`;
-        entries.push({
+      const name = `${baseName}.png`;
+      return [
+        entry('SVG', { name: `${baseName}.svg`, mediaType: SVG_TYPE, content: svg }),
+        {
           label: 'PNG',
           name,
           make: async () => {
             const { content, reducedTo } = await this.toPng(svg);
             return { file: { name, mediaType: 'image/png', content }, reducedTo };
           },
-        });
-      }
+        },
+      ];
     } catch (error) {
-      this.failed('The diagram could not be drawn', error);
+      this.failed(`${what} could not be drawn`, error);
+      return [];
     }
-    for (const exporter of kind.exporters) {
-      try {
-        const files = await exporter.export(model, { baseName });
-        entries.push(...files.map((file) => entry(exporter.label, file)));
-      } catch (error) {
-        this.failed(`${exporter.label} could not be made`, error);
-      }
-    }
-    // Without files, a binary file can be neither saved nor copied.
-    const usable = entries.filter((offered) => this.canSave || offered.text !== undefined);
-    if (generation === this.generation) this.entries.set(usable);
   }
 
   protected async save(chosen: Entry): Promise<void> {
