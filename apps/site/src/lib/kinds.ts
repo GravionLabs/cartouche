@@ -1,9 +1,13 @@
 // The kinds of this program: registered once, here (ADR 0001).
 
 import { erDiagramKind } from '@gravionlabs/cartouche-er';
-import { classDiagramKind, sequenceDiagramKind } from '@gravionlabs/cartouche-uml';
+import {
+  classDiagramKind,
+  sequenceDiagramKind,
+  stateDiagramKind,
+} from '@gravionlabs/cartouche-uml';
 
-export { classDiagramKind, erDiagramKind, sequenceDiagramKind };
+export { classDiagramKind, erDiagramKind, sequenceDiagramKind, stateDiagramKind };
 
 /** The example of `docs/examples` that is drawn for each kind, and how its pictures are called. */
 export const EXAMPLES = [

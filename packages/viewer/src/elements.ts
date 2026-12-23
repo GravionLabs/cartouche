@@ -60,8 +60,15 @@ function labelOf(
   const type = fields['fragment']
     ? 'fragment'
     : list.replace(/ies$/, 'y').replace(/(ss)es$|s$/, '$1');
-  const own = [fields['fragment'], fields['name'], fields['label'], fields['text']]
-    .map(text)
+  const guard = text(fields['guard']);
+  const action = text(fields['action']);
+  // The last three are those of a transition, as its label in the drawing says them.
+  const own = [
+    ...[fields['fragment'], fields['name'], fields['label'], fields['text']].map(text),
+    text(fields['trigger']),
+    guard && `[${guard}]`,
+    action && `/ ${action}`,
+  ]
     .filter(Boolean)
     .join(' ');
   const ends =

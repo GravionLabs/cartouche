@@ -10,7 +10,7 @@ import { validateStateDiagram } from './validate';
 
 const LISTS = ['states', 'transitions'] as const;
 
-/** State diagrams as a kind. No program registers it yet. */
+/** State diagrams as a kind. */
 export const stateDiagramKind: DiagramKind<StateDiagram, StateDiagramLayout> = {
   id: STATE_DIAGRAM_KIND,
   label: 'state diagram',
