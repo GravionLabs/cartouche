@@ -5,14 +5,23 @@ cx-state-canvas {
   height: 100%;
 }
 
-cx-state-canvas .f-node,
-cx-state-canvas .f-group {
+/* The nodes draw themselves. The theme of f-flow frames them with `.f-flow .f-node`, so the reset needs more than that,
+   and once more for a selected and a dragged one. The outline is left to the marks of findings. */
+cx-state-canvas .f-flow :is(.f-node, .f-group) {
   padding: 0;
   border: 0;
-  outline: none;
   background: transparent;
   box-shadow: none;
   cursor: grab;
+}
+
+cx-state-canvas .f-flow :is(.f-node, .f-group):is(.f-selected, .f-dragging) {
+  box-shadow: none;
+}
+
+cx-state-canvas .f-node,
+cx-state-canvas .f-group {
+  outline: none;
 }
 
 cx-state-canvas .state-card,

@@ -173,3 +173,59 @@ states:
   expect(grown.height).toBeGreaterThan(before.outer.height);
   expect(grown.y + grown.height).toBeGreaterThan(held.y + held.height);
 });
+
+test('states are drawn without the frame of the canvas, where the layout puts them', async ({
+  page,
+}) => {
+  await openFile(
+    page,
+    'frames.uml.yaml',
+    `kind: state-diagram
+version: 1
+name: Frames
+states:
+  - id: active
+    name: Active
+  - id: begin
+    type: initial
+    parent: active
+    position: { x: 40, y: 80 }
+  - id: idle
+    name: Idle
+    parent: active
+    position: { x: 200, y: 80 }
+`,
+  );
+  const start = canvas(page).locator('.f-node[aria-label="Start"]');
+  const drawn: [Locator, string][] = [
+    [start, '.state-dot'],
+    [state(page, 'Idle'), '.state-card'],
+    [groups(page), ':scope > .state-frame'],
+  ];
+  const expectBare = async () => {
+    for (const [node, shape] of drawn) {
+      await expect(node).toHaveCSS('border-top-width', '0px');
+      await expect(node).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(node).toHaveCSS('box-shadow', 'none');
+      // Both boxes in one go, as the view may still move.
+      const offset = await node.locator(shape).evaluate((element) => {
+        const inner = element.getBoundingClientRect();
+        const outer = element.closest('.f-node, .f-group')!.getBoundingClientRect();
+        return [inner.x - outer.x, inner.y - outer.y];
+      });
+      expect(offset).toEqual([0, 0]);
+    }
+  };
+  await expectBare();
+  // The theme has rules of its own for a selected state.
+  for (const [node, shape] of drawn) {
+    if (shape === '.state-dot') {
+      // Its middle is under the handle to draw a transition from.
+      await node.locator(shape).click({ position: { x: 4, y: 4 } });
+    } else {
+      await node.locator('.name').first().click();
+    }
+    await expect(node).toHaveClass(/f-selected/);
+    await expectBare();
+  }
+});
