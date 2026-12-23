@@ -302,6 +302,25 @@ const VIEWS: readonly View[] = [
   },
   { name: 'an entity-relationship diagram', shown: '.entity-card', show: (e) => e.openEr() },
   {
+    name: 'the name of an entity added by key',
+    shown: 'cx-er-canvas .rename',
+    show: async (e) => {
+      await e.openEr();
+      await e.select('customer');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', bubbles: true }));
+      await vi.waitFor(() => expect(document.querySelector('cx-er-canvas .rename')).not.toBeNull());
+      await e.settle();
+    },
+  },
+  {
+    name: 'the keyboard shortcuts of an entity-relationship diagram',
+    shown: 'cx-shortcuts-dialog dialog[open]',
+    show: async (e) => {
+      await e.openEr();
+      await e.click('[data-action=shortcuts]');
+    },
+  },
+  {
     name: 'an empty entity-relationship diagram',
     shown: 'cx-er-canvas .empty-diagram button',
     show: (e) => e.openEr('kind: er-diagram\nversion: 1\nname: Empty\n'),

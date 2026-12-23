@@ -2,7 +2,7 @@
 
 Press `?` in the editor, or use the button with the keyboard in the bottom toolbar, to see this list. On macOS, Cmd replaces Ctrl and Option replaces Alt.
 
-The column Diagram says where a shortcut works: in every kind of diagram, or only in class or sequence diagrams. The dialog lists those of the open diagram.
+The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship or sequence diagrams. The dialog lists those of the open diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/shortcuts-dark.png">
@@ -21,9 +21,17 @@ A class diagram can be drawn with the keyboard alone, and each step is announced
 - `C` starts a relation from the selected class. The arrow keys choose the target, `Enter` opens the choice of the kind, `Esc` ends without a change.
 - `Home` and `End` select the first and the last element, `Tab` reaches the packages (with a class selected, after its bar).
 
+## Drawing an entity-relationship diagram
+
+It is drawn with the keyboard like a class diagram, and each step is announced to screen readers.
+
+- `N` adds an entity beside the selected one (to the right, or where there is room) and starts renaming it. `Enter` confirms the name; one undo removes the entity again.
+- `C` starts a relationship from the selected entity. The arrow keys choose the target, `Enter` opens the choice of the cardinalities, `Esc` ends without a change.
+- `Home` and `End` select the first and the last element. Attributes are added in the inspector.
+
 ## Moving with the keyboard
 
-In both kinds of diagram `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. While you type a new message, `Enter` adds it and `Esc` ends without one.
+In every kind of diagram `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. While you type a new message, `Enter` adds it and `Esc` ends without one.
 
 ## Walking through a sequence diagram
 
@@ -31,7 +39,7 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 
 ## Finding an element
 
-`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes and packages by their name, attributes, values and methods by theirs and relations by their label; in a sequence diagram participants, messages, fragments and notes by their text. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
+`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes and packages by their name, attributes, values and methods by theirs and relations by their label; in an entity-relationship diagram entities by their name and by those of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
 
 ## File
 
@@ -72,6 +80,13 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 | `Ctrl+X` | Cut the selected classes and packages | Outside fields | Class |
 | `Ctrl+V` | Paste classes and packages | Outside fields | Class |
 | `Ctrl+D` | Duplicate the selected classes and packages | Outside fields | Class |
+| `N` | Add an entity beside the selected one | Outside fields | Entity-relationship |
+| `C` | Draw a relationship from the selected entity | Outside fields | Entity-relationship |
+| `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relationship | Outside fields | Entity-relationship |
+| `Ctrl+C` | Copy the selected entities | Outside fields | Entity-relationship |
+| `Ctrl+X` | Cut the selected entities | Outside fields | Entity-relationship |
+| `Ctrl+V` | Paste entities | Outside fields | Entity-relationship |
+| `Ctrl+D` | Duplicate the selected entities | Outside fields | Entity-relationship |
 | `Ctrl+C` | Copy the selected messages, fragments and participants | Outside fields | Sequence |
 | `Ctrl+X` | Cut the selected messages, fragments and participants | Outside fields | Sequence |
 | `Ctrl+V` | Paste messages, fragments and participants | Outside fields | Sequence |

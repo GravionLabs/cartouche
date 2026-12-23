@@ -10,6 +10,7 @@ import {
   shortcutOf,
 } from './shortcuts';
 import { CLASS_SHORTCUTS } from '../kinds/class/class-shortcuts';
+import { ER_SHORTCUTS } from '../kinds/er/er-shortcuts';
 import { SEQUENCE_SHORTCUTS, WALKTHROUGH_SHORTCUTS } from '../kinds/sequence/sequence-shortcuts';
 
 const press = (key: string, init: KeyboardEventInit = {}, target?: HTMLElement) => {
@@ -176,6 +177,7 @@ describe('the list of shortcuts', () => {
     const lists = [
       ['All', SHORTCUTS],
       ['Class', CLASS_SHORTCUTS],
+      ['Entity-relationship', ER_SHORTCUTS],
       ['Sequence', SEQUENCE_SHORTCUTS],
     ] as const;
     expect(rows).toEqual(
