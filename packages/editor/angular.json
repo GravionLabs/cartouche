@@ -25,6 +25,17 @@
             "tsConfig": "tsconfig.json",
             "setupFiles": ["src/testing/setup.ts"]
           }
+        },
+        "perf": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "buildTarget": "editor:build",
+            "tsConfig": "tsconfig.json",
+            "setupFiles": ["src/testing/setup.ts"],
+            "include": ["**/*.perf.ts"],
+            "reporters": ["default"],
+            "runnerConfig": "vitest.perf.config.ts"
+          }
         }
       }
     }

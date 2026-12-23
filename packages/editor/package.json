@@ -15,6 +15,7 @@
   },
   "scripts": {
     "test": "ng test --no-watch",
+    "perf": "ng run editor:perf --no-watch",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {

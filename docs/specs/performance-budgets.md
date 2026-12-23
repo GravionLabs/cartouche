@@ -4,7 +4,7 @@ How fast the core functions of Cartouche must stay on large diagrams, and how th
 
 ## Core functions
 
-`pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh`, so CI runs it too. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`.
+`pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh`, so CI runs it too. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`. These are `packages/format`, `packages/uml`, `packages/er` and `packages/editor`. The last one runs its benchmarks with the Angular builder (the target `perf` of its `angular.json`), one file after the other like the others.
 
 `parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid and Markdown exporters at 500. `parse`, `serialize`, `layout`, `svg` and the two exporters of `erDiagramKind` are measured at 200 entities, `parse`, `serialize`, `layout` and `svg` of `stateDiagramKind` at 200 states of `activityDiagramKind` at 200 nodes and of `componentDiagramKind` at 200 elements. The diagrams come from `packages/uml/src/testing/large.ts` and `packages/er/src/testing/large.ts`, the same on every run:
 
@@ -112,6 +112,17 @@ Set with the layout and drawing ([#312](https://github.com/GravionLabs/cartouche
 | Function | 200: seen / budget |
 | :-- | --: |
 | layout | 7.9 / **50** |
+
+### Search in the editor
+
+A key in the search field of the editor with a class diagram of 500 classes, each with one attribute and one method, in jsdom: from typing until the count of hits is shown (`packages/editor/src/kinds/class/class-find.perf.ts`). One key is far below the smallest budget, so a timed run is a batch of keys. A first key is the first one on a model that was not searched yet, so it also collects the texts of the diagram; a further key finds them collected. Giving the document a new model, emptying the field and finding the field in the page are not timed. The 40 first keys are the median of 9 runs after 2 warm-up runs, the 200 further keys that of 15 runs after 3.
+
+Set on 2026-12-23 ([#358](https://github.com/GravionLabs/cartouche/issues/358)) on a developer machine (16 cores, the highest of nine runs at load averages of 9 to 16).
+
+| Batch | 500: seen / budget |
+| :-- | --: |
+| 40 first keys | 52 / **160** |
+| 200 further keys | 24 / **80** |
 
 ### Browser
 
