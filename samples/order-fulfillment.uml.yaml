@@ -1,0 +1,61 @@
+kind: activity-diagram
+version: 1
+name: Order fulfillment
+description: An order goes from receipt to delivery, while it is packed and billed at the same time.
+nodes:
+  - id: start
+    type: initial
+  - id: receive
+    name: Receive order
+  - id: split
+    type: fork
+  - id: pick
+    name: Pick goods
+  - id: pack
+    name: Pack parcel
+  - id: invoice
+    name: Send invoice
+  - id: payment
+    name: Collect payment
+  - id: join
+    type: fork
+  - id: ship
+    name: Ship parcel
+  - id: deliver
+    name: Deliver parcel
+  - id: end
+    type: final
+flows:
+  - id: begin
+    from: start
+    to: receive
+  - id: accept
+    from: receive
+    to: split
+  - id: to-pick
+    from: split
+    to: pick
+  - id: to-invoice
+    from: split
+    to: invoice
+  - id: picked
+    from: pick
+    to: pack
+  - id: invoiced
+    from: invoice
+    to: payment
+  - id: packed
+    from: pack
+    to: join
+  - id: paid
+    from: payment
+    to: join
+  - id: complete
+    from: join
+    to: ship
+  - id: shipped
+    from: ship
+    to: deliver
+  - id: delivered
+    from: deliver
+    to: end

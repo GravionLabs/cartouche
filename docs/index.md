@@ -7,7 +7,7 @@ head:
 vpHero:
   name: Cartouche
   text: UML and ER diagrams that live in git
-  tagline: Class, sequence, state and entity-relationship diagrams as small YAML files, next to the code they describe.
+  tagline: Class, sequence, state, activity and entity-relationship diagrams as small YAML files, next to the code they describe.
 hero:
   actions:
     - text: Try the editor
@@ -29,6 +29,9 @@ features:
   - title: State diagrams
     details: States, also inside others, with their activities and the transitions between them, with triggers, guards and actions.
     link: /guide/state-diagrams/
+  - title: Activity diagrams
+    details: A flow of work with actions, decisions and guards, and paths that run in parallel.
+    link: /guide/activity-diagrams/
   - title: Entity-relationship diagrams
     details: Entities, attributes and relationships in crow's foot notation, without indexes and SQL.
     link: /guide/er-diagrams/

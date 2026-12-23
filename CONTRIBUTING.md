@@ -29,7 +29,7 @@ The tools for the desktop app are not in the container: the gate says that it sk
 | Path | What |
 | :-- | :-- |
 | `packages/format/` | what every kind of diagram shares; no framework |
-| `packages/uml/` | class, sequence and state diagrams; no framework |
+| `packages/uml/` | class, sequence, state and activity diagrams; no framework |
 | `packages/er/` | entity-relationship diagrams; no framework |
 | `packages/editor/` | the editor (Angular) |
 | `apps/web/` | the web app |
