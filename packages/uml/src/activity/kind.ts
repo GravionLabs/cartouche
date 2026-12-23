@@ -1,4 +1,6 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderActivityDiagramMarkdown } from './markdown';
+import { renderActivityDiagramMermaid } from './mermaid';
 import { ACTIVITY_DIAGRAM_KIND, ACTIVITY_DIAGRAM_VERSION, type ActivityDiagram } from './model';
 import { parseActivityDiagram } from './parse';
 import { serializeActivityDiagram, serializeActivityDiagramJson } from './serialize';
@@ -39,6 +41,28 @@ export const activityDiagramKind: Omit<DiagramKind<ActivityDiagram>, 'layout' | 
   },
 
   exporters: [
+    {
+      id: 'mermaid',
+      label: 'Mermaid',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.mmd`,
+          mediaType: 'text/vnd.mermaid',
+          content: renderActivityDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'markdown',
+      label: 'Markdown',
+      export: (model, options) => [
+        {
+          name: `${options.baseName}.md`,
+          mediaType: 'text/markdown',
+          content: renderActivityDiagramMarkdown(model, options),
+        },
+      ],
+    },
     {
       id: 'json',
       label: 'JSON',

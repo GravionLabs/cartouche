@@ -161,3 +161,38 @@ A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 
 ```
 
 A JSON document has the keys, values and version of the YAML one. It is read with the same checks and written in the fixed form of [the JSON of class diagrams](class-diagram-format.md#json).
+
+## Exports
+
+Besides [JSON](#json), an activity diagram is exported as Mermaid (`*.mmd`) and as Markdown (`*.md`). Cartouche does not read Mermaid flowcharts.
+
+### Mermaid
+
+Mermaid has no activity diagram, so the text is a `flowchart`:
+
+- `direction` is written as `TB`, `BT`, `LR` or `RL`; without one it is `TB`.
+- A node is named `n0`, `n1`, … and has a shape for its type:
+
+| Type | Shape in the text | Looks like |
+| :-- | :-- | :-- |
+| `action` | `n0("name")` | a box with rounded corners, with the name |
+| `decision` | `n0{"name"}` | a diamond, with the name or empty |
+| `initial` | `n0@{ shape: f-circ }` | a filled circle |
+| `final` | `n0@{ shape: fr-circ }` | a framed circle |
+| `fork` | `n0@{ shape: fork }` | a bar |
+
+- A flow is an arrow, labelled `[guard]` when it has a guard.
+- The name of the diagram is its `accTitle`; the description and the sentence on what is drawn are its `accDescr`.
+
+A flowchart cannot show the following. Each is written as a comment (`%%`) that names it:
+
+- the `description` of a node
+- a flow whose `from` or `to` names no node
+
+Left out without a comment are the ids of nodes and flows, except in those comments, positions, spacing and colors, and line breaks within a name or text, which become spaces.
+
+Names and texts are written with Mermaid's entity codes, such as `#58;` for a colon, so that none is read as a part of the syntax. An empty label becomes a space that does not break.
+
+### Markdown
+
+The page has the name, the description and the picture, referred to as `<name of the file>.svg` next to the page; the export does not write the picture. It has a table of the nodes with type, name and description, and a table of the flows with from, to and guard. A node without a name has its id in parentheses as the name, and a flow shows it as its type and id, such as `(fork split)`. A flow from or to a node that does not exist shows the id, marked as unknown.
