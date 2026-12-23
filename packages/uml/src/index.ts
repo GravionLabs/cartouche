@@ -261,6 +261,16 @@ export {
   type NewActivityNode,
 } from './activity/edits';
 export { componentDiagramKind } from './component/kind';
+export { layoutComponentDiagram, type ComponentDiagramLayout } from './component/layout';
+export {
+  CORNER as COMPONENT_RELATION_CORNER,
+  drawComponentRelations,
+  type ComponentRelationDrawing,
+  type ComponentSocket,
+  type ComponentText,
+} from './component/relations';
+export { renderComponentDiagramSvg } from './component/svg';
+export { COMPONENT_CARD, componentSize, interfaceCircle } from './component/size';
 export {
   COMPONENT_DIAGRAM_KIND,
   COMPONENT_DIAGRAM_VERSION,

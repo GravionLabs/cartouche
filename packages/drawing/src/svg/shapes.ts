@@ -1,6 +1,6 @@
 // Shapes more than one kind of diagram draws.
 
-import type { Rect } from '@gravionlabs/cartouche-format';
+import type { Point, Rect } from '@gravionlabs/cartouche-format';
 import { num, textLines } from './markup';
 import type { SvgTheme } from './theme';
 
@@ -34,4 +34,19 @@ export function lineLabel(
     anchor: 'middle',
   });
   return `<g><rect x="${num(box.x)}" y="${num(box.y)}" width="${num(box.width)}" height="${num(box.height)}" rx="4" fill="${theme.background}"/>${rows}</g>`;
+}
+
+export type Side = 'top' | 'right' | 'bottom' | 'left';
+
+/** The half circle around a required interface, on the side of `center` the line comes from. */
+export function socket(center: Point, radius: number, side: Side, stroke: string): string {
+  const { x, y } = center;
+  const ends = {
+    top: [x - radius, y, x + radius, y],
+    right: [x, y - radius, x, y + radius],
+    bottom: [x + radius, y, x - radius, y],
+    left: [x, y + radius, x, y - radius],
+  }[side] as [number, number, number, number];
+  const [fromX, fromY, toX, toY] = ends;
+  return `<path d="M${num(fromX)} ${num(fromY)}A${radius} ${radius} 0 0 1 ${num(toX)} ${num(toY)}" fill="none" stroke="${stroke}" stroke-width="1.5"/>`;
 }

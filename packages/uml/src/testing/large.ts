@@ -17,6 +17,14 @@ import {
   type ActivityNode,
 } from '../activity/model';
 import {
+  COMPONENT_DIAGRAM_KIND,
+  COMPONENT_DIAGRAM_VERSION,
+  COMPONENT_RELATION_KINDS,
+  type ComponentDiagram,
+  type ComponentElement,
+  type ComponentRelation,
+} from '../component/model';
+import {
   STATE_DIAGRAM_KIND,
   STATE_DIAGRAM_VERSION,
   type State,
@@ -276,5 +284,53 @@ export function largeActivityDiagram(count: number): ActivityDiagram {
     name: `Large activity diagram (${count} nodes)`,
     nodes,
     flows,
+  };
+}
+
+/**
+ * A component diagram of `count` elements in blocks of ten: a package with six components, of which
+ * the first holds two of the others, and three interfaces beside it. There are 1.3 relations per
+ * element, of all kinds, every other one with a label. There are no positions.
+ */
+export function largeComponentDiagram(count: number, seed = 1): ComponentDiagram {
+  const random = seededRandom(seed);
+  const idOf = (i: number) => `element-${i + 1}`;
+
+  const elements: ComponentElement[] = Array.from({ length: count }, (_, i): ComponentElement => {
+    const at = i % 10;
+    const id = idOf(i);
+    if (at === 0) return { id, type: 'package', name: `Package${i + 1}` };
+    if (at >= 7) return { id, type: 'interface', name: `Interface${i + 1}` };
+    return {
+      id,
+      type: 'component',
+      name: `Component${i + 1}`,
+      parent: idOf(i - at + (at === 2 || at === 3 ? 1 : 0)),
+      ...(at % 2 === 0 ? { stereotype: 'service' } : {}),
+    };
+  });
+  const components = elements.filter(({ type }) => type === 'component');
+  const interfaces = elements.filter(({ type }) => type === 'interface');
+  const any = (list: readonly ComponentElement[]) => list[random(list.length)]!.id;
+  const relations: ComponentRelation[] = Array.from(
+    { length: Math.round(count * 1.3) },
+    (_, i): ComponentRelation => {
+      const kind = interfaces.length > 0 ? COMPONENT_RELATION_KINDS[i % 3]! : 'depends-on';
+      return {
+        id: `relation-${i + 1}`,
+        kind,
+        from: any(components),
+        to: any(kind === 'depends-on' ? components : interfaces),
+        ...(i % 2 === 0 ? { label: `uses ${i + 1}` } : {}),
+      };
+    },
+  );
+
+  return {
+    kind: COMPONENT_DIAGRAM_KIND,
+    version: COMPONENT_DIAGRAM_VERSION,
+    name: `Large component diagram (${count} elements)`,
+    elements,
+    relations,
   };
 }

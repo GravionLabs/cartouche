@@ -168,6 +168,8 @@ export function nestedRoutes(
   links: readonly Link[],
   rects: ReadonlyMap<string, Rect>,
   nesting: Nesting,
+  /** Rectangles beside those of the elements that a line inside an element should go around. */
+  others: readonly Rect[] = [],
 ): Map<string, readonly Point[]> {
   const known = links.filter(({ from, to }) => rects.has(from) && rects.has(to));
   const holds = (holder: string, id: string) => ancestorsOf(nesting, id).includes(holder);
@@ -184,9 +186,10 @@ export function nestedRoutes(
       const inward = holds(from, to);
       const [inner, outer] = inward ? [to, from] : [from, to];
       const ancestors = new Set(ancestorsOf(nesting, inner));
-      const obstacles = new RectIndex(
-        [...rects].flatMap(([id, rect]) => (id === inner || ancestors.has(id) ? [] : [rect])),
-      );
+      const obstacles = new RectIndex([
+        ...[...rects].flatMap(([id, rect]) => (id === inner || ancestors.has(id) ? [] : [rect])),
+        ...others,
+      ]);
       const offset = (index - (pair.length - 1) / 2) * PARALLEL_GAP;
       const line = shortWay(rects.get(inner)!, rects.get(outer)!, offset, obstacles);
       routes.set(link.id, inward ? [line[1]!, line[0]!] : line);
