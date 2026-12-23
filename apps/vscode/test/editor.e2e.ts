@@ -9,12 +9,12 @@ const KINDS = [
   { kind: 'sequence', file: 'sign-in.uml.yaml', canvas: 'cx-sequence-canvas' },
   { kind: 'entity-relationship', file: 'shop.er.yaml', canvas: 'cx-er-canvas' },
   { kind: 'state', file: 'order.uml.yaml', canvas: 'cx-state-canvas' },
-  { kind: 'activity', file: 'handle-order.uml.yaml', canvas: 'cx-activity-canvas' },
+  { kind: 'activity', file: 'activity.uml.yaml', canvas: 'cx-activity-canvas' },
 ];
 
 /** Beside `samples/`: the diagrams of the tests of the other kinds. */
 const FILES = {
-  'handle-order.uml.yaml': readFileSync(
+  'activity.uml.yaml': readFileSync(
     new URL('../../../testdata/activity-diagram/order.uml.yaml', import.meta.url),
     'utf8',
   ),
