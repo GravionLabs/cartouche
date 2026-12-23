@@ -39,4 +39,33 @@ export const CLASS_SAMPLES: readonly DiagramSample[] = [
         (m) => m.default,
       ),
   },
+  {
+    id: 'state',
+    name: 'State pattern',
+    description:
+      'A document behaves differently in each state, and every state decides which one comes next.',
+    load: () =>
+      import('../../../../../samples/state.uml.yaml', { with: { loader: 'text' } }).then(
+        (m) => m.default,
+      ),
+  },
+  {
+    id: 'repository-unit-of-work',
+    name: 'Repository and unit of work',
+    description:
+      'A service works with repositories, and a unit of work saves all their changes in one transaction.',
+    load: () =>
+      import('../../../../../samples/repository-unit-of-work.uml.yaml', {
+        with: { loader: 'text' },
+      }).then((m) => m.default),
+  },
+  {
+    id: 'shop-domain',
+    name: 'Shop domain',
+    description: 'The domain of an online shop in five packages, with its enumerations.',
+    load: () =>
+      import('../../../../../samples/shop-domain.uml.yaml', { with: { loader: 'text' } }).then(
+        (m) => m.default,
+      ),
+  },
 ];

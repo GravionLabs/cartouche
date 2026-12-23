@@ -1,0 +1,102 @@
+kind: sequence-diagram
+version: 1
+name: OAuth 2.0 authorization code flow
+description: An application gets an access token for a user without ever seeing the password.
+participants:
+  - id: user
+    name: User
+    kind: actor
+  - id: browser
+    name: Browser
+    kind: boundary
+  - id: app
+    name: Client app
+    kind: control
+  - id: auth
+    name: Authorization server
+    kind: control
+  - id: api
+    name: Resource server
+    kind: participant
+messages:
+  - id: open
+    from: user
+    to: browser
+    text: sign in
+    kind: sync
+    activate: true
+  - id: start
+    from: browser
+    to: app
+    text: GET /login
+    kind: sync
+    activate: true
+  - id: redirect
+    from: app
+    to: browser
+    text: redirect to /authorize
+    kind: reply
+  - id: authorize
+    from: browser
+    to: auth
+    text: GET /authorize
+    kind: sync
+    activate: true
+  - id: ask
+    from: auth
+    to: browser
+    text: login and consent page
+    kind: reply
+  - id: consent
+    from: browser
+    to: auth
+    text: credentials and consent
+    kind: sync
+    activate: true
+  - id: code
+    from: auth
+    to: browser
+    text: redirect with code
+    kind: reply
+  - id: callback
+    from: browser
+    to: app
+    text: GET /callback?code
+    kind: sync
+    activate: true
+  - id: exchange
+    from: app
+    to: auth
+    text: POST /token
+    kind: sync
+    activate: true
+  - id: token
+    from: auth
+    to: app
+    text: access token
+    kind: reply
+  - id: call
+    from: app
+    to: api
+    text: GET /profile with token
+    kind: sync
+    activate: true
+  - id: profile
+    from: api
+    to: app
+    text: profile
+    kind: reply
+  - id: page
+    from: app
+    to: browser
+    text: signed-in page
+    kind: reply
+  - id: shown
+    from: browser
+    to: user
+    text: profile shown
+    kind: reply
+notes:
+  - on: auth
+    after: consent
+    text: Checks the password; the client app never gets it.

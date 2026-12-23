@@ -72,7 +72,10 @@ export interface NewChoice {
   `,
   styles: `
     dialog {
-      width: min(36rem, 90vw);
+      /* Room for the three kinds side by side; the list of them scrolls when the window is low. */
+      width: min(52rem, 90vw);
+      box-sizing: border-box;
+      max-height: calc(100vh - 2rem);
       /* Opened from the top bar, the dialog is inside it and would take its small text. */
       font-size: 1rem;
       color: var(--h-text-color);
@@ -80,6 +83,10 @@ export interface NewChoice {
       border: 1px solid var(--h-content-border-color);
       border-radius: var(--h-content-border-radius);
       text-align: left;
+    }
+    dialog[open] {
+      display: flex;
+      flex-direction: column;
     }
     h2 {
       margin-top: 0;
@@ -89,9 +96,11 @@ export interface NewChoice {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
       gap: var(--h-space-3);
+      min-height: 0;
       margin: 0;
       padding: 0;
       list-style: none;
+      overflow-y: auto;
     }
     .kinds > li {
       display: flex;
