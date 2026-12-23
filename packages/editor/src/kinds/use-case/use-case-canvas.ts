@@ -4,6 +4,7 @@ import {
   computed,
   DOCUMENT,
   inject,
+  signal,
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
@@ -19,6 +20,7 @@ import {
   type UseCaseDiagram,
   type UseCaseElement,
   useCaseLines,
+  type UseCaseRelationKind,
   useCaseSize,
 } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
@@ -26,17 +28,31 @@ import { Canvas } from '../../canvas/canvas';
 import type {
   CanvasConnection,
   CanvasGroup,
+  CanvasLink,
   CanvasMove,
   CanvasNode,
+  CanvasRelink,
 } from '../../canvas/canvas-model';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { announcer } from '../diagram-keys';
+import { RelationChoice, type RelationOption } from '../relation-choice';
+import { RelationLegend } from '../relation-legend';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
-import { addNewElement, moveElements, removeElements, renameElement } from './use-case-changes';
+import {
+  addNewElement,
+  drawnLine,
+  moveElements,
+  moveRelationEnd,
+  relate,
+  removeElements,
+  renameElement,
+} from './use-case-changes';
+import { relationMeaning, USE_CASE_LEGEND_ROWS } from './use-case-relations';
 import { elementName, RELATION_TEXTS, TYPE_TEXTS } from './use-case-texts';
 
 /** What a node and the group of a system show. */
@@ -65,7 +81,8 @@ interface SystemGroup extends CanvasGroup, Content {
 
 /**
  * The canvas of a use case diagram: actors and use cases as nodes, systems as groups, which lie
- * below the lines and the nodes as in the SVG. Its relations can be selected and deleted.
+ * below the lines and the nodes as in the SVG. A line drawn between two elements becomes the
+ * relation that fits them.
  */
 @Component({
   selector: 'cx-use-case-canvas',
@@ -73,8 +90,11 @@ interface SystemGroup extends CanvasGroup, Content {
     Canvas,
     CanvasGroupTemplate,
     CanvasNodeTemplate,
+    CoversCanvas,
     HxButton,
     NgTemplateOutlet,
+    RelationChoice,
+    RelationLegend,
     RenameField,
   ],
   templateUrl: './use-case-canvas.html',
@@ -89,6 +109,20 @@ export class UseCaseCanvas {
   private readonly selection = inject(Selection);
   private readonly document = inject(DOCUMENT);
   private readonly canvas = viewChild.required(Canvas);
+
+  protected readonly legend = viewChild(RelationLegend);
+  protected readonly legendRows = USE_CASE_LEGEND_ROWS;
+
+  /** A line that was drawn and waits for its kind. */
+  protected readonly drawn = signal<
+    | {
+        readonly from: UseCaseElement;
+        readonly to: UseCaseElement;
+        readonly options: readonly RelationOption<UseCaseRelationKind>[];
+      }
+    | undefined
+  >(undefined);
+  protected readonly nameOf = elementName;
 
   protected readonly card = USE_CASE_CARD;
   protected readonly figure = ACTOR_FIGURE;
@@ -165,8 +199,9 @@ export class UseCaseCanvas {
             ? `${labelOf(element)}, with use cases inside`
             : labelOf(element),
           holds: holders.has(element.id),
-          // Lines end at a system too.
+          // Lines end at a system too, so that one drawn to it is refused with the reason.
           headHeight: useCaseSize(element, true).height,
+          takesDrops: true,
           width,
           height,
         };
@@ -184,7 +219,6 @@ export class UseCaseCanvas {
         sourceId: from,
         targetId: to,
         path: points,
-        fixedEnds: true,
         ...(kind === 'include' || kind === 'extend' ? { dashed: true, endMarker: 'arrow' } : {}),
         ...(kind === 'generalization' ? { endMarker: 'triangle' } : {}),
         label: [
@@ -213,6 +247,64 @@ export class UseCaseCanvas {
   protected onDelete(ids: readonly string[]): void {
     this.store.apply((model) => removeElements(model, ids));
     this.selection.clear();
+  }
+
+  protected onConnect(link: CanvasLink): void {
+    if (this.store.locked()) return;
+    const line = drawnLine(this.store.model(), link);
+    if (!line) return;
+    if ('refused' in line) {
+      this.spoken.announce(line.refused);
+      return;
+    }
+    const { from, to, kinds, asks } = line;
+    if (!asks) {
+      this.addRelation(from, to, kinds[0]!);
+      return;
+    }
+    const options = kinds.map((kind) => ({
+      kind,
+      name: RELATION_TEXTS[kind],
+      meaning: relationMeaning(kind, elementName(from), elementName(to)),
+    }));
+    this.drawn.set({ from, to, options });
+  }
+
+  protected onKind(kind: UseCaseRelationKind): void {
+    const line = this.drawn();
+    this.drawn.set(undefined);
+    if (line) this.addRelation(line.from, line.to, kind);
+  }
+
+  protected onCancel(): void {
+    this.drawn.set(undefined);
+    this.spoken.announce('No relation added');
+  }
+
+  private addRelation(from: UseCaseElement, to: UseCaseElement, kind: UseCaseRelationKind): void {
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = relate(model, { from: from.id, to: to.id, kind });
+      added = result.id;
+      return result.diagram;
+    });
+    if (added === undefined) return;
+    this.selection.set([added]);
+    const ends = `from ${elementName(from)} to ${elementName(to)}`;
+    this.spoken.announce(`${RELATION_TEXTS[kind]} ${ends} added`);
+  }
+
+  protected onRelinked(change: CanvasRelink): void {
+    if (this.store.locked()) return;
+    const before = this.store.model();
+    this.store.apply((model) => moveRelationEnd(model, change));
+    if (this.store.model() !== before) return;
+    const relation = before.relations.find((r) => r.id === change.id);
+    const from = this.elementOf(change.sourceId);
+    const to = this.elementOf(change.targetId);
+    if (!relation || !from || !to) return;
+    const ends = `from ${elementName(from)} to ${elementName(to)}`;
+    this.spoken.announce(`${RELATION_TEXTS[relation.kind]} cannot lead ${ends}`);
   }
 
   protected addUseCase(): void {

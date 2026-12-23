@@ -37,6 +37,10 @@ export interface CanvasGroup {
    * the node.
    */
   readonly headHeight?: number;
+  /**
+   * A line drawn and dropped anywhere on the group, where no node takes it, ends at the group too.
+   */
+  readonly takesDrops?: boolean;
 }
 
 export type CanvasSide = 'left' | 'right';

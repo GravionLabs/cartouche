@@ -691,6 +691,17 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the choice of the kind of a relation of use cases',
+    shown: 'cx-relation-choice dialog[open]',
+    show: async (e) => {
+      await e.openUseCase();
+      e.fixture.debugElement
+        .query(By.css('cx-canvas'))
+        .triggerEventHandler('connectRequested', { sourceId: 'order', targetId: 'pay' });
+      await e.settle();
+    },
+  },
+  {
     name: 'the name of a use case being typed',
     shown: 'cx-use-case-canvas .rename',
     show: async (e) => {
