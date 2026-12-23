@@ -215,6 +215,7 @@ export {
   type StateChanges,
   type TransitionChanges,
 } from './state/edits';
+export { copyActivityElements, pasteActivityElements } from './activity/clipboard';
 export { activityDiagramKind } from './activity/kind';
 export { renderActivityDiagramMarkdown } from './activity/markdown';
 export { renderActivityDiagramMermaid } from './activity/mermaid';

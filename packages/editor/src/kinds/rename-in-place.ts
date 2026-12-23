@@ -38,11 +38,12 @@ export class RenameInPlace<M> {
 
   /**
    * For N: adds an element beside the one that is selected, if it is the only one, and names it.
-   * `add` adds it, as `DocumentStore.apply` takes a change.
+   * `add` adds it, as `DocumentStore.apply` takes a change; it gives no id when nothing can be added
+   * there. The selected element may be one without a name.
    */
   addBeside(add: (model: M, beside: string) => { diagram: M; id?: string }): void {
     const [beside, ...more] = this.of.selection.ids();
-    if (beside === undefined || more.length > 0 || !this.of.has(beside)) return;
+    if (beside === undefined || more.length > 0) return;
     let id: string | undefined;
     this.of.store.apply((model) => {
       const result = add(model, beside);
