@@ -138,6 +138,11 @@ export interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
    * difference it is the `svg` of `to`.
    */
   diffSvg?(from: T, to: T, options: SvgOptions): string;
+  /**
+   * The part of the model that the elements `ids` select, as a smaller model to draw alone, or
+   * `undefined` when they select nothing that can be drawn by itself. The model is not changed.
+   */
+  part?(model: T, ids: readonly string[]): T | undefined;
 
   svg(model: T, options: SvgOptions): string;
   readonly exporters: readonly Exporter<T>[];

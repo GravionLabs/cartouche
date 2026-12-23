@@ -7,6 +7,7 @@ import { renderClassDiagramMermaid } from './mermaid';
 import { classDiagramMermaidImporter } from './mermaid-read';
 import { CLASS_DIAGRAM_KIND, CLASS_DIAGRAM_VERSION, type ClassDiagram } from './model';
 import { parseClassDiagram } from './parse';
+import { classDiagramPart } from './part';
 import { serializeClassDiagram, serializeClassDiagramJson } from './serialize';
 import { renderClassDiagramSvg } from './svg';
 import { validateClassDiagram } from './validate';
@@ -46,6 +47,7 @@ export const classDiagramKind: DiagramKind<ClassDiagram, ClassDiagramLayout> = {
 
   diff: diffClassDiagrams,
   diffSvg: renderClassDiagramDiffSvg,
+  part: classDiagramPart,
 
   svg: renderClassDiagramSvg,
   importers: [classDiagramMermaidImporter],

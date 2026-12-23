@@ -69,6 +69,8 @@ In another diagram a participant of a copied message is the one with the same id
 
 **Problems**, **Source**, **Save** and **Export** work as for [class diagrams](class-diagrams.md#check). A sequence diagram has no layout menu.
 
+**Selection only** in the export menu draws the selected messages and fragments, with the notes on their messages and the participants that take part; a selected participant is drawn too.
+
 ## Write it by hand
 
 A call, its answer and a condition:
