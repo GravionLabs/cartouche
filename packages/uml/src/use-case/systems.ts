@@ -9,3 +9,20 @@ export function parentsOfUseCases(elements: readonly UseCaseElement[]): Readonly
     elements.flatMap(({ type, parent }) => (type === 'use-case' && parent ? [parent] : [])),
   );
 }
+
+/**
+ * Each system with the use cases that lie in it, in the order of the elements. A `parent` that is no
+ * system, or one of an element that is no use case, puts nothing into a system.
+ */
+export function systemsOf(
+  elements: readonly UseCaseElement[],
+): ReadonlyMap<UseCaseElement, readonly UseCaseElement[]> {
+  return new Map(
+    elements
+      .filter(({ type }) => type === 'system')
+      .map((system) => [
+        system,
+        elements.filter(({ type, parent }) => type === 'use-case' && parent === system.id),
+      ]),
+  );
+}
