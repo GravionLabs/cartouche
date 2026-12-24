@@ -275,5 +275,9 @@ test('has the schema it names', async () => {
   const schema = join(extension, uml.url);
   const { oneOf } = JSON.parse(readFileSync(schema, 'utf8'));
   for (const { $ref } of oneOf) expect(existsSync(join(dirname(schema), $ref))).toBe(true);
+  // An `$id` would send the `$ref`s to the site instead of to these files.
+  for (const file of readdirSync(dirname(schema))) {
+    expect(JSON.parse(readFileSync(join(dirname(schema), file), 'utf8'))).not.toHaveProperty('$id');
+  }
   expect(existsSync(join(extension, er.url))).toBe(true);
 });

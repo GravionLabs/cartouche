@@ -26,6 +26,9 @@
       "types": "./dist/viewer/angular/index.d.ts",
       "default": "./dist/viewer/angular/index.js"
     },
+    "./uml.schema.json": "./dist/uml.schema.json",
+    "./class-diagram.schema.json": "./dist/class-diagram.schema.json",
+    "./sequence-diagram.schema.json": "./dist/sequence-diagram.schema.json",
     "./er-diagram.schema.json": "./dist/er-diagram.schema.json",
     "./state-diagram.schema.json": "./dist/state-diagram.schema.json",
     "./activity-diagram.schema.json": "./dist/activity-diagram.schema.json",

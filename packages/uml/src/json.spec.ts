@@ -20,14 +20,33 @@ import umlSchema from '../../../docs/specs/uml.schema.json';
 import useCaseSchema from '../../../docs/specs/use-case-diagram.schema.json';
 
 const registry = createKindRegistry([classDiagramKind, sequenceDiagramKind]);
+const kindSchemas = [
+  classSchema,
+  sequenceSchema,
+  stateSchema,
+  activitySchema,
+  componentSchema,
+  useCaseSchema,
+];
+// Added without a name of their own: each is found by its `$id`, against which the relative `$ref`s of
+// `uml.schema.json` resolve.
 const ajv = new Ajv2020();
-ajv.addSchema(classSchema, 'class-diagram.schema.json');
-ajv.addSchema(sequenceSchema, 'sequence-diagram.schema.json');
-ajv.addSchema(stateSchema, 'state-diagram.schema.json');
-ajv.addSchema(activitySchema, 'activity-diagram.schema.json');
-ajv.addSchema(componentSchema, 'component-diagram.schema.json');
-ajv.addSchema(useCaseSchema, 'use-case-diagram.schema.json');
+for (const schema of kindSchemas) ajv.addSchema(schema);
 const validate = ajv.compile(umlSchema);
+
+describe('the address of the UML schemas', () => {
+  it.each([
+    ['uml', umlSchema],
+    ['class-diagram', classSchema],
+    ['sequence-diagram', sequenceSchema],
+    ['state-diagram', stateSchema],
+    ['activity-diagram', activitySchema],
+    ['component-diagram', componentSchema],
+    ['use-case-diagram', useCaseSchema],
+  ])('is that of the site for %s', (name, schema) => {
+    expect(schema.$id).toBe(`https://gravionlabs.github.io/cartouche/schemas/${name}.schema.json`);
+  });
+});
 
 describe.each([
   ['a class diagram', orderDomain],

@@ -46,6 +46,12 @@ describe('the JSON Schema of entity-relationship diagrams', () => {
     expect($defs.entity.properties.color.anyOf[0]!.enum).toEqual(NODE_COLORS);
   });
 
+  it('has its address on the site as $id', () => {
+    expect(schema.$id).toBe(
+      'https://gravionlabs.github.io/cartouche/schemas/er-diagram.schema.json',
+    );
+  });
+
   it('accepts the sample', () => {
     expect(validate(readYaml(sample))).toBe(true);
   });

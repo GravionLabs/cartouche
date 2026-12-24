@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gravionlabs.github.io/cartouche/schemas/er-diagram.schema.json",
   "title": "Cartouche entity-relationship diagram, version 1",
   "description": "A *.er.yaml file, or its JSON copy *.er.json. See er-diagram-format.md.",
   "type": "object",

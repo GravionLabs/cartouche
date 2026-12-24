@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { pageId, routeOf, titleOf } from '../src/lib/pages';
 import { remarkSite } from '../src/lib/remark-site';
-import { repoFilesOnDisk, siteLink } from '../src/lib/repo-links';
+import { isSchema, repoFilesOnDisk, siteLink } from '../src/lib/repo-links';
 import { baseOf, guidePages, isApp, NAV, sidebarOf } from '../src/lib/sidebar';
 
 const repo = fileURLToPath(new URL('../../..', import.meta.url));
@@ -23,6 +23,14 @@ describe('the links of a page', () => {
     );
     expect(link('/app/')).toBe('/cartouche/app/');
     expect(link('https://pnpm.io/')).toBe('https://pnpm.io/');
+  });
+
+  it('lead to the schemas the site serves', () => {
+    const address = link('er-diagram.schema.json', 'specs/er-diagram-format.md');
+    expect(address).toBe('/cartouche/schemas/er-diagram.schema.json');
+    expect(isSchema(address, base)).toBe(true);
+    expect(isSchema('/cartouche/specs/er-diagram-format/', base)).toBe(false);
+    expect(link('missing.schema.json', 'specs/er-diagram-format.md')).toBe('missing.schema.json');
   });
 
   it('stay when they lead nowhere, so that the link check fails', () => {

@@ -34,6 +34,16 @@ relations:
       to: 1..*
 ```
 
+## Schema for editors
+
+An editor that runs the [YAML language server](https://github.com/redhat-developer/yaml-language-server) completes and checks a file that binds itself to [the schema of its format](class-diagram.schema.json) with this comment as its first line:
+
+```text
+# yaml-language-server: $schema=https://gravionlabs.github.io/cartouche/schemas/class-diagram.schema.json
+```
+
+Cartouche does not keep comments: a file it saves or writes has lost the line. [uml.schema.json](uml.schema.json) covers every `*.uml.yaml` file, whatever its kind.
+
 ## Fields
 
 The fields are written in the order of these tables. An unknown field is an error; only a top-level `$schema` is accepted, ignored and not written.
