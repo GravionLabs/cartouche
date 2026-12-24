@@ -54,7 +54,7 @@ A new package or app:
 
 An Angular app that imports components of a workspace package maps that package to its source in `paths` of its `tsconfig.json`; without it the test build does not compile their templates.
 
-A dependency younger than 7 days is not installed (`minimumReleaseAge`), and an install script has to be allowed in `pnpm-workspace.yaml`.
+A dependency younger than 7 days is not installed (`minimumReleaseAge`; an exception names exact versions and its end in `minimumReleaseAgeExclude`), and an install script has to be allowed in `pnpm-workspace.yaml`.
 
 ## Rules
 
