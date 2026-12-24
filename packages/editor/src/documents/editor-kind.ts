@@ -39,6 +39,14 @@ export interface DiagramSample {
   readonly description: string;
   /** The text of the document, loaded when it is chosen. */
   load(): Promise<string>;
+  /** Its diagram drawn small, loaded when the dialog shows the kind. */
+  picture?(): Promise<SamplePicture>;
+}
+
+/** The drawing of a sample as the text of an SVG, once on light and once on dark ground. */
+export interface SamplePicture {
+  readonly light: string;
+  readonly dark: string;
 }
 
 export interface DiagramEditorModule<T = unknown> {

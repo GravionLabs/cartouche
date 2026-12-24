@@ -1,6 +1,6 @@
 // A state diagram drawn with the keyboard alone.
 
-import { expect, test } from './fixtures';
+import { expect, test, newDiagramByKeyboard } from './fixtures';
 
 test('draw a state diagram without the mouse', async ({ page }) => {
   const canvas = page.locator('cx-state-canvas');
@@ -9,8 +9,7 @@ test('draw a state diagram without the mouse', async ({ page }) => {
   const field = canvas.getByRole('textbox', { name: 'Name' });
   const transitions = canvas.locator('.f-connection[aria-label*=" from "]');
 
-  await page.locator('[data-file="new"]').first().press('Enter');
-  await page.getByRole('button', { name: 'Empty state diagram' }).press('Enter');
+  await newDiagramByKeyboard(page, 'State diagram');
   await canvas.getByRole('button', { name: 'Add state' }).press('Enter');
   await expect(states).toHaveCount(1);
 

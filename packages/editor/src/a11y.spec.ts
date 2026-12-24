@@ -17,11 +17,13 @@ import { classDiagramEditor } from './kinds/class/class-diagram-editor';
 import { componentDiagramEditor } from './kinds/component/component-diagram-editor';
 import { erDiagramEditor } from './kinds/er/er-diagram-editor';
 import { stateDiagramEditor } from './kinds/state/state-diagram-editor';
+import { useCaseDiagramEditor } from './kinds/use-case/use-case-diagram-editor';
 import { AppErrors } from './shell/app-errors';
 import { DocumentFiles } from './shell/document-files';
 import { DocumentMessages } from './shell/document-messages';
 import { ErrorBanner } from './shell/error-banner';
 import { FileActions } from './shell/file-actions';
+import { NARROW_QUERY } from './shell/new-dialog';
 import { TestingProgram } from './shell/testing-program';
 import { CODE_EDITOR_FACTORY } from './source/code-editor';
 import { axeFindings, smallTargets } from './testing/axe';
@@ -159,6 +161,33 @@ relations:
     to: api
 `;
 
+const USE_CASE_SAMPLE = `kind: use-case-diagram
+version: 1
+name: Shop
+elements:
+  - id: customer
+    type: actor
+    name: Customer
+  - id: shop
+    type: system
+    name: Shop
+  - id: order
+    name: Order goods
+    parent: shop
+  - id: pay
+    name: Pay
+    parent: shop
+relations:
+  - id: orders
+    kind: association
+    from: customer
+    to: order
+  - id: includes
+    kind: include
+    from: order
+    to: pay
+`;
+
 async function openEditor(drafts: readonly Draft[] = []) {
   const host = new MemoryHost();
   // Drafts are looked for once, when the editor starts.
@@ -183,6 +212,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
         stateDiagramEditor,
         activityDiagramEditor,
         componentDiagramEditor,
+        useCaseDiagramEditor,
       ),
     ],
   });
@@ -248,6 +278,15 @@ async function openEditor(drafts: readonly Draft[] = []) {
     await settle();
     return opened;
   };
+  const openUseCase = async (text = USE_CASE_SAMPLE): Promise<OpenDocument> => {
+    const { kind } = await useCaseDiagramEditor.load();
+    const opened = await registry.open(useCaseDiagramEditor, {
+      model: kind.parse(text).model,
+      name: 'Shop',
+    });
+    await settle();
+    return opened;
+  };
   return {
     fixture,
     element,
@@ -258,6 +297,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
     openState,
     openActivity,
     openComponent,
+    openUseCase,
     select,
   };
 }
@@ -290,6 +330,19 @@ const VIEWS: readonly View[] = [
     name: 'the new diagram dialog',
     shown: 'cx-new-dialog dialog[open]',
     show: (e) => e.click('[data-file=new]'),
+  },
+  {
+    name: 'the new diagram dialog in a narrow window',
+    shown: 'cx-new-dialog select',
+    show: async (e) => {
+      const matchMedia = globalThis.matchMedia;
+      vi.stubGlobal('matchMedia', (query: string) =>
+        query === NARROW_QUERY
+          ? { matches: true, addEventListener: () => {}, removeEventListener: () => {} }
+          : matchMedia?.(query),
+      );
+      await e.click('[data-file=new]');
+    },
   },
   {
     name: 'the tabs of several documents, one of them unsaved',
@@ -637,6 +690,88 @@ const VIEWS: readonly View[] = [
       );
     },
   },
+  { name: 'a use case diagram', shown: '.element-actor', show: (e) => e.openUseCase() },
+  {
+    name: 'an empty use case diagram',
+    shown: 'cx-use-case-canvas .empty-diagram button',
+    show: (e) => e.openUseCase('kind: use-case-diagram\nversion: 1\nname: Empty\n'),
+  },
+  {
+    name: 'the inspector of a use case',
+    shown: 'cx-use-case-inspector .entries button',
+    show: async (e) => {
+      await e.openUseCase();
+      await e.select('order');
+    },
+  },
+  {
+    name: 'the inspector of an actor',
+    shown: 'cx-use-case-inspector [name=stereotype]',
+    show: async (e) => {
+      await e.openUseCase();
+      await e.select('customer');
+    },
+  },
+  {
+    name: 'the inspector of a system',
+    shown: 'cx-use-case-inspector [name=description]',
+    show: async (e) => {
+      await e.openUseCase();
+      await e.select('shop');
+    },
+  },
+  {
+    name: 'the inspector of a relation of use cases',
+    shown: 'cx-use-case-inspector [name=label]',
+    show: async (e) => {
+      await e.openUseCase();
+      await e.select('includes');
+    },
+  },
+  {
+    name: 'the inspector of several use cases',
+    shown: 'cx-use-case-inspector [data-action="move-into"]',
+    show: async (e) => {
+      await e.openUseCase();
+      await e.select('order', 'pay');
+    },
+  },
+  {
+    name: 'the choice of the kind of a relation of use cases',
+    shown: 'cx-relation-choice dialog[open]',
+    show: async (e) => {
+      await e.openUseCase();
+      e.fixture.debugElement
+        .query(By.css('cx-canvas'))
+        .triggerEventHandler('connectRequested', { sourceId: 'order', targetId: 'pay' });
+      await e.settle();
+    },
+  },
+  {
+    name: 'the name of a use case added with N',
+    shown: 'cx-use-case-canvas .rename',
+    show: async (e) => {
+      await e.openUseCase();
+      await e.select('pay');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', cancelable: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-use-case-canvas .rename')).not.toBeNull(),
+      );
+    },
+  },
+  {
+    name: 'the name of a use case being typed',
+    shown: 'cx-use-case-canvas .rename',
+    show: async (e) => {
+      await e.openUseCase();
+      await e.select('pay');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-use-case-canvas .rename')).not.toBeNull(),
+      );
+      await e.settle();
+    },
+  },
   { name: 'a component diagram', shown: '.element-circle', show: (e) => e.openComponent() },
   {
     name: 'an empty component diagram',
@@ -796,6 +931,7 @@ beforeAll(() => {
 afterAll(() => style.remove());
 beforeEach(() => localStorage.clear());
 afterEach(() => {
+  vi.unstubAllGlobals();
   TestBed.resetTestingModule();
   document.body.replaceChildren();
 });

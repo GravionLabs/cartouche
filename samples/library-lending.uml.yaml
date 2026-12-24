@@ -1,0 +1,56 @@
+kind: use-case-diagram
+version: 1
+name: Library lending
+description: A library that lends books, with the national catalog as an actor that is a system.
+direction: top-bottom
+elements:
+  - id: member
+    type: actor
+    name: Member
+  - id: librarian
+    type: actor
+    name: Librarian
+  - id: national-catalog
+    type: actor
+    name: National catalog
+    stereotype: system
+  - id: library
+    type: system
+    name: Library
+  - id: search
+    name: Search the catalog
+    parent: library
+  - id: borrow
+    name: Borrow a book
+    parent: library
+  - id: return
+    name: Return a book
+    parent: library
+  - id: register
+    name: Register a new book
+    parent: library
+relations:
+  - id: member-search
+    kind: association
+    from: member
+    to: search
+  - id: member-borrow
+    kind: association
+    from: member
+    to: borrow
+  - id: member-return
+    kind: association
+    from: member
+    to: return
+  - id: librarian-register
+    kind: association
+    from: librarian
+    to: register
+  - id: catalog-search
+    kind: association
+    from: national-catalog
+    to: search
+  - id: catalog-register
+    kind: association
+    from: national-catalog
+    to: register

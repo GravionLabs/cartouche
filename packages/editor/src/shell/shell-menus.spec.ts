@@ -443,12 +443,14 @@ describe('Shell menus', () => {
 
     const dialog = () => element.querySelector<HTMLDialogElement>('cx-new-dialog dialog');
 
-    it('shows a card per kind and starts from an empty document', async () => {
+    it('lists the kinds and starts from an empty document', async () => {
       await click('[data-file=new]');
 
       expect(dialog()?.open).toBe(true);
-      expect(element.querySelectorAll('cx-new-dialog .kinds > li')).toHaveLength(1);
-      expect(element.querySelector('cx-new-dialog li')?.textContent).toContain('Boxes in a row.');
+      expect(element.querySelectorAll('cx-new-dialog [role=tab]')).toHaveLength(1);
+      expect(element.querySelector('cx-new-dialog [role=tabpanel]')?.textContent).toContain(
+        'Boxes in a row.',
+      );
 
       await click('[data-start=empty]');
 
@@ -460,7 +462,8 @@ describe('Shell menus', () => {
     it('lists the samples of the kind with title and description, and starts from one', async () => {
       await click('[data-file=new]');
       const samples = [...element.querySelectorAll('cx-new-dialog [data-start=sample]')];
-      expect(samples.map((s) => [...s.children].map((c) => c.textContent))).toEqual([
+      const texts = (s: Element) => [...s.querySelectorAll('strong, .description')];
+      expect(samples.map((s) => texts(s).map((c) => c.textContent))).toEqual([
         ['One box', 'A single box.'],
         ['Three boxes', 'Three in a row.'],
       ]);

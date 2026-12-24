@@ -1,0 +1,58 @@
+kind: use-case-diagram
+version: 1
+name: Online banking
+description: Paying a bill with include and extend, and a business customer as a special customer.
+elements:
+  - id: customer
+    type: actor
+    name: Customer
+    position:
+      x: -132
+      y: 224
+  - id: business
+    type: actor
+    name: Business customer
+    position:
+      x: -480
+      y: 100
+  - id: bank
+    type: system
+    name: Online banking
+  - id: pay
+    name: Pay a bill
+    parent: bank
+  - id: sign-in
+    name: Sign in
+    parent: bank
+  - id: schedule
+    name: Schedule the payment
+    parent: bank
+  - id: approve
+    name: Approve a batch of payments
+    parent: bank
+relations:
+  - id: customer-pay
+    kind: association
+    from: customer
+    to: pay
+  - id: business-approve
+    kind: association
+    from: business
+    to: approve
+  - id: pay-sign-in
+    kind: include
+    from: pay
+    to: sign-in
+  - id: approve-sign-in
+    kind: include
+    from: approve
+    to: sign-in
+  - id: schedule-pay
+    kind: extend
+    from: schedule
+    to: pay
+    label: a later date is chosen
+  - id: business-is-customer
+    kind: generalization
+    from: business
+    to: customer

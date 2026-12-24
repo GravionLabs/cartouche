@@ -6,7 +6,6 @@ import {
   markerAttribute,
   markerDefs,
   num,
-  OPEN_ARROW,
   roundedPath,
   svgDocument,
   type SvgTheme,
@@ -17,9 +16,9 @@ import {
   viewOf,
 } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
-import { CLASS_MARKERS } from '../class/markers';
 import { describeUseCaseDiagram } from './describe';
 import { layoutUseCaseDiagram } from './layout';
+import { USE_CASE_MARKERS } from './markers';
 import type { UseCaseDiagram, UseCaseElement, UseCaseRelation } from './model';
 import { drawUseCaseRelations, type UseCaseText } from './relations';
 import { actorFigure, actorTexts, USE_CASE_CARD, useCaseLines } from './size';
@@ -73,7 +72,7 @@ export function renderUseCaseDiagramSvg(diagram: UseCaseDiagram, options: SvgOpt
     viewOf(drawn.map(({ box }) => box)),
     theme,
     markerDefs(
-      { arrow: OPEN_ARROW, triangle: CLASS_MARKERS.triangle },
+      USE_CASE_MARKERS,
       prefix,
       { line: theme.muted, hollow: theme.background },
       NAMESPACE,

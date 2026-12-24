@@ -104,6 +104,16 @@ test('new-dialog', async ({ page, appUrl }) => {
   await openApp(page, appUrl);
   await page.locator('[data-file="new"]').first().click();
   await page.getByRole('button', { name: 'Empty class diagram' }).waitFor();
+  // The pictures of the samples come in their own chunk.
+  await expect
+    .poll(() =>
+      page
+        .locator('cx-new-dialog img')
+        .evaluateAll((images: HTMLImageElement[]) =>
+          images.length > 0 ? images.every((image) => image.complete) : false,
+        ),
+    )
+    .toBe(true);
   await unhover(page);
   await shots(page, 'new-dialog');
 });
@@ -348,4 +358,29 @@ test('component-parts', async ({ page, appUrl }) => {
   await expect(page.locator('cx-component-canvas .f-group')).toHaveCount(1);
   await unhover(page);
   await shots(page, 'component-parts');
+});
+
+const useCaseNamed = (page: Page, label: string) =>
+  page.locator(`cx-use-case-canvas .f-node[aria-label="${label}"]`);
+
+test('use-case-actors', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'library-lending');
+  await expect(page.locator('cx-use-case-canvas .f-group')).toHaveCount(1);
+  await unhover(page);
+  await shots(page, 'use-case-actors');
+});
+
+test('use-case-relations', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'online-banking');
+  await expect(page.locator('cx-use-case-canvas .f-group')).toHaveCount(1);
+  await unhover(page);
+  await shots(page, 'use-case-relations');
+});
+
+test('use-case-inspector', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'web-shop-use-cases');
+  await useCaseNamed(page, 'Use case Place an order').click();
+  await expect(page.locator('aside.inspector input[name="name"]')).toHaveValue('Place an order');
+  await unhover(page);
+  await shots(page, 'use-case-inspector');
 });

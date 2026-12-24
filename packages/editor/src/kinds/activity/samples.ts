@@ -2,10 +2,14 @@
 // description repeat those of the file; `samples.spec.ts` compares them. Each text is a chunk of its
 // own.
 import type { DiagramSample } from '../../documents/editor-kind';
+import { pictureIn } from '../sample-picture';
+
+const pictures = () => import('./pictures.json');
 
 export const ACTIVITY_SAMPLES: readonly DiagramSample[] = [
   {
     id: 'order-fulfillment',
+    picture: pictureIn(pictures, 'order-fulfillment'),
     name: 'Order fulfillment',
     description:
       'An order goes from receipt to delivery, while it is packed and billed at the same time.',
@@ -16,6 +20,7 @@ export const ACTIVITY_SAMPLES: readonly DiagramSample[] = [
   },
   {
     id: 'sign-in-retry',
+    picture: pictureIn(pictures, 'sign-in-retry'),
     name: 'Sign-in with retry',
     description:
       'A wrong password leads back to the form, until the account is locked after the third attempt.',
@@ -26,6 +31,7 @@ export const ACTIVITY_SAMPLES: readonly DiagramSample[] = [
   },
   {
     id: 'change-review',
+    picture: pictureIn(pictures, 'change-review'),
     name: 'Review of a change',
     description: 'A change is merged only after its checks pass and a reviewer approves it.',
     load: () =>

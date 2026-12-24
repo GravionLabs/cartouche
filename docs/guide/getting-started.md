@@ -61,7 +61,7 @@ These pictures are drawn from the files in [docs/examples](../examples/) by the 
 
 ## Samples
 
-The **New…** dialog of the editor offers samples of every kind it offers, among them common design patterns, the life of an order, the review of a change, the services of a web shop and the data models of a shop, a blog and a library. They are the files of [samples](../../samples/).
+The **New…** dialog of the editor lists the kinds of diagram and offers samples of the chosen one, among them common design patterns, the life of an order, the review of a change, the services of a web shop, the use cases of a library and the data models of a shop, a blog and a library. They are the files of [samples](../../samples/).
 
 ## Run the editor
 

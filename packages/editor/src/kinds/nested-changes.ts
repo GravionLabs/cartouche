@@ -381,6 +381,26 @@ export function parentChoiceOf<D, E extends NestedElement>(
   };
 }
 
+export interface SingleParentOption extends ParentOption {
+  /** What is stored although it does not fit: shown, but not to be chosen. */
+  readonly refused?: boolean;
+}
+
+/**
+ * The options of the field `Parent` for one element that has `parent`: those of `choice`, and that
+ * parent also where the element may not have it.
+ */
+export function parentOptionsOf<D, E extends NestedElement>(
+  kind: NestedKind<D, E>,
+  diagram: D,
+  { parents }: ParentChoice,
+  parent: string | undefined,
+): readonly SingleParentOption[] {
+  if (parent === undefined || parents.some(({ id }) => id === parent)) return parents;
+  const holder = kind.elements(diagram).find((e) => e.id === parent);
+  return [...parents, { id: parent, label: holder ? kind.nameOf(holder) : parent, refused: true }];
+}
+
 const withElements = <D, E extends NestedElement>(
   kind: NestedKind<D, E>,
   diagram: D,
