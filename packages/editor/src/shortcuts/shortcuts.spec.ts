@@ -56,7 +56,7 @@ describe('the list of shortcuts', () => {
       'Ctrl+A',
       'Esc',
     ]);
-    expect(keys('View')).toEqual(['Ctrl+F', '+', '-', '0', 'F']);
+    expect(keys('View')).toEqual(['Ctrl+F', 'V', '+', '-', '0', 'F']);
   });
 
   it('leaves what only class diagrams have to their own list', () => {

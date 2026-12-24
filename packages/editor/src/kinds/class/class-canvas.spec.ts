@@ -12,6 +12,7 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import { Canvas } from '../../canvas/canvas';
 import { CanvasControls } from '../../canvas/canvas-controls';
+import { ViewMode } from '../../canvas/view-mode';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
 import { provideEditorKinds } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
@@ -742,6 +743,16 @@ describe('class diagram editor', () => {
       await settle();
       expect(bar()).toBeNull();
       unlock();
+      await settle();
+      expect(bar()).not.toBeNull();
+    });
+
+    it('is hidden in view mode', async () => {
+      TestBed.inject(ViewMode).toggle();
+      await settle();
+      expect(bar()).toBeNull();
+
+      TestBed.inject(ViewMode).toggle();
       await settle();
       expect(bar()).not.toBeNull();
     });

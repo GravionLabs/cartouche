@@ -647,6 +647,29 @@ describe('sequence diagram editor', () => {
     expect(store.canUndo()).toBe(false);
   });
 
+  it('hides the pluses and the bar of the selection in view mode, not a message begun', async () => {
+    await show();
+    const toggle = () => element.querySelector<HTMLElement>('[data-action="view-mode"]')!.click();
+    open.injector.get(Selection).set(['first']);
+    await fixture.whenStable();
+    expect(all('[aria-label="Fragments and notes"]')).toHaveLength(1);
+
+    toggle();
+    await fixture.whenStable();
+    expect(all('.plus, [aria-label="Fragments and notes"]')).toEqual([]);
+
+    toggle();
+    await fixture.whenStable();
+    expect(all('[aria-label="Fragments and notes"]')).toHaveLength(1);
+    all('.plus')[1]!.click();
+    await fixture.whenStable();
+    toggle();
+    await fixture.whenStable();
+    expect(all('.plus')).toEqual([]);
+    await type(textField()!, 'back');
+    expect(messages()[1]).toMatchObject({ text: 'back' });
+  });
+
   it.each([
     ['from', 'ghost', 'b'],
     ['to', 'b', 'ghost'],
