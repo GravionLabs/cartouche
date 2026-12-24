@@ -11,6 +11,7 @@ import { componentDiagramEditor } from './component/component-diagram-editor';
 import { erDiagramEditor } from './er/er-diagram-editor';
 import { sequenceEditor } from './sequence';
 import { stateDiagramEditor } from './state/state-diagram-editor';
+import { useCaseDiagramEditor } from './use-case/use-case-diagram-editor';
 
 // The tests run in the folder of the package.
 const samplesFolder = resolve(process.cwd(), '../../samples');
@@ -22,6 +23,7 @@ const editors = [
   { folder: 'er', editor: erDiagramEditor },
   { folder: 'sequence', editor: sequenceEditor },
   { folder: 'state', editor: stateDiagramEditor },
+  { folder: 'use-case', editor: useCaseDiagramEditor },
 ];
 
 /** The title and the description are left out: the dialog hides the picture from screen readers. */

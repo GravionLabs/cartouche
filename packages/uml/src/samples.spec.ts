@@ -10,6 +10,7 @@ import { sequenceDiagramKind } from './sequence/kind';
 import { layoutSequenceDiagram } from './sequence/layout';
 import { isFragment, type SequenceDiagram, type SequenceItem } from './sequence/model';
 import { stateDiagramKind } from './state/kind';
+import { useCaseDiagramKind } from './use-case/kind';
 
 const samples = Object.entries(
   import.meta.glob('../../../samples/*.uml.yaml', {
@@ -25,6 +26,7 @@ const kinds = [
   stateDiagramKind,
   activityDiagramKind,
   componentDiagramKind,
+  useCaseDiagramKind,
 ];
 const kindOf = (text: string) => kinds.find(({ id }) => text.startsWith(`kind: ${id}\n`));
 

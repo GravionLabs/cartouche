@@ -7,6 +7,7 @@ import { componentDiagramEditor } from './component/component-diagram-editor';
 import { erDiagramEditor } from './er/er-diagram-editor';
 import { sequenceEditor } from './sequence';
 import { stateDiagramEditor } from './state/state-diagram-editor';
+import { useCaseDiagramEditor } from './use-case/use-case-diagram-editor';
 
 // The tests run in the folder of the package.
 const folder = resolve(process.cwd(), '../../samples');
@@ -20,6 +21,7 @@ const editors = [
   stateDiagramEditor,
   activityDiagramEditor,
   componentDiagramEditor,
+  useCaseDiagramEditor,
 ];
 
 describe('the samples the new dialog lists', () => {

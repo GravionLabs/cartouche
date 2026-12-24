@@ -82,6 +82,15 @@ describe('the samples', () => {
     ]);
   });
 
+  it('include a shop, a library and a bank of use case diagrams', () => {
+    const useCase = samples.filter(({ kind }) => kind === 'use-case-diagram');
+    expect(useCase.map(({ id }) => id)).toEqual([
+      'library-lending',
+      'online-banking',
+      'web-shop-use-cases',
+    ]);
+  });
+
   it('are drawn in light and dark', () => {
     expect([...drawSamples(repo).keys()]).toEqual(
       samples.flatMap(({ id }) => [`samples/${id}-light.svg`, `samples/${id}-dark.svg`]),

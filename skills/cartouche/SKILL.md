@@ -1,17 +1,17 @@
 ---
 name: cartouche
-description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams, component diagrams (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity, component or entity-relationship diagram kept in git, lint a *.uml.yaml or *.er.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
+description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams, component diagrams, use case diagrams (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity, component, use case or entity-relationship diagram kept in git, lint a *.uml.yaml or *.er.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
 license: MIT OR Apache-2.0
 compatibility: Needs the cartouche command (Node 22.17 or later); the skill says how to install it.
 ---
 
-# Cartouche: class, sequence, state, activity, component and entity-relationship diagrams in YAML
+# Cartouche: class, sequence, state, activity, component, use case and entity-relationship diagrams in YAML
 
 Cartouche keeps a diagram as a small YAML file next to the code it describes: `*.uml.yaml` for UML, `*.er.yaml` for an
 entity-relationship diagram. One file holds one diagram; its `kind` is `class-diagram`, `sequence-diagram`,
-`state-diagram`, `activity-diagram`, `component-diagram` or `er-diagram`. The `cartouche` command checks and draws them.
+`state-diagram`, `activity-diagram`, `component-diagram`, `use-case-diagram` or `er-diagram`. The `cartouche` command checks and draws them.
 
-Use this skill when the user asks for a class, sequence, state, activity, component or entity-relationship diagram that should live in the
+Use this skill when the user asks for a class, sequence, state, activity, component, use case or entity-relationship diagram that should live in the
 repository, or has a `*.uml.yaml` or `*.er.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
 code and write the diagram from it.
 
@@ -103,7 +103,7 @@ What it leaves out is named on standard error; tell the user, then lint the resu
 
 `cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
 
-Compares class and sequence diagrams, not state, activity, component or entity-relationship diagrams. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
+Compares class and sequence diagrams, not state, activity, component, use case or entity-relationship diagrams. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
 review a change of a diagram: `git show main:docs/order.uml.yaml | cartouche diff - docs/order.uml.yaml`. Changed
 positions are only counted unless `--positions` is given. Keep the ids of elements, as they are what is matched.
 
@@ -449,6 +449,77 @@ relations:
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/component-diagram-format.md>
+
+## Use case diagrams
+
+Who uses a system and what they do with it. Lists: `elements` and `relations`. There are no extension points,
+packages or multiplicities.
+
+- An element has `id` and `name`, and may have `type`, `stereotype`, `description`, `color` and `parent`.
+- `type` is `use-case` (the default, leave it out), `actor` or `system`.
+- A `stereotype`, without guillemets, is only for an actor, such as `system` for one that is no person.
+- A use case of a system names it in `parent`; the list is flat. Actors stay outside, and systems do not nest.
+- A relation has `id`, `kind`, `from`, `to`, and may have `label`. Kinds: `association`, `include`, `extend`,
+  `generalization`. No relation leads from or to a system.
+- `association` connects an actor and a use case.
+- Direction: `include` leads from the use case that includes to the included one, `extend` from the extending use case
+  to the extended one, and `generalization` from the special element to the general one (two actors or two use cases).
+- Leave out `position`: the layout is computed. Keep the ones a file already has.
+- Mermaid export is a flowchart with an actor as a circle. It writes descriptions, and a relation between a system and
+  a use case inside it, as comments.
+
+```yaml
+kind: use-case-diagram
+version: 1
+name: Shop
+elements:
+  - id: customer
+    type: actor
+    name: Customer
+  - id: member
+    type: actor
+    name: Member
+  - id: bank
+    type: actor
+    name: Bank
+    stereotype: system
+  - id: shop
+    type: system
+    name: Web shop
+  - id: order
+    name: Place an order
+    parent: shop
+  - id: pay
+    name: Pay
+    parent: shop
+  - id: coupon
+    name: Redeem a coupon
+    parent: shop
+relations:
+  - id: customer-order
+    kind: association
+    from: customer
+    to: order
+  - id: bank-pay
+    kind: association
+    from: bank
+    to: pay
+  - id: order-pay
+    kind: include
+    from: order
+    to: pay
+  - id: coupon-order
+    kind: extend
+    from: coupon
+    to: order
+    label: has a coupon
+  - id: member-customer
+    kind: generalization
+    from: member
+    to: customer
+```
+
+All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/use-case-diagram-format.md>
 
 ## Entity-relationship diagrams
 

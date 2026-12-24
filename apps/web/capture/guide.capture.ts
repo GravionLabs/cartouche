@@ -359,3 +359,28 @@ test('component-parts', async ({ page, appUrl }) => {
   await unhover(page);
   await shots(page, 'component-parts');
 });
+
+const useCaseNamed = (page: Page, label: string) =>
+  page.locator(`cx-use-case-canvas .f-node[aria-label="${label}"]`);
+
+test('use-case-actors', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'library-lending');
+  await expect(page.locator('cx-use-case-canvas .f-group')).toHaveCount(1);
+  await unhover(page);
+  await shots(page, 'use-case-actors');
+});
+
+test('use-case-relations', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'online-banking');
+  await expect(page.locator('cx-use-case-canvas .f-group')).toHaveCount(1);
+  await unhover(page);
+  await shots(page, 'use-case-relations');
+});
+
+test('use-case-inspector', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'web-shop-use-cases');
+  await useCaseNamed(page, 'Use case Place an order').click();
+  await expect(page.locator('aside.inspector input[name="name"]')).toHaveValue('Place an order');
+  await unhover(page);
+  await shots(page, 'use-case-inspector');
+});

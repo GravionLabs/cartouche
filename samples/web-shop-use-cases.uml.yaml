@@ -1,0 +1,50 @@
+kind: use-case-diagram
+version: 1
+name: Web shop use cases
+description: What a customer and a clerk do with a web shop.
+elements:
+  - id: customer
+    type: actor
+    name: Customer
+  - id: clerk
+    type: actor
+    name: Clerk
+  - id: shop
+    type: system
+    name: Web shop
+  - id: browse
+    name: Browse the catalog
+    parent: shop
+  - id: order
+    name: Place an order
+    parent: shop
+  - id: track
+    name: Track an order
+    parent: shop
+  - id: ship
+    name: Ship an order
+    parent: shop
+  - id: maintain
+    name: Maintain the catalog
+    parent: shop
+relations:
+  - id: customer-browse
+    kind: association
+    from: customer
+    to: browse
+  - id: customer-order
+    kind: association
+    from: customer
+    to: order
+  - id: customer-track
+    kind: association
+    from: customer
+    to: track
+  - id: clerk-ship
+    kind: association
+    from: clerk
+    to: ship
+  - id: clerk-maintain
+    kind: association
+    from: clerk
+    to: maintain
