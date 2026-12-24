@@ -19,3 +19,10 @@ tauri-plugin-single-instance = "2"
 
 [lints.rust]
 unsafe_code = "forbid"
+
+# Line tables keep file and line in backtraces; full debuginfo makes target/ large and linking slow.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
