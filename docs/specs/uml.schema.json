@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gravionlabs.github.io/cartouche/schemas/uml.schema.json",
   "title": "Cartouche UML diagram",
   "description": "Any *.uml.yaml file or its JSON copy *.uml.json: the field kind chooses the schema (ADR 0002, rule 2).",
   "oneOf": [

@@ -105,6 +105,12 @@ For use case diagrams it exports `useCaseDiagramKind`, `parseUseCaseDiagram`, `v
 `layoutUseCaseDiagram`, `serializeUseCaseDiagram`, `renderUseCaseDiagramMermaid`, `renderUseCaseDiagramMarkdown`
 and the types of the model. Their JSON schema is `@gravionlabs/cartouche/use-case-diagram.schema.json`.
 
+The JSON schemas of class and sequence diagrams are `@gravionlabs/cartouche/class-diagram.schema.json` and
+`@gravionlabs/cartouche/sequence-diagram.schema.json`, and `@gravionlabs/cartouche/uml.schema.json` covers every
+`*.uml.yaml` file. Each schema is also at `https://gravionlabs.github.io/cartouche/schemas/<file name>`, its `$id`; a
+file binds itself to it with a first line such as
+`# yaml-language-server: $schema=https://gravionlabs.github.io/cartouche/schemas/uml.schema.json`.
+
 ## Viewer
 
 `@gravionlabs/cartouche/viewer` shows a diagram read-only, with zoom, pan and selection, as the custom element

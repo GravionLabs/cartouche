@@ -1,5 +1,5 @@
 // What the build puts into the package beside the code. `npm pack` takes only files of the package.
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const copy = (from, to) =>
   copyFileSync(new URL(from, import.meta.url), new URL(to, import.meta.url));
@@ -7,15 +7,9 @@ const copy = (from, to) =>
 // The licenses are those of the repository.
 for (const file of ['LICENSE-APACHE', 'LICENSE-MIT']) copy(`../../${file}`, file);
 
-// The schemas of the formats, for editors.
-for (const schema of [
-  'activity-diagram.schema.json',
-  'component-diagram.schema.json',
-  'er-diagram.schema.json',
-  'state-diagram.schema.json',
-  'use-case-diagram.schema.json',
-]) {
-  copy(`../../docs/specs/${schema}`, `dist/${schema}`);
+// The schemas of the formats, for editors. `exports` in package.json names each one.
+for (const file of readdirSync(new URL('../../docs/specs/', import.meta.url))) {
+  if (file.endsWith('.schema.json')) copy(`../../docs/specs/${file}`, `dist/${file}`);
 }
 
 // The fonts of the PNG export, with their license (OFL-1.1).
