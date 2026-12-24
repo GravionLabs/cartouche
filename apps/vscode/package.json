@@ -185,7 +185,7 @@
     "@gravionlabs/cartouche-er": "workspace:*",
     "@gravionlabs/cartouche-format": "workspace:*",
     "@gravionlabs/cartouche-uml": "workspace:*",
-    "@gravionlabs/helix-ui": "^23.9.0",
+    "@gravionlabs/helix-ui": "^23.17.0",
     "@ngrx/signals": "^22.0.1",
     "@resvg/resvg-wasm": "~2.6.2",
     "rxjs": "~7.8.2",

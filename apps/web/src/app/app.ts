@@ -11,7 +11,7 @@ import {
   Theme,
   ViewActions,
 } from '@gravionlabs/cartouche-editor';
-import { HxAppShell, HxAppToolbar } from '@gravionlabs/helix-app/frame';
+import { HxAppShell, HxAppToolbar } from '@gravionlabs/helix-app/workbench';
 import { DEMO_NOTICE } from './demo/demo-notice-token';
 import { BrowserHost } from './host/browser-host';
 import { QUESTION_DIALOG } from './host/question-dialog-loader';

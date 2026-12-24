@@ -26,7 +26,7 @@ const core = pruneCore(read(`${helix}/helix-ui/core.css`), usedSections(ours));
 const theirs = [
   core,
   read(`${helix}/helix-app/styles.css`),
-  read(`${helix}/helix-app/frame.css`),
+  read(`${helix}/helix-app/workbench.css`),
   ...sources(`${helix}/helix-ui/fesm2022`, ['.mjs']),
   ...sources(`${helix}/helix-app/fesm2022`, ['.mjs']),
 ];
