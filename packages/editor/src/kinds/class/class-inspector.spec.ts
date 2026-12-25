@@ -187,6 +187,27 @@ describe('class inspector', () => {
     expect(errors()).toEqual(['The type after ":" is missing.']);
   });
 
+  it('takes the words static and abstract in a line, and forgets them with the word', async () => {
+    await select('order');
+    await change('attribute', '-static total: Money');
+    await change('method', '+static abstract add(line: Line): void');
+    expect(order().attributes[0]).toMatchObject({ static: true });
+    expect(order().methods[0]).toMatchObject({ static: true, abstract: true });
+    expect(field('attribute').value).toBe('-static total: Money');
+    expect(field('method').value).toBe('+static abstract add(line: Line): void');
+
+    await change('attribute', '-total: Money');
+    await change('method', '+abstract add(line: Line): void');
+    expect(order().attributes[0]).not.toHaveProperty('static');
+    expect(order().methods[0]).not.toHaveProperty('static');
+    expect(order().methods[0]).toMatchObject({ abstract: true });
+
+    const before = model();
+    await change('attribute', 'abstract total: Money');
+    expect(model()).toBe(before);
+    expect(errors()).toEqual(['An attribute cannot be abstract, only a method can.']);
+  });
+
   it('changes, moves and removes members', async () => {
     await select('order');
     await change('attribute', '#sum: Money');

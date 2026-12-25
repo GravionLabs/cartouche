@@ -23,6 +23,7 @@ export interface TextStyle {
   readonly fill: string;
   readonly weight?: number;
   readonly italic?: boolean;
+  readonly underline?: boolean;
   readonly anchor?: 'middle' | 'end';
 }
 
@@ -31,6 +32,7 @@ export const textElement = (body: string, x: number, y: number, style: TextStyle
   `<text x="${num(x)}" y="${num(y)}" font-size="${style.size}"` +
   (style.weight ? ` font-weight="${style.weight}"` : '') +
   (style.italic ? ' font-style="italic"' : '') +
+  (style.underline ? ' text-decoration="underline"' : '') +
   (style.anchor ? ` text-anchor="${style.anchor}"` : '') +
   ` dominant-baseline="central" xml:space="preserve" fill="${style.fill}">${escapeXml(body)}</text>`;
 

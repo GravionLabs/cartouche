@@ -295,18 +295,20 @@ export function changeMember(
   if (diagram.classes.find((c) => c.id === classId)?.[list][index] !== member) return { diagram };
   const read = parseMemberLine(line);
   if ('error' in read) return read;
+  // A mark the line no longer has goes: the changes are merged into the member.
+  const unmarked = { static: undefined, abstract: undefined };
   if ('method' in read) {
     return {
       diagram:
         list === 'methods'
-          ? changeMethod(diagram, classId, index, read.method)
+          ? changeMethod(diagram, classId, index, { ...unmarked, ...read.method })
           : addMethod(removeAttribute(diagram, classId, index), classId, read.method),
     };
   }
   return {
     diagram:
       list === 'attributes'
-        ? changeAttribute(diagram, classId, index, read.attribute)
+        ? changeAttribute(diagram, classId, index, { static: undefined, ...read.attribute })
         : addAttribute(removeMethod(diagram, classId, index), classId, read.attribute),
   };
 }

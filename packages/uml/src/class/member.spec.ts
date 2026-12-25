@@ -36,6 +36,51 @@ describe('a member line', () => {
     expect(parseMemberLine(line)).toEqual({ error: expect.stringMatching(why) });
   });
 
+  it.each([
+    ['+static total: Money', { visibility: '+', static: true, name: 'total', type: 'Money' }],
+    ['static count', { visibility: '+', static: true, name: 'count', type: '' }],
+    ['+static: int', { visibility: '+', name: 'static', type: 'int' }],
+    ['+static : int', { visibility: '+', name: 'static', type: 'int' }],
+    ['-static static: int', { visibility: '-', static: true, name: 'static', type: 'int' }],
+    ['+orders$', { visibility: '+', name: 'orders$', type: '' }],
+  ])('reads the words of the attribute %s', (line, attribute) => {
+    expect(parseMemberLine(line)).toEqual({ attribute });
+  });
+
+  it.each([
+    ['+static create(): Order', { static: true }, 'create'],
+    ['#abstract validate()', { abstract: true }, 'validate'],
+    ['+static abstract make()', { static: true, abstract: true }, 'make'],
+    ['+abstract static make()', { static: true, abstract: true }, 'make'],
+    ['+abstract()', {}, 'abstract'],
+    ['+static ()', {}, 'static'],
+    ['+abstract abstract()', { abstract: true }, 'abstract'],
+  ])('reads the words of the method %s', (line, words, name) => {
+    const read = parseMemberLine(line);
+    expect('method' in read && read.method).toEqual(expect.objectContaining({ ...words, name }));
+    expect('method' in read && Object.keys(read.method).length).toBe(4 + Object.keys(words).length);
+  });
+
+  it.each(['+abstract total: Money', 'static abstract total', 'abstract total'])(
+    'says why %j cannot be read',
+    (line) => {
+      expect(parseMemberLine(line)).toEqual({
+        error: 'An attribute cannot be abstract, only a method can.',
+      });
+    },
+  );
+
+  it('writes the words after the visibility, static first', () => {
+    for (const line of ['+static count: int', '-static static', '#static abstract']) {
+      const read = parseMemberLine(line);
+      expect('attribute' in read && formatAttribute(read.attribute)).toBe(line);
+    }
+    for (const line of ['+static create(): Order', '#abstract v()', '~static abstract static()']) {
+      const read = parseMemberLine(line);
+      expect('method' in read && formatMethod(read.method)).toBe(line);
+    }
+  });
+
   it('writes what it reads', () => {
     for (const line of ['+name: Type', '#id']) {
       const read = parseMemberLine(line);

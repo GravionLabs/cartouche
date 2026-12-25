@@ -62,12 +62,20 @@ function classEntry(c: Class): object {
   });
 }
 
-function attributeEntry({ visibility, name, type }: Attribute): object {
-  return omitUnset({ visibility, name, type });
+function attributeEntry({ visibility, static: shared, name, type }: Attribute): object {
+  return omitUnset({ visibility, static: shared || undefined, name, type });
 }
 
-function methodEntry({ visibility, name, params, returns }: Method): object {
-  return omitUnset({ visibility, name, params, returns });
+function methodEntry(method: Method): object {
+  const { visibility, static: shared, abstract, name, params, returns } = method;
+  return omitUnset({
+    visibility,
+    static: shared || undefined,
+    abstract: abstract || undefined,
+    name,
+    params,
+    returns,
+  });
 }
 
 function relationEntry({ id, kind, from, to, navigable, label, multiplicity }: Relation): object {

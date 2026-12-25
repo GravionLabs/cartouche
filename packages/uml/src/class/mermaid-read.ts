@@ -46,8 +46,7 @@ const NOTES = {
   callbacks: 'Callbacks are left out.',
   settings: 'Settings of Mermaid are left out.',
   notes: 'Notes that belong to no class are left out.',
-  abstractMembers: 'The abstract marks (*) of members are left out.',
-  staticMembers: 'The static marks ($) of members are left out.',
+  abstractAttributes: 'The abstract marks (*) of attributes are left out.',
   stereotypes: 'Only the first stereotype of a class is kept.',
   twoWay: 'Arrows with two ends keep only one of them.',
   dashed: 'Dashed lines without an arrow are read as dependencies.',
@@ -416,19 +415,26 @@ class Reader extends MermaidSource {
       if (close === undefined) cursor.fail('The ")" of the parameters is missing', at);
       const name = clean(generics(rest.slice(0, open)));
       if (!name) cursor.fail('The member has no name', at);
-      let after = this.classifiers(rest.slice(close + 1).trim(), 'start');
-      after = this.classifiers(after, 'end');
+      // The marks stand right after `)` or at the end of the line.
+      const first = classifiers(rest.slice(close + 1).trim(), 'start');
+      const last = classifiers(first.text, 'end');
+      let after = last.text;
       if (after.startsWith(':')) after = after.slice(1);
       draft.methods.push({
         visibility,
+        ...((first.static || last.static) && { static: true }),
+        ...((first.abstract || last.abstract) && { abstract: true }),
         name,
         params: clean(generics(rest.slice(open + 1, close))),
         returns: clean(generics(after)),
       });
       return;
     }
-    rest = this.classifiers(rest.trim(), 'end');
-    const bare = !sign && BARE.test(rest);
+    const marked = classifiers(rest.trim(), 'end');
+    if (marked.abstract) this.found.add('abstractAttributes');
+    rest = marked.text;
+    // A value of an enumeration has no mark of a static member.
+    const bare = !sign && !marked.static && BARE.test(rest);
     let name: string;
     let type = '';
     // A default value, `= …`, stays with the type as UML writes it; a `:` in it belongs to it.
@@ -451,24 +457,14 @@ class Reader extends MermaidSource {
     }
     name = clean(generics(name));
     if (!name) cursor.fail('The member has no name', at);
-    const attribute = { visibility, name, type: clean(generics(type)) };
+    const attribute = {
+      visibility,
+      ...(marked.static && { static: true }),
+      name,
+      type: clean(generics(type)),
+    };
     if (bare) this.bare.add(attribute);
     draft.attributes.push(attribute);
-  }
-
-  /** Takes `*` and `$` off one side of a text, and notes them. */
-  private classifiers(value: string, side: 'start' | 'end'): string {
-    let from = 0;
-    let to = value.length;
-    while (from < to) {
-      const c = value[side === 'start' ? from : to - 1];
-      if (c === '*') this.found.add('abstractMembers');
-      else if (c === '$') this.found.add('staticMembers');
-      else break;
-      if (side === 'start') from++;
-      else to--;
-    }
-    return value.slice(from, to).trim();
   }
 
   private note(cursor: Cursor): void {
@@ -665,6 +661,25 @@ class Reader extends MermaidSource {
       .filter((note) => this.found.has(note))
       .map((note) => NOTES[note]);
   }
+}
+
+/** Takes `*` and `$` off one side of a text, and says which it had. */
+function classifiers(
+  value: string,
+  side: 'start' | 'end',
+): { text: string; static: boolean; abstract: boolean } {
+  const found = { static: false, abstract: false };
+  let from = 0;
+  let to = value.length;
+  while (from < to) {
+    const c = value[side === 'start' ? from : to - 1];
+    if (c === '*') found.abstract = true;
+    else if (c === '$') found.static = true;
+    else break;
+    if (side === 'start') from++;
+    else to--;
+  }
+  return { text: value.slice(from, to).trim(), ...found };
 }
 
 function count(text: string, char: string): number {

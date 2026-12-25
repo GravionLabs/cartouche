@@ -158,3 +158,59 @@ describe('navigable', () => {
     ]);
   });
 });
+
+describe('the diff of static and abstract members', () => {
+  const after: ClassDiagram = {
+    ...base,
+    classes: [
+      {
+        ...order,
+        attributes: [{ ...order.attributes[0]!, static: true }],
+        methods: [{ ...order.methods[0]!, abstract: true }, order.methods[1]!],
+      },
+      customer,
+    ],
+  };
+
+  it('lists a changed mark as a changed field of the member', () => {
+    expect(diffClassDiagrams(base, after).changes).toEqual([
+      {
+        change: 'changed',
+        element: 'attribute',
+        name: 'Order.total',
+        id: 'order',
+        fields: [{ field: 'static', old: false, new: true }],
+      },
+      {
+        change: 'changed',
+        element: 'method',
+        name: 'Order.add',
+        id: 'order',
+        fields: [{ field: 'abstract', old: false, new: true }],
+      },
+    ]);
+    expect(diffClassDiagrams(after, base).changes.map((c) => c.change)).toEqual([
+      'changed',
+      'changed',
+    ]);
+  });
+
+  it('names an added method with its words', () => {
+    const added: ClassDiagram = {
+      ...base,
+      classes: [
+        {
+          ...order,
+          methods: [
+            ...order.methods,
+            { visibility: '+', static: true, name: 'create', params: '', returns: 'Order' },
+          ],
+        },
+        customer,
+      ],
+    };
+    expect(diffClassDiagrams(base, added).changes).toMatchObject([
+      { change: 'added', name: 'Order.+static create(): Order' },
+    ]);
+  });
+});

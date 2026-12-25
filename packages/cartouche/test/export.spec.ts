@@ -4,8 +4,10 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { openDocument } from '@gravionlabs/cartouche-format';
+import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { kindRegistry } from '../src/kinds';
 
@@ -98,6 +100,38 @@ describe.each(samples)('cartouche export of $name', ({ name, json, file, kind, m
 });
 
 describe('cartouche export', () => {
+  it('writes the PNG of an abstract method in italics that are not bold', async () => {
+    writeFileSync(
+      join(out, 'abstract.uml.yaml'),
+      'kind: class-diagram\nversion: 1\nname: A\nclasses:\n  - id: a\n    name: A\n' +
+        '    methods: [{ visibility: +, abstract: true, name: validate }]\n',
+    );
+    expect(cartouche('export', 'abstract.uml.yaml', '--to', 'svg', '--out', 'a.svg').status).toBe(
+      0,
+    );
+    expect(cartouche('export', 'abstract.uml.yaml', '--to', 'png', '--out', 'a.png').status).toBe(
+      0,
+    );
+
+    await initWasm(
+      readFileSync(createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm')),
+    );
+    const fonts = ['400Regular', '400Regular_Italic', '600SemiBold', '700Bold', '700Bold_Italic'];
+    const fontBuffers = fonts.map((font) =>
+      readFileSync(
+        join(packageDir, `node_modules/@expo-google-fonts/inter/${font}/Inter_${font}.ttf`),
+      ),
+    );
+    const expected = new Resvg(written('a.svg').toString(), {
+      font: { fontBuffers, defaultFontFamily: 'Inter', sansSerifFamily: 'Inter' },
+      fitTo: { mode: 'zoom', value: 2 },
+    })
+      .render()
+      .asPng();
+
+    expect(written('a.png').equals(expected)).toBe(true);
+  });
+
   const [sample] = samples;
   const file = sample!.file;
 

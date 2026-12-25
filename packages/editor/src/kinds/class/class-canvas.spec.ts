@@ -1090,6 +1090,24 @@ describe('class diagram editor', () => {
       expect(order().methods.map(formatMethod)).toEqual(['-total(): Money']);
     });
 
+    it('shows static and abstract members by their style, with the words in the line', async () => {
+      await doubleClick('.methods li');
+      await type('+static abstract add(line: Line): void');
+      await doubleClick('.attributes li');
+      await type('-static total: Money');
+
+      expect(node('Order').querySelector('.methods li.static.abstract')).not.toBeNull();
+      expect(node('Order').querySelector('.attributes li.static')).not.toBeNull();
+      expect(texts(node('Order'), '.methods .visibility + span')).toEqual([
+        'add(line: Line): void',
+      ]);
+      await doubleClick('.methods li');
+      expect(field().value).toBe('+static abstract add(line: Line): void');
+      await type('+add(line: Line): void');
+      expect(node('Order').querySelector('.methods li.static')).toBeNull();
+      expect(node('Order').querySelector('.methods li.abstract')).toBeNull();
+    });
+
     it('keeps the line breaks of a note, and breaks a line with Shift+Enter', async () => {
       document_.store.apply((diagram) =>
         changeClass(diagram as ClassDiagram, 'order', { notes: ['one\ntwo'] }),

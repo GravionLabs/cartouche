@@ -8,7 +8,15 @@ export type MemberLine =
   /** Why the line cannot be read. */
   | { readonly error: string };
 
-/** A member from its line; without a visibility it is public. */
+/**
+ * `static` or `abstract` before the name. Followed by `:`, `(` or nothing, the word is the name.
+ */
+const MODIFIER = /^(static|abstract)\s+(?=[^\s:(])/;
+
+/**
+ * A member from its line; without a visibility it is public. `static` and `abstract` stand after the
+ * visibility, in any order.
+ */
 export function parseMemberLine(line: string): MemberLine {
   let rest = line.trim();
   let visibility: Visibility = '+';
@@ -16,6 +24,13 @@ export function parseMemberLine(line: string): MemberLine {
   if (first) {
     visibility = first;
     rest = rest.slice(1).trim();
+  }
+  const words: { static?: true; abstract?: true } = {};
+  for (let found = MODIFIER.exec(rest); found; found = MODIFIER.exec(rest)) {
+    const word = found[1] as 'static' | 'abstract';
+    if (words[word]) break;
+    words[word] = true;
+    rest = rest.slice(found[0].length);
   }
   const colon = rest.indexOf(':');
   const open = rest.indexOf('(');
@@ -33,22 +48,26 @@ export function parseMemberLine(line: string): MemberLine {
     const returns = after.slice(1).trim();
     if (after && !returns) return { error: 'The return type after ":" is missing.' };
     const params = rest.slice(open + 1, close).trim();
-    return { method: { visibility, name, params, returns } };
+    return { method: { visibility, ...words, name, params, returns } };
   }
   const name = (colon < 0 ? rest : rest.slice(0, colon)).trim();
   const problem = nameProblem(name);
   if (problem) return { error: problem };
   const type = colon < 0 ? '' : rest.slice(colon + 1).trim();
   if (colon >= 0 && !type) return { error: 'The type after ":" is missing.' };
-  return { attribute: { visibility, name, type } };
+  if (words.abstract) return { error: 'An attribute cannot be abstract, only a method can.' };
+  return { attribute: { visibility, ...words, name, type } };
 }
 
-export function formatAttribute({ visibility, name, type }: Attribute): string {
-  return `${visibility}${name}${type ? `: ${type}` : ''}`;
+export function formatAttribute(attribute: Attribute): string {
+  const { visibility, name, type } = attribute;
+  return `${visibility}${attribute.static ? 'static ' : ''}${name}${type ? `: ${type}` : ''}`;
 }
 
-export function formatMethod({ visibility, name, params, returns }: Method): string {
-  return `${visibility}${name}(${params})${returns ? `: ${returns}` : ''}`;
+export function formatMethod(method: Method): string {
+  const { visibility, name, params, returns } = method;
+  const words = `${method.static ? 'static ' : ''}${method.abstract ? 'abstract ' : ''}`;
+  return `${visibility}${words}${name}(${params})${returns ? `: ${returns}` : ''}`;
 }
 
 /** Where the `(` at `open` is closed. */

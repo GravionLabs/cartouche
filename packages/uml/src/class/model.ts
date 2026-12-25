@@ -70,6 +70,8 @@ export interface Class {
 
 export interface Attribute {
   readonly visibility: Visibility;
+  /** Belongs to the class, not to its objects. Absent rather than `false`. */
+  readonly static?: boolean;
   readonly name: string;
   /** Empty when not said. */
   readonly type: string;
@@ -77,6 +79,10 @@ export interface Attribute {
 
 export interface Method {
   readonly visibility: Visibility;
+  /** Belongs to the class, not to its objects. Absent rather than `false`. */
+  readonly static?: boolean;
+  /** Has no implementation here. Absent rather than `false`. */
+  readonly abstract?: boolean;
   readonly name: string;
   /** As written between the parentheses, e.g. `id: string, count: number`; empty for none. */
   readonly params: string;

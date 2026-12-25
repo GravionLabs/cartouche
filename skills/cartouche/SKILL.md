@@ -121,6 +121,8 @@ Lists: `packages` (`id`, `name`), `classes` and `relations`, all optional.
 - An enumeration has the stereotype `enumeration` and lists its `values` (texts, no visibility): `values: [OPEN, PAID]`.
 - An attribute has `visibility` (`+`, `-`, `#`, `~`; required), `name` and `type`. A method has `visibility`, `name`,
   `params` (one text, what stands between the parentheses) and `returns`.
+- Both may have `static: true` (drawn underlined), a method also `abstract: true` (drawn in italics). They stand after
+  `visibility`, `static` first. An attribute has no `abstract`.
 - A relation has `id`, `kind`, `from`, `to`, and may have `navigable`, `label` and `multiplicity` (`from`, `to`). Kinds:
   `association`, `dependency`, `inheritance`, `aggregation`, `composition`, `realization`.
 - Direction: `from` of an `inheritance` is the subclass, of a `realization` the implementing class, and of an
@@ -145,6 +147,10 @@ classes:
         name: total
         type: Money
     methods:
+      - visibility: +
+        static: true
+        name: create
+        returns: Order
       - visibility: +
         name: addLine
         params: "productId: string, quantity: number"

@@ -15,7 +15,13 @@ for (const file of readdirSync(new URL('../../docs/specs/', import.meta.url))) {
 // The fonts of the PNG export, with their license (OFL-1.1).
 const inter = 'node_modules/@expo-google-fonts/inter';
 mkdirSync(new URL('dist/fonts/', import.meta.url), { recursive: true });
-for (const font of ['400Regular', '600SemiBold', '700Bold', '700Bold_Italic']) {
+for (const font of [
+  '400Regular',
+  '400Regular_Italic',
+  '600SemiBold',
+  '700Bold',
+  '700Bold_Italic',
+]) {
   copy(`${inter}/${font}/Inter_${font}.ttf`, `dist/fonts/Inter_${font}.ttf`);
 }
 copy(`${inter}/LICENSE_FONT`, 'dist/fonts/LICENSE');

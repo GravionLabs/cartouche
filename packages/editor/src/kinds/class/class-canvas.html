@@ -118,6 +118,7 @@
               <li><ng-container *ngTemplateOutlet="lineEditor" /></li>
             } @else {
               <li
+                [class.static]="attribute.static"
                 (dblclick)="
                   editAt($event, {
                     classId: node.id,
@@ -146,6 +147,8 @@
               <li><ng-container *ngTemplateOutlet="lineEditor" /></li>
             } @else {
               <li
+                [class.static]="method.static"
+                [class.abstract]="method.abstract"
                 (dblclick)="
                   editAt($event, {
                     classId: node.id,

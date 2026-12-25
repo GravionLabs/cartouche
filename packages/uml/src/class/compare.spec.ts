@@ -252,3 +252,16 @@ relations:
     expect(svg).toContain('id="changed-uml-arrow-start"');
   });
 });
+
+describe('static and abstract members in the comparison picture', () => {
+  const member = (marks: string) =>
+    diagram(
+      `classes:\n  - { id: a, name: A, methods: [{ visibility: "+", name: run${marks} }] }\n`,
+    );
+
+  it('marks a member whose mark changed', () => {
+    const svg = renderClassDiagramDiffSvg(member(''), member(', abstract: true'));
+    expect(marksOf(groupOf(svg, 'A'))).toEqual(['mark-changed']);
+    expect(textOf(svg, '+ run()')!.getAttribute('font-style')).toBe('italic');
+  });
+});

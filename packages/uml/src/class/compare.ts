@@ -5,7 +5,13 @@
 import type { Rect, SvgOptions } from '@gravionlabs/cartouche-format';
 import { BADGE, changeSummary, type Mark } from '../comparison';
 import { fieldChanges, merge, pair } from '../diff';
-import { attributeSignature, diffClassDiagrams, matchMembers, methodSignature } from './diff';
+import {
+  attributeSignature,
+  diffClassDiagrams,
+  matchMembers,
+  memberFields,
+  methodSignature,
+} from './diff';
 import { layoutClassDiagram, PACKAGE_HEAD } from './layout';
 import type { Attribute, Class, ClassDiagram, Method, Package, Relation } from './model';
 import { classSize } from './size';
@@ -148,7 +154,8 @@ function members<T extends Attribute | Method>(
   const { removed, added, kept } = matchMembers(old, now, signature);
   for (const member of added) marks.set(member, 'added');
   for (const [before, after] of kept) {
-    if (fieldChanges({ ...before }, { ...after }).length > 0) marks.set(after, 'changed');
+    if (fieldChanges(memberFields(before), memberFields(after)).length > 0)
+      marks.set(after, 'changed');
   }
   const is = new Map(kept);
   return merge(

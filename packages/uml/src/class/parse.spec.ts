@@ -5,7 +5,11 @@ import {
   createKindRegistry,
   openDocument,
 } from '@gravionlabs/cartouche-format';
-import { classDiagramKind, parseClassDiagram } from '@gravionlabs/cartouche-uml';
+import {
+  classDiagramKind,
+  parseClassDiagram,
+  serializeClassDiagram,
+} from '@gravionlabs/cartouche-uml';
 import sample from '../../../../docs/examples/order-domain.uml.yaml?raw';
 
 const HEAD = 'kind: class-diagram\nversion: 1\nname: A\n';
@@ -209,5 +213,47 @@ describe('navigable', () => {
 
   it.each(['none', 'true', '""', '[to]', 'null'])('refuses %s with its path', (value) => {
     expect(refusal(relation(value)).message).toContain('relations[0].navigable');
+  });
+});
+
+describe('static and abstract members', () => {
+  const file = (member: string) =>
+    `kind: class-diagram\nversion: 1\nname: A\nclasses:\n  - id: a\n    name: A\n    ${member}\n`;
+  const attribute = (fields: string) => file(`attributes: [{ visibility: +, name: n, ${fields} }]`);
+  const method = (fields: string) => file(`methods: [{ visibility: +, name: n, ${fields} }]`);
+
+  it('reads the marks and leaves `false` out', () => {
+    const marked = parseClassDiagram(method('static: true, abstract: true')).classes[0]!;
+    expect(marked.methods[0]).toMatchObject({ static: true, abstract: true });
+    const plain = parseClassDiagram(method('static: false, abstract: false')).classes[0]!;
+    expect(plain.methods[0]).toEqual({ visibility: '+', name: 'n', params: '', returns: '' });
+    expect(parseClassDiagram(attribute('static: true')).classes[0]!.attributes[0]).toEqual({
+      visibility: '+',
+      static: true,
+      name: 'n',
+      type: '',
+    });
+    expect(
+      parseClassDiagram(attribute('static: false')).classes[0]!.attributes[0],
+    ).not.toHaveProperty('static');
+  });
+
+  it('writes them after the visibility, static first', () => {
+    const text = serializeClassDiagram(parseClassDiagram(method('abstract: true, static: true')));
+    expect(text).toContain(
+      '      - visibility: +\n        static: true\n        abstract: true\n        name: n\n',
+    );
+    expect(
+      serializeClassDiagram(parseClassDiagram(method('static: false, abstract: false'))),
+    ).not.toMatch(/static|abstract/);
+  });
+
+  it.each([
+    [attribute('static: yes please'), 'classes[0].attributes[0].static'],
+    [attribute('abstract: true'), 'classes[0].attributes[0].abstract'],
+    [method('static: 1'), 'classes[0].methods[0].static'],
+    [method('abstract: null'), 'classes[0].methods[0].abstract'],
+  ])('refuses %j with its path', (text, path) => {
+    expect(() => parseClassDiagram(text)).toThrow(path);
   });
 });
