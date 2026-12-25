@@ -7,6 +7,8 @@ mod menu;
 mod read;
 mod recent;
 mod requested;
+#[cfg(test)]
+mod test_folder;
 mod window;
 mod write;
 
