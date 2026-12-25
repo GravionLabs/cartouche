@@ -154,10 +154,11 @@ const classFields = (c: Class) => ({
   color: c.color,
 });
 
-const relationFields = ({ kind, from, to, label, multiplicity }: Relation) => ({
+const relationFields = ({ kind, from, to, navigable, label, multiplicity }: Relation) => ({
   kind,
   from,
   to,
+  navigable,
   label,
   'multiplicity.from': multiplicity?.from,
   'multiplicity.to': multiplicity?.to,

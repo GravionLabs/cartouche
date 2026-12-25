@@ -9,6 +9,7 @@ export {
   CLASS_MARKERS,
   CLASS_RELATION_STYLES,
   classMarkerDefs,
+  classRelationStyle,
   type ClassMarker,
   type ClassMarkerName,
   type RelationStyle,
@@ -23,6 +24,7 @@ export { renderClassDiagramSvg } from './class/svg';
 export {
   CLASS_DIAGRAM_KIND,
   CLASS_DIAGRAM_VERSION,
+  NAVIGABILITIES,
   RELATION_KINDS,
   VISIBILITIES,
   type Attribute,
@@ -30,6 +32,7 @@ export {
   type ClassDiagram,
   type Method,
   type Multiplicity,
+  type Navigability,
   type Package,
   type Relation,
   type RelationKind,

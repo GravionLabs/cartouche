@@ -236,3 +236,19 @@ ${names.map((name) => `      - { visibility: "-", name: ${name}, type: string }`
     );
   });
 });
+
+describe('navigable', () => {
+  const at = (navigable: string) =>
+    diagram(`classes:
+  - { id: a, name: A }
+  - { id: b, name: B }
+relations:
+  - { id: r, kind: association, from: a, to: b${navigable} }
+`);
+
+  it('marks the relation, with a head of the color of the mark', () => {
+    const svg = renderClassDiagramDiffSvg(at(''), at(', navigable: from'));
+    expect(svg).toContain('marker-start="url(#changed-uml-arrow-start)"');
+    expect(svg).toContain('id="changed-uml-arrow-start"');
+  });
+});

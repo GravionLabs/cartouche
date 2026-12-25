@@ -184,3 +184,16 @@ describe('the registered kind', () => {
     expect(classDiagramKind.elementAt(model, ['classes', 99])).toBeUndefined();
   });
 });
+
+describe('navigable', () => {
+  const relation = (value: string) =>
+    `${HEAD}relations:\n  - { id: r, kind: association, from: a, to: b, navigable: ${value} }\n`;
+
+  it.each(['to', 'from', 'both'])('reads %s', (value) => {
+    expect(parseClassDiagram(relation(value)).relations[0]?.navigable).toBe(value);
+  });
+
+  it.each(['none', 'true', '""', '[to]', 'null'])('refuses %s with its path', (value) => {
+    expect(refusal(relation(value)).message).toContain('relations[0].navigable');
+  });
+});

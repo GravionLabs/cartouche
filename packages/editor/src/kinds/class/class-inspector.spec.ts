@@ -287,6 +287,31 @@ describe('class inspector', () => {
     });
   });
 
+  it('says what is navigable and forgets it with another kind, in one undo step', async () => {
+    await select('has');
+    expect(fields('navigable')).toHaveLength(0);
+    await change('kind', 'association');
+    expect(
+      [...field('navigable').querySelectorAll('option')].map((o) => o.textContent!.trim()),
+    ).toEqual(['Not specified', 'To Line', 'To Order', 'Both ways']);
+
+    for (const value of ['to', 'from', 'both']) {
+      await change('navigable', value);
+      expect(model().relations[0]!.navigable).toBe(value);
+    }
+    await change('navigable', '');
+    expect(model().relations[0]).not.toHaveProperty('navigable');
+
+    await change('navigable', 'to');
+    await change('kind', 'composition');
+    expect(model().relations[0]).not.toHaveProperty('navigable');
+    expect(fields('navigable')).toHaveLength(0);
+
+    document_.store.undo();
+    await settle();
+    expect(model().relations[0]).toMatchObject({ kind: 'association', navigable: 'to' });
+  });
+
   it('edits a package', async () => {
     await select('domain');
     expect(head()).toEqual(['Package', 'Domain']);

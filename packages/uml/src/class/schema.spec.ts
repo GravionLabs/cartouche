@@ -1,7 +1,12 @@
 import { Ajv2020 } from 'ajv/dist/2020';
 import { describe, expect, it } from 'vitest';
 import { DIRECTIONS, NODE_COLORS, SPACINGS, readYaml } from '@gravionlabs/cartouche-format';
-import { RELATION_KINDS, VISIBILITIES, parseClassDiagram } from '@gravionlabs/cartouche-uml';
+import {
+  NAVIGABILITIES,
+  RELATION_KINDS,
+  VISIBILITIES,
+  parseClassDiagram,
+} from '@gravionlabs/cartouche-uml';
 import sample from '../../../../docs/examples/order-domain.uml.yaml?raw';
 import schema from '../../../../docs/specs/class-diagram.schema.json';
 import { FIELDS } from './fields';
@@ -52,6 +57,7 @@ describe('the JSON Schema of class diagrams', () => {
     expect(properties.spacing.enum).toEqual(SPACINGS);
     expect($defs.visibility.enum).toEqual(VISIBILITIES);
     expect($defs.relation.properties.kind.enum).toEqual(RELATION_KINDS);
+    expect($defs.relation.properties.navigable.enum).toEqual(NAVIGABILITIES);
     expect($defs.class.properties.color.anyOf[0]!.enum).toEqual(NODE_COLORS);
   });
 
@@ -67,6 +73,7 @@ describe('the JSON Schema of class diagrams', () => {
     ['members without type', withClass({ attributes: [{ visibility: '+', name: 'a' }] })],
     ['fractional positions', withClass({ position: { x: -1.5, y: 2 } })],
     ['an empty multiplicity', withRelation({ multiplicity: {} })],
+    ['a navigable association', withRelation({ navigable: 'both' })],
     ['a package', withPackage({ layer: 'domain', size: { width: 0, height: 1 } })],
   ])('and the reader both accept %s', (_what, document) => {
     expect(validate(document)).toBe(true);
@@ -89,6 +96,7 @@ describe('the JSON Schema of class diagrams', () => {
     ['a member without visibility', withClass({ methods: [{ name: 'm' }] })],
     ['a relation without target', withRelation({ to: undefined })],
     ['an unknown kind of relation', withRelation({ kind: 'uses' })],
+    ['an unknown navigability', withRelation({ navigable: 'none' })],
     ['a number as multiplicity', withRelation({ multiplicity: { from: 1 } })],
     ['a negative size', withPackage({ size: { width: -1, height: 1 } })],
   ])('and the reader both refuse %s', (_what, document) => {

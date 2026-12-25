@@ -17,6 +17,7 @@ import {
   formatAttribute,
   formatMethod,
   type Method,
+  NAVIGABILITIES,
   type Package,
   parseMemberLine,
   type Relation,
@@ -173,7 +174,12 @@ export class ClassInspector {
 
   protected setKind(id: string, value: string): void {
     const kind = RELATION_KINDS.find((known) => known === value);
-    if (kind) this.setRelation(id, { kind });
+    // What is navigable is said of an association; another kind starts without it.
+    if (kind) this.setRelation(id, { kind, navigable: undefined });
+  }
+
+  protected setNavigable(id: string, value: string): void {
+    this.setRelation(id, { navigable: NAVIGABILITIES.find((known) => known === value) });
   }
 
   protected setMultiplicity(relation: Relation, end: 'from' | 'to', value: string): void {

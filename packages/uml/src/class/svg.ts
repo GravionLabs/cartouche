@@ -32,7 +32,7 @@ import {
 } from '../comparison';
 import { describeClassDiagram } from './describe';
 import { layoutClassDiagram } from './layout';
-import { classMarkerDefs, CLASS_RELATION_STYLES } from './markers';
+import { classMarkerDefs, classRelationStyle } from './markers';
 import type { Class, ClassDiagram, Package, Relation } from './model';
 import {
   type ClassRelationDrawing,
@@ -105,10 +105,14 @@ export function drawClassDiagram(
     view,
     theme,
     [
-      classMarkerDefs(prefix, { line: theme.muted, hollow: theme.card }),
+      classMarkerDefs(prefix, { line: theme.muted, hollow: theme.card }, diagram.relations),
       ...(paint
         ? MARKS.map((mark) =>
-            classMarkerDefs(`${prefix}${mark}-`, { line: paint.colors[mark], hollow: theme.card }),
+            classMarkerDefs(
+              `${prefix}${mark}-`,
+              { line: paint.colors[mark], hollow: theme.card },
+              diagram.relations,
+            ),
           )
         : []),
     ].join('\n'),
@@ -232,7 +236,7 @@ function relationLine(
   prefix: string,
   paint?: Paint,
 ): Drawn {
-  const { start, end, dashed } = CLASS_RELATION_STYLES[relation.kind];
+  const { start, end, dashed } = classRelationStyle(relation);
   const mark = paint?.marks.get(relation);
   const xs = points.map(({ x }) => x);
   const ys = points.map(({ y }) => y);

@@ -3,6 +3,7 @@ import {
   CLASS_DIAGRAM_KIND,
   CLASS_DIAGRAM_VERSION,
   type ClassDiagram,
+  NAVIGABILITIES,
   RELATION_KINDS,
   VISIBILITIES,
   classDiagramKind,
@@ -77,6 +78,7 @@ const relation = (classes: readonly string[]) =>
       kind: fc.constantFrom(...RELATION_KINDS),
       from: reference(classes),
       to: reference(classes),
+      navigable: fc.constantFrom(...NAVIGABILITIES),
       label: nonEmpty,
       multiplicity: record({ from: nonEmpty, to: nonEmpty }, []).filter(
         (ends) => Object.keys(ends).length > 0,

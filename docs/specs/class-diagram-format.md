@@ -114,8 +114,28 @@ classes:
 | `kind` | yes | `association`, `dependency`, `inheritance`, `aggregation`, `composition`, `realization` |
 | `from` | yes | the `id` of a class |
 | `to` | yes | the `id` of a class |
+| `navigable` | no | `to`, `from` or `both`: the ends of an `association` that are navigable |
 | `label` | no | text |
 | `multiplicity` | no | `from` and `to`, texts such as `"1"` or `0..*`; a number has to be quoted |
+
+`navigable` says which class knows the other; an open arrowhead stands at each navigable end. `to` is the class at `to`, so `from` knows it, `from` the class at `from`, and `both` both. Without the field nothing is said about the direction, and the line has no arrowhead. Another kind of relation keeps the field but does not show it.
+
+```yaml
+kind: class-diagram
+version: 1
+name: Orders
+classes:
+  - id: order
+    name: Order
+  - id: customer
+    name: Customer
+relations:
+  - id: order-customer
+    kind: association
+    from: order
+    to: customer
+    navigable: to
+```
 
 `from` of an inheritance is the subclass and of a realization the implementing class; `from` of an aggregation or composition is the whole.
 
@@ -141,6 +161,7 @@ A diagram that can be read may still have mistakes. They are findings: they name
 | a package has no classes | info | `empty-package` | `packages[i]` |
 | a value appears twice in a class | warning | `duplicate-value` | `classes[i].values[j]` of each but the first |
 | a class has values and its stereotype is not `enumeration` or `enum` | warning | `values-without-enumeration` | `classes[i].values` |
+| a relation that is no association has `navigable` | warning | `navigable-without-association` | `relations[i].navigable` |
 
 Classes without a `package` are not compared by name. Classes that are all tied into one another by inheritance give one finding, at the first of their relations.
 

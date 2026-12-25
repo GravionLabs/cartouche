@@ -139,3 +139,22 @@ describe('diffClassDiagrams', () => {
     });
   });
 });
+
+describe('navigable', () => {
+  const navigable: ClassDiagram = {
+    ...base,
+    relations: [{ ...base.relations[0]!, navigable: 'to' }],
+  };
+
+  it('is a changed field of the relation', () => {
+    expect(diffClassDiagrams(base, navigable).changes).toEqual([
+      {
+        change: 'changed',
+        element: 'relation',
+        name: 'Customer → Order',
+        id: 'places',
+        fields: [{ field: 'navigable', old: null, new: 'to' }],
+      },
+    ]);
+  });
+});

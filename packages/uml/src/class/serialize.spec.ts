@@ -96,3 +96,12 @@ describe('serializeClassDiagram', () => {
     expect(serializeClassDiagram(parseClassDiagram(written))).toBe(written);
   });
 });
+
+describe('navigable', () => {
+  it.each(['to', 'from', 'both'])('writes %s after `to` and reads it back', (navigable) => {
+    const text =
+      'kind: class-diagram\nversion: 1\nname: A\nrelations:\n  - id: r\n    kind: association\n' +
+      `    from: a\n    to: b\n    navigable: ${navigable}\n    label: x\n`;
+    expect(serializeClassDiagram(parseClassDiagram(text))).toBe(text);
+  });
+});

@@ -45,14 +45,26 @@ export function renderClassDiagramMarkdown(
     ),
   );
 
+  const withNavigable = diagram.relations.some((r) => r.navigable);
+  const navigableCells = (cell: string) => (withNavigable ? [cell] : []);
+
   blocks.push('## Relations');
   blocks.push(
     table(
-      ['From', 'Relation', 'To', 'Label', 'From multiplicity', 'To multiplicity'],
+      [
+        'From',
+        'Relation',
+        'To',
+        ...navigableCells('Navigable'),
+        'Label',
+        'From multiplicity',
+        'To multiplicity',
+      ],
       diagram.relations.map((r) => [
         named(classNames, r.from),
         r.kind,
         named(classNames, r.to),
+        ...navigableCells(r.navigable ?? ''),
         escape(r.label ?? ''),
         escape(r.multiplicity?.from ?? ''),
         escape(r.multiplicity?.to ?? ''),
