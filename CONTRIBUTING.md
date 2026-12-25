@@ -13,6 +13,8 @@ pnpm install
 pnpm start      # the web app at http://localhost:4200
 ```
 
+The Rust code of the [desktop app](docs/desktop.md) needs [rustup](https://rustup.rs): it installs the version pinned in [`rust-toolchain.toml`](rust-toolchain.toml), with rustfmt and clippy. Without Rust the gate skips its Rust checks on a developer machine.
+
 The other commands, also for a single package, are listed in [AGENTS.md](AGENTS.md#commands).
 
 ### In a dev container

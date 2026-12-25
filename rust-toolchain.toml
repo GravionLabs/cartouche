@@ -1,0 +1,4 @@
+# The Rust of this repository, for local builds and CI alike: rustup installs it on the first cargo or rustc command.
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
