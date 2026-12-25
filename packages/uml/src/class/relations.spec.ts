@@ -101,3 +101,42 @@ relations:
     },
   );
 });
+
+describe('texts of navigable relations between classes close to each other', () => {
+  it.each(['{ x: 0, y: 60 }', '{ x: 40, y: 90 }', '{ x: 220, y: 0 }'])(
+    'cover no arrowhead, b at %s',
+    (position) => {
+      const relation = 'kind: association, from: a, to: b, navigable: both, label: uses it';
+      const model = parseClassDiagram(`kind: class-diagram
+version: 1
+name: Close
+classes:
+  - { id: a, name: A, position: { x: 0, y: 0 } }
+  - { id: b, name: B, position: ${position} }
+relations:
+  - { id: r, ${relation} }
+  - { id: s, ${relation} }
+`);
+      const { relations, texts } = drawClassRelations(model, layoutClassDiagram(model));
+      const { width, height } = CLASS_MARKERS.arrow;
+      for (const { points } of relations) {
+        for (const [tip, next] of [
+          [points[0]!, points[1]!],
+          [points.at(-1)!, points.at(-2)!],
+        ]) {
+          const [dx, dy] = [Math.sign(next!.x - tip!.x), Math.sign(next!.y - tip!.y)];
+          const x = Math.min(tip!.x, tip!.x + dx * width) - (dx ? 0 : height / 2);
+          const y = Math.min(tip!.y, tip!.y + dy * width) - (dy ? 0 : height / 2);
+          for (const { box } of texts) {
+            const apart =
+              box.x + box.width <= x ||
+              x + width <= box.x ||
+              box.y + box.height <= y ||
+              y + height <= box.y;
+            expect(apart).toBe(true);
+          }
+        }
+      }
+    },
+  );
+});
