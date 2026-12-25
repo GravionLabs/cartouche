@@ -59,12 +59,9 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn gives_a_file_and_a_link_to_it_one_number() {
-        let folder = std::env::temp_dir().join(format!("cartouche-grants-{}", std::process::id()));
-        std::fs::create_dir_all(&folder).unwrap();
-        let file = folder.join("a");
-        let link = folder.join("b");
-        std::fs::write(&file, "x").unwrap();
-        let _ = std::fs::remove_file(&link);
+        let folder = crate::test_folder::Folder::new("grants");
+        let file = folder.file("a", "x");
+        let link = folder.0.join("b");
         std::os::unix::fs::symlink(&file, &link).unwrap();
         let mut grants = Grants::default();
 

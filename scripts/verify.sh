@@ -18,14 +18,30 @@ step "typecheck"
 pnpm run typecheck
 step "build"
 pnpm run build
-step "test"
-pnpm run test
-step "browser tests"
-# Also the tests of the extension in a real VS Code: on Linux under xvfb-run, elsewhere skipped with a message.
 # A runner of CI has no browser of Playwright yet; a developer machine is told to install it.
 if [ -n "${CI:-}" ]; then
   pnpm --filter @gravionlabs/cartouche-web exec playwright install --only-shell chromium
 fi
+# From here on the tests run, with a temp directory of their own that has to be empty afterwards, also when one of them
+# fails. It is directly in /tmp, as the path of a Unix socket below it is limited to about 100 bytes.
+tmp=$(mktemp -d /tmp/cv.XXXXXX)
+finish() {
+  status=$?
+  left=$(ls -A "$tmp")
+  if [ -n "$left" ]; then
+    printf '\nerror: the tests left this in their temp directory:\n%s\n' "$left" >&2
+    if [ "$status" -eq 0 ]; then status=1; fi
+  fi
+  rm -rf "$tmp"
+  if [ "$status" -eq 0 ]; then printf '\nverify: all checks passed\n'; fi
+  exit "$status"
+}
+trap finish EXIT
+export TMPDIR="$tmp"
+step "test"
+pnpm run test
+step "browser tests"
+# Also the tests of the extension in a real VS Code: on Linux under xvfb-run, elsewhere skipped with a message.
 pnpm -r --workspace-concurrency=1 --if-present run e2e
 step "Rust of the desktop app"
 # The crate for files has its own tests and needs no system libraries; of the app around it only the format is checked,
@@ -44,4 +60,3 @@ fi
 # Last: the benchmarks measure time, so everything that can fail for another reason has run before.
 step "performance budgets"
 pnpm run perf
-printf '\nverify: all checks passed\n'

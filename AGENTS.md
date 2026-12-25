@@ -31,7 +31,7 @@ Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
 
 | Command | Does |
 | :-- | :-- |
-| `scripts/verify.sh` | the gate, the same as in CI: install, format, lint, typecheck, build, test, browser tests, Rust, performance budgets |
+| `scripts/verify.sh` | the gate, the same as in CI: install, format, lint, typecheck, build, test, browser tests, Rust, performance budgets; fails when a test leaves something in the temp directory it gives them |
 | `pnpm install` | installs the workspace |
 | `pnpm start` | serves the web app at `http://localhost:4200`; `/dev/cards?count=500` draws cards to measure the canvas |
 | `pnpm --filter @gravionlabs/cartouche-desktop start`, `build` | runs the [desktop app](docs/desktop.md), builds it without an installer; needs Rust and the system libraries, so `pnpm build` leaves it out |
