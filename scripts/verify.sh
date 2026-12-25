@@ -24,15 +24,20 @@ if [ -n "${CI:-}" ]; then
 fi
 # From here on the tests run, with a temp directory of their own that has to be empty afterwards, also when one of them
 # fails. It is directly in /tmp, as the path of a Unix socket below it is limited to about 100 bytes.
+# The cache of the code Playwright compiles is meant to stay, so it stays where it is without this.
+export PWTEST_CACHE_DIR="${PWTEST_CACHE_DIR:-${TMPDIR:-/tmp}/playwright-transform-cache-$(id -u)}"
 tmp=$(mktemp -d /tmp/cv.XXXXXX)
+passed=
 finish() {
   status=$?
   left=$(ls -A "$tmp")
   if [ -n "$left" ]; then
     printf '\nerror: the tests left this in their temp directory:\n%s\n' "$left" >&2
-    if [ "$status" -eq 0 ]; then status=1; fi
+    passed=
   fi
   rm -rf "$tmp"
+  # An interrupted gate can end here with the status of the last command that finished.
+  if [ -z "$passed" ] && [ "$status" -eq 0 ]; then status=1; fi
   if [ "$status" -eq 0 ]; then printf '\nverify: all checks passed\n'; fi
   exit "$status"
 }
@@ -60,3 +65,4 @@ fi
 # Last: the benchmarks measure time, so everything that can fail for another reason has run before.
 step "performance budgets"
 pnpm run perf
+passed=1
