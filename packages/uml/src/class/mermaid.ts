@@ -2,7 +2,16 @@ import { alternativeText } from '@gravionlabs/cartouche-drawing';
 import { accessibility, escape, text } from '@gravionlabs/cartouche-drawing/mermaid';
 import type { Direction } from '@gravionlabs/cartouche-format';
 import { describeClassDiagram } from './describe';
-import type { Class, ClassDiagram, Package, Relation, RelationKind } from './model';
+import type {
+  Attribute,
+  Class,
+  ClassDiagram,
+  Method,
+  Navigability,
+  Package,
+  Relation,
+  RelationKind,
+} from './model';
 
 /** The arrow of each kind, written between `from` and `to`. */
 const ARROWS: Record<RelationKind, string> = {
@@ -13,6 +22,9 @@ const ARROWS: Record<RelationKind, string> = {
   composition: '*--',
   realization: '..|>',
 };
+
+/** The arrow of an association that says which ends are navigable. */
+const NAVIGABLE_ARROWS: Record<Navigability, string> = { to: '-->', from: '<--', both: '<-->' };
 
 const DIRECTIONS: Record<Direction, string> = {
   'top-bottom': 'TB',
@@ -38,6 +50,9 @@ const DIRECTIONS: Record<Direction, string> = {
  * - the layer and description of a package, and a package without classes
  * - `abstract` as a style of the name; it is written as the annotation `abstract`, after the
  *   stereotype, and Mermaid may draw both as one annotation
+ * - both `static` and `abstract` on one method: Mermaid takes one mark per member, so it gets `$`,
+ *   the mark of `static`, only
+ * - `navigable` on another kind than `association`
  * - a relation whose `from` or `to` names no class, which would otherwise invent one
  * - line breaks within a name or text, which become spaces
  *
@@ -87,26 +102,41 @@ function classLines(c: Class, alias: string, indent: string): string[] {
   const body = [
     ...(annotations.length > 0 ? [`<<${annotations.join(', ')}>>`] : []),
     ...(c.values ?? []).map(valueLine),
-    ...c.attributes.map(
-      ({ visibility, name, type }) =>
-        // Without a type, a space in a name would be read as `Type name`.
-        `${visibility}${type ? `${attributeName(name)} : ${member(type)}` : attributeName(name).replace(/ /g, '#32;')}`,
-    ),
-    ...c.methods.map(
-      ({ visibility, name, params, returns }) =>
-        `${visibility}${member(name)}(${member(params)})${returns && ` ${member(returns)}`}`,
-    ),
+    ...c.attributes.map(attributeLine),
+    ...c.methods.map(methodLine),
   ];
   const head = `${indent}class ${alias}["${text(c.name)}"]`;
   if (body.length === 0) return [head];
   return [`${head} {`, ...body.map((line) => `${indent}  ${line}`), `${indent}}`];
 }
 
-function relationLine({ kind, label, multiplicity }: Relation, from: string, to: string): string {
+/** `$` marks a static member. */
+function attributeLine(attribute: Attribute): string {
+  const { visibility, name, type } = attribute;
+  // Without a type, a space in a name would be read as `Type name`.
+  const body = type
+    ? `${attributeName(name)} : ${member(type)}`
+    : attributeName(name).replace(/ /g, '#32;');
+  return `${visibility}${body}${attribute.static ? '$' : ''}`;
+}
+
+/** `*` marks an abstract method; a method has one mark at most. */
+function methodLine(method: Method): string {
+  const { visibility, name, params, returns } = method;
+  const mark = method.static ? '$' : method.abstract ? '*' : '';
+  return `${visibility}${member(name)}(${member(params)})${returns && ` ${member(returns)}`}${mark}`;
+}
+
+function relationLine(
+  { kind, navigable, label, multiplicity }: Relation,
+  from: string,
+  to: string,
+): string {
+  const arrow = kind === 'association' && navigable ? NAVIGABLE_ARROWS[navigable] : ARROWS[kind];
   // `*` stays in a multiplicity such as `0..*`, where Mermaid shows it as written.
   const end = (value: string | undefined) =>
     value ? `"${escape(value, /[#&<>"'`\\~$%{}()[\];:|]/g)}"` : undefined;
-  const line = [from, end(multiplicity?.from), ARROWS[kind], end(multiplicity?.to), to]
+  const line = [from, end(multiplicity?.from), arrow, end(multiplicity?.to), to]
     .filter(Boolean)
     .join(' ');
   return label ? `${line} : ${text(label)}` : line;

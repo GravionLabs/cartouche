@@ -14,7 +14,7 @@ import {
 } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect, Size } from '@gravionlabs/cartouche-format';
 import type { ClassDiagramLayout } from './layout';
-import { CLASS_MARKERS, CLASS_RELATION_STYLES } from './markers';
+import { CLASS_MARKERS, classRelationStyle } from './markers';
 import type { ClassDiagram, Relation } from './model';
 import { MULTIPLICITY_ALONG } from './room';
 
@@ -80,8 +80,8 @@ export function drawClassRelations(
 }
 
 /** Room for the marker of each end and for the corner before it. */
-function straightEnds({ kind }: Relation): Ends {
-  const { start, end } = CLASS_RELATION_STYLES[kind];
+function straightEnds(relation: Relation): Ends {
+  const { start, end } = classRelationStyle(relation);
   const room = (name: typeof start) => (name ? CLASS_MARKERS[name].width + CORNER : CORNER);
   return { start: room(start), end: room(end) };
 }
@@ -100,6 +100,14 @@ function relationTexts(
   const taken = new RectIndex(cards);
   const placed = new RectIndex();
   const texts: RelationText[] = [];
+
+  // The arrowheads of navigable ends, which no text may cover.
+  for (const { relation, points } of routed) {
+    if (relation.kind !== 'association' || !relation.navigable) continue;
+    const last = points.length - 1;
+    if (relation.navigable !== 'to') taken.add(arrowBox(points[0]!, points[1]!));
+    if (relation.navigable !== 'from') taken.add(arrowBox(points[last]!, points[last - 1]!));
+  }
 
   // First, as they have to stay at their ends.
   for (const { relation, points } of routed) {
@@ -139,6 +147,17 @@ function relationTexts(
     });
   }
   return texts;
+}
+
+/** Where an open arrowhead lies, whose tip is at `end` of a line that goes on to `next`. */
+function arrowBox(end: Point, next: Point): Rect {
+  const { width, height } = CLASS_MARKERS.arrow;
+  if (end.x === next.x) {
+    const y = next.y < end.y ? end.y - width : end.y;
+    return { x: end.x - height / 2, y, width: height, height: width };
+  }
+  const x = next.x < end.x ? end.x - width : end.x;
+  return { x, y: end.y - height / 2, width, height };
 }
 
 /**

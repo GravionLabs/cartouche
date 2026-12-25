@@ -23,17 +23,10 @@ Check that the command is there:
 cartouche --help
 ```
 
-If it is not, ask the user before you install it. It is not in a package registry yet, so it is built from a clone
-(Node 26 and pnpm to build):
+If it is not, ask the user before you install it. It comes from the latest release and needs Node 22.17 or later:
 
 ```sh
-git clone https://github.com/GravionLabs/cartouche.git
-cd cartouche
-pnpm install
-pnpm --filter @gravionlabs/cartouche build
-cd packages/cartouche
-npm pack
-npm install -g ./gravionlabs-cartouche-*.tgz
+npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download/cartouche.tgz
 ```
 
 Inside a clone of the Cartouche repository, `node packages/cartouche/dist/cli.js` works without installing.
@@ -128,10 +121,14 @@ Lists: `packages` (`id`, `name`), `classes` and `relations`, all optional.
 - An enumeration has the stereotype `enumeration` and lists its `values` (texts, no visibility): `values: [OPEN, PAID]`.
 - An attribute has `visibility` (`+`, `-`, `#`, `~`; required), `name` and `type`. A method has `visibility`, `name`,
   `params` (one text, what stands between the parentheses) and `returns`.
-- A relation has `id`, `kind`, `from`, `to`, and may have `label` and `multiplicity` (`from`, `to`). Kinds:
+- Both may have `static: true` (drawn underlined), a method also `abstract: true` (drawn in italics). They stand after
+  `visibility`, `static` first. An attribute has no `abstract`.
+- A relation has `id`, `kind`, `from`, `to`, and may have `navigable`, `label` and `multiplicity` (`from`, `to`). Kinds:
   `association`, `dependency`, `inheritance`, `aggregation`, `composition`, `realization`.
 - Direction: `from` of an `inheritance` is the subclass, of a `realization` the implementing class, and of an
   `aggregation` or `composition` the whole.
+- `navigable` (`to`, `from`, `both`) is for an `association` only and names the ends with an open arrowhead: `to` when
+  `from` knows `to`. Leave it out when the direction is not meant to be said.
 - Leave out `position` and `size`: the layout is computed. Keep the ones a file already has.
 
 ```yaml
@@ -150,6 +147,10 @@ classes:
         name: total
         type: Money
     methods:
+      - visibility: +
+        static: true
+        name: create
+        returns: Order
       - visibility: +
         name: addLine
         params: "productId: string, quantity: number"
@@ -175,6 +176,11 @@ relations:
     multiplicity:
       from: "1"
       to: 1..*
+  - id: repository-order
+    kind: association
+    from: repository
+    to: order
+    navigable: to
   - id: sql-realizes-repository
     kind: realization
     from: sql-repository

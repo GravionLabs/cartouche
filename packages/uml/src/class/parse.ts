@@ -24,6 +24,7 @@ import {
   type ClassDiagram,
   type Method,
   type Multiplicity,
+  NAVIGABILITIES,
   type Package,
   RELATION_KINDS,
   type Relation,
@@ -89,6 +90,7 @@ export function parseClassDiagram(text: string): ClassDiagram {
         kind: member(record['kind'], RELATION_KINDS, [...at, 'kind']),
         from: required(record['from'], [...at, 'from']),
         to: required(record['to'], [...at, 'to']),
+        navigable: oneOf(record['navigable'], NAVIGABILITIES, [...at, 'navigable']),
         label: optional(record['label'], [...at, 'label']),
         multiplicity: multiplicity(record['multiplicity'], [...at, 'multiplicity']),
       });
@@ -98,21 +100,24 @@ export function parseClassDiagram(text: string): ClassDiagram {
 
 function attribute(item: unknown, at: DocumentPath): Attribute {
   const record = element(item, FIELDS.attribute, at);
-  return {
+  return compact<Attribute>({
     visibility: member(record['visibility'], VISIBILITIES, [...at, 'visibility']),
+    static: flag(record['static'], [...at, 'static']),
     name: required(record['name'], [...at, 'name']),
     type: optional(record['type'], [...at, 'type']) ?? '',
-  };
+  });
 }
 
 function method(item: unknown, at: DocumentPath): Method {
   const record = element(item, FIELDS.method, at);
-  return {
+  return compact<Method>({
     visibility: member(record['visibility'], VISIBILITIES, [...at, 'visibility']),
+    static: flag(record['static'], [...at, 'static']),
+    abstract: flag(record['abstract'], [...at, 'abstract']),
     name: required(record['name'], [...at, 'name']),
     params: optional(record['params'], [...at, 'params']) ?? '',
     returns: optional(record['returns'], [...at, 'returns']) ?? '',
-  };
+  });
 }
 
 function multiplicity(value: unknown, at: DocumentPath): Multiplicity | undefined {

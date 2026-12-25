@@ -130,10 +130,17 @@ function members<T extends Attribute | Method>(
     ...removed.map((member) => entry('removed', member)),
     ...added.map((member) => entry('added', member)),
     ...kept.flatMap(([old, now]) =>
-      changed(element, name(now), owner.id, fieldChanges({ ...old }, { ...now })),
+      changed(element, name(now), owner.id, fieldChanges(memberFields(old), memberFields(now))),
     ),
   ];
 }
+
+/** The fields of a member as they are compared: an unset mark is `false`, as for a class. */
+export const memberFields = (member: Attribute | Method) => ({
+  ...member,
+  static: member.static ?? false,
+  ...('params' in member && { abstract: (member as Method).abstract ?? false }),
+});
 
 const diagramFields = ({ name, description, direction, spacing }: ClassDiagram) => ({
   name,
@@ -154,10 +161,11 @@ const classFields = (c: Class) => ({
   color: c.color,
 });
 
-const relationFields = ({ kind, from, to, label, multiplicity }: Relation) => ({
+const relationFields = ({ kind, from, to, navigable, label, multiplicity }: Relation) => ({
   kind,
   from,
   to,
+  navigable,
   label,
   'multiplicity.from': multiplicity?.from,
   'multiplicity.to': multiplicity?.to,

@@ -45,14 +45,26 @@ export function renderClassDiagramMarkdown(
     ),
   );
 
+  const withNavigable = diagram.relations.some((r) => r.navigable);
+  const navigableCells = (cell: string) => (withNavigable ? [cell] : []);
+
   blocks.push('## Relations');
   blocks.push(
     table(
-      ['From', 'Relation', 'To', 'Label', 'From multiplicity', 'To multiplicity'],
+      [
+        'From',
+        'Relation',
+        'To',
+        ...navigableCells('Navigable'),
+        'Label',
+        'From multiplicity',
+        'To multiplicity',
+      ],
       diagram.relations.map((r) => [
         named(classNames, r.from),
         r.kind,
         named(classNames, r.to),
+        ...navigableCells(r.navigable ?? ''),
         escape(r.label ?? ''),
         escape(r.multiplicity?.from ?? ''),
         escape(r.multiplicity?.to ?? ''),
@@ -62,10 +74,18 @@ export function renderClassDiagramMarkdown(
   return `${blocks.join('\n\n')}\n`;
 }
 
-function attribute({ visibility, name, type }: Attribute): string {
-  return `${escape(visibility)} ${escape(name)}${type && `: ${escape(type)}`}`;
+function attribute(value: Attribute): string {
+  const { visibility, name, type } = value;
+  return `${escape(visibility)} ${escape(name)}${type && `: ${escape(type)}`}${marks(value.static)}`;
 }
 
-function method({ visibility, name, params, returns }: Method): string {
-  return `${escape(visibility)} ${escape(name)}(${escape(params)})${returns && `: ${escape(returns)}`}`;
+function method(value: Method): string {
+  const { visibility, name, params, returns } = value;
+  return `${escape(visibility)} ${escape(name)}(${escape(params)})${returns && `: ${escape(returns)}`}${marks(value.static, value.abstract)}`;
+}
+
+/** ` (static)`, ` (abstract)`, both or nothing, as `(abstract)` follows a class. */
+function marks(isStatic?: boolean, isAbstract?: boolean): string {
+  const words = [isStatic && 'static', isAbstract && 'abstract'].filter(Boolean);
+  return words.length > 0 ? ` (${words.join(', ')})` : '';
 }

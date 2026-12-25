@@ -17,6 +17,7 @@ import {
   type ClassDiagram,
   ENUMERATION_STEREOTYPES,
   type Method,
+  type Navigability,
   type RelationKind,
   VISIBILITIES,
   type Visibility,
@@ -45,10 +46,8 @@ const NOTES = {
   callbacks: 'Callbacks are left out.',
   settings: 'Settings of Mermaid are left out.',
   notes: 'Notes that belong to no class are left out.',
-  abstractMembers: 'The abstract marks (*) of members are left out.',
-  staticMembers: 'The static marks ($) of members are left out.',
+  abstractAttributes: 'The abstract marks (*) of attributes are left out.',
   stereotypes: 'Only the first stereotype of a class is kept.',
-  arrowheads: 'Associations are drawn without their arrowhead.',
   twoWay: 'Arrows with two ends keep only one of them.',
   dashed: 'Dashed lines without an arrow are read as dependencies.',
   dotted: 'Dashed diamonds are read as solid aggregations and compositions.',
@@ -109,6 +108,7 @@ interface Link {
   readonly kind: RelationKind;
   readonly from: string;
   readonly to: string;
+  readonly navigable?: Navigability;
   readonly label: string;
   readonly multiplicity: { readonly from: string; readonly to: string };
 }
@@ -415,19 +415,26 @@ class Reader extends MermaidSource {
       if (close === undefined) cursor.fail('The ")" of the parameters is missing', at);
       const name = clean(generics(rest.slice(0, open)));
       if (!name) cursor.fail('The member has no name', at);
-      let after = this.classifiers(rest.slice(close + 1).trim(), 'start');
-      after = this.classifiers(after, 'end');
+      // The marks stand right after `)` or at the end of the line.
+      const first = classifiers(rest.slice(close + 1).trim(), 'start');
+      const last = classifiers(first.text, 'end');
+      let after = last.text;
       if (after.startsWith(':')) after = after.slice(1);
       draft.methods.push({
         visibility,
+        ...((first.static || last.static) && { static: true }),
+        ...((first.abstract || last.abstract) && { abstract: true }),
         name,
         params: clean(generics(rest.slice(open + 1, close))),
         returns: clean(generics(after)),
       });
       return;
     }
-    rest = this.classifiers(rest.trim(), 'end');
-    const bare = !sign && BARE.test(rest);
+    const marked = classifiers(rest.trim(), 'end');
+    if (marked.abstract) this.found.add('abstractAttributes');
+    rest = marked.text;
+    // A value of an enumeration has no mark of a static member.
+    const bare = !sign && !marked.static && BARE.test(rest);
     let name: string;
     let type = '';
     // A default value, `= …`, stays with the type as UML writes it; a `:` in it belongs to it.
@@ -450,24 +457,14 @@ class Reader extends MermaidSource {
     }
     name = clean(generics(name));
     if (!name) cursor.fail('The member has no name', at);
-    const attribute = { visibility, name, type: clean(generics(type)) };
+    const attribute = {
+      visibility,
+      ...(marked.static && { static: true }),
+      name,
+      type: clean(generics(type)),
+    };
     if (bare) this.bare.add(attribute);
     draft.attributes.push(attribute);
-  }
-
-  /** Takes `*` and `$` off one side of a text, and notes them. */
-  private classifiers(value: string, side: 'start' | 'end'): string {
-    let from = 0;
-    let to = value.length;
-    while (from < to) {
-      const c = value[side === 'start' ? from : to - 1];
-      if (c === '*') this.found.add('abstractMembers');
-      else if (c === '$') this.found.add('staticMembers');
-      else break;
-      if (side === 'start') from++;
-      else to--;
-    }
-    return value.slice(from, to).trim();
   }
 
   private note(cursor: Cursor): void {
@@ -538,12 +535,13 @@ class Reader extends MermaidSource {
     }
     this.declare(left);
     this.declare(right);
-    const { kind, reversed } = this.relationKind(head, body === '..', tail);
+    const { kind, reversed, navigable } = this.relationKind(head, body === '..', tail);
     const ends = { from: fromMultiplicity, to: toMultiplicity };
     this.links.push({
       kind,
       from: reversed ? right.key : left.key,
       to: reversed ? left.key : right.key,
+      ...(navigable && { navigable }),
       label,
       multiplicity: reversed ? { from: ends.to, to: ends.from } : ends,
     });
@@ -564,8 +562,7 @@ class Reader extends MermaidSource {
     head: string,
     dashed: boolean,
     tail: string,
-  ): { kind: RelationKind; reversed: boolean } {
-    if (head && tail) this.found.add('twoWay');
+  ): { kind: RelationKind; reversed: boolean; navigable?: Navigability } {
     for (const [mark, kind] of [
       ['|', dashed ? 'realization' : 'inheritance'],
       ['*', 'composition'],
@@ -574,16 +571,18 @@ class Reader extends MermaidSource {
       const atHead = head.includes(mark);
       if (!atHead && !tail.includes(mark)) continue;
       if (mark !== '|' && dashed) this.found.add('dotted');
+      if (head && tail) this.found.add('twoWay');
       // A triangle points at `to`, a diamond sits at `from`.
       return { kind, reversed: mark === '|' ? atHead : !atHead };
     }
-    const reversed = head !== '' && !tail;
     if (dashed) {
+      if (head && tail) this.found.add('twoWay');
       if (!head && !tail) this.found.add('dashed');
-      return { kind: 'dependency', reversed };
+      return { kind: 'dependency', reversed: head !== '' && !tail };
     }
-    if (head || tail) this.found.add('arrowheads');
-    return { kind: 'association', reversed };
+    // A solid line keeps the order of its classes; a head says which end is navigable.
+    const navigable = head ? (tail ? 'both' : 'from') : tail ? 'to' : undefined;
+    return { kind: 'association', reversed: false, ...(navigable && { navigable }) };
   }
 
   private model(fallback: string): ClassDiagram {
@@ -619,7 +618,7 @@ class Reader extends MermaidSource {
         ...(draft.notes.length > 0 && { notes: draft.notes }),
       };
     });
-    const relations = this.links.map(({ kind, from, to, label, multiplicity }) => {
+    const relations = this.links.map(({ kind, from, to, navigable, label, multiplicity }) => {
       const ends = {
         ...(multiplicity.from && { from: multiplicity.from }),
         ...(multiplicity.to && { to: multiplicity.to }),
@@ -629,6 +628,7 @@ class Reader extends MermaidSource {
         kind,
         from: classIds.get(from)!,
         to: classIds.get(to)!,
+        ...(navigable && { navigable }),
         ...(label && { label }),
         ...(Object.keys(ends).length > 0 && { multiplicity: ends }),
       };
@@ -661,6 +661,25 @@ class Reader extends MermaidSource {
       .filter((note) => this.found.has(note))
       .map((note) => NOTES[note]);
   }
+}
+
+/** Takes `*` and `$` off one side of a text, and says which it had. */
+function classifiers(
+  value: string,
+  side: 'start' | 'end',
+): { text: string; static: boolean; abstract: boolean } {
+  const found = { static: false, abstract: false };
+  let from = 0;
+  let to = value.length;
+  while (from < to) {
+    const c = value[side === 'start' ? from : to - 1];
+    if (c === '*') found.abstract = true;
+    else if (c === '$') found.static = true;
+    else break;
+    if (side === 'start') from++;
+    else to--;
+  }
+  return { text: value.slice(from, to).trim(), ...found };
 }
 
 function count(text: string, char: string): number {

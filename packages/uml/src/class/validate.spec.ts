@@ -194,3 +194,23 @@ describe('validateClassDiagram', () => {
     expect(classDiagramKind.validate(model)).toHaveLength(2);
   });
 });
+
+describe('navigable', () => {
+  const classes = [cls('a'), cls('b')];
+
+  it('is fine on an association', () => {
+    expect(found({ classes, relations: [{ ...rel('a', 'b'), navigable: 'both' }] })).toEqual([]);
+  });
+
+  it('warns on another kind, at the field', () => {
+    const relation = { ...rel('a', 'b', 'dependency'), navigable: 'to' } as const;
+    expect(found({ classes, relations: [relation] })).toEqual([
+      {
+        severity: 'warning',
+        code: 'navigable-without-association',
+        elementId: 'a-b',
+        path: 'relations[0].navigable',
+      },
+    ]);
+  });
+});

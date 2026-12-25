@@ -2,7 +2,7 @@
 
 import { textSize } from '@gravionlabs/cartouche-drawing';
 import type { Size } from '@gravionlabs/cartouche-format';
-import { CLASS_MARKERS, CLASS_RELATION_STYLES } from './markers';
+import { CLASS_MARKERS, classRelationStyle } from './markers';
 import type { Relation } from './model';
 
 /** How far from its end a multiplicity starts, along a line that runs across and one that runs down. */
@@ -20,13 +20,14 @@ export function textRoom(relations: readonly Relation[]): Size {
   // The longest text at an end, across and down.
   let across = 0;
   let down = 0;
-  for (const { kind, label, multiplicity } of relations) {
+  for (const relation of relations) {
+    const { label, multiplicity } = relation;
     if (label) {
       const size = textSize(label);
       labelWidth = Math.max(labelWidth, size.width);
       // Labels of several relations go one above the other.
       labelHeight += size.height;
-      const { start, end } = CLASS_RELATION_STYLES[kind];
+      const { start, end } = classRelationStyle(relation);
       for (const marker of [start, end]) {
         const length = marker ? CLASS_MARKERS[marker].width : 0;
         across = Math.max(across, length, BARE_END);

@@ -12,7 +12,20 @@ pnpm --filter @gravionlabs/cartouche-desktop start   # runs the app with the dev
 pnpm --filter @gravionlabs/cartouche-desktop build   # builds apps/desktop/src-tauri/target/release/cartouche-desktop
 ```
 
-There is no installer yet. `pnpm build` of the workspace leaves the desktop app out; the gate checks its Rust format and the crate for files, not that the app compiles.
+`pnpm build` of the workspace leaves the desktop app out; the gate checks its Rust format and the crate for files, not that the app compiles. The [release workflow](releasing.md) does, on every pull request that changes `apps/desktop`.
+
+## Installers
+
+Each [release](https://github.com/GravionLabs/cartouche/releases/latest) carries them:
+
+| System | File |
+| :-- | :-- |
+| macOS, Apple silicon | `Cartouche_<version>_aarch64.dmg` |
+| macOS, Intel | `Cartouche_<version>_x64.dmg` |
+| Windows | `Cartouche_<version>_x64-setup.exe` |
+| Linux | `Cartouche_<version>_amd64.deb`, `Cartouche_<version>_amd64.AppImage` |
+
+The Windows installer is not signed: SmartScreen warns, and "More info" → "Run anyway" starts it. The macOS app is signed and notarized once the [Apple secrets](releasing.md#sign-the-macos-app) are set; until then macOS opens it only after System Settings → Privacy & Security → "Open Anyway". The app does not update itself (#50).
 
 ## Parts
 
@@ -32,9 +45,9 @@ Drafts of unsaved documents are kept in the storage of the web view, as in a bro
 
 ## Opening from the file manager
 
-A file opened while the app runs gets a tab; one that is open already comes to the front. Until there are installers (#49), the app is not registered with any system. A diagram is a `*.uml.yaml` file (class, sequence, state, activity, component and use case diagrams) or a `*.er.yaml` file (entity-relationship diagrams), and most systems know only the last part, `.yaml`. Cartouche does not make itself the program for every YAML file.
+A file opened while the app runs gets a tab; one that is open already comes to the front. The installers do not register the app for diagrams yet, apart from macOS (#49). A diagram is a `*.uml.yaml` file (class, sequence, state, activity, component and use case diagrams) or a `*.er.yaml` file (entity-relationship diagrams), and most systems know only the last part, `.yaml`. Cartouche does not make itself the program for every YAML file.
 
-- **macOS.** The app bundle offers itself for YAML files as an alternative, never as the default: [`tauri.macos.conf.json`](../apps/desktop/src-tauri/tauri.macos.conf.json). Build it with `pnpm --filter @gravionlabs/cartouche-desktop exec tauri build --bundles app --config '{"bundle":{"active":true}}'` and move `Cartouche.app` from `src-tauri/target/release/bundle/macos/` to Applications. To open one diagram by a double click, select it in the Finder, choose File → Get Info, pick Cartouche under "Open with" and do **not** press "Change All…". Right click → Open With does it once.
+- **macOS.** The app bundle offers itself for YAML files as an alternative, never as the default: [`tauri.macos.conf.json`](../apps/desktop/src-tauri/tauri.macos.conf.json). Build it with `pnpm --filter @gravionlabs/cartouche-desktop exec tauri build --bundles app` and move `Cartouche.app` from `src-tauri/target/release/bundle/macos/` to Applications. To open one diagram by a double click, select it in the Finder, choose File → Get Info, pick Cartouche under "Open with" and do **not** press "Change All…". Right click → Open With does it once.
 - **Linux.** The system can tell `*.uml.yaml` and `*.er.yaml` from other YAML files. Declare the types and make Cartouche its program:
 
   ```sh

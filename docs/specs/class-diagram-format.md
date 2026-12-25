@@ -21,6 +21,10 @@ classes:
         type: Money
     methods:
       - visibility: +
+        static: true
+        name: create
+        returns: Order
+      - visibility: +
         name: checkout
         returns: void
   - id: line
@@ -83,8 +87,8 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `stereotype` | no | text without the guillemets, e.g. `interface` |
 | `abstract` | no | `true` or `false`; `false` is not written |
 | `values` | no | the values of an enumeration: list of texts, none of them empty |
-| `attributes` | no | list of `visibility` (required), `name` (required), `type` |
-| `methods` | no | list of `visibility` (required), `name` (required), `params`, `returns` |
+| `attributes` | no | list of attributes |
+| `methods` | no | list of methods |
 | `notes` | no | list of texts, none of them empty |
 | `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
 | `position` | no | `x` and `y`, the top-left corner |
@@ -104,6 +108,43 @@ classes:
       - PAID
 ```
 
+### Attribute and method
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `visibility` | yes | `+`, `-`, `#` or `~` |
+| `static` | no | `true` or `false`; `false` is not written |
+| `abstract` | no | of a method only: `true` or `false`; `false` is not written |
+| `name` | yes | text |
+| `type` | no | of an attribute only: text |
+| `params` | no | of a method only: text |
+| `returns` | no | of a method only: text |
+
+A `static` member is underlined, an `abstract` method is in italics; a method can be both.
+
+```yaml
+kind: class-diagram
+version: 1
+name: Orders
+classes:
+  - id: order
+    name: Order
+    abstract: true
+    attributes:
+      - visibility: "-"
+        static: true
+        name: count
+        type: int
+    methods:
+      - visibility: +
+        static: true
+        name: create
+        returns: Order
+      - visibility: "#"
+        abstract: true
+        name: validate
+```
+
 `visibility` is `+` (public), `-` (private), `#` (protected) or `~` (package). Write `"-"`, `"#"` and `"~"` in quotes: without them YAML reads something else. `params` is the text between the parentheses, e.g. `"id: string, count: number"`.
 
 ### Relation
@@ -114,8 +155,28 @@ classes:
 | `kind` | yes | `association`, `dependency`, `inheritance`, `aggregation`, `composition`, `realization` |
 | `from` | yes | the `id` of a class |
 | `to` | yes | the `id` of a class |
+| `navigable` | no | `to`, `from` or `both`: the ends of an `association` that are navigable |
 | `label` | no | text |
 | `multiplicity` | no | `from` and `to`, texts such as `"1"` or `0..*`; a number has to be quoted |
+
+`navigable` says which class knows the other; an open arrowhead stands at each navigable end. `to` is the class at `to`, so `from` knows it, `from` the class at `from`, and `both` both. Without the field nothing is said about the direction, and the line has no arrowhead. Another kind of relation keeps the field but does not show it.
+
+```yaml
+kind: class-diagram
+version: 1
+name: Orders
+classes:
+  - id: order
+    name: Order
+  - id: customer
+    name: Customer
+relations:
+  - id: order-customer
+    kind: association
+    from: order
+    to: customer
+    navigable: to
+```
 
 `from` of an inheritance is the subclass and of a realization the implementing class; `from` of an aggregation or composition is the whole.
 
@@ -126,6 +187,7 @@ classes:
 - Whether `package`, `from` and `to` name something that exists is not a matter of the format: such a diagram opens, and validation reports it.
 - An optional text that is empty is the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
+- Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
 
 ## Validation
 
@@ -141,6 +203,7 @@ A diagram that can be read may still have mistakes. They are findings: they name
 | a package has no classes | info | `empty-package` | `packages[i]` |
 | a value appears twice in a class | warning | `duplicate-value` | `classes[i].values[j]` of each but the first |
 | a class has values and its stereotype is not `enumeration` or `enum` | warning | `values-without-enumeration` | `classes[i].values` |
+| a relation that is no association has `navigable` | warning | `navigable-without-association` | `relations[i].navigable` |
 
 Classes without a `package` are not compared by name. Classes that are all tied into one another by inheritance give one finding, at the first of their relations.
 

@@ -14,9 +14,10 @@ import {
 } from '@angular/core';
 import {
   CLASS_MARKERS,
-  CLASS_RELATION_STYLES,
+  classRelationStyle,
   ENUMERATION_STEREOTYPES,
   type Class,
+  type Relation,
   type ClassDiagram,
   drawClassRelations,
   layoutClassDiagram,
@@ -102,6 +103,16 @@ interface Adding {
 }
 
 let canvases = 0;
+
+/** What the label of a relation says about its direction; nothing without an arrowhead. */
+function navigationText(
+  { kind, from, to, navigable }: Relation,
+  names: ReadonlyMap<string, string>,
+): string | undefined {
+  if (kind !== 'association' || !navigable) return undefined;
+  if (navigable === 'both') return 'navigable both ways';
+  return `navigable to ${names.get(navigable === 'to' ? to : from)}`;
+}
 
 /** The canvas of a class diagram: packages with their classes as cards, and their relations. */
 @Component({
@@ -245,9 +256,11 @@ export class ClassCanvas {
     const diagram = this.store.model();
     const { relations, texts } = drawClassRelations(diagram, this.layout());
     const names = new Map(diagram.classes.map((c) => [c.id, c.name]));
-    return relations.map(({ relation: { id, kind, from, to }, points }) => {
+    return relations.map(({ relation, points }) => {
+      const { id, kind, from, to } = relation;
       const own = texts.filter((text) => text.relationId === id);
-      const { start, end, dashed } = CLASS_RELATION_STYLES[kind];
+      const { start, end, dashed } = classRelationStyle(relation);
+      const direction = navigationText(relation, names);
       return {
         id,
         sourceId: from,
@@ -258,6 +271,7 @@ export class ClassCanvas {
         endMarker: end,
         label: [
           `${RELATION_KIND_TEXTS[kind].name} from ${names.get(from)} to ${names.get(to)}`,
+          ...(direction ? [direction] : []),
           ...own.map((t) => (t.role === 'label' ? t.text : `${t.role} ${t.text}`)),
         ].join(', '),
         texts: own.map(({ role, text, box }) => ({

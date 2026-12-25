@@ -9,18 +9,9 @@ The VS Code extension opens class, sequence, state, activity, component and use 
 
 ## Install
 
-The extension is not in a marketplace and no release carries it yet, so build its file from a clone (Node 26 and [pnpm](https://pnpm.io/installation)). It needs VS Code 1.100 or newer.
+The extension is not in a marketplace. Download `cartouche-vscode-<version>.vsix` from the [latest release](https://github.com/GravionLabs/cartouche/releases/latest); a version 0.x is a pre-release. It needs VS Code 1.100 or newer. Install the file, either
 
-```sh
-git clone https://github.com/GravionLabs/cartouche.git
-cd cartouche
-pnpm install
-pnpm --filter cartouche-vscode package 0.1.0
-```
-
-This writes `apps/vscode/vsix/cartouche-vscode-0.1.0.vsix`; a version 0.x is a pre-release. Install it, either
-
-- in a terminal: `code --install-extension apps/vscode/vsix/cartouche-vscode-0.1.0.vsix`, or
+- in a terminal: `code --install-extension cartouche-vscode-<version>.vsix`, or
 - in VS Code: Extensions view → "…" menu → **Install from VSIX…** and pick the file.
 
 There are no automatic updates: to update, install a newer file over the old one. To remove it, uninstall "Cartouche" in the Extensions view.

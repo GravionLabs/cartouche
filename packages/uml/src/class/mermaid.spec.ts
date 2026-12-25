@@ -178,6 +178,33 @@ describe('renderClassDiagramMermaid', () => {
     expect(classes[0]?.members[0]).toEqual(['attribute', 'OPEN']);
   });
 
+  it('marks static members with `$` and abstract methods with `*`, one mark each', async () => {
+    const method = { visibility: '+', params: '', returns: '' } as const;
+    const text = renderClassDiagramMermaid({
+      ...classDiagramKind.create('A'),
+      classes: [
+        {
+          id: 'a',
+          name: 'A',
+          attributes: [
+            { visibility: '-', static: true, name: 'count', type: 'int' },
+            { visibility: '-', static: true, name: 'total', type: '' },
+          ],
+          methods: [
+            { ...method, static: true, name: 'make', returns: 'A' },
+            { ...method, abstract: true, name: 'run' },
+            { ...method, static: true, abstract: true, name: 'both' },
+          ],
+        },
+      ],
+    });
+    const lines = text.split('\n').map((line) => line.trim());
+    expect(lines).toEqual(
+      expect.arrayContaining(['-count : int$', '-total$', '+make() A$', '+run()*', '+both()$']),
+    );
+    await expect(read(text)).resolves.toBeDefined();
+  });
+
   it('writes `_` as a code, so that Mermaid does not read it as Markdown', () => {
     const text = renderClassDiagramMermaid({
       ...classDiagramKind.create('A'),
@@ -280,6 +307,30 @@ describe('renderClassDiagramMermaid', () => {
         content: renderClassDiagramMermaid(diagram),
       },
     ]);
+  });
+});
+
+describe('navigable', () => {
+  it.each([
+    [undefined, '--'],
+    ['to', '-->'],
+    ['from', '<--'],
+    ['both', '<-->'],
+  ] as const)('writes %s as %s', async (navigable, arrow) => {
+    const text = renderClassDiagramMermaid(
+      twoClasses([
+        { id: 'r', kind: 'association', from: 'a', to: 'b', ...(navigable && { navigable }) },
+      ]),
+    );
+    expect(text).toContain(`\n  c0 ${arrow} c1\n`);
+    expect((await read(text)).relations).toHaveLength(1);
+  });
+
+  it('keeps the arrow of another kind', () => {
+    const text = renderClassDiagramMermaid(
+      twoClasses([{ id: 'r', kind: 'aggregation', from: 'a', to: 'b', navigable: 'to' }]),
+    );
+    expect(text).toContain('\n  c0 o-- c1\n');
   });
 });
 

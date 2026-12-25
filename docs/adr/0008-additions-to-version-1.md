@@ -2,12 +2,15 @@
 
 - Status: Proposed
 - Date: 2026-12-22
-- Issues: #207, #208, #209, #182, #1
+- Issues: #207, #208, #209, #182, #433, #407, #1
 - Amends: [ADR 0002](0002-uml-document-format.md)
+- Amended by: [ADR 0014](0014-changes-of-version-1-until-1-0.md) (Accepted): additions from the first release on
 
 ## Context
 
 [Feature #182](https://github.com/GravionLabs/cartouche/issues/182) adds what is commonly missed in the two UML formats. Rule 16 of ADR 0002 raises `version` with every change of the fields or of their meaning; rule 19 lets version 1 change until Cartouche 1.0 is released. Nothing is published yet.
+
+That reason ends with the first published release (0.1.0). From then on [ADR 0014](0014-changes-of-version-1-until-1-0.md) applies.
 
 ## Decision
 
@@ -29,6 +32,26 @@ The owner decided on 2026-12-22: the additions of this Feature **join version 1*
 - Its `id` is in the name space of participants and messages, and a note can follow it as it follows a message.
 - `file` is only text. Nothing opens it; validation warns when it is absolute or has a scheme.
 - Mermaid has no `ref`: the export writes a note over the participants.
+
+### Navigability of associations (#433)
+
+The owner decided on 2026-12-25: before the first published release, so it **joins version 1** too.
+
+- A relation has the optional field `navigable` with `to`, `from` or `both`, between `to` and `label`. It names the ends that are navigable; each is drawn with an open arrowhead.
+- Without the field nothing is said about the direction, as before.
+- Only an `association` shows it. On another kind it is kept in the file, not drawn, and validation warns.
+- Mermaid writes it as `-->`, `<--` and `<-->`. Reading a solid line with a head keeps `from` and `to` as written and sets the field; before, `A <-- B` became an association from B to A.
+- The cross of an end that is explicitly not navigable, and `navigable` on aggregations and compositions, are left out; the latter can be added without a new field.
+
+### Static and abstract members (#407)
+
+The owner decided on 2026-12-25: before the first published release, so they **join version 1** too.
+
+- An attribute of a class has the optional field `static`, a method the optional fields `static` and `abstract`, each `true` or `false`, after `visibility`, `static` first. `false` is not written.
+- A static member is underlined, an abstract method is in italics. Size and layout of a card do not change.
+- In a member line the words `static` and `abstract` stand after the visibility, as in `+static create(): Order`.
+- Mermaid marks a static member with `$` and an abstract method with `*`, one mark per member; a method that is both is written with `$`.
+- `abstract` on an attribute is left out: UML knows it for classes and operations only.
 
 ## Consequences
 

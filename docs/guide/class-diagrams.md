@@ -17,13 +17,13 @@ With the keyboard: the arrow keys change the kind, `Tab` goes to the right side,
 
 **Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `classDiagram`. It becomes a new, unsaved class diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
-Classes, their members, stereotypes and `abstract`, the values of an enumeration (members that are only a name, without a visibility), namespaces as packages, notes on a class, the direction and the relations with labels and multiplicities are read. A notice says what was left out or read differently:
+Classes, their members with the marks of static (`$`) and abstract (`*`) members, stereotypes and `abstract`, the values of an enumeration (members that are only a name, without a visibility and without `$`), namespaces as packages, notes on a class, the direction and the relations with labels and multiplicities are read. A notice says what was left out or read differently:
 
 - styles, links, callbacks and notes that belong to no class
 - settings: `%%{init: …}%%` directives, `hide empty members box` and everything in the frontmatter but the title
-- abstract (`*`) and static (`$`) marks of members, and a second stereotype of a class
+- abstract (`*`) marks of attributes, and a second stereotype of a class
 - lollipop interfaces
-- the arrowhead of an association (`-->`), and the second end of a two-way arrow
+- the second end of a two-way arrow. A solid line without triangle or diamond keeps its heads: `-->`, `<--` and `<-->` are associations that are [navigable](#draw) at the ends with a head
 - a dashed line without an arrow is read as a dependency, a dashed diamond as a solid one
 - nested namespaces become packages of their own
 
@@ -46,6 +46,8 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 
 The six kinds are association, dependency, inheritance, aggregation, composition and realization. The **Relations** legend at the top of the canvas shows which line is which. Drag an end of a selected relation to another class to move it.
 
+An association can say which class knows the other: choose **Navigable** in the inspector, and an open arrowhead stands at each navigable end. In the file it is the field `navigable`.
+
 ## Copy and paste
 
 `Ctrl+C`, `Ctrl+X` and `Ctrl+V` copy, cut and paste the selected classes and packages, within a diagram, between tabs and between windows. `Ctrl+D` duplicates the selection and leaves the clipboard alone. On macOS, Cmd replaces Ctrl.
@@ -61,8 +63,8 @@ A field you type in and the source panel keep these keys for their text.
 
 The inspector on the right appears when something is selected, and shows it. The name and description of the diagram are in the card at the top left, its direction and spacing in the layout menu of the toolbar.
 
-- **Class:** name, stereotype, abstract, package, color, values, attributes, methods and notes. A new member is typed as one line, such as `+total: Money` or `-add(line: OrderLine): void`, then `Enter`. A class with the stereotype `enumeration` or `enum` also has its **Values**: type one and press `Enter`, change it in its field, and move or remove it with the buttons beside it.
-- **Relation:** kind, both ends, label and the multiplicity at each end.
+- **Class:** name, stereotype, abstract, package, color, values, attributes, methods and notes. A new member is typed as one line, such as `+total: Money` or `-add(line: OrderLine): void`, then `Enter`. The words `static` and `abstract` after the visibility, in any order, make a member static (underlined) or a method abstract (italic), as in `+static create(): Order` or `#abstract validate()`; remove the word to remove the mark. An attribute cannot be abstract. In `+static: int` and `+abstract()` the word is the name. A class with the stereotype `enumeration` or `enum` also has its **Values**: type one and press `Enter`, change it in its field, and move or remove it with the buttons beside it.
+- **Relation:** kind, both ends, label and the multiplicity at each end. An association also has **Navigable**: not specified, to one of the two classes, or both ways. Another kind removes it.
 - **Package:** name, layer and description.
 
 <picture>

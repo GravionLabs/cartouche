@@ -1,0 +1,364 @@
+# Release (docs/releasing.md, ADR 0013). A push to main, the merge of the release pull request, publishes; every other
+# run builds the same files and keeps them as artifacts of the run for seven days.
+#
+#   version -> checks (the gate) + vsix + cli + desktop + image-test -> image -> release
+#
+# Nothing is public before everything is built: the image goes to ghcr.io/gravionlabs/cartouche, then the GitHub release
+# gets the files and is published, and only that creates the tag, on the commit that was built. A failed run can be
+# started again ("Re-run failed jobs").
+#
+# Secrets, all optional: APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_API_ISSUER,
+# APPLE_API_KEY, APPLE_API_KEY_CONTENT. With all six the macOS app is signed and notarized, without any it is not and the
+# run warns; some of them alone are an error. Only a run that publishes reads them.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  # What only a release would find out: a change of how something is packed.
+  pull_request:
+    branches: [main, 'release/**']
+    paths:
+      - '.github/workflows/release.yml'
+      - 'rust-toolchain.toml'
+      - 'apps/desktop/**'
+      - 'apps/vscode/package.json'
+      - 'apps/vscode/.vscodeignore'
+      - 'apps/vscode/build.mjs'
+      - 'apps/vscode/scripts/**'
+      - 'packages/cartouche/package.json'
+      - 'packages/cartouche/package.mjs'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'compose.yaml'
+      - 'scripts/test-image.sh'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  # Releases wait for each other; a pull request replaces its own earlier run.
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      publish: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      semver: ${{ steps.version.outputs.semver }}
+      docker: ${{ steps.version.outputs.docker-version }}
+      # major.minor.patch, without the suffix of a build that is not a release
+      numeric: ${{ steps.version.outputs.major-minor-patch }}
+      major: ${{ steps.version.outputs.major }}
+      minor: ${{ steps.version.outputs.minor }}
+      patch: ${{ steps.version.outputs.patch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: version
+        uses: GravionLabs/ci/versioning/determine-version@v1
+        with:
+          gitversion-config-file: GitVersion.yml
+
+  # A pull request and a release branch have their own run of the gate.
+  checks:
+    name: Checks
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
+
+  vsix:
+    name: VS Code extension
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The changelog of the extension is made from the commits.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: GravionLabs/ci/node/setup@v1
+        with:
+          package-manager: pnpm
+      - run: pnpm install --frozen-lockfile
+      # VS Code takes major.minor.patch only.
+      - run: pnpm --filter cartouche-vscode package "$VERSION"
+        env:
+          VERSION: ${{ needs.version.outputs.numeric }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-vsix
+          path: apps/vscode/vsix/*.vsix
+          if-no-files-found: error
+          retention-days: 7
+
+  cli:
+    name: Command
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.version.outputs.semver }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: GravionLabs/ci/node/setup@v1
+        with:
+          package-manager: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @gravionlabs/cartouche package "$VERSION"
+      # With the dependencies of the lockfile; the tests of the package install it in full.
+      - name: Unpack it and run it
+        run: |
+          tar -xzf packages/cartouche/npm/cartouche.tgz -C "$RUNNER_TEMP"
+          ln -s "$PWD/packages/cartouche/node_modules" "$RUNNER_TEMP/package/node_modules"
+          cli="$RUNNER_TEMP/package/dist/cli.js"
+          [ "$(node "$cli" --version)" = "$VERSION" ]
+          node "$cli" lint docs/examples/order-domain.uml.yaml
+          node "$cli" export docs/examples/order-domain.uml.yaml --to png --out "$RUNNER_TEMP/order.png"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-cli
+          path: packages/cartouche/npm/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  desktop:
+    name: Desktop app (${{ matrix.target }})
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, target: aarch64-apple-darwin, bundles: dmg }
+          - { os: macos-latest, target: x86_64-apple-darwin, bundles: dmg }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, bundles: nsis }
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, bundles: 'deb,appimage' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_INCREMENTAL: 0
+      TARGET: ${{ matrix.target }}
+      BUNDLES: ${{ matrix.bundles }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Before the long build. It gets no secret, only whether each one is set.
+      - name: Decide about the macOS signature
+        id: sign
+        if: runner.os == 'macOS' && needs.version.outputs.publish == 'true'
+        env:
+          HAS_APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE != '' }}
+          HAS_APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD != '' }}
+          HAS_APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY != '' }}
+          HAS_APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER != '' }}
+          HAS_APPLE_API_KEY: ${{ secrets.APPLE_API_KEY != '' }}
+          HAS_APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY_CONTENT != '' }}
+        run: |
+          missing=()
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_API_ISSUER APPLE_API_KEY APPLE_API_KEY_CONTENT; do
+            has="HAS_$name"
+            [ "${!has}" = true ] || missing+=("$name")
+          done
+          case "${#missing[@]}" in
+            0) echo "sign=true" >> "$GITHUB_OUTPUT" ;;
+            6) echo "::warning::No Apple secret is set: the macOS app is neither signed nor notarized (docs/releasing.md)." ;;
+            *) echo "::error::Missing for the macOS signature: ${missing[*]}"; exit 1 ;;
+          esac
+      - uses: GravionLabs/ci/node/setup@v1
+        with:
+          package-manager: pnpm
+      - uses: GravionLabs/ci/rust/setup@v1
+        with:
+          targets: ${{ matrix.target }}
+          workspaces: apps/desktop/src-tauri
+          tauri-linux-deps: 'true'
+          cache-key: desktop-${{ matrix.target }}
+          # A pull request only restores the cache.
+          cache-save: ${{ github.event_name != 'pull_request' }}
+      - run: pnpm install --frozen-lockfile
+      # In a file: on Windows the quotes of JSON do not survive the way through pnpm.
+      - name: Write the version for Tauri
+        id: config
+        env:
+          VERSION: ${{ needs.version.outputs.semver }}
+          # "-" is a signature without an identity; Apple silicon starts no app without one.
+          IDENTITY: ${{ steps.sign.outputs.sign != 'true' && '-' || '' }}
+        run: |
+          node -e '
+            const { VERSION: version, IDENTITY: signingIdentity } = process.env;
+            const macOS = signingIdentity ? { signingIdentity } : {};
+            require("node:fs").writeFileSync("release.conf.json", JSON.stringify({ version, bundle: { macOS } }));
+          '
+          node -p '"path=" + require("node:path").resolve("release.conf.json").replaceAll("\\", "/")' >> "$GITHUB_OUTPUT"
+      - name: Build the app
+        env:
+          CONFIG: ${{ steps.config.outputs.path }}
+        run: pnpm --filter @gravionlabs/cartouche-desktop exec tauri build --no-bundle --target "$TARGET" --config "$CONFIG" -- --locked
+      - name: Make the installers
+        if: steps.sign.outputs.sign != 'true'
+        env:
+          CONFIG: ${{ steps.config.outputs.path }}
+        run: pnpm --filter @gravionlabs/cartouche-desktop exec tauri bundle --target "$TARGET" --bundles "$BUNDLES" --config "$CONFIG"
+      # A step of its own, so that no script of a dependency and no build script runs beside the signing key.
+      - name: Make the installers, signed and notarized
+        if: steps.sign.outputs.sign == 'true'
+        env:
+          CONFIG: ${{ steps.config.outputs.path }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          KEY_CONTENT: ${{ secrets.APPLE_API_KEY_CONTENT }}
+        run: |
+          umask 077
+          export APPLE_API_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$APPLE_API_KEY_PATH"' EXIT
+          printf '%s' "$KEY_CONTENT" > "$APPLE_API_KEY_PATH"
+          unset KEY_CONTENT
+          pnpm --filter @gravionlabs/cartouche-desktop exec tauri bundle --target "$TARGET" --bundles app,dmg --config "$CONFIG"
+          app="apps/desktop/src-tauri/target/$TARGET/release/bundle/macos/Cartouche.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          xcrun stapler validate "$app"
+          spctl -a -vv "$app"
+      - name: Collect the installers
+        run: |
+          mkdir installers
+          for bundle in ${BUNDLES//,/ }; do
+            case "$bundle" in nsis) ending=exe ;; appimage) ending=AppImage ;; *) ending=$bundle ;; esac
+            cp "apps/desktop/src-tauri/target/$TARGET/release/bundle/$bundle"/*."$ending" installers/
+          done
+          ls -l installers
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-desktop-${{ matrix.target }}
+          path: installers/*
+          if-no-files-found: error
+          retention-days: 7
+
+  image-test:
+    name: Container image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The script skips itself without Docker; here that would hide a missing test.
+      - run: docker info > /dev/null && docker compose version
+      - run: scripts/test-image.sh
+
+  image:
+    name: Publish the image
+    needs: [version, checks, vsix, cli, desktop, image-test]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # latest, 1, 1.2, 1.2.3 and 1.2.3-<commit>, for amd64 and arm64.
+      - uses: GravionLabs/ci/docker/publish@v1
+        with:
+          # Lowercase: a registry takes no capitals.
+          image-name: gravionlabs/cartouche
+          registry-username: ${{ github.actor }}
+          registry-token: ${{ secrets.GITHUB_TOKEN }}
+          docker-version: ${{ needs.version.outputs.docker }}
+          major: ${{ needs.version.outputs.major }}
+          minor: ${{ needs.version.outputs.minor }}
+          patch: ${{ needs.version.outputs.patch }}
+
+  release:
+    name: Publish the release
+    needs: [version, image]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # the release and its tag
+      issues: write # closes what the release delivered
+      pull-requests: read
+      id-token: write # signs the attestations
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v${{ needs.version.outputs.semver }}
+      FILES: ${{ github.workspace }}/release-files
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Write the notes from the commits
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
+        with:
+          config: cliff.toml
+          args: --unreleased --tag ${{ env.TAG }} --strip header
+        env:
+          OUTPUT: RELEASE_NOTES.md
+      - uses: GravionLabs/ci/sbom/generate@v1
+        with:
+          output-file: ${{ runner.temp }}/sbom.spdx.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: ${{ env.FILES }}
+          merge-multiple: true
+      - name: Write the checksums
+        run: |
+          mv "$RUNNER_TEMP/sbom.spdx.json" "$FILES/"
+          cd "$FILES"
+          sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS"
+          mv "$RUNNER_TEMP/SHA256SUMS" .
+          cat SHA256SUMS
+      - name: Attest where the files were built
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: ${{ env.FILES }}/SHA256SUMS
+      - name: Publish the release with its files
+        run: |
+          # The list of releases also has the drafts; asking for a tag does not always find them.
+          draft=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$TAG\") | .draft" | head -n 1)
+          case "$draft" in
+            false) echo "::notice::$TAG is published already; nothing was changed."; exit 0 ;;
+            true) gh release upload "$TAG" "$FILES"/* --clobber --repo "$GITHUB_REPOSITORY" ;;
+            *) gh release create "$TAG" "$FILES"/* --draft --target "$GITHUB_SHA" --title "$TAG" --notes-file RELEASE_NOTES.md --repo "$GITHUB_REPOSITORY" ;;
+          esac
+          gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
+      # The release is done: a failure here only warns.
+      - uses: GravionLabs/ci/versioning/close-release-issues@v1
+        continue-on-error: true
+        with:
+          version: ${{ needs.version.outputs.semver }}
+      - uses: GravionLabs/ci/versioning/close-milestones@v1
+        continue-on-error: true
+        with:
+          version: ${{ needs.version.outputs.semver }}

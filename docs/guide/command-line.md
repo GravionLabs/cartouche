@@ -6,19 +6,13 @@ It handles class, sequence, [state](../specs/state-diagram-format.md), [activity
 
 ## Install
 
-Nothing is in a package registry yet, so build the command from a clone (Node 26 and [pnpm](https://pnpm.io/installation) to build, Node 22.17 or later to run):
+The command needs Node 22.17 or later. It is not on npm yet; this installs it from the latest release:
 
 ```sh
-git clone https://github.com/GravionLabs/cartouche.git
-cd cartouche
-pnpm install
-pnpm --filter @gravionlabs/cartouche build
-cd packages/cartouche
-npm pack
-npm install -g ./gravionlabs-cartouche-*.tgz
+npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download/cartouche.tgz
 ```
 
-Inside the clone, `node packages/cartouche/dist/cli.js` works without installing. `cartouche --help` prints the usage.
+`cartouche --version` prints the version, `cartouche --help` the usage. In a clone of the repository, `pnpm --filter @gravionlabs/cartouche build` builds it, and `node packages/cartouche/dist/cli.js` runs it without installing.
 
 ## Check
 

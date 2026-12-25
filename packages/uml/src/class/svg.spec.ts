@@ -348,7 +348,8 @@ describe('renderClassDiagramSvg', () => {
     const svg = classDiagramKind.svg(diagram, { theme: 'dark', idPrefix: 'one-' });
     expect(svg).toBe(renderClassDiagramSvg(diagram, { theme: 'dark', idPrefix: 'one-' }));
     const ids = [...read(svg).querySelectorAll('[id]')].map((element) => element.id);
-    expect(ids).toHaveLength(Object.keys(CLASS_MARKERS).length + 2);
+    // Title, description and the markers but `arrow-start`, which this diagram does not use.
+    expect(ids).toHaveLength(Object.keys(CLASS_MARKERS).length + 1);
     expect(ids.every((id) => id.startsWith('one-'))).toBe(true);
     const references = [...svg.matchAll(/url\(#([^)]*)\)/g)].map(([, id]) => id!);
     expect(references.length).toBeGreaterThan(0);
@@ -357,7 +358,82 @@ describe('renderClassDiagramSvg', () => {
 
   it('defines the markers once, as exported', () => {
     const svg = renderClassDiagramSvg(diagram);
-    expect(svg).toContain(classMarkerDefs('', { line: '#67676c', hollow: '#ffffff' }));
-    expect(svg.match(/<marker /g)).toHaveLength(Object.keys(CLASS_MARKERS).length);
+    expect(svg).toContain(
+      classMarkerDefs('', { line: '#67676c', hollow: '#ffffff' }, diagram.relations),
+    );
+    expect(svg.match(/<marker /g)).toHaveLength(Object.keys(CLASS_MARKERS).length - 1);
+  });
+});
+
+describe('navigable ends', () => {
+  const pair = (relation: Partial<Relation>): ClassDiagram =>
+    aDiagram({
+      classes: [
+        aClass('a', { position: { x: 0, y: 0 } }),
+        aClass('b', { position: { x: 400, y: 300 } }),
+      ],
+      relations: [{ id: 'r', kind: 'association', from: 'a', to: 'b', ...relation }],
+    });
+  const ends = (relation: Partial<Relation>) => {
+    // Without the definitions, whose markers are paths too.
+    const svg = renderClassDiagramSvg(pair(relation)).replace(/<defs>[\s\S]*<\/defs>/, '');
+    const line = /<path d="[^"]*" fill="none"[^>]*\/>/.exec(svg)![0];
+    return [
+      /marker-start="url\(#([^)]*)\)"/.exec(line)?.[1],
+      /marker-end="url\(#([^)]*)\)"/.exec(line)?.[1],
+    ];
+  };
+
+  it.each([
+    [{}, [undefined, undefined]],
+    [{ navigable: 'to' }, [undefined, 'uml-arrow']],
+    [{ navigable: 'from' }, ['uml-arrow-start', undefined]],
+    [{ navigable: 'both' }, ['uml-arrow-start', 'uml-arrow']],
+    [{ kind: 'composition', navigable: 'from' }, ['uml-diamond-filled', undefined]],
+  ] as const)('draws %o with the heads %o', (relation, expected) => {
+    expect(ends(relation)).toEqual(expected);
+  });
+
+  it('defines the head at the start only where it is used', () => {
+    const plain = renderClassDiagramSvg(pair({}));
+    expect(plain).not.toContain('arrow-start');
+    expect(renderClassDiagramSvg(pair({ kind: 'dependency', navigable: 'from' }))).not.toContain(
+      'arrow-start',
+    );
+    expect(renderClassDiagramSvg(pair({ navigable: 'from' }))).toContain('id="uml-arrow-start"');
+  });
+});
+
+describe('static and abstract members', () => {
+  const marked = (marks: { static?: true; abstract?: true }) =>
+    aDiagram({
+      classes: [
+        aClass('a', {
+          attributes: [
+            { visibility: '-', name: 'count', type: '', ...(marks.static && { static: true }) },
+          ],
+          methods: [{ visibility: '+', name: 'run', params: '', returns: '', ...marks }],
+        }),
+      ],
+    });
+  const styleOf = (svg: string, content: string) => {
+    const element = [...read(svg).querySelectorAll('text')].find((t) => t.textContent === content)!;
+    return [element.getAttribute('text-decoration'), element.getAttribute('font-style')];
+  };
+
+  it.each([
+    [{}, [null, null], [null, null]],
+    [{ static: true }, ['underline', null], ['underline', null]],
+    [{ abstract: true }, [null, null], [null, 'italic']],
+    [{ static: true, abstract: true }, ['underline', null], ['underline', 'italic']],
+  ] as const)('draws %j', (marks, attribute, method) => {
+    const svg = renderClassDiagramSvg(marked(marks));
+    expect(styleOf(svg, '- count')).toEqual(attribute);
+    expect(styleOf(svg, '+ run()')).toEqual(method);
+  });
+
+  it('does not change the size of a card', () => {
+    const size = (diagram: ClassDiagram) => layoutClassDiagram(diagram).elements.get('a');
+    expect(size(marked({ static: true, abstract: true }))).toEqual(size(marked({})));
   });
 });

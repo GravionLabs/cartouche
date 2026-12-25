@@ -24,6 +24,18 @@ describe('renderClassDiagramMarkdown', () => {
     expect(page).toContain('| Order | composition | OrderLine | lines | 1 | 1..\\* |');
   });
 
+  it('has a column for navigability only when a relation says it', () => {
+    const diagram = parseClassDiagram(sample);
+    expect(renderClassDiagramMarkdown(diagram, options)).not.toContain('Navigable');
+    const [first, ...rest] = diagram.relations;
+    const page = renderClassDiagramMarkdown(
+      { ...diagram, relations: [{ ...first!, navigable: 'both' }, ...rest] },
+      options,
+    );
+    expect(page).toContain('| From | Relation | To | Navigable | Label |');
+    expect(page).toMatch(/\| both \|/);
+  });
+
   it('says so when there is nothing to list', () => {
     expect(renderClassDiagramMarkdown(classDiagramKind.create('A'), options)).toBe(
       '# A\n\n![A: An empty class diagram.](orders.svg)\n\n## Classes\n\nNone.\n\n## Relations\n\nNone.\n',
@@ -74,5 +86,37 @@ describe('renderClassDiagramMarkdown', () => {
         content: renderClassDiagramMarkdown(diagram, options),
       },
     ]);
+  });
+});
+
+describe('static and abstract members in Markdown', () => {
+  it('follows each member with its words', () => {
+    const page = renderClassDiagramMarkdown(
+      {
+        ...classDiagramKind.create('A'),
+        classes: [
+          {
+            id: 'a',
+            name: 'A',
+            attributes: [{ visibility: '-', static: true, name: 'count', type: 'int' }],
+            methods: [
+              { visibility: '+', abstract: true, name: 'run', params: '', returns: '' },
+              {
+                visibility: '+',
+                static: true,
+                abstract: true,
+                name: 'make',
+                params: '',
+                returns: 'A',
+              },
+            ],
+          },
+        ],
+      },
+      options,
+    );
+    expect(page).toContain(
+      '| - count: int (static) | + run() (abstract)<br>+ make(): A (static, abstract) |',
+    );
   });
 });

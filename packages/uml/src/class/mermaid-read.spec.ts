@@ -8,6 +8,7 @@ import {
   classDiagramKind,
   parseClassDiagram,
   readClassDiagramMermaid,
+  NAVIGABILITIES,
   RELATION_KINDS,
   renderClassDiagramMermaid,
   serializeClassDiagram,
@@ -128,16 +129,36 @@ describe('readClassDiagramMermaid', () => {
     expect(notes).toEqual([]);
   });
 
-  const arrowhead = 'Associations are drawn without their arrowhead.';
+  it.each([
+    ['A --> B', 'to'],
+    ['A <-- B', 'from'],
+    ['A --< B', 'to'],
+    ['A >-- B', 'from'],
+    ['A <--> B', 'both'],
+    ['A >--> B', 'both'],
+  ])('reads %s as navigable %s, in the order written', async (line, navigable) => {
+    const { model, notes } = await readValid(line);
+    expect(model.relations).toEqual([
+      { id: 'A-B', kind: 'association', from: 'A', to: 'B', navigable },
+    ]);
+    expect(notes).toEqual([]);
+  });
+
+  it('keeps the multiplicities at their ends of an arrow that points back', async () => {
+    const { model } = await readValid('A "1" <-- "2" B');
+    expect(model.relations[0]).toMatchObject({
+      from: 'A',
+      to: 'B',
+      navigable: 'from',
+      multiplicity: { from: '1', to: '2' },
+    });
+  });
+
   const twoWay = 'Arrows with two ends keep only one of them.';
 
   it.each([
-    ['A --> B', 'association', 'A', 'B', [arrowhead]],
-    ['A <-- B', 'association', 'B', 'A', [arrowhead]],
-    ['A --< B', 'association', 'A', 'B', [arrowhead]],
-    ['A >-- B', 'association', 'B', 'A', [arrowhead]],
-    ['A <--> B', 'association', 'A', 'B', [arrowhead, twoWay]],
-    ['A >--> B', 'association', 'A', 'B', [arrowhead, twoWay]],
+    ['A <..> B', 'dependency', 'A', 'B', [twoWay]],
+    ['A o--o B', 'aggregation', 'A', 'B', [twoWay]],
     ['A <|--|> B', 'inheritance', 'B', 'A', [twoWay]],
     ['A |>--|> B', 'inheritance', 'B', 'A', [twoWay]],
     ['A <|--<| B', 'inheritance', 'B', 'A', [twoWay]],
@@ -306,9 +327,7 @@ describe('readClassDiagramMermaid', () => {
   it('names what it leaves out, once per kind of thing', async () => {
     const { model, notes } = await readValid(
       'class A {',
-      '  +run()*',
-      '  +make() A$',
-      '  +count$',
+      '  +int total*',
       '}',
       'A --> B',
       'B --> A',
@@ -326,15 +345,44 @@ describe('readClassDiagramMermaid', () => {
       'Links are left out.',
       'Callbacks are left out.',
       'Notes that belong to no class are left out.',
-      'The abstract marks (*) of members are left out.',
-      'The static marks ($) of members are left out.',
-      'Associations are drawn without their arrowhead.',
+      'The abstract marks (*) of attributes are left out.',
     ]);
-    expect(model.classes[0]?.methods.map((m) => [m.name, m.returns])).toEqual([
-      ['run', ''],
-      ['make', 'A'],
+    expect(model.classes[0]?.attributes).toEqual([{ visibility: '+', name: 'total', type: 'int' }]);
+  });
+
+  it.each([
+    ['+run()*', { abstract: true }, ''],
+    ['+run()$', { static: true }, ''],
+    ['+run()* A', { abstract: true }, 'A'],
+    ['+run() A$', { static: true }, 'A'],
+    ['+run() : A*', { abstract: true }, 'A'],
+    ['+run()$* A', { static: true, abstract: true }, 'A'],
+    ['+run()*$', { static: true, abstract: true }, ''],
+    ['+run() A*$', { static: true, abstract: true }, 'A'],
+    ['+run()$ A*', { static: true, abstract: true }, 'A'],
+  ])('keeps the marks of the method %s', async (line, marks, returns) => {
+    const { model, notes } = await readValid('class A {', line, '}');
+    expect(model.classes[0]?.methods).toEqual([
+      { visibility: '+', name: 'run', params: '', returns, ...marks },
     ]);
-    expect(model.classes[0]?.attributes).toEqual([{ visibility: '+', name: 'count', type: '' }]);
+    expect(notes).toEqual([]);
+  });
+
+  it('keeps the mark of a static attribute, also in the form `Name : member`', async () => {
+    const { model, notes } = await readValid('class A {', '+count$', '}', 'A : -int total$');
+    expect(model.classes[0]?.attributes).toEqual([
+      { visibility: '+', static: true, name: 'count', type: '' },
+      { visibility: '-', static: true, name: 'total', type: 'int' },
+    ]);
+    expect(notes).toEqual([]);
+  });
+
+  it('reads a member of an enumeration with `$` as a static attribute, not a value', async () => {
+    const { model } = await readValid('class A {', '<<enumeration>>', 'OPEN', 'count$', '}');
+    expect(model.classes[0]?.values).toEqual(['OPEN']);
+    expect(model.classes[0]?.attributes).toEqual([
+      { visibility: '+', static: true, name: 'count', type: '' },
+    ]);
   });
 
   it('takes the title, the description, a frontmatter and a directive', () => {
@@ -458,15 +506,25 @@ const plainClass = record(
     stereotype: value.filter((v) => !/(^|,)\s*abstract$/i.test(v)),
     abstract: fc.constant(true),
     attributes: some(
-      record({ visibility, name: value, type: optional }, ['visibility', 'name', 'type']),
-    ),
-    methods: some(
-      record({ visibility, name: value, params: optional, returns: optional }, [
+      record({ visibility, static: fc.constant(true), name: value, type: optional }, [
         'visibility',
         'name',
-        'params',
-        'returns',
+        'type',
       ]),
+    ),
+    // Mermaid takes one mark per member: a method with both is only for the file.
+    methods: some(
+      fc
+        .tuple(
+          record({ visibility, name: value, params: optional, returns: optional }, [
+            'visibility',
+            'name',
+            'params',
+            'returns',
+          ]),
+          fc.constantFrom({}, { static: true }, { abstract: true }),
+        )
+        .map(([method, mark]) => ({ ...method, ...mark })),
     ),
     notes: some(
       value.filter((v) => !/\\n|<br\s?\/?>/i.test(v)),
@@ -505,12 +563,16 @@ const diagrams: fc.Arbitrary<ClassDiagram> = fc
         kind: fc.constantFrom(...RELATION_KINDS),
         from: end,
         to: end,
+        navigable: fc.constantFrom(...NAVIGABILITIES),
         label: value,
         multiplicity: record({ from: value, to: value }, []).filter(
           (m) => Object.keys(m).length > 0,
         ),
       },
       ['kind', 'from', 'to'],
+    ).map(({ navigable, ...r }) =>
+      // Mermaid has no arrowhead for another kind.
+      r.kind === 'association' && navigable ? { ...r, navigable } : r,
     );
     return record(
       {

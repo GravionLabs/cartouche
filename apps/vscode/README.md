@@ -17,8 +17,8 @@ The setting `cartouche.defaultView` decides whether a file opens as a diagram or
 
 ## Install
 
-The extension is not in a marketplace. Install it from its file, `cartouche-vscode-<version>.vsix`; it needs VS Code
-1.100 or newer:
+The extension is not in a marketplace. Download its file, `cartouche-vscode-<version>.vsix`, from the
+[latest release](https://github.com/GravionLabs/cartouche/releases/latest) and install it; it needs VS Code 1.100 or newer:
 
 ```sh
 code --install-extension cartouche-vscode-<version>.vsix

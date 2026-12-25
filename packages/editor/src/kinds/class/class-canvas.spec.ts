@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 import { FCanvasComponent, FZoomDirective } from '@foblex/flow';
 import {
   changeClass,
+  changeRelation,
   classDiagramKind,
   formatAttribute,
   formatMethod,
@@ -565,6 +566,39 @@ describe('class diagram editor', () => {
     );
   });
 
+  it('draws the heads of a navigable association and says the direction', async () => {
+    const sample = parseClassDiagram(SAMPLE);
+    const relation = {
+      id: 'knows',
+      kind: 'association',
+      from: 'order',
+      to: 'clock',
+    } as const;
+    const ends = () => [
+      ...new Set(
+        [...connection('knows').querySelectorAll('[data-marker]')].map((m) =>
+          m.getAttribute('data-marker'),
+        ),
+      ),
+    ];
+    const opened = await open({ ...sample, relations: [{ ...relation, navigable: 'both' }] });
+    const label = () => connection('knows').getAttribute('aria-label');
+
+    expect(ends()).toHaveLength(2);
+    expect(ends()).toEqual(expect.arrayContaining(['arrow', 'arrow-start']));
+    expect(label()).toBe('Association from Order to Clock, navigable both ways');
+
+    for (const [navigable, head, to] of [
+      ['to', 'arrow', 'Clock'],
+      ['from', 'arrow-start', 'Order'],
+    ] as const) {
+      opened.store.apply((model) => changeRelation(model as ClassDiagram, 'knows', { navigable }));
+      await settle();
+      expect(ends()).toEqual([head]);
+      expect(label()).toBe(`Association from Order to Clock, navigable to ${to}`);
+    }
+  });
+
   it('explains the six kinds of relations in a legend', async () => {
     await open();
 
@@ -1054,6 +1088,24 @@ describe('class diagram editor', () => {
 
       expect(order().attributes.map(formatAttribute)).toEqual(['+add: Line']);
       expect(order().methods.map(formatMethod)).toEqual(['-total(): Money']);
+    });
+
+    it('shows static and abstract members by their style, with the words in the line', async () => {
+      await doubleClick('.methods li');
+      await type('+static abstract add(line: Line): void');
+      await doubleClick('.attributes li');
+      await type('-static total: Money');
+
+      expect(node('Order').querySelector('.methods li.static.abstract')).not.toBeNull();
+      expect(node('Order').querySelector('.attributes li.static')).not.toBeNull();
+      expect(texts(node('Order'), '.methods .visibility + span')).toEqual([
+        'add(line: Line): void',
+      ]);
+      await doubleClick('.methods li');
+      expect(field().value).toBe('+static abstract add(line: Line): void');
+      await type('+add(line: Line): void');
+      expect(node('Order').querySelector('.methods li.static')).toBeNull();
+      expect(node('Order').querySelector('.methods li.abstract')).toBeNull();
     });
 
     it('keeps the line breaks of a note, and breaks a line with Shift+Enter', async () => {

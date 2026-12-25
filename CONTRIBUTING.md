@@ -57,7 +57,7 @@ It installs, checks the format, parses the SVG files (with `python3`), lints, ty
 - One branch and one pull request per PBI. Cut `<type>/<nr>-<slug>` from `release/next` and open the pull request into `release/next`.
 - Commits and the pull request title follow [Conventional Commits](https://www.conventionalcommits.org/); they decide the next version.
 - The body of the pull request says `Closes #<PBI>`.
-- `main` only receives the release pull request from `release/next`, as a merge commit.
+- `main` only receives the release pull request from `release/next`, as a merge commit. That merge publishes a [release](docs/releasing.md).
 
 ## Decisions
 
@@ -68,3 +68,4 @@ Decisions are recorded in [docs/adr](docs/adr/). Read these before you change wh
 - [0003: the contracts `DiagramKind` and `Host`](docs/adr/0003-diagram-kind-and-host.md)
 - [0004: the desktop shell is Tauri](docs/adr/0004-desktop-shell.md)
 - [0005: an embeddable viewer, and JSON for exchange](docs/adr/0005-embeddable-viewer-and-json.md) (proposed)
+- [0014: how version 1 of the formats changes until Cartouche 1.0](docs/adr/0014-changes-of-version-1-until-1-0.md)

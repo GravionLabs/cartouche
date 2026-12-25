@@ -231,6 +231,19 @@
               </select>
             </label>
           </div>
+          @if (r.kind === 'association') {
+            <label class="field">
+              <span>Navigable</span>
+              <select #navigable name="navigable" (change)="setNavigable(r.id, navigable.value)">
+                <option value="" [selected]="!r.navigable">Not specified</option>
+                <option value="to" [selected]="r.navigable === 'to'">To {{ nameOf(r.to) }}</option>
+                <option value="from" [selected]="r.navigable === 'from'">
+                  To {{ nameOf(r.from) }}
+                </option>
+                <option value="both" [selected]="r.navigable === 'both'">Both ways</option>
+              </select>
+            </label>
+          }
           <label class="field">
             <span>Label</span>
             <input

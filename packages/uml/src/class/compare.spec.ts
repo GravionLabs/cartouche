@@ -236,3 +236,32 @@ ${names.map((name) => `      - { visibility: "-", name: ${name}, type: string }`
     );
   });
 });
+
+describe('navigable', () => {
+  const at = (navigable: string) =>
+    diagram(`classes:
+  - { id: a, name: A }
+  - { id: b, name: B }
+relations:
+  - { id: r, kind: association, from: a, to: b${navigable} }
+`);
+
+  it('marks the relation, with a head of the color of the mark', () => {
+    const svg = renderClassDiagramDiffSvg(at(''), at(', navigable: from'));
+    expect(svg).toContain('marker-start="url(#changed-uml-arrow-start)"');
+    expect(svg).toContain('id="changed-uml-arrow-start"');
+  });
+});
+
+describe('static and abstract members in the comparison picture', () => {
+  const member = (marks: string) =>
+    diagram(
+      `classes:\n  - { id: a, name: A, methods: [{ visibility: "+", name: run${marks} }] }\n`,
+    );
+
+  it('marks a member whose mark changed', () => {
+    const svg = renderClassDiagramDiffSvg(member(''), member(', abstract: true'));
+    expect(marksOf(groupOf(svg, 'A'))).toEqual(['mark-changed']);
+    expect(textOf(svg, '+ run()')!.getAttribute('font-style')).toBe('italic');
+  });
+});

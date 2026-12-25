@@ -41,7 +41,8 @@ The extension ships without `node_modules`: what it needs is bundled into `dist/
 belongs there.
 
 `test/installed.e2e.ts`, one of the tests in VS Code, packs the built extension, installs the file into a clean VS Code
-and opens a sample with it. Nothing attaches the file to a release or publishes it yet.
+and opens a sample with it. The [release workflow](../../docs/releasing.md) attaches the file to the release; no
+marketplace has it yet.
 
 ## Commands
 

@@ -33,7 +33,13 @@ const wasm = createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.
 await cp(wasm, 'dist/resvg.wasm');
 const inter = 'node_modules/@expo-google-fonts/inter';
 await mkdir('dist/fonts', { recursive: true });
-for (const font of ['400Regular', '600SemiBold', '700Bold', '700Bold_Italic']) {
+for (const font of [
+  '400Regular',
+  '400Regular_Italic',
+  '600SemiBold',
+  '700Bold',
+  '700Bold_Italic',
+]) {
   await cp(`${inter}/${font}/Inter_${font}.ttf`, `dist/fonts/Inter_${font}.ttf`);
 }
 await cp(`${inter}/LICENSE_FONT`, 'dist/fonts/LICENSE');

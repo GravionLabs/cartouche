@@ -146,6 +146,10 @@ cx-class-canvas li {
   gap: var(--h-space-2);
 }
 
+cx-class-canvas li.static {
+  text-decoration: underline;
+}
+
 cx-class-canvas .visibility {
   width: 1ch;
   font-family: ui-monospace, monospace;
