@@ -24,8 +24,9 @@ if [ -n "${CI:-}" ]; then
 fi
 # From here on the tests run, with a temp directory of their own that has to be empty afterwards, also when one of them
 # fails. It is directly in /tmp, as the path of a Unix socket below it is limited to about 100 bytes.
-# The cache of the code Playwright compiles is meant to stay, so it stays where it is without this.
+# The caches of the code Playwright and Node compile are meant to stay, so they stay where they are without this.
 export PWTEST_CACHE_DIR="${PWTEST_CACHE_DIR:-${TMPDIR:-/tmp}/playwright-transform-cache-$(id -u)}"
+export NODE_COMPILE_CACHE="${NODE_COMPILE_CACHE:-${TMPDIR:-/tmp}/node-compile-cache}"
 tmp=$(mktemp -d /tmp/cv.XXXXXX)
 passed=
 finish() {
