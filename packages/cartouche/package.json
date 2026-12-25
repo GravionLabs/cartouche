@@ -45,6 +45,7 @@
   },
   "scripts": {
     "build": "node --max-old-space-size=8192 node_modules/tsdown/dist/run.mjs && ngc -p tsconfig.angular.json && node copy-assets.mjs",
+    "package": "node package.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.node.json"
   },

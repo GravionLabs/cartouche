@@ -4,6 +4,8 @@ name: CI
 
 on:
   workflow_dispatch:
+  # release.yml runs the gate on main before it builds anything.
+  workflow_call:
   pull_request:
     branches: [main, 'release/**']
   push:
@@ -13,7 +15,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # In a called run `github.workflow` is the name of the caller, so it does not cancel a run of this workflow.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

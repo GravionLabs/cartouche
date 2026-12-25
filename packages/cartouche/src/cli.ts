@@ -16,6 +16,7 @@ const USAGE = `Usage: cartouche lint [--format text|json] <files or globs>
        cartouche convert <file> --to yaml|json [--out <path>] [--force]
        cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
        cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force] [--exit-zero]
+       cartouche --version
 
 A diagram file is YAML or JSON: a class, sequence, state, activity, component or use case
 diagram (*.uml.yaml, *.uml.json) or an entity-relationship diagram (*.er.yaml, *.er.json).
@@ -55,6 +56,10 @@ async function run(args: string[]): Promise<number> {
     console.log(USAGE);
     return 0;
   }
+  if (values.version) {
+    console.log(ownVersion());
+    return 0;
+  }
 
   const [command, ...rest] = positionals;
   if (command === undefined) throw new UsageError('No command.');
@@ -71,6 +76,12 @@ async function run(args: string[]): Promise<number> {
 }
 
 type Values = ReturnType<typeof parse>['values'];
+
+/** The version of the installed package, which lies above `dist/`; a release writes it there. */
+function ownVersion(): string {
+  const manifest = readFileSync(new URL('../package.json', import.meta.url), 'utf8');
+  return (JSON.parse(manifest) as { version: string }).version;
+}
 
 function lint(patterns: readonly string[], { format = 'text' }: Values): number {
   if (format !== 'text' && format !== 'json') {
@@ -289,6 +300,7 @@ function parse(args: string[]) {
         positions: { type: 'boolean' },
         'exit-zero': { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
+        version: { type: 'boolean' },
       },
     });
   } catch (error) {

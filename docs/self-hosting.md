@@ -4,9 +4,18 @@ The web app of Cartouche is a set of static files. The container serves them wit
 **The app stores nothing on the server**: there are no accounts, no database and no volume. Diagrams are files on
 the user's machine; the choice of the theme is kept in their browser.
 
-No image is published: you build it from a checkout of this repository. You need Docker with Compose.
+## Start the published image
 
-## Start
+```sh
+docker run -d --name cartouche -p 127.0.0.1:8080:8080 --read-only --tmpfs /tmp ghcr.io/gravionlabs/cartouche:latest
+```
+
+Open <http://localhost:8080>. The tags are `latest`, `<major>`, `<major>.<minor>` and the full version, for amd64 and
+arm64. The published image serves the app under `/`; for another path build it yourself.
+
+## Build it yourself
+
+You need a checkout of this repository and Docker with Compose.
 
 ```sh
 git clone https://github.com/GravionLabs/cartouche.git

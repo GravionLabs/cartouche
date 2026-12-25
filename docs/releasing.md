@@ -1,0 +1,51 @@
+# Releasing
+
+**Merging the release pull request (`release/next` → `main`) publishes a release.** Nobody edits a version. The workflow is [`release.yml`](../.github/workflows/release.yml), the decision [ADR 0013](adr/0013-versions-and-releases.md).
+
+## What a release has
+
+| What | Where |
+| :-- | :-- |
+| the [desktop app](desktop.md#installers) for macOS, Windows and Linux | GitHub release |
+| the VS Code extension, `cartouche-vscode-<version>.vsix` | GitHub release |
+| the command, `gravionlabs-cartouche-<version>.tgz`, and the same file as `cartouche.tgz` | GitHub release |
+| `SHA256SUMS`, attested, and the list of the dependencies, `sbom.spdx.json` | GitHub release |
+| the [web app as an image](self-hosting.md), for amd64 and arm64 | `ghcr.io/gravionlabs/cartouche` |
+
+The version comes from the Conventional Commits since the last tag (`GitVersion.yml`), the notes from the same commits (`cliff.toml`). The first release is 0.1.0.
+
+## How it runs
+
+1. The version is determined, the gate runs, and extension, command, installers and image are built and tested.
+2. Only when all of that is green, the image is pushed.
+3. The GitHub release is written as a draft with all files and then published. That creates the tag `v<version>`.
+
+When something fails, use "Re-run failed jobs": before step 3 there is no release and no tag. A tag cannot be moved or deleted, so a bad release is followed by a new one.
+
+## Try it without a release
+
+A pull request that changes how something is packed runs the same builds. For any branch, choose Actions → Release → "Run workflow". The files are artifacts of the run for seven days; nothing is published.
+
+## Set up once
+
+### Make the image public
+
+GitHub creates the package as private at the first release. Open the package `cartouche` in the packages of GravionLabs → Package settings → Change visibility → Public. Then this works without a login:
+
+```sh
+docker pull ghcr.io/gravionlabs/cartouche:latest
+```
+
+### Sign the macOS app
+
+Without the secrets the run warns, and the app is not signed. With all six it is signed and notarized; with only some of them the run fails. They are the same as in Nixe:
+
+`APPLE_CERTIFICATE` (Base64 of the .p12), `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_API_ISSUER`, `APPLE_API_KEY` (the id), `APPLE_API_KEY_CONTENT` (the .p8)
+
+```sh
+gh secret set APPLE_CERTIFICATE --repo GravionLabs/cartouche   # asks for the value
+```
+
+## Not part of it yet
+
+npm (#89), the marketplaces of VS Code (#129) and updates inside the desktop app (#50).
