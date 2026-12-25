@@ -102,6 +102,32 @@ relations:
   );
 });
 
+describe('navigable ends of classes close to each other', () => {
+  it('get room for their heads where there is place for it', () => {
+    const model = parseClassDiagram(`kind: class-diagram
+version: 1
+name: Close
+classes:
+  - { id: a, name: A, position: { x: 0, y: 0 } }
+  - { id: b, name: B, position: { x: 10, y: 80 } }
+relations:
+  - { id: r, kind: association, from: a, to: b, navigable: both }
+  - { id: s, kind: association, from: a, to: b, navigable: both }
+`);
+    const { relations } = drawClassRelations(model, layoutClassDiagram(model));
+    expect(relations).toHaveLength(2);
+    for (const { points } of relations) {
+      for (const [tip, next] of [
+        [points[0]!, points[1]!],
+        [points.at(-1)!, points.at(-2)!],
+      ]) {
+        const length = Math.abs(next!.x - tip!.x) + Math.abs(next!.y - tip!.y);
+        expect(length).toBeGreaterThanOrEqual(CLASS_MARKERS.arrow.width + CORNER);
+      }
+    }
+  });
+});
+
 describe('texts of navigable relations between classes close to each other', () => {
   it.each(['{ x: 0, y: 60 }', '{ x: 40, y: 90 }', '{ x: 220, y: 0 }'])(
     'cover no arrowhead, b at %s',
