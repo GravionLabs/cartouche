@@ -4,7 +4,7 @@
 
 ## Build and run
 
-Needed: Node.js and pnpm as for the rest of the workspace, Rust, and the [system libraries of Tauri](https://tauri.app/start/prerequisites/) (on Debian and Ubuntu among them `libwebkit2gtk-4.1-dev`).
+Needed: Node.js and pnpm as for the rest of the workspace, Rust through [rustup](https://rustup.rs) (it installs the version pinned in [`rust-toolchain.toml`](../rust-toolchain.toml)), and the [system libraries of Tauri](https://tauri.app/start/prerequisites/) (on Debian and Ubuntu among them `libwebkit2gtk-4.1-dev`).
 
 ```sh
 pnpm install
