@@ -18,6 +18,10 @@ RUN pnpm install --offline --frozen-lockfile --filter '@gravionlabs/cartouche-we
 
 # ---- serve it: nginx as a user without rights, and nothing of the build
 FROM nginxinc/nginx-unprivileged:1.30-alpine
+# `source` ties the published image to this repository.
+LABEL org.opencontainers.image.title="Cartouche" \
+  org.opencontainers.image.source="https://github.com/GravionLabs/cartouche" \
+  org.opencontainers.image.licenses="MIT OR Apache-2.0"
 COPY <<'NGINX' /etc/nginx/conf.d/default.conf
 # A file with a content hash in its name (main-GPAIQJVT.js) never changes; everything else is asked for again, and
 # answered with 304 while it is the same. The status is part of the key: a missing file is never kept for a year.

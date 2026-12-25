@@ -206,6 +206,33 @@ describe('cartouche lint', () => {
     expect(stderr).toContain('cartouche: Cannot read "links/dangling.uml.yaml": ENOENT');
   });
 
+  it('prints the version of its package for --version', () => {
+    const out = join(project, 'release');
+    execFileSync(process.execPath, [
+      fileURLToPath(new URL('../package.mjs', import.meta.url)),
+      '1.2.3-rc004',
+      '--no-build',
+      '--out',
+      out,
+    ]);
+    // The same file under a name that stays, for a link to the latest release.
+    expect(readdirSync(out).sort()).toEqual([
+      'cartouche.tgz',
+      'gravionlabs-cartouche-1.2.3-rc004.tgz',
+    ]);
+    execFileSync('tar', ['-xzf', join(out, 'cartouche.tgz'), '-C', out]);
+    symlinkSync(join(project, 'node_modules'), join(out, 'node_modules'), 'junction');
+    const packed = spawnSync(
+      process.execPath,
+      [join(out, 'package', 'dist', 'cli.js'), '--version'],
+      { encoding: 'utf8' },
+    );
+
+    expect(packed.stderr).toBe('');
+    expect(packed.stdout).toBe('1.2.3-rc004\n');
+    expect(cartouche('--version')).toMatchObject({ status: 0, stdout: '0.0.0\n' });
+  });
+
   it('prints its usage for --help', () => {
     const { status, stdout } = cartouche('--help');
 

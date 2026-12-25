@@ -4,16 +4,10 @@ An AI coding agent can write class, sequence, state, activity, component, use ca
 
 ## Install
 
-1. The command. It is not in a package registry yet, so build it from a clone and install the package (Node 26 and [pnpm](https://pnpm.io/installation) to build; Node 22.17 or later to run):
+1. The command, from the latest release. It needs Node 22.17 or later:
 
    ```sh
-   git clone https://github.com/GravionLabs/cartouche.git
-   cd cartouche
-   pnpm install
-   pnpm --filter @gravionlabs/cartouche build
-   cd packages/cartouche
-   npm pack
-   npm install -g ./gravionlabs-cartouche-*.tgz
+   npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download/cartouche.tgz
    ```
 
    `cartouche --help` shows that it is there.

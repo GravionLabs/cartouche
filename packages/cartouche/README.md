@@ -6,6 +6,12 @@ A diagram file is `*.uml.yaml`, or `*.er.yaml` for an entity-relationship diagra
 form, `*.uml.json` or `*.er.json`, for exchange with APIs and tools. `diff` compares class and sequence diagrams only.
 
 ```sh
+npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download/cartouche.tgz
+```
+
+Installs the command of the latest release; `cartouche --version` prints which one it is.
+
+```sh
 cartouche lint [--format text|json] <files or globs>
 ```
 

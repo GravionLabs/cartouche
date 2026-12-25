@@ -23,17 +23,10 @@ Check that the command is there:
 cartouche --help
 ```
 
-If it is not, ask the user before you install it. It is not in a package registry yet, so it is built from a clone
-(Node 26 and pnpm to build):
+If it is not, ask the user before you install it. It comes from the latest release and needs Node 22.17 or later:
 
 ```sh
-git clone https://github.com/GravionLabs/cartouche.git
-cd cartouche
-pnpm install
-pnpm --filter @gravionlabs/cartouche build
-cd packages/cartouche
-npm pack
-npm install -g ./gravionlabs-cartouche-*.tgz
+npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download/cartouche.tgz
 ```
 
 Inside a clone of the Cartouche repository, `node packages/cartouche/dist/cli.js` works without installing.
