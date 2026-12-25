@@ -4,10 +4,13 @@
 - Date: 2026-12-22
 - Issues: #207, #208, #209, #182, #433, #1
 - Amends: [ADR 0002](0002-uml-document-format.md)
+- Amended by: [ADR 0014](0014-changes-of-version-1-until-1-0.md) (Accepted): additions from the first release on
 
 ## Context
 
 [Feature #182](https://github.com/GravionLabs/cartouche/issues/182) adds what is commonly missed in the two UML formats. Rule 16 of ADR 0002 raises `version` with every change of the fields or of their meaning; rule 19 lets version 1 change until Cartouche 1.0 is released. Nothing is published yet.
+
+That reason ends with the first published release (0.1.0). From then on [ADR 0014](0014-changes-of-version-1-until-1-0.md) applies.
 
 ## Decision
 

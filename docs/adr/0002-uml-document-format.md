@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-22
 - Issues: #11, #2, #1
-- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Proposed): JSON as a second form for exchange; [ADR 0006](0006-entity-relationship-diagrams.md) (Proposed): the file name of entity-relationship diagrams; [ADR 0008](0008-additions-to-version-1.md) (Proposed): additions to version 1; [ADR 0009](0009-state-diagrams.md) (Proposed): a third UML kind, state diagrams; [ADR 0010](0010-activity-diagrams.md) (Proposed): a fourth UML kind, activity diagrams; [ADR 0011](0011-component-diagrams.md) (Proposed): a fifth UML kind, component diagrams; [ADR 0012](0012-use-case-diagrams.md) (Proposed): a sixth UML kind, use case diagrams
+- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Proposed): JSON as a second form for exchange; [ADR 0006](0006-entity-relationship-diagrams.md) (Proposed): the file name of entity-relationship diagrams; [ADR 0008](0008-additions-to-version-1.md) (Proposed): additions to version 1; [ADR 0009](0009-state-diagrams.md) (Proposed): a third UML kind, state diagrams; [ADR 0010](0010-activity-diagrams.md) (Proposed): a fourth UML kind, activity diagrams; [ADR 0011](0011-component-diagrams.md) (Proposed): a fifth UML kind, component diagrams; [ADR 0012](0012-use-case-diagrams.md) (Proposed): a sixth UML kind, use case diagrams; [ADR 0014](0014-changes-of-version-1-until-1-0.md) (Accepted): how version 1 changes from the first release until 1.0
 
 ## Context
 
@@ -58,7 +58,7 @@ The full lists of fields are written with the models (#21, #34).
 16. **Every change of the fields or of their meaning raises `version`** by one. Because of rule 13 an older reader could not open the file anyway; the version lets it say why.
 17. **A reader accepts every earlier version of its kind** and converts it while reading. What was converted is shown to the user, and the document counts as changed until it is saved. Writing always uses the newest version.
 18. A newer version than the reader knows is an error that asks for a newer Cartouche.
-19. Version 1 of both kinds is fixed with the release of Cartouche 1.0. Until then it may change without a new number.
+19. Version 1 of the seven kinds (class, sequence, state, activity, component, use case and entity-relationship diagrams) only grows from the first published release until Cartouche 1.0: it gains optional fields and values without a new number, and any other change raises `version`. From 1.0 on rule 16 holds for every change. [ADR 0014](0014-changes-of-version-1-until-1-0.md) says what counts as which.
 
 ## Consequences
 

@@ -53,6 +53,14 @@ describe('reading an entity-relationship diagram', () => {
     expect(parseErDiagram(json).entities).toStrictEqual([{ id: 'a', name: 'A', attributes: [] }]);
   });
 
+  it('says of an unknown field that a newer Cartouche may know it', () => {
+    const error = failure(`${ENTITY}    indexes: []\n`);
+    expect(error.message).toBe(
+      'entities[0].indexes is not a known field; a newer Cartouche may know it',
+    );
+    expect(error.path).toEqual(['entities', 0, 'indexes']);
+  });
+
   it.each<[string, string, (string | number)[]]>([
     ['an unknown field', `${HEAD}other: 1\n`, ['other']],
     ['an unknown field of an entity', `${ENTITY}    indexes: []\n`, ['entities', 0, 'indexes']],
