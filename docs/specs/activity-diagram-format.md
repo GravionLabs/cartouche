@@ -132,6 +132,7 @@ A flow may lead back to an earlier node.
 - Whether `from` and `to` name something that exists is not a matter of the format: such a diagram opens.
 - An optional text that is empty is the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
+- Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
 
 ## Findings
 

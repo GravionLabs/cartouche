@@ -68,6 +68,20 @@ describe('parseClassDiagram', () => {
     expect(diagram.relations[0]!.to).toBe('gone');
   });
 
+  it('says of an unknown field that a newer Cartouche may know it', () => {
+    let failure: unknown;
+    try {
+      parseClassDiagram(`${HEAD}classes: [{id: c, name: C, static: true}]`);
+    } catch (error) {
+      failure = error;
+    }
+    expect(failure).toBeInstanceOf(DiagramFormatError);
+    expect(failure).toMatchObject({
+      message: 'classes[0].static is not a known field; a newer Cartouche may know it',
+      path: ['classes', 0, 'static'],
+    });
+  });
+
   it.each<[string, string, (string | number)[], RegExp]>([
     ['another kind', 'kind: other\nversion: 1\nname: A', ['kind'], /must be "class-diagram"/],
     ['no version', 'kind: class-diagram\nname: A', ['version'], /version must be 1/],

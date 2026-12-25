@@ -145,6 +145,7 @@ A diagram without `direction` goes to the right. A system encloses its use cases
 - Whether `parent`, `from` and `to` name something that exists, and something of a fitting type, is not checked, and neither is a `parent` on an actor or a system: such a diagram opens.
 - An optional text that is empty is otherwise the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
+- Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
 
 ## Findings
 

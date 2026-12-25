@@ -66,14 +66,19 @@ export function mapping(value: unknown, at: DocumentPath): Record<string, unknow
   return value as Record<string, unknown>;
 }
 
-/** An unknown field is an error, so that saving never drops something silently. */
+/**
+ * An unknown field is an error, so that saving never drops something silently. A later release may
+ * have added it, which the message says (ADR 0014).
+ */
 export function checkFields(
   record: Record<string, unknown>,
   known: readonly string[],
   at: DocumentPath,
 ): void {
   const unknown = Object.keys(record).find((key) => !known.includes(key));
-  if (unknown !== undefined) fail([...at, unknown], 'is not a known field');
+  if (unknown !== undefined) {
+    fail([...at, unknown], 'is not a known field; a newer Cartouche may know it');
+  }
 }
 
 /** A mapping with no other fields than the known ones. */
