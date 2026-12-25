@@ -74,10 +74,18 @@ export function renderClassDiagramMarkdown(
   return `${blocks.join('\n\n')}\n`;
 }
 
-function attribute({ visibility, name, type }: Attribute): string {
-  return `${escape(visibility)} ${escape(name)}${type && `: ${escape(type)}`}`;
+function attribute(value: Attribute): string {
+  const { visibility, name, type } = value;
+  return `${escape(visibility)} ${escape(name)}${type && `: ${escape(type)}`}${marks(value.static)}`;
 }
 
-function method({ visibility, name, params, returns }: Method): string {
-  return `${escape(visibility)} ${escape(name)}(${escape(params)})${returns && `: ${escape(returns)}`}`;
+function method(value: Method): string {
+  const { visibility, name, params, returns } = value;
+  return `${escape(visibility)} ${escape(name)}(${escape(params)})${returns && `: ${escape(returns)}`}${marks(value.static, value.abstract)}`;
+}
+
+/** ` (static)`, ` (abstract)`, both or nothing, as `(abstract)` follows a class. */
+function marks(isStatic?: boolean, isAbstract?: boolean): string {
+  const words = [isStatic && 'static', isAbstract && 'abstract'].filter(Boolean);
+  return words.length > 0 ? ` (${words.join(', ')})` : '';
 }

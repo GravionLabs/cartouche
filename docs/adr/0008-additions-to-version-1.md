@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-12-22
-- Issues: #207, #208, #209, #182, #433, #1
+- Issues: #207, #208, #209, #182, #433, #407, #1
 - Amends: [ADR 0002](0002-uml-document-format.md)
 - Amended by: [ADR 0014](0014-changes-of-version-1-until-1-0.md) (Accepted): additions from the first release on
 
@@ -42,6 +42,16 @@ The owner decided on 2026-12-25: before the first published release, so it **joi
 - Only an `association` shows it. On another kind it is kept in the file, not drawn, and validation warns.
 - Mermaid writes it as `-->`, `<--` and `<-->`. Reading a solid line with a head keeps `from` and `to` as written and sets the field; before, `A <-- B` became an association from B to A.
 - The cross of an end that is explicitly not navigable, and `navigable` on aggregations and compositions, are left out; the latter can be added without a new field.
+
+### Static and abstract members (#407)
+
+The owner decided on 2026-12-25: before the first published release, so they **join version 1** too.
+
+- An attribute of a class has the optional field `static`, a method the optional fields `static` and `abstract`, each `true` or `false`, after `visibility`, `static` first. `false` is not written.
+- A static member is underlined, an abstract method is in italics. Size and layout of a card do not change.
+- In a member line the words `static` and `abstract` stand after the visibility, as in `+static create(): Order`.
+- Mermaid marks a static member with `$` and an abstract method with `*`, one mark per member; a method that is both is written with `$`.
+- `abstract` on an attribute is left out: UML knows it for classes and operations only.
 
 ## Consequences
 

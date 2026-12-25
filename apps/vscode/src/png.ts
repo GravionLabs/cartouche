@@ -8,7 +8,7 @@ import { PNG_SCALE, pngScale } from '@gravionlabs/cartouche-format';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import type { Rasterise } from './export-formats';
 
-const FONTS = ['400Regular', '600SemiBold', '700Bold', '700Bold_Italic'];
+const FONTS = ['400Regular', '400Regular_Italic', '600SemiBold', '700Bold', '700Bold_Italic'];
 
 /** The WebAssembly can be initialised once per process. */
 let ready: Promise<void> | undefined;

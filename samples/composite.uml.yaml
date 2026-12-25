@@ -13,6 +13,12 @@ classes:
         type: string
     methods:
       - visibility: +
+        static: true
+        name: compare
+        params: "a: Entry, b: Entry"
+        returns: number
+      - visibility: +
+        abstract: true
         name: size
         returns: number
   - id: file

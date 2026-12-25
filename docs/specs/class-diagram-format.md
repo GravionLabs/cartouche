@@ -21,6 +21,10 @@ classes:
         type: Money
     methods:
       - visibility: +
+        static: true
+        name: create
+        returns: Order
+      - visibility: +
         name: checkout
         returns: void
   - id: line
@@ -83,8 +87,8 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `stereotype` | no | text without the guillemets, e.g. `interface` |
 | `abstract` | no | `true` or `false`; `false` is not written |
 | `values` | no | the values of an enumeration: list of texts, none of them empty |
-| `attributes` | no | list of `visibility` (required), `name` (required), `type` |
-| `methods` | no | list of `visibility` (required), `name` (required), `params`, `returns` |
+| `attributes` | no | list of attributes |
+| `methods` | no | list of methods |
 | `notes` | no | list of texts, none of them empty |
 | `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
 | `position` | no | `x` and `y`, the top-left corner |
@@ -102,6 +106,43 @@ classes:
     values:
       - OPEN
       - PAID
+```
+
+### Attribute and method
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `visibility` | yes | `+`, `-`, `#` or `~` |
+| `static` | no | `true` or `false`; `false` is not written |
+| `abstract` | no | of a method only: `true` or `false`; `false` is not written |
+| `name` | yes | text |
+| `type` | no | of an attribute only: text |
+| `params` | no | of a method only: text |
+| `returns` | no | of a method only: text |
+
+A `static` member is underlined, an `abstract` method is in italics; a method can be both.
+
+```yaml
+kind: class-diagram
+version: 1
+name: Orders
+classes:
+  - id: order
+    name: Order
+    abstract: true
+    attributes:
+      - visibility: "-"
+        static: true
+        name: count
+        type: int
+    methods:
+      - visibility: +
+        static: true
+        name: create
+        returns: Order
+      - visibility: "#"
+        abstract: true
+        name: validate
 ```
 
 `visibility` is `+` (public), `-` (private), `#` (protected) or `~` (package). Write `"-"`, `"#"` and `"~"` in quotes: without them YAML reads something else. `params` is the text between the parentheses, e.g. `"id: string, count: number"`.

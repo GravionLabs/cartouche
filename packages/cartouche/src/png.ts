@@ -8,7 +8,7 @@ import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import { RenderError } from './render-error';
 
 /** The weights and styles that the drawings use; `copy-assets.mjs` puts them next to the command. */
-const FONTS = ['400Regular', '600SemiBold', '700Bold', '700Bold_Italic'];
+const FONTS = ['400Regular', '400Regular_Italic', '600SemiBold', '700Bold', '700Bold_Italic'];
 
 let ready: Promise<void> | undefined;
 

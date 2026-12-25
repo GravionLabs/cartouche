@@ -88,3 +88,35 @@ describe('renderClassDiagramMarkdown', () => {
     ]);
   });
 });
+
+describe('static and abstract members in Markdown', () => {
+  it('follows each member with its words', () => {
+    const page = renderClassDiagramMarkdown(
+      {
+        ...classDiagramKind.create('A'),
+        classes: [
+          {
+            id: 'a',
+            name: 'A',
+            attributes: [{ visibility: '-', static: true, name: 'count', type: 'int' }],
+            methods: [
+              { visibility: '+', abstract: true, name: 'run', params: '', returns: '' },
+              {
+                visibility: '+',
+                static: true,
+                abstract: true,
+                name: 'make',
+                params: '',
+                returns: 'A',
+              },
+            ],
+          },
+        ],
+      },
+      options,
+    );
+    expect(page).toContain(
+      '| - count: int (static) | + run() (abstract)<br>+ make(): A (static, abstract) |',
+    );
+  });
+});

@@ -403,3 +403,37 @@ describe('navigable ends', () => {
     expect(renderClassDiagramSvg(pair({ navigable: 'from' }))).toContain('id="uml-arrow-start"');
   });
 });
+
+describe('static and abstract members', () => {
+  const marked = (marks: { static?: true; abstract?: true }) =>
+    aDiagram({
+      classes: [
+        aClass('a', {
+          attributes: [
+            { visibility: '-', name: 'count', type: '', ...(marks.static && { static: true }) },
+          ],
+          methods: [{ visibility: '+', name: 'run', params: '', returns: '', ...marks }],
+        }),
+      ],
+    });
+  const styleOf = (svg: string, content: string) => {
+    const element = [...read(svg).querySelectorAll('text')].find((t) => t.textContent === content)!;
+    return [element.getAttribute('text-decoration'), element.getAttribute('font-style')];
+  };
+
+  it.each([
+    [{}, [null, null], [null, null]],
+    [{ static: true }, ['underline', null], ['underline', null]],
+    [{ abstract: true }, [null, null], [null, 'italic']],
+    [{ static: true, abstract: true }, ['underline', null], ['underline', 'italic']],
+  ] as const)('draws %j', (marks, attribute, method) => {
+    const svg = renderClassDiagramSvg(marked(marks));
+    expect(styleOf(svg, '- count')).toEqual(attribute);
+    expect(styleOf(svg, '+ run()')).toEqual(method);
+  });
+
+  it('does not change the size of a card', () => {
+    const size = (diagram: ClassDiagram) => layoutClassDiagram(diagram).elements.get('a');
+    expect(size(marked({ static: true, abstract: true }))).toEqual(size(marked({})));
+  });
+});

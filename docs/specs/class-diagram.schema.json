@@ -78,6 +78,7 @@
       "required": ["visibility", "name"],
       "properties": {
         "visibility": { "$ref": "#/$defs/visibility" },
+        "static": { "type": "boolean" },
         "name": { "$ref": "#/$defs/requiredText" },
         "type": { "type": "string" }
       }
@@ -88,6 +89,8 @@
       "required": ["visibility", "name"],
       "properties": {
         "visibility": { "$ref": "#/$defs/visibility" },
+        "static": { "type": "boolean" },
+        "abstract": { "type": "boolean" },
         "name": { "$ref": "#/$defs/requiredText" },
         "params": { "type": "string" },
         "returns": { "type": "string" }

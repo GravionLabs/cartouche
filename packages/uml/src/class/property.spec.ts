@@ -54,15 +54,24 @@ const classValue = (packages: readonly string[]) =>
       abstract: fc.constant(true),
       values: fc.array(nonEmpty, { minLength: 1, maxLength: 3 }),
       attributes: list(
-        record({ visibility, name: nonEmpty, type: text }, ['visibility', 'name', 'type']),
-      ),
-      methods: list(
-        record({ visibility, name: nonEmpty, params: text, returns: text }, [
+        record({ visibility, static: fc.constant(true), name: nonEmpty, type: text }, [
           'visibility',
           'name',
-          'params',
-          'returns',
+          'type',
         ]),
+      ),
+      methods: list(
+        record(
+          {
+            visibility,
+            static: fc.constant(true),
+            abstract: fc.constant(true),
+            name: nonEmpty,
+            params: text,
+            returns: text,
+          },
+          ['visibility', 'name', 'params', 'returns'],
+        ),
       ),
       notes: fc.array(nonEmpty, { minLength: 1, maxLength: 3 }),
       color,

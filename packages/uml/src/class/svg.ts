@@ -207,7 +207,13 @@ function classCard(c: Class, box: Rect, theme: SvgTheme, paint?: Paint): Drawn {
         ? { size: 13, weight: 700, italic: c.abstract, fill: text }
         : part === 'head'
           ? { size: 11, fill: theme.muted }
-          : { size: 12, fill: part === 'notes' ? theme.muted : text };
+          : {
+              size: 12,
+              fill: part === 'notes' ? theme.muted : text,
+              // As UML writes a static and an abstract member.
+              underline: member?.static,
+              italic: member && 'abstract' in member && member.abstract,
+            };
       const rows = value.split('\n');
       if (rowMark) {
         const row = {
