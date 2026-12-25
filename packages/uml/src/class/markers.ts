@@ -85,7 +85,9 @@ export function classMarkerDefs(
   colors: { readonly line: string; readonly hollow: string },
   relations?: readonly Pick<Relation, 'kind' | 'navigable'>[],
 ): string {
-  const { 'arrow-start': arrowStart, ...others } = CLASS_MARKERS;
-  const unused = relations?.every((r) => classRelationStyle(r).start !== 'arrow-start');
-  return markerDefs(unused ? others : CLASS_MARKERS, idPrefix, colors);
+  const markers: Record<string, ClassMarker> = { ...CLASS_MARKERS };
+  if (relations?.every((r) => classRelationStyle(r).start !== 'arrow-start')) {
+    delete markers['arrow-start'];
+  }
+  return markerDefs(markers, idPrefix, colors);
 }

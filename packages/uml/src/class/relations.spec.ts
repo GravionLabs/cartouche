@@ -95,7 +95,7 @@ relations:
             head.x + head.width <= box.x ||
             box.y + box.height <= head.y ||
             head.y + head.height <= box.y;
-          expect(apart, text).toBe(true);
+          expect({ text, apart }).toEqual({ text, apart: true });
         }
       }
     },

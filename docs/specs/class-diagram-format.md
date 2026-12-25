@@ -121,6 +121,14 @@ classes:
 `navigable` says which class knows the other; an open arrowhead stands at each navigable end. `to` is the class at `to`, so `from` knows it, `from` the class at `from`, and `both` both. Without the field nothing is said about the direction, and the line has no arrowhead. Another kind of relation keeps the field but does not show it.
 
 ```yaml
+kind: class-diagram
+version: 1
+name: Orders
+classes:
+  - id: order
+    name: Order
+  - id: customer
+    name: Customer
 relations:
   - id: order-customer
     kind: association

@@ -584,7 +584,8 @@ describe('class diagram editor', () => {
     const opened = await open({ ...sample, relations: [{ ...relation, navigable: 'both' }] });
     const label = () => connection('knows').getAttribute('aria-label');
 
-    expect(ends().sort()).toEqual(['arrow', 'arrow-start']);
+    expect(ends()).toHaveLength(2);
+    expect(ends()).toEqual(expect.arrayContaining(['arrow', 'arrow-start']));
     expect(label()).toBe('Association from Order to Clock, navigable both ways');
 
     for (const [navigable, head, to] of [
