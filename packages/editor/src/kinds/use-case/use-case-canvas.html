@@ -1,0 +1,89 @@
+<cx-canvas
+  #canvas
+  label="Use case diagram"
+  [nodes]="nodes()"
+  [groups]="groups()"
+  [connections]="connections()"
+  [markers]="markers"
+  connectable
+  (connectRequested)="onConnect($event)"
+  (relinked)="onRelinked($event)"
+  (showing)="legend()?.arrange()"
+  (moved)="onMoved($event)"
+  (draggedOver)="onDraggedOver($event)"
+  (deleteRequested)="onDelete($event)"
+>
+  <ng-template cxGroup [cxGroupOf]="groups()" let-group>
+    <ng-container *ngTemplateOutlet="shape; context: { $implicit: group, holds: group.holds }" />
+  </ng-template>
+  <ng-template cxNode [cxNodeOf]="nodes()" let-node>
+    <ng-container *ngTemplateOutlet="shape; context: { $implicit: node, holds: false }" />
+  </ng-template>
+</cx-canvas>
+<ng-template #shape let-item let-holds="holds">
+  <div
+    class="element-shape"
+    [class]="'element-' + item.type"
+    [class.holds]="holds"
+    [class.drop-target]="target() === item.id"
+    [style.--accent]="item.accent"
+    [style.width.px]="item.width"
+    [style.height.px]="item.height"
+    [style.line-height.px]="card.line"
+  >
+    @if (item.type === 'actor') {
+      <svg
+        class="actor-figure"
+        aria-hidden="true"
+        [attr.width]="item.width"
+        [attr.height]="card.figure.height"
+      >
+        <path
+          [attr.transform]="
+            'translate(' +
+            item.width / 2 +
+            ' ' +
+            card.figure.height / 2 +
+            ') scale(' +
+            card.figure.scale +
+            ')'
+          "
+          [attr.d]="figure"
+          [attr.stroke-width]="1.5 / card.figure.scale"
+        />
+      </svg>
+      @if (item.stereotype) {
+        <span class="stereotype">{{ item.stereotype }}</span>
+      }
+    }
+    @if (renaming.renaming() === item.id) {
+      <cx-rename-field [rename]="renaming" [elementId]="item.id" [name]="item.name" />
+    } @else {
+      <span
+        class="name"
+        [style.padding-top.px]="item.type === 'system' ? card.paddingY : null"
+        (dblclick)="renaming.at($event, item.id)"
+        >{{ item.text }}</span
+      >
+    }
+  </div>
+</ng-template>
+<p class="announcement" role="status">{{ announcement() }}</p>
+@if (drawn(); as line) {
+  <cx-relation-choice
+    [from]="nameOf(line.from)"
+    [to]="nameOf(line.to)"
+    [options]="line.options"
+    (chosen)="onKind($event)"
+    (cancelled)="onCancel()"
+  />
+}
+@if (connections().length) {
+  <cx-relation-legend cxCoversCanvas [canvas]="canvas" [rows]="legendRows" />
+}
+@if (empty()) {
+  <div class="empty-diagram">
+    <p>This use case diagram is empty.</p>
+    <button hx-button type="button" (click)="addUseCase()">Add use case</button>
+  </div>
+}

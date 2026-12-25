@@ -23,7 +23,7 @@
               "src/generated/helix-tokens.css",
               "src/generated/helix-core.css",
               "node_modules/@gravionlabs/helix-app/styles.css",
-              "node_modules/@gravionlabs/helix-app/frame.css",
+              "node_modules/@gravionlabs/helix-app/workbench.css",
               "node_modules/@gravionlabs/cartouche-editor/src/theme/theme.css",
               "src/styles.css",
               {

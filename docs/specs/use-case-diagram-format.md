@@ -1,6 +1,6 @@
 # Format of use case diagrams, version 1
 
-The command `cartouche` checks, converts and exports these diagrams ([guide](../guide/command-line.md)), and the viewer shows them; the editor does not open them yet. `diff` does not compare them. Model, reader, writer, [findings](#findings), edits, layout and drawing are in `packages/uml/src/use-case/`.
+The command `cartouche` checks, converts and exports these diagrams ([guide](../guide/command-line.md)), and the viewer shows them. The editor opens them: actors, use cases and systems are made, moved, renamed and deleted on the canvas, relations are drawn, shown and deleted there, and their ends are moved. `diff` does not compare them. Model, reader, writer, [findings](#findings), edits, layout and drawing are in `packages/uml/src/use-case/`.
 
 A use case diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows what the users of a system do with it ([ADR 0012](../adr/0012-use-case-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [use-case-diagram.schema.json](use-case-diagram.schema.json) describes the same fields for editors.
 
@@ -48,6 +48,10 @@ relations:
     kind: association
     from: bank
     to: pay
+  - id: asks
+    kind: association
+    from: customer
+    to: help
   - id: payment
     kind: include
     from: order
@@ -62,6 +66,16 @@ relations:
     from: member
     to: customer
 ```
+
+## Schema for editors
+
+An editor that runs the [YAML language server](https://github.com/redhat-developer/yaml-language-server) completes and checks a file that binds itself to [the schema of its format](use-case-diagram.schema.json) with this comment as its first line:
+
+```text
+# yaml-language-server: $schema=https://gravionlabs.github.io/cartouche/schemas/use-case-diagram.schema.json
+```
+
+Cartouche does not keep comments: a file it saves or writes has lost the line. [uml.schema.json](uml.schema.json) covers every `*.uml.yaml` file, whatever its kind.
 
 ## Fields
 

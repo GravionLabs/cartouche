@@ -3,7 +3,7 @@
 
 import { readFile } from 'node:fs/promises';
 import type { Locator } from '@playwright/test';
-import { expect, openFile, test } from './fixtures';
+import { expect, openFile, test, newDiagram } from './fixtures';
 
 /** The middle of an element, once it stays where it is: the view is fitted with an animation. */
 async function middle(locator: Locator): Promise<{ x: number; y: number }> {
@@ -15,8 +15,7 @@ async function middle(locator: Locator): Promise<{ x: number; y: number }> {
 test('new, add, rename, save and open a component diagram', async ({ page }) => {
   const canvas = page.locator('cx-component-canvas');
   const nodes = canvas.locator('.f-node');
-  await page.locator('[data-file="new"]').first().click();
-  await page.getByRole('button', { name: 'Empty component diagram' }).click();
+  await newDiagram(page, 'Component diagram');
   await canvas.getByRole('button', { name: 'Add component' }).click();
   await expect(nodes).toHaveCount(1);
   await nodes.locator('.name').dblclick();

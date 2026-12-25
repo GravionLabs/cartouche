@@ -325,6 +325,7 @@ export {
   type NewComponentElement,
   type NewComponentRelation,
 } from './component/edits';
+export { copyUseCaseElements, pasteUseCaseElements } from './use-case/clipboard';
 export { useCaseDiagramKind } from './use-case/kind';
 export { renderUseCaseDiagramMarkdown } from './use-case/markdown';
 export { renderUseCaseDiagramMermaid } from './use-case/mermaid';
@@ -349,11 +350,17 @@ export {
 } from './use-case/relations';
 export { renderUseCaseDiagramSvg } from './use-case/svg';
 export { actorFigure, actorTexts, USE_CASE_CARD, useCaseLines, useCaseSize } from './use-case/size';
+export { USE_CASE_MARKERS } from './use-case/markers';
+export { mayLieIn as mayLieInUseCaseDiagram } from './use-case/rules';
+export { inSystems } from './use-case/systems';
+/** The stick figure of an actor, around the point (0, 0). */
+export { ACTOR_FIGURE } from '@gravionlabs/cartouche-drawing';
 export {
   validateUseCaseDiagram,
   type UseCaseFinding,
   type UseCaseFindingCode,
 } from './use-case/validate';
+export { fitsEnd as fitsUseCaseRelationEnd } from './use-case/rules';
 export {
   addUseCaseElement,
   addUseCaseRelation,

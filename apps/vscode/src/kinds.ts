@@ -9,6 +9,7 @@ import {
   componentDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,
+  useCaseDiagramKind,
 } from '@gravionlabs/cartouche-uml';
 
 export const kindRegistry: KindRegistry = createKindRegistry([
@@ -18,6 +19,7 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   stateDiagramKind,
   activityDiagramKind,
   componentDiagramKind,
+  useCaseDiagramKind,
 ]);
 
 /**

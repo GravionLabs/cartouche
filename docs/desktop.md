@@ -1,10 +1,10 @@
 # The desktop app
 
-`apps/desktop` is a [Tauri 2](https://tauri.app) app around the build of the web app ([ADR 0004](adr/0004-desktop-shell.md)). It edits class, sequence, state, activity, component and entity-relationship diagrams, opens and saves their files directly, has a native menu, keeps the recent files and the size and place of its window.
+`apps/desktop` is a [Tauri 2](https://tauri.app) app around the build of the web app ([ADR 0004](adr/0004-desktop-shell.md)). It edits class, sequence, state, activity, component, use case and entity-relationship diagrams, opens and saves their files directly, has a native menu, keeps the recent files and the size and place of its window.
 
 ## Build and run
 
-Needed: Node.js and pnpm as for the rest of the workspace, Rust, and the [system libraries of Tauri](https://tauri.app/start/prerequisites/) (on Debian and Ubuntu among them `libwebkit2gtk-4.1-dev`).
+Needed: Node.js and pnpm as for the rest of the workspace, Rust through [rustup](https://rustup.rs) (it installs the version pinned in [`rust-toolchain.toml`](../rust-toolchain.toml)), and the [system libraries of Tauri](https://tauri.app/start/prerequisites/) (on Debian and Ubuntu among them `libwebkit2gtk-4.1-dev`).
 
 ```sh
 pnpm install
@@ -32,7 +32,7 @@ Drafts of unsaved documents are kept in the storage of the web view, as in a bro
 
 ## Opening from the file manager
 
-A file opened while the app runs gets a tab; one that is open already comes to the front. Until there are installers (#49), the app is not registered with any system. A diagram is a `*.uml.yaml` file (class, sequence, state, activity and component diagrams) or a `*.er.yaml` file (entity-relationship diagrams), and most systems know only the last part, `.yaml`. Cartouche does not make itself the program for every YAML file.
+A file opened while the app runs gets a tab; one that is open already comes to the front. Until there are installers (#49), the app is not registered with any system. A diagram is a `*.uml.yaml` file (class, sequence, state, activity, component and use case diagrams) or a `*.er.yaml` file (entity-relationship diagrams), and most systems know only the last part, `.yaml`. Cartouche does not make itself the program for every YAML file.
 
 - **macOS.** The app bundle offers itself for YAML files as an alternative, never as the default: [`tauri.macos.conf.json`](../apps/desktop/src-tauri/tauri.macos.conf.json). Build it with `pnpm --filter @gravionlabs/cartouche-desktop exec tauri build --bundles app --config '{"bundle":{"active":true}}'` and move `Cartouche.app` from `src-tauri/target/release/bundle/macos/` to Applications. To open one diagram by a double click, select it in the Finder, choose File → Get Info, pick Cartouche under "Open with" and do **not** press "Change All…". Right click → Open With does it once.
 - **Linux.** The system can tell `*.uml.yaml` and `*.er.yaml` from other YAML files. Declare the types and make Cartouche its program:

@@ -10,7 +10,7 @@ import starlightLinksValidator from 'starlight-links-validator';
 import { siteAssets } from './src/lib/assets';
 import { lintedExamples } from './src/lib/examples';
 import { remarkSite } from './src/lib/remark-site';
-import { REPO_URL } from './src/lib/repo-links';
+import { isSchema, REPO_URL } from './src/lib/repo-links';
 import { baseOf, isApp, NAV, sidebarOf } from './src/lib/sidebar';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
@@ -32,7 +32,7 @@ export default defineConfig({
     starlight({
       title: 'Cartouche',
       description:
-        'UML class, sequence, state, activity and component diagrams and entity-relationship diagrams as small YAML files, kept in git next to the code they describe.',
+        'UML class, sequence, state, activity, component and use case diagrams and entity-relationship diagrams as small YAML files, kept in git next to the code they describe.',
       favicon: '/logo.svg',
       social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
       // Resolved against the path of a page from this folder (`../../docs/…`).
@@ -48,8 +48,10 @@ export default defineConfig({
           footer: 'Released under the MIT or Apache-2.0 license.',
         }),
         // A link that leads nowhere fails the build. The web app is not a page of this site: it is
-        // put next to it after the build.
-        starlightLinksValidator({ exclude: ({ link }) => isApp(link, base) }),
+        // put next to it after the build, and the schemas are files and not pages.
+        starlightLinksValidator({
+          exclude: ({ link }) => isApp(link, base) || isSchema(link, base),
+        }),
       ],
     }),
     siteAssets(repoRoot),

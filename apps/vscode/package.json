@@ -3,7 +3,7 @@
   "displayName": "Cartouche",
   "version": "0.0.0",
   "private": true,
-  "description": "Edit class, sequence, state, activity, component (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) as diagrams, next to the text.",
+  "description": "Edit class, sequence, state, activity, component, use case (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) as diagrams, next to the text.",
   "publisher": "gravionlabs",
   "license": "MIT OR Apache-2.0",
   "repository": {
@@ -185,7 +185,7 @@
     "@gravionlabs/cartouche-er": "workspace:*",
     "@gravionlabs/cartouche-format": "workspace:*",
     "@gravionlabs/cartouche-uml": "workspace:*",
-    "@gravionlabs/helix-ui": "^23.9.0",
+    "@gravionlabs/helix-ui": "^23.17.0",
     "@ngrx/signals": "^22.0.1",
     "@resvg/resvg-wasm": "~2.6.2",
     "rxjs": "~7.8.2",

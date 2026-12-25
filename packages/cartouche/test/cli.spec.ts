@@ -1,7 +1,15 @@
 // The built command, from the package that `npm pack` makes, installed outside the workspace.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -779,6 +787,16 @@ describe('cartouche convert', () => {
 });
 
 describe('the package', () => {
+  const specs = fileURLToPath(new URL('../../../docs/specs/', import.meta.url));
+  const schemas = readdirSync(specs).filter((file) => file.endsWith('.schema.json'));
+
+  it.each(schemas)('exports %s', (file) => {
+    const { resolve } = createRequire(join(project, 'package.json'));
+    const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+
+    expect(read(resolve(`@gravionlabs/cartouche/${file}`))).toEqual(read(join(specs, file)));
+  });
+
   it('has a bin that npm can link and the licenses', () => {
     expect(readFileSync(join(installed, 'dist', 'cli.js'), 'utf8')).toMatch(
       /^#!\/usr\/bin\/env node\n/,

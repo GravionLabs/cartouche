@@ -2,8 +2,8 @@
 // Adapted from apps/site/src/lib/pages.ts of GravionLabs/ariadne at 58d8016.
 
 /**
- * The pages, relative to `docs`: the home page, the guide and the file formats. The decisions, the
- * schemas and the examples stay on GitHub.
+ * The pages, relative to `docs`: the home page, the guide and the file formats. The decisions and the
+ * examples stay on GitHub; the schemas are served as files (see `assets.ts`).
  */
 export const PAGE_PATTERN = [
   'index.md',
@@ -14,6 +14,7 @@ export const PAGE_PATTERN = [
   'specs/state-diagram-format.md',
   'specs/activity-diagram-format.md',
   'specs/component-diagram-format.md',
+  'specs/use-case-diagram-format.md',
 ];
 
 /** Whether the file at this path of the repository is a page of the site. */

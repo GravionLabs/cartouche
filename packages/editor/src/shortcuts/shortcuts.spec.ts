@@ -11,6 +11,7 @@ import {
 } from './shortcuts';
 import { ACTIVITY_SHORTCUTS } from '../kinds/activity/activity-shortcuts';
 import { COMPONENT_SHORTCUTS } from '../kinds/component/component-shortcuts';
+import { USE_CASE_SHORTCUTS } from '../kinds/use-case/use-case-shortcuts';
 import { CLASS_SHORTCUTS } from '../kinds/class/class-shortcuts';
 import { ER_SHORTCUTS } from '../kinds/er/er-shortcuts';
 import { STATE_SHORTCUTS } from '../kinds/state/state-shortcuts';
@@ -55,7 +56,7 @@ describe('the list of shortcuts', () => {
       'Ctrl+A',
       'Esc',
     ]);
-    expect(keys('View')).toEqual(['Ctrl+F', '+', '-', '0', 'F']);
+    expect(keys('View')).toEqual(['Ctrl+F', 'V', '+', '-', '0', 'F']);
   });
 
   it('leaves what only class diagrams have to their own list', () => {
@@ -185,6 +186,7 @@ describe('the list of shortcuts', () => {
       ['State', STATE_SHORTCUTS],
       ['Activity', ACTIVITY_SHORTCUTS],
       ['Component', COMPONENT_SHORTCUTS],
+      ['Use case', USE_CASE_SHORTCUTS],
     ] as const;
     expect(rows).toEqual(
       SHORTCUT_GROUPS.flatMap((title) =>

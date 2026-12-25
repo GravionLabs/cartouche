@@ -13,6 +13,8 @@ pnpm install
 pnpm start      # the web app at http://localhost:4200
 ```
 
+The Rust code of the [desktop app](docs/desktop.md) needs [rustup](https://rustup.rs): it installs the version pinned in [`rust-toolchain.toml`](rust-toolchain.toml), with rustfmt and clippy. Without Rust the gate skips its Rust checks on a developer machine.
+
 The other commands, also for a single package, are listed in [AGENTS.md](AGENTS.md#commands).
 
 ### In a dev container
@@ -29,7 +31,7 @@ The tools for the desktop app are not in the container: the gate says that it sk
 | Path | What |
 | :-- | :-- |
 | `packages/format/` | what every kind of diagram shares; no framework |
-| `packages/uml/` | class, sequence, state, activity and component diagrams; no framework |
+| `packages/uml/` | class, sequence, state, activity, component and use case diagrams; no framework |
 | `packages/er/` | entity-relationship diagrams; no framework |
 | `packages/editor/` | the editor (Angular) |
 | `apps/web/` | the web app |

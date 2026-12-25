@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gravionlabs.github.io/cartouche/schemas/sequence-diagram.schema.json",
   "title": "Cartouche sequence diagram, version 1",
   "description": "A *.uml.yaml file, or its JSON copy *.uml.json. See sequence-diagram-format.md.",
   "type": "object",

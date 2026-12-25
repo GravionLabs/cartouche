@@ -71,6 +71,7 @@ import { alongRoute, ROUTED, routedBuilder, sideOf } from './connection-lines';
 import { fitAround, fitPadding, inTheWay } from './fit-padding';
 import { freeArea, nearestFree, shrinkToFree } from './free-area';
 import { GridPreference } from './grid-preference';
+import { ViewMode } from './view-mode';
 
 /** The radius of the corners of a line with a path. */
 const CORNER = 8;
@@ -123,6 +124,7 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
   styleUrls: ['./canvas.css', './canvas-lines.css'],
   host: {
     '[class.cx-no-grid]': '!grid.shown()',
+    '[class.cx-view-mode]': 'viewMode.on()',
     '(pointerdown)': 'onPointerDown($event)',
     '(document:pointerup)': 'onPointerEnd($event)',
     '(document:pointercancel)': 'onPointerEnd($event)',
@@ -275,6 +277,7 @@ export class Canvas implements OnDestroy {
   });
 
   protected readonly grid = inject(GridPreference);
+  protected readonly viewMode = inject(ViewMode);
 
   private readonly pointerDragging = signal(false);
   /** Whether a press on the canvas is being dragged: an element, a line or the view. */

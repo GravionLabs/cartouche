@@ -78,6 +78,20 @@ describe('checkDiagramText', () => {
     expect(check(lost)).toContainEqual(expect.objectContaining({ severity: 'error' }));
   });
 
+  it('checks a use case diagram', () => {
+    const text = readFileSync(
+      new URL('../../../testdata/use-case-diagram/shop.uml.yaml', import.meta.url),
+      'utf8',
+    );
+    const lost = `${text}  - { id: lost, kind: include, from: order, to: nowhere }\n`;
+
+    // The fixture has a use case without a relation, which is only a warning.
+    expect(check(text)).toEqual([
+      expect.objectContaining({ code: 'unused-use-case', severity: 'warning' }),
+    ]);
+    expect(check(lost)).toContainEqual(expect.objectContaining({ severity: 'error' }));
+  });
+
   it('places a syntax error in its line', () => {
     const [problem, ...rest] = check('kind: class-diagram\nversion: 1\nname: [\n');
 
@@ -97,7 +111,7 @@ describe('checkDiagramText', () => {
     const [problem] = check('kind: flow-chart\n');
 
     expect(problem!.message).toContain(
-      'class-diagram, sequence-diagram, er-diagram, state-diagram, activity-diagram, component-diagram',
+      'class-diagram, sequence-diagram, er-diagram, state-diagram, activity-diagram, component-diagram, use-case-diagram',
     );
     expect(problem!.range.line).toBe(0);
   });

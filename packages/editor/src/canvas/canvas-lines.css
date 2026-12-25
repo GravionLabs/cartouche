@@ -139,6 +139,11 @@ cx-canvas .f-flow :is(.f-node, .f-group).f-selected .cx-dot.cx-dot.cx-dot {
   opacity: 1;
 }
 
+/* Nothing to draw a line from in view mode; the key for it still works. */
+cx-canvas.cx-view-mode .f-flow .cx-dot.cx-dot.cx-dot {
+  visibility: hidden;
+}
+
 /* Where a line can be dropped on a group: not seen, and no hindrance to the pointer. */
 cx-canvas .f-flow .f-group .cx-group-end.cx-group-end.cx-group-end {
   position: absolute;
@@ -155,5 +160,10 @@ cx-canvas .f-flow .f-group .cx-group-end.cx-group-end.cx-group-end {
 
 /* Only a line with a path can be moved to another node. */
 cx-canvas .f-connection:not(.cx-routed) .f-connection-drag-handle {
+  display: none;
+}
+
+/* Nor one whose ends stay where they are. */
+cx-canvas .f-flow f-connection.f-connection.cx-fixed-ends .f-connection-drag-handle {
   display: none;
 }

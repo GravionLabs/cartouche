@@ -19,3 +19,18 @@ allowBuilds:
 
 # 7 days, in minutes: a younger release reaches neither the lockfile nor an install.
 minimumReleaseAge: 10080
+
+# Helix is our own design system. 23.17.0 is the first version with `@gravionlabs/helix-app/workbench` (#397), published
+# 2026-12-24: these exact versions only, remove after 2026-12-31.
+minimumReleaseAgeExclude:
+  - '@gravionlabs/helix-app@23.17.0'
+  - '@gravionlabs/helix-starlight@23.17.0'
+  - '@gravionlabs/helix-ui@23.17.0'
+
+# `pnpm audit` reports advisories for the majors of domutils, css-what and minimatch that svgo and @vscode/vsce ask for.
+# Each is lifted to a fixed one, below these two packages only; css-select moves because its version 6 brings domutils 3.
+# An entry can go once its package asks for fixed versions itself.
+overrides:
+  'svgo>css-select': ^7.0.0
+  'svgo>css-what': ^8.1.0
+  '@vscode/vsce>minimatch': ^11.0.8

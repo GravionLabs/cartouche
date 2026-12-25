@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gravionlabs.github.io/cartouche/schemas/component-diagram.schema.json",
   "title": "Cartouche component diagram, version 1",
   "description": "A *.uml.yaml file, or its JSON copy *.uml.json. See component-diagram-format.md.",
   "type": "object",

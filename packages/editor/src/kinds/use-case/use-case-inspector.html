@@ -1,0 +1,170 @@
+@for (id of key(); track id) {
+  @let now = shown();
+  @switch (now.type) {
+    @case ('element') {
+      @let e = now.element;
+      <cx-inspector-frame
+        [icon]="icons.element"
+        [kind]="types[e.type]"
+        [name]="elementName(e)"
+        closable
+        [deleteLabel]="'Delete ' + types[e.type].toLowerCase()"
+        (closed)="close()"
+        (deleted)="remove()"
+      >
+        <cx-inspector-section title="Details">
+          <label class="field">
+            <span>Name</span>
+            <input #name name="name" [value]="e.name" (change)="setName(e.id, name)" />
+          </label>
+          @if (e.type === 'use-case') {
+            <label class="field">
+              <span>Parent</span>
+              <select #parent name="parent" (change)="move(parent.value)">
+                <option value="" [selected]="e.parent === undefined">None</option>
+                @for (option of parents(); track option.id) {
+                  <option
+                    [value]="option.id"
+                    [selected]="e.parent === option.id"
+                    [disabled]="option.refused"
+                  >
+                    {{ option.label }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
+          @if (e.type === 'actor') {
+            <label class="field">
+              <span>Stereotype</span>
+              <input
+                #stereotype
+                name="stereotype"
+                [attr.list]="stereotypeList"
+                [value]="e.stereotype ?? ''"
+                (change)="setText(e, 'stereotype', stereotype.value)"
+              />
+            </label>
+            <datalist [id]="stereotypeList">
+              @for (used of stereotypes(); track used) {
+                <option [value]="used"></option>
+              }
+            </datalist>
+          }
+          <label class="field">
+            <span>Description</span>
+            <textarea
+              #description
+              name="description"
+              rows="3"
+              [value]="e.description ?? ''"
+              (change)="setText(e, 'description', description.value)"
+            ></textarea>
+          </label>
+          <div class="field">
+            <span>Color</span>
+            <cx-color-swatches [value]="e.color" (chosen)="setElement(e.id, { color: $event })" />
+          </div>
+        </cx-inspector-section>
+
+        @for (list of lists(); track list.title) {
+          <cx-inspector-section [title]="list.title" [count]="list.entries.length">
+            @if (list.entries.length) {
+              <ul class="entries" [attr.aria-label]="list.title">
+                @for (entry of list.entries; track entry.id) {
+                  <li>
+                    <button type="button" class="ghost" (click)="select(entry.id)">
+                      {{ entry.text }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p>None</p>
+            }
+          </cx-inspector-section>
+        }
+      </cx-inspector-frame>
+    }
+    @case ('relation') {
+      @let r = now.relation;
+      <cx-inspector-frame
+        [icon]="icons.relation"
+        [kind]="relationKind(r)"
+        [name]="nameOf(r.from) + ' → ' + nameOf(r.to)"
+        closable
+        deleteLabel="Delete relation"
+        (closed)="close()"
+        (deleted)="remove()"
+      >
+        <cx-inspector-section title="Details">
+          <div class="pair">
+            @for (side of ends; track side.end) {
+              <label class="field">
+                <span>{{ side.text }}</span>
+                <select #end [name]="side.end" (change)="setEnd(r.id, side.end, end.value)">
+                  @for (option of endElements()[side.end]; track option.id) {
+                    <option
+                      [value]="option.id"
+                      [selected]="r[side.end] === option.id"
+                      [disabled]="option.refused"
+                    >
+                      {{ option.text }}
+                    </option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
+          @if (r.kind !== 'association') {
+            <button type="button" class="ghost" [disabled]="!swappable()" (click)="swap(r)">
+              Swap ends
+            </button>
+          }
+          <label class="field">
+            <span>Kind</span>
+            <select #kind name="kind" (change)="setKind(r.id, kind.value)">
+              @for (option of kinds(); track option.id) {
+                <option [value]="option.id" [selected]="r.kind === option.id">
+                  {{ option.text }}
+                </option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span>Label</span>
+            <input
+              #label
+              name="label"
+              [value]="r.label ?? ''"
+              (change)="setLabel(r, label.value)"
+            />
+          </label>
+        </cx-inspector-section>
+      </cx-inspector-frame>
+    }
+    @case ('several') {
+      <cx-inspector-frame
+        [icon]="icons.several"
+        kind="Selection"
+        [name]="now.count + ' elements'"
+        closable
+        deleteLabel="Delete selection"
+        (closed)="close()"
+        (deleted)="remove()"
+      >
+        <cx-nesting-section
+          [choice]="choice()"
+          none="No system"
+          mixed="Different systems"
+          (chosen)="move($event)"
+        />
+      </cx-inspector-frame>
+    }
+    @case ('diagram') {
+      <cx-inspector-frame [icon]="icons.diagram" kind="Diagram" [name]="now.name" />
+    }
+  }
+}
+<!-- Outside of the loop: it has to stay when another element gets the fields. -->
+<p class="announcement" role="status">{{ announcement() }}</p>

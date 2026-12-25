@@ -19,7 +19,7 @@ files inside the workspace and draws a changed file once it is saved.
 | What | Where |
 | :-- | :-- |
 | Problems panel: the findings of the open files, as `cartouche lint` has them | `src/yaml-diagnostics.ts`, `src/yaml-problems.ts` |
-| Schemas for `*.uml.yaml` and `*.er.yaml` (`yamlValidation`), copied from `docs/specs/` by `build.mjs` | `dist/schema/` |
+| Schemas for `*.uml.yaml` and `*.er.yaml` (`yamlValidation`), copied from `docs/specs/` by `build.mjs` without their `$id`, so that the `$ref`s stay between these files | `dist/schema/` |
 | New Diagram… | `src/new-diagram.ts` |
 | Show as Text or Diagram, open one beside the other, `cartouche.defaultView` | `src/views.ts` |
 | Export Diagram…: SVG, PNG and what the kind offers; a file is written whole or not at all | `src/export-*.ts`, `src/png.ts`, `src/write-file.ts` |

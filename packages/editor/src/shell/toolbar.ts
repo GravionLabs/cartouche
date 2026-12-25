@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { HxButton, HxTooltip } from '@gravionlabs/helix-ui';
 import type { Canvas } from '../canvas/canvas';
+import { ViewMode } from '../canvas/view-mode';
 import type { DocumentStore } from '../documents/document-store';
 import type { CommandContribution, CommandGroup } from '../documents/editor-kind';
 import type { Selection } from '../documents/view-state';
@@ -145,6 +146,7 @@ export class EditorToolbar {
 
   private readonly document = inject(DOCUMENT);
   private readonly runs = inject(KeyRuns);
+  private readonly viewMode = inject(ViewMode);
   private readonly mac = isMac(this.document.defaultView);
   private readonly fullScreen = signal(!!this.document.fullscreenElement);
 
@@ -207,6 +209,15 @@ export class EditorToolbar {
               },
             ]
           : []),
+        {
+          id: 'view-mode',
+          label: 'View mode',
+          tooltip: 'View mode: hide the controls that add something',
+          pressed: this.viewMode.on(),
+          icon: 'viewMode',
+          enabled: true,
+          run: () => this.viewMode.toggle(),
+        },
         {
           id: 'zoom-in',
           label: 'Zoom in',

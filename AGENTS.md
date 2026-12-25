@@ -2,7 +2,7 @@
 
 Guidance for humans and coding agents working in this repository. Generated text (docs, issues, commits, code) is written in US English.
 
-Cartouche is a diagram editor for UML class, sequence, state, activity and component diagrams and entity-relationship diagrams kept as YAML files. There are the web app, the desktop app, the command `cartouche`, the viewer and the skill for coding agents. There is also a VS Code extension, still unpublished; of the rest only the site is published, by `.github/workflows/pages.yml`.
+Cartouche is a diagram editor for UML class, sequence, state, activity, component and use case diagrams and entity-relationship diagrams kept as YAML files. There are the web app, the desktop app, the command `cartouche`, the viewer and the skill for coding agents. There is also a VS Code extension, still unpublished; of the rest only the site is published, by `.github/workflows/pages.yml`.
 
 ## Layout
 
@@ -12,14 +12,14 @@ The stack, the packages and the allowed imports are decided in [ADR 0001](docs/a
 | :-- | :-- |
 | `packages/format/` | YAML, errors, findings, layout helpers, registry of kinds; no framework |
 | `packages/drawing/` | what every drawn diagram needs: the frame of an SVG, themes, text sizes, text alternatives, escaping, routing of lines and their labels; imports `format` only; no framework |
-| `packages/uml/` | class, sequence, state, activity and component diagrams: model, format, validation, layout, drawing; use case diagrams: model, format, validation, edits, layout, drawing, Mermaid and Markdown so far; no framework |
+| `packages/uml/` | class, sequence, state, activity, component and use case diagrams: model, format, validation, layout, drawing; no framework |
 | `packages/er/` | entity-relationship diagrams: model, format, layout, drawing; no framework |
 | `packages/editor/` | the editor: canvas, tabs, inspector, source panel (Angular) |
 | `packages/editor-protocol/` | messages between the VS Code extension and its webview |
 | `packages/viewer/` | the read-only custom element `<cartouche-diagram>`; no framework, only its Angular wrapper in `src/angular/` |
 | `packages/cartouche/` | the published package `@gravionlabs/cartouche` and the command `cartouche` |
 | `apps/web/`, `apps/vscode/`, `apps/desktop/`, `apps/site/` | the web app, the [extension](apps/vscode/DEVELOPING.md), the desktop app ([Tauri](docs/desktop.md)), the public site |
-| `samples/` | diagrams to start from, listed by the new dialog and the site; a new one is also added to the `samples.ts` of its kind in `packages/editor/src/kinds/` |
+| `samples/` | diagrams to start from, listed by the new dialog and the site; a new one is also added to the `samples.ts` of its kind in `packages/editor/src/kinds/`, and its picture is drawn with `pnpm --filter @gravionlabs/cartouche-editor pictures` |
 | `skills/cartouche/`, `.claude-plugin/` | the skill for coding agents and the Claude Code plugin; a change of a format or of the command changes the skill |
 | `lint/` | own lint rules; `lint-probe/` proves that they hold |
 | `docs/adr/` | decisions |
@@ -54,7 +54,7 @@ A new package or app:
 
 An Angular app that imports components of a workspace package maps that package to its source in `paths` of its `tsconfig.json`; without it the test build does not compile their templates.
 
-A dependency younger than 7 days is not installed (`minimumReleaseAge`), and an install script has to be allowed in `pnpm-workspace.yaml`.
+A dependency younger than 7 days is not installed (`minimumReleaseAge`; an exception names exact versions and its end in `minimumReleaseAgeExclude`), and an install script has to be allowed in `pnpm-workspace.yaml`.
 
 ## Rules
 

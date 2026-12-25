@@ -53,6 +53,7 @@ export function sidebarOf(readme: string) {
         { label: 'State diagrams', link: '/specs/state-diagram-format/' },
         { label: 'Activity diagrams', link: '/specs/activity-diagram-format/' },
         { label: 'Component diagrams', link: '/specs/component-diagram-format/' },
+        { label: 'Use case diagrams', link: '/specs/use-case-diagram-format/' },
       ],
     },
   ];

@@ -39,6 +39,14 @@ export interface DiagramSample {
   readonly description: string;
   /** The text of the document, loaded when it is chosen. */
   load(): Promise<string>;
+  /** Its diagram drawn small, loaded when the dialog shows the kind. */
+  picture?(): Promise<SamplePicture>;
+}
+
+/** The drawing of a sample as the text of an SVG, once on light and once on dark ground. */
+export interface SamplePicture {
+  readonly light: string;
+  readonly dark: string;
 }
 
 export interface DiagramEditorModule<T = unknown> {
@@ -126,8 +134,8 @@ export type CommandGroup = 'edit' | 'layout' | 'problems' | 'bar';
 /** One action a kind adds, e.g. delete or a walkthrough. */
 export interface CommandContribution {
   /**
-   * Unique in the toolbar; `undo`, `redo`, `zoom-in`, `zoom-out`, `find`, `fit`, `full-screen`
-   * and `shortcuts` are taken. The command `delete` gets the keys of deleting the selection.
+   * Unique in the toolbar; `undo`, `redo`, `view-mode`, `zoom-in`, `zoom-out`, `find`, `fit`,
+   * `full-screen` and `shortcuts` are taken. The command `delete` gets the keys of deleting the selection.
    */
   readonly id: string;
   /** The name of the button, also shown in its tooltip. */
