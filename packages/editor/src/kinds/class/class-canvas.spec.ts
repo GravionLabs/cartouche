@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 import { FCanvasComponent, FZoomDirective } from '@foblex/flow';
 import {
   changeClass,
+  changeRelation,
   classDiagramKind,
   formatAttribute,
   formatMethod,
@@ -563,6 +564,38 @@ describe('class diagram editor', () => {
     expect(connection('has').getAttribute('aria-label')).toBe(
       'Composition from Order to Line, from 1, to 0..*, lines',
     );
+  });
+
+  it('draws the heads of a navigable association and says the direction', async () => {
+    const sample = parseClassDiagram(SAMPLE);
+    const relation = {
+      id: 'knows',
+      kind: 'association',
+      from: 'order',
+      to: 'clock',
+    } as const;
+    const ends = () => [
+      ...new Set(
+        [...connection('knows').querySelectorAll('[data-marker]')].map((m) =>
+          m.getAttribute('data-marker'),
+        ),
+      ),
+    ];
+    const opened = await open({ ...sample, relations: [{ ...relation, navigable: 'both' }] });
+    const label = () => connection('knows').getAttribute('aria-label');
+
+    expect(ends().sort()).toEqual(['arrow', 'arrow-start']);
+    expect(label()).toBe('Association from Order to Clock, navigable both ways');
+
+    for (const [navigable, head, to] of [
+      ['to', 'arrow', 'Clock'],
+      ['from', 'arrow-start', 'Order'],
+    ] as const) {
+      opened.store.apply((model) => changeRelation(model as ClassDiagram, 'knows', { navigable }));
+      await settle();
+      expect(ends()).toEqual([head]);
+      expect(label()).toBe(`Association from Order to Clock, navigable to ${to}`);
+    }
   });
 
   it('explains the six kinds of relations in a legend', async () => {

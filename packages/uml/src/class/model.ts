@@ -22,6 +22,10 @@ export const RELATION_KINDS = [
 ] as const;
 export type RelationKind = (typeof RELATION_KINDS)[number];
 
+/** The ends of an association that can be navigable: the class at `to`, at `from`, or both. */
+export const NAVIGABILITIES = ['to', 'from', 'both'] as const;
+export type Navigability = (typeof NAVIGABILITIES)[number];
+
 /** The stereotypes of a class that has values. */
 export const ENUMERATION_STEREOTYPES: readonly string[] = ['enumeration', 'enum'];
 
@@ -87,6 +91,8 @@ export interface Relation {
   readonly from: string;
   /** The id of a class. */
   readonly to: string;
+  /** Only an association shows it. Absent when nothing is said about the direction. */
+  readonly navigable?: Navigability;
   readonly label?: string;
   readonly multiplicity?: Multiplicity;
 }

@@ -121,10 +121,12 @@ Lists: `packages` (`id`, `name`), `classes` and `relations`, all optional.
 - An enumeration has the stereotype `enumeration` and lists its `values` (texts, no visibility): `values: [OPEN, PAID]`.
 - An attribute has `visibility` (`+`, `-`, `#`, `~`; required), `name` and `type`. A method has `visibility`, `name`,
   `params` (one text, what stands between the parentheses) and `returns`.
-- A relation has `id`, `kind`, `from`, `to`, and may have `label` and `multiplicity` (`from`, `to`). Kinds:
+- A relation has `id`, `kind`, `from`, `to`, and may have `navigable`, `label` and `multiplicity` (`from`, `to`). Kinds:
   `association`, `dependency`, `inheritance`, `aggregation`, `composition`, `realization`.
 - Direction: `from` of an `inheritance` is the subclass, of a `realization` the implementing class, and of an
   `aggregation` or `composition` the whole.
+- `navigable` (`to`, `from`, `both`) is for an `association` only and names the ends with an open arrowhead: `to` when
+  `from` knows `to`. Leave it out when the direction is not meant to be said.
 - Leave out `position` and `size`: the layout is computed. Keep the ones a file already has.
 
 ```yaml
@@ -168,6 +170,11 @@ relations:
     multiplicity:
       from: "1"
       to: 1..*
+  - id: repository-order
+    kind: association
+    from: repository
+    to: order
+    navigable: to
   - id: sql-realizes-repository
     kind: realization
     from: sql-repository

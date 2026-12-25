@@ -9,7 +9,8 @@ export type ClassFindingCode =
   | 'realization-of-non-interface'
   | 'empty-package'
   | 'duplicate-value'
-  | 'values-without-enumeration';
+  | 'values-without-enumeration'
+  | 'navigable-without-association';
 
 export interface ClassFinding extends Finding<ClassFindingCode> {
   /** The id of the relation, class or package the finding is about. */
@@ -37,6 +38,15 @@ export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFindi
         message: `The relation "${relation.id}" refers to the unknown class "${id}" in "${end}"`,
         elementId: relation.id,
         path: ['relations', i, end],
+      });
+    }
+    if (relation.navigable && relation.kind !== 'association') {
+      findings.push({
+        severity: 'warning',
+        code: 'navigable-without-association',
+        message: `The relation "${relation.id}" has "navigable", which only an association shows`,
+        elementId: relation.id,
+        path: ['relations', i, 'navigable'],
       });
     }
     const target = classes.get(relation.to);

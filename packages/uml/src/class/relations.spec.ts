@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { layoutClassDiagram } from './layout';
 import { parseClassDiagram } from './parse';
-import { drawClassRelations } from './relations';
+import { CLASS_MARKERS } from './markers';
+import { CORNER, drawClassRelations } from './relations';
 
 const diagram = parseClassDiagram(`kind: class-diagram
 version: 1
@@ -52,4 +53,51 @@ relations:
     expect(relations).toHaveLength(1);
     expect(texts).toHaveLength(3);
   });
+});
+
+describe('drawing of navigable ends', () => {
+  const draw = (navigable: string, position: string) => {
+    const model = parseClassDiagram(`kind: class-diagram
+version: 1
+name: Orders
+classes:
+  - { id: a, name: A, position: { x: 0, y: 0 } }
+  - { id: b, name: B, position: ${position} }
+relations:
+  - { id: r, kind: association, from: a, to: b${navigable}, label: uses,
+      multiplicity: { from: "1", to: "0..*" } }
+`);
+    return drawClassRelations(model, layoutClassDiagram(model));
+  };
+
+  it.each(['{ x: 400, y: 0 }', '{ x: 0, y: 300 }', '{ x: 400, y: 300 }'])(
+    'keeps a straight piece and the texts clear of both heads, b at %s',
+    (position) => {
+      const { relations, texts } = draw(', navigable: both', position);
+      const { points } = relations[0]!;
+      for (const [tip, next] of [
+        [points[0]!, points[1]!],
+        [points.at(-1)!, points.at(-2)!],
+      ]) {
+        const length = Math.abs(next!.x - tip!.x) + Math.abs(next!.y - tip!.y);
+        expect(length).toBeGreaterThanOrEqual(CLASS_MARKERS.arrow.width + CORNER);
+        // The head is 12 long and 12 wide, from its tip back along the line.
+        const [dx, dy] = [Math.sign(next!.x - tip!.x), Math.sign(next!.y - tip!.y)];
+        const head = {
+          x: Math.min(tip!.x, tip!.x + dx * 12) - (dx ? 0 : 6),
+          y: Math.min(tip!.y, tip!.y + dy * 12) - (dy ? 0 : 6),
+          width: 12,
+          height: 12,
+        };
+        for (const { text, box } of texts) {
+          const apart =
+            box.x + box.width <= head.x ||
+            head.x + head.width <= box.x ||
+            box.y + box.height <= head.y ||
+            head.y + head.height <= box.y;
+          expect(apart, text).toBe(true);
+        }
+      }
+    },
+  );
 });

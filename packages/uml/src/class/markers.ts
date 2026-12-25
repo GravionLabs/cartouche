@@ -1,11 +1,14 @@
 import { type Marker, markerDefs, OPEN_ARROW } from '@gravionlabs/cartouche-drawing';
-import type { RelationKind } from './model';
+import type { Relation, RelationKind } from './model';
 
 // The ends of the relations of UML, once: the SVG and the canvas draw the same.
 
 export type ClassMarker = Marker;
 
-/** The diamonds lie at the start of a line, the others at its end; all with `orient="auto"`. */
+/**
+ * The diamonds and `arrow-start` lie at the start of a line, the others at its end; all with
+ * `orient="auto"`.
+ */
 export const CLASS_MARKERS = {
   triangle: {
     width: 16,
@@ -16,6 +19,8 @@ export const CLASS_MARKERS = {
     fill: 'hollow',
   },
   arrow: OPEN_ARROW,
+  // `arrow` mirrored, so that it points back at the class the line starts at.
+  'arrow-start': { ...OPEN_ARROW, refX: 1, path: 'M11 1 L1 6 L11 11' },
   'diamond-filled': {
     width: 18,
     height: 12,
@@ -54,12 +59,33 @@ export const CLASS_RELATION_STYLES: Readonly<Record<RelationKind, RelationStyle>
 };
 
 /**
- * The `<marker>` elements of all ends, for a `<defs>`. The id of each is `idPrefix`, then `uml-` and
- * its name. The colors are any CSS or SVG paint.
+ * The ends of one relation: those of its kind, and for an association an open arrowhead at each
+ * navigable end.
+ */
+export function classRelationStyle({
+  kind,
+  navigable,
+}: Pick<Relation, 'kind' | 'navigable'>): RelationStyle {
+  const style = CLASS_RELATION_STYLES[kind];
+  if (kind !== 'association' || !navigable) return style;
+  return {
+    ...style,
+    ...(navigable !== 'to' && { start: 'arrow-start' }),
+    ...(navigable !== 'from' && { end: 'arrow' }),
+  };
+}
+
+/**
+ * The `<marker>` elements of the ends, for a `<defs>`. The id of each is `idPrefix`, then `uml-` and
+ * its name. The colors are any CSS or SVG paint. With `relations`, `arrow-start` is left out unless
+ * one of them uses it, so that the picture of any other diagram does not change.
  */
 export function classMarkerDefs(
   idPrefix: string,
   colors: { readonly line: string; readonly hollow: string },
+  relations?: readonly Pick<Relation, 'kind' | 'navigable'>[],
 ): string {
-  return markerDefs(CLASS_MARKERS, idPrefix, colors);
+  const { 'arrow-start': arrowStart, ...others } = CLASS_MARKERS;
+  const unused = relations?.every((r) => classRelationStyle(r).start !== 'arrow-start');
+  return markerDefs(unused ? others : CLASS_MARKERS, idPrefix, colors);
 }

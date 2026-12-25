@@ -348,7 +348,8 @@ describe('renderClassDiagramSvg', () => {
     const svg = classDiagramKind.svg(diagram, { theme: 'dark', idPrefix: 'one-' });
     expect(svg).toBe(renderClassDiagramSvg(diagram, { theme: 'dark', idPrefix: 'one-' }));
     const ids = [...read(svg).querySelectorAll('[id]')].map((element) => element.id);
-    expect(ids).toHaveLength(Object.keys(CLASS_MARKERS).length + 2);
+    // Title, description and the markers but `arrow-start`, which this diagram does not use.
+    expect(ids).toHaveLength(Object.keys(CLASS_MARKERS).length + 1);
     expect(ids.every((id) => id.startsWith('one-'))).toBe(true);
     const references = [...svg.matchAll(/url\(#([^)]*)\)/g)].map(([, id]) => id!);
     expect(references.length).toBeGreaterThan(0);
@@ -357,7 +358,48 @@ describe('renderClassDiagramSvg', () => {
 
   it('defines the markers once, as exported', () => {
     const svg = renderClassDiagramSvg(diagram);
-    expect(svg).toContain(classMarkerDefs('', { line: '#67676c', hollow: '#ffffff' }));
-    expect(svg.match(/<marker /g)).toHaveLength(Object.keys(CLASS_MARKERS).length);
+    expect(svg).toContain(
+      classMarkerDefs('', { line: '#67676c', hollow: '#ffffff' }, diagram.relations),
+    );
+    expect(svg.match(/<marker /g)).toHaveLength(Object.keys(CLASS_MARKERS).length - 1);
+  });
+});
+
+describe('navigable ends', () => {
+  const pair = (relation: Partial<Relation>): ClassDiagram =>
+    aDiagram({
+      classes: [
+        aClass('a', { position: { x: 0, y: 0 } }),
+        aClass('b', { position: { x: 400, y: 300 } }),
+      ],
+      relations: [{ id: 'r', kind: 'association', from: 'a', to: 'b', ...relation }],
+    });
+  const ends = (relation: Partial<Relation>) => {
+    // Without the definitions, whose markers are paths too.
+    const svg = renderClassDiagramSvg(pair(relation)).replace(/<defs>[\s\S]*<\/defs>/, '');
+    const line = /<path d="[^"]*" fill="none"[^>]*\/>/.exec(svg)![0];
+    return [
+      /marker-start="url\(#([^)]*)\)"/.exec(line)?.[1],
+      /marker-end="url\(#([^)]*)\)"/.exec(line)?.[1],
+    ];
+  };
+
+  it.each([
+    [{}, [undefined, undefined]],
+    [{ navigable: 'to' }, [undefined, 'uml-arrow']],
+    [{ navigable: 'from' }, ['uml-arrow-start', undefined]],
+    [{ navigable: 'both' }, ['uml-arrow-start', 'uml-arrow']],
+    [{ kind: 'composition', navigable: 'from' }, ['uml-diamond-filled', undefined]],
+  ] as const)('draws %o with the heads %o', (relation, expected) => {
+    expect(ends(relation)).toEqual(expected);
+  });
+
+  it('defines the head at the start only where it is used', () => {
+    const plain = renderClassDiagramSvg(pair({}));
+    expect(plain).not.toContain('arrow-start');
+    expect(renderClassDiagramSvg(pair({ kind: 'dependency', navigable: 'from' }))).not.toContain(
+      'arrow-start',
+    );
+    expect(renderClassDiagramSvg(pair({ navigable: 'from' }))).toContain('id="uml-arrow-start"');
   });
 });

@@ -17,6 +17,7 @@ import {
   type ClassDiagram,
   ENUMERATION_STEREOTYPES,
   type Method,
+  type Navigability,
   type RelationKind,
   VISIBILITIES,
   type Visibility,
@@ -48,7 +49,6 @@ const NOTES = {
   abstractMembers: 'The abstract marks (*) of members are left out.',
   staticMembers: 'The static marks ($) of members are left out.',
   stereotypes: 'Only the first stereotype of a class is kept.',
-  arrowheads: 'Associations are drawn without their arrowhead.',
   twoWay: 'Arrows with two ends keep only one of them.',
   dashed: 'Dashed lines without an arrow are read as dependencies.',
   dotted: 'Dashed diamonds are read as solid aggregations and compositions.',
@@ -109,6 +109,7 @@ interface Link {
   readonly kind: RelationKind;
   readonly from: string;
   readonly to: string;
+  readonly navigable?: Navigability;
   readonly label: string;
   readonly multiplicity: { readonly from: string; readonly to: string };
 }
@@ -538,12 +539,13 @@ class Reader extends MermaidSource {
     }
     this.declare(left);
     this.declare(right);
-    const { kind, reversed } = this.relationKind(head, body === '..', tail);
+    const { kind, reversed, navigable } = this.relationKind(head, body === '..', tail);
     const ends = { from: fromMultiplicity, to: toMultiplicity };
     this.links.push({
       kind,
       from: reversed ? right.key : left.key,
       to: reversed ? left.key : right.key,
+      ...(navigable && { navigable }),
       label,
       multiplicity: reversed ? { from: ends.to, to: ends.from } : ends,
     });
@@ -564,8 +566,7 @@ class Reader extends MermaidSource {
     head: string,
     dashed: boolean,
     tail: string,
-  ): { kind: RelationKind; reversed: boolean } {
-    if (head && tail) this.found.add('twoWay');
+  ): { kind: RelationKind; reversed: boolean; navigable?: Navigability } {
     for (const [mark, kind] of [
       ['|', dashed ? 'realization' : 'inheritance'],
       ['*', 'composition'],
@@ -574,16 +575,18 @@ class Reader extends MermaidSource {
       const atHead = head.includes(mark);
       if (!atHead && !tail.includes(mark)) continue;
       if (mark !== '|' && dashed) this.found.add('dotted');
+      if (head && tail) this.found.add('twoWay');
       // A triangle points at `to`, a diamond sits at `from`.
       return { kind, reversed: mark === '|' ? atHead : !atHead };
     }
-    const reversed = head !== '' && !tail;
     if (dashed) {
+      if (head && tail) this.found.add('twoWay');
       if (!head && !tail) this.found.add('dashed');
-      return { kind: 'dependency', reversed };
+      return { kind: 'dependency', reversed: head !== '' && !tail };
     }
-    if (head || tail) this.found.add('arrowheads');
-    return { kind: 'association', reversed };
+    // A solid line keeps the order of its classes; a head says which end is navigable.
+    const navigable = head ? (tail ? 'both' : 'from') : tail ? 'to' : undefined;
+    return { kind: 'association', reversed: false, ...(navigable && { navigable }) };
   }
 
   private model(fallback: string): ClassDiagram {
@@ -619,7 +622,7 @@ class Reader extends MermaidSource {
         ...(draft.notes.length > 0 && { notes: draft.notes }),
       };
     });
-    const relations = this.links.map(({ kind, from, to, label, multiplicity }) => {
+    const relations = this.links.map(({ kind, from, to, navigable, label, multiplicity }) => {
       const ends = {
         ...(multiplicity.from && { from: multiplicity.from }),
         ...(multiplicity.to && { to: multiplicity.to }),
@@ -629,6 +632,7 @@ class Reader extends MermaidSource {
         kind,
         from: classIds.get(from)!,
         to: classIds.get(to)!,
+        ...(navigable && { navigable }),
         ...(label && { label }),
         ...(Object.keys(ends).length > 0 && { multiplicity: ends }),
       };

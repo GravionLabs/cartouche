@@ -24,6 +24,7 @@ import {
   type ClassDiagram,
   type Method,
   type Multiplicity,
+  NAVIGABILITIES,
   type Package,
   RELATION_KINDS,
   type Relation,
@@ -89,6 +90,7 @@ export function parseClassDiagram(text: string): ClassDiagram {
         kind: member(record['kind'], RELATION_KINDS, [...at, 'kind']),
         from: required(record['from'], [...at, 'from']),
         to: required(record['to'], [...at, 'to']),
+        navigable: oneOf(record['navigable'], NAVIGABILITIES, [...at, 'navigable']),
         label: optional(record['label'], [...at, 'label']),
         multiplicity: multiplicity(record['multiplicity'], [...at, 'multiplicity']),
       });

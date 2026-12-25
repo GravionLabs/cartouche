@@ -116,6 +116,7 @@
         },
         "from": { "$ref": "#/$defs/requiredText" },
         "to": { "$ref": "#/$defs/requiredText" },
+        "navigable": { "enum": ["to", "from", "both"] },
         "label": { "type": "string" },
         "multiplicity": { "$ref": "#/$defs/multiplicity" }
       }

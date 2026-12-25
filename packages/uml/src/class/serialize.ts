@@ -70,12 +70,13 @@ function methodEntry({ visibility, name, params, returns }: Method): object {
   return omitUnset({ visibility, name, params, returns });
 }
 
-function relationEntry({ id, kind, from, to, label, multiplicity }: Relation): object {
+function relationEntry({ id, kind, from, to, navigable, label, multiplicity }: Relation): object {
   return omitUnset({
     id,
     kind,
     from,
     to,
+    navigable,
     label,
     multiplicity: multiplicity && omitUnset({ from: multiplicity.from, to: multiplicity.to }),
   });

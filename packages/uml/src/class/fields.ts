@@ -29,7 +29,7 @@ export const FIELDS = {
   ],
   attribute: ['visibility', 'name', 'type'],
   method: ['visibility', 'name', 'params', 'returns'],
-  relation: ['id', 'kind', 'from', 'to', 'label', 'multiplicity'],
+  relation: ['id', 'kind', 'from', 'to', 'navigable', 'label', 'multiplicity'],
   multiplicity: ['from', 'to'],
   point: ['x', 'y'],
   size: ['width', 'height'],

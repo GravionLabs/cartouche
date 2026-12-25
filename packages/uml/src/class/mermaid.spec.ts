@@ -283,6 +283,30 @@ describe('renderClassDiagramMermaid', () => {
   });
 });
 
+describe('navigable', () => {
+  it.each([
+    [undefined, '--'],
+    ['to', '-->'],
+    ['from', '<--'],
+    ['both', '<-->'],
+  ] as const)('writes %s as %s', async (navigable, arrow) => {
+    const text = renderClassDiagramMermaid(
+      twoClasses([
+        { id: 'r', kind: 'association', from: 'a', to: 'b', ...(navigable && { navigable }) },
+      ]),
+    );
+    expect(text).toContain(`\n  c0 ${arrow} c1\n`);
+    expect((await read(text)).relations).toHaveLength(1);
+  });
+
+  it('keeps the arrow of another kind', () => {
+    const text = renderClassDiagramMermaid(
+      twoClasses([{ id: 'r', kind: 'aggregation', from: 'a', to: 'b', navigable: 'to' }]),
+    );
+    expect(text).toContain('\n  c0 o-- c1\n');
+  });
+});
+
 function twoClasses(relations: ClassDiagram['relations']): ClassDiagram {
   return {
     ...classDiagramKind.create('A'),

@@ -8,6 +8,7 @@ import {
   classDiagramKind,
   parseClassDiagram,
   readClassDiagramMermaid,
+  NAVIGABILITIES,
   RELATION_KINDS,
   renderClassDiagramMermaid,
   serializeClassDiagram,
@@ -128,16 +129,36 @@ describe('readClassDiagramMermaid', () => {
     expect(notes).toEqual([]);
   });
 
-  const arrowhead = 'Associations are drawn without their arrowhead.';
+  it.each([
+    ['A --> B', 'to'],
+    ['A <-- B', 'from'],
+    ['A --< B', 'to'],
+    ['A >-- B', 'from'],
+    ['A <--> B', 'both'],
+    ['A >--> B', 'both'],
+  ])('reads %s as navigable %s, in the order written', async (line, navigable) => {
+    const { model, notes } = await readValid(line);
+    expect(model.relations).toEqual([
+      { id: 'A-B', kind: 'association', from: 'A', to: 'B', navigable },
+    ]);
+    expect(notes).toEqual([]);
+  });
+
+  it('keeps the multiplicities at their ends of an arrow that points back', async () => {
+    const { model } = await readValid('A "1" <-- "2" B');
+    expect(model.relations[0]).toMatchObject({
+      from: 'A',
+      to: 'B',
+      navigable: 'from',
+      multiplicity: { from: '1', to: '2' },
+    });
+  });
+
   const twoWay = 'Arrows with two ends keep only one of them.';
 
   it.each([
-    ['A --> B', 'association', 'A', 'B', [arrowhead]],
-    ['A <-- B', 'association', 'B', 'A', [arrowhead]],
-    ['A --< B', 'association', 'A', 'B', [arrowhead]],
-    ['A >-- B', 'association', 'B', 'A', [arrowhead]],
-    ['A <--> B', 'association', 'A', 'B', [arrowhead, twoWay]],
-    ['A >--> B', 'association', 'A', 'B', [arrowhead, twoWay]],
+    ['A <..> B', 'dependency', 'A', 'B', [twoWay]],
+    ['A o--o B', 'aggregation', 'A', 'B', [twoWay]],
     ['A <|--|> B', 'inheritance', 'B', 'A', [twoWay]],
     ['A |>--|> B', 'inheritance', 'B', 'A', [twoWay]],
     ['A <|--<| B', 'inheritance', 'B', 'A', [twoWay]],
@@ -328,7 +349,6 @@ describe('readClassDiagramMermaid', () => {
       'Notes that belong to no class are left out.',
       'The abstract marks (*) of members are left out.',
       'The static marks ($) of members are left out.',
-      'Associations are drawn without their arrowhead.',
     ]);
     expect(model.classes[0]?.methods.map((m) => [m.name, m.returns])).toEqual([
       ['run', ''],
@@ -505,12 +525,16 @@ const diagrams: fc.Arbitrary<ClassDiagram> = fc
         kind: fc.constantFrom(...RELATION_KINDS),
         from: end,
         to: end,
+        navigable: fc.constantFrom(...NAVIGABILITIES),
         label: value,
         multiplicity: record({ from: value, to: value }, []).filter(
           (m) => Object.keys(m).length > 0,
         ),
       },
       ['kind', 'from', 'to'],
+    ).map(({ navigable, ...r }) =>
+      // Mermaid has no arrowhead for another kind.
+      r.kind === 'association' && navigable ? { ...r, navigable } : r,
     );
     return record(
       {

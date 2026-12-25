@@ -466,6 +466,7 @@ relations:
     kind: association
     from: order
     to: customer
+    navigable: to
     multiplicity:
       from: 0..*
       to: "1"
