@@ -1,6 +1,6 @@
 # The desktop app
 
-`apps/desktop` is a [Tauri 2](https://tauri.app) app around the build of the web app ([ADR 0004](adr/0004-desktop-shell.md)). It edits class, sequence, state, activity, component, use case and entity-relationship diagrams, opens and saves their files directly, has a native menu, keeps the recent files and the size and place of its window.
+`apps/desktop` is a [Tauri 2](https://tauri.app) app around the build of the web app ([ADR 0004](adr/0004-desktop-shell.md)). It edits class, sequence, state, activity, component, use case and entity-relationship diagrams, opens and saves their files directly, has a native menu, keeps the recent files and the open file tabs and the size and place of its window.
 
 ## Build and run
 
@@ -31,7 +31,7 @@ The Windows installer is not signed: SmartScreen warns, and "More info" → "Run
 
 | Path | What |
 | :-- | :-- |
-| `apps/desktop/files/` | the crate `cartouche-files`, without Tauri: which files may be touched, reading and writing them, the recent files, the arrangement of the menu, the place of the window |
+| `apps/desktop/files/` | the crate `cartouche-files`, without Tauri: which files may be touched, reading and writing them, the recent files, the file tabs of the session, the arrangement of the menu, the place of the window |
 | `apps/desktop/src-tauri/` | the app: commands, dialogs, drop, the menu, the window, the question before closing |
 | `apps/web/src/app/host/tauri-host.ts` | `TauriHost`, loaded only inside Tauri |
 
@@ -42,6 +42,12 @@ The web part cannot name a path. A file gets a number when the user chooses it i
 The web part does see where such a file is: with each one it reads or saves it gets the path, with the home folder as `~`, for display only. The tooltip of the tab shows it, and tabs with the same name show their folder. No command accepts a path, so it opens nothing. A list of recent files and a draft carry names only.
 
 The last ten files opened or saved under a new name are kept in the file `recent-files` in the configuration folder of the app, so that the menu and the empty page offer them after a restart too. The web part names one by an id from that list; only a file on it can be opened this way. One that is gone is taken off the list.
+
+## The files of the last session
+
+The app opens the files of the last session again, in the order of their tabs and with the same one in front. Each change of the tabs, their order or the one in front is stored in the file `open-files` beside `recent-files`, in one step; lines of a damaged file that cannot be understood are ignored. The web part names a file of it by a token that says nothing about its path: it gets one only for a file the user chose, and opens only what has one.
+
+The drafts come back first. A file whose unsaved changes a draft holds is not opened beside it; the draft is (without its file, see below). A file that is gone or cannot be read is left out with a message, and is no longer stored. A file the app is started with comes to the front, and no file gets two tabs.
 
 Drafts of unsaved documents are kept in the storage of the web view, as in a browser.
 
@@ -99,6 +105,10 @@ The capability [`main.json`](../apps/desktop/src-tauri/capabilities/main.json) g
 | `allow-watch-menu` | hear which command of the menu was chosen |
 | `allow-set-menu` | say which commands the menu shows |
 | `allow-set-title` | set the title of its window |
+| `allow-session-token` | get the token of a file the user chose |
+| `allow-read-session` | list the file tabs of the last session, by token and name |
+| `allow-write-session` | store the file tabs |
+| `allow-open-session-file` | read a file that has a token |
 
 The content security policy is on ([`tauri.conf.json`](../apps/desktop/src-tauri/tauri.conf.json)): scripts, styles, pictures and fonts come from the app only, and nothing is loaded from the network. Inline styles are allowed, as Angular and f-flow set them at run time.
 

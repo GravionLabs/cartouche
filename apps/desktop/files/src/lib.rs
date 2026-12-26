@@ -10,6 +10,7 @@ mod menu;
 mod read;
 mod recent;
 mod requested;
+mod session;
 #[cfg(test)]
 mod test_folder;
 mod window;
@@ -22,5 +23,6 @@ pub use menu::{Command, Entry, Menu, Native, QUIT, accelerator, menu_bar};
 pub use read::{Document, read, stamp};
 pub use recent::{LIMIT, Recent};
 pub use requested::requested_paths;
+pub use session::{Session, Tab};
 pub use window::{Area, Geometry};
 pub use write::{Expect, export_path, refuse_json, write};

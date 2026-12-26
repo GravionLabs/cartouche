@@ -17,6 +17,10 @@ const COMMANDS: &[&str] = &[
     "watch_menu",
     "set_menu",
     "set_title",
+    "session_token",
+    "read_session",
+    "write_session",
+    "open_session_file",
 ];
 
 fn main() {

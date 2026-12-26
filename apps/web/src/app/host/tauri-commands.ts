@@ -36,6 +36,18 @@ export interface DesktopRecent {
   readonly name: string;
 }
 
+/** A file tab, as `SessionFile` of the editor. */
+export interface DesktopTab {
+  readonly token: string;
+  readonly draft?: string;
+}
+
+/** The file tabs as they were stored last; a token says nothing about its path. */
+export interface DesktopSession {
+  readonly files: readonly (DesktopTab & { readonly name: string })[];
+  readonly active: string | null;
+}
+
 /** What a command fails with; the codes are those of `HostError`. */
 export interface DesktopFailure {
   readonly code: string;
@@ -79,6 +91,12 @@ export interface DesktopCommands {
   recentFiles(): Promise<readonly DesktopRecent[]>;
   /** Fails with `not-found` for a file that is gone, which is then off the list. */
   openRecent(id: string): Promise<DesktopFile>;
+  /** The token of a file the user chose. */
+  sessionToken(id: number): Promise<string>;
+  readSession(): Promise<DesktopSession>;
+  writeSession(files: readonly DesktopTab[], active: string | null): Promise<void>;
+  /** A file of the session, by its token. */
+  openSessionFile(token: string): Promise<DesktopFile>;
   /** Calls `clicked` with the id of a command chosen in the menu; registered once. */
   watchMenu(clicked: (id: string) => void): Promise<void>;
   setMenu(items: readonly DesktopMenuItem[]): Promise<void>;
@@ -105,6 +123,10 @@ export function tauriCommands(): DesktopCommands {
     setUnsaved: (unsaved) => invoke('set_unsaved', { unsaved }),
     recentFiles: () => invoke('recent_files'),
     openRecent: (id) => invoke('open_recent', { id }),
+    sessionToken: (id) => invoke('session_token', { id }),
+    readSession: () => invoke('read_session'),
+    writeSession: (files, active) => invoke('write_session', { files, active }),
+    openSessionFile: (token) => invoke('open_session_file', { token }),
     watchMenu: (clicked) => {
       const listener = new Channel<string>();
       listener.onmessage = clicked;

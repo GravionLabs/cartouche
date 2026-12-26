@@ -83,7 +83,8 @@ impl Recent {
     }
 }
 
-fn id_of(path: &Path) -> String {
+/// Names a path without saying anything about it; the same in every run of one build.
+pub(crate) fn id_of(path: &Path) -> String {
     let mut hasher = DefaultHasher::new();
     path.hash(&mut hasher);
     format!("{:016x}", hasher.finish())

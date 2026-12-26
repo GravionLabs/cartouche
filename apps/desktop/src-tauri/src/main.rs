@@ -9,7 +9,7 @@ mod window;
 
 use std::sync::Mutex;
 
-use cartouche_files::{Recent, requested_paths};
+use cartouche_files::{Recent, Session, requested_paths};
 use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
 
 fn main() {
@@ -48,10 +48,15 @@ fn main() {
             commands::watch_menu,
             commands::set_menu,
             commands::set_title,
+            commands::session_token,
+            commands::read_session,
+            commands::write_session,
+            commands::open_session_file,
         ])
         .setup(|app| {
             let config = app.path().app_config_dir()?;
             app.manage(Mutex::new(Recent::load(config.join("recent-files"))));
+            app.manage(Mutex::new(Session::load(config.join("open-files"))));
             window::restore(app.handle(), config.join("window"));
             menu::setup(app.handle())?;
             Ok(())

@@ -17,6 +17,7 @@ import {
   type DesktopCommands,
   type DesktopFailure,
   type DesktopFile,
+  type DesktopSession,
   tauriCommands,
 } from './tauri-commands';
 import { TauriHost } from './tauri-host';
@@ -63,6 +64,9 @@ function fakeCommands() {
     recent.splice(10);
   };
   let clicked: ((id: string) => void) | undefined;
+  /** The tokens given, and the tabs stored; the token of a file is its name. */
+  const tokens = new Set<string>();
+  let session: DesktopSession = { files: [], active: null };
   const setMenu = vi.fn<DesktopCommands['setMenu']>(async () => {});
   const setTitle = vi.fn<DesktopCommands['setTitle']>(async () => {});
   const commands: DesktopCommands = {
@@ -75,6 +79,17 @@ function fakeCommands() {
       return file;
     },
     watchMenu: async (listener) => void (clicked = listener),
+    sessionToken: async (id) => {
+      const name = nameOf(id);
+      tokens.add(name);
+      return name;
+    },
+    readSession: async () => session,
+    writeSession: async (files, active) => {
+      if (files.some(({ token }) => !tokens.has(token))) fail('denied');
+      session = { files: files.map((file) => ({ ...file, name: file.token })), active };
+    },
+    openSessionFile: async (token) => (tokens.has(token) ? read(token) : fail('denied')),
     setMenu,
     openFiles: async (_filters, multiple) => {
       if (takeCancel()) return null;
@@ -170,6 +185,7 @@ describeHostContract(
     'clipboard-image',
     'open-requests',
     'recent-files',
+    'file-session',
     'native-menu',
   ],
   harness,
@@ -193,6 +209,23 @@ describe('TauriHost', () => {
     await expect(host.save(ref, 'two')).resolves.toMatchObject({ location: '~/diagrams/a' });
     await expect(host.saveAs('b', 'x')).resolves.toMatchObject({ location: '~/diagrams/b' });
     await expect(host.read(ref)).resolves.toMatchObject({ ref: { location: '~/diagrams/a' } });
+  });
+
+  it('leaves out the draft of a stored tab that has none', async () => {
+    const fake = fakeCommands();
+    const host = new TauriHost(
+      {
+        ...fake.commands,
+        readSession: async () => ({
+          files: [{ token: 't', name: 'a', draft: null as unknown as undefined }],
+          active: null,
+        }),
+      },
+      {} as BrowserHost,
+    );
+    const { files } = await host.fileSession.read();
+    expect(files).toEqual([{ token: 't', name: 'a' }]);
+    expect(files[0]).not.toHaveProperty('draft');
   });
 
   it('copies the bytes of a picture that came later', async () => {
@@ -312,6 +345,10 @@ describe('tauriCommands', () => {
     await commands.setUnsaved(true);
     await commands.recentFiles();
     await commands.openRecent('a');
+    await commands.sessionToken(1);
+    await commands.readSession();
+    await commands.writeSession([{ token: 'a', draft: 'd' }], 'a');
+    await commands.openSessionFile('a');
     await commands.setMenu([]);
     await commands.setTitle('a — Cartouche');
 
@@ -328,6 +365,10 @@ describe('tauriCommands', () => {
       ['set_unsaved', { unsaved: true }],
       ['recent_files', {}],
       ['open_recent', { id: 'a' }],
+      ['session_token', { id: 1 }],
+      ['read_session', {}],
+      ['write_session', { files: [{ token: 'a', draft: 'd' }], active: 'a' }],
+      ['open_session_file', { token: 'a' }],
       ['set_menu', { items: [] }],
       ['set_title', { title: 'a — Cartouche' }],
     ]);

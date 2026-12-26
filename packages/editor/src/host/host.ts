@@ -15,6 +15,7 @@
  * - `watch`: `watch`, `read`
  * - `recent-files`: `recentFiles`, `openRecent`
  * - `drafts`: `drafts`
+ * - `file-session`: `fileSession`; the host can open the files of an earlier run again
  * - `clipboard-image`: `copy` with an image (text can always be copied)
  * - `native-menu`: `setCommands`
  * - `open-requests`: `onOpenRequest`
@@ -26,6 +27,7 @@ export const HOST_ABILITIES = [
   'watch',
   'recent-files',
   'drafts',
+  'file-session',
   'clipboard-image',
   'native-menu',
   'open-requests',
@@ -156,6 +158,35 @@ export interface DraftStorage {
   release(id: string): void;
 }
 
+/** A file tab of the session, named by the token of its file. */
+export interface SessionFile {
+  readonly token: string;
+  /** The id of the draft that holds what was not saved in the file. */
+  readonly draft?: string;
+}
+
+/** The file tabs as they were stored last. */
+export interface StoredFileSession {
+  /** In the order of the tabs; `name` is that of the file. */
+  readonly files: readonly (SessionFile & { readonly name: string })[];
+  /** The token of the file that was in front. */
+  readonly active: string | null;
+}
+
+/**
+ * The file tabs that are open again at the next start. A token opens its file in a later run, and
+ * only a file the user chose has one.
+ */
+export interface FileSessionStorage {
+  token(ref: FileRef): Promise<string>;
+  /** As the earlier run has stored it; empty when there is none or it is damaged. */
+  read(): Promise<StoredFileSession>;
+  /** Replaces what is stored, in one step; fails with `denied` for a token it has not given. */
+  write(files: readonly SessionFile[], active: string | null): Promise<void>;
+  /** The file as it is now; fails with `not-found` if it is gone, `denied` for an unknown token. */
+  open(token: string): Promise<OpenedFile>;
+}
+
 export interface Question {
   readonly title: string;
   readonly message: string;
@@ -254,6 +285,8 @@ export interface Host {
   openRecent(file: RecentFile): Promise<OpenedFile | null>;
   /** Present exactly with the ability `drafts`. */
   readonly drafts?: DraftStorage;
+  /** Present exactly with the ability `file-session`. */
+  readonly fileSession?: FileSessionStorage;
 
   /** Resolves to the id of the chosen answer, or `null` when cancelled. */
   confirm(question: Question): Promise<string | null>;
