@@ -39,11 +39,13 @@ The budgets leave room for slow machines: the headless browser draws without a g
 
 Milliseconds, set on 2026-12-22. "Seen" is the highest median of the runs on a developer machine (12 cores, with a load average of 20 to 50 from other work) and on CI (`ubuntu-24.04`); the budget is in bold. `layout` and `svg` of class diagrams were made faster later that day ([#144](https://github.com/GravionLabs/cartouche/issues/144)); their numbers are the highest of repeated runs on the developer machine (load average 9 to 20).
 
+`parse` was made faster on 2026-12-26 ([#564](https://github.com/GravionLabs/cartouche/issues/564)). Where its budget could be lowered, its numbers are the highest of repeated runs on a developer machine (16 cores, load average 8 to 16, up to four packages measured at the same time).
+
 ### Class diagrams
 
 | Function | 50: seen / budget | 200: seen / budget | 500: seen / budget |
 | :-- | --: | --: | --: |
-| parse | 93 / **280** | 209 / **630** | 467 / **1410** |
+| parse | 64 / **200** | 167 / **510** | 182 / **550** |
 | serialize | 11 / **50** | 41 / **130** | 138 / **420** |
 | validate | 0.1 / **50** | 0.1 / **50** | 0.5 / **50** |
 | layout | 2.9 / **50** | 16 / **50** | 102 / **310** |
@@ -55,7 +57,7 @@ Milliseconds, set on 2026-12-22. "Seen" is the highest median of the runs on a d
 
 | Function | 50: seen / budget | 200: seen / budget | 500: seen / budget |
 | :-- | --: | --: | --: |
-| parse | 14 / **50** | 83 / **250** | 135 / **410** |
+| parse | 14 / **50** | 35 / **110** | 58 / **180** |
 | serialize | 7 / **50** | 8.7 / **50** | 31 / **100** |
 | validate | 0.3 / **50** | 0.5 / **50** | 1 / **50** |
 | layout | 0.5 / **50** | 5.9 / **50** | 2.1 / **50** |
@@ -83,7 +85,7 @@ Set with the layout and drawing ([#292](https://github.com/GravionLabs/cartouche
 
 | Function | 200: seen / budget |
 | :-- | --: |
-| parse | 78 / **240** |
+| parse | 40 / **120** |
 | serialize | 27 / **90** |
 | validate | 0.6 / **50** |
 | layout | 53 / **160** |
@@ -109,7 +111,7 @@ With lanes ([#469](https://github.com/GravionLabs/cartouche/issues/469)): the sa
 
 | Function | 200 in 5 lanes: seen / budget |
 | :-- | --: |
-| parse | 32 / **100** |
+| parse | 30 / **90** |
 | serialize | 8.3 / **50** |
 | validate | 0.3 / **50** |
 | layout | 14 / **50** |
@@ -137,7 +139,7 @@ Set with the layout and drawing ([#362](https://github.com/GravionLabs/cartouche
 
 | Function | 200: seen / budget |
 | :-- | --: |
-| parse | 46 / **140** |
+| parse | 40 / **120** |
 | serialize | 6.3 / **50** |
 | validate | 0.5 / **50** |
 | layout | 10 / **50** |

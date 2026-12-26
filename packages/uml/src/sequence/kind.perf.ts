@@ -12,14 +12,14 @@ benchmark(sequenceDiagramKind, '50 messages', largeSequenceDiagram(50), {
   svg: 50,
 });
 benchmark(sequenceDiagramKind, '200 messages', largeSequenceDiagram(200), {
-  parse: 250,
+  parse: 110,
   serialize: 50,
   validate: 50,
   layout: 50,
   svg: 50,
 });
 benchmark(sequenceDiagramKind, '500 messages', largeSequenceDiagram(500), {
-  parse: 410,
+  parse: 180,
   serialize: 100,
   validate: 50,
   layout: 50,
