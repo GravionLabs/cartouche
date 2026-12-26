@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { HostError, type OpenedFile } from '@gravionlabs/cartouche-editor';
+import { HostError, HostUnsupportedError, type OpenedFile } from '@gravionlabs/cartouche-editor';
 import { describeHostContract, type HostHarness } from '@gravionlabs/cartouche-editor/testing';
 import { BrowserHost } from './browser-host';
 import { QuestionDialog } from './question-dialog';
@@ -87,11 +87,34 @@ function world(fileSystem: boolean) {
     });
   }
   const downloaded = new Map<string, Blob>();
-  stub(navigator, 'clipboard', { writeText: async () => {} });
+  /** The pictures written, each as the browser would read it. */
+  const pictures: Blob[] = [];
+  let writes = 0;
+  stub(
+    window,
+    'ClipboardItem',
+    class {
+      constructor(readonly items: Record<string, Promise<Blob>>) {}
+    },
+  );
+  stub(navigator, 'clipboard', {
+    writeText: async () => {},
+    write: async ([item]: { items: Record<string, Promise<Blob>> }[]) => {
+      writes++;
+      takeFailure();
+      // As a browser: it fails with an error of its own when there is no picture.
+      pictures.push(
+        await item!.items['image/png']!.catch(() => Promise.reject(failure('DataError'))),
+      );
+    },
+  });
 
   return {
     disk,
     downloaded,
+    pictures,
+    writes: () => writes,
+    stub,
     handle,
     fileOf,
     pick: (...names: string[]) => (picked = names),
@@ -134,12 +157,12 @@ function harness(fileSystem: boolean): HostHarness {
 
 describeHostContract(
   'BrowserHost with the File System Access API',
-  ['files', 'save-in-place', 'open-requests', 'drafts'],
+  ['files', 'save-in-place', 'open-requests', 'drafts', 'clipboard-image'],
   () => harness(true),
 );
 describeHostContract(
   'BrowserHost with upload and download',
-  ['files', 'open-requests', 'drafts'],
+  ['files', 'open-requests', 'drafts', 'clipboard-image'],
   () => harness(false),
 );
 
@@ -159,6 +182,43 @@ describe('BrowserHost', () => {
     fake.pick('a');
     return (await host.open({ filters }))![0]!;
   };
+
+  it('writes a picture as image/png, asked for before the picture is there', async () => {
+    const host = setUp();
+    let done!: (bytes: Uint8Array) => void;
+
+    const copied = host.copy({ image: new Promise((resolve) => (done = resolve)) });
+
+    expect(fake.writes()).toBe(1);
+    done(new Uint8Array([137, 80]));
+    await copied;
+    expect(fake.pictures.map(({ type }) => type)).toEqual(['image/png']);
+    expect([...new Uint8Array(await fake.pictures[0]!.arrayBuffer())]).toEqual([137, 80]);
+  });
+
+  it('says that it was not allowed to write to the clipboard', async () => {
+    const host = setUp();
+    fake.fail('NotAllowedError');
+
+    await expect(host.copy({ image: new Uint8Array([1]) })).rejects.toMatchObject({
+      code: 'denied',
+      message: 'The browser was not allowed to write to the clipboard.',
+    });
+  });
+
+  it.each([
+    ['ClipboardItem', () => fake.stub(window, 'ClipboardItem', undefined)],
+    ['clipboard.write', () => fake.stub(navigator, 'clipboard', { writeText: async () => {} })],
+  ])('takes no pictures without %s', async (_, remove) => {
+    fake = world(true);
+    remove();
+    const host = TestBed.inject(BrowserHost);
+
+    expect(host.abilities.has('clipboard-image')).toBe(false);
+    await expect(host.copy({ image: new Uint8Array([1]) })).rejects.toBeInstanceOf(
+      HostUnsupportedError,
+    );
+  });
 
   it('neither recreates a removed file nor hides that it is gone', async () => {
     const host = setUp();

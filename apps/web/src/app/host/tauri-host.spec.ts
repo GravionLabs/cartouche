@@ -181,6 +181,15 @@ describe('TauriHost', () => {
     return (await host.open({ filters }))![0]!;
   }
 
+  it('copies the bytes of a picture that came later', async () => {
+    const { fake, host } = create();
+    const copyImage = vi.spyOn(fake.commands, 'copyImage');
+
+    await host.copy({ image: Promise.resolve(new Uint8Array([137, 80])) });
+
+    expect(copyImage).toHaveBeenCalledExactlyOnceWith([137, 80]);
+  });
+
   it('does not report its own saving as a change, but a later change by others', async () => {
     const { fake, host } = create();
     const { ref } = await open(fake, host);

@@ -16,6 +16,7 @@ import useCaseSample from '../../../../testdata/use-case-diagram/shop.uml.yaml?r
 import activitySchema from '../../../../docs/specs/activity-diagram.schema.json';
 import classSchema from '../../../../docs/specs/class-diagram.schema.json';
 import componentSchema from '../../../../docs/specs/component-diagram.schema.json';
+import deploymentSchema from '../../../../docs/specs/deployment-diagram.schema.json';
 import schema from '../../../../docs/specs/sequence-diagram.schema.json';
 import stateSchema from '../../../../docs/specs/state-diagram.schema.json';
 import umlSchema from '../../../../docs/specs/uml.schema.json';
@@ -31,6 +32,7 @@ const validateUml = new Ajv2020()
   .addSchema(activitySchema, 'activity-diagram.schema.json')
   .addSchema(componentSchema, 'component-diagram.schema.json')
   .addSchema(useCaseSchema, 'use-case-diagram.schema.json')
+  .addSchema(deploymentSchema, 'deployment-diagram.schema.json')
   .compile(umlSchema);
 
 const reads = (text: string): boolean => {

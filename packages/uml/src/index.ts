@@ -229,6 +229,7 @@ export {
   mayHaveName as mayHaveActivityName,
   type ActivityDiagram,
   type ActivityFlow,
+  type ActivityLane,
   type ActivityNode,
   type ActivityNodeType,
 } from './activity/model';
@@ -250,14 +251,18 @@ export {
 } from './activity/validate';
 export {
   addActivityFlow,
+  addActivityLane,
   addActivityNode,
   changeActivityFlow,
   changeActivityNode,
   clearActivityPositions,
   moveActivityFlow,
+  moveActivityLane,
   moveActivityNode,
   removeActivityFlow,
+  removeActivityLane,
   removeActivityNode,
+  renameActivityLane,
   setActivityDirection,
   setActivitySpacing,
   type ActivityFlowChanges,
@@ -383,3 +388,45 @@ export {
   type UseCaseElementChanges,
   type UseCaseRelationChanges,
 } from './use-case/edits';
+export { deploymentDiagramKind } from './deployment/kind';
+export {
+  DEPLOYMENT_DIAGRAM_KIND,
+  DEPLOYMENT_DIAGRAM_VERSION,
+  DEPLOYMENT_ELEMENT_TYPES,
+  DEPLOYMENT_RELATION_KINDS,
+  type DeploymentDiagram,
+  type DeploymentElement,
+  type DeploymentElementType,
+  type DeploymentRelation,
+  type DeploymentRelationKind,
+} from './deployment/model';
+export { parseDeploymentDiagram } from './deployment/parse';
+export { serializeDeploymentDiagram, serializeDeploymentDiagramJson } from './deployment/serialize';
+export {
+  fitsRelationEnd as fitsDeploymentRelationEnd,
+  mayLieIn as mayLieInDeployment,
+} from './deployment/rules';
+export {
+  validateDeploymentDiagram,
+  type DeploymentFinding,
+  type DeploymentFindingCode,
+} from './deployment/validate';
+export {
+  addDeploymentElement,
+  addDeploymentRelation,
+  allowedDeploymentParents,
+  changeDeploymentElement,
+  changeDeploymentRelation,
+  clearDeploymentPositions,
+  moveDeploymentElement,
+  moveDeploymentRelation,
+  removeDeploymentElement,
+  removeDeploymentRelation,
+  setDeploymentDirection,
+  setDeploymentParent,
+  setDeploymentSpacing,
+  type DeploymentElementChanges,
+  type DeploymentRelationChanges,
+  type NewDeploymentElement,
+  type NewDeploymentRelation,
+} from './deployment/edits';

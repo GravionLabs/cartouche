@@ -8,7 +8,7 @@ import { serializeActivityDiagram, serializeActivityDiagramJson } from './serial
 import { renderActivityDiagramSvg } from './svg';
 import { validateActivityDiagram } from './validate';
 
-const LISTS = ['nodes', 'flows'] as const;
+const LISTS = ['lanes', 'nodes', 'flows'] as const;
 
 /** Activity diagrams as a kind. */
 export const activityDiagramKind: DiagramKind<ActivityDiagram, ActivityDiagramLayout> = {
@@ -30,14 +30,14 @@ export const activityDiagramKind: DiagramKind<ActivityDiagram, ActivityDiagramLa
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
-      const index = model[list].findIndex(({ id }) => id === elementId);
+      const index = model[list]?.findIndex(({ id }) => id === elementId) ?? -1;
       if (index >= 0) return [list, index];
     }
     return undefined;
   },
   elementAt(model, [list, index]) {
     const known = LISTS.find((name) => name === list);
-    return known && typeof index === 'number' ? model[known][index]?.id : undefined;
+    return known && typeof index === 'number' ? model[known]?.[index]?.id : undefined;
   },
 
   svg: renderActivityDiagramSvg,

@@ -19,13 +19,14 @@ import {
   ACTIVITY_NODE_TYPES,
   type ActivityDiagram,
   type ActivityFlow,
+  type ActivityLane,
   type ActivityNode,
   mayHaveName,
 } from './model';
 
 /**
- * An activity diagram from its text, all or nothing (ADR 0002, rule 12). What `from` and `to` name is
- * not checked here: a diagram with a dangling reference can be opened and repaired.
+ * An activity diagram from its text, all or nothing (ADR 0002, rule 12). What `from`, `to` and `lane`
+ * name is not checked here: a diagram with a dangling reference can be opened and repaired.
  *
  * @throws DiagramFormatError with the path of the value in the document
  */
@@ -38,6 +39,10 @@ export function parseActivityDiagram(text: string): ActivityDiagram {
     FIELDS.diagram,
   );
   const id = idReader();
+  const lanes = list(file['lanes'], ['lanes'], (item, at): ActivityLane => {
+    const record = element(item, FIELDS.lane, at);
+    return { id: id(record, at), name: required(record['name'], [...at, 'name']) };
+  });
 
   return compact<ActivityDiagram>({
     kind: ACTIVITY_DIAGRAM_KIND,
@@ -46,6 +51,7 @@ export function parseActivityDiagram(text: string): ActivityDiagram {
     description: optional(file['description'], ['description']),
     direction: oneOf(file['direction'], DIRECTIONS, ['direction']),
     spacing: oneOf(file['spacing'], SPACINGS, ['spacing']),
+    lanes: lanes.length > 0 ? lanes : undefined,
     nodes: list(file['nodes'], ['nodes'], (item, at): ActivityNode => {
       const record = element(item, FIELDS.node, at);
       const nodeId = id(record, at);
@@ -61,6 +67,7 @@ export function parseActivityDiagram(text: string): ActivityDiagram {
         description: optional(record['description'], [...at, 'description']),
         color: color(record['color'], [...at, 'color']),
         position: point(record['position'], [...at, 'position']),
+        lane: optional(record['lane'], [...at, 'lane']),
       });
     }),
     flows: list(file['flows'], ['flows'], (item, at): ActivityFlow => {

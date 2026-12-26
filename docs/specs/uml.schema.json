@@ -9,6 +9,7 @@
     { "$ref": "state-diagram.schema.json" },
     { "$ref": "activity-diagram.schema.json" },
     { "$ref": "component-diagram.schema.json" },
-    { "$ref": "use-case-diagram.schema.json" }
+    { "$ref": "use-case-diagram.schema.json" },
+    { "$ref": "deployment-diagram.schema.json" }
   ]
 }

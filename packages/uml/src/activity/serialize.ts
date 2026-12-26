@@ -1,5 +1,11 @@
 import { omitUnset, roundPoint, writeJson, writeYaml } from '@gravionlabs/cartouche-format';
-import { type ActivityDiagram, type ActivityFlow, type ActivityNode, mayHaveName } from './model';
+import {
+  type ActivityDiagram,
+  type ActivityFlow,
+  type ActivityLane,
+  type ActivityNode,
+  mayHaveName,
+} from './model';
 
 /**
  * The file of an activity diagram, the same bytes for the same model (ADR 0002, rules 9 and 10). The
@@ -23,9 +29,14 @@ function documentEntry(diagram: ActivityDiagram): object {
     description,
     direction,
     spacing,
+    lanes: diagram.lanes?.map(laneEntry),
     nodes: diagram.nodes.map(nodeEntry),
     flows: diagram.flows.map(flowEntry),
   });
+}
+
+function laneEntry({ id, name }: ActivityLane): object {
+  return { id, name };
 }
 
 /** A name on a type that has none is not written, as the reader would refuse it. */
@@ -38,6 +49,7 @@ function nodeEntry(node: ActivityNode): object {
     description: node.description,
     color: node.color,
     position: position && { x: position.x, y: position.y },
+    lane: node.lane,
   });
 }
 

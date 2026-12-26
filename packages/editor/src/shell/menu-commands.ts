@@ -6,7 +6,9 @@ import type { MenuCommand, MenuGroup } from '../host/host';
 import { HOST } from '../host/host-token';
 import { KeyRuns } from '../shortcuts/key-runs';
 import { isTextEntry, shortcutById } from '../shortcuts/shortcuts';
+import { Selection } from '../documents/view-state';
 import { HISTORY_EVENT } from '../source/code-editor';
+import { PictureCopier } from './copy-picture';
 import { DocumentFiles } from './document-files';
 import { NewDocuments } from './file-actions';
 import { RecentFiles } from './recent-files';
@@ -30,6 +32,7 @@ export function followWithMenu(actions: MenuActions): void {
   const kinds = inject(EDITOR_KINDS);
   const documents = inject(NewDocuments);
   const files = inject(DocumentFiles);
+  const pictures = inject(PictureCopier);
   const recent = inject(RecentFiles);
   const runs = inject(KeyRuns);
   const page = inject(DOCUMENT);
@@ -118,10 +121,23 @@ export function followWithMenu(actions: MenuActions): void {
           ]
         : []),
       command('tab-close', 'File', 'Close Tab', () => actions.closeTab(active.id)),
+      ...(pictures.available
+        ? [
+            command(
+              'copy-picture',
+              'Edit',
+              'Copy Picture',
+              () => void pictures.copyDocument(active),
+            ),
+          ]
+        : []),
       ...added,
       view('zoom-in', 'Zoom In', () => canvas?.zoomIn()),
       view('zoom-out', 'Zoom Out', () => canvas?.zoomOut()),
       view('fit', 'Fit to Screen', () => canvas?.fit()),
+      command('zoom-selection', 'View', 'Zoom to Selection', () => canvas?.fitSelection(), {
+        enabled: !!canvas && active.injector.get(Selection).ids().length > 0,
+      }),
       tab('tab-previous', 'Show Previous Tab', -1),
       tab('tab-next', 'Show Next Tab', 1),
     ];

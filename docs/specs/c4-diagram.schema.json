@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gravionlabs.github.io/cartouche/schemas/c4-diagram.schema.json",
+  "title": "Cartouche C4 diagram, version 1",
+  "description": "A *.c4.yaml file, or its JSON copy *.c4.json. See c4-diagram-format.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "version", "name"],
+  "properties": {
+    "$schema": {},
+    "kind": { "const": "c4-diagram" },
+    "version": { "const": 1 },
+    "name": { "$ref": "#/$defs/requiredText" },
+    "description": { "type": "string" },
+    "direction": { "enum": ["top-bottom", "bottom-top", "left-right", "right-left"] },
+    "spacing": { "enum": ["compact", "normal", "spacious"] },
+    "elements": { "type": "array", "items": { "$ref": "#/$defs/element" } },
+    "relations": { "type": "array", "items": { "$ref": "#/$defs/relation" } }
+  },
+  "$defs": {
+    "requiredText": { "type": "string", "minLength": 1 },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+    },
+    "element": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "type": { "enum": ["person", "system", "container", "boundary"] },
+        "name": { "$ref": "#/$defs/requiredText" },
+        "external": { "type": "boolean" },
+        "technology": { "type": "string" },
+        "shape": { "enum": ["application", "database", "queue"] },
+        "description": { "type": "string" },
+        "color": {
+          "anyOf": [
+            { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
+            { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+          ]
+        },
+        "position": { "$ref": "#/$defs/point" },
+        "parent": { "type": "string" }
+      },
+      "if": {
+        "required": ["type"],
+        "properties": { "type": { "const": "container" } }
+      },
+      "else": { "properties": { "technology": false, "shape": false } }
+    },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "from", "to"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "from": { "$ref": "#/$defs/requiredText" },
+        "to": { "$ref": "#/$defs/requiredText" },
+        "text": { "type": "string" },
+        "technology": { "type": "string" }
+      }
+    }
+  }
+}

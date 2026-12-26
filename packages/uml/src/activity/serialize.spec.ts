@@ -38,6 +38,28 @@ describe('serializeActivityDiagram', () => {
     );
   });
 
+  it('writes lanes before the nodes and the lane of a node last, in a fixed order', () => {
+    const diagram: ActivityDiagram = {
+      ...activityDiagramKind.create('A'),
+      nodes: [{ lane: 'l', position: { x: 1, y: 2 }, name: 'N', type: 'action', id: 'a' }],
+      lanes: [{ name: 'L', id: 'l' }],
+    };
+    const text =
+      'kind: activity-diagram\nversion: 1\nname: A\nlanes:\n  - id: l\n    name: L\n' +
+      'nodes:\n  - id: a\n    name: N\n    position:\n      x: 1\n      y: 2\n    lane: l\n';
+    expect(serializeActivityDiagram(diagram)).toBe(text);
+    expect(serializeActivityDiagram(parseActivityDiagram(text))).toBe(text);
+    const json = serializeActivityDiagramJson(diagram);
+    expect(json).toBe(writeJson(readYaml(text) as object));
+    expect(serializeActivityDiagramJson(parseActivityDiagram(json))).toBe(json);
+  });
+
+  it('leaves out an empty list of lanes', () => {
+    expect(serializeActivityDiagram({ ...activityDiagramKind.create('A'), lanes: [] })).toBe(
+      'kind: activity-diagram\nversion: 1\nname: A\n',
+    );
+  });
+
   it('leaves out the name of a node of a type that has none', () => {
     const text = serializeActivityDiagram({
       ...activityDiagramKind.create('A'),
