@@ -6,6 +6,9 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, openFile, test } from './fixtures';
 
 const SAMPLE = join(import.meta.dirname, '../../../docs/examples/order-domain.uml.yaml');
+
+// The app as it starts: with the sidebar docked where the window is wide enough.
+test.use({ sidebar: true });
 const NAME = 'a-diagram-with-a-name-that-is-far-too-long-for-its-tab.uml.yaml';
 const ACTIONS = ['new', 'open', 'save', 'save-as'];
 /** In the order of the bar; the diagram of `open` has no walkthrough. */
