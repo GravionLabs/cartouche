@@ -85,10 +85,14 @@ mod tests {
         let folder = Folder::new("location");
         fs::create_dir(folder.0.join("shop")).unwrap();
         let file = folder.file("model.uml.yaml", "");
-        let beside = folder.file("shop/model.uml.yaml", "");
         let shop = folder.0.join("shop");
+        let beside = shop.join("model.uml.yaml");
 
-        assert_eq!(resolved(&shop.join("./model.uml.yaml")), beside);
+        // As text: paths that differ by an inner `.` alone are equal as `PathBuf`s.
+        assert_eq!(
+            resolved(&shop.join("./model.uml.yaml")).as_os_str(),
+            beside.as_os_str()
+        );
         // The folder above may be written another way than it was asked for, as behind a link.
         let above = resolved(&shop.join("../model.uml.yaml"));
         assert!(!above.components().any(|part| part == Component::ParentDir));
