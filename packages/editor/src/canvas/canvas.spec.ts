@@ -253,7 +253,7 @@ describe('Canvas', () => {
 
   it('writes what it shows when it is left, and says so', async () => {
     const view = await comeBackTo(-40, false);
-    const left = vi.fn();
+    const left = vi.fn<() => void>();
     view.left = left;
     fixture.componentInstance.canvas().setScale(1);
     view.viewport = null;
