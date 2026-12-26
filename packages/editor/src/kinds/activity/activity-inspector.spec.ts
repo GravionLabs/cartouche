@@ -267,4 +267,234 @@ describe('activity diagram inspector', () => {
     await select('check', 'then');
     expect(heading()).toBe('2 elements');
   });
+
+  describe('lanes', () => {
+    const lanes = () => model().lanes?.map(({ id, name }) => `${id} ${name}`);
+    const said = () => inspector().querySelector('.announcement')!.textContent!.trim();
+    const names = () =>
+      [...inspector().querySelectorAll<HTMLInputElement>('[name=lane-name]')].map((i) => i.value);
+    const button = (label: string) =>
+      inspector().querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!;
+    const press = async (label: string) => {
+      button(label).focus();
+      button(label).click();
+      await settle();
+    };
+    const add = async (name: string) => {
+      field('new-lane').value = name;
+      await click('[type="submit"]');
+    };
+    const rename = async (at: number, name: string) => {
+      const input = inspector().querySelectorAll<HTMLInputElement>('[name=lane-name]')[at]!;
+      input.value = name;
+      input.dispatchEvent(new Event('change'));
+      await settle();
+    };
+    const laned = async () => {
+      document_.store.apply(() => ({
+        ...model(),
+        lanes: [
+          { id: 'sales', name: 'Sales' },
+          { id: 'stock', name: 'Stock' },
+          { id: 'post', name: 'Post' },
+        ],
+        nodes: model().nodes.map((n) => (n.id === 'check' ? { ...n, lane: 'sales' } : n)),
+      }));
+      await settle();
+    };
+
+    it('adds a lane as the last one, and keeps the focus in the emptied field', async () => {
+      expect(names()).toEqual([]);
+      await oneUndoStep(() => add('  Sales '));
+      expect(lanes()).toEqual(['sales Sales']);
+      expect(field('new-lane').value).toBe('');
+      expect(document.activeElement).toBe(field('new-lane'));
+      expect(said()).toBe('Lane Sales added');
+
+      await add('Stock');
+      expect(names()).toEqual(['Sales', 'Stock']);
+    });
+
+    it('adds no lane without a name', async () => {
+      const before = model();
+      await add('   ');
+      expect(model()).toBe(before);
+      expect(said()).toBe('');
+    });
+
+    it('renames a lane, and gives an emptied field its name back', async () => {
+      await laned();
+      await oneUndoStep(() => rename(0, ' Shop '));
+      expect(lanes()![0]).toBe('sales Shop');
+      expect(said()).toBe('Lane Sales renamed to Shop');
+
+      const before = model();
+      await rename(0, '  ');
+      expect(model()).toBe(before);
+      expect(names()[0]).toBe('Shop');
+    });
+
+    it('moves a lane up and down, with the focus on what moves it on', async () => {
+      await laned();
+      expect(button('Move Sales up').disabled).toBe(true);
+      expect(button('Move Post down').disabled).toBe(true);
+
+      await oneUndoStep(() => press('Move Post up'));
+      expect(names()).toEqual(['Sales', 'Post', 'Stock']);
+      await press('Move Post down');
+      // At the end the button is disabled.
+      expect(names()).toEqual(['Sales', 'Stock', 'Post']);
+      expect(document.activeElement).toBe(button('Move Post up'));
+      expect(said()).toBe('Lane Post moved down, now 3 of 3');
+
+      await press('Move Post up');
+      expect(document.activeElement).toBe(button('Move Post up'));
+      await press('Move Post up');
+      expect(document.activeElement).toBe(button('Move Post down'));
+      expect(said()).toBe('Lane Post moved up, now 1 of 3');
+    });
+
+    it('removes a lane and keeps its nodes', async () => {
+      await laned();
+      const nodes = model().nodes.length;
+      await oneUndoStep(() => press('Remove Sales'));
+      expect(model().nodes).toHaveLength(nodes);
+      expect(node('check').lane).toBeUndefined();
+      expect(said()).toBe('Lane Sales removed, its node is kept');
+      expect(document.activeElement).toBe(button('Remove Stock'));
+
+      await press('Remove Post');
+      expect(said()).toBe('Lane Post removed');
+      expect(document.activeElement).toBe(button('Remove Stock'));
+      await press('Remove Stock');
+      expect(model().lanes).toBeUndefined();
+      expect(document.activeElement).toBe(field('new-lane'));
+    });
+
+    it('tells lanes of the same name apart', async () => {
+      await add('Sales');
+      await add('Sales');
+      expect(button('Remove Sales (sales)')).not.toBeNull();
+      expect(button('Remove Sales (sales-2)')).not.toBeNull();
+    });
+
+    it('changes nothing in a locked document', async () => {
+      await laned();
+      const unlock = document_.store.lock();
+      const before = model();
+      await press('Remove Sales');
+      await press('Move Post up');
+      await rename(0, 'Shop');
+      await add('New');
+      expect(names()).toEqual(['Sales', 'Stock', 'Post']);
+      expect(field('new-lane').value).toBe('New');
+      await select('check');
+      await change('lane', 'stock');
+      expect(field('lane').value).toBe('sales');
+      expect(model()).toBe(before);
+      expect(said()).toBe('');
+      unlock();
+    });
+
+    it('sets the lane of a node, also to none', async () => {
+      await laned();
+      await select('check');
+      expect(options('lane')).toEqual(['None', 'Sales', 'Stock', 'Post']);
+      expect(field('lane').value).toBe('sales');
+      field('lane').focus();
+
+      await oneUndoStep(() => change('lane', 'stock'));
+      expect(node('check').lane).toBe('stock');
+      expect(said()).toBe('Check moved into lane Stock');
+      expect(document.activeElement).toBe(field('lane'));
+
+      await oneUndoStep(() => change('lane', ''));
+      expect(node('check').lane).toBeUndefined();
+      expect(said()).toBe('Check moved out of lane Stock');
+    });
+
+    it('offers only "None" in a diagram without lanes', async () => {
+      await select('check');
+      expect(options('lane')).toEqual(['None']);
+    });
+
+    const chosen = () =>
+      (field('lane') as unknown as HTMLSelectElement).selectedOptions[0]!.textContent!.trim();
+
+    it('sets the lane of all selected nodes in one step', async () => {
+      await laned();
+      await select('check', 'paid', 'then');
+      expect(chosen()).toBe('Mixed');
+
+      await oneUndoStep(() => change('lane', 'post'));
+      expect([node('check').lane, node('paid').lane]).toEqual(['post', 'post']);
+      expect(field('lane').value).toBe('post');
+      expect(said()).toBe('Check and Paid? moved into lane Post');
+
+      document_.store.undo();
+      await settle();
+      expect(chosen()).toBe('Mixed');
+
+      // A locked document keeps the choice.
+      const unlock = document_.store.lock();
+      await change('lane', 'post');
+      expect(chosen()).toBe('Mixed');
+      unlock();
+
+      await change('lane', '');
+      expect([node('check').lane, node('paid').lane]).toEqual([undefined, undefined]);
+      expect(chosen()).toBe('None');
+    });
+
+    it('takes a lane whose id is that of no entry of the choice', async () => {
+      await add('Mixed');
+      await select('check', 'paid');
+      await change('lane', 'mixed');
+      expect([node('check').lane, node('paid').lane]).toEqual(['mixed', 'mixed']);
+      expect(chosen()).toBe('Mixed');
+    });
+
+    it('offers no lane for flows alone', async () => {
+      await select('then', 'yes');
+      expect(field('lane')).toBeNull();
+    });
+
+    it('shows an unknown lane without changing it', async () => {
+      document_.store.apply(() => ({
+        ...model(),
+        nodes: model().nodes.map((n) => (n.id === 'check' ? { ...n, lane: 'gone' } : n)),
+      }));
+      const before = model();
+      await select('check');
+      expect(field('lane').value).toBe('gone');
+      const unknown = field('lane').querySelector<HTMLOptionElement>('[value=gone]')!;
+      expect(unknown.disabled).toBe(true);
+      expect(unknown.textContent!.trim()).toBe('gone (unknown)');
+      expect(model()).toBe(before);
+
+      await change('lane', '');
+      expect(node('check').lane).toBeUndefined();
+      expect(said()).toBe('Check is in no lane');
+    });
+
+    it.each([
+      ['refers to the unknown lane', 'check'],
+      ['"Paid?" lies in no lane', 'paid'],
+    ])('selects the node of the problem that %s', async (message, id) => {
+      await laned();
+      document_.store.apply(() => ({
+        ...model(),
+        nodes: model().nodes.map((n) => (n.id === 'check' ? { ...n, lane: 'gone' } : n)),
+      }));
+      element.querySelector<HTMLElement>('[data-action=problems]')!.click();
+      await settle();
+      [...element.querySelectorAll<HTMLElement>('cx-problems-menu .finding')]
+        .find((finding) => finding.textContent!.includes(message))!
+        .click();
+      await settle();
+
+      expect(document_.injector.get(Selection).ids()).toEqual([id]);
+      expect(field('lane')).not.toBeNull();
+    });
+  });
 });

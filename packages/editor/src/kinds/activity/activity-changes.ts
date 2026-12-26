@@ -36,7 +36,7 @@ import {
   parentChangeTextOf,
   placeElements,
 } from '../nested-changes';
-import { nodeName, TYPE_TEXTS } from './activity-texts';
+import { laneName, nodeName, TYPE_TEXTS } from './activity-texts';
 
 const withNodes = (diagram: ActivityDiagram, nodes: readonly ActivityNode[]): ActivityDiagram =>
   nodes === diagram.nodes ? diagram : { ...diagram, nodes };
@@ -69,8 +69,7 @@ const LANES: DropKind<ActivityDiagram, LaneElement> = {
     return new Map([...elements, ...lanes.map((band): [string, Rect] => [band.id, band])]);
   },
   mayHold: (parent, element) => !parent.node && !!element.node,
-  nameOf: ({ node, name = '' }) =>
-    node ? nodeName(node) : `lane ${name.replace(/\s*\n\s*/g, ' ')}`,
+  nameOf: ({ node, name = '' }) => (node ? nodeName(node) : `lane ${laneName({ name })}`),
 };
 
 /** The lane to mark while these are dragged: the one that would get one of them. */
@@ -115,6 +114,25 @@ export function dropElements(
     if (message) messages.push(message);
   }
   return { diagram: next, ...(messages.length > 0 ? { message: messages.join(', ') } : {}) };
+}
+
+/**
+ * Puts the nodes among `ids` into a lane, `undefined` for none, with what a screen reader is told.
+ */
+export function setLane(
+  diagram: ActivityDiagram,
+  ids: readonly string[],
+  lane: string | undefined,
+): { readonly diagram: ActivityDiagram; readonly message?: string } {
+  const next = ids.reduce((model, id) => changeActivityNode(model, id, { lane }), diagram);
+  if (next === diagram) return { diagram };
+  // Taking away a lane the diagram does not have moves a node out of none.
+  const changed = next.nodes.filter((node, i) => node !== diagram.nodes[i]);
+  const who = changed.length === 1 ? `${nodeName(changed[0]!)} is` : `${changed.length} nodes are`;
+  return {
+    diagram: next,
+    message: parentChangeTextOf(LANES, diagram, ids, lane) ?? `${who} in no lane`,
+  };
 }
 
 /** Removes the flows, and the nodes with all their flows. */

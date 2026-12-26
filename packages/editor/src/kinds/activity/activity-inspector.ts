@@ -1,23 +1,31 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
-  type ElementRef,
+  ElementRef,
   inject,
+  Injector,
   linkedSignal,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ACTIVITY_NODE_TYPES,
   type ActivityDiagram,
   type ActivityFlow,
+  type ActivityLane,
   type ActivityNode,
   type ActivityNodeChanges,
   type ActivityNodeType,
   changeActivityFlow,
   changeActivityNode,
+  addActivityLane,
   mayHaveActivityName,
+  moveActivityLane,
+  removeActivityLane,
+  renameActivityLane,
 } from '@gravionlabs/cartouche-uml';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
@@ -25,8 +33,10 @@ import { HOST } from '../../host/host-token';
 import { ColorSwatches } from '../../inspector/color-swatches';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
-import { removeElements, renameNode, typeChangeLoss } from './activity-changes';
-import { nodeName, TYPE_TEXTS } from './activity-texts';
+import { Icon } from '../../shell/icon';
+import { announcer } from '../diagram-keys';
+import { removeElements, renameNode, setLane, typeChangeLoss } from './activity-changes';
+import { laneName, nodeName, TYPE_TEXTS } from './activity-texts';
 
 // Material Icons (Apache 2.0): "schema", "crop_square", "trending_flat" and "select_all".
 const ICONS = {
@@ -51,6 +61,26 @@ interface Option {
   readonly refused?: boolean;
 }
 
+/** A lane in the list and in the choice of the lane of a node. */
+interface LaneEntry {
+  readonly id: string;
+  readonly name: string;
+  /** How it is called; with its id when the name is not enough. */
+  readonly title: string;
+}
+
+/** An entry of the choice of the lane of the selected nodes. */
+interface LaneOption {
+  /** Tells the entries apart; an id of a lane can be any text. */
+  readonly key: string;
+  /** The id of a lane, `''` for none. */
+  readonly value: string;
+  readonly text: string;
+  readonly selected: boolean;
+  /** Says what holds, but is not to be chosen. */
+  readonly refused?: boolean;
+}
+
 /** A text as a field of one line holds it. */
 const oneLine = (text: string): string => text.replace(/[\r\n]/g, '');
 
@@ -60,17 +90,34 @@ type Shown =
   | { readonly type: 'flow'; readonly element: ActivityFlow }
   | { readonly type: 'several'; readonly count: number };
 
-/** The fields of the selected node or flow, and else the name of the diagram. */
+/**
+ * The fields of the selected node or flow, of several the lane of their nodes, and else the name and
+ * the lanes of the diagram.
+ */
 @Component({
   selector: 'cx-activity-inspector',
-  imports: [ColorSwatches, InspectorFrame, InspectorSection],
+  imports: [ColorSwatches, Icon, InspectorFrame, InspectorSection, NgTemplateOutlet],
   templateUrl: './activity-inspector.html',
+  styles: `
+    /* Read by screen readers, not seen. */
+    cx-activity-inspector .announcement {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ActivityInspector {
   private readonly store = inject<DocumentStore<ActivityDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
   private readonly host = inject(HOST);
+  private readonly injector = inject(Injector);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly icons = ICONS;
   protected readonly types = TYPE_TEXTS;
@@ -109,6 +156,49 @@ export class ActivityInspector {
       }),
     );
   });
+
+  protected readonly lanes = computed<readonly LaneEntry[]>(() => {
+    const { lanes = [] } = this.store.model();
+    const names = lanes.map(laneName);
+    return lanes.map(({ id }, i) => {
+      const name = names[i]!;
+      const unique = names.indexOf(name) === names.lastIndexOf(name);
+      return { id, name: lanes[i]!.name, title: unique ? name : `${name} (${id})` };
+    });
+  });
+
+  private readonly selectedNodes = computed<readonly ActivityNode[]>(() => {
+    const ids = new Set(this.selection.ids());
+    return this.store.model().nodes.filter(({ id }) => ids.has(id));
+  });
+
+  /**
+   * "None" and the lanes. Before them "Mixed" when the lanes of the selected nodes differ, after
+   * them the lane they name and the diagram does not have. `undefined` without a selected node.
+   */
+  protected readonly laneOptions = computed<readonly LaneOption[] | undefined>(() => {
+    const values = new Set(this.selectedNodes().map(({ lane }) => lane ?? ''));
+    if (values.size === 0) return undefined;
+    const value = values.size === 1 ? [...values][0] : undefined;
+    const known: readonly LaneOption[] = [
+      { key: 'none', value: '', text: 'None', selected: value === '' },
+      ...this.lanes().map(({ id, title }) => ({
+        key: `lane ${id}`,
+        value: id,
+        text: title,
+        selected: value === id,
+      })),
+    ];
+    if (value === undefined) {
+      return [{ key: 'mixed', value: '', text: 'Mixed', selected: true, refused: true }, ...known];
+    }
+    if (known.some((option) => option.value === value)) return known;
+    const text = `${value} (unknown)`;
+    return [...known, { key: 'unknown', value, text, selected: true, refused: true }];
+  });
+
+  private readonly spoken = announcer();
+  protected readonly announcement = this.spoken.announcement;
 
   /** The nodes each end of the selected flow can be at. */
   protected readonly endNodes = computed<Readonly<Record<'from' | 'to', readonly Option[]>>>(() => {
@@ -241,6 +331,84 @@ export class ActivityInspector {
   protected setGuard(flow: ActivityFlow, value: string): void {
     if (value === oneLine(flow.guard ?? '')) return;
     this.store.apply((model) => changeActivityFlow(model, flow.id, { guard: value.trim() }));
+  }
+
+  protected chooseLane(field: HTMLSelectElement): void {
+    const ids = this.selectedNodes().map(({ id }) => id);
+    let message: string | undefined;
+    const changed = this.apply((model) => {
+      const result = setLane(model, ids, field.value || undefined);
+      message = result.message;
+      return result.diagram;
+    });
+    if (changed && message) this.spoken.announce(message);
+    // A locked document takes no change; the field says again what holds.
+    else field.selectedIndex = this.laneOptions()?.findIndex((option) => option.selected) ?? 0;
+  }
+
+  /** The field is emptied for the next lane and keeps the focus. */
+  protected addLane(event: Event, field: HTMLInputElement): void {
+    event.preventDefault();
+    const name = field.value.trim();
+    field.focus();
+    if (!name || !this.apply((model) => addActivityLane(model, name))) return;
+    field.value = '';
+    this.spoken.announce(`Lane ${laneName({ name })} added`);
+    // The new lane can push the field below the visible part of the panel; jsdom does not scroll.
+    afterNextRender(() => field.scrollIntoView?.({ block: 'nearest' }), {
+      injector: this.injector,
+    });
+  }
+
+  /** A field that was emptied gets its value back. */
+  protected renameLane({ id, name }: ActivityLane, field: HTMLInputElement): void {
+    if (field.value === oneLine(name)) return;
+    const next = field.value.trim();
+    if (this.apply((model) => renameActivityLane(model, id, next))) {
+      this.spoken.announce(`Lane ${laneName({ name })} renamed to ${laneName({ name: next })}`);
+    }
+    field.value = oneLine(this.lanes().find((lane) => lane.id === id)?.name ?? name);
+  }
+
+  /** The focus stays on the button, or goes to the other one when the lane is at an end. */
+  protected moveLane({ id, name }: ActivityLane, from: number, by: -1 | 1): void {
+    const to = from + by;
+    if (!this.apply((model) => moveActivityLane(model, id, to))) return;
+    const count = this.lanes().length;
+    const way = by < 0 ? 'up' : 'down';
+    this.spoken.announce(`Lane ${laneName({ name })} moved ${way}, now ${to + 1} of ${count}`);
+    const atEnd = to === 0 || to === count - 1;
+    this.focusInLane(to, atEnd ? (by < 0 ? 'down' : 'up') : way);
+  }
+
+  /** The focus goes to where the next one is removed, or without any to the field that adds. */
+  protected removeLane({ id, name }: ActivityLane, at: number): void {
+    const nodes = this.store.model().nodes.filter((node) => node.lane === id).length;
+    if (!this.apply((model) => removeActivityLane(model, id))) return;
+    const kept = nodes === 0 ? '' : `, its ${nodes === 1 ? 'node is' : `${nodes} nodes are`} kept`;
+    this.spoken.announce(`Lane ${laneName({ name })} removed${kept}`);
+    this.focusInLane(Math.min(at, this.lanes().length - 1), 'remove');
+  }
+
+  /** Whether that changed the diagram, which a locked document and a change to nothing do not. */
+  private apply(change: (model: ActivityDiagram) => ActivityDiagram): boolean {
+    const before = this.store.model();
+    this.store.apply(change);
+    return this.store.model() !== before;
+  }
+
+  /** After the list is drawn anew, as moving an element takes the focus from it. */
+  private focusInLane(index: number, action: 'up' | 'down' | 'remove'): void {
+    afterNextRender(
+      () => {
+        const row = this.element.querySelectorAll('.lane')[index];
+        const target = row
+          ? row.querySelector<HTMLElement>(`[data-action="${action}"]`)
+          : this.element.querySelector<HTMLElement>('[name="new-lane"]');
+        target?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected remove(): void {

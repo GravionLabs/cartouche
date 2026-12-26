@@ -39,3 +39,46 @@ test('draw an activity diagram without the mouse', async ({ page }) => {
   await expect(nodes).toHaveCount(6);
   await expect(flows).toHaveCount(2);
 });
+
+test('manage lanes without the mouse', async ({ page }) => {
+  const inspector = page.getByRole('complementary', { name: 'Inspector' });
+  const newLane = inspector.getByRole('textbox', { name: 'Name of a new lane' });
+  const said = inspector.getByRole('status');
+  const names = inspector.getByRole('textbox', { name: 'Name of the lane' });
+  const button = (name: string) => inspector.getByRole('button', { name, exact: true });
+
+  await newDiagramByKeyboard(page, 'Activity diagram');
+  await newLane.focus();
+  for (const name of ['Sales', 'Stock']) {
+    await page.keyboard.type(name);
+    await page.keyboard.press('Enter');
+    await expect(said).toHaveText(`Lane ${name} added`);
+    await expect(newLane).toBeFocused();
+  }
+
+  // Moved to an end, the lane leaves the focus on the button that takes it back.
+  await button('Move Stock up').press('Enter');
+  await expect(said).toHaveText('Lane Stock moved up, now 1 of 2');
+  await expect(button('Move Stock down')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(button('Move Stock up')).toBeFocused();
+
+  await names.first().focus();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('Shop');
+  await page.keyboard.press('Enter');
+  await expect(said).toHaveText('Lane Sales renamed to Shop');
+  await expect(names.first()).toBeFocused();
+
+  await button('Remove Shop').press('Enter');
+  await expect(button('Remove Stock')).toBeFocused();
+  await page.keyboard.press('Control+z');
+  await expect(names).toHaveCount(2);
+
+  await page.locator('[data-action="add-action"]').press('Enter');
+  const lane = inspector.getByRole('combobox', { name: 'Lane' });
+  await lane.focus();
+  await page.keyboard.type('Stock');
+  await expect(said).toHaveText('Action moved into lane Stock');
+  await expect(lane).toBeFocused();
+});
