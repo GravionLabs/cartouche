@@ -75,9 +75,11 @@ The web app is then served at `http://localhost:4200`. It is also [online](https
 
 A desktop host that watches files tells you when another program, such as git, changes or deletes a file that is open. The web app in the browser does not watch files; there you learn it when you save.
 
-The message appears above the diagram and replaces nothing until you answer it:
+A diagram without unsaved changes is reloaded at once, and a short message says so. Zoom, position and the selection stay where the elements still exist, and one undo brings the old state back.
 
-- **Reload** takes the file as it is now. Zoom, position and the selection stay where the elements still exist, and one undo brings the old state back. With unsaved changes the button says **Reload and lose my changes**.
+With unsaved changes, or with text you have typed that is not part of the diagram yet, such as an invalid text in the source panel, a message appears above the diagram instead and replaces nothing until you answer it. It also appears while the file cannot be read, for example because it is only half written; the next readable change of an unchanged diagram is then reloaded.
+
+- **Reload** takes the file as it is now. With unsaved changes the button says **Reload and lose my changes**.
 - **Keep** leaves the document as it is. Saving it then asks before it overwrites the file.
 
 A deleted file is reported too. The document stays open, counts as unsaved, and saving it asks where.
