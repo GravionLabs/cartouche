@@ -21,6 +21,7 @@ const COMMANDS: &[&str] = &[
     "read_session",
     "write_session",
     "open_session_file",
+    "app_version",
 ];
 
 fn main() {

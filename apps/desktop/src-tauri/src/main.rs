@@ -52,6 +52,7 @@ fn main() {
             commands::read_session,
             commands::write_session,
             commands::open_session_file,
+            commands::app_version,
         ])
         .setup(|app| {
             let config = app.path().app_config_dir()?;

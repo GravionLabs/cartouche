@@ -1,6 +1,6 @@
 # Format of deployment diagrams, version 1
 
-No program opens these diagrams yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader and writer are in `packages/uml/src/deployment/`; there are [findings](#findings) and edit functions, no layout or drawing yet.
+No program opens these diagrams yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader, writer, layout and SVG are in `packages/uml/src/deployment/`; there are also [findings](#findings) and edit functions.
 
 A deployment diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows where the parts of a system run: nodes, and the artifacts deployed onto them ([ADR 0015](../adr/0015-deployment-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [deployment-diagram.schema.json](deployment-diagram.schema.json) describes the same fields for editors.
 
@@ -47,6 +47,10 @@ relations:
     from: orders
     to: config
 ```
+
+## Drawing
+
+`layoutDeploymentDiagram` keeps given positions and places the other elements in the `direction` and `spacing` of the diagram; a node with others inside encloses them. `renderDeploymentDiagramSvg` draws a node as a three-dimensional box with its name and «stereotype», in its heading when others lie in it, and an artifact as a card with the document symbol, «artifact» and its name. A `communication-path` is a plain line, a `depends-on` a dashed line with an open arrow; both end at the visible outline and show their `label`. The text alternative says what lies in what and names the paths and dependencies.
 
 ## Schema for editors
 

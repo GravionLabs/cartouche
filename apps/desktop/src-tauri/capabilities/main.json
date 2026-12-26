@@ -23,6 +23,7 @@
     "allow-session-token",
     "allow-read-session",
     "allow-write-session",
-    "allow-open-session-file"
+    "allow-open-session-file",
+    "allow-app-version"
   ]
 }

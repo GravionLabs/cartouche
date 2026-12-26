@@ -10,6 +10,7 @@ import {
 } from '@gravionlabs/cartouche-editor';
 import { describeHostContract, type HostHarness } from '@gravionlabs/cartouche-editor/testing';
 import { appConfig } from '../app.config';
+import { APP_VERSION } from './app-version';
 import { BrowserHost } from './browser-host';
 import { desktopProviders } from './desktop';
 import { provideTauriHost } from './provide-tauri-host';
@@ -128,6 +129,7 @@ function fakeCommands() {
     copyImage: async () => {},
     setUnsaved,
     setTitle,
+    appVersion: async () => '1.2.3',
   };
 
   return {
@@ -314,6 +316,16 @@ describe('TauriHost', () => {
     expect(fake.setMenu).toHaveBeenCalledTimes(2);
   });
 
+  it('asks the Rust part for the version once', async () => {
+    const { fake, host } = create();
+    const appVersion = vi.spyOn(fake.commands, 'appVersion');
+
+    await expect(host.extension(APP_VERSION)).resolves.toBe('1.2.3');
+    await expect(host.extension(APP_VERSION)).resolves.toBe('1.2.3');
+
+    expect(appVersion).toHaveBeenCalledOnce();
+  });
+
   it('exports text as UTF-8 bytes', async () => {
     const { fake, host } = create();
     const exported = vi.fn<DesktopCommands['exportFiles']>(async () => true);
@@ -351,6 +363,7 @@ describe('tauriCommands', () => {
     await commands.openSessionFile('a');
     await commands.setMenu([]);
     await commands.setTitle('a — Cartouche');
+    await commands.appVersion();
 
     expect(calls).toEqual([
       ['open_files', { filters: [], multiple: true }],
@@ -371,6 +384,7 @@ describe('tauriCommands', () => {
       ['open_session_file', { token: 'a' }],
       ['set_menu', { items: [] }],
       ['set_title', { title: 'a — Cartouche' }],
+      ['app_version', {}],
     ]);
   });
 });

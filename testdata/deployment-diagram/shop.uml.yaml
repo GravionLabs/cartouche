@@ -1,0 +1,80 @@
+kind: deployment-diagram
+version: 1
+name: Shop
+description: Where the parts of a web shop run.
+elements:
+  - id: client
+    name: Client
+    stereotype: device
+  - id: browser
+    type: artifact
+    name: shop.js
+    parent: client
+  - id: cluster
+    name: Cluster
+    stereotype: execution environment
+  - id: worker
+    name: Worker
+    parent: cluster
+  - id: config
+    type: artifact
+    name: orders.yaml
+    parent: worker
+  - id: orders
+    type: artifact
+    name: orders.jar
+    parent: worker
+  - id: gateway
+    name: Gateway
+    color: purple
+    parent: cluster
+  - id: routing
+    type: artifact
+    name: routes.conf
+    parent: gateway
+  - id: database
+    name: Database server
+    stereotype: device
+    color: teal
+  - id: schema
+    type: artifact
+    name: schema.sql
+    color: orange
+    parent: database
+  - id: backup
+    name: Backup
+relations:
+  - id: web
+    kind: communication-path
+    from: client
+    to: gateway
+    label: HTTPS
+  - id: routes
+    kind: communication-path
+    from: gateway
+    to: worker
+    label: HTTP
+  - id: stores
+    kind: communication-path
+    from: worker
+    to: database
+    label: TCP
+  - id: copies
+    kind: communication-path
+    from: database
+    to: backup
+    label: nightly
+  - id: reads
+    kind: depends-on
+    from: orders
+    to: config
+  - id: uses
+    kind: depends-on
+    from: config
+    to: schema
+    label: tables
+  - id: calls
+    kind: depends-on
+    from: browser
+    to: routing
+    label: REST

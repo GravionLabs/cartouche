@@ -13,6 +13,7 @@ import {
   type Nesting,
   nestingOf,
 } from '@gravionlabs/cartouche-format';
+import type { moveApart } from './apart';
 
 /** The room of the border of an element with others inside, which no label is to lie on. */
 const BORDER = 2;
@@ -33,6 +34,13 @@ export interface NestedLines<E extends Nestable, L extends Link> {
   readonly labelOf: (link: L) => string;
   /** The room of the ends of a line. */
   readonly ends: Ends;
+  /** As of `Placed`. */
+  readonly rightBorderOf?: (element: E) => number;
+  /**
+   * `moveApart`, for lines of different links not to run on one another. Passed in, so that it is
+   * only in the bundles of the kinds that use it.
+   */
+  readonly keepApart?: typeof moveApart;
 }
 
 export interface RoutedLink<L extends Link> {
@@ -57,6 +65,11 @@ export interface Placed<E extends Nestable> extends Pick<
   'elements' | 'rects' | 'isDot' | 'headingOf'
 > {
   readonly nesting: Nesting<E>;
+  /**
+   * How wide the right border of an element with others inside is, where it is wider than a line:
+   * no label lies on it.
+   */
+  readonly rightBorderOf?: (element: E) => number;
 }
 
 /**
@@ -74,7 +87,10 @@ export function drawNestedLines<E extends Nestable, L extends Link>(
   const pairs = byPair(known);
   const obstaclesFor = obstacleIndex(placed);
 
-  const lines = known.map((link) => {
+  const holdersOf = ({ from, to }: Link) =>
+    new Set([...ancestorsOf(placed.nesting, from), ...ancestorsOf(placed.nesting, to)]);
+
+  let lines: readonly RoutedLink<L>[] = known.map((link) => {
     const { from, to } = link;
     const route = routes.get(link.id)!;
     const above = [ancestorsOf(placed.nesting, from), ancestorsOf(placed.nesting, to)] as const;
@@ -88,12 +104,20 @@ export function drawNestedLines<E extends Nestable, L extends Link>(
       onDot(route[route.length - 1]!, elements.get(to)!, placed, rect(to)),
       rect(from),
       rect(to),
-      obstaclesFor(new Set([...above[0], ...above[1]])),
+      obstaclesFor(holdersOf(link)),
       (pair.indexOf(link) - (pair.length - 1) / 2) * PARALLEL_GAP,
       ends,
     );
     return { link, points };
   });
+  if (diagram.keepApart) {
+    const apart = diagram.keepApart(
+      lines.map((line) => ({ ...line, obstacles: obstaclesFor(holdersOf(line.link)) })),
+      rects,
+      ends,
+    );
+    lines = lines.map(({ link }, index) => ({ link, points: apart[index]! }));
+  }
   return { lines, labels: linkLabels(lines, diagram.labelOf, placed) };
 }
 
@@ -159,10 +183,11 @@ export function linkLabels<E extends Nestable, L extends Link>(
       const box = rects.get(element.id)!;
       if (!nesting.childrenOf.has(element.id)) return [box];
       const { x, y, width, height } = box;
+      const right = diagram.rightBorderOf?.(element) ?? BORDER;
       return [
         headingBox(element, diagram),
         { x, y, width: BORDER, height },
-        { x: x + width - BORDER, y, width: BORDER, height },
+        { x: x + width - right, y, width: right, height },
         { x, y: y + height - BORDER, width, height: BORDER },
       ];
     }),

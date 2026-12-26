@@ -1,6 +1,6 @@
 # ADR 0009: State diagrams
 
-- Status: Proposed
+- Status: Accepted (by the owner on 2026-12-26)
 - Date: 2026-12-23
 - Issues: #289, #224, #1
 - Amends: [ADR 0002](0002-uml-document-format.md)
