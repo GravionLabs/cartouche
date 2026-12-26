@@ -1,0 +1,56 @@
+kind: state-diagram
+version: 1
+name: Door with a lock
+description: A door with a code lock opens only while it is unlocked, and raises an alarm after three wrong codes.
+spacing: spacious
+states:
+  - id: start
+    type: initial
+  - id: locked
+    name: Locked
+    entry: reset the tries
+  - id: unlocked
+    name: Unlocked
+    entry: switch on the green light
+    exit: switch off the green light
+  - id: open
+    name: Open
+    do: watch how long it stays open
+  - id: alarm
+    name: Alarm
+    do: sound the siren
+transitions:
+  - id: install
+    from: start
+    to: locked
+  - id: unlock
+    from: locked
+    to: unlocked
+    trigger: code entered
+    guard: code is right
+  - id: retry
+    from: locked
+    to: locked
+    trigger: code entered
+    guard: code is wrong
+    action: count the try
+  - id: lock
+    from: unlocked
+    to: locked
+    trigger: after 10 seconds
+  - id: push
+    from: unlocked
+    to: open
+    trigger: door opened
+  - id: shut
+    from: open
+    to: unlocked
+    trigger: door closed
+  - id: raise
+    from: locked
+    to: alarm
+    trigger: third wrong code
+  - id: reset
+    from: alarm
+    to: locked
+    trigger: key turned
