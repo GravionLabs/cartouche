@@ -70,3 +70,4 @@ Decisions are recorded in [docs/adr](docs/adr/). Read these before you change wh
 - [0005: an embeddable viewer, and JSON for exchange](docs/adr/0005-embeddable-viewer-and-json.md) (proposed)
 - [0014: how version 1 of the formats changes until Cartouche 1.0](docs/adr/0014-changes-of-version-1-until-1-0.md)
 - [0015: deployment diagrams](docs/adr/0015-deployment-diagrams.md)
+- [0016: the copies from Ariadne stay](docs/adr/0016-copies-from-ariadne-stay.md): a fix that matters for both projects is carried over by hand, as an issue in the other repository
