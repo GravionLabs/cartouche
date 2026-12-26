@@ -4,7 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, openFile, test } from './fixtures';
+import { ACTIVITY_BAR, expect, openFile, test } from './fixtures';
 
 const SAMPLE = join(import.meta.dirname, '../../../docs/examples/order-domain.uml.yaml');
 const PANELS = [
@@ -107,10 +107,10 @@ relations:
 `;
 
 for (const width of [800, 700]) {
-  test(`on a narrow canvas of a window ${width} px wide the folded legend costs no room`, async ({
+  test(`on a narrow canvas of ${width} px and its frame the folded legend costs no room`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width, height: 800 });
+    await page.setViewportSize({ width: width + ACTIVITY_BAR, height: 800 });
     await openFile(page, 'one-package.uml.yaml', ONE_PACKAGE);
     await expect(page.locator('cx-class-canvas .f-node')).toHaveCount(2);
     await expect(legend(page)).not.toHaveAttribute('open');
@@ -132,7 +132,7 @@ for (const width of [800, 700]) {
 
 test('the legend starts folded without room, and keeps what the user chooses', async ({ page }) => {
   // Low enough for the unfolded legend to take width the diagram needs.
-  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.setViewportSize({ width: 1100 + ACTIVITY_BAR, height: 800 });
   await openSample(page);
   await expect(legend(page)).not.toHaveAttribute('open');
 

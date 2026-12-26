@@ -376,6 +376,16 @@ export class SequenceCanvas {
       this.announcement.update((last) => (last === message ? `${message}\u00a0` : message)),
   });
 
+  protected readonly menu = {
+    clipboard: this.clipboard,
+    canRename: (id: string) => {
+      return !this.walkthrough.active() && this.textOf(id) !== undefined;
+    },
+    rename: (id: string) => {
+      if (!this.store.locked()) this.editText(id);
+    },
+  };
+
   protected onKey(event: KeyboardEvent): void {
     this.startRename(event);
     this.clipboard.onDuplicate(event, DUPLICATE);

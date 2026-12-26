@@ -21,6 +21,7 @@
     @for (connection of lines(); track connection.id) {
       <f-connection
         [fConnectionId]="connection.id"
+        [attr.data-cx-id]="connection.unselectable ? null : connection.id"
         [fSourceId]="connection.source"
         [fTargetId]="connection.target"
         [fBehavior]="connection.behavior"
@@ -110,6 +111,7 @@
         (pointercancel)="pointerOnGroup = false"
         (focus)="onGroupFocus(group.id)"
         [fGroupId]="group.id"
+        [attr.data-cx-id]="group.id"
         [fGroupParentId]="detached().has(group.id) ? null : group.parentId"
         [fGroupPosition]="positions().get(group.id)!"
         [fGroupSize]="group.size"
@@ -164,6 +166,7 @@
         [attr.aria-label]="labelOf(node)"
         [attr.data-severity]="severityOf(node.id)"
         [fNodeId]="node.id"
+        [attr.data-cx-id]="node.id"
         [fNodePosition]="positions().get(node.id)!"
         [fNodeDraggingDisabled]="node.draggable === false"
       >
@@ -192,6 +195,7 @@
         [attr.aria-label]="labelOf(node)"
         [fConnectorId]="node.id"
         [fNodeId]="node.id"
+        [attr.data-cx-id]="node.id"
         (pointerdown)="onElementPointerDown(node.id, $event)"
         [fNodeParentId]="detached().has(node.id) ? null : node.parentId"
         [fNodePosition]="positions().get(node.id)!"
@@ -230,3 +234,4 @@
     <f-minimap class="cx-minimap" cxCoversCanvas [cxFit]="false" [fMinSize]="2000" />
   }
 </f-flow>
+<ng-container #menuSlot />

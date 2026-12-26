@@ -324,7 +324,28 @@ const selected = (...ids: string[]) => {
   };
 };
 
+const contextMenu = (target: string) => async (e: Editor) => {
+  await e.open();
+  await vi.waitFor(async () => {
+    e.element
+      .querySelector(target)!
+      .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await e.settle();
+    expect(document.querySelector('.hx-menu-item')).not.toBeNull();
+  });
+};
+
 const VIEWS: readonly View[] = [
+  {
+    name: 'the context menu of an element',
+    shown: '.hx-menu-overlay .hx-menu-item',
+    show: contextMenu('[data-cx-id="line"]'),
+  },
+  {
+    name: 'the context menu of the canvas',
+    shown: '.hx-menu-overlay .hx-menu-item',
+    show: contextMenu('cx-class-canvas f-flow'),
+  },
   { name: 'the shell without a document', shown: '.empty cx-file-actions', show: async () => {} },
   {
     name: 'the new diagram dialog',

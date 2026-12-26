@@ -50,6 +50,51 @@ export interface ClipboardCanvas {
 export class DiagramClipboard {
   constructor(private readonly canvas: ClipboardCanvas) {}
 
+  /** Whether the selection holds something to copy. */
+  canCopy(): boolean {
+    return !this.canvas.busy() && this.canvas.copy() !== undefined;
+  }
+
+  /** For the context menu, which has no event of the clipboard: `write` puts the text there. */
+  async copyWith(write: (text: string) => Promise<void>): Promise<void> {
+    const copied = await this.written(write);
+    if (copied) this.canvas.announce(`Copied ${copied.what}`);
+  }
+
+  /** As {@link copyWith}; nothing is removed unless the text is on the clipboard. */
+  async cutWith(write: (text: string) => Promise<void>): Promise<void> {
+    if (this.canvas.locked()) return;
+    const copied = await this.written(write);
+    if (!copied || this.canvas.locked()) return;
+    this.canvas.cut(copied);
+    this.canvas.announce(`Cut ${copied.what}`);
+  }
+
+  duplicate(): void {
+    if (this.canvas.locked() || this.canvas.busy()) return;
+    const pasted = this.canvas.duplicate();
+    if (pasted) this.show(pasted, 'Duplicated');
+  }
+
+  pasteFrom(text: string): void {
+    if (!text || this.canvas.locked() || this.canvas.busy()) return;
+    const pasted = this.canvas.paste(text);
+    if (pasted) this.show(pasted, 'Pasted');
+  }
+
+  private async written(write: (text: string) => Promise<void>): Promise<Copied | undefined> {
+    const copied = this.canvas.busy() ? undefined : this.canvas.copy();
+    if (!copied) return undefined;
+    try {
+      await write(copied.text);
+      return copied;
+    } catch (error) {
+      console.error(error);
+      this.canvas.announce('Nothing was copied: the clipboard could not be written');
+      return undefined;
+    }
+  }
+
   /** For keys on the document; `shortcut` is that of duplicating. */
   onDuplicate(event: KeyboardEvent, shortcut: Shortcut): void {
     if (!shortcutOf(event, [shortcut])) return;

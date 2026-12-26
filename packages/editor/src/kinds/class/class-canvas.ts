@@ -315,6 +315,17 @@ export class ClassCanvas {
     announce: (message) => this.announce(message),
   });
 
+  protected readonly menu = {
+    clipboard: this.clipboard,
+    canRename: (id: string) => {
+      const { classes, packages } = this.store.model();
+      return [...classes, ...packages].some((e) => e.id === id);
+    },
+    rename: (id: string) => {
+      if (!this.store.locked()) this.editName(id);
+    },
+  };
+
   protected onKey(event: KeyboardEvent): void {
     this.startRename(event);
     this.clipboard.onDuplicate(event, DUPLICATE);

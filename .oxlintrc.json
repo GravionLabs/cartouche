@@ -312,6 +312,10 @@
                 "message": "The editor reaches files and menus only through Host (ADR 0003)."
               },
               {
+                "regex": "^@gravionlabs/helix-app(/|$)",
+                "message": "The frame is composed in apps/web (ADR 0016)."
+              },
+              {
                 "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
@@ -334,6 +338,10 @@
               {
                 "regex": "^@tauri-apps/|^@gravionlabs/helix-tauri(/|$)|^vscode$|^vscode-webview(/|$)",
                 "message": "The editor reaches files and menus only through Host (ADR 0003)."
+              },
+              {
+                "regex": "^@gravionlabs/helix-app(/|$)",
+                "message": "The frame is composed in apps/web (ADR 0016)."
               },
               {
                 "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
