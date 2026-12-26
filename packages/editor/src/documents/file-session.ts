@@ -144,7 +144,11 @@ export class FileSessionStore {
     // The user may have opened it in the meantime.
     const meanwhile = shown();
     if (meanwhile) return meanwhile;
-    const document = this.registry.openLoaded(module, { model, name: ref.name, file: ref }, true);
+    const document = this.registry.openLoaded(
+      module,
+      { model, name: ref.name, file: ref, base: content },
+      true,
+    );
     if (notes.length > 0) document.store.setNotice(notes.join(' '));
     return document;
   }

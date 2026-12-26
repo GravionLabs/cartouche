@@ -199,7 +199,8 @@ describe('FileSessionStore with MemoryHost', () => {
     expect(TestBed.inject(DraftStore).reopened()).toBe(1);
     expect(tabs()).toEqual([A, B]);
     expect(front()).toBe(A);
-    expect(registry.active()!.store.file()).toBeNull();
+    expect(registry.active()!.store.file()?.name).toBe(A);
+    expect(registry.active()!.store.dirty()).toBe(true);
   });
 
   it('brings the file to the front that was there, also with a draft of another', async () => {
