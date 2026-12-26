@@ -7,7 +7,7 @@ import { text as readStream } from 'node:stream/consumers';
 import { parseArgs } from 'node:util';
 import { DiagramFormatError, PNG_MAX_SIDE, PNG_SCALE } from '@gravionlabs/cartouche-format';
 import { diffDocuments, DiffError, type DiffInput, diffLines, drawDocumentDiff } from './diff';
-import { FORMS, TARGETS } from './targets';
+import { baseNameOf, FORMS, TARGETS } from './targets';
 import { lintDocument, type LocatedFinding } from './lint';
 import { RenderError } from './render-error';
 
@@ -19,7 +19,8 @@ const USAGE = `Usage: cartouche lint [--format text|json] <files or globs>
        cartouche --version
 
 A diagram file is YAML or JSON: a class, sequence, state, activity, component or use case
-diagram (*.uml.yaml, *.uml.json) or an entity-relationship diagram (*.er.yaml, *.er.json).
+diagram (*.uml.yaml, *.uml.json), an entity-relationship diagram (*.er.yaml, *.er.json) or a C4
+context or container diagram (*.c4.yaml, *.c4.json).
 convert also reads a Mermaid class or sequence diagram (*.mmd, *.mermaid, or the one Mermaid block
 of a *.md file); what it leaves out is named on standard error.
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
@@ -224,15 +225,19 @@ async function writeDocument(
   const checkedTheme = themeOf(theme);
   // Not even with --force: the file that is kept does not change its form (ADR 0005).
   if (out !== undefined && to === 'json' && /\.ya?ml$/i.test(out)) {
-    throw new UsageError(`"${out}" is a name for YAML; JSON is named *.uml.json or *.er.json.`);
+    throw new UsageError(
+      `"${out}" is a name for YAML; JSON is named *.uml.json, *.er.json or *.c4.json.`,
+    );
   }
   if (out !== undefined && to === 'yaml' && /\.json$/i.test(out)) {
-    throw new UsageError(`"${out}" is a name for JSON; YAML is named *.uml.yaml or *.er.yaml.`);
+    throw new UsageError(
+      `"${out}" is a name for JSON; YAML is named *.uml.yaml, *.er.yaml or *.c4.yaml.`,
+    );
   }
   checkOutput(to, out, force);
 
   let text = read(file);
-  const baseName = basename(out ?? file).replace(/(\.(uml|er))?\.[^.]*$/, '');
+  const baseName = baseNameOf(basename(out ?? file));
   let content: string | Uint8Array;
   let reducedTo: number | undefined;
   if (command === 'convert') {

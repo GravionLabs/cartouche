@@ -10,9 +10,7 @@ import { validateC4Diagram } from './validate';
 
 const LISTS = ['elements', 'relations'] as const;
 
-/**
- * What C4 diagrams offer of their kind so far. No program registers it yet.
- */
+/** What C4 diagrams offer of their kind. */
 export const c4DiagramKind: DiagramKind<C4Diagram, C4DiagramLayout> = {
   id: C4_DIAGRAM_KIND,
   label: 'C4 diagram',

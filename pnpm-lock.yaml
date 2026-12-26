@@ -214,6 +214,9 @@ importers:
 
   apps/site:
     dependencies:
+      '@gravionlabs/cartouche-c4':
+        specifier: workspace:*
+        version: link:../../packages/c4
       '@gravionlabs/cartouche-er':
         specifier: workspace:*
         version: link:../../packages/er
@@ -519,6 +522,9 @@ importers:
       '@expo-google-fonts/inter':
         specifier: ~0.4.3
         version: 0.4.3
+      '@gravionlabs/cartouche-c4':
+        specifier: workspace:*
+        version: link:../c4
       '@gravionlabs/cartouche-er':
         specifier: workspace:*
         version: link:../er
@@ -774,6 +780,9 @@ importers:
 
   packages/viewer:
     dependencies:
+      '@gravionlabs/cartouche-c4':
+        specifier: workspace:*
+        version: link:../c4
       '@gravionlabs/cartouche-er':
         specifier: workspace:*
         version: link:../er

@@ -32,6 +32,7 @@ describe('the examples of the skill', () => {
   it('are one of each format', () => {
     expect(examples.map(({ name }) => name).sort()).toEqual([
       'activity-diagram',
+      'c4-diagram',
       'class-diagram',
       'component-diagram',
       'er-diagram',
@@ -48,7 +49,8 @@ describe('the examples of the skill', () => {
   });
 
   it.each(examples)('$name: cartouche lint finds nothing', ({ name, text }) => {
-    const file = name === 'er-diagram' ? 'example.er.yaml' : 'example.uml.yaml';
+    const ending = { 'er-diagram': 'er', 'c4-diagram': 'c4' }[name] ?? 'uml';
+    const file = `example.${ending}.yaml`;
     writeFileSync(join(folder, file), text);
 
     const { status, stdout, stderr } = spawnSync(process.execPath, [cli, 'lint', file], {

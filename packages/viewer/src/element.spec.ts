@@ -6,7 +6,16 @@ import {
   type DiagramSelectDetail,
 } from './element';
 import type { ViewerError } from './load';
-import { activities, components, classes, entities, sequence, states, useCases } from './testing';
+import {
+  activities,
+  c4,
+  components,
+  classes,
+  entities,
+  sequence,
+  states,
+  useCases,
+} from './testing';
 
 defineCartoucheDiagram();
 
@@ -68,6 +77,7 @@ describe('loading', () => {
       [activities, 'activity-diagram', 'activity diagram: Order'],
       [components, 'component-diagram', 'component diagram: Shop'],
       [useCases, 'use-case-diagram', 'use case diagram: Shop'],
+      [c4, 'c4-diagram', 'C4 diagram: Shop'],
     ] as const) {
       const element = create({ source });
       expect(await next(element, 'load')).toEqual({ kind });
@@ -537,4 +547,27 @@ describe('a use case diagram', () => {
       expect(hit(element, 'order').querySelector('rect')).not.toBeNull();
     },
   );
+});
+
+describe('a C4 diagram', () => {
+  it('is drawn light and dark, and its elements and lines can be picked', async () => {
+    const element = await loaded({ source: c4, theme: 'light' });
+    for (const theme of ['light', 'dark', 'auto'] as const) {
+      element.theme = theme;
+      // The colors of the theme are left to CSS.
+      expect(find(element, 'svg.drawing').querySelector('[data-fill="card"]')).not.toBeNull();
+      expect(find(element, 'svg.drawing').querySelector('[data-stroke="muted"]')).not.toBeNull();
+    }
+    expect(hit(element, 'web').getAttribute('aria-label')).toBe('container Web app');
+    expect(hit(element, 'orders').getAttribute('aria-label')).toBe(
+      'relation Orders goods from Customer to Web app',
+    );
+    expect(hit(element, 'web').querySelector('rect')).not.toBeNull();
+    expect(hit(element, 'orders').querySelector('path')!.getAttribute('d')).toMatch(/^M/);
+
+    const selected = next<DiagramSelectDetail>(element, 'select');
+    click(hit(element, 'orders').firstElementChild!);
+    expect((await selected).selection).toMatchObject({ id: 'orders', path: ['relations', 0] });
+    expect(hit(element, 'orders').getAttribute('aria-pressed')).toBe('true');
+  });
 });
