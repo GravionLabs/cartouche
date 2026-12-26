@@ -1,6 +1,6 @@
 # Contributing to Cartouche
 
-[README.md](README.md) says what Cartouche is and what works today. [AGENTS.md](AGENTS.md) holds the rules in full, for people and coding agents alike; this page is the way in. Report a vulnerability privately, as the [security policy](SECURITY.md) says, never in a public issue.
+[README.md](README.md) says what Cartouche is. [AGENTS.md](AGENTS.md) holds the rules in full, for people and coding agents alike; this page is the way in. Report a vulnerability privately, as the [security policy](SECURITY.md) says, never in a public issue.
 
 Docs, issues, commits and code are written in US English.
 
@@ -31,17 +31,17 @@ The tools for the desktop app are not in the container: the gate says that it sk
 | Path | What |
 | :-- | :-- |
 | `packages/format/` | what every kind of diagram shares; no framework |
-| `packages/uml/` | class, sequence, state, activity, component and use case diagrams; deployment diagrams, which no editor opens yet; no framework |
+| `packages/uml/` | class, sequence, state, activity, component, use case and deployment diagrams; no framework |
 | `packages/er/` | entity-relationship diagrams; no framework |
-| `packages/c4/` | C4 context and container diagrams: model, format, validation, edits, layout, drawing and text exports; no framework |
-| `packages/mindmap/` | mind maps: model, format, validation, edits, layout and drawing so far; no framework |
+| `packages/c4/` | C4 context and container diagrams; no framework |
+| `packages/mindmap/` | mind maps; no framework |
 | `packages/editor/` | the editor (Angular) |
 | `apps/web/` | the web app |
 | `apps/site/` | the public site, built from `docs/` |
 | `lint/`, `lint-probe/` | own lint rules and the proof that they hold |
 | `docs/adr/` | decisions |
 
-Further packages and apps appear with the issues that need them. [ADR 0001](docs/adr/0001-stack-workspace-and-packages.md) decides the stack, the packages and who may import whom; lint checks the imports.
+[AGENTS.md](AGENTS.md#layout) lists the other directories. [ADR 0001](docs/adr/0001-stack-workspace-and-packages.md) decides the stack, the packages and who may import whom; lint checks the imports.
 
 ## The gate
 
