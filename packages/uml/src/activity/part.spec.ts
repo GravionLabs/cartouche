@@ -33,14 +33,14 @@ const drawn = layoutActivityDiagram(diagram).elements;
 
 describe('the part of an activity diagram', () => {
   it('has the selected nodes where they are, their lanes and the flows between them', () => {
-    const before = structuredClone(diagram);
+    const before = JSON.stringify(diagram);
     const result = part(['pick', 'send'])!;
 
     expect(result.nodes.map((n) => n.id)).toEqual(['pick', 'send']);
     expect(result.lanes?.map((l) => l.id)).toEqual(['stock', 'post']);
     expect(result.flows.map((f) => [f.from, f.to])).toEqual([['pick', 'send']]);
     expect(result.description).toBeUndefined();
-    expect(diagram).toEqual(before);
+    expect(JSON.stringify(diagram)).toBe(before);
     const { elements } = layoutActivityDiagram(result);
     for (const id of ['pick', 'send']) expect(elements.get(id)).toEqual(drawn.get(id));
     expect(renderActivityDiagramSvg(result)).toContain('Pick');

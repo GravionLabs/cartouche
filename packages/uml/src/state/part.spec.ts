@@ -26,7 +26,7 @@ const drawn = layoutStateDiagram(diagram).elements;
 
 describe('the part of a state diagram', () => {
   it('has the selected states, all around them and the transitions between them', () => {
-    const before = structuredClone(diagram);
+    const before = JSON.stringify(diagram);
     const result = part(['draft', 'ready'])!;
 
     expect(result.states.map((s) => [s.id, s.parent])).toEqual([
@@ -37,7 +37,7 @@ describe('the part of a state diagram', () => {
     ]);
     expect(result.transitions.map((t) => t.id)).toEqual(['check']);
     expect(result.description).toBeUndefined();
-    expect(diagram).toEqual(before);
+    expect(JSON.stringify(diagram)).toBe(before);
     const { elements } = layoutStateDiagram(result);
     for (const id of ['draft', 'ready']) expect(elements.get(id)).toEqual(drawn.get(id));
     expect(renderStateDiagramSvg(result)).toContain('Draft');

@@ -22,7 +22,7 @@ const drawn = layoutComponentDiagram(diagram).elements;
 
 describe('the part of a component diagram', () => {
   it('has the selected elements, those around them and the relations between them', () => {
-    const before = structuredClone(diagram);
+    const before = JSON.stringify(diagram);
     const result = part(['orders', 'web'])!;
 
     expect(result.elements.map((e) => [e.id, e.parent])).toEqual([
@@ -32,7 +32,7 @@ describe('the part of a component diagram', () => {
     ]);
     expect(result.relations.map((r) => r.id)).toEqual(['calls']);
     expect(result.description).toBeUndefined();
-    expect(diagram).toEqual(before);
+    expect(JSON.stringify(diagram)).toBe(before);
     const { elements } = layoutComponentDiagram(result);
     for (const id of ['orders', 'web']) expect(elements.get(id)).toEqual(drawn.get(id));
     expect(renderComponentDiagramSvg(result)).toContain('Orders');

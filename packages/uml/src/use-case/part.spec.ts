@@ -22,7 +22,7 @@ const drawn = layoutUseCaseDiagram(diagram).elements;
 
 describe('the part of a use case diagram', () => {
   it('has the selected elements, their systems and the relations between them', () => {
-    const before = structuredClone(diagram);
+    const before = JSON.stringify(diagram);
     const result = part(['buy', 'customer'])!;
 
     expect(result.elements.map((e) => [e.id, e.parent])).toEqual([
@@ -32,7 +32,7 @@ describe('the part of a use case diagram', () => {
     ]);
     expect(result.relations.map((r) => r.id)).toEqual(['buys']);
     expect(result.description).toBeUndefined();
-    expect(diagram).toEqual(before);
+    expect(JSON.stringify(diagram)).toBe(before);
     const { elements } = layoutUseCaseDiagram(result);
     for (const id of ['buy', 'customer']) expect(elements.get(id)).toEqual(drawn.get(id));
     expect(renderUseCaseDiagramSvg(result)).toContain('Customer');
