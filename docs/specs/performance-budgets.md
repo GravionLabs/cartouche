@@ -65,7 +65,7 @@ Milliseconds, set on 2026-12-22. "Seen" is the highest median of the runs on a d
 
 ### Entity-relationship diagrams
 
-Set with the layout and drawing ([#213](https://github.com/GravionLabs/cartouche/issues/213)) on a developer machine (16 cores, load average 9 to 12). `validate` was added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 43 to 54, the highest of three runs).
+Set with the layout and drawing ([#213](https://github.com/GravionLabs/cartouche/issues/213)) on a developer machine (16 cores, load average 9 to 12). `validate` was added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs).
 
 | Function | 200: seen / budget |
 | :-- | --: |
@@ -79,7 +79,7 @@ Set with the layout and drawing ([#213](https://github.com/GravionLabs/cartouche
 
 ### State diagrams
 
-Set with the layout and drawing ([#292](https://github.com/GravionLabs/cartouche/issues/292)) on a developer machine (load average 5 and higher, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 43 to 54, the highest of three runs).
+Set with the layout and drawing ([#292](https://github.com/GravionLabs/cartouche/issues/292)) on a developer machine (load average 5 and higher, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs).
 
 | Function | 200: seen / budget |
 | :-- | --: |
@@ -93,7 +93,7 @@ Set with the layout and drawing ([#292](https://github.com/GravionLabs/cartouche
 
 ### Activity diagrams
 
-Set with the layout and drawing ([#325](https://github.com/GravionLabs/cartouche/issues/325)) on a developer machine (load average 27 to 41). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 43 to 54, the highest of three runs).
+Set with the layout and drawing ([#325](https://github.com/GravionLabs/cartouche/issues/325)) on a developer machine (load average 27 to 41). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs).
 
 | Function | 200: seen / budget |
 | :-- | --: |
@@ -114,12 +114,12 @@ With lanes ([#469](https://github.com/GravionLabs/cartouche/issues/469)): the sa
 | validate | 0.2 / **50** |
 | layout | 14 / **50** |
 | svg | 35 / **110** |
-| Mermaid | 1 / **50** |
+| Mermaid | 1.8 / **50** |
 | Markdown | 1.1 / **50** |
 
 ### Component diagrams
 
-Set with the layout and drawing ([#312](https://github.com/GravionLabs/cartouche/issues/312)) on a developer machine (16 cores, load average 8 to 13, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 43 to 54, the highest of three runs).
+Set with the layout and drawing ([#312](https://github.com/GravionLabs/cartouche/issues/312)) on a developer machine (16 cores, load average 8 to 13, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs).
 
 | Function | 200: seen / budget |
 | :-- | --: |
@@ -128,12 +128,12 @@ Set with the layout and drawing ([#312](https://github.com/GravionLabs/cartouche
 | validate | 0.3 / **50** |
 | layout | 48 / **150** |
 | svg | 99 / **300** |
-| Mermaid | 0.6 / **50** |
+| Mermaid | 1 / **50** |
 | Markdown | 1 / **50** |
 
 ### Use case diagrams
 
-Set with the layout and drawing ([#362](https://github.com/GravionLabs/cartouche/issues/362)) on a developer machine (load average 12 to 16, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 43 to 54, the highest of three runs).
+Set with the layout and drawing ([#362](https://github.com/GravionLabs/cartouche/issues/362)) on a developer machine (load average 12 to 16, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs).
 
 | Function | 200: seen / budget |
 | :-- | --: |
@@ -147,7 +147,7 @@ Set with the layout and drawing ([#362](https://github.com/GravionLabs/cartouche
 
 ### Deployment diagrams
 
-Set with the layout and drawing ([#476](https://github.com/GravionLabs/cartouche/issues/476)) on a developer machine (load average 8 to 14, the highest of three runs).
+Set with the layout and drawing ([#476](https://github.com/GravionLabs/cartouche/issues/476)) on a developer machine (load average 8 to 14, the highest of four runs).
 
 | Function | 200: seen / budget |
 | :-- | --: |
