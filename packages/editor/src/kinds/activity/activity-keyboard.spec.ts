@@ -262,6 +262,24 @@ describe('activity diagram editor with the keyboard', () => {
     expect(selection().ids()).toEqual([id]);
   });
 
+  it('finds the nodes of a lane by its name', async () => {
+    document_.store.apply(() => ({
+      ...model(),
+      lanes: [{ id: 'depot', name: 'Warehouse' }],
+      nodes: model().nodes.map((n) => (n.id === 'ship' ? { ...n, lane: 'depot' } : n)),
+    }));
+    await settle();
+    element.querySelector<HTMLElement>('[data-action=find]')!.click();
+    await settle();
+    const input = element.querySelector<HTMLInputElement>('cx-find input')!;
+    input.value = 'wareh';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    await press('Enter', {}, input);
+
+    expect(selection().ids()).toEqual(['ship']);
+  });
+
   it('lists the shortcuts of activity diagrams with the shared ones', async () => {
     await press('?');
 

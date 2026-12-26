@@ -633,13 +633,24 @@ const VIEWS: readonly View[] = [
   },
   { name: 'an activity diagram', shown: '.activity-action', show: (e) => e.openActivity() },
   {
-    name: 'an activity diagram with lanes',
-    shown: '.activity-lane',
+    name: 'an activity diagram with lanes and the list of them',
+    shown: 'cx-activity-inspector [name=lane-name]',
     show: (e) =>
       e.openActivity(
         'kind: activity-diagram\nversion: 1\nname: Order\nlanes:\n  - id: sales\n    name: Sales\n' +
           'nodes:\n  - id: check\n    name: Check\n    lane: sales\nflows: []\n',
       ),
+  },
+  {
+    name: 'the inspector of the lane of a node of an activity diagram',
+    shown: 'cx-activity-inspector [name=lane]',
+    show: async (e) => {
+      await e.openActivity(
+        'kind: activity-diagram\nversion: 1\nname: Order\nlanes:\n  - id: sales\n    name: Sales\n' +
+          'nodes:\n  - id: check\n    name: Check\n    lane: gone\nflows: []\n',
+      );
+      await e.select('check');
+    },
   },
   {
     name: 'an empty activity diagram',
