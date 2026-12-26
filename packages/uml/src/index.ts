@@ -397,3 +397,31 @@ export {
 } from './deployment/model';
 export { parseDeploymentDiagram } from './deployment/parse';
 export { serializeDeploymentDiagram, serializeDeploymentDiagramJson } from './deployment/serialize';
+export {
+  fitsRelationEnd as fitsDeploymentRelationEnd,
+  mayLieIn as mayLieInDeployment,
+} from './deployment/rules';
+export {
+  validateDeploymentDiagram,
+  type DeploymentFinding,
+  type DeploymentFindingCode,
+} from './deployment/validate';
+export {
+  addDeploymentElement,
+  addDeploymentRelation,
+  allowedDeploymentParents,
+  changeDeploymentElement,
+  changeDeploymentRelation,
+  clearDeploymentPositions,
+  moveDeploymentElement,
+  moveDeploymentRelation,
+  removeDeploymentElement,
+  removeDeploymentRelation,
+  setDeploymentDirection,
+  setDeploymentParent,
+  setDeploymentSpacing,
+  type DeploymentElementChanges,
+  type DeploymentRelationChanges,
+  type NewDeploymentElement,
+  type NewDeploymentRelation,
+} from './deployment/edits';
