@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/GravionLabs/skills/main/skills/shared/implementation/schema/config.schema.json",
-  "gate": "scripts/verify.sh",
+  "gate": "scripts/verify.sh --changed --local",
   "deliver": {
     "mergeProtected": true
   }
