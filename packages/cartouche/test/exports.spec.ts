@@ -51,6 +51,7 @@ const otherValues = [
   'renderClassDiagramPlantUml',
   'renderSequenceDiagramDiffSvg',
   'renderSequenceDiagramPlantUml',
+  'renderStateDiagramPlantUml',
 ];
 
 const types = `

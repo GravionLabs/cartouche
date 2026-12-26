@@ -58,6 +58,7 @@ export {
   parseStateDiagram,
   renderStateDiagramMarkdown,
   renderStateDiagramMermaid,
+  renderStateDiagramPlantUml,
   serializeStateDiagram,
   stateDiagramKind,
   validateStateDiagram,

@@ -124,7 +124,8 @@ For sequence diagrams it exports `sequenceDiagramKind`, `parseSequenceDiagram`, 
 `renderSequenceDiagramMarkdown`
 and the types of the model. Their JSON schema is `@gravionlabs/cartouche/sequence-diagram.schema.json`.
 For state diagrams it exports `stateDiagramKind`, `parseStateDiagram`, `validateStateDiagram`, `layoutStateDiagram`,
-`serializeStateDiagram`, `renderStateDiagramMermaid`, `renderStateDiagramMarkdown` and the types of the model. Their
+`serializeStateDiagram`, `renderStateDiagramMermaid`, `renderStateDiagramPlantUml`,
+`renderStateDiagramMarkdown` and the types of the model. Their
 JSON schema is `@gravionlabs/cartouche/state-diagram.schema.json`.
 For activity diagrams it exports `activityDiagramKind`, `parseActivityDiagram`, `validateActivityDiagram`,
 `layoutActivityDiagram`, `serializeActivityDiagram`, `renderActivityDiagramMermaid`, `renderActivityDiagramMarkdown`

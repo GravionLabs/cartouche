@@ -1,9 +1,10 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
 import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
-import { type Direction, nestingOf } from '@gravionlabs/cartouche-format';
+import type { Direction } from '@gravionlabs/cartouche-format';
 import { describeStateDiagram } from './describe';
 import { stateTexts, transitionLabel } from './labels';
 import type { State, StateDiagram } from './model';
+import { parentsShown } from './nesting';
 
 const DIRECTIONS: Record<Direction, string> = {
   'top-bottom': 'TB',
@@ -21,7 +22,7 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
   const { states, transitions } = diagram;
   const byId = new Map(states.map((state) => [state.id, state]));
   const aliases = new Map(states.map(({ id }, i) => [id, `s${i}`]));
-  const parents = parentsShown(states, byId);
+  const parents = parentsShown(states);
 
   const nameOf = (id: string) => {
     const state = byId.get(id);
@@ -105,23 +106,6 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
   if (diagram.direction) lines.push(`  direction ${DIRECTIONS[diagram.direction]}`);
   lines.push(...block(undefined, '  '), ...comments);
   return `${lines.join('\n')}\n`;
-}
-
-/**
- * The state each state is written in. A `parent` that names no state of the type `state`, or a state
- * that lies in itself over its parents, is none.
- */
-function parentsShown(
-  states: readonly State[],
-  byId: ReadonlyMap<string, State>,
-): ReadonlyMap<string, string> {
-  return nestingOf(
-    states.map((state) =>
-      state.parent !== undefined && byId.get(state.parent)?.type !== 'state'
-        ? { ...state, parent: undefined }
-        : state,
-    ),
-  ).parentOf;
 }
 
 function whyNotShown(

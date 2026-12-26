@@ -177,6 +177,7 @@ export { copyStateElements, pasteStateElements } from './state/clipboard';
 export { coversElements } from '@gravionlabs/cartouche-format';
 export { renderStateDiagramMarkdown } from './state/markdown';
 export { renderStateDiagramMermaid } from './state/mermaid';
+export { renderStateDiagramPlantUml } from './state/plantuml';
 export { ancestorsOf as stateAncestorsOf, type Nesting, nestingOf } from './state/nesting';
 export {
   STATE_DIAGRAM_KIND,
