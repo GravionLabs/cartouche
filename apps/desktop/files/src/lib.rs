@@ -1,6 +1,8 @@
 //! The files of the desktop app. The web part never names a path: it names a file the user chose by
 //! the number [`Grants`] gave it, so that there is nothing to refuse but an unknown number.
 
+#[cfg(test)]
+mod dev_profile;
 mod error;
 mod grants;
 mod menu;
