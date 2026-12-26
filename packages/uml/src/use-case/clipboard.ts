@@ -1,7 +1,11 @@
 // Taking a part of a use case diagram over into the same or another one, as pure functions.
 
-import type { Point } from '@gravionlabs/cartouche-format';
-import { copyNested, type NestedPasting, pasteNested } from '../nested/clipboard';
+import {
+  type Point,
+  copyNested,
+  type NestedPasting,
+  pasteNested,
+} from '@gravionlabs/cartouche-format';
 import { addUseCaseElement, addUseCaseRelation, setUseCaseParent } from './edits';
 import { layoutUseCaseDiagram } from './layout';
 import {

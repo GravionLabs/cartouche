@@ -1,5 +1,5 @@
 import { count, sentence } from '@gravionlabs/cartouche-drawing';
-import { nestingOf } from '../nested/nesting';
+import { nestingOf } from '@gravionlabs/cartouche-format';
 import type { DeploymentDiagram, DeploymentRelationKind } from './model';
 
 const listed = (names: readonly string[]): string =>

@@ -12,9 +12,15 @@ import {
   segmentIndex,
   textSize,
 } from '@gravionlabs/cartouche-drawing';
-import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import {
+  type Point,
+  type Rect,
+  ancestorsOf,
+  type Nestable,
+  type Nesting,
+  nestingOf,
+} from '@gravionlabs/cartouche-format';
 import type { moveApart } from './apart';
-import { ancestorsOf, type Nestable, type Nesting, nestingOf } from './nesting';
 
 /** The room of the border of an element with others inside, which no label is to lie on. */
 const BORDER = 2;

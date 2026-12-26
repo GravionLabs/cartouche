@@ -70,6 +70,16 @@ export class RenameInPlace<M> {
     this.added = undefined;
   }
 
+  /** Whether the element has a name to edit, as F2 does. */
+  can(id: string): boolean {
+    return this.of.has(id);
+  }
+
+  /** What F2 does to this element, for the context menu. */
+  start(id: string): void {
+    if (!this.of.store.locked() && this.of.has(id)) this.edit(id);
+  }
+
   /** For keys on the document: F2 names the selected element. */
   onKey(event: KeyboardEvent): void {
     const shortcut = shortcutOf(event, [RENAME]);

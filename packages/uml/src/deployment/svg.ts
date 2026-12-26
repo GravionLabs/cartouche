@@ -13,8 +13,13 @@ import {
   THEMES,
   viewOf,
 } from '@gravionlabs/cartouche-drawing';
-import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
-import { ancestorsOf, nestingOf } from '../nested/nesting';
+import {
+  ancestorsOf,
+  nestingOf,
+  type Point,
+  type Rect,
+  type SvgOptions,
+} from '@gravionlabs/cartouche-format';
 import { describeDeploymentDiagram } from './describe';
 import { layoutDeploymentDiagram } from './layout';
 import type { DeploymentDiagram, DeploymentElement, DeploymentRelation } from './model';
