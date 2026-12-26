@@ -188,6 +188,13 @@ describe('cartouche export', () => {
       /^cartouche: The PNG is reduced to 0\.\d\d times the size of the SVG instead of 2, to stay within 16384 px per side\.\n$/,
     );
     expect(Math.max(...pngSize(written(target)))).toBe(16_384);
+
+    const folder = `large-folder-${count}`;
+    const into = cartouche('export', 'large.uml.yaml', '--to', 'png', '--out-dir', folder);
+
+    expect(into.status).toBe(0);
+    expect(into.stderr).toContain(`cartouche: "${join(folder, 'large.png')}" is reduced to 0.`);
+    expect(written(join(folder, 'large.png')).equals(written(target))).toBe(true);
   });
 
   it('exits 1 with a short message when the renderer fails', () => {
@@ -213,6 +220,31 @@ describe('cartouche export', () => {
     expect(status).toBe(1);
     expect(stderr).toBe('cartouche: The PNG could not be drawn: unreachable\n');
     expect(existsSync(join(out, 'failed.png'))).toBe(false);
+  });
+
+  it('names the file of each diagram that cannot be drawn into a folder', () => {
+    // The built command with a renderer that traps as `resvg` did for very large pictures.
+    const trap =
+      'WebAssembly.instantiate = async () => { throw new WebAssembly.RuntimeError("unreachable"); };';
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [
+        '--import',
+        `data:text/javascript,${encodeURIComponent(trap)}`,
+        join(packageDir, 'dist', 'cli.js'),
+        'export',
+        file,
+        '--to',
+        'png',
+        '--out-dir',
+        'failed',
+      ],
+      { cwd: out, encoding: 'utf8' },
+    );
+
+    expect(status).toBe(1);
+    expect(stderr).toContain(`cartouche: ${file}: The PNG could not be drawn: `);
+    expect(existsSync(join(out, 'failed'))).toBe(false);
   });
 
   it.each([

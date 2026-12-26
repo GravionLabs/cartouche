@@ -2,6 +2,7 @@
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -91,7 +92,11 @@ function cartouche(...args: string[]) {
 
 describe('cartouche lint', () => {
   it('says nothing about a file without findings and exits 0', () => {
-    expect(cartouche('lint', 'valid.uml.yaml')).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(cartouche('lint', 'valid.uml.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
   });
 
   it('prints a finding with file and line and exits 1', () => {
@@ -230,7 +235,10 @@ describe('cartouche lint', () => {
 
     expect(packed.stderr).toBe('');
     expect(packed.stdout).toBe('1.2.3-rc004\n');
-    expect(cartouche('--version')).toMatchObject({ status: 0, stdout: '0.0.0\n' });
+    expect(cartouche('--version')).toMatchObject({
+      status: 0,
+      stdout: '0.0.0\n',
+    });
   });
 
   it('prints its usage for --help', () => {
@@ -254,7 +262,11 @@ describe('cartouche convert of Mermaid', () => {
       stderr: '',
     });
     expect(readFileSync(join(project, 'shop.uml.yaml'), 'utf8')).toContain('name: shop');
-    expect(cartouche('lint', 'shop.uml.yaml')).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(cartouche('lint', 'shop.uml.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
   });
 
   it('reads the one Mermaid block of a Markdown file, and names what it leaves out', () => {
@@ -267,7 +279,10 @@ describe('cartouche convert of Mermaid', () => {
 
     expect(status).toBe(0);
     expect(stderr).toBe('cartouche: Styles are left out.\n');
-    expect(JSON.parse(stdout)).toMatchObject({ name: 'page', classes: [{}, {}] });
+    expect(JSON.parse(stdout)).toMatchObject({
+      name: 'page',
+      classes: [{}, {}],
+    });
   });
 
   it.each([
@@ -315,7 +330,11 @@ describe('cartouche convert of a Mermaid sequence diagram', () => {
     expect(readFileSync(join(project, 'talk.uml.yaml'), 'utf8')).toContain(
       'kind: sequence-diagram',
     );
-    expect(cartouche('lint', 'talk.uml.yaml')).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(cartouche('lint', 'talk.uml.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
   });
 
   it('reads the Mermaid block of a Markdown file, and names what it leaves out', () => {
@@ -325,7 +344,10 @@ describe('cartouche convert of a Mermaid sequence diagram', () => {
 
     expect(status).toBe(0);
     expect(stderr).toBe('cartouche: The numbering of messages (autonumber) is left out.\n');
-    expect(JSON.parse(stdout)).toMatchObject({ name: 'talk', participants: [{}, {}] });
+    expect(JSON.parse(stdout)).toMatchObject({
+      name: 'talk',
+      participants: [{}, {}],
+    });
   });
 
   it('names line and column of a syntax error', () => {
@@ -670,11 +692,19 @@ describe('cartouche and an entity-relationship diagram', () => {
   });
 
   it('checks it, also by a glob and as JSON', () => {
-    expect(cartouche('lint', 'er/*.er.yaml')).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(cartouche('lint', 'er/*.er.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
     expect(
       cartouche('convert', 'er/shop.er.yaml', '--to', 'json', '--out', 'er/shop.er.json').status,
     ).toBe(0);
-    expect(cartouche('lint', 'er/*.er.json')).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(cartouche('lint', 'er/*.er.json')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
   });
 
   it('places a finding', () => {
@@ -736,7 +766,11 @@ describe('cartouche with standard input', () => {
   }
 
   it('lint - names the text <stdin> in its findings', () => {
-    expect(piped(VALID, 'lint', '-')).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(piped(VALID, 'lint', '-')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
     expect(piped(BROKEN, 'lint', '-')).toEqual({
       status: 1,
       stdout:
@@ -1021,7 +1055,11 @@ describe('cartouche and a C4 diagram', () => {
   beforeAll(() => save('shop.c4.yaml', sample));
 
   it('checks it and places a finding', () => {
-    expect(cartouche('lint', 'shop.c4.yaml')).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(cartouche('lint', 'shop.c4.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
     save('broken.c4.yaml', sample.replace('to: database', 'to: nothing'));
 
     const { status, stdout } = cartouche('lint', 'broken.c4.yaml');
@@ -1045,7 +1083,11 @@ describe('cartouche and a C4 diagram', () => {
   it('converts to JSON and back without loss', () => {
     cartouche('convert', 'shop.c4.yaml', '--to', 'json', '--out', 'copy.c4.json');
 
-    expect(cartouche('lint', 'copy.c4.json')).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(cartouche('lint', 'copy.c4.json')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
     expect(
       cartouche('convert', 'copy.c4.json', '--to', 'yaml', '--out', 'copy.c4.yaml').status,
     ).toBe(0);
@@ -1164,5 +1206,180 @@ describe('cartouche and a deployment diagram', () => {
 
   it('is named in the help', () => {
     expect(cartouche('--help').stdout).toMatch(/deployment diagram \(\*\.uml\.yaml/);
+  });
+});
+
+describe('cartouche export into a folder', () => {
+  let cwd: string;
+
+  beforeAll(() => {
+    cwd = mkdtempSync(join(project, 'folder-'));
+    const save = (name: string, content: string) => {
+      mkdirSync(join(cwd, name, '..'), { recursive: true });
+      writeFileSync(join(cwd, name), content);
+    };
+    save('a/shop.uml.yaml', VALID);
+    save('a/bill.uml.json', BROKEN_JSON);
+    save('b/shop.uml.yaml', VALID);
+    save('b/shop.er.yaml', 'kind: er-diagram\nversion: 1\nname: Shop\nentities: []\n');
+    save('b/Shop.uml.yaml', VALID);
+    save('bad/syntax.uml.yaml', 'kind: class-diagram\nname: [\n');
+  });
+
+  function run(...args: string[]) {
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [join(installed, 'dist', 'cli.js'), 'export', ...args],
+      { cwd, encoding: 'utf8' },
+    );
+    return { status, stdout, stderr };
+  }
+
+  const listed = (folder: string) =>
+    existsSync(join(cwd, folder)) ? readdirSync(join(cwd, folder)).sort() : undefined;
+  const read = (name: string) => readFileSync(join(cwd, name), 'utf8');
+  const single = (file: string, ...args: string[]) => run(file, ...args).stdout;
+  const quiet = { status: 0, stdout: '', stderr: '' };
+
+  it.each([
+    ['svg', '.svg'],
+    ['png', '.png'],
+    ['mermaid', '.mmd'],
+    ['md', '.md'],
+    ['json', '.uml.json'],
+  ])('writes one file per diagram for --to %s, without their folders', (to, ending) => {
+    const out = `made/${to}`;
+
+    expect(run('a/*.uml.*', '--to', to, '--out-dir', out)).toEqual(quiet);
+    expect(listed(out)).toEqual([`bill${ending}`, `shop${ending}`]);
+    if (to === 'md') expect(read(`${out}/shop.md`)).toContain('(shop.svg)');
+    else if (to !== 'png') {
+      expect(read(`${out}/shop${ending}`)).toBe(single('a/shop.uml.yaml', '--to', to));
+    }
+  });
+
+  it('names a JSON copy by the kind, so two kinds of one name fit beside each other', () => {
+    expect(run('b/shop.*', '--to', 'json', '--out-dir', 'kinds')).toEqual(quiet);
+    expect(listed('kinds')).toEqual(['shop.er.json', 'shop.uml.json']);
+  });
+
+  it('takes several files and globs, and one diagram once', () => {
+    const args = ['a/shop.uml.yaml', './a/*.yaml', 'a/bill.uml.json', '--to', 'svg'];
+
+    expect(run(...args, '--out-dir', 'several')).toEqual(quiet);
+    expect(listed('several')).toEqual(['bill.svg', 'shop.svg']);
+  });
+
+  it('names the files by --name, for two themes in one folder that fit the pages', () => {
+    const name = ['--name', '{name}-{theme}', '--out-dir', 'themes'];
+
+    expect(run('a/shop.uml.yaml', '--to', 'svg', ...name)).toEqual(quiet);
+    expect(run('a/shop.uml.yaml', '--to', 'svg', '--theme', 'dark', ...name)).toEqual(quiet);
+    expect(run('a/shop.uml.yaml', '--to', 'md', '--theme', 'dark', ...name)).toEqual(quiet);
+
+    expect(listed('themes')).toEqual(['shop-dark.md', 'shop-dark.svg', 'shop-light.svg']);
+    expect(read('themes/shop-dark.md')).toContain('(shop-dark.svg)');
+    expect(read('themes/shop-dark.svg')).toBe(
+      single('a/shop.uml.yaml', '--to', 'svg', '--theme', 'dark'),
+    );
+  });
+
+  it.each([
+    ['of two kinds', ['b/shop.uml.yaml', 'b/shop.er.yaml']],
+    ['of two folders', ['a/shop.uml.yaml', 'b/shop.uml.yaml']],
+    ['by the pattern', ['a/shop.uml.yaml', 'a/bill.uml.json', '--name', 'one']],
+  ])('writes nothing for two diagrams %s that would get one name', (_, args) => {
+    const { status, stdout, stderr } = run(...args, '--to', 'svg', '--out-dir', 'clash');
+
+    expect({ status, stdout }).toEqual({ status: 2, stdout: '' });
+    expect(stderr).toContain(`"${args[0]}" and "${args[1]}" would both be written to "`);
+    expect(listed('clash')).toBeUndefined();
+  });
+
+  it('takes names that differ in case only for one where the file system does', () => {
+    const { status } = run(
+      'a/shop.uml.yaml',
+      'b/Shop.uml.yaml',
+      '--to',
+      'svg',
+      '--out-dir',
+      'case',
+    );
+
+    expect(status).toBe(process.platform === 'linux' ? 0 : 2);
+  });
+
+  it('replaces existing files only with --force, and writes none without it', () => {
+    mkdirSync(join(cwd, 'taken'));
+    writeFileSync(join(cwd, 'taken', 'shop.svg'), 'mine');
+    const args = ['a/*.uml.*', '--to', 'svg', '--out-dir', 'taken'];
+
+    const refused = run(...args);
+
+    expect(refused.status).toBe(2);
+    expect(refused.stderr).toContain('shop.svg" exists; --force replaces it.');
+    expect(listed('taken')).toEqual(['shop.svg']);
+    expect(read('taken/shop.svg')).toBe('mine');
+    expect(run(...args, '--force')).toEqual(quiet);
+    expect(read('taken/shop.svg')).toMatch(/^<svg /);
+  });
+
+  it('reports a diagram that cannot be read like lint and writes the others', () => {
+    const { status, stdout, stderr } = run(
+      'bad/syntax.uml.yaml',
+      'a/shop.uml.yaml',
+      '--to',
+      'svg',
+      '--out-dir',
+      'partly',
+    );
+
+    expect({ status, stdout }).toEqual({ status: 1, stdout: '' });
+    expect(stderr).toMatch(/^bad\/syntax\.uml\.yaml:[23]:\d+: error format: [^\n]*\n$/);
+    expect(listed('partly')).toEqual(['shop.svg']);
+  });
+
+  it('makes no folder when no diagram can be read', () => {
+    expect(run('bad/*', '--to', 'svg', '--out-dir', 'none').status).toBe(1);
+    expect(listed('none')).toBeUndefined();
+  });
+
+  it.each([
+    [
+      '--out with several files',
+      ['a/shop.uml.yaml', 'a/bill.uml.json', '--out', 'x.svg'],
+      'one file',
+    ],
+    ['--out with a glob', ['a/*', '--out', 'x.svg'], 'Cannot read'],
+    ['--out with --out-dir', ['a/*', '--out', 'x.svg', '--out-dir', 'x'], 'does not go with'],
+    ['--name without --out-dir', ['a/shop.uml.yaml', '--name', '{name}'], 'needs --out-dir'],
+    ['another placeholder', ['a/*', '--name', '{kind}', '--out-dir', 'x'], 'unknown placeholder'],
+    ['half a placeholder', ['a/*', '--name', '{name', '--out-dir', 'x'], 'unknown placeholder'],
+    ['a slash in the pattern', ['a/*', '--name', 'x/{name}', '--out-dir', 'x'], 'path separator'],
+    [
+      'a backslash in the pattern',
+      ['a/*', '--name', 'x\\{name}', '--out-dir', 'x'],
+      'path separator',
+    ],
+    ['an empty pattern', ['a/*', '--name', '', '--out-dir', 'x'], '--name is empty'],
+    ['a glob without a match', ['a/*', '*.nothing', '--out-dir', 'x'], 'No file matches'],
+    [
+      'a missing file',
+      ['a/shop.uml.yaml', 'missing.uml.yaml', '--out-dir', 'x'],
+      'No file matches',
+    ],
+    ['standard input', ['-', '--out-dir', 'x'], 'Standard input has no name'],
+    ['no file', ['--out-dir', 'x'], 'No file.'],
+    ['an empty folder name', ['a/*', '--out-dir', ''], 'names no folder'],
+    ['a file as folder', ['a/shop.uml.yaml', '--out-dir', 'a/bill.uml.json'], 'Cannot write'],
+  ])('exits 2 for %s and writes nothing', (_, args, message) => {
+    const before = readdirSync(cwd);
+
+    const { status, stdout, stderr } = run(...args, '--to', 'svg');
+
+    expect({ status, stdout }).toEqual({ status: 2, stdout: '' });
+    expect(stderr).toContain(message);
+    expect(readdirSync(cwd)).toEqual(before);
+    expect(listed('x')).toBeUndefined();
   });
 });

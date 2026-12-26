@@ -60,6 +60,28 @@ cartouche export shop.er.yaml --to mermaid
 
 `export` does not validate; run `lint` first. It ends with `0` when the file was written, `1` when the diagram cannot be read or drawn, `2` on wrong use.
 
+### Several diagrams into a folder
+
+```sh
+cartouche export <files or globs> --to svg|png|mermaid|md|json --out-dir <folder> [--name <pattern>] [--theme light|dark] [--force]
+cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images
+```
+
+- Each diagram gets one file directly in the folder; the folders of the inputs are not kept. The folder is made when it is missing. Globs are read as `lint` reads them; a glob without a match is wrong use. Standard input has no name, so `-` is not taken.
+- A file is named after its diagram, with the ending of the target: `.svg`, `.png`, `.mmd`, `.md`, or `.uml.json`, `.er.json` and `.c4.json`.
+- `--name <pattern>` sets the name before the ending. `{name}` is the name of the diagram, `{theme}` is `light` or `dark` as `--theme` says (`light` when not set); the default is `{name}`. Another placeholder or a path separator is wrong use.
+- A Markdown page names its picture by the same rule, so `--to svg` and `--to md` with the same options into one folder fit together.
+- Light and dark pictures in one folder:
+
+  ```sh
+  cartouche export "docs/**/*.uml.yaml" --to svg --out-dir images --name "{name}-{theme}"
+  cartouche export "docs/**/*.uml.yaml" --to svg --out-dir images --name "{name}-{theme}" --theme dark
+  ```
+
+- Two diagrams that would get the same file name, such as `x.uml.yaml` of two folders, are wrong use; the message names both, and nothing is written. So is a file that exists, without `--force`.
+- A diagram that cannot be read as one or drawn is reported like by `lint`, on standard error; the others are written and the command ends with `1`. A file that cannot be opened ends with `2` before anything is written.
+- `--out` names one file and is for one diagram.
+
 ## Convert to JSON and back
 
 ```sh

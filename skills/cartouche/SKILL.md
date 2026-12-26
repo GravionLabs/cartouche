@@ -65,6 +65,12 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
 `cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]`
 
 - Without `--out` the result goes to standard output.
+- Several diagrams go into a folder with one call:
+  `cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images`. Each file is named after its diagram, with the
+  ending of the target, directly in the folder. `--name "{name}-{theme}"` sets the name before the ending (only these two
+  placeholders), so light and dark (`--theme dark`) fit into one folder; use the same options for `--to md`. Two diagrams
+  that would get one name write nothing (exit `2`); a diagram that cannot be read is reported, the others are written
+  (exit `1`).
 - An existing file is replaced only with `--force`, so exporting again after a change needs it. Do not use it on a
   file that you did not export yourself without asking.
 - `md` is a page that shows the picture as `<name>.svg` next to it, `<name>` being that of `--out`: export the SVG
