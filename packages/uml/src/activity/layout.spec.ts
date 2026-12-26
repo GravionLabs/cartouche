@@ -129,16 +129,16 @@ describe('layoutActivityDiagram with lanes', () => {
   });
 
   it('starts a band at 0, not -0, where the middle between two lanes is just below 0', () => {
-    expectLanesKept(
-      aDiagram({
-        direction: 'left-right',
-        lanes: [{ id: 'a', name: 'A' }],
-        nodes: [
-          action('x', { lane: 'a', position: { x: 0, y: -367 } }),
-          action('y', { position: { x: 0, y: 328 } }),
-        ],
-      }),
-    );
+    const diagram = aDiagram({
+      direction: 'left-right',
+      lanes: [{ id: 'a', name: 'A' }],
+      nodes: [
+        action('x', { lane: 'a', position: { x: 0, y: -367 } }),
+        action('y', { position: { x: 0, y: 328 } }),
+      ],
+    });
+    expectLanesKept(diagram);
+    expect(layoutActivityDiagram(diagram).outside!.y).toBe(0);
   });
 
   it.each(DIRECTIONS)('makes bands across the flow for %s', (direction) => {
