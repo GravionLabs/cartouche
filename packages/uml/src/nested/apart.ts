@@ -19,27 +19,65 @@ export interface MovableLine {
   readonly obstacles: RectIndex;
 }
 
-/** Whether two level or upright pieces run on one another for more than a point. */
-function share(a: Point, b: Point, c: Point, d: Point): boolean {
-  return (['x', 'y'] as const).some((across) => {
-    const along = across === 'x' ? 'y' : 'x';
-    if (a[across] !== b[across] || c[across] !== d[across]) return false;
-    if (Math.abs(a[across] - c[across]) >= NEAR) return false;
-    const from = Math.max(Math.min(a[along], b[along]), Math.min(c[along], d[along]));
-    const to = Math.min(Math.max(a[along], b[along]), Math.max(c[along], d[along]));
-    return to - from > 1;
-  });
+/** A level or upright piece of a line: where it is, and from where to where it runs. */
+interface Piece {
+  readonly line: number;
+  readonly across: 'x' | 'y';
+  readonly at: number;
+  readonly from: number;
+  readonly to: number;
 }
 
-/** How many pairs of pieces of two lines run on one another. */
-function shared(one: readonly Point[], other: readonly Point[]): number {
-  let count = 0;
-  for (let i = 1; i < one.length; i++) {
-    for (let j = 1; j < other.length; j++) {
-      if (share(one[i - 1]!, one[i]!, other[j - 1]!, other[j]!)) count++;
-    }
+function pieceOf(line: number, a: Point, b: Point): Piece {
+  const across = a.x === b.x ? 'x' : 'y';
+  const along = across === 'x' ? 'y' : 'x';
+  return {
+    line,
+    across,
+    at: a[across],
+    from: Math.min(a[along], b[along]),
+    to: Math.max(a[along], b[along]),
+  };
+}
+
+/** The pieces of all lines by where they are, so that each is compared only with those close by. */
+class Pieces {
+  private readonly strips = new Map<string, Set<Piece>>();
+  private readonly lines: Piece[][] = [];
+
+  /** Takes the points of a line for those it had. */
+  set(line: number, points: readonly Point[]): void {
+    for (const piece of this.lines[line] ?? []) this.strip(piece).delete(piece);
+    this.lines[line] = points.slice(1).map((point, i) => pieceOf(line, points[i]!, point));
+    for (const piece of this.lines[line]!) this.strip(piece).add(piece);
   }
-  return count;
+
+  /** The pieces of other lines that one runs on for more than a point. */
+  under({ line, across, at, from, to }: Piece): Piece[] {
+    const found: Piece[] = [];
+    const strip = Math.floor(at / NEAR);
+    for (const near of [strip - 1, strip, strip + 1]) {
+      for (const other of this.strips.get(`${across}${near}`) ?? []) {
+        if (other.line === line || Math.abs(other.at - at) >= NEAR) continue;
+        if (Math.min(to, other.to) - Math.max(from, other.from) > 1) found.push(other);
+      }
+    }
+    return found;
+  }
+
+  /** How many pairs of pieces of a line, as it would be, and of the others run on one another. */
+  shared(line: number, points: readonly Point[]): number {
+    return points
+      .slice(1)
+      .reduce((sum, point, i) => sum + this.under(pieceOf(line, points[i]!, point)).length, 0);
+  }
+
+  private strip({ across, at }: Piece): Set<Piece> {
+    const key = `${across}${Math.floor(at / NEAR)}`;
+    let strip = this.strips.get(key);
+    if (!strip) this.strips.set(key, (strip = new Set()));
+    return strip;
+  }
 }
 
 /** How many rectangles a line runs through. */
@@ -109,38 +147,52 @@ export function moveApart(
   ends: Ends,
 ): (readonly Point[])[] {
   const result = lines.map(({ points }) => points);
-  const sharedWithOthers = (index: number, points: readonly Point[]) =>
-    result.reduce((sum, other, i) => sum + (i === index ? 0 : shared(points, other)), 0);
+  const pieces = new Pieces();
+  result.forEach((points, index) => pieces.set(index, points));
 
-  /** Moves a piece of a line that runs on `other`, so that the line runs on less. */
-  const move = (index: number, other: readonly Point[]): boolean => {
+  /** Moves the piece of a line from point `i` on, so that the line runs on less. */
+  const move = (index: number, i: number): boolean => {
     const line = { ...lines[index]!, points: result[index]! };
     const { points, obstacles } = line;
-    const before = sharedWithOthers(index, points);
+    const before = pieces.shared(index, points);
     const through = crossed(points, obstacles);
-    for (let i = 0; i + 1 < points.length; i++) {
-      if (shared([points[i]!, points[i + 1]!], other) === 0) continue;
-      for (const by of SHIFTS) {
-        const candidate = moved(line, i, by, rects, ends);
-        if (!candidate || crossed(candidate, obstacles) > through) continue;
-        if (sharedWithOthers(index, candidate) >= before) continue;
-        result[index] = candidate;
-        return true;
-      }
+    for (const by of SHIFTS) {
+      const candidate = moved(line, i, by, rects, ends);
+      if (!candidate || pieces.shared(index, candidate) >= before) continue;
+      if (crossed(candidate, obstacles) > through) continue;
+      result[index] = candidate;
+      pieces.set(index, candidate);
+      return true;
     }
     return false;
   };
 
+  /** Moves a line, or one before it that it runs on, at one place. */
+  const moveAt = (index: number): boolean => {
+    const points = result[index]!;
+    return points.slice(1).some((point, i) => {
+      const piece = pieceOf(index, points[i]!, point);
+      const earlier = pieces.under(piece).filter(({ line }) => line < index);
+      return (
+        earlier.length > 0 &&
+        (move(index, i) ||
+          earlier.some((other) =>
+            result[other.line]!.slice(1).some((to, j) => {
+              const under = pieces.under(pieceOf(other.line, result[other.line]![j]!, to));
+              return under.some(({ line }) => line === index) && move(other.line, j);
+            }),
+          ))
+      );
+    });
+  };
+
   // Each move leaves fewer stretches in common, so this ends.
-  const moveOne = (): boolean =>
-    result.some((points, later) =>
-      result
-        .slice(0, later)
-        .some(
-          (other, earlier) =>
-            shared(points, other) > 0 && (move(later, other) || move(earlier, points)),
-        ),
-    );
-  while (moveOne());
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let index = 0; index < result.length; index++) {
+      while (moveAt(index)) changed = true;
+    }
+  }
   return result;
 }
