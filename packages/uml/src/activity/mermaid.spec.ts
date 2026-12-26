@@ -185,7 +185,15 @@ describe('renderActivityDiagramMermaid', () => {
     expect(edges).toHaveLength(1);
   });
 
-  it.each([SPECIAL, 'direction TB', 'end', '- item', '1. item', '`**md**`', 'x"]\nn9["y', ' '])(
+  it('escapes the name of a lane, and Mermaid shows it', async () => {
+    const written = renderActivityDiagramMermaid({
+      ...diagram([]),
+      lanes: [{ id: 'x', name: SPECIAL }],
+    });
+    expect((await read(written)).lanes).toEqual([{ id: 'l0', label: SPECIAL }]);
+  });
+
+  it.each(['direction TB', 'end', '- item', '1. item', '`**md**`', 'x"]\nn9["y', ' '])(
     'is not broken by a lane named %j',
     async (name) => {
       const written = renderActivityDiagramMermaid({
@@ -195,7 +203,6 @@ describe('renderActivityDiagramMermaid', () => {
       const { nodes, lanes } = await read(written);
       expect(nodes.map((n) => [n.id, n.lane])).toEqual([['n0', 'l0']]);
       expect(lanes.map((lane) => lane.id)).toEqual(['l0']);
-      if (name === SPECIAL) expect(lanes[0]?.label).toBe(SPECIAL);
     },
   );
 
