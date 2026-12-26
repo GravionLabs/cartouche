@@ -1,0 +1,36 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  font-size: var(--h-font-size-sm);
+}
+
+.nothing {
+  margin: 0;
+  padding: var(--h-space-4);
+  color: var(--h-text-muted-color);
+}
+
+/* Not beside the fields of a selection, nor above a walkthrough. */
+:host:has(cx-inspector-frame) .nothing.selected,
+:host:has([data-reading]) .nothing {
+  display: none;
+}
+
+/* The host element of a kind's inspector lets its frame shrink, so that the content scrolls. */
+:host ::ng-deep > :not(p) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The panel is the card: the frame fills it without one of its own. */
+:host ::ng-deep cx-inspector-frame {
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}

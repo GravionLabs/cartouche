@@ -177,14 +177,14 @@ messages:
   - { id: go, from: a, to: h, text: go, kind: sync }
 `;
 
-// Where the click opens the inspector over the name. A person's two clicks leave it the time to do
+// Below 800 px the inspector floats. Where the click opens it over the name. A person's two clicks leave it the time to do
 // so, which `dblclick()` of Playwright does not. The canvas takes them for a double click only within
 // 500 ms, so the test holds the clock of the page: how busy the machine is does not count.
 for (const [kind, file, content] of [
   ['class', 'wide.uml.yaml', WIDE_CLASSES],
   ['sequence', 'wide.sequence.yaml', WIDE_SEQUENCE],
 ] as const) {
-  for (const width of [1280, 1600]) {
+  for (const width of [640, 799]) {
     test(`a slow double click renames under the inspector: ${kind}, ${width} px`, async ({
       page,
     }) => {

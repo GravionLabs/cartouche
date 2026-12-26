@@ -35,6 +35,13 @@ describe('App', () => {
     TestBed.configureTestingModule({ providers: appConfig.providers });
   });
 
+  const setWidth = (width: number) =>
+    Object.defineProperty(window, 'innerWidth', {
+      value: width,
+      configurable: true,
+      writable: true,
+    });
+
   async function render(): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
@@ -46,6 +53,38 @@ describe('App', () => {
 
     expect(element.querySelector('hx-app-shell hx-app-toolbar')).not.toBeNull();
     expect(element.querySelector('img.logo')?.getAttribute('src')).toBe('icon.svg');
+  });
+
+  it('docks the inspector in the right panel, which its rail opens and closes', async () => {
+    setWidth(1280);
+    const element = await render();
+    const settled = () => TestBed.inject(ApplicationRef).whenStable();
+    const panel = () => element.querySelector<HTMLElement>('.hx-app-shell-panel')!;
+    const rail = () =>
+      element.querySelector<HTMLButtonElement>('[slot=activity-end] button')!;
+
+    expect(panel().querySelector('aside[aria-label=Inspector] cx-inspector-panel')).not.toBeNull();
+    expect(panel().textContent).toContain('Nothing is selected.');
+    expect(panel().hidden).toBe(false);
+
+    rail().click();
+    await settled();
+    expect(panel().hidden).toBe(true);
+    expect(rail().getAttribute('aria-pressed')).toBe('false');
+    expect(localStorage.getItem('cartouche.inspector-open')).toBe('0');
+
+    rail().click();
+    await settled();
+    expect(panel().hidden).toBe(false);
+  });
+
+  it('has neither panel nor rail in a narrow window', async () => {
+    const before = window.innerWidth;
+    setWidth(700);
+    const element = await render();
+
+    expect(element.querySelector('cx-inspector-panel, [slot=activity-end]')).toBeNull();
+    setWidth(before);
   });
 
   it('gives the header room for its controls', async () => {
@@ -368,7 +407,7 @@ describe('App', () => {
     });
 
     function resize(width: number): void {
-      Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
+      setWidth(width);
       window.dispatchEvent(new Event('resize'));
     }
 
@@ -376,7 +415,8 @@ describe('App', () => {
       element.querySelector<HTMLButtonElement>('hx-activity-bar button')!;
     const sidebar = (element: HTMLElement) =>
       element.querySelector<HTMLElement>('.hx-app-shell-sidebar')!;
-    const splitter = (element: HTMLElement) => element.querySelector<HTMLElement>('hx-splitter');
+    const splitter = (element: HTMLElement) =>
+      element.querySelector<HTMLElement>('.hx-app-shell-sidebar + hx-splitter');
     const key = (target: HTMLElement, name: string) =>
       target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
 
