@@ -34,10 +34,13 @@ function world(fileSystem: boolean) {
     if (content === undefined) throw failure('NotFoundError');
     return { name, text: async () => content } as unknown as File;
   };
-  const handle = (name: string) => ({
+  /** `path` is a name on the disk, or a folder and a name; a new object at each call. */
+  const handle = (path: string) => ({
     kind: 'file' as const,
-    name,
-    getFile: async () => fileOf(name),
+    name: path.slice(path.lastIndexOf('/') + 1),
+    path,
+    isSameEntry: async (other: { path: string }) => other.path === path,
+    getFile: async () => fileOf(path),
     createWritable: async () => {
       let written = '';
       return {
@@ -45,7 +48,7 @@ function world(fileSystem: boolean) {
           takeFailure();
           written = data;
         },
-        close: async () => void disk.set(name, written),
+        close: async () => void disk.set(path, written),
         abort: async () => {},
       };
     },
@@ -218,6 +221,84 @@ describe('BrowserHost', () => {
     await expect(host.copy({ image: new Uint8Array([1]) })).rejects.toBeInstanceOf(
       HostUnsupportedError,
     );
+  });
+
+  const openAll = async (host: BrowserHost, ...paths: string[]) => {
+    for (const path of paths) if (!fake.disk.has(path)) fake.disk.set(path, 'one');
+    fake.pick(...paths);
+    return (await host.open({ filters, multiple: true }))!.map(({ ref }) => ref);
+  };
+
+  it('gives a file that is opened again the same key, and another of its name another', async () => {
+    const host = setUp();
+
+    const [first, other] = await openAll(host, 'x/a', 'y/a');
+    const [again] = await openAll(host, 'x/a');
+
+    expect([first!.name, other!.name]).toEqual(['a', 'a']);
+    expect(first!.key).toBeDefined();
+    expect(again!.key).toBe(first!.key);
+    expect(other!.key).not.toBe(first!.key);
+  });
+
+  it('gives a dropped file the key of the opened one', async () => {
+    const host = setUp();
+    const [first] = await openAll(host, 'a');
+    const opened: OpenedFile[] = [];
+    const stop = host.onOpenRequest((file) => opened.push(file));
+    const item = {
+      kind: 'file',
+      getAsFile: () => null,
+      getAsFileSystemHandle: async () => fake.handle('a'),
+    };
+
+    drag('drop', [item]);
+    await vi.waitFor(() => expect(opened).toHaveLength(1));
+
+    expect(opened[0]!.ref.key).toBe(first!.key);
+    stop();
+  });
+
+  it('gives a new file one key when it is opened twice at once', async () => {
+    const host = setUp();
+
+    const [[first], [second]] = await Promise.all([openAll(host, 'a'), openAll(host, 'a')]);
+
+    expect(second!.key).toBe(first!.key);
+  });
+
+  it('keeps the key of a file through save and save as', async () => {
+    const host = setUp();
+    const [first] = await openAll(host, 'a');
+
+    const saved = await host.save(first!, 'two');
+    // The fake dialog picks the suggested name, here that of the open file.
+    const savedAs = await host.saveAs('a', 'three');
+    const created = await host.saveAs('b', 'four');
+
+    expect(saved.key).toBe(first!.key);
+    expect(savedAs!.key).toBe(first!.key);
+    expect(created!.key).not.toBe(first!.key);
+    expect((await openAll(host, 'b'))[0]!.key).toBe(created!.key);
+  });
+
+  it('takes a handle that cannot be compared for another file', async () => {
+    const host = setUp();
+    const broken = { ...fake.handle('a'), isSameEntry: async () => Promise.reject(failure('x')) };
+    fake.stub(window, 'showOpenFilePicker', async () => [broken]);
+    fake.disk.set('a', 'one');
+
+    const first = (await host.open({ filters }))![0]!;
+    const second = (await host.open({ filters }))![0]!;
+
+    expect(second.ref.key).not.toBe(first.ref.key);
+    expect(second.content).toBe('one');
+  });
+
+  it('gives an uploaded file no key', async () => {
+    const host = setUp(false);
+
+    expect((await open(host)).ref.key).toBeUndefined();
   });
 
   it('neither recreates a removed file nor hides that it is gone', async () => {

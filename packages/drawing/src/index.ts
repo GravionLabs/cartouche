@@ -1,8 +1,25 @@
-// What every drawn diagram needs, whatever its kind. The escaping and the blocks of Markdown and of Mermaid
+// What every drawn diagram needs, whatever its kind, and what the comparisons of two states share. The escaping and the blocks of Markdown and of Mermaid
 // have entries of their own, `/markdown` and `/mermaid`: each has an `escape`.
 
 export { alternativeText, count, sentence } from './alternative';
 export { textSize } from './text';
+export { changed, content, fieldChanges, merge, pair, type Fields, type Pairs } from './diff';
+export {
+  BADGE,
+  badge,
+  changeSummary,
+  FADED,
+  legend,
+  MARK_COLORS,
+  MARKS,
+  middle,
+  outline,
+  REMOVED_DASH,
+  type Comparison,
+  type Drawn,
+  type Mark,
+  type Paint,
+} from './comparison';
 export { MARGIN, svgDocument, type SvgHead } from './svg/document';
 export { markerAttribute, markerDefs, OPEN_ARROW, type Marker } from './svg/markers';
 export {

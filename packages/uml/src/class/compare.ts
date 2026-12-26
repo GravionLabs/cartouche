@@ -3,8 +3,14 @@
 // together, and what a card with removed members would cover makes room for it.
 
 import type { Rect, SvgOptions } from '@gravionlabs/cartouche-format';
-import { BADGE, changeSummary, type Mark } from '../comparison';
-import { fieldChanges, merge, pair } from '../diff';
+import {
+  BADGE,
+  changeSummary,
+  type Mark,
+  fieldChanges,
+  merge,
+  pair,
+} from '@gravionlabs/cartouche-drawing';
 import {
   attributeSignature,
   diffClassDiagrams,

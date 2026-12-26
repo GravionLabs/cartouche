@@ -56,7 +56,7 @@ export class DocumentFiles {
     message.retry?.();
   }
 
-  /** Lets the user pick files and opens each in its own tab. */
+  /** Lets the user pick files and shows each in its tab, which is new unless the file is open. */
   async open(): Promise<void> {
     if (!this.available) return;
     this.dismiss();

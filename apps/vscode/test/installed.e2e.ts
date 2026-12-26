@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { diagram, startVsCode, type VsCode } from './vscode';
+import { diagram, MINIMUM_VSCODE_VERSION, startVsCode, type VsCode } from './vscode';
 
 /** Not the version of package.json, so that the file has to carry the one that was asked for. */
 const VERSION = '0.9.1';
@@ -20,14 +21,46 @@ test.beforeAll(() => {
   execFileSync(process.execPath, [script, VERSION, '--no-build', '--out', out], { stdio: 'pipe' });
 });
 
-test.afterAll(async () => {
+test.afterEach(async () => {
   await code?.close();
+  code = undefined;
+});
+
+test.afterAll(() => {
   rmSync(out, { recursive: true, force: true });
 });
 
-test('the packed file installs into a clean VS Code, which opens a sample with it', async () => {
+test('packing fails and leaves no file when the .vsix is over its budget', () => {
+  // In `dist`, which is packed and which the next build empties. Random bytes do not compress.
+  const filler = fileURLToPath(new URL('../dist/size-budget-filler.bin', import.meta.url));
+  const tooLarge = join(out, 'too-large');
+  try {
+    writeFileSync(filler, randomBytes(1_000_000));
+    const run = spawnSync(process.execPath, [script, VERSION, '--no-build', '--out', tooLarge], {
+      encoding: 'utf8',
+    });
+    expect(run.stderr).toMatch(/has \d+ bytes, more than its budget of \d+/);
+    expect(run.status).toBe(1);
+    expect(readdirSync(tooLarge)).toEqual([]);
+  } finally {
+    rmSync(filler, { force: true });
+  }
+});
+
+// The oldest VS Code the extension names, and the pinned one, in which the other tests run too.
+for (const [name, version] of [
+  [`VS Code ${MINIMUM_VSCODE_VERSION}, the oldest it names`, MINIMUM_VSCODE_VERSION],
+  ['the pinned VS Code', undefined],
+] as const) {
+  test(`the packed file installs into ${name}, which opens a sample with it`, async () => {
+    await installsAndOpens(version);
+  });
+}
+
+async function installsAndOpens(version: string | undefined): Promise<void> {
   const vsix = join(out, `cartouche-vscode-${VERSION}.vsix`);
-  code = await startVsCode('observer.uml.yaml', {}, {}, vsix);
+  code = await startVsCode('observer.uml.yaml', {}, {}, vsix, version);
+  if (version) expect(code.version).toBe(version);
 
   const canvas = diagram(code.window).locator('cx-class-canvas');
   await expect(canvas).toBeVisible();
@@ -64,4 +97,4 @@ test('the packed file installs into a clean VS Code, which opens a sample with i
   expect(readFileSync(join(installed, '.vsixmanifest'), 'utf8')).toContain(
     'Id="Microsoft.VisualStudio.Code.PreRelease" Value="true"',
   );
-});
+}
