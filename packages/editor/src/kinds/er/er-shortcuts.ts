@@ -5,12 +5,20 @@ export const ADD_BESIDE = shortcut('add-beside', 'Edit', 'Add an entity beside t
   'N',
 ]);
 
+export const ADD_ATTRIBUTE = shortcut(
+  'add-attribute',
+  'Edit',
+  'Add an attribute to the selected entity',
+  ['A'],
+);
+
 export const DUPLICATE = shortcut('duplicate', 'Edit', 'Duplicate the selected entities', [
   'Mod+D',
 ]);
 
 export const ER_SHORTCUTS = [
   ADD_BESIDE,
+  ADD_ATTRIBUTE,
   // The drawing area listens for this one and the next, where it is `connectable`.
   shortcut('relate', 'Edit', 'Draw a relationship from the selected entity', ['C']),
   shortcut(
