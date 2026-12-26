@@ -32,6 +32,7 @@ export {
 export { orthogonal, type Ends } from './route/orthogonal';
 export { overlaps, RectIndex } from './route/rect-index';
 export { byPair, LOOP, PARALLEL_GAP, pairOf, straightRoutes, type Link } from './route/straight';
+export { moveApart, type MovableLine } from './nested/apart';
 export { layoutNested, nestedRoutes, type NestedDiagram, type NestedLayout } from './nested/layout';
 export {
   drawNestedLines,

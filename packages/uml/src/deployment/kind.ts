@@ -1,4 +1,5 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { type DeploymentDiagramLayout, layoutDeploymentDiagram } from './layout';
 import {
   DEPLOYMENT_DIAGRAM_KIND,
   DEPLOYMENT_DIAGRAM_VERSION,
@@ -6,15 +7,13 @@ import {
 } from './model';
 import { parseDeploymentDiagram } from './parse';
 import { serializeDeploymentDiagram, serializeDeploymentDiagramJson } from './serialize';
+import { renderDeploymentDiagramSvg } from './svg';
 import { validateDeploymentDiagram } from './validate';
 
 const LISTS = ['elements', 'relations'] as const;
 
-/**
- * What deployment diagrams offer of their kind so far. Layout and drawing are missing, so no program
- * can register it yet.
- */
-export const deploymentDiagramKind: Omit<DiagramKind<DeploymentDiagram>, 'layout' | 'svg'> = {
+/** Deployment diagrams as a kind; no program registers it yet. */
+export const deploymentDiagramKind: DiagramKind<DeploymentDiagram, DeploymentDiagramLayout> = {
   id: DEPLOYMENT_DIAGRAM_KIND,
   label: 'deployment diagram',
   filePatterns: ['*.uml.yaml', '*.uml.json'],
@@ -29,6 +28,8 @@ export const deploymentDiagramKind: Omit<DiagramKind<DeploymentDiagram>, 'layout
   parse: (text) => ({ model: parseDeploymentDiagram(text), notes: [] }),
   serialize: serializeDeploymentDiagram,
   validate: validateDeploymentDiagram,
+  layout: layoutDeploymentDiagram,
+  svg: renderDeploymentDiagramSvg,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {

@@ -1,6 +1,6 @@
 # Format of mind maps, version 1
 
-No program opens mind maps yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader, writer and the [text exports](#text-exports) are in `packages/mindmap/`; there are no findings, layout or drawing yet.
+No program opens mind maps yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader, writer, [findings](#validation), edits and the [text exports](#text-exports) are in `packages/mindmap/`; there is no layout or drawing yet.
 
 A mind map is one YAML file named `*.mindmap.yaml`; for exchange it can also be [JSON](#json). It has one topic in the middle, the `root`, with branches that lie in one another as the file nests them ([ADR 0018](../adr/0018-mind-maps.md)). There are no positions, which follow from the tree, and no relations across branches. Which branches are folded belongs to the view and is not stored. The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [mindmap.schema.json](mindmap.schema.json) describes the same fields for editors.
 
@@ -71,6 +71,17 @@ A tree has at most **49 levels of branches** below the root: the children of the
 - An optional text that is empty is the same as an absent one. A required text must not be empty.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
+
+## Validation
+
+A mind map that can be read may still have mistakes. They are findings: they name the node by its `id` and the place in the document by its path, and they never stop a mind map from opening or being saved.
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| the `text` of a node is empty or only white space | warning | `empty-text` | `text` of the node, e.g. `root.children[0].text` |
+| two children of one node have the same text | warning | `duplicate-sibling-text` | `text` of each but the first |
+
+A file cannot hold a text without any character, which is refused at [reading](#reading). Texts are compared exactly, so `Site` and `site` are two texts; blank texts are reported as empty only. The findings are in the order of the file.
 
 ## Writing
 

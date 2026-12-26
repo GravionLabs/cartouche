@@ -1,11 +1,18 @@
 // @vitest-environment jsdom
 // Mermaid needs a document.
 import {
+  addChild,
+  addSibling,
+  changeNode,
+  copyMindMapBranches,
   type MindMap,
-  type MindMapNode,
   MIND_MAP_KIND,
   MIND_MAP_VERSION,
+  type MindMapNode,
+  moveNode,
   parseMindMap,
+  pasteMindMapBranches,
+  removeNode,
   renderMindMapMarkdown,
   renderMindMapMermaid,
   serializeMindMap,
@@ -14,7 +21,7 @@ import {
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { FIELDS } from './fields';
-import { itRefusesBadInput, itRoundTrips, RUNS, text } from './testing-arbitraries';
+import { itRefusesBadInput, itRoundTrips, nonEmpty, RUNS, text } from './testing-arbitraries';
 import { mindMaps } from './testing-diagrams';
 import { outline, read } from './testing-mermaid';
 
@@ -73,6 +80,43 @@ describe('mind map Markdown, property-based', () => {
         );
         // Nothing within an item starts a list, a heading or a rule of its own.
         for (const line of list) expect(line).not.toMatch(/^ *- ([-+=#>*_`~|<]|\d+[.)]|$)/);
+      }),
+      RUNS,
+    );
+  });
+});
+
+const ids = (node: MindMapNode): string[] => [node.id, ...node.children.flatMap(ids)];
+
+describe('mind map edits, property-based', () => {
+  const step = fc.record({
+    edit: fc.constantFrom('child', 'sibling', 'change', 'move', 'remove', 'paste'),
+    node: fc.nat(),
+    other: fc.nat(),
+    place: fc.option(fc.nat(3), { nil: undefined }),
+    text: nonEmpty,
+  });
+
+  it('keeps any map readable with the same root, whatever is done to it', () => {
+    fc.assert(
+      fc.property(mindMaps, fc.array(step, { maxLength: 8 }), (start, steps) => {
+        let map = start;
+        for (const { edit, node, other, place, text } of steps) {
+          const all = ids(map.root);
+          const id = all[node % all.length]!;
+          const target = all[other % all.length]!;
+          const copy = copyMindMapBranches(map, [id]);
+          map = {
+            child: () => addChild(map, id, { text }, place),
+            sibling: () => addSibling(map, id, place ? 'after' : 'before', { text }),
+            change: () => changeNode(map, id, { text }),
+            move: () => moveNode(map, id, target, place),
+            remove: () => removeNode(map, id),
+            paste: () => (copy ? pasteMindMapBranches(map, copy, target, place).diagram : map),
+          }[edit]();
+          expect(map.root.id).toBe(start.root.id);
+        }
+        expect(parseMindMap(serializeMindMap(map))).toStrictEqual(map);
       }),
       RUNS,
     );

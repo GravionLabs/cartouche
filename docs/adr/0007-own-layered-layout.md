@@ -1,6 +1,6 @@
 # ADR 0007: The layered layout is our own, rewritten from dagre
 
-- Status: Proposed
+- Status: Accepted (by the owner on 2026-12-26)
 - Date: 2026-12-22
 - Issues: #144
 - Amends: [ADR 0001](0001-stack-workspace-and-packages.md)

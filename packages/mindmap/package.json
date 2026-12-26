@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT OR Apache-2.0",
-  "description": "Mind maps: model, format and text exports. No framework.",
+  "description": "Mind maps: model, format, validation, edits and text exports. No framework.",
   "type": "module",
   "sideEffects": false,
   "exports": {
