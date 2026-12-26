@@ -2,6 +2,7 @@
 
 import { type Ends, OPEN_ARROW } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import { moveApart } from '../nested/apart';
 import { drawNestedLines } from '../nested/lines';
 import type { DeploymentDiagramLayout } from './layout';
 import type { DeploymentDiagram, DeploymentRelation } from './model';
@@ -51,7 +52,7 @@ export function drawDeploymentRelations(
     labelOf: ({ label }) => label ?? '',
     ends: ENDS,
     // A dashed line on a plain one is not seen.
-    keepApart: true,
+    keepApart: moveApart,
     rightBorderOf: ({ type }) => (type === 'node' ? DEPLOYMENT_CARD.depth : 2),
   });
   return {

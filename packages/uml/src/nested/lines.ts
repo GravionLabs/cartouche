@@ -13,7 +13,7 @@ import {
   textSize,
 } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
-import { moveApart } from './apart';
+import type { moveApart } from './apart';
 import { ancestorsOf, type Nestable, type Nesting, nestingOf } from './nesting';
 
 /** The room of the border of an element with others inside, which no label is to lie on. */
@@ -37,8 +37,11 @@ export interface NestedLines<E extends Nestable, L extends Link> {
   readonly ends: Ends;
   /** As of `Placed`. */
   readonly rightBorderOf?: (element: E) => number;
-  /** Whether lines of different links that run on one another are moved apart. */
-  readonly keepApart?: boolean;
+  /**
+   * `moveApart`, for lines of different links not to run on one another. Passed in, so that it is
+   * only in the bundles of the kinds that use it.
+   */
+  readonly keepApart?: typeof moveApart;
 }
 
 export interface RoutedLink<L extends Link> {
@@ -109,7 +112,7 @@ export function drawNestedLines<E extends Nestable, L extends Link>(
     return { link, points };
   });
   if (diagram.keepApart) {
-    const apart = moveApart(
+    const apart = diagram.keepApart(
       lines.map((line) => ({ ...line, obstacles: obstaclesFor(holdersOf(line.link)) })),
       rects,
       ends,
