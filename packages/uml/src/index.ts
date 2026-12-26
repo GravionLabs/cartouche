@@ -236,6 +236,7 @@ export {
 export { parseActivityDiagram } from './activity/parse';
 export { serializeActivityDiagram, serializeActivityDiagramJson } from './activity/serialize';
 export { layoutActivityDiagram, type ActivityDiagramLayout } from './activity/layout';
+export type { ActivityLaneBand, ActivityLanes } from './activity/lanes';
 export {
   CORNER as ACTIVITY_FLOW_CORNER,
   drawActivityFlows,
