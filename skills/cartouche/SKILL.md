@@ -336,7 +336,8 @@ participants a sequence diagram.
 - A lane (swimlane: who does it) has `id` and `name`; the order of the list is the order of the lanes. A node
   names its lane in `lane`. In a diagram with lanes, give every node one. SVG and PNG draw them as
   columns (rows for `left-right` and `right-left`) and move the nodes of a lane into it, so positions are not needed.
-  Lanes are checked and are in the Mermaid and Markdown exports.
+  `lint` reports a `lane` that names no lane and warns about a node without one. Mermaid export writes each lane as a
+  `subgraph`, Markdown export adds a column "Lane" to the table of the nodes.
 - A node has `id`, and may have `type`, `name`, `description`, `color` and `lane`.
 - `type` is `action` (the default, leave it out), `initial`, `final`, `decision` (the diamond) or `fork` (the bar).
   An action needs a `name`, a decision may have one, the others must not have one.
@@ -352,26 +353,42 @@ participants a sequence diagram.
 kind: activity-diagram
 version: 1
 name: Handle order
+lanes:
+  - id: sales
+    name: Sales
+  - id: warehouse
+    name: Warehouse
+  - id: accounting
+    name: Accounting
 nodes:
   - id: start
     type: initial
+    lane: sales
   - id: check
     name: Check order
+    lane: sales
   - id: complete
     type: decision
     name: Complete?
+    lane: sales
   - id: ask
     name: Ask for the missing data
+    lane: sales
   - id: split
     type: fork
+    lane: warehouse
   - id: pack
     name: Pack goods
+    lane: warehouse
   - id: bill
     name: Send invoice
+    lane: accounting
   - id: join
     type: fork
+    lane: warehouse
   - id: end
     type: final
+    lane: warehouse
 flows:
   - id: begin
     from: start
