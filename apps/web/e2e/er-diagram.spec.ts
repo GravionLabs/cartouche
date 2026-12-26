@@ -101,3 +101,71 @@ test('draw an entity-relationship diagram without the mouse', async ({ page }) =
   await press('Enter');
   await expect(relationships(page)).toHaveAttribute('aria-label', /from Order .* to Customer /);
 });
+
+test('add and edit attributes on the card of an entity', async ({ page }) => {
+  const press = (key: string) => page.keyboard.press(key);
+  const attributes = () => entity(page, 'Customer').locator('.attribute');
+  const added = () => canvas(page).getByRole('textbox', { name: 'New attribute' });
+  const line = () => canvas(page).getByRole('textbox', { name: 'Attribute', exact: true });
+
+  await newDiagram(page, 'Entity-relationship diagram');
+  await canvas(page).getByRole('button', { name: 'Add entity' }).click();
+  await rename(page, entities(page), 'Customer');
+
+  await entity(page, 'Customer').locator('.name').click();
+  await canvas(page).getByRole('button', { name: 'Attribute', exact: true }).click();
+  await expect(added()).toBeFocused();
+  await added().fill('id: uuid key');
+  await press('Enter');
+  await added().fill('email: text');
+  await press('Enter');
+  await press('Enter');
+  await expect(attributes()).toHaveText(['id', 'email']);
+
+  await press('a');
+  await added().fill('city: text');
+  await press('Enter');
+  await press('Escape');
+  await expect(attributes()).toHaveText(['id', 'email', 'city']);
+
+  await attributes().nth(1).dblclick();
+  await expect(line()).toHaveValue('email: text');
+  await line().fill('mail: text unique');
+  // Another row, without leaving the field first: the typed line is kept.
+  await attributes().nth(1).dblclick();
+  await expect(line()).toHaveValue('city: text');
+  await press('Escape');
+  await expect(attributes()).toHaveText(['id', 'mail', 'city']);
+
+  // Without the mouse: from the diagram into the card, down a row, and edit it.
+  await canvas(page).locator('f-flow').focus();
+  await press('Tab');
+  await press('ArrowDown');
+  await press('F2');
+  await expect(line()).toHaveValue('mail: text unique');
+  await line().fill('e-mail: text');
+  await press('Enter');
+  await expect(attributes()).toHaveText(['id', 'e-mail', 'city']);
+  await press('Enter');
+  await expect(line()).toHaveValue('e-mail: text');
+  await press('Escape');
+
+  await canvas(page).locator('f-flow').focus();
+  await press('Control+z');
+  await expect(attributes()).toHaveText(['id', 'mail', 'city']);
+
+  // A line typed for a new attribute is kept when another entity is clicked.
+  await page.locator('[data-action="add-entity"]').click();
+  await entity(page, 'Customer').locator('.name').click();
+  await press('a');
+  await added().fill('zip: text');
+  await entity(page, 'Entity').locator('.name').click();
+  await expect(added()).toHaveCount(0);
+  await expect(attributes()).toHaveText(['id', 'mail', 'city', 'zip']);
+  await entity(page, 'Customer').locator('.name').click();
+
+  await press('v');
+  await expect(canvas(page).getByRole('button', { name: 'Attribute', exact: true })).toHaveCount(0);
+  await attributes().nth(1).dblclick();
+  await expect(line()).toHaveCount(0);
+});

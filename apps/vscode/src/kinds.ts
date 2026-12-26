@@ -23,12 +23,21 @@ export const kindRegistry: KindRegistry = createKindRegistry([
 ]);
 
 /**
- * The ending of a diagram file of the extension that the name has, as `.uml.yaml`; JSON files are
- * left to the text editor. `package.json` names the same endings.
+ * The ending of a diagram file that the name has, as `.uml.yaml` or `.er.json`: the files that are
+ * checked for Problems. `package.json` names the same endings.
  */
-export function yamlEnding(name: string): string | undefined {
+export function diagramEnding(name: string): string | undefined {
   return kindRegistry
     .all()
     .flatMap(({ filePatterns }) => filePatterns.map((pattern) => pattern.replace(/^\*/, '')))
-    .find((ending) => ending.endsWith('.yaml') && name.toLowerCase().endsWith(ending));
+    .find((ending) => name.toLowerCase().endsWith(ending));
+}
+
+/**
+ * The same for the YAML form only, which the extension opens as a diagram; JSON files are left to
+ * the text editor.
+ */
+export function yamlEnding(name: string): string | undefined {
+  const ending = diagramEnding(name);
+  return ending?.endsWith('.yaml') ? ending : undefined;
 }

@@ -1,7 +1,8 @@
 // The files the site serves by their address and that Astro does not bundle: the logo, the images of
-// the pages, the schemas of the formats below `schemas/` (the address is their `$id`), and the pictures
-// of the examples and the samples, which are drawn here. The copies of those pictures in
-// `docs/images/examples` are what GitHub shows; a test keeps them equal to the drawn ones.
+// the pages, the picture of a shared link (the social preview of the repository), the schemas of the
+// formats below `schemas/` (the address is their `$id`), and the pictures of the examples and the
+// samples, which are drawn here. The copies of those pictures in `docs/images/examples` are what
+// GitHub shows; a test keeps them equal to the drawn ones.
 // Adapted from apps/site/src/lib/assets.ts of GravionLabs/ariadne at 58d8016.
 
 import {
@@ -22,6 +23,7 @@ import { drawPictures, drawSamples } from './pictures';
 const SITE_ASSETS: readonly (readonly [string, string])[] = [
   ['logo.svg', 'assets/icon/icon.svg'],
   ['images', 'docs/images'],
+  ['social-preview.png', '.github/social-preview.png'],
 ];
 
 /** {@link SITE_ASSETS} and every schema of `docs/specs`. */
