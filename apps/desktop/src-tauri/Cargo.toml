@@ -26,3 +26,7 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# The crate for files is one of the repository's own, but lies outside this workspace, so "*" would take its lines too.
+[profile.dev.package.cartouche-files]
+debug = "line-tables-only"
