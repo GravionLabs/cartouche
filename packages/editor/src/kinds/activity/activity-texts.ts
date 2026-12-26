@@ -1,4 +1,4 @@
-import type { ActivityNode, ActivityNodeType } from '@gravionlabs/cartouche-uml';
+import type { ActivityLane, ActivityNode, ActivityNodeType } from '@gravionlabs/cartouche-uml';
 
 /** What a node of each type is called. */
 export const TYPE_TEXTS: Readonly<Record<ActivityNodeType, string>> = {
@@ -9,9 +9,13 @@ export const TYPE_TEXTS: Readonly<Record<ActivityNodeType, string>> = {
   fork: 'Fork',
 };
 
+const onOneLine = (name: string): string => name.replace(/\s*\n\s*/g, ' ');
+
 /** A name on one line; a node without one goes by its type. */
 export const nodeName = ({ name, type }: ActivityNode): string =>
-  name?.replace(/\s*\n\s*/g, ' ') || TYPE_TEXTS[type];
+  (name && onOneLine(name)) || TYPE_TEXTS[type];
+
+export const laneName = ({ name }: Pick<ActivityLane, 'name'>): string => onOneLine(name);
 
 /** The name of a node with its type, for screen readers. */
 export function nodeLabel(node: ActivityNode): string {

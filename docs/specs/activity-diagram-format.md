@@ -146,7 +146,7 @@ The SVG and PNG pictures draw each lane as a band with a border and its name, be
 - A band is at least as wide (a row: as high) as the name of its lane needs, also without any node.
 - Given positions are kept when they keep the lanes apart and in order: the nodes of a lane end where those of the next one begin or before, and there is room for the names. Otherwise a whole lane is moved across the flow until they do, keeping the places of its nodes relative to each other. The file is not changed.
 
-The canvas of the editor draws the lanes in the same places, and a node dragged into a lane there gets that `lane`; [Mermaid](#mermaid) and [Markdown](#markdown) show the lanes too.
+The canvas of the editor draws the lanes in the same places, and a node dragged into a lane there gets that `lane`. The editor also edits lanes: its inspector adds, renames, reorders and removes them (the nodes of a removed lane stay, without one) and sets the lane of the selected nodes; [Mermaid](#mermaid) and [Markdown](#markdown) show the lanes too.
 
 ### Node
 
