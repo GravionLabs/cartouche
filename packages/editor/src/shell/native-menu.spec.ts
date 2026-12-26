@@ -9,7 +9,9 @@ import { addBox, boxEditor, boxKind, type Boxes } from '../documents/testing-kin
 import { HOST_ABILITIES, type HostAbility, type MenuCommand } from '../host/host';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
+import { Selection } from '../documents/view-state';
 import { SAME_PRESS } from '../shortcuts/key-runs';
+import { SVG_TO_PNG } from './png';
 import { SourcePanelState } from './source-panel-state';
 import { DocumentFiles } from './document-files';
 import { Shell } from './shell';
@@ -34,6 +36,11 @@ const kind = {
     return { model: { title, boxes }, notes: [] as string[] };
   },
   serialize: ({ title, boxes }: Boxes) => JSON.stringify({ kind: 'boxes', title, boxes }),
+  svg: (model: Boxes) => `<svg>${model.boxes.join()}</svg>`,
+  part: (model: Boxes, ids: readonly string[]) => {
+    const boxes = model.boxes.filter((box) => ids.includes(box));
+    return boxes.length > 0 ? { ...model, boxes } : undefined;
+  },
 };
 const editor = { ...boxEditor, load: async () => ({ ...(await boxEditor.load()), kind }) };
 const text = kind.serialize({ title: 't', boxes: ['a'] });
@@ -45,11 +52,23 @@ describe('the native menu and the recent files', () => {
   let fixture: ComponentFixture<Shell>;
   let registry: DocumentRegistry;
   let files: DocumentFiles;
+  let drawn: string[];
+  let reducedTo: number | undefined;
 
   const setUp = async (abilities?: readonly HostAbility[]) => {
     host = new MemoryHost({ abilities, files: { [A]: text, [B]: text } });
+    drawn = [];
+    reducedTo = undefined;
+    const toPng = async (svg: string) => {
+      drawn.push(svg);
+      return { content: new Uint8Array([137]), reducedTo };
+    };
     TestBed.configureTestingModule({
-      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(editor)],
+      providers: [
+        { provide: HOST, useValue: host },
+        { provide: SVG_TO_PNG, useValue: toPng },
+        provideEditorKinds(editor),
+      ],
     });
     registry = TestBed.inject(DocumentRegistry);
     files = TestBed.inject(DocumentFiles);
@@ -123,6 +142,53 @@ describe('the native menu and the recent files', () => {
     // Undone after saving: the question comes first, and nothing answers it.
     expect(host.questions).toHaveLength(1);
     expect(registry.documents()).toHaveLength(1);
+  });
+
+  it('copies the picture of the selection, else of the whole diagram', async () => {
+    await setUp();
+    expect(command('copy-picture')).toBeUndefined();
+    await open(A);
+    await change('b');
+    expect(command('copy-picture')).toMatchObject({ label: 'Copy Picture', group: 'Edit' });
+
+    await click('copy-picture');
+    expect(drawn).toEqual(['<svg>a,b</svg>']);
+    expect(host.clipboard).toEqual({ image: new Uint8Array([137]) });
+
+    registry.active()!.injector.get(Selection).set(['b']);
+    await settle();
+    await click('copy-picture');
+    // A selection the kind can draw no part of leaves the whole diagram.
+    registry.active()!.injector.get(Selection).set(['gone']);
+    await settle();
+    await click('copy-picture');
+
+    expect(drawn.slice(1)).toEqual(['<svg>b</svg>', '<svg>a,b</svg>']);
+  });
+
+  it('names the picture of the command in its messages', async () => {
+    await setUp();
+    await open(A);
+    registry.active()!.injector.get(Selection).set(['a']);
+    await settle();
+    reducedTo = 0.5;
+
+    await click('copy-picture');
+    expect(store().notice()).toContain('"a-selection.png" is reduced to 0.50 times');
+
+    vi.spyOn(host, 'copy').mockRejectedValue(new Error('No.'));
+    await click('copy-picture');
+    expect(files.messages().map(({ text }) => text)).toEqual([
+      '"a-selection.png" could not be copied: No.',
+    ]);
+  });
+
+  it('has no command to copy the picture where the host takes none', async () => {
+    await setUp(['files', 'native-menu']);
+    await open(A);
+
+    expect(command('save')).toBeDefined();
+    expect(command('copy-picture')).toBeUndefined();
   });
 
   it('leaves undo to a text field that has the focus', async () => {

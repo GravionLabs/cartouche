@@ -84,6 +84,7 @@ export class BrowserHost implements Host {
     'open-requests',
     'drafts',
     ...(this.fileSystem ? (['save-in-place'] as const) : []),
+    ...(takesPictures(this.document) ? (['clipboard-image'] as const) : []),
   ]);
 
   readonly drafts: DraftStorage = localDrafts(this.document);
@@ -235,8 +236,40 @@ export class BrowserHost implements Host {
   }
 
   async copy({ text, image }: ClipboardContent): Promise<void> {
-    if (image) throw new HostUnsupportedError('clipboard-image');
-    if (text !== undefined) await navigator.clipboard.writeText(text);
+    if (image) await this.copyPicture(image);
+    else if (text !== undefined) await navigator.clipboard.writeText(text);
+  }
+
+  /**
+   * Writes before the first `await`: WebKit allows it only within the click, so the picture goes in
+   * as a promise.
+   */
+  private async copyPicture(image: Uint8Array | Promise<Uint8Array>): Promise<void> {
+    if (!this.abilities.has('clipboard-image')) {
+      throw new HostUnsupportedError('clipboard-image');
+    }
+    const view = this.document.defaultView!;
+    /** Why there is no picture; the browser would only say that the write failed. */
+    let failure: { readonly error: unknown } | undefined;
+    const png = Promise.resolve(image).then(
+      (content) => new Blob([content as BlobPart], { type: PNG_TYPE }),
+      (error: unknown) => {
+        failure = { error };
+        throw error;
+      },
+    );
+    // A browser that refuses the write does not wait for the picture.
+    png.catch(() => {});
+    try {
+      await view.navigator.clipboard.write([new view.ClipboardItem({ [PNG_TYPE]: png })]);
+    } catch (error) {
+      if (failure) throw failure.error;
+      const { name } = error as { name?: string };
+      if (name !== 'NotAllowedError') throw hostError(error);
+      throw new HostError('denied', 'The browser was not allowed to write to the clipboard.', {
+        cause: error,
+      });
+    }
   }
 
   watch(): never {
@@ -305,6 +338,16 @@ export class BrowserHost implements Host {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url));
   }
+}
+
+const PNG_TYPE = 'image/png';
+
+/** Not every browser can, and none outside a secure context. */
+function takesPictures({ defaultView }: Document): boolean {
+  return (
+    typeof defaultView?.ClipboardItem === 'function' &&
+    typeof defaultView.navigator.clipboard?.write === 'function'
+  );
 }
 
 /** A save picker throws for a longer ending, the dot included. */

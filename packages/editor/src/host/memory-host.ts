@@ -258,8 +258,12 @@ export class MemoryHost implements Host {
   }
 
   async copy(content: ClipboardContent): Promise<void> {
-    if (content.image) this.require('clipboard-image');
-    this.clipboard = content;
+    if (!content.image) {
+      this.clipboard = content;
+      return;
+    }
+    this.require('clipboard-image');
+    this.clipboard = { ...content, image: await content.image };
   }
 
   setCommands(commands: readonly MenuCommand[]): void {
