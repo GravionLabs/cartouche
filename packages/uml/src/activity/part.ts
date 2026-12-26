@@ -1,12 +1,14 @@
-import { isHorizontal, type Point } from '@gravionlabs/cartouche-format';
-import { busiestSide, layoutActivityDiagram } from './layout';
-import type { ActivityDiagram } from './model';
+import { isHorizontal, type Point, type Rect } from '@gravionlabs/cartouche-format';
+import type { LaneSpans } from './lanes';
+import { type ActivityDiagramLayout, busiestSide, layoutActivityDiagram } from './layout';
+import type { ActivityDiagram, ActivityLane, ActivityNode } from './model';
 import { activitySize } from './size';
 
 /**
  * The part of the diagram that `ids` select, to draw it alone, or `undefined` when they name no
  * node: the selected nodes, the lanes they are in and the flows between them. Nodes stay where they
- * are drawn; a bar, which gets shorter with fewer flows, keeps its middle. The description is left
+ * are drawn; a bar, which gets shorter with fewer flows, keeps its middle. Lanes keep their place
+ * and width, and the one before a lane that is left out reaches to the next. The description is left
  * out, as it speaks of the whole diagram.
  */
 export function activityDiagramPart(
@@ -19,7 +21,8 @@ export function activityDiagramPart(
 
   const kept = new Set(chosen.map((n) => n.id));
   const flows = diagram.flows.filter((f) => kept.has(f.from) && kept.has(f.to));
-  const { elements } = layoutActivityDiagram(diagram);
+  const layout = layoutActivityDiagram(diagram);
+  const { elements } = layout;
   const sideways = isHorizontal(diagram.direction ?? 'top-bottom');
   const flowsAt = busiestSide(flows);
   const nodes = chosen.map((node) => {
@@ -32,5 +35,35 @@ export function activityDiagramPart(
   const around = new Set(chosen.map((n) => n.lane));
   const lanes = diagram.lanes?.filter((lane) => around.has(lane.id));
   const { description: _, lanes: __, ...rest } = diagram;
-  return { ...rest, ...(lanes?.length ? { lanes } : {}), nodes, flows };
+  return {
+    ...rest,
+    ...(lanes?.length ? { lanes, laneSpans: spansOf(lanes, chosen, layout, sideways) } : {}),
+    nodes,
+    flows,
+  };
+}
+
+/**
+ * Where `lanes` are in the whole diagram, without gaps between them, and the strip outside all lanes
+ * if one of `nodes` is in it.
+ */
+function spansOf(
+  lanes: readonly ActivityLane[],
+  nodes: readonly ActivityNode[],
+  layout: ActivityDiagramLayout,
+  rows: boolean,
+): LaneSpans {
+  const spanOf = ({ x, y, width, height }: Rect) =>
+    rows ? { start: y, end: y + height } : { start: x, end: x + width };
+  const bands = new Map(layout.lanes?.map((band) => [band.id, spanOf(band)]));
+  const inStrip = nodes.some((n) => !bands.has(n.lane!));
+  const outside = inStrip && layout.outside ? spanOf(layout.outside) : undefined;
+  const spans = lanes.map((lane) => bands.get(lane.id)!);
+  return {
+    lanes: spans.map(({ start, end }, i) => ({
+      start,
+      end: spans[i + 1]?.start ?? outside?.start ?? end,
+    })),
+    ...(outside ? { outside } : {}),
+  };
 }

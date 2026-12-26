@@ -55,6 +55,49 @@ describe('the part of an activity diagram', () => {
     expect(after.y).toBe(before.y);
   });
 
+  it('keeps nodes in place in a lane whose name is wider than they are', () => {
+    const whole = parseActivityDiagram(`kind: activity-diagram
+version: 1
+name: Returns
+lanes:
+  - { id: l0, name: Shipping and returns to the vendor }
+  - { id: l1, name: Sales }
+nodes:
+  - { id: a, name: Do it, lane: l0, position: { x: 0, y: 0 } }
+  - { id: b, name: Do it, lane: l0, position: { x: 50, y: 80 } }
+  - { id: c, name: Do it, lane: l1, position: { x: 230, y: 160 } }
+flows:
+  - { id: b-c, from: b, to: c }
+`);
+    const all = layoutActivityDiagram(whole);
+    const result = layoutActivityDiagram(activityDiagramKind.part!(whole, ['b', 'c'])!);
+
+    for (const id of ['b', 'c']) expect(result.elements.get(id)).toEqual(all.elements.get(id));
+    expect(result.lanes?.map(({ x, width }) => ({ x, width }))).toEqual(
+      all.lanes?.map(({ x, width }) => ({ x, width })),
+    );
+  });
+
+  it('reaches over a lane that is left out, in rows with a strip outside all lanes', () => {
+    const whole = { ...diagram, direction: 'left-right' as const };
+    const loose = {
+      ...whole,
+      nodes: whole.nodes.map((n) => (n.id === 'send' ? { ...n, lane: undefined } : n)),
+    };
+    const all = layoutActivityDiagram(loose);
+    const result = layoutActivityDiagram(activityDiagramKind.part!(loose, ['take', 'send'])!);
+    const [sales] = result.lanes!;
+
+    for (const id of ['take', 'send'])
+      expect(result.elements.get(id)).toEqual(all.elements.get(id));
+    expect(sales!.y).toBe(all.lanes![0]!.y);
+    expect(sales!.y + sales!.height).toBe(all.outside!.y);
+    expect(result.outside?.height).toBe(all.outside!.height);
+    expect(
+      layoutActivityDiagram(activityDiagramKind.part!(loose, ['take'])!).outside,
+    ).toBeUndefined();
+  });
+
   it('is none without a selected node', () => {
     expect(part([])).toBeUndefined();
     expect(part(['take-split', 'sales', 'gone'])).toBeUndefined();
