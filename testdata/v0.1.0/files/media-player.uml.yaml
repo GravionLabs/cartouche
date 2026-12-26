@@ -1,0 +1,68 @@
+kind: state-diagram
+version: 1
+name: Media player
+description: A player that is switched on is stopped or has a track, which plays or is paused.
+states:
+  - id: start
+    type: initial
+  - id: off
+    name: Off
+  - id: "on"
+    name: "On"
+    entry: load the playlist
+    exit: save the position
+  - id: on-start
+    type: initial
+    parent: "on"
+  - id: stopped
+    name: Stopped
+    parent: "on"
+  - id: track
+    name: Track loaded
+    parent: "on"
+  - id: track-start
+    type: initial
+    parent: track
+  - id: playing
+    name: Playing
+    parent: track
+    do: play the track
+  - id: paused
+    name: Paused
+    parent: track
+transitions:
+  - id: plug-in
+    from: start
+    to: off
+  - id: switch-on
+    from: off
+    to: "on"
+    trigger: power
+  - id: switch-off
+    from: "on"
+    to: off
+    trigger: power
+  - id: ready
+    from: on-start
+    to: stopped
+  - id: play
+    from: stopped
+    to: track
+    trigger: play
+    guard: playlist is not empty
+  - id: stop
+    from: track
+    to: stopped
+    trigger: stop
+    action: rewind
+  - id: begin
+    from: track-start
+    to: playing
+  - id: pause
+    from: playing
+    to: paused
+    trigger: pause
+  - id: resume
+    from: paused
+    to: playing
+    trigger: play

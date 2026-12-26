@@ -34,6 +34,21 @@ Each commit is one entry. Its type chooses the group, and the groups are in this
 
 When something fails, use "Re-run failed jobs": before step 3 there is no release and no tag. A tag cannot be moved or deleted, so a bad release is followed by a new one.
 
+## Keep the files of the release
+
+Each release adds its folder `testdata/v<version>/`, with which the gate checks that the release's files stay readable ([ADR 0014](adr/0014-changes-of-version-1-until-1-0.md)). The files of a folder are never edited. After the release, in a pull request into `release/next`, with its tag fetched:
+
+```sh
+v=v<version>
+mkdir -p "testdata/$v/files" "testdata/$v/expected"
+git ls-tree --name-only "$v" samples/ | grep '\.yaml$' |
+  while read -r file; do git show "$v:$file" > "testdata/$v/files/${file##*/}"; done
+cp "testdata/$v/files/"*.yaml "testdata/$v/expected/"
+pnpm --filter @gravionlabs/cartouche test releases
+```
+
+Where the test says that a file is written differently, check that nothing of the file gets lost, and put the new text into `expected/`. Add a `README.md` like [that of 0.1.0](../testdata/v0.1.0/README.md).
+
 ## Try it without a release
 
 A pull request that changes how something is packed runs the same builds. For any branch, choose Actions → Release → "Run workflow". The files are artifacts of the run for seven days; nothing is published.

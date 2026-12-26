@@ -1,0 +1,57 @@
+kind: state-diagram
+version: 1
+name: Order lifecycle
+description: An order is paid, shipped and delivered, or given up before it leaves.
+states:
+  - id: start
+    type: initial
+  - id: new
+    name: New
+    entry: reserve stock
+  - id: paid
+    name: Paid
+    do: pick and pack
+  - id: shipped
+    name: Shipped
+    entry: send tracking number
+  - id: delivered
+    name: Delivered
+  - id: cancelled
+    name: Cancelled
+    entry: release stock
+  - id: end
+    type: final
+transitions:
+  - id: create
+    from: start
+    to: new
+  - id: pay
+    from: new
+    to: paid
+    trigger: payment received
+    guard: amount is complete
+    action: send receipt
+  - id: expire
+    from: new
+    to: cancelled
+    trigger: after 14 days
+  - id: cancel
+    from: paid
+    to: cancelled
+    trigger: cancel
+    action: refund
+  - id: ship
+    from: paid
+    to: shipped
+    trigger: parcel handed over
+  - id: deliver
+    from: shipped
+    to: delivered
+    trigger: delivery confirmed
+  - id: close
+    from: delivered
+    to: end
+    trigger: after 30 days
+  - id: discard
+    from: cancelled
+    to: end
