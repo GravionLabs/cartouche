@@ -17,7 +17,7 @@ const RUST = 'apps/desktop';
 export function workspace(root) {
   const manifests = new Map();
   for (const group of GROUPS) {
-    for (const name of readdirSync(join(root, group)).sort()) {
+    for (const name of readdirSync(join(root, group)).toSorted((a, b) => a.localeCompare(b))) {
       const file = join(root, group, name, 'package.json');
       if (existsSync(file))
         manifests.set(`${group}/${name}`, JSON.parse(readFileSync(file, 'utf8')));
