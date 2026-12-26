@@ -39,7 +39,11 @@
   </div>
 }
 @for (document of shown(); track document.id) {
-  <div class="editor" [style.--cx-source-width.px]="source.width()">
+  <div
+    class="editor"
+    [class.docked]="dockedInspector()"
+    [style.--cx-source-width.px]="source.width()"
+  >
     <div class="canvas">
       @if (document.details; as details) {
         <cx-diagram-details
@@ -55,15 +59,17 @@
           environmentInjector: document.injector
         "
       />
-      <aside class="inspector" aria-label="Inspector">
-        <ng-container
-          *ngComponentOutlet="
-            document.module.inspector;
-            injector: document.injector;
-            environmentInjector: document.injector
-          "
-        />
-      </aside>
+      @if (!dockedInspector()) {
+        <aside class="inspector" aria-label="Inspector">
+          <ng-container
+            *ngComponentOutlet="
+              document.module.inspector;
+              injector: document.injector;
+              environmentInjector: document.injector
+            "
+          />
+        </aside>
+      }
       <cx-editor-toolbar
         [cxCoversCanvas]="controlsOf(document)"
         [canvas]="canvasOf(document)"

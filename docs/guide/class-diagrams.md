@@ -61,7 +61,7 @@ A field you type in and the source panel keep these keys for their text.
 
 ## Edit the details
 
-The inspector on the right appears when something is selected, and shows it. The name and description of the diagram are in the card at the top left, its direction and spacing in the layout menu of the toolbar.
+The inspector on the right shows what is selected. In a window of 800 px and more it is a panel beside the diagram, which the rail at the right edge opens and closes and whose width you can change; in a narrower window, and in VS Code, it floats over the canvas and appears when something is selected. The name and description of the diagram are in the card at the top left, its direction and spacing in the layout menu of the toolbar.
 
 - **Class:** name, stereotype, abstract, package, color, values, attributes, methods and notes. A new member is typed as one line, such as `+total: Money` or `-add(line: OrderLine): void`, then `Enter`. The words `static` and `abstract` after the visibility, in any order, make a member static (underlined) or a method abstract (italic), as in `+static create(): Order` or `#abstract validate()`; remove the word to remove the mark. An attribute cannot be abstract. In `+static: int` and `+abstract()` the word is the name. A class with the stereotype `enumeration` or `enum` also has its **Values**: type one and press `Enter`, change it in its field, and move or remove it with the buttons beside it.
 - **Relation:** kind, both ends, label and the multiplicity at each end. An association also has **Navigable**: not specified, to one of the two classes, or both ways. Another kind removes it.

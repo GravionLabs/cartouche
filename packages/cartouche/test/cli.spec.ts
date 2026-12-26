@@ -723,6 +723,118 @@ describe('cartouche and an entity-relationship diagram', () => {
   });
 });
 
+describe('cartouche with standard input', () => {
+  const MERMAID = 'classDiagram\n  class Order\n';
+
+  function piped(input: string, ...args: string[]) {
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [join(installed, 'dist', 'cli.js'), ...args],
+      { cwd: project, encoding: 'utf8', input },
+    );
+    return { status, stdout, stderr };
+  }
+
+  it('lint - names the text <stdin> in its findings', () => {
+    expect(piped(VALID, 'lint', '-')).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(piped(BROKEN, 'lint', '-')).toEqual({
+      status: 1,
+      stdout:
+        '<stdin>:10:11: error unknown-class: The relation "places" refers to the unknown class "customer" in "from"\n',
+      stderr: '',
+    });
+    expect(JSON.parse(piped(BROKEN_JSON, 'lint', '--format', 'json', '-').stdout)).toMatchObject({
+      findings: [{ file: '<stdin>', line: 13, code: 'unknown-class' }],
+    });
+    expect(piped(INFO, 'lint', '-').status).toBe(0);
+  });
+
+  it('lint - reports an empty input and stands next to files, once', () => {
+    expect(piped('', 'lint', '-')).toMatchObject({
+      status: 1,
+      stdout: expect.stringMatching(/^<stdin>:1:1: error format: /),
+    });
+
+    const { status, stdout } = piped(BROKEN, 'lint', 'info.uml.yaml', '-', '-');
+
+    expect(status).toBe(1);
+    expect(stdout.trimEnd().split('\n')).toEqual([
+      expect.stringMatching(/^info\.uml\.yaml:/),
+      expect.stringMatching(/^<stdin>:10:11: /),
+    ]);
+  });
+
+  it('lint reads a file named "-" by its path or a glob, not standard input', () => {
+    const folder = mkdtempSync(join(project, 'dash-'));
+    writeFileSync(join(folder, '-'), BROKEN);
+    const name = folder.slice(project.length + 1);
+
+    for (const pattern of [`${name}/*`, `${name}/-`]) {
+      expect(piped(VALID, 'lint', pattern).stdout).toMatch(/error unknown-class/);
+    }
+    const { stdout } = spawnSync(
+      process.execPath,
+      [join(installed, 'dist', 'cli.js'), 'lint', '*'],
+      { cwd: folder, encoding: 'utf8', input: VALID },
+    );
+    expect(stdout).toMatch(/^\.\/-:10:11: error unknown-class/);
+  });
+
+  it.each(['svg', 'mermaid', 'json'])('export - --to %s writes what the file gives', (to) => {
+    const fromFile = cartouche('export', 'valid.uml.yaml', '--to', to);
+
+    expect(fromFile.status).toBe(0);
+    expect(piped(VALID, 'export', '-', '--to', to)).toEqual(fromFile);
+  });
+
+  it('export - --to png writes a PNG', () => {
+    const result = piped(VALID, 'export', '-', '--to', 'png', '--out', 'piped.png');
+
+    expect(result).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(readFileSync(join(project, 'piped.png')).subarray(1, 4).toString()).toBe('PNG');
+  });
+
+  it('export - --to md names its picture after --out', () => {
+    const result = piped(VALID, 'export', '-', '--to', 'md', '--out', 'piped.md');
+
+    expect(result).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(readFileSync(join(project, 'piped.md'), 'utf8')).toContain('piped.svg');
+  });
+
+  it('export - --to md needs --out', () => {
+    const { status, stdout, stderr } = piped(VALID, 'export', '-', '--to', 'md');
+
+    expect({ status, stdout }).toEqual({ status: 2, stdout: '' });
+    expect(stderr).toContain('needs --out');
+  });
+
+  it('convert - writes both forms', () => {
+    const json = piped(VALID, 'convert', '-', '--to', 'json');
+
+    expect(json).toEqual(cartouche('convert', 'valid.uml.yaml', '--to', 'json'));
+    expect(piped(json.stdout, 'convert', '-', '--to', 'yaml')).toEqual({
+      status: 0,
+      stdout: VALID,
+      stderr: '',
+    });
+  });
+
+  it.each([
+    ['convert', 'yaml'],
+    ['convert', 'json'],
+    ['export', 'svg'],
+  ])('%s - --to %s does not read Mermaid', (command, to) => {
+    const { status, stdout, stderr } = piped(MERMAID, command, '-', '--to', to);
+
+    expect({ status, stdout }).toEqual({ status: 1, stdout: '' });
+    expect(stderr).toMatch(/^<stdin>:\d+:\d+: error format: /);
+  });
+
+  it('names standard input in the usage', () => {
+    expect(cartouche('--help').stdout).toContain('reads the diagram from standard input');
+  });
+});
+
 describe('cartouche convert', () => {
   const read = (name: string) => readFileSync(join(project, name), 'utf8');
   const JSON_FORM = `{

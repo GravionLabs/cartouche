@@ -41,7 +41,8 @@ import { SourceResizer } from './source-resizer';
 import { EditorToolbar } from './toolbar';
 
 /**
- * The frame of the editor: the tabs, the editor of the document shown, the card with its name and
+ * The frame of the editor: the tabs, the editor of the document shown, its inspector floating over
+ * the canvas unless it is docked elsewhere, the card with its name and
  * description and the toolbar over its canvas with the menus of the layout, the grid and the
  * problems and, when it is opened, the source panel. Only that editor is mounted,
  * with the injector of its document. It fills its parent and knows no kind of diagram. It listens
@@ -87,6 +88,9 @@ export class Shell {
   ];
 
   protected readonly source = inject(SourcePanelState);
+
+  /** Leaves the floating inspector out: the program shows it in a `cx-inspector-panel`. */
+  readonly dockedInspector = input(false);
 
   /** The address of the icon of the program, shown while no document is open. */
   readonly icon = input<string>();

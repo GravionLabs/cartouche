@@ -63,6 +63,7 @@ export { SVG_TO_PNG, type Png, type SvgToPng } from './shell/png';
 export { ExportAction } from './shell/export-action';
 export { FileActions, NewDocuments } from './shell/file-actions';
 export { Icon, type IconName } from './shell/icon';
+export { InspectorPanel } from './shell/inspector-panel';
 export { LazyPart } from './shell/lazy-part';
 export { RecentFiles } from './shell/recent-files';
 export { SessionEditor } from './shell/session-editor';

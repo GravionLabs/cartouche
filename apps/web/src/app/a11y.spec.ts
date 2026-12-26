@@ -104,6 +104,7 @@ it.each(THEMES)('has no findings and small targets in the sidebar, %s theme', as
   for (const part of document.querySelectorAll<HTMLElement>(parts)) {
     found.push(...(await axeFindings(part)), ...smallTargets(part));
   }
-  expect(document.querySelectorAll(parts)).toHaveLength(3);
+  // Also those of the docked inspector: its rail and its splitter.
+  expect(document.querySelectorAll(parts)).toHaveLength(5);
   expect(found).toEqual([]);
 });

@@ -22,6 +22,7 @@ import {
   FileActions,
   HOST,
   Icon,
+  InspectorPanel,
   LazyPart,
   MenuCommands,
   Theme,
@@ -45,6 +46,7 @@ import { DiagramsView } from './diagrams-view';
 import { APP_VERSION } from './host/app-version';
 import { BrowserHost } from './host/browser-host';
 import { QUESTION_DIALOG } from './host/question-dialog-loader';
+import { INSPECTOR_MIN_WIDTH, InspectorState } from './inspector-state';
 import { SIDEBAR_MIN_WIDTH, SidebarState } from './sidebar-state';
 import { ThemeMenu } from './theme-menu';
 import { windowTitle } from './window-title';
@@ -52,6 +54,9 @@ import { windowTitle } from './window-title';
 /** A magnifying glass, from Material Icons (Apache 2.0). */
 const SEARCH_ICON =
   'M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z';
+
+/** A side panel, from Material Icons (Apache 2.0): "view_sidebar". */
+const INSPECTOR_ICON = 'M16 20h6v-7h-6v7zm0-16v7h6V4h-6zM2 20h12V4H2v16z';
 
 /** A folder of diagrams, from Material Icons (Apache 2.0). */
 const DIAGRAMS_ICON =
@@ -73,6 +78,7 @@ const DIAGRAMS_ICON =
     HxStatusVersion,
     HxStatusZoom,
     Icon,
+    InspectorPanel,
     LazyPart,
     NgComponentOutlet,
     RouterOutlet,
@@ -81,7 +87,7 @@ const DIAGRAMS_ICON =
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
-  host: { '(window:resize)': 'sidebar.measure()' },
+  host: { '(window:resize)': 'sidebar.measure(); inspector.measure()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
@@ -106,6 +112,14 @@ export class App {
   protected readonly views = computed<readonly HxActivityBarItem[]>(() => [
     { id: 'diagrams', label: 'Diagrams', icon: this.diagramsIcon(), position: 'top' },
   ]);
+
+  protected readonly inspector = inject(InspectorState);
+  protected readonly inspectorMinWidth = INSPECTOR_MIN_WIDTH;
+  private readonly inspectorIcon = viewChild.required<TemplateRef<unknown>>('inspectorIcon');
+  protected readonly panels = computed<readonly HxActivityBarItem[]>(() => [
+    { id: 'inspector', label: 'Inspector', icon: this.inspectorIcon(), position: 'top' },
+  ]);
+  protected readonly inspectorPath = INSPECTOR_ICON;
 
   /** A sidebar over the editor gives way to what was chosen in it; the focus goes to its button. */
   protected chosen(): void {
