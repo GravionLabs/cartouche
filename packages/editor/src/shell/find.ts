@@ -18,9 +18,13 @@ import { Selection } from '../documents/view-state';
 import { isMac } from '../shortcuts/shortcuts';
 import { Icon } from './icon';
 
+/** The least zoom at which a hit is shown, so that its texts can be read. */
+const READABLE = 0.75;
+
 /**
  * The search field over the canvas: it counts the elements of the document whose texts hold what was
- * typed, and goes from one to the next, selecting it and bringing it into view. The kind says which
+ * typed, and goes from one to the next, selecting it and bringing it into view at a readable size.
+ * The kind says which
  * elements and texts there are (`DiagramEditorModule.searchable`). Closed until {@link open}.
  */
 @Component({
@@ -219,7 +223,7 @@ export class Find {
     this.current.set(id);
     this.document().injector.get(Selection).set([id]);
     // Also for a hit that is selected already but has been moved out of view.
-    this.controls().canvas()?.revealElement(id);
+    this.controls().canvas()?.revealElement(id, READABLE);
   }
 
   protected onKey(event: KeyboardEvent): void {

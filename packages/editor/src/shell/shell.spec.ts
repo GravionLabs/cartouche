@@ -8,6 +8,7 @@ import {
   FSelectionChangeEvent,
   FZoomDirective,
 } from '@foblex/flow';
+import { Canvas } from '../canvas/canvas';
 import { CanvasControls } from '../canvas/canvas-controls';
 import { DocumentRegistry } from '../documents/document-registry';
 import { DocumentStore } from '../documents/document-store';
@@ -192,6 +193,7 @@ describe('Shell', () => {
       'Zoom in',
       'Zoom out',
       'Fit to screen',
+      'Zoom to selection',
       'Full screen',
       'Keyboard shortcuts',
     ]);
@@ -328,6 +330,25 @@ describe('Shell', () => {
     expect(zoomIn).toHaveBeenCalledTimes(2);
     expect(zoomOut).toHaveBeenCalledTimes(2);
     expect(fit).toHaveBeenCalledTimes(2);
+  });
+
+  it('zooms to the selection, which the button and the key can only with one', async () => {
+    const open = await create();
+    const fit = vi.spyOn(Canvas.prototype, 'fitSelection').mockImplementation(() => {});
+    const button = () => action('zoom-selection');
+    expect(button().getAttribute('aria-disabled')).toBe('true');
+    button().click();
+    press('z');
+    expect(fit).not.toHaveBeenCalled();
+
+    open.injector.get(Selection).set(['a']);
+    await settle();
+    expect(button().hasAttribute('aria-disabled')).toBe(false);
+    button().click();
+    press('z');
+
+    expect(fit).toHaveBeenCalledTimes(2);
+    fit.mockRestore();
   });
 
   it('keeps the row of the tabs for the tabs', async () => {

@@ -48,7 +48,7 @@ interface Action {
 const UNSEEN = ['select-all', 'clear-selection'];
 
 /**
- * The floating toolbar over the canvas: undo, redo, zoom, fit, full screen, the shortcuts, and
+ * The floating toolbar over the canvas: undo, redo, zoom, fit, zoom to the selection, full screen, the shortcuts, and
  * between them what a kind adds and what is put inside. It also listens for the shortcuts of the
  * document: its own actions, those of the kind and those on the selection.
  */
@@ -238,6 +238,13 @@ export class EditorToolbar {
           icon: 'fit',
           enabled: !!canvas,
           run: () => canvas?.fit(),
+        },
+        {
+          id: 'zoom-selection',
+          label: 'Zoom to selection',
+          icon: 'zoomSelection',
+          enabled: !!canvas && !!this.selection()?.ids().length,
+          run: () => canvas?.fitSelection(),
         },
         {
           id: 'full-screen',

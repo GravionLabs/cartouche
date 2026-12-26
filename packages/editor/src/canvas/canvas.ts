@@ -48,7 +48,7 @@ import {
   takeOne,
   withA11y,
 } from '@foblex/flow';
-import type { Rect } from '@gravionlabs/cartouche-format';
+import { type Rect, unionRects } from '@gravionlabs/cartouche-format';
 import { DocumentStore } from '../documents/document-store';
 import { DocumentFindings } from '../documents/findings';
 import { DocumentView, Selection, Viewport } from '../documents/view-state';
@@ -495,6 +495,23 @@ export class Canvas implements OnDestroy {
     this.moveTo(position, move);
   }
 
+  /**
+   * Shows all selected elements beside the panels, at most at 100 %. Does nothing without a
+   * selection of elements the layout knows, or while the canvas is not laid out.
+   */
+  fitSelection(animated = true): void {
+    const ids = this.selection?.ids() ?? [];
+    if (!this.store || ids.length === 0) return;
+    const { elements } = this.store.kind.layout(this.store.model());
+    const rects = ids.flatMap((id) => elements.get(id) ?? []);
+    const area = this.element.nativeElement.getBoundingClientRect();
+    if (rects.length === 0 || area.width === 0 || area.height === 0) return;
+    const panels = this.panelsAt(area, this.controls?.covered() ?? []);
+    const { scale, position } = fitAround(area, unionRects(rects), panels);
+    this.canvas().transform.scale = scale;
+    this.moveTo(position, animated && !prefersReducedMotion());
+  }
+
   /** Whether the diagram has been shown, so that {@link showing} comes no more. */
   shown(): boolean {
     return this.rendered();
@@ -602,15 +619,16 @@ export class Canvas implements OnDestroy {
   /**
    * Reveals the element with this id, by its rectangle in the layout of the document. It waits for
    * what the selection opens, e.g. the inspector, and does nothing if it is selected no more.
-   * Without animation when the model has just changed, see {@link revealWhenDrawn}.
+   * Without animation when the model has just changed, see {@link revealWhenDrawn}. A view that is
+   * zoomed out further than `minScale` is zoomed in to it.
    */
-  revealElement(id: string): void {
+  revealElement(id: string, minScale = 0): void {
     const animated = this.store?.model() === this.drawn;
     whenDrawn(() => {
       if (this.destroyed || !this.store) return;
       if (this.selection && !this.selection.ids().includes(id)) return;
       const rect = this.store.kind.layout(this.store.model()).elements.get(id);
-      if (rect) this.reveal(rect, animated);
+      if (rect) this.reveal(rect, animated, false, minScale);
     });
   }
 
@@ -618,9 +636,10 @@ export class Canvas implements OnDestroy {
    * Centers an element, given in canvas coordinates, in the free area of the view, unless all of it
    * is in view already. What a panel floating over the canvas hides is not in view. Of an element
    * larger than the free area it shows the top left corner, where the name is, unless `shrink` is
-   * set, which zooms out until a free area holds it.
+   * set, which zooms out until a free area holds it. A view zoomed out further than `minScale` is
+   * zoomed in to it first.
    */
-  reveal(rect: Rect, animated = true, shrink = false): void {
+  reveal(rect: Rect, animated = true, shrink = false, minScale = 0): void {
     const canvas = this.canvas();
     const view = this.element.nativeElement.getBoundingClientRect();
     // Not laid out: there is nothing to judge by.
@@ -631,8 +650,8 @@ export class Canvas implements OnDestroy {
     const panels = this.panelsAt(view, covered);
     const factor = shrink
       ? shrinkToFree(view, panels, { width: rect.width * scale, height: rect.height * scale })
-      : 1;
-    if (factor < 1) {
+      : Math.max(1, minScale / scale);
+    if (factor !== 1) {
       scale *= factor;
       canvas.transform.scale = scale;
     }
