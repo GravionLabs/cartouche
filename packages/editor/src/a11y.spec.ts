@@ -17,6 +17,8 @@ import { c4DiagramEditor } from './kinds/c4/c4-diagram-editor';
 import { classDiagramEditor } from './kinds/class/class-diagram-editor';
 import { componentDiagramEditor } from './kinds/component/component-diagram-editor';
 import { erDiagramEditor } from './kinds/er/er-diagram-editor';
+import { sequenceEditor } from './kinds/sequence';
+import { SAMPLE as SEQUENCE_BASE } from './kinds/sequence/testing';
 import { stateDiagramEditor } from './kinds/state/state-diagram-editor';
 import { useCaseDiagramEditor } from './kinds/use-case/use-case-diagram-editor';
 import { AppErrors } from './shell/app-errors';
@@ -217,6 +219,15 @@ relations:
     text: orders
 `;
 
+// The sample of the sequence tests, with what it lacks: a reference and a note.
+const SEQUENCE_SAMPLE = `${SEQUENCE_BASE}  - id: again
+    ref: Sign in
+    over: [a, b]
+notes:
+  - on: c
+    text: a store
+`;
+
 async function openEditor(drafts: readonly Draft[] = []) {
   const host = new MemoryHost();
   // Drafts are looked for once, when the editor starts.
@@ -243,6 +254,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
         componentDiagramEditor,
         useCaseDiagramEditor,
         c4DiagramEditor,
+        sequenceEditor,
       ),
     ],
   });
@@ -326,6 +338,15 @@ async function openEditor(drafts: readonly Draft[] = []) {
     await settle();
     return opened;
   };
+  const openSequence = async (text = SEQUENCE_SAMPLE): Promise<OpenDocument> => {
+    const { kind } = await sequenceEditor.load();
+    const opened = await registry.open(sequenceEditor, {
+      model: kind.parse(text).model,
+      name: 'Sample',
+    });
+    await settle();
+    return opened;
+  };
   return {
     fixture,
     element,
@@ -338,6 +359,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
     openComponent,
     openUseCase,
     openC4,
+    openSequence,
     select,
   };
 }
@@ -373,6 +395,22 @@ const contextMenu = (target: string) => async (e: Editor) => {
     await e.settle();
     expect(document.querySelector('.hx-menu-item')).not.toBeNull();
   });
+};
+
+const sequenceSelected = (...ids: string[]) => {
+  return async (e: Editor) => {
+    await e.openSequence();
+    await e.select(...ids);
+  };
+};
+
+/** The walkthrough of the sample, after the clicks on these buttons of its panel. */
+const walkthrough = (...buttons: string[]) => {
+  return async (e: Editor) => {
+    await e.openSequence();
+    await e.click('[data-action=walkthrough]');
+    for (const button of buttons) await e.click(`cx-walkthrough-panel ${button}`);
+  };
 };
 
 const VIEWS: readonly View[] = [
@@ -951,6 +989,81 @@ const VIEWS: readonly View[] = [
       await e.settle();
     },
   },
+  { name: 'a sequence diagram', shown: '.cx-seq-reference', show: (e) => e.openSequence() },
+  {
+    name: 'an empty sequence diagram',
+    shown: 'cx-sequence-canvas .empty',
+    show: (e) => e.openSequence('kind: sequence-diagram\nversion: 1\nname: Empty\n'),
+  },
+  {
+    name: 'a selected message of a sequence diagram, with the actions on it',
+    shown: 'cx-sequence-canvas [aria-label="Fragments and notes"]',
+    show: sequenceSelected('first'),
+  },
+  {
+    name: 'a message of a sequence diagram being added',
+    shown: 'cx-sequence-canvas .new-message',
+    show: async (e) => {
+      await sequenceSelected('a')(e);
+      await e.click('cx-sequence-canvas .plus');
+    },
+  },
+  {
+    name: 'the name of a participant being typed',
+    shown: 'cx-sequence-canvas textarea.rename',
+    show: async (e) => {
+      await sequenceSelected('a')(e);
+      e.element
+        .querySelector('cx-sequence-canvas f-flow')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+      await e.settle();
+    },
+  },
+  {
+    name: 'the inspector of a participant',
+    shown: 'cx-sequence-inspector [name=kind]',
+    show: sequenceSelected('a'),
+  },
+  {
+    name: 'the inspector of a message',
+    shown: 'cx-sequence-inspector [name=activate]',
+    show: sequenceSelected('first'),
+  },
+  {
+    name: 'the inspector of a reference',
+    shown: 'cx-sequence-inspector [name=over]',
+    show: sequenceSelected('again'),
+  },
+  {
+    name: 'the inspector of a fragment',
+    shown: 'cx-sequence-inspector [name=branch]',
+    show: sequenceSelected('@messages[2]'),
+  },
+  {
+    name: 'the inspector of a note',
+    shown: 'cx-sequence-inspector [name=after]',
+    show: sequenceSelected('@notes[0]'),
+  },
+  {
+    name: 'the inspector of several elements of a sequence diagram',
+    shown: 'cx-sequence-inspector cx-inspector-frame footer',
+    show: sequenceSelected('first', 'second'),
+  },
+  {
+    name: 'the walkthrough panel at the first message',
+    shown: 'cx-walkthrough-panel .text',
+    show: walkthrough(),
+  },
+  {
+    name: 'the walkthrough panel at the choice of a branch',
+    shown: 'cx-walkthrough-panel [data-branch]',
+    show: walkthrough('[data-walk=next]'),
+  },
+  {
+    name: 'the walkthrough panel at the end',
+    shown: 'cx-walkthrough-panel [data-walk=next][aria-disabled=true]',
+    show: walkthrough('[data-walk=next]', '[data-branch]', '[data-walk=end]'),
+  },
   {
     name: 'the search field with its hits',
     shown: 'cx-find [role=search]',
@@ -1041,16 +1154,28 @@ const VIEWS: readonly View[] = [
 
 const style = document.createElement('style');
 
+const clear = () => {
+  TestBed.resetTestingModule();
+  document.body.replaceChildren();
+};
+
 beforeAll(() => {
   style.textContent = themeCss;
   document.head.append(style);
 });
+// The first diagram and the first run of axe take seconds on a busy machine, later ones a fraction
+// of that. Done here, that time does not count against the limit of the first test.
+beforeAll(async () => {
+  const editor = await openEditor();
+  await editor.open();
+  await axeFindings();
+  clear();
+}, 60_000);
 afterAll(() => style.remove());
 beforeEach(() => localStorage.clear());
 afterEach(() => {
   vi.unstubAllGlobals();
-  TestBed.resetTestingModule();
-  document.body.replaceChildren();
+  clear();
 });
 
 describe.each(THEMES)('accessibility, %s theme', (theme) => {

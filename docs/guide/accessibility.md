@@ -30,12 +30,11 @@ An SVG has the name of the diagram as its title, a text alternative as its descr
 
 ## What is checked automatically
 
-The tests of every change run [axe-core](https://github.com/dequelabs/axe-core) on the shell, the tabs, the dialogs, the menus, the source panel, the inspector and the class diagram canvas in all three themes, check that targets are at least 24 by 24 px, and check the colors of the themes against WCAG AA. They run without a browser, so they do not judge the painted page.
+The tests of every change run [axe-core](https://github.com/dequelabs/axe-core) on the shell, the tabs, the dialogs, the menus, the source panel, the inspector, the canvas of each kind of diagram in the editor and the walkthrough panel of a sequence diagram in all three themes, check that targets are at least 24 by 24 px, and check the colors of the themes against WCAG AA. They run without a browser, so they do not judge the painted page.
 
 ## Known limitations
 
 - No test by a person with a screen reader is recorded; the steps are in the [checklist](../specs/accessibility-checklist.md), whose results table is empty.
-- The automatic axe checks do not cover the canvas of sequence diagrams.
 - There is no high contrast light theme: VS Code's High Contrast Light gets the ordinary light one.
 - The colors that come from VS Code are not checked for contrast.
 - Colors you pick for a class are not checked for contrast.
