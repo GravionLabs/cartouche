@@ -21,7 +21,14 @@ Choose **New…**, then **Empty** entity-relationship diagram or one of the samp
 
 ## Attributes
 
-Select an entity to edit its name, description, color and attributes in the inspector. A new attribute is typed as one line, then `Enter`: the name, the type after a `:`, then any of `key`, `foreign`, `unique` and `optional`, as in `id: uuid key` or `email: text unique optional`. The type is one word, apart from what stands in brackets, as in `decimal(10, 2)`.
+Attributes are added and edited on the card of their entity:
+
+- **Add** one with **Attribute** below the selected entity, or with `A`. `Enter` adds the line and opens the next one; `Enter` on an empty field or `Escape` ends.
+- **Edit** one with a double click on it. From the keyboard, `Tab` goes to the attributes of the selected entity, the up and down arrow keys move between them, and `Enter` or `F2` edits. `Enter` keeps the line, `Escape` keeps the old one, and an empty line removes the attribute.
+
+Each change is one step of undo. View mode and a read-only document offer neither. The inspector edits the same attributes, and the name, description and color of the entity.
+
+A line is the name, the type after a `:`, then any of `key`, `foreign`, `unique` and `optional`, as in `id: uuid key` or `email: text unique optional`. The type is one word, apart from what stands in brackets, as in `decimal(10, 2)`. A name with spaces or a type such as `double precision`, written in the file or in the inspector, stays as long as you leave it as it is while you edit the rest of the line.
 
 On the card, `PK` marks a part of the primary key, `FK` of a foreign key and `U` a unique attribute. A `?` behind the name marks an optional one. The attributes of the key come first.
 
