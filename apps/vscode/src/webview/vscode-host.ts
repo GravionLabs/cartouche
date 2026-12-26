@@ -117,6 +117,22 @@ export class VsCodeHost implements Host {
     throw new HostUnsupportedError('recent-files');
   }
 
+  async openFolder(): Promise<never> {
+    throw new HostUnsupportedError('folders');
+  }
+
+  async lastFolder(): Promise<never> {
+    throw new HostUnsupportedError('folders');
+  }
+
+  async listFolder(): Promise<never> {
+    throw new HostUnsupportedError('folders');
+  }
+
+  async openEntry(): Promise<never> {
+    throw new HostUnsupportedError('folders');
+  }
+
   setCommands(): void {
     throw new HostUnsupportedError('native-menu');
   }
