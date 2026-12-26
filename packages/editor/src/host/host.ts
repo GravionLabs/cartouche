@@ -159,8 +159,12 @@ export interface Question {
 
 export interface ClipboardContent {
   readonly text?: string;
-  /** A PNG; needs the ability `clipboard-image`. */
-  readonly image?: Uint8Array;
+  /**
+   * A PNG; needs the ability `clipboard-image`. It may still be on its way: a browser lets a page
+   * write only within the click, so the caller calls `copy` there, before the picture is drawn. When
+   * the promise fails, `copy` fails with its error.
+   */
+  readonly image?: Uint8Array | Promise<Uint8Array>;
 }
 
 /** The part of the menu a command belongs to; `Recent` are the files to open again. */

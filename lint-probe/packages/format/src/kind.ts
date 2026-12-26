@@ -19,3 +19,4 @@ export const state = 'state-diagram'; // concrete kind
 export const activity = 'activity-diagram'; // concrete kind
 export const component = 'component-diagram'; // concrete kind
 export const useCase = 'use-case-diagram'; // concrete kind
+export const deployment = 'deployment-diagram'; // concrete kind

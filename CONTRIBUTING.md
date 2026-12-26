@@ -31,7 +31,7 @@ The tools for the desktop app are not in the container: the gate says that it sk
 | Path | What |
 | :-- | :-- |
 | `packages/format/` | what every kind of diagram shares; no framework |
-| `packages/uml/` | class, sequence, state, activity, component and use case diagrams; no framework |
+| `packages/uml/` | class, sequence, state, activity, component and use case diagrams; deployment diagrams, model and format so far; no framework |
 | `packages/er/` | entity-relationship diagrams; no framework |
 | `packages/editor/` | the editor (Angular) |
 | `apps/web/` | the web app |
@@ -69,3 +69,5 @@ Decisions are recorded in [docs/adr](docs/adr/). Read these before you change wh
 - [0004: the desktop shell is Tauri](docs/adr/0004-desktop-shell.md)
 - [0005: an embeddable viewer, and JSON for exchange](docs/adr/0005-embeddable-viewer-and-json.md) (proposed)
 - [0014: how version 1 of the formats changes until Cartouche 1.0](docs/adr/0014-changes-of-version-1-until-1-0.md)
+- [0015: deployment diagrams](docs/adr/0015-deployment-diagrams.md)
+- [0016: lanes of activity diagrams](docs/adr/0016-lanes-of-activity-diagrams.md)

@@ -1,4 +1,4 @@
-// The model of an activity diagram; docs/specs/activity-diagram-format.md describes its file (ADR 0010).
+// The model of an activity diagram; docs/specs/activity-diagram-format.md describes its file (ADR 0010 and 0016).
 
 import type { Direction, NodeColor, Point, Spacing } from '@gravionlabs/cartouche-format';
 
@@ -21,8 +21,15 @@ export interface ActivityDiagram {
   readonly description?: string;
   readonly direction?: Direction;
   readonly spacing?: Spacing;
+  /** In the order of the lanes; unset rather than empty. */
+  readonly lanes?: readonly ActivityLane[];
   readonly nodes: readonly ActivityNode[];
   readonly flows: readonly ActivityFlow[];
+}
+
+export interface ActivityLane {
+  readonly id: string;
+  readonly name: string;
 }
 
 export interface ActivityNode {
@@ -34,6 +41,8 @@ export interface ActivityNode {
   readonly description?: string;
   readonly color?: NodeColor;
   readonly position?: Point;
+  /** The id of a lane. */
+  readonly lane?: string;
 }
 
 export interface ActivityFlow {

@@ -64,6 +64,8 @@ describe('Shell menus', () => {
   let host: MemoryHost;
   let drawn: string[];
   let reducedTo: number | undefined;
+  /** When set, what the drawing of a PNG waits for or fails with. */
+  let drawing: Promise<void> | undefined;
 
   const settle = async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -73,6 +75,7 @@ describe('Shell menus', () => {
     host = new MemoryHost(options);
     drawn = [];
     reducedTo = undefined;
+    drawing = undefined;
     TestBed.configureTestingModule({
       providers: [
         { provide: HOST, useValue: host },
@@ -80,6 +83,7 @@ describe('Shell menus', () => {
           provide: SVG_TO_PNG,
           useValue: async (svg: string) => {
             drawn.push(svg);
+            await drawing;
             return { content: new Uint8Array([137]), reducedTo };
           },
         },
@@ -349,6 +353,19 @@ describe('Shell menus', () => {
         expect(files()).toEqual(['a.svg', 'a.png', 'a.txt', 'a.bin']);
       });
 
+      it('copies the picture of the selection', async () => {
+        await openWith(withPart, ['y']);
+        await click('[data-export=selection]');
+
+        await click('[data-file="a-selection.png"] [data-export=copy]');
+
+        expect(drawn).toEqual(['<svg>y</svg>']);
+        expect(host.clipboard).toEqual({ image: new Uint8Array([137]) });
+        expect(element.querySelector('[role=status]')?.textContent?.trim()).toBe(
+          'a-selection.png was copied to the clipboard.',
+        );
+      });
+
       it('closes the menu when the selection changes', async () => {
         const document = await openWith(withPart, ['y']);
 
@@ -385,6 +402,106 @@ describe('Shell menus', () => {
       expect(
         element.querySelector('[data-file="a.svg"] [data-export=copy]')?.textContent?.trim(),
       ).toBe('Copied');
+    });
+
+    describe('a picture to the clipboard', () => {
+      const copy = '[data-file="a.png"] [data-export=copy]';
+
+      it('is offered for the PNG where the host takes pictures, also without files', async () => {
+        await setUp({ abilities: ['clipboard-image'] });
+        await open('a', 'x');
+
+        await click('[data-action=export]');
+        expect(offered()).toContainEqual(['a.png', ['copy']]);
+        await click(copy);
+
+        expect(drawn).toEqual(['<svg id="drawing"/>']);
+        expect(host.clipboard).toEqual({ image: new Uint8Array([137]) });
+        expect(element.querySelector(copy)?.textContent?.trim()).toBe('Copied');
+      });
+
+      it('is not offered where the host takes no pictures', async () => {
+        await setUp({ abilities: ['files'] });
+        await open('a', 'x');
+
+        await click('[data-action=export]');
+
+        expect(offered()).toContainEqual(['a.png', ['save']]);
+        expect(element.querySelector(copy)).toBeNull();
+      });
+
+      it('is asked of the host within the click, before the picture is drawn', async () => {
+        await setUp();
+        await open('a', 'x');
+        await click('[data-action=export]');
+        const asked = vi.spyOn(host, 'copy');
+        let done!: () => void;
+        drawing = new Promise((resolve) => (done = resolve));
+
+        element.querySelector<HTMLElement>(copy)!.click();
+
+        expect(asked).toHaveBeenCalledOnce();
+        expect(host.clipboard).toBeUndefined();
+        done();
+        await settle();
+        expect(host.clipboard).toEqual({ image: new Uint8Array([137]) });
+      });
+
+      it('does not mark a menu opened anew while it was drawn', async () => {
+        await setUp();
+        await open('a', 'x');
+        await click('[data-action=export]');
+        let done!: () => void;
+        drawing = new Promise((resolve) => (done = resolve));
+        await click(copy);
+        await click('[data-action=export]');
+        await click('[data-action=export]');
+
+        done();
+        await settle();
+
+        expect(element.querySelector(copy)?.textContent?.trim()).toBe('Copy');
+      });
+
+      it('says that it was reduced, as a download does', async () => {
+        await setUp();
+        const document = await open('a', 'x');
+        reducedTo = 0.4694;
+
+        await click('[data-action=export]');
+        await click(copy);
+
+        expect(document.store.notice()).toBe(
+          '"a.png" is reduced to 0.47 times the size of the SVG instead of 2, to stay within 16384 px per side.',
+        );
+      });
+
+      it.each([
+        [
+          'could not be drawn',
+          () => {
+            drawing = Promise.reject(new Error('Too large.'));
+          },
+        ],
+        [
+          'was refused by the clipboard',
+          () => {
+            vi.spyOn(host, 'copy').mockRejectedValue(new Error('Too large.'));
+          },
+        ],
+      ])('names the file and the reason when it %s', async (_, fail) => {
+        await setUp();
+        const document = await open('a', 'x');
+        await click('[data-action=export]');
+        reducedTo = 0.5;
+        fail();
+
+        await click(copy);
+
+        expect(element.textContent).toContain('"a.png" could not be copied: Too large.');
+        expect(element.querySelector(copy)?.textContent?.trim()).toBe('Copy');
+        expect(document.store.notice()).toBeNull();
+      });
     });
 
     it('says that a picture was reduced, and only then', async () => {

@@ -92,12 +92,7 @@ fn id_of(path: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn folder(name: &str) -> PathBuf {
-        let folder = std::env::temp_dir().join(format!("cartouche-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&folder);
-        folder
-    }
+    use crate::test_folder::Folder;
 
     fn file(n: usize) -> PathBuf {
         std::env::temp_dir().join(format!("{n}.uml.yaml"))
@@ -109,7 +104,8 @@ mod tests {
 
     #[test]
     fn keeps_the_last_ten_over_a_restart_the_newest_first() {
-        let store = folder("recent").join("sub").join("recent");
+        let folder = Folder::new("recent");
+        let store = folder.0.join("sub").join("recent");
         let mut recent = Recent::load(store.clone());
         for n in 0..12 {
             recent.add(&file(n)).unwrap();
@@ -125,7 +121,8 @@ mod tests {
 
     #[test]
     fn opens_only_what_is_on_the_list() {
-        let mut recent = Recent::load(folder("listed").join("recent"));
+        let folder = Folder::new("listed");
+        let mut recent = Recent::load(folder.0.join("recent"));
         recent.add(&file(1)).unwrap();
         let (id, _) = recent.entries().remove(0);
 
@@ -141,10 +138,9 @@ mod tests {
 
     #[test]
     fn leaves_out_what_is_no_absolute_path() {
-        let folder = folder("damaged");
-        fs::create_dir_all(&folder).unwrap();
-        fs::write(folder.join("recent"), "relative.yaml\n\n").unwrap();
+        let folder = Folder::new("damaged");
+        let store = folder.file("recent", "relative.yaml\n\n");
 
-        assert!(Recent::load(folder.join("recent")).entries().is_empty());
+        assert!(Recent::load(store).entries().is_empty());
     }
 }

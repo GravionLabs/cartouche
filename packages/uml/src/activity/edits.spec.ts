@@ -9,8 +9,10 @@ import {
   clearActivityPositions,
   moveActivityFlow,
   moveActivityNode,
+  parseActivityDiagram,
   removeActivityFlow,
   removeActivityNode,
+  serializeActivityDiagram,
   setActivityDirection,
   setActivitySpacing,
 } from '@gravionlabs/cartouche-uml';
@@ -133,5 +135,20 @@ describe('edits of an activity diagram', () => {
     expect(set).toMatchObject({ direction: 'left-right', spacing: 'compact' });
     expect(setActivityDirection(set, 'left-right')).toBe(set);
     expect(setActivitySpacing(diagram, undefined)).toBe(diagram);
+  });
+});
+
+describe('the id of an added element in a diagram with lanes', () => {
+  const laned: ActivityDiagram = {
+    ...parseActivityDiagram(
+      'kind: activity-diagram\nversion: 1\nname: A\nlanes: [{id: sales, name: Sales}]\n' +
+        'nodes: [{id: a, name: A, lane: gone}]',
+    ),
+  };
+
+  it.each(['Sales', 'Gone'])('is not one a lane has or a node names: %s', (name) => {
+    const next = addActivityNode(laned, { name });
+    expect(next.nodes.at(-1)!.id).toBe(`${name.toLowerCase()}-2`);
+    expect(() => parseActivityDiagram(serializeActivityDiagram(next))).not.toThrow();
   });
 });

@@ -110,6 +110,8 @@ and the types of the model. Their JSON schema is `@gravionlabs/cartouche/compone
 For use case diagrams it exports `useCaseDiagramKind`, `parseUseCaseDiagram`, `validateUseCaseDiagram`,
 `layoutUseCaseDiagram`, `serializeUseCaseDiagram`, `renderUseCaseDiagramMermaid`, `renderUseCaseDiagramMarkdown`
 and the types of the model. Their JSON schema is `@gravionlabs/cartouche/use-case-diagram.schema.json`.
+Deployment diagrams have a JSON schema, `@gravionlabs/cartouche/deployment-diagram.schema.json`; the package and the
+command do not open them yet.
 
 The JSON schemas of class and sequence diagrams are `@gravionlabs/cartouche/class-diagram.schema.json` and
 `@gravionlabs/cartouche/sequence-diagram.schema.json`, and `@gravionlabs/cartouche/uml.schema.json` covers every

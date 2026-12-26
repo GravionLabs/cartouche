@@ -229,6 +229,7 @@ export {
   mayHaveName as mayHaveActivityName,
   type ActivityDiagram,
   type ActivityFlow,
+  type ActivityLane,
   type ActivityNode,
   type ActivityNodeType,
 } from './activity/model';
@@ -383,3 +384,17 @@ export {
   type UseCaseElementChanges,
   type UseCaseRelationChanges,
 } from './use-case/edits';
+export { deploymentDiagramKind } from './deployment/kind';
+export {
+  DEPLOYMENT_DIAGRAM_KIND,
+  DEPLOYMENT_DIAGRAM_VERSION,
+  DEPLOYMENT_ELEMENT_TYPES,
+  DEPLOYMENT_RELATION_KINDS,
+  type DeploymentDiagram,
+  type DeploymentElement,
+  type DeploymentElementType,
+  type DeploymentRelation,
+  type DeploymentRelationKind,
+} from './deployment/model';
+export { parseDeploymentDiagram } from './deployment/parse';
+export { serializeDeploymentDiagram, serializeDeploymentDiagramJson } from './deployment/serialize';

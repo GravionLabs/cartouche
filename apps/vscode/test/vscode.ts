@@ -74,10 +74,14 @@ export async function startVsCode(
   writeFileSync(join(user, 'settings.json'), JSON.stringify({ ...SETTINGS, ...settings }));
   const extensions = join(root, 'extensions');
   const profile = [`--user-data-dir=${join(root, 'user-data')}`, `--extensions-dir=${extensions}`];
-  if (vsix) install(executablePath, profile, vsix);
+  // VS Code leaves a folder for its sockets in the temp directory, so it gets one that is removed with the rest.
+  const env = { ...process.env, TMPDIR: root } as Record<string, string>;
+  delete env['ELECTRON_RUN_AS_NODE'];
+  if (vsix) install(executablePath, profile, vsix, env);
 
   const application: ElectronApplication = await _electron.launch({
     executablePath,
+    env,
     args: [
       '--no-sandbox',
       '--disable-gpu',
@@ -120,12 +124,15 @@ export async function startVsCode(
   };
 }
 
-function install(executablePath: string, profile: readonly string[], vsix: string): void {
+function install(
+  executablePath: string,
+  profile: readonly string[],
+  vsix: string,
+  env: Record<string, string>,
+): void {
   const [cli, ...args] = resolveCliArgsFromVSCodeExecutablePath(executablePath, {
     reuseMachineInstall: true,
   });
-  const env = { ...process.env };
-  delete env['ELECTRON_RUN_AS_NODE'];
   execFileSync(cli!, [...args, ...profile, '--install-extension', vsix], {
     env,
     stdio: 'pipe',

@@ -104,6 +104,8 @@ The same **layout** menu brings selected classes into line. With two or more sel
 
 With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected classes, those of a selected package, the packages around them and the relations between them, where they are in the diagram. It is named after the file with `-selection` added. The other files always have the whole diagram.
 
+**Copy** at the PNG puts the picture on the clipboard, to paste it into another program; with **Selection only** it is that of the selection. The desktop app and browsers that can write pictures to the clipboard offer it, in diagrams of every kind; VS Code does not. The desktop app also has **Copy Picture** in the Edit menu, which takes the selection when there is one.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/export-menu-dark.png">
   <img src="../images/guide/export-menu-light.png" alt="The export menu">

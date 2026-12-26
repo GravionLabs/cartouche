@@ -12,7 +12,7 @@ The stack, the packages and the allowed imports are decided in [ADR 0001](docs/a
 | :-- | :-- |
 | `packages/format/` | YAML, errors, findings, layout helpers, registry of kinds; no framework |
 | `packages/drawing/` | what every drawn diagram needs: the frame of an SVG, themes, text sizes, text alternatives, escaping, routing of lines and their labels; imports `format` only; no framework |
-| `packages/uml/` | class, sequence, state, activity, component and use case diagrams: model, format, validation, layout, drawing; no framework |
+| `packages/uml/` | class, sequence, state, activity, component and use case diagrams: model, format, validation, layout, drawing; deployment diagrams: model and format so far; no framework |
 | `packages/er/` | entity-relationship diagrams: model, format, layout, drawing; no framework |
 | `packages/editor/` | the editor: canvas, tabs, inspector, source panel (Angular) |
 | `packages/editor-protocol/` | messages between the VS Code extension and its webview |
@@ -31,7 +31,7 @@ Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
 
 | Command | Does |
 | :-- | :-- |
-| `scripts/verify.sh` | the gate, the same as in CI: install, format, lint, typecheck, build, test, browser tests, Rust, performance budgets |
+| `scripts/verify.sh` | the gate, the same as in CI: install, format, lint, typecheck, build, test, browser tests, Rust, performance budgets; fails when a test leaves something in the temp directory it gives them |
 | `pnpm install` | installs the workspace |
 | `pnpm start` | serves the web app at `http://localhost:4200`; `/dev/cards?count=500` draws cards to measure the canvas |
 | `pnpm --filter @gravionlabs/cartouche-desktop start`, `build` | runs the [desktop app](docs/desktop.md), builds it without an installer; needs Rust and the system libraries, so `pnpm build` leaves it out |
