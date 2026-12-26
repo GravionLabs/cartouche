@@ -33,7 +33,9 @@ Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
 
 | Command | Does |
 | :-- | :-- |
-| `scripts/verify.sh` | the gate, the same as in CI: install, format, ADR numbers, lint, typecheck, build, test, browser tests, Rust, performance budgets; fails when a test leaves something in the temp directory it gives them |
+| `scripts/verify.sh` | the gate with everything: install, format, ADR numbers, lint, tests of the selection, typecheck, build, test, browser tests, Rust, performance budgets; fails when a test leaves something in the temp directory it gives them. CI runs it on a push to `release/**`, for a pull request into `main`, by hand and before a release |
+| `scripts/verify.sh --changed [<base>]` | what the difference to the base (default `origin/release/next`) reaches: typecheck, build, tests, browser tests and budgets of the changed packages and of those that depend on them; format, lint, ADR numbers and SVG files always for the whole repository. CI runs it for a pull request into `release/next`, with the selection and rules of the base commit |
+| `scripts/verify.sh --changed --local [<base>]` | the gate of a session before its pull request (`.agents/config.json`): as `--changed`, but tests and budgets of the changed packages only, and browser tests only when they changed; CI runs the rest |
 | `pnpm install` | installs the workspace |
 | `pnpm start` | serves the web app at `http://localhost:4200`; `/dev/cards?count=500` draws cards to measure the canvas |
 | `pnpm --filter @gravionlabs/cartouche-desktop start`, `build` | runs the [desktop app](docs/desktop.md), builds it without an installer; needs Rust and the system libraries, so `pnpm build` leaves it out |
@@ -51,6 +53,7 @@ Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
 A new package or app:
 
 - has the scripts `typecheck`, `test` and, when it is built, `build`; the gate and CI then include it without a change;
+- with browser tests (`e2e`), names their folder in `browser_tests` of `scripts/changed-paths.json`;
 - lists every package it imports in its own `package.json`, those of the workspace as `workspace:*`;
 - keeps to the import directions of ADR 0001. They are the `overrides` of `.oxlintrc.json`; `lint-probe/` proves that they hold. A new directory gets an override and a probe file there.
 
@@ -60,7 +63,8 @@ A dependency younger than 7 days is not installed (`minimumReleaseAge`; an excep
 
 ## Rules
 
-- Run `scripts/verify.sh` before a commit. Every change of code comes with tests.
+- Run `scripts/verify.sh --changed --local` before a commit. Every change of code comes with tests.
+- A file that a package reads from outside its folder gets a rule with a reason in `scripts/changed-paths.json`. A path that no rule and no package covers runs everything.
 - Work goes into `release/next`, never straight into `main`. Cut a branch `<type>/<nr>-<slug>` from `release/next` and open the pull request into `release/next`. `main` only receives the release pull request, as a merge commit.
 - Decisions are recorded in `docs/adr/`.
 - The icon is `assets/icon/icon.svg`; at 16 px use `assets/icon/icon-16.svg`.

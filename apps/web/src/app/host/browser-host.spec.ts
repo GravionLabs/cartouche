@@ -142,7 +142,11 @@ function harness(fileSystem: boolean): HostHarness {
   return {
     host,
     savesWithoutDialog: !fileSystem,
-    writeFile: (name, content) => void fake.disk.set(name, content),
+    // Another program has the focus while it writes; the user then comes back.
+    writeFile: (name, content) => {
+      fake.disk.set(name, content);
+      window.dispatchEvent(new Event('focus'));
+    },
     readFile: async (name) => (await fake.downloaded.get(name)?.text()) ?? fake.disk.get(name),
     pickNext: fake.pick,
     cancelNextDialog: () => {
@@ -160,7 +164,7 @@ function harness(fileSystem: boolean): HostHarness {
 
 describeHostContract(
   'BrowserHost with the File System Access API',
-  ['files', 'save-in-place', 'open-requests', 'drafts', 'clipboard-image'],
+  ['files', 'save-in-place', 'watch', 'open-requests', 'drafts', 'clipboard-image'],
   () => harness(true),
 );
 describeHostContract(
@@ -185,6 +189,155 @@ describe('BrowserHost', () => {
     fake.pick('a');
     return (await host.open({ filters }))![0]!;
   };
+
+  describe('watch', () => {
+    /** The window gets the focus, and every look that starts then ends. */
+    const focus = async () => {
+      window.dispatchEvent(new Event('focus'));
+      await new Promise((done) => setTimeout(done));
+    };
+    const watched = async () => {
+      const host = setUp();
+      const { ref } = await open(host);
+      const changed = vi.fn<() => void>();
+      const stop = host.watch(ref, changed);
+      return { host, ref, changed, stop };
+    };
+    /** A file that was opened through a handle whose `getFile` the test replaces later. */
+    const openedThrough = async () => {
+      const host = setUp();
+      const handle = fake.handle('a');
+      fake.stub(window, 'showOpenFilePicker', async () => [handle]);
+      const { ref } = await open(host);
+      const changed = vi.fn<() => void>();
+      const stop = host.watch(ref, changed);
+      return { host, handle, ref, changed, stop };
+    };
+
+    it('looks at the file only when the window gets the focus, and reports a change once', async () => {
+      const { changed, stop } = await watched();
+
+      await focus();
+      fake.disk.set('a', 'theirs');
+      expect(changed).not.toHaveBeenCalled();
+      await focus();
+      await focus();
+
+      expect(changed).toHaveBeenCalledOnce();
+      stop();
+    });
+
+    it('reports a removed file once, and its return', async () => {
+      const { host, ref, changed, stop } = await watched();
+
+      fake.disk.delete('a');
+      await focus();
+      await focus();
+      expect(changed).toHaveBeenCalledOnce();
+      await expect(host.read(ref)).rejects.toMatchObject({ code: 'not-found' });
+
+      fake.disk.set('a', 'one');
+      await focus();
+      expect(changed).toHaveBeenCalledTimes(2);
+      stop();
+    });
+
+    it('does not report its own save, also not to the watch of the old ref', async () => {
+      const { host, ref, changed, stop } = await watched();
+
+      await host.save(ref, 'two');
+      await focus();
+      // The fake dialog picks the suggested name, here that of the open file.
+      await host.saveAs('a', 'three');
+      await focus();
+      expect(changed).not.toHaveBeenCalled();
+
+      fake.disk.set('a', 'two');
+      await focus();
+      expect(changed).toHaveBeenCalledOnce();
+      stop();
+    });
+
+    it('does not report a save that is under way while it looks', async () => {
+      const { host, handle, ref, changed, stop } = await openedThrough();
+      const create = handle.createWritable;
+      handle.createWritable = async () => {
+        const writable = await create();
+        const close = writable.close;
+        // Written, but the save is not finished when the window gets the focus.
+        writable.close = async () => {
+          await close();
+          await focus();
+        };
+        return writable;
+      };
+
+      await host.save(ref, 'two');
+
+      expect(changed).not.toHaveBeenCalled();
+      stop();
+    });
+
+    it('does not report a save that ended while it was looking', async () => {
+      const { host, handle, ref, changed, stop } = await openedThrough();
+      const get = handle.getFile;
+      let answer!: () => void;
+      handle.getFile = async () => {
+        handle.getFile = get;
+        const before = await get();
+        await new Promise<void>((done) => (answer = done));
+        return before;
+      };
+
+      window.dispatchEvent(new Event('focus'));
+      await host.save(ref, 'two');
+      answer();
+      await focus();
+
+      expect(changed).not.toHaveBeenCalled();
+      stop();
+    });
+
+    it('says nothing while the permission is gone, and looks again later', async () => {
+      const { handle, changed, stop } = await openedThrough();
+      const get = handle.getFile;
+      handle.getFile = async () => Promise.reject(failure('NotAllowedError'));
+      fake.disk.set('a', 'theirs');
+
+      await focus();
+      expect(changed).not.toHaveBeenCalled();
+
+      handle.getFile = get;
+      await focus();
+      expect(changed).toHaveBeenCalledOnce();
+      stop();
+    });
+
+    it('reports nothing after it is stopped, also not for a look under way', async () => {
+      const { changed, stop } = await watched();
+      fake.disk.set('a', 'theirs');
+
+      window.dispatchEvent(new Event('focus'));
+      stop();
+      await focus();
+
+      expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('does not watch a file without a handle, and says nothing about it', async () => {
+      const host = setUp();
+      const listen = vi.spyOn(window, 'addEventListener');
+      const changed = vi.fn<() => void>();
+
+      const stop = host.watch({ name: 'a' }, changed);
+      await focus();
+
+      expect(listen).not.toHaveBeenCalled();
+      expect(changed).not.toHaveBeenCalled();
+      expect(stop).not.toThrow();
+      listen.mockRestore();
+    });
+  });
 
   it('writes a picture as image/png, asked for before the picture is there', async () => {
     const host = setUp();
