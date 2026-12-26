@@ -44,14 +44,15 @@ function fakeCommands() {
   const stamp = (content: string) => `${content.length}-${content}`;
   const read = (name: string): DesktopFile => {
     const content = disk.get(name) ?? fail('not-found');
-    return { id: grant(name), name, content, stamp: stamp(content), readOnly: false };
+    const location = `~/diagrams/${name}`;
+    return { id: grant(name), name, content, stamp: stamp(content), readOnly: false, location };
   };
   const write = (name: string, content: string) => {
     const failure = writeFailure;
     writeFailure = undefined;
     if (failure) throw failure;
     disk.set(name, content);
-    return { id: grant(name), name, stamp: stamp(content) };
+    return { id: grant(name), name, stamp: stamp(content), location: `~/diagrams/${name}` };
   };
 
   const setUnsaved = vi.fn<DesktopCommands['setUnsaved']>(async () => {});
@@ -64,6 +65,7 @@ function fakeCommands() {
   };
   let clicked: ((id: string) => void) | undefined;
   const setMenu = vi.fn<DesktopCommands['setMenu']>(async () => {});
+  const setTitle = vi.fn<DesktopCommands['setTitle']>(async () => {});
   const commands: DesktopCommands = {
     recentFiles: async () => recent.map((name) => ({ id: name, name })),
     openRecent: async (id) => {
@@ -111,12 +113,14 @@ function fakeCommands() {
     copyText: async () => {},
     copyImage: async () => {},
     setUnsaved,
+    setTitle,
     appVersion: async () => '1.2.3',
   };
 
   return {
     commands,
     setUnsaved,
+    setTitle,
     setMenu,
     click: (id: string) => clicked?.(id),
     disk,
@@ -182,6 +186,16 @@ describe('TauriHost', () => {
     fake.pick('a');
     return (await host.open({ filters }))![0]!;
   }
+
+  it('says where each file is that it reads or saves', async () => {
+    const { fake, host } = create();
+    const { ref } = await open(fake, host);
+    expect(ref.location).toBe('~/diagrams/a');
+
+    await expect(host.save(ref, 'two')).resolves.toMatchObject({ location: '~/diagrams/a' });
+    await expect(host.saveAs('b', 'x')).resolves.toMatchObject({ location: '~/diagrams/b' });
+    await expect(host.read(ref)).resolves.toMatchObject({ ref: { location: '~/diagrams/a' } });
+  });
 
   it('copies the bytes of a picture that came later', async () => {
     const { fake, host } = create();
@@ -311,6 +325,7 @@ describe('tauriCommands', () => {
     await commands.recentFiles();
     await commands.openRecent('a');
     await commands.setMenu([]);
+    await commands.setTitle('a — Cartouche');
     await commands.appVersion();
 
     expect(calls).toEqual([
@@ -327,6 +342,7 @@ describe('tauriCommands', () => {
       ['recent_files', {}],
       ['open_recent', { id: 'a' }],
       ['set_menu', { items: [] }],
+      ['set_title', { title: 'a — Cartouche' }],
       ['app_version', {}],
     ]);
   });
@@ -364,5 +380,28 @@ describe('the desktop app', () => {
     document.store.apply((model) => ({ ...(model as object) }));
     await settle();
     expect(setUnsaved).toHaveBeenLastCalledWith(true);
+  });
+
+  it('names the document shown in the title of the window', async () => {
+    const { commands, setTitle } = fakeCommands();
+    TestBed.configureTestingModule({
+      providers: [...appConfig.providers, provideTauriHost(commands)],
+    });
+    const settle = () => TestBed.inject(ApplicationRef).whenStable();
+    const registry = TestBed.inject(DocumentRegistry);
+    await settle();
+    expect(setTitle).toHaveBeenLastCalledWith('Cartouche');
+
+    const document = await registry.create(classDiagramEditor);
+    await settle();
+    expect(setTitle).toHaveBeenLastCalledWith('Untitled — Cartouche');
+
+    document.store.apply((model) => ({ ...(model as object) }));
+    await settle();
+    expect(setTitle).toHaveBeenLastCalledWith('• Untitled — Cartouche');
+
+    registry.close(document.id);
+    await settle();
+    expect(setTitle).toHaveBeenLastCalledWith('Cartouche');
   });
 });

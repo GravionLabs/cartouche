@@ -110,17 +110,20 @@
         fGroup
         fDragHandle
         [class]="group.className ?? ''"
-        tabindex="0"
+        [class.cx-inert]="group.inert"
+        [attr.role]="group.inert ? 'group' : null"
+        [attr.tabindex]="group.inert ? null : 0"
         (pointerdown)="pointerOnGroup = true; onElementPointerDown(group.id, $event)"
         (pointerup)="pointerOnGroup = false"
         (pointercancel)="pointerOnGroup = false"
         (focus)="onGroupFocus(group.id)"
         [fGroupId]="group.id"
-        [attr.data-cx-id]="group.id"
+        [attr.data-cx-id]="group.inert ? null : group.id"
+        [fGroupSelectionDisabled]="!!group.inert"
         [fGroupParentId]="detached().has(group.id) ? null : group.parentId"
         [fGroupPosition]="positions().get(group.id)!"
         [fGroupSize]="group.size"
-        [fGroupDraggingDisabled]="group.draggable === false"
+        [fGroupDraggingDisabled]="group.inert || group.draggable === false"
         [attr.aria-label]="labelOf(group)"
         [attr.data-severity]="severityOf(group.id)"
       >
