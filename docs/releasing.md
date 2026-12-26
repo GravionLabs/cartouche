@@ -14,6 +14,18 @@
 
 The version comes from the Conventional Commits since the last tag (`GitVersion.yml`), the notes from the same commits (`cliff.toml`). The first release is 0.1.0.
 
+### See the notes
+
+After `pnpm install`, in a full clone with its tags, at the root of the repository:
+
+```sh
+apps/vscode/node_modules/.bin/git-cliff v0.1.0..v0.2.0 --strip header
+```
+
+This shows the notes of a range. For the first release the range starts at the first commit: `"$(git rev-list --max-parents=0 HEAD)..v0.1.0"`. The notes of the next release, before it exists, are `--unreleased --tag v<version> --strip header` in place of the range.
+
+Each commit is one entry. Its type chooses the group, and the groups are in this order: Features, Bug Fixes, Performance, Documentation, Refactoring, Reverts, Security. A `build`, `chore`, `ci`, `style` or `test` commit is left out, unless its text mentions security. The changelog of the VS Code extension has the same groups.
+
 ## How it runs
 
 1. The version is determined, the gate runs, and extension, command, installers and image are built and tested.

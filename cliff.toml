@@ -28,20 +28,17 @@ trim = true
 [git]
 conventional_commits = true
 filter_unconventional = true
-split_commits = true
-# A squash merge lists the commits of the pull request as "* type: message" lines in its body.
-# Strip the bullet so each one is read as its own conventional commit.
-commit_preprocessors = [
-  { pattern = '(?m)^\* ', replace = "" },
-]
+# One commit is one entry. Do not set split_commits: a squash merge carries the description of the pull
+# request, and every wrapped line of it that starts like a type ("document", "performance") would be an entry.
+# The comment before a group name fixes its place in the notes; the template strips it.
 commit_parsers = [
-  { message = "^feat", group = "Features" },
-  { message = "^fix", group = "Bug Fixes" },
-  { message = "^doc", group = "Documentation" },
-  { message = "^perf", group = "Performance" },
-  { message = "^refactor", group = "Refactoring" },
-  { message = "^revert", group = "Reverts" },
-  { body = ".*security", group = "Security" },
+  { message = "^feat", group = "<!-- 0 -->Features" },
+  { message = "^fix", group = "<!-- 1 -->Bug Fixes" },
+  { message = "^doc", group = "<!-- 3 -->Documentation" },
+  { message = "^perf", group = "<!-- 2 -->Performance" },
+  { message = "^refactor", group = "<!-- 4 -->Refactoring" },
+  { message = "^revert", group = "<!-- 5 -->Reverts" },
+  { body = ".*security", group = "<!-- 6 -->Security" },
   { message = "^chore|^ci|^style|^test|^build", skip = true },
 ]
 protect_breaking_commits = false
