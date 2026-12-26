@@ -1,8 +1,26 @@
+export { copyMindMapBranches, pasteMindMapBranches } from './clipboard';
 export { branchColors } from './color';
+export {
+  addChild,
+  addSibling,
+  changeNode,
+  moveNode,
+  removeNode,
+  type NewNode,
+  type NodeChanges,
+  type Side,
+} from './edits';
 export { mindMapKind } from './kind';
 export { layoutMindMap, type MindMapLayout } from './layout';
-export { MIND_MAP_KIND, MIND_MAP_VERSION, type MindMap, type MindMapNode } from './model';
+export {
+  MAX_BRANCH_LEVELS,
+  MIND_MAP_KIND,
+  MIND_MAP_VERSION,
+  type MindMap,
+  type MindMapNode,
+} from './model';
 export { parseMindMap } from './parse';
 export { serializeMindMap, serializeMindMapJson } from './serialize';
 export { NODE_CARD, nodeLines, nodeSize } from './size';
 export { renderMindMapSvg } from './svg';
+export { validateMindMap, type MindMapFinding, type MindMapFindingCode } from './validate';

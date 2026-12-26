@@ -3,14 +3,29 @@
   #canvas
   label="Activity diagram"
   [nodes]="nodes()"
+  [groups]="lanes()"
   [connections]="connections()"
   [markers]="markers"
   connectable
   (connectRequested)="onConnect($event)"
   (relinked)="onRelinked($event)"
   (moved)="onMoved($event)"
+  (draggedOver)="onDraggedOver($event)"
   (deleteRequested)="onDelete($event)"
 >
+  <ng-template cxGroup [cxGroupOf]="lanes()" let-lane>
+    <div class="activity-lane" [class.drop-target]="target() === lane.id">
+      <strong
+        [class]="'lane-name edge-' + lane.edge"
+        [style.left.px]="lane.heading.x"
+        [style.top.px]="lane.heading.y"
+        [style.width.px]="lane.heading.width"
+        [style.height.px]="lane.heading.height"
+        [style.line-height.px]="card.line"
+        >{{ lane.name }}</strong
+      >
+    </div>
+  </ng-template>
   <ng-template cxNode [cxNodeOf]="nodes()" let-node>
     @switch (node.source.type) {
       @case ('action') {

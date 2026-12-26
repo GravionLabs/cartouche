@@ -8,7 +8,13 @@ The activity diagram editor draws a flow of work: its actions, the decisions on 
 - A [state diagram](state-diagrams.md) fits better when one object waits for events: an order that stays **Paid** until the parcel is handed over.
 - A [sequence diagram](sequence-diagrams.md) fits better when the point is who sends which message to whom.
 
-The editor has **no swimlanes** yet. A file can name [lanes and the lane of each node](../specs/activity-diagram-format.md#lane), which are read, checked and kept. The exported SVG and PNG draw them; the canvas of the editor does not, though it places the nodes of a lane together as the picture does. There are no object nodes, signals or activities inside others.
+A file can name [lanes (swimlanes) and the lane of each node](../specs/activity-diagram-format.md#lane). The canvas and the exported SVG and PNG draw them.
+
+- Drag a node into another lane and it belongs to that lane; the lane that takes it is marked while you drag. Dropped beside the lanes, also in the strip for nodes without one, or beyond their ends, it has no lane. Several selected nodes go together. One undo takes back place and lane; Escape while dragging changes nothing.
+- A node moved with the keyboard gets the lane its middle is moved to, and a screen reader is told.
+- An action added beside a node (N) is in the same lane.
+
+The editor cannot add, rename, reorder or remove lanes yet; edit the file for that. There are no object nodes, signals or activities inside others.
 
 ## Start a diagram
 
