@@ -22,9 +22,10 @@ fn in_home(path: &Path, home: Option<PathBuf>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::MAIN_SEPARATOR_STR;
 
     fn path(parts: &[&str]) -> PathBuf {
-        std::iter::once(MAIN_SEPARATOR.to_string().as_str())
+        std::iter::once(MAIN_SEPARATOR_STR)
             .chain(parts.iter().copied())
             .collect()
     }
@@ -36,7 +37,7 @@ mod tests {
 
         assert_eq!(
             in_home(&file, home),
-            ["~", "shop", "a.uml.yaml"].join(&MAIN_SEPARATOR.to_string())
+            ["~", "shop", "a.uml.yaml"].join(MAIN_SEPARATOR_STR)
         );
     }
 
