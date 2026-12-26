@@ -58,6 +58,7 @@ A **lane** (swimlane) says who does what: a role, a team or a system. Each node 
 
 - With nothing selected the inspector lists the lanes: type a new name to rename one, **Move up** and **Move down** change their order, **Remove** takes one away and keeps its nodes, and **Add lane** adds one as the last.
 - With nodes selected the field **Lane** of the inspector puts them into a lane, or with **None** into none.
+- With several nodes selected the inspector also colors them all at once; where their colors differ, it says **Mixed**, and one undo takes the change back.
 - Drag a node into another lane and it belongs to that lane; the lane that takes it is marked while you drag. Dropped beside the lanes, also in the strip for nodes without one, or beyond their ends, it has no lane. Several selected nodes go together. One undo takes back place and lane; Escape while dragging changes nothing.
 - A node moved with the keyboard gets the lane its middle is moved to, and a screen reader is told.
 - An action added beside a node (`N`) is in the same lane.

@@ -12,7 +12,7 @@ Choose **New…**, then **Empty** component diagram or one of the samples: the s
 - A **package** groups components and other packages, such as the layers of an application. Add it with **Add package**.
 - An **interface** is what one component offers and another uses. It is drawn as a circle with its name below. Add it with **Add interface**.
 
-**Rename** an element with a double click, with `F2`, or in the inspector. Drag an element onto a package or a component to put it inside, and out of it again, or choose its **Parent** in the inspector. A component may hold parts of its own; a package lies only in a package, and nothing lies in an interface. A package or component with elements inside is as large as they need; moving it moves them too. Deleting it with `Delete` deletes what is inside, with all their relations; `Ctrl+Z` brings them back.
+**Rename** an element with a double click, with `F2`, or in the inspector. Drag an element onto a package or a component to put it inside, and out of it again, or choose its **Parent** in the inspector. A component may hold parts of its own; a package lies only in a package, and nothing lies in an interface. A package or component with elements inside is as large as they need; moving it moves them too. Deleting it with `Delete` deletes what is inside, with all their relations; `Ctrl+Z` brings them back. With several elements selected, the inspector colors them all at once; where their colors differ, it says **Mixed**, and one undo takes the change back.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/component-packages-dark.png">

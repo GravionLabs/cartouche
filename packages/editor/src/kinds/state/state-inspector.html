@@ -139,6 +139,7 @@
         (closed)="close()"
         (deleted)="remove()"
       >
+        <cx-several-color-section [color]="severalColor()" (chosen)="setColors($event)" />
         <cx-nesting-section
           [choice]="nesting()"
           none="No state"

@@ -66,6 +66,7 @@ The inspector on the right shows what is selected. In a window of 800 px and mor
 - **Class:** name, stereotype, abstract, package, color, values, attributes, methods and notes. A new member is typed as one line, such as `+total: Money` or `-add(line: OrderLine): void`, then `Enter`. The words `static` and `abstract` after the visibility, in any order, make a member static (underlined) or a method abstract (italic), as in `+static create(): Order` or `#abstract validate()`; remove the word to remove the mark. An attribute cannot be abstract. In `+static: int` and `+abstract()` the word is the name. A class with the stereotype `enumeration` or `enum` also has its **Values**: type one and press `Enter`, change it in its field, and move or remove it with the buttons beside it.
 - **Relation:** kind, both ends, label and the multiplicity at each end. An association also has **Navigable**: not specified, to one of the two classes, or both ways. Another kind removes it.
 - **Package:** name, layer and description.
+- **Several classes:** the package and the color of all of them at once. Where they differ, the field says **Mixed**; each change is one step of undo.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/class-inspector-dark.png">

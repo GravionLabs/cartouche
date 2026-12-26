@@ -40,7 +40,7 @@ Each part can be left out. Select a transition and type the whole line, or each 
 
 A state can hold other states, over several levels: the media player is **On**, and while it is, it is **Stopped** or has a **Track loaded**, which is **Playing** or **Paused**. A transition from the outer state, such as `power` from **On**, counts for all states in it. Give each state with others inside its own start, which says where it is entered.
 
-Drag a state into another one to put it inside, and out of it to take it out; or choose its **Parent** in the inspector. With several states selected, **Inside** moves them together.
+Drag a state into another one to put it inside, and out of it to take it out; or choose its **Parent** in the inspector. With several states selected, **Inside** moves them together. The inspector also colors them all at once; where their colors differ, it says **Mixed**, and one undo takes the change back.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-nested-dark.png">

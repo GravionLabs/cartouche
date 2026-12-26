@@ -12,7 +12,7 @@ import { NODE_COLORS, type NodeColor } from '@gravionlabs/cartouche-format';
         class="swatch none"
         aria-label="Default"
         title="Default"
-        [attr.aria-checked]="!value()"
+        [attr.aria-checked]="!mixed() && !value()"
         (click)="chosen.emit(undefined)"
       ></button>
       @for (color of colors; track color) {
@@ -108,6 +108,8 @@ import { NODE_COLORS, type NodeColor } from '@gravionlabs/cartouche-format';
 })
 export class ColorSwatches {
   readonly value = input<NodeColor>();
+  /** Whether several elements differ in it: then no color is marked. */
+  readonly mixed = input(false);
   readonly chosen = output<NodeColor | undefined>();
 
   protected readonly colors = NODE_COLORS;
