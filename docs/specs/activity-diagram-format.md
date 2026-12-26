@@ -104,6 +104,9 @@ The fields are written in the order of these tables. An unknown field is an erro
 A lane says who does what. The lanes run in the direction of the flow: they are columns for `top-bottom` (also the direction of a diagram without one) and `bottom-top`, and rows for `left-right` and `right-left`. A lane has no position and no size, and no lane lies in another. An empty list is the same as an absent one.
 
 ```yaml
+kind: activity-diagram
+version: 1
+name: Ship order
 lanes:
   - id: sales
     name: Sales
@@ -116,6 +119,10 @@ nodes:
   - id: pack
     name: Pack goods
     lane: warehouse
+flows:
+  - id: checked
+    from: check
+    to: pack
 ```
 
 The pictures, the editor, and the Mermaid and Markdown exports do not show lanes yet.
