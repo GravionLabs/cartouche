@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, linkedSignal } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
+import { Title } from '@angular/platform-browser';
 import { RouterOutlet } from '@angular/router';
 import {
   DocumentMessages,
@@ -16,6 +17,7 @@ import { DEMO_NOTICE } from './demo/demo-notice-token';
 import { BrowserHost } from './host/browser-host';
 import { QUESTION_DIALOG } from './host/question-dialog-loader';
 import { ThemeMenu } from './theme-menu';
+import { windowTitle } from './window-title';
 
 @Component({
   selector: 'app-root',
@@ -50,4 +52,9 @@ export class App {
   protected readonly questionDialog = inject(QUESTION_DIALOG);
 
   protected readonly active = inject(DocumentRegistry).active;
+
+  constructor() {
+    const title = inject(Title);
+    effect(() => title.setTitle(windowTitle(this.active())));
+  }
 }
