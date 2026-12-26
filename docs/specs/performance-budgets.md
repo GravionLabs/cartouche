@@ -147,7 +147,7 @@ Set with the layout and drawing ([#362](https://github.com/GravionLabs/cartouche
 
 ### Deployment diagrams
 
-Set with the layout and drawing ([#476](https://github.com/GravionLabs/cartouche/issues/476)) on a developer machine (load average 8 to 14, the highest of four runs).
+Set with the layout and drawing ([#476](https://github.com/GravionLabs/cartouche/issues/476)) on a developer machine (load average 8 to 14, the highest of three runs).
 
 | Function | 200: seen / budget |
 | :-- | --: |
