@@ -69,7 +69,7 @@ Errors are those of [ADR 0003](0003-diagram-kind-and-host.md): `HostUnsupportedE
 
 - **The folder comes from a dialog of the system**, or is the one the host kept from such a dialog. No command takes a path, and a drop or the command line opens no folder.
 - **Entries are numbers.** A listed file gets a number of the same kind as a file the user chose, so that one file has one number and one tab. A folder gets a number that no command for files takes. An unknown number is refused.
-- **Only diagrams get a number.** The patterns come from the web part, so the Rust part accepts only the form `*.<name>.yaml` or `*.<name>.json`, without a further wildcard, and refuses the call otherwise. A web part that asks for `*` or `*.yaml` gets nothing. No kind is named in Rust.
+- **Only diagrams get a number.** The web part passes the patterns, but it does not decide which are allowed. The build of the desktop app hands the Rust part a list of them, the `filePatterns` of the kinds the app registers, as data; a test fails when the list and the registry differ. The Rust part refuses a call with a pattern that is not in the list. So a web part that asks for `*`, `*.yaml` or `*.development.json` gets nothing. No kind is named in the code of the Rust part.
 - **A new or new-to name** (`createFile`, `renameFile`) is a plain file name, checked as `export_path` checks it. It also does not start with a dot and ends as one of the patterns does; a JSON file is not created, and a new name keeps the ending of the old one. An existing file is never replaced, also one that appears between check and write: a file is created with `create_new`, and renamed with a call of the system that refuses an existing target, or not at all. Changing only the case of letters is allowed.
 - **No symbolic link leads out of the folder**, because none is followed: symbolic links, and junctions on Windows, are not listed. A number given by a listing stays bound to the folder: at every read, write, stamp, rename and delete the path must still resolve to itself inside the folder, else the call fails with `denied`. So a file or folder that was replaced by a link after the listing is refused too. A file the user also chose by itself, in a dialog or by a drop, is reached as before.
 - **Skipped** are hidden files and folders (a leading dot, or hidden by the system) and folders named `node_modules` or `target`. The chosen folder itself may have any name.
@@ -102,7 +102,8 @@ Without `showDirectoryPicker` the host has no `folders`, and the explorer view i
 
 ## Consequences
 
-- Choosing a folder lets the web part read and write every diagram listed in it, also one the user never opens. It reaches no other file.
+- Choosing a folder lets the web part read and write every diagram listed in it, also one the user never opens. It reaches no other file of the folder through these abilities: which names count as diagrams is fixed when the app is built, not by the web part.
+- A new kind of diagram, or a new ending of one, also changes the list the build hands to the Rust part.
 - `deleteFile` moves a listed file without a question of the system, as `save_file` writes one without it. A faulty web part could put listed diagrams into the trash, from where they can be restored.
 - The check of a path and its use are two steps. A program on the same computer that may write into the folder can swap a link in between and so make the app touch a file outside. This is accepted: the program already runs on the computer of the user.
 - A file opened from the explorer is a recent file like any other, and opening it from that list follows links as today.
