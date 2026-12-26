@@ -2,13 +2,6 @@
 // and the words of the text alternative. No mark is told by its color alone: each has a sign, and a
 // removed element is also dashed.
 
-import {
-  escapeXml,
-  num,
-  type SvgTheme,
-  textElement,
-  textSize,
-} from '@gravionlabs/cartouche-drawing';
 import type {
   DiagramDiff,
   ElementChange,
@@ -16,6 +9,9 @@ import type {
   Rect,
   SvgOptions,
 } from '@gravionlabs/cartouche-format';
+import { escapeXml, num, textElement } from './svg/markup';
+import type { SvgTheme } from './svg/theme';
+import { textSize } from './text';
 
 export type Mark = ElementChange['change'];
 

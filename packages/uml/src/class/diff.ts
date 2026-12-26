@@ -3,7 +3,14 @@
 // overloaded methods first by their parameters.
 
 import type { DiagramDiff, DiffOptions, ElementChange } from '@gravionlabs/cartouche-format';
-import { changed, content, type Fields, fieldChanges, pair, type Pairs } from '../diff';
+import {
+  changed,
+  content,
+  type Fields,
+  fieldChanges,
+  pair,
+  type Pairs,
+} from '@gravionlabs/cartouche-drawing';
 import { formatAttribute, formatMethod } from './member';
 import type { Attribute, Class, ClassDiagram, Method, Package, Relation } from './model';
 
