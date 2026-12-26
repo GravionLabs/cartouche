@@ -112,7 +112,10 @@ export function moveIntoLanes(
       if (!extent) border = lowest;
       else if (extent.start >= lowest) {
         const between =
-          used === undefined ? extent.start - LANE_PADDING : Math.round((used + extent.start) / 2);
+          used === undefined
+            ? extent.start - LANE_PADDING
+            : // `+ 0` turns `-0` into `0`.
+              Math.round((used + extent.start) / 2) + 0;
         border = Math.min(extent.start, Math.max(lowest, between));
       } else {
         border = Math.max(narrowest, used === undefined ? narrowest : used + LANE_PADDING);
