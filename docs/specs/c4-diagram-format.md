@@ -1,0 +1,146 @@
+# Format of C4 diagrams, version 1
+
+No program opens these diagrams yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader and writer are in `packages/c4/`; there are no findings, layout or drawing yet.
+
+A C4 diagram is one YAML file named `*.c4.yaml`; for exchange it can also be [JSON](#json). It shows a software system at one of the first two levels of the [C4 model](https://c4model.com): its context (who uses it and which other systems it talks to) or its containers (the applications and data stores it consists of) ([ADR 0017](../adr/0017-c4-diagrams.md)). No field says which level it is. The component level is left to [UML component diagrams](component-diagram-format.md). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [c4-diagram.schema.json](c4-diagram.schema.json) describes the same fields for editors.
+
+```yaml
+kind: c4-diagram
+version: 1
+name: Shop
+elements:
+  - id: customer
+    type: person
+    name: Customer
+    position:
+      x: 0
+      y: 0
+  - id: shop
+    type: boundary
+    name: Shop
+  - id: web
+    type: container
+    name: Web app
+    technology: Angular
+    description: Where customers order.
+    position:
+      x: 0
+      y: 200
+    parent: shop
+  - id: database
+    type: container
+    name: Database
+    technology: PostgreSQL
+    shape: database
+    position:
+      x: 360
+      y: 200
+    parent: shop
+  - id: payments
+    name: Payment provider
+    external: true
+    position:
+      x: 360
+      y: 0
+relations:
+  - id: orders
+    from: customer
+    to: web
+    text: Orders goods
+    technology: HTTPS
+  - id: stores
+    from: web
+    to: database
+    text: Reads and writes orders
+  - id: pays
+    from: web
+    to: payments
+    text: Charges
+```
+
+## Schema for editors
+
+An editor that runs the [YAML language server](https://github.com/redhat-developer/yaml-language-server) completes and checks a file that binds itself to [the schema of its format](c4-diagram.schema.json) with this comment as its first line:
+
+```text
+# yaml-language-server: $schema=https://gravionlabs.github.io/cartouche/schemas/c4-diagram.schema.json
+```
+
+Cartouche does not keep comments: a file it saves or writes has lost the line.
+
+## Fields
+
+The fields are written in the order of these tables. An unknown field is an error; only a top-level `$schema` is accepted, ignored and not written.
+
+### Diagram
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `kind` | yes | `c4-diagram` |
+| `version` | yes | `1` |
+| `name` | yes | text |
+| `description` | no | text |
+| `direction` | no | `top-bottom`, `bottom-top`, `left-right`, `right-left` |
+| `spacing` | no | `compact`, `normal`, `spacious` |
+| `elements` | no | list of elements |
+| `relations` | no | list of relations |
+
+### Element
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | no | `person`, `system`, `container` or `boundary`; `system` is the default and is not written |
+| `name` | yes | text |
+| `external` | no | `true` for what lies outside of what is described; `false` is the default and is not written |
+| `technology` | no | text; only of a container |
+| `shape` | no | `application`, `database` or `queue`; `application` is the default and is not written; only of a container |
+| `description` | no | text |
+| `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
+| `position` | no | `x` and `y`, the top-left corner; not for a boundary that other elements lie in |
+| `parent` | no | the `id` of the element this one lies in |
+
+### Elements in elements
+
+The list of elements is flat: an element that lies in another, usually a container in a boundary, names it in `parent`. A boundary that other elements lie in has no `position` of its own, because its place and size follow from the elements in it. A boundary without anything inside may have one. A `position` is always one of the whole diagram, not relative to the parent, so moving an element into or out of a boundary leaves its position as it is.
+
+### Relation
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `from` | yes | the `id` of an element |
+| `to` | yes | the `id` of an element |
+| `text` | no | text: what happens |
+| `technology` | no | text: how, such as `HTTPS` |
+
+There is one kind of relation; it leads from `from` to `to`.
+
+## Reading
+
+- A document is read completely or not at all. An error names the path of the value, e.g. `elements[2].position`.
+- The `id` of an element or relation is unique in the whole document.
+- A `technology` or `shape` on another type than `container` is an error, also an empty one or `application`.
+- A `position` of a boundary that other elements lie in is an error. The JSON Schema cannot say this.
+- Whether `parent`, `from` and `to` name something that exists, and something of a fitting type, is not checked: such a diagram opens.
+- An optional text that is empty is otherwise the same as an absent one.
+- A newer `version` is refused with a request to update Cartouche.
+- Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
+
+## Writing
+
+The same diagram always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out, and so are the type `system`, the shape `application`, `external: false`, the position of a boundary that other elements lie in and a technology or shape of another type than a container. Positions are whole numbers. Comments, anchors and `$schema` are not kept.
+
+## JSON
+
+A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 0005](../adr/0005-embeddable-viewer-and-json.md)). The file that is kept stays `*.c4.yaml`; a tool that writes a JSON copy names it `*.c4.json`.
+
+```json
+{
+  "kind": "c4-diagram",
+  "version": 1,
+  "name": "Shop"
+}
+```
+
+A JSON document has the keys, values and version of the YAML one. It is read with the same checks and written in the fixed form of [the JSON of class diagrams](class-diagram-format.md#json).
