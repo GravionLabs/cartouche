@@ -13,7 +13,9 @@ export type ActivityFindingCode =
   | 'duplicate-guard'
   | 'guard-after-fork'
   | 'needless-node'
-  | 'duplicate-flow';
+  | 'duplicate-flow'
+  | 'unknown-lane'
+  | 'node-outside-lanes';
 
 export interface ActivityFinding extends Finding<ActivityFindingCode> {
   /** The value in the document the finding is about. */
@@ -118,6 +120,7 @@ export function validateActivityDiagram(diagram: ActivityDiagram): readonly Acti
 
   const hasInitial = diagram.nodes.some((n) => n.type === 'initial');
   const reached = reachedNodes(diagram.nodes, leaving);
+  const lanes = new Set(diagram.lanes?.map(({ id }) => id));
 
   diagram.nodes.forEach((n, i) => {
     const label = n.name ?? n.id;
@@ -125,6 +128,17 @@ export function validateActivityDiagram(diagram: ActivityDiagram): readonly Acti
     const warn = (code: ActivityFindingCode, message: string) =>
       report('warning', code, message, ['nodes', i], n.id);
 
+    if (n.lane !== undefined && !lanes.has(n.lane)) {
+      report(
+        'error',
+        'unknown-lane',
+        `The node "${label}" refers to the unknown lane "${n.lane}"`,
+        ['nodes', i, 'lane'],
+        n.id,
+      );
+    } else if (n.lane === undefined && lanes.size > 0) {
+      warn('node-outside-lanes', `The node "${label}" lies in no lane`);
+    }
     if (hasInitial && !reached.has(n.id)) {
       warn('unreachable-node', `No path from an initial node reaches the node "${label}"`);
     }

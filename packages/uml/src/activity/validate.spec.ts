@@ -70,6 +70,25 @@ describe('validateActivityDiagram', () => {
     expect(activityDiagramKind.validate(wrong)).toEqual(validateActivityDiagram(wrong));
   });
 
+  it('finds nodes in unknown lanes and outside all lanes', () => {
+    const lanes = [{ id: 'l', name: 'L' }];
+    const nodes = [{ ...start, lane: 'l' }, { ...node('a'), lane: 'gone' }, end];
+    const flows = [go('s', 'a'), go('a', 'e')];
+    expect(
+      validateActivityDiagram({ ...diagram(nodes, flows), lanes }).map(
+        ({ severity, code, elementId, path }) =>
+          `${severity} ${code} ${elementId} ${formatPath(path)}`,
+      ),
+    ).toEqual(['error unknown-lane a nodes[1].lane', 'warning node-outside-lanes e nodes[2]']);
+  });
+
+  it('says nothing of lanes without them, but of a lane that a node names', () => {
+    expect(found([start, end], [go('s', 'e')])).toEqual([]);
+    expect(found([start, { ...end, lane: 'l' }], [go('s', 'e')])).toEqual([
+      'error unknown-lane e nodes[1].lane',
+    ]);
+  });
+
   it('finds flows from and to unknown nodes', () => {
     expect(found([start, end], [go('s', 'x'), go('y', 'e')])).toEqual([
       'error unknown-node s-x flows[0].to',

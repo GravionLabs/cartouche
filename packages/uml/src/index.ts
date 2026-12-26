@@ -229,6 +229,7 @@ export {
   mayHaveName as mayHaveActivityName,
   type ActivityDiagram,
   type ActivityFlow,
+  type ActivityLane,
   type ActivityNode,
   type ActivityNodeType,
 } from './activity/model';

@@ -168,7 +168,8 @@ export class TauriHost implements Host {
   }
 
   async copy({ text, image }: ClipboardContent): Promise<void> {
-    if (image) await this.call(this.commands.copyImage(Array.from(image)));
+    // A picture that cannot be made fails with its own error, not as one of the clipboard.
+    if (image) await this.call(this.commands.copyImage(Array.from(await image)));
     else if (text !== undefined) await this.call(this.commands.copyText(text));
   }
 
