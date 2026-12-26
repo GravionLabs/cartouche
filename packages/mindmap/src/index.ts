@@ -12,6 +12,8 @@ export {
 } from './edits';
 export { mindMapKind } from './kind';
 export { layoutMindMap, type MindMapLayout } from './layout';
+export { renderMindMapMarkdown } from './markdown';
+export { renderMindMapMermaid } from './mermaid';
 export {
   MAX_BRANCH_LEVELS,
   MIND_MAP_KIND,
