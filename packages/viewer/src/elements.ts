@@ -1,7 +1,11 @@
 // What can be picked in a drawing, from `layout` and `pathOf` of its kind.
 
 import type { DiagramKind, DocumentPath, Point, Rect } from '@gravionlabs/cartouche-format';
-import { componentDiagramKind, useCaseDiagramKind } from '@gravionlabs/cartouche-uml';
+import {
+  componentDiagramKind,
+  deploymentDiagramKind,
+  useCaseDiagramKind,
+} from '@gravionlabs/cartouche-uml';
 
 export interface PickableElement {
   readonly id: string;
@@ -79,8 +83,8 @@ function labelOf(
 }
 
 /**
- * What a list of mixed things holds: the elements of a component or use case diagram are told apart
- * by their type, and their relations by their kind, without which two of the same ends would sound
+ * What a list of mixed things holds: the elements of a component, use case or deployment diagram are
+ * told apart by their type, and their relations by their kind, without which two of the same ends would sound
  * alike. The relations of other diagrams have some of the same kinds, so the diagram decides.
  */
 function typeOf(
@@ -90,6 +94,8 @@ function typeOf(
 ): string | undefined {
   // `use-case` is read as two words.
   if (list === 'elements') return text(type).replaceAll('-', ' ') || undefined;
-  const mixed = [componentDiagramKind.id, useCaseDiagramKind.id].includes(diagramKind);
+  const mixed = [componentDiagramKind.id, useCaseDiagramKind.id, deploymentDiagramKind.id].includes(
+    diagramKind,
+  );
   return list === 'relations' && mixed ? `${text(kind)} relation` : undefined;
 }

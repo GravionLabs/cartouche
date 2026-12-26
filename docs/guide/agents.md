@@ -1,6 +1,6 @@
 # Coding agents
 
-An AI coding agent can write class, sequence, state, activity, component, use case, entity-relationship and C4 diagrams for you: it writes the YAML file, checks it with the `cartouche` command, fixes what is reported and exports the picture. Cartouche gives it a **skill**, [`skills/cartouche`](../../skills/cartouche/SKILL.md), that explains these formats and the command.
+An AI coding agent can write class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams for you: it writes the YAML file, checks it with the `cartouche` command, fixes what is reported and exports the picture. Cartouche gives it a **skill**, [`skills/cartouche`](../../skills/cartouche/SKILL.md), that explains these formats and the command.
 
 ## Install
 

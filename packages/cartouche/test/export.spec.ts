@@ -24,6 +24,7 @@ const samples = [
   fileURLToPath(new URL('../../../testdata/activity-diagram/review.uml.yaml', import.meta.url)),
   fileURLToPath(new URL('../../../testdata/component-diagram/shared.uml.yaml', import.meta.url)),
   fileURLToPath(new URL('../../../testdata/use-case-diagram/library.uml.yaml', import.meta.url)),
+  fileURLToPath(new URL('../../../testdata/deployment-diagram/placed.uml.yaml', import.meta.url)),
   fileURLToPath(new URL('../../../testdata/c4-diagram/container.c4.yaml', import.meta.url)),
 ].map((file) => {
   const { kind, model } = openDocument(readFileSync(file, 'utf8'), kindRegistry);

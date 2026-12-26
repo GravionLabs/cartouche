@@ -7,6 +7,7 @@ import {
   c4DiagramKind,
   classDiagramKind,
   componentDiagramKind,
+  deploymentDiagramKind,
   erDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,
@@ -32,6 +33,7 @@ const KINDS = [
   activityDiagramKind,
   componentDiagramKind,
   useCaseDiagramKind,
+  deploymentDiagramKind,
   erDiagramKind,
   c4DiagramKind,
 ];
@@ -68,6 +70,7 @@ export const SAMPLE_GROUPS = [
   { kind: activityDiagramKind.id, heading: 'Activity diagrams' },
   { kind: componentDiagramKind.id, heading: 'Component diagrams' },
   { kind: useCaseDiagramKind.id, heading: 'Use case diagrams' },
+  { kind: deploymentDiagramKind.id, heading: 'Deployment diagrams' },
   { kind: erDiagramKind.id, heading: 'Entity-relationship diagrams' },
   { kind: c4DiagramKind.id, heading: 'C4 diagrams' },
 ] as const;

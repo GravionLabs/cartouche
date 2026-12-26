@@ -31,7 +31,7 @@ The tools for the desktop app are not in the container: the gate says that it sk
 | Path | What |
 | :-- | :-- |
 | `packages/format/` | what every kind of diagram shares; no framework |
-| `packages/uml/` | class, sequence, state, activity, component and use case diagrams; deployment diagrams, which no program opens yet; no framework |
+| `packages/uml/` | class, sequence, state, activity, component and use case diagrams; deployment diagrams, which no editor opens yet; no framework |
 | `packages/er/` | entity-relationship diagrams; no framework |
 | `packages/c4/` | C4 context and container diagrams, model and format so far; no framework |
 | `packages/mindmap/` | mind maps: model, format, validation, edits, layout and drawing so far; no framework |

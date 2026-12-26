@@ -11,6 +11,7 @@ import {
   c4,
   components,
   classes,
+  deployment,
   entities,
   sequence,
   states,
@@ -570,4 +571,31 @@ describe('a C4 diagram', () => {
     expect((await selected).selection).toMatchObject({ id: 'orders', path: ['relations', 0] });
     expect(hit(element, 'orders').getAttribute('aria-pressed')).toBe('true');
   });
+});
+
+describe('a deployment diagram', () => {
+  it.each(['light', 'dark'])(
+    'is drawn %s, and its nodes, artifacts and relations picked',
+    async (theme) => {
+      const element = await loaded({ source: deployment, theme });
+
+      expect(find(element, '.viewport').getAttribute('aria-label')).toBe('deployment diagram: Shop');
+      expect(find(element, 'svg.drawing').querySelector('[data-fill="card"]')).not.toBeNull();
+      const labels = [...element.shadowRoot!.querySelectorAll('.hit')].map((hit) =>
+        hit.getAttribute('aria-label'),
+      );
+      expect(labels).toEqual(
+        expect.arrayContaining([
+          'node Cluster',
+          'artifact orders.jar',
+          'node Database server',
+          'communication-path relation TCP from Cluster to Database server',
+          'depends-on relation from orders.jar to orders.yaml',
+        ]),
+      );
+      // A relation is picked along its line, not by a rectangle.
+      expect(hit(element, 'stores').querySelector('path')).not.toBeNull();
+      expect(hit(element, 'orders').querySelector('rect')).not.toBeNull();
+    },
+  );
 });
