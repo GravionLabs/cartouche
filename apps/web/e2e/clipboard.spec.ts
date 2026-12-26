@@ -1,4 +1,4 @@
-// Copy and paste with the real keys and the real clipboard of the browser.
+// Copy and paste with the real keys and the real clipboard of the browser, and the picture there.
 
 import { expect, openFile, test } from './fixtures';
 
@@ -44,4 +44,35 @@ test('copy classes from one tab and paste them into another', async ({ page }) =
   await expect(names).toHaveText(['Here', 'Order', 'Line', 'Clock']);
   await page.keyboard.press('ControlOrMeta+v');
   await expect(names).toHaveText(['Here', 'Order', 'Line', 'Clock', 'Order', 'Line', 'Clock']);
+});
+
+test('copy the picture of the diagram and of the selection', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openFile(page, 'orders.uml.yaml', ORDERS);
+  const canvas = page.locator('cx-class-canvas');
+  await expect(canvas.locator('.name')).toHaveCount(3);
+  /** The size of the PNG on the clipboard. */
+  const picture = () =>
+    page.evaluate(async () => {
+      const [item] = await navigator.clipboard.read();
+      const bitmap = await createImageBitmap(await item!.getType('image/png'));
+      return { width: bitmap.width, height: bitmap.height };
+    });
+
+  await page.getByRole('button', { name: 'Export' }).click();
+  await page.getByRole('button', { name: 'Copy orders.png' }).click();
+  await expect(page.getByRole('button', { name: 'Copy orders.png' })).toHaveText('Copied');
+  const whole = await picture();
+  expect(whole.width).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+
+  await canvas.locator('.name', { hasText: 'Clock' }).click();
+  await page.getByRole('button', { name: 'Export' }).click();
+  await page.getByRole('checkbox', { name: /Selection only/ }).check();
+  await page.getByRole('button', { name: 'Copy orders-selection.png' }).click();
+  await expect(page.getByRole('button', { name: 'Copy orders-selection.png' })).toHaveText(
+    'Copied',
+  );
+  const selected = await picture();
+  expect(selected.width * selected.height).toBeLessThan(whole.width * whole.height);
 });

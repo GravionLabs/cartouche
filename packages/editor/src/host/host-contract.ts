@@ -296,6 +296,13 @@ export function describeHostContract(
       it('copies an image', async () => {
         await expect(host.copy({ image: new Uint8Array([1]) })).resolves.toBeUndefined();
       });
+
+      it('takes an image that is still on its way, and fails with what fails it', async () => {
+        const later = Promise.resolve(new Uint8Array([1]));
+        await expect(host.copy({ image: later })).resolves.toBeUndefined();
+        const never = Promise.reject<Uint8Array>(new Error('No picture.'));
+        await expect(host.copy({ image: never })).rejects.toThrow('No picture.');
+      });
     });
 
     describe.skipIf(!has('native-menu'))('native menu', () => {
