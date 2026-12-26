@@ -3,6 +3,7 @@ import { layoutActivityDiagram, type ActivityDiagramLayout } from './layout';
 import { renderActivityDiagramMarkdown } from './markdown';
 import { renderActivityDiagramMermaid } from './mermaid';
 import { ACTIVITY_DIAGRAM_KIND, ACTIVITY_DIAGRAM_VERSION, type ActivityDiagram } from './model';
+import { activityDiagramPart } from './part';
 import { parseActivityDiagram } from './parse';
 import { serializeActivityDiagram, serializeActivityDiagramJson } from './serialize';
 import { renderActivityDiagramSvg } from './svg';
@@ -41,6 +42,7 @@ export const activityDiagramKind: DiagramKind<ActivityDiagram, ActivityDiagramLa
   },
 
   svg: renderActivityDiagramSvg,
+  part: activityDiagramPart,
   exporters: [
     {
       id: 'mermaid',

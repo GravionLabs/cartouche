@@ -41,7 +41,7 @@ The web part cannot name a path. A file gets a number when the user chooses it i
 
 A file larger than 5 MB, the limit of every diagram, is refused with a message from its size, without being read. One that grows past it while it is open is still reported as changed.
 
-The web part does see where such a file is: with each one it reads or saves it gets the path, with the home folder as `~`, for display only. The tooltip of the tab shows it, and tabs with the same name show their folder. No command accepts a path, so it opens nothing. A list of recent files and a draft carry names only.
+The web part does see where such a file is: with each one it reads or saves it gets the path, with the home folder as `~`, for display only. The tooltip of the tab shows it, and tabs with the same name show their folder. No command accepts a path, so it opens nothing. A list of recent files carries names only. A draft carries the name of its file, the token that binds it to the file again (see below) and the text the file had; no path.
 
 The last ten files opened or saved under a new name are kept in the file `recent-files` in the configuration folder of the app, so that the menu and the empty page offer them after a restart too. The web part names one by an id from that list; only a file on it can be opened this way. One that is gone is taken off the list.
 
@@ -55,7 +55,7 @@ The path of the last folder is kept in the file `last-folder` in the configurati
 
 The app opens the files of the last session again, in the order of their tabs and with the same one in front. Each change of the tabs, their order or the one in front is stored in the file `open-files` beside `recent-files`, in one step; lines of a damaged file that cannot be understood are ignored. The web part names a file of it by a token that says nothing about its path: it gets one only for a file the user chose or one listed in a folder the user chose, and opens only what has one.
 
-The drafts come back first. A file whose unsaved changes a draft holds is not opened beside it; the draft is (without its file, see below). A file that is gone or cannot be read is left out with a message, and is no longer stored. A file the app is started with comes to the front, and no file gets two tabs.
+The drafts come back first, each bound to its file again, so that saving writes there. For that a draft holds the token of its file and the text the file had when the draft was last based on it. If the file holds another text by now, the app says that it has changed, and saving asks before it overwrites. A draft whose file is gone or cannot be read, whose token is not known, or that was written by an earlier version opens without its file: saving asks for the place. A file whose unsaved changes a draft holds has one tab, that of the draft. A file that is gone or cannot be read is left out with a message, and is no longer stored. A file the app is started with comes to the front, and no file gets two tabs.
 
 Drafts of unsaved documents are kept in the storage of the web view, as in a browser.
 

@@ -21,6 +21,10 @@ export interface DocumentInit<T = unknown> {
   readonly file?: FileRef;
   /** Set when the document was restored from this draft, which it then takes over. */
   readonly draftId?: string;
+  /** The text of the file the model is based on. */
+  readonly base?: string;
+  /** Set when the file no longer holds `base`: writing it in place loses what others wrote. */
+  readonly diverged?: boolean;
 }
 
 export const DOCUMENT_INIT = new InjectionToken<DocumentInit>('DocumentInit');
@@ -40,6 +44,8 @@ interface State {
   readonly error: string | null;
   readonly notice: string | null;
   readonly file: FileRef | null;
+  readonly base: string | null;
+  readonly diverged: boolean;
 }
 
 /** What an edit changes. */
@@ -73,6 +79,8 @@ export class DocumentStore<T = unknown> {
     error: null,
     notice: null,
     file: this.init.file ?? null,
+    base: this.init.base ?? null,
+    diverged: this.init.diverged ?? false,
   });
 
   /** The text of the last model that could be written, for {@link recoveryText}. */
@@ -96,6 +104,13 @@ export class DocumentStore<T = unknown> {
   /** Where the document was read from or last saved to; `null` when it has no file yet. */
   readonly file = computed(() => this.state.file());
   readonly name = computed(() => this.state.name());
+  /** The text of the file as it was last read or written here; `null` when that is not known. */
+  readonly base = computed(() => this.state.base());
+  /**
+   * The file has changed since {@link base}, which its ref does not show: it was read anew for a
+   * restored draft. Saving in place has to ask first.
+   */
+  readonly diverged = computed(() => this.state.diverged());
   readonly model = computed(() => this.state.model() as T);
   readonly error = computed(() => this.state.error());
   /** Something to tell about the document that is no error. */
@@ -233,10 +248,23 @@ export class DocumentStore<T = unknown> {
 
   /**
    * Only after the write has finished. `model` is what was written, which may be older than the
-   * model by now.
+   * model by now. `base` is the text the file then holds.
    */
-  markSaved(model: T, name: string = this.name(), file: FileRef | null = this.file()): void {
-    patchState(this.state, { saved: model, missing: false, name, file, error: null });
+  markSaved(
+    model: T,
+    name: string = this.name(),
+    file: FileRef | null = this.file(),
+    base: string | null = null,
+  ): void {
+    patchState(this.state, {
+      saved: model,
+      missing: false,
+      name,
+      file,
+      base,
+      diverged: false,
+      error: null,
+    });
   }
 
   /**
