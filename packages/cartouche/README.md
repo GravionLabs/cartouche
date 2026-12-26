@@ -36,6 +36,18 @@ codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
 - `json` is the JSON copy of the diagram, the same as `convert --to json`.
 
 ```sh
+cartouche export <files or globs> --to svg|png|mermaid|md|json --out-dir <folder> [--name <pattern>]
+                 [--theme light|dark] [--force]
+```
+
+Writes each diagram directly into the folder, which is made when it is missing; the folders of the inputs are not kept.
+A file is named after its diagram and ends as the target does (`.svg`, `.png`, `.mmd`, `.md`, `.uml.json`, `.er.json`,
+`.c4.json`). `--name` sets the name before the ending, from `{name}` and `{theme}` (`light` or `dark` as `--theme` says);
+`{name}-{theme}` keeps both themes in one folder. A Markdown page names its picture by the same rule. Two diagrams that
+would get one file name, or an existing file without `--force`, are wrong use (`2`) and nothing is written. A diagram
+that cannot be read or drawn is reported like by `lint`, the others are written, and the exit code is `1`.
+
+```sh
 cartouche convert <file> --to yaml|json [--out <path>] [--force]
 ```
 

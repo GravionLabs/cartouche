@@ -1,18 +1,21 @@
 #!/usr/bin/env node
 // The command `cartouche`. Its output and exit codes are a promise to the scripts of users.
 
-import { existsSync, globSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { existsSync, globSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
 import { text as readStream } from 'node:stream/consumers';
 import { parseArgs } from 'node:util';
 import { DiagramFormatError, PNG_MAX_SIDE, PNG_SCALE } from '@gravionlabs/cartouche-format';
 import { diffDocuments, DiffError, type DiffInput, diffLines, drawDocumentDiff } from './diff';
 import { baseNameOf, FORMS, TARGETS } from './targets';
+import type { Exported } from './export';
 import { lintDocument, type LocatedFinding } from './lint';
 import { RenderError } from './render-error';
 
 const USAGE = `Usage: cartouche lint [--format text|json] <files or globs>
        cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]
+       cartouche export <files or globs> --to svg|png|mermaid|md|json --out-dir <folder> [--name <pattern>]
+                        [--theme light|dark] [--force]
        cartouche convert <file> --to yaml|json [--out <path>] [--force]
        cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
        cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force] [--exit-zero]
@@ -28,6 +31,12 @@ convert also reads a Mermaid class or sequence diagram (*.mmd, *.mermaid, or the
 of a *.md file); what it leaves out is named on standard error.
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
 export writes one diagram to --out, without it to standard output. --theme is for svg and png.
+With --out-dir it writes each diagram of the files and globs directly into that folder, which it
+makes when it is missing; the folders of the inputs are not kept. A file is named after its diagram
+and ends as the target does. --name sets the name before the ending: {name} is the name of the
+diagram, {theme} is light or dark as --theme says; without it the pattern is {name}. Two diagrams
+that would get the same file name, or a file that exists without --force, write nothing. A diagram
+that cannot be read or drawn is reported, the others are written, and the exit code is 1.
 convert writes one diagram in the other form; comments of a YAML file are not kept.
 A PNG has twice the size of the SVG, but at most ${PNG_MAX_SIDE} px per side; a reduced one is
 reported on standard error. An existing file is replaced only with --force, a YAML file never by
@@ -42,7 +51,7 @@ Exit codes: 0 no difference, 1 a difference (0 with --exit-zero), 2 error.`;
 /** The options each command takes. */
 const OPTIONS = {
   lint: ['format'],
-  export: ['to', 'out', 'theme', 'force'],
+  export: ['to', 'out', 'out-dir', 'name', 'theme', 'force'],
   convert: ['to', 'out', 'force'],
   diff: ['format', 'positions', 'exit-zero', 'to', 'out', 'theme', 'force'],
 } as const;
@@ -80,6 +89,8 @@ async function run(args: string[]): Promise<number> {
 
   if (command === 'lint') return lint(rest, values);
   if (command === 'diff') return diff(rest, values);
+  if (values['out-dir'] !== undefined) return exportInto(values['out-dir'], rest, values);
+  if (values.name !== undefined) throw new UsageError('"--name" needs --out-dir.');
   return writeDocument(command, rest, values);
 }
 
@@ -210,15 +221,17 @@ function emit(
 ): void {
   if (out === undefined) process.stdout.write(content);
   else write(out, content, force);
-  // Not on standard output, which may carry the picture.
-  if (reducedTo !== undefined) {
-    console.error(
-      `cartouche: The PNG is reduced to ${reducedTo.toFixed(2)} times the size of the SVG instead of ${PNG_SCALE}, to stay within ${PNG_MAX_SIDE} px per side.`,
-    );
-  }
+  if (reducedTo !== undefined) reportReduced(reducedTo, 'The PNG');
 }
 
-/** `export` and `convert`: one file in, one output. */
+/** Not on standard output, which may carry the picture. */
+function reportReduced(reducedTo: number, what: string): void {
+  console.error(
+    `cartouche: ${what} is reduced to ${reducedTo.toFixed(2)} times the size of the SVG instead of ${PNG_SCALE}, to stay within ${PNG_MAX_SIDE} px per side.`,
+  );
+}
+
+/** `export` and `convert` without `--out-dir`: one file in, one output. */
 async function writeDocument(
   command: 'export' | 'convert',
   files: readonly string[],
@@ -227,12 +240,11 @@ async function writeDocument(
   const { to, theme, out, force = false } = values;
   const [file, ...more] = files;
   if (file === undefined) throw new UsageError('No file.');
-  if (more.length > 0) throw new UsageError(`"${command}" takes one file.`);
-  if (to === undefined) throw new UsageError('No --to.');
-  const targets = command === 'convert' ? FORMS : TARGETS;
-  if (!isOneOf(targets, to)) {
-    throw new UsageError(`Unknown target "${to}"; it is one of ${targets.join(', ')}.`);
+  if (more.length > 0) {
+    const hint = command === 'export' ? ' --out-dir writes several diagrams into a folder.' : '';
+    throw new UsageError(`"${command}" takes one file.${hint}`);
   }
+  checkTarget(to, command === 'convert' ? FORMS : TARGETS);
   const checkedTheme = themeOf(theme);
   // Not even with --force: the file that is kept does not change its form (ADR 0005).
   if (out !== undefined && to === 'json' && /\.ya?ml$/i.test(out)) {
@@ -274,20 +286,117 @@ async function writeDocument(
     const { exportDocument } = await import('./export');
     ({ content, reducedTo } = await exportDocument(text, { to, theme: checkedTheme, baseName }));
   } catch (error) {
-    if (error instanceof RenderError) {
-      console.error(`cartouche: ${error.message}`);
-      return 1;
-    }
-    if (!(error instanceof DiagramFormatError)) throw error;
-    // The same line as `lint` prints for it.
-    for (const finding of lintDocument(text)) {
-      console.error(line({ file: nameOf(file), ...finding }));
-    }
+    reportFailure(error, file, text);
     return 1;
   }
 
   emit(content, out, force, reducedTo);
   return 0;
+}
+
+/** `export --out-dir`: every diagram of the files and globs, each into a file of the folder. */
+async function exportInto(
+  folder: string,
+  patterns: readonly string[],
+  values: Values,
+): Promise<number> {
+  const { to, out, name: pattern = '{name}', force = false } = values;
+  if (out !== undefined) throw new UsageError('"--out" does not go with --out-dir.');
+  if (folder === '') throw new UsageError('--out-dir names no folder.');
+  if (patterns.length === 0) throw new UsageError('No file.');
+  checkTarget(to, TARGETS);
+  const theme = themeOf(values.theme);
+  checkPattern(pattern);
+  if (patterns.includes(STDIN)) {
+    throw new UsageError('Standard input has no name for a file of --out-dir.');
+  }
+  // One diagram once, however its path is written.
+  const files = [...new Map(filesOf(patterns).map((file) => [resolve(file), file])).values()];
+
+  // All is read and drawn before the first file is written: a wrong use writes nothing.
+  const inputs: { file: string; text: string }[] = [];
+  for (const file of files) inputs.push({ file, text: await readInput(file) });
+  const { exportDocument } = await import('./export');
+  const outputs = new Map<string, Exported & { file: string; path: string }>();
+  let failed = false;
+  for (const { file, text } of inputs) {
+    const placeholders = { name: baseNameOf(basename(file)), theme: theme ?? 'light' };
+    const baseName = pattern.replace(
+      PLACEHOLDER,
+      (_, key: keyof typeof placeholders) => placeholders[key],
+    );
+    let exported: Exported;
+    try {
+      exported = await exportDocument(text, { to, theme, baseName });
+    } catch (error) {
+      reportFailure(error, file, text, true);
+      failed = true;
+      continue;
+    }
+    const target = `${baseName}${exported.ending}`;
+    // Where the file system does not tell upper from lower case, these are one file.
+    const key = process.platform === 'linux' ? target : target.toLowerCase();
+    const other = outputs.get(key);
+    if (other) {
+      throw new UsageError(`"${other.file}" and "${file}" would both be written to "${target}".`);
+    }
+    outputs.set(key, { ...exported, file, path: join(folder, target) });
+  }
+
+  const taken = [...outputs.values()].find(({ path }) => !force && existsSync(path));
+  if (taken) throw exists(taken.path);
+  if (outputs.size > 0) {
+    try {
+      mkdirSync(folder, { recursive: true });
+    } catch (error) {
+      throw new UsageError(`Cannot write "${folder}": ${(error as Error).message}`);
+    }
+  }
+  for (const { content, reducedTo, path } of outputs.values()) {
+    write(path, content, force);
+    if (reducedTo !== undefined) reportReduced(reducedTo, `"${path}"`);
+  }
+  return failed ? 1 : 0;
+}
+
+const PLACEHOLDER = /\{(name|theme)\}/g;
+
+function checkPattern(pattern: string): void {
+  if (pattern === '') throw new UsageError('--name is empty.');
+  if (/[/\\]/.test(pattern)) {
+    throw new UsageError(`"--name ${pattern}" has a path separator; --out-dir names the folder.`);
+  }
+  if (/[{}]/.test(pattern.replace(PLACEHOLDER, ''))) {
+    throw new UsageError(
+      `"--name ${pattern}" has an unknown placeholder; there are {name} and {theme}.`,
+    );
+  }
+}
+
+function checkTarget<T extends string>(
+  to: string | undefined,
+  targets: readonly T[],
+): asserts to is T {
+  if (to === undefined) throw new UsageError('No --to.');
+  if (!isOneOf(targets, to)) {
+    throw new UsageError(`Unknown target "${to}"; it is one of ${targets.join(', ')}.`);
+  }
+}
+
+/**
+ * Reports a diagram that cannot be read or drawn; other errors are thrown on. Among several files,
+ * a failed drawing names its own.
+ */
+function reportFailure(error: unknown, file: string, text: string, several = false): void {
+  if (error instanceof RenderError) {
+    console.error(`cartouche: ${several ? `${file}: ` : ''}${error.message}`);
+    return;
+  }
+  if (!(error instanceof DiagramFormatError)) throw error;
+  // The same line as `lint` prints for it.
+  for (const finding of lintDocument(text)) {
+    console.error(line({ file: nameOf(file), ...finding }));
+  }
 }
 
 const isOneOf = <T extends string>(allowed: readonly T[], value: string): value is T =>
@@ -317,6 +426,8 @@ function parse(args: string[]) {
         format: { type: 'string' },
         to: { type: 'string' },
         out: { type: 'string' },
+        'out-dir': { type: 'string' },
+        name: { type: 'string' },
         theme: { type: 'string' },
         force: { type: 'boolean' },
         positions: { type: 'boolean' },
