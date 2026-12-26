@@ -1154,16 +1154,28 @@ const VIEWS: readonly View[] = [
 
 const style = document.createElement('style');
 
+const clear = () => {
+  TestBed.resetTestingModule();
+  document.body.replaceChildren();
+};
+
 beforeAll(() => {
   style.textContent = themeCss;
   document.head.append(style);
 });
+// The first diagram and the first run of axe take seconds on a busy machine, later ones a fraction
+// of that. Done here, that time does not count against the limit of the first test.
+beforeAll(async () => {
+  const editor = await openEditor();
+  await editor.open();
+  await axeFindings();
+  clear();
+}, 60_000);
 afterAll(() => style.remove());
 beforeEach(() => localStorage.clear());
 afterEach(() => {
   vi.unstubAllGlobals();
-  TestBed.resetTestingModule();
-  document.body.replaceChildren();
+  clear();
 });
 
 describe.each(THEMES)('accessibility, %s theme', (theme) => {
