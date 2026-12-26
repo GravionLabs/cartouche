@@ -57,8 +57,45 @@ test('the dialog of New fits the window and is used with the keyboard', async ({
   await expect(kinds.filter({ hasText: 'Sequence diagram' })).toBeFocused();
 });
 
+test('the heading of the chosen kind is level with the title', async ({ page, appUrl }) => {
+  await page.goto(appUrl);
+  await page.locator('.empty [data-file=new]').click();
+  const dialog = page.locator('cx-new-dialog dialog');
+  const title = dialog.getByRole('heading', { name: 'New diagram' });
+
+  for (const kind of await dialog.getByRole('tab').all()) {
+    await kind.click();
+    const heading = dialog.getByRole('tabpanel').getByRole('heading', { level: 3 });
+    await expect(heading).toHaveText((await kind.innerText()).trim());
+    const left = (await title.boundingBox())!;
+    const right = (await heading.boundingBox())!;
+    expect(right.y).toBeCloseTo(left.y, 0);
+    expect(right.height).toBeCloseTo(left.height, 0);
+  }
+  // The list stays below the title and starts in line with it.
+  const above = (await title.boundingBox())!;
+  const first = (await dialog.getByRole('tab').first().boundingBox())!;
+  expect(first.y).toBeGreaterThanOrEqual(above.y + above.height);
+  expect(first.x).toBeCloseTo(above.x, 0);
+});
+
+test('the dialog of New uses the height of the window', async ({ page, appUrl }) => {
+  await page.goto(appUrl);
+  await page.locator('.empty [data-file=new]').click();
+  const dialog = page.locator('cx-new-dialog dialog');
+  const panel = dialog.getByRole('tabpanel');
+
+  expect((await dialog.boundingBox())!.height).toBeCloseTo(800 - 32, 0);
+  await dialog.getByRole('tab', { name: 'State diagram' }).click();
+  // "Empty" and three samples, in two rows.
+  const tiles = panel.getByRole('button');
+  await expect(tiles).toHaveCount(4);
+  for (const tile of await tiles.all()) await expect(tile).toBeInViewport({ ratio: 1 });
+  expect(await panel.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0);
+});
+
 test('only the right side of the dialog of New scrolls', async ({ page, appUrl }) => {
-  await page.setViewportSize({ width: 1280, height: 420 });
+  await page.setViewportSize({ width: 1280, height: 480 });
   await page.goto(appUrl);
   await page.locator('.empty [data-file=new]').click();
   const dialog = page.locator('cx-new-dialog dialog');
@@ -68,6 +105,10 @@ test('only the right side of the dialog of New scrolls', async ({ page, appUrl }
   const scrolls = (element: Element) => element.scrollHeight > element.clientHeight;
   expect(await panel.evaluate(scrolls)).toBe(true);
   expect(await dialog.evaluate(scrolls)).toBe(false);
+  expect(await dialog.getByRole('tablist').evaluate(scrolls)).toBe(false);
+  const box = (await dialog.boundingBox())!;
+  expect(box.y).toBeCloseTo(16, 0);
+  expect(box.height).toBeCloseTo(480 - 32, 0);
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeInViewport({ ratio: 1 });
 });
 
