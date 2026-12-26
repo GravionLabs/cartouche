@@ -26,7 +26,13 @@ async function read(source: string) {
       getAccDescription(): string;
       getDirection(): string;
       getData(): {
-        nodes: { id: string; label?: string; shape?: string }[];
+        nodes: {
+          id: string;
+          label?: string;
+          shape?: string;
+          isGroup?: boolean;
+          parentId?: string;
+        }[];
         edges: { start: string; end: string; label?: string }[];
       };
     };
@@ -39,7 +45,14 @@ async function read(source: string) {
     title: shown(db.getAccTitle()),
     description: shown(db.getAccDescription()),
     direction: db.getDirection(),
-    nodes: nodes.map((n) => ({ id: n.id, label: shown(n.label ?? ''), shape: n.shape })),
+    nodes: nodes
+      .filter((n) => !n.isGroup)
+      .map((n) => ({ id: n.id, label: shown(n.label ?? ''), shape: n.shape, lane: n.parentId })),
+    // Mermaid lists the subgraphs last first.
+    lanes: nodes
+      .filter((n) => n.isGroup)
+      .map((n) => ({ id: n.id, label: shown(n.label ?? '') }))
+      .sort((a, b) => a.id.localeCompare(b.id)),
     edges: edges.map((e) => ({ from: e.start, to: e.end, label: shown(e.label ?? '') })),
   };
 }
@@ -123,6 +136,75 @@ describe('renderActivityDiagramMermaid', () => {
     expect(written.split('\n')[0]).toBe(`flowchart ${code}`);
     expect((await read(written)).direction).toBe(code);
   });
+
+  it('writes a subgraph per lane, its nodes in it, and the flows after them', async () => {
+    const written = renderActivityDiagramMermaid({
+      ...diagram(
+        [
+          { id: 'a', type: 'action', name: 'A', lane: 'warehouse' },
+          { id: 'b', type: 'action', name: 'B' },
+          { id: 'c', type: 'action', name: 'C', lane: 'sales' },
+          { id: 'd', type: 'action', name: 'D', lane: 'gone', description: 'x' },
+          { id: 'e', type: 'fork', lane: 'warehouse' },
+        ],
+        [{ id: 't', from: 'a', to: 'c' }],
+      ),
+      lanes: [
+        { id: 'sales', name: 'Sales' },
+        { id: 'empty', name: 'Nobody' },
+        { id: 'warehouse', name: 'Warehouse' },
+      ],
+    });
+    expect(written.slice(written.indexOf('  subgraph'))).toBe(`  subgraph l0["Sales"]
+    n2("C")
+  end
+  subgraph l1["Nobody"]
+  end
+  subgraph l2["Warehouse"]
+    n0("A")
+    n4@{ shape: fork }
+  end
+  n1("B")
+  n3("D")
+  n0 --> n2
+  %% not shown: description of D: x
+`);
+    const { nodes, lanes, edges } = await read(written);
+    expect(lanes).toEqual([
+      { id: 'l0', label: 'Sales' },
+      { id: 'l1', label: 'Nobody' },
+      { id: 'l2', label: 'Warehouse' },
+    ]);
+    expect(Object.fromEntries(nodes.map((n) => [n.id, n.lane]))).toEqual({
+      n0: 'l2',
+      n1: undefined,
+      n2: 'l0',
+      n3: undefined,
+      n4: 'l2',
+    });
+    expect(edges).toHaveLength(1);
+  });
+
+  it('escapes the name of a lane, and Mermaid shows it', async () => {
+    const written = renderActivityDiagramMermaid({
+      ...diagram([]),
+      lanes: [{ id: 'x', name: SPECIAL }],
+    });
+    expect((await read(written)).lanes).toEqual([{ id: 'l0', label: SPECIAL }]);
+  });
+
+  it.each(['direction TB', 'end', '- item', '1. item', '`**md**`', 'x"]\nn9["y', ' '])(
+    'is not broken by a lane named %j',
+    async (name) => {
+      const written = renderActivityDiagramMermaid({
+        ...diagram([{ id: 'a', type: 'action', name: 'A', lane: 'x' }]),
+        lanes: [{ id: 'x', name }],
+      });
+      const { nodes, lanes } = await read(written);
+      expect(nodes.map((n) => [n.id, n.lane])).toEqual([['n0', 'l0']]);
+      expect(lanes.map((lane) => lane.id)).toEqual(['l0']);
+    },
+  );
 
   it('names what a flowchart cannot show in comments', async () => {
     const written = renderActivityDiagramMermaid(
