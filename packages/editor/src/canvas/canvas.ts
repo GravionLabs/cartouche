@@ -1087,7 +1087,8 @@ export class Canvas implements OnDestroy {
 
   protected onMove(event: FMoveNodesEvent): void {
     const grabbed = this.press.dragged ? this.grabbed : undefined;
-    if (grabbed?.givenUp) {
+    // A read-only document puts back what was dragged.
+    if (grabbed?.givenUp || this.viewMode.readOnly()) {
       this.restores.update((n) => n + 1);
       return;
     }

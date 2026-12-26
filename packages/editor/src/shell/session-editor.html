@@ -34,7 +34,11 @@
   </section>
 }
 @for (document of shown(); track document.id) {
-  <div class="editor" [style.--cx-source-width.px]="source.width()">
+  <div
+    class="editor"
+    [class.read-only]="viewMode.readOnly()"
+    [style.--cx-source-width.px]="source.width()"
+  >
     <div class="canvas">
       @if (document.details; as details) {
         <cx-diagram-details
