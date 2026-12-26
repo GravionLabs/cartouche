@@ -1037,6 +1037,19 @@ describe('cartouche and a deployment diagram', () => {
     );
   });
 
+  it('is exported by the package', async () => {
+    const api = await import('../src/index');
+
+    const model = api.parseDeploymentDiagram(sample);
+
+    expect(api.deploymentDiagramKind.id).toBe('deployment-diagram');
+    expect(api.validateDeploymentDiagram(model)).toEqual([]);
+    expect(api.layoutDeploymentDiagram(model).elements.size).toBeGreaterThan(0);
+    expect(api.serializeDeploymentDiagram(model)).toMatch(/^kind: deployment-diagram\n/);
+    expect(api.renderDeploymentDiagramMermaid(model)).toMatch(/flowchart /);
+    expect(api.renderDeploymentDiagramMarkdown(model, { baseName: 'shop' })).toMatch(/shop\.svg/);
+  });
+
   it('is named in the help', () => {
     expect(cartouche('--help').stdout).toMatch(/deployment diagram \(\*\.uml\.yaml/);
   });
