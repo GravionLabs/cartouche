@@ -25,9 +25,9 @@ import {
   type Rect,
   type Size,
 } from '@gravionlabs/cartouche-format';
-import { type ActivityDiagramLayout, NAME_GAP } from './layout';
+import type { ActivityDiagramLayout } from './layout';
 import type { ActivityDiagram, ActivityFlow, ActivityNode } from './model';
-import { flowText } from './size';
+import { flowText, NAME_GAP } from './size';
 
 /** The radius of the corners of a line. */
 export const CORNER = 8;

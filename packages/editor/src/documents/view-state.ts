@@ -41,4 +41,13 @@ export class SourceDraft {
     /** Set when the text is not valid, so that the model has nothing of what was typed. */
     readonly invalid?: boolean;
   } | null = null;
+
+  /** Set while the source panel shows the document: its text, if the model does not say it. */
+  unapplied: (() => string | undefined) | null = null;
+
+  /** Whether text was typed that `model` does not say, as it is not valid or not read yet. */
+  waits(model: unknown): boolean {
+    if (this.unapplied) return this.unapplied() !== undefined;
+    return this.kept?.invalid === true && this.kept.model === model;
+  }
 }

@@ -1,0 +1,95 @@
+# Format of mind maps, version 1
+
+No program opens mind maps yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader and writer are in `packages/mindmap/`; there are no findings, layout or drawing yet.
+
+A mind map is one YAML file named `*.mindmap.yaml`; for exchange it can also be [JSON](#json). It has one topic in the middle, the `root`, with branches that lie in one another as the file nests them ([ADR 0018](../adr/0018-mind-maps.md)). There are no positions, which follow from the tree, and no relations across branches. Which branches are folded belongs to the view and is not stored. The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [mindmap.schema.json](mindmap.schema.json) describes the same fields for editors.
+
+```yaml
+kind: mindmap
+version: 1
+name: Product launch
+description: What is left to do before the release.
+root:
+  id: launch
+  text: Product launch
+  children:
+    - id: marketing
+      text: Marketing
+      color: blue
+      children:
+        - id: site
+          text: Website
+        - id: news
+          text: Announcement
+    - id: support
+      text: Support
+```
+
+## Schema for editors
+
+An editor that runs the [YAML language server](https://github.com/redhat-developer/yaml-language-server) completes and checks a file that binds itself to [the schema of its format](mindmap.schema.json) with this comment as its first line:
+
+```text
+# yaml-language-server: $schema=https://gravionlabs.github.io/cartouche/schemas/mindmap.schema.json
+```
+
+Cartouche does not keep comments: a file it saves or writes has lost the line.
+
+## Fields
+
+The fields are written in the order of these tables. An unknown field is an error; only a top-level `$schema` is accepted, ignored and not written.
+
+### Diagram
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `kind` | yes | `mindmap` |
+| `version` | yes | `1` |
+| `name` | yes | text |
+| `description` | no | text |
+| `root` | yes | a node |
+
+A new mind map has a root whose text is its name. Later the two are independent.
+
+### Node
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `text` | yes | text |
+| `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
+| `children` | no | list of nodes, in their order |
+
+## Depth
+
+A tree has at most **49 levels of branches** below the root: the children of the root are the first level, their children the second. The limit follows from the one of every Cartouche document, at most 100 mappings and lists inside one another (ADR 0002, rule 14): each level takes two, the list `children` and the node in it. A deeper file is refused with the message that it is nested more than 100 levels deep. A node of the 49th level cannot have a `children` list, not even an empty one.
+
+## Reading
+
+- A document is read completely or not at all. An error names the path of the value, e.g. `root.children[2].text`.
+- The `id` of a node is unique in the whole document. The JSON Schema cannot say this, nor the limit of the depth.
+- An optional text that is empty is the same as an absent one. A required text must not be empty.
+- A newer `version` is refused with a request to update Cartouche.
+- Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
+
+## Writing
+
+The same mind map always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out, and so is an empty list `children`. Comments, anchors and `$schema` are not kept.
+
+## JSON
+
+A mind map can also be passed as JSON, for exchange between APIs and tools ([ADR 0005](../adr/0005-embeddable-viewer-and-json.md)). The file that is kept stays `*.mindmap.yaml`; a tool that writes a JSON copy names it `*.mindmap.json`.
+
+```json
+{
+  "kind": "mindmap",
+  "version": 1,
+  "name": "Trip",
+  "root": {
+    "id": "root",
+    "text": "Trip"
+  }
+}
+```
+
+A JSON document has the keys, values and version of the YAML one. It is read with the same checks and written in the fixed form of [the JSON of class diagrams](class-diagram-format.md#json).

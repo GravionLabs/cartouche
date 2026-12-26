@@ -10,11 +10,10 @@ import {
   type Size,
   unionRects,
 } from '@gravionlabs/cartouche-format';
+import { drawActivityFlows } from './flows';
+import { type ActivityLaneBand, laneBands, moveIntoLanes } from './lanes';
 import type { ActivityDiagram, ActivityFlow, ActivityNode } from './model';
-import { activitySize, flowText } from './size';
-
-/** Room between a decision and its name. */
-export const NAME_GAP = 4;
+import { activitySize, flowText, NAME_GAP } from './size';
 
 export interface ActivityDiagramLayout extends DiagramLayout {
   /**
@@ -22,6 +21,10 @@ export interface ActivityDiagramLayout extends DiagramLayout {
    * or to an unknown node has none.
    */
   readonly routes: ReadonlyMap<string, readonly Point[]>;
+  /** The band of each lane, in the order of the diagram; unset without lanes. */
+  readonly lanes?: readonly ActivityLaneBand[];
+  /** The strip after the last lane with the nodes outside all lanes; unset without any. */
+  readonly outside?: Rect;
 }
 
 /**
@@ -31,6 +34,9 @@ export interface ActivityDiagramLayout extends DiagramLayout {
  * Nodes without a position are placed in layers, in the direction and spacing of the diagram; where
  * some are placed already, to the right of those. A flow that leads back is the one turned around
  * for the layers, seen from where the flow starts, wherever that is placed.
+ *
+ * With lanes, the nodes of a lane are then moved across the flow into its band (`moveIntoLanes`).
+ * The bands take part in `bounds`, not in `elements`.
  */
 export function layoutActivityDiagram(diagram: ActivityDiagram): ActivityDiagramLayout {
   const options = { direction: diagram.direction, spacing: diagram.spacing };
@@ -41,6 +47,8 @@ export function layoutActivityDiagram(diagram: ActivityDiagram): ActivityDiagram
   );
 
   const rects = new Map<string, Rect>();
+  /** The room a free node takes in the layers: a decision with room for its name on both sides. */
+  const rooms = new Map<string, Size>();
   for (const { id, position } of diagram.nodes) {
     if (position) rects.set(id, { ...position, ...sizes.get(id)! });
   }
@@ -48,8 +56,7 @@ export function layoutActivityDiagram(diagram: ActivityDiagram): ActivityDiagram
   const free = diagram.nodes.filter(({ position }) => !position);
   if (free.length > 0) {
     const ids = new Set(free.map(({ id }) => id));
-    /** The room a node takes in the layers: a decision with room for its name on both sides. */
-    const rooms = new Map(free.map((n) => [n.id, roomOf(n, sizes.get(n.id)!, sideways)]));
+    for (const n of free) rooms.set(n.id, roomOf(n, sizes.get(n.id)!, sideways));
     const graph = layoutGraph(
       {
         nodes: free.map(({ id }) => ({ id, ...rooms.get(id)! })),
@@ -76,6 +83,10 @@ export function layoutActivityDiagram(diagram: ActivityDiagram): ActivityDiagram
   }
   for (const [id, rect] of rects) rects.set(id, rounded(rect));
 
+  const direction = diagram.direction ?? 'top-bottom';
+  const lanes = diagram.lanes?.length ? diagram.lanes : undefined;
+  const spans = lanes && moveIntoLanes(lanes, diagram.nodes, direction, rects, rooms);
+
   const routes = straightRoutes(diagram.flows, rects);
   // In the order of the diagram, whatever was placed first.
   const elements = new Map<string, Rect>(diagram.nodes.map(({ id }) => [id, rects.get(id)!]));
@@ -84,7 +95,22 @@ export function layoutActivityDiagram(diagram: ActivityDiagram): ActivityDiagram
   }
   const all = [...elements.values()];
   const bounds = all.length > 0 ? unionRects(all) : { x: 0, y: 0, width: 0, height: 0 };
-  return { bounds, elements, routes };
+  if (!lanes || !spans) return { bounds, elements, routes };
+
+  // The names of the lanes come before everything that is drawn, also lines that go around.
+  const { flows, names, guards } = drawActivityFlows(diagram, { bounds, elements, routes });
+  const drawn = [
+    ...diagram.nodes.map(({ id }) => rects.get(id)!),
+    ...flows.flatMap(({ points }) => points.map((point) => ({ ...point, width: 0, height: 0 }))),
+    ...[...names, ...guards].map(({ box }) => box),
+  ];
+  const bands = laneBands(lanes, spans, direction, drawn);
+  return {
+    bounds: unionRects([...all, ...bands.lanes, ...(bands.outside ? [bands.outside] : [])]),
+    elements,
+    routes,
+    ...bands,
+  };
 }
 
 /**

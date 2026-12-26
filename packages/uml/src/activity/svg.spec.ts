@@ -10,6 +10,9 @@ import {
   renderActivityDiagramSvg,
 } from '@gravionlabs/cartouche-uml';
 import { describe, expect, it } from 'vitest';
+import lanesLeftRight from '../../../../testdata/activity-diagram/lanes-left-right.uml.yaml?raw';
+import lanesPlaced from '../../../../testdata/activity-diagram/lanes-placed.uml.yaml?raw';
+import lanes from '../../../../testdata/activity-diagram/lanes.uml.yaml?raw';
 import order from '../../../../testdata/activity-diagram/order.uml.yaml?raw';
 import placed from '../../../../testdata/activity-diagram/placed.uml.yaml?raw';
 import review from '../../../../testdata/activity-diagram/review.uml.yaml?raw';
@@ -66,7 +69,16 @@ function onShape(point: Point, { type }: ActivityNode, { x, y, width, height }: 
   return onX || onY;
 }
 
-describe.each(Object.entries({ order, placed, review }))('the sample %s', (name, text) => {
+describe.each(
+  Object.entries({
+    order,
+    placed,
+    review,
+    lanes,
+    'lanes-left-right': lanesLeftRight,
+    'lanes-placed': lanesPlaced,
+  }),
+)('the sample %s', (name, text) => {
   const diagram = parseActivityDiagram(text);
   const layout = layoutActivityDiagram(diagram);
   const rect = (id: string) => layout.elements.get(id)!;
@@ -317,6 +329,22 @@ describe('renderActivityDiagramSvg', () => {
     expect(svg).not.toContain('<script>');
     expect(renderActivityDiagramSvg(activityDiagramKind.create('A'))).toContain(
       'An empty activity diagram.',
+    );
+  });
+
+  it('draws the lanes behind nodes and flows, and no border for the strip outside', () => {
+    const svg = renderActivityDiagramSvg(parseActivityDiagram(lanes));
+    expect(textsIn(svg).slice(0, 3)).toEqual(['Sales', 'Accounting and controlling', 'Warehouse']);
+    expect(svg.indexOf('Warehouse</text>')).toBeLessThan(svg.indexOf('marker-end='));
+    expect(svg.match(/<rect [^>]*fill="none"/g)).toHaveLength(3);
+  });
+
+  it('names in the text alternative the lane of each node', () => {
+    const svg = renderActivityDiagramSvg(parseActivityDiagram(lanes));
+    expect(read(svg).querySelector('desc')?.textContent).toContain(
+      'In the lane Sales: the start, Check order and In stock?. ' +
+        'In the lane Accounting and controlling: nothing. ' +
+        'In the lane Warehouse: Pack goods and the end. Outside all lanes: Notify customer.',
     );
   });
 });
