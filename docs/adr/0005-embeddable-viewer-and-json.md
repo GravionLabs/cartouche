@@ -1,6 +1,6 @@
 # ADR 0005: An embeddable viewer, and JSON as a second form for exchange
 
-- Status: Proposed
+- Status: Accepted (by the owner on 2026-12-26)
 - Date: 2026-12-22
 - Issues: #113, #111, #1
 - Amends: [ADR 0001](0001-stack-workspace-and-packages.md), [ADR 0002](0002-uml-document-format.md), [ADR 0003](0003-diagram-kind-and-host.md)
