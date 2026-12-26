@@ -3,6 +3,7 @@ import { layoutStateDiagram, type StateDiagramLayout } from './layout';
 import { renderStateDiagramMarkdown } from './markdown';
 import { renderStateDiagramMermaid } from './mermaid';
 import { STATE_DIAGRAM_KIND, STATE_DIAGRAM_VERSION, type StateDiagram } from './model';
+import { stateDiagramPart } from './part';
 import { parseStateDiagram } from './parse';
 import { serializeStateDiagram, serializeStateDiagramJson } from './serialize';
 import { renderStateDiagramSvg } from './svg';
@@ -41,6 +42,7 @@ export const stateDiagramKind: DiagramKind<StateDiagram, StateDiagramLayout> = {
   },
 
   svg: renderStateDiagramSvg,
+  part: stateDiagramPart,
   exporters: [
     {
       id: 'mermaid',

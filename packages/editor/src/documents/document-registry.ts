@@ -48,6 +48,8 @@ export interface OpenContent<T> {
   readonly unsaved?: boolean;
   readonly file?: FileRef;
   readonly draftId?: string;
+  readonly base?: string;
+  readonly diverged?: boolean;
 }
 
 const UNTITLED = 'Untitled';

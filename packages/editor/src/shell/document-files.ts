@@ -1,6 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { RecentFiles } from './recent-files';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
+import { DraftStore } from '../documents/draft-store';
 import { type DiagramEditorKind, EDITOR_KINDS } from '../documents/editor-kind';
 import { FileWatch } from '../documents/file-watch';
 import { ChunkError, loadChunk, loadReader } from '../documents/load-reader';
@@ -30,6 +31,7 @@ export class DocumentFiles {
   private readonly kinds = inject(EDITOR_KINDS);
   private readonly watch = inject(FileWatch);
   private readonly recent = inject(RecentFiles);
+  private readonly drafts = inject(DraftStore);
   /** The documents that are being saved: a second save would see the first as a change by others. */
   private readonly saving = new Set<string>();
   /** One file after the other, so that the tabs keep the order of the files. */
@@ -130,6 +132,8 @@ export class DocumentFiles {
     const { ref, content } = file;
     // The host has noted the file as used, whether it is shown or not.
     void this.recent.refresh();
+    // A draft of an earlier session may hold this file: it is then its one tab.
+    await this.drafts.loaded;
     const shown = () =>
       ref.key === undefined
         ? undefined
@@ -148,7 +152,12 @@ export class DocumentFiles {
       // The file session may have opened it in the meantime.
       const restored = shown();
       if (restored) return this.registry.activate(restored.id);
-      const opened = this.registry.openLoaded(module, { model, name: ref.name, file: ref });
+      const opened = this.registry.openLoaded(module, {
+        model,
+        name: ref.name,
+        file: ref,
+        base: content,
+      });
       if (notes.length > 0) opened.store.setNotice(notes.join(' '));
     } catch (error) {
       const retry = error instanceof ChunkError ? () => void this.receive(file) : undefined;
@@ -202,36 +211,44 @@ export class DocumentFiles {
     overwrite = false,
   ): Promise<void> {
     const { store } = document;
+    // The host cannot see this change: the ref was made after it.
+    if (!overwrite && store.diverged()) return this.askToOverwrite(document, ref);
     try {
       const model = store.model();
-      const saved = await this.host.save(ref, store.kind.serialize(model), { overwrite });
-      store.markSaved(model, saved.name, saved);
+      const content = store.kind.serialize(model);
+      const saved = await this.host.save(ref, content, { overwrite });
+      store.markSaved(model, saved.name, saved, content);
     } catch (error) {
       if (overwrite || !(error instanceof HostError) || error.code !== 'changed-on-disk') {
         this.failed(document, error);
         return;
       }
-      const answer = await this.host.confirm({
-        title: 'File changed on disk',
-        message: `"${ref.name}" has changed on disk since it was opened or saved. Overwriting it loses those changes.`,
-        answers: [
-          { id: OVERWRITE, label: 'Overwrite' },
-          { id: SAVE_AS, label: 'Save as…' },
-          { id: 'cancel', label: 'Cancel' },
-        ],
-      });
-      if (answer === OVERWRITE) await this.writeInPlace(document, ref, true);
-      else if (answer === SAVE_AS) await this.writeAs(document);
+      await this.askToOverwrite(document, ref);
     }
+  }
+
+  private async askToOverwrite(document: OpenDocument, ref: FileRef): Promise<void> {
+    const answer = await this.host.confirm({
+      title: 'File changed on disk',
+      message: `"${ref.name}" has changed on disk since it was opened or saved. Overwriting it loses those changes.`,
+      answers: [
+        { id: OVERWRITE, label: 'Overwrite' },
+        { id: SAVE_AS, label: 'Save as…' },
+        { id: 'cancel', label: 'Cancel' },
+      ],
+    });
+    if (answer === OVERWRITE) await this.writeInPlace(document, ref, true);
+    else if (answer === SAVE_AS) await this.writeAs(document);
   }
 
   private async writeAs(document: OpenDocument): Promise<void> {
     const { store } = document;
     try {
       const model = store.model();
-      const ref = await this.host.saveAs(suggestedName(document), store.kind.serialize(model));
+      const content = store.kind.serialize(model);
+      const ref = await this.host.saveAs(suggestedName(document), content);
       if (ref) {
-        store.markSaved(model, ref.name, ref);
+        store.markSaved(model, ref.name, ref, content);
         await this.recent.refresh();
       }
     } catch (error) {

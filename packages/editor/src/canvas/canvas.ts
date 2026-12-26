@@ -154,7 +154,8 @@ function holdOffSystemMenu(document: Document, key: string): () => void {
  * In the injector of a document it keeps zoom, position and selection there, and comes back as it
  * was left. It marks the elements the document has findings about.
  *
- * A drag of nodes and groups is reported while it goes on, and Escape ends it without a move.
+ * A drag of nodes and groups is reported while it goes on, and Escape ends it without a move. Escape
+ * also gives up a line that is being drawn or an end that is being moved with the pointer.
  *
  * With `menu`, a right click, Shift+F10 or the menu key opens the context menu, on an element,
  * which gets selected unless it is, or on the empty canvas. Text fields keep that of the system.
@@ -388,6 +389,8 @@ export class Canvas implements OnDestroy {
   private grabbed:
     | { readonly ids: readonly string[]; at: CanvasPoint; givenUp?: boolean }
     | undefined;
+  /** Whether the press is on a dot or on the handle of a line, and whether that was given up. */
+  private lineDrag: 'active' | 'givenUp' | undefined;
   /** Whether the press before that one has moved. */
   private draggedBefore = false;
   /** The element a press has selected, until the press is over. */
@@ -424,6 +427,7 @@ export class Canvas implements OnDestroy {
     const onKey = ({ key, repeat, target }: KeyboardEvent) => {
       if (MODIFIERS.has(key)) return;
       if (!repeat) this.byKeyboard = true;
+      if (!this.press.down) this.lineDrag = undefined;
       // A move by key is none of the pointer.
       if (!this.press.down) this.grabbed = undefined;
       if (!isTextEntry(target)) this.applySelection();
@@ -432,13 +436,15 @@ export class Canvas implements OnDestroy {
     element.addEventListener('keydown', (event) => this.keepFromFlow(event), true);
     element.addEventListener(
       'pointerdown',
-      ({ clientX, clientY, button }) => {
+      ({ clientX, clientY, button, target }) => {
         this.byKeyboard = false;
         // A right press opens the menu; it neither drags nor clicks.
         if (button === 2) return;
         this.draggedBefore = this.press.dragged;
         this.press = { x: clientX, y: clientY, down: true, dragged: false };
         this.grabbed = undefined;
+        const onLine = (target as Element).closest('.cx-dot, .f-connection-drag-handle');
+        this.lineDrag = onLine ? 'active' : undefined;
       },
       true,
     );
@@ -461,16 +467,22 @@ export class Canvas implements OnDestroy {
     // Before f-flow and the panels, for which Escape means something else.
     const onEscape = (event: KeyboardEvent) => {
       const grabbed = this.grabbed;
-      if (event.key !== 'Escape' || !grabbed || !this.press.down || !this.press.dragged) return;
+      if (event.key !== 'Escape' || !this.press.down || !this.press.dragged) return;
+      if (!grabbed && !this.lineDrag) return;
       event.preventDefault();
       event.stopPropagation();
-      if (grabbed.givenUp) return;
-      grabbed.givenUp = true;
-      // f-flow cannot cancel a drag by pointer, only end it; the move it then reports is dropped.
-      const { x, y } = this.toView(grabbed.at);
-      const view = this.element.nativeElement.getBoundingClientRect();
+      if (grabbed?.givenUp || this.lineDrag === 'givenUp') return;
+      // f-flow cannot cancel a drag by pointer, only end it; what it then reports is dropped. A line
+      // ends where it began, so that no target stays marked.
+      let at: CanvasPoint = this.press;
+      if (grabbed) {
+        grabbed.givenUp = true;
+        const { x, y } = this.toView(grabbed.at);
+        const view = this.element.nativeElement.getBoundingClientRect();
+        at = { x: view.left + x, y: view.top + y };
+      } else this.lineDrag = 'givenUp';
       element.ownerDocument.dispatchEvent(
-        new MouseEvent('pointerup', { clientX: view.left + x, clientY: view.top + y }),
+        new MouseEvent('pointerup', { clientX: at.x, clientY: at.y }),
       );
       this.restores.update((n) => n + 1);
     };
@@ -1106,6 +1118,7 @@ export class Canvas implements OnDestroy {
   }
 
   protected onCreateConnection({ sourceId, targetId }: FCreateConnectionEvent): void {
+    if (this.lineDrag === 'givenUp') return;
     const source = this.nodeOf(sourceId);
     const target = this.nodeOf(targetId);
     if (source !== undefined && target !== undefined) {
@@ -1115,6 +1128,7 @@ export class Canvas implements OnDestroy {
 
   /** An end dropped on nothing stays where it was. */
   protected onReassign(event: FReassignConnectionEvent): void {
+    if (this.lineDrag === 'givenUp') return;
     const connection = this.connections().find(({ id }) => id === event.connectionId);
     if (!connection) return;
     const source = this.nodeOf(event.nextSourceId) ?? connection.sourceId;

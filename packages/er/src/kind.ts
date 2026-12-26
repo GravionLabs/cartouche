@@ -3,6 +3,7 @@ import { type ErDiagramLayout, layoutErDiagram } from './layout';
 import { renderErDiagramMarkdown } from './markdown';
 import { renderErDiagramMermaid } from './mermaid';
 import { ER_DIAGRAM_KIND, ER_DIAGRAM_VERSION, type ErDiagram } from './model';
+import { erDiagramPart } from './part';
 import { parseErDiagram } from './parse';
 import { serializeErDiagram, serializeErDiagramJson } from './serialize';
 import { renderErDiagramSvg } from './svg';
@@ -28,6 +29,7 @@ export const erDiagramKind: DiagramKind<ErDiagram, ErDiagramLayout> = {
   validate: validateErDiagram,
   layout: layoutErDiagram,
   svg: renderErDiagramSvg,
+  part: erDiagramPart,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {

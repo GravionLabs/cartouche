@@ -130,7 +130,7 @@
         @if (groupTemplate(); as content) {
           <ng-container *ngTemplateOutlet="content.template; context: { $implicit: group }" />
         }
-        @if (group.headHeight !== undefined) {
+        @if (group.headHeight !== undefined && !group.unconnectable) {
           <!-- Not the group itself: f-flow would take it before the nodes inside. -->
           <span
             class="cx-group-end"
@@ -154,7 +154,7 @@
             aria-hidden="true"
           ></span>
         }
-        @if (connectable() && group.headHeight !== undefined) {
+        @if (connectable() && group.headHeight !== undefined && !group.unconnectable) {
           <span
             class="cx-dot"
             fConnector
@@ -199,6 +199,7 @@
         fDragHandle
         fConnector
         fConnectorType="source-target"
+        [fConnectorDisabled]="!!node.unconnectable"
         [class]="node.className ?? ''"
         [attr.aria-label]="labelOf(node)"
         [fConnectorId]="node.id"
@@ -226,7 +227,7 @@
             aria-hidden="true"
           ></span>
         }
-        @if (connectable()) {
+        @if (connectable() && !node.unconnectable) {
           <span
             class="cx-dot"
             fConnector
