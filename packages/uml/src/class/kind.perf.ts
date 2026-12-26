@@ -25,5 +25,6 @@ benchmark(classDiagramKind, '500 classes', largeClassDiagram(500), {
   layout: 310,
   svg: 480,
   mermaid: 50,
+  plantuml: 50,
   markdown: 50,
 });

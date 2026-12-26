@@ -6,7 +6,7 @@ How fast the core functions of Cartouche must stay on large diagrams, and how th
 
 `pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh`, so CI runs it too. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`. These are `packages/format`, `packages/uml`, `packages/er`, `packages/c4`, `packages/mindmap` and `packages/editor`. The last one runs its benchmarks with the Angular builder (the target `perf` of its `angular.json`), one file after the other like the others.
 
-`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid and Markdown exporters at 500. `parse`, `serialize`, `validate`, `layout`, `svg` and the two exporters of `erDiagramKind` are measured at 200 entities. `parse`, `serialize`, `validate`, `layout`, `svg` and the two exporters of `stateDiagramKind` are measured at 200 states, of `activityDiagramKind` at 200 nodes and of `componentDiagramKind` and `useCaseDiagramKind` at 200 elements; `parse`, `serialize`, `layout` and `svg` of `deploymentDiagramKind` and `c4DiagramKind` at 200 elements. `parse`, `serialize`, `layout` and `svg` of `mindMapKind` are measured at 500 nodes. The diagrams come from `packages/uml/src/testing/large.ts`, `packages/er/src/testing/large.ts`, `packages/c4/src/testing/large.ts` and `packages/mindmap/src/testing/large.ts`, the same on every run:
+`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid, PlantUML and Markdown exporters at 500. `parse`, `serialize`, `validate`, `layout`, `svg` and the two exporters of `erDiagramKind` are measured at 200 entities. `parse`, `serialize`, `validate`, `layout`, `svg` and the two exporters of `stateDiagramKind` are measured at 200 states, of `activityDiagramKind` at 200 nodes and of `componentDiagramKind` and `useCaseDiagramKind` at 200 elements; `parse`, `serialize`, `layout` and `svg` of `deploymentDiagramKind` and `c4DiagramKind` at 200 elements. `parse`, `serialize`, `layout` and `svg` of `mindMapKind` are measured at 500 nodes. The diagrams come from `packages/uml/src/testing/large.ts`, `packages/er/src/testing/large.ts`, `packages/c4/src/testing/large.ts` and `packages/mindmap/src/testing/large.ts`, the same on every run:
 
 - **Class diagrams:** packages of ten classes, 7 members per class (4 attributes, 3 methods), 1.3 relations per class of all six kinds between random classes, no positions.
 - **Sequence diagrams:** 12 participants, calls with their replies, `alt`, `loop`, `opt` and `par` fragments nested three deep, a note after every tenth message.
@@ -39,6 +39,8 @@ The budgets leave room for slow machines: the headless browser draws without a g
 
 Milliseconds, set on 2026-12-22. "Seen" is the highest median of the runs on a developer machine (12 cores, with a load average of 20 to 50 from other work) and on CI (`ubuntu-24.04`); the budget is in bold. `layout` and `svg` of class diagrams were made faster later that day ([#144](https://github.com/GravionLabs/cartouche/issues/144)); their numbers are the highest of repeated runs on the developer machine (load average 9 to 20).
 
+The PlantUML exporters of class and sequence diagrams were added later ([#602](https://github.com/GravionLabs/cartouche/issues/602)), on a developer machine (load average 7 to 31, one run).
+
 ### Class diagrams
 
 | Function | 50: seen / budget | 200: seen / budget | 500: seen / budget |
@@ -49,6 +51,7 @@ Milliseconds, set on 2026-12-22. "Seen" is the highest median of the runs on a d
 | layout | 2.9 / **50** | 16 / **50** | 102 / **310** |
 | svg | 7.2 / **50** | 30 / **90** | 160 / **480** |
 | Mermaid | – | – | 14 / **50** |
+| PlantUML | – | – | 2.4 / **50** |
 | Markdown | – | – | 5 / **50** |
 
 ### Sequence diagrams
@@ -61,6 +64,7 @@ Milliseconds, set on 2026-12-22. "Seen" is the highest median of the runs on a d
 | layout | 0.5 / **50** | 5.9 / **50** | 2.1 / **50** |
 | svg | 1.1 / **50** | 2 / **50** | 4.3 / **50** |
 | Mermaid | – | – | 1.1 / **50** |
+| PlantUML | – | – | 0.6 / **50** |
 | Markdown | – | – | 1 / **50** |
 
 ### Entity-relationship diagrams

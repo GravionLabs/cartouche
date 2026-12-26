@@ -1,0 +1,36 @@
+@startuml
+title Place order
+' description: A customer places an order, which is paid and confirmed.
+actor "Customer" as p0
+boundary "Web shop" as p1
+control "PlaceOrder" as p2
+entity "Order" as p3
+database "Orders" as p4
+participant "Payment provider" as p5
+note over p0 : The cart is already filled.
+p0 -> p1 : submit order
+activate p1
+p1 -> p2 : place(cart)
+activate p2
+create p3
+p2 -> p3 : new Order(cart)
+loop for each line
+  p2 -> p3 : addLine(line)
+end
+p2 -> p5 : charge(total)
+note over p5 : An external service.
+p5 -->> p2 : result
+alt payment accepted
+  p2 -> p4 : save(order)
+  opt newsletter wanted
+    p2 ->> p1 : subscribe(customer)
+  end
+else payment refused
+  p2 -> p3 : discard
+  destroy p3
+end
+p2 -->> p1 : outcome
+deactivate p2
+p1 -->> p0 : confirmation or refusal
+deactivate p1
+@enduml
