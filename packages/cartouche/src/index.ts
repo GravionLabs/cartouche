@@ -62,8 +62,6 @@ export {
   stateDiagramKind,
   validateStateDiagram,
   activityDiagramKind,
-  diffActivityDiagrams,
-  renderActivityDiagramDiffSvg,
   layoutActivityDiagram,
   parseActivityDiagram,
   renderActivityDiagramMarkdown,
