@@ -1,5 +1,7 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
 import { type C4DiagramLayout, layoutC4Diagram } from './layout';
+import { renderC4DiagramMarkdown } from './markdown';
+import { renderC4DiagramMermaid } from './mermaid';
 import { C4_DIAGRAM_KIND, C4_DIAGRAM_VERSION, type C4Diagram } from './model';
 import { parseC4Diagram } from './parse';
 import { serializeC4Diagram, serializeC4DiagramJson } from './serialize';
@@ -41,6 +43,28 @@ export const c4DiagramKind: Omit<DiagramKind<C4Diagram, C4DiagramLayout>, 'valid
   },
 
   exporters: [
+    {
+      id: 'mermaid',
+      label: 'Mermaid',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.mmd`,
+          mediaType: 'text/vnd.mermaid',
+          content: renderC4DiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'markdown',
+      label: 'Markdown',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.md`,
+          mediaType: 'text/markdown',
+          content: renderC4DiagramMarkdown(model),
+        },
+      ],
+    },
     {
       id: 'json',
       label: 'JSON',

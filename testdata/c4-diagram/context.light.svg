@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="634" height="928" viewBox="-24 -24 634 928" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
 <title id="title">Shop context</title>
-<desc id="desc">Who uses the shop and what it talks to. 2 people, 3 software systems and 6 relations. External: Payment provider and Mail service. Customer to Shop: Orders goods [HTTPS]. Warehouse clerk to Shop: Reads open orders. Shop to Payment provider: Charges [JSON over HTTPS]. Shop to Mail service: Sends confirmations [SMTP]. Mail service to Customer: Delivers mails. Shop to Shop: Retries failed payments.</desc>
+<desc id="desc">Who uses the shop and what it talks to. 2 people, 3 software systems and 6 relations. External: Payment provider and Mail service. Customer uses Shop: Orders goods (HTTPS). Warehouse clerk uses Shop: Reads open orders. Shop uses Payment provider: Charges (JSON over HTTPS). Shop uses Mail service: Sends confirmations (SMTP). Mail service uses Customer: Delivers mails. Shop uses Shop: Retries failed payments.</desc>
 <defs>
 <marker id="c4-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#67676c" stroke-width="1.5"/></marker>
 </defs>

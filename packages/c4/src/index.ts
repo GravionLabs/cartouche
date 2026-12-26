@@ -2,6 +2,8 @@ export { describeC4Diagram } from './describe';
 export { c4DiagramKind } from './kind';
 export { type C4DiagramLayout, layoutC4Diagram } from './layout';
 export { type C4Legend, type C4LegendEntry } from './legend';
+export { renderC4DiagramMarkdown } from './markdown';
+export { renderC4DiagramMermaid } from './mermaid';
 export {
   C4_DIAGRAM_KIND,
   C4_DIAGRAM_VERSION,

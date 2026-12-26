@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1008" height="992" viewBox="-64 -24 1008 992" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
 <title id="title">Placed</title>
-<desc id="desc">1 person, 1 software system, 3 containers and 5 relations in 2 boundaries. In Shop: Web app, Database and Jobs. External: Payment provider. Customer to Web app: Orders goods [HTTPS]. Web app to Database: Reads and writes orders. Web app to Jobs: [AMQP]. Web app to Payment provider: Charges. Database to Database: Cleans up.</desc>
+<desc id="desc">1 person, 1 software system, 3 containers and 5 relations in 2 boundaries. In Shop: Web app, Database and Jobs. External: Payment provider. Customer uses Web app: Orders goods (HTTPS). Web app uses Database: Reads and writes orders. Web app uses Jobs (AMQP). Web app uses Payment provider: Charges. Database uses Database: Cleans up.</desc>
 <defs>
 <marker id="c4-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#67676c" stroke-width="1.5"/></marker>
 </defs>

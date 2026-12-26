@@ -311,11 +311,11 @@ describe('renderC4DiagramSvg', () => {
       '1 person, 1 software system, 5 containers and 6 relations in 1 boundary. ' +
         'In Shop: Web app, Order service, Database, Order events and Mailer. ' +
         'External: Customer and Payment provider. ' +
-        'Customer to Web app: Orders goods [HTTPS]. ' +
-        'Web app to Order service: Calls [JSON over HTTPS]. ' +
-        'Order service to Database: Reads and writes orders [SQL]. ' +
-        'Order service to Order events: Publishes [AMQP]. ' +
-        'Order events to Mailer: Delivers events. Order service to Payment provider: Charges.',
+        'Customer uses Web app: Orders goods (HTTPS). ' +
+        'Web app uses Order service: Calls (JSON over HTTPS). ' +
+        'Order service uses Database: Reads and writes orders (SQL). ' +
+        'Order service uses Order events: Publishes (AMQP). ' +
+        'Order events uses Mailer: Delivers events. Order service uses Payment provider: Charges.',
     );
   });
 
