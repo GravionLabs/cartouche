@@ -1,0 +1,112 @@
+kind: class-diagram
+version: 1
+name: State pattern
+description: A document behaves differently in each state, and every state decides which one comes next.
+direction: top-bottom
+classes:
+  - id: document
+    name: Document
+    attributes:
+      - visibility: "-"
+        name: state
+        type: DocumentState
+      - visibility: "-"
+        name: text
+        type: string
+    methods:
+      - visibility: +
+        name: edit
+        params: "text: string"
+        returns: void
+      - visibility: +
+        name: submit
+        returns: void
+      - visibility: +
+        name: approve
+        returns: void
+      - visibility: +
+        name: changeState
+        params: "state: DocumentState"
+        returns: void
+  - id: state
+    name: DocumentState
+    stereotype: interface
+    methods:
+      - visibility: +
+        name: edit
+        params: "document: Document, text: string"
+        returns: void
+      - visibility: +
+        name: submit
+        params: "document: Document"
+        returns: void
+      - visibility: +
+        name: approve
+        params: "document: Document"
+        returns: void
+  - id: draft
+    name: Draft
+    methods:
+      - visibility: +
+        name: edit
+        params: "document: Document, text: string"
+        returns: void
+      - visibility: +
+        name: submit
+        params: "document: Document"
+        returns: void
+      - visibility: +
+        name: approve
+        params: "document: Document"
+        returns: void
+  - id: review
+    name: InReview
+    methods:
+      - visibility: +
+        name: edit
+        params: "document: Document, text: string"
+        returns: void
+      - visibility: +
+        name: submit
+        params: "document: Document"
+        returns: void
+      - visibility: +
+        name: approve
+        params: "document: Document"
+        returns: void
+  - id: published
+    name: Published
+    methods:
+      - visibility: +
+        name: edit
+        params: "document: Document, text: string"
+        returns: void
+      - visibility: +
+        name: submit
+        params: "document: Document"
+        returns: void
+      - visibility: +
+        name: approve
+        params: "document: Document"
+        returns: void
+relations:
+  - id: document-state
+    kind: association
+    from: document
+    to: state
+    label: current
+    multiplicity:
+      from: "1"
+      to: "1"
+  - id: draft-state
+    kind: realization
+    from: draft
+    to: state
+  - id: review-state
+    kind: realization
+    from: review
+    to: state
+  - id: published-state
+    kind: realization
+    from: published
+    to: state
