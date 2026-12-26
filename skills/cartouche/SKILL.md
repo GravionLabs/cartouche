@@ -1,17 +1,17 @@
 ---
 name: cartouche
-description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams, component diagrams, use case diagrams (*.uml.yaml), entity-relationship diagrams (*.er.yaml) and C4 context and container diagrams (*.c4.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity, component, use case, entity-relationship or C4 diagram kept in git, lint a *.uml.yaml, *.er.yaml or *.c4.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
+description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams, component diagrams, use case diagrams, deployment diagrams (*.uml.yaml), entity-relationship diagrams (*.er.yaml) and C4 context and container diagrams (*.c4.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity, component, use case, deployment, entity-relationship or C4 diagram kept in git, lint a *.uml.yaml, *.er.yaml or *.c4.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
 license: MIT OR Apache-2.0
 compatibility: Needs the cartouche command (Node 22.17 or later); the skill says how to install it.
 ---
 
-# Cartouche: class, sequence, state, activity, component, use case, entity-relationship and C4 diagrams in YAML
+# Cartouche: class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams in YAML
 
 Cartouche keeps a diagram as a small YAML file next to the code it describes: `*.uml.yaml` for UML, `*.er.yaml` for an
 entity-relationship diagram, `*.c4.yaml` for a C4 context or container diagram. One file holds one diagram; its `kind` is `class-diagram`, `sequence-diagram`,
-`state-diagram`, `activity-diagram`, `component-diagram`, `use-case-diagram`, `er-diagram` or `c4-diagram`. The `cartouche` command checks and draws them.
+`state-diagram`, `activity-diagram`, `component-diagram`, `use-case-diagram`, `deployment-diagram`, `er-diagram` or `c4-diagram`. The `cartouche` command checks and draws them.
 
-Use this skill when the user asks for a class, sequence, state, activity, component, use case, entity-relationship or C4 diagram that should live in the
+Use this skill when the user asks for a class, sequence, state, activity, component, use case, deployment, entity-relationship or C4 diagram that should live in the
 repository, or has a `*.uml.yaml`, `*.er.yaml` or `*.c4.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
 code and write the diagram from it.
 
@@ -97,7 +97,7 @@ What it leaves out is named on standard error; tell the user, then lint the resu
 
 `cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
 
-Compares class and sequence diagrams, not state, activity, component, use case, entity-relationship or C4 diagrams. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
+Compares class and sequence diagrams, not state, activity, component, use case, deployment, entity-relationship or C4 diagrams. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
 review a change of a diagram: `git show main:docs/order.uml.yaml | cartouche diff - docs/order.uml.yaml`. Changed
 positions are only counted unless `--positions` is given. Keep the ids of elements, as they are what is matched.
 
@@ -574,6 +574,52 @@ relationships:
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/er-diagram-format.md>
+
+## Deployment diagrams
+
+Where the parts of a system run: nodes, and the artifacts deployed onto them. Lists: `elements` and `relations`.
+
+- An element has `id` and `name`, and may have `type`, `stereotype`, `description`, `color` and `parent`.
+- `type` is `node` (the default, leave it out) or `artifact`.
+- Only a node may have a `stereotype`, written without «», such as `device` or `execution environment`.
+- An element inside a node names it in `parent`; the list is flat. Nothing lies in an artifact.
+- A relation has `id`, `kind`, `from`, `to`, and may have `label`.
+- `communication-path` connects two nodes, `depends-on` two artifacts.
+- Leave out `position`: the layout is computed. Keep the ones a file already has.
+- Mermaid export is a flowchart; what it cannot show is written as comments.
+
+```yaml
+kind: deployment-diagram
+version: 1
+name: Shop
+elements:
+  - id: cluster
+    name: Cluster
+    stereotype: execution environment
+  - id: orders
+    type: artifact
+    name: orders.jar
+    parent: cluster
+  - id: config
+    type: artifact
+    name: orders.yaml
+    parent: cluster
+  - id: database
+    name: Database server
+    stereotype: device
+relations:
+  - id: stores
+    kind: communication-path
+    from: cluster
+    to: database
+    label: TCP
+  - id: reads
+    kind: depends-on
+    from: orders
+    to: config
+```
+
+All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/deployment-diagram-format.md>
 
 ## C4 diagrams
 

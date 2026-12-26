@@ -14,7 +14,7 @@ import { validateDeploymentDiagram } from './validate';
 
 const LISTS = ['elements', 'relations'] as const;
 
-/** Deployment diagrams as a kind; no program registers it yet. */
+/** Deployment diagrams as a kind; the command `cartouche`, the viewer and the site register it. */
 export const deploymentDiagramKind: DiagramKind<DeploymentDiagram, DeploymentDiagramLayout> = {
   id: DEPLOYMENT_DIAGRAM_KIND,
   label: 'deployment diagram',

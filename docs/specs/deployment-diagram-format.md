@@ -1,6 +1,6 @@
 # Format of deployment diagrams, version 1
 
-No program opens these diagrams yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader, writer, layout, SVG and the [exports](#exports) are in `packages/uml/src/deployment/`; there are also [findings](#findings) and edit functions.
+The command [`cartouche`](../guide/command-line.md) checks, exports and converts these diagrams (`lint`, `export`, `convert`; `diff` does not compare them), and the viewer `<cartouche-diagram>` shows them. The web app, the desktop app and the VS Code extension do not open them yet. Model, reader, writer, layout, SVG and the [exports](#exports) are in `packages/uml/src/deployment/`; there are also [findings](#findings) and edit functions.
 
 A deployment diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows where the parts of a system run: nodes, and the artifacts deployed onto them ([ADR 0015](../adr/0015-deployment-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [deployment-diagram.schema.json](deployment-diagram.schema.json) describes the same fields for editors.
 
