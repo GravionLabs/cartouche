@@ -70,3 +70,32 @@ describe('copying a part of an activity diagram', () => {
     expect(Math.abs(rect.y + rect.height / 2 - 300)).toBeLessThanOrEqual(1);
   });
 });
+
+describe('the lane of a copied node', () => {
+  const laned = parseActivityDiagram(`kind: activity-diagram
+version: 1
+name: Order
+lanes: [{ id: sales, name: Sales }, { id: stock, name: Stock }]
+nodes:
+  - { id: check, name: Check, lane: sales }
+  - { id: pack, name: Pack, lane: stock }
+`);
+  const copy = copyActivityElements(laned, ['check', 'pack'])!;
+  const lanesOfPasted = (target: typeof laned) => {
+    const { diagram: next, ids } = pasteActivityElements(target, copy);
+    return ids.map((id) => next.nodes.find((n) => n.id === id)!.lane);
+  };
+
+  it('stays when pasted or duplicated where the lane is', () => {
+    expect(lanesOfPasted(laned)).toEqual(['sales', 'stock']);
+  });
+
+  it('is dropped where the diagram has no lane with that id', () => {
+    const other = { ...laned, lanes: [laned.lanes![1]!], nodes: [] };
+    expect(lanesOfPasted(other)).toEqual([undefined, 'stock']);
+    const { lanes: _, ...none } = other;
+    const { diagram: next } = pasteActivityElements(none, copy);
+    expect(next.nodes.some((n) => 'lane' in n)).toBe(false);
+    expect(next).not.toHaveProperty('lanes');
+  });
+});
