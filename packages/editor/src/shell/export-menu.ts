@@ -13,12 +13,12 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { PNG_MAX_SIDE, PNG_SCALE } from '@gravionlabs/cartouche-format';
 import { HxButton, HxTooltip } from '@gravionlabs/helix-ui';
 import type { OpenDocument } from '../documents/document-registry';
 import { Selection } from '../documents/view-state';
 import type { OutputFile } from '../host/host';
 import { HOST } from '../host/host-token';
+import { baseNameOfDocument, PictureCopier, reducedNotice } from './copy-picture';
 import { DocumentFiles } from './document-files';
 import { Icon } from './icon';
 import { SVG_TO_PNG } from './png';
@@ -30,6 +30,8 @@ interface Entry {
   readonly name: string;
   /** The text, when it can be copied. */
   readonly text?: string;
+  /** For a PNG, the drawing it is made of, to copy it as a picture. */
+  readonly svg?: string;
   /** The file as it is saved, and for a PNG how much it had to be reduced. */
   make(): Promise<{ readonly file: OutputFile; readonly reducedTo?: number }>;
 }
@@ -46,8 +48,8 @@ interface Offer {
 
 /**
  * The "Export" menu: the drawing as SVG and PNG, of the whole diagram or of the selection, and each
- * file of the exporters of the kind, saved or, when it is text, copied. It knows the kind only
- * through its contract.
+ * file of the exporters of the kind, saved or, when it is text or a PNG and the host takes pictures,
+ * copied. It knows the kind only through its contract.
  */
 @Component({
   selector: 'cx-export-menu',
@@ -109,7 +111,7 @@ interface Offer {
                   Download
                 </button>
               }
-              @if (entry.text !== undefined) {
+              @if (canCopy(entry)) {
                 <button
                   hx-button
                   type="button"
@@ -117,7 +119,7 @@ interface Offer {
                   severity="secondary"
                   data-export="copy"
                   [attr.aria-label]="'Copy ' + entry.name"
-                  (click)="copy(entry, entry.text)"
+                  (click)="copy(entry)"
                 >
                   {{ copied() === entry.name ? 'Copied' : 'Copy' }}
                 </button>
@@ -142,6 +144,7 @@ export class ExportMenu {
   private readonly host = inject(HOST);
   private readonly files = inject(DocumentFiles);
   private readonly toPng = inject(SVG_TO_PNG);
+  private readonly pictureCopier = inject(PictureCopier);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly toggle = viewChild.required<unknown, ElementRef<HTMLButtonElement>>('toggle', {
     read: ElementRef,
@@ -188,8 +191,7 @@ export class ExportMenu {
     const { store } = this.document();
     const { kind } = store;
     const model = store.model();
-    const file = store.file();
-    const baseName = baseNameOf(file?.name ?? store.name(), kind.filePatterns, file !== null);
+    const baseName = baseNameOfDocument(this.document());
     const pictures = this.pictures(() => model, baseName, 'The diagram');
     const ids = this.document().injector.get(Selection).ids();
     const selected =
@@ -205,9 +207,9 @@ export class ExportMenu {
         this.failed(`${exporter.label} could not be made`, error);
       }
     }
-    // Without files, a binary file can be neither saved nor copied.
+    // Without files, what cannot be copied is of no use.
     const usable = (list: readonly Entry[]) =>
-      list.filter((offered) => this.canSave || offered.text !== undefined);
+      list.filter((offered) => this.canSave || this.canCopy(offered));
     if (generation !== this.generation) return;
     this.offer.set({
       pictures: usable(pictures),
@@ -234,6 +236,7 @@ export class ExportMenu {
         {
           label: 'PNG',
           name,
+          svg,
           make: async () => {
             const { content, reducedTo } = await this.toPng(svg);
             return { file: { name, mediaType: 'image/png', content }, reducedTo };
@@ -253,24 +256,35 @@ export class ExportMenu {
       const { file, reducedTo } = await chosen.make();
       const saved = await this.host.exportFiles([file]);
       if (saved && reducedTo !== undefined) {
-        store.setNotice(
-          `"${chosen.name}" is reduced to ${reducedTo.toFixed(2)} times the size of the SVG instead of ${PNG_SCALE}, to stay within ${PNG_MAX_SIDE} px per side.`,
-        );
+        store.setNotice(reducedNotice(chosen.name, reducedTo));
       }
     } catch (error) {
       this.failed(`"${chosen.name}" could not be saved`, error);
     }
   }
 
-  protected async copy(chosen: Entry, text: string): Promise<void> {
+  protected canCopy({ text, svg }: Entry): boolean {
+    return text !== undefined || (svg !== undefined && this.pictureCopier.available);
+  }
+
+  /** Within the click: a browser lets a page write to the clipboard only there. */
+  protected async copy({ name, text, svg }: Entry): Promise<void> {
     this.files.dismiss();
     this.copied.set(null);
-    try {
-      await this.host.copy({ text });
-      this.copied.set(chosen.name);
-    } catch (error) {
-      this.failed(`"${chosen.name}" could not be copied`, error);
+    const generation = this.generation;
+    let done = false;
+    if (svg !== undefined) {
+      done = await this.pictureCopier.copy(this.document(), name, () => svg);
+    } else {
+      try {
+        await this.host.copy({ text });
+        done = true;
+      } catch (error) {
+        this.failed(`"${name}" could not be copied`, error);
+      }
     }
+    // Not in a menu opened anew while a picture was drawn.
+    if (done && generation === this.generation) this.copied.set(name);
   }
 
   protected closeByKey(event: Event): void {
@@ -304,16 +318,4 @@ function entry(label: string, file: OutputFile): Entry {
     text: typeof file.content === 'string' ? file.content : undefined,
     make: async () => ({ file }),
   };
-}
-
-/**
- * The name without the ending of the kind. Else a file loses its last extension, but the name of a
- * document without a file, such as `Order 2.0`, only an ending of YAML or JSON.
- */
-function baseNameOf(name: string, patterns: readonly string[], isFile: boolean): string {
-  const ending = patterns
-    .map((pattern) => pattern.replace(/^\*/, ''))
-    .find((candidate) => name.endsWith(candidate) && name.length > candidate.length);
-  if (ending) return name.slice(0, -ending.length);
-  return name.replace(isFile ? /(?<=.)\.[^.]*$/ : /(?<=.)(\.uml)?\.(ya?ml|json)$/i, '');
 }

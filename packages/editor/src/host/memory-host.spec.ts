@@ -90,6 +90,14 @@ describe('MemoryHost', () => {
     expect(host.questions).toEqual([question]);
   });
 
+  it('keeps the bytes of a picture that came later', async () => {
+    const host = new MemoryHost();
+
+    await host.copy({ image: Promise.resolve(new Uint8Array([7])) });
+
+    expect(host.clipboard).toEqual({ image: new Uint8Array([7]) });
+  });
+
   it('gives the extensions a test provides', () => {
     const host = new MemoryHost();
     const token = new HostExtensionToken<number>('answer');
