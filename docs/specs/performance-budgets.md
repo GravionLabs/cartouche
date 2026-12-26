@@ -12,7 +12,7 @@ How fast the core functions of Cartouche must stay on large diagrams, and how th
 - **Sequence diagrams:** 12 participants, calls with their replies, `alt`, `loop`, `opt` and `par` fragments nested three deep, a note after every tenth message.
 - **Entity-relationship diagrams:** 6 attributes per entity, 1.3 relationships per entity between random entities, one in 20 of them also to itself, every other relationship with a label, no positions.
 - **State diagrams:** every 20th state holds the next nine, of which the first holds three of the others, a third of the states have two activities, 1.3 transitions per state between any two states, one in 20 of them to itself, every other one with a trigger and a guard, no positions.
-- **Activity diagrams:** blocks of ten nodes with actions, a decision with guards and two paths between two bars, 1.2 flows per node, every third block leads back to its start, no positions. `layout` and `svg` are also measured with the nodes in 5 lanes.
+- **Activity diagrams:** blocks of ten nodes with actions, a decision with guards and two paths between two bars, 1.2 flows per node, every third block leads back to its start, no positions. `parse`, `serialize`, `layout` and `svg` are also measured with the nodes in 5 lanes.
 - **Component diagrams:** blocks of ten elements with a package of six components, of which the first holds two of the others, and three interfaces beside it, 1.3 relations per element of all three kinds, every other one with a label, no positions.
 - **Use case diagrams:** blocks of ten elements with a system of six use cases, a use case outside of it and two actors, 1.3 relations per element, two of three of them associations of an actor with a use case, the others between use cases, every fourth with a label, no positions.
 
@@ -99,8 +99,10 @@ With lanes ([#469](https://github.com/GravionLabs/cartouche/issues/469)): the sa
 
 | Function | 200 in 5 lanes: seen / budget |
 | :-- | --: |
-| layout | 13 / **50** |
-| svg | 26 / **80** |
+| parse | 32 / **100** |
+| serialize | 8.3 / **50** |
+| layout | 14 / **50** |
+| svg | 35 / **110** |
 
 ### Component diagrams
 

@@ -137,8 +137,8 @@ describe('layoutActivityDiagram with lanes', () => {
     });
     expectLanesKept(diagram);
     const [a, b] = layoutActivityDiagram(diagram).lanes!;
-    if (isHorizontal(direction)) expect(b!.y).toBe(a!.y + a!.height);
-    else expect(b!.x).toBe(a!.x + a!.width);
+    const next = isHorizontal(direction) ? [b!.y, a!.y + a!.height] : [b!.x, a!.x + a!.width];
+    expect(next[0]).toBe(next[1]);
     // The name is at the start of the flow.
     const start = {
       'top-bottom': a!.heading.y === a!.y,
@@ -194,7 +194,7 @@ describe('layoutActivityDiagram with lanes', () => {
           action('z', { lane: 'b', position: at(70, 400) }),
         ],
       });
-      const before = structuredClone(diagram);
+      const before = JSON.stringify(diagram);
       const { elements } = layoutActivityDiagram(diagram);
       const [cross, along] =
         direction === 'top-bottom' ? (['x', 'y'] as const) : (['y', 'x'] as const);
@@ -202,7 +202,7 @@ describe('layoutActivityDiagram with lanes', () => {
       expect(elements.get('y')![cross]).toBeGreaterThan(500);
       expect(elements.get('z')![cross] - elements.get('y')![cross]).toBe(70);
       expect([elements.get('y')![along], elements.get('z')![along]]).toEqual([200, 400]);
-      expect(diagram).toEqual(before);
+      expect(JSON.stringify(diagram)).toBe(before);
       expectLanesKept(diagram);
     },
   );
