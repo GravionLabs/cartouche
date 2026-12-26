@@ -744,7 +744,7 @@ describe('SessionEditor', () => {
     expect(viewMode.getAttribute('aria-disabled') ?? String(viewMode.disabled)).toBe('true');
     expect(element.querySelector('[role=alert]')).toBeNull();
 
-    await host.changeDocument(text('New', 'c'));
+    host.changeDocument(text('New', 'c'));
     await settle();
     expect(boxes()).toEqual(['c']);
     expect(store().locked()).toBe(true);

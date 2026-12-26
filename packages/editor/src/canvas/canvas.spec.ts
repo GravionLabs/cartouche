@@ -142,7 +142,7 @@ describe('Canvas', () => {
   it('puts back what was dragged in a read-only document, and says of no move', async () => {
     await showTwoBoxes();
     const canvas = fixture.componentInstance.canvas();
-    const moved = vi.fn();
+    const moved = vi.fn<() => void>();
     canvas.moved.subscribe(moved);
     const move = () =>
       inside(FDraggableDirective).fMoveNodes.emit(
