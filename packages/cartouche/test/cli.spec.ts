@@ -495,15 +495,16 @@ describe('cartouche and an activity diagram', () => {
     );
   });
 
-  it('says that it cannot be compared', () => {
-    const { status, stderr } = cartouche(
-      'diff',
-      'order.activity.uml.yaml',
-      'order.activity.uml.yaml',
-    );
+  it('says what changed in it', () => {
+    save('changed.activity.uml.yaml', sample.replace('name: Pack goods', 'name: Pack'));
 
-    expect(status).toBe(2);
-    expect(stderr).toBe('cartouche: Diagrams of the kind "activity-diagram" cannot be compared.\n');
+    expect(cartouche('diff', 'order.activity.uml.yaml', 'changed.activity.uml.yaml')).toMatchObject(
+      {
+        status: 1,
+        stdout: 'changed node "Pack": name "Pack goods" → "Pack"\n',
+        stderr: '',
+      },
+    );
   });
 
   it('ships the schema of the format', () => {

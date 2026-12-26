@@ -88,7 +88,11 @@ With elements selected, the menu also offers **Selection only** for SVG and PNG.
 
 Mermaid has no activity diagram, so the export is a flowchart. It writes the description of a node, and a flow that names no node, as a comment (`%%`), and leaves out positions, spacing and colors: see [the format](../specs/activity-diagram-format.md#mermaid).
 
-Cartouche does not read Mermaid flowcharts, and `cartouche diff` does not compare activity diagrams.
+Cartouche does not read Mermaid flowcharts.
+
+## Compare
+
+[`cartouche diff`](command-line.md#compare) says what changed between two activity diagrams, and draws it with `--to svg` or `--to png`. Lanes, nodes and flows are matched by their id: a node that moved to another lane is one change of its `lane`, and a lane that moved among the others is a change of its `order`.
 
 ## Write it by hand
 
