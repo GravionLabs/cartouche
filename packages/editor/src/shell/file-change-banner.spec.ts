@@ -4,7 +4,7 @@ import { DocumentRegistry } from '../documents/document-registry';
 import type { DocumentStore } from '../documents/document-store';
 import { provideEditorKinds } from '../documents/editor-kind';
 import { addBox, boxEditor, boxKind, type Boxes } from '../documents/testing-kind';
-import { DocumentView, Selection } from '../documents/view-state';
+import { DocumentView, Selection, SourceDraft } from '../documents/view-state';
 import { HOST_ABILITIES, type HostAbility } from '../host/host';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
@@ -66,51 +66,33 @@ describe('a file changed by others', () => {
     [...element().querySelectorAll('cx-file-change-banner [role=alert]')].map((message) =>
       message.textContent?.replace(/\s+/g, ' ').trim(),
     );
+  const reloaded = '"a.boxes" has changed outside the editor and was reloaded.';
+  const CHANGED = '"a.boxes" has changed outside the editor.';
+  const CHANGED_BOTH = '"a.boxes" has changed outside the editor, and it has unsaved changes here.';
   const answer = async (name: string) => {
     element().querySelector<HTMLButtonElement>(`[data-answer=${name}]`)!.click();
     await settle();
   };
 
-  it('offers to reload a document without changes, and replaces nothing before', async () => {
-    await setUp();
-    await open();
-
-    await writeFile(text('c'));
-
-    expect(messages()).toEqual(['"a.boxes" has changed outside the editor.']);
-    expect(element().querySelector('.editor cx-file-change-banner')).toBeNull();
-    expect(store().model().boxes).toEqual(['a', 'b']);
-    expect(host.questions).toEqual([]);
-  });
-
-  it('gives one message for several changes in a row', async () => {
-    await setUp();
-    await open();
-
-    await writeFile(text('c'));
-    await writeFile(text('d'));
-    await answer('reload');
-
-    expect(messages()).toEqual([]);
-    expect(store().model().boxes).toEqual(['d']);
-  });
-
-  it('reloads as one undo step and keeps the view and what is still there selected', async () => {
+  it('reloads a document without changes at once, as one undo step, and says so', async () => {
     await setUp();
     const document = await open();
     const view = document.injector.get(DocumentView);
     const selection = document.injector.get(Selection);
     selection.set(['a', 'b']);
-    await settle();
-    await writeFile(text('a', 'c'));
     view.viewport = { scale: 2, position: { x: 5, y: 6 } };
+    await settle();
 
-    await answer('reload');
+    await writeFile(text('a', 'c'));
 
+    expect(messages()).toEqual([]);
+    expect(store().notice()).toBe(reloaded);
     expect(store().model().boxes).toEqual(['a', 'c']);
     expect(store().dirty()).toBe(false);
+    expect(store().error()).toBeNull();
     expect(selection.ids()).toEqual(['a']);
     expect(view.viewport).toEqual({ scale: 2, position: { x: 5, y: 6 } });
+    expect(host.questions).toEqual([]);
     store().undo();
     expect(store().model().boxes).toEqual(['a', 'b']);
     expect(store().canUndo()).toBe(false);
@@ -118,6 +100,158 @@ describe('a file changed by others', () => {
     await files.save();
     expect(host.questions).toEqual([]);
     expect(host.readFile(FILE)).toBe(text('a', 'b'));
+  });
+
+  it('reloads again at every further change', async () => {
+    await setUp();
+    await open();
+
+    await writeFile(text('c'));
+    await writeFile(text('d'));
+
+    expect(messages()).toEqual([]);
+    expect(store().model().boxes).toEqual(['d']);
+  });
+
+  it('reloads a document of another tab', async () => {
+    await setUp();
+    const first = await open();
+    host.writeFile('b.boxes', text());
+    await open('b.boxes');
+
+    await writeFile(text('c'));
+
+    expect(messages()).toEqual([]);
+    expect((first.store.model() as Boxes).boxes).toEqual(['c']);
+    expect(first.store.notice()).toBe(reloaded);
+  });
+
+  it('keeps the message and sets no error while the file cannot be parsed', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await setUp();
+    await open();
+
+    await writeFile('');
+
+    expect(messages()).toEqual([CHANGED]);
+    expect(store().error()).toBeNull();
+    expect(store().notice()).toBeNull();
+    expect(store().model().boxes).toEqual(['a', 'b']);
+    expect(store().canUndo()).toBe(false);
+
+    await writeFile(text('c'));
+
+    expect(messages()).toEqual([]);
+    expect(store().model().boxes).toEqual(['c']);
+    expect(store().notice()).toBe(reloaded);
+  });
+
+  /** A field as the inspector and the canvas of an editor have them. */
+  const field = () => {
+    const input = window.document.createElement('input');
+    input.value = 'a';
+    window.document.body.append(input);
+    onTestFinished(() => input.remove());
+    input.focus();
+    expect(window.document.activeElement).toBe(input);
+    return input;
+  };
+  const type = (input: HTMLInputElement, value: string) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  it('asks while a field holds typed text that is not committed', async () => {
+    await setUp();
+    await open();
+    const input = field();
+    type(input, 'ab');
+
+    await writeFile(text('c'));
+
+    expect(messages()).toEqual([CHANGED]);
+    expect(store().model().boxes).toEqual(['a', 'b']);
+  });
+
+  it.each([
+    ['nothing was typed', () => {}],
+    [
+      'the typed text was committed',
+      (input: HTMLInputElement) => {
+        type(input, 'ab');
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      },
+    ],
+    [
+      'the typed text was taken back',
+      (input: HTMLInputElement) => {
+        type(input, 'ab');
+        type(input, 'a');
+      },
+    ],
+    [
+      'the field with the text is gone',
+      (input: HTMLInputElement) => {
+        type(input, 'ab');
+        input.remove();
+      },
+    ],
+  ])('reloads with a focused field when %s', async (_, act) => {
+    await setUp();
+    await open();
+    act(field());
+
+    await writeFile(text('c'));
+
+    expect(messages()).toEqual([]);
+    expect(store().model().boxes).toEqual(['c']);
+  });
+
+  it.each([
+    ['is not read yet', false],
+    ['is not valid', false],
+    ['is not valid and was left in another tab', true],
+  ])('asks while the typed text of the source %s', async (_, elsewhere) => {
+    await setUp();
+    const document = await open();
+    const draft = document.injector.get(SourceDraft);
+    if (elsewhere) draft.kept = { text: '', model: store().model(), invalid: true };
+    else draft.unapplied = () => '';
+
+    await writeFile(text('c'));
+
+    expect(messages()).toEqual([CHANGED]);
+    expect((document.store.model() as Boxes).boxes).toEqual(['a', 'b']);
+  });
+
+  it('keeps an edit made while the changed file was read', async () => {
+    await setUp();
+    await open();
+    const release = holdRead();
+    await writeFile(text('c'));
+
+    await edit('mine');
+    await release();
+
+    expect(store().model().boxes).toEqual(['a', 'b', 'mine']);
+    expect(messages()).toEqual([CHANGED_BOTH]);
+    await expectSaveToAsk(text('c'));
+  });
+
+  it('keeps what was saved while the changed file was read', async () => {
+    await setUp();
+    await open();
+    const release = holdRead();
+    await writeFile(text('c'));
+
+    await edit('mine');
+    host.answerNext('overwrite');
+    await files.save();
+    await settle();
+    await release();
+
+    expect(store().model().boxes).toEqual(['a', 'b', 'mine']);
+    expect(store().dirty()).toBe(false);
   });
 
   it('offers a document with changes to lose them or to keep them', async () => {
@@ -142,16 +276,17 @@ describe('a file changed by others', () => {
     expect(host.readFile(FILE)).toBe(text('theirs'));
   });
 
-  it('keeps the document and the question when the file cannot be read', async () => {
+  it('keeps the document and the question when the file cannot be reloaded', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await setUp();
     await open();
+    await edit('mine');
     await writeFile('');
 
     await answer('reload');
 
     expect(store().error()).toBe('"a.boxes" could not be reloaded: The title is missing.');
-    expect(store().model().boxes).toEqual(['a', 'b']);
+    expect(store().model().boxes).toEqual(['a', 'b', 'mine']);
     expect(messages()).toHaveLength(1);
   });
 
@@ -202,7 +337,10 @@ describe('a file changed by others', () => {
       await settle();
     };
   };
+  /** Answers the message of an edited document and holds back the reading for it. */
   const reloadHeld = async () => {
+    await edit('mine');
+    await writeFile(text('c'));
     const release = holdRead();
     await answer('reload');
     return release;
@@ -217,27 +355,23 @@ describe('a file changed by others', () => {
   it.each([
     ['once', [text('d')]],
     ['twice', [text('d'), text('e')]],
-  ])('offers what changed %s while the file was reloaded', async (_, later) => {
+  ])('takes over what changed %s while the file was reloaded', async (_, later) => {
     await setUp();
     await open();
-    await writeFile(text('c'));
     const release = await reloadHeld();
 
     for (const content of later) await writeFile(content);
     await release();
 
-    expect(store().model().boxes).toEqual(['c']);
-    expect(messages()).toEqual(['"a.boxes" has changed outside the editor.']);
-    await expectSaveToAsk(later.at(-1)!);
-    await answer('reload');
     expect(messages()).toEqual([]);
     expect(store().model().boxes).toEqual([later.at(-1)!.split('\n')[1]]);
+    store().undo();
+    expect(store().model().boxes).toEqual(['c']);
   });
 
   it('asks nothing when a change during the reload brings back what was read', async () => {
     await setUp();
     await open();
-    await writeFile(text('c'));
     const release = await reloadHeld();
 
     await writeFile(text('d'));
@@ -253,7 +387,6 @@ describe('a file changed by others', () => {
   it('says that the file was deleted while it was reloaded', async () => {
     await setUp();
     await open();
-    await writeFile(text('c'));
     const release = await reloadHeld();
 
     host.removeFile(FILE);
@@ -272,13 +405,12 @@ describe('a file changed by others', () => {
   it('keeps an edit made while the file was reloaded, and warns', async () => {
     await setUp();
     await open();
-    await writeFile(text('c'));
     const release = await reloadHeld();
 
-    await edit('mine');
+    await edit('later');
     await release();
 
-    expect(store().model().boxes).toEqual(['a', 'b', 'mine']);
+    expect(store().model().boxes).toEqual(['a', 'b', 'mine', 'later']);
     expect(messages()).toEqual([
       '"a.boxes" has changed outside the editor, and it has unsaved changes here.',
     ]);
@@ -349,9 +481,9 @@ describe('a file changed by others', () => {
     expect(messages()).toEqual([]);
 
     await writeFile(text('x'));
-    expect(messages()).toEqual([]);
+    expect(store().model().boxes).toEqual(['a', 'b', 'c']);
     await writeFile(text('y'), 'b.boxes');
-    expect(messages()).toEqual(['"b.boxes" has changed outside the editor.']);
+    expect(store().model().boxes).toEqual(['y']);
   });
 
   it('shows a change of another document and ends watching a closed one', async () => {
@@ -359,6 +491,10 @@ describe('a file changed by others', () => {
     const first = await open();
     host.writeFile('b.boxes', text());
     const second = await open('b.boxes');
+    registry.activate(first.id);
+    await edit('mine');
+    registry.activate(second.id);
+    await settle();
 
     await writeFile(text('c'));
     expect(element().querySelector('[data-answer=reload]')).toBeNull();

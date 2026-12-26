@@ -1,0 +1,61 @@
+import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { MIND_MAP_KIND, MIND_MAP_VERSION, type MindMap, type MindMapNode } from './model';
+import { parseMindMap } from './parse';
+import { serializeMindMap, serializeMindMapJson } from './serialize';
+
+/** The id of the root of a new mind map. */
+const ROOT_ID = 'root';
+
+/**
+ * What mind maps offer of their kind so far. Validation, layout and drawing are missing, so no
+ * program can register it yet.
+ */
+export const mindMapKind: Omit<DiagramKind<MindMap>, 'validate' | 'layout' | 'svg'> = {
+  id: MIND_MAP_KIND,
+  label: 'Mind map',
+  filePatterns: ['*.mindmap.yaml', '*.mindmap.json'],
+
+  create: (name) => ({
+    kind: MIND_MAP_KIND,
+    version: MIND_MAP_VERSION,
+    name,
+    root: { id: ROOT_ID, text: name, children: [] },
+  }),
+  parse: (text) => ({ model: parseMindMap(text), notes: [] }),
+  serialize: serializeMindMap,
+
+  pathOf(model, elementId) {
+    const find = (node: MindMapNode, at: DocumentPath): DocumentPath | undefined => {
+      if (node.id === elementId) return at;
+      for (const [index, child] of node.children.entries()) {
+        const found = find(child, [...at, 'children', index]);
+        if (found) return found;
+      }
+      return undefined;
+    };
+    return find(model.root, ['root']);
+  },
+  elementAt(model, [top, ...rest]) {
+    if (top !== 'root') return undefined;
+    let node: MindMapNode | undefined = model.root;
+    // Each pair `children`, index goes one branch down; what follows is a field of that node.
+    for (let i = 0; node && rest[i] === 'children' && typeof rest[i + 1] === 'number'; i += 2) {
+      node = node.children[rest[i + 1] as number];
+    }
+    return node?.id;
+  },
+
+  exporters: [
+    {
+      id: 'json',
+      label: 'JSON',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.mindmap.json`,
+          mediaType: 'application/json',
+          content: serializeMindMapJson(model),
+        },
+      ],
+    },
+  ],
+};
