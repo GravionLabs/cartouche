@@ -19,6 +19,7 @@ import {
   type RecentFile,
   type SaveOptions,
 } from '@gravionlabs/cartouche-editor';
+import { APP_VERSION } from './app-version';
 import type { BrowserHost } from './browser-host';
 import type {
   DesktopCommands,
@@ -104,6 +105,7 @@ export class TauriHost implements Host {
   /** The menu as it was handed over last, so that it is only built anew when it differs. */
   private shown: string | undefined;
   private watchingMenu = false;
+  private version: Promise<string> | undefined;
 
   constructor(
     private readonly commands: DesktopCommands,
@@ -256,8 +258,10 @@ export class TauriHost implements Host {
     void this.commands.setMenu(items).catch(report);
   }
 
-  extension<X>(_token: HostExtensionToken<X>): X | undefined {
-    return undefined;
+  extension<X>(token: HostExtensionToken<X>): X | undefined {
+    if (token !== APP_VERSION) return undefined;
+    this.version ??= this.call(this.commands.appVersion());
+    return this.version as X;
   }
 
   /** Takes the waiting files, but only while someone opens them. */

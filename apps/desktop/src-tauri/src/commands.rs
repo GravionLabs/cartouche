@@ -520,3 +520,9 @@ fn name_of(path: &Path) -> String {
         .to_string_lossy()
         .into_owned()
 }
+
+/// The version of the app, for the status bar.
+#[tauri::command]
+pub fn app_version(app: AppHandle) -> String {
+    app.package_info().version.to_string()
+}

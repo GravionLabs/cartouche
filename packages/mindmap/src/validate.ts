@@ -1,0 +1,49 @@
+import type { DocumentPath, Finding } from '@gravionlabs/cartouche-format';
+import type { MindMap, MindMapNode } from './model';
+
+export type MindMapFindingCode = 'empty-text' | 'duplicate-sibling-text';
+
+export interface MindMapFinding extends Finding<MindMapFindingCode> {
+  /** The id of the node the finding is about. */
+  readonly elementId: string;
+  /** The value in the document the finding is about. */
+  readonly path: DocumentPath;
+}
+
+/**
+ * The mistakes of a mind map that can be read; docs/specs/mindmap-format.md lists the rules. The
+ * findings are in the order of the file.
+ */
+export function validateMindMap(mindMap: MindMap): readonly MindMapFinding[] {
+  const findings: MindMapFinding[] = [];
+  const report = (code: MindMapFindingCode, message: string, id: string, at: DocumentPath) => {
+    findings.push({
+      severity: 'warning',
+      code,
+      message,
+      elementId: id,
+      path: [...at, 'text'],
+    });
+  };
+
+  const visit = ({ id, text, children }: MindMapNode, at: DocumentPath) => {
+    if (isBlank(text)) report('empty-text', `The node "${id}" has an empty text`, id, at);
+    const texts = new Set<string>();
+    children.forEach((child, i) => {
+      const path = [...at, 'children', i];
+      // Blank texts are reported as empty only, not as the same as each other.
+      if (!isBlank(child.text) && texts.has(child.text)) {
+        const message = `More than one child of the node "${id}" has the text "${child.text}"`;
+        report('duplicate-sibling-text', message, child.id, path);
+      }
+      texts.add(child.text);
+      visit(child, path);
+    });
+  };
+  visit(mindMap.root, ['root']);
+
+  return findings;
+}
+
+/** The reader refuses an empty text; one of white space only shows nothing either. */
+const isBlank = (text: string): boolean => text.trim() === '';

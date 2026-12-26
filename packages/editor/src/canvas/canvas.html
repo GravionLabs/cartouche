@@ -16,7 +16,12 @@
   </f-background>
   <f-line-alignment />
   <f-selection-area />
-  <f-canvas fZoom [fZoomMinimum]="0.05" [fZoomMaximum]="2" (fCanvasChange)="onViewChange()">
+  <f-canvas
+    fZoom
+    [fZoomMinimum]="limits.min"
+    [fZoomMaximum]="limits.max"
+    (fCanvasChange)="onViewChange()"
+  >
     <f-connection-for-create class="cx-draft" fType="segment" fBehavior="floating" [fRadius]="8" />
     @for (connection of lines(); track connection.id) {
       <f-connection

@@ -18,3 +18,14 @@ app-root .hx-app-toolbar-end {
   flex: 0 1 auto;
   min-width: 0;
 }
+
+/* A target is at least 24 by 24 px (docs/STYLEGUIDE.md); helix-app makes these 18 px high, in a bar of 22 px. */
+app-root .hx-status-bar {
+  height: 24px;
+}
+
+app-root button.hx-status-control {
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+}
