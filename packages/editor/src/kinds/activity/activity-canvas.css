@@ -1,3 +1,47 @@
+/* The lanes, as the SVG draws them: a border with a line under the name. */
+cx-activity-canvas .activity-lane {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+
+/* The border as a layer of its own takes no room from the places inside. */
+cx-activity-canvas .activity-lane::after {
+  content: '';
+  position: absolute;
+  inset: -0.75px;
+  border: 1.5px solid var(--cx-card-border-color);
+}
+
+cx-activity-canvas .lane-name {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  text-align: center;
+  font-size: 13px;
+  white-space: pre;
+  color: var(--h-text-color);
+  border: 0 solid var(--cx-card-border-color);
+}
+
+cx-activity-canvas .lane-name.edge-top {
+  border-top-width: 1.5px;
+}
+
+cx-activity-canvas .lane-name.edge-right {
+  border-right-width: 1.5px;
+}
+
+cx-activity-canvas .lane-name.edge-bottom {
+  border-bottom-width: 1.5px;
+}
+
+cx-activity-canvas .lane-name.edge-left {
+  border-left-width: 1.5px;
+}
+
 /* The nodes of the SVG of the activity diagram, with its measures. */
 cx-activity-canvas .activity-action {
   box-sizing: border-box;

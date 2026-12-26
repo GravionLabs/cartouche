@@ -25,9 +25,18 @@ import {
   type Rect,
   type Spacing,
 } from '@gravionlabs/cartouche-format';
-import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
-import { arrangeableIn, arrangingMoves, movedElements, placeElements } from '../nested-changes';
-import { TYPE_TEXTS } from './activity-texts';
+import type { CanvasDrag, CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
+import {
+  arrangeableIn,
+  arrangingMoves,
+  type DropKind,
+  dropTargetOf,
+  markedTarget,
+  movedElements,
+  parentChangeTextOf,
+  placeElements,
+} from '../nested-changes';
+import { nodeName, TYPE_TEXTS } from './activity-texts';
 
 const withNodes = (diagram: ActivityDiagram, nodes: readonly ActivityNode[]): ActivityDiagram =>
   nodes === diagram.nodes ? diagram : { ...diagram, nodes };
@@ -39,6 +48,73 @@ export function moveElements(
 ): ActivityDiagram {
   const { elements } = layoutActivityDiagram(diagram);
   return withNodes(diagram, movedElements(diagram.nodes, elements, moves));
+}
+
+/** A lane or a node, to find the lane a node is dragged into as for elements inside others. */
+interface LaneElement {
+  readonly id: string;
+  readonly parent?: string;
+  readonly node?: ActivityNode;
+  readonly name?: string;
+}
+
+/** The lanes as what takes nodes: each node lies in its lane. */
+const LANES: DropKind<ActivityDiagram, LaneElement> = {
+  elements: ({ lanes = [], nodes }) => [
+    ...lanes.map(({ id, name }) => ({ id, name })),
+    ...nodes.map((node) => ({ id: node.id, parent: node.lane, node })),
+  ],
+  rects: (diagram) => {
+    const { elements, lanes = [] } = layoutActivityDiagram(diagram);
+    return new Map([...elements, ...lanes.map((band): [string, Rect] => [band.id, band])]);
+  },
+  mayHold: (parent, element) => !parent.node && !!element.node,
+  nameOf: ({ node, name = '' }) =>
+    node ? nodeName(node) : `lane ${name.replace(/\s*\n\s*/g, ' ')}`,
+};
+
+/** The lane to mark while these are dragged: the one that would get one of them. */
+export const markedLane = (diagram: ActivityDiagram, drag: CanvasDrag): string | undefined =>
+  markedTarget(LANES, diagram, drag);
+
+/**
+ * Stores a drag or a move with the keyboard: the positions, and the lane each moved node now is in,
+ * with what a screen reader is told about that. The nodes of a drag all go to the lane under the
+ * pointer; without a pointer each goes to the lane its middle is moved to. In the strip and outside
+ * all lanes a node has no lane. A diagram without lanes keeps what its nodes name.
+ */
+export function dropElements(
+  diagram: ActivityDiagram,
+  moves: readonly CanvasMove[],
+): { readonly diagram: ActivityDiagram; readonly message?: string } {
+  const moved = moveElements(diagram, moves);
+  if (!diagram.lanes?.length) return { diagram: moved };
+
+  // Laid out once, however many nodes are moved.
+  const rects = LANES.rects(diagram);
+  const lanes = { ...LANES, rects: () => rects };
+  /** The moved nodes by the lane they go to. */
+  const targets = new Map<string | undefined, string[]>();
+  for (const { id, position, at } of moves) {
+    const rect = rects.get(id);
+    if (!rect || !diagram.nodes.some((n) => n.id === id)) continue;
+    // A node that is put down where it was stays in its lane.
+    if (!at && Math.round(position.x) === rect.x && Math.round(position.y) === rect.y) continue;
+    const point = at ?? { x: position.x + rect.width / 2, y: position.y + rect.height / 2 };
+    const lane = dropTargetOf(lanes, diagram, [id], point);
+    const going = targets.get(lane);
+    if (going) going.push(id);
+    else targets.set(lane, [id]);
+  }
+
+  let next = moved;
+  const messages: string[] = [];
+  for (const [lane, ids] of targets) {
+    for (const id of ids) next = changeActivityNode(next, id, { lane });
+    const message = parentChangeTextOf(lanes, diagram, ids, lane);
+    if (message) messages.push(message);
+  }
+  return { diagram: next, ...(messages.length > 0 ? { message: messages.join(', ') } : {}) };
 }
 
 /** Removes the flows, and the nodes with all their flows. */
@@ -90,14 +166,16 @@ export function addNewNode(
 }
 
 /**
- * A new action beside a node: to the right, else below, left or above, where it covers no node. Like
- * a move, it first stores where everything is, so that nothing else is arranged anew.
+ * A new action beside a node and in its lane: to the right, else below, left or above, where it
+ * covers no node. Like a move, it first stores where everything is, so that nothing else is arranged
+ * anew.
  */
 export function addActionBeside(
   diagram: ActivityDiagram,
   beside: string,
 ): { diagram: ActivityDiagram; id?: string } {
-  if (!diagram.nodes.some((n) => n.id === beside)) return { diagram };
+  const neighbor = diagram.nodes.find((n) => n.id === beside);
+  if (!neighbor) return { diagram };
   const { elements } = layoutActivityDiagram(diagram);
   const pinned = withNodes(
     diagram,
@@ -111,7 +189,8 @@ export function addActionBeside(
     diagram.nodes.map((n) => elements.get(n.id)!),
   );
   const nodes = placeElements(added.nodes, (node) => (node.id === id ? place : undefined));
-  return { diagram: withNodes(added, nodes), id };
+  // A lane the diagram does not have is left out by the edit.
+  return { diagram: changeActivityNode(withNodes(added, nodes), id, { lane: neighbor.lane }), id };
 }
 
 /** Nothing changes for an empty name of an action; a decision loses its name. */
