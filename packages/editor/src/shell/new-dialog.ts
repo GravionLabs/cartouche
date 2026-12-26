@@ -42,49 +42,56 @@ export const NARROW_QUERY = '(width < 600px)';
   selector: 'cx-new-dialog',
   imports: [HxButton],
   template: `
-    <dialog #dialog aria-labelledby="cx-new-title" (cancel)="cancel($event)">
-      <h2 id="cx-new-title">New diagram</h2>
-      <div class="body" [class.narrow]="narrow()">
-        @if (narrow()) {
-          <label class="select">
-            Kind
-            <select
-              #chooser
-              (change)="choose($any($event.target).value)"
-              (keydown.enter)="createEmpty($event)"
+    <dialog
+      #dialog
+      aria-labelledby="cx-new-title"
+      [class.narrow]="narrow()"
+      (cancel)="cancel($event)"
+    >
+      <div class="body">
+        <div class="side">
+          <h2 id="cx-new-title">New diagram</h2>
+          @if (narrow()) {
+            <label class="select">
+              Kind
+              <select
+                #chooser
+                (change)="choose($any($event.target).value)"
+                (keydown.enter)="createEmpty($event)"
+              >
+                @for (editor of kinds; track editor.id) {
+                  <option [value]="editor.id" [selected]="editor === chosenKind()">
+                    {{ title(editor) }}
+                  </option>
+                }
+              </select>
+            </label>
+          } @else {
+            <div
+              class="kinds"
+              role="tablist"
+              aria-orientation="vertical"
+              aria-label="Kind of diagram"
             >
               @for (editor of kinds; track editor.id) {
-                <option [value]="editor.id" [selected]="editor === chosenKind()">
+                <button
+                  #tab
+                  type="button"
+                  role="tab"
+                  [id]="'cx-new-tab-' + editor.id"
+                  [attr.data-kind]="editor.id"
+                  [attr.aria-selected]="editor === chosenKind()"
+                  [attr.aria-controls]="editor === chosenKind() ? 'cx-new-panel' : null"
+                  [attr.tabindex]="editor === chosenKind() ? 0 : -1"
+                  (click)="choose(editor.id)"
+                  (keydown)="move($event)"
+                >
                   {{ title(editor) }}
-                </option>
+                </button>
               }
-            </select>
-          </label>
-        } @else {
-          <div
-            class="kinds"
-            role="tablist"
-            aria-orientation="vertical"
-            aria-label="Kind of diagram"
-          >
-            @for (editor of kinds; track editor.id) {
-              <button
-                #tab
-                type="button"
-                role="tab"
-                [id]="'cx-new-tab-' + editor.id"
-                [attr.data-kind]="editor.id"
-                [attr.aria-selected]="editor === chosenKind()"
-                [attr.aria-controls]="editor === chosenKind() ? 'cx-new-panel' : null"
-                [attr.tabindex]="editor === chosenKind() ? 0 : -1"
-                (click)="choose(editor.id)"
-                (keydown)="move($event)"
-              >
-                {{ title(editor) }}
-              </button>
-            }
-          </div>
-        }
+            </div>
+          }
+        </div>
         @if (chosenKind(); as editor) {
           <div
             #panel
@@ -142,8 +149,8 @@ export const NARROW_QUERY = '(width < 600px)';
   styles: `
     dialog {
       width: min(52rem, 90vw);
-      /* The same for every kind: only the chosen one scrolls. */
-      height: min(36rem, calc(100vh - 2rem));
+      /* All of the window but its distance to the edges, the same for every kind. */
+      height: calc(100vh - 2rem);
       box-sizing: border-box;
       max-height: calc(100vh - 2rem);
       /* Opened from the top bar, the dialog is inside it and would take its small text. */
@@ -158,8 +165,13 @@ export const NARROW_QUERY = '(width < 600px)';
       display: flex;
       flex-direction: column;
     }
+    /* The title and the heading of the chosen kind start at the same height and are as high. */
+    h2,
+    h3 {
+      margin: 0;
+      line-height: 1.5rem;
+    }
     h2 {
-      margin-top: 0;
       font-size: 1.1rem;
     }
     .body {
@@ -170,14 +182,22 @@ export const NARROW_QUERY = '(width < 600px)';
       flex: 1;
       min-height: 0;
     }
-    .body.narrow {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto minmax(0, 1fr);
+    .side {
+      display: flex;
+      flex-direction: column;
+      gap: var(--h-space-2);
+      min-height: 0;
+      /* As the panel has, so that the title is level with its heading. */
+      padding-top: var(--h-space-1);
     }
     .kinds {
       display: flex;
       flex-direction: column;
       gap: var(--h-space-1);
+      min-height: 0;
+      /* Room for the focus ring, which the scrolling would cut off; the list stays in line. */
+      margin: 0 calc(-1 * var(--h-space-1));
+      padding: var(--h-space-1);
       /* Only in a window too low for the list. */
       overflow-y: auto;
     }
@@ -221,7 +241,6 @@ export const NARROW_QUERY = '(width < 600px)';
       flex-shrink: 0;
     }
     h3 {
-      margin: 0;
       font-size: 1rem;
     }
     p {
@@ -290,6 +309,22 @@ export const NARROW_QUERY = '(width < 600px)';
       display: flex;
       justify-content: flex-end;
       margin-top: var(--h-space-3);
+    }
+    /* The narrow form: the title above the select field, both above the chosen kind. */
+    .narrow {
+      height: min(36rem, calc(100vh - 2rem));
+    }
+    .narrow .body {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    .narrow .side {
+      gap: 0;
+      padding-top: 0;
+    }
+    .narrow h2 {
+      margin-bottom: 0.83em;
+      line-height: normal;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
