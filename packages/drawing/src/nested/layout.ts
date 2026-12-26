@@ -1,14 +1,8 @@
 // Where elements go that lie in others, and the first lines between them.
 
-import {
-  byPair,
-  type Link,
-  overlaps,
-  PARALLEL_GAP,
-  RectIndex,
-  straightRoutes,
-  textSize,
-} from '@gravionlabs/cartouche-drawing';
+import { overlaps, RectIndex } from '../route/rect-index';
+import { byPair, type Link, PARALLEL_GAP, straightRoutes } from '../route/straight';
+import { textSize } from '../text';
 import {
   type DiagramLayout,
   type Direction,

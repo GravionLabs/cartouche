@@ -266,7 +266,7 @@ export {
   type NewActivityFlow,
   type NewActivityNode,
 } from './activity/edits';
-export { ancestorsOf } from './nested/nesting';
+export { ancestorsOf } from '@gravionlabs/cartouche-drawing';
 export { componentDiagramKind } from './component/kind';
 export {
   COMPONENT_PADDING,

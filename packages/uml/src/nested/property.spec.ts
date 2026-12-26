@@ -1,8 +1,12 @@
+import {
+  layoutNested,
+  ancestorsOf,
+  type Nestable,
+  nestingOf,
+} from '@gravionlabs/cartouche-drawing';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { RUNS } from '../testing-arbitraries';
-import { layoutNested } from './layout';
-import { ancestorsOf, type Nestable, nestingOf } from './nesting';
 
 const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
 const id = fc.constantFrom(...ids);

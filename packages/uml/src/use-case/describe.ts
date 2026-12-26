@@ -1,5 +1,4 @@
-import { count, sentence } from '@gravionlabs/cartouche-drawing';
-import { nestingOf } from '../nested/nesting';
+import { count, sentence, nestingOf } from '@gravionlabs/cartouche-drawing';
 import type { UseCaseDiagram, UseCaseElement, UseCaseRelation, UseCaseRelationKind } from './model';
 import { inSystems } from './systems';
 

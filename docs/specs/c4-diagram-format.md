@@ -1,6 +1,6 @@
 # Format of C4 diagrams, version 1
 
-No program opens these diagrams yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader and writer are in `packages/c4/`; there are no findings, layout or drawing yet.
+No program opens these diagrams yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader, writer, [layout and drawing](#drawing) are in `packages/c4/`; there are no findings yet.
 
 A C4 diagram is one YAML file named `*.c4.yaml`; for exchange it can also be [JSON](#json). It shows a software system at one of the first two levels of the [C4 model](https://c4model.com): its context (who uses it and which other systems it talks to) or its containers (the applications and data stores it consists of) ([ADR 0017](../adr/0017-c4-diagrams.md)). No field says which level it is. The component level is left to [UML component diagrams](component-diagram-format.md). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [c4-diagram.schema.json](c4-diagram.schema.json) describes the same fields for editors.
 
@@ -57,6 +57,22 @@ relations:
     to: payments
     text: Charges
 ```
+
+## Drawing
+
+Elements without a `position` are placed in layers in the `direction` and `spacing` of the diagram; a given position is kept, and an element with others inside takes its place and size from them.
+
+| Element | Drawn as |
+| :-- | :-- |
+| person | a card with round corners and the figure of a person |
+| system | a plain card |
+| container, application | a card with a title bar |
+| container, database | a cylinder |
+| container, queue | a cylinder on its side |
+| boundary, and any element with others inside | a dashed frame with its heading |
+| external element | its outline twice, one inside the other |
+
+A card has the name, the type in brackets (with the `technology` of a container) and the `description`; a frame has only name and type. Long texts are wrapped. A relation is a line with an arrow at `to`, labelled with its `text` and below it its `technology` in brackets; one from an element to itself is a loop, and one that names an unknown element is left out. A legend below the diagram explains the types and shapes that are drawn, and the style of external elements if there is one.
 
 ## Schema for editors
 

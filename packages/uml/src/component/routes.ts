@@ -1,8 +1,7 @@
 // Where the first lines of relations run, and what of an interface they meet and go around.
 
+import { nestedRoutes, type Nesting } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
-import { nestedRoutes } from '../nested/layout';
-import type { Nesting } from '../nested/nesting';
 import type { ComponentDiagram, ComponentElement } from './model';
 import { COMPONENT_CARD, interfaceCircle, interfaceName } from './size';
 

@@ -1,4 +1,7 @@
+export { describeC4Diagram } from './describe';
 export { c4DiagramKind } from './kind';
+export { type C4DiagramLayout, layoutC4Diagram } from './layout';
+export { type C4Legend, type C4LegendEntry } from './legend';
 export {
   C4_DIAGRAM_KIND,
   C4_DIAGRAM_VERSION,
@@ -12,3 +15,5 @@ export {
 } from './model';
 export { parseC4Diagram } from './parse';
 export { serializeC4Diagram, serializeC4DiagramJson } from './serialize';
+export { C4_CARD, c4Label, type C4Look, c4Size, c4Texts, lookOf } from './size';
+export { renderC4DiagramSvg } from './svg';

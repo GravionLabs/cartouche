@@ -1,17 +1,10 @@
 // Where the lines and labels of the links between elements go, which may lie in others.
 
-import {
-  byPair,
-  type Ends,
-  labelPlace,
-  type Link,
-  orthogonal,
-  pairOf,
-  PARALLEL_GAP,
-  RectIndex,
-  segmentIndex,
-  textSize,
-} from '@gravionlabs/cartouche-drawing';
+import { labelPlace, segmentIndex } from '../route/labels';
+import { type Ends, orthogonal } from '../route/orthogonal';
+import { RectIndex } from '../route/rect-index';
+import { byPair, type Link, pairOf, PARALLEL_GAP } from '../route/straight';
+import { textSize } from '../text';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
 import { ancestorsOf, type Nestable, type Nesting, nestingOf } from './nesting';
 

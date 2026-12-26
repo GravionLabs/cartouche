@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT OR Apache-2.0",
-  "description": "What every drawn diagram needs: the frame of an SVG, themes, text sizes, text alternatives and escaping. No framework.",
+  "description": "What every drawn diagram needs: the frame of an SVG, themes, text sizes, text alternatives, escaping, routing and elements that lie in others. No framework.",
   "type": "module",
   "sideEffects": false,
   "exports": {
