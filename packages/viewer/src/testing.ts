@@ -109,3 +109,16 @@ relations:
   - { id: discount, kind: extend, from: coupon, to: order, label: has a coupon }
   - { id: is-customer, kind: generalization, from: member, to: customer }
 `;
+
+export const c4 = `kind: c4-diagram
+version: 1
+name: Shop
+elements:
+  - { id: customer, type: person, name: Customer }
+  - { id: shop, type: boundary, name: Web shop }
+  - { id: web, type: container, name: Web app, technology: Angular, parent: shop }
+  - { id: database, type: container, name: Database, shape: database, parent: shop }
+relations:
+  - { id: orders, from: customer, to: web, text: Orders goods, technology: HTTPS }
+  - { id: stores, from: web, to: database, text: Reads and writes }
+`;

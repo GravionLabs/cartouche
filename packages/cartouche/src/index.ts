@@ -149,6 +149,26 @@ export {
   type Relationship,
 } from '@gravionlabs/cartouche-er';
 export {
+  c4DiagramKind,
+  layoutC4Diagram,
+  parseC4Diagram,
+  renderC4DiagramMarkdown,
+  renderC4DiagramMermaid,
+  serializeC4Diagram,
+  validateC4Diagram,
+  type C4Diagram,
+  type C4DiagramLayout,
+  type C4Element,
+  type C4ElementType,
+  type C4Finding,
+  type C4FindingCode,
+  type C4Legend,
+  type C4LegendEntry,
+  type C4Look,
+  type C4Relation,
+  type C4Shape,
+} from '@gravionlabs/cartouche-c4';
+export {
   diffDocuments,
   DiffError,
   drawDocumentDiff,

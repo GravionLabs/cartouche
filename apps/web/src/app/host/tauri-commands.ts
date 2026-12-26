@@ -48,6 +48,26 @@ export interface DesktopSession {
   readonly active: string | null;
 }
 
+/** A folder the user chose; named by `id` like a file. */
+export interface DesktopFolder {
+  readonly id: number;
+  readonly name: string;
+}
+
+export type DesktopEntry =
+  | (DesktopFolder & {
+      readonly kind: 'folder';
+      readonly entries: readonly DesktopEntry[];
+      readonly unreadable: boolean;
+    })
+  | { readonly kind: 'file'; readonly id: number; readonly name: string };
+
+export interface DesktopListing {
+  readonly root: Extract<DesktopEntry, { kind: 'folder' }>;
+  /** The limits that were reached, when entries are left out. */
+  readonly cut?: { readonly depth?: number; readonly entries?: number };
+}
+
 /** What a command fails with; the codes are those of `HostError`. */
 export interface DesktopFailure {
   readonly code: string;
@@ -97,6 +117,14 @@ export interface DesktopCommands {
   writeSession(files: readonly DesktopTab[], active: string | null): Promise<void>;
   /** A file of the session, by its token. */
   openSessionFile(token: string): Promise<DesktopFile>;
+  /** Shows the folder dialog of the system; `null` when cancelled. */
+  openFolder(): Promise<DesktopFolder | null>;
+  /** The folder chosen last; `null` when none is kept or it is gone. */
+  lastFolder(): Promise<DesktopFolder | null>;
+  /** Refuses a pattern that is not one of the diagrams of the app. */
+  listFolder(id: number, patterns: readonly string[]): Promise<DesktopListing>;
+  /** A listed file, which then is a recent one. */
+  openEntry(id: number): Promise<DesktopFile>;
   /** Calls `clicked` with the id of a command chosen in the menu; registered once. */
   watchMenu(clicked: (id: string) => void): Promise<void>;
   setMenu(items: readonly DesktopMenuItem[]): Promise<void>;
@@ -129,6 +157,10 @@ export function tauriCommands(): DesktopCommands {
     readSession: () => invoke('read_session'),
     writeSession: (files, active) => invoke('write_session', { files, active }),
     openSessionFile: (token) => invoke('open_session_file', { token }),
+    openFolder: () => invoke('open_folder'),
+    lastFolder: () => invoke('last_folder'),
+    listFolder: (id, patterns) => invoke('list_folder', { id, patterns }),
+    openEntry: (id) => invoke('open_entry', { id }),
     watchMenu: (clicked) => {
       const listener = new Channel<string>();
       listener.onmessage = clicked;

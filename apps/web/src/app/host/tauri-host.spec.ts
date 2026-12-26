@@ -4,18 +4,22 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import {
   classDiagramEditor,
   DocumentRegistry,
+  type FileEntry,
   HOST,
   HostError,
   type OpenedFile,
 } from '@gravionlabs/cartouche-editor';
 import { describeHostContract, type HostHarness } from '@gravionlabs/cartouche-editor/testing';
+import allowedPatterns from './desktop-file-patterns.json';
 import { appConfig } from '../app.config';
+import { kinds } from '../kinds';
 import { APP_VERSION } from './app-version';
 import { BrowserHost } from './browser-host';
 import { desktopProviders } from './desktop';
 import { provideTauriHost } from './provide-tauri-host';
 import {
   type DesktopCommands,
+  type DesktopEntry,
   type DesktopFailure,
   type DesktopFile,
   type DesktopSession,
@@ -37,6 +41,7 @@ function fakeCommands() {
   const fail = (code: string): never => {
     throw { code, message: code } satisfies DesktopFailure;
   };
+  // A number is what the web part knows; here it stands for the path.
   const grant = (name: string) => {
     if (!names.includes(name)) names.push(name);
     return names.indexOf(name);
@@ -56,6 +61,32 @@ function fakeCommands() {
     return { id: grant(name), name, stamp: stamp(content), location: `~/diagrams/${name}` };
   };
 
+  // Folders: a file `a/b` is `b` in `a`. What the Rust part leaves out is tested there.
+  const folders = new Set<string>();
+  let pickedFolder: string | undefined;
+  let last: string | undefined;
+  const chosen = (path: string) => ({ id: grant(path), name: path.split('/').at(-1)! });
+  const entries = (path: string): DesktopEntry[] => {
+    const below = [...disk.keys()]
+      .filter((file) => file.startsWith(`${path}/`))
+      .map((file) => file.slice(path.length + 1))
+      .filter((file) => !/(^|\/)(\.|node_modules\/|target\/)/.test(file));
+    const diagrams = (file: string) => file.toLowerCase().endsWith('.uml.yaml');
+    const names = below.filter(diagrams).map((file) => file.split('/'));
+    const inner = [...new Set(names.filter((parts) => parts.length > 1).map((parts) => parts[0]!))];
+    return [
+      ...inner.sort().map((name) => ({
+        kind: 'folder' as const,
+        ...chosen(`${path}/${name}`),
+        entries: entries(`${path}/${name}`),
+        unreadable: false,
+      })),
+      ...names
+        .filter((parts) => parts.length === 1)
+        .map(([name]) => ({ kind: 'file' as const, ...chosen(`${path}/${name}`), name: name! })),
+    ];
+  };
+
   const setUnsaved = vi.fn<DesktopCommands['setUnsaved']>(async () => {});
   const recent: string[] = [];
   const remember = (name: string) => {
@@ -71,7 +102,7 @@ function fakeCommands() {
   const setMenu = vi.fn<DesktopCommands['setMenu']>(async () => {});
   const setTitle = vi.fn<DesktopCommands['setTitle']>(async () => {});
   const commands: DesktopCommands = {
-    recentFiles: async () => recent.map((name) => ({ id: name, name })),
+    recentFiles: async () => recent.map((id) => ({ id, name: id.split('/').at(-1)! })),
     openRecent: async (id) => {
       if (!recent.includes(id)) fail('denied');
       if (!disk.has(id)) recent.splice(recent.indexOf(id), 1);
@@ -91,6 +122,25 @@ function fakeCommands() {
       session = { files: files.map((file) => ({ ...file, name: file.token })), active };
     },
     openSessionFile: async (token) => (tokens.has(token) ? read(token) : fail('denied')),
+    openFolder: async () => {
+      const path = pickedFolder;
+      pickedFolder = undefined;
+      if (takeCancel() || path === undefined) return null;
+      folders.add((last = path));
+      return chosen(path);
+    },
+    lastFolder: async () => (last !== undefined && folders.has(last) ? chosen(last) : null),
+    listFolder: async (id) => {
+      const path = nameOf(id);
+      return {
+        root: { kind: 'folder', ...chosen(path), entries: entries(path), unreadable: false },
+      };
+    },
+    openEntry: async (id) => {
+      const file = read(nameOf(id));
+      remember(nameOf(id));
+      return { ...file, name: file.name.split('/').at(-1)! };
+    },
     setMenu,
     openFiles: async (_filters, multiple) => {
       if (takeCancel()) return null;
@@ -139,6 +189,11 @@ function fakeCommands() {
     setMenu,
     click: (id: string) => clicked?.(id),
     disk,
+    pickFolder: (path: string) => (pickedFolder = path),
+    removeFolder: (path: string) => {
+      folders.delete(path);
+      for (const file of disk.keys()) if (file.startsWith(`${path}/`)) disk.delete(file);
+    },
     pick: (...next: string[]) => (picked = next),
     cancel: () => (cancel = true),
     failNextWrite: (code: string) => (writeFailure = { code, message: code }),
@@ -164,6 +219,8 @@ function harness(): HostHarness {
     host,
     writeFile: (name, content) => void fake.disk.set(name, content),
     removeFile: (name) => void fake.disk.delete(name),
+    pickNextFolder: fake.pickFolder,
+    removeFolder: fake.removeFolder,
     readFile: (name) => fake.disk.get(name),
     pickNext: fake.pick,
     cancelNextDialog: () => {
@@ -188,6 +245,7 @@ describeHostContract(
     'open-requests',
     'recent-files',
     'file-session',
+    'folders',
     'native-menu',
   ],
   harness,
@@ -316,6 +374,48 @@ describe('TauriHost', () => {
     expect(fake.setMenu).toHaveBeenCalledTimes(2);
   });
 
+  it('gives names and keys of a listing, the limits that cut it, and opens by number', async () => {
+    const { fake, host } = create();
+    fake.pickFolder('p');
+    const folder = (await host.openFolder())!;
+    fake.commands.listFolder = async () => ({
+      root: {
+        kind: 'folder',
+        id: 0,
+        name: 'p',
+        unreadable: false,
+        entries: [
+          { kind: 'folder', id: 1, name: 'closed', entries: [], unreadable: true },
+          { kind: 'file', id: 2, name: 'a.uml.yaml' },
+        ],
+      },
+      cut: { depth: 8 },
+    });
+    const openEntry = vi.fn<DesktopCommands['openEntry']>(async () => {
+      throw { code: 'denied', message: 'a.uml.yaml is no longer in the folder.' };
+    });
+    fake.commands.openEntry = openEntry;
+
+    const { root, cut } = await host.listFolder(folder, ['*.uml.yaml']);
+
+    expect(cut).toEqual({ depth: 8 });
+    expect(root.entries).toMatchObject([
+      { kind: 'folder', key: '1', name: 'closed', unreadable: true },
+      { kind: 'file', key: '2', name: 'a.uml.yaml' },
+    ]);
+    await expect(host.openEntry(root.entries[1] as FileEntry)).rejects.toMatchObject({
+      name: 'HostError',
+      code: 'denied',
+    });
+    expect(openEntry).toHaveBeenCalledWith(2);
+  });
+
+  it('lets the desktop app list exactly the patterns of its kinds', () => {
+    const registered = new Set(kinds.flatMap((kind) => kind.filePatterns));
+
+    expect([...allowedPatterns].sort()).toEqual([...registered].sort());
+  });
+
   it('asks the Rust part for the version once', async () => {
     const { fake, host } = create();
     const appVersion = vi.spyOn(fake.commands, 'appVersion');
@@ -362,6 +462,10 @@ describe('tauriCommands', () => {
     await commands.writeSession([{ token: 'a', draft: 'd' }], 'a');
     await commands.openSessionFile('a');
     await commands.setMenu([]);
+    await commands.openFolder();
+    await commands.lastFolder();
+    await commands.listFolder(1, ['*.uml.yaml']);
+    await commands.openEntry(2);
     await commands.setTitle('a — Cartouche');
     await commands.appVersion();
 
@@ -383,6 +487,10 @@ describe('tauriCommands', () => {
       ['write_session', { files: [{ token: 'a', draft: 'd' }], active: 'a' }],
       ['open_session_file', { token: 'a' }],
       ['set_menu', { items: [] }],
+      ['open_folder', {}],
+      ['last_folder', {}],
+      ['list_folder', { id: 1, patterns: ['*.uml.yaml'] }],
+      ['open_entry', { id: 2 }],
       ['set_title', { title: 'a — Cartouche' }],
       ['app_version', {}],
     ]);

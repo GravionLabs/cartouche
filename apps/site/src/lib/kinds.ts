@@ -1,5 +1,6 @@
 // The kinds of this program: registered once, here (ADR 0001).
 
+import { c4DiagramKind } from '@gravionlabs/cartouche-c4';
 import { erDiagramKind } from '@gravionlabs/cartouche-er';
 import {
   activityDiagramKind,
@@ -12,6 +13,7 @@ import {
 
 export {
   activityDiagramKind,
+  c4DiagramKind,
   classDiagramKind,
   componentDiagramKind,
   erDiagramKind,

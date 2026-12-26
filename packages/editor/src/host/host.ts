@@ -14,6 +14,7 @@
  * - `save-in-place`: `save`
  * - `watch`: `watch`, `read`
  * - `recent-files`: `recentFiles`, `openRecent`
+ * - `folders`: `openFolder`, `lastFolder`, `listFolder`, `openEntry`
  * - `drafts`: `drafts`
  * - `file-session`: `fileSession`; the host can open the files of an earlier run again
  * - `clipboard-image`: `copy` with an image (text can always be copied)
@@ -26,6 +27,7 @@ export const HOST_ABILITIES = [
   'save-in-place',
   'watch',
   'recent-files',
+  'folders',
   'drafts',
   'file-session',
   'clipboard-image',
@@ -114,6 +116,33 @@ export interface OutputFile {
 export interface RecentFile {
   readonly id: string;
   readonly name: string;
+}
+
+/** A folder, opaque: only the host that made it can use it. */
+export interface FolderRef {
+  readonly name: string;
+}
+
+export interface FileEntry {
+  readonly kind: 'file';
+  readonly name: string;
+  /** Equal to `FileRef.key` of this file once it is open, and the same in the next listing. */
+  readonly key: string;
+}
+
+export interface FolderEntry extends FolderRef {
+  readonly kind: 'folder';
+  /** The same in the next listing. */
+  readonly key: string;
+  readonly entries: readonly (FolderEntry | FileEntry)[];
+  /** It could not be read; `entries` is then empty. */
+  readonly unreadable?: boolean;
+}
+
+export interface FolderListing {
+  readonly root: FolderEntry;
+  /** Present when entries are left out; holds the limits that were reached. */
+  readonly cut?: { readonly depth?: number; readonly entries?: number };
 }
 
 /** The unsaved state of one document. */
@@ -283,6 +312,20 @@ export interface Host {
    */
   recentFiles(): Promise<readonly RecentFile[]>;
   openRecent(file: RecentFile): Promise<OpenedFile | null>;
+
+  /** Lets the user pick a folder; `null` when cancelled. */
+  openFolder(): Promise<FolderRef | null>;
+  /** The folder picked last, also before a restart; `null` when none is kept or it is gone. */
+  lastFolder(): Promise<FolderRef | null>;
+  /**
+   * The files below the folder that match `patterns` (as `DiagramKind.filePatterns`, without regard to case) and the
+   * folders that hold one. Hidden files and folders and folders named `node_modules` or `target` are left out, and no
+   * symbolic link is followed. A listing that reached a limit says so in `cut`; one that fails is an error or has the
+   * folders that could not be read marked, never silently short.
+   */
+  listFolder(folder: FolderRef, patterns: readonly string[]): Promise<FolderListing>;
+  /** Opens a listed file; it is a recent file like any other. */
+  openEntry(file: FileEntry): Promise<OpenedFile>;
   /** Present exactly with the ability `drafts`. */
   readonly drafts?: DraftStorage;
   /** Present exactly with the ability `file-session`. */

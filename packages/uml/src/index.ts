@@ -390,6 +390,8 @@ export {
   type UseCaseRelationChanges,
 } from './use-case/edits';
 export { deploymentDiagramKind } from './deployment/kind';
+export { renderDeploymentDiagramMarkdown } from './deployment/markdown';
+export { renderDeploymentDiagramMermaid } from './deployment/mermaid';
 export {
   DEPLOYMENT_PADDING,
   layoutDeploymentDiagram,

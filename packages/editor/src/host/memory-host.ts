@@ -5,8 +5,12 @@ import {
   type ClipboardContent,
   type DocumentSession,
   type DraftStorage,
+  type FileEntry,
   type FileRef,
   type FileSessionStorage,
+  type FolderEntry,
+  type FolderListing,
+  type FolderRef,
   type Host,
   type HostAbility,
   type HostErrorCode,
@@ -25,20 +29,53 @@ import {
 
 class MemoryFileRef implements FileRef {
   constructor(
-    readonly name: string,
+    /** Where the file is; `/` separates folders. */
+    readonly path: string,
     /** The revision of the file when it was read or written. */
     readonly revision: number,
   ) {}
 
-  get key(): string {
-    return this.name;
+  get name(): string {
+    return baseName(this.path);
   }
+
+  get key(): string {
+    return this.path;
+  }
+}
+
+class MemoryFolderRef implements FolderRef {
+  constructor(readonly path: string) {}
+
+  get name(): string {
+    return baseName(this.path);
+  }
+}
+
+/** A ref that another host made names a file by its name only. */
+function pathOf(ref: FileRef): string {
+  return ref instanceof MemoryFileRef ? ref.path : ref.name;
+}
+
+function baseName(path: string): string {
+  return path.slice(path.lastIndexOf('/') + 1);
+}
+
+/** As the desktop app has them. */
+const LIMITS = { depth: 8, entries: 5000 };
+
+/** The folders of the test's disk, shared by the windows as its drafts are. */
+interface Folders {
+  readonly all: Set<string>;
+  last: string | undefined;
 }
 
 export interface MemoryHostOptions {
   /** Default: all but `document-session`. */
   readonly abilities?: Iterable<HostAbility>;
   readonly files?: Readonly<Record<string, string>>;
+  /** Where a listing is cut; default: 8 levels of folders and 5,000 entries. */
+  readonly folderLimits?: { readonly depth?: number; readonly entries?: number };
   /** The text of the document of the session. */
   readonly document?: string;
   /**
@@ -51,7 +88,9 @@ export interface MemoryHostOptions {
 /**
  * A {@link Host} for tests: files live in memory, and the test plays the user and the other programs. What the test
  * arranges for "the next" dialog or write is used up by it. A dialog nothing was arranged for behaves as follows:
- * open and confirm are cancelled, save as and export take the suggested names.
+ * open, open folder and confirm are cancelled, save as and export take the suggested names.
+ *
+ * A file named `a/b.uml.yaml` is `b.uml.yaml` in the folder `a`.
  */
 export class MemoryHost implements Host {
   readonly abilities: ReadonlySet<HostAbility>;
@@ -74,6 +113,9 @@ export class MemoryHost implements Host {
   private readonly files = new Map<string, { content: string; revision: number }>();
   private revision = 0;
   private readonly recent: string[] = [];
+  private readonly folders: Folders;
+  private readonly folderLimits: { readonly depth: number; readonly entries: number };
+  private pickedFolder: string | undefined;
   private readonly watchers = new Set<{ name: string; changed: () => void }>();
   private readonly openRequests = new Set<(file: OpenedFile) => void>();
   private readonly sessionListeners = new Set<(document: SessionDocument) => void>();
@@ -98,6 +140,8 @@ export class MemoryHost implements Host {
       current: { files: [], active: null },
       known: new Set(),
     };
+    this.folders = options.windowOf?.folders ?? { all: new Set(), last: undefined };
+    this.folderLimits = { ...LIMITS, ...options.folderLimits };
     this.storedDrafts = options.windowOf?.storedDrafts ?? new Map();
     this.claimedDrafts = options.windowOf?.claimedDrafts ?? new Map();
     if (this.abilities.has('drafts')) this.drafts = this.createDrafts();
@@ -119,6 +163,16 @@ export class MemoryHost implements Host {
 
   removeFile(name: string): void {
     if (this.files.delete(name)) this.notify(name);
+  }
+
+  /** Removes a folder with what is in it. */
+  removeFolder(path: string): void {
+    for (const folder of this.folders.all) {
+      if (folder === path || folder.startsWith(`${path}/`)) this.folders.all.delete(folder);
+    }
+    for (const file of this.files.keys()) {
+      if (file.startsWith(`${path}/`)) this.removeFile(file);
+    }
   }
 
   /** As a file manager or a second start would. */
@@ -154,6 +208,11 @@ export class MemoryHost implements Host {
   /** What the user picks in the next open dialog. */
   pickNext(...names: string[]): void {
     this.picked = names;
+  }
+
+  /** The folder the user picks in the next folder dialog. */
+  pickNextFolder(path: string): void {
+    this.pickedFolder = path;
   }
 
   /** The name the user gives in the next save dialog. */
@@ -194,20 +253,21 @@ export class MemoryHost implements Host {
         options.failed?.(error as HostError);
       }
     }
-    for (const file of opened) this.remember(file.ref.name);
+    for (const file of opened) this.remember(pathOf(file.ref));
     return opened;
   }
 
   async save(ref: FileRef, content: string, options?: SaveOptions): Promise<FileRef> {
     this.require('save-in-place');
-    const current = this.files.get(ref.name);
+    const path = pathOf(ref);
+    const current = this.files.get(path);
     if (!current) throw new HostError('not-found', `${ref.name} does not exist.`);
     const stale = !(ref instanceof MemoryFileRef) || ref.revision !== current.revision;
     if (stale && !options?.overwrite) {
       throw new HostError('changed-on-disk', `${ref.name} changed on disk.`);
     }
     this.failIfArranged();
-    return this.store(ref.name, content);
+    return this.store(path, content);
   }
 
   async saveAs(suggestedName: string, content: string): Promise<FileRef | null> {
@@ -231,14 +291,14 @@ export class MemoryHost implements Host {
 
   watch(ref: FileRef, changed: () => void): () => void {
     this.require('watch');
-    const watcher = { name: ref.name, changed };
+    const watcher = { name: pathOf(ref), changed };
     this.watchers.add(watcher);
     return () => void this.watchers.delete(watcher);
   }
 
   async read(ref: FileRef): Promise<OpenedFile> {
     this.require('watch');
-    return this.readNow(ref.name);
+    return this.readNow(pathOf(ref));
   }
 
   onOpenRequest(open: (file: OpenedFile) => void): () => void {
@@ -249,7 +309,7 @@ export class MemoryHost implements Host {
 
   async recentFiles(): Promise<readonly RecentFile[]> {
     this.require('recent-files');
-    return this.recent.map((name) => ({ id: name, name }));
+    return this.recent.map((path) => ({ id: path, name: baseName(path) }));
   }
 
   async openRecent(file: RecentFile): Promise<OpenedFile | null> {
@@ -260,6 +320,90 @@ export class MemoryHost implements Host {
     if (!this.files.has(file.id)) this.recent.splice(this.recent.indexOf(file.id), 1);
     const opened = this.readNow(file.id);
     this.remember(file.id);
+    return opened;
+  }
+
+  async openFolder(): Promise<FolderRef | null> {
+    this.require('folders');
+    const picked = this.pickedFolder;
+    this.pickedFolder = undefined;
+    if (this.takeCancel() || picked === undefined) return null;
+    this.folders.all.add(picked);
+    this.folders.last = picked;
+    return new MemoryFolderRef(picked);
+  }
+
+  async lastFolder(): Promise<FolderRef | null> {
+    this.require('folders');
+    const { last } = this.folders;
+    if (last === undefined) return null;
+    if (this.folders.all.has(last)) return new MemoryFolderRef(last);
+    this.folders.last = undefined;
+    return null;
+  }
+
+  async listFolder(folder: FolderRef, patterns: readonly string[]): Promise<FolderListing> {
+    this.require('folders');
+    const path = folder instanceof MemoryFolderRef || isListed(folder) ? folderPath(folder) : null;
+    if (path === null) throw new HostError('denied', `${folder.name} was not opened.`);
+    const below = [...this.files.keys()].filter((file) => file.startsWith(`${path}/`));
+    if (!this.folders.all.has(path) && below.length === 0) {
+      throw new HostError('not-found', `${folder.name} does not exist.`);
+    }
+    const endings = patterns.map((pattern) => pattern.replace(/^\*/, '').toLowerCase());
+    const cut: { depth?: number; entries?: number } = {};
+    const root = emptyFolder(path);
+    const folders = new Map([[path, root]]);
+    let listed = 0;
+    // Level by level, so that a cut listing holds what is nearest.
+    const files = below
+      .map((file) => ({ file, parts: file.slice(path.length + 1).split('/') }))
+      .filter(({ parts }) => {
+        const name = parts.at(-1)!.toLowerCase();
+        const skipped = parts.some(
+          (part, at) =>
+            part.startsWith('.') ||
+            (at < parts.length - 1 && (part === 'node_modules' || part === 'target')),
+        );
+        return !skipped && endings.some((ending) => name.endsWith(ending));
+      })
+      .sort((a, b) => a.parts.length - b.parts.length || a.file.localeCompare(b.file));
+    for (const { file, parts } of files) {
+      if (parts.length - 1 > this.folderLimits.depth) {
+        cut.depth = this.folderLimits.depth;
+        continue;
+      }
+      const between = parts
+        .slice(0, -1)
+        .map((_, at) => `${path}/${parts.slice(0, at + 1).join('/')}`);
+      const added = 1 + between.filter((each) => !folders.has(each)).length;
+      if (listed + added > this.folderLimits.entries) {
+        cut.entries = this.folderLimits.entries;
+        break;
+      }
+      listed += added;
+      let parent = root;
+      for (const each of between) {
+        let next = folders.get(each);
+        if (!next) {
+          next = emptyFolder(each);
+          folders.set(each, next);
+          parent.entries.push(next);
+        }
+        parent = next;
+      }
+      parent.entries.push({ kind: 'file', name: parts.at(-1)!, key: file });
+    }
+    for (const { entries } of folders.values()) entries.sort(foldersFirst);
+    return cut.depth === undefined && cut.entries === undefined ? { root } : { root, cut };
+  }
+
+  async openEntry(file: FileEntry): Promise<OpenedFile> {
+    this.require('folders');
+    const inFolder = [...this.folders.all].some((folder) => file.key.startsWith(`${folder}/`));
+    if (!inFolder) throw new HostError('denied', `${file.name} is not in an opened folder.`);
+    const opened = this.readNow(file.key);
+    this.remember(file.key);
     return opened;
   }
 
@@ -390,4 +534,24 @@ export class MemoryHost implements Host {
       },
     };
   }
+}
+
+interface ListedFolder extends FolderEntry {
+  readonly entries: (FolderEntry | FileEntry)[];
+}
+
+function emptyFolder(path: string): ListedFolder {
+  return { kind: 'folder', name: baseName(path), key: path, entries: [] };
+}
+
+function isListed(folder: FolderRef): folder is FolderEntry {
+  return (folder as Partial<FolderEntry>).kind === 'folder';
+}
+
+function folderPath(folder: FolderRef): string {
+  return folder instanceof MemoryFolderRef ? folder.path : (folder as FolderEntry).key;
+}
+
+function foldersFirst(a: FolderEntry | FileEntry, b: FolderEntry | FileEntry): number {
+  return Number(a.kind === 'file') - Number(b.kind === 'file') || a.name.localeCompare(b.name);
 }

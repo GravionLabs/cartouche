@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 
-use cartouche_files::{Code, Error, Expect, Grants, Id, Recent, Session, Tab};
+use cartouche_files::{
+    Code, Error, Expect, Grants, Id, LIMITS, LastFolder, Listed, Recent, Session, Tab,
+};
 use serde::{Deserialize, Serialize};
 use tauri::image::Image;
 use tauri::ipc::Channel;
@@ -18,6 +20,9 @@ use tauri_plugin_dialog::{
 use crate::close::Unsaved;
 use crate::menu::{Item, MenuClicks};
 use crate::requests::Requests;
+
+/// The patterns of the diagrams of the app, fixed when it is built: a listing takes no other.
+pub struct Patterns(pub Vec<String>);
 
 /// `HostError` as the web part gets it.
 #[derive(Serialize)]
@@ -120,18 +125,22 @@ fn path_of(grants: &Granted, id: Id) -> Result<PathBuf, Failure> {
     Ok(grants.lock().unwrap().path(id)?.to_path_buf())
 }
 
+/// Reads a file the user chose and gives it its number.
 fn open(grants: &Granted, path: PathBuf) -> Result<Opened, Failure> {
     let document = cartouche_files::read(&path)?;
-    let location = cartouche_files::location(&path);
-    let id = grants.lock().unwrap().grant(path);
-    Ok(Opened {
+    let id = grants.lock().unwrap().grant(path.clone());
+    Ok(opened(id, &path, document))
+}
+
+fn opened(id: Id, path: &Path, document: cartouche_files::Document) -> Opened {
+    Opened {
         id,
         name: document.name,
         content: document.content,
         stamp: document.stamp,
         read_only: document.read_only,
-        location,
-    })
+        location: cartouche_files::location(path),
+    }
 }
 
 /// Reads a file the user asked for; one that cannot be read does not stop the others.
@@ -210,8 +219,9 @@ pub async fn open_files(
 /// A file the user chose before, as it is now.
 #[tauri::command]
 pub async fn read_file(grants: Granted<'_>, id: Id) -> Result<Opened, Failure> {
+    // Not granted anew: a file of a folder stays bound to it.
     let path = path_of(&grants, id)?;
-    open(&grants, path)
+    Ok(opened(id, &path, cartouche_files::read(&path)?))
 }
 
 #[tauri::command]
@@ -401,6 +411,139 @@ pub async fn open_session_file(
 ) -> Result<Opened, Failure> {
     let path = session.lock().unwrap().path(&token)?;
     open(&grants, path)
+}
+
+#[derive(Serialize)]
+pub struct Chosen {
+    id: Id,
+    name: String,
+}
+
+fn chosen_folder(grants: &Granted, path: PathBuf) -> Chosen {
+    let name = name_of(&path);
+    let id = grants.lock().unwrap().grant_folder(path);
+    Chosen { id, name }
+}
+
+#[tauri::command]
+pub async fn open_folder(
+    window: WebviewWindow,
+    grants: Granted<'_>,
+    last: State<'_, LastFolder>,
+) -> Result<Option<Chosen>, Failure> {
+    let Some(path) = chosen(dialog(&window).blocking_pick_folder())? else {
+        return Ok(None);
+    };
+    let path = std::fs::canonicalize(path).map_err(other)?;
+    if let Err(error) = last.remember(&path) {
+        eprintln!("The last folder was not written: {error}");
+    }
+    Ok(Some(chosen_folder(&grants, path)))
+}
+
+#[tauri::command]
+pub async fn last_folder(
+    grants: Granted<'_>,
+    last: State<'_, LastFolder>,
+) -> Result<Option<Chosen>, Failure> {
+    Ok(last.recall().map(|path| chosen_folder(&grants, path)))
+}
+
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum Entry {
+    Folder {
+        id: Id,
+        name: String,
+        entries: Vec<Entry>,
+        unreadable: bool,
+    },
+    File {
+        id: Id,
+        name: String,
+    },
+}
+
+impl From<Listed> for Entry {
+    fn from(listed: Listed) -> Self {
+        match listed {
+            Listed::Folder {
+                id,
+                name,
+                entries,
+                unreadable,
+            } => Entry::Folder {
+                id,
+                name,
+                entries: entries.into_iter().map(Entry::from).collect(),
+                unreadable,
+            },
+            Listed::File { id, name } => Entry::File { id, name },
+        }
+    }
+}
+
+#[derive(Serialize)]
+pub struct Cut {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    depth: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    entries: Option<usize>,
+}
+
+#[derive(Serialize)]
+pub struct Listing {
+    root: Entry,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cut: Option<Cut>,
+}
+
+/// Walked beside the tasks of the app, without holding the numbers.
+#[tauri::command]
+pub async fn list_folder(
+    grants: Granted<'_>,
+    allowed: State<'_, Patterns>,
+    id: Id,
+    patterns: Vec<String>,
+) -> Result<Listing, Failure> {
+    let (path, root) = {
+        let grants = grants.lock().unwrap();
+        let (path, root) = grants.folder(id)?;
+        (path.to_path_buf(), root.to_path_buf())
+    };
+    let level = path
+        .strip_prefix(&root)
+        .map_or(0, |below| below.components().count());
+    let allowed = allowed.0.clone();
+    let listing = tauri::async_runtime::spawn_blocking(move || {
+        cartouche_files::list(&path, level, &patterns, &allowed, LIMITS)
+    })
+    .await
+    .map_err(other)??;
+    let cut = listing.cut;
+    Ok(Listing {
+        root: listing
+            .root
+            .number(&mut grants.lock().unwrap(), &root)
+            .into(),
+        cut: (cut != Default::default()).then_some(Cut {
+            depth: cut.depth,
+            entries: cut.entries,
+        }),
+    })
+}
+
+/// A file of a listing; it is a recent file like any other.
+#[tauri::command]
+pub async fn open_entry(
+    grants: Granted<'_>,
+    recent: Recents<'_>,
+    id: Id,
+) -> Result<Opened, Failure> {
+    let path = path_of(&grants, id)?;
+    let document = cartouche_files::read(&path)?;
+    remember(&recent, &path);
+    Ok(opened(id, &path, document))
 }
 
 #[tauri::command]

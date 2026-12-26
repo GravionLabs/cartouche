@@ -1,5 +1,6 @@
 // The kinds of this program: registered once, here (ADR 0001).
 
+import { c4DiagramKind, type C4Diagram, layoutC4Diagram } from '@gravionlabs/cartouche-c4';
 import {
   drawErRelationships,
   type ErDiagram,
@@ -39,6 +40,7 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   componentDiagramKind,
   useCaseDiagramKind,
   erDiagramKind,
+  c4DiagramKind,
 ]);
 
 /**
@@ -75,6 +77,10 @@ export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, re
     const diagram = model as ErDiagram;
     const { relationships } = drawErRelationships(diagram, layoutErDiagram(diagram));
     return new Map(relationships.map(({ relationship, points }) => [relationship.id, points]));
+  }
+  if (kind === c4DiagramKind.id) {
+    // The layout has the lines already.
+    return layoutC4Diagram(model as C4Diagram).routes;
   }
   return new Map();
 }
