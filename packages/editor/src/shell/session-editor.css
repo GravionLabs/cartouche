@@ -11,3 +11,12 @@
   padding: var(--h-space-4);
   color: var(--h-text-color);
 }
+
+/*
+ * A read-only document: the inspector is all fields and buttons that change something, and goes,
+ * unless what it shows is only read (`data-reading`); so do the buttons of an empty diagram.
+ */
+.editor.read-only .inspector:not(:has([data-reading])),
+.editor.read-only ::ng-deep .empty-diagram button {
+  display: none;
+}

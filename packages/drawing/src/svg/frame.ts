@@ -1,7 +1,7 @@
 // What the drawing of every kind of diagram with cards measures and cuts.
 
 import type { Rect } from '@gravionlabs/cartouche-format';
-import { textSize } from '../text';
+import { characters, textSize } from '../text';
 import { MARGIN } from './document';
 
 /** What the boxes take together; without any, nothing within the margin. */
@@ -21,7 +21,13 @@ export function viewOf(boxes: readonly Rect[]): Rect {
 export function cut(value: string, width: number): string {
   const line = value.replace(/\s+/g, ' ');
   if (textSize(line).width <= width) return line;
-  const characters = Array.from(line);
-  const fitting = Math.max(0, Math.floor(width / textSize('x').width) - 1);
-  return `${characters.slice(0, fitting).join('').trimEnd()}…`;
+  // What is left of the width beside the ellipsis.
+  let room = width - textSize('…').width;
+  let kept = '';
+  for (const character of characters(line)) {
+    room -= character.width;
+    if (room < 0) break;
+    kept += character.text;
+  }
+  return `${kept.trimEnd()}…`;
 }

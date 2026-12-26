@@ -40,6 +40,7 @@ export { DocumentView, Selection, type Viewport } from './documents/view-state';
 export { HOST } from './host/host-token';
 export { AppErrorHandler, AppErrors, type AppError } from './shell/app-errors';
 export { activityDiagramEditor } from './kinds/activity/activity-diagram-editor';
+export { c4DiagramEditor } from './kinds/c4/c4-diagram-editor';
 export { classDiagramEditor } from './kinds/class/class-diagram-editor';
 export { componentDiagramEditor } from './kinds/component/component-diagram-editor';
 export { erDiagramEditor } from './kinds/er/er-diagram-editor';
@@ -55,7 +56,9 @@ export {
   type ThemeChoice,
   type ThemeName,
 } from './theme/theme';
+export { OPEN_MODAL } from './shortcuts/shortcuts';
 export { DocumentTabs } from './shell/document-tabs';
+export { MenuCommands } from './shell/menu-commands';
 export { SVG_TO_PNG, type Png, type SvgToPng } from './shell/png';
 export { ExportAction } from './shell/export-action';
 export { FileActions, NewDocuments } from './shell/file-actions';

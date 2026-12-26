@@ -1,5 +1,5 @@
 // The lanes of an activity diagram: the nodes of a lane are moved across the flow into its band
-// (ADR 0016, rule 8). The order along the flow is that of the layout without lanes.
+// (ADR 0021, rule 8). The order along the flow is that of the layout without lanes.
 
 import { textSize } from '@gravionlabs/cartouche-drawing';
 import { type Direction, isHorizontal, type Rect, type Size } from '@gravionlabs/cartouche-format';

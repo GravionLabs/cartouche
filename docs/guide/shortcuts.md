@@ -2,14 +2,16 @@
 
 Press `?` in the editor, or use the button with the keyboard in the bottom toolbar, to see this list. On macOS, Cmd replaces Ctrl and Option replaces Alt.
 
-The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state, activity, component or use case diagrams. The dialog lists those of the open diagram.
+The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state, activity, component, use case or C4 diagrams. The dialog lists those of the open diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/shortcuts-dark.png">
   <img src="../images/guide/shortcuts-light.png" alt="The dialog with the keyboard shortcuts of a class diagram">
 </picture>
 
-A field you type in keeps its own keys: only Open, Save and Save as work there too. No shortcut acts while a dialog is open.
+A field you type in keeps its own keys: only Open, Save, Save as and the command palette work there too. No shortcut acts while a dialog is open.
+
+The command palette of the web and desktop apps lists every command that can be done now, with its keys, and the recent files; typing narrows the list and `Enter` runs a command. The button at the bottom of the activity bar opens it too.
 
 ## Drawing a class diagram
 
@@ -53,6 +55,10 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 - `C` starts a relation from the selected element. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change. Between a component and an interface a dialog asks whether the component provides or requires it: the arrow keys choose, `Enter` adds, `Esc` cancels.
 - `F2` renames the selected element. `Home` and `End` select the first and the last element, `Tab` reaches the elements with others inside. The first component of an empty diagram, packages and interfaces are added with buttons, which `Tab` reaches. An element is put into a package or component, or out of it, with **Parent** in the inspector.
 
+## A C4 diagram
+
+Elements are added with the buttons of the bottom toolbar. `F2` renames the selected element and `Delete` removes it. Relations cannot be drawn in the editor yet.
+
 ## Drawing a use case diagram
 
 It is drawn with the keyboard like a class diagram, and each step is announced to screen readers.
@@ -67,7 +73,7 @@ In every kind of diagram `Space` picks up the selected element, the arrow keys m
 
 ## View mode
 
-`V` or the eye in the bottom toolbar hides the controls that add something, to read a diagram or take a screenshot: the "+" between messages, the dots lines are drawn from, and the bars that appear for a selection. Nothing else changes: you can still select, move, use the inspector and the keyboard. It holds for all open diagrams until you switch it off or close the editor, which always opens in edit mode. Exports never contain these controls.
+`V` or the eye in the bottom toolbar hides the controls that add something, to read a diagram or take a screenshot: the "+" between messages, the dots lines are drawn from, and the bars that appear for a selection. Nothing else changes: you can still select, move, use the inspector and the keyboard. It holds for all open diagrams until you switch it off or close the editor, which always opens in edit mode. Exports never contain these controls. A [read-only document in VS Code](vscode.md#edit-beside-the-text) is always in view mode and cannot be changed at all.
 
 ## Walking through a sequence diagram
 
@@ -83,7 +89,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 
 ## Finding an element
 
-`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes and packages by their name, attributes, values and methods by theirs and relations by their label; in an entity-relationship diagram entities by their name and by those of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name and activities and transitions by their label; in an activity diagram nodes by their name, description and the name of their lane and flows by their guard; in a component diagram elements by their name, stereotype and description and relations by their label; in a use case diagram actors, use cases and systems by their name, stereotype and description and relations by their label. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. A view zoomed out further than 75 % is zoomed in to 75 %; a larger zoom stays, and of an element too large for the view the top left corner is shown. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
+`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes and packages by their name, attributes, values and methods by theirs and relations by their label; in an entity-relationship diagram entities by their name and by those of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name and activities and transitions by their label; in an activity diagram nodes by their name, description and the name of their lane and flows by their guard; in a component diagram elements by their name, stereotype and description and relations by their label; in a use case diagram actors, use cases and systems by their name, stereotype and description and relations by their label; in a C4 diagram elements by their name, technology and description and relations by their text and technology. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. A view zoomed out further than 75 % is zoomed in to 75 %; a larger zoom stays, and of an element too large for the view the top left corner is shown. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
 
 ## File
 
@@ -164,6 +170,10 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+X` | Cut the selected elements | Outside fields | Use case |
 | `Ctrl+V` | Paste elements | Outside fields | Use case |
 | `Ctrl+D` | Duplicate the selected elements | Outside fields | Use case |
+| `Ctrl+C` | Copy the selected elements | Outside fields | C4 |
+| `Ctrl+X` | Cut the selected elements | Outside fields | C4 |
+| `Ctrl+V` | Paste elements | Outside fields | C4 |
+| `Ctrl+D` | Duplicate the selected elements | Outside fields | C4 |
 
 ## View
 
@@ -186,4 +196,5 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 
 | Keys | Does | Where | Diagram |
 | :-- | :-- | :-- | :-- |
+| `Ctrl+K` | Command palette | Everywhere | All |
 | `?` | Keyboard shortcuts | Outside fields | All |

@@ -219,6 +219,15 @@ export const NARROW_QUERY = '(width < 600px)';
       font-weight: 600;
       border-color: currentColor;
     }
+    /* In a low window the kinds stand closer, so that the list need not scroll. */
+    @media (max-height: 34rem) {
+      .kinds {
+        gap: 0;
+      }
+      .kinds button {
+        padding-block: var(--h-space-1);
+      }
+    }
     .select {
       display: flex;
       align-items: center;

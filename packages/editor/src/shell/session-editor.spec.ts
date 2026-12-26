@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { FCanvasComponent } from '@foblex/flow';
 import { DiagramFormatError, readYaml, writeYaml } from '@gravionlabs/cartouche-format';
+import { ClassCanvas } from '../kinds/class/class-canvas';
 import { classDiagramEditor } from '../kinds/class/class-diagram-editor';
 import { sequenceEditor } from '../kinds/sequence';
 import { SequenceCanvas } from '../kinds/sequence/sequence-canvas';
@@ -49,17 +50,19 @@ const text = (title: string, ...boxes: string[]) => writeYaml({ kind: 'boxes', t
  * The session of a `MemoryHost`, watched: it records the edits, can hold back their answers and can
  * deliver a change again, as a slow line between editor and host would.
  */
-function watched(host: MemoryHost) {
+function watched(host: MemoryHost, readOnly = false) {
   const inner = host.session!;
   const edits: { text: string; version: number }[] = [];
   const listeners = new Set<(document: SessionDocument) => void>();
   let gate: Promise<void> | undefined;
   let release = () => {};
+  /** As a host says it of a document that cannot be written. */
+  const marked = (document: SessionDocument) => (readOnly ? { ...document, readOnly } : document);
   const session: DocumentSession = {
-    read: () => inner.read(),
+    read: async () => marked(await inner.read()),
     onChange: (changed) => {
       listeners.add(changed);
-      const stop = inner.onChange(changed);
+      const stop = inner.onChange((document) => changed(marked(document)));
       return () => {
         listeners.delete(changed);
         stop();
@@ -99,9 +102,9 @@ describe('SessionEditor', () => {
   };
   const sent = () => settle(SESSION_PAUSE + 100);
 
-  async function start(document: string) {
+  async function start(document: string, readOnly = false) {
     host = new MemoryHost({ abilities: ['document-session'], document });
-    session = watched(host);
+    session = watched(host, readOnly);
     typing = undefined;
     const codeEditor = async (_: HTMLElement, options: CodeEditorOptions) => {
       typing = options;
@@ -175,6 +178,18 @@ describe('SessionEditor', () => {
     walkthrough().click();
     await settle();
     expect(element.querySelector('cx-walkthrough-panel')).toBeNull();
+  });
+
+  it('leaves the keys of the command palette to the host, and does not list them', async () => {
+    await start(text('T', 'a'));
+
+    expect(press('k', { ctrlKey: true }).defaultPrevented).toBe(false);
+    const dialog = element.querySelector('cx-shortcuts-dialog')!;
+    expect(dialog.textContent).toContain('Keyboard shortcuts');
+    expect(dialog.textContent).not.toContain('ommand palette');
+    expect(dialog.querySelector('.note')!.textContent!.replaceAll(/\s+/g, ' ').trim()).toBe(
+      'A field you type in keeps its own keys; only Open, Save and Save as work there too.',
+    );
   });
 
   it('shows the document of the host with canvas, inspector, toolbar, problems and source', async () => {
@@ -716,6 +731,73 @@ describe('SessionEditor', () => {
     expect(boxes()).toEqual(['a']);
     expect(session.edits).toHaveLength(1);
     expect(messages()).toContain('was not applied');
+  });
+
+  const shownStyle = (selector: string) =>
+    getComputedStyle(element.querySelector(selector)!).display;
+  const CLASSES = 'kind: class-diagram\nversion: 1\nname: C\nclasses:\n  - id: a\n    name: A\n';
+  /** Selects the class, so that the inspector has something to show. */
+  async function selectClass() {
+    fixture.debugElement.query(By.directive(ClassCanvas)).injector.get(Selection).set(['a']);
+    await settle();
+    expect(element.querySelector('.inspector cx-inspector-frame')).not.toBeNull();
+  }
+
+  it('shows a read-only document locked, in view mode and without the inspector', async () => {
+    await start(text('T', 'a'), true);
+    add('b');
+    await sent();
+
+    expect(boxes()).toEqual(['a']);
+    expect(session.edits).toEqual([]);
+    expect(store().locked()).toBe(true);
+    const viewMode = element.querySelector<HTMLButtonElement>('[data-action=view-mode]')!;
+    expect(viewMode.getAttribute('aria-pressed')).toBe('true');
+    expect(viewMode.getAttribute('aria-disabled') ?? String(viewMode.disabled)).toBe('true');
+    expect(element.querySelector('[role=alert]')).toBeNull();
+
+    host.changeDocument(text('New', 'c'));
+    await settle();
+    expect(boxes()).toEqual(['c']);
+    expect(store().locked()).toBe(true);
+  });
+
+  it('offers nothing to add in an empty read-only diagram', async () => {
+    await start('kind: class-diagram\nversion: 1\nname: C\nclasses: []\n', true);
+
+    expect(element.querySelector('[data-action=add-class]')).toBeNull();
+    expect(shownStyle('.empty-diagram button')).toBe('none');
+  });
+
+  it('keeps the walkthrough of a read-only sequence diagram', async () => {
+    await start(
+      'kind: sequence-diagram\nversion: 1\nname: H\nparticipants:\n  - { id: a, name: A, kind: actor }\nmessages:\n  - { id: m, from: a, to: a, text: hi, kind: sync }\n',
+      true,
+    );
+
+    element.querySelector<HTMLButtonElement>('[data-action=walkthrough]')!.click();
+    await settle();
+
+    expect(element.querySelector('cx-walkthrough-panel')).not.toBeNull();
+    expect(shownStyle('.inspector')).not.toBe('none');
+    expect(element.querySelector('[data-action=add-participant]')).toBeNull();
+  });
+
+  it('shows no inspector for what is selected in a read-only document', async () => {
+    await start(CLASSES, true);
+    await selectClass();
+
+    expect(shownStyle('.inspector')).toBe('none');
+  });
+
+  it('leaves a document that can be written editable, with its inspector', async () => {
+    await start(CLASSES);
+    await selectClass();
+
+    expect(shownStyle('.inspector')).not.toBe('none');
+    const viewMode = element.querySelector<HTMLButtonElement>('[data-action=view-mode]')!;
+    expect(viewMode.getAttribute('aria-pressed')).toBe('false');
+    expect(element.querySelector('[data-action=add-class]')).not.toBeNull();
   });
 
   it('shows no undo and redo and leaves their keys and those of saving to the host', async () => {

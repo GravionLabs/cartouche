@@ -31,9 +31,9 @@ The tools for the desktop app are not in the container: the gate says that it sk
 | Path | What |
 | :-- | :-- |
 | `packages/format/` | what every kind of diagram shares; no framework |
-| `packages/uml/` | class, sequence, state, activity, component and use case diagrams; deployment diagrams, which no program opens yet; no framework |
+| `packages/uml/` | class, sequence, state, activity, component and use case diagrams; deployment diagrams, which no editor opens yet; no framework |
 | `packages/er/` | entity-relationship diagrams; no framework |
-| `packages/c4/` | C4 context and container diagrams, model and format so far; no framework |
+| `packages/c4/` | C4 context and container diagrams: model, format, validation, edits, layout, drawing and text exports; no framework |
 | `packages/mindmap/` | mind maps: model, format, validation, edits, layout and drawing so far; no framework |
 | `packages/editor/` | the editor (Angular) |
 | `apps/web/` | the web app |
@@ -63,7 +63,7 @@ It installs, checks the format, parses the SVG files (with `python3`), lints, ty
 
 ## Decisions
 
-Decisions are recorded in [docs/adr](docs/adr/). A new ADR has the status `Proposed` until the owner of the repository accepts it. The owner does so as soon as they decide that it holds; an ADR that only writes down a decision the owner has already made is `Accepted` from the start. Merging an ADR or the code it decides does not accept it. Read these before you change what they decide:
+Decisions are recorded in [docs/adr](docs/adr/). A new ADR takes the next free number; `scripts/verify.sh` fails when two share one. A new ADR has the status `Proposed` until the owner of the repository accepts it. The owner does so as soon as they decide that it holds; an ADR that only writes down a decision the owner has already made is `Accepted` from the start. Merging an ADR or the code it decides does not accept it. Read these before you change what they decide:
 
 - [0001: stack, workspace and packages](docs/adr/0001-stack-workspace-and-packages.md)
 - [0002: the document format of UML diagrams](docs/adr/0002-uml-document-format.md)
@@ -79,8 +79,8 @@ Decisions are recorded in [docs/adr](docs/adr/). A new ADR has the status `Propo
 - [0012: use case diagrams](docs/adr/0012-use-case-diagrams.md)
 - [0014: how version 1 of the formats changes until Cartouche 1.0](docs/adr/0014-changes-of-version-1-until-1-0.md)
 - [0015: deployment diagrams](docs/adr/0015-deployment-diagrams.md)
-- [0016: lanes of activity diagrams](docs/adr/0016-lanes-of-activity-diagrams.md)
 - [0017: C4 context and container diagrams](docs/adr/0017-c4-diagrams.md)
 - [0018: mind maps](docs/adr/0018-mind-maps.md)
 - [0019: the copies from Ariadne stay](docs/adr/0019-copies-from-ariadne-stay.md): a fix that matters for both projects is carried over by hand, as an issue in the other repository
 - [0020: the folder explorer](docs/adr/0020-folder-explorer.md)
+- [0021: lanes of activity diagrams](docs/adr/0021-lanes-of-activity-diagrams.md)

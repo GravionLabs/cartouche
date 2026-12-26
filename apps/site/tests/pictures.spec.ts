@@ -91,6 +91,22 @@ describe('the samples', () => {
     ]);
   });
 
+  it('may be of a deployment diagram', () => {
+    const root = mkdtempSync(join(tmpdir(), 'site-deployment-'));
+    mkdirSync(join(root, 'samples'));
+    copyFileSync(
+      join(repo, 'testdata/deployment-diagram/shop.uml.yaml'),
+      join(root, 'samples/shop.uml.yaml'),
+    );
+
+    expect(readSamples(root)).toMatchObject([{ id: 'shop', kind: 'deployment-diagram' }]);
+    expect([...drawSamples(root).keys()]).toEqual([
+      'samples/shop-light.svg',
+      'samples/shop-dark.svg',
+    ]);
+    rmSync(root, { recursive: true });
+  });
+
   it('may be of a C4 diagram', () => {
     const root = mkdtempSync(join(tmpdir(), 'site-c4-'));
     mkdirSync(join(root, 'samples'));

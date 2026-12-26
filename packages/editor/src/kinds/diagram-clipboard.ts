@@ -3,7 +3,7 @@
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
 import { DiagramFormatError } from '@gravionlabs/cartouche-format/errors';
 import type { DocumentStore } from '../documents/document-store';
-import { isTextEntry, mayRun, type Shortcut, shortcutOf } from '../shortcuts/shortcuts';
+import { isTextEntry, mayRun, OPEN_MODAL, type Shortcut, shortcutOf } from '../shortcuts/shortcuts';
 
 /** The text a diagram of Cartouche starts its top level with, in YAML or in JSON. */
 const OF_CARTOUCHE = /^(?:\{\s*)?["']?kind["']?\s*:\s*["']?[a-z]+-diagram\b/m;
@@ -153,7 +153,7 @@ export class DiagramClipboard {
     return (
       !event.defaultPrevented &&
       !isTextEntry(document.activeElement) &&
-      !document.querySelector('dialog[open]') &&
+      !document.querySelector(OPEN_MODAL) &&
       !this.canvas.busy()
     );
   }

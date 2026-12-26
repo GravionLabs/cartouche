@@ -1,4 +1,4 @@
-// The model of an activity diagram; docs/specs/activity-diagram-format.md describes its file (ADR 0010 and 0016).
+// The model of an activity diagram; docs/specs/activity-diagram-format.md describes its file (ADR 0010 and 0021).
 
 import type { Direction, NodeColor, Point, Spacing } from '@gravionlabs/cartouche-format';
 

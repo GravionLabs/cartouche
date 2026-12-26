@@ -175,7 +175,8 @@ export class EditorToolbar {
     const full = this.fullScreen();
     return [
       [
-        ...added('edit'),
+        // What a kind offers to edit is left out where nothing can be written.
+        ...(this.viewMode.readOnly() ? [] : added('edit')),
         ...(this.history()
           ? [
               {
@@ -215,7 +216,7 @@ export class EditorToolbar {
           tooltip: 'View mode: hide the controls that add something',
           pressed: this.viewMode.on(),
           icon: 'viewMode',
-          enabled: true,
+          enabled: !this.viewMode.readOnly(),
           run: () => this.viewMode.toggle(),
         },
         {
@@ -307,11 +308,11 @@ export class EditorToolbar {
     if (shortcut.id === 'select-all') {
       // Also without a diagram to select in: the text of the whole page is never meant.
       event.preventDefault();
-      this.selectAll();
+      if (mayRun(event, shortcut, this.document)) this.selectAll();
       return;
     }
     if (shortcut.id === 'clear-selection') {
-      if (!this.selection()?.ids().length) return;
+      if (!this.selection()?.ids().length || !mayRun(event, shortcut, this.document)) return;
       event.preventDefault();
       this.selection()?.clear();
       return;

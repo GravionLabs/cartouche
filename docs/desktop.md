@@ -39,6 +39,8 @@ The Windows installer is not signed: SmartScreen warns, and "More info" → "Run
 
 The web part cannot name a path. A file gets a number when the user chooses it in a dialog of the system, drops it on the window, starts the app with it (`cartouche-desktop diagram.uml.yaml`, also while the app runs: there is one app, and it opens the file) or opens it in the file manager, or when it is listed in a folder the user chose, and the commands take that number. An unknown number is refused. The numbers last as long as the app runs. An export of several files writes plain file names into the folder chosen, and asks before it replaces one.
 
+A file larger than 5 MB, the limit of every diagram, is refused with a message from its size, without being read. One that grows past it while it is open is still reported as changed.
+
 The web part does see where such a file is: with each one it reads or saves it gets the path, with the home folder as `~`, for display only. The tooltip of the tab shows it, and tabs with the same name show their folder. No command accepts a path, so it opens nothing. A list of recent files and a draft carry names only.
 
 The last ten files opened or saved under a new name are kept in the file `recent-files` in the configuration folder of the app, so that the menu and the empty page offer them after a restart too. The web part names one by an id from that list; only a file on it can be opened this way. One that is gone is taken off the list.
@@ -59,7 +61,7 @@ Drafts of unsaved documents are kept in the storage of the web view, as in a bro
 
 ## Opening from the file manager
 
-A file opened while the app runs gets a tab; one that is open already comes to the front. The installers do not register the app for diagrams yet, apart from macOS (#49). A diagram is a `*.uml.yaml` file (class, sequence, state, activity, component and use case diagrams) or a `*.er.yaml` file (entity-relationship diagrams), and most systems know only the last part, `.yaml`. Cartouche does not make itself the program for every YAML file.
+A file opened while the app runs gets a tab; one that is open already comes to the front. The installers do not register the app for diagrams yet, apart from macOS (#49). A diagram is a `*.uml.yaml` file (class, sequence, state, activity, component and use case diagrams) a `*.er.yaml` file (entity-relationship diagrams) or a `*.c4.yaml` file (C4 diagrams), and most systems know only the last part, `.yaml`. Cartouche does not make itself the program for every YAML file.
 
 - **macOS.** The app bundle offers itself for YAML files as an alternative, never as the default: [`tauri.macos.conf.json`](../apps/desktop/src-tauri/tauri.macos.conf.json). Build it with `pnpm --filter @gravionlabs/cartouche-desktop exec tauri build --bundles app` and move `Cartouche.app` from `src-tauri/target/release/bundle/macos/` to Applications. To open one diagram by a double click, select it in the Finder, choose File → Get Info, pick Cartouche under "Open with" and do **not** press "Change All…". Right click → Open With does it once.
 - **Linux.** The system can tell `*.uml.yaml` and `*.er.yaml` from other YAML files. Declare the types and make Cartouche its program:

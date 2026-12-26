@@ -18,6 +18,11 @@ const SECTIONS = {
   HxStatusBar: [],
   HxStatusZoom: [],
   HxStatusVersion: [],
+  HxCommandPalette: ['dialog', 'button', 'quick-pick', 'kbd'],
+  HxCommandRegistry: [],
+  HxPaletteRegistry: [],
+  HxPaletteButton: ['tooltip', 'kbd'],
+  HxCommand: [],
   HxTheme: [],
 };
 

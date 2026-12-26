@@ -36,6 +36,8 @@ const OWN_KEYS = '[role=tab], [role=menu], [role^=menuitem], [role=separator], d
  */
 @Component({
   selector: 'cx-walkthrough-panel',
+  // It changes nothing, so it stays where the document cannot be written.
+  host: { 'data-reading': '' },
   imports: [CoversCanvas, HxButton, InspectorFrame],
   template: `
     <cx-inspector-frame

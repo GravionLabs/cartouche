@@ -10,6 +10,8 @@ step "install"
 pnpm install --frozen-lockfile
 step "format"
 pnpm run format:check
+step "ADR numbers"
+scripts/check-adr-numbers.sh
 step "SVG files parse"
 git ls-files -z '*.svg' | xargs -0 -n1 python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])'
 step "lint"

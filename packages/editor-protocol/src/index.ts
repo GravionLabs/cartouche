@@ -56,6 +56,8 @@ export type HostMessage = Versioned &
         readonly id: string;
         readonly text: string;
         readonly version: number;
+        /** Set when the document cannot be written; the editor then only shows it. */
+        readonly readOnly?: true;
       }
     | {
         readonly type: 'failed';
@@ -67,7 +69,12 @@ export type HostMessage = Versioned &
     | { readonly type: 'answer'; readonly id: string; readonly answer: string | null }
     | { readonly type: 'copied'; readonly id: string }
     /** The document changed, and not by an edit of the editor. */
-    | { readonly type: 'changed'; readonly text: string; readonly version: number }
+    | {
+        readonly type: 'changed';
+        readonly text: string;
+        readonly version: number;
+        readonly readOnly?: true;
+      }
   );
 
 /** A message from the editor, or `null` if `data` is not one (wrong shape, other version). */
@@ -102,14 +109,17 @@ export function parseEditorMessage(data: unknown): EditorMessage | null {
 export function parseHostMessage(data: unknown): HostMessage | null {
   if (!isObject(data) || data['v'] !== PROTOCOL_VERSION) return null;
   const { type, id, text, version } = data;
+  const readOnly = data['readOnly'] === true ? ({ readOnly: true } as const) : {};
   if (type === 'changed') {
-    return isText(text) && isVersion(version) ? { v: PROTOCOL_VERSION, type, text, version } : null;
+    return isText(text) && isVersion(version)
+      ? { v: PROTOCOL_VERSION, type, text, version, ...readOnly }
+      : null;
   }
   if (!isText(id)) return null;
   switch (type) {
     case 'document':
       return isText(text) && isVersion(version)
-        ? { v: PROTOCOL_VERSION, type, id, text, version }
+        ? { v: PROTOCOL_VERSION, type, id, text, version, ...readOnly }
         : null;
     case 'failed': {
       const code = FAILURE_CODES.find((candidate) => candidate === data['code']);

@@ -6,6 +6,7 @@ import {
   FConnectionComponent,
   FDraggableDirective,
   FFlowComponent,
+  FMoveNodesEvent,
   FSelectionChangeEvent,
   FZoomDirective,
 } from '@foblex/flow';
@@ -22,6 +23,7 @@ import {
 } from './canvas-menu';
 import { CanvasConnection, CanvasGroup, CanvasNode } from './canvas-model';
 import { CanvasNodeTemplate } from './canvas-node-template';
+import { ViewMode } from './view-mode';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -135,6 +137,24 @@ describe('Canvas', () => {
     const rule = /cx-canvas,\s*cx-canvas \.f-flow \{\s*overflow: clip;/;
     expect(styles).toMatch(rule);
     expect(styles).not.toMatch(/overflow: (hidden|auto|scroll)/);
+  });
+
+  it('puts back what was dragged in a read-only document, and says of no move', async () => {
+    await showTwoBoxes();
+    const canvas = fixture.componentInstance.canvas();
+    const moved = vi.fn<() => void>();
+    canvas.moved.subscribe(moved);
+    const move = () =>
+      inside(FDraggableDirective).fMoveNodes.emit(
+        new FMoveNodesEvent([{ id: 'a', position: { x: 40, y: 40 } }]),
+      );
+
+    move();
+    expect(moved).toHaveBeenCalledOnce();
+
+    TestBed.inject(ViewMode).setReadOnly();
+    move();
+    expect(moved).toHaveBeenCalledOnce();
   });
 
   it('zooms in and out', () => {

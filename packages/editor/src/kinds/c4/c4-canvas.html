@@ -1,0 +1,64 @@
+<cx-canvas
+  [menu]="menu"
+  #canvas
+  label="C4 diagram"
+  [nodes]="nodes()"
+  [groups]="groups()"
+  [connections]="connections()"
+  [markers]="markers"
+  (showing)="legend()?.arrange()"
+  (moved)="onMoved($event)"
+  (deleteRequested)="onDelete($event)"
+>
+  <ng-template cxGroup [cxGroupOf]="groups()" let-group>
+    <ng-container *ngTemplateOutlet="shape; context: { $implicit: group, holds: true }" />
+  </ng-template>
+  <ng-template cxNode [cxNodeOf]="nodes()" let-node>
+    <ng-container *ngTemplateOutlet="shape; context: { $implicit: node, holds: false }" />
+  </ng-template>
+</cx-canvas>
+<ng-template #shape let-item let-holds="holds">
+  <div
+    class="element-shape"
+    [class]="'look-' + item.look"
+    [class.holds]="holds"
+    [class.external]="item.external"
+    [style.--accent]="item.accent"
+    [style.width.px]="item.width"
+    [style.height.px]="item.height"
+    [style.line-height.px]="card.line"
+  >
+    <svg class="outline" aria-hidden="true" [attr.width]="item.width" [attr.height]="item.height">
+      @for (part of item.parts; track $index) {
+        <path [class]="'part-' + part.role" [attr.d]="part.path" />
+      }
+    </svg>
+    <div class="texts" [style.padding]="item.padding">
+      @if (renaming.renaming() === item.id) {
+        <cx-rename-field [rename]="renaming" [elementId]="item.id" [name]="item.rawName" />
+      } @else {
+        <strong class="name" (dblclick)="renaming.at($event, item.id)">{{ item.name }}</strong>
+      }
+      <span class="type">{{ item.type }}</span>
+      @if (item.description) {
+        <span class="description">{{ item.description }}</span>
+      }
+    </div>
+  </div>
+</ng-template>
+<p class="announcement" role="status">{{ announcement() }}</p>
+@if (legendRows().length) {
+  <cx-relation-legend
+    cxCoversCanvas
+    [canvas]="canvas"
+    [rows]="legendRows()"
+    [heading]="legendTitle"
+    [sample]="legendSample"
+  />
+}
+@if (empty()) {
+  <div class="empty-diagram">
+    <p>This C4 diagram is empty.</p>
+    <button hx-button type="button" (click)="addSystem()">Add system</button>
+  </div>
+}

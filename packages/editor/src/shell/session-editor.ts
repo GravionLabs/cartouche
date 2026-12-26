@@ -15,6 +15,7 @@ import {
 import { HxButton } from '@gravionlabs/helix-ui';
 import { CanvasControls } from '../canvas/canvas-controls';
 import { CoversCanvas } from '../canvas/covers-canvas';
+import { ViewMode } from '../canvas/view-mode';
 import type { OpenDocument } from '../documents/document-registry';
 import { SessionSync, type TypedText } from '../documents/session-sync';
 import { Selection } from '../documents/view-state';
@@ -31,9 +32,10 @@ import { SourceResizer } from './source-resizer';
 import { EditorToolbar } from './toolbar';
 import { ViewActions } from './view-actions';
 
-/** Of the shell alone: files, tabs, and undo and redo, which the host has. */
+/** Of the shell alone: files, tabs, the command palette, and undo and redo, which the host has. */
 const HOSTED = SHORTCUTS.filter(
-  ({ id, group }) => group !== 'File' && group !== 'Documents' && id !== 'undo' && id !== 'redo',
+  ({ id, group }) =>
+    group !== 'File' && group !== 'Documents' && !['undo', 'redo', 'palette'].includes(id),
 );
 
 /**
@@ -41,7 +43,8 @@ const HOSTED = SHORTCUTS.filter(
  * `Shell`: canvas, inspector, toolbar, problems and source panel of that one document, and above
  * them `ViewActions`, as there is no header of a program. There are no
  * tabs, files or drafts, and undo, redo and saving are left to the host; their keys are not caught.
- * It fills its parent.
+ * It fills its parent. A read-only document has no inspector, unless that only shows something, and
+ * no button that adds to an empty diagram.
  */
 @Component({
   selector: 'cx-session-editor',
@@ -74,6 +77,7 @@ const HOSTED = SHORTCUTS.filter(
 export class SessionEditor {
   protected readonly sync = inject(SessionSync);
   protected readonly source = inject(SourcePanelState);
+  protected readonly viewMode = inject(ViewMode);
   private readonly document = inject(DOCUMENT);
   private readonly dialog = viewChild.required(ShortcutsDialog);
   private readonly lazy = viewChild<LazyPart>('sourceLazy');

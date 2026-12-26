@@ -248,6 +248,8 @@ export interface MenuCommand {
 export interface SessionDocument {
   readonly text: string;
   readonly version: number;
+  /** Set when the document cannot be written: the editor only shows it and sends no edit. */
+  readonly readOnly?: boolean;
 }
 
 /** A document the host owns: undo, saving and the unsaved state belong to the host. */

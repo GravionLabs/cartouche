@@ -9,6 +9,7 @@ import {
   stateDiagramKind,
   stateSize,
   type Transition,
+  textSize,
 } from '@gravionlabs/cartouche-uml';
 import { describe, expect, it } from 'vitest';
 import order from '../../../../testdata/state-diagram/order.uml.yaml?raw';
@@ -254,5 +255,21 @@ describe('renderStateDiagramSvg', () => {
     expect(read(svg).querySelector('parsererror')).toBeNull();
     const empty = renderStateDiagramSvg(stateDiagramKind.create('A'));
     expect(empty).toContain('An empty state diagram.');
+  });
+});
+
+describe('a state with a CJK name', () => {
+  // Longer than the narrowest card takes: every character is one em of the 13 px of the name.
+  const name = '订单服务管理中心'.repeat(3);
+
+  it('is drawn with a card that the name fits into', () => {
+    const svg = read(renderStateDiagramSvg(aDiagram({ states: [state('a', { name })] })));
+    const [card] = svg.querySelectorAll('g rect');
+    const width = Number(card!.getAttribute('width'));
+    const drawn = [...svg.querySelectorAll('text')].find((t) => t.textContent === name)!;
+    expect(width).toBeGreaterThanOrEqual(
+      Array.from(name).length * Number(drawn.getAttribute('font-size')),
+    );
+    expect(width).toBeGreaterThanOrEqual(textSize(name).width);
   });
 });

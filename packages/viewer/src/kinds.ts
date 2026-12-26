@@ -15,14 +15,18 @@ import {
   type ClassDiagram,
   type ComponentDiagram,
   componentDiagramKind,
+  type DeploymentDiagram,
+  deploymentDiagramKind,
   drawActivityFlows,
   drawClassRelations,
   drawComponentRelations,
+  drawDeploymentRelations,
   drawStateTransitions,
   drawUseCaseRelations,
   layoutActivityDiagram,
   layoutClassDiagram,
   layoutComponentDiagram,
+  layoutDeploymentDiagram,
   layoutStateDiagram,
   layoutUseCaseDiagram,
   sequenceDiagramKind,
@@ -39,6 +43,7 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   activityDiagramKind,
   componentDiagramKind,
   useCaseDiagramKind,
+  deploymentDiagramKind,
   erDiagramKind,
   c4DiagramKind,
 ]);
@@ -71,6 +76,11 @@ export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, re
   if (kind === useCaseDiagramKind.id) {
     const diagram = model as UseCaseDiagram;
     const { relations } = drawUseCaseRelations(diagram, layoutUseCaseDiagram(diagram));
+    return new Map(relations.map(({ relation, points }) => [relation.id, points]));
+  }
+  if (kind === deploymentDiagramKind.id) {
+    const diagram = model as DeploymentDiagram;
+    const { relations } = drawDeploymentRelations(diagram, layoutDeploymentDiagram(diagram));
     return new Map(relations.map(({ relation, points }) => [relation.id, points]));
   }
   if (kind === erDiagramKind.id) {

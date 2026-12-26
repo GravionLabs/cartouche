@@ -7,7 +7,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use crate::error::name_of;
-use crate::read::{stamp, stamp_of};
+use crate::read::{stamp, stamp_of_written};
 use crate::{Code, Error};
 
 /// What the file has to be like to be replaced.
@@ -25,8 +25,8 @@ pub enum Expect<'a> {
 /// points to is replaced. The permissions of the file are kept, and a file without the permission to
 /// write is refused.
 pub fn write(path: &Path, content: &[u8], expect: Expect) -> Result<String, Error> {
-    replace(path, expect, |file| file.write_all(content))?;
-    Ok(stamp_of(content))
+    let written = replace(path, expect, |file| file.write_all(content))?;
+    Ok(stamp_of_written(content, &written))
 }
 
 /// A diagram is YAML and is never written into a JSON file (ADR 0005).
@@ -38,8 +38,11 @@ pub fn refuse_json(path: &Path) -> Result<(), Error> {
         return Ok(());
     }
     let name = name_of(path);
-    let kind = if name.to_ascii_lowercase().ends_with(".er.json") {
+    let lower = name.to_ascii_lowercase();
+    let kind = if lower.ends_with(".er.json") {
         "er"
+    } else if lower.ends_with(".c4.json") {
+        "c4"
     } else {
         "uml"
     };
@@ -70,7 +73,7 @@ fn replace(
     path: &Path,
     expect: Expect,
     fill: impl FnOnce(&mut File) -> io::Result<()>,
-) -> Result<(), Error> {
+) -> Result<fs::Metadata, Error> {
     let target = follow(path).map_err(|error| Error::io(path, &error))?;
     let failed = |error: io::Error| Error::io(path, &error);
 
@@ -103,12 +106,15 @@ fn replace(
         }
         file.sync_all().map_err(failed)?;
         drop(file);
+        // Asked before the rename, after which another program may have changed the file.
+        let written = fs::metadata(&temporary).map_err(failed)?;
         // Checked right before the file is replaced.
         check(path, &target, expect)?;
-        fs::rename(&temporary, &target).map_err(failed)
+        fs::rename(&temporary, &target).map_err(failed)?;
+        Ok(written)
     })();
     match result {
-        Ok(()) => sync_folder(&target),
+        Ok(_) => sync_folder(&target),
         Err(_) => {
             // The old file is untouched; a leftover must not stay beside it.
             let _ = fs::remove_file(&temporary);
@@ -488,7 +494,11 @@ mod tests {
         assert!(refuse_json(Path::new("a.uml.yaml")).is_ok());
         assert!(refuse_json(Path::new("a.uml.JSON")).is_err());
         assert!(refuse_json(Path::new("a.er.yaml")).is_ok());
-        for (name, yaml) in [("a.uml.json", "*.uml.yaml"), ("a.ER.json", "*.er.yaml")] {
+        for (name, yaml) in [
+            ("a.uml.json", "*.uml.yaml"),
+            ("a.ER.json", "*.er.yaml"),
+            ("a.c4.json", "*.c4.yaml"),
+        ] {
             let error = refuse_json(Path::new(name)).unwrap_err();
             assert!(error.message.contains(yaml), "{}", error.message);
         }

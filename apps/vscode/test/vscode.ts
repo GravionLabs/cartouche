@@ -15,7 +15,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Pinned, so that a new VS Code does not break the gate on a day nobody changed anything. */
+/**
+ * Pinned, so that a new VS Code does not break the gate on a day nobody changed anything. Renovate
+ * raises it in a pull request, where these tests run in the new version (`.github/renovate.json5`).
+ */
 const VSCODE_VERSION = '1.150.0';
 
 const extension = fileURLToPath(new URL('..', import.meta.url));
