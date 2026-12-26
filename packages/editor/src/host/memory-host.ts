@@ -108,7 +108,7 @@ export class MemoryHost implements Host {
   /** Which window has which draft, shared by the windows. */
   private readonly claimedDrafts: Map<string, MemoryHost>;
   private draftFailure: HostErrorCode | undefined;
-  /** The file session and the names that have a token, shared by the runs. */
+  /** The file session and the paths that have a token, shared by the runs. */
   private readonly storedSession: { current: StoredFileSession; readonly known: Set<string> };
   private readonly files = new Map<string, { content: string; revision: number }>();
   private revision = 0;
@@ -499,14 +499,15 @@ export class MemoryHost implements Host {
     };
     return {
       token: async (ref) => {
-        stored.known.add(ref.name);
-        return ref.name;
+        const path = pathOf(ref);
+        stored.known.add(path);
+        return path;
       },
       read: async () => stored.current,
       write: async (files, active) => {
         for (const { token } of files) known(token);
         stored.current = {
-          files: files.map((file) => ({ ...file, name: file.token })),
+          files: files.map((file) => ({ ...file, name: baseName(file.token) })),
           active,
         };
       },

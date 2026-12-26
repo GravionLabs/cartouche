@@ -371,7 +371,8 @@ pub async fn open_recent(
     }
 }
 
-/// The token that names this file in a later run too; only a file the user chose has a number.
+/// The token that names this file in a later run too. Only a file the user chose, or one listed in
+/// a folder the user chose, has a number.
 #[tauri::command]
 pub fn session_token(grants: Granted, session: Sessions, id: Id) -> Result<String, Failure> {
     let path = path_of(&grants, id)?;

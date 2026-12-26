@@ -119,9 +119,13 @@ function fakeCommands() {
     readSession: async () => session,
     writeSession: async (files, active) => {
       if (files.some(({ token }) => !tokens.has(token))) fail('denied');
-      session = { files: files.map((file) => ({ ...file, name: file.token })), active };
+      const named = files.map((file) => ({ ...file, name: file.token.split('/').at(-1)! }));
+      session = { files: named, active };
     },
-    openSessionFile: async (token) => (tokens.has(token) ? read(token) : fail('denied')),
+    openSessionFile: async (token) => {
+      if (!tokens.has(token)) fail('denied');
+      return { ...read(token), name: token.split('/').at(-1)! };
+    },
     openFolder: async () => {
       const path = pickedFolder;
       pickedFolder = undefined;

@@ -368,6 +368,31 @@ export function describeHostContract(
         expect((await host.recentFiles()).map((file) => file.name)).toEqual(['a.uml.yaml']);
       });
 
+      it.skipIf(!has('file-session'))('opens a listed file again by its token', async () => {
+        await files('p/a.uml.yaml', 'p/sub/a.uml.yaml');
+        const { root } = await host.listFolder(await pick('p'), PATTERNS);
+        const [sub, top] = root.entries as [FolderEntry, FileEntry];
+        const session = host.fileSession!;
+        const first = await host.openEntry(top);
+        const second = await host.openEntry(sub.entries[0] as FileEntry);
+        const a = await session.token(first.ref);
+        const b = await session.token(second.ref);
+        expect(a).not.toBe(b);
+        await session.write([{ token: a }, { token: b }], a);
+        expect((await session.read()).files).toEqual([
+          { token: a, name: 'a.uml.yaml' },
+          { token: b, name: 'a.uml.yaml' },
+        ]);
+        await expect(session.open(a)).resolves.toMatchObject({
+          ref: { name: 'a.uml.yaml', key: first.ref.key },
+          content: 'p/a.uml.yaml',
+        });
+        await expect(session.open(b)).resolves.toMatchObject({
+          ref: { name: 'a.uml.yaml', key: second.ref.key },
+          content: 'p/sub/a.uml.yaml',
+        });
+      });
+
       it('lists a folder of a listing', async () => {
         await files('p/sub/b.uml.yaml');
         const [sub] = (await host.listFolder(await pick('p'), PATTERNS)).root.entries;

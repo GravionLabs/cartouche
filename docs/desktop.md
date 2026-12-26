@@ -51,7 +51,7 @@ The path of the last folder is kept in the file `last-folder` in the configurati
 
 ## The files of the last session
 
-The app opens the files of the last session again, in the order of their tabs and with the same one in front. Each change of the tabs, their order or the one in front is stored in the file `open-files` beside `recent-files`, in one step; lines of a damaged file that cannot be understood are ignored. The web part names a file of it by a token that says nothing about its path: it gets one only for a file the user chose, and opens only what has one.
+The app opens the files of the last session again, in the order of their tabs and with the same one in front. Each change of the tabs, their order or the one in front is stored in the file `open-files` beside `recent-files`, in one step; lines of a damaged file that cannot be understood are ignored. The web part names a file of it by a token that says nothing about its path: it gets one only for a file the user chose or one listed in a folder the user chose, and opens only what has one.
 
 The drafts come back first. A file whose unsaved changes a draft holds is not opened beside it; the draft is (without its file, see below). A file that is gone or cannot be read is left out with a message, and is no longer stored. A file the app is started with comes to the front, and no file gets two tabs.
 
