@@ -6,7 +6,6 @@ import {
   markerAttribute,
   markerDefs,
   num,
-  OPEN_ARROW,
   roundedPath,
   svgDocument,
   type SvgTheme,
@@ -18,14 +17,14 @@ import type { Rect, SvgOptions } from '@gravionlabs/cartouche-format';
 import { describeC4Diagram } from './describe';
 import { layoutC4Diagram } from './layout';
 import { type C4Legend, C4_LEGEND } from './legend';
+import { C4_MARKERS } from './markers';
 import type { C4Diagram, C4Element } from './model';
+import { c4Shape, type C4ShapePart } from './shape';
 import { C4_CARD, c4Texts, insetsOf, type C4Look, lookOf } from './size';
 
 const NAMESPACE = 'c4';
 /** The radius of the corners of a line. */
 const CORNER = 8;
-/** How far inside its outline the second one of an external element runs. */
-const SECOND = 4;
 
 /**
  * The diagram as a standalone SVG with a legend, from `layoutC4Diagram`. The same diagram and
@@ -68,98 +67,38 @@ export function renderC4DiagramSvg(diagram: C4Diagram, options: SvgOptions = {})
     },
     viewOf(layout.legend ? [layout.bounds] : []),
     theme,
-    markerDefs({ arrow: OPEN_ARROW }, prefix, { line: theme.muted, hollow: theme.card }, NAMESPACE),
+    markerDefs(C4_MARKERS, prefix, { line: theme.muted, hollow: theme.card }, NAMESPACE),
     parts,
   );
 }
 
-const path = (d: string, attributes: string): string => `<path d="${d}" ${attributes}/>`;
-
-const circle = (cx: number, cy: number, r: number, attributes: string): string =>
-  `<circle cx="${num(cx)}" cy="${num(cy)}" r="${num(r)}" ${attributes}/>`;
-
 const rectangle = ({ x, y, width, height }: Rect, radius: number, attributes: string): string =>
   `<rect x="${num(x)}" y="${num(y)}" width="${num(width)}" height="${num(height)}" rx="${num(radius)}" ${attributes}/>`;
 
-/** The outline of a look in a box; the measures shrink with a small box. */
-function outline(look: C4Look, box: Rect, attributes: string): string {
-  const { x, y, width, height } = box;
-  const right = x + width;
-  const bottom = y + height;
-  if (look === 'database') {
-    const lid = Math.min(C4_CARD.lid, height / 5);
-    const half = num(width / 2);
-    return path(
-      `M${num(x)} ${num(y + lid)}A${half} ${num(lid)} 0 0 1 ${num(right)} ${num(y + lid)}V${num(bottom - lid)}A${half} ${num(lid)} 0 0 1 ${num(x)} ${num(bottom - lid)}Z`,
-      attributes,
-    );
-  }
-  if (look === 'queue') {
-    const cap = Math.min(C4_CARD.cap, width / 5);
-    const half = num(height / 2);
-    return path(
-      `M${num(x + cap)} ${num(y)}H${num(right - cap)}A${num(cap)} ${half} 0 0 1 ${num(right - cap)} ${num(bottom)}H${num(x + cap)}A${num(cap)} ${half} 0 0 1 ${num(x + cap)} ${num(y)}Z`,
-      attributes,
-    );
-  }
-  const radius =
-    look === 'person' ? Math.min(C4_CARD.round, height / 3) : look === 'boundary' ? 8 : 4;
-  return rectangle(box, radius, attributes);
+/** A part of a shape as an element of the SVG. */
+function element(part: C4ShapePart, attributes: string): string {
+  if (part.type === 'path') return `<path d="${part.d}" ${attributes}/>`;
+  if (part.type === 'rect') return rectangle(part, part.radius, attributes);
+  return `<circle cx="${num(part.cx)}" cy="${num(part.cy)}" r="${num(part.r)}" ${attributes}/>`;
 }
 
-/** The outline with what else tells a look apart, and a second outline for an external element. */
+/** The parts of `c4Shape`, each drawn as its role says. */
 function shape(
   look: C4Look,
   box: Rect,
   { external, color, fill }: { external: boolean; color: string; fill: string },
 ): string {
-  const { x, y, width, height } = box;
   const line = `stroke="${color}" stroke-width="1.5"`;
   const dashed = look === 'boundary' ? ' stroke-dasharray="12 6"' : '';
-  const parts = [outline(look, box, `${fill} ${line}${dashed}`)];
-  if (external) {
-    const by = Math.min(SECOND, height / 6);
-    const inner = { x: x + by, y: y + by, width: width - 2 * by, height: height - 2 * by };
-    parts.push(outline(look, inner, `fill="none" stroke="${color}"`));
-  }
-  if (look === 'database') {
-    const lid = Math.min(C4_CARD.lid, height / 5);
-    parts.push(
-      path(
-        `M${num(x)} ${num(y + lid)}A${num(width / 2)} ${num(lid)} 0 0 0 ${num(x + width)} ${num(y + lid)}`,
-        `fill="none" ${line}`,
-      ),
-    );
-  }
-  if (look === 'queue') {
-    const cap = Math.min(C4_CARD.cap, width / 5);
-    parts.push(
-      path(
-        `M${num(x + width - cap)} ${num(y)}A${num(cap)} ${num(height / 2)} 0 0 0 ${num(x + width - cap)} ${num(y + height)}`,
-        `fill="none" ${line}`,
-      ),
-    );
-  }
-  if (look === 'application') {
-    const bar = Math.min(C4_CARD.bar, height / 3);
-    parts.push(path(`M${num(x)} ${num(y + bar)}H${num(x + width)}`, `fill="none" ${line}`));
-    for (const dot of [1, 2, 3]) {
-      parts.push(circle(x + (dot * bar * 2) / 3, y + bar / 2, bar / 7, `fill="${color}"`));
-    }
-  }
-  if (look === 'person') {
-    const scale = Math.min(1, height / 48);
-    const middle = x + width / 2;
-    const reach = 11 * scale;
-    parts.push(
-      circle(middle, y + 13 * scale, 6 * scale, `fill="none" ${line}`),
-      path(
-        `M${num(middle - reach)} ${num(y + 32 * scale)}A${num(reach)} ${num(reach)} 0 0 1 ${num(middle + reach)} ${num(y + 32 * scale)}Z`,
-        `fill="none" ${line}`,
-      ),
-    );
-  }
-  return parts.join('');
+  const attributes = {
+    body: `${fill} ${line}${dashed}`,
+    second: `fill="none" stroke="${color}"`,
+    line: `fill="none" ${line}`,
+    dot: `fill="${color}"`,
+  };
+  return c4Shape(look, box, external)
+    .map((part) => element(part, attributes[part.role]))
+    .join('');
 }
 
 /** A card with its name, type and description in its middle. */

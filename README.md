@@ -2,7 +2,7 @@
 
 # Cartouche
 
-A diagram editor for UML class, sequence, state, activity, component and use case diagrams and entity-relationship diagrams that are kept in git as small YAML files, next to the code they describe. You draw in the browser or write the YAML, check it on the command line and export a picture. A cartouche is the title block in the corner of a technical drawing: it says what the sheet shows.
+A diagram editor for UML class, sequence, state, activity, component and use case diagrams, entity-relationship diagrams and C4 context and container diagrams that are kept in git as small YAML files, next to the code they describe. You draw in the browser or write the YAML, check it on the command line and export a picture. A cartouche is the title block in the corner of a technical drawing: it says what the sheet shows.
 
 [**Website**](https://gravionlabs.github.io/cartouche/) · [**Try it online**](https://gravionlabs.github.io/cartouche/app/) · [**Guide**](docs/guide/README.md) · [**Getting started**](#getting-started) · [**Coding agents**](docs/guide/agents.md)
 
@@ -24,6 +24,7 @@ A diagram editor for UML class, sequence, state, activity, component and use cas
 | Component diagrams | [file format](docs/specs/component-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; [guide](docs/guide/component-diagrams.md) |
 | Use case diagrams | [file format](docs/specs/use-case-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; [guide](docs/guide/use-case-diagrams.md) |
 | Entity-relationship diagrams | crow's foot notation: [file format](docs/specs/er-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; [guide](docs/guide/er-diagrams.md) |
+| C4 diagrams | context and container level: [file format](docs/specs/c4-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; web and desktop app, not yet the VS Code extension |
 | Web app | [online](https://gravionlabs.github.io/cartouche/app/) as a demo, or on your machine: draw and edit every kind, see below |
 | Desktop app | the editor as a [Tauri app](docs/desktop.md) that opens and saves files directly; installers for macOS, Windows and Linux are on the [release](https://github.com/GravionLabs/cartouche/releases/latest) |
 | VS Code | an extension that edits class, sequence, state, activity, component, use case and entity-relationship diagrams beside their text; [install it from the release](docs/guide/vscode.md) |
@@ -43,6 +44,7 @@ A diagram editor for UML class, sequence, state, activity, component and use cas
 - In component diagrams: add components, packages and interfaces, put elements into others, draw relations and edit stereotypes in the inspector.
 - In use case diagrams: add actors, use cases and systems, put use cases into systems, draw relations and edit them in the inspector.
 - In entity-relationship diagrams: add and move entities, draw relationships with their cardinalities and edit attributes in the inspector.
+- In C4 diagrams: add persons, systems, containers and boundaries, move, rename and delete them; relations are written in the file.
 - A source panel with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid and Markdown.
 - Light, dark, high contrast or system theme.
 

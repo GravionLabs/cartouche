@@ -10,6 +10,7 @@ import {
   shortcutOf,
 } from './shortcuts';
 import { ACTIVITY_SHORTCUTS } from '../kinds/activity/activity-shortcuts';
+import { C4_SHORTCUTS } from '../kinds/c4/c4-shortcuts';
 import { COMPONENT_SHORTCUTS } from '../kinds/component/component-shortcuts';
 import { USE_CASE_SHORTCUTS } from '../kinds/use-case/use-case-shortcuts';
 import { CLASS_SHORTCUTS } from '../kinds/class/class-shortcuts';
@@ -189,6 +190,7 @@ describe('the list of shortcuts', () => {
       ['Activity', ACTIVITY_SHORTCUTS],
       ['Component', COMPONENT_SHORTCUTS],
       ['Use case', USE_CASE_SHORTCUTS],
+      ['C4', C4_SHORTCUTS],
     ] as const;
     expect(rows).toEqual(
       SHORTCUT_GROUPS.flatMap((title) =>
