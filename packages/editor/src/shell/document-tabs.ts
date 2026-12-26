@@ -22,8 +22,31 @@ import {
 const DISCARD = 'discard';
 const TAB_SHORTCUTS = SHORTCUTS.filter(({ group }) => group === 'Documents');
 
+interface Named {
+  readonly name: string;
+  readonly location?: string;
+}
+
 /**
- * One tab per open document, with its name and a mark for unsaved changes. The keyboard works as in
+ * The name, and for a file whose name another tab has too also its folder: as many folders, from the
+ * nearest one on, as it takes to tell them apart.
+ */
+function labelOf({ name, location }: Named, all: readonly Named[]): string {
+  if (location === undefined || all.filter((tab) => tab.name === name).length < 2) return name;
+  const folders = (path: string) => path.split(/[\\/]/).slice(0, -1);
+  const own = folders(location);
+  const others = all
+    .filter((tab) => tab.name === name && tab.location !== location)
+    .flatMap((tab) => (tab.location === undefined ? [] : [folders(tab.location)]));
+  const tail = (parts: readonly string[], length: number) => parts.slice(-length).join('/');
+  let length = 1;
+  while (length < own.length && others.some((o) => tail(o, length) === tail(own, length))) length++;
+  return own.length === 0 ? name : `${tail(own, length)}/${name}`;
+}
+
+/**
+ * One tab per open document, with its name and a mark for unsaved changes; the tooltip says where
+ * its file is, and tabs of the same name also show their folder. The keyboard works as in
  * `hx-tab-bar`: arrows, Home and End change the tab, Delete closes it. Its shortcuts change and close
  * the tab from anywhere outside a field. What is put inside sits at the end of the bar.
  */
@@ -84,13 +107,20 @@ export class DocumentTabs {
   private readonly page = inject(DOCUMENT);
   private readonly asking = new Set<string>();
 
-  protected readonly tabs = computed(() =>
-    this.registry.documents().map(({ id, store }) => ({
+  protected readonly tabs = computed(() => {
+    const open = this.registry.documents().map(({ id, store }) => ({
       id,
-      label: store.name(),
+      name: store.name(),
+      location: store.file()?.location,
       modified: store.dirty(),
-    })),
-  );
+    }));
+    return open.map((tab) => ({
+      id: tab.id,
+      label: labelOf(tab, open),
+      title: tab.location ?? tab.name,
+      modified: tab.modified,
+    }));
+  });
 
   protected activate(id: string | null): void {
     if (id !== null) this.registry.activate(id);

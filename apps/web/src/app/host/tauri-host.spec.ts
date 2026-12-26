@@ -48,14 +48,15 @@ function fakeCommands() {
   const stamp = (content: string) => `${content.length}-${content}`;
   const read = (name: string): DesktopFile => {
     const content = disk.get(name) ?? fail('not-found');
-    return { id: grant(name), name, content, stamp: stamp(content), readOnly: false };
+    const location = `~/diagrams/${name}`;
+    return { id: grant(name), name, content, stamp: stamp(content), readOnly: false, location };
   };
   const write = (name: string, content: string) => {
     const failure = writeFailure;
     writeFailure = undefined;
     if (failure) throw failure;
     disk.set(name, content);
-    return { id: grant(name), name, stamp: stamp(content) };
+    return { id: grant(name), name, stamp: stamp(content), location: `~/diagrams/${name}` };
   };
 
   // Folders: a file `a/b` is `b` in `a`. What the Rust part leaves out is tested there.
@@ -94,6 +95,7 @@ function fakeCommands() {
   };
   let clicked: ((id: string) => void) | undefined;
   const setMenu = vi.fn<DesktopCommands['setMenu']>(async () => {});
+  const setTitle = vi.fn<DesktopCommands['setTitle']>(async () => {});
   const commands: DesktopCommands = {
     recentFiles: async () => recent.map((id) => ({ id, name: id.split('/').at(-1)! })),
     openRecent: async (id) => {
@@ -160,11 +162,13 @@ function fakeCommands() {
     copyText: async () => {},
     copyImage: async () => {},
     setUnsaved,
+    setTitle,
   };
 
   return {
     commands,
     setUnsaved,
+    setTitle,
     setMenu,
     click: (id: string) => clicked?.(id),
     disk,
@@ -238,6 +242,16 @@ describe('TauriHost', () => {
     fake.pick('a');
     return (await host.open({ filters }))![0]!;
   }
+
+  it('says where each file is that it reads or saves', async () => {
+    const { fake, host } = create();
+    const { ref } = await open(fake, host);
+    expect(ref.location).toBe('~/diagrams/a');
+
+    await expect(host.save(ref, 'two')).resolves.toMatchObject({ location: '~/diagrams/a' });
+    await expect(host.saveAs('b', 'x')).resolves.toMatchObject({ location: '~/diagrams/b' });
+    await expect(host.read(ref)).resolves.toMatchObject({ ref: { location: '~/diagrams/a' } });
+  });
 
   it('copies the bytes of a picture that came later', async () => {
     const { fake, host } = create();
@@ -403,6 +417,7 @@ describe('tauriCommands', () => {
     await commands.lastFolder();
     await commands.listFolder(1, ['*.uml.yaml']);
     await commands.openEntry(2);
+    await commands.setTitle('a — Cartouche');
 
     expect(calls).toEqual([
       ['open_files', { filters: [], multiple: true }],
@@ -422,6 +437,7 @@ describe('tauriCommands', () => {
       ['last_folder', {}],
       ['list_folder', { id: 1, patterns: ['*.uml.yaml'] }],
       ['open_entry', { id: 2 }],
+      ['set_title', { title: 'a — Cartouche' }],
     ]);
   });
 });
@@ -458,5 +474,28 @@ describe('the desktop app', () => {
     document.store.apply((model) => ({ ...(model as object) }));
     await settle();
     expect(setUnsaved).toHaveBeenLastCalledWith(true);
+  });
+
+  it('names the document shown in the title of the window', async () => {
+    const { commands, setTitle } = fakeCommands();
+    TestBed.configureTestingModule({
+      providers: [...appConfig.providers, provideTauriHost(commands)],
+    });
+    const settle = () => TestBed.inject(ApplicationRef).whenStable();
+    const registry = TestBed.inject(DocumentRegistry);
+    await settle();
+    expect(setTitle).toHaveBeenLastCalledWith('Cartouche');
+
+    const document = await registry.create(classDiagramEditor);
+    await settle();
+    expect(setTitle).toHaveBeenLastCalledWith('Untitled — Cartouche');
+
+    document.store.apply((model) => ({ ...(model as object) }));
+    await settle();
+    expect(setTitle).toHaveBeenLastCalledWith('• Untitled — Cartouche');
+
+    registry.close(document.id);
+    await settle();
+    expect(setTitle).toHaveBeenLastCalledWith('Cartouche');
   });
 });

@@ -66,6 +66,11 @@ export class HostUnsupportedError extends Error {
  */
 export interface FileRef {
   readonly name: string;
+  /**
+   * Where the file is, such as `~/shop/model.uml.yaml`. For display only: nothing is opened by it. Left out by a host
+   * that does not say.
+   */
+  readonly location?: string;
   /** Set when this file cannot be written in place; it is then saved with `saveAs`. */
   readonly readOnly?: boolean;
   /**

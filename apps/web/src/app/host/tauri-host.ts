@@ -37,6 +37,7 @@ class TauriFileRef implements FileRef {
     readonly id: number,
     /** The state of the file when it was read or written. */
     readonly stamp: string,
+    readonly location: string,
     readonly readOnly = false,
   ) {}
 
@@ -270,9 +271,9 @@ export class TauriHost implements Host {
     }
   }
 
-  private saved({ id, name, stamp }: DesktopSaved): FileRef {
+  private saved({ id, name, stamp, location }: DesktopSaved): FileRef {
     this.written.set(id, stamp);
-    return new TauriFileRef(name, id, stamp);
+    return new TauriFileRef(name, id, stamp, location);
   }
 
   private async call<T>(command: Promise<T>): Promise<T> {
@@ -284,8 +285,8 @@ export class TauriHost implements Host {
   }
 }
 
-function opened({ id, name, content, stamp, readOnly }: DesktopFile): OpenedFile {
-  return { ref: new TauriFileRef(name, id, stamp, readOnly), content };
+function opened({ id, name, content, stamp, location, readOnly }: DesktopFile): OpenedFile {
+  return { ref: new TauriFileRef(name, id, stamp, location, readOnly), content };
 }
 
 function folderRef(folder: DesktopFolder | null): FolderRef | null {

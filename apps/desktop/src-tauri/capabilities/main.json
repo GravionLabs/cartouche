@@ -22,6 +22,7 @@
     "allow-list-folder",
     "allow-open-entry",
     "allow-watch-menu",
-    "allow-set-menu"
+    "allow-set-menu",
+    "allow-set-title"
   ]
 }

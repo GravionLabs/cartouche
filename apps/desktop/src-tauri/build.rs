@@ -20,6 +20,7 @@ const COMMANDS: &[&str] = &[
     "open_entry",
     "watch_menu",
     "set_menu",
+    "set_title",
 ];
 
 fn main() {

@@ -58,6 +58,7 @@ fn main() {
             commands::open_entry,
             commands::watch_menu,
             commands::set_menu,
+            commands::set_title,
         ])
         .setup(|app| {
             let config = app.path().app_config_dir()?;

@@ -86,7 +86,7 @@ impl Recent {
 
 /// A path of a disk as a dialog names it: Windows' `canonicalize`, which a listed folder went
 /// through, writes `\\?\C:\…`, and the file would else be on the list twice.
-fn plain(path: &Path) -> PathBuf {
+pub(crate) fn plain(path: &Path) -> PathBuf {
     path.to_str()
         .and_then(|text| text.strip_prefix(r"\\?\"))
         .filter(|rest| rest.as_bytes().get(1) == Some(&b':'))

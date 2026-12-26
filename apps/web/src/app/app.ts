@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   linkedSignal,
@@ -9,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
+import { Title } from '@angular/platform-browser';
 import { RouterOutlet } from '@angular/router';
 import {
   DocumentMessages,
@@ -33,6 +35,7 @@ import { BrowserHost } from './host/browser-host';
 import { QUESTION_DIALOG } from './host/question-dialog-loader';
 import { SIDEBAR_MIN_WIDTH, SidebarState } from './sidebar-state';
 import { ThemeMenu } from './theme-menu';
+import { windowTitle } from './window-title';
 
 /** A folder of diagrams, from Material Icons (Apache 2.0). */
 const DIAGRAMS_ICON =
@@ -83,6 +86,11 @@ export class App {
   protected readonly views = computed<readonly HxActivityBarItem[]>(() => [
     { id: 'diagrams', label: 'Diagrams', icon: this.diagramsIcon(), position: 'top' },
   ]);
+
+  constructor() {
+    const title = inject(Title);
+    effect(() => title.setTitle(windowTitle(this.active())));
+  }
 
   /** A sidebar over the editor gives way to what was chosen in it; the focus goes to its button. */
   protected chosen(): void {

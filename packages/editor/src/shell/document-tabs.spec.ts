@@ -54,6 +54,47 @@ describe('DocumentTabs', () => {
     expect(marked()).toEqual([true, false]);
   });
 
+  const titles = () => tabs().map((tab) => tab.title);
+  const saveAs = async (document: OpenDocument, name: string, location?: string) => {
+    document.store.markSaved(document.store.model(), name, { name, location });
+    await settle();
+  };
+
+  it('says in the tooltip where the file is, and the name where no one does', async () => {
+    expect(titles()).toEqual(['Untitled', 'Untitled 2']);
+
+    await saveAs(documents[0]!, 'a.uml.yaml', '~/shop/a.uml.yaml');
+    await saveAs(documents[1]!, 'b.uml.yaml');
+
+    expect(titles()).toEqual(['~/shop/a.uml.yaml', 'b.uml.yaml']);
+    expect(names()).toEqual(['a.uml.yaml', 'b.uml.yaml']);
+  });
+
+  it('shows the folder of tabs with the same name, as long as there are several', async () => {
+    await saveAs(documents[0]!, 'model.uml.yaml', '~/shop/model.uml.yaml');
+    await saveAs(documents[1]!, 'model.uml.yaml', 'C:\\work\\billing\\model.uml.yaml');
+
+    expect(names()).toEqual(['shop/model.uml.yaml', 'billing/model.uml.yaml']);
+
+    registry.close(documents[1]!.id);
+    await settle();
+    expect(names()).toEqual(['model.uml.yaml']);
+  });
+
+  it('shows as many folders as tell files of the same name apart', async () => {
+    await saveAs(documents[0]!, 'model.uml.yaml', '~/shop/docs/model.uml.yaml');
+    await saveAs(documents[1]!, 'model.uml.yaml', '~/billing/docs/model.uml.yaml');
+
+    expect(names()).toEqual(['shop/docs/model.uml.yaml', 'billing/docs/model.uml.yaml']);
+  });
+
+  it('shows only the name of files that do not say where they are', async () => {
+    await saveAs(documents[0]!, 'model.uml.yaml');
+    await saveAs(documents[1]!, 'model.uml.yaml');
+
+    expect(names()).toEqual(['model.uml.yaml', 'model.uml.yaml']);
+  });
+
   it('changes the tab with a click and with the keyboard', async () => {
     tabs()[0]!.click();
     await settle();

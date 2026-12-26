@@ -50,6 +50,8 @@ pub struct Opened {
     content: String,
     stamp: String,
     read_only: bool,
+    /// For display only; no command takes it.
+    location: String,
 }
 
 #[derive(Serialize)]
@@ -57,6 +59,8 @@ pub struct Saved {
     id: Id,
     name: String,
     stamp: String,
+    /// For display only; no command takes it.
+    location: String,
 }
 
 /// A file that was asked for, or why it could not be read.
@@ -102,17 +106,18 @@ fn path_of(grants: &Granted, id: Id) -> Result<PathBuf, Failure> {
 /// Reads a file the user chose and gives it its number.
 fn open(grants: &Granted, path: PathBuf) -> Result<Opened, Failure> {
     let document = cartouche_files::read(&path)?;
-    let id = grants.lock().unwrap().grant(path);
-    Ok(opened(id, document))
+    let id = grants.lock().unwrap().grant(path.clone());
+    Ok(opened(id, &path, document))
 }
 
-fn opened(id: Id, document: cartouche_files::Document) -> Opened {
+fn opened(id: Id, path: &Path, document: cartouche_files::Document) -> Opened {
     Opened {
         id,
         name: document.name,
         content: document.content,
         stamp: document.stamp,
         read_only: document.read_only,
+        location: cartouche_files::location(path),
     }
 }
 
@@ -193,7 +198,8 @@ pub async fn open_files(
 #[tauri::command]
 pub async fn read_file(grants: Granted<'_>, id: Id) -> Result<Opened, Failure> {
     // Not granted anew: a file of a folder stays bound to it.
-    Ok(opened(id, cartouche_files::read(&path_of(&grants, id)?)?))
+    let path = path_of(&grants, id)?;
+    Ok(opened(id, &path, cartouche_files::read(&path)?))
 }
 
 #[tauri::command]
@@ -210,6 +216,7 @@ pub async fn save_file(
         id,
         name: name_of(&path),
         stamp,
+        location: cartouche_files::location(&path),
     })
 }
 
@@ -228,8 +235,14 @@ pub async fn save_file_as(
     let stamp = cartouche_files::write(&path, content.as_bytes(), Expect::Anything)?;
     let name = name_of(&path);
     remember(&recent, &path);
+    let location = cartouche_files::location(&path);
     let id = grants.lock().unwrap().grant(path);
-    Ok(Some(Saved { id, name, stamp }))
+    Ok(Some(Saved {
+        id,
+        name,
+        stamp,
+        location,
+    }))
 }
 
 /// One file goes where the save dialog says; several go into a folder, where nothing is replaced
@@ -466,7 +479,7 @@ pub async fn open_entry(
     let path = path_of(&grants, id)?;
     let document = cartouche_files::read(&path)?;
     remember(&recent, &path);
-    Ok(opened(id, document))
+    Ok(opened(id, &path, document))
 }
 
 #[tauri::command]
@@ -488,6 +501,12 @@ pub fn copy_text(window: WebviewWindow, text: String) -> Result<(), Failure> {
 pub fn copy_image(window: WebviewWindow, png: Vec<u8>) -> Result<(), Failure> {
     let image = Image::from_bytes(&png).map_err(other)?;
     window.clipboard().write_image(&image).map_err(other)
+}
+
+/// The document shown, in the title of the window.
+#[tauri::command]
+pub fn set_title(window: WebviewWindow, title: String) -> Result<(), Failure> {
+    window.set_title(&title).map_err(other)
 }
 
 #[tauri::command]
