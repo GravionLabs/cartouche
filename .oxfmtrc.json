@@ -21,6 +21,8 @@
     "**/*.md",
     "**/*.toml",
     // Written by the serializers, and compared with them byte for byte.
-    "**/*.uml.yaml"
+    "**/*.uml.yaml",
+    // Files of published releases, never edited.
+    "testdata/v*/**"
   ]
 }
