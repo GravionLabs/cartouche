@@ -10,8 +10,9 @@ import type { ActivityDiagram } from './model';
  * The picture is referred to as `<baseName>.svg`, next to the page. This function and the Markdown
  * exporter do not write that file; whoever wants the picture has to draw it there.
  *
- * A node without a name is shown by its type and id. A flow from or to an unknown node shows the id
- * marked as unknown.
+ * A node without a name is shown by its type and id. In a diagram with lanes the table of the nodes
+ * names the lane of each. A flow from or to an unknown node, and an unknown lane, show the id marked
+ * as unknown.
  */
 export function renderActivityDiagramMarkdown(
   diagram: ActivityDiagram,
@@ -24,16 +25,26 @@ export function renderActivityDiagramMarkdown(
     return node.name ? escape(node.name) : `(${node.type} ${escape(id)})`;
   };
 
+  const lanes = new Map(diagram.lanes?.map(({ id, name }) => [id, name]));
+  const laneOf = (id: string | undefined) => {
+    if (id === undefined) return '';
+    const name = lanes.get(id);
+    return name === undefined ? `${escape(id)} (unknown)` : escape(name);
+  };
+  // A column only for a diagram with lanes, so that the page of one without stays as it was.
+  const laneColumn = (cell: string) => (lanes.size > 0 ? [cell] : []);
+
   const blocks = heading(diagram, baseName, describeActivityDiagram(diagram));
 
   blocks.push('## Nodes');
   blocks.push(
     table(
-      ['Type', 'Name', 'Description'],
-      diagram.nodes.map(({ id, type, name, description }) => [
+      ['Type', 'Name', ...laneColumn('Lane'), 'Description'],
+      diagram.nodes.map(({ id, type, name, description, lane }) => [
         type,
         // The flows name a node without a name by its id, so the id is here to find it by.
         name ? escape(name) : `(${escape(id)})`,
+        ...laneColumn(laneOf(lane)),
         escape(description ?? ''),
       ]),
     ),

@@ -13,7 +13,7 @@ const DIRECTIONS: Record<Direction, string> = {
 
 /**
  * The diagram as a Mermaid `flowchart`, as Mermaid has no activity diagram. Nodes are named `n0`,
- * `n1`, … in the text. docs/specs/activity-diagram-format.md says what a flowchart cannot show and
+ * `n1`, … in the text, and each lane is a subgraph `l0`, `l1`, …. docs/specs/activity-diagram-format.md says what a flowchart cannot show and
  * what this text leaves out.
  */
 export function renderActivityDiagramMermaid(diagram: ActivityDiagram): string {
@@ -32,12 +32,23 @@ export function renderActivityDiagramMermaid(diagram: ActivityDiagram): string {
   const alternative = alternativeText(diagram, describeActivityDiagram(diagram));
   lines.push(...accessibility(diagram.name, alternative).map(withoutDirection));
 
+  const lanes = diagram.lanes ?? [];
+  const members = new Map(lanes.map(({ id }) => [id, [] as string[]]));
+  const outside: string[] = [];
   for (const node of nodes) {
-    lines.push(`  ${aliases.get(node.id)!}${shape(node)}`);
+    const line = `${aliases.get(node.id)!}${shape(node)}`;
+    const lane = node.lane === undefined ? undefined : members.get(node.lane);
+    if (lane) lane.push(`    ${line}`);
+    else outside.push(`  ${line}`);
     if (node.description) {
       comments.push(`  %% not shown: description of ${nameOf(node.id)}: ${safe(node.description)}`);
     }
   }
+  // Mermaid accepts a subgraph without nodes, so an empty lane stays.
+  lanes.forEach(({ id, name }, i) => {
+    lines.push(`  subgraph l${i}["${safe(name)}"]`, ...members.get(id)!, '  end');
+  });
+  lines.push(...outside);
 
   for (const flow of flows) {
     const from = aliases.get(flow.from);
