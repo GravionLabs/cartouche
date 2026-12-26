@@ -113,16 +113,28 @@ lanes:
   - id: warehouse
     name: Warehouse
 nodes:
+  - id: start
+    type: initial
+    lane: sales
   - id: check
     name: Check order
     lane: sales
   - id: pack
     name: Pack goods
     lane: warehouse
+  - id: end
+    type: final
+    lane: warehouse
 flows:
+  - id: begin
+    from: start
+    to: check
   - id: checked
     from: check
     to: pack
+  - id: packed
+    from: pack
+    to: end
 ```
 
 The pictures, the editor, and the Mermaid and Markdown exports do not show lanes yet.
