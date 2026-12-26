@@ -5,7 +5,7 @@ import { largeComponentDiagram } from '../testing/large';
 import { componentDiagramKind } from './kind';
 
 benchmark(componentDiagramKind, '200 elements', largeComponentDiagram(200), {
-  parse: 240,
+  parse: 100,
   serialize: 60,
   validate: 50,
   layout: 150,
