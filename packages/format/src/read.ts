@@ -168,6 +168,11 @@ function utf8Length(text: string): number {
 /** What the lexer puts before the text of a scalar; `CST.SCALAR` would add 1 kB to the viewer. */
 const SCALAR_MARK = '\x1f';
 
+/** Whether a word of the lexer starts a comment; after the mark of a scalar comes its text. */
+export function marksComment(previous: string, lexeme: string): boolean {
+  return previous !== SCALAR_MARK && lexeme.startsWith('#');
+}
+
 /**
  * The first document of a text, in one pass over it: what `parseDocument` of the library does, and
  * on the way the check of the depth and the search for a comment.
@@ -203,8 +208,7 @@ function compose(text: string, lines: LineCounter, read: Read): Document {
   let previous = '';
   lines.addNewLine(0);
   for (const lexeme of new Lexer().lex(text)) {
-    // After the mark of a scalar comes its text, which may start with a `#`.
-    if (previous !== SCALAR_MARK && lexeme.startsWith('#')) commented = true;
+    if (marksComment(previous, lexeme)) commented = true;
     previous = lexeme;
     // The tokens come out of a generator that only runs while it is read.
     take(parser.next(lexeme));

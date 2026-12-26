@@ -1,5 +1,5 @@
 import fc from 'fast-check';
-import { Lexer, LineCounter, parseDocument } from 'yaml';
+import { Lexer, LineCounter, Parser, parseDocument } from 'yaml';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DiagramFormatError,
@@ -80,6 +80,20 @@ describe('a text that was read', () => {
     expect(pathAt(text, 3, 9)).toEqual(['items', 0, 'id']);
 
     expect(lex).toHaveBeenCalledTimes(1);
+  });
+
+  it('is parsed once when its comments are asked for before its positions', () => {
+    const text = 'a: 1 # mine\n';
+    forget();
+    const next = vi.spyOn(Parser.prototype, 'next');
+
+    expect(hasYamlComments(text)).toBe(true);
+    expect(next).not.toHaveBeenCalled();
+
+    expect(locatePath(text, ['a'])).toMatchObject({ line: 1 });
+    const words = next.mock.calls.length;
+    expect(pathAt(text, 1, 1)).toEqual(['a']);
+    expect(next).toHaveBeenCalledTimes(words);
   });
 
   it('is not parsed again for positions when it was refused', () => {
