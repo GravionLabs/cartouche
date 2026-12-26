@@ -307,11 +307,11 @@ export class EditorToolbar {
     if (shortcut.id === 'select-all') {
       // Also without a diagram to select in: the text of the whole page is never meant.
       event.preventDefault();
-      this.selectAll();
+      if (mayRun(event, shortcut, this.document)) this.selectAll();
       return;
     }
     if (shortcut.id === 'clear-selection') {
-      if (!this.selection()?.ids().length) return;
+      if (!this.selection()?.ids().length || !mayRun(event, shortcut, this.document)) return;
       event.preventDefault();
       this.selection()?.clear();
       return;

@@ -6,7 +6,7 @@ import {
   inject,
   untracked,
 } from '@angular/core';
-import { MenuCommands, type MenuCommand } from '@gravionlabs/cartouche-editor';
+import { MenuCommands, type MenuCommand, OPEN_MODAL } from '@gravionlabs/cartouche-editor';
 import {
   type HxCommand,
   HxCommandPalette,
@@ -57,7 +57,7 @@ export class CommandPalette {
 
   private open(): void {
     // Not over a dialog, which may have come while the chunk was on its way; nor over itself.
-    if (this.page.querySelector('dialog[open], [aria-modal="true"]')) return;
+    if (this.page.querySelector(OPEN_MODAL)) return;
     this.focused = this.page.activeElement as HTMLElement | null;
     this.release = this.commands.holdFocus();
     this.palette.open();

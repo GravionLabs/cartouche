@@ -54,6 +54,7 @@ export {
   type ThemeChoice,
   type ThemeName,
 } from './theme/theme';
+export { OPEN_MODAL } from './shortcuts/shortcuts';
 export { DocumentTabs } from './shell/document-tabs';
 export { MenuCommands } from './shell/menu-commands';
 export { SVG_TO_PNG, type Png, type SvgToPng } from './shell/png';
