@@ -2,7 +2,7 @@ import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
 import { boxEditor } from '../documents/testing-kind';
-import { Selection } from '../documents/view-state';
+import { Selection, SourceDraft } from '../documents/view-state';
 import { CODE_EDITOR_FACTORY, type CodeEditor, type CodeEditorOptions } from './code-editor';
 import { SourcePanel } from './source-panel';
 import { itemKind } from './testing-yaml-kind';
@@ -78,6 +78,22 @@ describe('SourcePanel', () => {
     element.querySelector<HTMLButtonElement>('.where')!.click();
     expect(editor.reveal).toHaveBeenCalledWith(2, 1);
     expect(editor.showError).toHaveBeenLastCalledWith(expect.objectContaining({ line: 2 }));
+  });
+
+  it('says whether text waits, also after it is gone', async () => {
+    const draft = document.injector.get(SourceDraft);
+    const model = () => document.store.model();
+    expect(draft.waits(model())).toBe(false);
+
+    options.onChange('items: 1\n');
+    expect(draft.waits(model())).toBe(true);
+    options.onBlur();
+    expect(draft.waits(model())).toBe(true);
+
+    fixture.destroy();
+
+    expect(draft.unapplied).toBeNull();
+    expect(draft.waits(model())).toBe(true);
   });
 
   it('removes the editor with the panel', () => {
