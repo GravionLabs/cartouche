@@ -1,4 +1,4 @@
-# ADR 0017: The copies from Ariadne stay
+# ADR 0018: The copies from Ariadne stay
 
 - Status: Accepted (owner, 2026-12-26)
 - Date: 2026-12-26

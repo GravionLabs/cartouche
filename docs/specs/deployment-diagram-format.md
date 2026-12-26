@@ -1,6 +1,6 @@
 # Format of deployment diagrams, version 1
 
-No program opens these diagrams yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader and writer are in `packages/uml/src/deployment/`; there are no findings, layout or drawing yet.
+No program opens these diagrams yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader and writer are in `packages/uml/src/deployment/`; there are [findings](#findings) and edit functions, no layout or drawing yet.
 
 A deployment diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows where the parts of a system run: nodes, and the artifacts deployed onto them ([ADR 0015](../adr/0015-deployment-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [deployment-diagram.schema.json](deployment-diagram.schema.json) describes the same fields for editors.
 
@@ -116,6 +116,24 @@ A `communication-path` connects nodes, `depends-on` artifacts.
 - An optional text that is empty is otherwise the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
+
+## Findings
+
+A diagram that can be read may still have mistakes. They are findings: they name an element or relation by its `id` and the place in the document by its path, and they never stop a diagram from opening or being saved.
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| `from` or `to` names no element | error | `unknown-element` | `relations[i].from` or `.to` |
+| `parent` names no element | error | `unknown-parent` | `elements[i].parent` |
+| elements lie in each other in a circle; reported once, at the first of them | error | `parent-cycle` | `elements[i].parent` |
+| an element lies in an artifact | error | `artifact-parent` | `elements[i].parent` |
+| a `communication-path` leads from or to an artifact | error | `communication-path-with-artifact` | `relations[i].from` or `.to` |
+| a `depends-on` leads from or to a node | error | `depends-on-node` | `relations[i].from` or `.to` |
+| a relation leads from an element to itself | error | `self-relation` | `relations[i]` |
+| an element has the same name as an earlier one with the same parent, whatever their types | warning | `duplicate-element-name` | `elements[i].name` |
+| a relation has the same kind and ends as an earlier one; a `communication-path` has no direction, so also the other way round | warning | `duplicate-relation` | `relations[i]` |
+
+The findings on relations come first, then those on elements.
 
 ## Writing
 
