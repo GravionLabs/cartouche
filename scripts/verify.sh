@@ -33,9 +33,32 @@ if [ $# -gt 0 ]; then
 fi
 cd "$(dirname "$0")/.."
 
-step() { printf '\n== %s\n' "$1"; }
+# Also says how long each step took, and lists them at the end.
+source scripts/step-times.sh
+tmp=
+passed=
+all=1
+finish() {
+  status=$?
+  report_step_times || true
+  if [ -n "$tmp" ]; then
+    left=$(ls -A "$tmp")
+    if [ -n "$left" ]; then
+      printf '\nerror: the tests left this in their temp directory:\n%s\n' "$left" >&2
+      passed=
+    fi
+    rm -rf "$tmp"
+  fi
+  # An interrupted gate can end here with the status of the last command that finished.
+  if [ -z "$passed" ] && [ "$status" -eq 0 ]; then status=1; fi
+  if [ "$status" -eq 0 ]; then
+    if [ -n "$all" ]; then printf '\nverify: all checks passed\n'; else printf '\nverify: the selected checks passed\n'; fi
+  fi
+  exit "$status"
+}
+trap finish EXIT
 
-all=1 rust=1
+rust=1
 typechecks=() builds=() tests=() perfs=() e2es=()
 if [ -n "$changed" ]; then
   step "selection"
@@ -64,6 +87,8 @@ step "install"
 pnpm install --frozen-lockfile
 step "format"
 pnpm run format:check
+step "scripts of the gate"
+scripts/test-gate.sh
 step "ADR numbers"
 scripts/check-adr-numbers.sh
 step "SVG files parse"
@@ -99,23 +124,6 @@ fi
 export PWTEST_CACHE_DIR="${PWTEST_CACHE_DIR:-${TMPDIR:-/tmp}/playwright-transform-cache-$(id -u)}"
 export NODE_COMPILE_CACHE="${NODE_COMPILE_CACHE:-${TMPDIR:-/tmp}/node-compile-cache}"
 tmp=$(mktemp -d /tmp/cv.XXXXXX)
-passed=
-finish() {
-  status=$?
-  left=$(ls -A "$tmp")
-  if [ -n "$left" ]; then
-    printf '\nerror: the tests left this in their temp directory:\n%s\n' "$left" >&2
-    passed=
-  fi
-  rm -rf "$tmp"
-  # An interrupted gate can end here with the status of the last command that finished.
-  if [ -z "$passed" ] && [ "$status" -eq 0 ]; then status=1; fi
-  if [ "$status" -eq 0 ]; then
-    if [ -n "$all" ]; then printf '\nverify: all checks passed\n'; else printf '\nverify: the selected checks passed\n'; fi
-  fi
-  exit "$status"
-}
-trap finish EXIT
 export TMPDIR="$tmp"
 step "test"
 if [ -n "$all" ]; then
