@@ -7,9 +7,11 @@ import {
   PARALLEL_GAP,
   RectIndex,
   type Side,
+  linkLabels,
+  obstacleIndex,
+  type Placed,
 } from '@gravionlabs/cartouche-drawing';
 import { type Point, type Rect, ancestorsOf, nestingOf } from '@gravionlabs/cartouche-format';
-import { linkLabels, obstacleIndex, type Placed } from '../nested/lines';
 import type { ComponentDiagramLayout } from './layout';
 import type { ComponentDiagram, ComponentElement, ComponentRelation } from './model';
 import { attachBox, circleBox, isCircle } from './routes';

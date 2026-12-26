@@ -5,6 +5,7 @@
 mod dev_profile;
 mod error;
 mod grants;
+mod location;
 mod menu;
 mod read;
 mod recent;
@@ -16,6 +17,7 @@ mod write;
 
 pub use error::{Code, Error};
 pub use grants::{Grants, Id};
+pub use location::location;
 pub use menu::{Command, Entry, Menu, Native, QUIT, accelerator, menu_bar};
 pub use read::{Document, read, stamp};
 pub use recent::{LIMIT, Recent};

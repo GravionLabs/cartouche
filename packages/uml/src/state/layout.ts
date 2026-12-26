@@ -1,5 +1,5 @@
+import { layoutNested } from '@gravionlabs/cartouche-drawing';
 import type { DiagramLayout, Point } from '@gravionlabs/cartouche-format';
-import { layoutNested } from '../nested/layout';
 import { transitionText } from './labels';
 import type { StateDiagram } from './model';
 import { stateSize } from './size';
