@@ -1,6 +1,6 @@
 # Format of mind maps, version 1
 
-No program opens mind maps yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader and writer are in `packages/mindmap/`; there are no findings, layout or drawing yet.
+No program opens mind maps yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader, writer and the [text exports](#text-exports) are in `packages/mindmap/`; there are no findings, layout or drawing yet.
 
 A mind map is one YAML file named `*.mindmap.yaml`; for exchange it can also be [JSON](#json). It has one topic in the middle, the `root`, with branches that lie in one another as the file nests them ([ADR 0018](../adr/0018-mind-maps.md)). There are no positions, which follow from the tree, and no relations across branches. Which branches are folded belongs to the view and is not stored. The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [mindmap.schema.json](mindmap.schema.json) describes the same fields for editors.
 
@@ -93,3 +93,15 @@ A mind map can also be passed as JSON, for exchange between APIs and tools ([ADR
 ```
 
 A JSON document has the keys, values and version of the YAML one. It is read with the same checks and written in the fixed form of [the JSON of class diagrams](class-diagram-format.md#json).
+
+## Text exports
+
+The kind has the exporters Mermaid (`<name>.mmd`), Markdown (`<name>.md`) and [JSON](#json) (`<name>.mindmap.json`). Neither Mermaid nor Markdown is read back. In both, the text of a node is on one line: line breaks and other runs of white space become one space, and characters that would be read as syntax are escaped. A text of only spaces stays a node with a space.
+
+### Mermaid
+
+A [`mindmap`](https://mermaid.js.org/syntax/mindmap.html) with the root and all branches in their order, indented by two spaces for each level. Nodes are named `n0`, `n1`, … and are boxes. The name of the mind map, its description, the ids and the colors are left out.
+
+### Markdown
+
+The name as heading, the description and the tree as a nested list with the root at the top. There is no picture, as mind maps are not drawn yet; ids and colors are left out.

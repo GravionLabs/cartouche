@@ -1,4 +1,6 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderMindMapMarkdown } from './markdown';
+import { renderMindMapMermaid } from './mermaid';
 import { MIND_MAP_KIND, MIND_MAP_VERSION, type MindMap, type MindMapNode } from './model';
 import { parseMindMap } from './parse';
 import { serializeMindMap, serializeMindMapJson } from './serialize';
@@ -46,6 +48,28 @@ export const mindMapKind: Omit<DiagramKind<MindMap>, 'validate' | 'layout' | 'sv
   },
 
   exporters: [
+    {
+      id: 'mermaid',
+      label: 'Mermaid',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.mmd`,
+          mediaType: 'text/vnd.mermaid',
+          content: renderMindMapMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'markdown',
+      label: 'Markdown',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.md`,
+          mediaType: 'text/markdown',
+          content: renderMindMapMarkdown(model),
+        },
+      ],
+    },
     {
       id: 'json',
       label: 'JSON',
