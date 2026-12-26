@@ -56,7 +56,7 @@ import { loadChunk } from '../documents/load-reader';
 import { DocumentFindings } from '../documents/findings';
 import { DocumentView, Selection, Viewport } from '../documents/view-state';
 import { isTextEntry } from '../shortcuts/shortcuts';
-import { CanvasControls } from './canvas-controls';
+import { CanvasControls, ZOOM_LIMITS } from './canvas-controls';
 import {
   CanvasConnection,
   CanvasDrag,
@@ -233,6 +233,7 @@ export class Canvas implements OnDestroy {
     (event.target as Element).closest('.cx-dot') !== null;
   protected readonly noWaypoints = () => false;
   protected readonly end = EFMarkerType.END;
+  protected readonly limits = ZOOM_LIMITS;
 
   /** The number of drags that were given up, after which everything is put back. */
   private readonly restores = signal(0);
@@ -336,6 +337,9 @@ export class Canvas implements OnDestroy {
   readonly dragging = this.pointerDragging.asReadonly();
 
   private readonly views = signal(0);
+  private readonly currentScale = signal(1);
+  /** The zoom as it is drawn; 1 is 100 %. */
+  readonly scale = this.currentScale.asReadonly();
   /**
    * Changes whenever the diagram is panned or zoomed, or the canvas or a panel over it gets another
    * size, for what follows these with {@link toView} and {@link placeClear}.
@@ -612,6 +616,17 @@ export class Canvas implements OnDestroy {
     this.zoom().zoomOut();
   }
 
+  /** Zooms to this scale, within {@link ZOOM_LIMITS}, around the middle of the view. */
+  setScale(scale: number): void {
+    const next = Math.min(Math.max(scale, ZOOM_LIMITS.min), ZOOM_LIMITS.max);
+    const { width, height } = this.element.nativeElement.getBoundingClientRect();
+    const middle = this.viewMiddle();
+    this.canvas().transform.scale = next;
+    this.moveTo({ x: width / 2 - middle.x * next, y: height / 2 - middle.y * next }, false);
+    // At once, not with the debounced event of f-flow: the next step starts from here.
+    this.currentScale.set(next);
+  }
+
   /** Shows the whole diagram, at most at 100 %. Without nodes it goes back to the start view. */
   fit(animated = true): void {
     const move = animated && !prefersReducedMotion();
@@ -749,6 +764,7 @@ export class Canvas implements OnDestroy {
   }
 
   protected onViewChange(): void {
+    this.currentScale.set(this.canvas().getScale());
     this.views.update((n) => n + 1);
   }
 
@@ -1132,6 +1148,7 @@ export class Canvas implements OnDestroy {
     canvas.transform.scaledPosition = { x: 0, y: 0 };
     canvas.transform.scale = scale;
     canvas.redraw();
+    canvas.emitCanvasChangeEvent();
   }
 
   /** Shows the selection in the flow and returns what it did not show yet. */

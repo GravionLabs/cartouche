@@ -46,6 +46,21 @@
     <app-diagrams-view (chosen)="chosen()" />
   </nav>
   <router-outlet />
+  <hx-status-bar slot="status">
+    @if (canvas()) {
+      <hx-status-zoom
+        slot="end"
+        [value]="zoom()"
+        (valueChange)="setZoom($event)"
+        (click)="zoomClicked($event)"
+        [min]="zoomMinimum"
+        [max]="zoomMaximum"
+      />
+    }
+    @if (version(); as version) {
+      <hx-status-version slot="end" [version]="version" />
+    }
+  </hx-status-bar>
 </hx-app-shell>
 @if (asked()) {
   <cx-lazy [load]="questionDialog" message="The question could not be shown." />

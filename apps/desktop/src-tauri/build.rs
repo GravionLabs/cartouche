@@ -17,6 +17,7 @@ const COMMANDS: &[&str] = &[
     "watch_menu",
     "set_menu",
     "set_title",
+    "app_version",
 ];
 
 fn main() {

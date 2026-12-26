@@ -19,6 +19,7 @@
     "allow-open-recent",
     "allow-watch-menu",
     "allow-set-menu",
-    "allow-set-title"
+    "allow-set-title",
+    "allow-app-version"
   ]
 }

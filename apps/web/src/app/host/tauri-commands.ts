@@ -84,6 +84,8 @@ export interface DesktopCommands {
   setMenu(items: readonly DesktopMenuItem[]): Promise<void>;
   /** The title of the window. */
   setTitle(title: string): Promise<void>;
+  /** The version of the desktop app. */
+  appVersion(): Promise<string>;
 }
 
 export function tauriCommands(): DesktopCommands {
@@ -112,5 +114,6 @@ export function tauriCommands(): DesktopCommands {
     },
     setMenu: (items) => invoke('set_menu', { items }),
     setTitle: (title) => invoke('set_title', { title }),
+    appVersion: () => invoke('app_version'),
   };
 }
