@@ -1,0 +1,61 @@
+// The frame around the editor, which jsdom cannot lay out: the activity bar and the sidebar.
+
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { expect, openFile, test } from './fixtures';
+
+const SAMPLE = join(import.meta.dirname, '../../../docs/examples/order-domain.uml.yaml');
+
+test.use({ sidebar: true });
+
+test('the splitter resizes the sidebar by pointer and keyboard, and a reload keeps it', async ({
+  page,
+}) => {
+  const sidebar = page.locator('.hx-app-shell-sidebar');
+  const toggle = page.getByRole('button', { name: 'Diagrams', exact: true });
+  const splitter = page.getByRole('separator', { name: 'Resize sidebar' });
+  const width = async () => (await sidebar.boundingBox())!.width;
+
+  await expect.poll(width).toBe(260);
+  const box = (await splitter.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + 100);
+  await page.mouse.up();
+  await expect.poll(width).toBe(320);
+  await splitter.press('ArrowLeft');
+  await expect.poll(width).toBe(304);
+
+  await page.reload();
+  await expect(sidebar).toBeVisible();
+  await expect.poll(width).toBe(304);
+  await toggle.click();
+  await expect(sidebar).toBeHidden();
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(sidebar).toBeHidden();
+});
+
+test('a narrow window starts without the sidebar and lays it over the editor', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.reload();
+  const sidebar = page.locator('.hx-app-shell-sidebar');
+  const content = page.locator('.hx-app-shell-content');
+  const toggle = page.getByRole('button', { name: 'Diagrams', exact: true });
+  await expect(sidebar).toBeHidden();
+  await openFile(page, 'orders.uml.yaml', await readFile(SAMPLE, 'utf8'));
+  await expect(page.locator('cx-document-tabs [role=tab]')).toHaveCount(1);
+  const before = (await content.boundingBox())!;
+
+  await toggle.click();
+
+  await expect(sidebar).toBeVisible();
+  expect(await content.boundingBox()).toEqual(before);
+  const box = (await sidebar.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  // It lies over the toolbar of the canvas too, and the bar above stays in reach.
+  await sidebar.locator('[data-open-document]').click({ trial: true });
+  await page.locator('hx-app-toolbar [data-file=new]').click({ trial: true });
+  await sidebar.locator('[data-open-document]').click();
+  await expect(sidebar).toBeHidden();
+});

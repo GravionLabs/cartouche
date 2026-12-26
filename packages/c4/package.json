@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT OR Apache-2.0",
-  "description": "C4 context and container diagrams: model, format and text exports. No framework.",
+  "description": "C4 context and container diagrams: model, format, validation, edits and text exports. No framework.",
   "type": "module",
   "sideEffects": false,
   "exports": {

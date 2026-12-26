@@ -1,0 +1,44 @@
+// What the context menu of the canvas needs, and how it is loaded.
+import { InjectionToken, type Type } from '@angular/core';
+import type { Canvas } from './canvas';
+import type { CanvasPoint } from './canvas-model';
+
+/** The clipboard of a kind, as the menu uses it. */
+export interface MenuClipboard {
+  /** Whether the selection holds something to copy. */
+  canCopy(): boolean;
+  copyWith(write: (text: string) => Promise<void>): Promise<void>;
+  cutWith(write: (text: string) => Promise<void>): Promise<void>;
+  duplicate(): void;
+  pasteFrom(text: string): void;
+}
+
+/** What the canvas of a kind gives the context menu. */
+export interface CanvasMenuActions {
+  readonly clipboard: MenuClipboard;
+  /** Whether the element with this id has a name or text that can be edited on the canvas. */
+  canRename(id: string): boolean;
+  rename(id: string): void;
+}
+
+/** One opening of the menu. */
+export interface CanvasMenuRequest {
+  readonly canvas: Canvas;
+  readonly actions: CanvasMenuActions;
+  /** For an element, which is selected by now, or for the empty canvas. */
+  readonly on: 'element' | 'canvas';
+  /** In the window. */
+  readonly point: CanvasPoint;
+  /** Gets the focus back when the menu closes. */
+  readonly returnFocus: HTMLElement;
+}
+
+export interface CanvasMenu {
+  open(request: CanvasMenuRequest): Promise<void>;
+}
+
+/** Loads the menu, a chunk of its own. A token, so that tests can let it fail. */
+export const CONTEXT_MENU = new InjectionToken<() => Promise<Type<CanvasMenu>>>('ContextMenu', {
+  providedIn: 'root',
+  factory: () => () => import('../shell/context-menu').then((m) => m.ContextMenu),
+});
