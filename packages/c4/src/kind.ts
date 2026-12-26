@@ -6,14 +6,14 @@ import { C4_DIAGRAM_KIND, C4_DIAGRAM_VERSION, type C4Diagram } from './model';
 import { parseC4Diagram } from './parse';
 import { serializeC4Diagram, serializeC4DiagramJson } from './serialize';
 import { renderC4DiagramSvg } from './svg';
+import { validateC4Diagram } from './validate';
 
 const LISTS = ['elements', 'relations'] as const;
 
 /**
- * What C4 diagrams offer of their kind so far. Validation is missing, so no program can register
- * it yet.
+ * What C4 diagrams offer of their kind so far. No program registers it yet.
  */
-export const c4DiagramKind: Omit<DiagramKind<C4Diagram, C4DiagramLayout>, 'validate'> = {
+export const c4DiagramKind: DiagramKind<C4Diagram, C4DiagramLayout> = {
   id: C4_DIAGRAM_KIND,
   label: 'C4 diagram',
   filePatterns: ['*.c4.yaml', '*.c4.json'],
@@ -29,6 +29,7 @@ export const c4DiagramKind: Omit<DiagramKind<C4Diagram, C4DiagramLayout>, 'valid
   serialize: serializeC4Diagram,
   layout: layoutC4Diagram,
   svg: renderC4DiagramSvg,
+  validate: validateC4Diagram,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {

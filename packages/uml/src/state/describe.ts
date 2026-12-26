@@ -1,4 +1,5 @@
-import { count, sentence, nestingOf } from '@gravionlabs/cartouche-drawing';
+import { nestingOf } from '@gravionlabs/cartouche-format';
+import { count, sentence } from '@gravionlabs/cartouche-drawing';
 import type { State, StateDiagram } from './model';
 
 const nameOf = ({ type, name }: State): string =>

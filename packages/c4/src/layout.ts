@@ -1,9 +1,5 @@
-import {
-  drawNestedLines,
-  layoutNested,
-  type LinkLabel,
-  nestingOf,
-} from '@gravionlabs/cartouche-drawing';
+import { nestingOf } from '@gravionlabs/cartouche-format';
+import { drawNestedLines, layoutNested, type LinkLabel } from '@gravionlabs/cartouche-drawing';
 import type { DiagramLayout, Point, Rect } from '@gravionlabs/cartouche-format';
 import { type C4Legend, C4_LEGEND, legendAt, legendEntries } from './legend';
 import type { C4Diagram, C4Relation } from './model';

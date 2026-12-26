@@ -10,10 +10,8 @@ import {
   linkLabels,
   obstacleIndex,
   type Placed,
-  ancestorsOf,
-  nestingOf,
 } from '@gravionlabs/cartouche-drawing';
-import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import { type Point, type Rect, ancestorsOf, nestingOf } from '@gravionlabs/cartouche-format';
 import type { ComponentDiagramLayout } from './layout';
 import type { ComponentDiagram, ComponentElement, ComponentRelation } from './model';
 import { attachBox, circleBox, isCircle } from './routes';

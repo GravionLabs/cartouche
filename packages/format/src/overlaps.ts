@@ -1,5 +1,6 @@
-import { ancestorsOf, type Nestable, nestingOf } from '@gravionlabs/cartouche-drawing';
-import { overlaps, type Rect } from '@gravionlabs/cartouche-format';
+import { overlaps } from './arrange';
+import { ancestorsOf, type Nestable, nestingOf } from './nesting';
+import type { Rect } from './point';
 
 /**
  * Whether `next`, the elements of a diagram made from that of `elements` by adding some, has two

@@ -14,10 +14,14 @@ import {
   type SvgTheme,
   THEMES,
   viewOf,
+} from '@gravionlabs/cartouche-drawing';
+import {
+  type Point,
+  type Rect,
+  type SvgOptions,
   ancestorsOf,
   nestingOf,
-} from '@gravionlabs/cartouche-drawing';
-import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
+} from '@gravionlabs/cartouche-format';
 import { describeStateDiagram } from './describe';
 import { layoutStateDiagram } from './layout';
 import type { State, StateDiagram } from './model';

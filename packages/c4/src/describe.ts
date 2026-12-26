@@ -1,4 +1,5 @@
-import { count, nestingOf, sentence } from '@gravionlabs/cartouche-drawing';
+import { nestingOf } from '@gravionlabs/cartouche-format';
+import { count, sentence } from '@gravionlabs/cartouche-drawing';
 import type { C4Diagram, C4ElementType, C4Relation } from './model';
 import type { C4Nesting } from './nesting';
 

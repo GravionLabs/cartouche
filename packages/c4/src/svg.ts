@@ -1,11 +1,10 @@
+import { nestingOf, ancestorsOf } from '@gravionlabs/cartouche-format';
 import {
   accentColor,
   alternativeText,
   lineLabel,
   markerAttribute,
   markerDefs,
-  nestingOf,
-  ancestorsOf,
   num,
   OPEN_ARROW,
   roundedPath,

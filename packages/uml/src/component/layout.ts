@@ -1,5 +1,10 @@
-import { layoutNested, nestingOf } from '@gravionlabs/cartouche-drawing';
-import type { DiagramLayout, Point, Rect } from '@gravionlabs/cartouche-format';
+import {
+  type DiagramLayout,
+  type Point,
+  type Rect,
+  nestingOf,
+} from '@gravionlabs/cartouche-format';
+import { layoutNested } from '@gravionlabs/cartouche-drawing';
 import type { ComponentDiagram } from './model';
 import { componentRoutes } from './routes';
 import { componentSize } from './size';
