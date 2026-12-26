@@ -5,10 +5,12 @@ import {
   computed,
   DestroyRef,
   DOCUMENT,
+  effect,
   inject,
   input,
   inputBinding,
   outputBinding,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { HxButton } from '@gravionlabs/helix-ui';
@@ -30,7 +32,7 @@ import { FileChangeBanner } from './file-change-banner';
 import { FileActions, NewDocuments } from './file-actions';
 import { Find } from './find';
 import { LazyPart } from './lazy-part';
-import { followWithMenu } from './menu-commands';
+import { MenuCommands } from './menu-commands';
 import { RecentFiles } from './recent-files';
 import { TOOLBAR_MENUS } from './menu-loaders';
 import { SOURCE_PANEL } from './source-panel-loader';
@@ -43,7 +45,7 @@ import { EditorToolbar } from './toolbar';
  * description and the toolbar over its canvas with the menus of the layout, the grid and the
  * problems and, when it is opened, the source panel. Only that editor is mounted,
  * with the injector of its document. It fills its parent and knows no kind of diagram. It listens
- * for the shortcuts of the file actions and `?`, which shows all of them, and opens what the host
+ * for the shortcuts of the file actions, of the command palette and `?`, which shows all of them, and opens what the host
  * asks it to, e.g. dropped files. The unsaved documents of an earlier session are open again at the
  * start, and after them the file tabs, for a host that keeps them. Above the editor it says so and, for a file that others have changed, offers to reload it. The other messages about a document and the
  * actions on it are not its part: a program shows `DocumentMessages`, `FileActions`, `ExportAction`
@@ -104,6 +106,7 @@ export class Shell {
   private readonly dialog = viewChild.required(ShortcutsDialog);
   private readonly tabs = viewChild(DocumentTabs);
   private readonly runs = inject(KeyRuns);
+  private readonly commands = inject(MenuCommands);
   protected readonly recent = inject(RecentFiles);
 
   /** The shared shortcuts this host has. */
@@ -135,28 +138,36 @@ export class Shell {
     void inject(FileSessionStore).restored.then((failure) => {
       if (failure) this.files.report(failure);
     });
+    const disconnect = this.commands.connect({
+      open: () => void this.files.open(),
+      save: () => this.save(false),
+      saveAs: () => this.save(true),
+      closeTab: (id) => void this.tabs()?.close(id),
+      help: () => this.showShortcuts(),
+    });
+    inject(DestroyRef).onDestroy(disconnect);
     if (host.abilities.has('native-menu')) {
-      followWithMenu({
-        open: () => void this.files.open(),
-        save: () => this.save(false),
-        saveAs: () => this.save(true),
-        closeTab: (id) => void this.tabs()?.close(id),
-        help: () => this.showShortcuts(),
+      effect(() => {
+        const commands = this.commands.commands();
+        untracked(() => host.setCommands(commands));
       });
     }
   }
 
   /**
    * Open, Save and Save as, also while the user types: the browser's own dialogs for these keys
-   * never show. And `?`, outside fields.
+   * never show. So the keys of the command palette, which the program shows. And `?`, outside
+   * fields.
    */
   protected onKey(event: KeyboardEvent): void {
     const shortcut = shortcutOf(event, this.shared);
-    if (!shortcut || (shortcut.group !== 'File' && shortcut.id !== 'shortcuts')) return;
+    if (!shortcut || (shortcut.group !== 'File' && shortcut.group !== 'Help')) return;
     event.preventDefault();
     // Not while a question is asked.
     if (!mayRun(event, shortcut, this.document) || !this.runs.claim(shortcut.id, 'key')) return;
-    if (shortcut.id === 'shortcuts') {
+    if (shortcut.id === 'palette') {
+      this.commands.askForPalette();
+    } else if (shortcut.id === 'shortcuts') {
       this.showShortcuts();
     } else if (shortcut.id === 'open') {
       void this.files.open();

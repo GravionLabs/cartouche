@@ -224,6 +224,27 @@ describe('copy and paste of classes', () => {
     expect(document_.store.notice()).toBe('Reopened.');
   });
 
+  it('does not act behind a modal that is no dialog element, like the command palette', async () => {
+    await select('order');
+    const modal = document.body.appendChild(document.createElement('div'));
+    modal.setAttribute('aria-modal', 'true');
+    modal.tabIndex = -1;
+    modal.focus();
+    const before = model();
+
+    expect(await clipboard('copy', 'kept', modal)).toEqual({ text: 'kept', handled: false });
+    expect((await clipboard('cut', 'kept', modal)).handled).toBe(false);
+    expect((await clipboard('paste', SAMPLE, modal)).handled).toBe(false);
+    await key('a', modal);
+    expect(selection().ids()).toEqual(['order']);
+    modal.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    expect(selection().ids()).toEqual(['order']);
+    expect(model()).toBe(before);
+    modal.remove();
+  });
+
   it('copies but neither cuts nor pastes while the document is locked', async () => {
     await select('order');
     document_.store.lock();

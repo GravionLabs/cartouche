@@ -177,6 +177,18 @@ describe('SessionEditor', () => {
     expect(element.querySelector('cx-walkthrough-panel')).toBeNull();
   });
 
+  it('leaves the keys of the command palette to the host, and does not list them', async () => {
+    await start(text('T', 'a'));
+
+    expect(press('k', { ctrlKey: true }).defaultPrevented).toBe(false);
+    const dialog = element.querySelector('cx-shortcuts-dialog')!;
+    expect(dialog.textContent).toContain('Keyboard shortcuts');
+    expect(dialog.textContent).not.toContain('ommand palette');
+    expect(dialog.querySelector('.note')!.textContent!.replaceAll(/\s+/g, ' ').trim()).toBe(
+      'A field you type in keeps its own keys; only Open, Save and Save as work there too.',
+    );
+  });
+
   it('shows the document of the host with canvas, inspector, toolbar, problems and source', async () => {
     await start(text('Draft', 'a', 'bad'));
     await openSource();

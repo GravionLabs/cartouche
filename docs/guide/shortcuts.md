@@ -9,7 +9,9 @@ The column Diagram says where a shortcut works: in every kind of diagram, or onl
   <img src="../images/guide/shortcuts-light.png" alt="The dialog with the keyboard shortcuts of a class diagram">
 </picture>
 
-A field you type in keeps its own keys: only Open, Save and Save as work there too. No shortcut acts while a dialog is open.
+A field you type in keeps its own keys: only Open, Save, Save as and the command palette work there too. No shortcut acts while a dialog is open.
+
+The command palette of the web and desktop apps lists every command that can be done now, with its keys, and the recent files; typing narrows the list and `Enter` runs a command. The button at the bottom of the activity bar opens it too.
 
 ## Drawing a class diagram
 
@@ -194,4 +196,5 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 
 | Keys | Does | Where | Diagram |
 | :-- | :-- | :-- | :-- |
+| `Ctrl+K` | Command palette | Everywhere | All |
 | `?` | Keyboard shortcuts | Outside fields | All |

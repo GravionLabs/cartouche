@@ -10,6 +10,36 @@ hx-app-shell {
   min-height: 0;
 }
 
+/* The activity bar with the button of the command palette below it, framed as the bar alone is. */
+.activity {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: 48px;
+  margin-inline-end: var(--hx-panel-gap);
+  padding-bottom: 4px;
+  overflow: hidden;
+  background: var(--h-content-background, var(--h-surface-frame));
+  border: 1px solid var(--h-content-border-color);
+  border-radius: var(--hx-panel-radius);
+}
+
+.activity hx-activity-bar {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  background: transparent;
+  border: 0;
+}
+
+/* The size of helix-app, which it states with `max()`, said plainly. */
+.activity ::ng-deep button.hx-palette-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
 /*
  * In a narrow window the sidebar and its splitter lie over the editor, which keeps its width
  * (ADR 0016). Over the toolbar of the canvas, under the menus of the bar above.

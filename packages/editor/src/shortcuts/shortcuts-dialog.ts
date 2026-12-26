@@ -66,7 +66,9 @@ import { isMac, keyCaps, type Shortcut, SHORTCUT_GROUPS, shownKeys } from './sho
           </table>
         }
         <p class="note">
-          A field you type in keeps its own keys; only Open, Save and Save as work there too.
+          A field you type in keeps its own keys; only
+          {{ palette() ? 'Open, Save, Save as and the command palette' : 'Open, Save and Save as' }}
+          work there too.
         </p>
       </div>
     </dialog>
@@ -141,6 +143,9 @@ export class ShortcutsDialog {
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly mac = isMac(inject(DOCUMENT).defaultView);
+
+  /** Whether the program has the command palette. */
+  protected readonly palette = computed(() => this.shortcuts().some(({ id }) => id === 'palette'));
 
   protected readonly groups = computed(() =>
     SHORTCUT_GROUPS.map((title) => ({

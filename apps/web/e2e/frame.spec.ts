@@ -75,3 +75,37 @@ test('a narrow window starts without the sidebar and lays it over the editor', a
   await sidebar.locator('[data-open-document]').click();
   await expect(sidebar).toBeHidden();
 });
+
+test('the command palette opens with its button and keys, and runs a command', async ({ page }) => {
+  await openFile(page, 'orders.uml.yaml', await readFile(SAMPLE, 'utf8'));
+  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  const button = page.getByRole('button', { name: 'Command palette' });
+  const toggle = page.getByRole('button', { name: 'Diagrams', exact: true });
+  const top = (await toggle.boundingBox())!;
+  const bottom = (await button.boundingBox())!;
+  const bar = (await page.locator('.activity').boundingBox())!;
+  // Below the views, at the bottom of the bar.
+  expect(bottom.y).toBeGreaterThan(top.y + top.height);
+  expect(bar.y + bar.height - (bottom.y + bottom.height)).toBeLessThan(10);
+
+  const name = page.locator('cx-diagram-details input').first();
+  await name.focus();
+  await page.keyboard.press('ControlOrMeta+k');
+  await expect(palette.getByRole('combobox')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(palette).toBeHidden();
+  await expect(name).toBeFocused();
+
+  await button.click();
+  await expect(palette.getByRole('combobox')).toBeFocused();
+  await page.keyboard.type('keyboard short');
+  await page.keyboard.press('Enter');
+  await expect(palette).toBeHidden();
+  const shortcuts = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  await expect(shortcuts).toBeVisible();
+  // Not while a dialog is open.
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.keyboard.press('Escape');
+  await expect(shortcuts).toBeHidden();
+  await expect(palette).toBeHidden();
+});

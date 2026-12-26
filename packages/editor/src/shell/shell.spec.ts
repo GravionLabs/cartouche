@@ -472,7 +472,7 @@ describe('Shell', () => {
     press('?');
     await settle();
 
-    expect(listed()).toEqual(['Open a diagram', 'Keyboard shortcuts']);
+    expect(listed()).toEqual(['Open a diagram', 'Command palette', 'Keyboard shortcuts']);
   });
 
   it('lists the shortcuts of the kind of the active document with the shared ones', async () => {
