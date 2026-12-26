@@ -336,6 +336,15 @@ test('activity-fork', async ({ page, appUrl }) => {
   await shots(page, 'activity-fork');
 });
 
+test('activity-lanes', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'order-return');
+  await expect(page.locator('cx-activity-canvas .activity-lane')).toHaveCount(4);
+  // With nothing selected the inspector lists the lanes.
+  await expect(page.getByRole('button', { name: 'Add lane' })).toBeVisible();
+  await unhover(page);
+  await shots(page, 'activity-lanes');
+});
+
 test('component-inspector', async ({ page, appUrl }) => {
   await openSample(page, appUrl, 'web-shop-services');
   await page

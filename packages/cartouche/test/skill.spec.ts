@@ -49,6 +49,14 @@ describe('the examples of the skill', () => {
     expect(others.filter(({ text }) => /^\s*kind:/m.test(text))).toEqual([]);
   });
 
+  // Lint, below, also says that every `lane` of a node names one of them and that none is left out.
+  it('show lanes in the activity diagram', () => {
+    const { text } = examples.find(({ name }) => name === 'activity-diagram')!;
+
+    expect(text).toMatch(/^lanes:\n  - id: /m);
+    expect(text).toMatch(/^    lane: /m);
+  });
+
   it.each(examples)('$name: cartouche lint finds nothing', ({ name, text }) => {
     const ending = { 'er-diagram': 'er', 'c4-diagram': 'c4' }[name] ?? 'uml';
     const file = `example.${ending}.yaml`;

@@ -1,6 +1,7 @@
 // Every file of `samples/`, which the new dialog and the site list: read, checked and drawn.
 import { describe, expect, it } from 'vitest';
 import { activityDiagramKind } from './activity/kind';
+import type { ActivityDiagram } from './activity/model';
 import { classDiagramKind } from './class/kind';
 import { layoutClassDiagram } from './class/layout';
 import type { ClassDiagram } from './class/model';
@@ -44,6 +45,22 @@ describe('the samples', () => {
     expect((model as { name: string }).name).toBeTruthy();
     expect(kind.validate(model as never)).toEqual([]);
     expect(kind.svg(model as never, { theme: 'light' })).toMatch(/^<svg[\s>]/);
+  });
+});
+
+describe('the activity diagram samples', () => {
+  const activities = samples
+    .filter(({ text }) => kindOf(text) === activityDiagramKind)
+    .map(({ text }) => activityDiagramKind.parse(text).model as ActivityDiagram);
+
+  // That such a sample has no finding, a node without a lane among them, is checked above.
+  it('show at least three lanes, each with a node', () => {
+    const laned = activities.filter(
+      ({ lanes = [], nodes }) =>
+        lanes.length >= 3 && lanes.every(({ id }) => nodes.some(({ lane }) => lane === id)),
+    );
+
+    expect(laned.length).toBeGreaterThanOrEqual(1);
   });
 });
 

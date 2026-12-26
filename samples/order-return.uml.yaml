@@ -1,0 +1,102 @@
+kind: activity-diagram
+version: 1
+name: Return of an order
+description: A customer sends goods back, and support, the warehouse and accounting each do their part.
+lanes:
+  - id: customer
+    name: Customer
+  - id: support
+    name: Support
+  - id: warehouse
+    name: Warehouse
+  - id: accounting
+    name: Accounting
+nodes:
+  - id: start
+    type: initial
+    lane: customer
+  - id: request
+    name: Request return
+    lane: customer
+  - id: check
+    name: Check request
+    lane: support
+  - id: accepted
+    type: decision
+    name: Accepted?
+    lane: support
+  - id: decline
+    name: Explain refusal
+    lane: support
+  - id: declined
+    type: final
+    lane: support
+  - id: send
+    name: Send goods back
+    lane: customer
+  - id: inspect
+    name: Inspect goods
+    lane: warehouse
+  - id: split
+    type: fork
+    lane: warehouse
+  - id: restock
+    name: Restock goods
+    lane: warehouse
+  - id: refund
+    name: Refund payment
+    lane: accounting
+  - id: join
+    type: fork
+    lane: warehouse
+  - id: confirm
+    name: Confirm return
+    lane: support
+  - id: done
+    type: final
+    lane: support
+flows:
+  - id: begin
+    from: start
+    to: request
+  - id: requested
+    from: request
+    to: check
+  - id: checked
+    from: check
+    to: accepted
+  - id: rejected
+    from: accepted
+    to: decline
+    guard: no
+  - id: approved
+    from: accepted
+    to: send
+    guard: yes
+  - id: refused
+    from: decline
+    to: declined
+  - id: sent
+    from: send
+    to: inspect
+  - id: inspected
+    from: inspect
+    to: split
+  - id: to-restock
+    from: split
+    to: restock
+  - id: to-refund
+    from: split
+    to: refund
+  - id: restocked
+    from: restock
+    to: join
+  - id: refunded
+    from: refund
+    to: join
+  - id: complete
+    from: join
+    to: confirm
+  - id: confirmed
+    from: confirm
+    to: done

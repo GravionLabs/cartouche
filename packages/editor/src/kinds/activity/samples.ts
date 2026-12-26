@@ -39,4 +39,15 @@ export const ACTIVITY_SAMPLES: readonly DiagramSample[] = [
         (m) => m.default,
       ),
   },
+  {
+    id: 'order-return',
+    picture: pictureIn(pictures, 'order-return'),
+    name: 'Return of an order',
+    description:
+      'A customer sends goods back, and support, the warehouse and accounting each do their part.',
+    load: () =>
+      import('../../../../../samples/order-return.uml.yaml', { with: { loader: 'text' } }).then(
+        (m) => m.default,
+      ),
+  },
 ];
