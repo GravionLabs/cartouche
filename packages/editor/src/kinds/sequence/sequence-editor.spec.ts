@@ -508,6 +508,45 @@ describe('sequence diagram editor', () => {
     expect(messages()[1]).toMatchObject({ messages: [{ id: 'inside' }] });
   });
 
+  it.each([
+    ['new message', '.new-message input', '.new-message [name="to"]'],
+    ['new note', '.add-note input', '.add-note button'],
+  ])('asks about a changed file while a %s is typed', async (_, input, elsewhere) => {
+    const host = TestBed.inject(HOST) as MemoryHost;
+    host.writeFile('a.sequence.yaml', SAMPLE);
+    host.pickNext('a.sequence.yaml');
+    const [file] = (await host.open({ filters: [] }))!;
+    const model = parseSequenceDiagram(file!.content);
+    open = await TestBed.inject(DocumentRegistry).open(sequenceEditor, {
+      model,
+      name: file!.ref.name,
+      file: file!.ref,
+    });
+    store = open.store as DocumentStore<SequenceDiagram>;
+    fixture = TestBed.createComponent(Shell);
+    element = fixture.nativeElement;
+    document.body.append(element);
+    onTestFinished(() => element.remove());
+    await fixture.whenStable();
+    if (input.startsWith('.new-message')) await click('.plus');
+    else await select('c');
+
+    const field = element.querySelector<HTMLInputElement>(input)!;
+    field.focus();
+    field.value = 'typed';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    element.querySelector<HTMLElement>(elsewhere)!.focus();
+    expect(document.activeElement).not.toBe(field);
+    host.writeFile('a.sequence.yaml', SAMPLE.replace('name: Sample', 'name: Theirs'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await fixture.whenStable();
+
+    expect(element.querySelector('[data-answer=reload]')).not.toBeNull();
+    expect(store.model().name).toBe('Sample');
+    expect(element.querySelector<HTMLInputElement>(input)?.value).toBe('typed');
+  });
+
   it('adds a note at a participant and after a message, and removes it', async () => {
     await show();
     const add = async (text: string) => {
