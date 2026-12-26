@@ -1,0 +1,61 @@
+kind: deployment-diagram
+version: 1
+name: Placed
+direction: left-right
+spacing: compact
+elements:
+  - id: host
+    name: Host
+  - id: app
+    type: artifact
+    name: app.war
+    position:
+      x: 0
+      y: 0
+    parent: host
+  - id: settings
+    type: artifact
+    name: settings.xml
+    position:
+      x: 0
+      y: 140
+    parent: host
+  - id: database
+    name: Database
+    stereotype: device
+    position:
+      x: 420
+      y: 20
+  - id: mirror
+    name: Mirror
+    position:
+      x: 420
+      y: 220
+  - id: log
+    type: artifact
+    name: log collector
+relations:
+  - id: stores
+    kind: communication-path
+    from: host
+    to: database
+    label: JDBC
+  - id: replicates
+    kind: communication-path
+    from: database
+    to: mirror
+    label: replication
+  - id: back
+    kind: communication-path
+    from: mirror
+    to: database
+    label: acknowledge
+  - id: configures
+    kind: depends-on
+    from: app
+    to: settings
+    label: reads
+  - id: ships
+    kind: depends-on
+    from: log
+    to: app

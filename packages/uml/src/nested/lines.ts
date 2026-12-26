@@ -34,6 +34,8 @@ export interface NestedLines<E extends Nestable, L extends Link> {
   readonly labelOf: (link: L) => string;
   /** The room of the ends of a line. */
   readonly ends: Ends;
+  /** As of `Placed`. */
+  readonly rightBorderOf?: (element: E) => number;
 }
 
 export interface RoutedLink<L extends Link> {
@@ -58,6 +60,11 @@ export interface Placed<E extends Nestable> extends Pick<
   'elements' | 'rects' | 'isDot' | 'headingOf'
 > {
   readonly nesting: Nesting<E>;
+  /**
+   * How wide the right border of an element with others inside is, where it is wider than a line:
+   * no label lies on it.
+   */
+  readonly rightBorderOf?: (element: E) => number;
 }
 
 /**
@@ -160,10 +167,11 @@ export function linkLabels<E extends Nestable, L extends Link>(
       const box = rects.get(element.id)!;
       if (!nesting.childrenOf.has(element.id)) return [box];
       const { x, y, width, height } = box;
+      const right = diagram.rightBorderOf?.(element) ?? BORDER;
       return [
         headingBox(element, diagram),
         { x, y, width: BORDER, height },
-        { x: x + width - BORDER, y, width: BORDER, height },
+        { x: x + width - right, y, width: right, height },
         { x, y: y + height - BORDER, width, height: BORDER },
       ];
     }),

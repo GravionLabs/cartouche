@@ -8,6 +8,13 @@ import {
   type UseCaseRelation,
 } from '../use-case/model';
 import {
+  DEPLOYMENT_DIAGRAM_KIND,
+  DEPLOYMENT_DIAGRAM_VERSION,
+  type DeploymentDiagram,
+  type DeploymentElement,
+  type DeploymentRelation,
+} from '../deployment/model';
+import {
   CLASS_DIAGRAM_KIND,
   CLASS_DIAGRAM_VERSION,
   type Class,
@@ -382,6 +389,58 @@ export function largeUseCaseDiagram(count: number, seed = 1): UseCaseDiagram {
     kind: USE_CASE_DIAGRAM_KIND,
     version: USE_CASE_DIAGRAM_VERSION,
     name: `Large use case diagram (${count} elements)`,
+    elements,
+    relations,
+  };
+}
+
+/**
+ * A deployment diagram of `count` elements in blocks of ten: a node with two nodes in it, of which
+ * the first holds four artifacts and the second two, and a node beside it. There are 1.3 relations
+ * per element, half of them communication paths between nodes and half dependencies between
+ * artifacts, every other one with a label. There are no positions.
+ */
+export function largeDeploymentDiagram(count: number, seed = 1): DeploymentDiagram {
+  const random = seededRandom(seed);
+  const idOf = (i: number) => `element-${i + 1}`;
+
+  const elements: DeploymentElement[] = Array.from({ length: count }, (_, i): DeploymentElement => {
+    const at = i % 10;
+    const id = idOf(i);
+    const node = (name: string, fields: Partial<DeploymentElement> = {}): DeploymentElement => ({
+      id,
+      type: 'node',
+      name: `${name}${i + 1}`,
+      ...fields,
+    });
+    if (at === 0) return node('Cluster', { stereotype: 'execution environment' });
+    if (at === 1 || at === 6) return node('Server', { parent: idOf(i - at) });
+    if (at === 9) return node('Database', { stereotype: 'device' });
+    const parent = idOf(i - at + (at < 6 ? 1 : 6));
+    return { id, type: 'artifact', name: `service${i + 1}.jar`, parent };
+  });
+  const nodes = elements.filter(({ type }) => type === 'node');
+  const artifacts = elements.filter(({ type }) => type === 'artifact');
+  const any = (list: readonly DeploymentElement[]) => list[random(list.length)]!.id;
+  const relations: DeploymentRelation[] = Array.from(
+    { length: Math.round(count * 1.3) },
+    (_, i): DeploymentRelation => {
+      const depends = i % 2 === 1 && artifacts.length > 0;
+      const ends = depends ? artifacts : nodes;
+      return {
+        id: `relation-${i + 1}`,
+        kind: depends ? 'depends-on' : 'communication-path',
+        from: any(ends),
+        to: any(ends),
+        ...(i % 4 < 2 ? { label: `uses ${i + 1}` } : {}),
+      };
+    },
+  );
+
+  return {
+    kind: DEPLOYMENT_DIAGRAM_KIND,
+    version: DEPLOYMENT_DIAGRAM_VERSION,
+    name: `Large deployment diagram (${count} elements)`,
     elements,
     relations,
   };
