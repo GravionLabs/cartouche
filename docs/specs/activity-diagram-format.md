@@ -137,7 +137,16 @@ flows:
     to: end
 ```
 
-The pictures and the editor do not show lanes yet; [Mermaid](#mermaid) and [Markdown](#markdown) do.
+### Lanes in the picture
+
+The SVG and PNG pictures draw each lane as a band with a border and its name, behind the nodes and flows; the name is at the start of the flow (at the top for `top-bottom`, at the bottom for `bottom-top`, on the left for `left-right`, on the right for `right-left`), before every line and text of the diagram. Their text alternative names the lane of each node.
+
+- Every node of a lane lies fully inside its band, and the bands follow each other in the order of the list without overlapping. Along the flow every node is where it would be without lanes.
+- The nodes outside all lanes, also those that name an unknown lane, lie in a strip after the last lane, without a name and a border.
+- A band is at least as wide (a row: as high) as the name of its lane needs, also without any node.
+- Given positions are kept when they keep the lanes apart and in order: the nodes of a lane end where those of the next one begin or before, and there is room for the names. Otherwise a whole lane is moved across the flow until they do, keeping the places of its nodes relative to each other. The file is not changed.
+
+The editor places the nodes in this way but does not draw the lanes yet; [Mermaid](#mermaid) and [Markdown](#markdown) show them.
 
 ### Node
 

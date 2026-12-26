@@ -82,6 +82,9 @@ export async function startVsCode(
   const application: ElectronApplication = await _electron.launch({
     executablePath,
     env,
+    // Without this, Playwright puts a directory into the temp directory and removes it only after it
+    // reported the app as closed, so the worker can end first and leave it there.
+    artifactsDir: join(root, 'artifacts'),
     args: [
       '--no-sandbox',
       '--disable-gpu',

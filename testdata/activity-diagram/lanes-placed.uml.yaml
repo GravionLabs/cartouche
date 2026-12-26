@@ -1,0 +1,52 @@
+kind: activity-diagram
+version: 1
+name: Handle claim
+lanes:
+  - id: customer
+    name: Customer
+  - id: clerk
+    name: Clerk
+nodes:
+  - id: start
+    type: initial
+    lane: customer
+    position:
+      x: 70
+      y: 0
+  - id: report
+    name: Report damage
+    lane: customer
+    position:
+      x: 20
+      y: 80
+  - id: assess
+    name: Assess damage
+    lane: clerk
+    position:
+      x: 220
+      y: 180
+  - id: pay
+    name: Pay claim
+    lane: clerk
+    position:
+      x: 220
+      y: 280
+  - id: end
+    type: final
+    lane: customer
+    position:
+      x: 68
+      y: 380
+flows:
+  - id: begin
+    from: start
+    to: report
+  - id: reported
+    from: report
+    to: assess
+  - id: assessed
+    from: assess
+    to: pay
+  - id: paid
+    from: pay
+    to: end
