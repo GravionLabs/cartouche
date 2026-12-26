@@ -40,9 +40,13 @@ complete only in a full clone) just before packing. [`.vscodeignore`](.vscodeign
 The extension ships without `node_modules`: what it needs is bundled into `dist/`. A new file that it reads at run time
 belongs there.
 
+The file may have at most 3,300,000 bytes: the script removes a larger one and fails, also in the release workflow. The
+number and its reason stand in [`scripts/package.mjs`](scripts/package.mjs).
+
 `test/installed.e2e.ts`, one of the tests in VS Code, packs the built extension, installs the file into a clean VS Code
-and opens a sample with it. The [release workflow](../../docs/releasing.md) attaches the file to the release; no
-marketplace has it yet.
+and opens a sample with it: in the pinned VS Code and in the oldest one that `engines.vscode` names, which it reads from
+`package.json`. It also checks that packing over the budget fails. The [release workflow](../../docs/releasing.md)
+attaches the file to the release; no marketplace has it yet.
 
 ## Commands
 
@@ -59,7 +63,8 @@ marketplace has it yet.
 [`test/`](test/) starts VS Code with the built extension and drives its window with Playwright: it opens a sample of
 each kind, changes, saves and undoes it, changes the text beside it, moves and closes the tab, and shows a page with
 diagrams in the Markdown preview. They fail on anything a webview's content security policy refuses. The first run downloads the pinned VS Code into `.vscode-test/`; set
-`CARTOUCHE_VSCODE_PATH` to the binary of another one.
+`CARTOUCHE_VSCODE_PATH` to the binary of another one. The oldest VS Code, which only the test of the packed file uses,
+is downloaded there too, also when the variable is set.
 
 The gate runs them on Linux under `xvfb-run` (package `xvfb`), so that no window opens.
 

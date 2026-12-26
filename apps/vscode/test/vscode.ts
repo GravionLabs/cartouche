@@ -10,7 +10,7 @@ import {
   resolveCliArgsFromVSCodeExecutablePath,
 } from '@vscode/test-electron';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +22,14 @@ import { fileURLToPath } from 'node:url';
 const VSCODE_VERSION = '1.150.0';
 
 const extension = fileURLToPath(new URL('..', import.meta.url));
+
+/** The oldest VS Code that `engines.vscode` in package.json names, as `^1.2.3`. */
+export const MINIMUM_VSCODE_VERSION = (
+  JSON.parse(readFileSync(join(extension, 'package.json'), 'utf8')) as {
+    engines: { vscode: string };
+  }
+).engines.vscode.replace(/^\^/, '');
+
 const samples = fileURLToPath(new URL('../../../samples', import.meta.url));
 
 const SETTINGS = {
@@ -40,6 +48,8 @@ const SETTINGS = {
 
 export interface VsCode {
   readonly window: Page;
+  /** Of this VS Code, as it says itself. */
+  readonly version: string;
   /** Of Electron, for what only it can do, as sizing the window. */
   readonly application: ElectronApplication;
   /** The folder that is open, with copies of the samples. */
@@ -54,18 +64,20 @@ export interface VsCode {
 /**
  * A VS Code of its own, with the built extension, showing one file. `files` are written into the
  * workspace beside the samples, by name. With `vsix`, that file is installed into VS Code and the
- * extension runs as installed, not from this folder.
+ * extension runs as installed, not from this folder. Without a `version` it is the pinned VS Code, or
+ * the one at `CARTOUCHE_VSCODE_PATH`; with one, that version is downloaded.
  */
 export async function startVsCode(
   file: string,
   settings: Readonly<Record<string, unknown>> = {},
   files: Readonly<Record<string, string>> = {},
   vsix?: string,
+  version?: string,
 ): Promise<VsCode> {
   const executablePath =
-    process.env['CARTOUCHE_VSCODE_PATH'] ??
+    (version === undefined ? process.env['CARTOUCHE_VSCODE_PATH'] : undefined) ??
     (await downloadAndUnzipVSCode({
-      version: VSCODE_VERSION,
+      version: version ?? VSCODE_VERSION,
       cachePath: join(extension, '.vscode-test'),
     }));
   const root = mkdtempSync(join(tmpdir(), 'cartouche-vscode-'));
@@ -115,6 +127,7 @@ export async function startVsCode(
   }
   await window.locator('.explorer-viewlet').getByRole('treeitem', { name: file }).dblclick();
   return {
+    version: await application.evaluate(({ app }) => app.getVersion()),
     window,
     application,
     folder,
