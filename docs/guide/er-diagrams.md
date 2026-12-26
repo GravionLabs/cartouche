@@ -30,6 +30,8 @@ Each change is one step of undo. View mode and a read-only document offer neithe
 
 A line is the name, the type after a `:`, then any of `key`, `foreign`, `unique` and `optional`, as in `id: uuid key` or `email: text unique optional`. The type is one word, apart from what stands in brackets, as in `decimal(10, 2)`. A name with spaces or a type such as `double precision`, written in the file or in the inspector, stays as long as you leave it as it is while you edit the rest of the line.
 
+With several entities selected, the inspector colors them all at once; where their colors differ, it says **Mixed**, and one undo takes the change back.
+
 On the card, `PK` marks a part of the primary key, `FK` of a foreign key and `U` a unique attribute. A `?` behind the name marks an optional one. The attributes of the key come first.
 
 ## Cardinalities

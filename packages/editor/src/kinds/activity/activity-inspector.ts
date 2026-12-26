@@ -11,6 +11,7 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
+import type { NodeColor } from '@gravionlabs/cartouche-format';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ACTIVITY_NODE_TYPES,
@@ -32,8 +33,10 @@ import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { HOST } from '../../host/host-token';
 import { ColorSwatches } from '../../inspector/color-swatches';
+import { commonValue } from '../../inspector/common-value';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
+import { SeveralColorSection } from '../../inspector/several-color-section';
 import { Icon } from '../../shell/icon';
 import { announcer } from '../diagram-keys';
 import { removeElements, renameNode, setLane, typeChangeLoss } from './activity-changes';
@@ -92,12 +95,19 @@ type Shown =
   | { readonly type: 'several'; readonly count: number };
 
 /**
- * The fields of the selected node or flow, of several the lane of their nodes, and else the name and
+ * The fields of the selected node or flow, of several the lane and color of their nodes, and else the name and
  * the lanes of the diagram.
  */
 @Component({
   selector: 'cx-activity-inspector',
-  imports: [ColorSwatches, Icon, InspectorFrame, InspectorSection, NgTemplateOutlet],
+  imports: [
+    ColorSwatches,
+    Icon,
+    InspectorFrame,
+    InspectorSection,
+    NgTemplateOutlet,
+    SeveralColorSection,
+  ],
   templateUrl: './activity-inspector.html',
   styles: `
     /* Read by screen readers, not seen. */
@@ -411,6 +421,19 @@ export class ActivityInspector {
         target?.focus();
       },
       { injector: this.injector },
+    );
+  }
+
+  /** The color of several selected nodes. */
+  protected readonly severalColor = computed(() =>
+    commonValue(this.selectedNodes(), ({ color }) => color),
+  );
+
+  /** Colors all of them, as one undo step. */
+  protected setColors(color: NodeColor | undefined): void {
+    const ids = this.selectedNodes().map(({ id }) => id);
+    this.store.apply((model) =>
+      ids.reduce((next, id) => changeActivityNode(next, id, { color }), model),
     );
   }
 

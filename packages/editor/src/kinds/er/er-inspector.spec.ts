@@ -1,6 +1,6 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { type ErDiagram, parseErDiagram } from '@gravionlabs/cartouche-er';
+import { changeEntity, type ErDiagram, parseErDiagram } from '@gravionlabs/cartouche-er';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
 import { provideEditorKinds } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
@@ -238,5 +238,48 @@ describe('entity-relationship inspector', () => {
       identifying: true,
       cardinality: { from: 'zero-or-one', to: 'many' },
     });
+  });
+
+  it('colors several entities at once, shows differing colors as mixed, in one undo step', async () => {
+    const selectAll = async (...ids: string[]) => {
+      document_.injector.get(Selection).set(ids);
+      await settle();
+    };
+    const colors = () =>
+      ['customer', 'order'].map((id) => model().entities.find((e) => e.id === id)!.color);
+    const swatch = (name: string) =>
+      inspector().querySelector<HTMLElement>(`cx-color-swatches [aria-label="${name}"]`)!;
+    const checked = () =>
+      [...inspector().querySelectorAll('cx-color-swatches [aria-checked="true"]')].map((e) =>
+        e.getAttribute('aria-label'),
+      );
+    const label = () =>
+      inspector().querySelector('cx-several-color-section .field > span')!.textContent!.trim();
+    document_.store.apply((m) => changeEntity(m as never, 'customer', { color: 'blue' }));
+
+    // A relation among them has no color and does not count.
+    await selectAll('customer', 'order', 'places');
+    expect(label()).toBe('Color: Mixed');
+    expect(checked()).toEqual([]);
+
+    const before = model();
+    swatch('red').click();
+    await settle();
+    expect(colors()).toEqual(['red', 'red']);
+    expect(label()).toBe('Color');
+    expect(checked()).toEqual(['red']);
+
+    // The color they have already is no further step.
+    swatch('red').click();
+    await settle();
+    document_.store.undo();
+    await settle();
+    expect(model()).toBe(before);
+    expect(label()).toBe('Color: Mixed');
+
+    swatch('Default').click();
+    await settle();
+    expect(colors()).toEqual([undefined, undefined]);
+    expect(checked()).toEqual(['Default']);
   });
 });

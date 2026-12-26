@@ -1,6 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
+  changeClass,
   layoutClassDiagram,
   parseClassDiagram,
   type ClassDiagram,
@@ -503,5 +504,78 @@ describe('class inspector', () => {
     expect(model().classes.every((c) => c.position === undefined)).toBe(true);
     document_.store.undo();
     expect(model()).toBe(placed);
+  });
+
+  it('colors several classes at once, shows differing colors as mixed, in one undo step', async () => {
+    const selectAll = async (...ids: string[]) => {
+      document_.injector.get(Selection).set(ids);
+      await settle();
+    };
+    const colors = () =>
+      ['order', 'line'].map((id) => model().classes.find((e) => e.id === id)!.color);
+    const swatch = (name: string) =>
+      inspector().querySelector<HTMLElement>(`cx-color-swatches [aria-label="${name}"]`)!;
+    const checked = () =>
+      [...inspector().querySelectorAll('cx-color-swatches [aria-checked="true"]')].map((e) =>
+        e.getAttribute('aria-label'),
+      );
+    const label = () =>
+      inspector().querySelector('cx-several-color-section .field > span')!.textContent!.trim();
+    document_.store.apply((m) => changeClass(m as never, 'order', { color: 'blue' }));
+
+    // A relation among them has no color and does not count.
+    await selectAll('order', 'line', 'has');
+    expect(label()).toBe('Color: Mixed');
+    expect(checked()).toEqual([]);
+
+    const before = model();
+    swatch('red').click();
+    await settle();
+    expect(colors()).toEqual(['red', 'red']);
+    expect(label()).toBe('Color');
+    expect(checked()).toEqual(['red']);
+
+    // The color they have already is no further step.
+    swatch('red').click();
+    await settle();
+    document_.store.undo();
+    await settle();
+    expect(model()).toBe(before);
+    expect(label()).toBe('Color: Mixed');
+
+    swatch('Default').click();
+    await settle();
+    expect(colors()).toEqual([undefined, undefined]);
+    expect(checked()).toEqual(['Default']);
+  });
+
+  it('puts several classes into a package at once, in one undo step', async () => {
+    const within = () => model().classes.map((c) => c.package);
+    const chosen = () => (field('package') as unknown as HTMLSelectElement).selectedOptions[0]!;
+
+    await select('order', 'line', 'has');
+    expect(chosen().textContent!.trim()).toBe('Mixed');
+    expect(chosen().disabled).toBe(true);
+
+    const before = model();
+    await change('package', 'domain');
+    expect(within()).toEqual(['domain', 'domain']);
+    expect(chosen().textContent!.trim()).toBe('Domain');
+
+    document_.store.undo();
+    await settle();
+    expect(model()).toBe(before);
+    expect(chosen().textContent!.trim()).toBe('Mixed');
+
+    await change('package', '');
+    expect(within()).toEqual([undefined, undefined]);
+    expect(chosen().textContent!.trim()).toBe('None');
+  });
+
+  it('offers neither color nor package for a selection without classes', async () => {
+    await select('domain', 'has');
+    expect(inspector().querySelector('cx-color-swatches')).toBeNull();
+    expect(fields('package')).toEqual([]);
+    expect(inspector().textContent).toContain('Select one element to edit it.');
   });
 });
