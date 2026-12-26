@@ -595,7 +595,7 @@ describe('DraftStore with MemoryHost', () => {
       expect(await stored()).toEqual([expect.objectContaining({ base: text })]);
     });
 
-    const unbound = async (later: Awaited<ReturnType<typeof reopen>>) => {
+    const expectUnbound = async (later: Awaited<ReturnType<typeof reopen>>) => {
       expect(later.store.file()).toBeNull();
       expect(later.store.dirty()).toBe(true);
       expect(later.store.notice()).toContain('was reopened without its file');
@@ -607,7 +607,7 @@ describe('DraftStore with MemoryHost', () => {
       await edited();
 
       const later = await reopen(null);
-      await unbound(later);
+      await expectUnbound(later);
 
       await change(later.document, 'more');
       expect(await stored()).toEqual([expect.objectContaining({ token: A, base: onDisk })]);
@@ -618,7 +618,9 @@ describe('DraftStore with MemoryHost', () => {
       const [draft] = await stored();
       await storage.write({ ...draft!, token: 'unknown' });
 
-      await unbound(await reopen());
+      const later = await reopen();
+      expect(later.store.model().boxes).toEqual(['a', 'new']);
+      await expectUnbound(later);
     });
 
     it('is not bound by a draft of the old form', async () => {
@@ -626,7 +628,9 @@ describe('DraftStore with MemoryHost', () => {
       const { token: _token, base: _base, ...old } = (await stored())[0]!;
       await storage.write(old);
 
-      await unbound(await reopen());
+      const later = await reopen();
+      expect(later.store.model().boxes).toEqual(['a', 'new']);
+      await expectUnbound(later);
     });
 
     it('has one tab when it is asked to be opened while the drafts are', async () => {
