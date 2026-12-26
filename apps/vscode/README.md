@@ -7,6 +7,7 @@ that are kept as YAML files, as diagrams, next to the text.
   usual, and you can show the text instead or beside the diagram.
 - **Cartouche: New Diagram…** starts a diagram.
 - **Cartouche: Export Diagram…** writes SVG, PNG and the other formats of the kind of diagram.
+- The context menu of a diagram file in the Explorer shows it as a diagram or as text and exports it.
 - Findings of the open files show in the Problems panel; this needs nothing else.
 - The JSON form of a diagram, `*.uml.json` and `*.er.json`, opens as text. It is completed and checked against the
   schema by VS Code itself, and its findings show in the Problems panel too.

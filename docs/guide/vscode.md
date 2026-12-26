@@ -35,7 +35,7 @@ For completion and validation against the schema while you edit the text, also i
 
 ## Commands
 
-All are in the Command Palette, under "Cartouche".
+All are in the Command Palette, under "Cartouche". The context menu of a `*.uml.yaml` or `*.er.yaml` file in the Explorer offers **Show as Diagram**, **Show as Text** and **Export Diagram…** for that file.
 
 | Command | Does |
 | :-- | :-- |

@@ -127,6 +127,21 @@
           "command": "cartouche.newDiagram",
           "when": "explorerResourceIsFolder",
           "group": "navigation"
+        },
+        {
+          "command": "cartouche.showDiagram",
+          "when": "!explorerResourceIsFolder && resourceFilename =~ /\\.(uml|er)\\.yaml$/",
+          "group": "navigation@101"
+        },
+        {
+          "command": "cartouche.showText",
+          "when": "!explorerResourceIsFolder && resourceFilename =~ /\\.(uml|er)\\.yaml$/",
+          "group": "navigation@102"
+        },
+        {
+          "command": "cartouche.export",
+          "when": "!explorerResourceIsFolder && resourceFilename =~ /\\.(uml|er)\\.yaml$/",
+          "group": "navigation@103"
         }
       ]
     },
