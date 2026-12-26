@@ -1,4 +1,5 @@
-# The gate scripts/verify.sh. The job `ci` is required by the rulesets main and release (with `pr-checks / PR checks`);
+# The gate scripts/verify.sh: for a pull request into release/next what the change reaches (`--changed`), everything
+# otherwise. The job `ci` is required by the rulesets main and release (with `pr-checks / PR checks`);
 # keep its name. A new package or app takes part through its scripts, without a change here.
 name: CI
 
@@ -30,6 +31,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The selection compares with the base of the pull request.
+          fetch-depth: 0
       - uses: GravionLabs/ci/node/setup@v1
         with:
           package-manager: pnpm
@@ -50,4 +53,18 @@ jobs:
         with:
           path: apps/vscode/.vscode-test
           key: vscode-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.vscode }}
-      - run: scripts/verify.sh
+      - name: gate
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          # A push, a pull request into main, a manual run and the call from release.yml run everything.
+          SELECT: ${{ github.event_name == 'pull_request' && github.base_ref == 'release/next' }}
+        run: |
+          if [ "$SELECT" != true ]; then
+            exec scripts/verify.sh
+          fi
+          # The selection and its rules of the base commit: a change cannot narrow its own checks. A base without
+          # them makes verify.sh run everything.
+          selector="$RUNNER_TEMP/gate-selector"
+          mkdir -p "$selector"
+          git archive "$BASE" scripts | tar -x -C "$selector"
+          CARTOUCHE_GATE_SELECTOR="$selector/scripts" scripts/verify.sh --changed "$BASE"

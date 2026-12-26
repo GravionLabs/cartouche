@@ -8,7 +8,14 @@ import {
   type Imported,
   type Importer,
 } from '@gravionlabs/cartouche-format';
-import { clean, Cursor, decode, ids, MermaidSource, mermaidKeyword } from '../mermaid-source';
+import {
+  clean,
+  Cursor,
+  decode,
+  ids,
+  MermaidSource,
+  mermaidKeyword,
+} from '@gravionlabs/cartouche-drawing/mermaid-source';
 import { describeClassDiagram } from './describe';
 import {
   type Attribute,

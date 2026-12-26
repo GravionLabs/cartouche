@@ -77,7 +77,7 @@ The status bar at the bottom shows the zoom of the diagram, from 5 to 200 %: `âˆ
 
 ## When a file changes outside the editor
 
-A desktop host that watches files tells you when another program, such as git, changes or deletes a file that is open. The web app in the browser does not watch files; there you learn it when you save.
+The desktop app tells you when another program, such as git, changes or deletes a file that is open. The web app does so when its window gets the focus again, in browsers that save files in place, such as Chrome and Edge. In the other browsers it does not look at a file again after opening it. It also says nothing while the browser no longer allows it to read the file; saving then says so.
 
 A diagram without unsaved changes is reloaded at once, and a short message says so. Zoom, position and the selection stay where the elements still exist, and one undo brings the old state back.
 
