@@ -9,6 +9,9 @@ import { test as base, expect, type Page } from '@playwright/test';
 
 export { expect };
 
+/** What the activity bar and its gap take of the width of the window; a spec about a canvas adds it. */
+export const ACTIVITY_BAR = 52;
+
 const ROOT = join(import.meta.dirname, '../dist/web/browser');
 
 const TYPES: Record<string, string> = {
@@ -37,7 +40,16 @@ export async function serve(): Promise<Server> {
   return server;
 }
 
-export const test = base.extend<object, { appUrl: string }>({
+interface Options {
+  /**
+   * Start as the app does, with the sidebar docked. The other specs are about the editor and start
+   * with the sidebar closed, so that its canvas has the room of the window.
+   */
+  sidebar: boolean;
+}
+
+export const test = base.extend<Options, { appUrl: string }>({
+  sidebar: [false, { option: true }],
   appUrl: [
     // Playwright reads the fixtures a fixture needs from the pattern, so there has to be one.
     // oxlint-disable-next-line no-empty-pattern
@@ -49,7 +61,7 @@ export const test = base.extend<object, { appUrl: string }>({
     },
     { scope: 'worker' },
   ],
-  page: async ({ page, appUrl }, use) => {
+  page: async ({ page, appUrl, sidebar }, use) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {
@@ -60,6 +72,14 @@ export const test = base.extend<object, { appUrl: string }>({
         Object.defineProperty(window, name, { value: undefined });
       }
     });
+    if (!sidebar) {
+      // Only at the first start, so that a reload keeps what the test chose.
+      await page.addInitScript(() => {
+        if (localStorage.getItem('cartouche.sidebar-open') === null) {
+          localStorage.setItem('cartouche.sidebar-open', '0');
+        }
+      });
+    }
     await page.goto(appUrl);
     await use(page);
     expect(errors, 'errors of the page').toEqual([]);

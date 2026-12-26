@@ -8,6 +8,9 @@ const SECTIONS = {
   HxTooltip: ['tooltip', 'kbd'],
   // The frame of `@gravionlabs/helix-app` has a drawer and splitters inside.
   HxAppShell: ['drawer', 'splitter'],
+  // Their styles are in `workbench.css` of `helix-app`.
+  HxActivityBar: [],
+  HxActivityBarItem: [],
   HxAppToolbar: [],
   HxTheme: [],
 };

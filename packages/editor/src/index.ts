@@ -59,6 +59,7 @@ export { ExportAction } from './shell/export-action';
 export { FileActions, NewDocuments } from './shell/file-actions';
 export { Icon, type IconName } from './shell/icon';
 export { LazyPart } from './shell/lazy-part';
+export { RecentFiles } from './shell/recent-files';
 export { SessionEditor } from './shell/session-editor';
 export { Shell } from './shell/shell';
 export { EditorToolbar } from './shell/toolbar';
