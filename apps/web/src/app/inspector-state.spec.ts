@@ -80,7 +80,7 @@ describe('InspectorState', () => {
     const field = document.createElement('input');
     frame.append(field);
     document.body.append(frame);
-    const blurred = vi.fn();
+    const blurred = vi.fn<() => void>();
     field.addEventListener('blur', blurred);
     field.focus();
 

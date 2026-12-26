@@ -52,13 +52,13 @@ elements:
 
 /** Each kind with the text of a document and the id of one element of it. */
 const KINDS: readonly [DiagramEditorKind, (() => Promise<string>) | string, string][] = [
-  [classDiagramEditor, classDiagramEditor.samples![0]!.load, 'classes'],
-  [sequenceEditor, sequenceEditor.samples![0]!.load, 'participants'],
-  [erDiagramEditor, erDiagramEditor.samples![0]!.load, 'entities'],
-  [stateDiagramEditor, stateDiagramEditor.samples![0]!.load, 'states'],
-  [activityDiagramEditor, activityDiagramEditor.samples![0]!.load, 'nodes'],
-  [componentDiagramEditor, componentDiagramEditor.samples![0]!.load, 'elements'],
-  [useCaseDiagramEditor, useCaseDiagramEditor.samples![0]!.load, 'elements'],
+  [classDiagramEditor, () => classDiagramEditor.samples![0]!.load(), 'classes'],
+  [sequenceEditor, () => sequenceEditor.samples![0]!.load(), 'participants'],
+  [erDiagramEditor, () => erDiagramEditor.samples![0]!.load(), 'entities'],
+  [stateDiagramEditor, () => stateDiagramEditor.samples![0]!.load(), 'states'],
+  [activityDiagramEditor, () => activityDiagramEditor.samples![0]!.load(), 'nodes'],
+  [componentDiagramEditor, () => componentDiagramEditor.samples![0]!.load(), 'elements'],
+  [useCaseDiagramEditor, () => useCaseDiagramEditor.samples![0]!.load(), 'elements'],
   [c4DiagramEditor, C4, 'elements'],
 ];
 
