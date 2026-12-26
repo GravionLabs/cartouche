@@ -85,6 +85,17 @@ describe('NewDialog', () => {
     expect(chosen).toEqual([]);
   });
 
+  it('has the title above the list, in the column beside the chosen kind', async () => {
+    await open();
+
+    const dialog = element.querySelector('dialog')!;
+    const title = document.getElementById(dialog.getAttribute('aria-labelledby')!)!;
+    const list = element.querySelector('[role=tablist]')!;
+    expect(title.textContent).toBe('New diagram');
+    expect(title.nextElementSibling).toBe(list);
+    expect(title.parentElement!.nextElementSibling).toBe(element.querySelector('[role=tabpanel]'));
+  });
+
   it('creates with one click on Empty or on a sample', async () => {
     await open();
 
@@ -239,6 +250,8 @@ describe('NewDialog', () => {
 
     expect(tabs()).toEqual([]);
     expect(document.activeElement).toBe(select);
+    expect(element.querySelector('dialog')!.classList).toContain('narrow');
+    expect(element.querySelector('h2')!.nextElementSibling).toBe(select.closest('label'));
     select.value = 'second';
     select.dispatchEvent(new Event('change'));
     await settle();
@@ -250,6 +263,7 @@ describe('NewDialog', () => {
     changed();
     await settle();
     expect(element.querySelector('select')).toBeNull();
+    expect(element.querySelector('dialog')!.classList).not.toContain('narrow');
     expect((document.activeElement as HTMLElement).dataset['kind']).toBe('second');
   });
 });
