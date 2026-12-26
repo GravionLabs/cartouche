@@ -91,9 +91,7 @@ describe('YamlProblems', () => {
   });
 
   it('lists a finding of an *.er.json file at the value', () => {
-    const line = JSON.stringify(entities, null, 2)
-      .split('\n')
-      .indexOf('      "to": "nobody",');
+    const line = JSON.stringify(entities, null, 2).split('\n').indexOf('      "to": "nobody",');
 
     expect(problemsOf('/w/shop.er.json', entities)).toMatchObject([
       { severity: 0, range: { line, character: 12, endLine: line, endCharacter: 20 } },
