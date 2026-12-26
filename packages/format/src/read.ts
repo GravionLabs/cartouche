@@ -3,15 +3,17 @@
 // New here: the limit of the depth, and the checks for duplicate keys and for aliases that contain themselves.
 
 import {
+  type CST,
+  Composer,
   type Document,
   Lexer,
   LineCounter,
   Parser,
+  YAMLParseError,
   isAlias,
   isMap,
   isScalar,
   isSeq,
-  parseDocument,
 } from 'yaml';
 import { DiagramFormatError, type SourceRange } from './errors';
 
@@ -33,6 +35,43 @@ export const YAML_LIMITS = {
 
 const TOO_DEEP = `The file is nested more than ${YAML_LIMITS.maxDepth} levels deep.`;
 
+/** What the last read of a text found, so that its host does not parse it a second time. */
+interface Read {
+  readonly text: string;
+  /** Unset for a text that was refused. */
+  tree?: YamlTree;
+  /** Unset for a text that was refused before its end. */
+  commented?: boolean;
+}
+
+/** The syntax tree of a text that was read and the line counter for finding positions. */
+export interface YamlTree {
+  readonly document: Document;
+  readonly lines: LineCounter;
+}
+
+let last: Read | undefined;
+
+/**
+ * The tree of a text, `null` for one that cannot be read. The last text read is not parsed again;
+ * its tree is shared, so it is only for looking at.
+ */
+export function treeOf(text: string): YamlTree | null {
+  if (last?.text !== text) {
+    try {
+      parseYaml(text);
+    } catch {
+      return null;
+    }
+  }
+  return last?.tree ?? null;
+}
+
+/** Whether the last text read has a comment; `undefined` for any other text. */
+export function commentedAsRead(text: string): boolean | undefined {
+  return last?.text === text ? last.commented : undefined;
+}
+
 /**
  * The value of a YAML or JSON text: JSON is read as YAML 1.2, which contains it, with the same
  * limits and checks (ADR 0005). Every failure is a {@link DiagramFormatError}; one of the syntax or
@@ -43,28 +82,15 @@ export function readYaml(text: string): unknown {
 }
 
 /** Like {@link readYaml}, with the syntax tree and the line counter for finding positions. */
-export function parseYaml(text: string): {
-  value: unknown;
-  document: Document;
-  lines: LineCounter;
-} {
+export function parseYaml(text: string): YamlTree & { value: unknown } {
+  const read: Read = { text };
+  last = read;
   checkSize(text);
   // Only for the messages: JSON and YAML are read the same way.
   const form = /^\s*[{[]/.test(text) ? 'JSON' : 'YAML';
   try {
-    checkDepth(text);
     const lines = new LineCounter();
-    const document = withoutStackTraces(() =>
-      parseDocument(text, {
-        lineCounter: lines,
-        logLevel: 'error',
-        resolveKnownTags: false,
-        // The library would build a code frame from the whole line for every error: quadratic.
-        prettyErrors: false,
-        // The check of the library compares each key with all before it; `checkKeys` replaces it.
-        uniqueKeys: false,
-      }),
-    );
+    const document = withoutOverhead(() => compose(text, lines, read));
     const problem = document.errors[0] ?? document.warnings[0];
     if (problem) {
       const [from, to] = problem.pos;
@@ -81,6 +107,7 @@ export function parseYaml(text: string): {
     checkNodes(document, lines, form);
     const value: unknown = document.toJS({ maxAliasCount: YAML_LIMITS.maxAliases });
     heightOf(value, 0, new Map(), new Set());
+    read.tree = { document, lines };
     return { value, document, lines };
   } catch (e) {
     if (e instanceof DiagramFormatError) throw e;
@@ -90,17 +117,25 @@ export function parseYaml(text: string): {
 }
 
 /**
- * The library keeps an `Error` for every mistake, millions in a hostile text, and their stack
- * traces exhaust the memory.
+ * Runs the parser of the library without two of its costs:
+ *
+ * - It keeps an `Error` for every mistake, millions in a hostile text, and their stack traces
+ *   exhaust the memory.
+ * - In Node, it asks `process.env` for a debug switch at every word of the text, which takes a
+ *   quarter of the time of a large one. A plain object answers meanwhile; nothing else runs.
  */
-function withoutStackTraces<T>(parse: () => T): T {
+function withoutOverhead<T>(parse: () => T): T {
   const errors = Error as { stackTraceLimit?: number };
   const limit = errors.stackTraceLimit;
+  const host = (globalThis as { process?: { env: object } }).process;
+  const env = host?.env;
   errors.stackTraceLimit = 0;
+  if (host) host.env = {};
   try {
     return parse();
   } finally {
     errors.stackTraceLimit = limit;
+    if (host) host.env = env!;
   }
 }
 
@@ -130,21 +165,82 @@ function utf8Length(text: string): number {
   return bytes;
 }
 
+/** What the lexer puts before the text of a scalar; `CST.SCALAR` would add 1 kB to the viewer. */
+const SCALAR_MARK = '\x1f';
+
+/** Whether a word of the lexer starts a comment; after the mark of a scalar comes its text. */
+export function marksComment(previous: string, lexeme: string): boolean {
+  return previous !== SCALAR_MARK && lexeme.startsWith('#');
+}
+
 /**
- * Stops at the first collection that is too deep, before the whole text is built into a tree:
- * the composer recurses once per level, and millions of open brackets exhaust the memory.
+ * The first document of a text, in one pass over it: what `parseDocument` of the library does, and
+ * on the way the check of the depth and the search for a comment.
+ *
+ * It stops at the first collection that is too deep, before that is built into a tree: the composer
+ * recurses once per level, and millions of open brackets exhaust the memory. It composes a document
+ * only after the parser has all of it, so every level is checked before.
  */
-function checkDepth(text: string): void {
-  const parser = new Parser();
+function compose(text: string, lines: LineCounter, read: Read): Document {
+  const parser = new Parser(lines.addNewLine);
+  const composer = new Composer({
+    logLevel: 'error',
+    resolveKnownTags: false,
+    // The library would build a code frame from the whole line for every error: quadratic.
+    prettyErrors: false,
+    // The check of the library compares each key with all before it; `checkKeys` replaces it.
+    uniqueKeys: false,
+  });
+  let first: Document | undefined;
+  let second: Document | undefined;
+  const keep = (documents: Iterable<Document>) => {
+    for (const document of documents) {
+      if (!first) first = document;
+      else second ??= document;
+    }
+  };
+  // After a second document the rest is only checked: no more of them are built.
+  const take = (tokens: Iterable<CST.Token>) => {
+    for (const token of tokens) if (!second) keep(composer.next(token));
+  };
+
+  let commented = false;
+  let previous = '';
+  lines.addNewLine(0);
   for (const lexeme of new Lexer().lex(text)) {
+    if (marksComment(previous, lexeme)) commented = true;
+    previous = lexeme;
     // The tokens come out of a generator that only runs while it is read.
-    Array.from(parser.next(lexeme));
+    take(parser.next(lexeme));
     if (parser.stack.length <= YAML_LIMITS.maxDepth) continue;
     const depth = parser.stack.filter(
       ({ type }) => type === 'block-map' || type === 'block-seq' || type === 'flow-collection',
     ).length;
     if (depth > YAML_LIMITS.maxDepth) throw new DiagramFormatError(TOO_DEEP);
   }
+  read.commented = commented;
+  take(parser.end());
+  if (!second) keep(composer.end(true, text.length));
+  // `end` was told to make a document of a text that has none.
+  const document = first!;
+  if (second) {
+    const [from, to] = second.range!;
+    document.errors.push(
+      new YAMLParseError(
+        [from, to],
+        'MULTIPLE_DOCS',
+        'Source contains multiple documents; please use YAML.parseAllDocuments()',
+      ),
+    );
+  }
+  return document;
+}
+
+/** Only for a message: finding the position of every key takes long. */
+function rangeOfNode(lines: LineCounter, node: unknown): SourceRange | undefined {
+  return (isScalar(node) || isAlias(node) || isMap(node) || isSeq(node)) && node.range
+    ? rangeOf(lines, node.range[0], node.range[1])
+    : undefined;
 }
 
 /**
@@ -157,6 +253,8 @@ function checkNodes(document: Document, lines: LineCounter, form: string): void 
   let aliases = 0;
   while (open.length > 0) {
     const node = open.pop();
+    // Most nodes are plain values, and there is nothing to check in them.
+    if (isScalar(node)) continue;
     if (isAlias(node)) {
       aliases += 1;
       if (aliases >= YAML_LIMITS.maxAliases) {
@@ -167,17 +265,15 @@ function checkNodes(document: Document, lines: LineCounter, form: string): void 
     } else if (isMap(node)) {
       const seen = new Set<string>();
       for (const { key, value } of node.items) {
-        const at =
-          (isScalar(key) || isAlias(key) || isMap(key) || isSeq(key)) && key.range
-            ? rangeOf(lines, key.range[0], key.range[1])
-            : undefined;
         if (!isScalar(key)) {
-          throw new DiagramFormatError(`Not valid ${form}: a key must be a plain value`, [], at);
+          const message = `Not valid ${form}: a key must be a plain value`;
+          throw new DiagramFormatError(message, [], rangeOfNode(lines, key));
         }
         // The name that `toJS` gives the property: a null key becomes the empty one.
         const plain: unknown = key.value ?? '';
         const name = String(plain);
         if (seen.has(name)) {
+          const at = rangeOfNode(lines, key);
           const where = at ? ` at line ${at.line}, column ${at.column}` : '';
           throw new DiagramFormatError(
             `Not valid ${form}: the key "${name}" appears twice${where}`,
