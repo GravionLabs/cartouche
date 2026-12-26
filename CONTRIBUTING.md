@@ -73,3 +73,4 @@ Decisions are recorded in [docs/adr](docs/adr/). Read these before you change wh
 - [0015: deployment diagrams](docs/adr/0015-deployment-diagrams.md)
 - [0016: lanes of activity diagrams](docs/adr/0016-lanes-of-activity-diagrams.md)
 - [0017: C4 context and container diagrams](docs/adr/0017-c4-diagrams.md)
+- [0019: the folder explorer](docs/adr/0019-folder-explorer.md)
