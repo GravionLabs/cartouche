@@ -35,7 +35,7 @@ interface Box extends CanvasNode {
 }
 
 const model = signal({});
-const setNotice = vi.fn();
+const setNotice = vi.fn<(notice: string) => void>();
 
 /** `near` is beside the panel of the tests below, `far` and the group `g` are under it. */
 const LAYOUT = {

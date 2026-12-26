@@ -1227,7 +1227,7 @@ describe('class diagram context menu', () => {
       model: parseClassDiagram(SAMPLE),
       name: 'Orders',
     });
-    await until(() => expect(canvas()['rendered']()).toBe(true));
+    await vi.waitUntil(() => canvas()['rendered'](), { timeout: 4000 });
   });
 
   afterEach(() => {
