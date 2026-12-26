@@ -98,11 +98,6 @@ export class App {
     { id: 'diagrams', label: 'Diagrams', icon: this.diagramsIcon(), position: 'top' },
   ]);
 
-  constructor() {
-    const title = inject(Title);
-    effect(() => title.setTitle(windowTitle(this.active())));
-  }
-
   /** A sidebar over the editor gives way to what was chosen in it; the focus goes to its button. */
   protected chosen(): void {
     if (!this.sidebar.narrow()) return;
@@ -123,6 +118,8 @@ export class App {
   protected readonly version = signal<string | undefined>(undefined);
 
   constructor() {
+    const title = inject(Title);
+    effect(() => title.setTitle(windowTitle(this.active())));
     inject(HOST)
       .extension(APP_VERSION)
       ?.then(
