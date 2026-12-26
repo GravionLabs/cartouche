@@ -1,0 +1,40 @@
+Extends: node_modules/@gravionlabs/helix-ui/styleguide/STYLEGUIDE.md
+
+# UI style guide
+
+Binding for every UI change. Read the base guide named above first, then this file. `pnpm install` puts the base guide below `apps/web/node_modules/` and `packages/editor/node_modules/`, not below the root. This file holds only the rules of Cartouche and its deviations; where it says nothing, the base applies. A deviation not listed here needs a reason in the PR.
+
+The decisions about the frame are in [ADR 0016](adr/0016-application-frame.md).
+
+## Color
+
+- The theme is light, dark or high contrast, chosen or following the system, set by `Theme` of `packages/editor`; a color of app CSS reads in all three.
+
+## Components
+
+- The frame (shell, sidebar, palette, settings) is composed in `apps/web`. `packages/editor` imports neither `@gravionlabs/helix-app` nor anything of Tauri; it offers components and services that the frame places.
+- The VS Code extension shows `cx-session-editor` and nothing of the frame.
+- A setting is a page of `HxSettingsRegistry` over the existing store (`Theme`, the grid preference); there is no second store for it, and no `provideHxSettings()`.
+- A target is at least 24 by 24 px.
+
+## UX rules
+
+- A command is written once: the native menu and the command palette take it from the same list.
+
+## Cross-platform
+
+- A shortcut is an entry of the lists of `packages/editor/src/shortcuts/`, or of the kind it belongs to. Tooltips, the dialog of `?`, the native menu and the palette show it from there; [docs/guide/shortcuts.md](guide/shortcuts.md) says the same.
+- At 800 px and more the sidebar and the inspector are docked.
+- Below 800 px the sidebar starts closed and overlays or is left out, and the inspector floats over the canvas. There is no `hx-mobile-shell`.
+- The web app is usable at 320 px: nothing is cut off or covered for good.
+- In `cx-session-editor` the inspector floats at every width.
+
+## Deviations
+
+| Base rule | This project | Reason |
+| --- | --- | --- |
+| STYLEGUIDE.md, Cross-platform: a desktop app picks `hx-app-shell` or `hx-mobile-shell` by `getHxPlatform()`, never by window width | Always `hx-app-shell`; what is docked depends on the width of the window (800 px) | The web app has to stay usable in a narrow window, also where the platform does not say phone ([ADR 0016](adr/0016-application-frame.md)) |
+| STYLEGUIDE.md, Tokens: light, dark and the primary color are set through `provideHxTheme` and `HxTheme` | Light, dark and high contrast are set by `Theme`; `provideHxTheme` has `manageDark: false` | Helix knows no high contrast, and VS Code passes its own theme (`Theme.setHostTheme`) |
+| platform.md, Ctrl and Cmd: a shortcut is one `hxShortcut`; no app tests `metaKey` or `ctrlKey` itself | The lists of `packages/editor/src/shortcuts/`, matched by their own code, and canvases that test the modifiers | The lists also say where a key applies and hold in VS Code; `HxShortcutRegistry` does not replace them ([ADR 0016](adr/0016-application-frame.md)) |
+| platform.md, Platform switch: the app reads no `navigator.platform` | `isMac` reads it for the names of the keys | `packages/editor` also runs in a browser and in VS Code, where nothing provides the platform of Helix |
+| platform.md, Window size: a Tauri app has a `minWidth` of at least 720 | `apps/desktop` has a `minWidth` of 640 | Open: why 640? |

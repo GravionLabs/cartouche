@@ -65,6 +65,10 @@ A dependency younger than 7 days is not installed (`minimumReleaseAge`; an excep
 - The editor shell knows no concrete kind of diagram and no concrete host: a kind registers through `DiagramKind`, files and menus go through `Host` ([ADR 0003](docs/adr/0003-diagram-kind-and-host.md)).
 - The id of a concrete kind is written only in `packages/uml/`, `packages/er/`, `packages/editor/src/kinds/`, tests and the `kinds.ts` of a program that registers the kinds; the lint rule `cartouche/no-concrete-kind` checks it. A new kind adds its id to the options of the rule in `.oxlintrc.json`.
 
+## UI style guide
+
+Before changing UI, read the base guide `apps/web/node_modules/@gravionlabs/helix-ui/styleguide/STYLEGUIDE.md` (after `pnpm install`), then [docs/STYLEGUIDE.md](docs/STYLEGUIDE.md), which lists this project's rules and deviations; read a deep-dive file of either when its condition applies. Both are binding: a deviation needs a reason in the PR description.
+
 ## Issue and PR conventions
 
 - Hierarchy: Epic → Feature → PBI, linked as native sub-issues; dependencies as "blocked by". Titles carry the level prefix (`[PBI] feat(scope): …`).
