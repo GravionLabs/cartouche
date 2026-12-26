@@ -897,3 +897,63 @@ export const line: number | undefined = lintDocument('')[0]?.line;
     expect(status).toBe(0);
   });
 });
+
+describe('cartouche and a C4 diagram', () => {
+  const sample = readFileSync(
+    fileURLToPath(new URL('../../../testdata/c4-diagram/container.c4.yaml', import.meta.url)),
+    'utf8',
+  );
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+  const read = (name: string) => readFileSync(join(project, name), 'utf8');
+
+  beforeAll(() => save('shop.c4.yaml', sample));
+
+  it('checks it and places a finding', () => {
+    expect(cartouche('lint', 'shop.c4.yaml')).toEqual({ status: 0, stdout: '', stderr: '' });
+    save('broken.c4.yaml', sample.replace('to: database', 'to: nothing'));
+
+    const { status, stdout } = cartouche('lint', 'broken.c4.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^broken\.c4\.yaml:\d+:\d+: error unknown-element: /);
+  });
+
+  it.each([
+    ['svg', /^<svg /],
+    ['mermaid', /^flowchart |\nflowchart /],
+    ['md', /^# Shop containers\n/],
+    ['json', /"kind": "c4-diagram"/],
+  ])('exports %s', (to, expected) => {
+    const { status, stdout } = cartouche('export', 'shop.c4.yaml', '--to', to);
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(expected);
+  });
+
+  it('converts to JSON and back without loss', () => {
+    cartouche('convert', 'shop.c4.yaml', '--to', 'json', '--out', 'copy.c4.json');
+
+    expect(cartouche('lint', 'copy.c4.json')).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(
+      cartouche('convert', 'copy.c4.json', '--to', 'yaml', '--out', 'copy.c4.yaml').status,
+    ).toBe(0);
+    expect(read('copy.c4.yaml')).toBe(cartouche('convert', 'shop.c4.yaml', '--to', 'yaml').stdout);
+  });
+
+  it('names its endings in the help and in errors', () => {
+    expect(cartouche('--help').stdout).toContain('(*.c4.yaml, *.c4.json)');
+    expect(
+      cartouche('convert', 'shop.c4.yaml', '--to', 'json', '--out', 'other.yaml').stderr,
+    ).toContain('JSON is named *.uml.json, *.er.json or *.c4.json.');
+    expect(
+      cartouche('convert', 'shop.c4.yaml', '--to', 'yaml', '--out', 'other.json').stderr,
+    ).toContain('YAML is named *.uml.yaml, *.er.yaml or *.c4.yaml.');
+  });
+
+  it('says that it cannot be compared', () => {
+    const { status, stderr } = cartouche('diff', 'shop.c4.yaml', 'shop.c4.yaml');
+
+    expect(status).toBe(2);
+    expect(stderr).toContain('Diagrams of the kind "c4-diagram" cannot be compared.');
+  });
+});

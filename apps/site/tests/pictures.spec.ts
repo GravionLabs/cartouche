@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -89,6 +89,22 @@ describe('the samples', () => {
       'online-banking',
       'web-shop-use-cases',
     ]);
+  });
+
+  it('may be of a C4 diagram', () => {
+    const root = mkdtempSync(join(tmpdir(), 'site-c4-'));
+    mkdirSync(join(root, 'samples'));
+    copyFileSync(
+      join(repo, 'testdata/c4-diagram/container.c4.yaml'),
+      join(root, 'samples/shop.c4.yaml'),
+    );
+
+    expect(readSamples(root)).toMatchObject([{ id: 'shop', kind: 'c4-diagram' }]);
+    expect([...drawSamples(root).keys()]).toEqual([
+      'samples/shop-light.svg',
+      'samples/shop-dark.svg',
+    ]);
+    rmSync(root, { recursive: true });
   });
 
   it('are drawn in light and dark', () => {

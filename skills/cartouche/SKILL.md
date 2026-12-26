@@ -1,18 +1,18 @@
 ---
 name: cartouche
-description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams, component diagrams, use case diagrams (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity, component, use case or entity-relationship diagram kept in git, lint a *.uml.yaml or *.er.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
+description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams, component diagrams, use case diagrams (*.uml.yaml), entity-relationship diagrams (*.er.yaml) and C4 context and container diagrams (*.c4.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity, component, use case, entity-relationship or C4 diagram kept in git, lint a *.uml.yaml, *.er.yaml or *.c4.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
 license: MIT OR Apache-2.0
 compatibility: Needs the cartouche command (Node 22.17 or later); the skill says how to install it.
 ---
 
-# Cartouche: class, sequence, state, activity, component, use case and entity-relationship diagrams in YAML
+# Cartouche: class, sequence, state, activity, component, use case, entity-relationship and C4 diagrams in YAML
 
 Cartouche keeps a diagram as a small YAML file next to the code it describes: `*.uml.yaml` for UML, `*.er.yaml` for an
-entity-relationship diagram. One file holds one diagram; its `kind` is `class-diagram`, `sequence-diagram`,
-`state-diagram`, `activity-diagram`, `component-diagram`, `use-case-diagram` or `er-diagram`. The `cartouche` command checks and draws them.
+entity-relationship diagram, `*.c4.yaml` for a C4 context or container diagram. One file holds one diagram; its `kind` is `class-diagram`, `sequence-diagram`,
+`state-diagram`, `activity-diagram`, `component-diagram`, `use-case-diagram`, `er-diagram` or `c4-diagram`. The `cartouche` command checks and draws them.
 
-Use this skill when the user asks for a class, sequence, state, activity, component, use case or entity-relationship diagram that should live in the
-repository, or has a `*.uml.yaml` or `*.er.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
+Use this skill when the user asks for a class, sequence, state, activity, component, use case, entity-relationship or C4 diagram that should live in the
+repository, or has a `*.uml.yaml`, `*.er.yaml` or `*.c4.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
 code and write the diagram from it.
 
 ## Before you start
@@ -35,7 +35,8 @@ Inside a clone of the Cartouche repository, `node packages/cartouche/dist/cli.js
 
 Do all four steps every time you write or change a diagram.
 
-1. **Write** the YAML file, named `<name>.uml.yaml`, or `<name>.er.yaml` for an entity-relationship diagram.
+1. **Write** the YAML file, named `<name>.uml.yaml`, `<name>.er.yaml` for an entity-relationship diagram, or `<name>.c4.yaml`
+   for a C4 diagram.
 2. **Check** it:
 
    ```sh
@@ -80,7 +81,7 @@ Exit codes: `0` written, `1` the diagram cannot be read or drawn, `2` wrong use.
 `cartouche convert <file> --to yaml|json [--out <path>] [--force]`
 
 A diagram can be JSON as well, with the same keys and checks; `lint` and `export` take it. Use JSON only to pass a
-diagram to an API or a tool, named `<name>.uml.json` or `<name>.er.json`. Keep the file in the repository as YAML: `convert` never
+diagram to an API or a tool, named `<name>.uml.json`, `<name>.er.json` or `<name>.c4.json`. Keep the file in the repository as YAML: `convert` never
 writes JSON into a `*.yaml` file or YAML into a `*.json` file. Comments of a YAML file are lost in the JSON copy. Exit
 codes: as for `export`.
 
@@ -96,7 +97,7 @@ What it leaves out is named on standard error; tell the user, then lint the resu
 
 `cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
 
-Compares class and sequence diagrams, not state, activity, component, use case or entity-relationship diagrams. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
+Compares class and sequence diagrams, not state, activity, component, use case, entity-relationship or C4 diagrams. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
 review a change of a diagram: `git show main:docs/order.uml.yaml | cartouche diff - docs/order.uml.yaml`. Changed
 positions are only counted unless `--positions` is given. Keep the ids of elements, as they are what is matched.
 
@@ -573,3 +574,56 @@ relationships:
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/er-diagram-format.md>
+
+## C4 diagrams
+
+A software system at the context level (who uses it, which systems it talks to) or the container level (the
+applications and data stores it consists of). Lists: `elements` and `relations`. There is no field for the level and no
+component level; use a component diagram for that.
+
+- An element has `id` and `name`, and may have `type`, `description`, `color`, `parent` and `external`.
+- `type` is `system` (the default, leave it out), `person`, `container` or `boundary` (a frame around others).
+- `external: true` marks what lies outside of what is described.
+- Only a container may have `technology` and `shape`: `application` (the default, leave it out), `database` or `queue`.
+- An element inside another names its boundary in `parent`; the list is flat. Only a boundary can be a parent.
+- A relation has `id`, `from`, `to`, and may have `text` (what happens) and `technology` (how). Give each a `text`.
+  No relation leads from or to a boundary.
+- Leave out `position`: the layout is computed. Keep the ones a file already has.
+- Mermaid export is a flowchart; the Markdown page has tables and sentences and no picture.
+
+```yaml
+kind: c4-diagram
+version: 1
+name: Shop containers
+elements:
+  - id: customer
+    type: person
+    name: Customer
+    external: true
+  - id: shop
+    type: boundary
+    name: Shop
+  - id: web
+    type: container
+    name: Web app
+    technology: Angular
+    parent: shop
+  - id: database
+    type: container
+    name: Database
+    technology: PostgreSQL
+    shape: database
+    parent: shop
+relations:
+  - id: orders
+    from: customer
+    to: web
+    text: Orders goods
+    technology: HTTPS
+  - id: stores
+    from: web
+    to: database
+    text: Reads and writes orders
+```
+
+All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/c4-diagram-format.md>
