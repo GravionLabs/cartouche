@@ -8,6 +8,12 @@ export const MIND_MAP_KIND = 'mindmap';
 /** The version of the format that is written (ADR 0002, rule 3). */
 export const MIND_MAP_VERSION = 1;
 
+/**
+ * The levels of branches below the root that a file can hold: what fits into
+ * `YAML_LIMITS.maxDepth`. The edits keep to it, for the reader refuses a deeper file.
+ */
+export const MAX_BRANCH_LEVELS = 49;
+
 export interface MindMap {
   readonly kind: typeof MIND_MAP_KIND;
   readonly version: typeof MIND_MAP_VERSION;
