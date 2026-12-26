@@ -109,6 +109,15 @@
       "why": "the command reads the examples of the skill in its tests"
     },
     {
+      "paths": [".github/social-preview.png"],
+      "tests": ["apps/site"],
+      "why": "the site serves it, and its tests read it"
+    },
+    {
+      "paths": [".github/social-preview.svg"],
+      "why": "the source of the picture, which nothing reads"
+    },
+    {
       "paths": ["README.md"],
       "tests": ["apps/site"],
       "why": "tests of the site compare it with the site"

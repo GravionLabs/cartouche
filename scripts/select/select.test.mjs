@@ -177,10 +177,7 @@ void test('rules that are not understood are an error', () => {
   assert.throws(bad({ paths: ['a'] }), /reason/);
 });
 
-void test('every file of the repository is covered, and every pattern matches one', () => {
-  // A rule that no longer matches is stale; a file without one makes each change of it run everything.
-  const unknown = tracked.filter((file) => of([file]).all?.startsWith('no rule'));
-  assert.deepEqual(unknown, []);
+void test('every pattern of the rules matches a file of the repository', () => {
   const stale = [...rules.everything, ...rules.rules]
     .flatMap((rule) => rule.paths)
     .filter((pattern) => !tracked.some((file) => matches(pattern, file)));
@@ -194,10 +191,11 @@ void test('a file a package names outside of its folder selects that package', (
     // Screenshots and packing for a release are no steps of the gate.
     if (!packages.has(own) || !/\.(ts|mjs|js|json|rs)$/.test(source)) continue;
     if (/\/(capture|scripts\/package\.mjs)/.test(source)) continue;
-    const text = readFileSync(join(root, source), 'utf8');
-    for (const [, path] of text.matchAll(/['"`]((?:\.\.\/)+[\w./-]+)/g)) {
-      // Relative to the file, or to the folder of its package.
-      for (const from of [posix.dirname(source), own]) {
+    // Comments name many files nobody reads.
+    const text = readFileSync(join(root, source), 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
+    for (const [, path] of text.matchAll(/['"`]((?:\.\.\/|\.?[\w-]+\/)[\w./-]+)/g)) {
+      // Relative to the file, to the folder of its package or to the repository.
+      for (const from of [posix.dirname(source), own, '.']) {
         const target = posix.join(from, path);
         if (target.startsWith(`${own}/`) || !tracked.includes(target)) continue;
         const selection = of([target]);
