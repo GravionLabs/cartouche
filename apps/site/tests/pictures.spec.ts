@@ -10,6 +10,8 @@ const repo = fileURLToPath(new URL('../../..', import.meta.url));
 
 describe('the pictures of the examples', () => {
   const pictures = drawPictures(repo);
+  // The picture of a shared link: the social preview of the repository.
+  const socialPreview = readFileSync(join(repo, '.github/social-preview.png'));
 
   it('are of class and sequence diagrams, in light and dark', () => {
     expect([...pictures.keys()]).toEqual([
@@ -32,12 +34,14 @@ describe('the pictures of the examples', () => {
       expect(readFileSync(join(out, 'images', name), 'utf8')).toBe(svg);
     }
     expect(readFileSync(join(out, 'logo.svg'), 'utf8')).toContain('<svg');
+    expect(readFileSync(join(out, 'social-preview.png'))).toEqual(socialPreview);
     rmSync(out, { recursive: true });
   });
 
   it('are served by the dev server, and nothing outside the assets is', () => {
     const [name, svg] = [...pictures][0]!;
     expect(assetOf(repo, `/cartouche/images/${name}`)).toBe(svg);
+    expect(assetOf(repo, '/cartouche/social-preview.png')).toEqual(socialPreview);
     expect(assetOf(repo, '/cartouche/images/%2e%2e/index.md')).toBeNull();
   });
 });

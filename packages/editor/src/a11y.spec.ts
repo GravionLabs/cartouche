@@ -514,6 +514,28 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'a selected entity with its attributes and the bar below it',
+    shown: 'cx-er-canvas .attribute-bar',
+    show: async (e) => {
+      await e.openEr();
+      await e.select('customer');
+    },
+  },
+  {
+    name: 'an attribute that cannot be read, typed on the card',
+    shown: 'cx-er-canvas .line-error',
+    show: async (e) => {
+      await e.openEr();
+      await e.select('customer');
+      e.element.querySelector<HTMLButtonElement>('cx-er-canvas .attribute-bar button')!.click();
+      await e.settle();
+      const field = e.element.querySelector<HTMLInputElement>('cx-er-canvas input.line')!;
+      field.value = 'a: b c';
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await e.settle();
+    },
+  },
+  {
     name: 'the bar of a selected class, with its menu',
     shown: 'cx-member-bar [role=menu]',
     show: async (e) => {
