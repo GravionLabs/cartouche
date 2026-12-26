@@ -65,7 +65,7 @@ pub fn read(path: &Path) -> Result<Document, Error> {
 pub fn stamp(path: &Path) -> Result<Option<String>, Error> {
     let stamp = bytes(path).and_then(|bytes| match bytes {
         Some(bytes) => Ok(stamp_of(&bytes)),
-        None => stamp_of_large(path),
+        None => fs::metadata(path).map(|found| stamp_of_large(&found)),
     });
     match stamp {
         Ok(stamp) => Ok(Some(stamp)),
@@ -94,14 +94,22 @@ fn at_most_max(source: impl Read) -> io::Result<Option<Vec<u8>>> {
     Ok((bytes.len() as u64 <= MAX_BYTES).then_some(bytes))
 }
 
-fn stamp_of_large(path: &Path) -> io::Result<String> {
-    let found = fs::metadata(path)?;
+fn stamp_of_large(found: &fs::Metadata) -> String {
     let mut hasher = DefaultHasher::new();
     found.modified().ok().hash(&mut hasher);
-    Ok(format!("{}-large-{:016x}", found.len(), hasher.finish()))
+    format!("{}-large-{:016x}", found.len(), hasher.finish())
 }
 
-pub(crate) fn stamp_of(bytes: &[u8]) -> String {
+/// The stamp that [`stamp`] gives a file with this content, which `found` describes.
+pub(crate) fn stamp_of_written(content: &[u8], found: &fs::Metadata) -> String {
+    if content.len() as u64 > MAX_BYTES {
+        stamp_of_large(found)
+    } else {
+        stamp_of(content)
+    }
+}
+
+fn stamp_of(bytes: &[u8]) -> String {
     let mut hasher = DefaultHasher::new();
     bytes.hash(&mut hasher);
     format!("{}-{:016x}", bytes.len(), hasher.finish())
@@ -177,6 +185,23 @@ mod tests {
     #[test]
     fn a_source_that_grows_without_end_is_given_up() {
         assert_eq!(at_most_max(io::repeat(b'#')).unwrap(), None);
+    }
+
+    /// The editor saves a text of any size; the stamp it gets back has to be the one of the file,
+    /// or the next save reports a change that nobody made.
+    #[test]
+    fn a_text_above_the_limit_is_saved_twice() {
+        let folder = Folder::new("read-saved-large");
+        let path = file_of(&folder, 1);
+        let mut content = vec![b'#'; MAX_BYTES as usize + 1];
+
+        let first = write(&path, &content, Expect::Present).unwrap();
+        assert_eq!(stamp(&path).unwrap().as_ref(), Some(&first));
+        content.push(b'#');
+        let second = write(&path, &content, Expect::Stamp(&first)).unwrap();
+
+        assert_eq!(stamp(&path).unwrap(), Some(second));
+        assert_eq!(fs::read(&path).unwrap(), content);
     }
 
     #[test]
