@@ -66,7 +66,7 @@ A dependency younger than 7 days is not installed (`minimumReleaseAge`; an excep
 - Run `scripts/verify.sh --changed --local` before a commit. Every change of code comes with tests.
 - A file that a package reads from outside its folder gets a rule with a reason in `scripts/changed-paths.json`. A path that no rule and no package covers runs everything.
 - Work goes into `release/next`, never straight into `main`. Cut a branch `<type>/<nr>-<slug>` from `release/next` and open the pull request into `release/next`. `main` only receives the release pull request, as a merge commit.
-- Decisions are recorded in `docs/adr/`.
+- Decisions are recorded in `docs/adr/`. The number of a new ADR is the number of the issue that brings it, with at least four digits (`0444-folder-explorer.md` for #444), not the next free number as the skill `adr` says. The numbers have gaps; an existing ADR keeps its number.
 - `AGENTS.md` never holds the state of work, neither what is built nor what is missing. A row of a package table says what the package is for; it changes when the package is added or its purpose changes.
 - The icon is `assets/icon/icon.svg`; at 16 px use `assets/icon/icon-16.svg`.
 - The editor shell knows no concrete kind of diagram and no concrete host: a kind registers through `DiagramKind`, files and menus go through `Host` ([ADR 0003](docs/adr/0003-diagram-kind-and-host.md)).
