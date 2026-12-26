@@ -190,10 +190,7 @@ describe('drawDeploymentRelations', () => {
     // Side by side, one so far below that the line between them meets the corners.
     const at = (y: number) =>
       aDiagram({
-        elements: [
-          node('a', { position: { x: 0, y: 0 } }),
-          node('b', { position: { x: 300, y } }),
-        ],
+        elements: [node('a', { position: { x: 0, y: 0 } }), node('b', { position: { x: 300, y } })],
         relations: [path('a', 'b'), path('b', 'a')],
       });
     for (let y = -120; y <= 120; y += 5) {
@@ -232,9 +229,9 @@ describe('drawDeploymentRelations', () => {
     });
     const svg = renderDeploymentDiagramSvg(diagram);
     expect(read(svg).querySelector('parsererror')).toBeNull();
-    expect(drawDeploymentRelations(diagram, layoutDeploymentDiagram(diagram)).relations).toHaveLength(
-      2,
-    );
+    expect(
+      drawDeploymentRelations(diagram, layoutDeploymentDiagram(diagram)).relations,
+    ).toHaveLength(2);
     expect(textsIn(svg)).toContain('«artifact»');
   });
 });
