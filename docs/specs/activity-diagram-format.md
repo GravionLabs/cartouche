@@ -137,7 +137,7 @@ flows:
     to: end
 ```
 
-The pictures, the editor, and the Mermaid and Markdown exports do not show lanes yet.
+The pictures and the editor do not show lanes yet; [Mermaid](#mermaid) and [Markdown](#markdown) do.
 
 ### Node
 
@@ -241,6 +241,7 @@ Mermaid has no activity diagram, so the text is a `flowchart`:
 | `final` | `n0@{ shape: fr-circ }` | a framed circle |
 | `fork` | `n0@{ shape: fork }` | a bar |
 
+- A lane is a `subgraph` named `l0`, `l1`, … in the order of the list, titled with its name, and holds its nodes. A lane without nodes stays, as an empty `subgraph`. A node without a lane, or with one that does not exist, stands outside them. The flows follow the subgraphs.
 - A flow is an arrow, labelled `[guard]` when it has a guard.
 - The name of the diagram is its `accTitle`; the description and the text on what follows on what are its `accDescr`.
 
@@ -249,10 +250,10 @@ A flowchart cannot show the following. Each is written as a comment (`%%`) that 
 - the `description` of a node
 - a flow whose `from` or `to` names no node
 
-Left out without a comment are the ids of nodes and flows, except in those comments, lanes and the lane of each node, positions, spacing and colors, and line breaks within a name or text, which become spaces.
+Left out without a comment are the ids of nodes and flows, except in those comments, the ids of lanes, a lane of a node that does not exist, positions, spacing and colors, and line breaks within a name or text, which become spaces.
 
 Names and texts are written with Mermaid's entity codes, such as `#58;` for a colon, so that none is read as a part of the syntax. An empty label becomes a space that does not break.
 
 ### Markdown
 
-The page has the name, the description and the picture, referred to as `<name of the file>.svg` next to the page; the export does not write the picture. It does not show lanes. It has a table of the nodes with type, name and description, and a table of the flows with from, to and guard. A node without a name has its id in parentheses as the name, and a flow shows it as its type and id, such as `(fork split)`. A flow from or to a node that does not exist shows the id, marked as unknown.
+The page has the name, the description and the picture, referred to as `<name of the file>.svg` next to the page; the export does not write the picture. It has a table of the nodes with type, name and description, and in a diagram with lanes a column "Lane" after the name, which names the lane of each node; it is empty for a node without one, and a lane that does not exist shows its id, marked as unknown. It also has a table of the flows with from, to and guard. A node without a name has its id in parentheses as the name, and a flow shows it as its type and id, such as `(fork split)`. A flow from or to a node that does not exist shows the id, marked as unknown.

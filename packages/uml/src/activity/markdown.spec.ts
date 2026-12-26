@@ -66,6 +66,33 @@ describe('renderActivityDiagramMarkdown', () => {
     expect(page).toContain(`| ${escaped} | ${escaped} | ${escaped} |`);
   });
 
+  it('names the lane of every node of a diagram with lanes', () => {
+    const page = renderActivityDiagramMarkdown(
+      {
+        ...sample,
+        lanes: [{ id: 'sales', name: 'Sales | *Team*' }],
+        nodes: [
+          { id: 'start', type: 'initial', lane: 'sales' },
+          { id: 'c', type: 'action', name: 'Check', lane: 'no_one', description: 'Look at it' },
+          { id: 'split', type: 'fork' },
+        ],
+      },
+      options,
+    );
+    expect(page).toContain(`| Type | Name | Lane | Description |
+| :-- | :-- | :-- | :-- |
+| initial | (start) | Sales \\| \\*Team\\* |  |
+| action | Check | no\\_one (unknown) | Look at it |
+| fork | (split) |  |  |
+`);
+  });
+
+  it('has no column for lanes when the list of lanes is empty', () => {
+    expect(renderActivityDiagramMarkdown({ ...sample, lanes: [] }, options)).toBe(
+      renderActivityDiagramMarkdown(sample, options),
+    );
+  });
+
   it('marks an unknown node', () => {
     const page = renderActivityDiagramMarkdown(
       { ...activityDiagramKind.create('A'), flows: [{ id: 'f', from: 'no_one', to: 'gone' }] },
