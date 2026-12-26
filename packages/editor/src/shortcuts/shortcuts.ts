@@ -215,13 +215,14 @@ export function shortcutOf(event: KeyboardEvent, among: readonly Shortcut[]): Sh
   return found;
 }
 
+/** What is in the page while a question or a dialog is open, also one that is no `<dialog>`. */
+export const OPEN_MODAL = 'dialog[open], [aria-modal="true"]';
+
 /**
  * Whether the keys may act now: not while a question or a dialog is open, and, held down, only what
  * repeats.
  */
 export function mayRun(event: KeyboardEvent, of: Shortcut, document: Document): boolean {
   // The command palette is a dialog of the CDK, which is no `<dialog>`.
-  return (
-    (!event.repeat || !!of.repeats) && !document.querySelector('dialog[open], [aria-modal="true"]')
-  );
+  return (!event.repeat || !!of.repeats) && !document.querySelector(OPEN_MODAL);
 }

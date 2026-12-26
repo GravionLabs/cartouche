@@ -75,7 +75,7 @@ export class CommandPalette {
         // The palette is still there. The command acts where the user was, as from the menu.
         (this.page.activeElement as HTMLElement | null)?.blur();
         this.focused?.focus();
-        command.run();
+        this.commands.runFromPalette(command);
       },
     };
   }

@@ -57,6 +57,30 @@ describe('the commands of the editor', () => {
     field.remove();
   });
 
+  it('act behind a modal only when the palette runs them, never behind a question', async () => {
+    const { commands } = await setUp();
+    const help = () => commands.commands().find(({ id }) => id === 'shortcuts')!;
+    const shown = () => document.querySelector('cx-shortcuts-dialog dialog[open]');
+    const modal = document.body.appendChild(document.createElement('div'));
+    modal.setAttribute('aria-modal', 'true');
+
+    help().run();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(shown()).toBeNull();
+
+    const question = document.body.appendChild(document.createElement('dialog'));
+    question.setAttribute('open', '');
+    commands.runFromPalette(help());
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(shown()).toBeNull();
+
+    question.remove();
+    commands.runFromPalette(help());
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(shown()).not.toBeNull();
+    modal.remove();
+  });
+
   it('are not asked for while a dialog is open', async () => {
     const { commands } = await setUp();
     const dialog = document.body.appendChild(document.createElement('div'));

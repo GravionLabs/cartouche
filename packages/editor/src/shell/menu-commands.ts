@@ -12,7 +12,7 @@ import { DocumentRegistry, type OpenDocument } from '../documents/document-regis
 import { EDITOR_KINDS } from '../documents/editor-kind';
 import type { MenuCommand, MenuGroup } from '../host/host';
 import { KeyRuns } from '../shortcuts/key-runs';
-import { isTextEntry, shortcutById } from '../shortcuts/shortcuts';
+import { isTextEntry, OPEN_MODAL, shortcutById } from '../shortcuts/shortcuts';
 import { Selection } from '../documents/view-state';
 import { HISTORY_EVENT } from '../source/code-editor';
 import { PictureCopier } from './copy-picture';
@@ -40,6 +40,7 @@ export class MenuCommands {
   /** Whether the focus is in a text field. */
   private readonly typing = signal(false);
   private held = false;
+  private fromPalette = false;
   private readonly asked = signal(0);
 
   /** Goes up with each press of the keys of the command palette, which the program opens. */
@@ -68,6 +69,16 @@ export class MenuCommands {
 
   askForPalette(): void {
     this.asked.update((count) => count + 1);
+  }
+
+  /** Runs a command chosen in the palette, whose own dialog is still in the page then. */
+  runFromPalette(command: MenuCommand): void {
+    this.fromPalette = true;
+    try {
+      command.run();
+    } finally {
+      this.fromPalette = false;
+    }
   }
 
   /**
@@ -113,7 +124,8 @@ export class MenuCommands {
       shortcut,
       run: () => {
         // As with the keys: not behind a question, and once for a key that the page hears too.
-        if (!page.querySelector('dialog[open]') && runs.claim(id, 'menu')) run();
+        const modal = this.fromPalette ? 'dialog[open]' : OPEN_MODAL;
+        if (!page.querySelector(modal) && runs.claim(id, 'menu')) run();
       },
     });
 

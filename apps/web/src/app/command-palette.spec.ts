@@ -151,6 +151,25 @@ describe('the command palette', () => {
     expect(element.querySelector<HTMLDialogElement>('cx-shortcuts-dialog dialog')!.open).toBe(true);
   });
 
+  it('keeps the commands of the native menu from acting behind it', async () => {
+    await setUp();
+    await createDiagrams(2);
+    const registry = TestBed.inject(DocumentRegistry);
+    const active = registry.activeId();
+    const nextTab = () => host.commands.find(({ id }) => id === 'tab-next')!.run();
+
+    await openPalette();
+    nextTab();
+    await settle();
+
+    expect(registry.activeId()).toBe(active);
+    expect(palette()).not.toBeNull();
+    await press('Escape');
+    await closed();
+    nextTab();
+    expect(registry.activeId()).not.toBe(active);
+  });
+
   it('runs a command with Enter and opens a recent file', async () => {
     await setUp();
     host.pickNext(FILE);
