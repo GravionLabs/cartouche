@@ -65,6 +65,8 @@ Entities without a position are placed by the automatic layout; the **layout** m
 
 **Export**, after **Save as** in the top bar, makes SVG and PNG pictures, a Mermaid `erDiagram`, a Markdown page with a table of each entity, and JSON. Mermaid cannot say that an attribute is optional, and it leaves out positions and colors.
 
+With entities selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected entities and the relationships between them. They are where they are in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/er-export-dark.png">
   <img src="../images/guide/er-export-light.png" alt="The export menu of an entity-relationship diagram">

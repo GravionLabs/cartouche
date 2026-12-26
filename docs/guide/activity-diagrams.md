@@ -66,6 +66,8 @@ cartouche lint order.uml.yaml
 cartouche export order.uml.yaml --to mermaid --out order.mmd
 ```
 
+With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected nodes, the lanes they are in and the flows between them. They are where they are in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
+
 Mermaid has no activity diagram, so the export is a flowchart. It writes the description of a node, and a flow that names no node, as a comment (`%%`), and leaves out positions, spacing and colors: see [the format](../specs/activity-diagram-format.md#mermaid).
 
 Cartouche does not read Mermaid flowcharts, and `cartouche diff` does not compare activity diagrams.
