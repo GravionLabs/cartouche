@@ -288,6 +288,22 @@ export class BrowserHost implements Host {
     throw new HostUnsupportedError('recent-files');
   }
 
+  openFolder(): never {
+    throw new HostUnsupportedError('folders');
+  }
+
+  lastFolder(): never {
+    throw new HostUnsupportedError('folders');
+  }
+
+  listFolder(): never {
+    throw new HostUnsupportedError('folders');
+  }
+
+  openEntry(): never {
+    throw new HostUnsupportedError('folders');
+  }
+
   setCommands(): never {
     throw new HostUnsupportedError('native-menu');
   }

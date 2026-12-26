@@ -1,4 +1,5 @@
 export { copyMindMapBranches, pasteMindMapBranches } from './clipboard';
+export { branchColors } from './color';
 export {
   addChild,
   addSibling,
@@ -10,6 +11,7 @@ export {
   type Side,
 } from './edits';
 export { mindMapKind } from './kind';
+export { layoutMindMap, type MindMapLayout } from './layout';
 export { renderMindMapMarkdown } from './markdown';
 export { renderMindMapMermaid } from './mermaid';
 export {
@@ -21,4 +23,6 @@ export {
 } from './model';
 export { parseMindMap } from './parse';
 export { serializeMindMap, serializeMindMapJson } from './serialize';
+export { NODE_CARD, nodeLines, nodeSize } from './size';
+export { renderMindMapSvg } from './svg';
 export { validateMindMap, type MindMapFinding, type MindMapFindingCode } from './validate';

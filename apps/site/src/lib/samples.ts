@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   activityDiagramKind,
+  c4DiagramKind,
   classDiagramKind,
   componentDiagramKind,
   erDiagramKind,
@@ -13,7 +14,7 @@ import {
 } from './kinds';
 
 export interface Sample {
-  /** The name of the file without `.uml.yaml` or `.er.yaml`. */
+  /** The name of the file without `.uml.yaml`, `.er.yaml` or `.c4.yaml`. */
   readonly id: string;
   /** The name of the file. */
   readonly file: string;
@@ -32,10 +33,11 @@ const KINDS = [
   componentDiagramKind,
   useCaseDiagramKind,
   erDiagramKind,
+  c4DiagramKind,
 ];
 
 /** The ending of a diagram file in YAML. */
-export const DIAGRAM_FILE = /\.(uml|er)\.yaml$/;
+export const DIAGRAM_FILE = /\.(uml|er|c4)\.yaml$/;
 
 export function readSamples(repoRoot: string): readonly Sample[] {
   const folder = resolve(repoRoot, 'samples');
@@ -67,4 +69,5 @@ export const SAMPLE_GROUPS = [
   { kind: componentDiagramKind.id, heading: 'Component diagrams' },
   { kind: useCaseDiagramKind.id, heading: 'Use case diagrams' },
   { kind: erDiagramKind.id, heading: 'Entity-relationship diagrams' },
+  { kind: c4DiagramKind.id, heading: 'C4 diagrams' },
 ] as const;

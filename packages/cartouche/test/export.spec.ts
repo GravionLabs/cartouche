@@ -10,6 +10,7 @@ import { openDocument } from '@gravionlabs/cartouche-format';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { kindRegistry } from '../src/kinds';
+import { baseNameOf } from '../src/targets';
 
 const packageDir = fileURLToPath(new URL('..', import.meta.url));
 const examples = fileURLToPath(new URL('../../../docs/examples/', import.meta.url));
@@ -23,9 +24,10 @@ const samples = [
   fileURLToPath(new URL('../../../testdata/activity-diagram/review.uml.yaml', import.meta.url)),
   fileURLToPath(new URL('../../../testdata/component-diagram/shared.uml.yaml', import.meta.url)),
   fileURLToPath(new URL('../../../testdata/use-case-diagram/library.uml.yaml', import.meta.url)),
+  fileURLToPath(new URL('../../../testdata/c4-diagram/container.c4.yaml', import.meta.url)),
 ].map((file) => {
   const { kind, model } = openDocument(readFileSync(file, 'utf8'), kindRegistry);
-  const [name, ending] = basename(file).split(/\.(?=(?:uml|er)\.yaml$)/) as [string, string];
+  const [name, ending] = basename(file).split(/\.(?=(?:uml|er|c4)\.yaml$)/) as [string, string];
   return { name, json: ending.replace('yaml', 'json'), file, kind, model };
 });
 
@@ -210,6 +212,16 @@ describe('cartouche export', () => {
     expect(status).toBe(1);
     expect(stderr).toBe('cartouche: The PNG could not be drawn: unreachable\n');
     expect(existsSync(join(out, 'failed.png'))).toBe(false);
+  });
+
+  it.each([
+    ['shop.c4.yaml', 'shop'],
+    ['shop.c4.json', 'shop'],
+    ['shop.uml.yaml', 'shop'],
+    ['shop.er.json', 'shop'],
+    ['shop.v2.svg', 'shop.v2'],
+  ])('names what is written for %s "%s"', (file, name) => {
+    expect(baseNameOf(file)).toBe(name);
   });
 
   it('names the picture of a Markdown page after --out', () => {

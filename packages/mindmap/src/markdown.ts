@@ -3,7 +3,7 @@ import type { MindMap, MindMapNode } from './model';
 
 /**
  * A documentation page of the mind map: its name, its description and the tree as a nested list with
- * the root at the top. It has no picture, as mind maps are not drawn yet.
+ * the root at the top. It has no picture.
  */
 export function renderMindMapMarkdown({ name, description, root }: MindMap): string {
   const blocks = [`# ${escape(name)}`];
