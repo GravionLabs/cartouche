@@ -2,6 +2,7 @@ import {
   activityDiagramKind,
   diffActivityDiagrams,
   parseActivityDiagram,
+  serializeActivityDiagram,
 } from '@gravionlabs/cartouche-uml';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -141,7 +142,11 @@ flows:
   it('finds no change between a diagram and itself', () => {
     fc.assert(
       fc.property(diagrams, (d) => {
-        expect(diffActivityDiagrams(d, structuredClone(d), { positions: true })).toEqual({
+        expect(
+          diffActivityDiagrams(d, parseActivityDiagram(serializeActivityDiagram(d)), {
+            positions: true,
+          }),
+        ).toEqual({
           changes: [],
           positionsChanged: 0,
         });
