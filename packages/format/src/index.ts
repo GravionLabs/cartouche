@@ -53,6 +53,7 @@ export {
 } from './layout';
 export { locatePath, pathAt } from './locate';
 export { copyNested, pasteNested, type NestedPasting } from './nested-clipboard';
+export { partNested } from './nested-part';
 export {
   ancestorsOf,
   nestingOf,

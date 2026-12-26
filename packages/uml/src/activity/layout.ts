@@ -166,7 +166,7 @@ function withoutCycles(starts: readonly string[], edges: readonly GraphEdge[]): 
 }
 
 /** For each node, how many flows leave it or how many lead to it, whichever is more. */
-function busiestSide(flows: readonly ActivityFlow[]): Map<string, number> {
+export function busiestSide(flows: readonly ActivityFlow[]): Map<string, number> {
   const count = (ids: readonly string[]) => {
     const counts = new Map<string, number>();
     for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);

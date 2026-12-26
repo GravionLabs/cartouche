@@ -3,6 +3,7 @@ import { layoutUseCaseDiagram, type UseCaseDiagramLayout } from './layout';
 import { renderUseCaseDiagramMarkdown } from './markdown';
 import { renderUseCaseDiagramMermaid } from './mermaid';
 import { USE_CASE_DIAGRAM_KIND, USE_CASE_DIAGRAM_VERSION, type UseCaseDiagram } from './model';
+import { useCaseDiagramPart } from './part';
 import { parseUseCaseDiagram } from './parse';
 import { serializeUseCaseDiagram, serializeUseCaseDiagramJson } from './serialize';
 import { renderUseCaseDiagramSvg } from './svg';
@@ -28,6 +29,7 @@ export const useCaseDiagramKind: DiagramKind<UseCaseDiagram, UseCaseDiagramLayou
   validate: validateUseCaseDiagram,
   layout: layoutUseCaseDiagram,
   svg: renderUseCaseDiagramSvg,
+  part: useCaseDiagramPart,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
