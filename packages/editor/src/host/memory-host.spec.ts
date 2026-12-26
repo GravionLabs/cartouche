@@ -23,6 +23,8 @@ for (const [profile, abilities] of Object.entries(profiles)) {
       answerNext: host.answerNext.bind(host),
       failNextWrite: host.failNextWrite.bind(host),
       requestOpen: host.requestOpen.bind(host),
+      pickNextFolder: host.pickNextFolder.bind(host),
+      removeFolder: (name) => host.removeFolder(name),
       changeDocument: host.changeDocument.bind(host),
     };
   });
@@ -96,6 +98,30 @@ describe('MemoryHost', () => {
     await host.copy({ image: Promise.resolve(new Uint8Array([7])) });
 
     expect(host.clipboard).toEqual({ image: new Uint8Array([7]) });
+  });
+
+  it('says which limit cut a listing', async () => {
+    const files = { 'p/a.uml.yaml': '', 'p/b.uml.yaml': '', 'p/x/y/c.uml.yaml': '' };
+    const list = async (folderLimits: { depth?: number; entries?: number }) => {
+      const host = new MemoryHost({ files, folderLimits });
+      host.pickNextFolder('p');
+      return host.listFolder((await host.openFolder())!, ['*.uml.yaml']);
+    };
+
+    await expect(list({ depth: 1 })).resolves.toMatchObject({ cut: { depth: 1 } });
+    const short = await list({ entries: 1 });
+    expect(short.cut).toEqual({ entries: 1 });
+    expect(short.root.entries.map((entry) => entry.name)).toEqual(['a.uml.yaml']);
+  });
+
+  it('lists the last folder again in another window', async () => {
+    const first = new MemoryHost({ files: { 'p/a.uml.yaml': '' } });
+    first.pickNextFolder('p');
+    await first.openFolder();
+
+    const next = new MemoryHost({ windowOf: first });
+
+    await expect(next.lastFolder()).resolves.toMatchObject({ name: 'p' });
   });
 
   it('gives the extensions a test provides', () => {

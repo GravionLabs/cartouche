@@ -31,17 +31,23 @@ The Windows installer is not signed: SmartScreen warns, and "More info" → "Run
 
 | Path | What |
 | :-- | :-- |
-| `apps/desktop/files/` | the crate `cartouche-files`, without Tauri: which files may be touched, reading and writing them, the recent files, the arrangement of the menu, the place of the window |
+| `apps/desktop/files/` | the crate `cartouche-files`, without Tauri: which files may be touched, reading and writing them, the recent files, listing a folder, the arrangement of the menu, the place of the window |
 | `apps/desktop/src-tauri/` | the app: commands, dialogs, drop, the menu, the window, the question before closing |
 | `apps/web/src/app/host/tauri-host.ts` | `TauriHost`, loaded only inside Tauri |
 
 ## Which files the app can reach
 
-The web part cannot name a path. A file gets a number when the user chooses it in a dialog of the system, drops it on the window, starts the app with it (`cartouche-desktop diagram.uml.yaml`, also while the app runs: there is one app, and it opens the file) or opens it in the file manager, and the commands take that number. An unknown number is refused. The numbers last as long as the app runs. An export of several files writes plain file names into the folder chosen, and asks before it replaces one.
+The web part cannot name a path. A file gets a number when the user chooses it in a dialog of the system, drops it on the window, starts the app with it (`cartouche-desktop diagram.uml.yaml`, also while the app runs: there is one app, and it opens the file) or opens it in the file manager, or when it is listed in a folder the user chose, and the commands take that number. An unknown number is refused. The numbers last as long as the app runs. An export of several files writes plain file names into the folder chosen, and asks before it replaces one.
 
 The web part does see where such a file is: with each one it reads or saves it gets the path, with the home folder as `~`, for display only. The tooltip of the tab shows it, and tabs with the same name show their folder. No command accepts a path, so it opens nothing. A list of recent files and a draft carry names only.
 
 The last ten files opened or saved under a new name are kept in the file `recent-files` in the configuration folder of the app, so that the menu and the empty page offer them after a restart too. The web part names one by an id from that list; only a file on it can be opened this way. One that is gone is taken off the list.
+
+### Folders
+
+A folder is chosen in a dialog of the system ([ADR 0020](adr/0020-folder-explorer.md)); no view shows it yet ([#454](https://github.com/GravionLabs/cartouche/issues/454)). A listing holds the files that match a pattern of a diagram, without regard to case, and the folders that hold one. The patterns the web part may ask for are fixed when the app is built ([`desktop-file-patterns.json`](../apps/web/src/app/host/desktop-file-patterns.json)). Hidden files and folders and folders named `node_modules` or `target` are skipped, and no symbolic link or junction is listed. A file or folder of a listing is reached only while its path still resolves to itself inside the folder; a file the user also chose by itself is reached as above. A listing ends at 8 levels of folders, 5,000 entries or 50,000 entries looked at, and says so. A folder that cannot be read is listed and marked.
+
+The path of the last folder is kept in the file `last-folder` in the configuration folder of the app and offered again at the next start; one that is gone, or now reached through a link, is forgotten.
 
 Drafts of unsaved documents are kept in the storage of the web view, as in a browser.
 
@@ -96,6 +102,10 @@ The capability [`main.json`](../apps/desktop/src-tauri/capabilities/main.json) g
 | `allow-set-unsaved` | say whether closing has to ask |
 | `allow-recent-files` | list the names of the recent files |
 | `allow-open-recent` | read a file of that list |
+| `allow-open-folder` | show the folder dialog and list what the user picks |
+| `allow-last-folder` | list the folder picked last again |
+| `allow-list-folder` | see the names of the diagrams in a folder picked, and of the folders that hold them |
+| `allow-open-entry` | read a listed diagram |
 | `allow-watch-menu` | hear which command of the menu was chosen |
 | `allow-set-menu` | say which commands the menu shows |
 | `allow-set-title` | set the title of its window |
