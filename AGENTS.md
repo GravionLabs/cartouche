@@ -2,7 +2,7 @@
 
 Guidance for humans and coding agents working in this repository. Generated text (docs, issues, commits, code) is written in US English.
 
-Cartouche is a diagram editor for UML class, sequence, state, activity, component and use case diagrams, entity-relationship diagrams and C4 context and container diagrams kept as YAML files. There are the web app, the desktop app, the command `cartouche`, the viewer and the skill for coding agents. There is also a VS Code extension. A push to `main` publishes the site (`.github/workflows/pages.yml`) and a release with the installers, the extension, the command and the container image (`.github/workflows/release.yml`, [how](docs/releasing.md)); nothing is on npm or in a marketplace yet.
+Cartouche is a diagram editor for UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams, C4 context and container diagrams and mind maps kept as YAML files. There are the web app, the desktop app, the command `cartouche`, the viewer and the skill for coding agents. There is also a VS Code extension. A push to `main` publishes the site (`.github/workflows/pages.yml`) and a release with the installers, the extension, the command and the container image (`.github/workflows/release.yml`, [how](docs/releasing.md)).
 
 ## Layout
 
@@ -12,10 +12,10 @@ The stack, the packages and the allowed imports are decided in [ADR 0001](docs/a
 | :-- | :-- |
 | `packages/format/` | YAML, errors, findings, layout helpers, registry of kinds; no framework |
 | `packages/drawing/` | what every drawn diagram needs: the frame of an SVG, themes, text sizes, text alternatives, escaping, what Mermaid and PlantUML text share, the shared reader of Mermaid text, routing of lines and their labels, elements that lie in others, the helpers of the comparison of two states; imports `format` only; no framework |
-| `packages/uml/` | class, sequence, state, activity, component and use case diagrams: model, format, validation, layout, drawing; deployment diagrams: model, format, validation, edits, layout, drawing and text exports, which the command, the viewer and the site handle and no editor opens yet; no framework |
-| `packages/er/` | entity-relationship diagrams: model, format, layout, drawing; no framework |
-| `packages/c4/` | C4 context and container diagrams: model, format, validation, edits, layout, drawing and text exports; no framework |
-| `packages/mindmap/` | mind maps: model, format, validation, edits, layout, drawing and text exports so far; no framework |
+| `packages/uml/` | class, sequence, state, activity, component, use case and deployment diagrams; no framework |
+| `packages/er/` | entity-relationship diagrams; no framework |
+| `packages/c4/` | C4 context and container diagrams; no framework |
+| `packages/mindmap/` | mind maps; no framework |
 | `packages/editor/` | the editor: canvas, tabs, inspector, source panel (Angular) |
 | `packages/editor-protocol/` | messages between the VS Code extension and its webview |
 | `packages/viewer/` | the read-only custom element `<cartouche-diagram>`; no framework, only its Angular wrapper in `src/angular/` |
@@ -67,6 +67,7 @@ A dependency younger than 7 days is not installed (`minimumReleaseAge`; an excep
 - A file that a package reads from outside its folder gets a rule with a reason in `scripts/changed-paths.json`. A path that no rule and no package covers runs everything.
 - Work goes into `release/next`, never straight into `main`. Cut a branch `<type>/<nr>-<slug>` from `release/next` and open the pull request into `release/next`. `main` only receives the release pull request, as a merge commit.
 - Decisions are recorded in `docs/adr/`.
+- `AGENTS.md` never holds the state of work, neither what is built nor what is missing. A row of a package table says what the package is for; it changes when the package is added or its purpose changes.
 - The icon is `assets/icon/icon.svg`; at 16 px use `assets/icon/icon-16.svg`.
 - The editor shell knows no concrete kind of diagram and no concrete host: a kind registers through `DiagramKind`, files and menus go through `Host` ([ADR 0003](docs/adr/0003-diagram-kind-and-host.md)).
 - The id of a concrete kind is written only in `packages/uml/`, `packages/er/`, `packages/c4/`, `packages/mindmap/`, `packages/editor/src/kinds/`, tests and the `kinds.ts` of a program that registers the kinds; the lint rule `cartouche/no-concrete-kind` checks it. A new kind adds its id to the options of the rule in `.oxlintrc.json`.
