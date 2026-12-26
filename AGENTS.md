@@ -15,7 +15,7 @@ The stack, the packages and the allowed imports are decided in [ADR 0001](docs/a
 | `packages/uml/` | class, sequence, state, activity, component and use case diagrams: model, format, validation, layout, drawing; deployment diagrams: model, format, validation, edits, layout, drawing and text exports, which no program opens yet; no framework |
 | `packages/er/` | entity-relationship diagrams: model, format, layout, drawing; no framework |
 | `packages/c4/` | C4 context and container diagrams: model, format, validation, edits, layout, drawing and text exports so far; no framework |
-| `packages/mindmap/` | mind maps: model, format, validation, edits, layout and drawing so far; no framework |
+| `packages/mindmap/` | mind maps: model, format, validation, edits, layout, drawing and text exports so far; no framework |
 | `packages/editor/` | the editor: canvas, tabs, inspector, source panel (Angular) |
 | `packages/editor-protocol/` | messages between the VS Code extension and its webview |
 | `packages/viewer/` | the read-only custom element `<cartouche-diagram>`; no framework, only its Angular wrapper in `src/angular/` |
