@@ -51,7 +51,7 @@ Every change of code comes with tests. Before a commit, run
 scripts/verify.sh
 ```
 
-It installs, checks the format, parses the SVG files (with `python3`), lints, type-checks, builds, tests, drives the built web app in Chromium and checks the performance budgets. CI runs the same script. The browser tests need the Chromium of Playwright, once per machine and again after an update of Playwright: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium`. `pnpm format` fixes the format of all files except Markdown.
+It installs, checks the format, parses the SVG files (with `python3`), lints, type-checks, builds, tests, drives the built web app in Chromium and checks the performance budgets. CI runs the same script. It says how long each step took and lists the times at the end, on GitHub also on the page of the run. A usual run of CI takes 10 to 14 minutes; the job stops after 25. CI keeps the browser and the VS Code it downloads in caches named by their versions. The browser tests need the Chromium of Playwright, once per machine and again after an update of Playwright: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium`. `pnpm format` fixes the format of all files except Markdown.
 
 ## Issues, branches and pull requests
 

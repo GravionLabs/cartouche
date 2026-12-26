@@ -23,7 +23,9 @@ jobs:
   ci:
     name: ci
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # A usual run takes 10 to 14 minutes (measured on 2026-12-26). The timeout is 25, raised from 15, so that a slow
+    # runner or the tests of a new kind of diagram do not turn the gate red. verify.sh says how long each step took.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,4 +33,21 @@ jobs:
       - uses: GravionLabs/ci/node/setup@v1
         with:
           package-manager: pnpm
+      # What the gate would download on every run, kept by version. Only the exact key restores, with no `restore-keys`,
+      # so that a new version is downloaded in full. A run saves a cache only when it passes. A run on main, among them
+      # the gate of a release, uses no cache: it takes nothing that was kept earlier and shows that the downloads work.
+      - id: versions
+        run: scripts/cache-keys.sh >> "$GITHUB_OUTPUT"
+      - name: cache the browser of the browser tests
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] no cache on main, so none in a release
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.playwright }}
+      - name: cache the VS Code of the extension tests
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] no cache on main, so none in a release
+        with:
+          path: apps/vscode/.vscode-test
+          key: vscode-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.vscode }}
       - run: scripts/verify.sh
