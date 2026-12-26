@@ -221,6 +221,8 @@ export {
   type TransitionChanges,
 } from './state/edits';
 export { copyActivityElements, pasteActivityElements } from './activity/clipboard';
+export { renderActivityDiagramDiffSvg } from './activity/compare';
+export { diffActivityDiagrams } from './activity/diff';
 export { activityDiagramKind } from './activity/kind';
 export { renderActivityDiagramMarkdown } from './activity/markdown';
 export { renderActivityDiagramMermaid } from './activity/mermaid';

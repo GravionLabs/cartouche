@@ -310,7 +310,7 @@ function notes(from: SequenceDiagram, to: SequenceDiagram): ElementChange[] {
  * the moved one follows, in the old and in the new order. Places would not do: added and removed
  * siblings shift them too, so a moved entry can have the same one twice.
  */
-function reordered(
+export function reordered(
   indexes: readonly (readonly number[])[],
   names: readonly string[],
 ): Map<number, FieldChange[]> {
