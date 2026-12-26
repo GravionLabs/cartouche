@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal, type Type, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import {
@@ -14,6 +14,12 @@ import { Selection } from '../documents/view-state';
 import { Canvas } from './canvas';
 import styles from './canvas.css' with { loader: 'text' };
 import { CanvasControls } from './canvas-controls';
+import {
+  type CanvasMenu,
+  type CanvasMenuActions,
+  type CanvasMenuRequest,
+  CONTEXT_MENU,
+} from './canvas-menu';
 import { CanvasConnection, CanvasGroup, CanvasNode } from './canvas-model';
 import { CanvasNodeTemplate } from './canvas-node-template';
 
@@ -29,6 +35,7 @@ interface Box extends CanvasNode {
 }
 
 const model = signal({});
+const setNotice = vi.fn<(notice: string) => void>();
 
 /** `near` is beside the panel of the tests below, `far` and the group `g` are under it. */
 const LAYOUT = {
@@ -45,10 +52,10 @@ const LAYOUT = {
   providers: [
     CanvasControls,
     Selection,
-    { provide: DocumentStore, useValue: { model, kind: { layout: () => LAYOUT } } },
+    { provide: DocumentStore, useValue: { model, kind: { layout: () => LAYOUT }, setNotice } },
   ],
   template: `
-    <cx-canvas [nodes]="nodes()" [groups]="groups()" [connections]="connections()">
+    <cx-canvas [nodes]="nodes()" [groups]="groups()" [connections]="connections()" [menu]="menu()">
       <ng-template cxNode [cxNodeOf]="nodes()" let-node>
         <span class="title">{{ node.title }}</span>
       </ng-template>
@@ -59,6 +66,7 @@ class TestHost {
   readonly nodes = signal<readonly Box[]>([]);
   readonly groups = signal<readonly CanvasGroup[]>([]);
   readonly connections = signal<readonly CanvasConnection[]>([]);
+  readonly menu = signal<CanvasMenuActions | undefined>(undefined);
   readonly canvas = viewChild.required(Canvas);
 }
 
@@ -662,5 +670,208 @@ describe('Canvas', () => {
     expect(canvas.getPosition()).toEqual({ x: 0, y: 0 });
     expect(canvas.hostElement.style.transform).toBe('matrix(1, 0, 0, 1, 0, 0)');
     expect(fit).not.toHaveBeenCalled();
+  });
+});
+
+describe('Canvas context menu', () => {
+  let fixture: ComponentFixture<TestHost>;
+  let element: HTMLElement;
+  let selection: Selection;
+  const opened: CanvasMenuRequest[] = [];
+  let load: () => Promise<Type<CanvasMenu>>;
+
+  @Component({ template: '', changeDetection: ChangeDetectionStrategy.OnPush })
+  class FakeMenu implements CanvasMenu {
+    async open(request: CanvasMenuRequest): Promise<void> {
+      opened.push(request);
+    }
+  }
+
+  const actions: CanvasMenuActions = {
+    clipboard: {
+      canCopy: () => true,
+      copyWith: async () => {},
+      cutWith: async () => {},
+      duplicate: () => {},
+      pasteFrom: () => {},
+    },
+    canRename: () => true,
+    rename: () => {},
+  };
+
+  beforeEach(async () => {
+    opened.length = 0;
+    setNotice.mockClear();
+    load = async () => FakeMenu;
+    TestBed.configureTestingModule({
+      providers: [{ provide: CONTEXT_MENU, useValue: () => load() }],
+    });
+    fixture = TestBed.createComponent(TestHost);
+    element = fixture.nativeElement;
+    document.body.append(element);
+    fixture.componentInstance.menu.set(actions);
+    fixture.componentInstance.nodes.set([
+      { id: 'near', title: 'Order', position: { x: 100, y: 100 } },
+      { id: 'far', title: 'Item', position: { x: 800, y: 100 } },
+    ]);
+    await fixture.whenStable();
+    selection = fixture.debugElement.query(By.directive(Canvas)).injector.get(Selection);
+  });
+
+  afterEach(() => element.remove());
+
+  const loaded = () => new Promise((resolve) => setTimeout(resolve, 20));
+  const flow = () => element.querySelector<HTMLElement>('f-flow')!;
+  const node = (id: string) => element.querySelector<HTMLElement>(`[data-cx-id="${id}"]`)!;
+  const rightClick = async (target: Element) => {
+    const event = new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      clientX: 30,
+      clientY: 40,
+    });
+    target.dispatchEvent(event);
+    await loaded();
+    return event;
+  };
+  const press = async (target: Element, init: KeyboardEventInit) => {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+    target.dispatchEvent(event);
+    await loaded();
+    return event;
+  };
+
+  it('opens on an element, which gets selected', async () => {
+    selection.set(['far']);
+    const event = await rightClick(node('near').querySelector('.title')!);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(selection.ids()).toEqual(['near']);
+    expect(opened.map(({ on, point }) => [on, point])).toEqual([['element', { x: 30, y: 40 }]]);
+    expect(opened[0]!.returnFocus).toBe(flow());
+  });
+
+  it('keeps a selection of several that holds the element', async () => {
+    selection.set(['far', 'near']);
+    await rightClick(node('near'));
+
+    expect(selection.ids()).toEqual(['far', 'near']);
+  });
+
+  it('opens on the empty canvas, without a selection', async () => {
+    selection.set(['far']);
+    await rightClick(flow());
+
+    expect(selection.ids()).toEqual([]);
+    expect(opened.map(({ on }) => on)).toEqual(['canvas']);
+  });
+
+  it('leaves a text field its menu of the system', async () => {
+    const field = document.createElement('textarea');
+    node('near').append(field);
+
+    expect((await rightClick(field)).defaultPrevented).toBe(false);
+    expect((await press(field, { key: 'F10', shiftKey: true })).defaultPrevented).toBe(false);
+    expect(opened).toEqual([]);
+  });
+
+  it('keeps the menu of the system without actions of a kind', async () => {
+    fixture.componentInstance.menu.set(undefined);
+    await fixture.whenStable();
+
+    expect((await rightClick(node('near'))).defaultPrevented).toBe(false);
+    expect((await press(flow(), { key: 'ContextMenu' })).defaultPrevented).toBe(false);
+    expect(opened).toEqual([]);
+  });
+
+  it('opens for the selection with Shift+F10 and the menu key', async () => {
+    selection.set(['near']);
+    expect((await press(flow(), { key: 'F10', shiftKey: true })).defaultPrevented).toBe(true);
+    selection.clear();
+    await press(document.body, { key: 'ContextMenu' });
+
+    expect(opened.map(({ on }) => on)).toEqual(['element', 'canvas']);
+  });
+
+  it('does not open for other keys, or keys outside of the diagram', async () => {
+    const outside = document.createElement('button');
+    document.body.append(outside);
+
+    await press(flow(), { key: 'F10' });
+    await press(outside, { key: 'ContextMenu' });
+    outside.remove();
+
+    expect(opened).toEqual([]);
+  });
+
+  /** The menu key on Windows: the browser asks for its menu once the key is released. */
+  const releaseMenuKey = (on: Element) => {
+    const keyup = new KeyboardEvent('keyup', {
+      bubbles: true,
+      cancelable: true,
+      key: 'ContextMenu',
+    });
+    const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    on.dispatchEvent(keyup);
+    on.dispatchEvent(menu);
+    return [keyup.defaultPrevented, menu.defaultPrevented];
+  };
+
+  it('holds off the menu of the system after the menu key, outside of the canvas', async () => {
+    const entry = document.createElement('button');
+    document.body.append(entry);
+    onTestFinished(() => entry.remove());
+    await press(flow(), { key: 'ContextMenu' });
+
+    expect(releaseMenuKey(entry)).toEqual([true, true]);
+    await loaded();
+    expect((await rightClick(entry)).defaultPrevented).toBe(false);
+  });
+
+  it('keeps the menu of the selection when the menu key is released in the diagram', async () => {
+    selection.set(['near']);
+    await press(flow(), { key: 'ContextMenu' });
+
+    expect(releaseMenuKey(flow())).toEqual([true, true]);
+    await loaded();
+    expect(selection.ids()).toEqual(['near']);
+    expect(opened.map(({ on }) => on)).toEqual(['element']);
+  });
+
+  it.each<[string, () => Event]>([
+    ['a press of the pointer', () => new PointerEvent('pointerdown', { bubbles: true })],
+    ['another key', () => new KeyboardEvent('keydown', { bubbles: true, key: 'a' })],
+  ])('takes a right click again after %s', async (_, input) => {
+    await press(flow(), { key: 'F10', shiftKey: true });
+    flow().dispatchEvent(input());
+
+    await rightClick(flow());
+
+    expect(opened).toHaveLength(2);
+  });
+
+  it('opens the menu of the canvas on a line that cannot be selected', async () => {
+    fixture.componentInstance.connections.set([
+      { id: 'message:line', sourceId: 'near', targetId: 'far', route: 'straight' },
+    ]);
+    await fixture.whenStable();
+    selection.set(['near']);
+
+    await rightClick(element.querySelector('f-connection path')!);
+
+    expect(selection.ids()).toEqual([]);
+    expect(opened.map(({ on }) => on)).toEqual(['canvas']);
+  });
+
+  it('says that the menu could not be loaded, and loads it the next time', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    load = () => Promise.reject(new Error('offline'));
+    await rightClick(flow());
+
+    expect(setNotice).toHaveBeenCalledWith(expect.stringContaining('could not be loaded'));
+    load = async () => FakeMenu;
+    await rightClick(flow());
+    expect(opened).toHaveLength(1);
+    vi.restoreAllMocks();
   });
 });

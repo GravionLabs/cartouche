@@ -3,9 +3,15 @@ import { TestBed } from '@angular/core/testing';
 import {
   classDiagramEditor,
   type DiagramEditorKind,
+  DocumentFiles,
+  DocumentRegistry,
+  EDITOR_KINDS,
+  HOST,
   NewDocuments,
+  RecentFiles,
 } from '@gravionlabs/cartouche-editor';
 import { sequenceEditor } from '@gravionlabs/cartouche-editor/kinds/sequence';
+import { MemoryHost } from '@gravionlabs/cartouche-editor/testing';
 import { App } from './app';
 import { appConfig } from './app.config';
 import { BrowserHost } from './host/browser-host';
@@ -249,5 +255,208 @@ describe('App', () => {
     expect(element.querySelector('cx-error-banner [role=alert]')?.textContent).toContain('Broken.');
     expect(log).toHaveBeenCalledOnce();
     log.mockRestore();
+  });
+
+  describe('activity bar and sidebar', () => {
+    const windowWidth = window.innerWidth;
+    afterEach(() => {
+      resize(windowWidth);
+      vi.restoreAllMocks();
+    });
+
+    function resize(width: number): void {
+      Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
+      window.dispatchEvent(new Event('resize'));
+    }
+
+    const toggle = (element: HTMLElement) =>
+      element.querySelector<HTMLButtonElement>('hx-activity-bar button')!;
+    const sidebar = (element: HTMLElement) =>
+      element.querySelector<HTMLElement>('.hx-app-shell-sidebar')!;
+    const splitter = (element: HTMLElement) => element.querySelector<HTMLElement>('hx-splitter');
+    const key = (target: HTMLElement, name: string) =>
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+
+    async function click(button: HTMLElement): Promise<void> {
+      button.click();
+      await settle();
+    }
+
+    it('opens and closes the sidebar with the activity bar, and remembers it', async () => {
+      const element = await render();
+
+      expect(toggle(element).getAttribute('aria-label')).toBe('Diagrams');
+      expect(toggle(element).getAttribute('aria-pressed')).toBe('true');
+      expect(sidebar(element).hidden).toBe(false);
+      await click(toggle(element));
+      expect(toggle(element).getAttribute('aria-pressed')).toBe('false');
+      expect(sidebar(element).hidden).toBe(true);
+      expect(splitter(element)).toBeNull();
+      expect(localStorage.getItem('cartouche.sidebar-open')).toBe('0');
+      await click(toggle(element));
+      expect(sidebar(element).hidden).toBe(false);
+      expect(localStorage.getItem('cartouche.sidebar-open')).toBe('1');
+    });
+
+    it('resizes the sidebar with the keys of the splitter, and remembers the width', async () => {
+      const element = await render();
+
+      expect(sidebar(element).style.width).toBe('260px');
+      key(splitter(element)!, 'ArrowRight');
+      await settle();
+      expect(sidebar(element).style.width).toBe('276px');
+      expect(localStorage.getItem('cartouche.sidebar-width')).toBe('276');
+      key(splitter(element)!, 'End');
+      await settle();
+      expect(sidebar(element).style.width).toBe('480px');
+      key(splitter(element)!, 'Home');
+      await settle();
+      expect(sidebar(element).style.width).toBe('160px');
+      expect(localStorage.getItem('cartouche.sidebar-width')).toBe('160');
+    });
+
+    it('starts with the remembered width and state', async () => {
+      localStorage.setItem('cartouche.sidebar-width', '300');
+      localStorage.setItem('cartouche.sidebar-open', '0');
+      const element = await render();
+
+      expect(sidebar(element).hidden).toBe(true);
+      await click(toggle(element));
+      expect(sidebar(element).style.width).toBe('300px');
+    });
+
+    it('falls back to the defaults when storage is blocked', async () => {
+      localStorage.setItem('cartouche.sidebar-width', '300');
+      localStorage.setItem('cartouche.sidebar-open', '0');
+      const blocked = () => {
+        throw new DOMException('blocked', 'SecurityError');
+      };
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+      const element = await render();
+
+      expect(sidebar(element).hidden).toBe(false);
+      expect(sidebar(element).style.width).toBe('260px');
+      key(splitter(element)!, 'ArrowRight');
+      await settle();
+      expect(sidebar(element).style.width).toBe('276px');
+      await click(toggle(element));
+      expect(sidebar(element).hidden).toBe(true);
+    });
+
+    it('starts closed below 800 px, and keeps the docked state as it was', async () => {
+      resize(799);
+      localStorage.setItem('cartouche.sidebar-open', '1');
+      const element = await render();
+
+      expect(sidebar(element).hidden).toBe(true);
+      await click(toggle(element));
+      expect(sidebar(element).hidden).toBe(false);
+      await click(toggle(element));
+      expect(localStorage.getItem('cartouche.sidebar-open')).toBe('1');
+      resize(800);
+      await settle();
+      expect(sidebar(element).hidden).toBe(false);
+      resize(320);
+      await settle();
+      expect(sidebar(element).hidden).toBe(true);
+    });
+
+    it('is no wider than a narrow window has room for', async () => {
+      localStorage.setItem('cartouche.sidebar-width', '480');
+      resize(320);
+      const element = await render();
+      await click(toggle(element));
+
+      expect(sidebar(element).style.width).toBe('256px');
+      expect(localStorage.getItem('cartouche.sidebar-width')).toBe('480');
+    });
+
+    const openButtons = (element: HTMLElement) => [
+      ...element.querySelectorAll<HTMLButtonElement>('[data-open-document]'),
+    ];
+
+    async function openTwo(): Promise<void> {
+      const registry = TestBed.inject(DocumentRegistry);
+      const module = await classDiagramEditor.load();
+      registry.openLoaded(module, { model: module.kind.create('One'), name: 'One' });
+      registry.openLoaded(module, {
+        model: module.kind.create('Two'),
+        name: 'Two',
+        unsaved: true,
+      });
+      await settle();
+    }
+
+    it('lists the open documents with their unsaved changes, and activates the chosen', async () => {
+      const element = await render();
+      expect(element.querySelector('app-diagrams-view')?.textContent).toContain(
+        'No open diagrams.',
+      );
+      await openTwo();
+      const registry = TestBed.inject(DocumentRegistry);
+
+      const [one, two] = openButtons(element);
+      expect(one!.textContent?.trim()).toBe('One');
+      expect(two!.textContent).toContain('(unsaved changes)');
+      expect(one!.querySelector('.dot')).toBeNull();
+      expect(two!.querySelector('.dot')).not.toBeNull();
+      expect(two!.getAttribute('aria-current')).toBe('true');
+      await click(one!);
+      expect(registry.active()?.store.name()).toBe('One');
+      expect(one!.getAttribute('aria-current')).toBe('true');
+      expect(two!.getAttribute('aria-current')).toBeNull();
+      expect(sidebar(element).hidden).toBe(false);
+
+      registry.close(registry.activeId()!);
+      await settle();
+      expect(openButtons(element)).toHaveLength(1);
+    });
+
+    it('closes the sidebar over a narrow editor when a document is chosen', async () => {
+      resize(600);
+      const element = await render();
+      document.body.append(element);
+      await openTwo();
+      await click(toggle(element));
+
+      await click(openButtons(element)[0]!);
+
+      expect(TestBed.inject(DocumentRegistry).active()?.store.name()).toBe('One');
+      expect(sidebar(element).hidden).toBe(true);
+      expect(document.activeElement).toBe(toggle(element));
+      element.remove();
+    });
+
+    it('leaves the recent section out for a host without recent files', async () => {
+      const element = await render();
+
+      expect(element.querySelector('#app-recent-files')).toBeNull();
+    });
+
+    it('lists the recent files of a host that has them, and opens the chosen one', async () => {
+      const host = new MemoryHost();
+      TestBed.overrideProvider(HOST, { useValue: host });
+      // A file is read with all kinds; the test build resolves only what the web app depends on.
+      TestBed.overrideProvider(EDITOR_KINDS, { useValue: [classDiagramEditor] });
+      const element = await render();
+      const view = () => element.querySelector('app-diagrams-view')!;
+      expect(view().textContent).toContain('No recent files.');
+
+      const module = await classDiagramEditor.load();
+      host.writeFile('orders.uml.yaml', module.kind.serialize(module.kind.create('Orders')));
+      host.pickNext('orders.uml.yaml');
+      await TestBed.inject(DocumentFiles).open();
+      await TestBed.inject(RecentFiles).refresh();
+      await settle();
+      const registry = TestBed.inject(DocumentRegistry);
+      registry.close(registry.activeId()!);
+      await settle();
+
+      const recent = () => view().querySelector<HTMLButtonElement>('[data-recent-file]');
+      expect(recent()?.textContent?.trim()).toBe('orders.uml.yaml');
+      recent()!.click();
+      await vi.waitFor(() => expect(registry.active()?.store.name()).toBe('orders.uml.yaml'));
+    });
   });
 });

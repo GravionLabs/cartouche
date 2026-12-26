@@ -3,7 +3,18 @@
 @if (demoNotice) {
   <ng-container *ngComponentOutlet="demoNotice" />
 }
-<hx-app-shell [collapsed]="true">
+<ng-template #diagramsIcon><cx-icon [path]="diagramsPath" /></ng-template>
+<hx-app-shell
+  #shell
+  activeId="diagrams"
+  [collapsed]="!sidebar.open()"
+  (collapsedChange)="sidebar.setOpen(!$event)"
+  [sidebarWidth]="sidebar.width()"
+  (sidebarWidthChange)="sidebar.setWidth($event)"
+  [minWidth]="sidebarMinWidth"
+  [maxWidth]="sidebar.maxWidth()"
+  [style.--cx-sidebar-width.px]="sidebar.width()"
+>
   <hx-app-toolbar class="cx-compact" slot="toolbar">
     <div class="start" slot="start">
       <div class="brand">
@@ -23,6 +34,17 @@
       </div>
     </div>
   </hx-app-toolbar>
+  <hx-activity-bar
+    slot="activity"
+    label="Views"
+    [items]="views()"
+    activeId="diagrams"
+    [expanded]="sidebar.open()"
+    (selected)="shell.selectView($event)"
+  />
+  <nav slot="sidebar" aria-label="Diagrams">
+    <app-diagrams-view (chosen)="chosen()" />
+  </nav>
   <router-outlet />
 </hx-app-shell>
 @if (asked()) {

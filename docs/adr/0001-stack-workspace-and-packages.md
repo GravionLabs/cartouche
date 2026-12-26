@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-22
 - Issues: #10, #2, #1
-- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Accepted): the viewer in the published package; [ADR 0006](0006-entity-relationship-diagrams.md) (Accepted): the packages `drawing` and `er`; [ADR 0017](0017-c4-diagrams.md) (Accepted): the package `c4`; [ADR 0018](0018-mind-maps.md) (Accepted): the package `mindmap`
+- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Accepted): the viewer in the published package; [ADR 0006](0006-entity-relationship-diagrams.md) (Accepted): the packages `drawing` and `er`; [ADR 0017](0017-c4-diagrams.md) (Accepted): the package `c4`; [ADR 0018](0018-mind-maps.md) (Accepted): the package `mindmap`; [ADR 0019](0019-copies-from-ariadne-stay.md) (Accepted): "Code from Ariadne", the copies stay and a fix is carried over by hand
 
 ## Context
 

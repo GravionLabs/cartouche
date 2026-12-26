@@ -126,6 +126,12 @@ export class ActivityCanvas {
     announce: (message) => this.announce(message),
   });
 
+  protected readonly menu = {
+    clipboard: this.clipboard,
+    canRename: (id: string) => this.renaming.can(id),
+    rename: (id: string) => this.renaming.start(id),
+  };
+
   constructor() {
     onDiagramKeys(
       [ADD_BESIDE],

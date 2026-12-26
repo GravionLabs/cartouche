@@ -1,7 +1,11 @@
 // Taking a part of a state diagram over into the same or another one, as pure functions.
 
-import type { Point } from '@gravionlabs/cartouche-format';
-import { copyNested, type NestedPasting, pasteNested } from '../nested/clipboard';
+import {
+  type Point,
+  copyNested,
+  type NestedPasting,
+  pasteNested,
+} from '@gravionlabs/cartouche-format';
 import { addState, addTransition, setStateParent } from './edits';
 import { layoutStateDiagram } from './layout';
 import { STATE_DIAGRAM_KIND, STATE_DIAGRAM_VERSION, type State, type StateDiagram } from './model';
