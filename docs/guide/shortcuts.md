@@ -28,8 +28,10 @@ A class diagram can be drawn with the keyboard alone, and each step is announced
 It is drawn with the keyboard like a class diagram, and each step is announced to screen readers.
 
 - `N` adds an entity beside the selected one (to the right, or where there is room) and starts renaming it. `Enter` confirms the name; one undo removes the entity again.
+- `A` adds an attribute to the selected entity: an empty field opens on the card. `Enter` adds the line and opens the next one, `Enter` on an empty field or `Esc` ends.
+- `Tab` goes from the diagram to the attributes of the selected entity and the button below it. The up and down arrow keys move between the attributes, `Enter` or `F2` edits the one with the focus as one line, `Esc` goes back to the diagram.
 - `C` starts a relationship from the selected entity. The arrow keys choose the target, `Enter` opens the choice of the cardinalities, `Esc` ends without a change.
-- `Home` and `End` select the first and the last element. Attributes are added in the inspector.
+- `Home` and `End` select the first and the last element.
 
 ## Drawing a state diagram
 
@@ -132,6 +134,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+V` | Paste classes and packages | Outside fields | Class |
 | `Ctrl+D` | Duplicate the selected classes and packages | Outside fields | Class |
 | `N` | Add an entity beside the selected one | Outside fields | Entity-relationship |
+| `A` | Add an attribute to the selected entity | Outside fields | Entity-relationship |
 | `C` | Draw a relationship from the selected entity | Outside fields | Entity-relationship |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relationship | Outside fields | Entity-relationship |
 | `Ctrl+C` | Copy the selected entities | Outside fields | Entity-relationship |

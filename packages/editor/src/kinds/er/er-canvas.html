@@ -12,11 +12,14 @@
   (deleteRequested)="onDelete($event)"
 >
   <ng-template cxNode [cxNodeOf]="nodes()" let-node>
+    @let adds = adding() === node.id && editable();
+    @let grows = adds || editing()?.entityId === node.id;
     <div
       class="entity-card"
       [style.--accent]="node.accent"
       [style.min-width.px]="node.width"
-      [style.height.px]="node.height"
+      [style.height.px]="grows ? null : node.height"
+      [style.min-height.px]="grows ? node.height : null"
       [style.line-height.px]="card.line"
     >
       <div class="part head" [style.padding]="card.paddingY + 'px ' + card.paddingX + 'px'">
@@ -40,18 +43,98 @@
       </div>
       @for (rows of node.compartments; track $index) {
         <ul class="part" [style.padding]="card.paddingY + 'px ' + card.paddingX + 'px'">
-          @for (row of rows; track $index) {
+          @for (row of rows; track row.index) {
             <li>
-              @if (node.marks) {
-                <span class="marks" [style.width.px]="node.marks">{{ row.marks }}</span>
+              @if (isEditing(node.id, row)) {
+                <div class="line-edit">
+                  <input
+                    #lineField
+                    class="rename line"
+                    size="1"
+                    spellcheck="false"
+                    aria-label="Attribute"
+                    [attr.aria-invalid]="lineError() ? 'true' : null"
+                    [attr.aria-describedby]="lineError() ? errorId : null"
+                    [value]="row.line"
+                    (input)="lineError.set(undefined)"
+                    (keydown)="onLineKey($event)"
+                    (blur)="leaveLine(node.id, row.index, lineField.value)"
+                    data-preview="cxpreview"
+                    (cxpreview)="previewLine(lineField.value)"
+                    (pointerdown)="$event.stopPropagation()"
+                    (mousedown)="$event.stopPropagation()"
+                    (dblclick)="$event.stopPropagation()"
+                  />
+                  @if (lineError(); as error) {
+                    <span class="line-error" role="alert" [id]="errorId">{{ error }}</span>
+                  }
+                </div>
+              } @else {
+                @let pressable = barEntity() === node.id;
+                <span
+                  class="row"
+                  [attr.data-attribute]="row.index"
+                  [attr.role]="pressable ? 'button' : null"
+                  [attr.tabindex]="pressable ? 0 : null"
+                  [attr.aria-label]="pressable ? 'Attribute ' + row.line : null"
+                  (dblclick)="editAt($event, node.id, row)"
+                  (click)="pressRow($event, node.id, row)"
+                  (keydown)="onRowKey($event, node.id, row)"
+                >
+                  @if (node.marks) {
+                    <span class="marks" [style.width.px]="node.marks">{{ row.marks }}</span>
+                  }
+                  <span class="attribute">{{ row.name }}</span>
+                  <span class="type" [style.padding-left.px]="card.gap">{{ row.type }}</span>
+                </span>
               }
-              <span class="attribute">{{ row.name }}</span>
-              <span class="type" [style.padding-left.px]="card.gap">{{ row.type }}</span>
             </li>
           }
         </ul>
       }
+      @if (adds) {
+        <div class="part" [style.padding]="card.paddingY + 'px ' + card.paddingX + 'px'">
+          <div class="line-edit">
+            <input
+              #addField
+              class="rename line add"
+              size="1"
+              spellcheck="false"
+              placeholder="name: type key"
+              aria-label="New attribute"
+              [attr.aria-invalid]="lineError() ? 'true' : null"
+              [attr.aria-describedby]="lineError() ? errorId : null"
+              (input)="lineError.set(undefined)"
+              (keydown)="onAddKey($event)"
+              (blur)="leaveAdd(node.id, addField)"
+              data-preview="cxpreview"
+              (cxpreview)="previewAdd(addField.value)"
+              (pointerdown)="$event.stopPropagation()"
+              (mousedown)="$event.stopPropagation()"
+              (dblclick)="$event.stopPropagation()"
+            />
+            @if (lineError(); as error) {
+              <span class="line-error" role="alert" [id]="errorId">{{ error }}</span>
+            }
+          </div>
+        </div>
+      }
     </div>
+    @if (barEntity() === node.id && !canvas.dragging()) {
+      <div
+        class="attribute-bar"
+        role="group"
+        [attr.aria-label]="'Add to ' + node.name"
+        (keydown)="onBarKey($event)"
+        (pointerdown)="keep($event)"
+        (mousedown)="keep($event)"
+        (touchstart)="$event.stopPropagation()"
+        (dblclick)="$event.stopPropagation()"
+        (click)="$event.stopPropagation()"
+      >
+        <button type="button" (click)="startAdd(node.id)">Attribute</button>
+      </div>
+    }
   </ng-template>
 </cx-canvas>
 <p class="announcement" role="status">{{ announcement() }}</p>
