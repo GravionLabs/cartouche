@@ -1,0 +1,74 @@
+kind: c4-diagram
+version: 1
+name: Placed
+elements:
+  - id: customer
+    type: person
+    name: Customer
+    position:
+      x: 0
+      y: 0
+  - id: shop
+    type: boundary
+    name: Shop
+  - id: web
+    type: container
+    name: Web app
+    technology: Angular
+    parent: shop
+    position:
+      x: 0
+      y: 280
+  - id: database
+    type: container
+    name: Database
+    shape: database
+    parent: shop
+    position:
+      x: 440
+      y: 280
+  - id: jobs
+    type: container
+    name: Jobs
+    shape: queue
+    parent: shop
+    position:
+      x: 0
+      y: 520
+  - id: payments
+    name: Payment provider
+    external: true
+    position:
+      x: 440
+      y: 0
+  - id: archive
+    type: boundary
+    name: Archive
+    position:
+      x: 760
+      y: 0
+relations:
+  - id: orders
+    from: customer
+    to: web
+    text: Orders goods
+    technology: HTTPS
+  - id: stores
+    from: web
+    to: database
+    text: Reads and writes orders
+  - id: queues
+    from: web
+    to: jobs
+    technology: AMQP
+  - id: pays
+    from: web
+    to: payments
+    text: Charges
+  - id: cleans
+    from: database
+    to: database
+    text: Cleans up
+  - id: lost
+    from: web
+    to: nowhere

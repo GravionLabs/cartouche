@@ -4,7 +4,7 @@ import type { C4Diagram } from './model';
 
 /**
  * A documentation page of the diagram: its name and description, a table of the elements and the
- * relations as sentences. It has no picture, as C4 diagrams are not drawn yet.
+ * relations as sentences. It has no picture.
  *
  * A relation or `parent` that names no element shows the id marked as unknown.
  */
