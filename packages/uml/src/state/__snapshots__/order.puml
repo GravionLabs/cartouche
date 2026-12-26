@@ -1,0 +1,16 @@
+@startuml
+title Order
+state s0 <<start>>
+state "Open" as s1 {
+  state "Unpaid" as s2
+  s2 : do / wait for payment
+  state "Paid" as s3
+}
+s1 : entry / reserve stock
+s1 : exit / release stock
+state s4 <<end>>
+s0 --> s2
+s2 --> s2 : after 7 days / send reminder
+s2 --> s3 : payment received [amount is complete]
+s1 --> s4 : cancel
+@enduml

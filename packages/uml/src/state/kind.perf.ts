@@ -11,5 +11,6 @@ benchmark(stateDiagramKind, '200 states', largeStateDiagram(200), {
   layout: 160,
   svg: 260,
   mermaid: 50,
+  plantuml: 50,
   markdown: 50,
 });

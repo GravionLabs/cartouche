@@ -1,0 +1,36 @@
+@startuml
+title Every <U+0022>feature<U+0022>
+' description: What the writer knows.
+' direction: bottom-top
+top to bottom direction
+state s0 <<start>>
+state "Open <U+0022>now<U+0022>" as s1 {
+  state s2 <<start>>
+  state "Unpaid" as s3
+  s3 : do / wait for payment
+  state "Paid<U+003C>T<U+003E>" as s4 {
+    state "Deep" as s5
+    s5 : <U+002D><U+002D><U+002D><U+002D>
+  }
+  ' text of s6: Done; entry / log
+  state s6 <<end>>
+}
+s1 : Not yet paid.
+s1 : entry / reserve stock
+s1 : do / wait
+s1 : exit / release stock
+state s7 <<end>>
+' parent of s8 not shown: gone
+state "Lost" as s8
+' parent of s9 not shown: self
+state "Self" as s9
+s0 --> s1
+s2 --> s3
+s3 --> s4 : payment received [amount is complete] / send receipt
+s1 --> s1 : again
+s4 --> s6 : [ok]
+s5 --> s7 : / clean up
+s3 --> s7 : abort
+' transition from open to nowhere with x [y]: unknown state
+' transition from nothing to open: unknown state
+@enduml
