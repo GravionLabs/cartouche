@@ -41,6 +41,7 @@ impl Recent {
 
     /// Only for a path the user chose. It moves to the front.
     pub fn add(&mut self, path: &Path) -> Result<(), Error> {
+        let path = &plain(path);
         // One line per path: what cannot be written as one is not kept.
         if path.to_str().is_none_or(|text| text.contains(['\n', '\r'])) {
             return Ok(());
@@ -83,6 +84,15 @@ impl Recent {
     }
 }
 
+/// A path of a disk as a dialog names it: Windows' `canonicalize`, which a listed folder went
+/// through, writes `\\?\C:\…`, and the file would else be on the list twice.
+pub(crate) fn plain(path: &Path) -> PathBuf {
+    path.to_str()
+        .and_then(|text| text.strip_prefix(r"\\?\"))
+        .filter(|rest| rest.as_bytes().get(1) == Some(&b':'))
+        .map_or_else(|| path.to_path_buf(), PathBuf::from)
+}
+
 fn id_of(path: &Path) -> String {
     let mut hasher = DefaultHasher::new();
     path.hash(&mut hasher);
@@ -117,6 +127,13 @@ mod tests {
         assert_eq!(names(&again).len(), LIMIT);
         assert_eq!(names(&again)[..2], ["5.uml.yaml", "11.uml.yaml"]);
         assert!(!names(&again).contains(&"1.uml.yaml".to_string()));
+    }
+
+    #[test]
+    fn keeps_one_entry_for_the_verbatim_spelling_of_a_windows_path() {
+        assert_eq!(plain(Path::new(r"\\?\C:\a")), Path::new(r"C:\a"));
+        let share = Path::new(r"\\?\UNC\server\a");
+        assert_eq!(plain(share), share);
     }
 
     #[test]

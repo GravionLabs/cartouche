@@ -1,5 +1,7 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
 import { type DeploymentDiagramLayout, layoutDeploymentDiagram } from './layout';
+import { renderDeploymentDiagramMarkdown } from './markdown';
+import { renderDeploymentDiagramMermaid } from './mermaid';
 import {
   DEPLOYMENT_DIAGRAM_KIND,
   DEPLOYMENT_DIAGRAM_VERSION,
@@ -44,6 +46,28 @@ export const deploymentDiagramKind: DiagramKind<DeploymentDiagram, DeploymentDia
   },
 
   exporters: [
+    {
+      id: 'mermaid',
+      label: 'Mermaid',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.mmd`,
+          mediaType: 'text/vnd.mermaid',
+          content: renderDeploymentDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'markdown',
+      label: 'Markdown',
+      export: (model, options) => [
+        {
+          name: `${options.baseName}.md`,
+          mediaType: 'text/markdown',
+          content: renderDeploymentDiagramMarkdown(model, options),
+        },
+      ],
+    },
     {
       id: 'json',
       label: 'JSON',

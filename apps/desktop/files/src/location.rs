@@ -1,9 +1,11 @@
 use std::path::{self, Component, MAIN_SEPARATOR, Path, PathBuf};
 
+use crate::recent::plain;
+
 /// Where a file is, as the editor shows it: its path, with the home folder as `~`. For display only:
 /// nothing is ever opened by it.
 pub fn location(path: &Path) -> String {
-    in_home(&resolved(path), std::env::home_dir())
+    in_home(&resolved(&plain(path)), std::env::home_dir())
 }
 
 /// The path without `.` and `..`, which name no folder to show. A file named on the command line may
