@@ -15,8 +15,13 @@ import {
   THEMES,
   viewOf,
 } from '@gravionlabs/cartouche-drawing';
-import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
-import { ancestorsOf, nestingOf } from '../nested/nesting';
+import {
+  type Point,
+  type Rect,
+  type SvgOptions,
+  ancestorsOf,
+  nestingOf,
+} from '@gravionlabs/cartouche-format';
 import { describeComponentDiagram } from './describe';
 import { layoutComponentDiagram } from './layout';
 import type { ComponentDiagram, ComponentElement, ComponentRelation } from './model';
