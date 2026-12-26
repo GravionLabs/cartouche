@@ -1,7 +1,11 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
 import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
-import type { Direction } from '@gravionlabs/cartouche-format';
-import { ancestorsOf, nestingOf, type Nesting } from '../nested/nesting';
+import {
+  type Direction,
+  ancestorsOf,
+  nestingOf,
+  type Nesting,
+} from '@gravionlabs/cartouche-format';
 import { describeComponentDiagram } from './describe';
 import type { ComponentDiagram, ComponentElement, ComponentRelation } from './model';
 

@@ -1,10 +1,9 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
 import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
-import type { Direction } from '@gravionlabs/cartouche-format';
+import { type Direction, nestingOf } from '@gravionlabs/cartouche-format';
 import { describeStateDiagram } from './describe';
 import { stateTexts, transitionLabel } from './labels';
 import type { State, StateDiagram } from './model';
-import { nestingOf } from '../nested/nesting';
 
 const DIRECTIONS: Record<Direction, string> = {
   'top-bottom': 'TB',
