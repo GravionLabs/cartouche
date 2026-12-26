@@ -7,6 +7,7 @@ import {
   c4DiagramKind,
   classDiagramKind,
   componentDiagramKind,
+  deploymentDiagramKind,
   erDiagramKind,
   EXAMPLES,
   sequenceDiagramKind,
@@ -24,6 +25,7 @@ const KINDS = [
   activityDiagramKind,
   componentDiagramKind,
   useCaseDiagramKind,
+  deploymentDiagramKind,
   erDiagramKind,
   c4DiagramKind,
 ];

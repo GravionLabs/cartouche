@@ -1,7 +1,7 @@
 # @gravionlabs/cartouche
 
-UML class, sequence, state, activity, component and use case diagrams, entity-relationship diagrams and C4 context and container
-diagrams in YAML.
+UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams and C4
+context and container diagrams in YAML.
 
 A diagram file is `*.uml.yaml`, `*.er.yaml` for an entity-relationship diagram or `*.c4.yaml` for a C4 diagram. Every
 command also takes its JSON form, `*.uml.json`, `*.er.json` or `*.c4.json`, for exchange with APIs and tools. `diff`
@@ -115,8 +115,10 @@ and the types of the model. Their JSON schema is `@gravionlabs/cartouche/use-cas
 For C4 context and container diagrams it exports `c4DiagramKind`, `parseC4Diagram`, `validateC4Diagram`,
 `layoutC4Diagram`, `serializeC4Diagram`, `renderC4DiagramMermaid`, `renderC4DiagramMarkdown` and the types of the model.
 Their JSON schema is `@gravionlabs/cartouche/c4-diagram.schema.json`.
-Deployment diagrams have a JSON schema, `@gravionlabs/cartouche/deployment-diagram.schema.json`; the package and the
-command do not open them yet.
+For deployment diagrams it exports `deploymentDiagramKind`, `parseDeploymentDiagram`, `validateDeploymentDiagram`,
+`layoutDeploymentDiagram`, `serializeDeploymentDiagram`, `renderDeploymentDiagramMermaid`,
+`renderDeploymentDiagramMarkdown` and the types of the model. Their JSON schema is
+`@gravionlabs/cartouche/deployment-diagram.schema.json`.
 Mind maps have a JSON schema, `@gravionlabs/cartouche/mindmap.schema.json`; the package and the command do not open them
 yet either.
 

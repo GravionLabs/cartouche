@@ -12,7 +12,7 @@ import type { Canvas } from '../canvas/canvas';
 
 export const LEGEND_STORAGE_KEY = 'cartouche-relation-legend';
 
-/** A kind of line as the legend draws it, in a box of 64 by 14. */
+/** A kind of line or shape as the legend draws it, in a box of `sample`. */
 export interface LegendRow {
   readonly kind: string;
   readonly name: string;
@@ -29,18 +29,23 @@ export interface LegendRow {
 }
 
 /**
- * What the lines and their ends mean; it can be folded away. What the user chooses is kept on this
+ * What the lines and their ends, or other samples, mean; it can be folded away. What the user chooses is kept on this
  * device. Without a choice it starts folded where unfolded it would make the fitted diagram smaller.
  */
 @Component({
   selector: 'cx-relation-legend',
   template: `
     <details #details [open]="open()">
-      <summary (click)="toggle($event)">Relations</summary>
+      <summary (click)="toggle($event)">{{ heading() }}</summary>
       <ul>
         @for (row of rows(); track row.kind) {
           <li [attr.data-kind]="row.kind">
-            <svg width="64" height="14" viewBox="0 0 64 14" aria-hidden="true">
+            <svg
+              [attr.width]="sample().width"
+              [attr.height]="sample().height"
+              [attr.viewBox]="'0 0 ' + sample().width + ' ' + sample().height"
+              aria-hidden="true"
+            >
               <path
                 class="line"
                 [attr.d]="row.line"
@@ -127,6 +132,9 @@ export interface LegendRow {
 })
 export class RelationLegend {
   readonly rows = input.required<readonly LegendRow[]>();
+  readonly heading = input('Relations');
+  /** The size of what stands for a row. */
+  readonly sample = input({ width: 64, height: 14 });
   /** The canvas the legend floats over. */
   readonly canvas = input.required<Canvas>();
 

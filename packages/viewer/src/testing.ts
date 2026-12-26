@@ -122,3 +122,16 @@ relations:
   - { id: orders, from: customer, to: web, text: Orders goods, technology: HTTPS }
   - { id: stores, from: web, to: database, text: Reads and writes }
 `;
+
+export const deployment = `kind: deployment-diagram
+version: 1
+name: Shop
+elements:
+  - { id: cluster, name: Cluster, stereotype: execution environment }
+  - { id: orders, type: artifact, name: orders.jar, parent: cluster }
+  - { id: config, type: artifact, name: orders.yaml, parent: cluster }
+  - { id: database, name: Database server, stereotype: device }
+relations:
+  - { id: stores, kind: communication-path, from: cluster, to: database, label: TCP }
+  - { id: reads, kind: depends-on, from: orders, to: config }
+`;

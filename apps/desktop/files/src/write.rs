@@ -38,8 +38,11 @@ pub fn refuse_json(path: &Path) -> Result<(), Error> {
         return Ok(());
     }
     let name = name_of(path);
-    let kind = if name.to_ascii_lowercase().ends_with(".er.json") {
+    let lower = name.to_ascii_lowercase();
+    let kind = if lower.ends_with(".er.json") {
         "er"
+    } else if lower.ends_with(".c4.json") {
+        "c4"
     } else {
         "uml"
     };
@@ -488,7 +491,11 @@ mod tests {
         assert!(refuse_json(Path::new("a.uml.yaml")).is_ok());
         assert!(refuse_json(Path::new("a.uml.JSON")).is_err());
         assert!(refuse_json(Path::new("a.er.yaml")).is_ok());
-        for (name, yaml) in [("a.uml.json", "*.uml.yaml"), ("a.ER.json", "*.er.yaml")] {
+        for (name, yaml) in [
+            ("a.uml.json", "*.uml.yaml"),
+            ("a.ER.json", "*.er.yaml"),
+            ("a.c4.json", "*.c4.yaml"),
+        ] {
             let error = refuse_json(Path::new(name)).unwrap_err();
             assert!(error.message.contains(yaml), "{}", error.message);
         }

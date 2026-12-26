@@ -1,6 +1,6 @@
 # Guide
 
-Cartouche keeps UML class, sequence, state, activity, component and use case diagrams and entity-relationship diagrams as small YAML files in git. Draw them in the editor in the browser, or write the files by hand; the `cartouche` command checks and draws them. It is at an early stage, and nothing is published to a package registry yet.
+Cartouche keeps UML class, sequence, state, activity, component and use case diagrams, entity-relationship diagrams and C4 context and container diagrams as small YAML files in git. Draw them in the editor in the browser, or write the files by hand; the `cartouche` command checks and draws them. It is at an early stage, and nothing is published to a package registry yet.
 
 1. [Getting started](getting-started.md): write a diagram, check it and run the editor.
 2. [Class diagrams](class-diagrams.md): draw and edit them.

@@ -957,3 +957,100 @@ describe('cartouche and a C4 diagram', () => {
     expect(stderr).toContain('Diagrams of the kind "c4-diagram" cannot be compared.');
   });
 });
+
+describe('cartouche and a deployment diagram', () => {
+  const sample = readFileSync(
+    fileURLToPath(new URL('../../../testdata/deployment-diagram/shop.uml.yaml', import.meta.url)),
+    'utf8',
+  );
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+  const read = (name: string) => readFileSync(join(project, name), 'utf8');
+
+  beforeAll(() => save('shop.deployment.uml.yaml', sample));
+
+  it('checks it and places a finding', () => {
+    expect(cartouche('lint', 'shop.deployment.uml.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    save('broken.deployment.uml.yaml', sample.replace('to: database', 'to: nothing'));
+
+    const { status, stdout } = cartouche('lint', 'broken.deployment.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^broken\.deployment\.uml\.yaml:\d+:\d+: error unknown-element: /);
+  });
+
+  it.each([
+    ['svg', /^<svg /],
+    ['mermaid', /^flowchart |\nflowchart /],
+    ['md', /\]\(shop\.deployment\.svg\)/],
+    ['json', /"kind": "deployment-diagram"/],
+  ])('exports %s', (to, expected) => {
+    const { status, stdout } = cartouche('export', 'shop.deployment.uml.yaml', '--to', to);
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(expected);
+  });
+
+  it('converts to JSON and back without loss', () => {
+    cartouche(
+      'convert',
+      'shop.deployment.uml.yaml',
+      '--to',
+      'json',
+      '--out',
+      'deployment-copy.uml.json',
+    );
+
+    expect(cartouche('lint', 'deployment-copy.uml.json')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    expect(
+      cartouche(
+        'convert',
+        'deployment-copy.uml.json',
+        '--to',
+        'yaml',
+        '--out',
+        'deployment-copy.uml.yaml',
+      ).status,
+    ).toBe(0);
+    expect(read('deployment-copy.uml.yaml')).toBe(
+      cartouche('convert', 'shop.deployment.uml.yaml', '--to', 'yaml').stdout,
+    );
+  });
+
+  it('says that it cannot be compared', () => {
+    const { status, stderr } = cartouche(
+      'diff',
+      'shop.deployment.uml.yaml',
+      'shop.deployment.uml.yaml',
+    );
+
+    expect(status).toBe(2);
+    expect(stderr).toBe(
+      'cartouche: Diagrams of the kind "deployment-diagram" cannot be compared.\n',
+    );
+  });
+
+  it('is exported by the package', async () => {
+    const api = await import('../src/index');
+
+    const model = api.parseDeploymentDiagram(sample);
+
+    expect(api.deploymentDiagramKind.id).toBe('deployment-diagram');
+    expect(api.validateDeploymentDiagram(model)).toEqual([]);
+    expect(api.layoutDeploymentDiagram(model).elements.size).toBeGreaterThan(0);
+    expect(api.serializeDeploymentDiagram(model)).toMatch(/^kind: deployment-diagram\n/);
+    expect(api.renderDeploymentDiagramMermaid(model)).toMatch(/flowchart /);
+    expect(api.renderDeploymentDiagramMarkdown(model, { baseName: 'shop' })).toMatch(/shop\.svg/);
+  });
+
+  it('is named in the help', () => {
+    expect(cartouche('--help').stdout).toMatch(/deployment diagram \(\*\.uml\.yaml/);
+  });
+});
