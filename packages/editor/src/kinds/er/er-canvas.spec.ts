@@ -511,6 +511,39 @@ describe('entity-relationship diagram editor', () => {
       });
     });
 
+    it('takes the typed line when saving from the field', async () => {
+      const document = await openSelected();
+      const save = async () => {
+        field().dispatchEvent(
+          new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true }),
+        );
+        await settle();
+      };
+
+      await doubleClick(row('email'));
+      field().value = 'mail: text';
+      await save();
+      expect(attributes(document)[1]).toEqual({ name: 'mail', type: 'text' });
+
+      button()!.click();
+      await settle();
+      field().value = 'city: text';
+      await save();
+      expect(attributes(document).at(-1)).toEqual({ name: 'city', type: 'text' });
+    });
+
+    it('closes an open field without a change when view mode begins', async () => {
+      const document = await openSelected();
+      const before = model(document);
+      await doubleClick(row('email'));
+      field().value = 'mail: text';
+      TestBed.inject(ViewMode).toggle();
+      await settle();
+
+      expect(node('Customer').querySelector('input.line')).toBeNull();
+      expect(model(document)).toBe(before);
+    });
+
     it('offers none of it in view mode', async () => {
       const document = await openSelected();
       const before = model(document);
