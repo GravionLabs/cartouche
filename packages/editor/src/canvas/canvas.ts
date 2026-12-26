@@ -17,8 +17,10 @@ import {
   OnDestroy,
   output,
   signal,
+  Type,
   viewChild,
   viewChildren,
+  ViewContainerRef,
   ViewEncapsulation,
 } from '@angular/core';
 import {
@@ -50,6 +52,7 @@ import {
 } from '@foblex/flow';
 import { type Rect, unionRects } from '@gravionlabs/cartouche-format';
 import { DocumentStore } from '../documents/document-store';
+import { loadChunk } from '../documents/load-reader';
 import { DocumentFindings } from '../documents/findings';
 import { DocumentView, Selection, Viewport } from '../documents/view-state';
 import { isTextEntry } from '../shortcuts/shortcuts';
@@ -65,6 +68,7 @@ import {
   CanvasPoint,
   CanvasRelink,
 } from './canvas-model';
+import { CanvasMenu, CanvasMenuActions, CONTEXT_MENU } from './canvas-menu';
 import { CoversCanvas } from './covers-canvas';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from './canvas-node-template';
 import { alongRoute, ROUTED, routedBuilder, sideOf } from './connection-lines';
@@ -112,6 +116,9 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
  *
  * A drag of nodes and groups is reported while it goes on, and Escape ends it without a move.
  *
+ * With `menu`, a right click, Shift+F10 or the menu key opens the context menu, on an element,
+ * which gets selected unless it is, or on the empty canvas. Text fields keep that of the system.
+ *
  * The canvas changes nothing itself; it says what was moved and what is to be removed. The same
  * with lines: on a `connectable` canvas, one drawn from the dot of a node to another node (or with
  * the key `c`), or an end of a selected one dragged elsewhere, is only reported. Only there do Ctrl
@@ -126,6 +133,8 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
     '[class.cx-no-grid]': '!grid.shown()',
     '[class.cx-view-mode]': 'viewMode.on()',
     '(pointerdown)': 'onPointerDown($event)',
+    '(contextmenu)': 'onContextMenu($event)',
+    '(document:keydown)': 'onMenuKey($event)',
     '(document:pointerup)': 'onPointerEnd($event)',
     '(document:pointercancel)': 'onPointerEnd($event)',
   },
@@ -158,6 +167,9 @@ export class Canvas implements OnDestroy {
   readonly connectable = input(false, { transform: booleanAttribute });
   /** The name of the drawing area for screen readers. */
   readonly label = input('Diagram');
+
+  /** What the context menu does with the elements; without it there is no menu of its own. */
+  readonly menu = input<CanvasMenuActions>();
 
   /** Nodes and groups were dragged or moved with the keyboard, all of one gesture at once. */
   readonly moved = output<readonly CanvasMove[]>();
@@ -309,6 +321,9 @@ export class Canvas implements OnDestroy {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly rendered = signal(false);
+  private readonly menuSlot = viewChild.required('menuSlot', { read: ViewContainerRef });
+  private readonly loadMenu = inject(CONTEXT_MENU);
+  private menuPart: Promise<CanvasMenu> | undefined;
   /** What f-flow does not know to be in its group while a pointer is down on a node or group. */
   protected readonly detached = signal<ReadonlySet<string>>(new Set());
   /** Set while a pointer is down on a group, whose focus is then not a choice by keyboard. */
@@ -371,8 +386,10 @@ export class Canvas implements OnDestroy {
     element.addEventListener('keydown', (event) => this.keepFromFlow(event), true);
     element.addEventListener(
       'pointerdown',
-      ({ clientX, clientY }) => {
+      ({ clientX, clientY, button }) => {
         this.byKeyboard = false;
+        // A right press opens the menu; it neither drags nor clicks.
+        if (button === 2) return;
         this.draggedBefore = this.press.dragged;
         this.press = { x: clientX, y: clientY, down: true, dragged: false };
         this.grabbed = undefined;
@@ -423,6 +440,80 @@ export class Canvas implements OnDestroy {
       document.removeEventListener('pointerdown', onElsewhere, true);
       this.forgetAwaited();
     });
+  }
+
+  protected onContextMenu(event: MouseEvent): void {
+    const target = event.target as Element;
+    if (!this.menu() || !this.store || !this.selection || isTextEntry(target)) return;
+    event.preventDefault();
+    if (this.connecting() || this.dragging()) return;
+    const id = target.closest<HTMLElement>('[data-cx-id]')?.dataset['cxId'];
+    if (id === undefined) this.selection.clear();
+    else if (!this.selection.ids().includes(id)) this.selection.set([id]);
+    this.openMenu(id === undefined ? 'canvas' : 'element', target, {
+      x: event.clientX,
+      y: event.clientY,
+    });
+  }
+
+  /**
+   * Shift+F10 and the menu key, in the diagram or nowhere in particular. The menu is of the selection,
+   * and of the empty canvas without one.
+   */
+  protected onMenuKey(event: KeyboardEvent): void {
+    const { key, shiftKey, ctrlKey, metaKey, altKey, defaultPrevented } = event;
+    const asked = key === 'ContextMenu' || (key === 'F10' && shiftKey);
+    if (!asked || ctrlKey || metaKey || altKey || defaultPrevented) return;
+    const target = event.target as Element;
+    const host = this.element.nativeElement;
+    const inDiagram = target === host.ownerDocument.body || host.contains(target);
+    if (!inDiagram || !this.menu() || !this.store || !this.selection || isTextEntry(target)) return;
+    if (host.ownerDocument.querySelector('dialog[open]')) return;
+    // Also keeps the browser from asking for its own menu.
+    event.preventDefault();
+    if (this.connecting() || this.dragging()) return;
+    this.applySelection();
+    const ids = this.selection.ids();
+    const rect = ids
+      .map((id) => this.store!.kind.layout(this.store!.model()).elements.get(id))
+      .find((found) => found !== undefined);
+    const view = host.getBoundingClientRect();
+    const middle = { x: view.width / 2, y: view.height / 2 };
+    const at = rect
+      ? this.toView({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 })
+      : middle;
+    const inside = (value: number, size: number) => Math.min(Math.max(value, 0), size);
+    this.openMenu(ids.length > 0 ? 'element' : 'canvas', target, {
+      x: view.left + inside(at.x, view.width),
+      y: view.top + inside(at.y, view.height),
+    });
+  }
+
+  private openMenu(on: 'element' | 'canvas', target: Element, point: CanvasPoint): void {
+    // The release of the press that asked for the menu may go to the menu.
+    this.pointerOnGroup = false;
+    const host = this.element.nativeElement;
+    const flow = host.querySelector<HTMLElement>('f-flow')!;
+    const active = host.ownerDocument.activeElement;
+    // It has to hold what was pressed: the menu closes for a release anywhere else.
+    const keeps = active instanceof HTMLElement && host.contains(active) && active.contains(target);
+    const returnFocus = keeps ? active : flow;
+    returnFocus.focus({ preventScroll: true });
+    this.menuPart ??= loadChunk(this.loadMenu).then(
+      (component: Type<CanvasMenu>) => this.menuSlot().createComponent(component).instance,
+    );
+    void this.menuPart.then(
+      (menu) =>
+        this.destroyed
+          ? undefined
+          : menu.open({ canvas: this, actions: this.menu()!, on, point, returnFocus }),
+      (error: unknown) => {
+        console.error(error);
+        // The next time it is tried again.
+        this.menuPart = undefined;
+        this.store?.setNotice('The menu could not be loaded. Check your connection and try again.');
+      },
+    );
   }
 
   /**
@@ -863,6 +954,7 @@ export class Canvas implements OnDestroy {
    * f-flow reads the parent at `mousedown`, which follows at once: the change is drawn here.
    */
   protected onElementPointerDown(id: string, event: PointerEvent): void {
+    if (event.button === 2) return;
     const along = this.selected.includes(id) || event.ctrlKey || event.metaKey || event.shiftKey;
     const moving = new Set(along ? [...this.selected, id] : [id]);
     // Not from the dot, where a line begins.

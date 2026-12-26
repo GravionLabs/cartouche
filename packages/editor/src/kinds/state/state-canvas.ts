@@ -112,7 +112,8 @@ export class StateCanvas {
     selection: this.selection,
     canvas: () => this.canvas(),
     announce: (message) => this.announce(message),
-    has: (id) => this.stateOf(id) !== undefined,
+    // The other pseudostates show no name.
+    has: (id) => this.stateOf(id)?.type === 'state',
     nameOf: (id) => this.nameOf(id),
     areaOf: (id) => this.layout().elements.get(id)!,
     rename: renameState,
@@ -238,6 +239,12 @@ export class StateCanvas {
     },
     announce: (message) => this.announce(message),
   });
+
+  protected readonly menu = {
+    clipboard: this.clipboard,
+    canRename: (id: string) => this.renaming.can(id),
+    rename: (id: string) => this.renaming.start(id),
+  };
 
   protected onKey(event: KeyboardEvent): void {
     this.renaming.onKey(event);

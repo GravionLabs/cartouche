@@ -77,6 +77,10 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 
 `Z` or its button in the bottom toolbar shows all selected elements in the part of the view that no panel covers, at most at 100 %. Without a selection the button is disabled.
 
+## Context menu
+
+A right click on an element or on the empty canvas opens a menu; so do `Shift+F10` and the menu key, for the selection, or for the canvas without one. An element is selected by the right click, unless it is selected already. Its menu has **Rename**, the commands of the kind for a selection, **Cut**, **Copy**, **Duplicate**, **Delete**, **Zoom to selection** and **Copy picture**. That of the canvas has the commands that add, **Paste**, **Select all**, **Fit** and **Copy picture**. **Paste** is there only where the browser lets the clipboard be read without asking, such as after you have allowed it; elsewhere use `Mod+V`. Entries that cannot act are greyed out, and view mode and a locked document offer no change. The arrow keys move through the menu, `Escape` closes it. Text fields and the source panel keep the menu of the system.
+
 ## Finding an element
 
 `Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes and packages by their name, attributes, values and methods by theirs and relations by their label; in an entity-relationship diagram entities by their name and by those of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name and activities and transitions by their label; in an activity diagram nodes by their name and description and flows by their guard; in a component diagram elements by their name, stereotype and description and relations by their label; in a use case diagram actors, use cases and systems by their name, stereotype and description and relations by their label. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. A view zoomed out further than 75 % is zoomed in to 75 %; a larger zoom stays, and of an element too large for the view the top left corner is shown. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
@@ -107,6 +111,7 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 | `Ctrl+Shift+Z`, `Ctrl+Y` | Redo | Outside fields | All |
 | `Delete`, `Backspace` | Delete the selection | Outside fields | All |
 | `F2` | Rename the selection | Outside fields | All |
+| `Shift+F10` or `ContextMenu` | Open the context menu | Outside fields | All |
 | `↑`, `↓`, `←`, `→` | Select the nearest element | Outside fields | All |
 | `Ctrl+A` | Select everything | Outside fields | All |
 | `Esc` | Clear the selection | Outside fields | All |
