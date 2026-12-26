@@ -20,6 +20,15 @@ classes:
 const NEW = `${OLD.replace('x: 0', 'x: 40')}  - id: invoice
     name: Invoice
 `;
+const ACTIVITY = `kind: activity-diagram
+version: 1
+name: Ship
+lanes:
+  - { id: sales, name: Sales }
+  - { id: store, name: Store }
+nodes:
+  - { id: pack, name: Pack, lane: sales }
+`;
 const SEQUENCE = 'kind: sequence-diagram\nversion: 1\nname: Order\n';
 
 let folder: string;
@@ -29,6 +38,11 @@ beforeAll(() => {
   writeFileSync(join(folder, 'old.uml.yaml'), OLD);
   writeFileSync(join(folder, 'new.uml.yaml'), NEW);
   writeFileSync(join(folder, 'sequence.uml.yaml'), SEQUENCE);
+  writeFileSync(join(folder, 'old.activity.uml.yaml'), ACTIVITY);
+  writeFileSync(
+    join(folder, 'new.activity.uml.yaml'),
+    ACTIVITY.replace('lane: sales', 'lane: store'),
+  );
   writeFileSync(join(folder, 'broken.uml.yaml'), 'kind: class-diagram\nname: [\n');
 });
 
@@ -149,5 +163,46 @@ describe('cartouche diff --to', () => {
 
     expect(status).toBe(0);
     expect(stdout).toBe(plain.stdout);
+  });
+});
+
+describe('cartouche diff of activity diagrams', () => {
+  const files = ['old.activity.uml.yaml', 'new.activity.uml.yaml'];
+
+  it('says what changed in words and exits 1', () => {
+    expect(diff(files)).toEqual({
+      status: 1,
+      stdout: 'changed node "Pack": lane "sales" → "store"\n',
+      stderr: '',
+    });
+  });
+
+  it('gives the same as data with --format json', () => {
+    const { status, stdout } = diff([...files, '--format', 'json']);
+
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout)).toEqual({
+      kind: 'activity-diagram',
+      changes: [
+        {
+          change: 'changed',
+          element: 'node',
+          name: 'Pack',
+          id: 'pack',
+          fields: [{ field: 'lane', old: 'sales', new: 'store' }],
+        },
+      ],
+      positionsChanged: 0,
+    });
+  });
+
+  it('draws the changes as SVG and PNG', () => {
+    const svg = diff([...files, '--to', 'svg']);
+    const png = diff([...files, '--to', 'png', '--out', 'activity.png']);
+
+    expect(svg).toMatchObject({ status: 1, stderr: '' });
+    expect(svg.stdout).toContain('class="mark-changed"');
+    expect(png).toEqual({ status: 1, stdout: '', stderr: '' });
+    expect(readFileSync(join(folder, 'activity.png')).subarray(1, 4).toString()).toBe('PNG');
   });
 });
