@@ -57,7 +57,10 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 ## A C4 diagram
 
-Elements are added with the buttons of the bottom toolbar. `F2` renames the selected element and `Delete` removes it. Relations cannot be drawn in the editor yet.
+Elements are added with the buttons of the bottom toolbar. `F2` renames the selected element and `Delete` removes what is selected, also a relation.
+
+- A line dragged from the dot of a person, system or container to another one adds a relation and shows a field for its text: `Enter` or leaving the field keeps the text, `Shift+Enter` breaks the line, `Esc` leaves the relation without one. A boundary is neither start nor target. With the keyboard, `C` starts a relation from the selected element, the arrow keys choose the target, `Enter` adds it and `Esc` ends without a change.
+- Each end of a selected relation can be dragged to another element. `Esc` while a line or an end is dragged changes nothing.
 
 ## Drawing a use case diagram
 

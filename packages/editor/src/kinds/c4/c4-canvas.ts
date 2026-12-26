@@ -5,7 +5,6 @@ import {
   DOCUMENT,
   ElementRef,
   inject,
-  signal,
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
