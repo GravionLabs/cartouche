@@ -20,6 +20,8 @@ There are no automatic updates: to update, install a newer file over the old one
 
 Open a `*.uml.yaml` or `*.er.yaml` file, or start one with **Cartouche: New Diagram…** (also in the context menu of a folder in the Explorer). The diagram opens first; the buttons at the top right of the editor switch to the text or open it to the side. Diagram and text show the same document: a change in one is in the other at once, and one change in the diagram is one undo step. Draw as in the editor in the browser: see [class diagrams](class-diagrams.md), [sequence diagrams](sequence-diagrams.md), [entity-relationship diagrams](er-diagrams.md) and the [keyboard shortcuts](shortcuts.md). The diagram follows the color theme of VS Code.
 
+A document that VS Code cannot write, such as the old side of a change in Source Control or an entry of the Timeline, is only shown: [view mode](shortcuts.md#view-mode) stays on, nothing can be added, moved or removed, and there is no inspector. A sequence diagram can still be [walked through](shortcuts.md#walking-through-a-sequence-diagram).
+
 ## Problems
 
 The findings of the open files are in the **Problems** panel, on their lines; they are those of [`cartouche lint`](command-line.md#check), and they are checked while you type. A file that cannot be read as a diagram is listed there too.

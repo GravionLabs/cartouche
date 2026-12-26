@@ -175,7 +175,8 @@ export class EditorToolbar {
     const full = this.fullScreen();
     return [
       [
-        ...added('edit'),
+        // What a kind offers to edit is left out where nothing can be written.
+        ...(this.viewMode.readOnly() ? [] : added('edit')),
         ...(this.history()
           ? [
               {
@@ -215,7 +216,7 @@ export class EditorToolbar {
           tooltip: 'View mode: hide the controls that add something',
           pressed: this.viewMode.on(),
           icon: 'viewMode',
-          enabled: true,
+          enabled: !this.viewMode.readOnly(),
           run: () => this.viewMode.toggle(),
         },
         {

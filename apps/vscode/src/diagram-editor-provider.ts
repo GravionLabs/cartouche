@@ -7,6 +7,7 @@ import { EditorSession } from './editor-session';
 import { isShown } from './tabs';
 import { VIEW_TYPE, type Views } from './views';
 import { webviewHtml } from './webview-html';
+import { isWritable } from './writable';
 
 /** The custom editor of `*.uml.yaml` and `*.er.yaml`: the document stays a text document, the webview shows it. */
 export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
@@ -27,9 +28,16 @@ export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
     const webview = panel.webview;
     webview.options = { enableScripts: true, localResourceRoots: [this.webviewRoot] };
 
+    const writable = isWritable(document.uri.scheme, (scheme) =>
+      vscode.workspace.fs.isWritableFileSystem(scheme),
+    );
     const session = new EditorSession(
       {
-        read: () => ({ text: document.getText(), version: document.version }),
+        read: () => ({
+          text: document.getText(),
+          version: document.version,
+          ...(writable ? {} : { readOnly: true as const }),
+        }),
         // VS Code refuses the edit if the document changes before it is applied, as the extension
         // host sends the version it knows along. One edit is one undo step.
         replace: (text) => {

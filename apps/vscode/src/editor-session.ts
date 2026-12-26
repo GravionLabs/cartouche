@@ -12,6 +12,8 @@ import {
 export interface TextState {
   readonly text: string;
   readonly version: number;
+  /** Set when the document cannot be written; it then takes no edit and no draft. */
+  readonly readOnly?: true;
 }
 
 /** The text document behind one editor, as far as a session needs it. */
@@ -88,11 +90,12 @@ export class EditorSession {
 
   /** The text of the document changed, by whom ever. */
   documentChanged(): void {
-    const { text, version } = this.document.read();
+    const current = this.document.read();
+    const { text, version } = current;
     const own = this.applying;
     // The answer to the edit that is being applied tells the editor.
     if (own && version === own.version + 1 && lines(text) === lines(own.text)) return;
-    this.post({ type: 'changed', text, version });
+    this.post({ type: 'changed', ...current });
   }
 
   /** Resolves when the edits received so far are answered. */
@@ -110,7 +113,8 @@ export class EditorSession {
     const { draft, edited } = this;
     this.draft = undefined;
     if (!draft) return false;
-    const { text, version } = this.document.read();
+    const { text, version, readOnly } = this.document.read();
+    if (readOnly) return false;
     const current =
       draft.version === version || (edited?.from === draft.version && edited.to === version);
     return current && lines(text) !== lines(draft.text) && this.document.replace(draft.text);
@@ -118,6 +122,11 @@ export class EditorSession {
 
   private async edit(id: string, text: string, version: number): Promise<void> {
     const before = this.document.read();
+    // The editor offers none; one that arrives all the same is dropped without an error.
+    if (before.readOnly) {
+      this.post({ type: 'document', id, ...before });
+      return;
+    }
     if (before.version !== version) {
       this.fail(id, 'changed-on-disk', 'The document changed.');
       return;

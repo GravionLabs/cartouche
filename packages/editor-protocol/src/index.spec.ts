@@ -83,6 +83,19 @@ describe('parseHostMessage', () => {
   });
 });
 
+describe('readOnly', () => {
+  const messages = [
+    { v, type: 'document', id: 'a', text: 't', version: 1 },
+    { v, type: 'changed', text: 't', version: 2 },
+  ];
+
+  it.each(messages)('is kept with $type, and only as true', (message) => {
+    const readOnly = { ...message, readOnly: true };
+    expect(parseHostMessage(readOnly)).toEqual(readOnly);
+    expect(parseHostMessage({ ...message, readOnly: 'yes' })).toStrictEqual(message);
+  });
+});
+
 describe('draft', () => {
   it('is read with a text or without, and needs a version', () => {
     for (const text of ['a', null]) {

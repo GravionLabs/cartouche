@@ -2,6 +2,7 @@
 
 import { inject, Injectable, signal } from '@angular/core';
 import { DiagramFormatError } from '@gravionlabs/cartouche-format/errors';
+import { ViewMode } from '../canvas/view-mode';
 import { type DocumentSession, HostError, type SessionDocument } from '../host/host';
 import { HOST } from '../host/host-token';
 import { DocumentRegistry, type OpenDocument } from './document-registry';
@@ -39,12 +40,16 @@ type Reader = Awaited<ReturnType<typeof loadReader>>;
  * - A change of the editor is sent after a pause, one edit at a time, with the version it was made
  *   on. A refused one is never sent again: the text of the host is taken over.
  * - A text that is older than, or as old as, the one known changes nothing.
+ * - A read-only document is locked and shown in view mode, so no edit is made.
  */
 @Injectable()
 export class SessionSync {
   private readonly session: DocumentSession | undefined = inject(HOST).session;
   private readonly registry = inject(DocumentRegistry);
   private readonly kinds = inject(EDITOR_KINDS);
+  private readonly viewMode = inject(ViewMode);
+  /** The documents that are locked because they cannot be written. */
+  private readonly locked = new WeakSet<OpenDocument>();
 
   private readonly open = signal<OpenDocument | null>(null);
   /** The document of the editor; `null` until the host has given a readable text. */
@@ -218,6 +223,11 @@ export class SessionSync {
       document = this.registry.openLoaded(module, { model, name: editor.label });
     }
     const { injector, store } = document;
+    if (host.readOnly && !this.locked.has(document)) {
+      this.locked.add(document);
+      this.viewMode.setReadOnly();
+      store.lock();
+    }
     this.base = store.model();
     // The source panel shows the text of the host, with what the model does not say.
     injector.get(SourceDraft).kept = { text: lines(host.text), model: this.base };

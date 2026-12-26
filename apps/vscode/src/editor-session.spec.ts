@@ -6,7 +6,7 @@ const v = PROTOCOL_VERSION;
 /** A document as VS Code keeps it, with CRLF if asked for. */
 function fake(text = 'one', eol = '\n') {
   const posted: HostMessage[] = [];
-  const state = { text, version: 1, writable: true, undo: [] as string[] };
+  const state = { text, version: 1, writable: true, readOnly: false, undo: [] as string[] };
   let before: () => void = () => {};
   let after: () => void = () => {};
   const change = (next: string) => {
@@ -15,7 +15,11 @@ function fake(text = 'one', eol = '\n') {
     session.documentChanged();
   };
   const document: SessionDocument = {
-    read: () => ({ text: state.text, version: state.version }),
+    read: () => ({
+      text: state.text,
+      version: state.version,
+      ...(state.readOnly && { readOnly: true as const }),
+    }),
     replace: async (next) => {
       const { version } = state;
       before();
@@ -49,6 +53,31 @@ function fake(text = 'one', eol = '\n') {
 }
 
 describe('EditorSession', () => {
+  it('says that a document is read-only, in an answer and in a change', async () => {
+    const { session, state, change, posted } = fake();
+    state.readOnly = true;
+    session.receive({ v, type: 'read', id: 'a' });
+    await session.idle();
+    change('two');
+
+    expect(posted).toEqual([
+      { v, type: 'document', id: 'a', text: 'one', version: 1, readOnly: true },
+      { v, type: 'changed', text: 'two', version: 2, readOnly: true },
+    ]);
+  });
+
+  it('applies no edit and no draft to a read-only document, and reports no error', async () => {
+    const { session, state, posted, edit } = fake();
+    state.readOnly = true;
+    await edit('a', 'two', 1);
+    await edit('b', 'two', 7);
+    session.receive({ v, type: 'draft', text: 'typed', version: 1 });
+
+    expect(await session.close()).toBe(false);
+    expect(state.undo).toEqual([]);
+    expect(posted.map((message) => message.type)).toEqual(['document', 'document']);
+  });
+
   it('applies the draft once the webview is gone', async () => {
     const { session, state } = fake();
     session.receive({ v, type: 'draft', text: 'typed', version: 1 });
