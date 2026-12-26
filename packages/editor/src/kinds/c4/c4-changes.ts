@@ -1,0 +1,80 @@
+// What the gestures on the canvas do to a C4 diagram; each is one call of `DocumentStore.apply`.
+import {
+  addC4Element,
+  alignC4Elements,
+  type C4Diagram,
+  type C4ElementType,
+  changeC4Element,
+  distributeC4Elements,
+  layoutC4Diagram,
+  removeC4Element,
+  removeC4Relation,
+  setC4Direction,
+  setC4Spacing,
+} from '@gravionlabs/cartouche-c4';
+import type { Alignment, Axis, Direction, Spacing } from '@gravionlabs/cartouche-format';
+import type { CanvasMove } from '../../canvas/canvas-model';
+import { arrangeableIn, movedElements } from '../nested-changes';
+import { TYPE_TEXTS } from './c4-texts';
+
+const rectsOf = (diagram: C4Diagram) => layoutC4Diagram(diagram).elements;
+
+/** Stores where elements were moved to, with those inside them; see {@link movedElements}. */
+export function moveElements(diagram: C4Diagram, moves: readonly CanvasMove[]): C4Diagram {
+  const elements = movedElements(diagram.elements, rectsOf(diagram), moves);
+  return elements === diagram.elements ? diagram : { ...diagram, elements };
+}
+
+/** Removes the relations and the elements; what lies in a removed element stays, one level up. */
+export function removeElements(diagram: C4Diagram, ids: readonly string[]): C4Diagram {
+  return ids.reduce((next, id) => removeC4Relation(removeC4Element(next, id), id), diagram);
+}
+
+/** A new element with a name no element has. */
+export function addNewElement(
+  diagram: C4Diagram,
+  type: C4ElementType = 'system',
+): { diagram: C4Diagram; id?: string } {
+  const names = new Set(diagram.elements.map((e) => e.name));
+  let name = TYPE_TEXTS[type];
+  for (let n = 2; names.has(name); n++) name = `${TYPE_TEXTS[type]}${n}`;
+  const next = addC4Element(diagram, { type, name });
+  return next === diagram ? { diagram } : { diagram: next, id: next.elements.at(-1)?.id };
+}
+
+/** Nothing changes for an empty name. */
+export function renameElement(diagram: C4Diagram, id: string, name: string): C4Diagram {
+  return changeC4Element(diagram, id, { name: name.trim() || undefined });
+}
+
+/** The selected elements that can be aligned and distributed; see {@link arrangeableIn}. */
+export const arrangeable = ({ elements }: C4Diagram, ids: readonly string[]): readonly string[] =>
+  arrangeableIn(elements, ids);
+
+export const alignElements = (
+  diagram: C4Diagram,
+  ids: readonly string[],
+  alignment: Alignment,
+): C4Diagram => alignC4Elements(diagram, ids, alignment, rectsOf);
+
+export const distributeElements = (
+  diagram: C4Diagram,
+  ids: readonly string[],
+  axis: Axis,
+): C4Diagram => distributeC4Elements(diagram, ids, axis, rectsOf);
+
+/** Choosing what holds already is no change. */
+export function setDirection(diagram: C4Diagram, direction: Direction): C4Diagram {
+  return direction === (diagram.direction ?? 'top-bottom')
+    ? diagram
+    : setC4Direction(diagram, direction);
+}
+
+/** `normal` is stored as no value. */
+export function setSpacing(diagram: C4Diagram, spacing: Spacing): C4Diagram {
+  if (spacing === (diagram.spacing ?? 'normal')) return diagram;
+  return setC4Spacing(diagram, spacing === 'normal' ? undefined : spacing);
+}
+
+/** Whether an element has a given position. */
+export const isArranged = ({ elements }: C4Diagram): boolean => elements.some((e) => e.position);
