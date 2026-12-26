@@ -12,7 +12,7 @@ pnpm --filter @gravionlabs/cartouche-desktop start   # runs the app with the dev
 pnpm --filter @gravionlabs/cartouche-desktop build   # builds apps/desktop/src-tauri/target/release/cartouche-desktop
 ```
 
-`pnpm build` of the workspace leaves the desktop app out; the gate checks its Rust format and the crate for files, not that the app compiles. The [release workflow](releasing.md) does, on every pull request that changes `apps/desktop`.
+`pnpm build` of the workspace leaves the desktop app out, and the gate checks of its Rust only the format and the crate for files. The app is compiled and linted by the workflow [`desktop.yml`](../.github/workflows/desktop.yml) on Linux, on every pull request and every push to a release branch that changes `apps/desktop/`, the web host (`apps/web/src/app/host/`), `pnpm-lock.yaml` or the workflow. The [release workflow](releasing.md) builds it for all systems, on a pull request that changes `apps/desktop/` among others.
 
 ## Installers
 

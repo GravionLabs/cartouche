@@ -1,0 +1,47 @@
+# Compiles and lints the desktop app (docs/desktop.md). A workflow of its own with a path filter, not a step of the gate
+# scripts/verify.sh: the app needs the web view of the system. It is not a required check.
+name: Desktop app check
+
+on:
+  pull_request:
+    branches: [main, 'release/**']
+    paths: &paths
+      - 'apps/desktop/**'
+      - 'apps/web/src/app/host/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/desktop.yml'
+  # A pull request can read the cache of its base branch, but not that of another pull request.
+  push:
+    branches: ['release/**']
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    name: desktop
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: GravionLabs/ci/node/setup@26e03dbe530e1fea1e1eac00870285804b50b676 # v1.32.0
+        with:
+          package-manager: pnpm
+      - uses: GravionLabs/ci/rust/setup@26e03dbe530e1fea1e1eac00870285804b50b676 # v1.32.0
+        with:
+          workspaces: apps/desktop/src-tauri
+          tauri-linux-deps: 'true'
+          cache-key: desktop-check
+      - run: pnpm install --frozen-lockfile
+      # First: it fails faster than the build and does not need the web app.
+      - run: cargo clippy --locked -- -D warnings
+        working-directory: apps/desktop/src-tauri
+      # Builds the web app and embeds it, as an installer does; a debug build shares most of what clippy compiled.
+      - run: pnpm --filter @gravionlabs/cartouche-desktop exec tauri build --debug --no-bundle -- --locked
