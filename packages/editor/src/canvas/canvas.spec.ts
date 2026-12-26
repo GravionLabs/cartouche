@@ -804,6 +804,65 @@ describe('Canvas context menu', () => {
     expect(opened).toEqual([]);
   });
 
+  /** The menu key on Windows: the browser asks for its menu once the key is released. */
+  const releaseMenuKey = (on: Element) => {
+    const keyup = new KeyboardEvent('keyup', {
+      bubbles: true,
+      cancelable: true,
+      key: 'ContextMenu',
+    });
+    const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    on.dispatchEvent(keyup);
+    on.dispatchEvent(menu);
+    return [keyup.defaultPrevented, menu.defaultPrevented];
+  };
+
+  it('holds off the menu of the system after the menu key, outside of the canvas', async () => {
+    const entry = document.createElement('button');
+    document.body.append(entry);
+    onTestFinished(() => entry.remove());
+    await press(flow(), { key: 'ContextMenu' });
+
+    expect(releaseMenuKey(entry)).toEqual([true, true]);
+    await loaded();
+    expect((await rightClick(entry)).defaultPrevented).toBe(false);
+  });
+
+  it('keeps the menu of the selection when the menu key is released in the diagram', async () => {
+    selection.set(['near']);
+    await press(flow(), { key: 'ContextMenu' });
+
+    expect(releaseMenuKey(flow())).toEqual([true, true]);
+    await loaded();
+    expect(selection.ids()).toEqual(['near']);
+    expect(opened.map(({ on }) => on)).toEqual(['element']);
+  });
+
+  it.each<[string, () => Event]>([
+    ['a press of the pointer', () => new PointerEvent('pointerdown', { bubbles: true })],
+    ['another key', () => new KeyboardEvent('keydown', { bubbles: true, key: 'a' })],
+  ])('takes a right click again after %s', async (_, input) => {
+    await press(flow(), { key: 'F10', shiftKey: true });
+    flow().dispatchEvent(input());
+
+    await rightClick(flow());
+
+    expect(opened).toHaveLength(2);
+  });
+
+  it('opens the menu of the canvas on a line that cannot be selected', async () => {
+    fixture.componentInstance.connections.set([
+      { id: 'message:line', sourceId: 'near', targetId: 'far', route: 'straight' },
+    ]);
+    await fixture.whenStable();
+    selection.set(['near']);
+
+    await rightClick(element.querySelector('f-connection path')!);
+
+    expect(selection.ids()).toEqual([]);
+    expect(opened.map(({ on }) => on)).toEqual(['canvas']);
+  });
+
   it('says that the menu could not be loaded, and loads it the next time', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     load = () => Promise.reject(new Error('offline'));

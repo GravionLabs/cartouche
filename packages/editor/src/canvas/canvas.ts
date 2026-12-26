@@ -102,6 +102,46 @@ interface Anchor extends CanvasPoint {
 const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [] } };
 
 /**
+ * On Windows, Chromium asks for its menu when the menu key is released, also after a cancelled
+ * keydown, and of whatever has the focus by then: an entry of the menu, or the diagram while the menu
+ * loads. This cancels the release and takes that one `contextmenu` before anything hears of it. A
+ * press of the pointer or of another key ends it, and so does the release. Returns how to end it.
+ */
+function holdOffSystemMenu(document: Document, key: string): () => void {
+  const over = new AbortController();
+  const options = { capture: true, signal: over.signal };
+  const release = () => over.abort();
+  document.addEventListener(
+    'contextmenu',
+    (event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      release();
+    },
+    options,
+  );
+  document.addEventListener(
+    'keyup',
+    (event) => {
+      if (event.key !== key) return;
+      event.preventDefault();
+      // The browser's menu, if it still comes, does so before the next task.
+      setTimeout(release);
+    },
+    options,
+  );
+  document.addEventListener('pointerdown', release, options);
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (!event.repeat) release();
+    },
+    options,
+  );
+  return release;
+}
+
+/**
  * The drawing area: a grid that pans (drag) and zooms (wheel, pinch, toolbar), with the nodes and
  * connections it is given. It fills its parent and knows no kind of diagram. Nodes and groups can
  * be dragged and, with the keyboard, reached, grabbed (Space) and moved; it only reports the move.
@@ -323,6 +363,8 @@ export class Canvas implements OnDestroy {
   private readonly rendered = signal(false);
   private readonly menuSlot = viewChild.required('menuSlot', { read: ViewContainerRef });
   private readonly loadMenu = inject(CONTEXT_MENU);
+  /** Ends what {@link holdOffSystemMenu} has begun for the last menu key. */
+  private releaseSystemMenu: (() => void) | undefined;
   private menuPart: Promise<CanvasMenu> | undefined;
   /** What f-flow does not know to be in its group while a pointer is down on a node or group. */
   protected readonly detached = signal<ReadonlySet<string>>(new Set());
@@ -469,8 +511,10 @@ export class Canvas implements OnDestroy {
     const inDiagram = target === host.ownerDocument.body || host.contains(target);
     if (!inDiagram || !this.menu() || !this.store || !this.selection || isTextEntry(target)) return;
     if (host.ownerDocument.querySelector('dialog[open]')) return;
-    // Also keeps the browser from asking for its own menu.
+    // Also keeps the browser from asking for its own menu, except for the menu key on Windows.
     event.preventDefault();
+    this.releaseSystemMenu?.();
+    this.releaseSystemMenu = holdOffSystemMenu(host.ownerDocument, key);
     if (this.connecting() || this.dragging()) return;
     this.applySelection();
     const ids = this.selection.ids();
@@ -531,6 +575,7 @@ export class Canvas implements OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.releaseSystemMenu?.();
     this.controls?.unwatch(this.element.nativeElement);
     this.controls?.unregister(this);
     // A canvas that never drew has nothing worth keeping.

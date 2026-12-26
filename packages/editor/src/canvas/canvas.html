@@ -21,7 +21,7 @@
     @for (connection of lines(); track connection.id) {
       <f-connection
         [fConnectionId]="connection.id"
-        [attr.data-cx-id]="connection.id"
+        [attr.data-cx-id]="connection.unselectable ? null : connection.id"
         [fSourceId]="connection.source"
         [fTargetId]="connection.target"
         [fBehavior]="connection.behavior"
