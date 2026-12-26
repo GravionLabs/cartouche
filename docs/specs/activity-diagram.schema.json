@@ -14,6 +14,7 @@
     "description": { "type": "string" },
     "direction": { "enum": ["top-bottom", "bottom-top", "left-right", "right-left"] },
     "spacing": { "enum": ["compact", "normal", "spacious"] },
+    "lanes": { "type": "array", "items": { "$ref": "#/$defs/lane" } },
     "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
     "flows": { "type": "array", "items": { "$ref": "#/$defs/flow" } }
   },
@@ -24,6 +25,15 @@
       "additionalProperties": false,
       "required": ["x", "y"],
       "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+    },
+    "lane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "name": { "$ref": "#/$defs/requiredText" }
+      }
     },
     "node": {
       "type": "object",
@@ -40,7 +50,8 @@
             { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
           ]
         },
-        "position": { "$ref": "#/$defs/point" }
+        "position": { "$ref": "#/$defs/point" },
+        "lane": { "type": "string" }
       },
       "allOf": [
         {

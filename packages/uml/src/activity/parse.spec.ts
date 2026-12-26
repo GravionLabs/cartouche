@@ -63,6 +63,24 @@ describe('parseActivityDiagram', () => {
     });
   });
 
+  it('reads the lanes and the lane of a node, also one that does not exist', () => {
+    const diagram = parseActivityDiagram(
+      `${HEAD}lanes: [{id: s, name: Sales}, {id: w, name: Warehouse}]\n` +
+        'nodes:\n  - {id: a, name: N, lane: w}\n  - {id: b, type: final, lane: gone}\n',
+    );
+    expect(diagram.lanes).toStrictEqual([
+      { id: 's', name: 'Sales' },
+      { id: 'w', name: 'Warehouse' },
+    ]);
+    expect(diagram.nodes.map(({ lane }) => lane)).toEqual(['w', 'gone']);
+  });
+
+  it('takes an empty list of lanes and an empty lane for absent', () => {
+    const diagram = parseActivityDiagram(`${HEAD}lanes: []\nnodes: [{id: a, name: N, lane: ''}]`);
+    expect(diagram).not.toHaveProperty('lanes');
+    expect(diagram.nodes).toStrictEqual([{ id: 'a', type: 'action', name: 'N' }]);
+  });
+
   it('needs a name for an action only; a decision may have one', () => {
     const diagram = parseActivityDiagram(
       `${HEAD}nodes:\n  - {id: i, type: initial}\n  - {id: d, type: decision, name: Paid?}\n` +
@@ -85,7 +103,46 @@ describe('parseActivityDiagram', () => {
   it.each<[string, string, (string | number)[], RegExp]>([
     ['another kind', 'kind: other\nversion: 1\nname: A', ['kind'], /"activity-diagram"/],
     ['no name', 'kind: activity-diagram\nversion: 1', ['name'], /name must be a text/],
-    ['an unknown field', `${HEAD}lanes: []`, ['lanes'], /lanes is not a known field/],
+    ['an unknown field', `${HEAD}pools: []`, ['pools'], /pools is not a known field/],
+    ['lanes that are no list', `${HEAD}lanes: {}`, ['lanes'], /lanes must be a list/],
+    ['a lane without id', `${HEAD}lanes: [{name: N}]`, ['lanes', 0, 'id'], /not empty/],
+    ['a lane without name', `${HEAD}lanes: [{id: l}]`, ['lanes', 0, 'name'], /not empty/],
+    [
+      'a lane with an empty name',
+      `${HEAD}lanes: [{id: l, name: ''}]`,
+      ['lanes', 0, 'name'],
+      /not empty/,
+    ],
+    [
+      'an unknown field of a lane',
+      `${HEAD}lanes: [{id: l, name: L, lanes: []}]`,
+      ['lanes', 0, 'lanes'],
+      /is not a known field/,
+    ],
+    [
+      'a lane that is no text',
+      `${HEAD}nodes: [{id: a, name: N, lane: [l]}]`,
+      ['nodes', 0, 'lane'],
+      /must be text/,
+    ],
+    [
+      'two lanes with one id',
+      `${HEAD}lanes: [{id: l, name: L}, {id: l, name: M}]`,
+      ['lanes', 1, 'id'],
+      /already the id of lanes\[0\]/,
+    ],
+    [
+      'a node with the id of a lane',
+      `${HEAD}nodes: [{id: l, name: N}]\nlanes: [{id: l, name: L}]`,
+      ['nodes', 0, 'id'],
+      /already the id of lanes\[0\]/,
+    ],
+    [
+      'a flow with the id of a lane',
+      `${HEAD}lanes: [{id: l, name: L}]\nflows: [{id: l, from: a, to: b}]`,
+      ['flows', 0, 'id'],
+      /already the id of lanes\[0\]/,
+    ],
     ['a list that is none', `${HEAD}nodes: {}`, ['nodes'], /nodes must be a list/],
     ['a node without id', `${HEAD}nodes: [{name: N}]`, ['nodes', 0, 'id'], /not empty/],
     ['an action without name', `${HEAD}nodes: [{id: a}]`, ['nodes', 0, 'name'], /not empty/],
@@ -169,6 +226,13 @@ describe('activityDiagramKind', () => {
     expect(activityDiagramKind.pathOf(model, 'x')).toBeUndefined();
     expect(activityDiagramKind.elementAt(model, ['nodes', 0, 'name'])).toBe('a');
     expect(activityDiagramKind.elementAt(model, ['name'])).toBeUndefined();
+  });
+
+  it('finds lanes and their paths', () => {
+    const laned = parseActivityDiagram(`${HEAD}lanes: [{id: l, name: L}]`);
+    expect(activityDiagramKind.pathOf(laned, 'l')).toEqual(['lanes', 0]);
+    expect(activityDiagramKind.elementAt(laned, ['lanes', 0, 'name'])).toBe('l');
+    expect(activityDiagramKind.elementAt(model, ['lanes', 0])).toBeUndefined();
   });
 
   it('is not yet a kind that a program opens', () => {
