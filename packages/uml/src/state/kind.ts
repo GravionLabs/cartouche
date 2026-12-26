@@ -2,6 +2,7 @@ import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
 import { layoutStateDiagram, type StateDiagramLayout } from './layout';
 import { renderStateDiagramMarkdown } from './markdown';
 import { renderStateDiagramMermaid } from './mermaid';
+import { renderStateDiagramPlantUml } from './plantuml';
 import { STATE_DIAGRAM_KIND, STATE_DIAGRAM_VERSION, type StateDiagram } from './model';
 import { stateDiagramPart } from './part';
 import { parseStateDiagram } from './parse';
@@ -52,6 +53,17 @@ export const stateDiagramKind: DiagramKind<StateDiagram, StateDiagramLayout> = {
           name: `${baseName}.mmd`,
           mediaType: 'text/vnd.mermaid',
           content: renderStateDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'plantuml',
+      label: 'PlantUML',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.puml`,
+          mediaType: 'text/x-plantuml',
+          content: renderStateDiagramPlantUml(model),
         },
       ],
     },
