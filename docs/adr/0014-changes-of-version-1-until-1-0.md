@@ -4,6 +4,7 @@
 - Date: 2026-12-25
 - Issues: #404, #403
 - Amends: [ADR 0002](0002-uml-document-format.md), [ADR 0008](0008-additions-to-version-1.md)
+- Amended by: [ADR 0015](0015-deployment-diagrams.md) (Accepted): an eighth kind, deployment diagrams, to which the rule applies too
 
 ## Context
 

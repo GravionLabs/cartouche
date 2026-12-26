@@ -14,6 +14,7 @@ import placeOrder from '../../../docs/examples/place-order.uml.yaml?raw';
 import activitySchema from '../../../docs/specs/activity-diagram.schema.json';
 import classSchema from '../../../docs/specs/class-diagram.schema.json';
 import componentSchema from '../../../docs/specs/component-diagram.schema.json';
+import deploymentSchema from '../../../docs/specs/deployment-diagram.schema.json';
 import sequenceSchema from '../../../docs/specs/sequence-diagram.schema.json';
 import stateSchema from '../../../docs/specs/state-diagram.schema.json';
 import umlSchema from '../../../docs/specs/uml.schema.json';
@@ -27,6 +28,7 @@ const kindSchemas = [
   activitySchema,
   componentSchema,
   useCaseSchema,
+  deploymentSchema,
 ];
 // Added without a name of their own: each is found by its `$id`, against which the relative `$ref`s of
 // `uml.schema.json` resolve.
@@ -43,6 +45,7 @@ describe('the address of the UML schemas', () => {
     ['activity-diagram', activitySchema],
     ['component-diagram', componentSchema],
     ['use-case-diagram', useCaseSchema],
+    ['deployment-diagram', deploymentSchema],
   ])('is that of the site for %s', (name, schema) => {
     expect(schema.$id).toBe(`https://gravionlabs.github.io/cartouche/schemas/${name}.schema.json`);
   });

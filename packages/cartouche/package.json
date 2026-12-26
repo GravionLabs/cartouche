@@ -33,7 +33,8 @@
     "./state-diagram.schema.json": "./dist/state-diagram.schema.json",
     "./activity-diagram.schema.json": "./dist/activity-diagram.schema.json",
     "./component-diagram.schema.json": "./dist/component-diagram.schema.json",
-    "./use-case-diagram.schema.json": "./dist/use-case-diagram.schema.json"
+    "./use-case-diagram.schema.json": "./dist/use-case-diagram.schema.json",
+    "./deployment-diagram.schema.json": "./dist/deployment-diagram.schema.json"
   },
   "files": [
     "dist",
