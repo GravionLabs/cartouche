@@ -1227,7 +1227,9 @@ describe('class diagram context menu', () => {
       model: parseClassDiagram(SAMPLE),
       name: 'Orders',
     });
-    await vi.waitUntil(() => canvas()['rendered'](), { timeout: 4000 });
+    await until(() => {
+      if (!canvas()['rendered']()) throw new Error('not drawn yet');
+    });
   });
 
   afterEach(() => {

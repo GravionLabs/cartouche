@@ -111,7 +111,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+Shift+Z`, `Ctrl+Y` | Redo | Outside fields | All |
 | `Delete`, `Backspace` | Delete the selection | Outside fields | All |
 | `F2` | Rename the selection | Outside fields | All |
-| `Shift+F10` or `ContextMenu` | Open the context menu | Outside fields | All |
+| `Shift+F10`, `ContextMenu` | Open the context menu | Outside fields | All |
 | `↑`, `↓`, `←`, `→` | Select the nearest element | Outside fields | All |
 | `Ctrl+A` | Select everything | Outside fields | All |
 | `Esc` | Clear the selection | Outside fields | All |
