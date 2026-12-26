@@ -18,6 +18,7 @@ import { CanvasControls } from '../canvas/canvas-controls';
 import { CoversCanvas } from '../canvas/covers-canvas';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
 import { DraftStore } from '../documents/draft-store';
+import { FileSessionStore } from '../documents/file-session';
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { KeyRuns } from '../shortcuts/key-runs';
@@ -46,7 +47,7 @@ import { EditorToolbar } from './toolbar';
  * with the injector of its document. It fills its parent and knows no kind of diagram. It listens
  * for the shortcuts of the file actions, of the command palette and `?`, which shows all of them, and opens what the host
  * asks it to, e.g. dropped files. The unsaved documents of an earlier session are open again at the
- * start. Above the editor it says so and, for a file that others have changed, offers to reload it. The other messages about a document and the
+ * start, and after them the file tabs, for a host that keeps them. Above the editor it says so and, for a file that others have changed, offers to reload it. The other messages about a document and the
  * actions on it are not its part: a program shows `DocumentMessages`, `FileActions`, `ExportAction`
  * and `ViewActions` in its header.
  */
@@ -134,6 +135,9 @@ export class Shell {
       inject(DestroyRef).onDestroy(stop);
     }
     void this.recent.refresh();
+    void inject(FileSessionStore).restored.then((failure) => {
+      if (failure) this.files.report(failure);
+    });
     const disconnect = this.commands.connect({
       open: () => void this.files.open(),
       save: () => this.save(false),

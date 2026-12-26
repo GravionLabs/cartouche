@@ -64,6 +64,15 @@ export class DocumentRegistry {
     readonly activeId: string | null;
   }>({ documents: [], activeId: null });
   private lastId = 0;
+  private choices = 0;
+
+  /**
+   * How often a document was brought to the front by the user or what they asked for, not by one that
+   * only brings back an earlier session.
+   */
+  get chosen(): number {
+    return this.choices;
+  }
 
   readonly documents = computed(() => this.state().documents);
   readonly activeId = computed(() => this.state().activeId);
@@ -86,8 +95,10 @@ export class DocumentRegistry {
     return this.openLoaded(await editor.load(), content);
   }
 
-  activate(id: string): void {
+  /** `restoring`: an earlier session is brought back, which is no choice of the user. */
+  activate(id: string, restoring = false): void {
     if (this.documents().some((document) => document.id === id)) {
+      if (!restoring) this.choices++;
       this.state.update((state) => ({ ...state, activeId: id }));
     }
   }
@@ -108,8 +119,33 @@ export class DocumentRegistry {
     afterNextRender(() => closed.injector.destroy(), { injector: this.parent });
   }
 
-  /** As {@link open}, at once, for a kind whose module is loaded already. */
-  openLoaded<T>(module: DiagramEditorModule<T>, content: OpenContent<T>): OpenDocument {
+  /**
+   * Puts these documents in this order, at the places they have among all; the others stay where
+   * they are.
+   */
+  arrange(ids: readonly string[]): void {
+    this.state.update((state) => {
+      const ordered = [...new Set(ids)].flatMap(
+        (id) => state.documents.find((document) => document.id === id) ?? [],
+      );
+      const members = new Set(ordered);
+      let next = 0;
+      const documents = state.documents.map((document) =>
+        members.has(document) ? ordered[next++]! : document,
+      );
+      return { ...state, documents };
+    });
+  }
+
+  /**
+   * As {@link open}, at once, for a kind whose module is loaded already. `behind`: a document of an
+   * earlier session, which is shown only if none is.
+   */
+  openLoaded<T>(
+    module: DiagramEditorModule<T>,
+    content: OpenContent<T>,
+    behind = false,
+  ): OpenDocument {
     const id = `document-${++this.lastId}`;
     const init: DocumentInit<T> = { ...content, id, kind: module.kind };
     const injector = createEnvironmentInjector(
@@ -131,7 +167,11 @@ export class DocumentRegistry {
     const searchable = runInInjectionContext(injector, () => module.searchable?.());
     const store = injector.get(DocumentStore);
     const document = { id, module, injector, store, commands, layout, details, searchable };
-    this.state.update(({ documents }) => ({ documents: [...documents, document], activeId: id }));
+    this.state.update(({ documents, activeId }) => ({
+      documents: [...documents, document],
+      activeId: behind ? (activeId ?? id) : id,
+    }));
+    if (!behind) this.choices++;
     return document;
   }
 

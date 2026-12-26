@@ -22,6 +22,7 @@ export {
 } from './documents/document-registry';
 export { DocumentStore, HISTORY_LIMIT } from './documents/document-store';
 export { DRAFT_PAUSE, DraftStore, type FailedDraft } from './documents/draft-store';
+export { FileSessionStore } from './documents/file-session';
 export {
   EDITOR_KINDS,
   provideEditorKinds,
@@ -76,6 +77,7 @@ export {
   type DocumentSession,
   type Draft,
   type DraftStorage,
+  type FileSessionStorage,
   type FileEntry,
   type FileFilter,
   type FileRef,
@@ -93,6 +95,8 @@ export {
   type Question,
   type RecentFile,
   type SaveOptions,
+  type SessionFile,
+  type StoredFileSession,
   type SessionDocument,
   type StoredDraft,
   type UnreadableDraft,

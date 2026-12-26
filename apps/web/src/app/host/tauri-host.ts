@@ -3,6 +3,7 @@ import {
   type DraftStorage,
   type FileEntry,
   type FileRef,
+  type FileSessionStorage,
   type FolderEntry,
   type FolderListing,
   type FolderRef,
@@ -87,6 +88,7 @@ export class TauriHost implements Host {
     'save-in-place',
     'watch',
     'drafts',
+    'file-session',
     'clipboard-image',
     'open-requests',
     'recent-files',
@@ -94,6 +96,20 @@ export class TauriHost implements Host {
     'native-menu',
   ]);
   readonly drafts: DraftStorage;
+  /** Kept by the Rust part, which alone knows the paths. */
+  readonly fileSession: FileSessionStorage = {
+    token: (ref) => this.call(this.commands.sessionToken((ref as TauriFileRef).id)),
+    read: async () => {
+      const { files, active } = await this.call(this.commands.readSession());
+      // Rust has no `undefined`: a tab without a draft comes with `null`.
+      return {
+        files: files.map(({ draft, ...file }) => ({ ...file, ...(draft && { draft }) })),
+        active,
+      };
+    },
+    write: (files, active) => this.call(this.commands.writeSession(files, active)),
+    open: async (token) => opened(await this.call(this.commands.openSessionFile(token))),
+  };
 
   /** The stamps of the files written here, which are no changes by others. */
   private readonly written = new Map<number, string>();

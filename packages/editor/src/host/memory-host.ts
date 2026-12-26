@@ -7,6 +7,7 @@ import {
   type DraftStorage,
   type FileEntry,
   type FileRef,
+  type FileSessionStorage,
   type FolderEntry,
   type FolderListing,
   type FolderRef,
@@ -23,6 +24,7 @@ import {
   type SaveOptions,
   type SessionDocument,
   type StoredDraft,
+  type StoredFileSession,
 } from './host';
 
 class MemoryFileRef implements FileRef {
@@ -76,7 +78,10 @@ export interface MemoryHostOptions {
   readonly folderLimits?: { readonly depth?: number; readonly entries?: number };
   /** The text of the document of the session. */
   readonly document?: string;
-  /** As another window of the same program: the storage of the drafts is that of this host. */
+  /**
+   * As another window of the same program, or its next run: the storage of the drafts and of the
+   * file session is that of this host.
+   */
   readonly windowOf?: MemoryHost;
 }
 
@@ -90,6 +95,7 @@ export interface MemoryHostOptions {
 export class MemoryHost implements Host {
   readonly abilities: ReadonlySet<HostAbility>;
   readonly drafts?: DraftStorage;
+  readonly fileSession?: FileSessionStorage;
   readonly session?: DocumentSession;
 
   /** What the editor handed to the host, to assert on. */
@@ -102,6 +108,8 @@ export class MemoryHost implements Host {
   /** Which window has which draft, shared by the windows. */
   private readonly claimedDrafts: Map<string, MemoryHost>;
   private draftFailure: HostErrorCode | undefined;
+  /** The file session and the paths that have a token, shared by the runs. */
+  private readonly storedSession: { current: StoredFileSession; readonly known: Set<string> };
   private readonly files = new Map<string, { content: string; revision: number }>();
   private revision = 0;
   private readonly recent: string[] = [];
@@ -128,11 +136,16 @@ export class MemoryHost implements Host {
       this.store(name, content);
     }
     this.document = { text: options.document ?? '', version: 1 };
+    this.storedSession = options.windowOf?.storedSession ?? {
+      current: { files: [], active: null },
+      known: new Set(),
+    };
     this.folders = options.windowOf?.folders ?? { all: new Set(), last: undefined };
     this.folderLimits = { ...LIMITS, ...options.folderLimits };
     this.storedDrafts = options.windowOf?.storedDrafts ?? new Map();
     this.claimedDrafts = options.windowOf?.claimedDrafts ?? new Map();
     if (this.abilities.has('drafts')) this.drafts = this.createDrafts();
+    if (this.abilities.has('file-session')) this.fileSession = this.createFileSession();
     if (this.abilities.has('document-session')) this.session = this.createSession();
   }
 
@@ -475,6 +488,32 @@ export class MemoryHost implements Host {
       },
       release: (id) => {
         if (this.claimedDrafts.get(id) === this) this.claimedDrafts.delete(id);
+      },
+    };
+  }
+
+  private createFileSession(): FileSessionStorage {
+    const stored = this.storedSession;
+    const known = (token: string) => {
+      if (!stored.known.has(token)) throw new HostError('denied', `${token} was not chosen.`);
+    };
+    return {
+      token: async (ref) => {
+        const path = pathOf(ref);
+        stored.known.add(path);
+        return path;
+      },
+      read: async () => stored.current,
+      write: async (files, active) => {
+        for (const { token } of files) known(token);
+        stored.current = {
+          files: files.map((file) => ({ ...file, name: baseName(file.token) })),
+          active,
+        };
+      },
+      open: async (token) => {
+        known(token);
+        return this.readNow(token);
       },
     };
   }
