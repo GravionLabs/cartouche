@@ -47,4 +47,4 @@ The image serves the web app on your own machine; it needs Docker:
 docker run -d --name cartouche -p 127.0.0.1:8080:8080 --read-only --tmpfs /tmp ghcr.io/gravionlabs/cartouche:latest
 ```
 
-Open <http://localhost:8080>. The tags, updates and running it behind a proxy are described in [self-hosting](../self-hosting.md).
+Open `http://localhost:8080`. The tags, updates and running it behind a proxy are described in [self-hosting](../self-hosting.md).
