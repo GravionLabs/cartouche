@@ -24,7 +24,7 @@
     },
     {
       "paths": ["samples/"],
-      "tests": ["packages/uml", "apps/vscode", "apps/site"],
+      "tests": ["packages/uml", "packages/cartouche", "apps/vscode", "apps/site"],
       "why": "their tests read the samples, and the site lists and draws them"
     },
     {
