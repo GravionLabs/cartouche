@@ -9,6 +9,9 @@ import { describe, expect, it } from 'vitest';
 import { RUNS } from './testing-arbitraries';
 import { diagrams } from './testing-diagrams';
 
+/** The same diagram in other objects, as two files give it. */
+const copyOf = (model: ErDiagram) => erDiagramKind.parse(erDiagramKind.serialize(model)).model;
+
 const order: Entity = {
   id: 'order',
   name: 'Order',
@@ -32,7 +35,7 @@ describe('diffErDiagrams', () => {
   it('finds nothing between a diagram and itself', () => {
     fc.assert(
       fc.property(diagrams, (model) => {
-        expect(diffErDiagrams(model, structuredClone(model), { positions: true })).toEqual({
+        expect(diffErDiagrams(model, copyOf(model), { positions: true })).toEqual({
           changes: [],
           positionsChanged: 0,
         });

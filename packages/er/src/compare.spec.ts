@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  type ErDiagram,
   erDiagramKind,
   parseErDiagram,
   renderErDiagramDiffSvg,
@@ -84,6 +85,9 @@ relationships:
   - { id: places, from: customer, to: order, cardinality: { from: one, to: zero-or-many } }
   - { id: bills, from: invoice, to: order, label: bills, cardinality: { from: one, to: one } }
 `);
+
+/** The same diagram in other objects, as two files give it. */
+const copyOf = (model: ErDiagram) => erDiagramKind.parse(erDiagramKind.serialize(model)).model;
 
 describe('renderErDiagramDiffSvg', () => {
   const svg = renderErDiagramDiffSvg(OLD, NEW);
@@ -200,9 +204,7 @@ relationships:
   it('is the plain diagram without a difference', () => {
     fc.assert(
       fc.property(diagrams, (model) => {
-        expect(renderErDiagramDiffSvg(model, structuredClone(model))).toBe(
-          renderErDiagramSvg(model),
-        );
+        expect(renderErDiagramDiffSvg(model, copyOf(model))).toBe(renderErDiagramSvg(model));
       }),
       { numRuns: 30 },
     );
