@@ -1,5 +1,13 @@
-/* What the canvases of state, component, activity, use case and C4 diagrams share. */
-:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas, cx-use-case-canvas, cx-c4-canvas) {
+/* What the canvases of state, component, activity, use case, C4 and
+   deployment diagrams share. */
+:is(
+  cx-state-canvas,
+  cx-component-canvas,
+  cx-activity-canvas,
+  cx-use-case-canvas,
+  cx-c4-canvas,
+  cx-deployment-canvas
+) {
   position: relative;
   display: block;
   height: 100%;
@@ -7,7 +15,14 @@
 
 /* The nodes draw themselves. The theme of f-flow frames them with `.f-flow .f-node`, so the reset needs more than that,
    and once more for a selected and a dragged one. The outline is left to the marks of findings. */
-:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas, cx-use-case-canvas, cx-c4-canvas)
+:is(
+    cx-state-canvas,
+    cx-component-canvas,
+    cx-activity-canvas,
+    cx-use-case-canvas,
+    cx-c4-canvas,
+    cx-deployment-canvas
+  )
   .f-flow
   :is(.f-node, .f-group) {
   padding: 0;
@@ -17,20 +32,48 @@
   cursor: grab;
 }
 
-:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas, cx-use-case-canvas, cx-c4-canvas)
+:is(
+    cx-state-canvas,
+    cx-component-canvas,
+    cx-activity-canvas,
+    cx-use-case-canvas,
+    cx-c4-canvas,
+    cx-deployment-canvas
+  )
   .f-flow
   :is(.f-node, .f-group):is(.f-selected, .f-dragging) {
   box-shadow: none;
 }
 
-:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas, cx-use-case-canvas, cx-c4-canvas)
+:is(
+    cx-state-canvas,
+    cx-component-canvas,
+    cx-activity-canvas,
+    cx-use-case-canvas,
+    cx-c4-canvas,
+    cx-deployment-canvas
+  )
   .f-node,
-:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas, cx-use-case-canvas, cx-c4-canvas)
+:is(
+    cx-state-canvas,
+    cx-component-canvas,
+    cx-activity-canvas,
+    cx-use-case-canvas,
+    cx-c4-canvas,
+    cx-deployment-canvas
+  )
   .f-group {
   outline: none;
 }
 
-:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas, cx-use-case-canvas, cx-c4-canvas)
+:is(
+    cx-state-canvas,
+    cx-component-canvas,
+    cx-activity-canvas,
+    cx-use-case-canvas,
+    cx-c4-canvas,
+    cx-deployment-canvas
+  )
   .empty-diagram {
   position: absolute;
   top: 50%;
@@ -47,7 +90,14 @@
   transform: translate(-50%, -50%);
 }
 
-:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas, cx-use-case-canvas, cx-c4-canvas)
+:is(
+    cx-state-canvas,
+    cx-component-canvas,
+    cx-activity-canvas,
+    cx-use-case-canvas,
+    cx-c4-canvas,
+    cx-deployment-canvas
+  )
   .empty-diagram
   p {
   margin: 0;
@@ -55,7 +105,14 @@
 }
 
 /* Read by screen readers, not seen. */
-:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas, cx-use-case-canvas, cx-c4-canvas)
+:is(
+    cx-state-canvas,
+    cx-component-canvas,
+    cx-activity-canvas,
+    cx-use-case-canvas,
+    cx-c4-canvas,
+    cx-deployment-canvas
+  )
   .announcement {
   position: absolute;
   width: 1px;
@@ -68,7 +125,14 @@
 
 /* Would take what is being dragged. The class twice, to replace the outlines of a kind for a
    hovered and a selected element. */
-:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas, cx-use-case-canvas, cx-c4-canvas)
+:is(
+    cx-state-canvas,
+    cx-component-canvas,
+    cx-activity-canvas,
+    cx-use-case-canvas,
+    cx-c4-canvas,
+    cx-deployment-canvas
+  )
   .f-flow
   :is(.f-node, .f-group)
   .drop-target.drop-target {

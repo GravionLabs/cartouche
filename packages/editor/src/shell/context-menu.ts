@@ -61,7 +61,8 @@ export class ContextMenu implements CanvasMenu {
   async open(request: CanvasMenuRequest): Promise<void> {
     const opening = ++this.openings;
     this.menu().hide(false);
-    const paste = request.on === 'canvas' && !this.unchangeable() ? await this.pasteable() : null;
+    const pastes = request.on === 'canvas' && !!request.actions.clipboard && !this.unchangeable();
+    const paste = pastes ? await this.pasteable() : null;
     if (opening !== this.openings) return;
     this.request = request;
     this.items.set(
@@ -133,10 +134,14 @@ export class ContextMenu implements CanvasMenu {
   private ofElement({ canvas, actions }: CanvasMenuRequest): HxMenuItem[] {
     const { clipboard } = actions;
     const [id, ...more] = this.selection.ids();
-    const copies = clipboard.canCopy();
+    const copies = clipboard?.canCopy() ?? false;
     const zoom = this.entry('Zoom to selection', () => canvas.fitSelection(), id !== undefined);
-    const copy = this.entry('Copy', () => void clipboard.copyWith(this.write), copies);
-    if (this.unchangeable()) return [copy, SEPARATOR, zoom, this.copyPicture()];
+    const copy = clipboard
+      ? [this.entry('Copy', () => void clipboard.copyWith(this.write), copies)]
+      : [];
+    if (this.unchangeable()) {
+      return [...copy, ...(clipboard ? [SEPARATOR] : []), zoom, this.copyPicture()];
+    }
     const commands = this.commands();
     const remove = commands.find((command) => command.id === 'delete');
     const renames = id !== undefined && more.length === 0 && actions.canRename(id);
@@ -144,9 +149,13 @@ export class ContextMenu implements CanvasMenu {
       this.entry('Rename', () => actions.rename(id!), renames),
       ...commands.filter((command) => command.onSelection).map((command) => this.command(command)),
       SEPARATOR,
-      this.entry('Cut', () => void clipboard.cutWith(this.write), copies),
-      copy,
-      this.entry('Duplicate', () => clipboard.duplicate(), copies),
+      ...(clipboard
+        ? [
+            this.entry('Cut', () => void clipboard.cutWith(this.write), copies),
+            ...copy,
+            this.entry('Duplicate', () => clipboard.duplicate(), copies),
+          ]
+        : []),
       ...(remove ? [this.command(remove)] : []),
       SEPARATOR,
       zoom,
@@ -173,7 +182,7 @@ export class ContextMenu implements CanvasMenu {
 
   private async paste({ clipboard }: CanvasMenuActions): Promise<void> {
     try {
-      clipboard.pasteFrom(await this.document.defaultView!.navigator.clipboard.readText());
+      clipboard!.pasteFrom(await this.document.defaultView!.navigator.clipboard.readText());
     } catch (error) {
       console.error(error);
       this.store.setNotice('Nothing was pasted. The clipboard could not be read.');
