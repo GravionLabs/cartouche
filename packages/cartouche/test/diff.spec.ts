@@ -237,14 +237,14 @@ describe('cartouche diff of state diagrams', () => {
   it('says what changed in words, counts the positions and exits 1', () => {
     expect(diff(files)).toEqual({
       status: 1,
-      stdout: 'changed state "Paid": parent null → "open"\n1 position changed\n',
+      stdout: 'changed state "Paid": parent (none) → "open"\n1 position changed\n',
       stderr: '',
     });
   });
 
   it('lists the positions with --positions', () => {
     expect(diff([...files, '--positions']).stdout).toBe(
-      'changed state "Paid": parent null → "open", position {"x":0,"y":0} → {"x":40,"y":0}\n',
+      'changed state "Paid": parent (none) → "open", position {"x":0,"y":0} → {"x":40,"y":0}\n',
     );
   });
 
