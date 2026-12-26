@@ -1,6 +1,6 @@
 # The desktop app
 
-`apps/desktop` is a [Tauri 2](https://tauri.app) app around the build of the web app ([ADR 0004](adr/0004-desktop-shell.md)). It edits class, sequence, state, activity, component, use case and entity-relationship diagrams, opens and saves their files directly, has a native menu, keeps the recent files and the size and place of its window. Its status bar shows the version.
+`apps/desktop` is a [Tauri 2](https://tauri.app) app around the build of the web app ([ADR 0004](adr/0004-desktop-shell.md)). It edits class, sequence, state, activity, component, use case and entity-relationship diagrams, opens and saves their files directly, has a native menu, keeps the recent files and the open file tabs and the size and place of its window. Its status bar shows the version.
 
 ## Build and run
 
@@ -31,7 +31,7 @@ The Windows installer is not signed: SmartScreen warns, and "More info" → "Run
 
 | Path | What |
 | :-- | :-- |
-| `apps/desktop/files/` | the crate `cartouche-files`, without Tauri: which files may be touched, reading and writing them, the recent files, listing a folder, the arrangement of the menu, the place of the window |
+| `apps/desktop/files/` | the crate `cartouche-files`, without Tauri: which files may be touched, reading and writing them, the recent files, the file tabs of the session, listing a folder, the arrangement of the menu, the place of the window |
 | `apps/desktop/src-tauri/` | the app: commands, dialogs, drop, the menu, the window, the question before closing |
 | `apps/web/src/app/host/tauri-host.ts` | `TauriHost`, loaded only inside Tauri |
 
@@ -48,6 +48,12 @@ The last ten files opened or saved under a new name are kept in the file `recent
 A folder is chosen in a dialog of the system ([ADR 0020](adr/0020-folder-explorer.md)); no view shows it yet ([#454](https://github.com/GravionLabs/cartouche/issues/454)). A listing holds the files that match a pattern of a diagram, without regard to case, and the folders that hold one. The patterns the web part may ask for are fixed when the app is built ([`desktop-file-patterns.json`](../apps/web/src/app/host/desktop-file-patterns.json)). Hidden files and folders and folders named `node_modules` or `target` are skipped, and no symbolic link or junction is listed. A file or folder of a listing is reached only while its path still resolves to itself inside the folder; a file the user also chose by itself is reached as above. A listing ends at 8 levels of folders, 5,000 entries or 50,000 entries looked at, and says so. A folder that cannot be read is listed and marked.
 
 The path of the last folder is kept in the file `last-folder` in the configuration folder of the app and offered again at the next start; one that is gone, or now reached through a link, is forgotten.
+
+## The files of the last session
+
+The app opens the files of the last session again, in the order of their tabs and with the same one in front. Each change of the tabs, their order or the one in front is stored in the file `open-files` beside `recent-files`, in one step; lines of a damaged file that cannot be understood are ignored. The web part names a file of it by a token that says nothing about its path: it gets one only for a file the user chose or one listed in a folder the user chose, and opens only what has one.
+
+The drafts come back first. A file whose unsaved changes a draft holds is not opened beside it; the draft is (without its file, see below). A file that is gone or cannot be read is left out with a message, and is no longer stored. A file the app is started with comes to the front, and no file gets two tabs.
 
 Drafts of unsaved documents are kept in the storage of the web view, as in a browser.
 
@@ -109,6 +115,10 @@ The capability [`main.json`](../apps/desktop/src-tauri/capabilities/main.json) g
 | `allow-watch-menu` | hear which command of the menu was chosen |
 | `allow-set-menu` | say which commands the menu shows |
 | `allow-set-title` | set the title of its window |
+| `allow-session-token` | get the token of a file the user chose |
+| `allow-read-session` | list the file tabs of the last session, by token and name |
+| `allow-write-session` | store the file tabs |
+| `allow-open-session-file` | read a file that has a token |
 | `allow-app-version` | read the version of the app |
 
 The content security policy is on ([`tauri.conf.json`](../apps/desktop/src-tauri/tauri.conf.json)): scripts, styles, pictures and fonts come from the app only, and nothing is loaded from the network. Inline styles are allowed, as Angular and f-flow set them at run time.

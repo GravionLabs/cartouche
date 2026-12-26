@@ -15,7 +15,12 @@ const shared = {
 
 // The Angular wrapper of the viewer is not here: it needs `ngc` (tsconfig.angular.json).
 export default defineConfig([
-  { ...shared, entry: ['src/index.ts', 'src/cli.ts'], platform: 'node' },
+  {
+    ...shared,
+    entry: ['src/index.ts', 'src/cli.ts'],
+    platform: 'node',
+    tsconfig: 'tsconfig.build.json',
+  },
   // The viewer runs in a browser, and its types need the DOM.
   {
     ...shared,

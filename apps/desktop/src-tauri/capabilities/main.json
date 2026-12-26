@@ -24,6 +24,10 @@
     "allow-watch-menu",
     "allow-set-menu",
     "allow-set-title",
+    "allow-session-token",
+    "allow-read-session",
+    "allow-write-session",
+    "allow-open-session-file",
     "allow-app-version"
   ]
 }

@@ -123,7 +123,8 @@ export class DocumentTabs {
   });
 
   protected activate(id: string | null): void {
-    if (id !== null) this.registry.activate(id);
+    // The tabs may name the one shown again, which is no choice of the user.
+    if (id !== null && id !== this.registry.activeId()) this.registry.activate(id);
   }
 
   protected onKey(event: KeyboardEvent): void {
