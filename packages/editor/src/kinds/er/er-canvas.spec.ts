@@ -419,6 +419,21 @@ describe('entity-relationship diagram editor', () => {
       expect(model(document)).toBe(before);
     });
 
+    it('does not show the error of a left line on the field for a new attribute', async () => {
+      const document = await openSelected();
+      const before = model(document);
+      await doubleClick(row('email'));
+      field().value = 'mail: text nullable';
+      // The button keeps the focus in the field, which is left only when the new one takes it.
+      button()!.click();
+      await settle();
+
+      expect(field().getAttribute('aria-label')).toBe('New attribute');
+      expect(field().getAttribute('aria-invalid')).toBeNull();
+      expect(node('Customer').querySelector('[role=alert]')).toBeNull();
+      expect(model(document)).toBe(before);
+    });
+
     it('adds what can be read when the field is left', async () => {
       const document = await openSelected();
       button()!.click();
@@ -452,8 +467,8 @@ describe('entity-relationship diagram editor', () => {
       expect(document.store.canUndo()).toBe(false);
     });
 
-    it.each(['Enter', 'F2'])(
-      'edits a focused attribute with %s, and goes back to it',
+    it.each(['Enter', ' ', 'F2'])(
+      'edits a focused attribute with "%s", and goes back to it',
       async (key) => {
         const document = await openSelected();
         row('email').focus();

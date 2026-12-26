@@ -370,11 +370,11 @@ export class ErCanvas {
     this.editing.set({ entityId, index, original: attribute, byKey });
   }
 
-  /** The keys of a focused row: Enter and F2 edit it, the arrows go to the next one. */
+  /** The keys of a focused row: Enter, Space and F2 edit it, the arrows go to the next one. */
   protected onRowKey(event: KeyboardEvent, entityId: string, row: CardRow): void {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     const { key } = event;
-    const edits = key === 'Enter' || key === 'F2';
+    const edits = key === 'Enter' || key === ' ' || key === 'F2';
     if (!edits && key !== 'Escape' && !key.startsWith('Arrow')) return;
     // Neither the diagram nor the rename of the entity.
     event.preventDefault();
@@ -442,6 +442,8 @@ export class ErCanvas {
     if (line?.entityId !== entityId || line.index !== index || !this.editable()) return;
     if (this.confirmLine(text)) return;
     this.editing.set(undefined);
+    // The error goes with the field; a new one may be open already.
+    this.lineError.set(undefined);
     this.announce('Attribute kept');
   }
 
