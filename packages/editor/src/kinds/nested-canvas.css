@@ -62,7 +62,7 @@
 
 /* Would take what is being dragged. The class twice, to replace the outlines of a kind for a
    hovered and a selected element. */
-:is(cx-state-canvas, cx-component-canvas, cx-use-case-canvas)
+:is(cx-state-canvas, cx-component-canvas, cx-activity-canvas, cx-use-case-canvas)
   .f-flow
   :is(.f-node, .f-group)
   .drop-target.drop-target {

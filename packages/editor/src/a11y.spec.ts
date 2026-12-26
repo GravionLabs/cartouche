@@ -633,6 +633,15 @@ const VIEWS: readonly View[] = [
   },
   { name: 'an activity diagram', shown: '.activity-action', show: (e) => e.openActivity() },
   {
+    name: 'an activity diagram with lanes',
+    shown: '.activity-lane',
+    show: (e) =>
+      e.openActivity(
+        'kind: activity-diagram\nversion: 1\nname: Order\nlanes:\n  - id: sales\n    name: Sales\n' +
+          'nodes:\n  - id: check\n    name: Check\n    lane: sales\nflows: []\n',
+      ),
+  },
+  {
     name: 'an empty activity diagram',
     shown: 'cx-activity-canvas .empty-diagram button',
     show: (e) => e.openActivity('kind: activity-diagram\nversion: 1\nname: Empty\n'),

@@ -5,6 +5,7 @@ import {
   DOCUMENT,
   ElementRef,
   inject,
+  signal,
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
@@ -23,12 +24,14 @@ import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
 import type {
   CanvasConnection,
+  CanvasDrag,
+  CanvasGroup,
   CanvasLink,
   CanvasMove,
   CanvasNode,
   CanvasRelink,
 } from '../../canvas/canvas-model';
-import { CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
@@ -39,7 +42,8 @@ import { RenameInPlace } from '../rename-in-place';
 import {
   addActionBeside,
   addNewNode,
-  moveElements,
+  dropElements,
+  markedLane,
   moveFlowEnd,
   refusal,
   relate,
@@ -62,13 +66,22 @@ interface ActivityCanvasNode extends CanvasNode {
   readonly nameBox: Rect;
 }
 
+/** A lane, drawn behind the nodes and flows. */
+interface ActivityCanvasLane extends CanvasGroup {
+  readonly name: string;
+  /** The part with the name, from the top left corner of the lane. */
+  readonly heading: Rect;
+  /** The side of the heading that faces the nodes, which has a line. */
+  readonly edge: 'top' | 'right' | 'bottom' | 'left';
+}
+
 /** The least width of the field for the name of a decision. */
 const NAME_FIELD = 96;
 
 /** The canvas of an activity diagram. */
 @Component({
   selector: 'cx-activity-canvas',
-  imports: [Canvas, CanvasNodeTemplate, HxButton, RenameField],
+  imports: [Canvas, CanvasGroupTemplate, CanvasNodeTemplate, HxButton, RenameField],
   templateUrl: './activity-canvas.html',
   styleUrls: ['../nested-canvas.css', './activity-canvas.css'],
   // The styles reach the elements f-flow draws; every rule starts with `cx-activity-canvas`.
@@ -87,6 +100,9 @@ export class ActivityCanvas {
   private readonly canvas = viewChild.required(Canvas);
 
   protected readonly card = ACTIVITY_CARD;
+
+  /** The lane that would take what is being dragged, which is marked. */
+  protected readonly target = signal<string | undefined>(undefined);
 
   /** What a screen reader is told; the canvas says itself what is selected and connected. */
   private readonly spoken = announcer();
@@ -166,6 +182,27 @@ export class ActivityCanvas {
     });
   });
 
+  /** The bands of the lanes where the SVG has them. */
+  protected readonly lanes = computed<readonly ActivityCanvasLane[]>(() =>
+    (this.layout().lanes ?? []).map(({ id, name, heading, x, y, width, height }) => ({
+      id,
+      name,
+      position: { x, y },
+      size: { width, height },
+      label: `Lane ${name.replace(/\s*\n\s*/g, ' ')}`,
+      inert: true,
+      heading: { ...heading, x: heading.x - x, y: heading.y - y },
+      edge:
+        heading.width < width
+          ? heading.x === x
+            ? 'right'
+            : 'left'
+          : heading.y === y
+            ? 'bottom'
+            : 'top',
+    })),
+  );
+
   protected readonly fieldWidth = (box: Rect): number => Math.max(NAME_FIELD, box.width + 16);
 
   protected readonly markers = { arrow: CLASS_MARKERS.arrow };
@@ -220,8 +257,20 @@ export class ActivityCanvas {
     this.spoken.announce(message);
   }
 
+  protected onDraggedOver(drag: CanvasDrag | undefined): void {
+    this.target.set(
+      drag && !this.store.locked() ? markedLane(this.store.model(), drag) : undefined,
+    );
+  }
+
   protected onMoved(moves: readonly CanvasMove[]): void {
-    this.store.apply((model) => moveElements(model, moves));
+    let message: string | undefined;
+    this.store.apply((model) => {
+      const dropped = dropElements(model, moves);
+      message = dropped.message;
+      return dropped.diagram;
+    });
+    if (message && !this.store.locked()) this.announce(message);
   }
 
   protected onDelete(ids: readonly string[]): void {

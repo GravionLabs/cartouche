@@ -37,6 +37,11 @@ export interface CanvasGroup {
    * the node.
    */
   readonly headHeight?: number;
+  /**
+   * `true` for a group that is only drawn, behind the nodes and lines: it is not selected, dragged or
+   * focused, and a press on it is one on the empty canvas.
+   */
+  readonly inert?: boolean;
 }
 
 export type CanvasSide = 'left' | 'right';

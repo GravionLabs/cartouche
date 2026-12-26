@@ -1,7 +1,7 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 import type { FileFilter } from '@gravionlabs/cartouche-editor';
 
-/** A file as the Rust part read it. It is named by `id`; the web part never sees its path. */
+/** A file as the Rust part read it. It is named by `id`; no command takes a path. */
 export interface DesktopFile {
   readonly id: number;
   readonly name: string;
@@ -9,12 +9,16 @@ export interface DesktopFile {
   /** Tells this state of the file from another one. */
   readonly stamp: string;
   readonly readOnly: boolean;
+  /** Where the file is, with the home folder as `~`; for display only. */
+  readonly location: string;
 }
 
 export interface DesktopSaved {
   readonly id: number;
   readonly name: string;
   readonly stamp: string;
+  /** As {@link DesktopFile.location}. */
+  readonly location: string;
 }
 
 /** A command of the editor as the native menu shows it. */
@@ -78,6 +82,8 @@ export interface DesktopCommands {
   /** Calls `clicked` with the id of a command chosen in the menu; registered once. */
   watchMenu(clicked: (id: string) => void): Promise<void>;
   setMenu(items: readonly DesktopMenuItem[]): Promise<void>;
+  /** The title of the window. */
+  setTitle(title: string): Promise<void>;
 }
 
 export function tauriCommands(): DesktopCommands {
@@ -105,5 +111,6 @@ export function tauriCommands(): DesktopCommands {
       return invoke('watch_menu', { listener });
     },
     setMenu: (items) => invoke('set_menu', { items }),
+    setTitle: (title) => invoke('set_title', { title }),
   };
 }
