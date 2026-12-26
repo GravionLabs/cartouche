@@ -8,7 +8,14 @@ import {
   type Importer,
   YAML_LIMITS,
 } from '@gravionlabs/cartouche-format';
-import { clean, Cursor, decode, ids, MermaidSource, mermaidKeyword } from '../mermaid-source';
+import {
+  clean,
+  Cursor,
+  decode,
+  ids,
+  MermaidSource,
+  mermaidKeyword,
+} from '@gravionlabs/cartouche-drawing/mermaid-source';
 import { MERMAID_FILE_PATTERNS } from '../class/mermaid-read';
 import { describeSequenceDiagram } from './describe';
 import {

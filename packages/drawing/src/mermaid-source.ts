@@ -1,4 +1,4 @@
-// What the readers of Mermaid of both kinds of diagram share: the lines of a text without their
+// What the readers of Mermaid of every kind of diagram share: the lines of a text without their
 // comments and directives, a position within one of them, and Mermaid's entity codes. It reads
 // foreign text: every step goes forward, so that the time grows linearly with the input.
 
