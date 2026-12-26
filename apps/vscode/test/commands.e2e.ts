@@ -203,7 +203,11 @@ test('acts on the file that is clicked in the Explorer, not on the active editor
       .click({ button: 'right' });
   const choose = async (file: string, name: string) => {
     await rightClick(file);
-    await entry(name).click();
+    // VS Code ignores the mouse on an entry for a moment after the menu opened; the menu then stays.
+    await expect(async () => {
+      await entry(name).click({ timeout: 1000 });
+      await expect(menu).toBeHidden({ timeout: 1000 });
+    }).toPass();
   };
 
   // Another file than the one of the active editor.
