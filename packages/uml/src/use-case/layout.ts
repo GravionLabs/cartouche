@@ -1,5 +1,5 @@
+import { layoutNested } from '@gravionlabs/cartouche-drawing';
 import type { DiagramLayout, Point, Rect } from '@gravionlabs/cartouche-format';
-import { layoutNested } from '../nested/layout';
 import { placeActors } from './actors';
 import type { UseCaseDiagram } from './model';
 import { useCaseRoutes } from './routes';

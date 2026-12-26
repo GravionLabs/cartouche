@@ -1,8 +1,10 @@
 // Lines of different relations that run on one another, moved apart: of two such lines only one is
 // seen.
 
-import { type Ends, type Link, PARALLEL_GAP, type RectIndex } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import type { Ends } from '../route/orthogonal';
+import type { RectIndex } from '../route/rect-index';
+import { type Link, PARALLEL_GAP } from '../route/straight';
 
 /** Pieces closer than this to each other look like one. */
 const NEAR = 4;

@@ -1,9 +1,7 @@
 // Where the lines and labels of the relations go, once: the SVG and the canvas draw the same.
 
-import { type Ends, OPEN_ARROW } from '@gravionlabs/cartouche-drawing';
+import { drawNestedLines, type Ends, moveApart, OPEN_ARROW } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
-import { moveApart } from '../nested/apart';
-import { drawNestedLines } from '../nested/lines';
 import type { DeploymentDiagramLayout } from './layout';
 import type { DeploymentDiagram, DeploymentRelation } from './model';
 import { onNodeOutline } from './outline';

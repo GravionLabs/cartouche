@@ -1,5 +1,5 @@
+import { layoutNested } from '@gravionlabs/cartouche-drawing';
 import type { DiagramLayout, Point } from '@gravionlabs/cartouche-format';
-import { layoutNested } from '../nested/layout';
 import type { DeploymentDiagram } from './model';
 import { deploymentSize } from './size';
 

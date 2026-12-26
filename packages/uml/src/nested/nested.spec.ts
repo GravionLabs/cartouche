@@ -1,8 +1,8 @@
 import { type Link, overlaps } from '@gravionlabs/cartouche-drawing';
 import { type Rect, ancestorsOf, nestingOf, type Placeable } from '@gravionlabs/cartouche-format';
 import { describe, expect, it } from 'vitest';
-import { layoutNested } from './layout';
-import { drawNestedLines, linkLabels } from './lines';
+import { layoutNested } from '@gravionlabs/cartouche-drawing';
+import { drawNestedLines, linkLabels } from '@gravionlabs/cartouche-drawing';
 
 // Packages, components in them and interfaces as circles, which no diagram here has.
 interface Part extends Placeable {
