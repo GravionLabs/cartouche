@@ -1,0 +1,159 @@
+{
+  "everything": [
+    {
+      "paths": ["pnpm-lock.yaml", "package.json", "pnpm-workspace.yaml"],
+      "why": "the dependencies and scripts of the whole workspace"
+    },
+    { "paths": [".nvmrc", "rust-toolchain.toml"], "why": "the version of a toolchain" },
+    {
+      "paths": ["tsconfig.base.json", ".oxlintrc.json", ".oxfmtrc.json", "lint/", ".gitattributes"],
+      "why": "shared configuration"
+    },
+    { "paths": [".github/workflows/"], "why": "what CI runs and when" },
+    { "paths": ["scripts/verify.sh", ".agents/config.json"], "why": "the gate and its name" },
+    {
+      "paths": ["scripts/select/", "scripts/changed-paths.json"],
+      "why": "the selection and its rules"
+    }
+  ],
+  "rules": [
+    {
+      "paths": ["samples/"],
+      "changes": ["packages/editor"],
+      "why": "the editor bundles the samples"
+    },
+    {
+      "paths": ["samples/"],
+      "tests": ["packages/uml", "apps/vscode", "apps/site"],
+      "why": "their tests read the samples, and the site lists and draws them"
+    },
+    {
+      "paths": ["docs/"],
+      "tests": ["apps/site"],
+      "why": "the site is built from docs/, and its tests read it"
+    },
+    {
+      "paths": ["docs/specs/*.schema.json"],
+      "changes": ["apps/vscode", "packages/cartouche"],
+      "why": "the extension and the published package ship the schemas"
+    },
+    {
+      "paths": ["docs/specs/"],
+      "tests": [
+        "packages/uml",
+        "packages/er",
+        "packages/c4",
+        "packages/mindmap",
+        "packages/cartouche"
+      ],
+      "why": "their tests compare the formats with the specs and the schemas"
+    },
+    {
+      "paths": ["docs/examples/"],
+      "tests": ["packages/uml", "packages/cartouche", "apps/web"],
+      "why": "their tests and the browser tests of the web app open the examples"
+    },
+    {
+      "paths": ["docs/guide/shortcuts.md"],
+      "tests": ["packages/editor"],
+      "why": "compared with the shortcuts of the editor"
+    },
+    {
+      "paths": ["docs/desktop.md"],
+      "tests": ["apps/desktop"],
+      "why": "its list of permissions is compared with the desktop app"
+    },
+    {
+      "paths": ["apps/web/src/app/host/"],
+      "tests": ["apps/desktop"],
+      "why": "a test of the desktop app compares the commands the web app calls with its permissions"
+    },
+    {
+      "paths": ["packages/format/src/read.ts"],
+      "tests": ["apps/desktop"],
+      "why": "a Rust test compares its size limit with the one of the desktop app"
+    },
+    {
+      "paths": [
+        "testdata/activity-diagram/",
+        "testdata/component-diagram/",
+        "testdata/state-diagram/",
+        "testdata/use-case-diagram/"
+      ],
+      "tests": ["packages/uml", "packages/cartouche", "apps/vscode", "apps/desktop"],
+      "why": "fixtures of their tests"
+    },
+    {
+      "paths": ["testdata/class-diagram/", "testdata/sequence-diagram/"],
+      "tests": ["packages/uml"],
+      "why": "the expected drawings of its tests"
+    },
+    {
+      "paths": ["testdata/deployment-diagram/"],
+      "tests": ["packages/uml", "packages/cartouche", "apps/site"],
+      "why": "fixtures of their tests"
+    },
+    {
+      "paths": ["testdata/c4-diagram/"],
+      "tests": ["packages/c4", "packages/cartouche", "apps/site"],
+      "why": "fixtures of their tests"
+    },
+    {
+      "paths": ["testdata/saga-kind/"],
+      "tests": ["packages/format"],
+      "why": "the third kind that its tests and its typecheck use"
+    },
+    {
+      "paths": ["skills/"],
+      "tests": ["packages/cartouche"],
+      "why": "the command reads the examples of the skill in its tests"
+    },
+    {
+      "paths": ["README.md"],
+      "tests": ["apps/site"],
+      "why": "tests of the site compare it with the site"
+    },
+    {
+      "paths": ["assets/"],
+      "changes": ["apps/web"],
+      "tests": ["apps/site", "apps/vscode"],
+      "why": "the icon of the web app, the site and the extension"
+    },
+    {
+      "paths": ["LICENSE-APACHE", "LICENSE-MIT"],
+      "changes": ["packages/cartouche"],
+      "tests": ["apps/vscode"],
+      "why": "copied into the published package and the extension"
+    },
+    {
+      "paths": ["cliff.toml"],
+      "tests": ["apps/vscode"],
+      "why": "writes the changelog that a test of the packed extension reads"
+    },
+    { "paths": ["lint-probe/"], "why": "only the lint reads it, which always runs" },
+    { "paths": ["scripts/check-adr-numbers.sh"], "why": "it always runs" },
+    {
+      "paths": ["scripts/test-image.sh", "Dockerfile", ".dockerignore", "compose.yaml"],
+      "why": "the container image, which the gate does not build"
+    },
+    {
+      "paths": [
+        "AGENTS.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "GitVersion.yml",
+        "skills-lock.json",
+        ".claude-plugin/",
+        ".devcontainer/",
+        ".github/renovate.json5",
+        ".editorconfig",
+        ".gitignore"
+      ],
+      "why": "no test or build of the gate reads them"
+    }
+  ],
+  "browser_tests": {
+    "apps/web": "apps/web/e2e/",
+    "apps/vscode": "apps/vscode/test/"
+  }
+}
