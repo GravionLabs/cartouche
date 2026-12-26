@@ -63,7 +63,8 @@ export class CommandPalette {
     this.palette.open();
   }
 
-  private entry({ id, label, group, shortcut, run }: MenuCommand): HxCommand {
+  private entry(command: MenuCommand): HxCommand {
+    const { id, label, group, shortcut } = command;
     return {
       id,
       title: label,
@@ -74,7 +75,7 @@ export class CommandPalette {
         // The palette is still there. The command acts where the user was, as from the menu.
         (this.page.activeElement as HTMLElement | null)?.blur();
         this.focused?.focus();
-        run();
+        command.run();
       },
     };
   }

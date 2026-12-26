@@ -189,7 +189,9 @@ describe('the command palette', () => {
     const name = element.querySelector<HTMLInputElement>('cx-diagram-details input')!;
     const undone: Element[] = [];
     // jsdom has no `execCommand`.
-    document.execCommand = vi.fn(() => !!undone.push(document.activeElement!));
+    document.execCommand = vi.fn<Document['execCommand']>(
+      () => !!undone.push(document.activeElement!),
+    );
 
     name.focus();
     await openPalette();
