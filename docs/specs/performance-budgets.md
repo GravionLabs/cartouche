@@ -28,6 +28,8 @@ Each measurement is the median of 5 runs after 2 warm-up runs and prints one `pe
 - **Open:** from choosing the file until every class is drawn; one measurement.
 - **Move:** from pressing the pointer on a class, over the drag, until the moved class is drawn; the median of 3.
 
+This test records no Playwright trace, unlike the other browser tests: a trace takes a snapshot of the page around every action of the pointer, which with 200 cards took about two thirds of the measured move.
+
 The budgets leave room for slow machines: the headless browser draws without a graphics card, and the highest numbers were seen with all cores busy.
 
 ## Rules
@@ -205,9 +207,9 @@ Set on 2026-12-23 ([#358](https://github.com/GravionLabs/cartouche/issues/358)) 
 
 ### Browser
 
-Milliseconds, set on 2026-12-22.
+Milliseconds, set on 2026-12-26 ([#563](https://github.com/GravionLabs/cartouche/issues/563)), when the test stopped recording a trace, on a developer machine (16 cores, load average 6 to 10, the highest of repeated runs). The app was not made faster by this: with the trace, the same build took 1188 ms to open and 1500 ms to move on that machine.
 
 | Action | 200: seen / budget |
 | :-- | --: |
-| open | 2613 / **7840** |
-| move | 2589 / **7770** |
+| open | 803 / **2410** |
+| move | 563 / **1690** |
