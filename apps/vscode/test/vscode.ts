@@ -29,6 +29,7 @@ export const MINIMUM_VSCODE_VERSION = (
     engines: { vscode: string };
   }
 ).engines.vscode.replace(/^\^/, '');
+
 const samples = fileURLToPath(new URL('../../../samples', import.meta.url));
 
 const SETTINGS = {
