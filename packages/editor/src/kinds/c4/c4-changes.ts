@@ -1,10 +1,12 @@
 // What the gestures on the canvas do to a C4 diagram; each is one call of `DocumentStore.apply`.
 import {
   addC4Element,
+  addC4Relation,
   alignC4Elements,
   type C4Diagram,
   type C4ElementType,
   changeC4Element,
+  changeC4Relation,
   distributeC4Elements,
   layoutC4Diagram,
   removeC4Element,
@@ -13,7 +15,7 @@ import {
   setC4Spacing,
 } from '@gravionlabs/cartouche-c4';
 import type { Alignment, Axis, Direction, Spacing } from '@gravionlabs/cartouche-format';
-import type { CanvasMove } from '../../canvas/canvas-model';
+import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
 import { arrangeableIn, movedElements } from '../nested-changes';
 import { TYPE_TEXTS } from './c4-texts';
 
@@ -23,6 +25,33 @@ const rectsOf = (diagram: C4Diagram) => layoutC4Diagram(diagram).elements;
 export function moveElements(diagram: C4Diagram, moves: readonly CanvasMove[]): C4Diagram {
   const elements = movedElements(diagram.elements, rectsOf(diagram), moves);
   return elements === diagram.elements ? diagram : { ...diagram, elements };
+}
+
+/**
+ * A relation from one element to another; nothing changes where one is a boundary or both are the
+ * same.
+ */
+export function relate(
+  diagram: C4Diagram,
+  { sourceId, targetId }: CanvasLink,
+): { diagram: C4Diagram; id?: string } {
+  if (sourceId === targetId) return { diagram };
+  const next = addC4Relation(diagram, { from: sourceId, to: targetId });
+  return next === diagram ? { diagram } : { diagram: next, id: next.relations.at(-1)?.id };
+}
+
+/** A relation whose end was dragged elsewhere; not to a boundary, nor to its other end. */
+export function moveRelationEnd(
+  diagram: C4Diagram,
+  { id, sourceId, targetId }: CanvasRelink,
+): C4Diagram {
+  if (sourceId === targetId) return diagram;
+  return changeC4Relation(diagram, id, { from: sourceId, to: targetId });
+}
+
+/** An empty text removes it. */
+export function setRelationText(diagram: C4Diagram, id: string, text: string): C4Diagram {
+  return changeC4Relation(diagram, id, { text: text.trim() || undefined });
 }
 
 /** Removes the relations and the elements; what lies in a removed element stays, one level up. */
