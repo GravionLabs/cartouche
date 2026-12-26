@@ -1,6 +1,6 @@
 # Format of C4 diagrams, version 1
 
-No program opens these diagrams yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader and writer are in `packages/c4/`; there are no findings, layout or drawing yet.
+No program opens these diagrams yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader, writer, [findings](#findings) and edits are in `packages/c4/`; there is no layout or drawing yet.
 
 A C4 diagram is one YAML file named `*.c4.yaml`; for exchange it can also be [JSON](#json). It shows a software system at one of the first two levels of the [C4 model](https://c4model.com): its context (who uses it and which other systems it talks to) or its containers (the applications and data stores it consists of) ([ADR 0017](../adr/0017-c4-diagrams.md)). No field says which level it is. The component level is left to [UML component diagrams](component-diagram-format.md). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [c4-diagram.schema.json](c4-diagram.schema.json) describes the same fields for editors.
 
@@ -122,10 +122,28 @@ There is one kind of relation; it leads from `from` to `to`.
 - The `id` of an element or relation is unique in the whole document.
 - A `technology` or `shape` on another type than `container` is an error, also an empty one or `application`.
 - A `position` of a boundary that other elements lie in is an error. The JSON Schema cannot say this.
-- Whether `parent`, `from` and `to` name something that exists, and something of a fitting type, is not checked: such a diagram opens.
+- Whether `parent`, `from` and `to` name something that exists, and something of a fitting type, is not checked while reading: such a diagram opens, with [findings](#findings).
 - An optional text that is empty is otherwise the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
+
+## Findings
+
+A diagram that can be read may still have mistakes. They are findings: they name an element or relation by its `id` and the place in the document by its path, and they never stop a diagram from opening or being saved.
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| `from` or `to` of a relation names no element | error | `unknown-element` | `relations[i].from` or `.to` |
+| `from` or `to` of a relation is a boundary | error | `boundary-relation` | `relations[i].from` or `.to` |
+| `parent` names no element | error | `unknown-parent` | `elements[i].parent` |
+| `parent` is no boundary | error | `parent-not-boundary` | `elements[i].parent` |
+| elements lie in each other in a circle; reported once, at the element that comes first | error | `parent-cycle` | `elements[i].parent` |
+| a relation has no text | warning | `relation-without-text` | `relations[i]` |
+| a person, system or container has no relation, in a diagram that has a relation | warning | `element-without-relation` | `elements[i]` |
+| an element has the same name as an earlier one | warning | `duplicate-element-name` | `elements[i].name` |
+| no element lies in a boundary | warning | `empty-boundary` | `elements[i]` |
+
+The findings on relations come first, then those on elements.
 
 ## Writing
 

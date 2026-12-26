@@ -1,3 +1,26 @@
+export { copyC4Elements, pasteC4Elements } from './clipboard';
+export {
+  addC4Element,
+  addC4Relation,
+  alignC4Elements,
+  allowedC4Parents,
+  changeC4Element,
+  changeC4Relation,
+  clearC4Positions,
+  distributeC4Elements,
+  moveC4Element,
+  moveC4Relation,
+  removeC4Element,
+  removeC4Relation,
+  setC4Direction,
+  setC4Parent,
+  setC4Spacing,
+  type C4ElementChanges,
+  type C4Layout,
+  type C4RelationChanges,
+  type NewC4Element,
+  type NewC4Relation,
+} from './edits';
 export { c4DiagramKind } from './kind';
 export {
   C4_DIAGRAM_KIND,
@@ -12,3 +35,4 @@ export {
 } from './model';
 export { parseC4Diagram } from './parse';
 export { serializeC4Diagram, serializeC4DiagramJson } from './serialize';
+export { validateC4Diagram, type C4Finding, type C4FindingCode } from './validate';
