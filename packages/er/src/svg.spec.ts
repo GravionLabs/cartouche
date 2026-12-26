@@ -204,7 +204,7 @@ describe('renderErDiagramSvg', () => {
   });
 });
 
-describe('a entity with a CJK name', () => {
+describe('an entity with a CJK name', () => {
   // Longer than the narrowest card takes: every character is one em of the 13 px of the name.
   const name = '订单服务管理中心'.repeat(3);
 
