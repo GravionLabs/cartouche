@@ -33,7 +33,7 @@ Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
 
 | Command | Does |
 | :-- | :-- |
-| `scripts/verify.sh` | the gate with everything: install, format, ADR numbers, lint, tests of the selection, typecheck, build, test, browser tests, Rust, performance budgets; fails when a test leaves something in the temp directory it gives them. CI runs it on a push to `release/**`, for a pull request into `main`, by hand and before a release |
+| `scripts/verify.sh` | the gate with everything: install, format, its own scripts, ADR numbers, lint, tests of the selection, typecheck, build, test, browser tests, Rust, performance budgets; fails when a test leaves something in the temp directory it gives them; says how long each step took. CI runs it on a push to `release/**`, for a pull request into `main`, by hand and before a release |
 | `scripts/verify.sh --changed [<base>]` | what the difference to the base (default `origin/release/next`) reaches: typecheck, build, tests, browser tests and budgets of the changed packages and of those that depend on them; format, lint, ADR numbers and SVG files always for the whole repository. CI runs it for a pull request into `release/next`, with the selection and rules of the base commit |
 | `scripts/verify.sh --changed --local [<base>]` | the gate of a session before its pull request (`.agents/config.json`): as `--changed`, but tests and budgets of the changed packages only, and browser tests only when they changed; CI runs the rest |
 | `pnpm install` | installs the workspace |
