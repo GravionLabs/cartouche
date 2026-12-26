@@ -4,7 +4,7 @@ import {
   type Rect,
   nestingOf,
 } from '@gravionlabs/cartouche-format';
-import { layoutNested } from '../nested/layout';
+import { layoutNested } from '@gravionlabs/cartouche-drawing';
 import type { ComponentDiagram } from './model';
 import { componentRoutes } from './routes';
 import { componentSize } from './size';
