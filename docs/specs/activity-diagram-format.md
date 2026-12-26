@@ -2,7 +2,7 @@
 
 The command `cartouche` checks, converts and exports these diagrams ([guide](../guide/command-line.md)), the viewer shows them, and the web app, the desktop app and the VS Code extension edit them. `diff` does not compare them. Reading, writing and drawing are in `packages/uml/src/activity/`.
 
-An activity diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows a flow of work with decisions and parallel paths ([ADR 0010](../adr/0010-activity-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [activity-diagram.schema.json](activity-diagram.schema.json) describes the same fields for editors.
+An activity diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows a flow of work with decisions and parallel paths ([ADR 0010](../adr/0010-activity-diagrams.md), [ADR 0016](../adr/0016-lanes-of-activity-diagrams.md) for lanes). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [activity-diagram.schema.json](activity-diagram.schema.json) describes the same fields for editors.
 
 ```yaml
 kind: activity-diagram
@@ -90,8 +90,54 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `description` | no | text |
 | `direction` | no | `top-bottom`, `bottom-top`, `left-right`, `right-left` |
 | `spacing` | no | `compact`, `normal`, `spacious` |
+| `lanes` | no | list of [lanes](#lane), in the order of the lanes |
 | `nodes` | no | list of nodes |
 | `flows` | no | list of flows |
+
+### Lane
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `name` | yes | text |
+
+A lane says who does what. The lanes run in the direction of the flow: they are columns for `top-bottom` (also the direction of a diagram without one) and `bottom-top`, and rows for `left-right` and `right-left`. A lane has no position and no size, and no lane lies in another. An empty list is the same as an absent one.
+
+```yaml
+kind: activity-diagram
+version: 1
+name: Ship order
+lanes:
+  - id: sales
+    name: Sales
+  - id: warehouse
+    name: Warehouse
+nodes:
+  - id: start
+    type: initial
+    lane: sales
+  - id: check
+    name: Check order
+    lane: sales
+  - id: pack
+    name: Pack goods
+    lane: warehouse
+  - id: end
+    type: final
+    lane: warehouse
+flows:
+  - id: begin
+    from: start
+    to: check
+  - id: checked
+    from: check
+    to: pack
+  - id: packed
+    from: pack
+    to: end
+```
+
+The pictures, the editor, and the Mermaid and Markdown exports do not show lanes yet.
 
 ### Node
 
@@ -103,6 +149,7 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `description` | no | text |
 | `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
 | `position` | no | `x` and `y`, the top-left corner |
+| `lane` | no | the `id` of a lane |
 
 | Type | What |
 | :-- | :-- |
@@ -128,8 +175,8 @@ A flow may lead back to an earlier node.
 ## Reading
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `nodes[2].name`.
-- The `id` of a node or flow is unique in the whole document.
-- Whether `from` and `to` name something that exists is not a matter of the format: such a diagram opens.
+- The `id` of a lane, node or flow is unique in the whole document.
+- Whether `from`, `to` and `lane` name something that exists is not a matter of the format: such a diagram opens.
 - An optional text that is empty is the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
@@ -141,6 +188,8 @@ A diagram that can be read may still have mistakes. They are findings: they name
 | Rule | Severity | Code | Path |
 | :-- | :-- | :-- | :-- |
 | `from` or `to` names no node | error | `unknown-node` | `flows[i].from` or `.to` |
+| `lane` of a node names no lane | error | `unknown-lane` | `nodes[i].lane` |
+| a node names no lane in a diagram with lanes | warning | `node-outside-lanes` | `nodes[i]` |
 | a flow leads into an initial node | error | `flow-into-initial` | `flows[i].to` |
 | a flow leaves a final node | error | `flow-out-of-final` | `flows[i].from` |
 | no path of flows from an initial node reaches a node; not in a diagram without an initial node | warning | `unreachable-node` | `nodes[i]` |
@@ -200,10 +249,10 @@ A flowchart cannot show the following. Each is written as a comment (`%%`) that 
 - the `description` of a node
 - a flow whose `from` or `to` names no node
 
-Left out without a comment are the ids of nodes and flows, except in those comments, positions, spacing and colors, and line breaks within a name or text, which become spaces.
+Left out without a comment are the ids of nodes and flows, except in those comments, lanes and the lane of each node, positions, spacing and colors, and line breaks within a name or text, which become spaces.
 
 Names and texts are written with Mermaid's entity codes, such as `#58;` for a colon, so that none is read as a part of the syntax. An empty label becomes a space that does not break.
 
 ### Markdown
 
-The page has the name, the description and the picture, referred to as `<name of the file>.svg` next to the page; the export does not write the picture. It has a table of the nodes with type, name and description, and a table of the flows with from, to and guard. A node without a name has its id in parentheses as the name, and a flow shows it as its type and id, such as `(fork split)`. A flow from or to a node that does not exist shows the id, marked as unknown.
+The page has the name, the description and the picture, referred to as `<name of the file>.svg` next to the page; the export does not write the picture. It does not show lanes. It has a table of the nodes with type, name and description, and a table of the flows with from, to and guard. A node without a name has its id in parentheses as the name, and a flow shows it as its type and id, such as `(fork split)`. A flow from or to a node that does not exist shows the id, marked as unknown.

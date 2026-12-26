@@ -1,4 +1,4 @@
-# ADR 0016: C4 context and container diagrams
+# ADR 0017: C4 context and container diagrams
 
 - Status: Accepted
 - Date: 2026-12-26

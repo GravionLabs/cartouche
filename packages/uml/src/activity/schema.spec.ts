@@ -19,6 +19,7 @@ const reads = (text: string): boolean => {
 };
 
 const HEAD = { kind: 'activity-diagram', version: 1, name: 'A' };
+const LANE = { id: 'l', name: 'L' };
 const NODE = { id: 'a', name: 'N' };
 const FLOW = { id: 'f', from: 'a', to: 'a' };
 const withNode = (fields: object) => ({ ...HEAD, nodes: [{ ...NODE, ...fields }] });
@@ -33,7 +34,7 @@ describe('the JSON Schema of activity diagrams', () => {
     const { $defs, properties } = schema;
     const of = (definition: { properties: object }) => Object.keys(definition.properties);
     expect(Object.keys(properties)).toEqual(['$schema', ...FIELDS.diagram]);
-    for (const name of ['node', 'flow', 'point'] as const) {
+    for (const name of ['lane', 'node', 'flow', 'point'] as const) {
       expect({ [name]: of($defs[name]) }).toEqual({ [name]: FIELDS[name] });
     }
   });
@@ -60,6 +61,9 @@ describe('the JSON Schema of activity diagrams', () => {
     ['a fork', ofType('fork')],
     ['a decision without name', ofType('decision')],
     ['a decision with an empty name', ofType('decision', { name: '' })],
+    ['lanes and the lane of a node', { ...withNode({ lane: 'l' }), lanes: [LANE] }],
+    ['an empty list of lanes and an empty lane', { ...withNode({ lane: '' }), lanes: [] }],
+    ['a lane that does not exist', withNode({ lane: 'gone' })],
     ['fractional positions', withNode({ position: { x: -1.5, y: 2 } })],
     ['a flow with an empty guard', withFlow({ guard: '' })],
   ])('and the reader both accept %s', (_what, document) => {
@@ -83,6 +87,11 @@ describe('the JSON Schema of activity diagrams', () => {
     ['an unknown type', withNode({ type: 'merge' })],
     ['an unknown field of a node', withNode({ other: 1 })],
     ['a short color', withNode({ color: '#fff' })],
+    ['a lane without name', { ...HEAD, lanes: [{ id: 'l' }] }],
+    ['a lane with an empty name', { ...HEAD, lanes: [{ ...LANE, name: '' }] }],
+    ['a lane without id', { ...HEAD, lanes: [{ name: 'L' }] }],
+    ['an unknown field of a lane', { ...HEAD, lanes: [{ ...LANE, other: 1 }] }],
+    ['a number as lane of a node', withNode({ lane: 1 })],
     ['half a position', withNode({ position: { x: 1 } })],
     ['a flow without target', withFlow({ to: undefined })],
     ['a number as guard', withFlow({ guard: 1 })],

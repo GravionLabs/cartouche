@@ -227,12 +227,13 @@ const slug = (name: string): string =>
     .replace(/^-|-$/g, '');
 
 /**
- * `base`, or `base-2`, `base-3` and so on: an id no node or flow has. Ids that are only referred to
- * are taken too, so that a new element does not silently repair a dangling reference.
+ * `base`, or `base-2`, `base-3` and so on: an id no lane, node or flow has. Ids that are only
+ * referred to are taken too, so that a new element does not silently repair a dangling reference.
  */
-function newId({ nodes, flows }: ActivityDiagram, base: string): string {
+function newId({ lanes = [], nodes, flows }: ActivityDiagram, base: string): string {
   const taken = new Set([
-    ...[...nodes, ...flows].map(({ id }) => id),
+    ...[...lanes, ...nodes, ...flows].map(({ id }) => id),
+    ...nodes.flatMap(({ lane }) => lane ?? []),
     ...flows.flatMap(({ from, to }) => [from, to]),
   ]);
   let id = base;

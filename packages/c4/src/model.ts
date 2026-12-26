@@ -1,5 +1,5 @@
 // The model of a C4 diagram of the levels context and container; docs/specs/c4-diagram-format.md describes its file
-// (ADR 0016). There is no field for the level: a diagram with containers is one of the container level.
+// (ADR 0017). There is no field for the level: a diagram with containers is one of the container level.
 
 import type { Direction, NodeColor, Point, Spacing } from '@gravionlabs/cartouche-format';
 
