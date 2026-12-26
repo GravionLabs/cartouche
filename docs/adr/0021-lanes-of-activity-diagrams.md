@@ -1,4 +1,4 @@
-# ADR 0016: Lanes of activity diagrams
+# ADR 0021: Lanes of activity diagrams
 
 - Status: Accepted
 - Date: 2026-12-26

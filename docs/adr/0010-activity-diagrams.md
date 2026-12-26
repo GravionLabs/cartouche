@@ -4,7 +4,7 @@
 - Date: 2026-12-23
 - Issues: #323, #225, #1
 - Amends: [ADR 0002](0002-uml-document-format.md)
-- Amended by: [ADR 0016](0016-lanes-of-activity-diagrams.md) (Accepted): lanes
+- Amended by: [ADR 0021](0021-lanes-of-activity-diagrams.md) (Accepted): lanes
 
 ## Context
 

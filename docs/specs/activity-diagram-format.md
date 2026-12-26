@@ -2,7 +2,7 @@
 
 The command `cartouche` checks, converts and exports these diagrams ([guide](../guide/command-line.md)), the viewer shows them, and the web app, the desktop app and the VS Code extension edit them. `diff` does not compare them. Reading, writing and drawing are in `packages/uml/src/activity/`.
 
-An activity diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows a flow of work with decisions and parallel paths ([ADR 0010](../adr/0010-activity-diagrams.md), [ADR 0016](../adr/0016-lanes-of-activity-diagrams.md) for lanes). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [activity-diagram.schema.json](activity-diagram.schema.json) describes the same fields for editors.
+An activity diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows a flow of work with decisions and parallel paths ([ADR 0010](../adr/0010-activity-diagrams.md), [ADR 0021](../adr/0021-lanes-of-activity-diagrams.md) for lanes). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [activity-diagram.schema.json](activity-diagram.schema.json) describes the same fields for editors.
 
 ```yaml
 kind: activity-diagram
