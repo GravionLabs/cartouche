@@ -1,8 +1,7 @@
 // Where the lines and labels of the transitions go, once: the SVG and the canvas draw the same.
 
-import { type Ends, OPEN_ARROW } from '@gravionlabs/cartouche-drawing';
+import { type Ends, OPEN_ARROW, drawNestedLines } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
-import { drawNestedLines } from '../nested/lines';
 import { transitionText } from './labels';
 import type { StateDiagramLayout } from './layout';
 import type { StateDiagram, Transition } from './model';
