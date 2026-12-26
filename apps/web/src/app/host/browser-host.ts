@@ -34,6 +34,8 @@ interface FileHandle {
   readonly name: string;
   getFile(): Promise<File>;
   createWritable(): Promise<Writable>;
+  /** Whether both handles are of the same file or folder; the names alone do not tell. */
+  isSameEntry(other: FileHandle): Promise<boolean>;
 }
 
 interface PickerType {
@@ -63,6 +65,8 @@ class BrowserFileRef implements FileRef {
     readonly handle?: FileHandle,
     /** The text of the file when it was read or written, to notice other writers. */
     readonly content?: string,
+    /** The same for all refs of one file; set together with the handle. */
+    readonly key?: string,
   ) {}
 
   get readOnly(): boolean {
@@ -89,6 +93,11 @@ export class BrowserHost implements Host {
 
   readonly drafts: DraftStorage = localDrafts(this.document);
 
+  /** Each file that had a handle since the page was loaded, with its `FileRef.key`. */
+  private readonly known: { readonly handle: FileHandle; readonly key: string }[] = [];
+  /** One handle after the other, so that two of a new file do not get two keys. */
+  private identifying: Promise<unknown> = Promise.resolve();
+
   private readonly queue = signal<readonly Asked[]>([]);
   /** The question to show now. */
   readonly asked = () => this.queue()[0]?.question ?? null;
@@ -108,7 +117,7 @@ export class BrowserHost implements Host {
         const handles = await cancelled(
           fileSystem.showOpenFilePicker({ multiple, ...(types.length > 0 && { types }) }),
         );
-        return handles && (await readEach(handles, readHandle, failed));
+        return handles && (await readEach(handles, (handle) => this.readHandle(handle), failed));
       }
       const files = await this.upload(patterns, multiple);
       return files && (await readEach(files, readUpload, failed));
@@ -119,7 +128,7 @@ export class BrowserHost implements Host {
 
   async save(ref: FileRef, content: string, options?: SaveOptions): Promise<FileRef> {
     if (!this.fileSystem) throw new HostUnsupportedError('save-in-place');
-    const { handle, content: known } = ref as BrowserFileRef;
+    const { handle, content: known, key } = ref as BrowserFileRef;
     if (!handle) throw new HostError('other', `${ref.name} cannot be written in place.`);
     try {
       // Checked right before the file is replaced. A removed file fails here and is not recreated.
@@ -132,7 +141,7 @@ export class BrowserHost implements Host {
     } catch (error) {
       throw hostError(error);
     }
-    return new BrowserFileRef(handle.name, handle, content);
+    return new BrowserFileRef(handle.name, handle, content, key);
   }
 
   async saveAs(suggestedName: string, content: string): Promise<FileRef | null> {
@@ -148,7 +157,7 @@ export class BrowserHost implements Host {
         throw new HostError('other', `${handle.name} is a JSON file; save it as a YAML file.`);
       }
       await write(handle, content);
-      return new BrowserFileRef(handle.name, handle, content);
+      return new BrowserFileRef(handle.name, handle, content, await this.keyOf(handle));
     } catch (error) {
       throw hostError(error);
     }
@@ -203,7 +212,7 @@ export class BrowserHost implements Host {
             name = found?.name ?? name;
             if (found?.kind === 'directory') throw new HostError('other', 'It is a folder.');
             const opened = found
-              ? await readHandle(found)
+              ? await this.readHandle(found)
               : file
                 ? await readUpload(file)
                 : undefined;
@@ -310,6 +319,26 @@ export class BrowserHost implements Host {
 
   extension<X>(_token: HostExtensionToken<X>): X | undefined {
     return undefined;
+  }
+
+  private async readHandle(handle: FileHandle): Promise<OpenedFile> {
+    const content = await (await handle.getFile()).text();
+    const key = await this.keyOf(handle);
+    return { ref: new BrowserFileRef(handle.name, handle, content, key), content };
+  }
+
+  /** A handle that cannot be compared counts as another file: a wrong match would show the wrong one. */
+  private keyOf(handle: FileHandle): Promise<string> {
+    const found = this.identifying.then(async () => {
+      for (const known of this.known) {
+        if (await known.handle.isSameEntry(handle).catch(() => false)) return known.key;
+      }
+      const key = `file-${this.known.length + 1}`;
+      this.known.push({ handle, key });
+      return key;
+    });
+    this.identifying = found;
+    return found;
   }
 
   private pickSave(
@@ -436,11 +465,6 @@ function endingOf(pattern: string): string {
 
 function pickerType(description: string, endings: readonly string[]): PickerType {
   return { description, accept: { 'application/yaml': endings } };
-}
-
-async function readHandle(handle: FileHandle): Promise<OpenedFile> {
-  const content = await (await handle.getFile()).text();
-  return { ref: new BrowserFileRef(handle.name, handle, content), content };
 }
 
 async function readUpload(file: File): Promise<OpenedFile> {
