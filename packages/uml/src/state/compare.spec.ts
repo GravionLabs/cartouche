@@ -145,16 +145,31 @@ describe('renderStateDiagramDiffSvg', () => {
     expect(boxOf(kept, 'Old')).toMatchObject({ x: 0, y: 0 });
   });
 
-  it.each([
-    ['another state', 'id: b, name: Here, position: { x: 0, y: 0 }'],
-    ['the state it lay in', 'id: p, name: Here, position: { x: 0, y: 0 }'],
-  ])('places a removed state anew when %s stands where it was', (_, now) => {
+  it('places a removed state anew when a new one stands where it was', () => {
     const covered = renderStateDiagramDiffSvg(
       states('id: a, name: Old, position: { x: 0, y: 0 }'),
-      states(now),
+      states('id: b, name: Here, position: { x: 0, y: 0 }'),
     );
 
     expect(apart(boxOf(covered, 'Old'), boxOf(covered, 'Here'))).toBe(true);
+  });
+
+  it('puts removed states back into the removed state they lay in', () => {
+    const gone = renderStateDiagramDiffSvg(
+      states('id: p, name: Holder', 'id: a, name: Inner, parent: p'),
+      states(),
+    );
+
+    expect(inside(boxOf(gone, 'Inner'), boxOf(gone, 'Holder'))).toBe(true);
+  });
+
+  it('drops the color of a state that did not change', () => {
+    const red = 'id: a, name: Red, color: "#ff0000"';
+
+    expect(renderStateDiagramDiffSvg(states(red), states(red, 'id: b, name: B'))).not.toContain(
+      '#ff0000',
+    );
+    expect(renderStateDiagramDiffSvg(states(), states(red))).toContain('#ff0000');
   });
 
   it('keeps a state that lost all states inside at its position, with them in it', () => {
