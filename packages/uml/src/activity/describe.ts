@@ -62,3 +62,33 @@ export function describeActivityDiagram(diagram: ActivityDiagram): string {
   });
   return [summary, ...order].join(' ').replace(/\s+/g, ' ').trim();
 }
+
+/**
+ * The text alternative of the picture: what `describeActivityDiagram` says, and with lanes which
+ * nodes are in each of them and which are outside all.
+ */
+export function describeActivityPicture(diagram: ActivityDiagram): string {
+  const text = describeActivityDiagram(diagram);
+  const { lanes, nodes, flows } = diagram;
+  if (!lanes?.length) return text;
+  const ids = new Set(nodes.map(({ id }) => id));
+  const names = namesOf({
+    ...diagram,
+    flows: flows.filter(({ from, to }) => ids.has(from) && ids.has(to)),
+  });
+  const known = new Set(lanes.map(({ id }) => id));
+  const of = (lane: string | undefined) =>
+    listed(
+      nodes
+        .filter((n) => (known.has(n.lane ?? '') ? n.lane : undefined) === lane)
+        .map(({ id }) => names.get(id)!),
+    );
+  const outside = of(undefined);
+  return [
+    text,
+    ...lanes.map(({ id, name }) => `In the lane ${name}: ${of(id) || 'nothing'}.`),
+    ...(outside ? [`Outside all lanes: ${outside}.`] : []),
+  ]
+    .join(' ')
+    .replace(/\s+/g, ' ');
+}

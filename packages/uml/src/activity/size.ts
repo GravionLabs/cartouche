@@ -3,6 +3,9 @@ import type { Size } from '@gravionlabs/cartouche-format';
 import type { ActivityFlow, ActivityNode } from './model';
 
 // The room a node takes, from the fixed estimate of `textSize`. In pixels.
+/** Room between a decision and its name. */
+export const NAME_GAP = 4;
+
 const PADDING_X = 12;
 const PADDING_Y = 10;
 const MIN_WIDTH = 120;

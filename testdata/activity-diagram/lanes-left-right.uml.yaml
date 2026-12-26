@@ -1,0 +1,51 @@
+kind: activity-diagram
+version: 1
+name: Ship order
+direction: left-right
+lanes:
+  - id: sales
+    name: Sales
+  - id: accounting
+    name: Accounting and controlling
+  - id: warehouse
+    name: Warehouse
+nodes:
+  - id: start
+    type: initial
+    lane: sales
+  - id: check
+    name: Check order
+    lane: sales
+  - id: complete
+    type: decision
+    name: In stock?
+    lane: sales
+  - id: pack
+    name: Pack goods
+    lane: warehouse
+  - id: notify
+    name: Notify customer
+  - id: end
+    type: final
+    lane: warehouse
+flows:
+  - id: begin
+    from: start
+    to: check
+  - id: checked
+    from: check
+    to: complete
+  - id: accept
+    from: complete
+    to: pack
+    guard: yes
+  - id: reject
+    from: complete
+    to: notify
+    guard: else
+  - id: packed
+    from: pack
+    to: end
+  - id: notified
+    from: notify
+    to: end

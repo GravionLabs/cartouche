@@ -326,7 +326,8 @@ nodes or activities inside others. For the states of one object use a state diag
 participants a sequence diagram.
 
 - A lane (swimlane: who does it) has `id` and `name`; the order of the list is the order of the lanes. A node
-  names its lane in `lane`. In a diagram with lanes, give every node one. Lanes are checked but not drawn yet.
+  names its lane in `lane`. In a diagram with lanes, give every node one. SVG and PNG draw them as
+  columns (rows for `left-right` and `right-left`) and move the nodes of a lane into it, so positions are not needed.
 - A node has `id`, and may have `type`, `name`, `description`, `color` and `lane`.
 - `type` is `action` (the default, leave it out), `initial`, `final`, `decision` (the diamond) or `fork` (the bar).
   An action needs a `name`, a decision may have one, the others must not have one.
