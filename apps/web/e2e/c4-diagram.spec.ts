@@ -1,5 +1,5 @@
-// A C4 diagram against real clicks: make, add, rename, save, open and drop, and move a boundary with
-// what it holds.
+// A C4 diagram against real clicks: make, add, rename, save, open and drop, move a boundary with
+// what it holds, and draw, move and delete relations.
 
 import { readFile } from 'node:fs/promises';
 import type { Locator } from '@playwright/test';
@@ -96,4 +96,104 @@ relations:
 
   await page.keyboard.press('Control+z');
   await expect.poll(async () => (await web.boundingBox())!.y).toBeCloseTo(before.y, 0);
+});
+
+test('draw a relation with its text, move its ends, give drags up and delete it', async ({
+  page,
+}) => {
+  // Wide enough that the inspector of a selected relation covers no element.
+  await page.setViewportSize({ width: 1800, height: 900 });
+  const canvas = page.locator('cx-c4-canvas');
+  await openFile(
+    page,
+    'relations.c4.yaml',
+    `kind: c4-diagram
+version: 1
+name: Relations
+elements:
+  - id: customer
+    type: person
+    name: Customer
+    position: { x: 0, y: 0 }
+  - id: shop
+    name: Shop
+    position: { x: 360, y: 0 }
+  - id: bank
+    name: Bank
+    position: { x: 0, y: 320 }
+  - id: later
+    type: boundary
+    name: Later
+    position: { x: 360, y: 320 }
+`,
+  );
+  const node = (label: string) => canvas.locator(`.f-node[aria-label^="${label}"]`);
+  const relation = (label: string) => canvas.locator(`.f-connection[aria-label^="${label}"]`);
+  const relations = canvas.locator('.f-connection[aria-label^="Relation"]');
+  const modified = page.locator('.hx-tab-bar-tab-modified');
+  /** Presses on `from` and drags to the middle of `to`, without letting go. */
+  const drag = async (from: Locator, to: Locator) => {
+    const start = await middle(from);
+    const end = await middle(to);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 10 });
+  };
+  const dotOf = async (element: Locator) => {
+    // A click beside everything: the selected element has a panel over the canvas.
+    await page.keyboard.press('Escape');
+    await element.hover();
+    return element.locator(':scope > .cx-dot');
+  };
+  const handle = (end: 'start' | 'end') =>
+    canvas.locator(`.f-connection.f-selected circle[f-connection-drag-handle-${end}]`);
+
+  await expect(node('Boundary Later').locator('.cx-dot')).toHaveCount(0);
+
+  // Escape while drawing changes nothing.
+  await drag(await dotOf(node('Person Customer')), node('System Shop'));
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(relations).toHaveCount(0);
+  await expect(modified).toHaveCount(0);
+
+  // A boundary is no target.
+  await drag(await dotOf(node('Person Customer')), node('Boundary Later'));
+  await page.mouse.up();
+  await expect(relations).toHaveCount(0);
+
+  await drag(await dotOf(node('Person Customer')), node('System Shop'));
+  await page.mouse.up();
+  const field = canvas.getByRole('textbox', { name: 'Text' });
+  await expect(field).toBeFocused();
+  await page.keyboard.type('orders');
+  await field.press('Enter');
+  await expect(relation('Relation from Customer to Shop, orders')).toHaveCount(1);
+  await page.keyboard.press('Control+z');
+  await expect(relations).toHaveCount(0);
+  await page.keyboard.press('Control+y');
+  await expect(relations).toHaveCount(1);
+
+  await relations.locator('.cx-line-text').click();
+  // Escape while moving an end changes nothing.
+  await drag(handle('end'), node('System Bank'));
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(relation('Relation from Customer to Shop')).toHaveCount(1);
+
+  await drag(handle('end'), node('System Bank'));
+  await page.mouse.up();
+  await expect(relation('Relation from Customer to Bank')).toHaveCount(1);
+  await drag(handle('start'), node('System Shop'));
+  await page.mouse.up();
+  await expect(relation('Relation from Shop to Bank')).toHaveCount(1);
+  await page.keyboard.press('Control+z');
+  await expect(relation('Relation from Customer to Bank')).toHaveCount(1);
+
+  await page.keyboard.press('Escape');
+  await relations.locator('.cx-line-text').click();
+  await page.keyboard.press('Delete');
+  await expect(relations).toHaveCount(0);
+  await page.keyboard.press('Control+z');
+  await expect(relations).toHaveCount(1);
 });

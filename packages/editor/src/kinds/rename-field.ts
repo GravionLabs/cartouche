@@ -9,14 +9,14 @@ import {
 } from '@angular/core';
 import type { RenameInPlace } from './rename-in-place';
 
-/** The field a name is typed in on a canvas. */
+/** The field a name, or another text, is typed in on a canvas. */
 @Component({
   selector: 'cx-rename-field',
   template: `
     <textarea
       #field
       class="rename"
-      aria-label="Name"
+      [attr.aria-label]="label()"
       [rows]="name().split('\\n').length"
       [value]="name()"
       (keydown)="rename().onFieldKey($event, elementId())"
@@ -57,6 +57,8 @@ export class RenameField {
   readonly rename = input.required<RenameInPlace<unknown>>();
   readonly elementId = input.required<string>();
   readonly name = input.required<string>();
+  /** What the field is called, where it holds another text than a name. */
+  readonly label = input('Name');
   private readonly field = viewChild.required<ElementRef<HTMLTextAreaElement>>('field');
 
   constructor() {

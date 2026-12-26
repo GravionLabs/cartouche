@@ -5,6 +5,7 @@ import {
   DOCUMENT,
   ElementRef,
   inject,
+  signal,
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
@@ -16,6 +17,7 @@ import {
   type C4Diagram,
   type C4Element,
   type C4Look,
+  type C4Relation,
   c4PartPath,
   c4Shape,
   c4Size,
@@ -23,15 +25,19 @@ import {
   insetsOf,
   layoutC4Diagram,
   lookOf,
+  mayBeRelated,
 } from '@gravionlabs/cartouche-c4';
-import { ancestorsOf, nestingOf } from '@gravionlabs/cartouche-format';
+import { ancestorsOf, nestingOf, type Rect } from '@gravionlabs/cartouche-format';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
 import type {
   CanvasConnection,
   CanvasGroup,
+  CanvasLink,
   CanvasMove,
   CanvasNode,
+  CanvasPoint,
+  CanvasRelink,
 } from '../../canvas/canvas-model';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { CoversCanvas } from '../../canvas/covers-canvas';
@@ -43,7 +49,15 @@ import { announcer } from '../diagram-keys';
 import { type LegendRow, RelationLegend } from '../relation-legend';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
-import { addNewElement, moveElements, removeElements, renameElement } from './c4-changes';
+import {
+  addNewElement,
+  moveElements,
+  moveRelationEnd,
+  relate,
+  removeElements,
+  renameElement,
+  setRelationText,
+} from './c4-changes';
 import { copyText, duplicate, pasteText } from './c4-clipboard';
 import { DUPLICATE } from './c4-shortcuts';
 import { elementName, TYPE_TEXTS } from './c4-texts';
@@ -83,12 +97,15 @@ interface ElementGroup extends CanvasGroup, Content {
 
 /** The sample of a legend entry has the size of the one of the SVG. */
 const SAMPLE = C4_LEGEND.swatch;
+/** The room brought into view for the field of the text of a new relation. */
+const TEXT_FIELD = { width: 200, height: 60 };
 /** Room for the stroke around a sample. */
 const BLEED = 1;
 
 /**
  * The canvas of a C4 diagram: persons, systems and containers, and those with others inside as
- * frames that move what they hold. Relations are shown as the file has them.
+ * frames that move what they hold. A line drawn between two of them is a relation, whose text is
+ * typed at once; its ends can be moved. A boundary is no end of a line.
  */
 @Component({
   selector: 'cx-c4-canvas',
@@ -118,6 +135,7 @@ export class C4Canvas {
   private readonly store = inject<DocumentStore<C4Diagram>>(DocumentStore);
   private readonly selection = inject(Selection);
   private readonly document = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly canvas = viewChild.required(Canvas);
   protected readonly legend = viewChild(RelationLegend);
 
@@ -143,11 +161,43 @@ export class C4Canvas {
     rename: renameElement,
   });
 
+  /** The field for the text of a relation that was just drawn. */
+  protected readonly labeling = new RenameInPlace<C4Diagram>({
+    store: this.store,
+    selection: this.selection,
+    canvas: () => this.canvas(),
+    announce: (message) => this.spoken.announce(message),
+    has: (id) => this.relationOf(id) !== undefined,
+    nameOf: (id) => this.relationOf(id)?.text ?? '',
+    areaOf: (id) => this.textAreaOf(id),
+    rename: setRelationText,
+    messages: {
+      kept: () => 'Text of the relation kept',
+      named: (id) => {
+        const text = this.relationOf(id)?.text;
+        return text ? `Relation text: ${text}` : 'Relation without text';
+      },
+    },
+    back: () => this.host.querySelector<HTMLElement>('f-flow'),
+  });
+
+  /** Where that field is, from the top left corner of the canvas. */
+  protected readonly textField = computed(() => {
+    const id = this.labeling.renaming();
+    const relation = id === undefined ? undefined : this.relationOf(id);
+    const route = id === undefined ? undefined : this.layout().routes.get(id);
+    if (!relation || !route) return undefined;
+    // Follows what is panned and zoomed.
+    this.canvas().viewChanges();
+    const { x, y } = this.canvas().toView(middleOf(route));
+    return { id: relation.id, text: relation.text ?? '', x, y };
+  });
+
   protected readonly clipboard = new DiagramClipboard({
     document: inject(DOCUMENT),
-    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    element: this.host,
     locked: () => this.store.locked(),
-    busy: () => false,
+    busy: () => this.canvas().connecting(),
     copy: () => copyText(this.store.model(), this.selection.ids()),
     cut: ({ ids }) => {
       this.store.apply((model) => removeElements(model, ids));
@@ -213,6 +263,7 @@ export class C4Canvas {
           position: { x, y },
           parentId: parentOf.get(element.id),
           label: labelOf(element),
+          unconnectable: !mayBeRelated(element.type),
           width,
           height,
         };
@@ -237,8 +288,9 @@ export class C4Canvas {
           size: { width, height },
           parentId: nesting.parentOf.get(element.id),
           label: `${labelOf(element)}, with elements inside`,
-          // Where the lines of a relation of the frame itself can end.
+          // Where the lines of a relation of the frame itself end, also one the reader reports.
           headHeight: c4Size(element, true).height,
+          unconnectable: !mayBeRelated(element.type),
           width,
           height,
         };
@@ -264,7 +316,6 @@ export class C4Canvas {
           sourceId: from,
           targetId: to,
           path,
-          fixedEnds: true,
           endMarker: 'arrow',
           label: told.replace(/\s*\n\s*/g, ' '),
           texts: labels
@@ -305,6 +356,55 @@ export class C4Canvas {
     return this.store.model().elements.find((e) => e.id === id);
   }
 
+  private relationOf(id: string): C4Relation | undefined {
+    return this.store.model().relations.find((r) => r.id === id);
+  }
+
+  /** The names of both ends, as they are told. */
+  private endsOf({ sourceId, targetId }: CanvasLink): string {
+    const name = (id: string) => {
+      const element = this.elementOf(id);
+      return element ? elementName(element) : id;
+    };
+    return `from ${name(sourceId)} to ${name(targetId)}`;
+  }
+
+  /** The room of the text field of a relation, in the diagram. */
+  private textAreaOf(id: string): Rect {
+    const { x, y } = middleOf(this.layout().routes.get(id)!);
+    const { width, height } = TEXT_FIELD;
+    return { x: x - width / 2, y: y - height / 2, width, height };
+  }
+
+  protected onConnect(link: CanvasLink): void {
+    if (this.store.locked()) return;
+    // The text that is being typed for another relation is kept first.
+    this.host.querySelector<HTMLElement>('.relation-text textarea')?.blur();
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = relate(model, link);
+      added = result.id;
+      return result.diagram;
+    });
+    if (added === undefined) {
+      this.spoken.announce(`No relation ${this.endsOf(link)}`);
+      return;
+    }
+    this.selection.set([added]);
+    this.spoken.announce(`Relation ${this.endsOf(link)} added. Type its text, then press Enter.`);
+    this.canvas().revealWhenDrawn(this.textAreaOf(added));
+    this.labeling.nameAdded(added);
+  }
+
+  protected onRelinked(change: CanvasRelink): void {
+    if (this.store.locked()) return;
+    const before = this.store.model();
+    this.store.apply((model) => moveRelationEnd(model, change));
+    if (this.store.model() === before) {
+      this.spoken.announce(`No relation ${this.endsOf(change)}`);
+    }
+  }
+
   protected onMoved(moves: readonly CanvasMove[]): void {
     this.store.apply((model) => moveElements(model, moves));
   }
@@ -327,6 +427,21 @@ export class C4Canvas {
     // The button that had the focus is gone.
     this.document.querySelector<HTMLElement>('cx-c4-canvas f-flow')?.focus();
   }
+}
+
+/** The point half way along a line. */
+function middleOf(route: readonly CanvasPoint[]): CanvasPoint {
+  const lengths = route.slice(1).map((to, i) => Math.hypot(to.x - route[i]!.x, to.y - route[i]!.y));
+  let rest = lengths.reduce((sum, length) => sum + length, 0) / 2;
+  for (const [i, length] of lengths.entries()) {
+    const [from, to] = [route[i]!, route[i + 1]!];
+    if (length > 0 && rest <= length) {
+      const part = rest / length;
+      return { x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part };
+    }
+    rest -= length;
+  }
+  return route[0]!;
 }
 
 const partsOf = (...args: Parameters<typeof c4Shape>): readonly Part[] =>
