@@ -391,6 +391,19 @@ export {
 } from './use-case/edits';
 export { deploymentDiagramKind } from './deployment/kind';
 export {
+  DEPLOYMENT_PADDING,
+  layoutDeploymentDiagram,
+  type DeploymentDiagramLayout,
+} from './deployment/layout';
+export {
+  CORNER as DEPLOYMENT_RELATION_CORNER,
+  drawDeploymentRelations,
+  type DeploymentRelationDrawing,
+  type DeploymentText,
+} from './deployment/relations';
+export { renderDeploymentDiagramSvg } from './deployment/svg';
+export { DEPLOYMENT_CARD, deploymentSize, deploymentTexts } from './deployment/size';
+export {
   DEPLOYMENT_DIAGRAM_KIND,
   DEPLOYMENT_DIAGRAM_VERSION,
   DEPLOYMENT_ELEMENT_TYPES,

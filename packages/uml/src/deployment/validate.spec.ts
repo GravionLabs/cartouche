@@ -135,6 +135,6 @@ describe('findings of a deployment diagram', () => {
   });
 
   it('is what the kind reports', () => {
-    expect(deploymentDiagramKind.validate).toBe(validateDeploymentDiagram);
+    expect(deploymentDiagramKind).toHaveProperty('validate', validateDeploymentDiagram);
   });
 });
