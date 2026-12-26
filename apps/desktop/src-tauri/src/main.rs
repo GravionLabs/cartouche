@@ -9,8 +9,14 @@ mod window;
 
 use std::sync::Mutex;
 
-use cartouche_files::{Recent, requested_paths};
+use cartouche_files::{LastFolder, Recent, requested_paths};
 use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
+
+/// The `filePatterns` of the kinds the web app registers; a test there holds the file to them.
+fn patterns() -> commands::Patterns {
+    let list = include_str!("../../../web/src/app/host/desktop-file-patterns.json");
+    commands::Patterns(serde_json::from_str(list).expect("desktop-file-patterns.json is a list"))
+}
 
 fn main() {
     let folder = std::env::current_dir().unwrap_or_default();
@@ -28,6 +34,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .manage(Mutex::new(cartouche_files::Grants::default()))
+        .manage(patterns())
         .manage(close::Unsaved::default())
         .manage(requests::Requests::starting_with(started_with))
         .manage(menu::MenuClicks::default())
@@ -45,12 +52,17 @@ fn main() {
             commands::set_unsaved,
             commands::recent_files,
             commands::open_recent,
+            commands::open_folder,
+            commands::last_folder,
+            commands::list_folder,
+            commands::open_entry,
             commands::watch_menu,
             commands::set_menu,
         ])
         .setup(|app| {
             let config = app.path().app_config_dir()?;
             app.manage(Mutex::new(Recent::load(config.join("recent-files"))));
+            app.manage(LastFolder::new(config.join("last-folder")));
             window::restore(app.handle(), config.join("window"));
             menu::setup(app.handle())?;
             Ok(())

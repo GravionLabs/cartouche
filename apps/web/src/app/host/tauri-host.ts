@@ -1,7 +1,11 @@
 import {
   type ClipboardContent,
   type DraftStorage,
+  type FileEntry,
   type FileRef,
+  type FolderEntry,
+  type FolderListing,
+  type FolderRef,
   type Host,
   type HostAbility,
   HostError,
@@ -16,7 +20,13 @@ import {
   type SaveOptions,
 } from '@gravionlabs/cartouche-editor';
 import type { BrowserHost } from './browser-host';
-import type { DesktopCommands, DesktopFile, DesktopSaved } from './tauri-commands';
+import type {
+  DesktopCommands,
+  DesktopEntry,
+  DesktopFile,
+  DesktopFolder,
+  DesktopSaved,
+} from './tauri-commands';
 
 /** How often a watched file is looked at, in milliseconds. */
 export const WATCH_PAUSE = 1000;
@@ -31,6 +41,30 @@ class TauriFileRef implements FileRef {
   ) {}
 
   /** A file keeps its number for as long as the app runs. */
+  get key(): string {
+    return String(this.id);
+  }
+}
+
+class TauriFolderRef implements FolderRef {
+  constructor(
+    readonly name: string,
+    readonly id: number,
+  ) {}
+}
+
+class TauriFolderEntry extends TauriFolderRef implements FolderEntry {
+  readonly kind = 'folder';
+
+  constructor(
+    name: string,
+    id: number,
+    readonly entries: readonly (FolderEntry | FileEntry)[],
+    readonly unreadable: boolean,
+  ) {
+    super(name, id);
+  }
+
   get key(): string {
     return String(this.id);
   }
@@ -54,6 +88,7 @@ export class TauriHost implements Host {
     'clipboard-image',
     'open-requests',
     'recent-files',
+    'folders',
     'native-menu',
   ]);
   readonly drafts: DraftStorage;
@@ -181,6 +216,25 @@ export class TauriHost implements Host {
     return opened(await this.call(this.commands.openRecent(id)));
   }
 
+  async openFolder(): Promise<FolderRef | null> {
+    return folderRef(await this.call(this.commands.openFolder()));
+  }
+
+  async lastFolder(): Promise<FolderRef | null> {
+    return folderRef(await this.call(this.commands.lastFolder()));
+  }
+
+  async listFolder(folder: FolderRef, patterns: readonly string[]): Promise<FolderListing> {
+    const { id } = folder as TauriFolderRef;
+    const { root, cut } = await this.call(this.commands.listFolder(id, patterns));
+    const listing = { root: folderEntry(root) };
+    return cut ? { ...listing, cut } : listing;
+  }
+
+  async openEntry({ key }: FileEntry): Promise<OpenedFile> {
+    return opened(await this.call(this.commands.openEntry(Number(key))));
+  }
+
   setCommands(commands: readonly MenuCommand[]): void {
     this.menu = new Map(commands.map((command) => [command.id, command]));
     const report = (error: unknown) => console.error(error);
@@ -232,6 +286,24 @@ export class TauriHost implements Host {
 
 function opened({ id, name, content, stamp, readOnly }: DesktopFile): OpenedFile {
   return { ref: new TauriFileRef(name, id, stamp, readOnly), content };
+}
+
+function folderRef(folder: DesktopFolder | null): FolderRef | null {
+  return folder && new TauriFolderRef(folder.name, folder.id);
+}
+
+function folderEntry({
+  id,
+  name,
+  entries,
+  unreadable,
+}: Extract<DesktopEntry, { kind: 'folder' }>): FolderEntry {
+  const below = entries.map((entry) =>
+    entry.kind === 'folder'
+      ? folderEntry(entry)
+      : { kind: entry.kind, name: entry.name, key: String(entry.id) },
+  );
+  return new TauriFolderEntry(name, id, below, unreadable);
 }
 
 const CODES: readonly HostErrorCode[] = ['denied', 'not-found', 'changed-on-disk', 'no-space'];
