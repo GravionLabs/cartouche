@@ -2,8 +2,7 @@
 // where it stood; it has its place but no effect on activations and lifelines.
 
 import type { SvgOptions } from '@gravionlabs/cartouche-format';
-import { changeSummary, type Mark } from '../comparison';
-import { content, merge, pair } from '../diff';
+import { changeSummary, type Mark, content, merge, pair } from '@gravionlabs/cartouche-drawing';
 import {
   diffSequenceDiagrams,
   matchBranches,

@@ -3,7 +3,7 @@
 // messages and fragments is part of the diagram.
 
 import type { DiagramDiff, ElementChange, FieldChange } from '@gravionlabs/cartouche-format';
-import { changed, content, fieldChanges, pair, type Pairs } from '../diff';
+import { changed, content, fieldChanges, pair, type Pairs } from '@gravionlabs/cartouche-drawing';
 import { sequenceElements } from './elements';
 import {
   type Fragment,

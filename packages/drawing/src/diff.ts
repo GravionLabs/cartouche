@@ -1,4 +1,4 @@
-// What the comparisons of all UML kinds share.
+// What the comparisons of all kinds of diagrams share.
 
 import type { ElementChange, FieldChange } from '@gravionlabs/cartouche-format';
 
