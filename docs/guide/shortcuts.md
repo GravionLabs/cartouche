@@ -73,9 +73,13 @@ In every kind of diagram `Space` picks up the selected element, the arrow keys m
 
 The button **Walkthrough** in the top bar (in VS Code above the diagram) goes through a sequence diagram message by message, for a review or a presentation. The current message and its participants are highlighted, earlier messages stay visible and later ones are faded. Fragments are entered in order and a `loop` runs once; at an `alt` you choose the branch. After the first branch of a `critical` with options, you choose one of the options or **No option**. Nothing can be edited meanwhile; the button, `Esc` or **End walkthrough** ends it. Each step is announced to screen readers.
 
+## Zooming to the selection
+
+`Z` or its button in the bottom toolbar shows all selected elements in the part of the view that no panel covers, at most at 100 %. Without a selection the button is disabled.
+
 ## Finding an element
 
-`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes and packages by their name, attributes, values and methods by theirs and relations by their label; in an entity-relationship diagram entities by their name and by those of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name and activities and transitions by their label; in an activity diagram nodes by their name and description and flows by their guard; in a component diagram elements by their name, stereotype and description and relations by their label; in a use case diagram actors, use cases and systems by their name, stereotype and description and relations by their label. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
+`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes and packages by their name, attributes, values and methods by theirs and relations by their label; in an entity-relationship diagram entities by their name and by those of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name and activities and transitions by their label; in an activity diagram nodes by their name and description and flows by their guard; in a component diagram elements by their name, stereotype and description and relations by their label; in a use case diagram actors, use cases and systems by their name, stereotype and description and relations by their label. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. A view zoomed out further than 75 % is zoomed in to 75 %; a larger zoom stays, and of an element too large for the view the top left corner is shown. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
 
 ## File
 
@@ -165,6 +169,7 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 | `+` | Zoom in | Outside fields | All |
 | `-` | Zoom out | Outside fields | All |
 | `0` | Fit to screen | Outside fields | All |
+| `Z` | Zoom to selection | Outside fields | All |
 | `F` | Full screen | Outside fields | All |
 | `←` | Walkthrough: previous message | Outside fields | Sequence |
 | `→` | Walkthrough: next message | Outside fields | Sequence |

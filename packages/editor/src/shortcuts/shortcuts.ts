@@ -82,6 +82,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   shortcut('zoom-in', 'View', 'Zoom in', ['+'], REPEATS),
   shortcut('zoom-out', 'View', 'Zoom out', ['-'], REPEATS),
   shortcut('fit', 'View', 'Fit to screen', ['0'], REPEATS),
+  shortcut('zoom-selection', 'View', 'Zoom to selection', ['Z'], REPEATS),
   shortcut('full-screen', 'View', 'Full screen', ['F']),
   shortcut('shortcuts', 'Help', 'Keyboard shortcuts', ['?'], { withoutDocument: true }),
 ];

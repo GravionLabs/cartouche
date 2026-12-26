@@ -50,3 +50,31 @@ test('find a class, bring it into view and close the search', async ({ page }) =
   await expect(field).toBeHidden();
   await expect(canvas.locator('.f-node.f-selected')).toHaveCount(1);
 });
+
+test('a hit found in a view zoomed far out is shown readably, and Z shows the selection', async ({
+  page,
+}) => {
+  await openFile(page, 'far.uml.yaml', CLASSES);
+  const canvas = page.locator('cx-class-canvas');
+  const card = canvas.locator('.f-node', { hasText: 'Invoice' });
+  await expect(card).toBeInViewport();
+  // The width at 100 %.
+  const full = await card.evaluate((node) => (node as HTMLElement).offsetWidth);
+  const width = async () => (await card.boundingBox())!.width;
+  for (let i = 0; i < 12; i++) await page.keyboard.press('-');
+  await expect.poll(width).toBeLessThan(full / 2);
+
+  await page.keyboard.press('Control+f');
+  const field = page.getByRole('searchbox', { name: 'Find an element' });
+  await field.pressSequentially('invo');
+  await field.press('Enter');
+  await expect.poll(width).toBeGreaterThan(full * 0.74);
+  await expect(card).toBeInViewport();
+
+  await field.press('Escape');
+  // All of the diagram: both classes selected, far apart, fit only zoomed out.
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('z');
+  await expect(card).toBeInViewport({ ratio: 1 });
+  await expect(canvas.locator('.f-node', { hasText: 'Order' })).toBeInViewport({ ratio: 1 });
+});

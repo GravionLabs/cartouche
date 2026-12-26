@@ -303,6 +303,90 @@ describe('Canvas', () => {
       await vi.waitFor(() => expect(canvas.transform.position).toEqual({ x: -530, y: 160 }));
     });
 
+    const view = () => fixture.componentInstance.canvas();
+    const select = (...ids: string[]) =>
+      fixture.debugElement.query(By.directive(Canvas)).injector.get(Selection).set(ids);
+    /** Whether the element of {@link LAYOUT} is in the view of {@link underPanel}, beside it. */
+    const beside = (id: string) => {
+      const { x, y, width, height } = LAYOUT.elements.get(id)!;
+      const from = view().toView({ x, y });
+      const to = view().toView({ x: x + width, y: y + height });
+      return from.x >= 0 && from.y >= 0 && to.x <= 700 && to.y <= 600;
+    };
+
+    it('shows all selected elements beside the panel', () => {
+      const canvas = underPanel();
+      canvas.setScale(3);
+      select('near', 'far', 'gone');
+
+      view().fitSelection(false);
+
+      expect(canvas.getScale()).toBeLessThan(1);
+      expect(canvas.getScale()).toBeGreaterThan(0.5);
+      expect([beside('near'), beside('far')]).toEqual([true, true]);
+    });
+
+    it('zooms to a small selection at most to 100 %', () => {
+      const canvas = underPanel();
+      canvas.setScale(0.1);
+      select('far');
+
+      view().fitSelection(false);
+
+      expect(canvas.getScale()).toBe(1);
+      expect(beside('far')).toBe(true);
+    });
+
+    it.each([[[]], [['gone']]])('leaves the view for the selection %j', (ids) => {
+      const canvas = underPanel();
+      canvas.setScale(0.1);
+      select(...ids);
+
+      view().fitSelection(false);
+
+      expect(canvas.getScale()).toBe(0.1);
+      expect(canvas.transform.position).toEqual({ x: 0, y: 0 });
+    });
+
+    it('zooms in to the least zoom asked for, also when the element is visible', () => {
+      const canvas = underPanel();
+      canvas.setScale(0.1);
+
+      view().reveal(LAYOUT.elements.get('far')!, false, false, 0.75);
+
+      expect(canvas.getScale()).toBe(0.75);
+      expect(beside('far')).toBe(true);
+    });
+
+    it('keeps a zoom larger than the least one asked for', () => {
+      const canvas = underPanel();
+      canvas.setScale(0.9);
+
+      view().reveal(LAYOUT.elements.get('near')!, false, false, 0.75);
+
+      expect(canvas.getScale()).toBe(0.9);
+      expect(canvas.transform.position).toEqual({ x: 0, y: 0 });
+    });
+
+    it('shows the top left corner of an element too large for the least zoom', () => {
+      const canvas = underPanel();
+      canvas.setScale(0.1);
+
+      view().reveal({ x: 800, y: 100, width: 1600, height: 900 }, false, false, 0.75);
+
+      expect(canvas.getScale()).toBe(0.75);
+      expect(canvas.transform.position).toEqual({ x: -600, y: -75 });
+    });
+
+    it('keeps the zoom when none is asked for', () => {
+      const canvas = underPanel();
+      canvas.setScale(0.1);
+
+      view().reveal(LAYOUT.elements.get('far')!, false);
+
+      expect(canvas.getScale()).toBe(0.1);
+    });
+
     describe('selection', () => {
       let frames: FrameRequestCallback[];
       let canvas: FCanvasComponent;
