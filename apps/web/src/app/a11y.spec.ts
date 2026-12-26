@@ -4,8 +4,15 @@
  */
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { HOST, Theme, type ThemeName } from '@gravionlabs/cartouche-editor';
-import { axeFindings, smallTargets } from '@gravionlabs/cartouche-editor/testing';
+import {
+  classDiagramEditor,
+  DocumentRegistry,
+  HOST,
+  RecentFiles,
+  Theme,
+  type ThemeName,
+} from '@gravionlabs/cartouche-editor';
+import { axeFindings, MemoryHost, smallTargets } from '@gravionlabs/cartouche-editor/testing';
 import themeCss from '@gravionlabs/cartouche-editor/theme.css' with { loader: 'text' };
 import { App } from './app';
 import { appConfig } from './app.config';
@@ -71,4 +78,32 @@ it.each(VIEWS)('has targets of at least 24×24 px in $name', async ({ question, 
   await open(question);
   expect(document.querySelector(shown)).not.toBeNull();
   expect(smallTargets()).toEqual([]);
+});
+
+it.each(THEMES)('has no findings and small targets in the sidebar, %s theme', async (theme) => {
+  const host = new MemoryHost();
+  vi.spyOn(host, 'recentFiles').mockResolvedValue([{ id: 'a', name: 'a.uml.yaml' }]);
+  TestBed.configureTestingModule({ providers: appConfig.providers });
+  TestBed.overrideProvider(HOST, { useValue: host });
+  const module = await classDiagramEditor.load();
+  const fixture = TestBed.createComponent(App);
+  document.body.append(fixture.nativeElement);
+  TestBed.inject(Theme).choose(theme);
+  TestBed.inject(DocumentRegistry).openLoaded(module, {
+    model: module.kind.create('One'),
+    name: 'One',
+    unsaved: true,
+  });
+  await TestBed.inject(RecentFiles).refresh();
+  await TestBed.inject(ApplicationRef).whenStable();
+  const parts = 'hx-activity-bar, nav[slot=sidebar], hx-splitter';
+  expect(document.querySelector('[data-recent-file]')).not.toBeNull();
+  expect(document.querySelector('[data-open-document] .dot')).not.toBeNull();
+
+  const found: string[] = [];
+  for (const part of document.querySelectorAll<HTMLElement>(parts)) {
+    found.push(...(await axeFindings(part)), ...smallTargets(part));
+  }
+  expect(document.querySelectorAll(parts)).toHaveLength(3);
+  expect(found).toEqual([]);
 });
