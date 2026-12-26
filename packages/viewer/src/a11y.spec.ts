@@ -1,7 +1,16 @@
 import axe from 'axe-core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineCartoucheDiagram } from './element';
-import { activities, classes, components, deployment, sequence, states, useCases } from './testing';
+import {
+  activities,
+  classes,
+  components,
+  deployment,
+  mindMap,
+  sequence,
+  states,
+  useCases,
+} from './testing';
 
 defineCartoucheDiagram();
 
@@ -25,6 +34,7 @@ describe('axe', () => {
       components,
       useCases,
       deployment,
+      mindMap,
       'not a diagram',
     ];
     const elements = sources.map((source) => {
