@@ -2,7 +2,7 @@
 
 Guidance for humans and coding agents working in this repository. Generated text (docs, issues, commits, code) is written in US English.
 
-Cartouche is a diagram editor for UML class, sequence, state, activity, component and use case diagrams and entity-relationship diagrams kept as YAML files. There are the web app, the desktop app, the command `cartouche`, the viewer and the skill for coding agents. There is also a VS Code extension. A push to `main` publishes the site (`.github/workflows/pages.yml`) and a release with the installers, the extension, the command and the container image (`.github/workflows/release.yml`, [how](docs/releasing.md)); nothing is on npm or in a marketplace yet.
+Cartouche is a diagram editor for UML class, sequence, state, activity, component and use case diagrams, entity-relationship diagrams and C4 context and container diagrams kept as YAML files. There are the web app, the desktop app, the command `cartouche`, the viewer and the skill for coding agents. There is also a VS Code extension. A push to `main` publishes the site (`.github/workflows/pages.yml`) and a release with the installers, the extension, the command and the container image (`.github/workflows/release.yml`, [how](docs/releasing.md)); nothing is on npm or in a marketplace yet.
 
 ## Layout
 
@@ -14,7 +14,7 @@ The stack, the packages and the allowed imports are decided in [ADR 0001](docs/a
 | `packages/drawing/` | what every drawn diagram needs: the frame of an SVG, themes, text sizes, text alternatives, escaping, routing of lines and their labels, elements that lie in others; imports `format` only; no framework |
 | `packages/uml/` | class, sequence, state, activity, component and use case diagrams: model, format, validation, layout, drawing; deployment diagrams: model, format, validation, edits, layout, drawing and text exports, which no program opens yet; no framework |
 | `packages/er/` | entity-relationship diagrams: model, format, layout, drawing; no framework |
-| `packages/c4/` | C4 context and container diagrams: model, format, validation, edits, layout, drawing and text exports so far; no framework |
+| `packages/c4/` | C4 context and container diagrams: model, format, validation, edits, layout, drawing and text exports; no framework |
 | `packages/mindmap/` | mind maps: model, format, validation, edits, layout and drawing so far; no framework |
 | `packages/editor/` | the editor: canvas, tabs, inspector, source panel (Angular) |
 | `packages/editor-protocol/` | messages between the VS Code extension and its webview |

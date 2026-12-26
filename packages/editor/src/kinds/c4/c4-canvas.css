@@ -1,0 +1,111 @@
+/* The elements of the SVG of the C4 diagram, with its measures: an SVG of the outline below the
+   texts. */
+
+/* The legend goes by the width, see relation-legend.ts. */
+cx-c4-canvas {
+  container-type: inline-size;
+}
+
+cx-c4-canvas .element-shape {
+  --line: var(--accent, var(--h-primary-color));
+  position: relative;
+  box-sizing: border-box;
+  text-align: center;
+  color: var(--h-text-color);
+  border-radius: 6px;
+}
+
+cx-c4-canvas .element-shape.external {
+  --line: var(--accent, var(--h-text-muted-color));
+}
+
+cx-c4-canvas .element-shape.holds {
+  text-align: left;
+}
+
+cx-c4-canvas .outline {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+cx-c4-canvas .outline path {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.5px;
+}
+
+cx-c4-canvas .outline .part-body {
+  fill: var(--h-surface-card);
+}
+
+cx-c4-canvas .holds .outline .part-body {
+  fill: color-mix(in srgb, var(--h-text-muted-color) 6%, transparent);
+}
+
+cx-c4-canvas :is(.look-boundary, .holds) .outline .part-body {
+  stroke-dasharray: 12 6;
+}
+
+cx-c4-canvas .outline .part-second {
+  stroke-width: 1px;
+}
+
+cx-c4-canvas .outline .part-dot {
+  fill: var(--line);
+  stroke: none;
+}
+
+cx-c4-canvas .texts {
+  position: relative;
+}
+
+cx-c4-canvas .name,
+cx-c4-canvas .type,
+cx-c4-canvas .description {
+  display: block;
+  white-space: pre;
+}
+
+cx-c4-canvas .name {
+  min-height: 1lh;
+  font-size: 13px;
+}
+
+cx-c4-canvas .type {
+  font-size: 11px;
+  color: var(--h-text-muted-color);
+}
+
+cx-c4-canvas .description {
+  font-size: 12px;
+}
+
+cx-c4-canvas .cx-line-text {
+  text-align: center;
+}
+
+/* The samples of the legend in the colors of the elements. */
+cx-c4-canvas cx-relation-legend li[data-kind] path {
+  stroke: var(--h-primary-color);
+}
+
+cx-c4-canvas cx-relation-legend li[data-kind='external'] path {
+  stroke: var(--h-text-muted-color);
+}
+
+cx-c4-canvas cx-relation-legend li[data-kind] .end.line {
+  fill: var(--h-primary-color);
+}
+
+cx-c4-canvas .f-node:hover .element-shape,
+cx-c4-canvas .f-group:hover > .element-shape {
+  outline: 1px solid var(--h-text-muted-color);
+  outline-offset: 1.5px;
+}
+
+cx-c4-canvas .f-node:is(.f-selected, :focus-visible) .element-shape,
+cx-c4-canvas .f-group:is(.f-selected, :focus-visible) > .element-shape {
+  outline: 2px solid var(--cx-card-focus-color, var(--h-primary-color));
+  outline-offset: 2px;
+}

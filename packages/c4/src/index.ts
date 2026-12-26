@@ -24,7 +24,8 @@ export {
 export { describeC4Diagram } from './describe';
 export { c4DiagramKind } from './kind';
 export { type C4DiagramLayout, layoutC4Diagram } from './layout';
-export { type C4Legend, type C4LegendEntry } from './legend';
+export { C4_LEGEND, type C4Legend, type C4LegendEntry } from './legend';
+export { C4_MARKERS } from './markers';
 export { renderC4DiagramMarkdown } from './markdown';
 export { renderC4DiagramMermaid } from './mermaid';
 export {
@@ -40,6 +41,16 @@ export {
 } from './model';
 export { parseC4Diagram } from './parse';
 export { serializeC4Diagram, serializeC4DiagramJson } from './serialize';
-export { C4_CARD, c4Label, type C4Look, c4Size, c4Texts, lookOf } from './size';
+export { c4PartPath, c4Shape, type C4ShapePart } from './shape';
+export {
+  C4_CARD,
+  c4Label,
+  type C4Look,
+  type C4Texts,
+  c4Size,
+  c4Texts,
+  insetsOf,
+  lookOf,
+} from './size';
 export { renderC4DiagramSvg } from './svg';
 export { validateC4Diagram, type C4Finding, type C4FindingCode } from './validate';

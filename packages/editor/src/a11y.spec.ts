@@ -13,6 +13,7 @@ import type { Draft } from './host/host';
 import { HOST } from './host/host-token';
 import { MemoryHost } from './host/memory-host';
 import { activityDiagramEditor } from './kinds/activity/activity-diagram-editor';
+import { c4DiagramEditor } from './kinds/c4/c4-diagram-editor';
 import { classDiagramEditor } from './kinds/class/class-diagram-editor';
 import { componentDiagramEditor } from './kinds/component/component-diagram-editor';
 import { erDiagramEditor } from './kinds/er/er-diagram-editor';
@@ -188,6 +189,34 @@ relations:
     to: pay
 `;
 
+const C4_SAMPLE = `kind: c4-diagram
+version: 1
+name: Shop
+elements:
+  - id: customer
+    type: person
+    name: Customer
+    external: true
+  - id: platform
+    type: boundary
+    name: Platform
+  - id: web
+    type: container
+    name: Web
+    technology: Angular
+    parent: platform
+  - id: db
+    type: container
+    name: Orders
+    shape: database
+    parent: platform
+relations:
+  - id: uses
+    from: customer
+    to: web
+    text: orders
+`;
+
 async function openEditor(drafts: readonly Draft[] = []) {
   const host = new MemoryHost();
   // Drafts are looked for once, when the editor starts.
@@ -213,6 +242,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
         activityDiagramEditor,
         componentDiagramEditor,
         useCaseDiagramEditor,
+        c4DiagramEditor,
       ),
     ],
   });
@@ -287,6 +317,15 @@ async function openEditor(drafts: readonly Draft[] = []) {
     await settle();
     return opened;
   };
+  const openC4 = async (text = C4_SAMPLE): Promise<OpenDocument> => {
+    const { kind } = await c4DiagramEditor.load();
+    const opened = await registry.open(c4DiagramEditor, {
+      model: kind.parse(text).model,
+      name: 'Shop',
+    });
+    await settle();
+    return opened;
+  };
   return {
     fixture,
     element,
@@ -298,6 +337,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
     openActivity,
     openComponent,
     openUseCase,
+    openC4,
     select,
   };
 }
@@ -800,6 +840,20 @@ const VIEWS: readonly View[] = [
         expect(document.querySelector('cx-use-case-canvas .rename')).not.toBeNull(),
       );
       await e.settle();
+    },
+  },
+  { name: 'a C4 diagram', shown: '.look-database', show: (e) => e.openC4() },
+  {
+    name: 'an empty C4 diagram',
+    shown: 'cx-c4-canvas .empty-diagram button',
+    show: (e) => e.openC4('kind: c4-diagram\nversion: 1\nname: Empty\n'),
+  },
+  {
+    name: 'the inspector of an element of a C4 diagram',
+    shown: 'cx-c4-inspector [name=name]',
+    show: async (e) => {
+      await e.openC4();
+      await e.select('web');
     },
   },
   { name: 'a component diagram', shown: '.element-circle', show: (e) => e.openComponent() },
