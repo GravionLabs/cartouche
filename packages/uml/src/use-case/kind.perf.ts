@@ -5,7 +5,7 @@ import { largeUseCaseDiagram } from '../testing/large';
 import { useCaseDiagramKind } from './kind';
 
 benchmark(useCaseDiagramKind, '200 elements', largeUseCaseDiagram(200), {
-  parse: 140,
+  parse: 120,
   serialize: 50,
   validate: 50,
   layout: 50,

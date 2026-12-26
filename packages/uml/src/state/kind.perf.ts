@@ -5,7 +5,7 @@ import { largeStateDiagram } from '../testing/large';
 import { stateDiagramKind } from './kind';
 
 benchmark(stateDiagramKind, '200 states', largeStateDiagram(200), {
-  parse: 240,
+  parse: 120,
   serialize: 90,
   validate: 50,
   layout: 160,
