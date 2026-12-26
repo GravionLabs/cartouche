@@ -507,7 +507,7 @@ function readDraft(id: string, stored: string | null): StoredDraft {
   } catch {
     // Reported below.
   }
-  const { name, content, savedAt, order, shownAt, file } = entry;
+  const { name, content, savedAt, order, shownAt, file, token, base } = entry;
   if (typeof name === 'string' && typeof content === 'string' && typeof savedAt === 'string') {
     return {
       id,
@@ -517,6 +517,7 @@ function readDraft(id: string, stored: string | null): StoredDraft {
       ...(typeof order === 'number' && { order }),
       ...(typeof shownAt === 'number' && { shownAt }),
       ...(typeof file === 'string' && { file }),
+      ...(typeof token === 'string' && typeof base === 'string' && { token, base }),
     };
   }
   return {
