@@ -74,6 +74,11 @@ cx-diagram-details {
   width: clamp(12rem, calc(100% - 26rem - 3 * var(--h-space-4)), 18rem);
 }
 
+/* Docked, the inspector takes no room of the canvas. */
+.editor.docked cx-diagram-details {
+  width: min(18rem, calc(100% - 2 * var(--h-space-4)));
+}
+
 /* A panel that floats over the canvas, above the toolbar; as high as its content. */
 .inspector {
   position: absolute;

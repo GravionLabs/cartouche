@@ -4,6 +4,7 @@
   <ng-container *ngComponentOutlet="demoNotice" />
 }
 <ng-template #diagramsIcon><cx-icon [path]="diagramsPath" /></ng-template>
+<ng-template #inspectorIcon><cx-icon [path]="inspectorPath" /></ng-template>
 <hx-app-shell
   #shell
   activeId="diagrams"
@@ -14,6 +15,15 @@
   [minWidth]="sidebarMinWidth"
   [maxWidth]="sidebar.maxWidth()"
   [style.--cx-sidebar-width.px]="sidebar.width()"
+  [panelResizable]="inspector.docked()"
+  [panelOpen]="inspector.open()"
+  (panelOpenChange)="inspector.setOpen($event)"
+  panelId="inspector"
+  [panelWidth]="inspector.width()"
+  (panelWidthChange)="inspector.setWidth($event)"
+  [minPanelWidth]="inspectorMinWidth"
+  [maxPanelWidth]="inspector.maxWidth()"
+  panelResizerLabel="Resize inspector"
 >
   <hx-app-toolbar class="cx-compact" slot="toolbar">
     <div class="start" slot="start">
@@ -53,6 +63,24 @@
     <app-diagrams-view (chosen)="chosen()" />
   </nav>
   <router-outlet />
+  @if (inspector.docked()) {
+    <aside class="inspector-panel" slot="panel" aria-label="Inspector">
+      <cx-inspector-panel (reading)="inspector.reveal()" />
+    </aside>
+  }
+  <!-- A block of its own: a block with two elements is not projected into their slots. -->
+  @if (inspector.docked()) {
+    <hx-activity-bar
+      slot="activity-end"
+      side="right"
+      size="small"
+      label="Panels"
+      [items]="panels()"
+      activeId="inspector"
+      [expanded]="inspector.open()"
+      (selected)="inspector.setOpen(!inspector.open())"
+    />
+  }
   <hx-status-bar slot="status">
     @if (canvas()) {
       <hx-status-zoom

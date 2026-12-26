@@ -1,5 +1,5 @@
-// The frame around the editor, which jsdom cannot lay out: the activity bar, the sidebar and
-// the status bar.
+// The frame around the editor, which jsdom cannot lay out: the activity bar, the sidebar, the
+// docked inspector with its rail and the status bar.
 
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -108,4 +108,84 @@ test('the command palette opens with its button and keys, and runs a command', a
   await page.keyboard.press('Escape');
   await expect(shortcuts).toBeHidden();
   await expect(palette).toBeHidden();
+});
+
+test('the rail opens and closes the inspector, whose width and state a reload keeps', async ({
+  page,
+}) => {
+  const panel = page.locator('.hx-app-shell-panel');
+  const rail = page.locator('[slot=activity-end]').getByRole('button', { name: 'Inspector' });
+  const splitter = page.getByRole('separator', { name: 'Resize inspector' });
+  const width = async () => (await panel.boundingBox())!.width;
+
+  await expect.poll(width).toBe(320);
+  await expect(panel).toContainText('Nothing is selected.');
+  await splitter.press('ArrowLeft');
+  await expect.poll(width).toBeGreaterThan(320);
+  const wider = await width();
+
+  await page.reload();
+  await expect.poll(width).toBe(wider);
+  await rail.click();
+  await expect(panel).toBeHidden();
+  await page.reload();
+  await expect(rail).toHaveAttribute('aria-pressed', 'false');
+  await expect(panel).toBeHidden();
+  await rail.click();
+  await expect.poll(width).toBe(wider);
+});
+
+test('a field of the docked inspector commits before the selection changes, and Delete in it deletes no element', async ({
+  page,
+}) => {
+  await openFile(page, 'orders.uml.yaml', await readFile(SAMPLE, 'utf8'));
+  const cards = page.locator('cx-class-canvas .class-card');
+  await expect(cards).not.toHaveCount(0);
+  const count = await cards.count();
+  const panel = page.getByRole('complementary', { name: 'Inspector' });
+  const name = panel.locator('input[name=name]');
+  const names = page.locator('cx-class-canvas .class-card .name');
+
+  await names.first().click();
+  await name.fill('Renamed');
+  await name.press('Home');
+  await name.press('Delete');
+  await name.press('Backspace');
+  await expect(cards).toHaveCount(count);
+  await expect(name).toHaveValue('enamed');
+
+  await names.nth(1).click();
+  await expect(names.filter({ hasText: 'enamed' })).toHaveCount(1);
+
+  // And before saving.
+  await name.fill('Saved');
+  const download = page.waitForEvent('download');
+  await name.press('ControlOrMeta+s');
+  const saved = await readFile(await (await download).path(), 'utf8');
+  expect(saved).toContain('name: Saved');
+});
+
+test('below 800 px the inspector floats over the canvas, without panel or rail', async ({
+  page,
+}) => {
+  await openFile(page, 'orders.uml.yaml', await readFile(SAMPLE, 'utf8'));
+  await page.locator('cx-class-canvas .class-card .name').first().click();
+  await expect(page.locator('.hx-app-shell-panel cx-inspector-frame')).toBeVisible();
+
+  await page.setViewportSize({ width: 799, height: 700 });
+
+  await expect(page.locator('.editor .inspector cx-inspector-frame')).toBeVisible();
+  await expect(page.locator('cx-inspector-panel, [slot=activity-end]')).toHaveCount(0);
+});
+
+test('a walkthrough opens the closed inspector', async ({ page }) => {
+  const sequence = join(import.meta.dirname, '../../../samples/sign-in.uml.yaml');
+  const panel = page.locator('.hx-app-shell-panel');
+  await openFile(page, 'sign-in.uml.yaml', await readFile(sequence, 'utf8'));
+  await page.locator('[slot=activity-end] button').click();
+  await expect(panel).toBeHidden();
+
+  await page.locator('[data-action="walkthrough"]').click();
+
+  await expect(panel.locator('cx-walkthrough-panel')).toBeVisible();
 });
