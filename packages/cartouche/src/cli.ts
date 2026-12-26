@@ -21,6 +21,9 @@ const USAGE = `Usage: cartouche lint [--format text|json] <files or globs>
 A diagram file is YAML or JSON: a class, sequence, state, activity, component, use case or
 deployment diagram (*.uml.yaml, *.uml.json), an entity-relationship diagram (*.er.yaml, *.er.json) or a C4
 context or container diagram (*.c4.yaml, *.c4.json).
+"-" as the file of lint, export or convert reads the diagram from standard input, as YAML or JSON only; a
+Mermaid text needs a file name. Findings name it <stdin>. "export - --to md" needs --out, which names
+the picture of the page. A file that is named "-" is given as ./-.
 convert also reads a Mermaid class or sequence diagram (*.mmd, *.mermaid, or the one Mermaid block
 of a *.md file); what it leaves out is named on standard error.
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
@@ -43,6 +46,10 @@ const OPTIONS = {
   convert: ['to', 'out', 'force'],
   diff: ['format', 'positions', 'exit-zero', 'to', 'out', 'theme', 'force'],
 } as const;
+
+/** The argument that stands for standard input, and what a finding calls it. */
+const STDIN = '-';
+const nameOf = (file: string): string => (file === STDIN ? '<stdin>' : file);
 
 /** A mistake in how the command was called, or a file it names that cannot be read. */
 class UsageError extends Error {}
@@ -84,16 +91,20 @@ function ownVersion(): string {
   return (JSON.parse(manifest) as { version: string }).version;
 }
 
-function lint(patterns: readonly string[], { format = 'text' }: Values): number {
+async function lint(patterns: readonly string[], { format = 'text' }: Values): Promise<number> {
   if (format !== 'text' && format !== 'json') {
     throw new UsageError(`Unknown format "${format}"; it is "text" or "json".`);
   }
   if (patterns.length === 0) throw new UsageError('No files.');
 
   // All files are read before the first line of output: a wrong use prints no findings.
-  const findings: FileFinding[] = filesOf(patterns)
-    .map((file) => ({ file, text: read(file) }))
-    .flatMap(({ file, text }) => lintDocument(text).map((finding) => ({ file, ...finding })));
+  const inputs: { file: string; text: string }[] = [];
+  for (const file of filesOf(patterns)) {
+    inputs.push({ file: nameOf(file), text: await readInput(file) });
+  }
+  const findings: FileFinding[] = inputs.flatMap(({ file, text }) =>
+    lintDocument(text).map((finding) => ({ file, ...finding })),
+  );
 
   if (format === 'json') {
     console.log(JSON.stringify({ findings }, undefined, 2));
@@ -121,12 +132,12 @@ async function diff(files: readonly string[], values: Values): Promise<number> {
   if (before === undefined || after === undefined || more.length > 0) {
     throw new UsageError('"diff" takes two files.');
   }
-  if (before === '-' && after === '-') {
+  if (before === STDIN && after === STDIN) {
     throw new UsageError('Only one file can be read from standard input.');
   }
   const load = async (file: string): Promise<DiffInput> => ({
     file,
-    text: file === '-' ? await readStream(process.stdin) : read(file),
+    text: await readInput(file),
   });
 
   try {
@@ -234,9 +245,13 @@ async function writeDocument(
       `"${out}" is a name for JSON; YAML is named *.uml.yaml, *.er.yaml or *.c4.yaml.`,
     );
   }
+  // There is no name of an input to take it from.
+  if (to === 'md' && file === STDIN && out === undefined) {
+    throw new UsageError('"--to md" of standard input needs --out, which names its picture.');
+  }
   checkOutput(to, out, force);
 
-  let text = read(file);
+  let text = await readInput(file);
   const baseName = baseNameOf(basename(out ?? file));
   let content: string | Uint8Array;
   let reducedTo: number | undefined;
@@ -265,7 +280,9 @@ async function writeDocument(
     }
     if (!(error instanceof DiagramFormatError)) throw error;
     // The same line as `lint` prints for it.
-    for (const finding of lintDocument(text)) console.error(line({ file, ...finding }));
+    for (const finding of lintDocument(text)) {
+      console.error(line({ file: nameOf(file), ...finding }));
+    }
     return 1;
   }
 
@@ -313,13 +330,18 @@ function parse(args: string[]) {
   }
 }
 
-/** The files that the arguments name, each once. A path that exists is not read as a glob. */
+/**
+ * The files that the arguments name, each once; `-` is standard input. A path that exists is not read
+ * as a glob.
+ */
 function filesOf(patterns: readonly string[]): string[] {
   const files = patterns.flatMap((pattern) => {
-    if (existsSync(pattern)) return [pattern];
+    if (pattern === STDIN || existsSync(pattern)) return [pattern];
     const matches = globSync(pattern, { exclude: ['**/node_modules/**'] })
       .filter(isFileOrUnreadable)
-      .sort();
+      .sort()
+      // A file that a glob finds is never standard input.
+      .map((match) => (match === STDIN ? `./${match}` : match));
     if (matches.length === 0) throw new UsageError(`No file matches "${pattern}".`);
     return matches;
   });
@@ -335,11 +357,12 @@ function isFileOrUnreadable(path: string): boolean {
   }
 }
 
-function read(file: string): string {
+/** The text of a file, or of standard input for `-`. */
+async function readInput(file: string): Promise<string> {
   try {
-    return readFileSync(file, 'utf8');
+    return file === STDIN ? await readStream(process.stdin) : readFileSync(file, 'utf8');
   } catch (error) {
-    throw new UsageError(`Cannot read "${file}": ${(error as Error).message}`);
+    throw new UsageError(`Cannot read "${nameOf(file)}": ${(error as Error).message}`);
   }
 }
 

@@ -4,6 +4,21 @@ The command `cartouche` checks diagrams, draws, converts and compares them, with
 
 It handles class, sequence, [state](../specs/state-diagram-format.md), [activity](../specs/activity-diagram-format.md), [component](../specs/component-diagram-format.md), [use case](../specs/use-case-diagram-format.md) and [deployment diagrams](../specs/deployment-diagram-format.md) (`*.uml.yaml`), [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`) and [C4 context and container diagrams](../specs/c4-diagram-format.md) (`*.c4.yaml`); `diff` compares only class and sequence diagrams. Every command also takes the JSON form, `*.uml.json`, `*.er.json` or `*.c4.json`. A folder is not searched: name files or a glob.
 
+## Standard input
+
+`lint`, `export` and `convert` read the diagram from standard input when the file is `-`, so a script needs no temporary file:
+
+```sh
+git show main:shop.uml.yaml | cartouche lint -
+cartouche export - --to svg --out shop.svg < shop.uml.yaml
+cartouche convert - --to yaml < shop.uml.json
+```
+
+- Standard input is read as a diagram in YAML or JSON only. A [Mermaid](#mermaid) text needs a file name.
+- A finding names it `<stdin>`; the exit codes are those of a file.
+- `export - --to md` needs `--out`, which names the picture of the page.
+- A file that is named `-` is given as `./-`.
+
 ## Install
 
 The command needs Node 22.17 or later. It is not on npm yet; this installs it from the latest release:
