@@ -1,9 +1,9 @@
 // Copying and pasting elements that lie in others, in whatever diagram has them.
 
-import { placesFor, type Point, type Rect, unionRects } from '@gravionlabs/cartouche-format';
-import type { Placeable } from './layout';
-import { ancestorsOf, nestingOf } from './nesting';
+import { placesFor, unionRects } from './arrange';
+import { ancestorsOf, nestingOf, type Placeable } from './nesting';
 import { coversElements } from './overlaps';
+import type { Point, Rect } from './point';
 
 /**
  * The selected elements and those inside them, or `undefined` when there are none. One whose parent

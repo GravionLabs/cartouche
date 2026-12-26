@@ -76,3 +76,59 @@ test('copy the picture of the diagram and of the selection', async ({ page, cont
   const selected = await picture();
   expect(selected.width * selected.height).toBeLessThan(whole.width * whole.height);
 });
+
+test('copy and paste through the context menu', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openFile(page, 'orders.uml.yaml', ORDERS);
+  const canvas = page.locator('cx-class-canvas');
+  const names = canvas.locator('.name');
+  await expect(names).toHaveText(['Order', 'Line', 'Clock']);
+
+  await names.filter({ hasText: 'Clock' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Copy', exact: true }).click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+
+  // The bottom left corner is free of cards and panels.
+  const flow = canvas.locator('f-flow');
+  const { height } = (await flow.boundingBox())!;
+  await flow.click({ button: 'right', position: { x: 20, y: height - 20 } });
+  await page.getByRole('menuitem', { name: 'Paste' }).click();
+  await expect(names).toHaveText(['Order', 'Line', 'Clock', 'Clock']);
+
+  // By keyboard, for the selection, which is what was pasted.
+  await page.keyboard.press('Shift+F10');
+  await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(flow).toBeFocused();
+
+  // A right click in a selection of several keeps it, and the menu acts on all of it.
+  await page.keyboard.press('ControlOrMeta+a');
+  await expect(canvas.locator('.f-node.f-selected')).toHaveCount(4);
+  await names.first().click({ button: 'right' });
+  await expect(canvas.locator('.f-node.f-selected')).toHaveCount(4);
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await expect(names).toHaveCount(0);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(names).toHaveCount(4);
+
+  // On a line.
+  const onLine = await canvas
+    .locator('.f-connection .f-connection-path')
+    .first()
+    .evaluate((path: SVGPathElement) => {
+      const middle = path.getPointAtLength(path.getTotalLength() / 2);
+      const { x, y } = middle.matrixTransform(path.getScreenCTM()!);
+      return { x, y };
+    });
+  await page.mouse.click(onLine.x, onLine.y, { button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeEnabled();
+  await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+
+  await names.first().click({ button: 'right' });
+  const menu = (await page.getByRole('menu').boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(menu.x + menu.width).toBeLessThanOrEqual(viewport.width);
+  expect(menu.y + menu.height).toBeLessThanOrEqual(viewport.height);
+});

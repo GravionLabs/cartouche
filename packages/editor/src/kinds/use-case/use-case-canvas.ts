@@ -183,6 +183,12 @@ export class UseCaseCanvas {
     announce: (message) => this.spoken.announce(message),
   });
 
+  protected readonly menu = {
+    clipboard: this.clipboard,
+    canRename: (id: string) => this.renaming.can(id),
+    rename: (id: string) => this.renaming.start(id),
+  };
+
   constructor() {
     onDiagramKeys(
       [ADD_BESIDE],

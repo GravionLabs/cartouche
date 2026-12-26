@@ -52,6 +52,16 @@ export {
   type LayoutOptions,
 } from './layout';
 export { locatePath, pathAt } from './locate';
+export { copyNested, pasteNested, type NestedPasting } from './nested-clipboard';
+export {
+  ancestorsOf,
+  nestingOf,
+  parentCyclesOf,
+  type Nestable,
+  type Nesting,
+  type Placeable,
+} from './nesting';
+export { coversElements } from './overlaps';
 export { openDocument, readDocumentKind, type OpenedDocument } from './open';
 export { roundPoint, type Point, type Rect, type Size } from './point';
 export { YAML_LIMITS, readYaml } from './read';

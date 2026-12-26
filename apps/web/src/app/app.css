@@ -10,6 +10,33 @@ hx-app-shell {
   min-height: 0;
 }
 
+/*
+ * In a narrow window the sidebar and its splitter lie over the editor, which keeps its width
+ * (ADR 0016). Over the toolbar of the canvas, under the menus of the bar above.
+ */
+@media (width < 800px) {
+  hx-app-shell ::ng-deep .hx-app-shell-body {
+    position: relative;
+  }
+
+  hx-app-shell ::ng-deep :is(.hx-app-shell-sidebar, .hx-app-shell-resizer) {
+    position: absolute;
+    z-index: 5;
+    top: var(--hx-panel-gap);
+    bottom: var(--hx-panel-gap);
+    /* The activity bar is 48 px, with a gap on both sides. */
+    left: calc(2 * var(--hx-panel-gap) + 48px);
+  }
+
+  hx-app-shell ::ng-deep .hx-app-shell-sidebar {
+    box-shadow: var(--h-overlay-popover-shadow);
+  }
+
+  hx-app-shell ::ng-deep .hx-app-shell-resizer {
+    left: calc(2 * var(--hx-panel-gap) + 48px + var(--cx-sidebar-width));
+  }
+}
+
 /* helix-app's bar is a 26 px title bar, too low for the logo and the buttons. Ariadne's is 52 px. */
 hx-app-toolbar {
   height: 52px;

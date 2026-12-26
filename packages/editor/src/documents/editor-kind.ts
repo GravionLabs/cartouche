@@ -152,6 +152,11 @@ export interface CommandContribution {
   readonly enabled?: Signal<boolean>;
   /** For a command of the group `bar` that switches something on and off: it is on. */
   readonly pressed?: Signal<boolean>;
+  /**
+   * For a command of the group `edit` that acts on the selection: the context menu offers it on an
+   * element. The others of the group, but `delete`, are offered on the empty canvas.
+   */
+  readonly onSelection?: boolean;
   run(): void;
 }
 
