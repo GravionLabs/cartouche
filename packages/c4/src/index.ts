@@ -1,4 +1,7 @@
+export { describeC4Diagram } from './describe';
 export { c4DiagramKind } from './kind';
+export { renderC4DiagramMarkdown } from './markdown';
+export { renderC4DiagramMermaid } from './mermaid';
 export {
   C4_DIAGRAM_KIND,
   C4_DIAGRAM_VERSION,
