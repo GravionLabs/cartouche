@@ -65,7 +65,7 @@ Milliseconds, set on 2026-12-22. "Seen" is the highest median of the runs on a d
 
 ### Entity-relationship diagrams
 
-Set with the layout and drawing ([#213](https://github.com/GravionLabs/cartouche/issues/213)) on a developer machine (16 cores, load average 9 to 12). `validate` was added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs).
+Set with the layout and drawing ([#213](https://github.com/GravionLabs/cartouche/issues/213)) on a developer machine (16 cores, load average 9 to 12). `validate` was added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs) and on CI (`ubuntu-24.04`, one run).
 
 | Function | 200: seen / budget |
 | :-- | --: |
@@ -79,31 +79,31 @@ Set with the layout and drawing ([#213](https://github.com/GravionLabs/cartouche
 
 ### State diagrams
 
-Set with the layout and drawing ([#292](https://github.com/GravionLabs/cartouche/issues/292)) on a developer machine (load average 5 and higher, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs).
+Set with the layout and drawing ([#292](https://github.com/GravionLabs/cartouche/issues/292)) on a developer machine (load average 5 and higher, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs) and on CI (`ubuntu-24.04`, one run).
 
 | Function | 200: seen / budget |
 | :-- | --: |
 | parse | 78 / **240** |
 | serialize | 27 / **90** |
-| validate | 0.4 / **50** |
+| validate | 0.6 / **50** |
 | layout | 53 / **160** |
 | svg | 85 / **260** |
-| Mermaid | 1.6 / **50** |
-| Markdown | 0.5 / **50** |
+| Mermaid | 2.1 / **50** |
+| Markdown | 0.9 / **50** |
 
 ### Activity diagrams
 
-Set with the layout and drawing ([#325](https://github.com/GravionLabs/cartouche/issues/325)) on a developer machine (load average 27 to 41). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs).
+Set with the layout and drawing ([#325](https://github.com/GravionLabs/cartouche/issues/325)) on a developer machine (load average 27 to 41). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs) and on CI (`ubuntu-24.04`, one run).
 
 | Function | 200: seen / budget |
 | :-- | --: |
 | parse | 23 / **70** |
 | serialize | 5.3 / **50** |
-| validate | 0.2 / **50** |
+| validate | 0.4 / **50** |
 | layout | 4.9 / **50** |
 | svg | 13 / **50** |
-| Mermaid | 1 / **50** |
-| Markdown | 1 / **50** |
+| Mermaid | 1.4 / **50** |
+| Markdown | 1.4 / **50** |
 
 With lanes ([#469](https://github.com/GravionLabs/cartouche/issues/469)): the same 200 nodes in 5 lanes, three in a row in the same lane and every 20th outside all. Set on a developer machine (16 cores, load average 7 to 8, the highest of repeated runs); `validate` and the exporters with those above.
 
@@ -111,29 +111,29 @@ With lanes ([#469](https://github.com/GravionLabs/cartouche/issues/469)): the sa
 | :-- | --: |
 | parse | 32 / **100** |
 | serialize | 8.3 / **50** |
-| validate | 0.2 / **50** |
+| validate | 0.3 / **50** |
 | layout | 14 / **50** |
 | svg | 35 / **110** |
 | Mermaid | 1.8 / **50** |
-| Markdown | 1.1 / **50** |
+| Markdown | 1.5 / **50** |
 
 ### Component diagrams
 
-Set with the layout and drawing ([#312](https://github.com/GravionLabs/cartouche/issues/312)) on a developer machine (16 cores, load average 8 to 13, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs).
+Set with the layout and drawing ([#312](https://github.com/GravionLabs/cartouche/issues/312)) on a developer machine (16 cores, load average 8 to 13, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs) and on CI (`ubuntu-24.04`, one run).
 
 | Function | 200: seen / budget |
 | :-- | --: |
 | parse | 77 / **240** |
 | serialize | 20 / **60** |
-| validate | 0.3 / **50** |
+| validate | 0.6 / **50** |
 | layout | 48 / **150** |
 | svg | 99 / **300** |
-| Mermaid | 1 / **50** |
-| Markdown | 1 / **50** |
+| Mermaid | 1.3 / **50** |
+| Markdown | 1.5 / **50** |
 
 ### Use case diagrams
 
-Set with the layout and drawing ([#362](https://github.com/GravionLabs/cartouche/issues/362)) on a developer machine (load average 12 to 16, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs).
+Set with the layout and drawing ([#362](https://github.com/GravionLabs/cartouche/issues/362)) on a developer machine (load average 12 to 16, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs) and on CI (`ubuntu-24.04`, one run).
 
 | Function | 200: seen / budget |
 | :-- | --: |
@@ -142,8 +142,8 @@ Set with the layout and drawing ([#362](https://github.com/GravionLabs/cartouche
 | validate | 0.5 / **50** |
 | layout | 10 / **50** |
 | svg | 29 / **90** |
-| Mermaid | 1.1 / **50** |
-| Markdown | 1.7 / **50** |
+| Mermaid | 2 / **50** |
+| Markdown | 2.3 / **50** |
 
 ### Deployment diagrams
 
