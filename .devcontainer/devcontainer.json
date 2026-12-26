@@ -16,6 +16,7 @@
     "source=cartouche-modules-site-${devcontainerId},target=/workspaces/cartouche/apps/site/node_modules,type=volume",
     "source=cartouche-modules-vscode-${devcontainerId},target=/workspaces/cartouche/apps/vscode/node_modules,type=volume",
     "source=cartouche-modules-web-${devcontainerId},target=/workspaces/cartouche/apps/web/node_modules,type=volume",
+    "source=cartouche-modules-c4-${devcontainerId},target=/workspaces/cartouche/packages/c4/node_modules,type=volume",
     "source=cartouche-modules-cartouche-${devcontainerId},target=/workspaces/cartouche/packages/cartouche/node_modules,type=volume",
     "source=cartouche-modules-drawing-${devcontainerId},target=/workspaces/cartouche/packages/drawing/node_modules,type=volume",
     "source=cartouche-modules-editor-${devcontainerId},target=/workspaces/cartouche/packages/editor/node_modules,type=volume",
