@@ -6,6 +6,9 @@
   [groups]="groups()"
   [connections]="connections()"
   [markers]="markers"
+  connectable
+  (connectRequested)="onConnect($event)"
+  (relinked)="onRelinked($event)"
   (showing)="legend()?.arrange()"
   (moved)="onMoved($event)"
   (deleteRequested)="onDelete($event)"
@@ -47,6 +50,13 @@
   </div>
 </ng-template>
 <p class="announcement" role="status">{{ announcement() }}</p>
+@if (textField(); as field) {
+  <div class="relation-text" [style.left.px]="field.x" [style.top.px]="field.y">
+    @for (id of [field.id]; track id) {
+      <cx-rename-field label="Text" [rename]="labeling" [elementId]="id" [name]="field.text" />
+    }
+  </div>
+}
 @if (legendRows().length) {
   <cx-relation-legend
     cxCoversCanvas

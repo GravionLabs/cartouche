@@ -23,6 +23,10 @@ export interface RenameCanvas<M> {
   areaOf(id: string): Rect;
   /** The model with the new name; the same model when the name is not taken. */
   rename(model: M, id: string, name: string): M;
+  /** What is told where the text that is typed is no name. */
+  readonly messages?: { kept(id: string): string; named(id: string): string };
+  /** Takes the focus back from a field that is outside the diagram. */
+  back?(): HTMLElement | null;
 }
 
 export class RenameInPlace<M> {
@@ -118,12 +122,15 @@ export class RenameInPlace<M> {
     event.stopPropagation();
     if (event.key !== 'Escape' && (event.key !== 'Enter' || event.shiftKey)) return;
     event.preventDefault();
-    const back = field.closest<HTMLElement>('.f-group') ?? field.closest<HTMLElement>('f-flow');
+    const back =
+      field.closest<HTMLElement>('.f-group') ??
+      field.closest<HTMLElement>('f-flow') ??
+      this.of.back?.();
     if (event.key === 'Enter') this.commit(id, field.value);
     else {
       this.editing.set(undefined);
       this.added = undefined;
-      this.of.announce(`Name kept: ${this.of.nameOf(id)}`);
+      this.of.announce(this.of.messages?.kept(id) ?? `Name kept: ${this.of.nameOf(id)}`);
     }
     back?.focus({ preventScroll: true });
   }
@@ -141,6 +148,6 @@ export class RenameInPlace<M> {
     if (this.added === this.of.store.model()) this.of.store.amend(change);
     else this.of.store.apply(change);
     this.added = undefined;
-    this.of.announce(`Named ${this.of.nameOf(id)}`);
+    this.of.announce(this.of.messages?.named(id) ?? `Named ${this.of.nameOf(id)}`);
   }
 }
