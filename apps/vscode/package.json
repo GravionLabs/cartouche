@@ -159,6 +159,16 @@
         "url": "./dist/schema/er-diagram.schema.json"
       }
     ],
+    "jsonValidation": [
+      {
+        "fileMatch": "*.uml.json",
+        "url": "./dist/schema/uml.schema.json"
+      },
+      {
+        "fileMatch": "*.er.json",
+        "url": "./dist/schema/er-diagram.schema.json"
+      }
+    ],
     "markdown.markdownItPlugins": true,
     "markdown.previewStyles": [
       "./media/markdown.css"
@@ -213,6 +223,7 @@
   },
   "activationEvents": [
     "onLanguage:yaml",
+    "onLanguage:json",
     "workspaceContains:**/*.uml.yaml",
     "workspaceContains:**/*.er.yaml"
   ]
