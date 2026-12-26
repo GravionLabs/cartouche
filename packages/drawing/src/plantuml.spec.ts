@@ -8,7 +8,7 @@ describe('text', () => {
     expect(text('Ärger 漢 😀')).toBe('Ärger 漢 😀');
   });
 
-  it.each([...'<>"\'\\~[]{}%$@#&|«»'])('writes %s as a code', (sign) => {
+  it.each(Array.from('<>"\'\\~[]{}%$@#&|«»'))('writes %s as a code', (sign) => {
     const code = sign.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0');
     expect(text(`a${sign}b`)).toBe(`a<U+${code}>b`);
   });

@@ -159,9 +159,44 @@ const awkward = fc.oneof(
   fc
     .array(
       fc.constantFrom(
-        ...['"', "'", '\\', '\n', '\r\n', '<', '>', '<<', '>>', '{', '}', '[[', ']]', '%'],
-        ...['$', '!', '@enduml', '@startuml', '!include ', 'end', 'end note', "/'", "'/"],
-        ...['**', '//', '__', '--', '==', '..', '""', '~', '|', ':', ' as ', '#', '&#', 'a', ' '],
+        '"',
+        "'",
+        '\\',
+        '\n',
+        '\r\n',
+        '<',
+        '>',
+        '<<',
+        '>>',
+        '{',
+        '}',
+        '[[',
+        ']]',
+        '%',
+        '$',
+        '!',
+        '@enduml',
+        '@startuml',
+        '!include ',
+        'end',
+        'end note',
+        "/'",
+        "'/",
+        '**',
+        '//',
+        '__',
+        '--',
+        '==',
+        '..',
+        '""',
+        '~',
+        '|',
+        ':',
+        ' as ',
+        '#',
+        '&#',
+        'a',
+        ' ',
       ),
       { minLength: 1, maxLength: 8 },
     )
@@ -204,8 +239,18 @@ const diagrams = record(
     kind: fc.constantFrom(...RELATION_KINDS),
   },
   [
-    ...['name', 'description', 'layer', 'className', 'stereotype', 'value', 'member'],
-    ...['type', 'note', 'label', 'multiplicity', 'kind'],
+    'name',
+    'description',
+    'layer',
+    'className',
+    'stereotype',
+    'value',
+    'member',
+    'type',
+    'note',
+    'label',
+    'multiplicity',
+    'kind',
   ] as never,
 );
 
@@ -244,12 +289,7 @@ describe('class diagram PlantUML, property-based', () => {
       fc.property(diagrams, (t) => {
         const written = renderClassDiagramPlantUml(build(t as Record<string, string>));
         const lines = written.slice(0, -1).split('\n');
-        for (const line of lines) {
-          expect(
-            LINES.some((pattern) => pattern.test(line)),
-            line,
-          ).toBe(true);
-        }
+        expect(lines.filter((line) => !LINES.some((pattern) => pattern.test(line)))).toEqual([]);
         expect(lines).toHaveLength(15);
       }),
       RUNS,

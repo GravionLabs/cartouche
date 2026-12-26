@@ -165,9 +165,44 @@ const awkward = fc.oneof(
   fc
     .array(
       fc.constantFrom(
-        ...['"', "'", '\\', '\n', '\r\n', '<', '>', '<<', '>>', '{', '}', '[[', ']]', '%'],
-        ...['$', '!', '@enduml', '@startuml', '!include ', 'end', 'end note', "/'", "'/"],
-        ...['**', '//', '__', '--', '==', '..', '""', '~', '|', ':', ' as ', '#', '&#', 'a', ' '],
+        '"',
+        "'",
+        '\\',
+        '\n',
+        '\r\n',
+        '<',
+        '>',
+        '<<',
+        '>>',
+        '{',
+        '}',
+        '[[',
+        ']]',
+        '%',
+        '$',
+        '!',
+        '@enduml',
+        '@startuml',
+        '!include ',
+        'end',
+        'end note',
+        "/'",
+        "'/",
+        '**',
+        '//',
+        '__',
+        '--',
+        '==',
+        '..',
+        '""',
+        '~',
+        '|',
+        ':',
+        ' as ',
+        '#',
+        '&#',
+        'a',
+        ' ',
       ),
       { minLength: 1, maxLength: 8 },
     )
@@ -216,12 +251,7 @@ describe('sequence diagram PlantUML, property-based', () => {
       fc.property(diagrams, (t) => {
         const written = renderSequenceDiagramPlantUml(build(t as Record<string, string>));
         const lines = written.slice(0, -1).split('\n');
-        for (const line of lines) {
-          expect(
-            LINES.some((pattern) => pattern.test(line)),
-            line,
-          ).toBe(true);
-        }
+        expect(lines.filter((line) => !LINES.some((pattern) => pattern.test(line)))).toEqual([]);
         expect(lines).toHaveLength(14);
       }),
       RUNS,
