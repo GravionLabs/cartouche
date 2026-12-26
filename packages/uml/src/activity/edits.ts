@@ -10,7 +10,13 @@ import {
   type Spacing,
   roundPoint,
 } from '@gravionlabs/cartouche-format';
-import { type ActivityDiagram, type ActivityFlow, type ActivityNode, mayHaveName } from './model';
+import {
+  type ActivityDiagram,
+  type ActivityFlow,
+  type ActivityLane,
+  type ActivityNode,
+  mayHaveName,
+} from './model';
 
 /** A node to add; its type is `action` if not said. */
 export type NewActivityNode = Omit<ActivityNode, 'id' | 'type'> &
@@ -28,7 +34,10 @@ export type ActivityFlowChanges = {
   readonly [K in Exclude<keyof ActivityFlow, 'id'>]?: ActivityFlow[K] | undefined;
 };
 
-/** An action needs a name. A name of a type that has none is left out. */
+/**
+ * An action needs a name. A name of a type that has none is left out, as is a lane the diagram does
+ * not have.
+ */
 export function addActivityNode(
   diagram: ActivityDiagram,
   fields: NewActivityNode,
@@ -37,13 +46,15 @@ export function addActivityNode(
   if (type === 'action' && !fields.name) return diagram;
   const name = mayHaveName(type) ? fields.name : undefined;
   const id = newId(diagram, slug(name ?? '') || type);
-  const added = changed<ActivityNode>({ id, type }, { ...fields, type, name });
+  const lane = hasLane(diagram, fields.lane) ? fields.lane : undefined;
+  const added = changed<ActivityNode>({ id, type }, { ...fields, type, name, lane });
   return { ...diagram, nodes: [...diagram.nodes, added] };
 }
 
 /**
  * A new name keeps the id. A change that would leave an action without a name changes nothing. A new
- * type drops a name it cannot have, and the flows into an initial or out of a final node.
+ * type drops a name it cannot have, and the flows into an initial or out of a final node. A lane the
+ * diagram does not have is not set.
  */
 export function changeActivityNode(
   diagram: ActivityDiagram,
@@ -55,6 +66,7 @@ export function changeActivityNode(
   const { type = node.type, ...rest } = changes;
   // The name of an action stays when it is to be removed.
   if (type === 'action' && 'name' in rest && !rest.name) delete rest.name;
+  if (rest.lane && !hasLane(diagram, rest.lane)) delete rest.lane;
   const next = changed(node, {
     ...rest,
     type,
@@ -138,17 +150,53 @@ export function moveActivityFlow(
   id: string,
   to: number,
 ): ActivityDiagram {
-  const from = diagram.flows.findIndex((f) => f.id === id);
-  if (from < 0 || from === to || !Number.isInteger(to)) return diagram;
-  if (to < 0 || to >= diagram.flows.length) return diagram;
-  const flows = [...diagram.flows];
-  flows.splice(to, 0, ...flows.splice(from, 1));
-  return { ...diagram, flows };
+  const flows = moved(diagram.flows, id, to);
+  return flows ? { ...diagram, flows } : diagram;
 }
 
 export function removeActivityFlow(diagram: ActivityDiagram, id: string): ActivityDiagram {
   const flows = diagram.flows.filter((f) => f.id !== id);
   return flows.length === diagram.flows.length ? diagram : { ...diagram, flows };
+}
+
+/** Adds a lane as the last one; it needs a name. */
+export function addActivityLane(diagram: ActivityDiagram, name: string): ActivityDiagram {
+  if (!name) return diagram;
+  const lane: ActivityLane = { id: newId(diagram, slug(name) || 'lane'), name };
+  return { ...diagram, lanes: [...(diagram.lanes ?? []), lane] };
+}
+
+/** A new name keeps the id; an empty one changes nothing. */
+export function renameActivityLane(
+  diagram: ActivityDiagram,
+  id: string,
+  name: string,
+): ActivityDiagram {
+  const lane = diagram.lanes?.find((l) => l.id === id);
+  if (!name || !lane || lane.name === name) return diagram;
+  return { ...diagram, lanes: diagram.lanes!.map((l) => (l === lane ? { id, name } : l)) };
+}
+
+/** Puts the lane to the place `to` of the list; a place outside the list changes nothing. */
+export function moveActivityLane(
+  diagram: ActivityDiagram,
+  id: string,
+  to: number,
+): ActivityDiagram {
+  const lanes = diagram.lanes && moved(diagram.lanes, id, to);
+  return lanes ? { ...diagram, lanes } : diagram;
+}
+
+/** Removes the lane; its nodes and their flows stay, in no lane. */
+export function removeActivityLane(diagram: ActivityDiagram, id: string): ActivityDiagram {
+  if (!hasLane(diagram, id)) return diagram;
+  const { lanes = [], ...rest } = diagram;
+  const left = lanes.filter((l) => l.id !== id);
+  return {
+    ...rest,
+    ...(left.length > 0 ? { lanes: left } : {}),
+    nodes: diagram.nodes.map((n) => (n.lane === id ? changed(n, { lane: undefined }) : n)),
+  };
 }
 
 /** Leaves the place of every node to the automatic layout. */
@@ -171,6 +219,23 @@ export function setActivitySpacing(
   spacing: Spacing | undefined,
 ): ActivityDiagram {
   return changed(diagram, { spacing });
+}
+
+const hasLane = ({ lanes }: ActivityDiagram, id: string | undefined): boolean =>
+  lanes?.some((l) => l.id === id) ?? false;
+
+/** The list with the element at the place `to`, or `undefined` when that changes nothing. */
+function moved<T extends { readonly id: string }>(
+  list: readonly T[],
+  id: string,
+  to: number,
+): T[] | undefined {
+  const from = list.findIndex((item) => item.id === id);
+  if (from < 0 || from === to || !Number.isInteger(to)) return undefined;
+  if (to < 0 || to >= list.length) return undefined;
+  const result = [...list];
+  result.splice(to, 0, ...result.splice(from, 1));
+  return result;
 }
 
 /** Without these an element cannot be read again. */

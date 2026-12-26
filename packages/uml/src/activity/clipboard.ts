@@ -36,7 +36,7 @@ const PASTING: NestedPasting<ActivityDiagram, ActivityNode> = {
   elements: ({ nodes }) => nodes,
   rects: (diagram) => layoutActivityDiagram(diagram).elements,
   isOriginal: (node, { name, type }) => node.name === name && node.type === type,
-  // The edit gives an id of its own.
+  // The edit gives an id of its own, and leaves out a lane the diagram does not have.
   add: addActivityNode,
   addLines: (diagram, copy, idOf) => {
     let next = diagram;
@@ -55,7 +55,8 @@ const PASTING: NestedPasting<ActivityDiagram, ActivityNode> = {
 
 /**
  * The elements of `copy` added to the diagram under new ids; see {@link pasteNested}. A node is
- * taken for the original of a copied one when it has its id, name and type.
+ * taken for the original of a copied one when it has its id, name and type. A copy keeps its lane
+ * where the diagram has a lane with that id.
  */
 export function pasteActivityElements(
   diagram: ActivityDiagram,

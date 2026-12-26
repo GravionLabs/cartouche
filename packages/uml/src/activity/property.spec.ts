@@ -4,12 +4,16 @@ import {
   ACTIVITY_NODE_TYPES,
   type ActivityDiagram,
   addActivityFlow,
+  addActivityLane,
   addActivityNode,
   changeActivityFlow,
   changeActivityNode,
+  moveActivityLane,
   moveActivityNode,
   parseActivityDiagram,
+  removeActivityLane,
   removeActivityNode,
+  renameActivityLane,
   serializeActivityDiagram,
   serializeActivityDiagramJson,
 } from '@gravionlabs/cartouche-uml';
@@ -36,7 +40,19 @@ describe('activity diagram JSON, property-based', () => {
 
 /** An edit with ids of the diagram, or ones it does not have. */
 const edit = fc.record({
-  kind: fc.constantFrom('add', 'change', 'move', 'remove', 'connect', 'reconnect'),
+  kind: fc.constantFrom(
+    'add',
+    'change',
+    'move',
+    'remove',
+    'connect',
+    'reconnect',
+    'addLane',
+    'renameLane',
+    'moveLane',
+    'removeLane',
+    'assign',
+  ),
   a: fc.nat(6),
   b: fc.nat(6),
   type: fc.constantFrom(...ACTIVITY_NODE_TYPES),
@@ -49,6 +65,7 @@ function apply(
 ): ActivityDiagram {
   const first = d.nodes[a]?.id ?? 'unknown';
   const second = d.nodes[b]?.id ?? 'unknown';
+  const lane = d.lanes?.[b]?.id ?? 'unknown';
   switch (kind) {
     case 'add':
       return addActivityNode(d, { type, ...(name === undefined ? {} : { name }) });
@@ -62,6 +79,16 @@ function apply(
       return addActivityFlow(d, { from: first, to: second });
     case 'reconnect':
       return changeActivityFlow(d, d.flows[a]?.id ?? 'unknown', { to: second });
+    case 'addLane':
+      return addActivityLane(d, name ?? '');
+    case 'renameLane':
+      return renameActivityLane(d, lane, name ?? '');
+    case 'moveLane':
+      return moveActivityLane(d, lane, a);
+    case 'removeLane':
+      return removeActivityLane(d, lane);
+    case 'assign':
+      return changeActivityNode(d, first, { lane: name === undefined ? undefined : lane });
   }
   return d;
 }
