@@ -1,5 +1,6 @@
 // What every drawn diagram needs, whatever its kind, and what the comparisons of two states share. The escaping and the blocks of Markdown and of Mermaid
-// have entries of their own, `/markdown` and `/mermaid`: each has an `escape`. So has the shared reader
+// have entries of their own, `/markdown` and `/mermaid`: each has an `escape`. So has PlantUML text,
+// `/plantuml`. So has the shared reader
 // of Mermaid text, `/mermaid-source`.
 
 export { alternativeText, count, sentence } from './alternative';

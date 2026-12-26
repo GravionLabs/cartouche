@@ -11,7 +11,7 @@ The stack, the packages and the allowed imports are decided in [ADR 0001](docs/a
 | Path | What |
 | :-- | :-- |
 | `packages/format/` | YAML, errors, findings, layout helpers, registry of kinds; no framework |
-| `packages/drawing/` | what every drawn diagram needs: the frame of an SVG, themes, text sizes, text alternatives, escaping, the shared reader of Mermaid text, routing of lines and their labels, elements that lie in others, the helpers of the comparison of two states; imports `format` only; no framework |
+| `packages/drawing/` | what every drawn diagram needs: the frame of an SVG, themes, text sizes, text alternatives, escaping, what Mermaid and PlantUML text share, the shared reader of Mermaid text, routing of lines and their labels, elements that lie in others, the helpers of the comparison of two states; imports `format` only; no framework |
 | `packages/uml/` | class, sequence, state, activity, component, use case and deployment diagrams; no framework |
 | `packages/er/` | entity-relationship diagrams; no framework |
 | `packages/c4/` | C4 context and container diagrams; no framework |

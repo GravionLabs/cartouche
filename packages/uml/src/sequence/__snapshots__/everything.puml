@@ -1,0 +1,66 @@
+@startuml
+title Every <U+0022>feature<U+0022>
+' description: What the writer knows.
+actor "The actor" as p0
+participant "The participant" as p1
+boundary "The boundary" as p2
+control "The control" as p3
+entity "The entity" as p4
+database "The database" as p5
+note over p0 : Before all.
+p0 -> p1 : call()
+activate p1
+note over p4 : After the call.
+' note on unknown participant gone: On nobody.
+p1 ->> p2 : <U+003C><U+003C>fire<U+003E><U+003E>
+create p5
+p1 -> p5 : new
+' create p5, which took part already
+p1 -> p5 : again
+alt the alt
+  p1 -> p3
+else otherwise
+else
+end
+opt the opt
+  p1 -> p3
+else otherwise
+else
+end
+loop the loop
+  p1 -> p3
+else otherwise
+else
+end
+par the par
+  p1 -> p3
+else otherwise
+else
+end
+break the break
+  p1 -> p3
+else otherwise
+else
+end
+critical the critical
+  p1 -> p3
+else otherwise
+else
+end
+' file of the reference below: pay.uml.yaml
+ref over p0, p5 : Pay
+ref over p4 : Alone
+' reference over no known participant: Nobody
+p1 -> p5 : drop
+destroy p5
+' destroy p5, which is destroyed already
+p1 -> p5
+p1 -> p1 : self
+p1 -->> p0 : done
+deactivate p1
+' sync from gone to actor, unknown participant: lost
+p0 -> p3
+activate p3
+note over p3 : At the end.
+deactivate p3
+@enduml

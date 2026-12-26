@@ -25,5 +25,6 @@ benchmark(sequenceDiagramKind, '500 messages', largeSequenceDiagram(500), {
   layout: 50,
   svg: 50,
   mermaid: 50,
+  plantuml: 50,
   markdown: 50,
 });

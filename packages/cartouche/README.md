@@ -100,8 +100,11 @@ The package also exports the functions behind the command, among them `openDocum
 For entity-relationship diagrams it exports `erDiagramKind`, `parseErDiagram`, `validateErDiagram`, `layoutErDiagram`,
 `serializeErDiagram`, `renderErDiagramMermaid`, `renderErDiagramMarkdown` and the types of the model (the attribute is
 `ErAttribute`). Their JSON schema, for editors, is `@gravionlabs/cartouche/er-diagram.schema.json`.
+For class diagrams it exports `classDiagramKind`, `renderClassDiagramMermaid`, `renderClassDiagramPlantUml`,
+`renderClassDiagramMarkdown` and more.
 For sequence diagrams it exports `sequenceDiagramKind`, `parseSequenceDiagram`, `validateSequenceDiagram`,
-`layoutSequenceDiagram`, `serializeSequenceDiagram`, `renderSequenceDiagramMermaid`, `renderSequenceDiagramMarkdown`
+`layoutSequenceDiagram`, `serializeSequenceDiagram`, `renderSequenceDiagramMermaid`, `renderSequenceDiagramPlantUml`,
+`renderSequenceDiagramMarkdown`
 and the types of the model. Their JSON schema is `@gravionlabs/cartouche/sequence-diagram.schema.json`.
 For state diagrams it exports `stateDiagramKind`, `parseStateDiagram`, `validateStateDiagram`, `layoutStateDiagram`,
 `serializeStateDiagram`, `renderStateDiagramMermaid`, `renderStateDiagramMarkdown` and the types of the model. Their

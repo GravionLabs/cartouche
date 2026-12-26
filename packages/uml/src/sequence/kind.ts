@@ -10,6 +10,7 @@ import { renderSequenceDiagramMermaid } from './mermaid';
 import { sequenceDiagramMermaidImporter } from './mermaid-read';
 import { SEQUENCE_DIAGRAM_KIND, SEQUENCE_DIAGRAM_VERSION, type SequenceDiagram } from './model';
 import { parseSequenceDiagram } from './parse';
+import { renderSequenceDiagramPlantUml } from './plantuml';
 import { serializeSequenceDiagram, serializeSequenceDiagramJson } from './serialize';
 import { renderSequenceDiagramSvg } from './svg';
 import { validateSequenceDiagram } from './validate';
@@ -65,6 +66,17 @@ export const sequenceDiagramKind: DiagramKind<SequenceDiagram, SequenceDiagramLa
           name: `${baseName}.mmd`,
           mediaType: 'text/vnd.mermaid',
           content: renderSequenceDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'plantuml',
+      label: 'PlantUML',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.puml`,
+          mediaType: 'text/x-plantuml',
+          content: renderSequenceDiagramPlantUml(model),
         },
       ],
     },
