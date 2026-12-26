@@ -130,11 +130,13 @@ export class DocumentFiles {
     const { ref, content } = file;
     // The host has noted the file as used, whether it is shown or not.
     void this.recent.refresh();
-    const shown =
-      ref.key !== undefined &&
-      this.registry.documents().find(({ store }) => store.file()?.key === ref.key);
+    const shown = () =>
+      ref.key === undefined
+        ? undefined
+        : this.registry.documents().find(({ store }) => store.file()?.key === ref.key);
     // What is open comes to the front, with what was changed in it.
-    if (shown) return this.registry.activate(shown.id);
+    const open = shown();
+    if (open) return this.registry.activate(open.id);
     try {
       const importing = this.kinds.filter(({ importPatterns }) =>
         matches(ref.name, importPatterns),
@@ -142,7 +144,11 @@ export class DocumentFiles {
       if (importing.length > 0) return await this.import(importing, file);
       const read = await loadReader(this.kinds);
       const { editor, model, notes } = read(content);
-      const opened = await this.registry.open(editor, { model, name: ref.name, file: ref });
+      const module = await editor.load();
+      // The file session may have opened it in the meantime.
+      const restored = shown();
+      if (restored) return this.registry.activate(restored.id);
+      const opened = this.registry.openLoaded(module, { model, name: ref.name, file: ref });
       if (notes.length > 0) opened.store.setNotice(notes.join(' '));
     } catch (error) {
       const retry = error instanceof ChunkError ? () => void this.receive(file) : undefined;

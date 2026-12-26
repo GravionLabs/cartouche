@@ -21,7 +21,7 @@ import {
  */
 export interface HostHarness {
   readonly host: Host;
-  /** Removes a file as another program would; needed with `recent-files`. */
+  /** Removes a file as another program would; needed with `recent-files` and `file-session`. */
   removeFile?(name: string): void | Promise<void>;
   /** Creates or changes a file as another program would. */
   writeFile(name: string, content: string): void | Promise<void>;
@@ -82,6 +82,7 @@ export function describeHostContract(
     it('offers the abilities it is tested with', () => {
       expect([...host.abilities].sort()).toEqual([...abilities].sort());
       expect(host.drafts !== undefined).toBe(has('drafts'));
+      expect(host.fileSession !== undefined).toBe(has('file-session'));
       expect(host.session !== undefined).toBe(has('document-session'));
     });
 
@@ -279,6 +280,39 @@ export function describeHostContract(
       });
     });
 
+    describe.skipIf(!has('file-session'))('file session', () => {
+      it('stores the tabs and opens each again by its token', async () => {
+        const session = host.fileSession!;
+        const a = await session.token((await openFile(A, 'a')).ref);
+        const b = await session.token((await openFile(B, 'b')).ref);
+        await session.write([{ token: b }, { token: a, draft: 'd' }], a);
+        const stored = await session.read();
+        expect(stored.files).toEqual([
+          { token: b, name: B },
+          { token: a, draft: 'd', name: A },
+        ]);
+        expect(stored.active).toBe(a);
+        await harness.writeFile(A, 'changed');
+        await expect(session.open(a)).resolves.toMatchObject({ content: 'changed' });
+        await session.write([], null);
+        await expect(session.read()).resolves.toEqual({ files: [], active: null });
+      });
+
+      it('opens and stores only files the user chose', async () => {
+        const session = host.fileSession!;
+        await harness.writeFile(B, 'b');
+        await expect(session.open(B)).rejects.toMatchObject({ code: 'denied' });
+        await expect(session.write([{ token: B }], null)).rejects.toMatchObject({ code: 'denied' });
+      });
+
+      it('fails with not-found for a file that is gone', async () => {
+        const session = host.fileSession!;
+        const token = await session.token((await openFile(A, 'a')).ref);
+        await harness.removeFile!(A);
+        await expect(session.open(token)).rejects.toMatchObject({ code: 'not-found' });
+      });
+    });
+
     describe.skipIf(!has('folders'))('folders', () => {
       const PATTERNS = ['*.uml.yaml'];
       /** Names of a listing, a folder with its entries. */
@@ -332,6 +366,31 @@ export function describeHostContract(
         const [first] = (await host.listFolder(await pick('p'), PATTERNS)).root.entries;
         await host.openEntry(first as FileEntry);
         expect((await host.recentFiles()).map((file) => file.name)).toEqual(['a.uml.yaml']);
+      });
+
+      it.skipIf(!has('file-session'))('opens a listed file again by its token', async () => {
+        await files('p/a.uml.yaml', 'p/sub/a.uml.yaml');
+        const { root } = await host.listFolder(await pick('p'), PATTERNS);
+        const [sub, top] = root.entries as [FolderEntry, FileEntry];
+        const session = host.fileSession!;
+        const first = await host.openEntry(top);
+        const second = await host.openEntry(sub.entries[0] as FileEntry);
+        const a = await session.token(first.ref);
+        const b = await session.token(second.ref);
+        expect(a).not.toBe(b);
+        await session.write([{ token: a }, { token: b }], a);
+        expect((await session.read()).files).toEqual([
+          { token: a, name: 'a.uml.yaml' },
+          { token: b, name: 'a.uml.yaml' },
+        ]);
+        await expect(session.open(a)).resolves.toMatchObject({
+          ref: { name: 'a.uml.yaml', key: first.ref.key },
+          content: 'p/a.uml.yaml',
+        });
+        await expect(session.open(b)).resolves.toMatchObject({
+          ref: { name: 'a.uml.yaml', key: second.ref.key },
+          content: 'p/sub/a.uml.yaml',
+        });
       });
 
       it('lists a folder of a listing', async () => {

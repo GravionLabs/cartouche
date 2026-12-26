@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 
-use cartouche_files::{Code, Error, Expect, Grants, Id, LIMITS, LastFolder, Listed, Recent};
+use cartouche_files::{
+    Code, Error, Expect, Grants, Id, LIMITS, LastFolder, Listed, Recent, Session, Tab,
+};
 use serde::{Deserialize, Serialize};
 use tauri::image::Image;
 use tauri::ipc::Channel;
@@ -85,6 +87,26 @@ pub struct Output {
 
 type Granted<'a> = State<'a, Mutex<Grants>>;
 type Recents<'a> = State<'a, Mutex<Recent>>;
+type Sessions<'a> = State<'a, Mutex<Session>>;
+
+#[derive(Serialize, Deserialize)]
+pub struct SessionTab {
+    token: String,
+    draft: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct StoredTab {
+    token: String,
+    name: String,
+    draft: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct StoredSession {
+    files: Vec<StoredTab>,
+    active: Option<String>,
+}
 
 #[derive(Serialize)]
 pub struct RecentEntry {
@@ -347,6 +369,49 @@ pub async fn open_recent(
             Err(failure)
         }
     }
+}
+
+/// The token that names this file in a later run too. Only a file the user chose, or one listed in
+/// a folder the user chose, has a number.
+#[tauri::command]
+pub fn session_token(grants: Granted, session: Sessions, id: Id) -> Result<String, Failure> {
+    let path = path_of(&grants, id)?;
+    Ok(session.lock().unwrap().token(&path))
+}
+
+#[tauri::command]
+pub fn read_session(session: Sessions) -> StoredSession {
+    let (tabs, active) = session.lock().unwrap().stored();
+    let files = tabs
+        .into_iter()
+        .map(|(token, name, draft)| StoredTab { token, name, draft })
+        .collect();
+    StoredSession { files, active }
+}
+
+// `async`, as it writes to the disk.
+#[tauri::command]
+pub async fn write_session(
+    session: Sessions<'_>,
+    files: Vec<SessionTab>,
+    active: Option<String>,
+) -> Result<(), Failure> {
+    let tabs: Vec<Tab> = files
+        .into_iter()
+        .map(|SessionTab { token, draft }| Tab { token, draft })
+        .collect();
+    Ok(session.lock().unwrap().write(&tabs, active.as_deref())?)
+}
+
+/// A file of the session, which holds only what the user chose before.
+#[tauri::command]
+pub async fn open_session_file(
+    grants: Granted<'_>,
+    session: Sessions<'_>,
+    token: String,
+) -> Result<Opened, Failure> {
+    let path = session.lock().unwrap().path(&token)?;
+    open(&grants, path)
 }
 
 #[derive(Serialize)]

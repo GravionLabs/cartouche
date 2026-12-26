@@ -77,9 +77,15 @@ export class DraftStore {
   /** What could not be done with drafts. */
   readonly messages = computed(() => [...this.failures().values()]);
 
+  /** Settles with {@link ready}. */
+  readonly loaded: Promise<void>;
+
   constructor() {
-    if (!this.storage) return;
-    void this.load();
+    if (!this.storage) {
+      this.loaded = Promise.resolve();
+      return;
+    }
+    this.loaded = this.load();
     effect(() => {
       const documents = this.registry.documents();
       const activeId = this.registry.activeId();
@@ -194,12 +200,11 @@ export class DraftStore {
     for (const draft of [...drafts].sort((a, b) => orderOf(a) - orderOf(b))) {
       try {
         const { module, model } = read(draft.content);
-        const { id } = this.registry.openLoaded(module, {
-          model,
-          name: draft.name,
-          unsaved: true,
-          draftId: draft.id,
-        });
+        const { id } = this.registry.openLoaded(
+          module,
+          { model, name: draft.name, unsaved: true, draftId: draft.id },
+          true,
+        );
         this.tracked.set(id, {
           draftId: draft.id,
           order: orderOf(draft),
@@ -219,7 +224,7 @@ export class DraftStore {
       }
     }
     const active = shown ?? front?.id;
-    if (active !== undefined) this.registry.activate(active);
+    if (active !== undefined) this.registry.activate(active, true);
     this.count.update((reopened) => reopened + count);
   }
 

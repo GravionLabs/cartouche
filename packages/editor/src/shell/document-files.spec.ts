@@ -449,4 +449,29 @@ describe('file actions of the shell', () => {
     expect(button('save')).toBeNull();
     expect((await press('s')).defaultPrevented).toBe(false);
   });
+
+  it('opens the files of the last session and says which it could not', async () => {
+    await setUp();
+    host.writeFile('b.boxes', text('b'));
+    host.pickNext(FILE, 'b.boxes');
+    await files.open();
+    await settle();
+    host.removeFile('b.boxes');
+    host.closeWindow();
+    const next = new MemoryHost({ windowOf: host, files: { [FILE]: text('a') } });
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [{ provide: HOST, useValue: next }, provideEditorKinds(editor)],
+    });
+    registry = TestBed.inject(DocumentRegistry);
+    fixture = TestBed.createComponent(Shell);
+    actions = TestBed.createComponent(FileActions);
+    await settle();
+
+    await vi.waitFor(() => expect(TestBed.inject(DocumentFiles).messages()).toHaveLength(1));
+    await settle();
+
+    expect(registry.documents().map(({ store }) => store.name())).toEqual([FILE]);
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('b.boxes');
+  });
 });

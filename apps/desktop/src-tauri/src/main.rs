@@ -9,7 +9,7 @@ mod window;
 
 use std::sync::Mutex;
 
-use cartouche_files::{LastFolder, Recent, requested_paths};
+use cartouche_files::{LastFolder, Recent, Session, requested_paths};
 use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
 
 /// The `filePatterns` of the kinds the web app registers; a test there holds the file to them.
@@ -59,11 +59,16 @@ fn main() {
             commands::watch_menu,
             commands::set_menu,
             commands::set_title,
+            commands::session_token,
+            commands::read_session,
+            commands::write_session,
+            commands::open_session_file,
             commands::app_version,
         ])
         .setup(|app| {
             let config = app.path().app_config_dir()?;
             app.manage(Mutex::new(Recent::load(config.join("recent-files"))));
+            app.manage(Mutex::new(Session::load(config.join("open-files"))));
             app.manage(LastFolder::new(config.join("last-folder")));
             window::restore(app.handle(), config.join("window"));
             menu::setup(app.handle())?;
