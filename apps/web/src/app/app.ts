@@ -23,6 +23,7 @@ import {
   HOST,
   Icon,
   LazyPart,
+  MenuCommands,
   Theme,
   ViewActions,
   ZOOM_LIMITS,
@@ -36,6 +37,9 @@ import {
   HxStatusVersion,
   HxStatusZoom,
 } from '@gravionlabs/helix-app/workbench';
+import { HxPaletteButton } from '@gravionlabs/helix-app';
+import { hxShortcut } from '@gravionlabs/helix-ui';
+import { COMMAND_PALETTE } from './command-palette-loader';
 import { DEMO_NOTICE } from './demo/demo-notice-token';
 import { DiagramsView } from './diagrams-view';
 import { APP_VERSION } from './host/app-version';
@@ -44,6 +48,10 @@ import { QUESTION_DIALOG } from './host/question-dialog-loader';
 import { SIDEBAR_MIN_WIDTH, SidebarState } from './sidebar-state';
 import { ThemeMenu } from './theme-menu';
 import { windowTitle } from './window-title';
+
+/** A magnifying glass, from Material Icons (Apache 2.0). */
+const SEARCH_ICON =
+  'M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z';
 
 /** A folder of diagrams, from Material Icons (Apache 2.0). */
 const DIAGRAMS_ICON =
@@ -60,6 +68,7 @@ const DIAGRAMS_ICON =
     HxActivityBar,
     HxAppShell,
     HxAppToolbar,
+    HxPaletteButton,
     HxStatusBar,
     HxStatusVersion,
     HxStatusZoom,
@@ -106,6 +115,13 @@ export class App {
   }
 
   protected readonly diagramsPath = DIAGRAMS_ICON;
+
+  protected readonly commands = inject(MenuCommands);
+  protected readonly commandPalette = inject(COMMAND_PALETTE);
+  /** Its chunk is loaded from the first time it is asked for. */
+  protected readonly paletteWanted = computed(() => this.commands.paletteAsked() > 0);
+  protected readonly paletteKeys = hxShortcut('Mod+K');
+  protected readonly searchPath = SEARCH_ICON;
 
   /** The canvas of the diagram shown, whose zoom the status bar shows. */
   protected readonly canvas = computed(

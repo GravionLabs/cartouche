@@ -34,14 +34,21 @@
       </div>
     </div>
   </hx-app-toolbar>
-  <hx-activity-bar
-    slot="activity"
-    label="Views"
-    [items]="views()"
-    activeId="diagrams"
-    [expanded]="sidebar.open()"
-    (selected)="shell.selectView($event)"
-  />
+  <div class="activity" slot="activity">
+    <hx-activity-bar
+      label="Views"
+      [items]="views()"
+      activeId="diagrams"
+      [expanded]="sidebar.open()"
+      (selected)="shell.selectView($event)"
+    />
+    <hx-palette-button
+      [iconPath]="searchPath"
+      [shortcut]="paletteKeys.keys"
+      [ariaShortcuts]="paletteKeys.aria"
+      (activated)="commands.askForPalette()"
+    />
+  </div>
   <nav slot="sidebar" aria-label="Diagrams">
     <app-diagrams-view (chosen)="chosen()" />
   </nav>
@@ -62,6 +69,9 @@
     }
   </hx-status-bar>
 </hx-app-shell>
+@if (paletteWanted()) {
+  <cx-lazy [load]="commandPalette" message="The command palette could not be loaded." />
+}
 @if (asked()) {
   <cx-lazy [load]="questionDialog" message="The question could not be shown." />
 }

@@ -32,8 +32,8 @@ describe('ShortcutsDialog', () => {
       'Help',
     ]);
     expect(element.querySelectorAll('tr')).toHaveLength(SHORTCUTS.length);
-    expect(element.querySelector('.note')?.textContent).toContain(
-      'only Open, Save and Save as work there too',
+    expect(element.querySelector('.note')?.textContent?.replaceAll(/\s+/g, ' ')).toContain(
+      'only Open, Save, Save as and the command palette work there too',
     );
     expect(caps('Save')).toEqual(['Ctrl', 'S']);
     expect(caps('Show the tab with that number')).toEqual(['Alt', '1', 'Alt', '8']);

@@ -1,0 +1,70 @@
+import { ApplicationRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideEditorKinds } from '../documents/editor-kind';
+import { boxEditor } from '../documents/testing-kind';
+import { HOST } from '../host/host-token';
+import { MemoryHost } from '../host/memory-host';
+import { MenuCommands } from './menu-commands';
+import { Shell } from './shell';
+
+// jsdom has no ResizeObserver; f-flow uses it to track node sizes.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
+
+describe('the commands of the editor', () => {
+  const setUp = async () => {
+    const host = new MemoryHost({ abilities: [] });
+    TestBed.configureTestingModule({
+      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(boxEditor)],
+    });
+    const commands = TestBed.inject(MenuCommands);
+    const before = commands.commands();
+    const fixture = TestBed.createComponent(Shell);
+    await TestBed.inject(ApplicationRef).whenStable();
+    return { host, commands, before, fixture };
+  };
+  const press = (init: KeyboardEventInit, target: Element = document.body) => {
+    const event = new KeyboardEvent('keydown', {
+      key: 'k',
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
+    target.dispatchEvent(event);
+    return event;
+  };
+
+  it('are there while the frame is, also without a native menu', async () => {
+    const { host, commands, before, fixture } = await setUp();
+
+    expect(before).toEqual([]);
+    expect(commands.commands().map(({ id }) => id)).toContain('new:boxes');
+    expect(host.commands).toEqual([]);
+    fixture.destroy();
+    expect(commands.commands()).toEqual([]);
+  });
+
+  it('are asked for in a palette with Mod+K, also in a field', async () => {
+    const { commands } = await setUp();
+    const field = document.body.appendChild(document.createElement('input'));
+
+    expect(press({ ctrlKey: true }).defaultPrevented).toBe(true);
+    press({ metaKey: true }, field);
+    expect(commands.paletteAsked()).toBe(2);
+    field.remove();
+  });
+
+  it('are not asked for while a dialog is open', async () => {
+    const { commands } = await setUp();
+    const dialog = document.body.appendChild(document.createElement('div'));
+    dialog.setAttribute('aria-modal', 'true');
+
+    press({ ctrlKey: true });
+
+    expect(commands.paletteAsked()).toBe(0);
+    dialog.remove();
+  });
+});

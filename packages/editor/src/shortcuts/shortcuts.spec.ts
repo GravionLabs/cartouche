@@ -88,6 +88,7 @@ describe('the list of shortcuts', () => {
   it('works without a document only for opening and the list itself', () => {
     expect(SHORTCUTS.filter((s) => s.withoutDocument).map(({ id }) => id)).toEqual([
       'open',
+      'palette',
       'shortcuts',
     ]);
   });
@@ -103,6 +104,8 @@ describe('the list of shortcuts', () => {
     expect(found(press('f', { ctrlKey: true }))).toBe('find');
     expect(found(press('f', { metaKey: true }))).toBe('find');
     expect(found(press('z'))).toBe('zoom-selection');
+    expect(found(press('k', { ctrlKey: true }))).toBe('palette');
+    expect(found(press('k', { metaKey: true }))).toBe('palette');
   });
 
   it('takes Alt shortcuts by the place of the key, as Option changes the character', () => {
@@ -117,7 +120,7 @@ describe('the list of shortcuts', () => {
     expect(found(press('z', { altKey: true, code: 'KeyW' }))).toBeNull();
   });
 
-  it('leaves a field its own keys, except those of Open, Save and Save as', () => {
+  it('leaves a field its own keys, except those of the files and the palette', () => {
     const input = document.createElement('input');
     const editable = document.createElement('div');
     editable.setAttribute('contenteditable', 'true');
@@ -136,7 +139,7 @@ describe('the list of shortcuts', () => {
             },
             target,
           );
-          expect(found(event)).toBe(group === 'File' ? id : null);
+          expect(found(event)).toBe(group === 'File' || id === 'palette' ? id : null);
         }
       }
     }
