@@ -1,6 +1,6 @@
 # Format of mind maps, version 1
 
-No program opens mind maps yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader and writer are in `packages/mindmap/`; there are no findings, layout or drawing yet.
+No program opens mind maps yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader, writer, [layout and drawing](#layout-and-drawing) are in `packages/mindmap/`; there are no findings yet.
 
 A mind map is one YAML file named `*.mindmap.yaml`; for exchange it can also be [JSON](#json). It has one topic in the middle, the `root`, with branches that lie in one another as the file nests them ([ADR 0018](../adr/0018-mind-maps.md)). There are no positions, which follow from the tree, and no relations across branches. Which branches are folded belongs to the view and is not stored. The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [mindmap.schema.json](mindmap.schema.json) describes the same fields for editors.
 
@@ -59,6 +59,15 @@ A new mind map has a root whose text is its name. Later the two are independent.
 | `text` | yes | text |
 | `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
 | `children` | no | list of nodes, in their order |
+
+## Layout and drawing
+
+Where the nodes lie follows from the tree alone, so the same map always gives the same picture.
+
+- The root is in the middle. The first of its children are on the right, the others on the left, split where the heights of the two sides differ least; of two equal splits the one with more on the right. Each side shows its branches from top to bottom in the order of the file.
+- A branch grows away from the root. A text keeps its line breaks, and a line longer than 32 characters is broken at a space, a longer word within. Blank lines before and after a text are not shown.
+- A branch has its `color`, else that of its nearest ancestor that has one, the root included, else one of the eight named colors by its place under the root, in the order of their table above.
+- The layout can leave out the branches of folded nodes and marks those nodes. Which side a branch is on follows from the whole tree, so folding never moves one across. The picture as SVG shows everything, in a light or a dark theme.
 
 ## Depth
 
