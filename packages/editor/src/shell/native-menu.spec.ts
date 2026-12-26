@@ -2,6 +2,7 @@ import { ApplicationRef } from '@angular/core';
 import { isolateHistory } from '@codemirror/commands';
 import { EditorView } from '@codemirror/view';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Canvas } from '../canvas/canvas';
 import { DocumentRegistry } from '../documents/document-registry';
 import type { DocumentStore } from '../documents/document-store';
 import { provideEditorKinds } from '../documents/editor-kind';
@@ -164,6 +165,26 @@ describe('the native menu and the recent files', () => {
     await click('copy-picture');
 
     expect(drawn.slice(1)).toEqual(['<svg>b</svg>', '<svg>a,b</svg>']);
+  });
+
+  it('zooms to the selection, only while there is one', async () => {
+    await setUp();
+    await open(A);
+    expect(command('zoom-selection')).toMatchObject({
+      label: 'Zoom to Selection',
+      group: 'View',
+      shortcut: 'Z',
+      enabled: false,
+    });
+    const fit = vi.spyOn(Canvas.prototype, 'fitSelection').mockImplementation(() => {});
+
+    registry.active()!.injector.get(Selection).set(['a']);
+    await settle();
+    expect(command('zoom-selection')?.enabled).toBe(true);
+    await click('zoom-selection');
+
+    expect(fit).toHaveBeenCalledOnce();
+    fit.mockRestore();
   });
 
   it('names the picture of the command in its messages', async () => {

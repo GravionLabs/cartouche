@@ -1,5 +1,6 @@
 import '@gravionlabs/cartouche-format';
 import '@gravionlabs/cartouche-er'; // forbidden
+import '@gravionlabs/cartouche-c4'; // forbidden
 import '@gravionlabs/cartouche-uml'; // forbidden
 import '@gravionlabs/cartouche-editor'; // forbidden
 import '@gravionlabs/cartouche-editor-protocol'; // forbidden

@@ -149,7 +149,7 @@ describe('finding an element of a class diagram', () => {
       expect(selected()).toEqual([id]);
       expect(count()).toBe(text);
     }
-    expect(reveal).toHaveBeenCalledWith('order');
+    expect(reveal).toHaveBeenCalledWith('order', 0.75);
     expect(document.activeElement).toBe(field());
     reveal.mockRestore();
 

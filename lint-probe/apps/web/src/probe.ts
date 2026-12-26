@@ -1,4 +1,5 @@
 import '@gravionlabs/cartouche-er';
+import '@gravionlabs/cartouche-c4';
 import '@gravionlabs/cartouche-format';
 import '@gravionlabs/cartouche-uml';
 import '@gravionlabs/cartouche-editor';
