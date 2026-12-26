@@ -31,7 +31,7 @@ The tools for the desktop app are not in the container: the gate says that it sk
 | Path | What |
 | :-- | :-- |
 | `packages/format/` | what every kind of diagram shares; no framework |
-| `packages/uml/` | class, sequence, state, activity, component and use case diagrams; deployment diagrams, model and format so far; no framework |
+| `packages/uml/` | class, sequence, state, activity, component and use case diagrams; deployment diagrams, which no program opens yet; no framework |
 | `packages/er/` | entity-relationship diagrams; no framework |
 | `packages/c4/` | C4 context and container diagrams, model and format so far; no framework |
 | `packages/mindmap/` | mind maps, model and format so far; no framework |
@@ -63,13 +63,20 @@ It installs, checks the format, parses the SVG files (with `python3`), lints, ty
 
 ## Decisions
 
-Decisions are recorded in [docs/adr](docs/adr/). Read these before you change what they decide:
+Decisions are recorded in [docs/adr](docs/adr/). A new ADR has the status `Proposed` until the owner of the repository accepts it. The owner does so as soon as they decide that it holds; an ADR that only writes down a decision the owner has already made is `Accepted` from the start. Merging an ADR or the code it decides does not accept it. Read these before you change what they decide:
 
 - [0001: stack, workspace and packages](docs/adr/0001-stack-workspace-and-packages.md)
 - [0002: the document format of UML diagrams](docs/adr/0002-uml-document-format.md)
 - [0003: the contracts `DiagramKind` and `Host`](docs/adr/0003-diagram-kind-and-host.md)
 - [0004: the desktop shell is Tauri](docs/adr/0004-desktop-shell.md)
-- [0005: an embeddable viewer, and JSON for exchange](docs/adr/0005-embeddable-viewer-and-json.md) (proposed)
+- [0005: an embeddable viewer, and JSON as a second form for exchange](docs/adr/0005-embeddable-viewer-and-json.md)
+- [0006: entity-relationship diagrams](docs/adr/0006-entity-relationship-diagrams.md)
+- [0007: the layered layout is our own, rewritten from dagre](docs/adr/0007-own-layered-layout.md)
+- [0008: additions to version 1 of the UML formats](docs/adr/0008-additions-to-version-1.md)
+- [0009: state diagrams](docs/adr/0009-state-diagrams.md)
+- [0010: activity diagrams](docs/adr/0010-activity-diagrams.md)
+- [0011: component diagrams](docs/adr/0011-component-diagrams.md)
+- [0012: use case diagrams](docs/adr/0012-use-case-diagrams.md)
 - [0014: how version 1 of the formats changes until Cartouche 1.0](docs/adr/0014-changes-of-version-1-until-1-0.md)
 - [0015: deployment diagrams](docs/adr/0015-deployment-diagrams.md)
 - [0016: lanes of activity diagrams](docs/adr/0016-lanes-of-activity-diagrams.md)

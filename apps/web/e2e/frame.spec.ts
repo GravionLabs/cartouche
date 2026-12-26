@@ -1,4 +1,5 @@
-// The frame around the editor, which jsdom cannot lay out: the activity bar and the sidebar.
+// The frame around the editor, which jsdom cannot lay out: the activity bar, the sidebar and
+// the status bar.
 
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -34,6 +35,21 @@ test('the splitter resizes the sidebar by pointer and keyboard, and a reload kee
   await page.reload();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect(sidebar).toBeHidden();
+});
+
+test('the buttons of the status bar are targets of at least 24 by 24 px', async ({ page }) => {
+  await openFile(page, 'orders.uml.yaml', await readFile(SAMPLE, 'utf8'));
+  const buttons = page.locator('hx-status-zoom button');
+  await expect(buttons).toHaveCount(3);
+  const bar = (await page.locator('.hx-status-bar').boundingBox())!;
+
+  for (const button of await buttons.all()) {
+    const box = (await button.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(24);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+    expect(box.y).toBeGreaterThanOrEqual(bar.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height);
+  }
 });
 
 test('a narrow window starts without the sidebar and lays it over the editor', async ({ page }) => {

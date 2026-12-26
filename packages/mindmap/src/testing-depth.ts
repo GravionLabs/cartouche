@@ -2,8 +2,7 @@
 
 import { MIND_MAP_KIND, MIND_MAP_VERSION, type MindMap, type MindMapNode } from './model';
 
-/** The levels of branches below the root that fit into `YAML_LIMITS.maxDepth`. */
-export const MAX_BRANCH_LEVELS = 49;
+export { MAX_BRANCH_LEVELS } from './model';
 
 /** A mind map that is one chain of branches, this many levels below the root. */
 export function chain(levels: number): MindMap {

@@ -14,6 +14,7 @@ export type {
   CanvasSide,
   CanvasText,
 } from './canvas/canvas-model';
+export { CanvasControls, ZOOM_LIMITS } from './canvas/canvas-controls';
 export {
   DocumentRegistry,
   type OpenContent,

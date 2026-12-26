@@ -10,7 +10,7 @@ import {
   FZoomDirective,
 } from '@foblex/flow';
 import { DocumentStore } from '../documents/document-store';
-import { Selection } from '../documents/view-state';
+import { DocumentView, Selection } from '../documents/view-state';
 import { Canvas } from './canvas';
 import styles from './canvas.css' with { loader: 'text' };
 import { CanvasControls } from './canvas-controls';
@@ -147,6 +147,67 @@ describe('Canvas', () => {
 
     expect(zoomIn).toHaveBeenCalledOnce();
     expect(zoomOut).toHaveBeenCalledOnce();
+  });
+
+  /** A canvas of 1000×600. */
+  function laidOut(): Canvas {
+    const view = fixture.debugElement.query(By.directive(Canvas)).nativeElement as Element;
+    vi.spyOn(view, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ width: 1000, height: 600 }),
+    );
+    return fixture.componentInstance.canvas();
+  }
+
+  it('sets the scale around the middle of the view', async () => {
+    const canvas = laidOut();
+    const flow = inside(FCanvasComponent);
+    flow.transform.position = { x: 100, y: 40 };
+    const middle = canvas.viewMiddle();
+
+    canvas.setScale(2);
+
+    expect(flow.getScale()).toBe(2);
+    expect(canvas.viewMiddle()).toEqual(middle);
+    await vi.waitFor(() => expect(canvas.scale()).toBe(2));
+  });
+
+  it('keeps a set scale within the limits of the canvas', async () => {
+    const canvas = laidOut();
+
+    canvas.setScale(0);
+    await vi.waitFor(() => expect(canvas.scale()).toBe(0.05));
+    canvas.setScale(7);
+    await vi.waitFor(() => expect(canvas.scale()).toBe(2));
+    const zoom = inside(FZoomDirective);
+    expect([zoom.minimum, zoom.maximum]).toEqual([0.05, 2]);
+  });
+
+  it('says its scale after the wheel, a step of the toolbar and Fit', async () => {
+    const canvas = laidOut();
+    await vi.waitFor(() => expect(canvas.shown()).toBe(true));
+    const flow = element.querySelector('f-flow')!;
+
+    canvas.setScale(0.5);
+    await vi.waitFor(() => expect(canvas.scale()).toBe(0.5));
+    flow.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(canvas.scale()).toBeGreaterThan(0.5));
+    const wheeled = canvas.scale();
+    canvas.zoomOut();
+    await vi.waitFor(() => expect(canvas.scale()).toBeLessThan(wheeled));
+    // jsdom measures no boxes; an empty diagram is fitted to the start view, at 100 %.
+    canvas.fit(false);
+    await vi.waitFor(() => expect(canvas.scale()).toBe(1));
+  });
+
+  it('says the scale of a view it comes back to', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [DocumentView] });
+    const view = TestBed.inject(DocumentView);
+    view.viewport = { position: { x: 10, y: 20 }, scale: 0.4 };
+    fixture = TestBed.createComponent(TestHost);
+    await fixture.whenStable();
+
+    await vi.waitFor(() => expect(fixture.componentInstance.canvas().scale()).toBe(0.4));
   });
 
   it('fits the diagram with room for the toolbar, at most at 100 %', async () => {

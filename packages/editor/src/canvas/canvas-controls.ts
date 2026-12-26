@@ -1,6 +1,9 @@
 import { Injectable, signal } from '@angular/core';
 import type { Canvas } from './canvas';
 
+/** The least and the largest scale of a canvas; 1 is 100 %. */
+export const ZOOM_LIMITS = { min: 0.05, max: 2 } as const;
+
 /**
  * The way from the frame of the editor to the canvas of a document: a `cx-canvas` in the injector of
  * the document registers itself here. Each document has its own.

@@ -1,6 +1,6 @@
 # ADR 0006: Entity-relationship diagrams
 
-- Status: Proposed
+- Status: Accepted (by the owner on 2026-12-26)
 - Date: 2026-12-22
 - Issues: #211, #183, #1
 - Amends: [ADR 0001](0001-stack-workspace-and-packages.md), [ADR 0002](0002-uml-document-format.md)
