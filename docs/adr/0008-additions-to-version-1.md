@@ -1,6 +1,6 @@
 # ADR 0008: Additions to version 1 of the UML formats
 
-- Status: Proposed
+- Status: Accepted (by the owner on 2026-12-26)
 - Date: 2026-12-22
 - Issues: #207, #208, #209, #182, #433, #407, #1
 - Amends: [ADR 0002](0002-uml-document-format.md)

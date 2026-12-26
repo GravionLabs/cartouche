@@ -4,7 +4,7 @@
 - Date: 2026-12-22
 - Issues: #12, #2, #1, #19
 - Builds on: [ADR 0001](0001-stack-workspace-and-packages.md), [ADR 0002](0002-uml-document-format.md)
-- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Proposed): the viewer and JSON
+- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Accepted): the viewer and JSON
 
 ## Context
 
