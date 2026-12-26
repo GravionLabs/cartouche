@@ -207,9 +207,9 @@ Set on 2026-12-23 ([#358](https://github.com/GravionLabs/cartouche/issues/358)) 
 
 ### Browser
 
-Milliseconds, set on 2026-12-26 ([#563](https://github.com/GravionLabs/cartouche/issues/563)), when the test stopped recording a trace, on a developer machine (16 cores, load average 6 to 10, the highest of repeated runs). The app was not made faster by this: with the trace, the same build took 1188 ms to open and 1500 ms to move on that machine.
+Milliseconds, set on 2026-12-26 ([#563](https://github.com/GravionLabs/cartouche/issues/563)), when the test stopped recording a trace, on a developer machine (16 cores, load average 6 to 15, the highest of repeated runs, the highest of them in a run of the whole gate). The app was not made faster by this: with the trace, the same build took 1188 ms to open and 1500 ms to move on that machine.
 
 | Action | 200: seen / budget |
 | :-- | --: |
-| open | 803 / **2410** |
-| move | 563 / **1690** |
+| open | 953 / **2860** |
+| move | 843 / **2530** |

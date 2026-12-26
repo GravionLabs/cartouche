@@ -6,7 +6,7 @@ import { largeClassDiagram } from '@gravionlabs/cartouche-uml/testing/large';
 import { expect, test } from './fixtures';
 
 const COUNT = 200;
-const BUDGETS = { open: 2_410, move: 1_690 };
+const BUDGETS = { open: 2_860, move: 2_530 };
 const MOVES = 3;
 
 // No trace, unlike the other tests: it takes a snapshot of the page around every action of the
