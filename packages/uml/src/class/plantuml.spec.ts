@@ -137,6 +137,15 @@ describe('renderClassDiagramPlantUml', () => {
     expect(written).toContain('\nclass "List<U+003C>T<U+003E> " as c0\n');
   });
 
+  // PlantUML would skip a stereotype that starts with `<<<` and show nothing.
+  it('keeps a stereotype that starts with a code apart from its marks', () => {
+    const written = renderClassDiagramPlantUml({
+      ...classDiagramKind.create('A'),
+      classes: [{ id: 'a', name: 'A', stereotype: '@Entity', attributes: [], methods: [] }],
+    });
+    expect(written).toContain('\nclass "A" as c0 << <U+0040>Entity>>\n');
+  });
+
   it('is the content of the PlantUML exporter', async () => {
     const diagram = parseClassDiagram(sample);
     const exporter = classDiagramKind.exporters.find((e) => e.id === 'plantuml');
@@ -209,7 +218,7 @@ const LINES = [
   new RegExp(`^title ${TEXT}$`, 'u'),
   /^' [^\n]*[^\\\n]$/u,
   new RegExp(`^package ${NAME} as p0 \\{$`, 'u'),
-  new RegExp(`^ *(abstract )?class ${NAME} as c\\d( <<${TEXT}>>)?( \\{)?$`, 'u'),
+  new RegExp(`^ *(abstract )?class ${NAME} as c\\d( <<(?!<)${TEXT}>>)?( \\{)?$`, 'u'),
   new RegExp(`^ *\\{field\\} (\\{static\\} )?[+#~-]?${TEXT}( : ${TEXT})?$`, 'u'),
   new RegExp(
     `^ *\\{method\\} (\\{static\\} )?(\\{abstract\\} )?[+#~-]${TEXT}\\((${TEXT})?\\)( : ${TEXT})?$`,

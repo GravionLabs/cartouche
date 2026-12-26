@@ -26,7 +26,9 @@ const ARROWS: Record<MessageKind, string> = {
  * participant is the keyword of PlantUML.
  *
  * A message with `activate` starts an activation of its receiver, which ends after the next `reply`
- * of that participant, before its destruction, or else at the end.
+ * of that participant, before its destruction, or else at the end. A `reply` of a participant to
+ * itself that has `activate` leaves an open activation of it as it is, as PlantUML refuses to end one
+ * and start the next on the same message.
  *
  * PlantUML cannot show the following, which is written as a comment:
  *
@@ -90,15 +92,16 @@ export function renderSequenceDiagramPlantUml(diagram: SequenceDiagram): string 
         } else destroys = true;
       }
       seen.add(from).add(to);
+      const stays = kind === 'reply' && activate && from === to && (active.get(to) ?? 0) > 0;
       const label = value ? ` : ${text(value)}` : '';
       body.push(`${indent}${sender.alias} ${ARROWS[kind]} ${receiver.alias}${label}`);
-      if (kind === 'reply') deactivate(from, indent);
+      if (kind === 'reply' && !stays) deactivate(from, indent);
       if (destroys) {
         destroyed.add(to);
         deactivate(to, indent, Infinity);
         body.push(`${indent}destroy ${receiver.alias}`);
       }
-      if (activate && !destroyed.has(to)) {
+      if (activate && !stays && !destroyed.has(to)) {
         active.set(to, (active.get(to) ?? 0) + 1);
         body.push(`${indent}activate ${receiver.alias}`);
       }

@@ -91,6 +91,21 @@ describe('renderSequenceDiagramPlantUml', () => {
     );
   });
 
+  // PlantUML takes no `activate` after a `deactivate` of the same participant on one message.
+  it('leaves an activation open when a reply to itself would start it again', () => {
+    const written = renderSequenceDiagramPlantUml({
+      ...two(),
+      messages: [
+        { id: '1', from: 'a', to: 'a', kind: 'sync', activate: true },
+        { id: '2', from: 'a', to: 'a', kind: 'reply', activate: true },
+        { id: '3', from: 'a', to: 'a', kind: 'reply' },
+      ],
+    });
+    expect(written).toContain(
+      '\np0 -> p0\nactivate p0\np0 -->> p0\np0 -->> p0\ndeactivate p0\n@enduml',
+    );
+  });
+
   it.each(FRAGMENT_KINDS)('writes %s with its branches', (fragment) => {
     const written = renderSequenceDiagramPlantUml({
       ...two(),

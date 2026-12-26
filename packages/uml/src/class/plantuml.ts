@@ -101,7 +101,7 @@ export function renderClassDiagramPlantUml(diagram: ClassDiagram): string {
 function classLines(c: Class, alias: string, indent: string): string[] {
   const head = [
     `${indent}${c.abstract ? 'abstract ' : ''}class "${className(c.name)}" as ${alias}`,
-    ...(c.stereotype ? [`<<${text(c.stereotype)}>>`] : []),
+    ...(c.stereotype ? [stereotype(c.stereotype)] : []),
   ].join(' ');
   const body = [
     ...(c.values ?? []).map((value) => `{field} ${text(value)}`),
@@ -119,6 +119,15 @@ function classLines(c: Class, alias: string, indent: string): string[] {
 function className(name: string): string {
   const written = text(name);
   return written.endsWith('>') ? `${written} ` : written;
+}
+
+/**
+ * PlantUML skips a stereotype that starts with `<<<`, as one with a code at its start would, and shows
+ * nothing. A space before the code prevents that.
+ */
+function stereotype(value: string): string {
+  const written = text(value);
+  return `<<${written.startsWith('<') ? ' ' : ''}${written}>>`;
 }
 
 /** `{field}` keeps a name with parentheses from being read as a method. */
