@@ -251,14 +251,18 @@ export {
 } from './activity/validate';
 export {
   addActivityFlow,
+  addActivityLane,
   addActivityNode,
   changeActivityFlow,
   changeActivityNode,
   clearActivityPositions,
   moveActivityFlow,
+  moveActivityLane,
   moveActivityNode,
   removeActivityFlow,
+  removeActivityLane,
   removeActivityNode,
+  renameActivityLane,
   setActivityDirection,
   setActivitySpacing,
   type ActivityFlowChanges,
