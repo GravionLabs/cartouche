@@ -3,7 +3,7 @@
 // New here: the limit of the depth, and the checks for duplicate keys and for aliases that contain themselves.
 
 import {
-  CST,
+  type CST,
   Composer,
   type Document,
   Lexer,
@@ -165,6 +165,9 @@ function utf8Length(text: string): number {
   return bytes;
 }
 
+/** What the lexer puts before the text of a scalar; `CST.SCALAR` would add 1 kB to the viewer. */
+const SCALAR_MARK = '\x1f';
+
 /**
  * The first document of a text, in one pass over it: what `parseDocument` of the library does, and
  * on the way the check of the depth and the search for a comment.
@@ -198,12 +201,10 @@ function compose(text: string, lines: LineCounter, read: Read): Document {
 
   let commented = false;
   let previous = '';
-  // Looked up once: the loop below runs for every word of the text.
-  const { SCALAR } = CST;
   lines.addNewLine(0);
   for (const lexeme of new Lexer().lex(text)) {
     // After the mark of a scalar comes its text, which may start with a `#`.
-    if (previous !== SCALAR && lexeme.startsWith('#')) commented = true;
+    if (previous !== SCALAR_MARK && lexeme.startsWith('#')) commented = true;
     previous = lexeme;
     // The tokens come out of a generator that only runs while it is read.
     take(parser.next(lexeme));
