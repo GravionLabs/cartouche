@@ -38,7 +38,7 @@ export function renderC4DiagramMermaid(diagram: C4Diagram): string {
   };
 
   const lines = [`flowchart ${DIRECTIONS[diagram.direction ?? 'top-bottom']}`];
-  const alternative = alternativeText(diagram, describeC4Diagram(diagram));
+  const alternative = alternativeText(diagram, describeC4Diagram(diagram, nesting));
   lines.push(...accessibility(diagram.name, alternative).map(withoutDirection));
 
   const block = (element: C4Element, indent: string): string[] => {

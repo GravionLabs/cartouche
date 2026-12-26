@@ -76,3 +76,4 @@ Decisions are recorded in [docs/adr](docs/adr/). Read these before you change wh
 - [0017: C4 context and container diagrams](docs/adr/0017-c4-diagrams.md)
 - [0018: mind maps](docs/adr/0018-mind-maps.md)
 - [0019: the copies from Ariadne stay](docs/adr/0019-copies-from-ariadne-stay.md): a fix that matters for both projects is carried over by hand, as an issue in the other repository
+- [0020: the folder explorer](docs/adr/0020-folder-explorer.md)
