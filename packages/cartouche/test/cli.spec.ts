@@ -1252,10 +1252,20 @@ describe('cartouche export into a folder', () => {
 
     expect(run('a/*.uml.*', '--to', to, '--out-dir', out)).toEqual(quiet);
     expect(listed(out)).toEqual([`bill${ending}`, `shop${ending}`]);
-    if (to === 'md') expect(read(`${out}/shop.md`)).toContain('(shop.svg)');
-    else if (to !== 'png') {
-      expect(read(`${out}/shop${ending}`)).toBe(single('a/shop.uml.yaml', '--to', to));
-    }
+  });
+
+  it.each([
+    ['svg', '.svg'],
+    ['mermaid', '.mmd'],
+    ['json', '.uml.json'],
+  ])('writes for --to %s what the form with one file writes', (to, ending) => {
+    expect(run('a/shop.uml.yaml', '--to', to, '--out-dir', `same/${to}`)).toEqual(quiet);
+    expect(read(`same/${to}/shop${ending}`)).toBe(single('a/shop.uml.yaml', '--to', to));
+  });
+
+  it('names the picture of a Markdown page after its diagram', () => {
+    expect(run('a/shop.uml.yaml', '--to', 'md', '--out-dir', 'page')).toEqual(quiet);
+    expect(read('page/shop.md')).toContain('(shop.svg)');
   });
 
   it('names a JSON copy by the kind, so two kinds of one name fit beside each other', () => {
