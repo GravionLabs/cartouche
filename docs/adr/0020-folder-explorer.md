@@ -1,4 +1,4 @@
-# ADR 0019: The folder explorer
+# ADR 0020: The folder explorer
 
 - Status: Accepted
 - Date: 2026-12-26

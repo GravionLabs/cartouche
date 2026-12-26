@@ -55,6 +55,7 @@ function commands(): readonly CommandContribution[] {
       label: 'Add reference',
       icon: ADD_REF_ICON,
       group: 'edit',
+      onSelection: true,
       enabled: computed(
         () => !store.locked() && selectedParticipants(store.model(), selection.ids()).length > 0,
       ),

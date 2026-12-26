@@ -172,7 +172,7 @@ export {
 } from './sequence/walkthrough';
 export { stateDiagramKind } from './state/kind';
 export { copyStateElements, pasteStateElements } from './state/clipboard';
-export { coversElements } from './nested/overlaps';
+export { coversElements } from '@gravionlabs/cartouche-format';
 export { renderStateDiagramMarkdown } from './state/markdown';
 export { renderStateDiagramMermaid } from './state/mermaid';
 export { ancestorsOf as stateAncestorsOf, type Nesting, nestingOf } from './state/nesting';
@@ -236,6 +236,7 @@ export {
 export { parseActivityDiagram } from './activity/parse';
 export { serializeActivityDiagram, serializeActivityDiagramJson } from './activity/serialize';
 export { layoutActivityDiagram, type ActivityDiagramLayout } from './activity/layout';
+export type { ActivityLaneBand, ActivityLanes } from './activity/lanes';
 export {
   CORNER as ACTIVITY_FLOW_CORNER,
   drawActivityFlows,
@@ -270,7 +271,7 @@ export {
   type NewActivityFlow,
   type NewActivityNode,
 } from './activity/edits';
-export { ancestorsOf } from './nested/nesting';
+export { ancestorsOf } from '@gravionlabs/cartouche-format';
 export { componentDiagramKind } from './component/kind';
 export {
   COMPONENT_PADDING,

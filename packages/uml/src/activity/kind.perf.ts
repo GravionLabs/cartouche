@@ -10,3 +10,10 @@ benchmark(activityDiagramKind, '200 nodes', largeActivityDiagram(200), {
   layout: 50,
   svg: 50,
 });
+
+benchmark(activityDiagramKind, '200 nodes in 5 lanes', largeActivityDiagram(200, 5), {
+  parse: 100,
+  serialize: 50,
+  layout: 50,
+  svg: 110,
+});
