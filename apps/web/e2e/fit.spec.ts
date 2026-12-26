@@ -166,7 +166,9 @@ test('the legend starts folded without room, and keeps what the user chooses', a
   await expect(legend(page)).toHaveAttribute('open');
 });
 
-test('the docked inspector covers nothing: Fit and a click use the whole canvas', async ({ page }) => {
+test('the docked inspector covers nothing: Fit and a click use the whole canvas', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openSample(page);
   const inspector = page.locator('cx-inspector-frame');

@@ -60,8 +60,7 @@ describe('App', () => {
     const element = await render();
     const settled = () => TestBed.inject(ApplicationRef).whenStable();
     const panel = () => element.querySelector<HTMLElement>('.hx-app-shell-panel')!;
-    const rail = () =>
-      element.querySelector<HTMLButtonElement>('[slot=activity-end] button')!;
+    const rail = () => element.querySelector<HTMLButtonElement>('[slot=activity-end] button')!;
 
     expect(panel().querySelector('aside[aria-label=Inspector] cx-inspector-panel')).not.toBeNull();
     expect(panel().textContent).toContain('Nothing is selected.');

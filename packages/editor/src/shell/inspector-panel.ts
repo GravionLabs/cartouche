@@ -23,7 +23,9 @@ import { DOCKED_INSPECTOR } from '../inspector/docked-inspector';
   imports: [NgComponentOutlet],
   template: `
     @for (shown of documents(); track shown.document.id) {
-      <p class="nothing" [class.selected]="shown.selection.ids().length > 0">Nothing is selected.</p>
+      <p class="nothing" [class.selected]="shown.selection.ids().length > 0">
+        Nothing is selected.
+      </p>
       <ng-container
         *ngComponentOutlet="
           shown.document.module.inspector;

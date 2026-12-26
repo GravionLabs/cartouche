@@ -165,7 +165,9 @@ test('a field of the docked inspector commits before the selection changes, and 
   expect(saved).toContain('name: Saved');
 });
 
-test('below 800 px the inspector floats over the canvas, without panel or rail', async ({ page }) => {
+test('below 800 px the inspector floats over the canvas, without panel or rail', async ({
+  page,
+}) => {
   await openFile(page, 'orders.uml.yaml', await readFile(SAMPLE, 'utf8'));
   await page.locator('cx-class-canvas .class-card .name').first().click();
   await expect(page.locator('.hx-app-shell-panel cx-inspector-frame')).toBeVisible();
