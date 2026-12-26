@@ -1,7 +1,7 @@
 // Copied and adapted from Ariadne (https://github.com/GravionLabs/ariadne):
 // apps/web/src/app/editor/source-sync.ts.
 
-import { computed, signal } from '@angular/core';
+import { linkedSignal, signal } from '@angular/core';
 import {
   type DiagramFormatError,
   hasYamlComments,
@@ -50,7 +50,10 @@ export class SourceSync<T = unknown> {
 
   readonly text;
   readonly status = this.state.asReadonly();
-  /** Comments are not kept (ADR 0002, rule 11). */
+  /**
+   * Comments are not kept (ADR 0002, rule 11). Of a pending text it is still what the text before
+   * had: a text is looked at once it is read, so that it is not parsed twice.
+   */
   readonly commented;
 
   constructor(
@@ -61,7 +64,12 @@ export class SourceSync<T = unknown> {
     const kept = draft?.kept?.model === this.seen ? draft.kept.text : null;
     this.current = signal(kept ?? store.kind.serialize(this.seen));
     this.text = this.current.asReadonly();
-    this.commented = computed(() => hasYamlComments(this.current()));
+    const commented = linkedSignal<{ text: string; pending: boolean }, boolean>({
+      source: () => ({ text: this.current(), pending: this.state().kind === 'pending' }),
+      computation: ({ text, pending }, previous) =>
+        pending ? (previous?.value ?? false) : hasYamlComments(text),
+    });
+    this.commented = commented.asReadonly();
     if (kept !== null) this.apply();
   }
 

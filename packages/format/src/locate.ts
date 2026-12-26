@@ -3,7 +3,7 @@
 
 import { isAlias, isMap, isNode, isScalar, isSeq } from 'yaml';
 import type { DocumentPath, SourceRange } from './errors';
-import { parseYaml, rangeOf } from './read';
+import { rangeOf, treeOf } from './read';
 
 /**
  * Where in a text the value at `path` is. A value that is missing, a required key for one, is
@@ -11,12 +11,8 @@ import { parseYaml, rangeOf } from './read';
  * a text that cannot be read (its error carries the position) or has no content.
  */
 export function locatePath(text: string, path: DocumentPath): SourceRange | null {
-  let parsed: ReturnType<typeof parseYaml>;
-  try {
-    parsed = parseYaml(text);
-  } catch {
-    return null;
-  }
+  const parsed = treeOf(text);
+  if (!parsed) return null;
   let node: unknown = parsed.document.contents;
   let range = isNode(node) ? node.range : undefined;
   for (const step of path) {
@@ -42,12 +38,8 @@ export function locatePath(text: string, path: DocumentPath): SourceRange | null
  * empty path when the place is in no entry; `null` for a text that cannot be read.
  */
 export function pathAt(text: string, line: number, column: number): DocumentPath | null {
-  let parsed: ReturnType<typeof parseYaml>;
-  try {
-    parsed = parseYaml(text);
-  } catch {
-    return null;
-  }
+  const parsed = treeOf(text);
+  if (!parsed) return null;
   const start = parsed.lines.lineStarts[line - 1];
   if (start === undefined) return [];
   const offset = start + column - 1;
