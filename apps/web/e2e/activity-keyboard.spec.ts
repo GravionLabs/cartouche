@@ -64,7 +64,7 @@ test('manage lanes without the mouse', async ({ page }) => {
   await expect(button('Move Stock up')).toBeFocused();
 
   await names.first().focus();
-  await page.keyboard.press('Control+a');
+  await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.type('Shop');
   await page.keyboard.press('Enter');
   await expect(said).toHaveText('Lane Sales renamed to Shop');
