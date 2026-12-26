@@ -120,6 +120,11 @@ export function together<D, E extends NestedElement, L extends NestedLink>(
   return { elements: parts.elements(clear), links: allLinks, marks };
 }
 
+function withoutPosition<E extends NestedElement>(element: E): E {
+  const { position: _, ...rest } = element;
+  return rest as E;
+}
+
 /** Takes the mark of an element over to what replaces it. */
 function replaced<E extends object>(marks: Map<object, Mark>, old: E, next: E): E {
   const mark = marks.get(old);
@@ -151,7 +156,7 @@ function insideLeaves<D, E extends NestedElement, L extends NestedLink>(
       ...(childrenOf.get(element.id) ?? []).flatMap(subtree),
     ];
     const removed = inside.flatMap(subtree);
-    const free = removed.map(({ position: _, ...rest }) => rest as E);
+    const free = removed.map(withoutPosition);
     const layout = drawing.layout(drawing.withParts(to, free, []));
     const rects = free.map(({ id }) => layout.elements.get(id)!);
     const dx = leaf.position.x + drawing.padding - Math.min(...rects.map(({ x }) => x));
@@ -210,8 +215,7 @@ function withoutCovered<D, E extends NestedElement, L extends NestedLink>(
     const next = elements.map((element) => {
       if (marks.get(element) !== 'removed' || !element.position) return element;
       if (![element.id, ...above.get(element.id)!].some(covers)) return element;
-      const { position: _, ...free } = element;
-      return replaced(marks, element, free as E);
+      return replaced(marks, element, withoutPosition(element));
     });
     if (next.every((element, i) => element === elements[i])) return diagram;
     diagram = drawing.withParts(to, next, parts.links(diagram));
