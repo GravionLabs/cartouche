@@ -1,6 +1,6 @@
 # Activity diagrams
 
-The activity diagram editor draws a flow of work: its actions, the decisions on the way and the paths that run in parallel. Each change is written into one `*.uml.yaml` file, which you can also edit by hand: see [the format of activity diagrams](../specs/activity-diagram-format.md). The web app, the desktop app and the [VS Code extension](vscode.md) edit these diagrams.
+The activity diagram editor draws a flow of work: its actions, the decisions on the way, the paths that run in parallel and who does what, in [lanes](#lanes). Each change is written into one `*.uml.yaml` file, which you can also edit by hand: see [the format of activity diagrams](../specs/activity-diagram-format.md). The web app, the desktop app and the [VS Code extension](vscode.md) edit these diagrams.
 
 ## Which diagram?
 
@@ -8,19 +8,11 @@ The activity diagram editor draws a flow of work: its actions, the decisions on 
 - A [state diagram](state-diagrams.md) fits better when one object waits for events: an order that stays **Paid** until the parcel is handed over.
 - A [sequence diagram](sequence-diagrams.md) fits better when the point is who sends which message to whom.
 
-A file can name [lanes (swimlanes) and the lane of each node](../specs/activity-diagram-format.md#lane). The canvas and the exported SVG and PNG draw them.
-
-- Drag a node into another lane and it belongs to that lane; the lane that takes it is marked while you drag. Dropped beside the lanes, also in the strip for nodes without one, or beyond their ends, it has no lane. Several selected nodes go together. One undo takes back place and lane; Escape while dragging changes nothing.
-- A node moved with the keyboard gets the lane its middle is moved to, and a screen reader is told.
-- An action added beside a node (N) is in the same lane.
-- With nothing selected the inspector lists the lanes: type a new name to rename one, **Move up** and **Move down** change their order, **Remove** takes one away and keeps its nodes, and **Add lane** adds one as the last.
-- With nodes selected the field **Lane** of the inspector puts them into a lane, or with **None** into none.
-
 There are no object nodes, signals or activities inside others.
 
 ## Start a diagram
 
-Choose **New…**, then **Empty** activity diagram or one of the samples: an order from receipt to delivery, a sign-in with a retry or the review of a change. **Open…** opens a file, and so does dropping it on the page.
+Choose **New…**, then **Empty** activity diagram or one of the samples: an order from receipt to delivery, a sign-in with a retry, the review of a change or the return of an order in four lanes. **Open…** opens a file, and so does dropping it on the page.
 
 ## Draw
 
@@ -52,6 +44,32 @@ A **fork**, the bar, starts paths that run at the same time: add it with **Add f
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/activity-fork-dark.png">
   <img src="../images/guide/activity-fork-light.png" alt="An order that is picked and packed while it is invoiced and paid, between a fork and a join">
 </picture>
+
+## Lanes
+
+A **lane** (swimlane) says who does what: a role, a team or a system. Each node lies in at most one lane. The lanes run in the direction of the flow: they are columns from top to bottom or bottom to top, and rows from left to right or right to left. The layout moves the nodes of a lane into it, so you need no positions. The sample **Return of an order** has four lanes.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/activity-lanes-dark.png">
+  <img src="../images/guide/activity-lanes-light.png" alt="The return of an order in the lanes Customer, Support, Warehouse and Accounting, and the list of lanes in the inspector">
+</picture>
+
+### Edit lanes
+
+- With nothing selected the inspector lists the lanes: type a new name to rename one, **Move up** and **Move down** change their order, **Remove** takes one away and keeps its nodes, and **Add lane** adds one as the last.
+- With nodes selected the field **Lane** of the inspector puts them into a lane, or with **None** into none.
+- Drag a node into another lane and it belongs to that lane; the lane that takes it is marked while you drag. Dropped beside the lanes, also in the strip for nodes without one, or beyond their ends, it has no lane. Several selected nodes go together. One undo takes back place and lane; Escape while dragging changes nothing.
+- A node moved with the keyboard gets the lane its middle is moved to, and a screen reader is told.
+- An action added beside a node (`N`) is in the same lane.
+
+In a diagram with lanes, give every node one: **Problems** warns about a node without a lane and reports a lane that does not exist. In the text the diagram lists its `lanes`, in their order, and a node names its lane in `lane`: see [the format](../specs/activity-diagram-format.md#lane).
+
+### Lanes in the exports
+
+- **SVG** and **PNG** draw each lane as a band with a border and its name; nodes without a lane are in a strip after the last one. The text alternative names the lane of each node.
+- **Mermaid** writes each lane as a `subgraph` with its name, which holds its nodes.
+- **Markdown** adds the column **Lane** to the table of the nodes.
+- **JSON** has `lanes` and `lane` as the YAML does.
 
 ## Arrange and check
 
