@@ -2,8 +2,19 @@
 // and a test keeps the JSON Schema in step with these lists.
 
 export const FIELDS = {
-  diagram: ['kind', 'version', 'name', 'description', 'direction', 'spacing', 'nodes', 'flows'],
-  node: ['id', 'type', 'name', 'description', 'color', 'position'],
+  diagram: [
+    'kind',
+    'version',
+    'name',
+    'description',
+    'direction',
+    'spacing',
+    'lanes',
+    'nodes',
+    'flows',
+  ],
+  lane: ['id', 'name'],
+  node: ['id', 'type', 'name', 'description', 'color', 'position', 'lane'],
   flow: ['id', 'from', 'to', 'guard'],
   point: ['x', 'y'],
 } as const;
