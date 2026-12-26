@@ -7,6 +7,7 @@ import { renderClassDiagramMermaid } from './mermaid';
 import { classDiagramMermaidImporter } from './mermaid-read';
 import { CLASS_DIAGRAM_KIND, CLASS_DIAGRAM_VERSION, type ClassDiagram } from './model';
 import { parseClassDiagram } from './parse';
+import { renderClassDiagramPlantUml } from './plantuml';
 import { classDiagramPart } from './part';
 import { serializeClassDiagram, serializeClassDiagramJson } from './serialize';
 import { renderClassDiagramSvg } from './svg';
@@ -60,6 +61,17 @@ export const classDiagramKind: DiagramKind<ClassDiagram, ClassDiagramLayout> = {
           name: `${baseName}.mmd`,
           mediaType: 'text/vnd.mermaid',
           content: renderClassDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'plantuml',
+      label: 'PlantUML',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.puml`,
+          mediaType: 'text/x-plantuml',
+          content: renderClassDiagramPlantUml(model),
         },
       ],
     },

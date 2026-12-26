@@ -48,7 +48,9 @@ const otherValues = [
   'openDocument',
   'readDocumentKind',
   'renderClassDiagramDiffSvg',
+  'renderClassDiagramPlantUml',
   'renderSequenceDiagramDiffSvg',
+  'renderSequenceDiagramPlantUml',
 ];
 
 const types = `
