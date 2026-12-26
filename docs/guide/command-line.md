@@ -32,11 +32,11 @@ npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download
 ## Check
 
 ```sh
-cartouche lint [--format text|json] <files or globs>
+cartouche lint [--format text|json|github] <files or globs>
 cartouche lint "docs/**/*.uml.yaml" "docs/**/*.er.yaml" "docs/**/*.c4.yaml"
 ```
 
-Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--format json` gives `{ "findings": [...] }` for other tools. A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation), [sequence](../specs/sequence-diagram-format.md#validation), [state](../specs/state-diagram-format.md#validation), [activity](../specs/activity-diagram-format.md#findings), [component](../specs/component-diagram-format.md#findings), [use case](../specs/use-case-diagram-format.md#findings), [deployment](../specs/deployment-diagram-format.md#findings), [entity-relationship](../specs/er-diagram-format.md#validation) and [C4 diagrams](../specs/c4-diagram-format.md#findings).
+Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--format json` gives `{ "findings": [...] }` for other tools, and `--format github` the annotations of [GitHub Actions](#in-github-actions). A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation), [sequence](../specs/sequence-diagram-format.md#validation), [state](../specs/state-diagram-format.md#validation), [activity](../specs/activity-diagram-format.md#findings), [component](../specs/component-diagram-format.md#findings), [use case](../specs/use-case-diagram-format.md#findings), [deployment](../specs/deployment-diagram-format.md#findings), [entity-relationship](../specs/er-diagram-format.md#validation) and [C4 diagrams](../specs/c4-diagram-format.md#findings).
 
 | Exit code | Meaning |
 | :-- | :-- |
@@ -147,7 +147,13 @@ The rest is muted, and a legend below the drawing names the signs. In a class ca
 After the install steps above:
 
 ```sh
-cartouche lint "docs/**/*.uml.yaml"
+cartouche lint --format github "docs/**/*.uml.yaml"
 ```
 
-The step fails when a diagram has errors.
+The step fails when a diagram has errors. `--format github` prints one [workflow command](https://docs.github.com/actions/reference/workflows-and-actions/workflow-commands) per finding instead of its line of text, so that GitHub shows it as an annotation at its line, also in the changed files of a pull request:
+
+```text
+::error file=docs/shop.uml.yaml,line=10,col=11,title=unknown-class::The relation "places" refers to the unknown class "customer" in "from"
+```
+
+An error is an `error`, a warning a `warning` and an info a `notice`; the title is the code of the rule. The exit codes are those of the other formats. Run the step in the root of the repository: the file of an annotation is the path as `lint` names it. GitHub shows only a limited number of annotations of one step.

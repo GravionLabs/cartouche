@@ -14,10 +14,14 @@ npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download
 Installs the command of the latest release; `cartouche --version` prints which one it is.
 
 ```sh
-cartouche lint [--format text|json] <files or globs>
+cartouche lint [--format text|json|github] <files or globs>
 ```
 
 Prints the findings with file and line. Exit codes: `0` no errors, `1` errors, `2` wrong use.
+
+`--format github` prints one workflow command per finding, which GitHub Actions shows as an annotation at its line:
+`::error file=…,line=…,col=…,title=<code>::<message>`, with `warning` and `notice` (for an info) likewise. Run it in the
+root of the repository, so that the paths of the files fit.
 
 ```sh
 cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]
