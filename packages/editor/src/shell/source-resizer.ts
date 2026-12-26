@@ -4,7 +4,7 @@ import { SOURCE_MIN_WIDTH, SourcePanelState } from './source-panel-state';
 const CANVAS_MIN_WIDTH = 320;
 /** What the divider and the border of the panel take of the row, beside the width of the panel. */
 const EDGE_WIDTH = 2;
-/** What the inspector of `shell.css` covers of the canvas: 19rem and its margin of 1rem. */
+/** What the floating inspector of `shell.css` covers of the canvas: 19rem and its margin of 1rem. */
 const INSPECTOR_REM = 20;
 
 /**
@@ -43,9 +43,18 @@ export class SourceResizer {
           ? undefined
           : new ResizeObserver(() => this.measure());
       sizes?.observe(body);
-      const contents = new MutationObserver(() => this.measure());
-      const inspector = body.querySelector('.inspector');
-      if (inspector) contents.observe(inspector, { childList: true, subtree: true });
+      // A docked inspector leaves the row; the floating one comes back with a narrow window.
+      const watch = () => {
+        const inspector = body.querySelector('.inspector');
+        if (inspector) contents.observe(inspector, { childList: true, subtree: true });
+      };
+      const contents = new MutationObserver(() => {
+        watch();
+        this.measure();
+      });
+      const canvas = body.querySelector('.canvas');
+      if (canvas) contents.observe(canvas, { childList: true });
+      watch();
       destroyed.onDestroy(() => {
         sizes?.disconnect();
         contents.disconnect();

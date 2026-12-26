@@ -15,7 +15,7 @@ benchmark(activityDiagramKind, '200 nodes', largeActivityDiagram(200), {
 });
 
 benchmark(activityDiagramKind, '200 nodes in 5 lanes', largeActivityDiagram(200, 5), {
-  parse: 100,
+  parse: 90,
   serialize: 50,
   validate: 50,
   layout: 50,

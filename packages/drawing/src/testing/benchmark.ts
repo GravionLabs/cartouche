@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { expectWithinBudget, measure } from '@gravionlabs/cartouche-format/testing/perf';
 
 export const OPERATIONS = ['parse', 'serialize', 'validate', 'layout', 'svg'] as const;
-export const EXPORTS = ['mermaid', 'markdown'] as const;
+export const EXPORTS = ['mermaid', 'markdown', 'plantuml'] as const;
 
 /** Milliseconds by operation; `validate` only for a kind that has it. */
 export type Budgets = Readonly<Record<Exclude<(typeof OPERATIONS)[number], 'validate'>, number>> &

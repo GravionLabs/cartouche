@@ -74,7 +74,7 @@ Each also takes `--changed` after it, as in `scripts/verify.sh --part unit --cha
 
 ## Decisions
 
-Decisions are recorded in [docs/adr](docs/adr/). A new ADR takes the next free number; `scripts/verify.sh` fails when two share one. A new ADR has the status `Proposed` until the owner of the repository accepts it. The owner does so as soon as they decide that it holds; an ADR that only writes down a decision the owner has already made is `Accepted` from the start. Merging an ADR or the code it decides does not accept it. Read these before you change what they decide:
+Decisions are recorded in [docs/adr](docs/adr/). The number of a new ADR is the number of the issue that brings it, with at least four digits, such as `0444-folder-explorer.md` for #444, so that two issues in work never need the same one. The numbers have gaps, and an existing ADR keeps its number; `scripts/verify.sh` fails when two share one. A new ADR has the status `Proposed` until the owner of the repository accepts it. The owner does so as soon as they decide that it holds; an ADR that only writes down a decision the owner has already made is `Accepted` from the start. Merging an ADR or the code it decides does not accept it. Read these before you change what they decide:
 
 - [0001: stack, workspace and packages](docs/adr/0001-stack-workspace-and-packages.md)
 - [0002: the document format of UML diagrams](docs/adr/0002-uml-document-format.md)

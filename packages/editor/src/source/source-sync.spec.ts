@@ -118,6 +118,22 @@ describe('SourceSync', () => {
     expect(store.canUndo()).toBe(false);
   });
 
+  it('looks for comments in a text once it is read, not on every keystroke', () => {
+    expect(sync.commented()).toBe(false);
+
+    sync.edit(`# mine\n${TEXT}`);
+    expect(sync.commented()).toBe(false);
+
+    vi.advanceTimersByTime(SOURCE_DEBOUNCE_MS);
+    expect(sync.commented()).toBe(true);
+
+    sync.edit(TEXT);
+    expect(sync.commented()).toBe(true);
+
+    vi.advanceTimersByTime(SOURCE_DEBOUNCE_MS);
+    expect(sync.commented()).toBe(false);
+  });
+
   it('applies what is pending when closed', () => {
     sync.edit(TEXT.replace('Alpha', 'Gamma'));
 

@@ -4,6 +4,7 @@ export { renderClassDiagramDiffSvg } from './class/compare';
 export { diffClassDiagrams } from './class/diff';
 export { renderClassDiagramMarkdown } from './class/markdown';
 export { renderClassDiagramMermaid } from './class/mermaid';
+export { renderClassDiagramPlantUml } from './class/plantuml';
 export { readClassDiagramMermaid } from './class/mermaid-read';
 export {
   CLASS_MARKERS,
@@ -85,6 +86,7 @@ export { renderSequenceDiagramDiffSvg } from './sequence/compare';
 export { diffSequenceDiagrams } from './sequence/diff';
 export { renderSequenceDiagramMarkdown } from './sequence/markdown';
 export { renderSequenceDiagramMermaid } from './sequence/mermaid';
+export { renderSequenceDiagramPlantUml } from './sequence/plantuml';
 export { readSequenceDiagramMermaid } from './sequence/mermaid-read';
 export {
   PARTICIPANT_ICONS,

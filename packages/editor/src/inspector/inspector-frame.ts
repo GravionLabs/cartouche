@@ -13,18 +13,20 @@ import {
 import { CanvasControls } from '../canvas/canvas-controls';
 import { Icon } from '../shell/icon';
 import { commitOnFileKey, commitOnPressElsewhere } from './commit-fields';
+import { DOCKED_INSPECTOR } from './docked-inspector';
 
 // Material Icons (Apache 2.0): "delete".
 const DELETE = 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z';
 
 /**
- * The frame of the inspector of every kind, a floating panel after Ariadne's: an icon, the kind of
+ * The frame of the inspector of every kind, a panel after Ariadne's: an icon, the kind of
  * what is shown and its name at the top, the content, and delete at the bottom. The content is the
  * `cx-inspector-section`s and fields of the kind; a `label` with `class="field"` puts its text above
  * its field.
  *
- * It tells the canvas of its document that it hides a part of it, and that it comes with a
- * selection.
+ * Where it floats over the canvas, it tells the canvas of its document that it hides a part of it,
+ * and that it comes with a selection; docked beside the canvas ({@link DOCKED_INSPECTOR}) it does
+ * not.
  *
  * A field commits on `change`. The frame has that happen before a press elsewhere changes what is
  * shown, and before the file is saved.
@@ -79,7 +81,8 @@ export class InspectorFrame {
   private readonly document = inject(DOCUMENT);
 
   constructor() {
-    const controls = inject(CanvasControls, { optional: true });
+    const docked = inject(DOCKED_INSPECTOR, { optional: true });
+    const controls = docked ? null : inject(CanvasControls, { optional: true });
     controls?.cover(this.element.nativeElement, true, true);
     const release = commitOnPressElsewhere(this.document, this.element.nativeElement);
     inject(DestroyRef).onDestroy(() => {

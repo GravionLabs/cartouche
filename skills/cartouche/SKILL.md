@@ -93,6 +93,13 @@ cartouche convert diagram.mmd --to yaml --out docs/diagram.uml.yaml
 
 What it leaves out is named on standard error; tell the user, then lint the result. Other kinds of Mermaid diagrams are not read.
 
+### Standard input
+
+`lint`, `export` and `convert` take `-` as the file and read the diagram from standard input, so a text you hold needs
+no temporary file: `git show main:docs/order.uml.yaml | cartouche lint -`. It is read as YAML or JSON only; a Mermaid
+text needs a file name. Findings name it `<stdin>`, and `export - --to md` needs `--out`, which names the picture of the
+page.
+
 ### diff
 
 `cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`

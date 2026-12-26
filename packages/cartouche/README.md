@@ -43,6 +43,11 @@ Writes one diagram in the other form, to `--out` or to standard output, always i
 of the diagram is lost, but comments, anchors and `$schema` are not kept. An existing file is replaced only with
 `--force`; a `*.yaml` file never gets JSON and a `*.json` file never YAML. Exit codes: as for `export`.
 
+`lint`, `export` and `convert` read the diagram from standard input when the file is `-`, as in
+`cartouche export - --to svg < shop.uml.yaml`: YAML or JSON only, a Mermaid text needs a file name. A finding names it
+`<stdin>`. `export - --to md` needs `--out`, which names the picture of the page. A file that is named `-` is given as
+`./-`.
+
 ```sh
 cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
 cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force] [--exit-zero]
@@ -100,8 +105,11 @@ The package also exports the functions behind the command, among them `openDocum
 For entity-relationship diagrams it exports `erDiagramKind`, `parseErDiagram`, `validateErDiagram`, `layoutErDiagram`,
 `serializeErDiagram`, `renderErDiagramMermaid`, `renderErDiagramMarkdown` and the types of the model (the attribute is
 `ErAttribute`). Their JSON schema, for editors, is `@gravionlabs/cartouche/er-diagram.schema.json`.
+For class diagrams it exports `classDiagramKind`, `renderClassDiagramMermaid`, `renderClassDiagramPlantUml`,
+`renderClassDiagramMarkdown` and more.
 For sequence diagrams it exports `sequenceDiagramKind`, `parseSequenceDiagram`, `validateSequenceDiagram`,
-`layoutSequenceDiagram`, `serializeSequenceDiagram`, `renderSequenceDiagramMermaid`, `renderSequenceDiagramMarkdown`
+`layoutSequenceDiagram`, `serializeSequenceDiagram`, `renderSequenceDiagramMermaid`, `renderSequenceDiagramPlantUml`,
+`renderSequenceDiagramMarkdown`
 and the types of the model. Their JSON schema is `@gravionlabs/cartouche/sequence-diagram.schema.json`.
 For state diagrams it exports `stateDiagramKind`, `parseStateDiagram`, `validateStateDiagram`, `layoutStateDiagram`,
 `serializeStateDiagram`, `renderStateDiagramMermaid`, `renderStateDiagramMarkdown` and the types of the model. Their

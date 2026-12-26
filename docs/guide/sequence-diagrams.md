@@ -22,7 +22,7 @@ Participants and actors with their aliases and kinds, all message arrows, `creat
 
 ## Participants
 
-The name and description of the diagram are in the card at the top left of the canvas. The inspector on the right appears when something is selected.
+The name and description of the diagram are in the card at the top left of the canvas. The inspector on the right shows what is selected: [beside the diagram or over it](class-diagrams.md), as the window allows.
 
 **Add participant** in the toolbar below the canvas adds one. Rename it with a double click on its name or with `F2`, choose its kind (actor, participant, boundary, control, entity or database) in the inspector, and drag it to another place from left to right.
 
