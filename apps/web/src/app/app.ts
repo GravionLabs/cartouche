@@ -5,30 +5,38 @@ import {
   ElementRef,
   inject,
   linkedSignal,
+  signal,
   TemplateRef,
   viewChild,
 } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import {
+  CanvasControls,
   DocumentMessages,
   DocumentRegistry,
   ErrorBanner,
   ExportAction,
   FileActions,
+  HOST,
   Icon,
   LazyPart,
   Theme,
   ViewActions,
+  ZOOM_LIMITS,
 } from '@gravionlabs/cartouche-editor';
 import {
   HxActivityBar,
   type HxActivityBarItem,
   HxAppShell,
   HxAppToolbar,
+  HxStatusBar,
+  HxStatusVersion,
+  HxStatusZoom,
 } from '@gravionlabs/helix-app/workbench';
 import { DEMO_NOTICE } from './demo/demo-notice-token';
 import { DiagramsView } from './diagrams-view';
+import { APP_VERSION } from './host/app-version';
 import { BrowserHost } from './host/browser-host';
 import { QUESTION_DIALOG } from './host/question-dialog-loader';
 import { SIDEBAR_MIN_WIDTH, SidebarState } from './sidebar-state';
@@ -49,6 +57,9 @@ const DIAGRAMS_ICON =
     HxActivityBar,
     HxAppShell,
     HxAppToolbar,
+    HxStatusBar,
+    HxStatusVersion,
+    HxStatusZoom,
     Icon,
     LazyPart,
     NgComponentOutlet,
@@ -92,4 +103,35 @@ export class App {
   }
 
   protected readonly diagramsPath = DIAGRAMS_ICON;
+
+  /** The canvas of the diagram shown, whose zoom the status bar shows. */
+  protected readonly canvas = computed(
+    () => this.active()?.injector.get(CanvasControls).canvas() ?? null,
+  );
+  protected readonly zoom = computed(() => Math.round((this.canvas()?.scale() ?? 1) * 100));
+  protected readonly zoomMinimum = ZOOM_LIMITS.min * 100;
+  protected readonly zoomMaximum = ZOOM_LIMITS.max * 100;
+  /** Stays undefined where the host has no version, as in the browser. */
+  protected readonly version = signal<string | undefined>(undefined);
+
+  constructor() {
+    inject(HOST)
+      .extension(APP_VERSION)
+      ?.then(
+        (version) => this.version.set(version),
+        (error: unknown) => console.error(error),
+      );
+  }
+
+  protected setZoom(percent: number): void {
+    this.canvas()?.setScale(percent / 100);
+  }
+
+  /**
+   * The zoom item does nothing on a click on its percentage that already reads 100, which the zoom
+   * may do only rounded.
+   */
+  protected zoomClicked({ target }: Event): void {
+    if ((target as Element).closest('.hx-status-zoom-level')) this.setZoom(100);
+  }
 }

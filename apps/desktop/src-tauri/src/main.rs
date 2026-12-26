@@ -47,6 +47,7 @@ fn main() {
             commands::open_recent,
             commands::watch_menu,
             commands::set_menu,
+            commands::app_version,
         ])
         .setup(|app| {
             let config = app.path().app_config_dir()?;

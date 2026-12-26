@@ -16,6 +16,7 @@ const COMMANDS: &[&str] = &[
     "open_recent",
     "watch_menu",
     "set_menu",
+    "app_version",
 ];
 
 fn main() {

@@ -73,6 +73,8 @@ The web app is then served at `http://localhost:4200`. It is also [online](https
 
 The bar at the left edge opens and closes the sidebar with the view **Diagrams**: the open diagrams, each with a dot while it has unsaved changes, and in the desktop app the recent files. Choose one to show it. Drag the edge of the sidebar, or focus it and use the arrow keys, Home and End, to change its width; width and open state are remembered. In a window narrower than 800 px the sidebar starts closed and lies over the diagram.
 
+The status bar at the bottom shows the zoom of the diagram, from 5 to 200 %: `−` and `+` change it, and a click on the percentage sets 100 %. The desktop app also shows its version there.
+
 ## When a file changes outside the editor
 
 A desktop host that watches files tells you when another program, such as git, changes or deletes a file that is open. The web app in the browser does not watch files; there you learn it when you save.

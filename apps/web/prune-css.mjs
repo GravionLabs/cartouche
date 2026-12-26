@@ -15,6 +15,9 @@ const SECTIONS = {
   HxActivityBar: [],
   HxActivityBarItem: [],
   HxAppToolbar: [],
+  HxStatusBar: [],
+  HxStatusZoom: [],
+  HxStatusVersion: [],
   HxTheme: [],
 };
 

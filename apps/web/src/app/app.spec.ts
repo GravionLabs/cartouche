@@ -1,6 +1,8 @@
 import { ApplicationRef, ErrorHandler } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import {
+  CanvasControls,
   classDiagramEditor,
   type DiagramEditorKind,
   DocumentFiles,
@@ -14,6 +16,7 @@ import { sequenceEditor } from '@gravionlabs/cartouche-editor/kinds/sequence';
 import { MemoryHost } from '@gravionlabs/cartouche-editor/testing';
 import { App } from './app';
 import { appConfig } from './app.config';
+import { APP_VERSION } from './host/app-version';
 import { BrowserHost } from './host/browser-host';
 import { QuestionDialog } from './host/question-dialog';
 import { QUESTION_DIALOG } from './host/question-dialog-loader';
@@ -243,6 +246,79 @@ describe('App', () => {
     const element = await withDocument(sequenceEditor);
 
     expect(bar(element).slice(-3)).toEqual(['System theme', 'Walkthrough', 'Source']);
+  });
+
+  describe('status bar', () => {
+    const zoomItem = (element: HTMLElement) => element.querySelector('hx-status-zoom');
+    const level = (element: HTMLElement) =>
+      element.querySelector<HTMLButtonElement>('.hx-status-zoom-level')!;
+    const control = (element: HTMLElement, name: string) =>
+      element.querySelector<HTMLButtonElement>(`hx-status-zoom [aria-label="${name}"]`)!;
+
+    it('has neither a zoom nor a version without a document, in the browser', async () => {
+      const element = await render();
+
+      expect(element.querySelector('hx-app-shell > hx-status-bar')).not.toBeNull();
+      expect(zoomItem(element)).toBeNull();
+      expect(element.querySelector('hx-status-version')).toBeNull();
+    });
+
+    it('shows the zoom of the diagram, sets it and resets it', async () => {
+      const element = await withDocument(classDiagramEditor);
+      // The canvas is drawn by the page of the start route.
+      await TestBed.inject(Router).navigateByUrl('/');
+      const canvas = () =>
+        TestBed.inject(DocumentRegistry).active()!.injector.get(CanvasControls).canvas()!;
+      await vi.waitFor(async () => {
+        await settle();
+        expect(zoomItem(element)).not.toBeNull();
+      });
+      const shows = (text: string) =>
+        vi.waitFor(async () => {
+          await settle();
+          expect(level(element).textContent?.trim()).toBe(text);
+        });
+
+      canvas().setScale(0.5);
+      await shows('50%');
+      control(element, 'Zoom in').click();
+      await shows('60%');
+      level(element).click();
+      await shows('100%');
+      expect(canvas().scale()).toBe(1);
+
+      // Reads 100 % already, but is not quite there.
+      canvas().setScale(0.996);
+      await vi.waitFor(() => expect(canvas().scale()).toBe(0.996));
+      await settle();
+      level(element).click();
+      await vi.waitFor(() => expect(canvas().scale()).toBe(1));
+
+      canvas().setScale(0.05);
+      await shows('5%');
+      expect(control(element, 'Zoom out').disabled).toBe(true);
+      canvas().setScale(2);
+      await shows('200%');
+      expect(control(element, 'Zoom in').disabled).toBe(true);
+
+      TestBed.inject(DocumentRegistry).close(TestBed.inject(DocumentRegistry).activeId()!);
+      await vi.waitFor(async () => {
+        await settle();
+        expect(zoomItem(element)).toBeNull();
+      });
+    });
+
+    it('shows the version of a host that has one', async () => {
+      const host = new MemoryHost();
+      host.provideExtension(APP_VERSION, Promise.resolve('1.2.3'));
+      TestBed.overrideProvider(HOST, { useValue: host });
+      const element = await render();
+
+      await vi.waitFor(async () => {
+        await settle();
+        expect(element.querySelector('hx-status-version')?.textContent).toContain('1.2.3');
+      });
+    });
   });
 
   it('shows the banner for an error nobody handled', async () => {

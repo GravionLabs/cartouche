@@ -78,6 +78,8 @@ export interface DesktopCommands {
   /** Calls `clicked` with the id of a command chosen in the menu; registered once. */
   watchMenu(clicked: (id: string) => void): Promise<void>;
   setMenu(items: readonly DesktopMenuItem[]): Promise<void>;
+  /** The version of the desktop app. */
+  appVersion(): Promise<string>;
 }
 
 export function tauriCommands(): DesktopCommands {
@@ -105,5 +107,6 @@ export function tauriCommands(): DesktopCommands {
       return invoke('watch_menu', { listener });
     },
     setMenu: (items) => invoke('set_menu', { items }),
+    appVersion: () => invoke('app_version'),
   };
 }
