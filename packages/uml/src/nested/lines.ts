@@ -13,6 +13,7 @@ import {
   textSize,
 } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import { moveApart } from './apart';
 import { ancestorsOf, type Nestable, type Nesting, nestingOf } from './nesting';
 
 /** The room of the border of an element with others inside, which no label is to lie on. */
@@ -36,6 +37,8 @@ export interface NestedLines<E extends Nestable, L extends Link> {
   readonly ends: Ends;
   /** As of `Placed`. */
   readonly rightBorderOf?: (element: E) => number;
+  /** Whether lines of different links that run on one another are moved apart. */
+  readonly keepApart?: boolean;
 }
 
 export interface RoutedLink<L extends Link> {
@@ -82,7 +85,10 @@ export function drawNestedLines<E extends Nestable, L extends Link>(
   const pairs = byPair(known);
   const obstaclesFor = obstacleIndex(placed);
 
-  const lines = known.map((link) => {
+  const holdersOf = ({ from, to }: Link) =>
+    new Set([...ancestorsOf(placed.nesting, from), ...ancestorsOf(placed.nesting, to)]);
+
+  let lines: readonly RoutedLink<L>[] = known.map((link) => {
     const { from, to } = link;
     const route = routes.get(link.id)!;
     const above = [ancestorsOf(placed.nesting, from), ancestorsOf(placed.nesting, to)] as const;
@@ -96,12 +102,20 @@ export function drawNestedLines<E extends Nestable, L extends Link>(
       onDot(route[route.length - 1]!, elements.get(to)!, placed, rect(to)),
       rect(from),
       rect(to),
-      obstaclesFor(new Set([...above[0], ...above[1]])),
+      obstaclesFor(holdersOf(link)),
       (pair.indexOf(link) - (pair.length - 1) / 2) * PARALLEL_GAP,
       ends,
     );
     return { link, points };
   });
+  if (diagram.keepApart) {
+    const apart = moveApart(
+      lines.map((line) => ({ ...line, obstacles: obstaclesFor(holdersOf(line.link)) })),
+      rects,
+      ends,
+    );
+    lines = lines.map(({ link }, index) => ({ link, points: apart[index]! }));
+  }
   return { lines, labels: linkLabels(lines, diagram.labelOf, placed) };
 }
 

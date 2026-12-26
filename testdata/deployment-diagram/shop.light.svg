@@ -15,8 +15,8 @@
 <path d="M147 916 L147 1034" fill="none" stroke="#67676c" stroke-width="1.5"/>
 <path d="M147 1228 L147 1306" fill="none" stroke="#67676c" stroke-width="1.5"/>
 <path d="M147 764 L147 824" fill="none" stroke="#67676c" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#deployment-arrow)"/>
-<path d="M147 876 L147 1136" fill="none" stroke="#67676c" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#deployment-arrow)"/>
-<path d="M147 154 L147 458" fill="none" stroke="#67676c" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#deployment-arrow)"/>
+<path d="M163 876 L163 1136" fill="none" stroke="#67676c" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#deployment-arrow)"/>
+<path d="M163 154 L163 458" fill="none" stroke="#67676c" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#deployment-arrow)"/>
 <g><rect x="84" y="102" width="126" height="52" rx="6" fill="#ffffff" stroke="#e2e2e3" stroke-width="1.5"/><path d="M188 110h6l4 4v9h-10zM194 110v4h4" fill="#ffffff" stroke="#67676c"/><text x="136" y="119" font-size="11" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#67676c">«artifact»</text><text x="136" y="137" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">shop.js</text></g>
 <g><rect x="80" y="824" width="134" height="52" rx="6" fill="#ffffff" stroke="#e2e2e3" stroke-width="1.5"/><path d="M192 832h6l4 4v9h-10zM198 832v4h4" fill="#ffffff" stroke="#67676c"/><text x="136" y="841" font-size="11" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#67676c">«artifact»</text><text x="136" y="859" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">orders.yaml</text></g>
 <g><rect x="84" y="712" width="126" height="52" rx="6" fill="#ffffff" stroke="#e2e2e3" stroke-width="1.5"/><path d="M188 720h6l4 4v9h-10zM194 720v4h4" fill="#ffffff" stroke="#67676c"/><text x="136" y="729" font-size="11" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#67676c">«artifact»</text><text x="136" y="747" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">orders.jar</text></g>
@@ -27,6 +27,6 @@
 <g><rect x="131" y="580" width="32" height="18" rx="4" fill="#ffffff"/><text x="147" y="589" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">HTTP</text></g>
 <g><rect x="135" y="966" width="24" height="18" rx="4" fill="#ffffff"/><text x="147" y="975" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">TCP</text></g>
 <g><rect x="119" y="1258" width="56" height="18" rx="4" fill="#ffffff"/><text x="147" y="1267" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">nightly</text></g>
-<g><rect x="123" y="997" width="48" height="18" rx="4" fill="#ffffff"/><text x="147" y="1006" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">tables</text></g>
-<g><rect x="151" y="221" width="32" height="18" rx="4" fill="#ffffff"/><text x="167" y="230" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">REST</text></g>
+<g><rect x="139" y="997" width="48" height="18" rx="4" fill="#ffffff"/><text x="163" y="1006" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">tables</text></g>
+<g><rect x="167" y="221" width="32" height="18" rx="4" fill="#ffffff"/><text x="183" y="230" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">REST</text></g>
 </svg>

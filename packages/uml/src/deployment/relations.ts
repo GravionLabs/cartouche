@@ -50,6 +50,8 @@ export function drawDeploymentRelations(
     headingOf: (element) => deploymentSize(element, true).height,
     labelOf: ({ label }) => label ?? '',
     ends: ENDS,
+    // A dashed line on a plain one is not seen.
+    keepApart: true,
     rightBorderOf: ({ type }) => (type === 'node' ? DEPLOYMENT_CARD.depth : 2),
   });
   return {

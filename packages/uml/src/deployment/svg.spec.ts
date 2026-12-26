@@ -71,6 +71,31 @@ const pieces = (points: readonly Point[]): Box[] =>
     };
   });
 
+/** The relations of which straight pieces run on one another, closer than 4 px. */
+function sharedStretches(
+  relations: readonly { relation: DeploymentRelation; points: readonly Point[] }[],
+): string[] {
+  const onOneAnother = (a: Box, b: Box) =>
+    (['x', 'y'] as const).some((across) => {
+      const [along, thin, long] =
+        across === 'x' ? (['y', 'width', 'height'] as const) : (['x', 'height', 'width'] as const);
+      return (
+        a[thin] < 1 &&
+        b[thin] < 1 &&
+        Math.abs(a[across] - b[across]) < 4 &&
+        Math.min(a[along] + a[long], b[along] + b[long]) - Math.max(a[along], b[along]) > 1
+      );
+    });
+  return relations.flatMap((one, i) =>
+    relations
+      .slice(i + 1)
+      .filter((other) =>
+        pieces(one.points).some((a) => pieces(other.points).some((b) => onOneAnother(a, b))),
+      )
+      .map((other) => `${one.relation.id} on ${other.relation.id}`),
+  );
+}
+
 /** The corners of what is seen of an element: of a node the outline of its box, 10 deep. */
 function outline(type: DeploymentElement['type'], { x, y, width, height }: Box): Point[] {
   const [right, bottom] = [x + width, y + height];
@@ -150,6 +175,10 @@ describe.each(samples)('the sample %s', (name, text) => {
     }
   });
 
+  it('draws no two relations on one stretch', () => {
+    expect(sharedStretches(drawing.relations)).toEqual([]);
+  });
+
   it('keeps labels off the cards, the headings and each other', () => {
     expect(drawing.texts).toHaveLength(diagram.relations.filter((r) => r.label).length);
     const over = drawing.texts.flatMap((label, i) =>
@@ -205,6 +234,53 @@ describe('drawDeploymentRelations', () => {
         }
       }
     }
+  });
+
+  it.each(['path first', 'dependency first'])(
+    'moves a dependency and a path on one stretch apart, %s',
+    (order) => {
+      const relations: DeploymentRelation[] = [
+        path('a', 'b'),
+        { id: 'uses', kind: 'depends-on', from: 'x', to: 'y' },
+      ];
+      const diagram = aDiagram({
+        elements: [
+          node('a'),
+          artifact('x', { parent: 'a' }),
+          node('b'),
+          artifact('y', { parent: 'b' }),
+        ],
+        relations: order === 'path first' ? relations : relations.reverse(),
+      });
+      const layout = layoutDeploymentDiagram(diagram);
+      const drawn = drawDeploymentRelations(diagram, layout).relations;
+      expect(sharedStretches(drawn)).toEqual([]);
+      for (const { relation, points } of drawn) {
+        for (const [id, point] of [
+          [relation.from, points[0]!],
+          [relation.to, points.at(-1)!],
+        ] as const) {
+          const type = id === 'a' || id === 'b' ? 'node' : 'artifact';
+          expect(distanceTo(point, outline(type, layout.elements.get(id)!))).toBeCloseTo(0);
+        }
+      }
+    },
+  );
+
+  it('keeps a label off the right side of the box of a node with others inside', () => {
+    // Centered on its line, the label would end 7 px inside the right border of the node.
+    const diagram = aDiagram({
+      elements: [
+        node('h'),
+        artifact('a', { parent: 'h', position: { x: 0, y: 0 } }),
+        artifact('b', { parent: 'h', position: { x: 0, y: 200 } }),
+      ],
+      relations: [{ id: 'r', kind: 'depends-on', from: 'a', to: 'b', label: 'x'.repeat(24) }],
+    });
+    const layout = layoutDeploymentDiagram(diagram);
+    const { x, width } = layout.elements.get('h')!;
+    const [label] = drawDeploymentRelations(diagram, layout).texts;
+    expect(label!.box.x + label!.box.width).toBeLessThanOrEqual(x + width - 10);
   });
 
   it('draws relations between an element and its holder, and of an element to itself', () => {
