@@ -72,6 +72,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   // The key that macOS calls Delete is Backspace.
   shortcut('delete', 'Edit', 'Delete the selection', ['Delete', 'Backspace']),
   shortcut('rename', 'Edit', 'Rename the selection', ['F2']),
+  // The canvas listens for the keys.
+  shortcut('context-menu', 'Edit', 'Open the context menu', ['Shift+F10', 'ContextMenu']),
   // The canvas listens for the arrows.
   shortcut('select-nearest', 'Edit', 'Select the nearest element', ARROWS, REPEATS),
   shortcut('select-all', 'Edit', 'Select everything', ['Mod+A']),

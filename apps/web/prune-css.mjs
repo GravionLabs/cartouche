@@ -6,6 +6,9 @@ const SECTIONS = {
   // The bar scrolls with the scroller of the tabs and has a menu for those that do not fit.
   HxTabBar: ['tab-bar', 'tabs', 'menu'],
   HxTooltip: ['tooltip', 'kbd'],
+  // The context menu of the canvas.
+  HxMenu: ['menu'],
+  HxMenuItem: [],
   // The frame of `@gravionlabs/helix-app` has a drawer and splitters inside.
   HxAppShell: ['drawer', 'splitter'],
   // Their styles are in `workbench.css` of `helix-app`.
