@@ -34,6 +34,7 @@ The tools for the desktop app are not in the container: the gate says that it sk
 | `packages/uml/` | class, sequence, state, activity, component and use case diagrams; deployment diagrams, model and format so far; no framework |
 | `packages/er/` | entity-relationship diagrams; no framework |
 | `packages/c4/` | C4 context and container diagrams, model and format so far; no framework |
+| `packages/mindmap/` | mind maps, model and format so far; no framework |
 | `packages/editor/` | the editor (Angular) |
 | `apps/web/` | the web app |
 | `apps/site/` | the public site, built from `docs/` |
@@ -73,4 +74,5 @@ Decisions are recorded in [docs/adr](docs/adr/). Read these before you change wh
 - [0015: deployment diagrams](docs/adr/0015-deployment-diagrams.md)
 - [0016: lanes of activity diagrams](docs/adr/0016-lanes-of-activity-diagrams.md)
 - [0017: C4 context and container diagrams](docs/adr/0017-c4-diagrams.md)
-- [0018: the copies from Ariadne stay](docs/adr/0018-copies-from-ariadne-stay.md): a fix that matters for both projects is carried over by hand, as an issue in the other repository
+- [0018: mind maps](docs/adr/0018-mind-maps.md)
+- [0019: the copies from Ariadne stay](docs/adr/0019-copies-from-ariadne-stay.md): a fix that matters for both projects is carried over by hand, as an issue in the other repository

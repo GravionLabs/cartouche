@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="842" height="524" viewBox="46 -74 842 524" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Ship order</title>
+<desc id="desc">3 actions and 6 flows. After the start: Check order. After Check order: In stock?. After In stock?: Pack goods [yes] and Notify customer [else]. After Pack goods: the end. After Notify customer: the end. In the lane Sales: the start, Check order and In stock?. In the lane Accounting and controlling: nothing. In the lane Warehouse: Pack goods and the end. Outside all lanes: Notify customer.</desc>
+<defs>
+<marker id="activity-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#67676c" stroke-width="1.5"/></marker>
+</defs>
+<rect x="46" y="-74" width="842" height="524" fill="#ffffff"/>
+<g><rect x="70" y="-50" width="200" height="476" fill="none" stroke="#e2e2e3" stroke-width="1.5"/><path d="M70 -16h200" stroke="#e2e2e3" stroke-width="1.5"/><text x="170" y="-33" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Sales</text></g>
+<g><rect x="270" y="-50" width="224" height="476" fill="none" stroke="#e2e2e3" stroke-width="1.5"/><path d="M270 -16h224" stroke="#e2e2e3" stroke-width="1.5"/><text x="382" y="-33" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Accounting and controlling</text></g>
+<g><rect x="494" y="-50" width="210" height="476" fill="none" stroke="#e2e2e3" stroke-width="1.5"/><path d="M494 -16h210" stroke="#e2e2e3" stroke-width="1.5"/><text x="599" y="-33" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Warehouse</text></g>
+<path d="M178 20 L178 80" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M178 118 L178 178" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M178 210 L178 299 Q178 307 186 307 L568 307" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M194 194 L692 194 Q700 194 700 202 L700 299 Q700 307 708 307 L720 307" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M628 326 L628 348 Q628 356 620 356 L530 356 Q522 356 522 364 L522 386" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<path d="M792 326 L792 390 Q792 398 784 398 L534 398" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#activity-arrow)"/>
+<g><circle cx="178" cy="10" r="10" fill="#3c3c43"/></g>
+<g><rect x="118" y="80" width="120" height="38" rx="12" fill="#ffffff" stroke="#e2e2e3" stroke-width="1.5"/><text x="178" y="99" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Check order</text></g>
+<g><path d="M178 178L194 194L178 210L162 194Z" fill="#ffffff" stroke="#e2e2e3" stroke-width="1.5"/></g>
+<g><rect x="568" y="288" width="120" height="38" rx="12" fill="#ffffff" stroke="#e2e2e3" stroke-width="1.5"/><text x="628" y="307" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Pack goods</text></g>
+<g><rect x="720" y="288" width="144" height="38" rx="12" fill="#ffffff" stroke="#e2e2e3" stroke-width="1.5"/><text x="792" y="307" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Notify customer</text></g>
+<g><circle cx="522" cy="398" r="11" fill="#ffffff" stroke="#3c3c43" stroke-width="2"/><circle cx="522" cy="398" r="6" fill="#3c3c43"/></g>
+<g><text x="234" y="181" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">In stock?</text></g>
+<g><rect x="304.5" y="298" width="40" height="18" rx="4" fill="#ffffff"/><text x="324.5" y="307" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">[yes]</text></g>
+<g><rect x="489.5" y="185" width="48" height="18" rx="4" fill="#ffffff"/><text x="513.5" y="194" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">[else]</text></g>
+</svg>

@@ -16,8 +16,9 @@ import {
   viewOf,
 } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
-import { describeActivityDiagram } from './describe';
+import { describeActivityPicture } from './describe';
 import { type ActivityText, CORNER, drawActivityFlows } from './flows';
+import type { ActivityLaneBand } from './lanes';
 import { layoutActivityDiagram } from './layout';
 import type { ActivityDiagram, ActivityNode } from './model';
 import { ACTIVITY_CARD } from './size';
@@ -44,6 +45,7 @@ export function renderActivityDiagramSvg(
   const { flows, names, guards } = drawActivityFlows(diagram, layout);
 
   const drawn: Drawn[] = [
+    ...(layout.lanes ?? []).map((band) => laneShape(band, theme)),
     ...flows.map(({ points }) => flowLine(points, theme, prefix)),
     ...diagram.nodes.map((node) => nodeShape(node, layout.elements.get(node.id)!, theme)),
     ...names.map((name) => decisionName(name, theme)),
@@ -56,7 +58,7 @@ export function renderActivityDiagramSvg(
   return svgDocument(
     {
       name: diagram.name,
-      alternative: alternativeText(diagram, describeActivityDiagram(diagram)),
+      alternative: alternativeText(diagram, describeActivityPicture(diagram)),
       idPrefix: prefix,
     },
     viewOf(drawn.map(({ box }) => box)),
@@ -64,6 +66,29 @@ export function renderActivityDiagramSvg(
     markerDefs({ arrow: OPEN_ARROW }, prefix, { line: theme.muted, hollow: theme.card }, NAMESPACE),
     drawn.map(({ svg }) => svg),
   );
+}
+
+/** The border of a lane, with the line under its name and the name. */
+function laneShape({ name, heading, ...box }: ActivityLaneBand, theme: SvgTheme): Drawn {
+  const { x, y, width, height } = box;
+  // The side of the heading that faces the nodes.
+  const inner =
+    heading.width < width
+      ? `M${num(heading.x === x ? x + heading.width : heading.x)} ${num(y)}v${num(height)}`
+      : `M${num(x)} ${num(heading.y === y ? y + heading.height : heading.y)}h${num(width)}`;
+  const top = heading.y + (heading.height - name.split('\n').length * ACTIVITY_CARD.line) / 2;
+  const text = textLines(name, heading.x + heading.width / 2, top, ACTIVITY_CARD.line, {
+    size: 13,
+    weight: 700,
+    fill: theme.text,
+    anchor: 'middle',
+  });
+  return {
+    svg:
+      `<g><rect x="${num(x)}" y="${num(y)}" width="${num(width)}" height="${num(height)}" fill="none" stroke="${theme.border}" stroke-width="1.5"/>` +
+      `<path d="${inner}" stroke="${theme.border}" stroke-width="1.5"/>${text}</g>`,
+    box,
+  };
 }
 
 function nodeShape(node: ActivityNode, box: Rect, theme: SvgTheme): Drawn {

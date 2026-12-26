@@ -8,7 +8,7 @@ The activity diagram editor draws a flow of work: its actions, the decisions on 
 - A [state diagram](state-diagrams.md) fits better when one object waits for events: an order that stays **Paid** until the parcel is handed over.
 - A [sequence diagram](sequence-diagrams.md) fits better when the point is who sends which message to whom.
 
-The editor has **no swimlanes** yet. A file can name [lanes and the lane of each node](../specs/activity-diagram-format.md#lane), which are read, checked and kept, but not drawn: to see in the picture who performs an action, put that into its name, or draw a sequence diagram. There are no object nodes, signals or activities inside others.
+The editor has **no swimlanes** yet. A file can name [lanes and the lane of each node](../specs/activity-diagram-format.md#lane), which are read, checked and kept. The exported SVG and PNG draw them; the canvas of the editor does not, though it places the nodes of a lane together as the picture does. There are no object nodes, signals or activities inside others.
 
 ## Start a diagram
 

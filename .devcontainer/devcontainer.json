@@ -23,6 +23,7 @@
     "source=cartouche-modules-editor-protocol-${devcontainerId},target=/workspaces/cartouche/packages/editor-protocol/node_modules,type=volume",
     "source=cartouche-modules-er-${devcontainerId},target=/workspaces/cartouche/packages/er/node_modules,type=volume",
     "source=cartouche-modules-format-${devcontainerId},target=/workspaces/cartouche/packages/format/node_modules,type=volume",
+    "source=cartouche-modules-mindmap-${devcontainerId},target=/workspaces/cartouche/packages/mindmap/node_modules,type=volume",
     "source=cartouche-modules-uml-${devcontainerId},target=/workspaces/cartouche/packages/uml/node_modules,type=volume",
     "source=cartouche-modules-viewer-${devcontainerId},target=/workspaces/cartouche/packages/viewer/node_modules,type=volume",
     // The store of pnpm, outside the repository: otherwise pnpm may put it next to node_modules.
