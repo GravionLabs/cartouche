@@ -1,5 +1,5 @@
-import type { DocumentPath, Finding } from '@gravionlabs/cartouche-format';
-import type { ComponentDiagram, ComponentElement } from './model';
+import { type DocumentPath, type Finding, parentCyclesOf } from '@gravionlabs/cartouche-format';
+import type { ComponentDiagram } from './model';
 import { fitsRelationEnd, mayLieIn } from './rules';
 
 export type ComponentFindingCode =
@@ -106,7 +106,7 @@ export function validateComponentDiagram(diagram: ComponentDiagram): readonly Co
   });
 
   const related = new Set(diagram.relations.flatMap(({ from, to }) => [from, to]));
-  const cycles = firstOfCycles(diagram.elements, elements);
+  const cycles = parentCyclesOf(diagram.elements);
   const names = new Set<string>();
   diagram.elements.forEach((e, i) => {
     if (e.parent !== undefined) {
@@ -162,37 +162,4 @@ export function validateComponentDiagram(diagram: ComponentDiagram): readonly Co
   });
 
   return findings;
-}
-
-/**
- * Each circle of parents, by its element that comes first in the diagram, as the names along it from
- * that element back to it.
- */
-function firstOfCycles(
-  list: readonly ComponentElement[],
-  elements: ReadonlyMap<string, ComponentElement>,
-): ReadonlyMap<string, readonly string[]> {
-  const result = new Map<string, string[]>();
-  const done = new Set<string>();
-  const order = new Map(list.map((e, i) => [e.id, i]));
-  for (const start of list) {
-    const way = new Set<ComponentElement>();
-    let at: ComponentElement | undefined = start;
-    while (at && !done.has(at.id) && !way.has(at)) {
-      way.add(at);
-      at = at.parent === undefined ? undefined : elements.get(at.parent);
-    }
-    if (at && way.has(at)) {
-      const circle = [...way].slice([...way].indexOf(at));
-      const first = circle.reduce((a, b) => (order.get(b.id)! < order.get(a.id)! ? b : a));
-      const from = circle.indexOf(first);
-      const turned = [...circle.slice(from), ...circle.slice(0, from), first];
-      result.set(
-        first.id,
-        turned.map((e) => e.name),
-      );
-    }
-    for (const e of way) done.add(e.id);
-  }
-  return result;
 }

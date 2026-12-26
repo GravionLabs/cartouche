@@ -19,14 +19,11 @@ import {
   type Spacing,
   SPACING_GAPS,
   type Size,
+  nestingOf,
+  ancestorsOf,
+  type Nesting,
+  type Placeable,
 } from '@gravionlabs/cartouche-format';
-import { ancestorsOf, type Nestable, type Nesting, nestingOf } from './nesting';
-
-/** What is placed. */
-export interface Placeable extends Nestable {
-  /** Of the whole diagram, not relative to the parent. That of one that others lie in is ignored. */
-  readonly position?: Point;
-}
 
 /** A diagram with elements in others, as far as its layout needs it. */
 export interface NestedDiagram<E extends Placeable, L extends Link> {
