@@ -1,13 +1,20 @@
 # Getting started
 
-You need [Git](https://git-scm.com/), Node.js 26 and [pnpm](https://pnpm.io/installation). Nothing of Cartouche is published to a package registry yet, so you work in its repository:
+Nothing has to be built: try the editor online, or install Cartouche from its latest release.
+
+## Try it online
+
+The [online demo](/app/) is the editor in your browser. There you draw a diagram, see its YAML next to it and save the file.
+
+## Install
+
+The [latest release](https://github.com/GravionLabs/cartouche/releases/latest) carries the [desktop app](install.md#desktop-app), the [VS Code extension](install.md#vs-code-extension) and the [command](install.md#command-line), and there is a [container image](install.md#container-image) of the web app. To install the command, with Node 22.17 or later:
 
 ```sh
-git clone https://github.com/GravionLabs/cartouche.git
-cd cartouche
-pnpm install
-pnpm build
+npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download/cartouche.tgz
 ```
+
+To work on Cartouche itself, see [Contributing](../../CONTRIBUTING.md).
 
 ## Write a diagram
 
@@ -36,7 +43,7 @@ No class has a position: the automatic layout places them. All fields are in the
 ## Check it
 
 ```sh
-node packages/cartouche/dist/cli.js lint shop.uml.yaml
+cartouche lint shop.uml.yaml
 ```
 
 A mistake is printed with file, line and column. The command ends with `0` without errors, `1` with errors and `2` when it was called wrongly.
@@ -63,13 +70,9 @@ These pictures are drawn from the files in [docs/examples](../examples/) by the 
 
 The **New…** dialog of the editor lists the kinds of diagram and offers samples of the chosen one, among them common design patterns, the life of an order, the review of a change, the services of a web shop, the use cases of a library and the data models of a shop, a blog and a library. They are the files of [samples](../../samples/).
 
-## Run the editor
+## The editor
 
-```sh
-pnpm start
-```
-
-The web app is then served at `http://localhost:4200`. It is also [online](https://gravionlabs.github.io/cartouche/app/).
+The editor runs [online](/app/), in the [desktop app](install.md#desktop-app) and in your own [container](install.md#container-image).
 
 The bar at the left edge opens and closes the sidebar with the view **Diagrams**: the open diagrams, each with a dot while it has unsaved changes, and in the desktop app the recent files. Choose one to show it. Drag the edge of the sidebar, or focus it and use the arrow keys, Home and End, to change its width; width and open state are remembered. In a window narrower than 800 px the sidebar starts closed and lies over the diagram.
 

@@ -123,6 +123,11 @@
       "why": "tests of the site compare it with the site"
     },
     {
+      "paths": ["CONTRIBUTING.md"],
+      "tests": ["apps/site"],
+      "why": "a test of the site compares it with the packages, apps and decisions"
+    },
+    {
       "paths": ["assets/"],
       "changes": ["apps/web"],
       "tests": ["apps/site", "apps/vscode"],
@@ -148,7 +153,6 @@
     {
       "paths": [
         "AGENTS.md",
-        "CONTRIBUTING.md",
         "SECURITY.md",
         "GitVersion.yml",
         "skills-lock.json",
