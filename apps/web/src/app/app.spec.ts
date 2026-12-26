@@ -245,6 +245,33 @@ describe('App', () => {
     expect(bar(element).slice(-3)).toEqual(['System theme', 'Walkthrough', 'Source']);
   });
 
+  it('names the document shown in the title of the page', async () => {
+    await render();
+    const registry = TestBed.inject(DocumentRegistry);
+    expect(document.title).toBe('Cartouche');
+
+    const first = await TestBed.inject(DocumentRegistry).create(classDiagramEditor);
+    await settle();
+    expect(document.title).toBe('Untitled — Cartouche');
+
+    first.store.apply((model) => ({ ...(model as object) }));
+    await settle();
+    expect(document.title).toBe('• Untitled — Cartouche');
+
+    first.store.markSaved(first.store.model());
+    const second = await registry.create(classDiagramEditor);
+    await settle();
+    expect(document.title).toBe('Untitled 2 — Cartouche');
+    registry.activate(first.id);
+    await settle();
+    expect(document.title).toBe('Untitled — Cartouche');
+
+    registry.close(first.id);
+    registry.close(second.id);
+    await settle();
+    expect(document.title).toBe('Cartouche');
+  });
+
   it('shows the banner for an error nobody handled', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const element = await render();
