@@ -92,7 +92,7 @@ describe('renderSequenceDiagramPlantUml', () => {
   });
 
   // PlantUML takes no `activate` after a `deactivate` of the same participant on one message.
-  it('leaves an activation open when a reply to itself would start it again', () => {
+  it('leaves an activation open and says so when a reply to itself would start it again', () => {
     const written = renderSequenceDiagramPlantUml({
       ...two(),
       messages: [
@@ -102,7 +102,30 @@ describe('renderSequenceDiagramPlantUml', () => {
       ],
     });
     expect(written).toContain(
-      '\np0 -> p0\nactivate p0\np0 -->> p0\np0 -->> p0\ndeactivate p0\n@enduml',
+      "\np0 -> p0\nactivate p0\np0 -->> p0\n' activate p0, which stays active\np0 -->> p0\ndeactivate p0\n@enduml",
+    );
+  });
+
+  it('writes the activation of a destroyed participant as a comment', () => {
+    const written = renderSequenceDiagramPlantUml({
+      ...two(),
+      messages: [
+        { id: '1', from: 'a', to: 'b', kind: 'destroy', activate: true },
+        { id: '2', from: 'a', to: 'b', kind: 'sync', activate: true },
+      ],
+    });
+    expect(written).toContain(
+      "\np0 -> p1\ndestroy p1\n' activate p1, which is destroyed\np0 -> p1\n' activate p1, which is destroyed\n@enduml",
+    );
+  });
+
+  it('writes the unknown participants of a reference as a comment', () => {
+    const written = renderSequenceDiagramPlantUml({
+      ...two(),
+      messages: [{ id: '1', ref: 'Pay', over: ['a', 'gone', 'lost'] }],
+    });
+    expect(written).toContain(
+      "\n' unknown participants of the reference below: gone, lost\nref over p0 : Pay\n",
     );
   });
 
@@ -251,7 +274,7 @@ const build = (t: Record<string, string>): SequenceDiagram => ({
       messages: [{ id: '1', from: 'a', to: 'a', kind: 'sync', text: t['text'] }],
       else: [{ label: t['label'], messages: [] }],
     },
-    { id: '2', ref: t['text']!, over: ['a'], file: t['label'] },
+    { id: '2', ref: t['text']!, over: ['a', `x${t['label']}`], file: t['label'] },
     { id: '3', from: 'a', to: t['label']!, kind: 'sync', text: t['text'] },
   ],
   notes: [
@@ -267,7 +290,7 @@ describe('sequence diagram PlantUML, property-based', () => {
         const written = renderSequenceDiagramPlantUml(build(t as Record<string, string>));
         const lines = written.slice(0, -1).split('\n');
         expect(lines.filter((line) => !LINES.some((pattern) => pattern.test(line)))).toEqual([]);
-        expect(lines).toHaveLength(14);
+        expect(lines).toHaveLength(15);
       }),
       RUNS,
     );

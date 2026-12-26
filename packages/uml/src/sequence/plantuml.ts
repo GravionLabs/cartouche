@@ -28,16 +28,18 @@ const ARROWS: Record<MessageKind, string> = {
  * A message with `activate` starts an activation of its receiver, which ends after the next `reply`
  * of that participant, before its destruction, or else at the end. A `reply` of a participant to
  * itself that has `activate` leaves an open activation of it as it is, as PlantUML refuses to end one
- * and start the next on the same message.
+ * and start the next on the same message; its `activate` is written as a comment.
  *
  * PlantUML cannot show the following, which is written as a comment:
  *
  * - the description of the diagram
  * - the file of a reference to another interaction
- * - a reference over no known participant
+ * - a reference over no known participant, and the unknown participants of any other reference
  * - a message from or to an unknown participant, and a note on one, which would otherwise invent one
  * - `create` for a participant that already took part, or that creates itself, and a second
  *   `destroy` of a participant; each is written as an ordinary message
+ * - `activate` of a `reply` of a participant to itself while an activation of it is open, and of a
+ *   message that destroys its receiver or reaches one that is destroyed already
  *
  * A note that follows an unknown message is written at the end. A reference over several participants
  * reaches from the first to the last of them. Left out without a comment are the ids. Line breaks
@@ -101,7 +103,11 @@ export function renderSequenceDiagramPlantUml(diagram: SequenceDiagram): string 
         deactivate(to, indent, Infinity);
         body.push(`${indent}destroy ${receiver.alias}`);
       }
-      if (activate && !stays && !destroyed.has(to)) {
+      if (activate && stays) {
+        body.push(`${indent}${comment(`activate ${receiver.alias}, which stays active`)}`);
+      } else if (activate && destroyed.has(to)) {
+        body.push(`${indent}${comment(`activate ${receiver.alias}, which is destroyed`)}`);
+      } else if (activate) {
         active.set(to, (active.get(to) ?? 0) + 1);
         body.push(`${indent}activate ${receiver.alias}`);
       }
@@ -118,6 +124,11 @@ export function renderSequenceDiagramPlantUml(diagram: SequenceDiagram): string 
     const covered = [...participants.values()].filter((p) => over.includes(p.id));
     if (file) body.push(`${indent}${comment(`file of the reference below: ${file}`)}`);
     if (covered.length > 0) {
+      const unknown = over.filter((p) => !participants.has(p));
+      if (unknown.length > 0) {
+        const ids = unknown.join(', ');
+        body.push(`${indent}${comment(`unknown participants of the reference below: ${ids}`)}`);
+      }
       for (const p of covered) seen.add(p.id);
       const ends = covered.length === 1 ? [covered[0]!] : [covered[0]!, covered.at(-1)!];
       body.push(`${indent}ref over ${ends.map((p) => p.alias).join(', ')} : ${text(ref)}`);
