@@ -4,7 +4,7 @@ Nothing has to be built: try the editor online, or install Cartouche from its la
 
 ## Try it online
 
-The [online demo](/app/) is the editor in your browser. There you draw a diagram, see its YAML next to it and save the file.
+The [online demo](https://gravionlabs.github.io/cartouche/app/) is the editor in your browser. There you draw a diagram, see its YAML next to it and save the file.
 
 ## Install
 
@@ -72,7 +72,7 @@ The **New…** dialog of the editor lists the kinds of diagram and offers sample
 
 ## The editor
 
-The editor runs [online](/app/), in the [desktop app](install.md#desktop-app) and in your own [container](install.md#container-image).
+The editor runs [online](https://gravionlabs.github.io/cartouche/app/), in the [desktop app](install.md#desktop-app) and in your own [container](install.md#container-image).
 
 The bar at the left edge opens and closes the sidebar with the view **Diagrams**: the open diagrams, each with a dot while it has unsaved changes, and in the desktop app the recent files. Choose one to show it. Drag the edge of the sidebar, or focus it and use the arrow keys, Home and End, to change its width; width and open state are remembered. In a window narrower than 800 px the sidebar starts closed and lies over the diagram.
 

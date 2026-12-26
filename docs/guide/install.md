@@ -1,6 +1,6 @@
 # Install
 
-Each part of Cartouche comes from the [latest release](https://github.com/GravionLabs/cartouche/releases/latest); nothing has to be built. To try the editor without installing anything, open the [online demo](/app/). The release also carries `SHA256SUMS`, the checksums of its files.
+Each part of Cartouche comes from the [latest release](https://github.com/GravionLabs/cartouche/releases/latest); nothing has to be built. To try the editor without installing anything, open the [online demo](https://gravionlabs.github.io/cartouche/app/). The release also carries `SHA256SUMS`, the checksums of its files.
 
 ## Desktop app
 

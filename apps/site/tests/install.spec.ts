@@ -29,7 +29,7 @@ describe('installing', () => {
   it('leads the start of the guide, without a clone or a build', () => {
     const page = read('docs/guide/getting-started.md');
     const start = page.slice(0, page.indexOf('## Write a diagram'));
-    expect(start).toContain('(/app/)');
+    expect(start).toContain('(https://gravionlabs.github.io/cartouche/app/)');
     expect(start).toContain(RELEASE);
     expect(page).not.toMatch(/git clone|pnpm |packages\/cartouche/);
     expect(read('CONTRIBUTING.md')).toMatch(/git clone [^]*pnpm install[^]*pnpm build/);
