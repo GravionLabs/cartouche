@@ -189,6 +189,50 @@ test('opens the diagram on request when the text opens first', async () => {
   await expect(tabs(window)).toHaveCount(1);
 });
 
+test('acts on the file that is clicked in the Explorer, not on the active editor', async () => {
+  // The context menu of VS Code itself, not that of the system, which a test cannot reach.
+  code = await startVsCode(FILE, { ...DIALOGS, 'window.menuStyle': 'custom' });
+  const { window } = code;
+  await expect(nameIn(window)).toBeVisible();
+  const menu = window.locator('.context-view .monaco-menu');
+  const entry = (name: string) => menu.getByRole('menuitem', { name });
+  const rightClick = (file: string) =>
+    window
+      .locator('.explorer-viewlet')
+      .getByRole('treeitem', { name: file })
+      .click({ button: 'right' });
+  const choose = async (file: string, name: string) => {
+    await rightClick(file);
+    // VS Code ignores the mouse on an entry for a moment after the menu opened; the menu then stays.
+    await expect(async () => {
+      await entry(name).click({ timeout: 1000 });
+      await expect(menu).toBeHidden({ timeout: 1000 });
+    }).toPass();
+  };
+
+  // Another file than the one of the active editor.
+  await choose('shop.er.yaml', 'Export Diagram');
+  await pick(window, 'SVG');
+  const target = join(code.folder, 'picture.svg');
+  await enterPath(window, target);
+  await expect.poll(() => existsSync(target)).toBe(true);
+  expect(read('picture.svg')).toContain('Customer');
+
+  await choose('library.er.yaml', 'Show as Text');
+  await expect(textOf(window)).toContainText('name: Library');
+  await choose('blog.er.yaml', 'Show as Diagram');
+  await expect(nameIn(window)).toHaveValue('Blog');
+
+  // Not on other files.
+  writeFileSync(join(code.folder, 'notes.yaml'), 'a: 1\n');
+  await rightClick('notes.yaml');
+  await expect(entry('Copy Path').first()).toBeVisible();
+  for (const name of ['Show as Diagram', 'Show as Text', 'Export Diagram']) {
+    await expect(entry(name)).toHaveCount(0);
+  }
+  await window.keyboard.press('Escape');
+});
+
 test('creates a diagram of a kind and asks before it replaces one', async () => {
   code = await startVsCode(FILE, DIALOGS);
   const { window } = code;
