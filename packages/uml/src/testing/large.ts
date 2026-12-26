@@ -258,9 +258,10 @@ export function largeStateDiagram(count: number, seed = 1): StateDiagram {
  * An activity diagram of `count` nodes in blocks of ten: actions, a decision that leads on and past
  * one action, and two paths between two bars. There is one flow from each node to the next, two more
  * per block, and every third block leads back to its start. Guards are on the flows of the decisions.
- * There are no positions.
+ * There are no positions. With `lanes`, there are that many, and the nodes are in them in turn of
+ * three, but every 20th is outside all.
  */
-export function largeActivityDiagram(count: number): ActivityDiagram {
+export function largeActivityDiagram(count: number, lanes = 0): ActivityDiagram {
   const nodes: ActivityNode[] = Array.from({ length: count }, (_, i): ActivityNode => {
     const id = `node-${i + 1}`;
     if (i === 0) return { id, type: 'initial' };
@@ -296,7 +297,20 @@ export function largeActivityDiagram(count: number): ActivityDiagram {
     kind: ACTIVITY_DIAGRAM_KIND,
     version: ACTIVITY_DIAGRAM_VERSION,
     name: `Large activity diagram (${count} nodes)`,
-    nodes,
+    ...(lanes === 0
+      ? {}
+      : {
+          lanes: Array.from({ length: lanes }, (_, i) => ({
+            id: `lane-${i + 1}`,
+            name: `Lane ${i + 1}`,
+          })),
+        }),
+    nodes:
+      lanes === 0
+        ? nodes
+        : nodes.map((node, i) =>
+            i % 20 === 19 ? node : { ...node, lane: `lane-${(Math.floor(i / 3) % lanes) + 1}` },
+          ),
     flows,
   };
 }

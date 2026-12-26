@@ -2,7 +2,8 @@ import { DestroyRef, effect, inject, Injectable, signal, untracked } from '@angu
 import { type FileRef, HostError, type OpenedFile } from '../host/host';
 import { HOST } from '../host/host-token';
 import { DocumentRegistry, type OpenDocument } from './document-registry';
-import { Selection } from './view-state';
+import { TypedFields } from './typed-fields';
+import { Selection, SourceDraft } from './view-state';
 
 /** What others did to the file of a document, and the user has not answered yet. */
 export type FileChange = 'changed' | 'deleted';
@@ -17,14 +18,16 @@ interface Watched {
 }
 
 /**
- * Watches the files of the open documents through the `Host`. A change by others is kept until the
- * user answers it; nothing of a document is replaced before that. A host without the ability `watch`
- * makes this do nothing.
+ * Watches the files of the open documents through the `Host`. A document with nothing to lose takes
+ * over what others wrote to its file and says so. Otherwise, and for a file that is deleted or cannot
+ * be read, the change is kept until the user answers it; nothing of the document is replaced before
+ * that. A host without the ability `watch` makes this do nothing.
  */
 @Injectable({ providedIn: 'root' })
 export class FileWatch {
   private readonly host = inject(HOST);
   private readonly registry = inject(DocumentRegistry);
+  private readonly fields = inject(TypedFields);
   /** By the id of the document. */
   private readonly watched = new Map<string, Watched>();
 
@@ -75,13 +78,8 @@ export class FileWatch {
       // Saved or closed meanwhile, or edited: the user was not asked about losing that edit.
       if (this.watched.get(id) !== watched || store.model() !== before) return;
       const { model, notes } = store.kind.parse(content);
-      if (store.kind.serialize(model) !== store.kind.serialize(store.model())) {
-        store.takeOver(model);
-        this.keepSelected(document);
-      }
-      store.markSaved(store.model(), ref.name, ref);
+      this.take(document, ref, model);
       store.setNotice(notes.length > 0 ? notes.join(' ') : null);
-      this.settle(id, null);
       // What was read may be older than what was reported meanwhile. The new ref is watched at
       // once, so that the change is not dropped with the old one.
       if (watched.reports !== reports) {
@@ -119,6 +117,7 @@ export class FileWatch {
   private async report(document: OpenDocument, watched: Watched): Promise<void> {
     const { id, store } = document;
     const report = ++watched.reports;
+    const before = store.model();
     let file: OpenedFile | null = null;
     let gone = false;
     try {
@@ -135,7 +134,53 @@ export class FileWatch {
     } else if (file && file.content === store.kind.serialize(store.model())) {
       // The file says what the document says: there is nothing to ask.
       store.markSaved(store.model(), file.ref.name, file.ref);
-    } else this.settle(id, 'changed');
+    } else if (!file || !this.takeUnasked(document, watched, file, before)) {
+      this.settle(id, 'changed');
+    }
+  }
+
+  /**
+   * Takes over `file` without asking, if nothing is lost by that: no unsaved changes, nothing typed
+   * and not applied, and no edit or save since `before`, when the file was asked for. Says `false`,
+   * having changed nothing, otherwise and for a file that cannot be read, e.g. one half written.
+   */
+  private takeUnasked(
+    document: OpenDocument,
+    watched: Watched,
+    { ref, content }: OpenedFile,
+    before: unknown,
+  ): boolean {
+    const { id, injector, store } = document;
+    const typing =
+      injector.get(SourceDraft).waits(store.model()) ||
+      // Only the editor of the active document has fields.
+      (this.registry.activeId() === id && this.fields.waiting());
+    if (typing || store.dirty() || store.model() !== before || store.file() !== watched.ref) {
+      return false;
+    }
+    try {
+      const { model, notes } = store.kind.parse(content);
+      this.take(document, ref, model);
+      const reloaded = `"${ref.name}" has changed outside the editor and was reloaded.`;
+      store.setNotice([reloaded, ...notes].join(' '));
+    } catch (error) {
+      console.warn(error);
+      return false;
+    }
+    // At once, so that no change is reported to the watch of the old ref and dropped with it.
+    this.follow(document, ref);
+    return true;
+  }
+
+  /** The model of the file as one undo step, and as what is saved. */
+  private take(document: OpenDocument, ref: FileRef, model: unknown): void {
+    const { id, store } = document;
+    if (store.kind.serialize(model) !== store.kind.serialize(store.model())) {
+      store.takeOver(model);
+    }
+    store.markSaved(store.model(), ref.name, ref);
+    this.settle(id, null);
+    this.keepSelected(document);
   }
 
   private keepSelected({ injector, store }: OpenDocument): void {
