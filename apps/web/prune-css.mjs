@@ -11,7 +11,7 @@ const SECTIONS = {
   HxMenuItem: [],
   // The frame of `@gravionlabs/helix-app` has a drawer and splitters inside.
   HxAppShell: ['drawer', 'splitter'],
-  // Their styles are in `workbench.css` of `helix-app`.
+  // Their styles are in `styles.css` and `workbench.css` of `helix-app`.
   HxActivityBar: [],
   HxActivityBarItem: [],
   HxAppToolbar: [],
