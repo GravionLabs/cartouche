@@ -7,6 +7,9 @@ import { componentDiagramKind } from './kind';
 benchmark(componentDiagramKind, '200 elements', largeComponentDiagram(200), {
   parse: 240,
   serialize: 60,
+  validate: 50,
   layout: 150,
   svg: 300,
+  mermaid: 50,
+  markdown: 50,
 });

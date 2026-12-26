@@ -24,14 +24,14 @@ A document that VS Code cannot write, such as the old side of a change in Source
 
 ## Problems
 
-The findings of the open files are in the **Problems** panel, on their lines; they are those of [`cartouche lint`](command-line.md#check), and they are checked while you type. A file that cannot be read as a diagram is listed there too.
+The findings of the open files are in the **Problems** panel, on their lines; they are those of [`cartouche lint`](command-line.md#check), and they are checked while you type. A file that cannot be read as a diagram is listed there too. The JSON form of a diagram, `*.uml.json` and `*.er.json`, is listed in the same way while its text is open; it opens as text, not as a diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/vscode-problems-dark.png">
   <img alt="The YAML of a class diagram above the Problems panel, which lists an unknown class in a relation as an error and a class name used twice as a warning" src="../images/guide/vscode-problems-light.png">
 </picture>
 
-For completion and validation against the schema while you edit the text, also install the [Red Hat YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml); Cartouche contributes the schema for it.
+For completion and validation against the schema while you edit the text, also install the [Red Hat YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml); Cartouche contributes the schema for it. The JSON form needs no other extension: VS Code completes and checks it against the same schema.
 
 ## Commands
 
