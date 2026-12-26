@@ -156,8 +156,15 @@ export interface Draft {
   readonly order?: number;
   /** When its document was last in front; the greatest was in front last. */
   readonly shownAt?: number;
-  /** The name of the file the document had. The draft keeps no way back to it. */
+  /** The name of the file the document had. */
   readonly file?: string;
+  /**
+   * The token of that file, as `FileSessionStorage.token` gives it, to bind the document to it
+   * again. Only a host with the ability `file-session` has one; present exactly with `base`.
+   */
+  readonly token?: string;
+  /** The text of the file as it was when the draft was last based on it. */
+  readonly base?: string;
 }
 
 /** A stored draft that cannot be read; it can still be removed by its id. */

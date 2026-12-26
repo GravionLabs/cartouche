@@ -3,6 +3,7 @@ import { type ComponentDiagramLayout, layoutComponentDiagram } from './layout';
 import { renderComponentDiagramMarkdown } from './markdown';
 import { renderComponentDiagramMermaid } from './mermaid';
 import { COMPONENT_DIAGRAM_KIND, COMPONENT_DIAGRAM_VERSION, type ComponentDiagram } from './model';
+import { componentDiagramPart } from './part';
 import { parseComponentDiagram } from './parse';
 import { serializeComponentDiagram, serializeComponentDiagramJson } from './serialize';
 import { renderComponentDiagramSvg } from './svg';
@@ -28,6 +29,7 @@ export const componentDiagramKind: DiagramKind<ComponentDiagram, ComponentDiagra
   validate: validateComponentDiagram,
   layout: layoutComponentDiagram,
   svg: renderComponentDiagramSvg,
+  part: componentDiagramPart,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {

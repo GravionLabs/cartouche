@@ -57,6 +57,8 @@ cartouche lint shop.uml.yaml
 cartouche export shop.uml.yaml --to mermaid --out shop.mmd
 ```
 
+With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected elements and the use cases in a selected system, the systems around them and the relations between the selected ones. They are where they are in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
+
 ### What Mermaid cannot show
 
 Mermaid has no use case diagram, so the export is a flowchart. An actor is a circle there, not a stick figure, and a use case a box with round ends, not an ellipse. A generalization has an ordinary arrow with the text `is a`, and `include` and `extend` have a filled arrowhead. Mermaid places the actors by itself, so they may not stand beside the system. A flowchart cannot show these, so each is written as a comment (`%%`):

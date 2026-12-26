@@ -35,7 +35,8 @@ export interface ActivityDiagramLayout extends DiagramLayout {
  * some are placed already, to the right of those. A flow that leads back is the one turned around
  * for the layers, seen from where the flow starts, wherever that is placed.
  *
- * With lanes, the nodes of a lane are then moved across the flow into its band (`moveIntoLanes`).
+ * With lanes, the nodes of a lane are then moved across the flow into its band (`moveIntoLanes`),
+ * unless the diagram says where its lanes are (`laneSpans`).
  * The bands take part in `bounds`, not in `elements`.
  */
 export function layoutActivityDiagram(diagram: ActivityDiagram): ActivityDiagramLayout {
@@ -85,7 +86,8 @@ export function layoutActivityDiagram(diagram: ActivityDiagram): ActivityDiagram
 
   const direction = diagram.direction ?? 'top-bottom';
   const lanes = diagram.lanes?.length ? diagram.lanes : undefined;
-  const spans = lanes && moveIntoLanes(lanes, diagram.nodes, direction, rects, rooms);
+  const spans =
+    lanes && (diagram.laneSpans ?? moveIntoLanes(lanes, diagram.nodes, direction, rects, rooms));
 
   const routes = straightRoutes(diagram.flows, rects);
   // In the order of the diagram, whatever was placed first.
@@ -166,7 +168,7 @@ function withoutCycles(starts: readonly string[], edges: readonly GraphEdge[]): 
 }
 
 /** For each node, how many flows leave it or how many lead to it, whichever is more. */
-function busiestSide(flows: readonly ActivityFlow[]): Map<string, number> {
+export function busiestSide(flows: readonly ActivityFlow[]): Map<string, number> {
   const count = (ids: readonly string[]) => {
     const counts = new Map<string, number>();
     for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);

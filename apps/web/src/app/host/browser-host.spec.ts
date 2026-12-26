@@ -503,6 +503,8 @@ describe('BrowserHost', () => {
       order: 3,
       shownAt: 4,
       file: 'a.uml.yaml',
+      token: 't1',
+      base: 'zero',
     };
     const host = setUp();
     await host.drafts.write(draft);

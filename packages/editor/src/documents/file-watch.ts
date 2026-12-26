@@ -78,7 +78,7 @@ export class FileWatch {
       // Saved or closed meanwhile, or edited: the user was not asked about losing that edit.
       if (this.watched.get(id) !== watched || store.model() !== before) return;
       const { model, notes } = store.kind.parse(content);
-      this.take(document, ref, model);
+      this.take(document, { ref, content }, model);
       store.setNotice(notes.length > 0 ? notes.join(' ') : null);
       // What was read may be older than what was reported meanwhile. The new ref is watched at
       // once, so that the change is not dropped with the old one.
@@ -106,6 +106,8 @@ export class FileWatch {
       gone: false,
     };
     this.watched.set(id, watched);
+    // A restored draft whose file others have changed: the ref is new, so no watch reports it.
+    if (document.store.diverged()) this.settle(id, 'changed');
   }
 
   private end(id: string): void {
@@ -133,7 +135,7 @@ export class FileWatch {
       this.settle(id, 'deleted');
     } else if (file && file.content === store.kind.serialize(store.model())) {
       // The file says what the document says: there is nothing to ask.
-      store.markSaved(store.model(), file.ref.name, file.ref);
+      store.markSaved(store.model(), file.ref.name, file.ref, file.content);
     } else if (!file || !this.takeUnasked(document, watched, file, before)) {
       this.settle(id, 'changed');
     }
@@ -160,7 +162,7 @@ export class FileWatch {
     }
     try {
       const { model, notes } = store.kind.parse(content);
-      this.take(document, ref, model);
+      this.take(document, { ref, content }, model);
       const reloaded = `"${ref.name}" has changed outside the editor and was reloaded.`;
       store.setNotice([reloaded, ...notes].join(' '));
     } catch (error) {
@@ -173,12 +175,12 @@ export class FileWatch {
   }
 
   /** The model of the file as one undo step, and as what is saved. */
-  private take(document: OpenDocument, ref: FileRef, model: unknown): void {
+  private take(document: OpenDocument, { ref, content }: OpenedFile, model: unknown): void {
     const { id, store } = document;
     if (store.kind.serialize(model) !== store.kind.serialize(store.model())) {
       store.takeOver(model);
     }
-    store.markSaved(store.model(), ref.name, ref);
+    store.markSaved(store.model(), ref.name, ref, content);
     this.settle(id, null);
     this.keepSelected(document);
   }
