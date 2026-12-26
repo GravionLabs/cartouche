@@ -3,15 +3,19 @@ import {
   type ActivityDiagram,
   activityDiagramKind,
   addActivityFlow,
+  addActivityLane,
   addActivityNode,
   changeActivityFlow,
   changeActivityNode,
   clearActivityPositions,
   moveActivityFlow,
+  moveActivityLane,
   moveActivityNode,
   parseActivityDiagram,
   removeActivityFlow,
+  removeActivityLane,
   removeActivityNode,
+  renameActivityLane,
   serializeActivityDiagram,
   setActivityDirection,
   setActivitySpacing,
@@ -150,5 +154,78 @@ describe('the id of an added element in a diagram with lanes', () => {
     const next = addActivityNode(laned, { name });
     expect(next.nodes.at(-1)!.id).toBe(`${name.toLowerCase()}-2`);
     expect(() => parseActivityDiagram(serializeActivityDiagram(next))).not.toThrow();
+  });
+});
+
+describe('edits of the lanes of an activity diagram', () => {
+  const laned = addActivityLane(addActivityLane(diagram, 'Sales'), 'Warehouse');
+  const assigned = changeActivityNode(laned, 'check', { lane: 'sales' });
+  const reread = (d: ActivityDiagram) => parseActivityDiagram(serializeActivityDiagram(d));
+  const laneIds = (d: ActivityDiagram) => d.lanes?.map((l) => l.id);
+
+  it('adds lanes as the last, under ids nothing has or refers to', () => {
+    expect(laned.lanes).toEqual([
+      { id: 'sales', name: 'Sales' },
+      { id: 'warehouse', name: 'Warehouse' },
+    ]);
+    // A lane, a node, a flow and the lane a node only refers to.
+    const taken = { ...laned, nodes: [...laned.nodes, { ...laned.nodes[1]!, lane: 'gone' }] };
+    for (const name of ['Sales', 'Check', 'Done', 'Gone']) {
+      expect(laneIds(addActivityLane(taken, name))!.at(-1)).toBe(`${name.toLowerCase()}-2`);
+    }
+    expect(laneIds(addActivityLane(diagram, '!'))).toEqual(['lane']);
+    expect(addActivityLane(diagram, '')).toBe(diagram);
+    expect(reread(laned)).toStrictEqual(laned);
+  });
+
+  it('renames a lane and keeps its id', () => {
+    const next = renameActivityLane(laned, 'sales', 'Shop');
+    expect(next.lanes![0]).toEqual({ id: 'sales', name: 'Shop' });
+    expect(next.lanes![1]).toBe(laned.lanes![1]);
+    expect(renameActivityLane(laned, 'sales', '')).toBe(laned);
+    expect(renameActivityLane(laned, 'sales', 'Sales')).toBe(laned);
+    expect(renameActivityLane(laned, 'x', 'Shop')).toBe(laned);
+    expect(renameActivityLane(diagram, 'sales', 'Shop')).toBe(diagram);
+  });
+
+  it('moves a lane to another place', () => {
+    expect(laneIds(moveActivityLane(laned, 'warehouse', 0))).toEqual(['warehouse', 'sales']);
+    for (const to of [0, -1, 2, 0.5]) expect(moveActivityLane(laned, 'sales', to)).toBe(laned);
+    expect(moveActivityLane(laned, 'x', 0)).toBe(laned);
+    expect(moveActivityLane(diagram, 'sales', 0)).toBe(diagram);
+  });
+
+  it('removes a lane and keeps its nodes and flows', () => {
+    const next = removeActivityLane(assigned, 'sales');
+    expect(laneIds(next)).toEqual(['warehouse']);
+    expect(next.nodes).toStrictEqual(diagram.nodes);
+    expect(next.flows).toBe(assigned.flows);
+    const none = removeActivityLane(next, 'warehouse');
+    expect(none).toStrictEqual(diagram);
+    expect(none).not.toHaveProperty('lanes');
+    expect(removeActivityLane(assigned, 'x')).toBe(assigned);
+    expect(removeActivityLane(diagram, 'sales')).toBe(diagram);
+  });
+
+  it('sets and unsets the lane of a node', () => {
+    expect(get(assigned, 'check')!.lane).toBe('sales');
+    expect(reread(assigned)).toStrictEqual(assigned);
+    expect(changeActivityNode(assigned, 'check', { lane: 'sales' })).toBe(assigned);
+    for (const lane of [undefined, '']) {
+      const unset = changeActivityNode(assigned, 'check', { lane });
+      expect(get(unset, 'check')).not.toHaveProperty('lane');
+    }
+    expect(changeActivityNode(laned, 'check', { lane: undefined })).toBe(laned);
+  });
+
+  it('sets no lane that does not exist', () => {
+    expect(changeActivityNode(assigned, 'check', { lane: 'x' })).toBe(assigned);
+    expect(changeActivityNode(diagram, 'check', { lane: 'sales' })).toBe(diagram);
+    const renamed = changeActivityNode(assigned, 'check', { lane: 'x', name: 'Verify' });
+    expect(get(renamed, 'check')).toMatchObject({ name: 'Verify', lane: 'sales' });
+    expect(addActivityNode(laned, { name: 'A', lane: 'x' }).nodes.at(-1)).not.toHaveProperty(
+      'lane',
+    );
+    expect(addActivityNode(laned, { name: 'A', lane: 'sales' }).nodes.at(-1)!.lane).toBe('sales');
   });
 });
