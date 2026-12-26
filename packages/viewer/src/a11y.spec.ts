@@ -1,15 +1,7 @@
 import axe from 'axe-core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineCartoucheDiagram } from './element';
-import {
-  activities,
-  classes,
-  components,
-  deployment,
-  sequence,
-  states,
-  useCases,
-} from './testing';
+import { activities, classes, components, deployment, sequence, states, useCases } from './testing';
 
 defineCartoucheDiagram();
 

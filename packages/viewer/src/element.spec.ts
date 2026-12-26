@@ -579,7 +579,9 @@ describe('a deployment diagram', () => {
     async (theme) => {
       const element = await loaded({ source: deployment, theme });
 
-      expect(find(element, '.viewport').getAttribute('aria-label')).toBe('deployment diagram: Shop');
+      expect(find(element, '.viewport').getAttribute('aria-label')).toBe(
+        'deployment diagram: Shop',
+      );
       expect(find(element, 'svg.drawing').querySelector('[data-fill="card"]')).not.toBeNull();
       const labels = [...element.shadowRoot!.querySelectorAll('.hit')].map((hit) =>
         hit.getAttribute('aria-label'),
