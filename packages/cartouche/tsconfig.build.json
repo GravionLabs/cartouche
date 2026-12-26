@@ -1,0 +1,15 @@
+// The declarations of the published package: one program that holds the sources of the private packages as well.
+// Without them in `include`, tsdown makes a program for every module it does not find, and runs out of memory.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": [
+    "src/**/*.ts",
+    "../format/src/**/*.ts",
+    "../drawing/src/**/*.ts",
+    "../uml/src/**/*.ts",
+    "../er/src/**/*.ts",
+    "../c4/src/**/*.ts"
+  ],
+  "exclude": ["../*/src/**/*.spec.ts", "../*/src/**/*.perf.ts"]
+}
