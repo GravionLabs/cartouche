@@ -16,6 +16,11 @@ export interface CanvasNode {
    * connections name the ids of the ports. Such a node is in no group.
    */
   readonly ports?: readonly CanvasPort[];
+  /**
+   * `true` for a node that is no end of a line to draw or to move: it has no dot and is not marked
+   * as a target. Lines that end at it already are drawn as to any other.
+   */
+  readonly unconnectable?: boolean;
 }
 
 /** A box behind its nodes. What is drawn in it is the group template of the one who uses the canvas. */
@@ -37,6 +42,8 @@ export interface CanvasGroup {
    * the node.
    */
   readonly headHeight?: number;
+  /** As that of a node. */
+  readonly unconnectable?: boolean;
   /**
    * `true` for a group that is only drawn, behind the nodes and lines: it is not selected, dragged or
    * focused, and a press on it is one on the empty canvas.

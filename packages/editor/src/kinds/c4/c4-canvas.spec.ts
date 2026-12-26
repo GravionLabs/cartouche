@@ -275,6 +275,135 @@ describe('C4 diagram editor', () => {
     expect(model(document).relations.map(({ id }) => id)).toEqual(['uses', 'charges']);
   });
 
+  const spoken = () => element.querySelector('cx-c4-canvas .announcement')!.textContent;
+  const connect = async (sourceId: string, targetId: string) => {
+    canvas().connectRequested.emit({ sourceId, targetId });
+    await settle();
+  };
+  const textField = () =>
+    element.querySelector<HTMLTextAreaElement>('cx-c4-canvas .relation-text textarea');
+  const openField = async () => {
+    await until(() => expect(textField()).not.toBeNull());
+    return textField()!;
+  };
+
+  it('adds a relation and takes its text in the same undo step', async () => {
+    const document = await open();
+    const before = model(document);
+
+    await connect('customer', 'pay');
+    const added = model(document).relations.at(-1)!;
+    expect(added).toEqual({ id: added.id, from: 'customer', to: 'pay' });
+    expect(document.injector.get(Selection).ids()).toEqual([added.id]);
+    expect(spoken()).toContain('Relation from Customer to Payments added');
+
+    const field = await openField();
+    expect(field.getAttribute('aria-label')).toBe('Text');
+    expect(globalThis.document.activeElement).toBe(field);
+    field.value = ' pays with ';
+    await press(field, 'Enter');
+
+    expect(model(document).relations.at(-1)!.text).toBe('pays with');
+    expect(textField()).toBeNull();
+    expect(spoken()).toContain('Relation text: pays with');
+    expect(globalThis.document.activeElement).toBe(element.querySelector('cx-c4-canvas f-flow'));
+    document.store.undo();
+    expect(model(document)).toBe(before);
+    expect(document.store.canUndo()).toBe(false);
+  });
+
+  it('keeps a new relation without a text when the field is left with Escape', async () => {
+    const document = await open();
+
+    await connect('web', 'pay');
+    const field = await openField();
+    field.value = 'not this';
+    await press(field, 'Escape');
+
+    expect(textField()).toBeNull();
+    expect(model(document).relations).toHaveLength(4);
+    expect(model(document).relations.at(-1)!.text).toBeUndefined();
+    expect(spoken()).toContain('Text of the relation kept');
+  });
+
+  it('keeps the text of one relation when the next is drawn', async () => {
+    const document = await open();
+
+    await connect('customer', 'pay');
+    (await openField()).value = 'first';
+    await connect('pay', 'db');
+    await until(() => expect(textField()!.value).toBe(''));
+
+    expect(model(document).relations.at(-2)!.text).toBe('first');
+    expect(model(document).relations.at(-1)!.text).toBeUndefined();
+  });
+
+  it('draws no line from or to a boundary, and none to itself', async () => {
+    const document = await open();
+    const groups = ['Boundary Platform', 'Boundary Backend'].map(named);
+    const empty = named('Boundary Later');
+
+    for (const boundary of [...groups, empty]) {
+      expect(boundary.querySelector(':scope > .cx-dot')).toBeNull();
+      expect(boundary.querySelector(':scope > .cx-group-end')).toBeNull();
+    }
+    expect(empty.classList).toContain('f-connector-disabled');
+    expect(named('System Payments').querySelector(':scope > .cx-dot')).not.toBeNull();
+
+    for (const [from, to] of [
+      ['web', 'platform'],
+      ['empty', 'web'],
+      ['web', 'web'],
+    ] as const) {
+      await connect(from, to);
+    }
+    expect(document.store.canUndo()).toBe(false);
+    expect(textField()).toBeNull();
+    expect(spoken()).toContain('No relation from Web to Web');
+  });
+
+  it('moves either end of a relation in one step, never to a boundary', async () => {
+    const document = await open();
+    const before = model(document);
+    const relink = async (sourceId: string, targetId: string) => {
+      canvas().relinked.emit({ id: 'uses', sourceId, targetId });
+      await settle();
+    };
+    expect(
+      canvas()
+        .connections()
+        .some(({ fixedEnds }) => fixedEnds),
+    ).toBe(false);
+
+    for (const [from, to] of [
+      ['pay', 'web'],
+      ['customer', 'db'],
+    ] as const) {
+      await relink(from, to);
+      expect(model(document).relations[0]).toMatchObject({ id: 'uses', from, to, text: 'orders' });
+      document.store.undo();
+      expect(model(document)).toBe(before);
+    }
+
+    await relink('customer', 'platform');
+    await relink('web', 'web');
+    expect(model(document)).toBe(before);
+    expect(spoken()).toContain('No relation from Web to Web');
+  });
+
+  it('draws and moves nothing while the document is locked', async () => {
+    const document = await open();
+    const unlock = document.store.lock();
+
+    await connect('customer', 'pay');
+    canvas().relinked.emit({ id: 'uses', sourceId: 'pay', targetId: 'web' });
+    await settle();
+    unlock();
+
+    expect(model(document)).toEqual(parseC4Diagram(SAMPLE));
+    expect(textField()).toBeNull();
+  });
+
   it('shows the name in the inspector and renames there', async () => {
     const document = await open();
     expect(heading()).toEqual(['Diagram', 'Shop']);
