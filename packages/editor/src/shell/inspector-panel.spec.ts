@@ -110,7 +110,7 @@ describe('InspectorPanel', () => {
     async (_, at) => {
       const { shown, id } = await open(at);
 
-      expect(nothing().textContent).toBe('Nothing is selected.');
+      expect(nothing().textContent.trim()).toBe('Nothing is selected.');
       expect(shows(nothing())).toBe(true);
 
       await select(shown, [id]);
@@ -154,7 +154,7 @@ describe('InspectorPanel', () => {
     registry.close(second.shown.id);
     registry.close(first.shown.id);
     await settle();
-    expect(panel().textContent).toBe('Nothing is selected.');
+    expect(panel().textContent.trim()).toBe('Nothing is selected.');
   });
 
   it('says when the inspector comes to show something to read', async () => {
