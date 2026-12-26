@@ -15,6 +15,6 @@ duplicates=$(printf '%s\n' "$numbered" | awk '
   END { for (number in count) if (count[number] > 1) printf "ADR number %04d is used more than once:%s\n", number, files[number] }
 ')
 if [ -n "$duplicates" ]; then
-  printf 'error: %s\nGive one of them the next free number, and change its heading and the references to it.\n' "$duplicates" >&2
+  printf 'error: %s\nGive the new one the number of the issue that brings it, and change its heading and the references to it.\n' "$duplicates" >&2
   exit 1
 fi

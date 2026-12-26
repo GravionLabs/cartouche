@@ -17,8 +17,8 @@ A diagram editor for UML class, sequence, state, activity, component and use cas
 
 | Part | What it does |
 | :-- | :-- |
-| Class diagrams | [file format](docs/specs/class-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output |
-| Sequence diagrams | [file format](docs/specs/sequence-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output |
+| Class diagrams | [file format](docs/specs/class-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output |
+| Sequence diagrams | [file format](docs/specs/sequence-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output |
 | State diagrams | [file format](docs/specs/state-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; [guide](docs/guide/state-diagrams.md) |
 | Activity diagrams | [file format](docs/specs/activity-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; [guide](docs/guide/activity-diagrams.md) |
 | Component diagrams | [file format](docs/specs/component-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; [guide](docs/guide/component-diagrams.md) |
@@ -45,7 +45,7 @@ A diagram editor for UML class, sequence, state, activity, component and use cas
 - In use case diagrams: add actors, use cases and systems, put use cases into systems, draw relations and edit them in the inspector.
 - In entity-relationship diagrams: add and move entities, draw relationships with their cardinalities and edit attributes in the inspector.
 - In C4 diagrams: add persons, systems, containers and boundaries, move, rename and delete them, draw relations between them with their text, move their ends and delete them; the technology of a relation and a later change of its text are written in the file.
-- A source panel with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid and Markdown.
+- A source panel with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid and Markdown (class and sequence diagrams also to PlantUML).
 - Light, dark, high contrast or system theme.
 
 <picture>

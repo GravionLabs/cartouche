@@ -27,12 +27,13 @@ describe('exportChoices', () => {
       'SVG',
       'PNG',
       'Mermaid',
+      'PlantUML',
       'Markdown',
       'JSON',
     ]);
     const made = await Promise.all(choices.map((choice) => choice.make()));
     expect(made.flat().map(({ file }) => file.name)).toEqual(
-      ['svg', 'png', 'mmd', 'md', 'uml.json'].map((ending) => `${name}.${ending}`),
+      ['svg', 'png', 'mmd', 'puml', 'md', 'uml.json'].map((ending) => `${name}.${ending}`),
     );
     expect(made[0]![0]!.file.content).toMatch(/^<svg/);
     expect(made[1]![0]!.reducedTo).toBe(1);
