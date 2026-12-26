@@ -57,6 +57,9 @@ describe('validation of mind maps', () => {
   });
 
   it('is what the kind reports', () => {
-    expect(mindMapKind.validate).toBe(validateMindMap);
+    const twice = map(node('r', 'r', node('a', 'same'), node('b', 'same')));
+
+    expect(mindMapKind.validate(twice)).toEqual(validateMindMap(twice));
+    expect(mindMapKind.validate(twice)).toHaveLength(1);
   });
 });

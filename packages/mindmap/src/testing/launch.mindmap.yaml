@@ -1,0 +1,40 @@
+kind: mindmap
+version: 1
+name: Product launch
+description: What is left to do before the release.
+root:
+  id: launch
+  text: Product launch
+  children:
+    - id: marketing
+      text: Marketing
+      color: blue
+      children:
+        - id: site
+          text: Website
+        - id: news
+          text: Announcement
+          color: '#aa3366'
+          children:
+            - id: list
+              text: Mailing list
+    - id: support
+      text: Support
+      children:
+        - id: docs
+          text: |-
+            Documentation
+            and a guide for the first steps of a new user, with pictures
+        - id: faq
+          text: Frequently asked questions
+    - id: sales
+      text: Sales
+    - id: legal
+      text: Legal <terms> & "conditions"
+      children:
+        - id: license
+          text: License
+        - id: privacy
+          text: Privacy_statement_that_is_one_single_very_long_word
+    - id: after
+      text: After the release

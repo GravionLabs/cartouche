@@ -1,17 +1,18 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { layoutMindMap, type MindMapLayout } from './layout';
 import { MIND_MAP_KIND, MIND_MAP_VERSION, type MindMap, type MindMapNode } from './model';
 import { parseMindMap } from './parse';
 import { serializeMindMap, serializeMindMapJson } from './serialize';
+import { renderMindMapSvg } from './svg';
 import { validateMindMap } from './validate';
 
 /** The id of the root of a new mind map. */
 const ROOT_ID = 'root';
 
 /**
- * What mind maps offer of their kind so far. Layout and drawing are missing, so no program can
- * register it yet.
+ * The kind of mind maps. No program registers it yet.
  */
-export const mindMapKind: Omit<DiagramKind<MindMap>, 'layout' | 'svg'> = {
+export const mindMapKind: DiagramKind<MindMap, MindMapLayout> = {
   id: MIND_MAP_KIND,
   label: 'Mind map',
   filePatterns: ['*.mindmap.yaml', '*.mindmap.json'],
@@ -24,6 +25,8 @@ export const mindMapKind: Omit<DiagramKind<MindMap>, 'layout' | 'svg'> = {
   }),
   parse: (text) => ({ model: parseMindMap(text), notes: [] }),
   serialize: serializeMindMap,
+  layout: (model) => layoutMindMap(model),
+  svg: renderMindMapSvg,
   validate: validateMindMap,
 
   pathOf(model, elementId) {
