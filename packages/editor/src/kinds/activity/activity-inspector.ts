@@ -9,6 +9,7 @@ import {
   Injector,
   linkedSignal,
   viewChild,
+  ViewEncapsulation,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -110,6 +111,8 @@ type Shown =
       white-space: nowrap;
     }
   `,
+  // The rule names the host element, which emulated styles do not match.
+  encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ActivityInspector {

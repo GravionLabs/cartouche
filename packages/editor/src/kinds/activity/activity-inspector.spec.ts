@@ -268,6 +268,16 @@ describe('activity diagram inspector', () => {
     expect(heading()).toBe('2 elements');
   });
 
+  it('keeps what it announces off the screen', () => {
+    const status = inspector().querySelector('.announcement')!;
+    const { position, width, overflow } = getComputedStyle(status);
+    expect({ position, width, overflow }).toEqual({
+      position: 'absolute',
+      width: '1px',
+      overflow: 'hidden',
+    });
+  });
+
   describe('lanes', () => {
     const lanes = () => model().lanes?.map(({ id, name }) => `${id} ${name}`);
     const said = () => inspector().querySelector('.announcement')!.textContent!.trim();
