@@ -35,6 +35,15 @@ export function comment(value: string): string {
   return `' ${line}${line.endsWith('\\') ? ' .' : ''}`;
 }
 
+/**
+ * A stereotype between `<<` and `>>`. PlantUML skips one that starts with `<<<`, as one with a code at
+ * its start would, and shows nothing. A space before the code prevents that.
+ */
+export function stereotype(value: string): string {
+  const written = text(value);
+  return `<<${written.startsWith('<') ? ' ' : ''}${written}>>`;
+}
+
 /** The text of a diagram: the title, which is its name, and the lines between the two marks. */
 export function frame(name: string, body: readonly string[]): string {
   return `${['@startuml', `title ${text(name)}`, ...body, '@enduml'].join('\n')}\n`;
