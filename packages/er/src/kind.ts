@@ -2,6 +2,7 @@ import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
 import { type ErDiagramLayout, layoutErDiagram } from './layout';
 import { renderErDiagramMarkdown } from './markdown';
 import { renderErDiagramMermaid } from './mermaid';
+import { erDiagramMermaidImporter } from './mermaid-read';
 import { ER_DIAGRAM_KIND, ER_DIAGRAM_VERSION, type ErDiagram } from './model';
 import { erDiagramPart } from './part';
 import { parseErDiagram } from './parse';
@@ -43,6 +44,7 @@ export const erDiagramKind: DiagramKind<ErDiagram, ErDiagramLayout> = {
     return known && typeof index === 'number' ? model[known][index]?.id : undefined;
   },
 
+  importers: [erDiagramMermaidImporter],
   exporters: [
     {
       id: 'mermaid',

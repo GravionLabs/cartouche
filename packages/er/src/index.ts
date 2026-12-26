@@ -26,6 +26,7 @@ export {
 export { erDiagramKind } from './kind';
 export { renderErDiagramMarkdown } from './markdown';
 export { renderErDiagramMermaid } from './mermaid';
+export { erDiagramMermaidImporter, readErDiagramMermaid } from './mermaid-read';
 export {
   CARDINALITIES,
   ER_DIAGRAM_KIND,

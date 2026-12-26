@@ -115,6 +115,10 @@ describe('entity-relationship diagram editor', () => {
 
     // What the editor knows before the chunk is loaded says the same as the kind.
     expect(erDiagramEditor).toMatchObject({ id, label, filePatterns });
+    // Open offers a file to the importers only when the editor names its ending.
+    expect(erDiagramEditor.importPatterns).toEqual(
+      module.kind.importers?.flatMap((importer) => importer.filePatterns),
+    );
     expect(id).toBe('er-diagram');
     expect(module.kind).toBe(erDiagramKind);
   });

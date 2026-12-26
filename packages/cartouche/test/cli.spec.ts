@@ -315,6 +315,42 @@ describe('cartouche convert of Mermaid', () => {
   });
 });
 
+describe('cartouche convert of a Mermaid entity-relationship diagram', () => {
+  const MERMAID = 'erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  ORDER {\n    uuid id PK\n  }\n';
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+
+  it('converts a Mermaid file into a diagram without errors', () => {
+    save('crm.mmd', MERMAID);
+
+    expect(cartouche('convert', 'crm.mmd', '--to', 'yaml', '--out', 'crm.er.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    expect(readFileSync(join(project, 'crm.er.yaml'), 'utf8')).toContain('kind: er-diagram');
+    expect(cartouche('lint', 'crm.er.yaml').status).toBe(0);
+  });
+
+  it('reads the Mermaid block of a Markdown file, and names what it leaves out', () => {
+    save('crm.md', `# CRM\n\n\`\`\`mermaid\n${MERMAID}  style ORDER fill:#fff\n\`\`\`\n`);
+
+    const { status, stdout, stderr } = cartouche('convert', 'crm.md', '--to', 'json');
+
+    expect(status).toBe(0);
+    expect(stderr).toBe('cartouche: Styles are left out.\n');
+    expect(JSON.parse(stdout)).toMatchObject({ name: 'crm', entities: [{}, {}] });
+  });
+
+  it('names line and column of a syntax error', () => {
+    save('bad-er.mmd', 'erDiagram\n  A ||--x{ B : y\n');
+
+    const { status, stderr } = cartouche('convert', 'bad-er.mmd', '--to', 'yaml');
+
+    expect(status).toBe(1);
+    expect(stderr.startsWith('bad-er.mmd:2:9: error format: ')).toBe(true);
+  });
+});
+
 describe('cartouche convert of a Mermaid sequence diagram', () => {
   const MERMAID = 'sequenceDiagram\n  Alice->>+Bob: hello\n  Bob-->>-Alice: hi\n';
   const save = (name: string, content: string) => writeFileSync(join(project, name), content);
@@ -365,7 +401,7 @@ describe('cartouche convert of a Mermaid sequence diagram', () => {
     const { status, stderr } = cartouche('convert', 'flow.mmd', '--to', 'yaml');
 
     expect(status).toBe(1);
-    expect(stderr).toContain('Only class and sequence diagrams are read');
+    expect(stderr).toContain('Only class, sequence and entity-relationship diagrams are read');
   });
 });
 
