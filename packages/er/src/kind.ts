@@ -1,4 +1,6 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderErDiagramDiffSvg } from './compare';
+import { diffErDiagrams } from './diff';
 import { type ErDiagramLayout, layoutErDiagram } from './layout';
 import { renderErDiagramMarkdown } from './markdown';
 import { renderErDiagramMermaid } from './mermaid';
@@ -29,6 +31,8 @@ export const erDiagramKind: DiagramKind<ErDiagram, ErDiagramLayout> = {
   validate: validateErDiagram,
   layout: layoutErDiagram,
   svg: renderErDiagramSvg,
+  diff: diffErDiagrams,
+  diffSvg: renderErDiagramDiffSvg,
   part: erDiagramPart,
 
   pathOf(model, elementId): DocumentPath | undefined {
