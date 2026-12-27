@@ -34,12 +34,17 @@ import type {
   CanvasNode,
   CanvasRelink,
 } from '../../canvas/canvas-model';
-import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import {
+  CanvasGroupTemplate,
+  CanvasLineFieldTemplate,
+  CanvasNodeTemplate,
+} from '../../canvas/canvas-node-template';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
+import { LineTextInPlace } from '../line-text-in-place';
 import { droppedElements, markedTarget } from '../nested-changes';
 import { moveSelection } from '../move-selection';
 import { RenameField } from '../rename-field';
@@ -47,6 +52,7 @@ import { RenameInPlace } from '../rename-in-place';
 import {
   addNewState,
   addStateBeside,
+  changeTransitionLine,
   holdersOf,
   moveTransitionEnd,
   relate,
@@ -54,9 +60,10 @@ import {
   renameState,
   STATE_NESTING,
   moveElements,
+  transitionLineError,
 } from './state-changes';
 import { copyText, duplicate, pasteText } from './state-clipboard';
-import { ADD_BESIDE, DUPLICATE, MOVE_SELECTION } from './state-shortcuts';
+import { ADD_BESIDE, DUPLICATE, EDIT_TRANSITION, MOVE_SELECTION } from './state-shortcuts';
 import { stateName } from './state-texts';
 
 /** What a card and the frame of a state with others inside show. */
@@ -83,7 +90,14 @@ interface StateGroup extends CanvasGroup, Content {
 /** The canvas of a state diagram: states as cards, those with others inside as groups. */
 @Component({
   selector: 'cx-state-canvas',
-  imports: [Canvas, CanvasGroupTemplate, CanvasNodeTemplate, HxButton, RenameField],
+  imports: [
+    Canvas,
+    CanvasGroupTemplate,
+    CanvasLineFieldTemplate,
+    CanvasNodeTemplate,
+    HxButton,
+    RenameField,
+  ],
   templateUrl: './state-canvas.html',
   styleUrls: ['../nested-canvas.css', './state-canvas.css'],
   // The styles reach the elements f-flow draws; every rule starts with `cx-state-canvas`.
@@ -223,6 +237,24 @@ export class StateCanvas {
     });
   });
 
+  /** The line `trigger [guard] / action` of a transition, edited where it stands. */
+  protected readonly labeling = new LineTextInPlace<StateDiagram>({
+    store: this.store,
+    selection: this.selection,
+    canvas: () => this.canvas(),
+    announce: (message) => this.announce(message),
+    key: 'label',
+    name: 'Transition text',
+    shortcut: EDIT_TRANSITION,
+    textOf: (model, id) => {
+      const transition = model.transitions.find((t) => t.id === id);
+      return transition && transitionText(transition);
+    },
+    lineOf: (id) => this.connections().find((connection) => connection.id === id),
+    refusal: transitionLineError,
+    change: changeTransitionLine,
+  });
+
   protected readonly empty = computed(() => this.store.model().states.length === 0);
 
   protected readonly clipboard = new DiagramClipboard({
@@ -270,6 +302,7 @@ export class StateCanvas {
 
   protected onKey(event: KeyboardEvent): void {
     this.renaming.onKey(event);
+    this.labeling.onKey(event);
     this.clipboard.onDuplicate(event, DUPLICATE);
   }
 

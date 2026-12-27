@@ -15,8 +15,17 @@ export const MOVE_SELECTION = shortcut(
 
 export const DUPLICATE = shortcut('duplicate', 'Edit', 'Duplicate the selected states', ['Mod+D']);
 
+/** F2, the key that renames, does it too. */
+export const EDIT_TRANSITION = shortcut(
+  'edit-transition',
+  'Edit',
+  'Edit the text of the selected transition',
+  ['Enter'],
+);
+
 export const STATE_SHORTCUTS = [
   ADD_BESIDE,
+  EDIT_TRANSITION,
   // The drawing area listens for these, where it is `connectable`.
   shortcut('relate', 'Edit', 'Draw a transition from the selected state', ['C']),
   shortcut(

@@ -27,7 +27,7 @@ In the inspector a node has a type, a name, a description and a color. An action
 
 ## Decisions and guards
 
-A **decision**, the diamond, splits the flow into alternatives: add it with **Add decision**. The **guard** of each flow out of it is the condition under which that flow is taken, drawn in square brackets; type it without them. Select the decision to edit the guards of all its flows, or select one flow. At most one flow out of a decision may be without a guard.
+A **decision**, the diamond, splits the flow into alternatives: add it with **Add decision**. The **guard** of each flow out of it is the condition under which that flow is taken, drawn in square brackets; type it without them. Double-click the guard of a flow, or press `Enter` or `F2` with only the flow selected, and type it where it stands, without the square brackets; a flow without a guard gets one this way. `Enter` or a click elsewhere keeps what you type, `Escape` keeps the old guard, and an empty field removes it. In the inspector, select the decision to edit the guards of all its flows, or select one flow. At most one flow out of a decision may be without a guard.
 
 A decision also merges alternatives that come together again. A flow that leads back, such as a retry after a wrong password, needs nothing special.
 

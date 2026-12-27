@@ -23,6 +23,8 @@ export interface RenameCanvas<M> {
   areaOf(id: string): Rect;
   /** The model with the new name; the same model when the name is not taken. */
   rename(model: M, id: string, name: string): M;
+  /** Why the typed text cannot be taken; nothing when it can. The field then stays and says why. */
+  refusal?(model: M, id: string, name: string): string | undefined;
   /** What is told where the text that is typed is no name. */
   readonly messages?: { kept(id: string): string; named(id: string): string };
   /** Takes the focus back from a field that is outside the diagram. */
@@ -34,6 +36,9 @@ export class RenameInPlace<M> {
   private readonly editing = signal<string | undefined>(undefined);
   /** The element whose name is being typed on the canvas. */
   readonly renaming = this.editing.asReadonly();
+  private readonly refused = signal<string | undefined>(undefined);
+  /** Why the text that was to be kept is not taken; until the text is typed in again. */
+  readonly error = this.refused.asReadonly();
 
   /** The model right after an element was added by key: its name then belongs to the same step. */
   private added: M | undefined;
@@ -66,7 +71,7 @@ export class RenameInPlace<M> {
   nameAdded(id: string): void {
     this.added = this.of.store.model();
     // Only then the field: the flow sorts a new card among the others, which takes its focus.
-    this.of.canvas().afterSorted(() => this.editing.set(id));
+    this.of.canvas().afterSorted(() => this.show(id));
   }
 
   /** What is named next was not just added. */
@@ -107,7 +112,17 @@ export class RenameInPlace<M> {
 
   private edit(id: string): void {
     this.of.canvas().reveal(this.of.areaOf(id), false);
+    this.show(id);
+  }
+
+  private show(id: string): void {
+    this.refused.set(undefined);
     this.editing.set(id);
+  }
+
+  /** The text of the field changed: what was wrong with it may not be any more. */
+  onFieldInput(): void {
+    this.refused.set(undefined);
   }
 
   /** Enter and leaving the field keep the name, Escape does not; Shift+Enter breaks the line. */
@@ -126,12 +141,8 @@ export class RenameInPlace<M> {
       field.closest<HTMLElement>('.f-group') ??
       field.closest<HTMLElement>('f-flow') ??
       this.of.back?.();
-    if (event.key === 'Enter') this.commit(id, field.value);
-    else {
-      this.editing.set(undefined);
-      this.added = undefined;
-      this.of.announce(this.of.messages?.kept(id) ?? `Name kept: ${this.of.nameOf(id)}`);
-    }
+    if (event.key === 'Escape') this.cancel(id);
+    else if (!this.commit(id, field.value)) return;
     back?.focus({ preventScroll: true });
   }
 
@@ -140,8 +151,23 @@ export class RenameInPlace<M> {
     this.of.store.apply((model) => this.of.rename(model, id, name));
   }
 
-  commit(id: string, name: string): void {
-    if (this.editing() !== id) return;
+  /** Leaving the field keeps what can be taken, else the old text. */
+  leave(id: string, name: string): void {
+    if (this.editing() === id && !this.commit(id, name)) this.cancel(id);
+  }
+
+  private cancel(id: string): void {
+    this.editing.set(undefined);
+    this.added = undefined;
+    this.of.announce(this.of.messages?.kept(id) ?? `Name kept: ${this.of.nameOf(id)}`);
+  }
+
+  /** Whether the text was taken; else the field stays, with the error. */
+  commit(id: string, name: string): boolean {
+    if (this.editing() !== id) return true;
+    const error = this.of.refusal?.(this.of.store.model(), id, name);
+    this.refused.set(error);
+    if (error !== undefined) return false;
     this.editing.set(undefined);
     const change = (model: M) => this.of.rename(model, id, name);
     // Only while nothing else has happened since the element was added.
@@ -149,5 +175,6 @@ export class RenameInPlace<M> {
     else this.of.store.apply(change);
     this.added = undefined;
     this.of.announce(this.of.messages?.named(id) ?? `Named ${this.of.nameOf(id)}`);
+    return true;
   }
 }

@@ -40,6 +40,8 @@ export interface LineTextCanvas<M> {
   textOf(model: M, id: string): string | undefined;
   /** The line as the canvas draws it. */
   lineOf(id: string): CanvasConnection | undefined;
+  /** Why a text cannot be read; nothing when it can. Without it every text is taken. */
+  refusal?(model: M, id: string, text: string): string | undefined;
   /** The model with the new text; the same model when nothing changes. */
   change(model: M, id: string, text: string): M;
 }
@@ -61,6 +63,7 @@ export class LineTextInPlace<M> {
       has: (id) => this.textIn(id) !== undefined,
       nameOf: () => of.name,
       areaOf: (id) => areaOf(of.lineOf(id)!, of.key),
+      refusal: (model, id, text) => of.refusal?.(model, id, text),
       rename: (model, id, text) => {
         const next = of.change(model, id, text);
         this.changed = next !== model;
