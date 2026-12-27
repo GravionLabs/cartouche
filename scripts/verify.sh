@@ -116,7 +116,7 @@ if in_part static; then
   pnpm run lint
   step "tests of the selection"
   node --test scripts/select/select.test.mjs scripts/select/parts.test.mjs scripts/check-agents-md.test.mjs \
-    scripts/release-parts.test.mjs
+    scripts/release-parts.test.mjs scripts/ci-workflow.test.mjs
   step "typecheck"
   # `pnpm -r` without a filter would run all packages, so a step with an empty selection is left out here.
   if [ -n "$all" ]; then
