@@ -37,7 +37,17 @@ export function comment(value: string): string {
 
 /** The text of a diagram: the title, which is its name, and the lines between the two marks. */
 export function frame(name: string, body: readonly string[]): string {
-  return `${['@startuml', `title ${text(name)}`, ...body, '@enduml'].join('\n')}\n`;
+  return `${['@startuml', `title ${title(name)}`, ...body, '@enduml'].join('\n')}\n`;
+}
+
+/**
+ * PlantUML refuses a title without a letter, a digit, `_` or `.`, such as `€` or `?`. A space that
+ * does not break, written as a code, has them and is not seen. Only ASCII ones are looked for: which
+ * other signs are letters depends on the version of Unicode that the Java of PlantUML knows.
+ */
+function title(name: string): string {
+  const written = text(name);
+  return /[A-Za-z0-9_.]/.test(written) ? written : `${written}${code('\u00a0')}`;
 }
 
 function code(c: string): string {

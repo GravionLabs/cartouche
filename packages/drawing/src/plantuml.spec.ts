@@ -55,4 +55,13 @@ describe('frame', () => {
     expect(frame('A "b"', ['x'])).toBe('@startuml\ntitle A <U+0022>b<U+0022>\nx\n@enduml\n');
     expect(frame('', [])).toBe('@startuml\ntitle <U+00A0>\n@enduml\n');
   });
+
+  // PlantUML refuses such a title as a syntax error.
+  it.each(['€', '?', '? !', '🎰', '日本'])('adds a letter to the title %s, which has none', (name) => {
+    expect(frame(name, [])).toContain(`title ${text(name)}<U+00A0>\n`);
+  });
+
+  it.each(['a', '1', '_', '€.', '€<'])('leaves the title %s as it is', (name) => {
+    expect(frame(name, [])).toContain(`title ${text(name)}\n`);
+  });
 });

@@ -1,0 +1,26 @@
+@startuml
+title Every <U+0022>feature<U+0022>
+' description: What the writer knows.
+' direction: right-left
+left to right direction
+' description of e0: Who buys.
+entity "Customer" as e0 {
+  {field} * id : uuid <<PK>>
+  --
+  {field} * email : varchar(255) <<UK>>
+  {field} phone
+}
+entity "Order <U+003C>line<U+003E> " as e1 {
+  {field} customer_id : uuid <<PK>> <<FK>> <<UK>>
+  --
+  {field} * <U+002D><U+002D> <U+002A><U+002A>note<U+002A><U+002A> (x) : List<U+003C>Item<U+003E><U+005B><U+005D>
+}
+entity "Empty" as e2
+e0 ||..|| e1 : one
+e0 |o..o| e1 : zero-or-one
+e0 }|..|{ e1 : many
+e0 }o..o{ e1 : zero-or-many
+e1 ||--o{ e2 : has <U+003C>some<U+003E>
+e2 |o..|{ e2
+' relationship from a to nowhere: unknown entity
+@enduml
