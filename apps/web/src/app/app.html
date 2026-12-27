@@ -80,7 +80,7 @@
       [items]="panels()"
       activeId="inspector"
       [expanded]="inspector.open()"
-      (selected)="inspector.setOpen(!inspector.open())"
+      (selected)="inspector.toggle()"
     />
   }
   <hx-status-bar slot="status">

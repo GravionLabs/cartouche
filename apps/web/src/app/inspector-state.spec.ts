@@ -74,6 +74,25 @@ describe('InspectorState', () => {
     expect(state().open()).toBe(false);
   });
 
+  it('has a field of the inspector commit before the panel is closed', () => {
+    const frame = document.createElement('cx-inspector-frame');
+    const field = document.createElement('input');
+    frame.append(field);
+    document.body.append(frame);
+    const blurred = vi.fn<() => void>();
+    field.addEventListener('blur', blurred);
+    field.focus();
+
+    state().toggle();
+    expect(state().open()).toBe(false);
+    expect(blurred).toHaveBeenCalledTimes(1);
+    field.focus();
+    state().toggle();
+    expect(state().open()).toBe(true);
+    expect(blurred).toHaveBeenCalledTimes(1);
+    frame.remove();
+  });
+
   it('has a field of the inspector commit before it moves between panel and canvas', () => {
     state();
     const frame = document.createElement('cx-inspector-frame');

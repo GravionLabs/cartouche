@@ -15,8 +15,9 @@ import { DocumentStore } from '../documents/document-store';
 import { type CommandContribution, provideEditorKinds } from '../documents/editor-kind';
 import { addBox, BoxCanvas, boxEditor, type Boxes } from '../documents/testing-kind';
 import { Selection } from '../documents/view-state';
+import { HOST_ABILITIES } from '../host/host';
 import { HOST } from '../host/host-token';
-import { MemoryHost } from '../host/memory-host';
+import { MemoryHost, type MemoryHostOptions } from '../host/memory-host';
 import { CODE_EDITOR_FACTORY, type CodeEditorOptions } from '../source/code-editor';
 import { TestingProgram } from './testing-program';
 import { shortcut } from '../shortcuts/shortcuts';
@@ -178,6 +179,84 @@ describe('Shell', () => {
     expect(element.querySelector('.empty')).toBeNull();
     expect(element.querySelector('cx-document-tabs')).not.toBeNull();
     expect(element.querySelector('[role=toolbar] [data-action=undo]')).not.toBeNull();
+  });
+
+  it('leaves out the name, the recent files and the samples it has nothing for', async () => {
+    expect(element.querySelector('.empty h1')).toBeNull();
+    expect(element.querySelector('.recent')).toBeNull();
+    expect(element.querySelector('.samples')).toBeNull();
+  });
+
+  describe('the start page', () => {
+    const load = vi.fn<() => Promise<string>>(async () => 'Shop\nx\ny');
+    const sample = (id: string, name: string) => ({ id, name, description: '', load });
+    const withSamples = {
+      ...boxEditor,
+      samples: [sample('shop', 'Web shop'), sample('other', 'Other')],
+    };
+    const without = { ...boxEditor, id: 'bare', label: 'bare diagram' };
+
+    const start = async (options?: MemoryHostOptions) => {
+      TestBed.resetTestingModule();
+      load.mockClear();
+      host = new MemoryHost(options);
+      TestBed.configureTestingModule({
+        providers: [{ provide: HOST, useValue: host }, provideEditorKinds(without, withSamples)],
+      });
+      registry = TestBed.inject(DocumentRegistry);
+      fixture = TestBed.createComponent(TestingProgram);
+      element = fixture.nativeElement;
+      await settle();
+    };
+    const tiles = () => [...element.querySelectorAll<HTMLButtonElement>('.empty [data-sample]')];
+
+    it('has the name of the program, New, Open and one sample per kind that has one', async () => {
+      await start();
+      fixture.componentRef.setInput('name', 'Cartouche');
+      await settle();
+
+      expect(element.querySelector('.empty h1')?.textContent).toBe('Cartouche');
+      expect(element.querySelector('.empty [data-file=new]')).not.toBeNull();
+      expect(element.querySelector('.empty [data-file=open]')).not.toBeNull();
+      expect(tiles()).toHaveLength(1);
+      expect(tiles()[0]!.textContent).toContain('Web shop');
+      expect(tiles()[0]!.textContent).toContain(boxEditor.label);
+      expect(load).not.toHaveBeenCalled();
+    });
+
+    it('opens a sample as one unsaved copy, also when it is clicked twice', async () => {
+      await start();
+
+      tiles()[0]!.click();
+      tiles()[0]!.click();
+      await settle();
+
+      expect(registry.documents()).toHaveLength(1);
+      expect(registry.active()!.store.model()).toEqual({ title: 'Shop', boxes: ['x', 'y'] });
+      expect(registry.active()!.store.dirty()).toBe(true);
+      expect(element.querySelector('.empty')).toBeNull();
+    });
+
+    it('says so when a sample cannot be loaded, and can open it afterwards', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      await start();
+      load.mockRejectedValueOnce(new Error('offline'));
+
+      tiles()[0]!.click();
+      await settle();
+      expect(element.querySelector('[role=alert]')?.textContent).toContain('could not be created');
+
+      tiles()[0]!.click();
+      await settle();
+      expect(registry.documents()).toHaveLength(1);
+    });
+
+    it('leaves the recent files out for a host that keeps none', async () => {
+      await start({ abilities: HOST_ABILITIES.filter((ability) => ability !== 'recent-files') });
+
+      expect(element.querySelector('.empty')).not.toBeNull();
+      expect(element.querySelector('.recent')).toBeNull();
+    });
   });
 
   it('holds the actions that work for every kind, named and in order', async () => {

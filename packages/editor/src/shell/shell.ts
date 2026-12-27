@@ -19,6 +19,7 @@ import { CoversCanvas } from '../canvas/covers-canvas';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
 import { SETTINGS_TAB } from '../documents/settings-tab';
 import { DraftStore } from '../documents/draft-store';
+import { type DiagramEditorKind, type DiagramSample, EDITOR_KINDS } from '../documents/editor-kind';
 import { FileSessionStore } from '../documents/file-session';
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
@@ -55,6 +56,9 @@ import { EditorToolbar } from './toolbar';
  * The other messages and the actions on a document are not its part: a program says that drafts were
  * reopened (`DraftStore.reopened`) and shows `DocumentMessages`, `FileActions`, `ExportAction` and
  * `ViewActions` in its header.
+ *
+ * Without a document it shows the start page: the icon and the name of the program, New and Open, the
+ * recent files and the first sample of each kind that has samples, which opens as an unsaved copy.
  */
 @Component({
   selector: 'cx-shell',
@@ -101,6 +105,16 @@ export class Shell {
 
   /** The address of the icon of the program, shown while no document is open. */
   readonly icon = input<string>();
+
+  /** The name of the program, the heading of the start page. */
+  readonly name = input<string>();
+
+  /** The first sample of each kind that has one, for the start page. */
+  protected readonly samples = inject(EDITOR_KINDS).flatMap((editor) =>
+    editor.samples?.length ? [{ editor, sample: editor.samples[0]! }] : [],
+  );
+  private readonly newDocuments = inject(NewDocuments);
+  private openingSample = false;
 
   /** The active document as a list, so that another document gets another editor. */
   protected readonly shown = computed(() => {
@@ -203,6 +217,23 @@ export class Shell {
     (this.lazy()?.instance() as { flush(): void } | undefined)?.flush();
     if (as) void this.files.saveAs();
     else void this.files.save();
+  }
+
+  /** One at a time: a second click while the sample loads would open a second copy. */
+  protected async openSample({
+    editor,
+    sample,
+  }: {
+    editor: DiagramEditorKind;
+    sample: DiagramSample;
+  }): Promise<void> {
+    if (this.openingSample) return;
+    this.openingSample = true;
+    try {
+      await this.newDocuments.createSample(editor, sample, { unsaved: true });
+    } finally {
+      this.openingSample = false;
+    }
   }
 
   protected showShortcuts(): void {

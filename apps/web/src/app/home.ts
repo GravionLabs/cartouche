@@ -6,7 +6,7 @@ import { InspectorState } from './inspector-state';
 @Component({
   selector: 'app-home',
   imports: [Shell],
-  template: '<cx-shell icon="icon.svg" [dockedInspector]="inspector.docked()" />',
+  template: '<cx-shell icon="icon.svg" name="Cartouche" [dockedInspector]="inspector.docked()" />',
   styles: ':host { display: block; height: 100%; }',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

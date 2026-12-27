@@ -41,10 +41,27 @@ pub fn restore(app: &AppHandle, store: PathBuf) {
                 y: area.position.y,
                 width: area.size.width,
                 height: area.size.height,
+                scale: screen.scale_factor(),
             }
         })
         .collect();
-    let shown = geometry.on_screen(&areas);
+    // The configuration names the smallest size, which a size set here does not keep to by itself.
+    let smallest = app
+        .config()
+        .app
+        .windows
+        .first()
+        .map_or((0.0, 0.0), |window| {
+            (
+                window.min_width.unwrap_or(0.0),
+                window.min_height.unwrap_or(0.0),
+            )
+        });
+    let shown = if areas.is_empty() {
+        geometry.at_least(smallest, window.scale_factor().unwrap_or(1.0))
+    } else {
+        geometry.on_screen(&areas, smallest)
+    };
     // What cannot be set leaves the window as the configuration has it.
     let _ = window.set_size(PhysicalSize::new(shown.width, shown.height));
     // Without a screen to check it against, the place is left to the system.

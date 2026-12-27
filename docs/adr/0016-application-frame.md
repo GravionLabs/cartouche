@@ -27,7 +27,7 @@ The owner accepted on 2026-12-26:
 - Lint already refuses Tauri in `packages/editor`, but not `@gravionlabs/helix-app`. The first change that builds the frame adds that import to the rule, with a probe file.
 - The palette shows the keys of a command, but the shortcut lists and their listeners stay the only ones that run them: `provideHxShortcuts` is not added. A user cannot change a shortcut.
 - The settings offer what the stores have. Density and font settings of the Helix page "Appearance" are not offered.
-- The desktop window can be as narrow as 640 px, so the desktop app has the narrow layout too.
+- The desktop window is at least 720 px wide, so the desktop app has the narrow layout too, from 720 to 799 px.
 - The docked inspector from 800 px on is new: today it floats at every width. The extension keeps it floating.
 
 ## Alternatives
