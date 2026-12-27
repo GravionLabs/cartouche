@@ -15,7 +15,8 @@ export interface MenuClipboard {
 
 /** What the canvas of a kind gives the context menu. */
 export interface CanvasMenuActions {
-  readonly clipboard: MenuClipboard;
+  /** Left out by a kind that copies nothing: the menu has no entries of the clipboard then. */
+  readonly clipboard?: MenuClipboard;
   /** Whether the element with this id has a name or text that can be edited on the canvas. */
   canRename(id: string): boolean;
   rename(id: string): void;
