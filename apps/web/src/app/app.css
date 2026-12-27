@@ -57,6 +57,14 @@ hx-app-shell {
 }
 
 /*
+ * The splitters of the frame fill its gap, `--hx-panel-gap`, instead of the 24 px of `theme.css`
+ * (docs/STYLEGUIDE.md, Deviations); Helix takes the pointer beside the gap too.
+ */
+hx-app-shell ::ng-deep .hx-app-shell-resizer {
+  min-width: 0;
+}
+
+/*
  * In a narrow window the sidebar and its splitter lie over the editor, which keeps its width
  * (ADR 0016). Over the toolbar of the canvas, under the menus of the bar above.
  */

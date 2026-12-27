@@ -37,6 +37,65 @@ test('the splitter resizes the sidebar by pointer and keyboard, and a reload kee
   await expect(sidebar).toBeHidden();
 });
 
+test('the panels of the frame are all the panel gap apart', async ({ page }) => {
+  const panels = [
+    '.activity',
+    '.hx-app-shell-sidebar',
+    '.hx-app-shell-content',
+    '.hx-app-shell-panel',
+    '[slot=activity-end]',
+  ];
+  const gap = await page
+    .locator('.hx-app-shell-body')
+    .evaluate((body) => parseFloat(getComputedStyle(body).getPropertyValue('--hx-panel-gap')));
+  expect(gap).toBe(4);
+  for (const panel of panels) await expect(page.locator(panel)).toBeVisible();
+
+  const boxes = await Promise.all(
+    panels.map(async (panel) => (await page.locator(panel).boundingBox())!),
+  );
+  for (let i = 1; i < boxes.length; i++) {
+    const between = boxes[i]!.x - (boxes[i - 1]!.x + boxes[i - 1]!.width);
+    expect(
+      Math.abs(between - gap),
+      `${panels[i - 1]} to ${panels[i]}: ${between}`,
+    ).toBeLessThanOrEqual(1);
+  }
+});
+
+test('both splitters are grabbed 3 px beside their gap, take keys and are remembered', async ({
+  page,
+}) => {
+  const splitters = [
+    // `wider` is the direction of the pointer and the arrow that widens.
+    { name: 'Resize sidebar', panel: '.hx-app-shell-sidebar', wider: 1, key: 'ArrowRight' },
+    { name: 'Resize inspector', panel: '.hx-app-shell-panel', wider: -1, key: 'ArrowLeft' },
+  ];
+  for (const { name, panel, wider, key } of splitters) {
+    const splitter = page.getByRole('separator', { name });
+    const width = async () => (await page.locator(panel).boundingBox())?.width;
+    await expect(splitter).toBeVisible();
+    let expected = (await width())!;
+
+    for (const side of ['left', 'right']) {
+      const box = (await splitter.boundingBox())!;
+      const x = side === 'left' ? box.x - 3 : box.x + box.width + 3;
+      await page.mouse.move(x, box.y + 100);
+      await page.mouse.down();
+      await page.mouse.move(x + 20 * wider, box.y + 100);
+      await page.mouse.up();
+      expected += 20;
+      await expect.poll(width, `${name}, grabbed on the ${side}`).toBe(expected);
+    }
+
+    await splitter.press(key);
+    expected += 16;
+    await expect.poll(width).toBe(expected);
+    await page.reload();
+    await expect.poll(width).toBe(expected);
+  }
+});
+
 test('the buttons of the status bar are targets of at least 24 by 24 px', async ({ page }) => {
   await openFile(page, 'orders.uml.yaml', await readFile(SAMPLE, 'utf8'));
   const buttons = page.locator('hx-status-zoom button');
@@ -69,6 +128,11 @@ test('a narrow window starts without the sidebar and lays it over the editor', a
   expect(await content.boundingBox()).toEqual(before);
   const box = (await sidebar.boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(320);
+  // Its splitter lies at its edge, inside the window.
+  const splitter = (await page.getByRole('separator', { name: 'Resize sidebar' }).boundingBox())!;
+  expect(splitter.x).toBeCloseTo(box.x + box.width, 0);
+  expect(splitter.width).toBe(4);
+  expect(splitter.x + splitter.width).toBeLessThanOrEqual(320);
   // It lies over the toolbar of the canvas too, and the bar above stays in reach.
   await sidebar.locator('[data-open-document]').click({ trial: true });
   await page.locator('hx-app-toolbar [data-file=new]').click({ trial: true });
