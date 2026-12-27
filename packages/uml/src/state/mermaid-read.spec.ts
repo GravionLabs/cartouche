@@ -153,6 +153,43 @@ describe('readStateDiagramMermaid', () => {
     });
   });
 
+  it.each(['%%', '#'])('leaves out a comment with "%s" at the end of a statement', (mark) => {
+    for (const comment of [`${mark} todo`, `${mark} x --> y`]) {
+      const model = read(
+        `direction LR ${comment}`,
+        `a --> b ${comment}`,
+        `state c ${comment}`,
+        `d ${comment}`,
+        `state p { ${comment}`,
+        `} ${comment}`,
+        `accDescr { x } ${comment}`,
+      );
+      expect(model.states.map((s) => s.id)).toEqual(['a', 'b', 'c', 'd', 'p']);
+      expect(model.transitions).toHaveLength(1);
+      expect(model).toMatchObject({ direction: 'left-right', description: 'x' });
+    }
+  });
+
+  it('reads states named like the words "hide" and "direction"', async () => {
+    const model = await readValid(
+      'Hide --> Shown',
+      'Hide : text',
+      'Direction --> b',
+      'direction : text',
+      'b --> hide',
+    );
+    expect(model.states.map((s) => s.id)).toEqual([
+      'Hide',
+      'Shown',
+      'Direction',
+      'b',
+      'direction',
+      'hide',
+    ]);
+    expect(model.transitions).toHaveLength(3);
+    expect(model.direction).toBeUndefined();
+  });
+
   it('keeps a state with the name of a pseudostate apart from it', () => {
     const model = read('[*] --> start', 'start --> [*]', 'end');
     expect(model.states.map((s) => s.id)).toEqual(['start-2', 'start', 'end-2', 'end']);

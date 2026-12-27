@@ -58,9 +58,12 @@ const NO_SETTINGS = 'Directives and settings of Mermaid are not read';
 const NO_NOTES = 'A note is only read right after the "}" of its state, as "note right of"';
 
 // All patterns are sticky or anchored and cannot backtrack far.
-/** The word of a statement, which Mermaid reads in any case. */
+/**
+ * The word of a statement, which Mermaid reads in any case. `direction` before `-->` or `:` and
+ * `hide` without `empty description` after it are names of states.
+ */
 const KEYWORD =
-  /(state|note|direction|classDef|class|style|linkStyle|click|scale|hide)(?=[ \t\u00a0"]|$)/iy;
+  /(state|note|direction(?![ \t\u00a0]*(?:-->|:))|classDef|class|style|linkStyle|click|scale|hide(?=[ \t\u00a0]+empty[ \t\u00a0]+description))(?=[ \t\u00a0"]|$)/iy;
 /** The name of a state in a transition; `-` and `:` end it, as in Mermaid. */
 const ID = /[^\s:\-{}<>;"[\]]+/y;
 /** The name of a state after `state`, where Mermaid allows `-`. */
@@ -134,9 +137,11 @@ class Reader extends MermaidSource {
     return super.load();
   }
 
-  /** Mermaid also takes `#` as the start of a comment. */
+  /** Mermaid also takes `#` as the start of a comment. A comment goes to the end of its line. */
   protected override end(cursor: Cursor): void {
-    if (!cursor.done() && !cursor.take('%%') && !cursor.take('#')) cursor.fail('Unexpected text');
+    if (cursor.done()) return;
+    if (!cursor.take('%%') && !cursor.take('#')) cursor.fail('Unexpected text');
+    cursor.at = cursor.text.length;
   }
 
   /** The end of a statement, which the `}` of its block may follow on the same line. */
