@@ -4,11 +4,13 @@
   <ng-container *ngComponentOutlet="demoNotice" />
 }
 <ng-template #diagramsIcon><cx-icon [path]="diagramsPath" /></ng-template>
+<ng-template #explorerIcon><cx-icon [path]="explorerPath" /></ng-template>
 <ng-template #settingsIcon><cx-icon [path]="settingsPath" /></ng-template>
 <ng-template #inspectorIcon><cx-icon [path]="inspectorPath" /></ng-template>
 <hx-app-shell
   #shell
-  activeId="diagrams"
+  [activeId]="view()"
+  (activeIdChange)="view.set($event)"
   [collapsed]="!sidebar.open()"
   (collapsedChange)="sidebar.setOpen(!$event)"
   [sidebarWidth]="sidebar.width()"
@@ -50,7 +52,7 @@
     <hx-activity-bar
       label="Views"
       [items]="views()"
-      activeId="diagrams"
+      [activeId]="view()"
       [expanded]="sidebar.open()"
       (selected)="openedSettings($event) || shell.selectView($event)"
     />
@@ -61,8 +63,19 @@
       (activated)="commands.askForPalette()"
     />
   </div>
-  <nav slot="sidebar" aria-label="Diagrams">
-    <app-diagrams-view (chosen)="chosen()" />
+  <nav slot="sidebar" [attr.aria-label]="view() === 'explorer' ? 'Explorer' : 'Diagrams'">
+    <div [hidden]="view() !== 'diagrams'">
+      <app-diagrams-view (chosen)="chosen()" />
+    </div>
+    @if (explorerWanted()) {
+      <div class="explorer" [hidden]="view() !== 'explorer'">
+        <cx-lazy
+          [load]="loadExplorer"
+          [bindings]="explorerBindings"
+          message="The explorer could not be loaded."
+        />
+      </div>
+    }
   </nav>
   <router-outlet />
   @if (inspector.docked()) {

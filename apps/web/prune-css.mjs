@@ -3,6 +3,10 @@
 /** The sections of `styles.css` of `helix-ui` that each component of Helix needs. */
 const SECTIONS = {
   HxButton: ['button'],
+  // The tree of the explorer; it has no filter and no check boxes.
+  HxTree: ['tree'],
+  HxTreeNode: [],
+  HxTreeNodeTemplate: [],
   // The notices.
   HxMessageService: [],
   HxToast: ['toast'],

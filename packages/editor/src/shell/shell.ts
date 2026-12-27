@@ -32,6 +32,7 @@ import { DocumentTabs } from './document-tabs';
 import { DraftBanner } from './draft-banner';
 import { FileChangeBanner } from './file-change-banner';
 import { FileActions, NewDocuments } from './file-actions';
+import { FOLDER_OPENER } from './folder-opener';
 import { Find } from './find';
 import { LazyPart } from './lazy-part';
 import { MenuCommands } from './menu-commands';
@@ -57,7 +58,8 @@ import { EditorToolbar } from './toolbar';
  * reopened (`DraftStore.reopened`) and shows `DocumentMessages`, `FileActions`, `ExportAction` and
  * `ViewActions` in its header.
  *
- * Without a document it shows the start page: the icon and the name of the program, New and Open, the
+ * Without a document it shows the start page: the icon and the name of the program, New and Open,
+ * Open Folder where there is a `FOLDER_OPENER`, the
  * recent files and the first sample of each kind that has samples, which opens as an unsaved copy.
  */
 @Component({
@@ -114,6 +116,8 @@ export class Shell {
     editor.samples?.length ? [{ editor, sample: editor.samples[0]! }] : [],
   );
   private readonly newDocuments = inject(NewDocuments);
+  /** Set where the program shows a folder and the host can open one. */
+  protected readonly folders = inject(HOST).abilities.has('folders') ? inject(FOLDER_OPENER) : null;
   private openingSample = false;
 
   /** The active document as a list, so that another document gets another editor. */
