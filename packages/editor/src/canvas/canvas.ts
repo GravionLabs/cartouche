@@ -18,6 +18,7 @@ import {
   output,
   signal,
   Type,
+  untracked,
   viewChild,
   viewChildren,
   ViewContainerRef,
@@ -450,10 +451,7 @@ export class Canvas implements OnDestroy {
     // Shows a selection that was made elsewhere, or that was left here before.
     effect(() => {
       const ids = this.selection?.ids();
-      if (!ids || !this.rendered()) return;
-      const added = this.select(ids);
-      if (this.followSelection) this.revealOnly(added);
-      this.followSelection = true;
+      if (ids && this.rendered()) this.show(ids);
     });
     // Before f-flow handles them, which says at once what a key has selected.
     const element = this.element.nativeElement;
@@ -464,7 +462,11 @@ export class Canvas implements OnDestroy {
       if (!this.press.down) this.lineDrag = undefined;
       // A move by key is none of the pointer.
       if (!this.press.down) this.grabbed = undefined;
-      if (!isTextEntry(target)) this.applySelection();
+      if (isTextEntry(target)) return;
+      // The key may come before the effect above has seen a selection made by the key before.
+      const ids = this.selection?.ids();
+      if (ids && this.rendered()) untracked(() => this.show(ids));
+      this.applySelection();
     };
     element.addEventListener('keydown', onKey, true);
     element.addEventListener('keydown', (event) => this.keepFromFlow(event), true);
@@ -1232,6 +1234,13 @@ export class Canvas implements OnDestroy {
     canvas.transform.scale = scale;
     canvas.redraw();
     canvas.emitCanvasChangeEvent();
+  }
+
+  /** Shows a selection made outside the flow and, after the first one, brings it into view. */
+  private show(ids: readonly string[]): void {
+    const added = this.select(ids);
+    if (this.followSelection) this.revealOnly(added);
+    this.followSelection = true;
   }
 
   /** Shows the selection in the flow and returns what it did not show yet. */

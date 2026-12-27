@@ -453,6 +453,21 @@ describe('mind map editor', () => {
     expect(model(document)).toEqual(parseMindMap(SAMPLE.replace(/      children:\n.*\n.*\n/, '')));
   });
 
+  it('deletes what an arrow has just selected, with Delete right after it', async () => {
+    const document = await open();
+    await select(document, 'docs');
+    const flow = element.querySelector<HTMLElement>('f-flow')!;
+
+    // Both keys before the canvas has had a turn to follow the selection.
+    for (const key of ['ArrowRight', 'Delete']) {
+      flow.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    }
+    await settle();
+
+    expect(model(document)).toEqual(parseMindMap(SAMPLE.replace(/      children:\n.*\n.*\n/, '')));
+    expect(selected(document)).toEqual(['docs']);
+  });
+
   const shape = ({ id, children }: MindMap['root']): string =>
     children.length > 0 ? `${id}(${children.map(shape).join(' ')})` : id;
   const START = 'release(docs(guide) tests)';
