@@ -226,7 +226,7 @@ relations:
 `,
   );
   const shop = canvas.locator('.f-node[aria-label="System Shop"]');
-  const boundary = canvas.locator('.f-node[aria-label="Boundary Platform"]');
+  const boundary = canvas.locator('.f-node[aria-label^="Boundary Platform"]');
   const group = canvas.locator('.f-group');
   const relations = canvas.locator('.f-connection[aria-label^="Relation from Shop to Bank"]');
   const marked = canvas.locator('.drop-target');
