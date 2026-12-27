@@ -1,6 +1,11 @@
 /* The elements of the SVG of the deployment diagram, with its measures. A border is a ring or the
    stroke of a path, which takes no room: the layout knows the size of an element. */
 
+/* The legend goes by the width, see relation-legend.ts. */
+cx-deployment-canvas {
+  container-type: inline-size;
+}
+
 cx-deployment-canvas .element-shape {
   position: relative;
   box-sizing: border-box;
