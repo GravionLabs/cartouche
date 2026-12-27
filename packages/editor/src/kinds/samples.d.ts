@@ -7,6 +7,10 @@ declare module '*.c4.yaml' {
   const text: string;
   export default text;
 }
+declare module '*.mindmap.yaml' {
+  const text: string;
+  export default text;
+}
 declare module '*.er.yaml' {
   const text: string;
   export default text;
