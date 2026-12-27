@@ -1133,6 +1133,32 @@ const VIEWS: readonly View[] = [
       await e.settle();
     },
   },
+  {
+    name: 'the name of an element added with N to a C4 diagram',
+    shown: 'cx-c4-canvas .rename',
+    show: async (e) => {
+      await e.openC4();
+      await e.select('db');
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }),
+      );
+      await vi.waitFor(() => expect(document.querySelector('cx-c4-canvas .rename')).not.toBeNull());
+      await e.settle();
+    },
+  },
+  {
+    name: 'the text of a relation of a C4 diagram being edited',
+    shown: 'cx-c4-canvas .rename',
+    show: async (e) => {
+      await e.openC4();
+      await e.select('uses');
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+      await vi.waitFor(() => expect(document.querySelector('cx-c4-canvas .rename')).not.toBeNull());
+      await e.settle();
+    },
+  },
   { name: 'a deployment diagram', shown: '.node-box', show: (e) => e.openDeployment() },
   {
     name: 'the legend of a deployment diagram',

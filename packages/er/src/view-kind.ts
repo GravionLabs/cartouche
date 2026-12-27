@@ -4,6 +4,7 @@ import { diffErDiagrams } from './diff';
 import { type ErDiagramLayout, layoutErDiagram } from './layout';
 import { renderErDiagramMarkdown } from './markdown';
 import { renderErDiagramMermaid } from './mermaid';
+import { renderErDiagramPlantUml } from './plantuml';
 import { ER_DIAGRAM_KIND, ER_DIAGRAM_VERSION, type ErDiagram } from './model';
 import { erDiagramPart } from './part';
 import { parseErDiagram } from './parse';
@@ -59,6 +60,17 @@ export const erDiagramViewKind: DiagramKind<ErDiagram, ErDiagramLayout> = {
           name: `${baseName}.mmd`,
           mediaType: 'text/vnd.mermaid',
           content: renderErDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'plantuml',
+      label: 'PlantUML',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.puml`,
+          mediaType: 'text/x-plantuml',
+          content: renderErDiagramPlantUml(model),
         },
       ],
     },
