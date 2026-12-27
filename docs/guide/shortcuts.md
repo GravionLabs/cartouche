@@ -31,6 +31,7 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 - `N` adds an entity beside the selected one (to the right, or where there is room) and starts renaming it. `Enter` confirms the name; one undo removes the entity again.
 - `A` adds an attribute to the selected entity: an empty field opens on the card. `Enter` adds the line and opens the next one, `Enter` on an empty field or `Esc` ends.
 - `Tab` goes from the diagram to the attributes of the selected entity and the button below it. The up and down arrow keys move between the attributes, `Enter` or `F2` edits the one with the focus as one line, `Esc` goes back to the diagram.
+- With one relationship selected, `Enter` or `F2` edits its label on the line; a relationship without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
 - `C` starts a relationship from the selected entity. The arrow keys choose the target, `Enter` opens the choice of the cardinalities, `Esc` ends without a change.
 - `Home` and `End` select the first and the last element.
 
@@ -56,6 +57,7 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 - `N` adds a component beside the selected element (to the right, or where there is room), in the same parent, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the component again.
 - `C` starts a relation from the selected element. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change. Between a component and an interface a dialog asks whether the component provides or requires it: the arrow keys choose, `Enter` adds, `Esc` cancels.
+- With one relation selected, `Enter` or `F2` edits its label on the line; a relation without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
 - `F2` renames the selected element. `Home` and `End` select the first and the last element, `Tab` reaches the elements with others inside. The first component of an empty diagram, packages and interfaces are added with buttons, which `Tab` reaches. An element is put into a package or component, or out of it, with **Parent** in the inspector.
 
 ## A deployment diagram
@@ -75,6 +77,7 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 - `N` adds a use case beside the selected element (to the right, or where there is room), in the same system, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the use case again.
 - `C` starts a relation from the selected element. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change. Between two use cases a dialog asks for the kind: the arrow keys choose, `Enter` adds, `Esc` cancels.
+- With one relation selected, `Enter` or `F2` edits its label on the line; a relation without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
 - `F2` renames the selected element. `Home` and `End` select the first and the last element, `Tab` reaches the systems. Actors and systems, and the first use case of an empty diagram, are added with buttons, which `Tab` reaches. A use case is put into a system, or out of it, with **Parent** in the inspector.
 
 ## Moving with the keyboard
@@ -144,6 +147,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+D` | Duplicate the selected classes and packages | Outside fields | Class |
 | `N` | Add an entity beside the selected one | Outside fields | Entity-relationship |
 | `A` | Add an attribute to the selected entity | Outside fields | Entity-relationship |
+| `Enter` | Edit the label of the selected relationship | Outside fields | Entity-relationship |
 | `C` | Draw a relationship from the selected entity | Outside fields | Entity-relationship |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relationship | Outside fields | Entity-relationship |
 | `Ctrl+C` | Copy the selected entities | Outside fields | Entity-relationship |
@@ -169,6 +173,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+V` | Paste nodes | Outside fields | Activity |
 | `Ctrl+D` | Duplicate the selected nodes | Outside fields | Activity |
 | `N` | Add a component beside the selected element | Outside fields | Component |
+| `Enter` | Edit the label of the selected relation | Outside fields | Component |
 | `C` | Draw a relation from the selected element | Outside fields | Component |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Component |
 | `Ctrl+C` | Copy the selected elements | Outside fields | Component |
@@ -176,6 +181,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+V` | Paste elements | Outside fields | Component |
 | `Ctrl+D` | Duplicate the selected elements | Outside fields | Component |
 | `N` | Add a use case beside the selected element | Outside fields | Use case |
+| `Enter` | Edit the label of the selected relation | Outside fields | Use case |
 | `C` | Draw a relation from the selected element | Outside fields | Use case |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Use case |
 | `Ctrl+C` | Copy the selected elements | Outside fields | Use case |

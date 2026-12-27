@@ -210,3 +210,13 @@ export function setSpacing(diagram: ErDiagram, spacing: Spacing): ErDiagram {
 
 /** Whether an entity has a given position. */
 export const isArranged = ({ entities }: ErDiagram): boolean => entities.some((e) => e.position);
+
+/**
+ * The relationship under another label, without the space around it; an empty one removes it. The label
+ * as it is changes nothing.
+ */
+export function changeLabel(diagram: ErDiagram, id: string, label: string): ErDiagram {
+  const relationship = diagram.relationships.find((r) => r.id === id);
+  if (!relationship || label === (relationship.label ?? '')) return diagram;
+  return changeRelationship(diagram, id, { label: label.trim() });
+}
