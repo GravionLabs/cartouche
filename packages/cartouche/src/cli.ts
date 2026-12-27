@@ -27,8 +27,8 @@ context or container diagram (*.c4.yaml, *.c4.json) or a mind map (*.mindmap.yam
 "-" as the file of lint, export or convert reads the diagram from standard input, as YAML or JSON only; a
 Mermaid text needs a file name. Findings name it <stdin>. "export - --to md" needs --out, which names
 the picture of the page. A file that is named "-" is given as ./-.
-convert also reads a Mermaid class, sequence or entity-relationship diagram (*.mmd, *.mermaid, or
-the one Mermaid block of a *.md file); what it leaves out is named on standard error.
+convert also reads a Mermaid class, sequence, state or entity-relationship diagram (*.mmd, *.mermaid,
+or the one Mermaid block of a *.md file); what it leaves out is named on standard error.
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
 --format github prints each finding as a workflow command, which GitHub Actions shows as an annotation
 at its line; run it in the root of the repository, so that the paths of the files fit.

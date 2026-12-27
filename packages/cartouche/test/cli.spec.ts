@@ -468,6 +468,35 @@ describe('cartouche convert of a Mermaid sequence diagram', () => {
   });
 });
 
+describe('cartouche convert of a Mermaid state diagram', () => {
+  const MERMAID = 'stateDiagram-v2\n  [*] --> Still\n  Still --> Moving : push\n  Moving --> [*]\n';
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+
+  it('converts a Mermaid file into a diagram without errors', () => {
+    save('motion.mmd', MERMAID);
+
+    expect(cartouche('convert', 'motion.mmd', '--to', 'yaml', '--out', 'motion.uml.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    const written = readFileSync(join(project, 'motion.uml.yaml'), 'utf8');
+    expect(written).toContain('kind: state-diagram\n');
+    expect(written).toContain('name: motion\n');
+    expect(written).toContain('trigger: push\n');
+    expect(cartouche('lint', 'motion.uml.yaml').status).toBe(0);
+  });
+
+  it('gives the line of an error in the Mermaid block of a Markdown file', () => {
+    save('motion.md', '# Motion\n\n```mermaid\nstateDiagram\n  state a <<fork>>\n```\n');
+
+    const { status, stderr } = cartouche('convert', 'motion.md', '--to', 'yaml');
+
+    expect(status).toBe(1);
+    expect(stderr).toBe('motion.md:5:11: error format: Choice, fork and join are not read\n');
+  });
+});
+
 describe('cartouche and a state diagram', () => {
   const sample = readFileSync(
     fileURLToPath(new URL('../../../testdata/state-diagram/order.uml.yaml', import.meta.url)),

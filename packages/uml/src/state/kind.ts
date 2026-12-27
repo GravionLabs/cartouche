@@ -2,6 +2,7 @@ import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
 import { layoutStateDiagram, type StateDiagramLayout } from './layout';
 import { renderStateDiagramMarkdown } from './markdown';
 import { renderStateDiagramMermaid } from './mermaid';
+import { stateDiagramMermaidImporter } from './mermaid-read';
 import { renderStateDiagramPlantUml } from './plantuml';
 import { STATE_DIAGRAM_KIND, STATE_DIAGRAM_VERSION, type StateDiagram } from './model';
 import { stateDiagramPart } from './part';
@@ -44,6 +45,7 @@ export const stateDiagramKind: DiagramKind<StateDiagram, StateDiagramLayout> = {
 
   svg: renderStateDiagramSvg,
   part: stateDiagramPart,
+  importers: [stateDiagramMermaidImporter],
   exporters: [
     {
       id: 'mermaid',
