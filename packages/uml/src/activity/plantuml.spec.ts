@@ -145,19 +145,20 @@ describe('renderActivityDiagramPlantUml', () => {
         "' final node other not shown apart: it is the one end of end",
         "' final node never not shown: no flow that is shown names it",
         "' flow back from pack to the initial node start with [redo] not shown: PlantUML has no arrow into an initial node",
-        "' flow after from the final node end to Check \"it\" not shown: PlantUML has no arrow out of a final node",
-        "' flow nowhere from Check \"it\" to nowhere (unknown) with [x] not shown: a node it names does not exist",
-        "' flow nothing from nothing (unknown) to Check \"it\" not shown: a node it names does not exist",
+        '\' flow after from the final node end to Check "it" not shown: PlantUML has no arrow out of a final node',
+        '\' flow nowhere from Check "it" to nowhere (unknown) with [x] not shown: a node it names does not exist',
+        '\' flow nothing from nothing (unknown) to Check "it" not shown: a node it names does not exist',
       ]),
     );
   });
 
   it('leaves no node and no flow out without a line or a comment', () => {
     const written = renderActivityDiagramPlantUml(everything);
-    everything.nodes.forEach(({ id, type }, i) => {
-      if (type === 'action' || type === 'decision') expect(written).toContain(` as n${i} -[hidden]`);
-      if (type === 'fork') expect(written).toContain(`===n${i}=== -[hidden]`);
+    const declarations = everything.nodes.flatMap(({ type }, i) => {
+      if (type === 'action' || type === 'decision') return [` as n${i} -[hidden]`];
+      return type === 'fork' ? [`===n${i}=== -[hidden]`] : [];
     });
+    expect(declarations.filter((declaration) => !written.includes(declaration))).toEqual([]);
     const lines = body(written).map((line) => line.trim());
     const arrows = lines.filter((line) => line.includes(' -->') && !line.startsWith("'"));
     const comments = lines.filter((line) => line.startsWith("' flow "));
@@ -173,7 +174,10 @@ describe('renderActivityDiagramPlantUml', () => {
       { id: 'a', name: 'A' },
       { id: 'b', name: 'B' },
     ];
-    const written = renderActivityDiagramPlantUml({ ...diagram(nodes, [to('t', 'i', 'f')]), lanes });
+    const written = renderActivityDiagramPlantUml({
+      ...diagram(nodes, [to('t', 'i', 'f')]),
+      lanes,
+    });
     expect(body(written)).toEqual([
       'partition "A" {',
       '}',
@@ -255,7 +259,7 @@ function expectInPlace(written: string): void {
   const lines = written.slice(0, -1).split('\n');
   expect(lines.filter((line) => !LINES.some((pattern) => pattern.test(line)))).toEqual([]);
   expect(lines.filter((line) => line === '@startuml' || line === '@enduml')).toHaveLength(2);
-  expect(lines.filter((line) => line.endsWith('{'))).toHaveLength(
+  expect(lines.filter((line) => line.startsWith('partition '))).toHaveLength(
     lines.filter((line) => line === '}').length,
   );
 }
@@ -354,6 +358,7 @@ describe('activity diagram PlantUML, property-based', () => {
   });
 
   it('writes any diagram', () => {
+    expect.hasAssertions();
     fc.assert(
       fc.property(diagrams, (generated) => {
         expectInPlace(renderActivityDiagramPlantUml(generated));
