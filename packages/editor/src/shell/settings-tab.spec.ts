@@ -3,7 +3,7 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
 import type { DocumentStore } from '../documents/document-store';
 import { provideEditorKinds } from '../documents/editor-kind';
-import { SETTINGS_TAB, SETTINGS_TAB_ID } from '../documents/settings-tab';
+import { SETTINGS_TAB } from '../documents/settings-tab';
 import { addBox, boxEditor, type Boxes } from '../documents/testing-kind';
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
@@ -31,7 +31,7 @@ describe('the settings tab', () => {
 
   beforeEach(async () => {
     host = new MemoryHost();
-    load = vi.fn(async () => FakeSettings);
+    load = vi.fn<() => Promise<Type<unknown>>>(async () => FakeSettings);
     TestBed.configureTestingModule({
       providers: [
         { provide: HOST, useValue: host },
@@ -214,7 +214,7 @@ describe('the settings tab', () => {
   });
 
   it('says so when its chunk does not arrive, and offers to try again', async () => {
-    load = vi.fn(async () => {
+    load = vi.fn<() => Promise<Type<unknown>>>(async () => {
       throw new Error('offline');
     });
     await open();
