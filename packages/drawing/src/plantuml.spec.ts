@@ -57,9 +57,12 @@ describe('frame', () => {
   });
 
   // PlantUML refuses such a title as a syntax error.
-  it.each(['€', '?', '? !', '🎰', '日本'])('adds a letter to the title %s, which has none', (name) => {
-    expect(frame(name, [])).toContain(`title ${text(name)}<U+00A0>\n`);
-  });
+  it.each(['€', '?', '? !', '🎰', '日本'])(
+    'adds a letter to the title %s, which has none',
+    (name) => {
+      expect(frame(name, [])).toContain(`title ${text(name)}<U+00A0>\n`);
+    },
+  );
 
   it.each(['a', '1', '_', '€.', '€<'])('leaves the title %s as it is', (name) => {
     expect(frame(name, [])).toContain(`title ${text(name)}\n`);
