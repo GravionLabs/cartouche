@@ -84,6 +84,12 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
 
 Exit codes: `0` written, `1` the diagram cannot be read or drawn, `2` wrong use. Export does not validate: lint first.
 
+To check that committed exports still show their diagrams, repeat the call that wrote them with `--check`, with `--out`
+or `--out-dir`: `cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images --check`. It writes nothing, names
+each file that is missing or differs, and ends with `0` (up to date), `1` (outdated, or a diagram cannot be read) or `2`
+(wrong use). CRLF and LF count as the same. It refuses `png`, whose bytes are not known to be the same on every system,
+and `--force`. It does not report a file in the folder that no diagram gives.
+
 ### convert and JSON
 
 `cartouche convert <file> --to yaml|json [--out <path>] [--force]`

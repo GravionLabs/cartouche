@@ -14,8 +14,8 @@ describe('the start page', () => {
     expect(body.trim()).toBe('');
   });
 
-  it('has the two actions', () => {
-    expect(values('text').slice(-2)).toEqual(['Try the editor', 'Read the guide']);
+  it('has the demo first, then the install and the guide', () => {
+    expect(values('text').slice(-3)).toEqual(['Try the editor', 'Install', 'Read the guide']);
   });
 
   it('has thirteen feature cards of at most two sentences', () => {

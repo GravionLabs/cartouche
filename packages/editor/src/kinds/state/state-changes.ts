@@ -16,6 +16,9 @@ import {
   type State,
   type StateDiagram,
   type StateType,
+  parseTransitionLine,
+  type Transition,
+  transitionText,
 } from '@gravionlabs/cartouche-uml';
 import {
   alignedPlaces,
@@ -204,3 +207,31 @@ export function setSpacing(diagram: StateDiagram, spacing: Spacing): StateDiagra
 
 /** Whether a state has a given position. */
 export const isArranged = ({ states }: StateDiagram): boolean => states.some((s) => s.position);
+
+/** The transition whose line `trigger [guard] / action` is another than `line`. */
+function retyped(diagram: StateDiagram, id: string, line: string): Transition | undefined {
+  const transition = diagram.transitions.find((t) => t.id === id);
+  return transition && line !== transitionText(transition) ? transition : undefined;
+}
+
+/** Why the line typed for a transition cannot be read; nothing for the line it has already. */
+export function transitionLineError(
+  diagram: StateDiagram,
+  id: string,
+  line: string,
+): string | undefined {
+  if (!retyped(diagram, id, line)) return undefined;
+  const read = parseTransitionLine(line);
+  return 'error' in read ? read.error : undefined;
+}
+
+/** Sets trigger, guard and action of a transition from its line; one that cannot be read does not. */
+export function changeTransitionLine(
+  diagram: StateDiagram,
+  id: string,
+  line: string,
+): StateDiagram {
+  if (!retyped(diagram, id, line)) return diagram;
+  const read = parseTransitionLine(line);
+  return 'error' in read ? diagram : changeTransition(diagram, id, read.parts);
+}
