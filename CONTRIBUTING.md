@@ -24,7 +24,16 @@ node packages/cartouche/dist/cli.js lint docs/examples/*.uml.yaml
 
 The Rust code of the [desktop app](docs/desktop.md) needs [rustup](https://rustup.rs): it installs the version pinned in [`rust-toolchain.toml`](rust-toolchain.toml), with rustfmt and clippy. Without Rust the gate skips its Rust checks on a developer machine.
 
-The other commands, also for a single package, are listed in [AGENTS.md](AGENTS.md#commands).
+The commands that check a change, also for a single package, are listed in [AGENTS.md](AGENTS.md#checks). Others:
+
+| Command | Does |
+| :-- | :-- |
+| `pnpm --filter @gravionlabs/cartouche-desktop start`, `build` | runs the [desktop app](docs/desktop.md), builds it without an installer; needs Rust and the system libraries, so `pnpm build` leaves it out |
+| `pnpm run pages` | builds the public site and the web app into `dist/pages`, under `/cartouche/` |
+| `pnpm --filter @gravionlabs/cartouche-web capture` | takes the [pictures of the guide](docs/images/guide/) anew with [a script](apps/web/capture/); needs the Chromium of the browser tests, and `ffmpeg` for the GIF, which is skipped without it |
+| `scripts/test-image.sh` | builds and starts the container image of the web app and checks it; skipped without Docker, not part of the gate |
+
+`/dev/cards?count=500` of the web app draws cards to measure the canvas.
 
 ### In a dev container
 
@@ -55,8 +64,11 @@ The tools for the desktop app are not in the container: the gate says that it sk
 | `apps/site/` | the public site, built from `docs/` |
 | `lint/`, `lint-probe/` | own lint rules and the proof that they hold |
 | `docs/adr/` | decisions |
+| `samples/` | diagrams to start from, listed by the new dialog and the site |
+| `skills/cartouche/`, `.claude-plugin/` | the skill for coding agents and the Claude Code plugin |
+| `testdata/` | fixtures of the tests; `saga-kind/` is a copy of Ariadne's saga core, see its `SOURCE.txt` |
 
-[AGENTS.md](AGENTS.md#layout) lists the other directories. [ADR 0001](docs/adr/0001-stack-workspace-and-packages.md) decides the stack, the packages and who may import whom; lint checks the imports.
+[ADR 0001](docs/adr/0001-stack-workspace-and-packages.md) decides the stack, the packages and who may import whom; lint checks the imports.
 
 ## The gate
 
@@ -66,12 +78,12 @@ Every change of code comes with tests. Before a commit, run the tests of what yo
 scripts/verify.sh --changed --local
 ```
 
-It runs what your change reaches and leaves the rest to CI ([AGENTS.md](AGENTS.md#commands) describes the three forms). Without arguments, `scripts/verify.sh` runs everything: it installs, checks the format, parses the SVG files (with `python3`), lints, type-checks, builds, tests, drives the built web app in Chromium and checks the performance budgets. CI runs the same script, for a pull request into `release/next` with `--changed`, in four parts that run beside each other; the check `ci` is green only when all of them are. It says how long each step took and lists the times at the end, on GitHub also on the page of the run. A job of a part stops after 20 minutes. CI keeps the browser and the VS Code it downloads in caches named by their versions. The browser tests need the Chromium of Playwright, once per machine and again after an update of Playwright: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium`. `pnpm format` fixes the format of all files except Markdown.
+It runs what your change reaches and leaves the rest to CI (the head of [the script](scripts/verify.sh) describes the forms). Without arguments, `scripts/verify.sh` runs everything: it installs, checks the format and the size of `AGENTS.md`, parses the SVG files (with `python3`), lints, type-checks, builds, tests, drives the built web app in Chromium and checks the performance budgets. CI runs the same script, for a pull request into `release/next` with `--changed`, in four parts that run beside each other; the check `ci` is green only when all of them are. It says how long each step took and lists the times at the end, on GitHub also on the page of the run. A job of a part stops after 20 minutes. CI keeps the browser and the VS Code it downloads in caches named by their versions. The browser tests need the Chromium of Playwright, once per machine and again after an update of Playwright: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium`. `pnpm format` fixes the format of all files except Markdown.
 
 To run one part on a machine, for example the one that failed in CI:
 
 ```sh
-scripts/verify.sh --part static    # format, lint, ADR numbers, SVG files, own scripts, type check, Rust
+scripts/verify.sh --part static    # format, lint, ADR numbers, AGENTS.md size, SVG files, own scripts, type check, Rust
 scripts/verify.sh --part unit      # build and tests
 scripts/verify.sh --part browser   # build and browser tests
 scripts/verify.sh --part budgets   # build and performance budgets

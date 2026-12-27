@@ -150,14 +150,24 @@
       "why": "writes the changelog that a test of the packed extension reads"
     },
     { "paths": ["lint-probe/"], "why": "only the lint reads it, which always runs" },
-    { "paths": ["scripts/check-adr-numbers.sh"], "why": "it always runs" },
+    {
+      "paths": [
+        "scripts/check-adr-numbers.sh",
+        "scripts/check-agents-md.mjs",
+        "scripts/check-agents-md.test.mjs"
+      ],
+      "why": "they always run"
+    },
+    {
+      "paths": ["AGENTS.md"],
+      "why": "only the check of its size and its test read it, which always run"
+    },
     {
       "paths": ["scripts/test-image.sh", "Dockerfile", ".dockerignore", "compose.yaml"],
       "why": "the container image, which the gate does not build"
     },
     {
       "paths": [
-        "AGENTS.md",
         "SECURITY.md",
         "GitVersion.yml",
         "skills-lock.json",
