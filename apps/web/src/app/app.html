@@ -4,6 +4,7 @@
   <ng-container *ngComponentOutlet="demoNotice" />
 }
 <ng-template #diagramsIcon><cx-icon [path]="diagramsPath" /></ng-template>
+<ng-template #settingsIcon><cx-icon [path]="settingsPath" /></ng-template>
 <ng-template #inspectorIcon><cx-icon [path]="inspectorPath" /></ng-template>
 <hx-app-shell
   #shell
@@ -51,7 +52,7 @@
       [items]="views()"
       activeId="diagrams"
       [expanded]="sidebar.open()"
-      (selected)="shell.selectView($event)"
+      (selected)="openedSettings($event) || shell.selectView($event)"
     />
     <hx-palette-button
       [iconPath]="searchPath"

@@ -189,3 +189,52 @@ test('a walkthrough opens the closed inspector', async ({ page }) => {
 
   await expect(panel.locator('cx-walkthrough-panel')).toBeVisible();
 });
+
+test('the settings tab changes the theme and the grid at once, and a reload keeps them', async ({
+  page,
+}) => {
+  await openFile(page, 'orders.uml.yaml', await readFile(SAMPLE, 'utf8'));
+  const tabs = page.locator('cx-document-tabs [role=tab]');
+  const view = page.locator('hx-settings-view');
+  const cards = page.locator('cx-class-canvas .class-card');
+  await expect(cards).not.toHaveCount(0);
+  const count = await cards.count();
+  await page.locator('cx-class-canvas .class-card .name').first().click();
+
+  await page.keyboard.press('ControlOrMeta+,');
+  await expect(view).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+,');
+  await expect(tabs).toHaveText(['orders.uml.yaml', 'Settings']);
+  // Styled as a tree, not as the list it is made of.
+  await expect(view.getByRole('treeitem', { name: 'Editor' })).toHaveCSS('list-style-type', 'none');
+  // The selected class of the hidden diagram stays.
+  await page.keyboard.press('Delete');
+
+  await view.getByRole('combobox', { name: 'Theme' }).click();
+  await page.getByRole('option', { name: 'Dark theme' }).click();
+  await expect(page.locator('html')).toHaveClass(/app-dark/);
+  await expect(page.getByRole('button', { name: 'Theme: Dark theme' })).toBeVisible();
+
+  await view.getByRole('treeitem', { name: 'Editor' }).click();
+  const shown = view.getByRole('switch', { name: 'Show grid' });
+  await expect(shown).toBeChecked();
+  await shown.click();
+  await expect(shown).not.toBeChecked();
+  await view.getByRole('combobox', { name: 'Grid size' }).click();
+  await page.getByRole('option', { name: 'Wide' }).click();
+
+  await tabs.filter({ hasText: 'orders' }).click();
+  await expect(cards).toHaveCount(count);
+  await expect(view).toHaveCount(0);
+  await expect(page.locator('[data-action=grid]')).toHaveAttribute('aria-label', /Grid: hidden/);
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveClass(/app-dark/);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await view.getByRole('treeitem', { name: 'Editor' }).click();
+  await expect(shown).not.toBeChecked();
+  await expect(view.getByRole('combobox', { name: 'Grid size' })).toContainText('Wide');
+
+  await page.getByRole('button', { name: 'Close Settings' }).click();
+  await expect(view).toHaveCount(0);
+});

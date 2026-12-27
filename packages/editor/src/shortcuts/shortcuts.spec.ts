@@ -58,7 +58,7 @@ describe('the list of shortcuts', () => {
       'Ctrl+A',
       'Esc',
     ]);
-    expect(keys('View')).toEqual(['Ctrl+F', 'V', '+', '-', '0', 'Z', 'F']);
+    expect(keys('View')).toEqual(['Ctrl+F', 'V', '+', '-', '0', 'Z', 'F', 'Ctrl+,']);
   });
 
   it('leaves what only class diagrams have to their own list', () => {
@@ -90,6 +90,7 @@ describe('the list of shortcuts', () => {
   it('works without a document only for opening and the list itself', () => {
     expect(SHORTCUTS.filter((s) => s.withoutDocument).map(({ id }) => id)).toEqual([
       'open',
+      'settings',
       'palette',
       'shortcuts',
     ]);
@@ -106,6 +107,9 @@ describe('the list of shortcuts', () => {
     expect(found(press('f', { ctrlKey: true }))).toBe('find');
     expect(found(press('f', { metaKey: true }))).toBe('find');
     expect(found(press('z'))).toBe('zoom-selection');
+    expect(found(press(',', { ctrlKey: true }))).toBe('settings');
+    expect(found(press(',', { metaKey: true }))).toBe('settings');
+    expect(found(press(','))).toBeNull();
     expect(found(press('k', { ctrlKey: true }))).toBe('palette');
     expect(found(press('k', { metaKey: true }))).toBe('palette');
   });

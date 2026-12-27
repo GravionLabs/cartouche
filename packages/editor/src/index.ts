@@ -21,6 +21,7 @@ export {
   type OpenDocument,
 } from './documents/document-registry';
 export { DocumentStore, HISTORY_LIMIT } from './documents/document-store';
+export { SETTINGS_TAB, SETTINGS_TAB_ID, type SettingsTab } from './documents/settings-tab';
 export { DRAFT_PAUSE, DraftStore, type FailedDraft } from './documents/draft-store';
 export { FileSessionStore } from './documents/file-session';
 export {
@@ -58,6 +59,12 @@ export {
   type ThemeName,
 } from './theme/theme';
 export { OPEN_MODAL } from './shortcuts/shortcuts';
+export {
+  GRID_SIZE_STORAGE_KEY,
+  GRID_SIZES,
+  GridPreference,
+  type GridSize,
+} from './canvas/grid-preference';
 export { DocumentTabs } from './shell/document-tabs';
 export { MenuCommands } from './shell/menu-commands';
 export { SVG_TO_PNG, type Png, type SvgToPng } from './shell/png';

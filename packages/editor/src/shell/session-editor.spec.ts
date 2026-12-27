@@ -10,6 +10,7 @@ import { SequenceCanvas } from '../kinds/sequence/sequence-canvas';
 import type { DocumentStore } from '../documents/document-store';
 import { provideEditorKinds } from '../documents/editor-kind';
 import { SESSION_PAUSE } from '../documents/session-sync';
+import { SETTINGS_TAB } from '../documents/settings-tab';
 import { addBox, BoxCanvas, boxEditor, boxKind, type Boxes } from '../documents/testing-kind';
 import { type DocumentSession, HostError, type SessionDocument } from '../host/host';
 import { HOST } from '../host/host-token';
@@ -190,6 +191,16 @@ describe('SessionEditor', () => {
     expect(dialog.querySelector('.note')!.textContent!.replaceAll(/\s+/g, ' ').trim()).toBe(
       'A field you type in keeps its own keys; only Open, Save and Save as work there too.',
     );
+  });
+
+  it('has no settings, also in a program that provides them', async () => {
+    TestBed.overrideProvider(SETTINGS_TAB, {
+      useValue: { label: 'Settings', load: async () => SessionEditor },
+    });
+    await start(text('T', 'a'));
+
+    expect(press(',', { ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(element.querySelector('cx-shortcuts-dialog')!.textContent).not.toContain('Settings');
   });
 
   it('shows the document of the host with canvas, inspector, toolbar, problems and source', async () => {

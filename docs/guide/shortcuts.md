@@ -93,6 +93,10 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 
 `Z` or its button in the bottom toolbar shows all selected elements in the part of the view that no panel covers, at most at 100 %. Without a selection the button is disabled.
 
+## Settings
+
+`Ctrl+,`, the button at the bottom of the activity bar or the command palette of the web and desktop apps opens the settings in a tab beside those of the diagrams, with the theme and the grid. A choice applies at once and is remembered. The tab is changed and closed like that of a diagram, and while it is shown no key of a diagram acts. The [VS Code extension](vscode.md) has no settings tab.
+
 ## Context menu
 
 A right click on an element or on the empty canvas opens a menu; so do `Shift+F10` and the menu key, for the selection, or for the canvas without one. An element is selected by the right click, unless it is selected already. Its menu has **Rename**, the commands of the kind for a selection, **Cut**, **Copy**, **Duplicate**, **Delete**, **Zoom to selection** and **Copy picture**; in a deployment diagram, which has no clipboard yet, neither menu has an entry of the clipboard. That of the canvas has the commands that add, **Paste**, **Select all**, **Fit** and **Copy picture**. **Paste** is there only where the browser lets the clipboard be read without asking, such as after you have allowed it; elsewhere use `Mod+V`. Entries that cannot act are greyed out, and view mode and a locked document offer no change. The arrow keys move through the menu, `Escape` closes it. Text fields and the source panel keep the menu of the system.
@@ -198,6 +202,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `0` | Fit to screen | Outside fields | All |
 | `Z` | Zoom to selection | Outside fields | All |
 | `F` | Full screen | Outside fields | All |
+| `Ctrl+,` | Settings | Outside fields | All |
 | `←` | Walkthrough: previous message | Outside fields | Sequence |
 | `→` | Walkthrough: next message | Outside fields | Sequence |
 | `↑`, `Home` | Walkthrough: go to the start | Outside fields | Sequence |

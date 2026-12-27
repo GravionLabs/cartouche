@@ -7,6 +7,7 @@ import { demoProviders } from './demo/demo-providers';
 import { provideBrowserHost } from './host/provide-browser-host';
 import { kinds } from './kinds';
 import { provideSampleLink } from './sample-link';
+import { provideSettingsTab } from './settings/settings-tab';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -18,6 +19,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserHost(),
     provideEditorKinds(...kinds),
     provideSampleLink(),
+    provideSettingsTab(),
     ...demoProviders,
   ],
 };

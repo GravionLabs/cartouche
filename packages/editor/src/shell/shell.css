@@ -40,6 +40,14 @@ cx-document-tabs {
   background: var(--h-focus-ring-color);
 }
 
+.settings {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+
 .editor {
   display: flex;
   flex: 1;
