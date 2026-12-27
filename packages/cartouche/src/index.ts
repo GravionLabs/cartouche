@@ -201,6 +201,20 @@ export {
   type C4Shape,
 } from '@gravionlabs/cartouche-c4';
 export {
+  layoutMindMap,
+  mindMapKind,
+  parseMindMap,
+  renderMindMapMarkdown,
+  renderMindMapMermaid,
+  serializeMindMap,
+  validateMindMap,
+  type MindMap,
+  type MindMapFinding,
+  type MindMapFindingCode,
+  type MindMapLayout,
+  type MindMapNode,
+} from '@gravionlabs/cartouche-mindmap';
+export {
   diffDocuments,
   DiffError,
   drawDocumentDiff,
