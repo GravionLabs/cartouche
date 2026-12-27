@@ -11,6 +11,7 @@ benchmark(activityDiagramKind, '200 nodes', largeActivityDiagram(200), {
   layout: 50,
   svg: 50,
   mermaid: 50,
+  plantuml: 50,
   markdown: 50,
 });
 
@@ -21,5 +22,6 @@ benchmark(activityDiagramKind, '200 nodes in 5 lanes', largeActivityDiagram(200,
   layout: 50,
   svg: 110,
   mermaid: 50,
+  plantuml: 50,
   markdown: 50,
 });

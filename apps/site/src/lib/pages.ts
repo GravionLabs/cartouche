@@ -15,6 +15,7 @@ export const PAGE_PATTERN = [
   'specs/activity-diagram-format.md',
   'specs/component-diagram-format.md',
   'specs/use-case-diagram-format.md',
+  'specs/deployment-diagram-format.md',
 ];
 
 /** Whether the file at this path of the repository is a page of the site. */

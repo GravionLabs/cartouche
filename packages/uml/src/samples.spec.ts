@@ -7,6 +7,7 @@ import { layoutClassDiagram } from './class/layout';
 import type { ClassDiagram } from './class/model';
 import { componentDiagramKind } from './component/kind';
 import { drawClassRelations } from './class/relations';
+import { deploymentDiagramKind } from './deployment/kind';
 import { sequenceDiagramKind } from './sequence/kind';
 import { layoutSequenceDiagram } from './sequence/layout';
 import { isFragment, type SequenceDiagram, type SequenceItem } from './sequence/model';
@@ -28,6 +29,7 @@ const kinds = [
   activityDiagramKind,
   componentDiagramKind,
   useCaseDiagramKind,
+  deploymentDiagramKind,
 ];
 const kindOf = (text: string) => kinds.find(({ id }) => text.startsWith(`kind: ${id}\n`));
 

@@ -48,6 +48,12 @@ describe('comment', () => {
     expect(comment('a\nb')).toBe("' a b");
     expect(comment('a\\')).toBe("' a\\ .");
   });
+
+  it('does not let a text start a diagram', () => {
+    expect(comment('@startuml, a @StartMindMap b@c.d')).toBe(
+      "' @ startuml, a @ StartMindMap b@c.d",
+    );
+  });
 });
 
 describe('frame', () => {

@@ -49,9 +49,9 @@
     <text x="80" y="286" font-size="29" font-weight="600" fill="#f4f6fa">A diagram editor for UML</text>
     <text x="80" y="324" font-size="29" font-weight="600" fill="#f4f6fa">and entity-relationship</text>
     <text x="80" y="362" font-size="29" font-weight="600" fill="#f4f6fa">diagrams, kept in git.</text>
-    <text x="80" y="408" font-size="18.5" fill="#b4bcca">Class, sequence, state, activity, component</text>
-    <text x="80" y="435" font-size="18.5" fill="#b4bcca">and use case diagrams as small YAML files,</text>
-    <text x="80" y="462" font-size="18.5" fill="#b4bcca">next to the code they describe.</text>
+    <text x="80" y="408" font-size="18.5" fill="#b4bcca">Class, sequence, state, activity, component,</text>
+    <text x="80" y="435" font-size="18.5" fill="#b4bcca">use case and deployment diagrams as small</text>
+    <text x="80" y="462" font-size="18.5" fill="#b4bcca">YAML files, next to the code they describe.</text>
     <text x="80" y="554" font-size="18" font-weight="500" fill="#8e9ff0">github.com/GravionLabs/cartouche</text>
   </g>
 

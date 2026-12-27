@@ -231,6 +231,7 @@ export { diffActivityDiagrams } from './activity/diff';
 export { activityDiagramKind } from './activity/kind';
 export { renderActivityDiagramMarkdown } from './activity/markdown';
 export { renderActivityDiagramMermaid } from './activity/mermaid';
+export { renderActivityDiagramPlantUml } from './activity/plantuml';
 export {
   ACTIVITY_DIAGRAM_KIND,
   ACTIVITY_DIAGRAM_VERSION,
@@ -281,6 +282,8 @@ export {
   type NewActivityNode,
 } from './activity/edits';
 export { ancestorsOf } from '@gravionlabs/cartouche-format';
+export { renderComponentDiagramDiffSvg } from './component/compare';
+export { diffComponentDiagrams } from './component/diff';
 export { componentDiagramKind } from './component/kind';
 export {
   COMPONENT_PADDING,

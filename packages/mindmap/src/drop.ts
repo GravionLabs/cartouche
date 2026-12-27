@@ -21,8 +21,13 @@ export interface DropPlace {
   readonly mark: { readonly id: string; readonly at: 'on' | 'before' | 'after' };
 }
 
-const holds = ({ x, y, width, height }: Rect, at: Point): boolean =>
-  at.x >= x && at.x <= x + width && at.y >= y && at.y <= y + height;
+/** Whether the point lies in the box; a node without one, in a folded branch, holds none. */
+const holds = (box: Rect | undefined, at: Point): boolean =>
+  !!box &&
+  at.x >= box.x &&
+  at.x <= box.x + box.width &&
+  at.y >= box.y &&
+  at.y <= box.y + box.height;
 
 /**
  * Where the node `id` goes when it is let go at `at`. Nothing where that changes nothing: away from
@@ -38,8 +43,8 @@ export function dropPlaceOf(
   const dragged = findNode(mindMap.root, id);
   if (!dragged?.parent) return undefined;
   const own = allIds(dragged.node);
-  if ([...own].some((one) => holds(elements.get(one)!, at))) return undefined;
-  const under = [...allIds(mindMap.root)].find((one) => holds(elements.get(one)!, at));
+  if ([...own].some((one) => holds(elements.get(one), at))) return undefined;
+  const under = [...allIds(mindMap.root)].find((one) => holds(elements.get(one), at));
   const found =
     under === undefined
       ? between(mindMap, elements, dragged.node, at)
@@ -65,9 +70,11 @@ function between(
   const center = middle(elements.get(mindMap.root.id)!);
   const visit = (parent: MindMapNode) => {
     const others = parent.children.filter((child) => child !== dragged);
+    // The children of a folded node are not drawn, so there is no place between them.
+    const drawn = others.filter((child) => elements.has(child.id));
     // The children of the root lie in a column on each side of it.
     for (const left of [true, false]) {
-      const column = others.filter((c) => middle(elements.get(c.id)!) < center === left);
+      const column = drawn.filter((c) => middle(elements.get(c.id)!) < center === left);
       if (column.length === 0) continue;
       const boxes = column.map((child) => elements.get(child.id)!);
       const from = Math.min(...boxes.map((b) => b.x));

@@ -741,17 +741,12 @@ describe('cartouche and a component diagram', () => {
     );
   });
 
-  it('says that it cannot be compared', () => {
-    const { status, stderr } = cartouche(
-      'diff',
-      'shop.component.uml.yaml',
-      'shop.component.uml.yaml',
-    );
-
-    expect(status).toBe(2);
-    expect(stderr).toBe(
-      'cartouche: Diagrams of the kind "component-diagram" cannot be compared.\n',
-    );
+  it('finds no difference between it and itself', () => {
+    expect(cartouche('diff', 'shop.component.uml.yaml', 'shop.component.uml.yaml')).toMatchObject({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
   });
 
   it('ships the schema of the format', () => {

@@ -25,7 +25,7 @@ test('new, add, rename, delete, save and open a mind map', async ({ page }) => {
   await topics(page).click();
   await expect(canvas(page).getByRole('button', { name: 'Add sibling' })).toHaveCount(0);
   const panel = page.locator('cx-inspector-panel');
-  await expect(panel.getByText('Nodes are changed on the canvas.')).toBeVisible();
+  await expect(panel.getByRole('textbox', { name: 'Text' })).toBeVisible();
   await expect(panel.getByText('Nothing is selected.')).toBeHidden();
 
   await canvas(page).getByRole('button', { name: 'Add child' }).click();

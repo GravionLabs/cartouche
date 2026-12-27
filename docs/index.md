@@ -7,7 +7,7 @@ head:
 vpHero:
   name: Cartouche
   text: UML and ER diagrams that live in git
-  tagline: Class, sequence, state, activity, component, use case and entity-relationship diagrams as small YAML files, next to the code they describe.
+  tagline: Class, sequence, state, activity, component, use case, deployment and entity-relationship diagrams as small YAML files, next to the code they describe.
 hero:
   actions:
     - text: Try the editor
@@ -41,6 +41,9 @@ features:
   - title: Use case diagrams
     details: Who uses a system and what they do with it, with include, extend and generalization.
     link: /guide/use-case-diagrams/
+  - title: Deployment diagrams
+    details: Where the parts of a system run, with nodes, the artifacts on them and how they are connected.
+    link: /guide/deployment-diagrams/
   - title: Entity-relationship diagrams
     details: Entities, attributes and relationships in crow's foot notation, without indexes and SQL.
     link: /guide/er-diagrams/

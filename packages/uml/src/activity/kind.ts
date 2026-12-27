@@ -4,6 +4,7 @@ import { diffActivityDiagrams } from './diff';
 import { layoutActivityDiagram, type ActivityDiagramLayout } from './layout';
 import { renderActivityDiagramMarkdown } from './markdown';
 import { renderActivityDiagramMermaid } from './mermaid';
+import { renderActivityDiagramPlantUml } from './plantuml';
 import { ACTIVITY_DIAGRAM_KIND, ACTIVITY_DIAGRAM_VERSION, type ActivityDiagram } from './model';
 import { activityDiagramPart } from './part';
 import { parseActivityDiagram } from './parse';
@@ -56,6 +57,17 @@ export const activityDiagramKind: DiagramKind<ActivityDiagram, ActivityDiagramLa
           name: `${baseName}.mmd`,
           mediaType: 'text/vnd.mermaid',
           content: renderActivityDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'plantuml',
+      label: 'PlantUML',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.puml`,
+          mediaType: 'text/x-plantuml',
+          content: renderActivityDiagramPlantUml(model),
         },
       ],
     },
