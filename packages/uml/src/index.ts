@@ -281,6 +281,8 @@ export {
   type NewActivityNode,
 } from './activity/edits';
 export { ancestorsOf } from '@gravionlabs/cartouche-format';
+export { renderComponentDiagramDiffSvg } from './component/compare';
+export { diffComponentDiagrams } from './component/diff';
 export { componentDiagramKind } from './component/kind';
 export {
   COMPONENT_PADDING,

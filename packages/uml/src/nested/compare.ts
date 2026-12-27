@@ -64,14 +64,14 @@ export function together<D, E extends NestedElement, L extends NestedLink>(
 
   /** The list of the new diagram with the removed ones, each marked. */
   const list = <T extends { readonly id: string }>(
-    element: string,
+    isOfList: (element: string) => boolean,
     old: readonly T[],
     now: readonly T[],
     { removed, added, kept }: ReturnType<typeof byId<T>>,
     back: (value: T) => T,
   ): T[] => {
     const changed = new Set(
-      changes.filter((c) => c.change === 'changed' && c.element === element).map(({ id }) => id),
+      changes.filter((c) => c.change === 'changed' && isOfList(c.element)).map(({ id }) => id),
     );
     const stays = new Map(
       now.map((value) => {
@@ -100,14 +100,17 @@ export function together<D, E extends NestedElement, L extends NestedLink>(
   };
 
   const oldIds = new Set(oldElements.map(({ id }) => id));
-  const all = list(parts.element, oldElements, newElements, elements, ({ parent, ...element }) => {
+  // Elements may have more than one name in the changes, so they are told apart from the links.
+  const isElement = (element: string) => element !== parts.link;
+  const all = list(isElement, oldElements, newElements, elements, ({ parent, ...element }) => {
     // A parent that the old diagram did not have was none there.
     const holder = parent !== undefined && oldIds.has(parent) ? { parent: elementId(parent) } : {};
     return { ...element, id: elementId(element.id), ...holder } as E;
   });
   // A removed link that named no element was not drawn, and is not now.
   const drawn = links.removed.filter((l) => oldIds.has(l.from) && oldIds.has(l.to));
-  const allLinks = list(parts.link, oldLinks, newLinks, { ...links, removed: drawn }, (link) => ({
+  const isLink = (element: string) => element === parts.link;
+  const allLinks = list(isLink, oldLinks, newLinks, { ...links, removed: drawn }, (link) => ({
     ...link,
     id: linkId(link.id),
     from: elementId(link.from),

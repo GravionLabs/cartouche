@@ -26,8 +26,8 @@ export interface NestedLink {
 
 /** What a comparison reads of a kind of diagram. */
 export interface NestedParts<D, E extends NestedElement, L extends NestedLink> {
-  /** What an element and a link are called in the changes. */
-  readonly element: string;
+  /** What an element and a link are called in the changes; an element may be named by its type. */
+  readonly element: string | ((element: E) => string);
   readonly link: string;
   readonly elements: (diagram: D) => readonly E[];
   readonly links: (diagram: D) => readonly L[];
@@ -68,7 +68,7 @@ export function diffNested<
   );
 
   const list = <T extends { readonly id: string }>(
-    element: string,
+    element: (value: T) => string,
     { removed, added, kept }: Pairs<T>,
     name: (value: T) => string,
     fields: (old: T, now: T) => ElementChange['fields'],
@@ -76,7 +76,7 @@ export function diffNested<
     for (const value of removed) {
       changes.push({
         change: 'removed',
-        element,
+        element: element(value),
         name: name(value),
         id: value.id,
       });
@@ -84,24 +84,29 @@ export function diffNested<
     for (const value of added) {
       changes.push({
         change: 'added',
-        element,
+        element: element(value),
         name: name(value),
         id: value.id,
       });
     }
     for (const [old, now] of kept) {
-      changes.push(...changed(element, name(now), now.id, fields(old, now)!));
+      changes.push(...changed(element(now), name(now), now.id, fields(old, now)!));
     }
   };
   const byId = <T extends { readonly id: string }>(before: readonly T[], after: readonly T[]) =>
     pair(before, after, ({ id }) => id);
 
-  list(parts.element, byId(parts.elements(from), parts.elements(to)), elementName, (old, now) => [
+  const { element } = parts;
+  const elementKind = typeof element === 'string' ? () => element : element;
+  list(elementKind, byId(parts.elements(from), parts.elements(to)), elementName, (old, now) => [
     ...fieldChanges(parts.elementFields(old), parts.elementFields(now)),
     ...moved(old, now),
   ]);
-  list(parts.link, byId(parts.links(from), parts.links(to)), linkName, (old, now) =>
-    fieldChanges(parts.linkFields(old), parts.linkFields(now)),
+  list(
+    () => parts.link,
+    byId(parts.links(from), parts.links(to)),
+    linkName,
+    (old, now) => fieldChanges(parts.linkFields(old), parts.linkFields(now)),
   );
 
   return { changes, positionsChanged };
