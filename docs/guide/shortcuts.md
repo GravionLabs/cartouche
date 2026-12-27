@@ -2,7 +2,7 @@
 
 Press `?` in the editor, or use the button with the keyboard in the bottom toolbar, to see this list. On macOS, Cmd replaces Ctrl and Option replaces Alt.
 
-The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state, activity, component, use case or C4 diagrams. The dialog lists those of the open diagram.
+The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state, activity, component, use case or C4 diagrams or in mind maps. The dialog lists those of the open diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/shortcuts-dark.png">
@@ -86,9 +86,12 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 A mind map can be built with the keyboard alone, and each step is announced to screen readers. It arranges itself, so no node is moved.
 
-- `Tab` goes from the diagram to the bar below the selected node, with **Child** and **Sibling**; the central topic has only **Child**. `Enter` or `Space` presses the button, which adds the node and starts renaming it. `Esc` goes back to the diagram.
-- `F2` renames the selected node: `Enter` confirms the name, `Shift+Enter` breaks the line, `Esc` keeps the old name.
-- `Delete` removes the selected node with its branch. The central topic cannot be deleted.
+- With one node selected, `Enter` adds a sibling after it (on the central topic: a child) and `Tab` adds a child. The new node is in renaming: `Enter` keeps what you type, `Shift+Enter` breaks the line, and `Esc` removes the new node again and selects the one you added it from.
+- The arrow keys move through the tree as it lies on screen: towards the central topic selects the parent, away from it the child nearest in height, up and down the sibling above or below on the same side. From the central topic the left and right arrows select a child on that side.
+- `F2` renames the selected node: `Enter` confirms the name, `Esc` keeps the old name.
+- `Delete` removes the selected node with its branch and selects the sibling below it, else the one above, else the parent. The central topic cannot be deleted.
+- `Tab` adds only while one node is selected. `Esc` ends the selection, and `Tab` then moves on out of the diagram; `Shift+Tab` always moves back.
+- The buttons **Child** and **Sibling** below the selected node are for the pointer; `Enter` and `Tab` do the same.
 
 ## Moving with the keyboard
 
@@ -209,6 +212,9 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+X` | Cut the selected elements | Outside fields | C4 |
 | `Ctrl+V` | Paste elements | Outside fields | C4 |
 | `Ctrl+D` | Duplicate the selected elements | Outside fields | C4 |
+| `Enter` | Add a topic after the selected one; on the central topic, a child | Outside fields | Mind map |
+| `Tab` | Add a child to the selected topic | Outside fields | Mind map |
+| `↑`, `↓`, `←`, `→` | Select the parent, a child or a sibling of the selected topic | Outside fields | Mind map |
 
 ## View
 

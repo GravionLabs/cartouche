@@ -7,6 +7,7 @@ import {
   type MindMap,
   type MindMapNode,
 } from '@gravionlabs/cartouche-mindmap';
+import type { Rect } from '@gravionlabs/cartouche-format';
 
 /** The text of a node that was just added, which its name is typed over. */
 export const NEW_TEXT = 'Topic';
@@ -56,4 +57,82 @@ export function renameTopic(mindMap: MindMap, id: string, typed: string): MindMa
 /** The mind map without these nodes and their branches; the root stays. */
 export function removeTopics(mindMap: MindMap, selected: readonly string[]): MindMap {
   return selected.reduce(removeNode, mindMap);
+}
+
+export const topicCount = (mindMap: MindMap): number => ids(mindMap.root).length;
+
+/** Where the layout puts the topics, which says on which side of the central one they lie. */
+type Places = ReadonlyMap<string, Rect>;
+
+export type Direction = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
+
+const middleX = ({ x, width }: Rect) => x + width / 2;
+const middleY = ({ y, height }: Rect) => y + height / 2;
+
+function parentOf(node: MindMapNode, id: string): MindMapNode | undefined {
+  if (node.children.some((child) => child.id === id)) return node;
+  for (const child of node.children) {
+    const found = parentOf(child, id);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+const sideOf = (mindMap: MindMap, places: Places, id: string): 'left' | 'right' =>
+  middleX(places.get(id)!) < middleX(places.get(mindMap.root.id)!) ? 'left' : 'right';
+
+/** The children of the parent that lie on the same side as the topic, from top to bottom. */
+function column(mindMap: MindMap, places: Places, parent: MindMapNode, id: string) {
+  const side = sideOf(mindMap, places, id);
+  return parent.children.filter((child) => sideOf(mindMap, places, child.id) === side);
+}
+
+/**
+ * The topic an arrow leads to, as the topics lie: towards the central one the parent, away from it
+ * the child nearest in height, up and down the sibling above or below on the same side. Nothing when
+ * there is none that way.
+ */
+export function stepFrom(
+  mindMap: MindMap,
+  places: Places,
+  id: string,
+  direction: Direction,
+): string | undefined {
+  const node = findTopic(mindMap, id);
+  if (!node) return undefined;
+  const parent = parentOf(mindMap.root, id);
+  if (direction === 'ArrowUp' || direction === 'ArrowDown') {
+    if (!parent) return undefined;
+    const siblings = column(mindMap, places, parent, id);
+    const at = siblings.indexOf(node);
+    return siblings[at + (direction === 'ArrowUp' ? -1 : 1)]?.id;
+  }
+  const way = direction === 'ArrowLeft' ? 'left' : 'right';
+  if (parent && way !== sideOf(mindMap, places, id)) return parent.id;
+  const children = parent
+    ? node.children
+    : node.children.filter((child) => sideOf(mindMap, places, child.id) === way);
+  const height = middleY(places.get(id)!);
+  const off = (child: MindMapNode) => Math.abs(middleY(places.get(child.id)!) - height);
+  return [...children].sort((a, b) => off(a) - off(b))[0]?.id;
+}
+
+/**
+ * The topic to select once these are removed: the sibling below the first of them on its side, else
+ * the one above, else the parent. Nothing when none of them can be removed.
+ */
+export function neighbourOf(
+  mindMap: MindMap,
+  places: Places,
+  removed: readonly string[],
+): string | undefined {
+  // In the order of the tree, so that no topic above the first one is removed.
+  const first = ids(mindMap.root).find((id) => id !== mindMap.root.id && removed.includes(id));
+  if (first === undefined) return undefined;
+  const parent = parentOf(mindMap.root, first)!;
+  const siblings = column(mindMap, places, parent, first);
+  const at = siblings.findIndex((child) => child.id === first);
+  const stays = (child: MindMapNode) => !removed.includes(child.id);
+  const next = siblings.slice(at + 1).find(stays) ?? siblings.slice(0, at).reverse().find(stays);
+  return (next ?? parent).id;
 }

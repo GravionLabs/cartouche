@@ -2,7 +2,7 @@
 
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { expect, openFile, test, newDiagram } from './fixtures';
+import { expect, openFile, test, newDiagram, newDiagramByKeyboard } from './fixtures';
 
 const canvas = (page: Page) => page.locator('cx-mindmap-canvas');
 const topics = (page: Page) => canvas(page).locator('.f-node');
@@ -116,4 +116,46 @@ test('source panel, minimap, SVG export and drafts work for a mind map', async (
     .toContain('Docs and guides');
   await page.reload();
   await expect(topic(page, 'Docs and guides')).toBeVisible();
+});
+
+test('types a mind map without the mouse', async ({ page }) => {
+  await newDiagramByKeyboard(page, 'Mind map');
+  const flow = canvas(page).locator('f-flow');
+  await flow.focus();
+  const selected = canvas(page).locator('.f-node.f-selected .text');
+
+  // An arrow selects the central topic, from where the map is typed.
+  await page.keyboard.press('ArrowRight');
+  await expect(selected).toHaveCount(1);
+  await page.keyboard.press('Tab');
+  await name(page, 'Docs');
+  await expect(flow).toBeFocused();
+  await page.keyboard.press('Tab');
+  await name(page, 'Guide');
+  await page.keyboard.press('Enter');
+  await name(page, 'Reference');
+
+  // Escape on a new node takes it away again.
+  await page.keyboard.press('Enter');
+  await expect(topics(page)).toHaveCount(5);
+  await expect(canvas(page).getByRole('textbox', { name: 'Name' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(topics(page)).toHaveCount(4);
+  await expect(selected).toHaveText('Reference');
+
+  await page.keyboard.press('ArrowUp');
+  await expect(selected).toHaveText('Guide');
+  await page.keyboard.press('ArrowLeft');
+  await expect(selected).toHaveText('Docs');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Delete');
+  await expect(topics(page)).toHaveCount(3);
+  await expect(selected).toHaveCount(1);
+
+  // With nothing selected, Tab leaves the diagram.
+  await page.keyboard.press('Escape');
+  await expect(selected).toHaveCount(0);
+  await page.keyboard.press('Tab');
+  await expect(flow).not.toBeFocused();
+  await expect(topics(page)).toHaveCount(3);
 });
