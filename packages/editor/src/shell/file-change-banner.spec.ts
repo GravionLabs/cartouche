@@ -35,6 +35,8 @@ describe('a file changed by others', () => {
     await TestBed.inject(ApplicationRef).whenStable();
   };
   const setUp = async (abilities?: readonly HostAbility[]) => {
+    // Another spec file may have left the source panel open, which then says what waits.
+    localStorage.clear();
     host = new MemoryHost({ abilities, files: { [FILE]: text('a', 'b') } });
     TestBed.configureTestingModule({
       providers: [{ provide: HOST, useValue: host }, provideEditorKinds(editor)],
