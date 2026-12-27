@@ -159,7 +159,7 @@ A JSON document has the keys, values and version of the YAML one. It is read wit
 
 ## Exports
 
-Besides [JSON](#json), a deployment diagram is exported as Mermaid (`*.mmd`) and as Markdown (`*.md`). Cartouche does not read Mermaid flowcharts.
+Besides [JSON](#json), a deployment diagram is exported as Mermaid (`*.mmd`) and as Markdown (`*.md`). There is no PlantUML export. Cartouche does not read Mermaid flowcharts.
 
 ### Mermaid
 

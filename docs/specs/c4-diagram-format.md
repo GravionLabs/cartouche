@@ -181,7 +181,7 @@ A JSON document has the keys, values and version of the YAML one. It is read wit
 
 ## Text exports
 
-The kind has the exporters Mermaid (`<name>.mmd`), Markdown (`<name>.md`) and [JSON](#json). Mermaid is not read back.
+The kind has the exporters Mermaid (`<name>.mmd`), Markdown (`<name>.md`) and [JSON](#json). Mermaid is not read back. There is no PlantUML export.
 
 ### Mermaid
 

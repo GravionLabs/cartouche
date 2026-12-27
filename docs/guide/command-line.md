@@ -47,14 +47,16 @@ Each finding is one line, `file:line:column: severity code: message`; nothing is
 ## Export
 
 ```sh
-cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]
+cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]
 cartouche export shop.uml.yaml --to svg --out shop.svg
 cartouche export shop.er.yaml --to mermaid
+cartouche export shop.uml.yaml --to plantuml --out shop.puml
 ```
 
 - Without `--out` the result goes to standard output. An existing file is replaced only with `--force`.
 - `--theme` sets the colors of `svg` and `png`; `light` when not set.
 - `png` has twice the size of the SVG, and at most 16384 px per side. It is drawn with the font Inter that comes with the command, so a character that Inter lacks is missing.
+- `plantuml` writes [PlantUML text](#plantuml-in-gitlab) for class, sequence, state, activity, component, use case and entity-relationship diagrams. A deployment or C4 diagram or a mind map has none: it is reported and the command ends with `1`.
 - `md` is a page that shows the picture as `<name>.svg` next to it, where `<name>` is that of `--out`, or of the input. Export the SVG under the same name. The page of a C4 diagram has tables and sentences and no picture, that of a mind map a nested list and no picture.
 - `<name>` is the file name without `.uml`, `.er`, `.c4` or `.mindmap` and the ending: `export shop.c4.yaml` names its files `shop.*`.
 
@@ -63,12 +65,12 @@ cartouche export shop.er.yaml --to mermaid
 ### Several diagrams into a folder
 
 ```sh
-cartouche export <files or globs> --to svg|png|mermaid|md|json --out-dir <folder> [--name <pattern>] [--theme light|dark] [--force]
+cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>] [--theme light|dark] [--force]
 cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images
 ```
 
 - Each diagram gets one file directly in the folder; the folders of the inputs are not kept. The folder is made when it is missing. Globs are read as `lint` reads them; a glob without a match is wrong use. Standard input has no name, so `-` is not taken.
-- A file is named after its diagram, with the ending of the target: `.svg`, `.png`, `.mmd`, `.md`, or `.uml.json`, `.er.json`, `.c4.json` and `.mindmap.json`.
+- A file is named after its diagram, with the ending of the target: `.svg`, `.png`, `.mmd`, `.puml`, `.md`, or `.uml.json`, `.er.json`, `.c4.json` and `.mindmap.json`.
 - `--name <pattern>` sets the name before the ending. `{name}` is the name of the diagram, `{theme}` is `light` or `dark` as `--theme` says (`light` when not set); the default is `{name}`. Another placeholder or a path separator is wrong use.
 - A Markdown page names its picture by the same rule, so `--to svg` and `--to md` with the same options into one folder fit together.
 - Light and dark pictures in one folder:
@@ -85,8 +87,8 @@ cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images
 ### Check committed exports
 
 ```sh
-cartouche export <file> --to svg|mermaid|md|json --out <path> --check [--theme light|dark]
-cartouche export <files or globs> --to svg|mermaid|md|json --out-dir <folder> --check [--name <pattern>] [--theme light|dark]
+cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark]
+cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>] [--theme light|dark]
 cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images --check
 ```
 
@@ -108,6 +110,31 @@ docs/images/bill.svg: missing
 - `--check` needs `--out` or `--out-dir` and does not go with `--force`.
 - A file in the folder that no diagram gives, such as the picture of a deleted diagram, is not reported.
 - Another version of the command may draw differently; use the same version to write and to check.
+
+### PlantUML in GitLab
+
+`--to plantuml` writes text between `@startuml` and `@enduml`. What it shows and leaves out is described for [class](../specs/class-diagram-format.md#plantuml), [sequence](../specs/sequence-diagram-format.md#plantuml), [state](../specs/state-diagram-format.md#plantuml), [activity](../specs/activity-diagram-format.md#plantuml), [component](../specs/component-diagram-format.md#plantuml), [use case](../specs/use-case-diagram-format.md#plantuml) and [entity-relationship diagrams](../specs/er-diagram-format.md#plantuml).
+
+[GitLab renders PlantUML](https://docs.gitlab.com/administration/integration/plantuml/) in Markdown, in a fenced block with the language `plantuml`. GitLab.com does so without setup; on a self-managed instance an administrator enables it and connects a PlantUML server. Paste the text into such a block:
+
+````markdown
+```plantuml
+@startuml
+title Order domain
+class "Order" as c0
+@enduml
+```
+````
+
+Or commit the exported file and include it, with a path relative to the Markdown file, so that the page follows the next export:
+
+````markdown
+```plantuml
+::include{file=shop.puml}
+```
+````
+
+GitLab shows an included file only in the committed page, not in the preview of its editor. [`--check`](#check-committed-exports) tells whether the committed file still matches its diagram.
 
 ## Convert to JSON and back
 
