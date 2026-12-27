@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { activityDiagramEditor } from './activity/activity-diagram-editor';
 import { classDiagramEditor } from './class/class-diagram-editor';
 import { componentDiagramEditor } from './component/component-diagram-editor';
+import { deploymentDiagramEditor } from './deployment/deployment-diagram-editor';
 import { erDiagramEditor } from './er/er-diagram-editor';
 import { sequenceEditor } from './sequence';
 import { stateDiagramEditor } from './state/state-diagram-editor';
@@ -22,6 +23,7 @@ const editors = [
   activityDiagramEditor,
   componentDiagramEditor,
   useCaseDiagramEditor,
+  deploymentDiagramEditor,
 ];
 
 describe('the samples the new dialog lists', () => {

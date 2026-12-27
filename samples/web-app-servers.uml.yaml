@@ -1,0 +1,59 @@
+kind: deployment-diagram
+version: 1
+name: Web app on servers
+description: A web application on an application server, behind a web server, with its database on a server of its own.
+direction: left-right
+elements:
+  - id: browser
+    name: User's computer
+    stereotype: device
+  - id: web
+    name: Web server
+    stereotype: device
+  - id: static
+    type: artifact
+    name: web-app.js
+    parent: web
+  - id: app
+    name: Application server
+    stereotype: device
+  - id: runtime
+    name: Java runtime
+    stereotype: execution environment
+    parent: app
+  - id: shop
+    type: artifact
+    name: shop.war
+    parent: runtime
+  - id: settings
+    type: artifact
+    name: shop.properties
+    parent: runtime
+  - id: database
+    name: Database server
+    stereotype: device
+    description: Backed up every night.
+  - id: schema
+    type: artifact
+    name: shop-schema.sql
+    parent: database
+relations:
+  - id: pages
+    kind: communication-path
+    from: browser
+    to: web
+    label: HTTPS
+  - id: forwards
+    kind: communication-path
+    from: web
+    to: app
+    label: HTTP
+  - id: stores
+    kind: communication-path
+    from: app
+    to: database
+    label: SQL
+  - id: reads
+    kind: depends-on
+    from: shop
+    to: settings
