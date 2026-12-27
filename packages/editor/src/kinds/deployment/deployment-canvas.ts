@@ -14,6 +14,7 @@ import {
   DEPLOYMENT_CARD,
   type DeploymentDiagram,
   type DeploymentElement,
+  type DeploymentRelationKind,
   deploymentSize,
   deploymentTexts,
   drawDeploymentRelations,
@@ -25,17 +26,30 @@ import { Canvas } from '../../canvas/canvas';
 import type {
   CanvasConnection,
   CanvasGroup,
+  CanvasLink,
   CanvasMove,
   CanvasNode,
+  CanvasRelink,
 } from '../../canvas/canvas-model';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { announcer } from '../diagram-keys';
+import { RelationLegend } from '../relation-legend';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
-import { addNewElement, moveElements, removeElements, renameElement } from './deployment-changes';
+import {
+  addNewElement,
+  drawnLine,
+  moveElements,
+  moveRelationEnd,
+  relate,
+  removeElements,
+  renameElement,
+} from './deployment-changes';
+import { DEPLOYMENT_LEGEND_ROWS } from './deployment-relations';
 import { elementName, RELATION_TEXTS, TYPE_TEXTS } from './deployment-texts';
 
 /** What a node and the group of an element with others inside show. */
@@ -63,7 +77,8 @@ interface ElementGroup extends CanvasGroup, Content {
 
 /**
  * The canvas of a deployment diagram: nodes and artifacts, those with others inside as groups, and
- * the relations between them. Elements are moved, renamed and deleted, relations deleted.
+ * the relations between them. Elements are moved, renamed and deleted. A line drawn between two
+ * elements becomes the relation that fits them; relations are deleted and their ends moved.
  */
 @Component({
   selector: 'cx-deployment-canvas',
@@ -71,8 +86,10 @@ interface ElementGroup extends CanvasGroup, Content {
     Canvas,
     CanvasGroupTemplate,
     CanvasNodeTemplate,
+    CoversCanvas,
     HxButton,
     NgTemplateOutlet,
+    RelationLegend,
     RenameField,
   ],
   templateUrl: './deployment-canvas.html',
@@ -87,6 +104,8 @@ export class DeploymentCanvas {
   private readonly selection = inject(Selection);
   private readonly document = inject(DOCUMENT);
   private readonly canvas = viewChild.required(Canvas);
+  protected readonly legend = viewChild(RelationLegend);
+  protected readonly legendRows = DEPLOYMENT_LEGEND_ROWS;
 
   protected readonly card = DEPLOYMENT_CARD;
 
@@ -183,8 +202,6 @@ export class DeploymentCanvas {
         sourceId: from,
         targetId: to,
         path: points,
-        // Ends are not dragged elsewhere.
-        fixedEnds: true,
         ...(kind === 'depends-on' ? { dashed: true, endMarker: 'arrow' } : {}),
         label: [
           `${RELATION_TEXTS[kind]} from ${names.get(from)} to ${names.get(to)}`,
@@ -212,6 +229,51 @@ export class DeploymentCanvas {
   protected onDelete(ids: readonly string[]): void {
     this.store.apply((model) => removeElements(model, ids));
     this.selection.clear();
+  }
+
+  protected onConnect(link: CanvasLink): void {
+    if (this.store.locked()) return;
+    const line = drawnLine(this.store.model(), link);
+    if (!line) return;
+    if ('refused' in line) {
+      this.spoken.announce(line.refused);
+      return;
+    }
+    const { from, to, kind } = line;
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = relate(model, { from: from.id, to: to.id, kind });
+      added = result.id;
+      return result.diagram;
+    });
+    if (added === undefined) return;
+    this.selection.set([added]);
+    this.announceRelation(kind, from, to, 'added');
+  }
+
+  protected onRelinked(change: CanvasRelink): void {
+    if (this.store.locked()) return;
+    const before = this.store.model();
+    this.store.apply((model) => moveRelationEnd(model, change));
+    if (this.store.model() !== before) return;
+    const relation = before.relations.find((r) => r.id === change.id);
+    const from = this.elementOf(change.sourceId);
+    const to = this.elementOf(change.targetId);
+    if (relation && from && to) this.announceRelation(relation.kind, from, to, 'refused');
+  }
+
+  private announceRelation(
+    kind: DeploymentRelationKind,
+    from: DeploymentElement,
+    to: DeploymentElement,
+    outcome: 'added' | 'refused',
+  ): void {
+    const ends = `from ${elementName(from)} to ${elementName(to)}`;
+    this.spoken.announce(
+      outcome === 'added'
+        ? `${RELATION_TEXTS[kind]} ${ends} added`
+        : `${RELATION_TEXTS[kind]} cannot lead ${ends}`,
+    );
   }
 
   protected addNode(): void {
