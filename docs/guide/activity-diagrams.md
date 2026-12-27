@@ -69,6 +69,7 @@ In a diagram with lanes, give every node one: **Problems** warns about a node wi
 
 - **SVG** and **PNG** draw each lane as a band with a border and its name; nodes without a lane are in a strip after the last one. The text alternative names the lane of each node.
 - **Mermaid** writes each lane as a `subgraph` with its name, which holds its nodes.
+- **PlantUML** writes each lane as a `partition` with its name, which holds its nodes; PlantUML places the partitions itself.
 - **Markdown** adds the column **Lane** to the table of the nodes.
 - **JSON** has `lanes` and `lane` as the YAML does.
 
@@ -78,7 +79,7 @@ Nodes without a position are placed by the automatic layout; the **layout** menu
 
 ## Export
 
-**Export** makes SVG and PNG pictures, a Mermaid `flowchart`, a Markdown page with a table of the nodes and one of the flows, and JSON. The [command line](command-line.md) does the same:
+**Export** makes SVG and PNG pictures, a Mermaid `flowchart`, PlantUML text, a Markdown page with a table of the nodes and one of the flows, and JSON. The [command line](command-line.md) does the same, except for PlantUML, which its `--to` does not have:
 
 ```sh
 cartouche lint order.uml.yaml
@@ -88,6 +89,8 @@ cartouche export order.uml.yaml --to mermaid --out order.mmd
 With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected nodes, the lanes they are in and the flows between them. They are where they are in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
 
 Mermaid has no activity diagram, so the export is a flowchart. It writes the description of a node, and a flow that names no node, as a comment (`%%`), and leaves out positions, spacing and colors: see [the format](../specs/activity-diagram-format.md#mermaid).
+
+PlantUML text is a `.puml` file in PlantUML's legacy activity syntax. What PlantUML cannot show is written as a comment (`'`): see [the format](../specs/activity-diagram-format.md#plantuml).
 
 Cartouche does not read Mermaid flowcharts.
 
