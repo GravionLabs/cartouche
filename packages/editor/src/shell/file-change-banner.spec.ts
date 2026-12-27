@@ -215,7 +215,8 @@ describe('a file changed by others', () => {
     await setUp();
     const document = await open();
     const draft = document.injector.get(SourceDraft);
-    if (elsewhere) draft.kept = { text: '', model: store().model(), invalid: true };
+    if (elsewhere)
+      draft.kept = { text: '', model: store().model(), schemaLine: null, invalid: true };
     else draft.unapplied = () => '';
 
     await writeFile(text('c'));

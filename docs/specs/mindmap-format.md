@@ -33,7 +33,7 @@ An editor that runs the [YAML language server](https://github.com/redhat-develop
 # yaml-language-server: $schema=https://gravionlabs.github.io/cartouche/schemas/mindmap.schema.json
 ```
 
-Cartouche does not keep comments: a file it saves or writes has lost the line.
+The editor (web app, desktop app and VS Code) keeps this line when it saves the file as YAML, as long as it is the first line ([ADR 0569](../adr/0569-keep-the-schema-line.md)). No other comment is kept, and a JSON file, an export and what the command `cartouche` writes have no such line.
 
 ## Fields
 
@@ -94,7 +94,7 @@ A file cannot hold a text without any character, which is refused at [reading](#
 
 ## Writing
 
-The same mind map always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out, and so is an empty list `children`. Comments, anchors and `$schema` are not kept.
+The same mind map always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out, and so is an empty list `children`. Comments, anchors and `$schema` are not kept, except the schema line at the top of a file the editor saves.
 
 ## JSON
 

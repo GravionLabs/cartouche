@@ -42,8 +42,9 @@ export type SourceStatus =
  * A model that came from the text never rewrites it, so the user's typing is left alone.
  */
 export class SourceSync<T = unknown> {
-  /** The model the text stands for. */
+  /** The model and the schema line the text stands for. */
   private seen: T;
+  private seenLine: string | null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly current;
   private readonly state = signal<SourceStatus>({ kind: 'synced' });
@@ -61,8 +62,9 @@ export class SourceSync<T = unknown> {
     private readonly draft?: SourceDraft,
   ) {
     this.seen = store.model();
-    const kept = draft?.kept?.model === this.seen ? draft.kept.text : null;
-    this.current = signal(kept ?? store.kind.serialize(this.seen));
+    this.seenLine = store.schemaLine();
+    const kept = this.keptText();
+    this.current = signal(kept ?? store.fileText(this.seen, this.seenLine));
     this.text = this.current.asReadonly();
     const commented = linkedSignal<{ text: string; pending: boolean }, boolean>({
       source: () => ({ text: this.current(), pending: this.state().kind === 'pending' }),
@@ -85,9 +87,7 @@ export class SourceSync<T = unknown> {
   /** The text the model does not say, as it is not valid or not read yet; if there is one. */
   unapplied(): string | undefined {
     // Once the model is another one, the text is about to be replaced by it.
-    return this.state().kind === 'synced' || this.store.model() !== this.seen
-      ? undefined
-      : this.current();
+    return this.state().kind === 'synced' || this.outdated() ? undefined : this.current();
   }
 
   /** Reads a pending text now instead of after the pause. */
@@ -95,14 +95,13 @@ export class SourceSync<T = unknown> {
     if (this.timer !== undefined) this.apply();
   }
 
-  /** The model of the store may be another one now. */
+  /** The model or the schema line of the store may be another one now. */
   modelChanged(): void {
-    const model = this.store.model();
-    if (model === this.seen) return;
+    if (!this.outdated()) return;
     this.cancel();
-    this.seen = model;
-    const kept = this.draft?.kept?.model === model ? this.draft.kept.text : null;
-    this.current.set(kept ?? this.store.kind.serialize(model));
+    this.seen = this.store.model();
+    this.seenLine = this.store.schemaLine();
+    this.current.set(this.keptText() ?? this.store.fileText(this.seen, this.seenLine));
     this.state.set({ kind: 'synced' });
   }
 
@@ -113,9 +112,14 @@ export class SourceSync<T = unknown> {
     if (!this.draft) return;
     const text = this.current();
     this.draft.kept =
-      text === this.store.kind.serialize(this.seen)
+      text === this.store.fileText(this.seen, this.seenLine)
         ? null
-        : { text, model: this.seen, invalid: this.state().kind === 'error' };
+        : {
+            text,
+            model: this.seen,
+            schemaLine: this.seenLine,
+            invalid: this.state().kind === 'error',
+          };
   }
 
   /** Where the elements are in the text; none while the text and the diagram differ. */
@@ -135,6 +139,16 @@ export class SourceSync<T = unknown> {
     return path ? this.store.kind.elementAt(this.seen, path) : undefined;
   }
 
+  private outdated(): boolean {
+    return this.store.model() !== this.seen || this.store.schemaLine() !== this.seenLine;
+  }
+
+  /** The kept text, if it is about what the text stands for now. */
+  private keptText(): string | null {
+    const kept = this.draft?.kept;
+    return kept?.model === this.seen && kept.schemaLine === this.seenLine ? kept.text : null;
+  }
+
   private cancel(): void {
     clearTimeout(this.timer);
     this.timer = undefined;
@@ -143,7 +157,7 @@ export class SourceSync<T = unknown> {
   private apply(): void {
     this.cancel();
     // The diagram changed under a pending text, which is then about an older one.
-    if (this.store.model() !== this.seen) {
+    if (this.outdated()) {
       this.modelChanged();
       return;
     }
@@ -154,6 +168,7 @@ export class SourceSync<T = unknown> {
     }
     this.store.setError(null);
     this.seen = this.store.model();
+    this.seenLine = this.store.schemaLine();
     this.state.set({ kind: 'synced' });
   }
 

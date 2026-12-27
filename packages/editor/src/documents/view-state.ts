@@ -74,13 +74,15 @@ export class DocumentView {
 
 /**
  * A text of the source panel that says more than the model, e.g. one that is not valid, so that it
- * is there again after a change of tab. It holds only as long as the model is the same.
+ * is there again after a change of tab. It holds only as long as the model and the schema line are the same.
  */
 @Injectable()
 export class SourceDraft {
   kept: {
     readonly text: string;
     readonly model: unknown;
+    /** The schema line the document had beside the model. */
+    readonly schemaLine: string | null;
     /** Set when the text is not valid, so that the model has nothing of what was typed. */
     readonly invalid?: boolean;
   } | null = null;

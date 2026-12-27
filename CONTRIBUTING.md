@@ -112,3 +112,4 @@ Decisions are recorded in [docs/adr](docs/adr/). The number of a new ADR is the 
 - [0019: the copies from Ariadne stay](docs/adr/0019-copies-from-ariadne-stay.md): a fix that matters for both projects is carried over by hand, as an issue in the other repository
 - [0020: the folder explorer](docs/adr/0020-folder-explorer.md)
 - [0021: lanes of activity diagrams](docs/adr/0021-lanes-of-activity-diagrams.md)
+- [0569: the schema line at the top of a file is kept](docs/adr/0569-keep-the-schema-line.md)

@@ -141,6 +141,8 @@ Exit codes: `0` no difference, `1` a difference (`0` with `--exit-zero`), `2` er
 - Ids are unique in the whole file. References (`from`, `to`, `package`, `on`, `after`) name ids, not names. Attributes and methods have no id.
 - Quote values that YAML would read as something else: the visibilities `"-"`, `"#"` and `"~"`, a multiplicity that is
   a number (`"1"`), and any text with `: ` in it.
+- The Cartouche editor keeps no comment of a file it saves, except a `# yaml-language-server: $schema=…` first line. Put
+  text that must stay into `description` or `notes`.
 
 ## Class diagrams
 

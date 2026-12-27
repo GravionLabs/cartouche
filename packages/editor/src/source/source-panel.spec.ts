@@ -96,6 +96,33 @@ describe('SourcePanel', () => {
     expect(draft.waits(model())).toBe(true);
   });
 
+  it('does not warn about the schema line, but about any other comment beside it', async () => {
+    const element: HTMLElement = fixture.nativeElement;
+    const line = '# yaml-language-server: $schema=a.json';
+    const text = `${line}\n${itemKind.serialize(itemKind.create(''))}`;
+
+    options.onChange(text);
+    options.onBlur();
+    await settle();
+
+    expect(element.textContent).not.toContain('Comments are not kept');
+    expect(document.store.schemaLine()).toBe(line);
+
+    options.onChange(`${text}# mine\n`);
+    options.onBlur();
+    await settle();
+
+    expect(element.textContent).toContain('Comments are not kept');
+  });
+
+  it('shows a schema line that came from outside', async () => {
+    document.store.takeOverSchemaLine('# yaml-language-server: $schema=a.json');
+    await settle();
+
+    expect(editor.setText).toHaveBeenLastCalledWith(document.store.fileText());
+    expect(document.store.fileText()).toMatch(/^# yaml/);
+  });
+
   it('removes the editor with the panel', () => {
     fixture.destroy();
 
