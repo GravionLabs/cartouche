@@ -1087,10 +1087,18 @@ const VIEWS: readonly View[] = [
   },
   {
     name: 'the inspector of a node of a deployment diagram',
-    shown: 'cx-deployment-inspector [name=parent]',
+    shown: 'cx-deployment-inspector [name=stereotype]',
     show: async (e) => {
       await e.openDeployment();
       await e.select('cluster');
+    },
+  },
+  {
+    name: 'the inspector of an artifact of a deployment diagram',
+    shown: 'cx-deployment-inspector [name=type]',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('orders');
     },
   },
   {
@@ -1103,7 +1111,7 @@ const VIEWS: readonly View[] = [
   },
   {
     name: 'the inspector of a relation of a deployment diagram',
-    shown: 'cx-deployment-inspector .footer button',
+    shown: 'cx-deployment-inspector [name=label]',
     show: async (e) => {
       await e.openDeployment();
       await e.select('stores');
