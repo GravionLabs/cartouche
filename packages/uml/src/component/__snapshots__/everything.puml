@@ -1,0 +1,28 @@
+@startuml
+title Every <U+0022>feature<U+0022>
+' description: What the writer knows.
+' direction: right-left
+left to right direction
+' description of n0: All of it.
+package "Backend" as n0 {
+  component "Orders <U+0022>v2<U+0022>" as n1 <<service>> {
+    component "Cart<U+003C>T<U+003E>" as n2 << <U+0028>x) <U+003C>y<U+003E>>>
+  }
+  interface "Ordering" as n3
+  folder "Deep" as n5
+}
+folder "Later" as n4
+' parent of n6 not shown: gone
+component "Store" as n6
+' parent of n7 not shown: api
+component "Under" as n7
+' parent of n8 not shown: self
+component "Self" as n8
+n1 -- n3
+n6 --( n3 : places <U+0022>orders<U+0022>
+n2 ..> n6 : saves
+n1 ..> n4
+n2 ..> n0
+' depends-on from cart to nowhere with x: unknown element
+' requires from nothing to api: unknown element
+@enduml

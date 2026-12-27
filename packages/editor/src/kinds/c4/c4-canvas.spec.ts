@@ -261,6 +261,158 @@ describe('C4 diagram editor', () => {
     expect(model(document)).toEqual(parseC4Diagram(SAMPLE));
   });
 
+  const marked = () =>
+    [...element.querySelectorAll('.drop-target .name')].map((e) => e.textContent);
+  const centerOf = (document: OpenDocument, id: string) => {
+    const { x, y, width, height } = layout(document).get(id)!;
+    return { x: x + width / 2, y: y + height / 2 };
+  };
+  /** Lets go of the elements with the pointer at `at`, each moved there. */
+  const drop = async (ids: readonly string[], at: { x: number; y: number }) => {
+    canvas().moved.emit(ids.map((id) => ({ id, position: at, at })));
+    await settle();
+  };
+  const parentsOf = (document: OpenDocument, ...ids: string[]) =>
+    ids.map((id) => elementOf(document, id)?.parent);
+  /** Far from everything. */
+  const OUTSIDE = { x: 4000, y: 4000 };
+
+  it('marks the boundary that would take what is dragged, and none for itself', async () => {
+    const document = await open();
+    const over = async (ids: string[], at: { x: number; y: number }) => {
+      canvas().draggedOver.emit({ ids, at });
+      await settle();
+      return marked();
+    };
+
+    expect(await over(['pay'], centerOf(document, 'empty'))).toEqual(['Later']);
+    expect(await over(['pay'], centerOf(document, 'db'))).toEqual(['Backend']);
+    // Neither into itself nor into what it holds, and no other element takes one.
+    expect(await over(['platform'], centerOf(document, 'db'))).toEqual([]);
+    expect(await over(['empty'], centerOf(document, 'empty'))).toEqual([]);
+    expect(await over(['customer'], centerOf(document, 'pay'))).toEqual([]);
+    canvas().draggedOver.emit(undefined);
+    await settle();
+    expect(marked()).toEqual([]);
+
+    const unlock = document.store.lock();
+    expect(await over(['pay'], centerOf(document, 'empty'))).toEqual([]);
+    unlock();
+    expect(document.store.canUndo()).toBe(false);
+  });
+
+  it.each(['customer', 'pay', 'web', 'empty'])(
+    'drops %s into an empty boundary and out again, moving nothing beside it',
+    async (id) => {
+      const document = await open(
+        parseC4Diagram(
+          SAMPLE.replace(
+            'name: Later\n',
+            'name: Later\n  - id: box\n    type: boundary\n    name: Box\n',
+          ),
+        ),
+      );
+      const before = model(document);
+      const places = layout(document);
+      const beside = ['customer', 'web', 'db', 'bus', 'pay', 'empty'].filter((e) => e !== id);
+
+      await drop([id], centerOf(document, 'box'));
+      expect(parentsOf(document, id)).toEqual(['box']);
+      for (const other of beside) {
+        expect(layout(document).get(other)).toEqual(places.get(other));
+      }
+      expect(model(document).relations).toEqual(before.relations);
+      expect(spoken()).toContain('moved into Box');
+      document.store.undo();
+      expect(model(document)).toBe(before);
+      document.store.redo();
+
+      const frame = layout(document).get('box')!;
+      await drop([id], OUTSIDE);
+      expect(parentsOf(document, id)).toEqual([undefined]);
+      expect(spoken()).toContain('moved out of Box');
+      // The emptied boundary stays where its frame was, and is as small as before.
+      const { width, height } = places.get('box')!;
+      expect(layout(document).get('box')).toEqual({ x: frame.x, y: frame.y, width, height });
+      expect(model(document).relations).toEqual(before.relations);
+    },
+  );
+
+  it('grows and shrinks a boundary with what is dropped, a boundary with its content', async () => {
+    const document = await open();
+    const before = model(document);
+    const sizeOf = (id: string) => {
+      const { width, height } = layout(document).get(id)!;
+      return width * height;
+    };
+    const small = sizeOf('empty');
+
+    await drop(['inner'], centerOf(document, 'empty'));
+    expect(parentsOf(document, 'inner', 'db', 'bus')).toEqual(['empty', 'inner', 'inner']);
+    expect(sizeOf('empty')).toBeGreaterThan(small);
+    document.store.undo();
+    expect(model(document)).toBe(before);
+
+    const platform = sizeOf('platform');
+    await drop(['inner'], OUTSIDE);
+    expect(parentsOf(document, 'inner', 'db')).toEqual([undefined, 'inner']);
+    expect(sizeOf('platform')).toBeLessThan(platform);
+  });
+
+  it('drops several selected elements together, as one step', async () => {
+    const document = await open();
+    const before = model(document);
+
+    await drop(['customer', 'pay', 'db'], centerOf(document, 'empty'));
+    expect(parentsOf(document, 'customer', 'pay', 'db')).toEqual(['empty', 'empty', 'empty']);
+    expect(model(document).relations).toEqual(before.relations);
+    expect(spoken()).toBe('Customer and Orders and Payments moved into Later');
+    document.store.undo();
+    expect(model(document)).toBe(before);
+  });
+
+  it('only moves without a pointer', async () => {
+    const document = await open();
+    const position = centerOf(document, 'empty');
+
+    canvas().moved.emit([{ id: 'pay', position }]);
+    await settle();
+
+    expect(parentsOf(document, 'pay')).toEqual([undefined]);
+  });
+
+  it('puts elements into boundaries and out again from the inspector', async () => {
+    const document = await open();
+    const list = () => element.querySelector<HTMLSelectElement>('cx-c4-inspector [name=parent]')!;
+    const options = () => [...list().options].map((o) => o.textContent!.trim());
+    const said = () => element.querySelector('cx-c4-inspector .announcement')!.textContent;
+
+    await select(document, 'platform');
+    expect(options()).toEqual(['None', 'Later']);
+
+    await select(document, 'pay');
+    expect(options()).toEqual(['None', 'Platform', 'Backend', 'Later']);
+    list().value = 'empty';
+    list().dispatchEvent(new Event('change'));
+    await settle();
+    expect(parentsOf(document, 'pay')).toEqual(['empty']);
+    expect(said()).toBe('Payments moved into Later');
+
+    await select(document, 'pay', 'web');
+    expect(options()).toEqual([
+      'Different boundaries',
+      'No boundary',
+      'Platform',
+      'Backend',
+      'Later',
+    ]);
+    list().value = '';
+    await click('[data-action=move-into]');
+    expect(parentsOf(document, 'pay', 'web')).toEqual([undefined, undefined]);
+    expect(said()).toBe('Web and Payments moved out of Platform and Later');
+    expect(model(document).relations).toHaveLength(3);
+  });
+
   it('deletes a boundary and keeps what lies in it, and a selected relation', async () => {
     const document = await open();
 

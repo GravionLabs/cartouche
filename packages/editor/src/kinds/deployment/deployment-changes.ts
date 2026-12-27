@@ -2,13 +2,18 @@
 // `DocumentStore.apply`.
 import {
   addDeploymentElement,
+  addDeploymentRelation,
   changeDeploymentElement,
+  changeDeploymentRelation,
   clearDeploymentPositions,
   DEPLOYMENT_PADDING,
+  DEPLOYMENT_RELATION_KINDS,
   type DeploymentDiagram,
   type DeploymentElement,
   type DeploymentElementType,
+  type DeploymentRelationKind,
   deploymentSize,
+  fitsDeploymentRelationEnd,
   layoutDeploymentDiagram,
   mayLieInDeployment,
   moveDeploymentElement,
@@ -28,7 +33,7 @@ import {
   type Rect,
   type Spacing,
 } from '@gravionlabs/cartouche-format';
-import type { CanvasMove } from '../../canvas/canvas-model';
+import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
 import { arrangeableIn, arrangingMoves, movedInDiagram, type NestedKind } from '../nested-changes';
 import { elementName, TYPE_TEXTS } from './deployment-texts';
 
@@ -53,6 +58,53 @@ export const moveElements = (
   diagram: DeploymentDiagram,
   moves: readonly CanvasMove[],
 ): DeploymentDiagram => movedInDiagram(DEPLOYMENT_NESTING, diagram, moves);
+
+/** What a drawn line becomes, or why it becomes nothing. */
+export type DrawnLine =
+  | {
+      readonly from: DeploymentElement;
+      readonly to: DeploymentElement;
+      readonly kind: DeploymentRelationKind;
+    }
+  | { readonly refused: string };
+
+/** The one relation that fits the ends of a line; nothing for an end that is no element. */
+export function drawnLine(
+  { elements }: DeploymentDiagram,
+  { sourceId, targetId }: CanvasLink,
+): DrawnLine | undefined {
+  const from = elements.find((e) => e.id === sourceId);
+  const to = elements.find((e) => e.id === targetId);
+  if (!from || !to) return undefined;
+  const kind = DEPLOYMENT_RELATION_KINDS.find(
+    (k) => fitsDeploymentRelationEnd(k, from.type) && fitsDeploymentRelationEnd(k, to.type),
+  );
+  if (!kind) {
+    return {
+      refused: `No relation between ${elementName(from)} and ${elementName(to)}: a communication path connects two nodes, a dependency two artifacts`,
+    };
+  }
+  if (from === to) {
+    return { refused: `${elementName(from)} cannot be related to itself` };
+  }
+  return { from, to, kind };
+}
+
+export function relate(
+  diagram: DeploymentDiagram,
+  { from, to, kind }: { from: string; to: string; kind: DeploymentRelationKind },
+): { diagram: DeploymentDiagram; id?: string } {
+  const next = addDeploymentRelation(diagram, { kind, from, to });
+  return next === diagram ? { diagram } : { diagram: next, id: next.relations.at(-1)?.id };
+}
+
+/** A relation whose end was dragged elsewhere; nothing changes where its kind does not allow it. */
+export function moveRelationEnd(
+  diagram: DeploymentDiagram,
+  { id, sourceId, targetId }: CanvasRelink,
+): DeploymentDiagram {
+  return changeDeploymentRelation(diagram, id, { from: sourceId, to: targetId });
+}
 
 /** Removes the relations, and the elements with those inside and all their relations. */
 export function removeElements(

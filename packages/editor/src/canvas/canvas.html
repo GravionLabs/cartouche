@@ -42,6 +42,7 @@
         [class.cx-current]="connection.emphasis === 'current'"
         [class.cx-faded]="connection.emphasis === 'faded'"
         [class.cx-routed]="connection.path"
+        [style.--cx-line-color]="connection.color ?? null"
         [class.cx-fixed-ends]="connection.fixedEnds"
         [attr.aria-label]="labelOf(connection)"
         [attr.data-severity]="severityOf(connection.id)"

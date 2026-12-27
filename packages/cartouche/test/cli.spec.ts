@@ -487,13 +487,31 @@ describe('cartouche convert of a Mermaid state diagram', () => {
     expect(cartouche('lint', 'motion.uml.yaml').status).toBe(0);
   });
 
+  it('names what it leaves out on standard error', () => {
+    save('forked.mmd', `${MERMAID}  state f <<fork>>\n  Moving --> f\n  style Still fill:#fff\n`);
+
+    const { status, stdout, stderr } = cartouche('convert', 'forked.mmd', '--to', 'json');
+
+    expect(status).toBe(0);
+    expect(stderr).toBe(
+      'cartouche: Choice, fork and join are left out, with their transitions.\n' +
+        'cartouche: Styles are left out.\n',
+    );
+    expect(JSON.parse(stdout)).toMatchObject({
+      states: [{}, {}, {}, {}],
+      transitions: [{}, {}, {}],
+    });
+  });
+
   it('gives the line of an error in the Mermaid block of a Markdown file', () => {
-    save('motion.md', '# Motion\n\n```mermaid\nstateDiagram\n  state a <<fork>>\n```\n');
+    save('motion.md', '# Motion\n\n```mermaid\nstateDiagram\n  state a <<x>>\n```\n');
 
     const { status, stderr } = cartouche('convert', 'motion.md', '--to', 'yaml');
 
     expect(status).toBe(1);
-    expect(stderr).toBe('motion.md:5:11: error format: Choice, fork and join are not read\n');
+    expect(stderr).toBe(
+      'motion.md:5:11: error format: A choice, fork or join is written as "state name <<fork>>"\n',
+    );
   });
 });
 
@@ -546,11 +564,12 @@ describe('cartouche and a state diagram', () => {
     );
   });
 
-  it('says that it cannot be compared', () => {
-    const { status, stderr } = cartouche('diff', 'order.state.uml.yaml', 'order.state.uml.yaml');
-
-    expect(status).toBe(2);
-    expect(stderr).toBe('cartouche: Diagrams of the kind "state-diagram" cannot be compared.\n');
+  it('finds no difference between it and itself', () => {
+    expect(cartouche('diff', 'order.state.uml.yaml', 'order.state.uml.yaml')).toMatchObject({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
   });
 
   it('ships the schema of the format', () => {

@@ -29,6 +29,7 @@ import {
 } from '@gravionlabs/cartouche-er';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
+import { GridPreference } from '../../canvas/grid-preference';
 import type {
   CanvasConnection,
   CanvasLink,
@@ -36,18 +37,21 @@ import type {
   CanvasNode,
   CanvasRelink,
 } from '../../canvas/canvas-model';
-import { CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import { CanvasNodeTemplate, CanvasLineFieldTemplate } from '../../canvas/canvas-node-template';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { ViewMode } from '../../canvas/view-mode';
 import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
 import { accentOf } from '../accent';
 import { DiagramClipboard } from '../diagram-clipboard';
+import { moveSelection } from '../move-selection';
 import { announcer, onDiagramKeys } from '../diagram-keys';
+import { LineTextInPlace } from '../line-text-in-place';
+import { RenameField } from '../rename-field';
 import { CardinalityChoice } from './cardinality-choice';
 import { CARDINALITY_TEXTS } from './cardinality-texts';
 import { copyText, duplicate, pasteText } from './er-clipboard';
-import { ADD_ATTRIBUTE, ADD_BESIDE, DUPLICATE } from './er-shortcuts';
+import { ADD_ATTRIBUTE, ADD_BESIDE, DUPLICATE, EDIT_LABEL, MOVE_SELECTION } from './er-shortcuts';
 import {
   addAttributeLine,
   addEntityBeside,
@@ -59,6 +63,7 @@ import {
   relate,
   removeElements,
   renameEntity,
+  changeLabel,
 } from './er-changes';
 
 interface EntityNode extends CanvasNode {
@@ -114,7 +119,14 @@ const RENAME = shortcutById('rename')!;
 /** The canvas of an entity-relationship diagram: entities as cards, and their relationships. */
 @Component({
   selector: 'cx-er-canvas',
-  imports: [Canvas, CanvasNodeTemplate, CardinalityChoice, HxButton],
+  imports: [
+    Canvas,
+    CanvasLineFieldTemplate,
+    CanvasNodeTemplate,
+    CardinalityChoice,
+    HxButton,
+    RenameField,
+  ],
   templateUrl: './er-canvas.html',
   styleUrl: './er-canvas.css',
   // The styles reach the elements f-flow draws; every rule starts with `cx-er-canvas`.
@@ -132,6 +144,7 @@ export class ErCanvas {
   private readonly selection = inject(Selection);
   private readonly document = inject(DOCUMENT);
   private readonly canvas = viewChild.required(Canvas);
+  private readonly grid = inject(GridPreference);
   private readonly nameField = viewChild<ElementRef<HTMLInputElement>>('nameField');
   private readonly lineField = viewChild<ElementRef<HTMLInputElement>>('lineField');
   private readonly addField = viewChild<ElementRef<HTMLInputElement>>('addField');
@@ -169,10 +182,11 @@ export class ErCanvas {
 
   constructor() {
     onDiagramKeys(
-      [ADD_BESIDE, ADD_ATTRIBUTE],
+      [ADD_BESIDE, ADD_ATTRIBUTE, MOVE_SELECTION],
       () => this.canvas().connecting(),
-      (shortcut) => {
+      (shortcut, event) => {
         if (shortcut === ADD_BESIDE) this.addBeside();
+        else if (shortcut === MOVE_SELECTION) this.moveSelected(event.key);
         else this.addToSelected();
       },
     );
@@ -253,6 +267,23 @@ export class ErCanvas {
     });
   });
 
+  /** The label of a relationship, edited on its line. */
+  protected readonly labeling = new LineTextInPlace<ErDiagram>({
+    store: this.store,
+    selection: this.selection,
+    canvas: () => this.canvas(),
+    announce: (message) => this.announce(message),
+    key: 'label',
+    name: 'Label',
+    shortcut: EDIT_LABEL,
+    textOf: (model, id) => {
+      const relationship = model.relationships.find((r) => r.id === id);
+      return relationship && (relationship.label ?? '');
+    },
+    lineOf: (id) => this.connections().find((connection) => connection.id === id),
+    change: changeLabel,
+  });
+
   /** A line that was drawn and waits for its cardinalities. */
   protected readonly drawn = signal<(CanvasLink & { from: string; to: string }) | undefined>(
     undefined,
@@ -294,7 +325,23 @@ export class ErCanvas {
 
   protected onKey(event: KeyboardEvent): void {
     this.startRename(event);
+    this.labeling.onKey(event);
     this.clipboard.onDuplicate(event, DUPLICATE);
+  }
+
+  /** Alt with an arrow. */
+  private moveSelected(key: string): void {
+    moveSelection(key, this.grid.gap(), {
+      store: this.store,
+      ids: this.selection.ids(),
+      elements: ({ entities }) => entities,
+      rects: (diagram) => layoutErDiagram(diagram).elements,
+      move: (diagram, moves) => ({ diagram: moveElements(diagram, moves) }),
+      nameOf: ({ id }) => this.nameOf(id),
+      things: 'entities',
+      reveal: (rect) => this.canvas().reveal(rect, false),
+      announce: (message) => this.announce(message),
+    });
   }
 
   private addBeside(): void {

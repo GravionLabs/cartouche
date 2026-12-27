@@ -21,6 +21,8 @@ Choose **New…**, then **Empty** component diagram or one of the samples: the s
 
 ## Relations
 
+`Alt` with an arrow key moves the selected elements, with what lies inside them, by one step of the grid.
+
 Draw a relation by dragging from the dot of an element to another one, or with `C` and the arrow keys. There are three:
 
 | Relation | Leads | Means | Drawn as |
@@ -30,6 +32,8 @@ Draw a relation by dragging from the dot of an element to another one, or with `
 | depends on | from a component or package to another | the one needs the other | a dashed line with an arrow |
 
 Between a component and an interface the editor asks which of the two you mean. A relation may have a **label**, and the **Relations** legend at the top of the canvas shows which line is which.
+
+The label is edited where it stands on the line: with a double click on it, or with `Enter` or `F2` while only the relation is selected; so a relation without a label gets one. `Enter` or leaving the field keeps what you type, `Shift+Enter` starts a new line, `Escape` keeps the old label, and an empty field removes it. Each change is one step to undo. In view mode and while the document is locked nothing opens.
 
 ## Interfaces of a component with parts
 

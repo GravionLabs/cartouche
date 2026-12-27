@@ -21,6 +21,8 @@ Choose **New…**, then **Empty** use case diagram or one of the samples: a web 
 
 ## Relations
 
+`Alt` with an arrow key moves the selected elements, with what lies inside them, by one step of the grid.
+
 Draw a relation by dragging from the dot of an element to another one, or with `C` and the arrow keys. There are four, and the direction matters for the last three:
 
 | Relation | Leads | Means | Drawn as |
@@ -31,6 +33,8 @@ Draw a relation by dragging from the dot of an element to another one, or with `
 | generalization | from the special actor or use case to the general one | the first one is a kind of the second one | a line with a hollow triangle at the general one |
 
 So the arrow of `include` points at the part that is shared, such as signing in, and the arrow of `extend` points at the use case that works without the addition. Between two use cases the editor asks which relation you mean. A relation may have a **label**, such as the condition of an `extend`, and the **Relations** legend at the top of the canvas shows which line is which. No relation leads from or to a system.
+
+The label is edited where it stands on the line: with a double click on it, or with `Enter` or `F2` while only the relation is selected; so a relation without a label gets one. `Enter` or leaving the field keeps what you type, `Shift+Enter` starts a new line, `Escape` keeps the old label, and an empty field removes it. Each change is one step to undo. In view mode and while the document is locked nothing opens. A double click on «include» or «extend» edits the label below it.
 
 There are **no extension points**: an `extend` does not say at which step of the extended use case it takes place. Write the condition into its label, and the rest into the description of the use case.
 

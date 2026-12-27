@@ -215,10 +215,20 @@ A file `*.mmd` or `*.mermaid` that starts with `stateDiagram` or `stateDiagram-v
 - A state lies in the state in whose block it stands. A block says so before a `state` statement does, and that before a transition does.
 - `[*]` at the start of a transition is the initial state of its block, at the end the final state. There is one of each per block.
 - The text of a transition is split into `trigger [guard] / action`. A text that is not written that way is the trigger as a whole.
-- A note `note right of` right after the `}` of its state gives lines of that state, as the writer writes it.
+- A note `note right of` right after the `}` of its state gives lines of that state, as the writer writes it. It gives no notice.
 - Comments (`%%`, `#`) are not kept, neither are positions, spacing and colors, which the text does not have.
 
-Everything Cartouche has no place for is an error with line and column, and nothing is read: choice, fork and join, concurrent regions, other notes, a direction within a state, styles, links, directives and settings. So are states nested more than 100 deep.
+What Cartouche has no place for is left out, and a notice names each kind of thing once; the rest is read. `cartouche convert` prints the notices on standard error.
+
+- Choice, fork and join (`state f <<choice>>`, `<<fork>>`, `<<join>>`, also with `[[…]]`), with every transition that starts or ends at one. A `[*]` with no other transition is left out too.
+- Concurrent regions: the `--` within a state is left out, and the states of all regions lie in that state, with one initial and one final state.
+- Every note but the one of the writer. A state that only a note names is read, as Mermaid shows it.
+- Styles: `classDef`, `class`, `style`, `linkStyle` and `:::`.
+- Links and callbacks: `click`.
+- A direction within a state.
+- Directives and settings: `%%{…}%%`, `hide empty description`, `scale`, and the settings before the diagram but `title`.
+
+A text that is no state diagram is an error with line and column, and nothing is read. So are a choice, fork or join with a block of its own, one written without `state` (`f <<fork>>`), and states nested more than 100 deep. The ids of the initial and final state of a state with an id of more than 100 characters do not repeat it.
 
 ### PlantUML
 

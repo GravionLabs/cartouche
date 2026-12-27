@@ -8,12 +8,29 @@ export const ADD_BESIDE = shortcut(
   ['N'],
 );
 
+export const MOVE_SELECTION = shortcut(
+  'move-selection',
+  'Edit',
+  'Move the selected elements by one grid step',
+  ARROWS.map((arrow) => `Alt+${arrow}`),
+  { repeats: true },
+);
+
 export const DUPLICATE = shortcut('duplicate', 'Edit', 'Duplicate the selected elements', [
   'Mod+D',
 ]);
 
+/** F2, the key that renames, does it too. */
+export const EDIT_LABEL = shortcut(
+  'edit-label',
+  'Edit',
+  'Edit the label of the selected relation',
+  ['Enter'],
+);
+
 export const USE_CASE_SHORTCUTS = [
   ADD_BESIDE,
+  EDIT_LABEL,
   // The drawing area listens for these, where it is `connectable`.
   shortcut('relate', 'Edit', 'Draw a relation from the selected element', ['C']),
   shortcut(
@@ -23,6 +40,7 @@ export const USE_CASE_SHORTCUTS = [
     ARROWS.map((arrow) => `Mod+${arrow}`),
     { repeats: true },
   ),
+  MOVE_SELECTION,
   // The canvas listens for the events of the clipboard, not for these keys.
   shortcut('copy', 'Edit', 'Copy the selected elements', ['Mod+C']),
   shortcut('cut', 'Edit', 'Cut the selected elements', ['Mod+X']),

@@ -57,11 +57,13 @@ The app opens the files of the last session again, in the order of their tabs an
 
 The drafts come back first, each bound to its file again, so that saving writes there. For that a draft holds the token of its file and the text the file had when the draft was last based on it. If the file holds another text by now, the app says that it has changed, and saving asks before it overwrites. A draft whose file is gone or cannot be read, whose token is not known, or that was written by an earlier version opens without its file: saving asks for the place. A file whose unsaved changes a draft holds has one tab, that of the draft. A file that is gone or cannot be read is left out with a message, and is no longer stored. A file the app is started with comes to the front, and no file gets two tabs.
 
+Each reopened tab has the zoom and the place it was left with. They are kept in the storage of the web view, by the token of the file and the id of the draft.
+
 Drafts of unsaved documents are kept in the storage of the web view, as in a browser.
 
 ## Opening from the file manager
 
-A file opened while the app runs gets a tab; one that is open already comes to the front. The installers do not register the app for diagrams yet, apart from macOS (#49). A diagram is a `*.uml.yaml` file (class, sequence, state, activity, component and use case diagrams) a `*.er.yaml` file (entity-relationship diagrams) or a `*.c4.yaml` file (C4 diagrams), and most systems know only the last part, `.yaml`. Cartouche does not make itself the program for every YAML file.
+A file opened while the app runs gets a tab; one that is open already comes to the front. The installers do not register the app for diagrams yet, apart from macOS (#49). A diagram is a `*.uml.yaml` file (class, sequence, state, activity, component and use case diagrams) a `*.er.yaml` file (entity-relationship diagrams), a `*.c4.yaml` file (C4 diagrams) or a `*.mindmap.yaml` file (mind maps), and most systems know only the last part, `.yaml`. Cartouche does not make itself the program for every YAML file.
 
 - **macOS.** The app bundle offers itself for YAML files as an alternative, never as the default: [`tauri.macos.conf.json`](../apps/desktop/src-tauri/tauri.macos.conf.json). Build it with `pnpm --filter @gravionlabs/cartouche-desktop exec tauri build --bundles app` and move `Cartouche.app` from `src-tauri/target/release/bundle/macos/` to Applications. To open one diagram by a double click, select it in the Finder, choose File → Get Info, pick Cartouche under "Open with" and do **not** press "Change All…". Right click → Open With does it once.
 - **Linux.** The system can tell `*.uml.yaml` and `*.er.yaml` from other YAML files. Declare the types and make Cartouche its program:

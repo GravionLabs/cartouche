@@ -1,6 +1,7 @@
 // A reader of our own for Mermaid's `stateDiagram`; the package `mermaid` is for tests only. It reads
 // foreign text: every step goes forward, and all it throws is a `DiagramFormatError` with a
-// position. What Cartouche has no place for is such an error, so that nothing is left out silently.
+// position. What Cartouche has no place for is left out and named in a note, so that nothing is left
+// out silently.
 
 import {
   DiagramFormatError,
@@ -50,12 +51,25 @@ const DIRECTIONS: Record<string, Direction> = {
 /** The drawing and the exporters go into states in states one call per level. */
 const MAX_NESTING = 100;
 
-const NO_PSEUDOSTATES = 'Choice, fork and join are not read';
-const NO_REGIONS = 'Concurrent regions are not read';
-const NO_STYLES = 'Styles are not read';
-const NO_LINKS = 'Links and callbacks are not read';
-const NO_SETTINGS = 'Directives and settings of Mermaid are not read';
-const NO_NOTES = 'A note is only read right after the "}" of its state, as "note right of"';
+/** A longer id of a state is not repeated in those of its initial and final state. */
+const MAX_PARENT_IN_ID = 100;
+
+/** What is left out, in the order the notes are given. */
+const NOTES = {
+  pseudostates: 'Choice, fork and join are left out, with their transitions.',
+  regions: 'Concurrent regions are left out; their states lie together in their state.',
+  notes: 'Notes are left out.',
+  styles: 'Styles are left out.',
+  links: 'Links and callbacks are left out.',
+  directions: 'Directions within a state are left out.',
+  settings: 'Directives and settings of Mermaid are left out.',
+} as const;
+type Note = keyof typeof NOTES;
+
+const UNKNOWN = 'This is no statement of a state diagram';
+const BAD_PSEUDOSTATE = 'A choice, fork or join is written as "state name <<fork>>"';
+const BLOCK_OF_PSEUDOSTATE = 'A choice, fork or join has no block';
+const BAD_NOTE = 'A note is written as "note left of", "note right of" or note "…" as a name';
 
 // All patterns are sticky or anchored and cannot backtrack far.
 /**
@@ -63,7 +77,7 @@ const NO_NOTES = 'A note is only read right after the "}" of its state, as "note
  * `hide` without `empty description` after it are names of states.
  */
 const KEYWORD =
-  /(state|note|direction(?![ \t\u00a0]*(?:-->|:))|classDef|class|style|linkStyle|click|scale|hide(?=[ \t\u00a0]+empty[ \t\u00a0]+description))(?=[ \t\u00a0"]|$)/iy;
+  /(state|note|direction(?![ \t\u00a0]*(?:-->|:))|classDef|class|style|linkStyle(?![ \t\u00a0]*(?:-->|:))|click|scale|hide(?=[ \t\u00a0]+empty[ \t\u00a0]+description))(?=[ \t\u00a0"]|$)/iy;
 /** The name of a state in a transition; `-`, `:` and `%%` end it, as in Mermaid. */
 const ID = /(?:(?!%%)[^\s:\-{}<>;"[\]])+/y;
 /**
@@ -72,15 +86,26 @@ const ID = /(?:(?!%%)[^\s:\-{}<>;"[\]])+/y;
  */
 const DECLARED_ID = /[^\s:{}<>;"[\]]+/y;
 /**
- * What makes a `state` statement a choice, fork or join. Mermaid looks for it in the whole rest of
- * the line, also in a comment, in quotes and after a `{`.
+ * What makes a `state` statement a choice, fork or join. Mermaid looks for each in the whole rest of
+ * the line, also in a comment, in quotes and after a `{`, in this order.
  */
-const PSEUDOSTATE = /<<(?:fork|join|choice)>>|\[\[(?:fork|join|choice)\]\]/i;
+const PSEUDOSTATES = ['<<fork>>', '<<join>>', '<<choice>>', '[[fork]]', '[[join]]', '[[choice]]'];
+const PSEUDOSTATE = /<<(?:fork|join|choice)>>|\[\[(?:fork|join|choice)\]\]/gi;
 const WORD = /[A-Za-z]+/y;
 const QUOTED = /"([^"]*)"/y;
 const REGIONS = /--(?!>)/y;
 const AS = /as(?=[ \t\u00a0])/iy;
-const RIGHT_OF = /right[ \t]+of(?=[ \t\u00a0])/iy;
+const SIDE_OF = /(left|right)[ \t]+of(?=[ \t\u00a0])/iy;
+/** The state of a note, as Mermaid ends it. */
+const NOTED = /[^\s:]+/y;
+// What follows the word of a statement that is left out; anything else is no such statement.
+const CLASS_DEF = /\w+[ \t\u00a0]+(?=\S)/y;
+const CLASSES = /\w+(?:[ \t]*,[ \t]*\w+)*[ \t\u00a0]+(?=\S)/y;
+const STYLE = /[\w,]+[ \t\u00a0]+(?=\S)/y;
+const LINK_STYLE = /(?=\S)/y;
+const CLICK = /[^\s"]+[ \t]+(?:href[ \t]+)?"[^"]*"(?:[ \t]+"[^"]*")?/iy;
+const SCALE = /\d+[ \t]+width(?![\p{L}\p{M}\p{N}_])/iuy;
+const EMPTY_DESCRIPTION = /empty[ \t\u00a0]+description/iy;
 const END_NOTE = /^end[ \t]+note(?![\p{L}\p{M}\p{N}_])/iu;
 const ACC_TITLE = /accTitle\s*:/iy;
 const ACC_DESCR = /accDescr\s*:/iy;
@@ -106,6 +131,8 @@ interface Draft {
   rank: number;
   /** How many states it lies in, itself counted, once it has a block. */
   depth: number;
+  /** It is a choice, fork or join. */
+  omitted?: boolean;
 }
 
 interface Link {
@@ -127,30 +154,14 @@ class Reader extends MermaidSource {
   /** The state whose `}` was the last statement, which alone may get a note. */
   private closed?: Draft;
   private readonly noted = new Set<Draft>();
-  /** The line without a pseudostate after its first `state`; a search for each would add up. */
-  private searched?: string;
+  /** Where each mark of a pseudostate stands last in a line; a search for each would add up. */
+  private marked?: { readonly text: string; readonly last: ReadonlyMap<string, number> };
+  private readonly found = new Set<Note>();
   private direction?: Direction;
   private description = '';
-  /** `load` is at work, which has not counted its line yet. */
-  private loading = false;
 
-  /** Only the front matter gets here; a directive is refused by `load`. */
-  protected settings(): never {
-    const index = this.loading ? this.next : this.next - 1;
-    return new Cursor(this.lines[index] ?? '', index + 1).fail(NO_SETTINGS, 0);
-  }
-
-  protected override load(): Cursor {
-    const line = this.lines[this.next]!;
-    const directive = line.indexOf('%%{');
-    // In a comment it is left to the shared reading.
-    if (directive >= 0 && !/^\s*%%(?!\{)/.test(line)) {
-      new Cursor(line, this.next + 1).fail(NO_SETTINGS, directive);
-    }
-    this.loading = true;
-    const cursor = super.load();
-    this.loading = false;
-    return cursor;
+  protected settings(): void {
+    this.found.add('settings');
   }
 
   /** Mermaid also takes `#` as the start of a comment. A comment goes to the end of its line. */
@@ -173,7 +184,7 @@ class Reader extends MermaidSource {
       while (!cursor.done() && !cursor.take('%%') && !cursor.take('#')) this.statement(cursor);
     }
     if (this.open.length > 0) this.failAtEnd('The "}" of a state is missing');
-    return { model: this.model(fallback), notes: [] };
+    return { model: this.model(fallback), notes: this.notes() };
   }
 
   private header(): void {
@@ -200,7 +211,9 @@ class Reader extends MermaidSource {
       if (!state) cursor.fail('There is nothing for this "}" to close', start);
       this.closed = state;
     } else if (cursor.match(REGIONS)) {
-      cursor.fail(NO_REGIONS, start);
+      // Mermaid reads `--` only within a state.
+      if (this.open.length === 0) cursor.fail(UNKNOWN, start);
+      this.found.add('regions');
     } else if (cursor.match(ACC_TITLE)) {
       this.title = clean(cursor.rest());
     } else if (cursor.match(ACC_DESCR)) {
@@ -215,26 +228,78 @@ class Reader extends MermaidSource {
       else if (keyword === 'state') this.declaration(cursor);
       else if (keyword === 'note') this.note(cursor, closed, start);
       else if (keyword === 'direction') this.directionStatement(cursor, start);
-      else if (keyword === 'click') cursor.fail(NO_LINKS, start);
-      else if (keyword === 'scale' || keyword === 'hide') cursor.fail(NO_SETTINGS, start);
-      else cursor.fail(NO_STYLES, start);
+      else this.leftOut(cursor, keyword, start);
     }
+  }
+
+  /** Styles, links and settings. */
+  private leftOut(cursor: Cursor, keyword: string, start: number): void {
+    const [note, shape] = (
+      {
+        classdef: ['styles', CLASS_DEF],
+        class: ['styles', CLASSES],
+        style: ['styles', STYLE],
+        linkstyle: ['styles', LINK_STYLE],
+        click: ['links', CLICK],
+        scale: ['settings', SCALE],
+        hide: ['settings', EMPTY_DESCRIPTION],
+      } as const
+    )[keyword as 'classdef' | 'class' | 'style' | 'linkstyle' | 'click' | 'scale' | 'hide'];
+    if (!cursor.match(shape)) cursor.fail(UNKNOWN, start);
+    this.found.add(note);
+    // Mermaid takes a style up to the end of the line.
+    if (note === 'styles') cursor.rest();
+    else this.statementEnd(cursor);
+  }
+
+  /** `:::name` after the name of a state, which gives it a class. */
+  private styleClass(cursor: Cursor): void {
+    const at = cursor.at;
+    if (!cursor.take(':::')) return;
+    cursor.space();
+    if (!cursor.match(ID)) cursor.fail('The name of a class is expected', at);
+    this.found.add('styles');
+    cursor.space();
   }
 
   private directionStatement(cursor: Cursor, start: number): void {
     const word = (cursor.match(WORD)?.[0] ?? '').toUpperCase();
     if (!Object.hasOwn(DIRECTIONS, word)) cursor.fail('A direction is TB, BT, LR or RL', start);
-    if (this.open.length > 0) cursor.fail('A direction of its own of a state is not read', start);
-    this.direction = DIRECTIONS[word];
+    if (this.open.length > 0) this.found.add('directions');
+    else this.direction = DIRECTIONS[word];
     this.statementEnd(cursor);
+  }
+
+  /** The mark of a pseudostate that makes the rest of the line up to it the name of one. */
+  private mark(cursor: Cursor): { readonly from: number; readonly to: number } | undefined {
+    if (this.marked?.text !== cursor.text) {
+      const last = new Map<string, number>();
+      for (const found of cursor.text.matchAll(PSEUDOSTATE)) {
+        last.set(found[0].toLowerCase(), found.index);
+      }
+      this.marked = { text: cursor.text, last };
+    }
+    for (const mark of PSEUDOSTATES) {
+      const from = this.marked.last.get(mark);
+      if (from !== undefined && from >= cursor.at) return { from, to: from + mark.length };
+    }
+    return undefined;
   }
 
   /** What follows `state`. */
   private declaration(cursor: Cursor): void {
-    if (this.searched !== cursor.text) {
-      const pseudostate = cursor.text.slice(cursor.at).search(PSEUDOSTATE);
-      if (pseudostate >= 0) cursor.fail(NO_PSEUDOSTATES, cursor.at + pseudostate);
-      this.searched = cursor.text;
+    const mark = this.mark(cursor);
+    if (mark) {
+      const key = cursor.text.slice(cursor.at, mark.from).trim();
+      if (key) {
+        const state = this.state(key);
+        if (state.rank === 2) cursor.fail(BLOCK_OF_PSEUDOSTATE, mark.from);
+        state.omitted = true;
+      }
+      this.found.add('pseudostates');
+      // Mermaid reads what follows as the next statement.
+      cursor.at = mark.to;
+      return;
     }
     let name: string | undefined;
     if (cursor.text[cursor.at] === '"') {
@@ -258,8 +323,8 @@ class Reader extends MermaidSource {
     if (name !== undefined) state.texts.push({ from: 'as', raw: name });
     cursor.space();
     const at = cursor.at;
-    if (cursor.take('<<') || cursor.take('[[')) cursor.fail(NO_PSEUDOSTATES, at);
-    if (cursor.take(':::')) cursor.fail(NO_STYLES, at);
+    if (cursor.take('<<') || cursor.take('[[')) cursor.fail(BAD_PSEUDOSTATE, at);
+    this.styleClass(cursor);
     // Mermaid reads `as s1:text` as the name and a line of the state.
     if (name !== undefined && cursor.take(':')) {
       const colon = cursor.text.indexOf('{', cursor.at);
@@ -276,6 +341,7 @@ class Reader extends MermaidSource {
 
   /** The block of a state opens. */
   private enter(state: Draft, cursor: Cursor, at: number): void {
+    if (state.omitted) cursor.fail(BLOCK_OF_PSEUDOSTATE, at);
     // Only the first block says where the state lies, so no circle can come of it.
     if (state.rank < 2) {
       state.parent = this.open.at(-1);
@@ -322,7 +388,7 @@ class Reader extends MermaidSource {
       return pseudostate;
     }
     const key = cursor.match(ID)?.[0];
-    if (key === undefined) cursor.fail('This is no statement of a state diagram', at);
+    if (key === undefined) cursor.fail(UNKNOWN, at);
     const state = this.state(key);
     this.place(state, 0);
     return state;
@@ -333,29 +399,28 @@ class Reader extends MermaidSource {
     const start = cursor.at;
     const pseudostate = cursor.text.startsWith('[*]', start);
     const key = pseudostate ? '[*]' : cursor.match(ID)?.[0];
-    if (key === undefined) cursor.fail('This is no statement of a state diagram', start);
+    if (key === undefined) cursor.fail(UNKNOWN, start);
     cursor.at = start + key.length;
     cursor.space();
     const at = cursor.at;
-    if (cursor.take('<<') || cursor.take('[[')) cursor.fail(NO_PSEUDOSTATES, at);
-    if (cursor.take(':::')) cursor.fail(NO_STYLES, at);
+    if (cursor.take('<<') || cursor.take('[[')) cursor.fail(BAD_PSEUDOSTATE, at);
+    this.styleClass(cursor);
+    const arrow = cursor.at;
     if (cursor.take('-->')) {
       cursor.at = start;
       const from = this.endpoint(cursor, 'from');
-      cursor.space();
-      cursor.take('-->');
+      cursor.at = arrow + '-->'.length;
       cursor.space();
       const to = this.endpoint(cursor, 'to');
       cursor.space();
-      const style = cursor.at;
-      if (cursor.take(':::')) cursor.fail(NO_STYLES, style);
+      this.styleClass(cursor);
       let label = '';
       if (cursor.take(':')) label = cursor.rest();
       else this.statementEnd(cursor);
       this.links.push({ from, to, label });
       return;
     }
-    if (pseudostate) cursor.fail('A "-->" is expected', at);
+    if (pseudostate) cursor.fail('A "-->" is expected', arrow);
     const state = this.state(key);
     this.place(state, 0);
     if (cursor.take(':')) {
@@ -366,16 +431,34 @@ class Reader extends MermaidSource {
   }
 
   /**
-   * `note right of s` with lines up to `end note`, as the writer puts what a state with others
-   * inside is described with right after its block.
+   * `note right of s` with lines up to `end note`, right after the block of `s`, is how the writer
+   * puts what a state with others inside is described with. Every other note is left out.
    */
   private note(cursor: Cursor, closed: Draft | undefined, start: number): void {
-    if (!cursor.match(RIGHT_OF)) cursor.fail(NO_NOTES, start);
+    if (cursor.text[cursor.at] === '"') {
+      this.floatingNote(cursor);
+      return;
+    }
+    const side = cursor.match(SIDE_OF)?.[1]?.toLowerCase();
+    if (!side) cursor.fail(BAD_NOTE, start);
     cursor.space();
-    const key = cursor.match(DECLARED_ID)?.[0];
-    if (!closed || key !== closed.key || this.noted.has(closed)) cursor.fail(NO_NOTES, start);
-    if (!cursor.done()) cursor.fail(NO_NOTES, start);
-    this.noted.add(closed);
+    const key = cursor.match(NOTED)?.[0];
+    if (key === undefined) cursor.fail('The name of a state is expected');
+    let target: Draft | undefined;
+    if (side === 'right' && closed?.key === key && !this.noted.has(closed) && cursor.done()) {
+      target = closed;
+      this.noted.add(closed);
+    } else {
+      this.found.add('notes');
+      // As Mermaid, which shows a state that only a note mentions.
+      ID.lastIndex = 0;
+      if (ID.exec(key)?.[0] === key) this.place(this.state(key), 0);
+      cursor.space();
+      if (cursor.take(':')) {
+        cursor.rest();
+        return;
+      }
+    }
     while (this.next < this.lines.length) {
       const line = this.load();
       const raw = line.text.slice(line.at).trim();
@@ -386,28 +469,61 @@ class Reader extends MermaidSource {
         cursor.at = cursor.text.length;
         return;
       }
-      if (raw) closed.texts.push({ from: 'note', raw });
+      if (raw) target?.texts.push({ from: 'note', raw });
     }
     this.failAtEnd('The "end note" is missing');
   }
 
+  /** `note "text" as name`, whose text may run over several lines. */
+  private floatingNote(cursor: Cursor): void {
+    const at = cursor.at;
+    let line = cursor;
+    let close = line.text.indexOf('"', at + 1);
+    while (close < 0) {
+      if (this.next >= this.lines.length) cursor.fail('The closing quote is missing', at);
+      line = this.load();
+      close = line.text.indexOf('"');
+    }
+    line.at = close + 1;
+    line.space();
+    if (!line.match(AS)) line.fail('An "as" and the name of the note are expected');
+    line.space();
+    if (!line.match(NOTED)) line.fail('The name of the note is expected');
+    this.found.add('notes');
+    if (line === cursor) this.statementEnd(cursor);
+    else {
+      this.end(line);
+      cursor.at = cursor.text.length;
+    }
+  }
+
   private model(fallback: string): StateDiagram {
     const id = ids();
+    const links = this.links.filter(({ from, to }) => !from.omitted && !to.omitted);
+    const connected = new Set(links.flatMap(({ from, to }) => [from, to]));
+    // An initial or final state is only there for its transitions.
+    const drafts = this.drafts.filter((draft) =>
+      draft.type === 'state' ? !draft.omitted : connected.has(draft),
+    );
     const stateIds = new Map<Draft, string>();
     // The states keep their names of the text; the pseudostates take what is left.
-    for (const state of this.states.values()) stateIds.set(state, id(state.key));
-    for (const draft of this.drafts) {
+    for (const draft of drafts) {
+      if (draft.type === 'state') stateIds.set(draft, id(draft.key));
+    }
+    for (const draft of drafts) {
       if (draft.type === 'state') continue;
       const word = draft.type === 'initial' ? 'start' : 'end';
-      stateIds.set(draft, id(draft.parent ? `${stateIds.get(draft.parent)!}-${word}` : word));
+      const parent = draft.parent && stateIds.get(draft.parent)!;
+      const short = parent !== undefined && parent.length <= MAX_PARENT_IN_ID;
+      stateIds.set(draft, id(short ? `${parent}-${word}` : word));
     }
-    const states = this.drafts.map((draft): State => {
+    const states = drafts.map((draft): State => {
       const own = stateIds.get(draft)!;
       const parent = draft.parent && { parent: stateIds.get(draft.parent)! };
       if (draft.type !== 'state') return { id: own, type: draft.type, ...parent };
       return { id: own, type: draft.type, ...texts(draft), ...parent };
     });
-    const transitions = this.links.map(({ from, to, label }): Transition => {
+    const transitions = links.map(({ from, to, label }): Transition => {
       const ends = { from: stateIds.get(from)!, to: stateIds.get(to)! };
       return { id: id(`${ends.from}-${ends.to}`), ...ends, ...events(label) };
     });
@@ -445,6 +561,12 @@ class Reader extends MermaidSource {
       ...this.description.matchAll(new RegExp(`(?<=^| )${head}\\.(?= In |$)`, 'g')),
     ].at(-1);
     return found ? this.description.slice(0, found.index).trim() : this.description;
+  }
+
+  private notes(): string[] {
+    return (Object.keys(NOTES) as Note[])
+      .filter((note) => this.found.has(note))
+      .map((note) => NOTES[note]);
   }
 }
 
@@ -497,8 +619,8 @@ function events(label: string): Pick<Transition, 'trigger' | 'guard' | 'action'>
 
 /**
  * A state diagram from the Mermaid text of a `stateDiagram` or `stateDiagram-v2`. `name` is the
- * name of the diagram when the text has no title. There are no notes: what Cartouche has no place
- * for is an error.
+ * name of the diagram when the text has no title. The notes say what Cartouche has no place for,
+ * once per kind of thing.
  *
  * @throws DiagramFormatError with the line and column in `range`
  */

@@ -1,0 +1,26 @@
+@startuml
+title Shop
+' description: The parts of a web shop.
+package "Frontend" as n0 {
+  component "Web shop" as n1 <<application>>
+}
+package "Backend" as n2 {
+  component "Orders" as n3 <<service>> {
+    component "Cart" as n4
+    component "Checkout" as n5
+  }
+  interface "Ordering" as n7
+}
+component "Order store" as n6 <<database>>
+interface "Payments" as n8
+component "Payment provider" as n9
+folder "Reports" as n10
+n3 -- n7
+n1 --( n7 : places orders
+n3 --( n8
+n9 -- n8
+n3 ..> n6 : saves orders
+n5 ..> n4 : reads
+n4 ..> n3
+n10 ..> n6
+@enduml

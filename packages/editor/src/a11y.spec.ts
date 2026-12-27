@@ -18,6 +18,7 @@ import { classDiagramEditor } from './kinds/class/class-diagram-editor';
 import { componentDiagramEditor } from './kinds/component/component-diagram-editor';
 import { deploymentDiagramEditor } from './kinds/deployment/deployment-diagram-editor';
 import { erDiagramEditor } from './kinds/er/er-diagram-editor';
+import { mindMapEditor } from './kinds/mindmap/mindmap-editor';
 import { sequenceEditor } from './kinds/sequence';
 import { SAMPLE as SEQUENCE_BASE } from './kinds/sequence/testing';
 import { stateDiagramEditor } from './kinds/state/state-diagram-editor';
@@ -84,6 +85,19 @@ relationships:
     to: order
     label: places
     cardinality: { from: one, to: zero-or-many }
+`;
+
+const MIND_MAP_SAMPLE = `kind: mindmap
+version: 1
+name: Release
+root:
+  id: release
+  text: Release
+  children:
+    - id: docs
+      text: Docs
+    - id: tests
+      text: Tests
 `;
 
 const STATE_SAMPLE = `kind: state-diagram
@@ -278,6 +292,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
       provideEditorKinds(
         classDiagramEditor,
         erDiagramEditor,
+        mindMapEditor,
         stateDiagramEditor,
         activityDiagramEditor,
         componentDiagramEditor,
@@ -319,6 +334,15 @@ async function openEditor(drafts: readonly Draft[] = []) {
     const opened = await registry.open(erDiagramEditor, {
       model: kind.parse(text).model,
       name: 'Shop',
+    });
+    await settle();
+    return opened;
+  };
+  const openMindMap = async (): Promise<OpenDocument> => {
+    const { kind } = await mindMapEditor.load();
+    const opened = await registry.open(mindMapEditor, {
+      model: kind.parse(MIND_MAP_SAMPLE).model,
+      name: 'Release',
     });
     await settle();
     return opened;
@@ -393,6 +417,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
     click,
     open,
     openEr,
+    openMindMap,
     openState,
     openActivity,
     openComponent,
@@ -640,6 +665,40 @@ const VIEWS: readonly View[] = [
     },
   },
   { name: 'an entity-relationship diagram', shown: '.entity-card', show: (e) => e.openEr() },
+  { name: 'a mind map', shown: '.topic-card', show: (e) => e.openMindMap() },
+  {
+    name: 'a selected node of a mind map with the bar below it',
+    shown: 'cx-mindmap-canvas .topic-bar',
+    show: async (e) => {
+      await e.openMindMap();
+      await e.select('docs');
+    },
+  },
+  {
+    name: 'the name of a node of a mind map that is being typed',
+    shown: 'cx-mindmap-canvas textarea',
+    show: async (e) => {
+      await e.openMindMap();
+      await e.select('docs');
+      e.element.querySelector<HTMLButtonElement>('.topic-bar [data-add="child"]')!.click();
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-mindmap-canvas textarea')).not.toBeNull(),
+      );
+    },
+  },
+  {
+    name: 'a node of a mind map added by key and reached by the arrows',
+    shown: 'cx-mindmap-canvas f-flow[aria-activedescendant]',
+    show: async (e) => {
+      await e.openMindMap();
+      await e.select('docs');
+      const flow = e.element.querySelector('cx-mindmap-canvas f-flow')!;
+      flow.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }),
+      );
+      await vi.waitFor(() => expect(flow.getAttribute('aria-activedescendant')).not.toBeNull());
+    },
+  },
   {
     name: 'the name of an entity added by key',
     shown: 'cx-er-canvas .rename',
@@ -966,6 +1025,14 @@ const VIEWS: readonly View[] = [
       await e.select('web');
     },
   },
+  {
+    name: 'the inspector of several elements of a C4 diagram, to put them into a boundary',
+    shown: 'cx-c4-inspector [name=parent]',
+    show: async (e) => {
+      await e.openC4();
+      await e.select('web', 'customer');
+    },
+  },
   { name: 'a component diagram', shown: '.element-circle', show: (e) => e.openComponent() },
   {
     name: 'an empty component diagram',
@@ -1030,21 +1097,42 @@ const VIEWS: readonly View[] = [
   },
   { name: 'a deployment diagram', shown: '.node-box', show: (e) => e.openDeployment() },
   {
+    name: 'the legend of a deployment diagram',
+    shown: 'cx-deployment-canvas cx-relation-legend li',
+    show: (e) => e.openDeployment(),
+  },
+  {
     name: 'an empty deployment diagram',
     shown: 'cx-deployment-canvas .empty-diagram button',
     show: (e) => e.openDeployment('kind: deployment-diagram\nversion: 1\nname: Empty\n'),
   },
   {
     name: 'the inspector of a node of a deployment diagram',
-    shown: 'cx-deployment-inspector [name=name]',
+    shown: 'cx-deployment-inspector [name=stereotype]',
     show: async (e) => {
       await e.openDeployment();
       await e.select('cluster');
     },
   },
   {
+    name: 'the inspector of an artifact of a deployment diagram',
+    shown: 'cx-deployment-inspector [name=type]',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('orders');
+    },
+  },
+  {
+    name: 'the inspector of several elements of a deployment diagram, to put them into a node',
+    shown: 'cx-deployment-inspector [name=parent]',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('config', 'database');
+    },
+  },
+  {
     name: 'the inspector of a relation of a deployment diagram',
-    shown: 'cx-deployment-inspector .footer button',
+    shown: 'cx-deployment-inspector [name=label]',
     show: async (e) => {
       await e.openDeployment();
       await e.select('stores');

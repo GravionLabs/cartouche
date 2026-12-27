@@ -20,14 +20,14 @@ Choose **New…**, then **Empty** activity diagram or one of the samples: an ord
 - **Add a start** and an **end** with **Add start** and **Add end**: where the flow begins and where it is over.
 - **Rename** an action or a decision with a double click, with `F2`, or in the inspector.
 - **Draw a flow** by dragging from the dot of a node to another one, or with `C` and the arrow keys. It may lead back to an earlier node. Nothing leads into a start or out of an end.
-- **Move** a node by dragging it. Drag an end of a selected flow to another node to move that end.
+- **Move** a node by dragging it. Drag an end of a selected flow to another node to move that end. `Alt` with an arrow key moves the selected nodes by one step of the grid.
 - **Delete** the selection with `Delete`; its flows go with it. `Ctrl+Z` brings them back.
 
 In the inspector a node has a type, a name, a description and a color. An action needs a name, a decision may have one, and the other types have none.
 
 ## Decisions and guards
 
-A **decision**, the diamond, splits the flow into alternatives: add it with **Add decision**. The **guard** of each flow out of it is the condition under which that flow is taken, drawn in square brackets; type it without them. Select the decision to edit the guards of all its flows, or select one flow. At most one flow out of a decision may be without a guard.
+A **decision**, the diamond, splits the flow into alternatives: add it with **Add decision**. The **guard** of each flow out of it is the condition under which that flow is taken, drawn in square brackets; type it without them. Double-click the guard of a flow, or press `Enter` or `F2` with only the flow selected, and type it where it stands, without the square brackets; a flow without a guard gets one this way. `Enter` or a click elsewhere keeps what you type, `Escape` keeps the old guard, and an empty field removes it. In the inspector, select the decision to edit the guards of all its flows, or select one flow. At most one flow out of a decision may be without a guard.
 
 A decision also merges alternatives that come together again. A flow that leads back, such as a retry after a wrong password, needs nothing special.
 

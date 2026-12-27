@@ -11,7 +11,7 @@ Choose **New…**, then **Empty** state diagram or one of the samples: the life 
 - **Add a state** with **Add state** in the toolbar below the canvas, or `N` for one beside the selected state. **Add start** and **Add end** add where the diagram begins and where it is over.
 - **Rename** a state with a double click on its name, with `F2`, or in the inspector.
 - **Draw a transition** by dragging from the dot of a state to another one, or with `C` and the arrow keys. It may lead back to the state it comes from. Nothing leads into a start or out of an end.
-- **Move** a state by dragging it. Drag an end of a selected transition to another state to move that end.
+- **Move** a state by dragging it. Drag an end of a selected transition to another state to move that end. `Alt` with an arrow key moves the selected states, with the states inside them, by one step of the grid.
 - **Delete** the selection with `Delete`; the states inside a state and their transitions go with it. `Ctrl+Z` brings them back.
 
 In the inspector a state has a name, a description, a color and its activities: **Entry** is done on entering the state, **Do** while it lasts and **Exit** on leaving it. The card shows them as `entry / …`, `do / …` and `exit / …`.
@@ -29,7 +29,9 @@ A transition says when it is taken and what happens on the way, written as `trig
 - the **guard** is the condition under which it is taken, such as `amount is complete`;
 - the **action** is what is done on the way, such as `send receipt`.
 
-Each part can be left out. Select a transition and type the whole line, or each part in its own field.
+Each part can be left out. Double-click the text of a transition, or press `Enter` or `F2` with only the transition selected, and type the line where it stands; a transition without a text gets one this way. `Enter` or a click elsewhere keeps what you type, `Escape` keeps the old line, and an empty field removes the text. A line that cannot be read, such as one with a `[` that is not closed, changes nothing: after `Enter` the field stays open and says what is wrong, and a click elsewhere keeps the old line.
+
+In the inspector of a selected transition you can also type the whole line, or each part in its own field.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-transition-dark.png">
@@ -73,7 +75,7 @@ The export writes each of these as a comment (`%%`) in the text instead of drawi
 
 It leaves out positions, spacing and colors without a comment, and line breaks within a text become spaces. Mermaid draws all starts inside one state as one, and all ends as one. The description and activities of a state with others inside become a note next to it.
 
-Cartouche does not read Mermaid state diagrams, and `cartouche diff` does not compare state diagrams.
+Cartouche does not read Mermaid state diagrams.
 
 ## Write it by hand
 
