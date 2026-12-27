@@ -1,6 +1,6 @@
 # Format of mind maps, version 1
 
-The command [`cartouche`](../guide/command-line.md) checks, exports and converts mind maps (`lint`, `export`, `convert`; `diff` does not compare them) and the viewer shows them; the web app, the desktop app and the VS Code extension do not open them yet. Model, reader, writer, [findings](#validation), edits, [layout and drawing](#layout-and-drawing) and the [text exports](#text-exports) are in `packages/mindmap/`.
+The command [`cartouche`](../guide/command-line.md) checks, exports and converts mind maps (`lint`, `export`, `convert`; `diff` does not compare them) and the viewer shows them. The web app and the desktop app [open and edit them](#in-the-editor); the VS Code extension does not open them yet. Model, reader, writer, [findings](#validation), edits, [layout and drawing](#layout-and-drawing) and the [text exports](#text-exports) are in `packages/mindmap/`.
 
 A mind map is one YAML file named `*.mindmap.yaml`; for exchange it can also be [JSON](#json). It has one topic in the middle, the `root`, with branches that lie in one another as the file nests them ([ADR 0018](../adr/0018-mind-maps.md)). There are no positions, which follow from the tree, and no relations across branches. Which branches are folded belongs to the view and is not stored. The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [mindmap.schema.json](mindmap.schema.json) describes the same fields for editors.
 
@@ -113,6 +113,10 @@ A mind map can also be passed as JSON, for exchange between APIs and tools ([ADR
 ```
 
 A JSON document has the keys, values and version of the YAML one. It is read with the same checks and written in the fixed form of [the JSON of class diagrams](class-diagram-format.md#json).
+
+## In the editor
+
+The canvas shows what the SVG shows; a node cannot be moved. The selected node has buttons that add a child and a sibling after it (the root has no sibling); the new node is selected and its text is typed at once. A node is renamed in place with a double click or F2, and Delete removes it with its branch; the root cannot be deleted. Name and description are on the card over the canvas. There is no layout menu, and there is no inspector yet.
 
 ## Text exports
 
