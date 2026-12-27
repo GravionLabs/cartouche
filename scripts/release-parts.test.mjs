@@ -131,6 +131,11 @@ void test('the workflow starts on the files of the list and builds the parts of 
     assert.match(job(id), /^ {4}needs: version$/m);
     assert.ok(job(id).includes(`    if: needs.version.outputs.${condition}\n`), id);
   }
+  // The default shell has no pipefail: `| tee` would hide that the script failed.
+  assert.match(
+    job('version'),
+    /^ {8}shell: bash .*\n {8}run: node scripts\/release-parts\.mjs \|/m,
+  );
   // A skipped `version` skips all of them: the release pull request.
   assert.ok(
     job('version').includes(

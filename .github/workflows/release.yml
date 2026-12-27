@@ -95,6 +95,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           INSTALLERS_ONLY: ${{ inputs.installers-only }}
+        shell: bash # with pipefail: a failed script fails the job
         run: node scripts/release-parts.mjs | tee -a "$GITHUB_OUTPUT"
 
   # A pull request and a release branch have their own run of the gate.
