@@ -32,10 +32,15 @@ import { SourceResizer } from './source-resizer';
 import { EditorToolbar } from './toolbar';
 import { ViewActions } from './view-actions';
 
-/** Of the shell alone: files, tabs, the command palette, and undo and redo, which the host has. */
+/**
+ * Of the shell alone: files, tabs, the settings, the command palette, and undo and redo, which the
+ * host has.
+ */
 const HOSTED = SHORTCUTS.filter(
   ({ id, group }) =>
-    group !== 'File' && group !== 'Documents' && !['undo', 'redo', 'palette'].includes(id),
+    group !== 'File' &&
+    group !== 'Documents' &&
+    !['undo', 'redo', 'palette', 'settings'].includes(id),
 );
 
 /**

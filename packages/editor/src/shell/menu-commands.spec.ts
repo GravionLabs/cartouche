@@ -47,6 +47,16 @@ describe('the commands of the editor', () => {
     expect(commands.commands()).toEqual([]);
   });
 
+  it('have no settings, nor their keys, where the program has none', async () => {
+    const { commands, fixture } = await setUp();
+
+    expect(commands.commands().map(({ id }) => id)).not.toContain('settings');
+    expect(press({ key: ',', ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(fixture.nativeElement.querySelector('cx-shortcuts-dialog').textContent).not.toContain(
+      'Settings',
+    );
+  });
+
   it('are asked for in a palette with Mod+K, also in a field', async () => {
     const { commands } = await setUp();
     const field = document.body.appendChild(document.createElement('input'));

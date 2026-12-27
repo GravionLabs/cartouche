@@ -67,6 +67,15 @@ describe('ErrorBanner', () => {
     expect(element().textContent?.trim()).toBe('');
   });
 
+  it('still offers to rescue the diagram behind the settings', async () => {
+    await setUp();
+    await create();
+    TestBed.inject(DocumentRegistry).openSettings();
+    await fail();
+
+    expect(button('copy')).not.toBeNull();
+  });
+
   it('says what happened and closes', async () => {
     await setUp();
     await create();
