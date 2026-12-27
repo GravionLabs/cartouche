@@ -140,3 +140,19 @@ The same diagram always gives the same bytes: the order of fields above, lists i
 ## JSON
 
 A diagram can also be passed as JSON ([ADR 0005](../adr/0005-embeddable-viewer-and-json.md)). The file that is kept stays `*.er.yaml`; a tool that writes a JSON copy names it `*.er.json`. The keys, values and version are those of the YAML form, it is read with the same checks, and it is written in the fixed form of ADR 0005.
+
+## Text exports
+
+The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json). This section says what the PlantUML text shows and leaves out.
+
+### PlantUML
+
+The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written.
+
+PlantUML cannot show the following. Each is written as a comment (`'`):
+
+- the description of the diagram and of an entity
+- the directions `bottom-top` and `right-left`; the layout goes down or to the right instead
+- a relationship whose `from` or `to` names no entity
+
+Left out without a comment are ids, positions, spacing and colors, and line breaks within a name or text, which become spaces.

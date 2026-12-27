@@ -195,6 +195,16 @@ describe('state diagram editor with the keyboard', () => {
     expect(said()).toMatch(/^Transition from Done to .+ added$/);
   });
 
+  it('draws a transition with C from what was just selected, before the canvas shows it', async () => {
+    await select('draft');
+
+    selection().set(['done']);
+    await press('c');
+    await press('Enter');
+
+    expect(model().transitions.at(-1)!.from).toBe('done');
+  });
+
   it('adds no transition after C and Escape', async () => {
     const before = model();
     await select('done');

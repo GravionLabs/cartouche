@@ -79,7 +79,7 @@ Nodes without a position are placed by the automatic layout; the **layout** menu
 
 ## Export
 
-**Export** makes SVG and PNG pictures, a Mermaid `flowchart`, PlantUML text, a Markdown page with a table of the nodes and one of the flows, and JSON. The [command line](command-line.md) does the same, except for PlantUML, which its `--to` does not have:
+**Export** makes SVG and PNG pictures, a Mermaid `flowchart`, PlantUML text, a Markdown page with a table of the nodes and one of the flows, and JSON. The [command line](command-line.md) does the same:
 
 ```sh
 cartouche lint order.uml.yaml
@@ -90,7 +90,7 @@ With elements selected, the menu also offers **Selection only** for SVG and PNG.
 
 Mermaid has no activity diagram, so the export is a flowchart. It writes the description of a node, and a flow that names no node, as a comment (`%%`), and leaves out positions, spacing and colors: see [the format](../specs/activity-diagram-format.md#mermaid).
 
-PlantUML text is a `.puml` file in PlantUML's legacy activity syntax. What PlantUML cannot show is written as a comment (`'`): see [the format](../specs/activity-diagram-format.md#plantuml).
+PlantUML text is a `.puml` file in PlantUML's legacy activity syntax. It leaves out positions, spacing and colors, and writes what it cannot show, such as the description of a node or a second start or end, as a comment (`'`): see [the format](../specs/activity-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
 Cartouche does not read Mermaid flowcharts.
 

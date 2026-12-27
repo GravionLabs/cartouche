@@ -1,6 +1,6 @@
 ---
 name: cartouche
-description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams, component diagrams, use case diagrams, deployment diagrams (*.uml.yaml), entity-relationship diagrams (*.er.yaml), C4 context and container diagrams (*.c4.yaml) and mind maps (*.mindmap.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity, component, use case, deployment, entity-relationship or C4 diagram or a mind map kept in git, lint a *.uml.yaml, *.er.yaml, *.c4.yaml or *.mindmap.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
+description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams, component diagrams, use case diagrams, deployment diagrams (*.uml.yaml), entity-relationship diagrams (*.er.yaml), C4 context and container diagrams (*.c4.yaml) and mind maps (*.mindmap.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity, component, use case, deployment, entity-relationship or C4 diagram or a mind map kept in git, lint a *.uml.yaml, *.er.yaml, *.c4.yaml or *.mindmap.yaml file, or export one as SVG, PNG, Mermaid, PlantUML or a Markdown page.
 license: MIT OR Apache-2.0
 compatibility: Needs the cartouche command (Node 22.17 or later); the skill says how to install it.
 ---
@@ -64,8 +64,11 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
 
 ### export
 
-`cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]`
+`cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]`
 
+- `plantuml` writes PlantUML text (`.puml`) for class, sequence, state, activity, component, use case and
+  entity-relationship diagrams. It has no positions or colors; most of what else it cannot show is a `'` comment. A
+  deployment or C4 diagram or a mind map has no PlantUML export (exit `1`).
 - Without `--out` the result goes to standard output.
 - Several diagrams go into a folder with one call:
   `cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images`. Each file is named after its diagram, with the

@@ -122,7 +122,7 @@ A node with children is folded and unfolded with the button beside it or with `.
 
 ## Text exports
 
-The kind has the exporters Mermaid (`<name>.mmd`), Markdown (`<name>.md`) and [JSON](#json) (`<name>.mindmap.json`). Neither Mermaid nor Markdown is read back. In both, the text of a node is on one line: line breaks and other runs of white space become one space, and characters that would be read as syntax are escaped. A text of only spaces stays a node with a space.
+The kind has the exporters Mermaid (`<name>.mmd`), Markdown (`<name>.md`) and [JSON](#json) (`<name>.mindmap.json`). Neither Mermaid nor Markdown is read back. There is no PlantUML export. In both, the text of a node is on one line: line breaks and other runs of white space become one space, and characters that would be read as syntax are escaped. A text of only spaces stays a node with a space.
 
 ### Mermaid
 

@@ -142,6 +142,61 @@ describe('Canvas', () => {
     expect(select).toHaveBeenCalledExactlyOnceWith(['b'], [], false);
   });
 
+  /** A selects, is drawn, then B is selected; the keys come before the canvas has had a turn. */
+  async function keysRightAfterSelecting(before: string[], next: string, ...keys: string[]) {
+    await showTwoBoxes();
+    const selection = fixture.debugElement.query(By.directive(Canvas)).injector.get(Selection);
+    inside(FFlowComponent).fFullRendered.emit('flow');
+    selection.set(before);
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    selection.set([next]);
+    const flow = element.querySelector('f-flow')!;
+    for (const key of keys) {
+      flow.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    }
+    return selection;
+  }
+
+  it.each(['Delete', 'Backspace'])('removes what was just selected with %s', async (key) => {
+    const removed = vi.fn<(ids: readonly string[]) => void>();
+    fixture.componentInstance.canvas().deleteRequested.subscribe(removed);
+
+    await keysRightAfterSelecting(['a'], 'b', key);
+
+    expect(removed).toHaveBeenCalledExactlyOnceWith(['b']);
+  });
+
+  it('moves what was just selected with Space and an arrow', async () => {
+    const moved = vi.fn<(moves: readonly { id: string }[]) => void>();
+    fixture.componentInstance.canvas().moved.subscribe(moved);
+
+    await keysRightAfterSelecting(['a'], 'b', ' ', 'ArrowDown');
+    // The release of Space puts down what it has moved.
+    element
+      .querySelector('f-flow')!
+      .dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
+    await fixture.whenStable();
+
+    expect(moved.mock.calls.map(([moves]) => moves.map(({ id }) => id))).toEqual([['b']]);
+  });
+
+  it('steps with an arrow from what was just selected', async () => {
+    const selection = await keysRightAfterSelecting(['a'], 'b', 'ArrowLeft');
+    await fixture.whenStable();
+
+    // Left of `b` is the line to `a`; from `a` there is nothing to the left.
+    expect(selection.ids()).toEqual(['a-b']);
+  });
+
+  it('gives up with Escape what was just selected', async () => {
+    const selection = await keysRightAfterSelecting([], 'b', 'Escape');
+    await fixture.whenStable();
+
+    expect(selection.ids()).toEqual([]);
+  });
+
   async function showTwoTexts(): Promise<void> {
     await showTwoBoxes();
     const at = { x: 200, y: 0 };
