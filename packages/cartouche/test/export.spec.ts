@@ -106,6 +106,24 @@ describe.each(samples)('cartouche export of $name', ({ name, json, file, kind, m
   });
 });
 
+const plantUml = (kind: (typeof samples)[number]['kind']) =>
+  kind.exporters.find(({ id }) => id === 'plantuml');
+
+describe.each(samples.filter(({ kind }) => plantUml(kind)))(
+  'cartouche export of $name to PlantUML',
+  ({ name, file, kind, model }) => {
+    it('writes it with the exporter of its kind', async () => {
+      const target = `${name}.puml`;
+
+      const result = cartouche('export', file, '--to', 'plantuml', '--out', target);
+
+      expect(result).toMatchObject({ status: 0, stderr: '' });
+      const [expected] = await plantUml(kind)!.export(model, { baseName: name });
+      expect(written(target).toString()).toBe(expected!.content);
+    });
+  },
+);
+
 describe('cartouche export', () => {
   it('writes the PNG of an abstract method in italics that are not bold', async () => {
     writeFileSync(

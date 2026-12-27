@@ -24,7 +24,7 @@ Prints the findings with file and line. Exit codes: `0` no errors, `1` errors, `
 root of the repository, so that the paths of the files fit.
 
 ```sh
-cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]
+cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]
 ```
 
 Writes one diagram to `--out`, without it to standard output. An existing file is replaced only with `--force`. Exit
@@ -35,25 +35,27 @@ codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
   package (OFL-1.1), never with fonts of the system, so it is the same everywhere. A character that Inter lacks, such
   as a Chinese one, is missing in the picture. The longest side is at most 16384 px; a larger diagram is reduced,
   which the command reports on standard error.
+- `plantuml` writes PlantUML text for class, sequence, state, activity, component, use case and entity-relationship
+  diagrams. A deployment or C4 diagram or a mind map has none: it is reported and the exit code is `1`.
 - `md` is a page that shows the picture as `<name>.svg` next to it, `<name>` being that of `--out`, else of the input.
   Export the SVG under that name.
 - `json` is the JSON copy of the diagram, the same as `convert --to json`.
 
 ```sh
-cartouche export <files or globs> --to svg|png|mermaid|md|json --out-dir <folder> [--name <pattern>]
+cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>]
                  [--theme light|dark] [--force]
 ```
 
 Writes each diagram directly into the folder, which is made when it is missing; the folders of the inputs are not kept.
-A file is named after its diagram and ends as the target does (`.svg`, `.png`, `.mmd`, `.md`, `.uml.json`, `.er.json`,
+A file is named after its diagram and ends as the target does (`.svg`, `.png`, `.mmd`, `.puml`, `.md`, `.uml.json`, `.er.json`,
 `.c4.json`, `.mindmap.json`). `--name` sets the name before the ending, from `{name}` and `{theme}` (`light` or `dark` as `--theme` says);
 `{name}-{theme}` keeps both themes in one folder. A Markdown page names its picture by the same rule. Two diagrams that
 would get one file name, or an existing file without `--force`, are wrong use (`2`) and nothing is written. A diagram
 that cannot be read or drawn is reported like by `lint`, the others are written, and the exit code is `1`.
 
 ```sh
-cartouche export <file> --to svg|mermaid|md|json --out <path> --check [--theme light|dark]
-cartouche export <files or globs> --to svg|mermaid|md|json --out-dir <folder> --check [--name <pattern>]
+cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark]
+cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>]
                  [--theme light|dark]
 ```
 

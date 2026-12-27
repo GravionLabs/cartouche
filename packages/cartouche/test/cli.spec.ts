@@ -1410,6 +1410,7 @@ describe('cartouche export into a folder', () => {
     ['svg', '.svg'],
     ['png', '.png'],
     ['mermaid', '.mmd'],
+    ['plantuml', '.puml'],
     ['md', '.md'],
     ['json', '.uml.json'],
   ])('writes one file per diagram for --to %s, without their folders', (to, ending) => {
@@ -1791,5 +1792,61 @@ describe('cartouche and a mind map', () => {
 
     expect(status).toBe(2);
     expect(stderr).toContain('Diagrams of the kind "mindmap" cannot be compared.');
+  });
+});
+
+describe('cartouche export --to plantuml', () => {
+  const repository = (path: string) => fileURLToPath(new URL(`../../../${path}`, import.meta.url));
+
+  it.each([
+    ['class', 'samples/observer.uml.yaml'],
+    ['sequence', 'samples/sign-in.uml.yaml'],
+    ['state', 'testdata/state-diagram/order.uml.yaml'],
+    ['activity', 'testdata/activity-diagram/order.uml.yaml'],
+    ['component', 'testdata/component-diagram/shop.uml.yaml'],
+    ['use case', 'testdata/use-case-diagram/shop.uml.yaml'],
+    ['entity-relationship', 'samples/shop.er.yaml'],
+  ])('writes the PlantUML of a %s diagram', (_, path) => {
+    const { status, stdout, stderr } = cartouche('export', repository(path), '--to', 'plantuml');
+
+    expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
+    expect(stdout).toMatch(/^@startuml\b[\s\S]*\n@enduml\n$/);
+  });
+
+  it.each([
+    ['deployment-diagram', 'testdata/deployment-diagram/shop.uml.yaml'],
+    ['c4-diagram', 'testdata/c4-diagram/container.c4.yaml'],
+    ['mindmap', 'testdata/mindmap/launch.mindmap.yaml'],
+  ])('says that a %s has none, exits 1 and writes nothing', (kind, path) => {
+    const result = cartouche('export', repository(path), '--to', 'plantuml', '--out', 'no.puml');
+
+    expect(result).toEqual({
+      status: 1,
+      stdout: '',
+      stderr: `cartouche: A ${kind} has no export to "plantuml".\n`,
+    });
+    expect(existsSync(join(project, 'no.puml'))).toBe(false);
+  });
+
+  it('writes the other diagrams into the folder when one has none', () => {
+    const none = repository('testdata/mindmap/launch.mindmap.yaml');
+
+    const { status, stderr } = cartouche(
+      'export',
+      'valid.uml.yaml',
+      none,
+      '--to',
+      'plantuml',
+      '--out-dir',
+      'some-plantuml',
+    );
+
+    expect(status).toBe(1);
+    expect(stderr).toBe(`cartouche: ${none}: A mindmap has no export to "plantuml".\n`);
+    expect(readdirSync(join(project, 'some-plantuml'))).toEqual(['valid.puml']);
+  });
+
+  it('is named in the help', () => {
+    expect(cartouche('--help').stdout).toContain('svg|png|mermaid|plantuml|md|json');
   });
 });
