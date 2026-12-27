@@ -7,5 +7,5 @@ cd "$(dirname "$0")/.."
 sudo chown "$(id -u):$(id -g)" node_modules apps/*/node_modules packages/*/node_modules /home/node/.pnpm-store
 
 pnpm install --frozen-lockfile
-# The browser of the tests, with the system libraries it needs.
-pnpm --filter @gravionlabs/cartouche-web exec playwright install --with-deps chromium
+# The browsers of the tests, with the system libraries they need.
+pnpm --filter @gravionlabs/cartouche-web exec playwright install --with-deps chromium firefox webkit

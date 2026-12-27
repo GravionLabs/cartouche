@@ -10,7 +10,7 @@ Rules for humans and coding agents working on Cartouche, a diagram editor for di
 | `pnpm format:check`, `pnpm lint` | format of all files except Markdown (`pnpm format` fixes it); lint |
 | `pnpm typecheck`, `pnpm build`, `pnpm test` | every package |
 | `pnpm --filter @gravionlabs/cartouche-format test` | the tests of one package |
-| `pnpm --filter @gravionlabs/cartouche-web e2e` | [browser tests](apps/web/e2e/) against the built app (`pnpm build` first); once before: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium` |
+| `pnpm --filter @gravionlabs/cartouche-web e2e` | [browser tests](apps/web/e2e/) against the built app (`pnpm build` first), in Chromium, the main path also in Firefox and WebKit; once before: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium firefox webkit` (on Linux, `--with-deps` also installs their system libraries). Without Firefox or WebKit it says so and runs without them; in CI it fails |
 | `pnpm --filter cartouche-vscode e2e` | the extension in a real VS Code (`pnpm build` first); Linux with `xvfb-run`, elsewhere [see here](apps/vscode/DEVELOPING.md) |
 | `pnpm perf` | benchmarks against [their budgets](docs/specs/performance-budgets.md); `pnpm test` does not run them |
 
