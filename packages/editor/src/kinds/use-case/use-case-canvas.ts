@@ -26,6 +26,7 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
+import { GridPreference } from '../../canvas/grid-preference';
 import type {
   CanvasConnection,
   CanvasDrag,
@@ -49,6 +50,7 @@ import { announcer, onDiagramKeys } from '../diagram-keys';
 import { droppedElements, markedTarget } from '../nested-changes';
 import { RelationChoice, type RelationOption } from '../relation-choice';
 import { RelationLegend } from '../relation-legend';
+import { moveSelection } from '../move-selection';
 import { LineTextInPlace } from '../line-text-in-place';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
@@ -62,10 +64,11 @@ import {
   renameElement,
   USE_CASE_NESTING,
   changeLabel,
+  moveElements,
 } from './use-case-changes';
 import { copyText, duplicate, pasteText } from './use-case-clipboard';
 import { relationMeaning, USE_CASE_LEGEND_ROWS } from './use-case-relations';
-import { ADD_BESIDE, DUPLICATE, EDIT_LABEL } from './use-case-shortcuts';
+import { ADD_BESIDE, DUPLICATE, EDIT_LABEL, MOVE_SELECTION } from './use-case-shortcuts';
 import { elementName, RELATION_TEXTS, TYPE_TEXTS } from './use-case-texts';
 
 /** What a node and the group of a system show. */
@@ -128,6 +131,7 @@ export class UseCaseCanvas {
   private readonly selection = inject(Selection);
   private readonly document = inject(DOCUMENT);
   private readonly canvas = viewChild.required(Canvas);
+  private readonly grid = inject(GridPreference);
 
   protected readonly legend = viewChild(RelationLegend);
   protected readonly legendRows = USE_CASE_LEGEND_ROWS;
@@ -198,10 +202,28 @@ export class UseCaseCanvas {
 
   constructor() {
     onDiagramKeys(
-      [ADD_BESIDE],
+      [ADD_BESIDE, MOVE_SELECTION],
       () => this.canvas().connecting(),
-      () => this.renaming.addBeside(addUseCaseBeside),
+      (shortcut, event) => {
+        if (shortcut === MOVE_SELECTION) this.moveSelected(event.key);
+        else this.renaming.addBeside(addUseCaseBeside);
+      },
     );
+  }
+
+  /** Alt with an arrow. */
+  private moveSelected(key: string): void {
+    moveSelection(key, this.grid.gap(), {
+      store: this.store,
+      ids: this.selection.ids(),
+      elements: USE_CASE_NESTING.elements,
+      rects: USE_CASE_NESTING.rects,
+      move: (diagram, moves) => ({ diagram: moveElements(diagram, moves) }),
+      nameOf: USE_CASE_NESTING.nameOf,
+      things: 'elements',
+      reveal: (rect) => this.canvas().reveal(rect, false),
+      announce: (message) => this.spoken.announce(message),
+    });
   }
 
   protected onKey(event: KeyboardEvent): void {

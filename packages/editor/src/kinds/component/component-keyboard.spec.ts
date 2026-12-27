@@ -7,6 +7,7 @@ import {
   parseComponentDiagram,
 } from '@gravionlabs/cartouche-uml';
 import { Canvas } from '../../canvas/canvas';
+import { GridPreference } from '../../canvas/grid-preference';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
 import { provideEditorKinds } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
@@ -104,6 +105,7 @@ describe('component diagram editor with the keyboard', () => {
     await settle();
     return data;
   };
+  const alt = (key: string) => press(key, { altKey: true, code: key });
   const model = () => document_.store.model() as ComponentDiagram;
   const ids = () => model().elements.map((e) => e.id);
   const of = (id: string) => model().elements.find((e) => e.id === id)!;
@@ -272,6 +274,67 @@ describe('component diagram editor with the keyboard', () => {
     await press('Enter', {}, input);
 
     expect(selection().ids()).toEqual([id]);
+  });
+
+  const step = () => TestBed.inject(GridPreference).gap();
+  const corners = (...chosen: string[]) => chosen.map((id) => [rect(id).x, rect(id).y]);
+
+  it('moves the selected elements with Alt and an arrow, each press its own step of undo', async () => {
+    const before = model();
+    const moved = ['shop', 'web', 'orders', 'cart'];
+    const from = corners(...moved);
+    const by = (x: number) => from.map(([left, top]) => [left! + x, top]);
+    await select('shop', 'web');
+
+    await alt('ArrowRight');
+    const once = model();
+    expect(corners(...moved)).toEqual(by(step()));
+    expect(said()).toBe('2 elements moved right');
+
+    await alt('ArrowRight');
+    expect(corners(...moved)).toEqual(by(2 * step()));
+
+    document_.store.undo();
+    expect(model()).toBe(once);
+    document_.store.undo();
+    expect(model()).toBe(before);
+  });
+
+  it('moves one of the elements up, down and left, and names it', async () => {
+    const [[x, y]] = corners('web') as [[number, number]];
+    await select('web');
+
+    await alt('ArrowDown');
+    expect(corners('web')).toEqual([[x, y + step()]]);
+    expect(said()).toBe('Web moved down');
+    await alt('ArrowLeft');
+    expect(corners('web')).toEqual([[x - step(), y + step()]]);
+    await alt('ArrowUp');
+    expect(corners('web')).toEqual([[x - step(), y]]);
+    expect(said()).toBe('Web moved up');
+  });
+
+  it('moves nothing with Alt and an arrow without a selection or when locked', async () => {
+    const before = model();
+    await alt('ArrowRight');
+    await select('offers');
+    await alt('ArrowRight');
+    await select('web');
+    const unlock = document_.store.lock();
+    await alt('ArrowRight');
+    unlock();
+
+    expect(model()).toBe(before);
+    expect(said()).toBe('');
+  });
+
+  it('moves what lies inside a selected holder once, also when it is selected too', async () => {
+    const from = corners('orders', 'cart');
+    await select('shop', 'orders');
+
+    await alt('ArrowDown');
+
+    expect(corners('orders', 'cart')).toEqual(from.map(([x, y]) => [x, y! + step()]));
   });
 
   it('lists the shortcuts of component diagrams with the shared ones', async () => {

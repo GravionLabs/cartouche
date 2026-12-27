@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { type ErDiagram, erDiagramKind, parseErDiagram } from '@gravionlabs/cartouche-er';
 import { Canvas } from '../../canvas/canvas';
+import { GridPreference } from '../../canvas/grid-preference';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
 import { provideEditorKinds } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
@@ -95,6 +96,7 @@ describe('entity-relationship diagram editor with the keyboard', () => {
     await settle();
     return data;
   };
+  const alt = (key: string) => press(key, { altKey: true, code: key });
   const model = () => document_.store.model() as ErDiagram;
   const ids = () => model().entities.map((e) => e.id);
   const selection = () => document_.injector.get(Selection);
@@ -257,6 +259,58 @@ describe('entity-relationship diagram editor with the keyboard', () => {
     await press('Enter', {}, input);
 
     expect(selection().ids()).toEqual([id]);
+  });
+
+  const step = () => TestBed.inject(GridPreference).gap();
+  const corners = (...chosen: string[]) => chosen.map((id) => [rect(id).x, rect(id).y]);
+
+  it('moves the selected entities with Alt and an arrow, each press its own step of undo', async () => {
+    const before = model();
+    const moved = ['customer', 'item'];
+    const from = corners(...moved);
+    const by = (x: number) => from.map(([left, top]) => [left! + x, top]);
+    await select('customer', 'item');
+
+    await alt('ArrowRight');
+    const once = model();
+    expect(corners(...moved)).toEqual(by(step()));
+    expect(said()).toBe('2 entities moved right');
+
+    await alt('ArrowRight');
+    expect(corners(...moved)).toEqual(by(2 * step()));
+
+    document_.store.undo();
+    expect(model()).toBe(once);
+    document_.store.undo();
+    expect(model()).toBe(before);
+  });
+
+  it('moves one of the entities up, down and left, and names it', async () => {
+    const [[x, y]] = corners('item') as [[number, number]];
+    await select('item');
+
+    await alt('ArrowDown');
+    expect(corners('item')).toEqual([[x, y + step()]]);
+    expect(said()).toBe('Item moved down');
+    await alt('ArrowLeft');
+    expect(corners('item')).toEqual([[x - step(), y + step()]]);
+    await alt('ArrowUp');
+    expect(corners('item')).toEqual([[x - step(), y]]);
+    expect(said()).toBe('Item moved up');
+  });
+
+  it('moves nothing with Alt and an arrow without a selection or when locked', async () => {
+    const before = model();
+    await alt('ArrowRight');
+    await select('places');
+    await alt('ArrowRight');
+    await select('item');
+    const unlock = document_.store.lock();
+    await alt('ArrowRight');
+    unlock();
+
+    expect(model()).toBe(before);
+    expect(said()).toBe('');
   });
 
   it('lists the shortcuts of entity-relationship diagrams with the shared ones', async () => {

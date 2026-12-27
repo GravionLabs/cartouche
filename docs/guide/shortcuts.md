@@ -92,7 +92,7 @@ A mind map can be built with the keyboard alone, and each step is announced to s
 
 ## Moving with the keyboard
 
-In every kind of diagram but a mind map `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. While you type a new message, `Enter` adds it and `Esc` ends without one.
+In every kind of diagram but a mind map `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. In class diagrams `Alt` and an arrow key move the selected class by one step of the grid; in entity-relationship, state, activity, component and use case diagrams they move all selected elements, with what lies inside them. Each key press is its own step of undo. While you type a new message, `Enter` adds it and `Esc` ends without one.
 
 ## View mode
 
@@ -160,6 +160,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Enter` | Edit the label of the selected relationship | Outside fields | Entity-relationship |
 | `C` | Draw a relationship from the selected entity | Outside fields | Entity-relationship |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relationship | Outside fields | Entity-relationship |
+| `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected entities by one grid step | Outside fields | Entity-relationship |
 | `Ctrl+C` | Copy the selected entities | Outside fields | Entity-relationship |
 | `Ctrl+X` | Cut the selected entities | Outside fields | Entity-relationship |
 | `Ctrl+V` | Paste entities | Outside fields | Entity-relationship |
@@ -172,6 +173,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Enter` | Edit the text of the selected transition | Outside fields | State |
 | `C` | Draw a transition from the selected state | Outside fields | State |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a transition | Outside fields | State |
+| `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected states by one grid step | Outside fields | State |
 | `Ctrl+C` | Copy the selected states | Outside fields | State |
 | `Ctrl+X` | Cut the selected states | Outside fields | State |
 | `Ctrl+V` | Paste states | Outside fields | State |
@@ -180,6 +182,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Enter` | Edit the guard of the selected flow | Outside fields | Activity |
 | `C` | Draw a flow from the selected node | Outside fields | Activity |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a flow | Outside fields | Activity |
+| `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected nodes by one grid step | Outside fields | Activity |
 | `Ctrl+C` | Copy the selected nodes | Outside fields | Activity |
 | `Ctrl+X` | Cut the selected nodes | Outside fields | Activity |
 | `Ctrl+V` | Paste nodes | Outside fields | Activity |
@@ -188,6 +191,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Enter` | Edit the label of the selected relation | Outside fields | Component |
 | `C` | Draw a relation from the selected element | Outside fields | Component |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Component |
+| `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected elements by one grid step | Outside fields | Component |
 | `Ctrl+C` | Copy the selected elements | Outside fields | Component |
 | `Ctrl+X` | Cut the selected elements | Outside fields | Component |
 | `Ctrl+V` | Paste elements | Outside fields | Component |
@@ -196,6 +200,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Enter` | Edit the label of the selected relation | Outside fields | Use case |
 | `C` | Draw a relation from the selected element | Outside fields | Use case |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Use case |
+| `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected elements by one grid step | Outside fields | Use case |
 | `Ctrl+C` | Copy the selected elements | Outside fields | Use case |
 | `Ctrl+X` | Cut the selected elements | Outside fields | Use case |
 | `Ctrl+V` | Paste elements | Outside fields | Use case |

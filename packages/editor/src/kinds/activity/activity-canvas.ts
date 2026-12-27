@@ -22,6 +22,7 @@ import {
 import type { Rect } from '@gravionlabs/cartouche-format';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
+import { GridPreference } from '../../canvas/grid-preference';
 import type {
   CanvasConnection,
   CanvasDrag,
@@ -42,6 +43,7 @@ import { accentOf } from '../accent';
 import { DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
 import { LineTextInPlace } from '../line-text-in-place';
+import { moveSelection } from '../move-selection';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
@@ -57,7 +59,7 @@ import {
   renameNode,
 } from './activity-changes';
 import { copyText, duplicate, pasteText } from './activity-clipboard';
-import { ADD_BESIDE, DUPLICATE, EDIT_GUARD } from './activity-shortcuts';
+import { ADD_BESIDE, DUPLICATE, EDIT_GUARD, MOVE_SELECTION } from './activity-shortcuts';
 import { nodeLabel, nodeName } from './activity-texts';
 
 interface ActivityCanvasNode extends CanvasNode {
@@ -111,6 +113,7 @@ export class ActivityCanvas {
   private readonly store = inject<DocumentStore<ActivityDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
   private readonly canvas = viewChild.required(Canvas);
+  private readonly grid = inject(GridPreference);
 
   protected readonly card = ACTIVITY_CARD;
 
@@ -163,9 +166,12 @@ export class ActivityCanvas {
 
   constructor() {
     onDiagramKeys(
-      [ADD_BESIDE],
+      [ADD_BESIDE, MOVE_SELECTION],
       () => this.canvas().connecting(),
-      () => this.renaming.addBeside(addActionBeside),
+      (shortcut, event) => {
+        if (shortcut === MOVE_SELECTION) this.moveSelected(event.key);
+        else this.renaming.addBeside(addActionBeside);
+      },
     );
   }
 
@@ -263,6 +269,21 @@ export class ActivityCanvas {
   });
 
   protected readonly empty = computed(() => this.store.model().nodes.length === 0);
+
+  /** Alt with an arrow. */
+  private moveSelected(key: string): void {
+    moveSelection(key, this.grid.gap(), {
+      store: this.store,
+      ids: this.selection.ids(),
+      elements: ({ nodes }) => nodes,
+      rects: (diagram) => layoutActivityDiagram(diagram).elements,
+      move: dropElements,
+      nameOf: nodeName,
+      things: 'nodes',
+      reveal: (rect) => this.canvas().reveal(rect, false),
+      announce: (message) => this.announce(message),
+    });
+  }
 
   protected onKey(event: KeyboardEvent): void {
     this.renaming.onKey(event);
