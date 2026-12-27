@@ -4,9 +4,9 @@ Cartouche aims to meet WCAG 2.2 level AA in the editor, the viewer and the expor
 
 ## Without a mouse
 
-A class diagram can be drawn with the keyboard alone: add classes with `N`, relate them with `C`, rename with `F2`, move with `Alt` and the arrow keys, and follow a relation with `Ctrl` and the arrow keys. Each of these steps is announced to screen readers. `Alt` and the arrow keys also move the selected elements of entity-relationship, state, activity, component, use case and deployment diagrams. All keys are in [Keyboard shortcuts](shortcuts.md).
+A class diagram can be drawn with the keyboard alone: add classes with `N`, relate them with `C`, rename with `F2`, move with `Alt` and the arrow keys, and follow a relation with `Ctrl` and the arrow keys. Each of these steps is announced to screen readers. `Alt` and the arrow keys also move the selected elements of entity-relationship, state, activity, component, use case, deployment and C4 diagrams. All keys are in [Keyboard shortcuts](shortcuts.md).
 
-An entity-relationship diagram has `C` and `Ctrl` with the arrow keys for its relationships, `A` to add an attribute to the selected entity and `Enter` or `F2` to edit one on its card, and an **Add entity** button in the toolbar.
+An entity-relationship diagram has `C` and `Ctrl` with the arrow keys for its relationships, `A` to add an attribute to the selected entity and `Enter` or `F2` to edit one on its card, and an **Add entity** button in the toolbar. A C4 diagram has `C` and `Ctrl` with the arrow keys for its relations and buttons in the toolbar that add a person, system, container or boundary.
 
 In every kind of diagram the arrow keys select the nearest element, `Space` picks it up, the arrows move it (`Shift` for larger steps) and `Space` drops it; that reorders participants and messages of a sequence diagram. A mind map is different: the arrow keys move through its tree, `Space` picks up nothing, `Alt` with an arrow moves a topic with its branch, and `Enter` and `Tab` [add nodes](shortcuts.md#a-mind-map). The **+** between two rows is a button reached with `Tab`, and so are the fields and buttons for fragments and notes.
 

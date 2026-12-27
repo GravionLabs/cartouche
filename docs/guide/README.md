@@ -12,10 +12,11 @@ Cartouche keeps UML class, sequence, state, activity, component, use case and de
 8. [Use case diagrams](use-case-diagrams.md): actors, use cases, systems and the four relations.
 9. [Deployment diagrams](deployment-diagrams.md): nodes, artifacts and how they are connected.
 10. [Entity-relationship diagrams](er-diagrams.md): entities, cardinalities and exports.
-11. [Command line](command-line.md): check, export and convert diagrams.
-12. [VS Code](vscode.md): edit diagrams beside their text.
-13. [Keyboard shortcuts](shortcuts.md): the keys of the editor.
-14. [Accessibility](accessibility.md): what is checked and what does not work yet.
-15. [Coding agents](agents.md): let an agent write the diagrams.
+11. [C4 diagrams](c4-diagrams.md): a system's context and containers, and when to take them.
+12. [Command line](command-line.md): check, export and convert diagrams.
+13. [VS Code](vscode.md): edit diagrams beside their text.
+14. [Keyboard shortcuts](shortcuts.md): the keys of the editor.
+15. [Accessibility](accessibility.md): what is checked and what does not work yet.
+16. [Coding agents](agents.md): let an agent write the diagrams.
 
-The fields of the files are described in the formats of [class diagrams](../specs/class-diagram-format.md), [sequence diagrams](../specs/sequence-diagram-format.md), [state diagrams](../specs/state-diagram-format.md), [activity diagrams](../specs/activity-diagram-format.md), [component diagrams](../specs/component-diagram-format.md), [use case diagrams](../specs/use-case-diagram-format.md), [deployment diagrams](../specs/deployment-diagram-format.md) and [entity-relationship diagrams](../specs/er-diagram-format.md). For APIs and tools a diagram can also be JSON; the editor opens it and saves YAML.
+The fields of the files are described in the formats of [class diagrams](../specs/class-diagram-format.md), [sequence diagrams](../specs/sequence-diagram-format.md), [state diagrams](../specs/state-diagram-format.md), [activity diagrams](../specs/activity-diagram-format.md), [component diagrams](../specs/component-diagram-format.md), [use case diagrams](../specs/use-case-diagram-format.md), [deployment diagrams](../specs/deployment-diagram-format.md), [entity-relationship diagrams](../specs/er-diagram-format.md) and [C4 diagrams](../specs/c4-diagram-format.md). For APIs and tools a diagram can also be JSON; the editor opens it and saves YAML.

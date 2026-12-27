@@ -63,7 +63,7 @@ function collect(repoRoot: string): Checked[] {
       const source = `docs/${page.replaceAll('\\', '/')}`;
       return examplesOf(read(source)).map((example) => ({ source, ...example }));
     });
-  const files = globSync(['docs/examples/*.{uml,er}.yaml', 'samples/*.{uml,er}.yaml'], {
+  const files = globSync(['docs/examples/*.{uml,er}.yaml', 'samples/*.{uml,er,c4}.yaml'], {
     cwd: repoRoot,
   })
     .sort()

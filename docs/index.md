@@ -6,8 +6,8 @@ head:
     content: Cartouche
 vpHero:
   name: Cartouche
-  text: UML and ER diagrams that live in git
-  tagline: Class, sequence, state, activity, component, use case, deployment and entity-relationship diagrams as small YAML files, next to the code they describe.
+  text: UML, ER and C4 diagrams that live in git
+  tagline: Class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams as small YAML files, next to the code they describe.
 hero:
   actions:
     - text: Try the editor
@@ -47,6 +47,9 @@ features:
   - title: Entity-relationship diagrams
     details: Entities, attributes and relationships in crow's foot notation, without indexes and SQL.
     link: /guide/er-diagrams/
+  - title: C4 diagrams
+    details: A system among its users and other systems, or the applications and data stores it consists of.
+    link: /guide/c4-diagrams/
   - title: Plain files
     details: One YAML file per diagram that diffs and reviews like code.
     link: /guide/getting-started/#write-a-diagram
