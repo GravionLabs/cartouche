@@ -233,6 +233,18 @@ describe('deployment diagram editor', () => {
     expect(elementOf(document, 'orders')?.parent).toBe('worker');
   });
 
+  const spoken = () => element.querySelector('cx-deployment-canvas .announcement')!.textContent;
+  const inside = (document: OpenDocument, id: string) => {
+    const { x, y, width, height } = layout(document).get(id)!;
+    return { x: x + width / 2, y: y + height / 2 };
+  };
+  const marked = () =>
+    [...element.querySelectorAll('.drop-target .name')].map((e) => e.textContent);
+  const drop = async (ids: readonly string[], at: { x: number; y: number }) => {
+    canvas().moved.emit(ids.map((id) => ({ id, position: at, at })));
+    await settle();
+  };
+
   it('marks an empty node and drops into it as one step', async () => {
     const document = await open();
     const before = model(document);
