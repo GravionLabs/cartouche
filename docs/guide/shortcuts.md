@@ -89,10 +89,12 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 ## A mind map
 
-A mind map can be built with the keyboard alone, and each step is announced to screen readers. It arranges itself, so no node is moved.
+A mind map can be built with the keyboard alone, and each step is announced to screen readers. It arranges itself, so a node has no place of its own: moving one changes its parent or its place among its siblings.
 
 - With one node selected, `Enter` adds a sibling after it (on the central topic: a child) and `Tab` adds a child. The new node is in renaming: `Enter` keeps what you type, `Shift+Enter` breaks the line, and `Esc` removes the new node again and selects the one you added it from.
 - The arrow keys move through the tree as it lies on screen: towards the central topic selects the parent, away from it the child nearest in height, up and down the sibling above or below on the same side. From the central topic the left and right arrows select a child on that side.
+- Dragging a node takes its branch with it. Dropped on a node it becomes that node's last child, dropped between two siblings it takes that place; a dashed frame or a bar marks where it would go. Dropped anywhere else or on its own branch nothing changes, `Esc` while dragging changes nothing, and the central topic is not dragged. One undo takes a move back.
+- Without the mouse, `Alt` and the up or down arrow move the selected node with its branch among its siblings. `Alt` and the arrow towards the central topic move it a level out, to right after its parent; the arrow away from it moves it a level in, as the last child of the sibling above it on its side. `Space` picks up nothing in a mind map.
 - `F2` renames the selected node: `Enter` confirms the name, `Esc` keeps the old name.
 - `Delete` removes the selected node with its branch and selects the sibling below it, else the one above, else the parent. The central topic cannot be deleted.
 - `Tab` adds only while one node is selected. `Esc` ends the selection, and `Tab` then moves on out of the diagram; `Shift+Tab` always moves back.
@@ -229,6 +231,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Enter` | Add a topic after the selected one; on the central topic, a child | Outside fields | Mind map |
 | `Tab` | Add a child to the selected topic | Outside fields | Mind map |
 | `↑`, `↓`, `←`, `→` | Select the parent, a child or a sibling of the selected topic | Outside fields | Mind map |
+| `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected topic among its siblings, or one level out or in | Outside fields | Mind map |
 
 ## View
 

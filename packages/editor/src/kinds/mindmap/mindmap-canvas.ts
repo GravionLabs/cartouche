@@ -7,6 +7,7 @@ import {
   effect,
   ElementRef,
   inject,
+  signal,
   untracked,
   viewChild,
   ViewEncapsulation,
@@ -14,13 +15,21 @@ import {
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
 import {
   branchColors,
+  type DropPlace,
+  dropPlaceOf,
   layoutMindMap,
   type MindMap,
+  moveNode,
   NODE_CARD,
   nodeLines,
 } from '@gravionlabs/cartouche-mindmap';
 import { Canvas } from '../../canvas/canvas';
-import type { CanvasConnection, CanvasNode } from '../../canvas/canvas-model';
+import type {
+  CanvasConnection,
+  CanvasDrag,
+  CanvasMove,
+  CanvasNode,
+} from '../../canvas/canvas-model';
 import { CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { ViewMode } from '../../canvas/view-mode';
 import { DocumentStore } from '../../documents/document-store';
@@ -33,12 +42,17 @@ import {
   addTopicBelow,
   addTopicBeside,
   type Direction,
+  draggedTopic,
   findTopic,
+  type Move,
+  moveOf,
+  parentOf,
   renameTopic,
+  shiftTopic,
   stepFrom,
 } from './mindmap-changes';
 import { MindMapSpeech } from './mindmap-speech';
-import { ADD_CHILD, ADD_SIBLING, MINDMAP_SHORTCUTS, STEP } from './mindmap-shortcuts';
+import { ADD_CHILD, ADD_SIBLING, MINDMAP_SHORTCUTS, MOVE, STEP } from './mindmap-shortcuts';
 
 interface TopicNode extends CanvasNode {
   /** The text as stored, which a field edits. */
@@ -55,7 +69,17 @@ interface TopicNode extends CanvasNode {
 const pathOf = (route: readonly Point[]): readonly Point[] =>
   route.filter((point, i) => i === 0 || point.x !== route[i - 1]!.x || point.y !== route[i - 1]!.y);
 
-/** The canvas of a mind map: the nodes where the layout puts them, which nothing moves. */
+const MOVE_WORDS: Readonly<Record<Move, string>> = {
+  up: 'up',
+  down: 'down',
+  out: 'a level out',
+  in: 'a level in',
+};
+
+/**
+ * The canvas of a mind map: the nodes where the layout puts them. Dragging one, or Alt with an
+ * arrow, moves it with its branch to another parent or place.
+ */
 @Component({
   selector: 'cx-mindmap-canvas',
   imports: [Canvas, CanvasNodeTemplate, RenameField],
@@ -79,6 +103,9 @@ export class MindMapCanvas {
   /** What a screen reader is told. */
   private readonly spoken = inject(MindMapSpeech);
   protected readonly announcement = this.spoken.announcement;
+
+  /** Where the topic that is being dragged would go. */
+  private readonly target = signal<DropPlace['mark'] | undefined>(undefined);
 
   /** The topic the one that was added last was added from. */
   private addedFrom: string | undefined;
@@ -114,14 +141,18 @@ export class MindMapCanvas {
     const { elements } = this.layout();
     const { root } = this.store.model();
     const nodes: TopicNode[] = [];
-    const visit = (node: MindMap['root']) => {
+    const locked = this.store.locked();
+    const visit = (node: MindMap['root'], parent?: string) => {
       const { x, y, width, height } = elements.get(node.id)!;
       const isRoot = node === root;
       nodes.push({
         id: node.id,
         position: { x, y },
         label: `${isRoot ? 'Central topic' : 'Topic'} ${node.text}`,
-        draggable: false,
+        draggable: !isRoot && !locked,
+        // A drag takes what lies below a topic along. Those below the central one are not marked
+        // as in it, as it is not dragged.
+        ...(parent !== undefined && parent !== root.id ? { parentId: parent } : {}),
         unconnectable: true,
         text: node.text,
         shown: nodeLines(node.text).join('\n'),
@@ -130,7 +161,7 @@ export class MindMapCanvas {
         height,
         accent: accentOf(isRoot ? root.color : this.colors().get(node.id)),
       });
-      node.children.forEach(visit);
+      node.children.forEach((child) => visit(child, node.id));
     };
     visit(root);
     return nodes;
@@ -177,7 +208,63 @@ export class MindMapCanvas {
     });
   }
 
-  /** Enter, Tab and the arrows, for the one selected topic. */
+  /** The class that marks a topic as the place a dragged one would take. */
+  protected markOf(id: string): string {
+    const mark = this.target();
+    return mark?.id === id ? `drop-${mark.at}` : '';
+  }
+
+  protected onDraggedOver(drag: CanvasDrag | undefined): void {
+    this.target.set(drag && !this.store.locked() ? this.placeOf(drag)?.mark : undefined);
+  }
+
+  private placeOf({ ids, at }: CanvasDrag): (DropPlace & { readonly id: string }) | undefined {
+    const model = this.store.model();
+    const id = draggedTopic(model, ids);
+    const place = id === undefined ? undefined : dropPlaceOf(model, this.layout(), id, at);
+    return place && { ...place, id: id! };
+  }
+
+  /** Stores a drop. What goes nowhere is put back, as is a move without a pointer. */
+  protected onMoved(moves: readonly CanvasMove[]): void {
+    const at = moves.find((move) => move.at)?.at;
+    const drop = at && this.placeOf({ ids: moves.map(({ id }) => id), at });
+    const moved =
+      drop && this.move(drop.id, (model) => moveNode(model, drop.id, drop.parent, drop.place));
+    if (!moved) this.canvas().putBack();
+  }
+
+  /** Moves a topic with Alt and an arrow. */
+  private shift(id: string, direction: Direction): void {
+    const places = this.layout().elements;
+    const model = this.store.model();
+    if (id === model.root.id) {
+      this.spoken.announce('The central topic is not moved');
+      return;
+    }
+    const move = moveOf(model, places, id, direction);
+    if (!this.move(id, (before) => shiftTopic(before, places, id, move))) {
+      this.spoken.announce(`${this.nameOf(id)} cannot move ${MOVE_WORDS[move]}`);
+    }
+  }
+
+  /** One undo step; the moved topic stays selected, is shown and told about. */
+  private move(id: string, change: (model: MindMap) => MindMap): boolean {
+    const before = this.store.model();
+    this.store.apply(change);
+    const after = this.store.model();
+    if (after === before) return false;
+    this.selection.set([id]);
+    this.canvas().revealWhenDrawn(this.areaOf(id));
+    const parent = parentOf(after.root, id)!;
+    const place = parent.children.findIndex((child) => child.id === id) + 1;
+    this.spoken.announce(
+      `${this.nameOf(id)} moved to place ${place} of ${parent.children.length} below ${this.nameOf(parent.id)}`,
+    );
+    return true;
+  }
+
+  /** Enter, Tab, the arrows and Alt with an arrow, for the one selected topic. */
   private onTreeKey(shortcut: Shortcut, event: KeyboardEvent): void {
     const target = event.target as Element;
     // Not the keys of a button, a menu or the minimap.
@@ -186,12 +273,16 @@ export class MindMapCanvas {
     if (!inDiagram && (target !== this.document.body || shortcut === ADD_CHILD)) return;
     const [id, ...more] = this.selection.ids();
     if (id === undefined || more.length > 0 || !findTopic(this.store.model(), id)) return;
-    if (shortcut !== STEP && (this.store.locked() || this.viewMode.on())) return;
+    // View mode hides what adds; a topic moves in it, as elements of other diagrams do.
+    const adds = shortcut === ADD_CHILD || shortcut === ADD_SIBLING;
+    if (adds && (this.store.locked() || this.viewMode.on())) return;
+    if (shortcut === MOVE && this.store.locked()) return;
     if (this.document.querySelector(OPEN_MODAL)) return;
     event.preventDefault();
     event.stopPropagation();
     if (!mayRun(event, shortcut, this.document)) return;
     if (shortcut === STEP) this.step(id, event.key as Direction);
+    else if (shortcut === MOVE) this.shift(id, event.key as Direction);
     else if (shortcut === ADD_SIBLING && id !== this.store.model().root.id) this.addBeside(id);
     else this.addBelow(id);
   }

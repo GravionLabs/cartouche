@@ -1,4 +1,4 @@
-// A mind map against real clicks and keys: make, add, rename, delete, save and open.
+// A mind map against real clicks and keys: make, add, rename, move, delete, save and open.
 
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
@@ -34,7 +34,8 @@ test('new, add, rename, delete, save and open a mind map', async ({ page }) => {
   await name(page, 'Tests');
   await expect(lines(page)).toHaveCount(2);
 
-  // Neither the pointer nor the keys move a node. The view may pan, so it is measured from the root.
+  // A node has no place of its own: dropped away from the others, or moved with the keyboard's
+  // Space, it is where it was. The view may pan, so it is measured from the root.
   const node = topic(page, 'Tests');
   const offset = async () => {
     const [root, box] = [await topics(page).first().boundingBox(), await node.boundingBox()];
@@ -44,7 +45,7 @@ test('new, add, rename, delete, save and open a mind map', async ({ page }) => {
   const box = (await node.boundingBox())!;
   await page.mouse.move(box.x + 5, box.y + 5);
   await page.mouse.down();
-  await page.mouse.move(box.x + 100, box.y + 100, { steps: 5 });
+  await page.mouse.move(box.x + 100, box.y + 200, { steps: 5 });
   await page.mouse.up();
   await expect.poll(offset).toEqual(before);
   await canvas(page).locator('f-flow').focus();
@@ -158,4 +159,47 @@ test('types a mind map without the mouse', async ({ page }) => {
   await page.keyboard.press('Tab');
   await expect(flow).not.toBeFocused();
   await expect(topics(page)).toHaveCount(3);
+});
+
+test('a branch is moved by dragging it onto another node', async ({ page }) => {
+  await newDiagram(page, 'Mind map');
+  await topics(page).click();
+  await canvas(page).getByRole('button', { name: 'Add child' }).click();
+  await name(page, 'Docs');
+  await canvas(page).getByRole('button', { name: 'Add child' }).click();
+  await name(page, 'Guide');
+  await topics(page).first().click();
+  await canvas(page).getByRole('button', { name: 'Add child' }).click();
+  await name(page, 'Tests');
+  await expect(lines(page)).toHaveCount(3);
+  const branch = (from: string, to: string) =>
+    canvas(page).locator(`.f-connection[aria-label="Branch from ${from} to ${to}"]`);
+
+  const middle = async (title: string) => {
+    const box = (await topic(page, title).boundingBox())!;
+    return [box.x + box.width / 2, box.y + box.height / 2] as const;
+  };
+  const dragDocsToTests = async () => {
+    await page.mouse.move(...(await middle('Docs')));
+    await page.mouse.down();
+    await page.mouse.move(...(await middle('Tests')), { steps: 10 });
+    await expect(topic(page, 'Tests').locator('.topic-card')).toHaveClass(/drop-on/);
+  };
+
+  await dragDocsToTests();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(branch('Tests', 'Docs')).toHaveCount(0);
+  await expect(lines(page)).toHaveCount(3);
+
+  await dragDocsToTests();
+  await page.mouse.up();
+  await expect(branch('Tests', 'Docs')).toHaveCount(1);
+  await expect(branch('Docs', 'Guide')).toHaveCount(1);
+  await expect(canvas(page).locator('.f-node.f-selected .text')).toHaveText('Docs');
+  await expect(topic(page, 'Docs')).toBeInViewport();
+
+  await page.keyboard.press('Control+z');
+  await expect(branch('Tests', 'Docs')).toHaveCount(0);
+  await expect(lines(page)).toHaveCount(3);
 });

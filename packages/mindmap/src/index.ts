@@ -1,5 +1,6 @@
 export { copyMindMapBranches, pasteMindMapBranches } from './clipboard';
 export { branchColors } from './color';
+export { dropPlaceOf, type DropPlace } from './drop';
 export {
   addChild,
   addSibling,

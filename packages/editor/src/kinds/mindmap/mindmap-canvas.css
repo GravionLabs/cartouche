@@ -10,8 +10,12 @@ cx-mindmap-canvas .f-node {
   border: 0;
   background: transparent;
   box-shadow: none;
-  cursor: default;
+  cursor: grab;
   outline: none;
+}
+
+cx-mindmap-canvas .f-node.f-node-dragging-disabled {
+  cursor: default;
 }
 
 cx-mindmap-canvas .topic-card {
@@ -35,6 +39,35 @@ cx-mindmap-canvas .f-node:focus-visible .topic-card {
   box-shadow:
     0 0 0 3px var(--accent),
     0 0 0 8px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+/* Would take what is being dragged. */
+cx-mindmap-canvas .f-node .topic-card.drop-on {
+  outline: 2px dashed var(--cx-card-focus-color, var(--h-primary-color));
+  outline-offset: 5px;
+}
+
+/* What is being dragged would go before or after this one: a bar in the gap. */
+cx-mindmap-canvas .topic-card:is(.drop-before, .drop-after) {
+  position: relative;
+}
+
+cx-mindmap-canvas .topic-card:is(.drop-before, .drop-after)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--cx-card-focus-color, var(--h-primary-color));
+  border-radius: 2px;
+}
+
+cx-mindmap-canvas .topic-card.drop-before::after {
+  bottom: calc(100% + 4px);
+}
+
+cx-mindmap-canvas .topic-card.drop-after::after {
+  top: calc(100% + 4px);
 }
 
 cx-mindmap-canvas .text {
