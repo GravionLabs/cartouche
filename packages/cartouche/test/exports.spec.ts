@@ -32,6 +32,13 @@ const kindNames = KINDS.flatMap((kind) => {
 });
 
 const otherValues = [
+  'layoutMindMap',
+  'mindMapKind',
+  'parseMindMap',
+  'renderMindMapMarkdown',
+  'renderMindMapMermaid',
+  'serializeMindMap',
+  'validateMindMap',
   'DiagramFormatError',
   'DiagramVersionError',
   'DiffError',
@@ -83,6 +90,8 @@ const types = `
 
   C4Diagram C4DiagramLayout C4Element C4ElementType C4Finding C4FindingCode C4Legend C4LegendEntry C4Look C4Relation
   C4Shape
+
+  MindMap MindMapFinding MindMapFindingCode MindMapLayout MindMapNode
 `
   .trim()
   .split(/\s+/);
