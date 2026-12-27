@@ -7,6 +7,7 @@ import {
   activityDiagramKind,
   classDiagramKind,
   componentDiagramKind,
+  deploymentDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,
   useCaseDiagramKind,
@@ -20,6 +21,7 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   activityDiagramKind,
   componentDiagramKind,
   useCaseDiagramKind,
+  deploymentDiagramKind,
 ]);
 
 /**
