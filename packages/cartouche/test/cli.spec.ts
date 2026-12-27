@@ -839,11 +839,19 @@ describe('cartouche and an entity-relationship diagram', () => {
     );
   });
 
-  it('says that it cannot be compared', () => {
-    const { status, stderr } = cartouche('diff', 'er/shop.er.yaml', 'er/shop.er.yaml');
+  it('compares it with another state', () => {
+    save('new.er.yaml', sample.replace('label: places', 'label: makes'));
 
-    expect(status).toBe(2);
-    expect(stderr).toBe('cartouche: Diagrams of the kind "er-diagram" cannot be compared.\n');
+    expect(cartouche('diff', 'er/shop.er.yaml', 'er/shop.er.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    expect(cartouche('diff', 'er/shop.er.yaml', 'new.er.yaml')).toEqual({
+      status: 1,
+      stdout: 'changed relationship "makes": label "places" → "makes"\n',
+      stderr: '',
+    });
   });
 
   it('ships the schema of the format', () => {

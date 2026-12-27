@@ -1,6 +1,8 @@
 export { parseAttributeLine, type AttributeLine } from './attribute-line';
 export { copyErElements, pasteErElements } from './clipboard';
+export { renderErDiagramDiffSvg } from './compare';
 export { describeErDiagram } from './describe';
+export { diffErDiagrams } from './diff';
 export {
   addAttribute,
   addEntity,

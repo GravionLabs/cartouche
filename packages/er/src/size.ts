@@ -37,11 +37,16 @@ export function attributeRow(a: Attribute): AttributeRow {
   };
 }
 
-/** The rows of the attributes of the key, and those of the others; an empty part is left out. */
-export function entityCompartments({ attributes }: Entity): readonly (readonly AttributeRow[])[] {
-  return [attributes.filter((a) => a.key), attributes.filter((a) => !a.key)]
-    .filter((part) => part.length > 0)
-    .map((part) => part.map(attributeRow));
+/** The attributes of the key, and the others; an empty part is left out. */
+export function attributeParts({ attributes }: Entity): readonly (readonly Attribute[])[] {
+  return [attributes.filter((a) => a.key), attributes.filter((a) => !a.key)].filter(
+    (part) => part.length > 0,
+  );
+}
+
+/** The rows of {@link attributeParts}. */
+export function entityCompartments(entity: Entity): readonly (readonly AttributeRow[])[] {
+  return attributeParts(entity).map((part) => part.map(attributeRow));
 }
 
 const widthOf = (value: string): number => textSize(value).width;
