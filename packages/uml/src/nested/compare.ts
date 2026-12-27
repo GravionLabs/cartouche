@@ -1,6 +1,6 @@
 // Two states of a diagram whose elements lie in others, as one diagram. What was removed is put back
 // into the new one: in the element it lay in and at its old position, unless it would cover something
-// there; then both are laid out together.
+// there; then both are laid out together, and what an element grown around it would cover makes room.
 
 import {
   ancestorsOf,
@@ -117,7 +117,8 @@ export function together<D, E extends NestedElement, L extends NestedLink>(
   const combined = drawing.withParts(to, all, allLinks);
   const placed = insideLeaves(drawing, parts, to, combined, marks);
   const clear = withoutCovered(drawing, parts, to, placed, marks);
-  return { elements: parts.elements(clear), links: allLinks, marks };
+  const roomy = withRoom(drawing, parts, to, clear, marks);
+  return { elements: parts.elements(roomy), links: allLinks, marks };
 }
 
 function withoutPosition<E extends NestedElement>(element: E): E {
@@ -183,9 +184,38 @@ function insideLeaves<D, E extends NestedElement, L extends NestedLink>(
 }
 
 /**
+ * Which elements of a diagram with both states cover one of the new diagram that neither holds them
+ * nor lies in them, and that they did not cover without what was removed.
+ */
+function covering<D, E extends NestedElement, L extends NestedLink>(
+  drawing: NestedDrawing<D, E, L>,
+  parts: NestedParts<D, E, L>,
+  before: ReadonlyMap<string, Rect>,
+  diagram: D,
+  marks: ReadonlyMap<object, Mark>,
+): { above: ReadonlyMap<string, ReadonlySet<string>>; covers: (id: string) => boolean } {
+  const elements = parts.elements(diagram);
+  const rects = drawing.layout(diagram).elements;
+  const nesting = nestingOf(elements);
+  const above = new Map(elements.map((e) => [e.id, new Set(ancestorsOf(nesting, e.id))]));
+  const stay = elements.filter((e) => marks.get(e) !== 'removed');
+  const covers = (id: string) =>
+    stay.some(
+      (other) =>
+        other.id !== id &&
+        !above.get(id)!.has(other.id) &&
+        !above.get(other.id)!.has(id) &&
+        overlaps(rects.get(id)!, rects.get(other.id)!) &&
+        !coveredBefore(before, id, other.id),
+    );
+  return { above, covers };
+}
+
+/**
  * A removed element cannot stand where it was when it, or an element it lies in, would then cover one
  * of the new diagram that it did not cover without it: it gives up its position, and the layout finds
- * it a place. It is asked of the layout of both states, until no removed element covers anything.
+ * it a place. It is asked of the layout of both states, until no removed element with a position
+ * covers anything.
  */
 function withoutCovered<D, E extends NestedElement, L extends NestedLink>(
   drawing: NestedDrawing<D, E, L>,
@@ -198,20 +228,7 @@ function withoutCovered<D, E extends NestedElement, L extends NestedLink>(
   let diagram = combined;
   for (;;) {
     const elements = parts.elements(diagram);
-    const rects = drawing.layout(diagram).elements;
-    const nesting = nestingOf(elements);
-    const above = new Map(elements.map((e) => [e.id, new Set(ancestorsOf(nesting, e.id))]));
-    const stay = elements.filter((e) => marks.get(e) !== 'removed');
-    /** Whether `id` covers an element of the new diagram that neither holds it nor lies in it. */
-    const covers = (id: string) =>
-      stay.some(
-        (other) =>
-          other.id !== id &&
-          !above.get(id)!.has(other.id) &&
-          !above.get(other.id)!.has(id) &&
-          overlaps(rects.get(id)!, rects.get(other.id)!) &&
-          !coveredBefore(before, id, other.id),
-      );
+    const { above, covers } = covering(drawing, parts, before, diagram, marks);
     const next = elements.map((element) => {
       if (marks.get(element) !== 'removed' || !element.position) return element;
       if (![element.id, ...above.get(element.id)!].some(covers)) return element;
@@ -220,6 +237,90 @@ function withoutCovered<D, E extends NestedElement, L extends NestedLink>(
     if (next.every((element, i) => element === elements[i])) return diagram;
     diagram = drawing.withParts(to, next, parts.links(diagram));
   }
+}
+
+/** Where the drawing is pulled apart for an element that has grown: from `at` on, by `by`. */
+interface Cut {
+  readonly at: number;
+  readonly by: number;
+  /** The grown element; what lies in it stays. */
+  readonly owner: string;
+}
+
+/**
+ * An element grown around a removed one may cover another, wherever the layout put the removed one.
+ * Then what is below the grown one (or to its right) before it grew moves on by what it has grown, so
+ * that the arrangement of the new diagram stays as it is.
+ */
+function withRoom<D, E extends NestedElement, L extends NestedLink>(
+  drawing: NestedDrawing<D, E, L>,
+  parts: NestedParts<D, E, L>,
+  to: D,
+  combined: D,
+  marks: Map<object, Mark>,
+): D {
+  const before = drawing.layout(to).elements;
+  const crowded = (diagram: D) => {
+    const { covers } = covering(drawing, parts, before, diagram, marks);
+    return parts.elements(diagram).some(({ id }) => covers(id));
+  };
+  if (!crowded(combined)) return combined;
+
+  // What is new or kept stands where the new diagram has it, so that only what was removed can grow
+  // an element. A holder that was a leaf gets what lies in it at its place again.
+  const holding = nestingOf(parts.elements(to)).childrenOf;
+  const pinned = parts.elements(combined).map((element) => {
+    if (marks.get(element) === 'removed' || holding.has(element.id)) return element;
+    const { x, y } = before.get(element.id)!;
+    return replaced(marks, element, { ...element, position: { x, y } });
+  });
+  let diagram = drawing.withParts(to, pinned, parts.links(combined));
+  diagram = insideLeaves(drawing, parts, to, diagram, marks);
+
+  // Room for one element can stretch another, which then needs room too.
+  for (let round = 0; round < pinned.length && crowded(diagram); round++) {
+    const elements = parts.elements(diagram);
+    const { above } = covering(drawing, parts, before, diagram, marks);
+    const now = drawing.layout(diagram).elements;
+    const stay = elements.filter((e) => marks.get(e) !== 'removed');
+    const small = drawing.layout(drawing.withParts(to, stay, [])).elements;
+    const down: Cut[] = [];
+    const across: Cut[] = [];
+    for (const { id } of stay) {
+      const [was, is] = [small.get(id)!, now.get(id)!];
+      for (const other of stay) {
+        if (other.id === id || above.get(id)!.has(other.id) || above.get(other.id)!.has(id))
+          continue;
+        const rect = small.get(other.id)!;
+        if (overlaps(was, rect) || !overlaps(is, now.get(other.id)!)) continue;
+        if (rect.y >= was.y + was.height) {
+          const at = was.y + was.height;
+          down.push({ at, by: is.y + is.height - at, owner: id });
+        } else if (rect.x >= was.x + was.width) {
+          const at = was.x + was.width;
+          across.push({ at, by: is.x + is.width - at, owner: id });
+        }
+      }
+    }
+    if (down.length === 0 && across.length === 0) break;
+
+    const along = (cuts: readonly Cut[], id: string, value: number) => {
+      const by = new Map<number, number>();
+      for (const cut of cuts) {
+        if (cut.at > value || above.get(id)!.has(cut.owner)) continue;
+        by.set(cut.at, Math.max(cut.by, by.get(cut.at) ?? 0));
+      }
+      return [...by.values()].reduce((sum, step) => sum + step, value);
+    };
+    const moved = elements.map((element) => {
+      const { id, position } = element;
+      if (!position) return element;
+      const next = { x: along(across, id, position.x), y: along(down, id, position.y) };
+      return replaced(marks, element, { ...element, position: next });
+    });
+    diagram = drawing.withParts(to, moved, parts.links(diagram));
+  }
+  return diagram;
 }
 
 const coveredBefore = (before: ReadonlyMap<string, Rect>, a: string, b: string): boolean => {

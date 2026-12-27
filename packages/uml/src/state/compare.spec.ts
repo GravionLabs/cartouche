@@ -202,6 +202,28 @@ describe('renderStateDiagramDiffSvg', () => {
     expect(inside(boxOf(widened, 'Old'), boxOf(widened, 'Holder'))).toBe(true);
   });
 
+  it.each([
+    ['below', 'x: 0, y: 114'],
+    ['beside', 'x: 160, y: 0'],
+  ])('makes room for a holder that grows towards a new state %s it', (_, at) => {
+    const kept = [
+      'id: p, name: Holder',
+      'id: k, name: Kept, parent: p, position: { x: 0, y: 0 }',
+      'id: n, name: Neighbor, position: { x: 220, y: 0 }',
+    ];
+    const grown = renderStateDiagramDiffSvg(
+      states(...kept, `id: a, name: Old, parent: p, position: { ${at} }`),
+      states(...kept, `id: b, name: New, position: { ${at} }`),
+    );
+
+    for (const name of ['New', 'Neighbor']) {
+      expect(apart(boxOf(grown, 'Holder'), boxOf(grown, name))).toBe(true);
+    }
+    expect(inside(boxOf(grown, 'Old'), boxOf(grown, 'Holder'))).toBe(true);
+    expect(inside(boxOf(grown, 'Kept'), boxOf(grown, 'Holder'))).toBe(true);
+    expect(apart(boxOf(grown, 'Old'), boxOf(grown, 'Kept'))).toBe(true);
+  });
+
   it('keeps apart a removed state and another with its id, and no transition to nothing', () => {
     const reused = renderStateDiagramDiffSvg(
       states('id: x, name: Gone'),
