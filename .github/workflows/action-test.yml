@@ -1,0 +1,140 @@
+# Tests the action of action.yml, used from the checkout with the command of a release, and its script
+# (scripts/action.sh). A workflow of its own with a path filter, not a step of the gate scripts/verify.sh: it downloads
+# a release. It is not a required check.
+name: Action test
+
+on:
+  pull_request:
+    branches: [main, 'release/**']
+    paths:
+      - 'action.yml'
+      - 'scripts/action.sh'
+      - 'scripts/action.test.sh'
+      - 'testdata/action/**'
+      - '.github/workflows/action-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: action-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  action:
+    name: action
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: the script
+        run: scripts/action.test.sh
+
+      # The version is that of the fixtures (testdata/action/README.md); the job `latest` leaves it out.
+      - name: the examples pass
+        uses: ./ # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
+        with:
+          version: 0.3.0
+          files: docs/examples/*.uml.yaml
+          out-dir: testdata/action/exports
+      - name: the examples pass, dark
+        uses: ./ # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
+        with:
+          version: 0.3.0
+          files: docs/examples/*.uml.yaml
+          out-dir: testdata/action/exports
+          name: '{name}-{theme}'
+          theme: dark
+
+      - name: a diagram with an error
+        id: error
+        continue-on-error: true
+        uses: ./ # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
+        with:
+          version: 0.3.0
+          files: |
+            docs/examples/*.uml.yaml
+            testdata/action/broken.uml.yaml
+      - name: an outdated export
+        id: outdated
+        continue-on-error: true
+        uses: ./ # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
+        with:
+          version: 0.3.0
+          files: docs/examples/*.uml.yaml
+          out-dir: testdata/action/outdated
+      - name: both
+        id: both
+        continue-on-error: true
+        uses: ./ # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
+        with:
+          version: 0.3.0
+          files: |
+            docs/examples/*.uml.yaml
+            testdata/action/broken.uml.yaml
+          out-dir: testdata/action/outdated
+
+      - name: they failed for their reason
+        env:
+          ERROR: ${{ steps.error.outcome }} ${{ steps.error.outputs.lint }} ${{ steps.error.outputs.export }}
+          OUTDATED: ${{ steps.outdated.outcome }} ${{ steps.outdated.outputs.lint }} ${{ steps.outdated.outputs.export }}
+          BOTH: ${{ steps.both.outcome }} ${{ steps.both.outputs.lint }} ${{ steps.both.outputs.export }}
+        run: |
+          printf 'error: %s\noutdated: %s\nboth: %s\n' "$ERROR" "$OUTDATED" "$BOTH"
+          [ "$ERROR" = 'failure failed skipped' ]
+          [ "$OUTDATED" = 'failure passed failed' ]
+          [ "$BOTH" = 'failure failed failed' ]
+
+  latest:
+    name: latest release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./ # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
+        with:
+          files: docs/examples/*.uml.yaml
+
+  checksum:
+    name: wrong checksum
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A curl in front of the real one that changes the checksums it has downloaded.
+      - name: falsify SHA256SUMS
+        run: |
+          mkdir "$RUNNER_TEMP/falsify"
+          cat > "$RUNNER_TEMP/falsify/curl" <<'CURL'
+          #!/usr/bin/env bash
+          /usr/bin/curl "$@" || exit
+          while [ $# -gt 1 ]; do
+            if [ "$1" = --output ] && [ "${2##*/}" = SHA256SUMS ]; then
+              sed -i "s/^[0-9a-f]*/$(printf '0%.0s' {1..64})/" "$2"
+              touch "$RUNNER_TEMP/falsified"
+            fi
+            shift
+          done
+          CURL
+          chmod +x "$RUNNER_TEMP/falsify/curl"
+          echo "$RUNNER_TEMP/falsify" >> "$GITHUB_PATH"
+      - name: a wrong checksum
+        id: wrong
+        continue-on-error: true
+        uses: ./ # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
+        with:
+          version: 0.3.0
+          files: docs/examples/*.uml.yaml
+      - name: it failed before the checks
+        env:
+          RESULT: ${{ steps.wrong.outcome }} ${{ steps.wrong.outputs.lint }}
+        run: |
+          [ -e "$RUNNER_TEMP/falsified" ]
+          [ "${RESULT% }" = failure ]

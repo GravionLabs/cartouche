@@ -198,7 +198,49 @@ The rest is muted, and a legend below the drawing names the signs. In a class ca
 
 ## In GitHub Actions
 
-After the install steps above:
+The action of this repository lints the diagrams and checks their committed exports in one step. This is a complete workflow file, for example `.github/workflows/diagrams.yml`; put the tag of a release for `<tag>`, the first one that has the action or a later one:
+
+```yaml workflow
+name: Diagrams
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  diagrams:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: GravionLabs/cartouche@<tag>
+        with:
+          files: |
+            docs/**/*.uml.yaml
+          out-dir: docs/images
+```
+
+| Input | Default | What |
+| :-- | :-- | :-- |
+| `files` | required | diagram files or globs, one per line, as for [`lint`](#check) |
+| `version` | see below | the release whose command is installed, such as `0.3.0` |
+| `out-dir` | none | the folder of the committed exports; without it the exports are not checked |
+| `to` | `svg` | the target of the exports: `svg`, `mermaid`, `plantuml`, `md` or `json` |
+| `name` | `{name}` | the [name pattern](#several-diagrams-into-a-folder) of the exports |
+| `theme` | `light` | the theme of the exports, `light` or `dark` |
+
+- Without `version` it is the release whose tag the action is used with (`@v1.2.3`), and otherwise, as with a commit or a branch, the latest one. Another version of the command may draw differently: `version`, or the tag without it, has to be the one the exports were written with.
+- The action downloads `cartouche.tgz` of that release, compares it with the `SHA256SUMS` of the release and fails when it differs. The dependencies of the command come from npm within the ranges of the package; the checksum does not cover them.
+- It runs [`lint --format github`](#annotations) and, with `out-dir`, [`export --check`](#check-committed-exports) on the same files. Both run also when the first one fails; the step fails when one does, and its log and the job summary say which. Its outputs `lint` and `export` are `passed` or `failed`, `export` also `skipped`.
+- Light and dark pictures are two steps, each with its `theme` and `name: '{name}-{theme}'`.
+- It needs no token and no secret. It is tested on Linux runners. It sets up Node 24, which the later steps of the job also get.
+
+### Annotations
+
+Without the action, after the [install](#install) steps above:
 
 ```sh
 cartouche lint --format github "docs/**/*.uml.yaml"
