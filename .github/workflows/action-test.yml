@@ -100,7 +100,8 @@ jobs:
           [ "$OUTDATED" = 'failure passed failed' ]
           [ "$BOTH" = 'failure failed failed' ]
 
-  # A pull request of its own: two commits on the checkout and an event that names them.
+  # A pull request of its own: two commits on the checkout and an event that names them. The event is a file of its own
+  # (CARTOUCHE_EVENT_PATH): what a step writes to $GITHUB_EVENT_PATH is gone in the next one.
   pictures:
     name: changed diagrams
     runs-on: ubuntu-24.04
@@ -110,6 +111,8 @@ jobs:
         with:
           persist-credentials: false
       - name: a pull request that changes diagrams
+        env:
+          EVENT: ${{ runner.temp }}/pictures-event.json
         run: |
           git config user.name test
           git config user.email test@localhost
@@ -130,9 +133,11 @@ jobs:
           git add pictures
           git commit -qm head
           printf '{"pull_request":{"base":{"sha":"%s"},"head":{"sha":"%s"}}}' \
-            "$base" "$(git rev-parse HEAD)" >"$GITHUB_EVENT_PATH"
+            "$base" "$(git rev-parse HEAD)" >"$EVENT"
       - id: pictures
         uses: ./ # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
+        env:
+          CARTOUCHE_EVENT_PATH: ${{ runner.temp }}/pictures-event.json
         with:
           version: 0.3.0
           files: pictures/*.yaml

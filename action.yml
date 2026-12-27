@@ -79,7 +79,9 @@ runs:
         INPUT_NAME: ${{ inputs.name }}
         INPUT_THEME: ${{ inputs.theme }}
         INPUT_DIFF: ${{ inputs.diff }}
-        EVENT_PATH: ${{ github.event_path }}
+        # CARTOUCHE_EVENT_PATH names another event: for the tests of the action, because the runner writes the file of
+        # github.event_path again before each step.
+        EVENT_PATH: ${{ env.CARTOUCHE_EVENT_PATH || github.event_path }}
       run: bash "$GITHUB_ACTION_PATH/scripts/action.sh"
     # Also after a failed check: the pictures do not depend on it.
     - id: upload
