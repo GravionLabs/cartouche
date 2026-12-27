@@ -95,6 +95,8 @@ A deleted file is reported too. The document stays open, counts as unsaved, and 
 
 Changes you have not saved are kept as a draft in the browser, or in the desktop app. At the next start these diagrams are simply open again, in their tabs and with the dot of unsaved changes, and a short message says how many there are. Closing such a tab asks first; if you do not keep the changes, the draft is deleted. A diagram you never changed, such as a sample you only looked at, leaves no draft.
 
+A reopened diagram is shown with the zoom and at the place you left it; if nothing of it would be in view there, it is fitted. A file you open yourself is fitted.
+
 - A reopened diagram no longer knows its file: **Save** asks for the place again.
 - With Cartouche open in two windows, each keeps its own diagrams. Those of a window that was closed or has crashed are opened by the window started next.
 - A draft that cannot be read is named in a message, where you can **Download** what is stored or **Delete** it.

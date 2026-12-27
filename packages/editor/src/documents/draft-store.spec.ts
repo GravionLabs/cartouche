@@ -10,6 +10,8 @@ import { DRAFT_PAUSE, DraftStore } from './draft-store';
 import { provideEditorKinds } from './editor-kind';
 import { FileWatch } from './file-watch';
 import { addBox, boxEditor, boxKind, type Boxes } from './testing-kind';
+import { DocumentView, type Viewport } from './view-state';
+import { VIEWPORT_LIMIT, VIEWPORTS_STORAGE_KEY } from './viewport-store';
 
 // The box format has no field `kind`, so the test kind reads its files as YAML of this form.
 const kind = {
@@ -41,6 +43,7 @@ describe('DraftStore with MemoryHost', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    localStorage.clear();
     host = new MemoryHost();
     storage = host.drafts!;
     TestBed.configureTestingModule({
@@ -410,6 +413,98 @@ describe('DraftStore with MemoryHost', () => {
     await start();
 
     expect(drafts.messages()).toEqual(['The drafts could not be read: blocked']);
+  });
+
+  describe('the viewport', () => {
+    const at = (x: number): Viewport => ({ scale: 0.5, position: { x, y: -x } });
+    const viewOf = (document: OpenDocument) => document.injector.get(DocumentView);
+    /** As a canvas that is left does. */
+    const leave = (document: OpenDocument, viewport: Viewport) => {
+      viewOf(document).viewport = viewport;
+      viewOf(document).left!();
+    };
+    const storedViewports = () =>
+      JSON.parse(localStorage.getItem(VIEWPORTS_STORAGE_KEY) ?? '{}') as Record<string, unknown>;
+    const viewports = () => registry.documents().map((document) => viewOf(document).viewport);
+
+    it('is written when a canvas is left and comes back, also for tabs not shown again', async () => {
+      await start();
+      const [a, b] = [await create(), await create()];
+      await change(a, 'c');
+      await change(b, 'c');
+      leave(a, at(1));
+      leave(b, at(2));
+
+      await restart();
+      expect(viewports()).toEqual([at(1), at(2)]);
+      expect(registry.documents().every((document) => viewOf(document).earlier)).toBe(true);
+
+      // Neither was shown by a canvas, and the page is left again.
+      window.dispatchEvent(new Event('pagehide'));
+      await restart();
+      expect(viewports()).toEqual([at(1), at(2)]);
+    });
+
+    it('is what the canvas shows when the page is left', async () => {
+      await start();
+      const document = await create();
+      await change(document, 'c', 0);
+      viewOf(document).live = () => at(3);
+
+      window.dispatchEvent(new Event('pagehide'));
+      await settle();
+      await restart();
+
+      expect(viewports()).toEqual([at(3)]);
+    });
+
+    it.each([
+      ['no JSON', '{'],
+      ['no object', 'null'],
+      ['no numbers', { scale: 1, position: { x: '1', y: 2 } }],
+      ['no position', { scale: 1 }],
+      ['a scale out of range', { scale: 0, position: { x: 1, y: 2 } }],
+      ['nothing', null],
+    ])('is not taken from a stored value that is %s', async (_, value) => {
+      await storage.write(earlier('one'));
+      localStorage.setItem(
+        VIEWPORTS_STORAGE_KEY,
+        typeof value === 'string' ? value : JSON.stringify({ 'draft:one': value }),
+      );
+      await start();
+
+      expect(names()).toEqual(['one.boxes']);
+      expect(viewports()).toEqual([null]);
+      expect(drafts.messages()).toEqual([]);
+    });
+
+    it('is not given to a document that was not restored', async () => {
+      await start();
+      const first = await create();
+      await change(first, 'c');
+      leave(first, at(1));
+
+      const second = await create();
+
+      expect(viewOf(second).viewport).toBeNull();
+    });
+
+    it('is kept for so many documents only, the one written longest ago dropped', async () => {
+      const full = Object.fromEntries(
+        Array.from({ length: VIEWPORT_LIMIT }, (_, n) => [`draft:${n}`, at(n)]),
+      );
+      localStorage.setItem(VIEWPORTS_STORAGE_KEY, JSON.stringify(full));
+      await start();
+      const document = await create();
+      await change(document, 'c');
+
+      leave(document, at(1));
+
+      const keys = Object.keys(storedViewports());
+      expect(keys).toHaveLength(VIEWPORT_LIMIT);
+      expect(keys).not.toContain('draft:0');
+      expect(keys.at(-1)).toBe(`draft:${document.store.draftId}`);
+    });
   });
 
   it('does nothing with a host without drafts', async () => {
