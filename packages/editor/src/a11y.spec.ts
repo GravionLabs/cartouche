@@ -1026,6 +1026,22 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the inspector of a boundary with content of a C4 diagram',
+    shown: 'cx-c4-inspector .hint',
+    show: async (e) => {
+      await e.openC4();
+      await e.select('platform');
+    },
+  },
+  {
+    name: 'the inspector of a relation of a C4 diagram',
+    shown: 'cx-c4-inspector [name=technology]',
+    show: async (e) => {
+      await e.openC4();
+      await e.select('uses');
+    },
+  },
+  {
     name: 'the inspector of several elements of a C4 diagram, to put them into a boundary',
     shown: 'cx-c4-inspector [name=parent]',
     show: async (e) => {
