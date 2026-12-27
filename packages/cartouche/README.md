@@ -52,6 +52,18 @@ would get one file name, or an existing file without `--force`, are wrong use (`
 that cannot be read or drawn is reported like by `lint`, the others are written, and the exit code is `1`.
 
 ```sh
+cartouche export <file> --to svg|mermaid|md|json --out <path> --check [--theme light|dark]
+cartouche export <files or globs> --to svg|mermaid|md|json --out-dir <folder> --check [--name <pattern>]
+                 [--theme light|dark]
+```
+
+With `--check` nothing is written: each export is compared, as text, with the file that the same call without it would
+write; CRLF and LF line ends count as the same. Each file that is missing or differs is named on standard output, as
+`<path>: missing` or `<path>: differs`. Exit codes: `0` up to date, `1` a missing or differing file or an unreadable
+diagram, `2` wrong use. `png` is refused, since its bytes are not tested to be the same on every system; `--force` does
+not go with `--check`. A file in the folder that no diagram gives is not reported.
+
+```sh
 cartouche convert <file> --to yaml|json [--out <path>] [--force]
 ```
 

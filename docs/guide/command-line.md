@@ -82,6 +82,33 @@ cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images
 - A diagram that cannot be read as one or drawn is reported like by `lint`, on standard error; the others are written and the command ends with `1`. A file that cannot be opened ends with `2` before anything is written.
 - `--out` names one file and is for one diagram.
 
+### Check committed exports
+
+```sh
+cartouche export <file> --to svg|mermaid|md|json --out <path> --check [--theme light|dark]
+cartouche export <files or globs> --to svg|mermaid|md|json --out-dir <folder> --check [--name <pattern>] [--theme light|dark]
+cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images --check
+```
+
+`--check` writes nothing and compares each export with the file that the same call without it would write, so give it the options that the files were written with. It names each file that is missing or differs on standard output:
+
+```text
+docs/images/shop.svg: differs
+docs/images/bill.svg: missing
+```
+
+| Exit code | Meaning |
+| :-- | :-- |
+| `0` | every file is up to date; nothing is printed |
+| `1` | a file is missing or differs, or a diagram cannot be read or drawn |
+| `2` | wrong use, or an existing file that cannot be read |
+
+- The files are compared as text; CRLF and LF line ends count as the same.
+- `png` is refused: that its bytes are the same on every system is not tested. Check the SVG instead.
+- `--check` needs `--out` or `--out-dir` and does not go with `--force`.
+- A file in the folder that no diagram gives, such as the picture of a deleted diagram, is not reported.
+- Another version of the command may draw differently; use the same version to write and to check.
+
 ## Convert to JSON and back
 
 ```sh
@@ -157,3 +184,9 @@ The step fails when a diagram has errors. `--format github` prints one [workflow
 ```
 
 An error is an `error`, a warning a `warning` and an info a `notice`; the title is the code of the rule. The exit codes are those of the other formats. Run the step in the root of the repository: the file of an annotation is the path as `lint` names it. GitHub shows only a limited number of annotations of one step.
+
+To fail the step when a committed picture no longer shows its diagram, [check the exports](#check-committed-exports):
+
+```sh
+cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images --check
+```
