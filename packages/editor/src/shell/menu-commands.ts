@@ -12,6 +12,7 @@ import { DocumentRegistry, type OpenDocument } from '../documents/document-regis
 import { EDITOR_KINDS } from '../documents/editor-kind';
 import { SETTINGS_TAB_ID } from '../documents/settings-tab';
 import type { MenuCommand, MenuGroup } from '../host/host';
+import { HOST } from '../host/host-token';
 import { KeyRuns } from '../shortcuts/key-runs';
 import { isTextEntry, OPEN_MODAL, shortcutById } from '../shortcuts/shortcuts';
 import { Selection } from '../documents/view-state';
@@ -19,6 +20,7 @@ import { HISTORY_EVENT } from '../source/code-editor';
 import { PictureCopier } from './copy-picture';
 import { DocumentFiles } from './document-files';
 import { NewDocuments } from './file-actions';
+import { FOLDER_OPENER } from './folder-opener';
 import { RecentFiles } from './recent-files';
 
 /** What only the frame of the editor can do. */
@@ -132,6 +134,7 @@ export class MenuCommands {
     const recent = inject(RecentFiles);
     const runs = inject(KeyRuns);
     const page = this.page;
+    const folders = inject(HOST).abilities.has('folders') ? inject(FOLDER_OPENER) : null;
 
     /** A command with the keys of the shortcut of its id. */
     const command = (
@@ -251,6 +254,9 @@ export class MenuCommands {
           }),
         ),
         ...(files.available ? [command('open', 'File', 'Open…', () => actions.open())] : []),
+        ...(folders
+          ? [command('open-folder', 'File', 'Open Folder…', () => folders.openFolder())]
+          : []),
         ...recent
           .files()
           .map((file) =>

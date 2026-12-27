@@ -7,8 +7,10 @@ import {
   ElementRef,
   inject,
   linkedSignal,
+  outputBinding,
   signal,
   TemplateRef,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
@@ -45,6 +47,7 @@ import { hxShortcut } from '@gravionlabs/helix-ui';
 import { COMMAND_PALETTE } from './command-palette-loader';
 import { DEMO_NOTICE } from './demo/demo-notice-token';
 import { DiagramsView } from './diagrams-view';
+import { Explorer } from './explorer/explorer';
 import { APP_VERSION } from './host/app-version';
 import { BrowserHost } from './host/browser-host';
 import { QUESTION_DIALOG } from './host/question-dialog-loader';
@@ -64,6 +67,9 @@ const INSPECTOR_ICON = 'M16 20h6v-7h-6v7zm0-16v7h6V4h-6zM2 20h12V4H2v16z';
 /** A folder of diagrams, from Material Icons (Apache 2.0). */
 const DIAGRAMS_ICON =
   'M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 10H6v-2h8v2zm4-4H6v-2h12v2z';
+
+/** A tree, from Material Icons (Apache 2.0): "account_tree". */
+const EXPLORER_ICON = 'M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3z';
 
 /** A gear, from Material Icons (Apache 2.0): "settings". */
 const SETTINGS_ICON =
@@ -95,7 +101,10 @@ const SETTINGS_ICON =
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
-  host: { '(window:resize)': 'sidebar.measure(); inspector.measure()' },
+  host: {
+    '(window:resize)': 'sidebar.measure(); inspector.measure()',
+    '(window:focus)': 'explorer.refresh()',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
@@ -118,8 +127,31 @@ export class App {
   protected readonly sidebarMinWidth = SIDEBAR_MIN_WIDTH;
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly diagramsIcon = viewChild.required<TemplateRef<unknown>>('diagramsIcon');
+  protected readonly explorer = inject(Explorer);
+  private readonly explorerIcon = viewChild.required<TemplateRef<unknown>>('explorerIcon');
+  protected readonly explorerPath = EXPLORER_ICON;
+  /** The view of the sidebar. */
+  protected readonly view = signal<string | null>('diagrams');
+  /** From the first time the explorer is shown on; it stays, with its folders open or closed. */
+  protected readonly explorerWanted = linkedSignal<boolean, boolean>({
+    source: () => this.view() === 'explorer',
+    computation: (shown, before) => shown || (before?.value ?? false),
+  });
+  protected readonly loadExplorer = () =>
+    import('./explorer/explorer-view').then((m) => m.ExplorerView);
+  protected readonly explorerBindings = [outputBinding('chosen', () => this.chosen())];
   protected readonly views = computed<readonly HxActivityBarItem[]>(() => [
     { id: 'diagrams', label: 'Diagrams', icon: this.diagramsIcon(), position: 'top' },
+    ...(this.explorer.available
+      ? [
+          {
+            id: 'explorer',
+            label: 'Explorer',
+            icon: this.explorerIcon(),
+            position: 'top' as const,
+          },
+        ]
+      : []),
     {
       id: SETTINGS_TAB_ID,
       label: 'Settings',
@@ -192,6 +224,13 @@ export class App {
       },
     ]);
     inject(DestroyRef).onDestroy(remove);
+    effect(() => {
+      if (this.explorer.shows() === 0) return;
+      untracked(() => {
+        this.view.set('explorer');
+        this.sidebar.setOpen(true);
+      });
+    });
     const title = inject(Title);
     effect(() => title.setTitle(windowTitle(this.active())));
     inject(HOST)

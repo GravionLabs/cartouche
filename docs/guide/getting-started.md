@@ -70,13 +70,15 @@ These pictures are drawn from the files in [docs/examples](../examples/) by the 
 
 The **New…** dialog of the editor lists the kinds of diagram and offers samples of the chosen one, among them common design patterns, the life of an order, the review of a change, the services of a web shop, the use cases of a library and the data models of a shop, a blog and a library. They are the files of [samples](../../samples/).
 
-While no diagram is open, the start page offers **New…**, **Open…**, the recent files (in the desktop app) and one sample of each kind of diagram. A sample opened there is an unsaved copy.
+While no diagram is open, the start page offers **New…**, **Open…**, **Open Folder…** and the recent files (both in the desktop app) and one sample of each kind of diagram. A sample opened there is an unsaved copy.
 
 ## The editor
 
 The editor runs [online](https://gravionlabs.github.io/cartouche/app/), in the [desktop app](install.md#desktop-app) and in your own [container](install.md#container-image).
 
 The bar at the left edge opens and closes the sidebar with the view **Diagrams**: the open diagrams, each with a dot while it has unsaved changes, and in the desktop app the recent files. Choose one to show it. Drag the edge of the sidebar, or focus it and use the arrow keys, Home and End, to change its width; width and open state are remembered. In a window narrower than 800 px the sidebar starts closed and lies over the diagram.
+
+The desktop app has a second view there, **Explorer**: the diagrams of a folder as a tree. **Open Folder…**, in the view, on the start page, in the command palette and in the menu, chooses the folder; the app offers the last one again at the next start. A click or Enter on a file opens it in a tab, or shows the tab it already has, and the diagram shown is the selected item. An open file with unsaved changes has a dot, one changed outside the editor `!`, and one deleted outside `×` with its name struck through; a deleted file stays in the tree while it is open. **Refresh**, or coming back to the window, reads the folder again and leaves the folders open or closed as they were. A very large folder is not listed completely, and the view says so.
 
 The status bar at the bottom shows the zoom of the diagram, from 5 to 200 %: `−` and `+` change it, and a click on the percentage sets 100 %. The desktop app also shows its version there.
 

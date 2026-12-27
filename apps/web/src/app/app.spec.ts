@@ -9,6 +9,7 @@ import {
   DocumentRegistry,
   EDITOR_KINDS,
   HOST,
+  HostError,
   MenuCommands,
   NewDocuments,
   RecentFiles,
@@ -645,6 +646,350 @@ describe('App', () => {
       expect(recent()?.textContent?.trim()).toBe('orders.uml.yaml');
       recent()!.click();
       await vi.waitFor(() => expect(registry.active()?.store.name()).toBe('orders.uml.yaml'));
+    });
+  });
+
+  describe('explorer', () => {
+    const model = (name: string) => `kind: class-diagram\nversion: 1\nname: ${name}\nclasses: []\n`;
+    const files = {
+      'shop/orders.uml.yaml': model('Orders'),
+      'shop/stock.uml.yaml': model('Stock'),
+      'shop/sales/invoices.uml.yaml': model('Invoices'),
+    };
+    const windowWidth = window.innerWidth;
+    let host: MemoryHost;
+    let element: HTMLElement;
+
+    beforeEach(() => setWidth(1280));
+
+    afterEach(() => {
+      element?.remove();
+      setWidth(windowWidth);
+      vi.restoreAllMocks();
+    });
+
+    function configure(options: ConstructorParameters<typeof MemoryHost>[0] = {}): void {
+      host = new MemoryHost(options);
+      TestBed.overrideProvider(HOST, { useValue: host });
+      // Opening a file asks every kind, and the tests of this app cannot load those of `er`.
+      TestBed.overrideProvider(EDITOR_KINDS, { useValue: [classDiagramEditor] });
+    }
+
+    async function start(): Promise<void> {
+      element = await render();
+      document.body.append(element);
+      await TestBed.inject(Router).navigateByUrl('/');
+    }
+
+    const settled = () => TestBed.inject(ApplicationRef).whenStable();
+    async function until(check: () => void): Promise<void> {
+      await vi.waitFor(async () => {
+        await settled();
+        check();
+      });
+    }
+
+    const registry = () => TestBed.inject(DocumentRegistry);
+    const barButton = (label: string) =>
+      element.querySelector<HTMLButtonElement>(`hx-activity-bar button[aria-label="${label}"]`);
+    const view = () => element.querySelector<HTMLElement>('app-explorer-view')!;
+    const sidebar = () => element.querySelector<HTMLElement>('.hx-app-shell-sidebar')!;
+    const items = () => [...view().querySelectorAll<HTMLElement>('[role=treeitem]')];
+    const labelOf = (item: HTMLElement) =>
+      item.querySelector(':scope > div .hx-tree-node-label')!.textContent!.trim();
+    const item = (name: string) => items().find((one) => labelOf(one) === name)!;
+    const row = (name: string) => item(name).querySelector<HTMLElement>(':scope > div')!;
+    const names = () => items().map(labelOf);
+    const selected = () =>
+      items()
+        .filter((one) => one.getAttribute('aria-selected') === 'true')
+        .map(labelOf);
+    const press = (name: string, key: string) =>
+      item(name).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    const viewButton = (what: 'open-folder' | 'refresh') =>
+      view().querySelector<HTMLButtonElement>(`[data-${what}]`)!;
+
+    async function openFolder(): Promise<void> {
+      await until(() => expect(barButton('Explorer')).not.toBeNull());
+      barButton('Explorer')!.click();
+      await until(() => expect(view()?.querySelector('[data-open-folder]')).toBeTruthy());
+      host.pickNextFolder('shop');
+      viewButton('open-folder').click();
+      await until(() => expect(items().length).toBeGreaterThan(0));
+    }
+
+    it('has neither view nor button for a host without folders', async () => {
+      configure({ abilities: ['files', 'native-menu'] });
+      await start();
+      await until(() => expect(host.commands.map(({ id }) => id)).toContain('open'));
+
+      expect(barButton('Diagrams')).not.toBeNull();
+      expect(barButton('Explorer')).toBeNull();
+      expect(element.querySelector('[data-open-folder]')).toBeNull();
+      expect(host.commands.map(({ id }) => id)).not.toContain('open-folder');
+    });
+
+    it('offers Open Folder on the start page, and then shows the view', async () => {
+      configure({ files });
+      await start();
+
+      await until(() => expect(element.querySelector('cx-shell .empty')).not.toBeNull());
+      const button = element.querySelector<HTMLButtonElement>('cx-shell [data-open-folder]')!;
+      expect(button.textContent?.trim()).toBe('Open Folder…');
+      expect(element.querySelector('app-explorer-view')).toBeNull();
+      host.pickNextFolder('shop');
+      button.click();
+
+      await until(() => expect(names()).toEqual(['sales', 'orders.uml.yaml', 'stock.uml.yaml']));
+      expect(barButton('Explorer')!.getAttribute('aria-pressed')).toBe('true');
+      expect(view().querySelector('h3')?.textContent).toBe('shop');
+    });
+
+    it('offers Open Folder in the view without a folder', async () => {
+      configure({ files });
+      await start();
+      await until(() => expect(barButton('Explorer')).not.toBeNull());
+      barButton('Explorer')!.click();
+
+      await until(() => expect(view()?.textContent).toContain('No folder is open.'));
+      expect(viewButton('open-folder').textContent?.trim()).toBe('Open Folder…');
+      expect(view().querySelector('[data-refresh]')).toBeNull();
+    });
+
+    it('has the command Open Folder, which shows the view in a closed sidebar', async () => {
+      configure({ files });
+      localStorage.setItem('cartouche.sidebar-open', '0');
+      await start();
+      await until(() => expect(host.commands.map(({ id }) => id)).toContain('open-folder'));
+      // The palette reads the same list.
+      const command = () =>
+        TestBed.inject(MenuCommands)
+          .commands()
+          .find(({ id }) => id === 'open-folder')!;
+      expect(command()).toMatchObject({ label: 'Open Folder…', group: 'File' });
+
+      // Cancelled: nothing changes.
+      command().run();
+      await settled();
+      expect(element.querySelector('app-explorer-view')).toBeNull();
+      expect(sidebar().hidden).toBe(true);
+
+      host.pickNextFolder('shop');
+      // Another press.
+      await new Promise((resolve) => setTimeout(resolve));
+      command().run();
+      await until(() => expect(names()).toContain('orders.uml.yaml'));
+      expect(sidebar().hidden).toBe(false);
+    });
+
+    it('takes the folder the host kept', async () => {
+      const before = new MemoryHost({ files });
+      before.pickNextFolder('shop');
+      await before.openFolder();
+      configure({ windowOf: before, files });
+      await start();
+      await until(() => expect(barButton('Explorer')).not.toBeNull());
+      barButton('Explorer')!.click();
+
+      await until(() => expect(names()).toContain('orders.uml.yaml'));
+    });
+
+    it('opens a file by click and by keys, and activates the tab it has', async () => {
+      configure({ files });
+      await start();
+      await openFolder();
+      const opened = vi.spyOn(host, 'openEntry');
+
+      row('orders.uml.yaml').click();
+      await until(() => expect(registry().active()?.store.name()).toBe('orders.uml.yaml'));
+      expect(selected()).toEqual(['orders.uml.yaml']);
+
+      press('sales', 'Enter');
+      await until(() => expect(names()).toContain('invoices.uml.yaml'));
+      expect(selected()).toEqual(['orders.uml.yaml']);
+      press('invoices.uml.yaml', ' ');
+      await until(() => expect(registry().active()?.store.name()).toBe('invoices.uml.yaml'));
+      expect(selected()).toEqual(['invoices.uml.yaml']);
+
+      press('orders.uml.yaml', 'Enter');
+      await until(() => expect(registry().active()?.store.name()).toBe('orders.uml.yaml'));
+      expect(registry().documents()).toHaveLength(2);
+      expect(opened).toHaveBeenCalledTimes(2);
+
+      // The mark follows the tab that is chosen elsewhere.
+      registry().activate(registry().documents()[1]!.id);
+      await until(() => expect(selected()).toEqual(['invoices.uml.yaml']));
+
+      // A click closes a folder, and leaves the mark where it is.
+      row('sales').click();
+      await until(() => expect(names()).not.toContain('invoices.uml.yaml'));
+      expect(selected()).toEqual([]);
+    });
+
+    it('marks unsaved, changed and deleted files differently, also for screen readers', async () => {
+      configure({ files });
+      await start();
+      await openFolder();
+      for (const name of ['orders.uml.yaml', 'stock.uml.yaml']) {
+        row(name).click();
+        await until(() => expect(selected()).toEqual([name]));
+      }
+      const [orders, stock] = registry().documents();
+      const marks = (name: string) =>
+        [...row(name).querySelectorAll('[data-mark]')].map((mark) =>
+          mark.getAttribute('data-mark'),
+        );
+      expect(marks('orders.uml.yaml')).toEqual([]);
+
+      stock!.store.takeOver(stock!.store.kind.parse(model('Unsaved')).model);
+      await until(() => expect(marks('stock.uml.yaml')).toEqual(['unsaved']));
+      expect(row('stock.uml.yaml').textContent).toContain('(unsaved changes)');
+
+      host.writeFile('shop/stock.uml.yaml', model('Other'));
+      await until(() => expect(marks('stock.uml.yaml')).toEqual(['changed', 'unsaved']));
+      expect(row('stock.uml.yaml').textContent).toContain('(changed outside the editor)');
+
+      host.removeFile('shop/orders.uml.yaml');
+      await until(() => expect(marks('orders.uml.yaml')).toContain('deleted'));
+      expect(row('orders.uml.yaml').textContent).toContain('(deleted)');
+
+      // It keeps its place while it is open, and its tab can be chosen there.
+      window.dispatchEvent(new Event('focus'));
+      await settled();
+      expect(names()).toContain('orders.uml.yaml');
+      row('orders.uml.yaml').click();
+      await until(() => expect(registry().active()?.id).toBe(orders!.id));
+      registry().close(orders!.id);
+      await until(() => expect(names()).not.toContain('orders.uml.yaml'));
+    });
+
+    it('keeps the folder of a deleted file while the file is open', async () => {
+      configure({ files });
+      await start();
+      await openFolder();
+      press('sales', 'Enter');
+      await until(() => expect(names()).toContain('invoices.uml.yaml'));
+      row('invoices.uml.yaml').click();
+      await until(() => expect(selected()).toEqual(['invoices.uml.yaml']));
+
+      host.removeFolder('shop/sales');
+      viewButton('refresh').click();
+      await until(() => expect(row('invoices.uml.yaml').textContent).toContain('(deleted)'));
+      expect(names()).toEqual(['sales', 'invoices.uml.yaml', 'orders.uml.yaml', 'stock.uml.yaml']);
+    });
+
+    it('lists again by button and on window focus, and keeps folders expanded', async () => {
+      configure({ files });
+      await start();
+      await openFolder();
+      press('sales', 'ArrowRight');
+      await until(() => expect(names()).toContain('invoices.uml.yaml'));
+
+      host.writeFile('shop/sales/new.uml.yaml', model('New'));
+      viewButton('refresh').click();
+      await until(() => expect(names()).toContain('new.uml.yaml'));
+      expect(names()).toContain('invoices.uml.yaml');
+
+      host.writeFile('shop/later.uml.yaml', model('Later'));
+      window.dispatchEvent(new Event('focus'));
+      await until(() => expect(names()).toContain('later.uml.yaml'));
+      expect(item('sales').getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('lists once more after requests during a listing', async () => {
+      configure({ files });
+      await start();
+      await openFolder();
+      const list = host.listFolder.bind(host);
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      const listed = vi.spyOn(host, 'listFolder').mockImplementationOnce(async (...args) => {
+        await held;
+        return list(...args);
+      });
+
+      for (let n = 0; n < 3; n++) window.dispatchEvent(new Event('focus'));
+      expect(listed).toHaveBeenCalledTimes(1);
+      release();
+      await until(() => expect(listed).toHaveBeenCalledTimes(2));
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(listed).toHaveBeenCalledTimes(2);
+    });
+
+    it('says that a listing is cut', async () => {
+      configure({ files, folderLimits: { entries: 1 } });
+      await start();
+      await openFolder();
+
+      expect(view().querySelector('[role=status]')?.textContent).toContain(
+        'the list stops at 1 files and folders',
+      );
+    });
+
+    it('says why a file could not be opened or the folder not listed', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      configure({ files });
+      await start();
+      await openFolder();
+
+      host.removeFile('shop/stock.uml.yaml');
+      row('stock.uml.yaml').click();
+      await until(() => {
+        expect(element.querySelector('cx-shell [role=alert]')?.textContent).toContain(
+          '"stock.uml.yaml" could not be opened',
+        );
+        expect(names()).not.toContain('stock.uml.yaml');
+      });
+
+      host.removeFolder('shop');
+      viewButton('refresh').click();
+      await until(() =>
+        expect(view().querySelector('[role=alert]')?.textContent).toContain(
+          'The folder could not be listed',
+        ),
+      );
+    });
+
+    it('says why a folder could not be opened, and marks one that cannot be read', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      configure({ files });
+      await start();
+      await until(() => expect(element.querySelector('cx-shell [data-open-folder]')).toBeTruthy());
+      vi.spyOn(host, 'openFolder').mockRejectedValueOnce(new HostError('denied', 'Not allowed.'));
+      element.querySelector<HTMLButtonElement>('cx-shell [data-open-folder]')!.click();
+      await until(() =>
+        expect(view()?.querySelector('[role=alert]')?.textContent).toContain('Not allowed.'),
+      );
+
+      const list = host.listFolder.bind(host);
+      vi.spyOn(host, 'listFolder').mockImplementationOnce(async (...args) => {
+        const { root } = await list(...args);
+        const locked = { kind: 'folder' as const, name: 'locked', key: 'shop/locked' };
+        return {
+          root: { ...root, entries: [{ ...locked, entries: [], unreadable: true }] },
+        };
+      });
+      host.pickNextFolder('shop');
+      viewButton('open-folder').click();
+
+      await until(() => expect(names()).toEqual(['locked']));
+      expect(row('locked').textContent).toContain('(cannot be read)');
+      expect(view().querySelector('[role=alert]')).toBeNull();
+    });
+
+    it('closes the sidebar over a narrow editor when a file is chosen', async () => {
+      configure({ files });
+      await start();
+      await openFolder();
+      setWidth(600);
+      window.dispatchEvent(new Event('resize'));
+      await settled();
+      barButton('Explorer')!.click();
+      await until(() => expect(sidebar().hidden).toBe(false));
+
+      row('orders.uml.yaml').click();
+
+      await until(() => expect(sidebar().hidden).toBe(true));
     });
   });
 });
