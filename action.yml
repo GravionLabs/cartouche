@@ -1,0 +1,64 @@
+# The action `uses: GravionLabs/cartouche@<ref>` (docs/guide/command-line.md, "In GitHub Actions"). The logic is
+# scripts/action.sh; .github/workflows/action-test.yml tests both. Inputs reach the shell as environment variables only.
+name: Cartouche
+description: Lints Cartouche diagrams and checks their committed exports.
+
+inputs:
+  files:
+    description: Diagram files or globs, one per line.
+    required: true
+  version:
+    description: >-
+      The release whose command is installed, such as 0.3.0. Without it, the release whose tag the action is used with,
+      and otherwise the latest one.
+    required: false
+    default: ''
+  out-dir:
+    description: The folder of the committed exports. Without it the exports are not checked.
+    required: false
+    default: ''
+  to:
+    description: The target of the exports, as --to of `cartouche export`, except png.
+    required: false
+    default: svg
+  name:
+    description: The name pattern of the exports, as --name of `cartouche export`.
+    required: false
+    default: '{name}'
+  theme:
+    description: The theme of the exports, light or dark; light without it.
+    required: false
+    default: ''
+
+outputs:
+  lint:
+    description: passed or failed; empty when the command could not be installed.
+    value: ${{ steps.check.outputs.lint }}
+  export:
+    description: passed, failed or skipped (no out-dir); empty when the command could not be installed.
+    value: ${{ steps.check.outputs.export }}
+
+runs:
+  using: composite
+  steps:
+    # Before any other action: afterwards the context may name that one.
+    - id: ref
+      shell: bash
+      env:
+        ACTION_REF: ${{ github.action_ref }}
+      run: printf 'ref=%s\n' "$ACTION_REF" >> "$GITHUB_OUTPUT"
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '24'
+        package-manager-cache: false
+    - id: check
+      shell: bash
+      env:
+        ACTION_REF: ${{ steps.ref.outputs.ref }}
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_OUT_DIR: ${{ inputs.out-dir }}
+        INPUT_TO: ${{ inputs.to }}
+        INPUT_NAME: ${{ inputs.name }}
+        INPUT_THEME: ${{ inputs.theme }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/action.sh"

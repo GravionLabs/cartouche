@@ -12,6 +12,8 @@
 | `SHA256SUMS`, attested, and the list of the dependencies, `sbom.spdx.json` | GitHub release |
 | the [web app as an image](self-hosting.md), for amd64 and arm64 | `ghcr.io/gravionlabs/cartouche` |
 
+[The action](guide/command-line.md#in-github-actions) (`action.yml`) downloads `cartouche.tgz` and `SHA256SUMS` by these names, so both stay.
+
 The version comes from the Conventional Commits since the last tag (`GitVersion.yml`), the notes from the same commits (`cliff.toml`). The first release is 0.1.0.
 
 ### See the notes

@@ -31,6 +31,12 @@ describe('the examples of a page', () => {
     ]);
   });
 
+  it('are not a block that is marked as a workflow', () => {
+    expect(examplesOf('```yaml workflow\nname: a\n```\n```yaml\nkind: a\n```\n')).toEqual([
+      { line: 5, text: 'kind: a\n' },
+    ]);
+  });
+
   it('are not the text of another block', () => {
     expect(examplesOf('````markdown\n```yaml\nkind: a\n```\n````\n')).toEqual([]);
   });

@@ -149,6 +149,10 @@
       "tests": ["apps/vscode"],
       "why": "writes the changelog that a test of the packed extension reads"
     },
+    {
+      "paths": ["action.yml", "scripts/action.sh", "scripts/action.test.sh", "testdata/action/"],
+      "why": "the action and its tests, which its own workflow runs"
+    },
     { "paths": ["lint-probe/"], "why": "only the lint reads it, which always runs" },
     { "paths": ["scripts/check-adr-numbers.sh"], "why": "it always runs" },
     {
