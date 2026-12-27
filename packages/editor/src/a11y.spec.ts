@@ -1076,6 +1076,11 @@ const VIEWS: readonly View[] = [
   },
   { name: 'a deployment diagram', shown: '.node-box', show: (e) => e.openDeployment() },
   {
+    name: 'the legend of a deployment diagram',
+    shown: 'cx-deployment-canvas cx-relation-legend li',
+    show: (e) => e.openDeployment(),
+  },
+  {
     name: 'an empty deployment diagram',
     shown: 'cx-deployment-canvas .empty-diagram button',
     show: (e) => e.openDeployment('kind: deployment-diagram\nversion: 1\nname: Empty\n'),

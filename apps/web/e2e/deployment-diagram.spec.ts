@@ -117,3 +117,87 @@ test('a dropped file opens, and a change is there again after a reload', async (
   await page.reload();
   await expect(canvas.locator('.f-node')).toHaveCount(3);
 });
+
+test('draw relations between elements and move an end', async ({ page }) => {
+  const canvas = page.locator('cx-deployment-canvas');
+  await openFile(
+    page,
+    'draw.uml.yaml',
+    `kind: deployment-diagram
+version: 1
+name: Draw
+elements:
+  - id: server
+    name: Server
+  - id: orders
+    type: artifact
+    name: orders.jar
+    parent: server
+    position: { x: 40, y: 80 }
+  - id: database
+    name: Database
+    position: { x: 420, y: 40 }
+  - id: notes
+    type: artifact
+    name: notes.txt
+    position: { x: 40, y: 320 }
+`,
+  );
+  const node = (label: string) => canvas.locator(`.f-node[aria-label^="${label}"]`);
+  const relation = (label: string) => canvas.locator(`.f-connection[aria-label^="${label}"]`);
+  const group = canvas.locator('.f-group');
+  const groupDot = async () => {
+    await group.locator('.heading').hover();
+    return middle(group.locator(':scope > .cx-dot'));
+  };
+  const drag = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+  };
+  const draw = async (from: Locator, to: Locator) => {
+    // A click beside everything: the selected element has a panel over the canvas.
+    await page.keyboard.press('Escape');
+    await from.hover();
+    await drag(await middle(from.locator(':scope > .cx-dot')), await middle(to));
+    await page.mouse.up();
+  };
+
+  // Given up with Escape: nothing changes.
+  await drag(await groupDot(), await middle(node('Node Database')));
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(canvas.locator('.f-connection[aria-label]')).toHaveCount(0);
+  await expect(page.locator('.hx-tab-bar-tab-modified')).toHaveCount(0);
+
+  // From a node with others inside, without a question.
+  await drag(await groupDot(), await middle(node('Node Database')));
+  await page.mouse.up();
+  await expect(relation('Communication path from Server to Database')).toHaveCount(1);
+
+  // The end of the path, still selected, is not taken by an artifact.
+  const path = relation('Communication path from Server to Database');
+  const handle = canvas.locator('.f-connection.f-selected circle[f-connection-drag-handle-end]');
+  await drag(await middle(handle), await middle(node('Artifact notes.txt')));
+  await page.mouse.up();
+  await expect(canvas.getByRole('status')).toContainText(
+    'Communication path cannot lead from Server to notes.txt',
+  );
+  await expect(path).toHaveCount(1);
+
+  // A node and an artifact cannot be related.
+  await draw(node('Node Database'), node('Artifact notes.txt'));
+  await expect(canvas.getByRole('status')).toContainText(
+    'No relation between Database and notes.txt',
+  );
+  await expect(canvas.locator('.f-connection[aria-label]')).toHaveCount(1);
+
+  // From an element inside to the outside.
+  await draw(node('Artifact orders.jar'), node('Artifact notes.txt'));
+  await expect(relation('Dependency from orders.jar to notes.txt')).toHaveCount(1);
+  await expect(canvas.locator('cx-relation-legend li')).toHaveCount(2);
+
+  await page.keyboard.press('Control+z');
+  await expect(relation('Dependency from orders.jar to notes.txt')).toHaveCount(0);
+  await expect(path).toHaveCount(1);
+});

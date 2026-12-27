@@ -40,7 +40,8 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 - `N` adds a state beside the selected one (to the right, or where there is room), in the same parent, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the state again.
 - `C` starts a transition from the selected state. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change.
-- `Home` and `End` select the first and the last element, `Tab` reaches the states with others inside. The first state of an empty diagram, starts and ends are added with buttons, which `Tab` reaches; activities and the texts of a transition are edited in the inspector.
+- With one transition selected, `Enter` or `F2` edits its text on the line as `trigger [guard] / action`; a transition without a text gets one. `Enter` keeps what you type, `Escape` keeps the old text, and an empty field removes it. A line that cannot be read stays in the field with what is wrong.
+- `Home` and `End` select the first and the last element, `Tab` reaches the states with others inside. The first state of an empty diagram, starts and ends are added with buttons, which `Tab` reaches; activities are edited in the inspector.
 
 ## Drawing an activity diagram
 
@@ -48,7 +49,8 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 - `N` adds an action beside the selected node (to the right, or where there is room) and starts renaming it. `Enter` confirms the name; one undo removes the action again.
 - `C` starts a flow from the selected node. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change.
-- `Home` and `End` select the first and the last element. `F2` renames an action or a decision: `Enter` confirms the name, `Shift+Enter` breaks the line. The first node of an empty diagram, decisions, forks, starts and ends are added with buttons, which `Tab` reaches; descriptions and guards are edited in the inspector.
+- With one flow selected, `Enter` or `F2` edits its guard on the line, without the square brackets; a flow without a guard gets one. `Enter` keeps what you type, `Escape` keeps the old guard, and an empty field removes it.
+- `Home` and `End` select the first and the last element. `F2` renames an action or a decision: `Enter` confirms the name, `Shift+Enter` breaks the line. The first node of an empty diagram, decisions, forks, starts and ends are added with buttons, which `Tab` reaches; descriptions are edited in the inspector.
 
 ## Drawing a component diagram
 
@@ -60,7 +62,7 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 ## A deployment diagram
 
-Nodes and artifacts are added with the buttons of the bottom toolbar, the first node of an empty diagram also with the button in its middle. `F2` renames the selected element, `Shift+Enter` breaks the line, and `Delete` removes what is selected, also a relation; a node is removed with what lies in it. `Home` and `End` select the first and the last element. Relations are added, and elements put into nodes, in the source panel. There are no shortcuts of its own, no search and no copying yet.
+Nodes and artifacts are added with the buttons of the bottom toolbar, the first node of an empty diagram also with the button in its middle. `F2` renames the selected element, `Shift+Enter` breaks the line, and `Delete` removes what is selected, also a relation; a node is removed with what lies in it. `Home` and `End` select the first and the last element. A line dragged from the dot of a node to another node adds a communication path, one from an artifact to another artifact a dependency; no other line adds anything, and screen readers are told why. `C` starts such a line from the selected element, the arrow keys choose the target, `Enter` adds it and `Esc` ends without a change. Each end of a selected relation can be dragged to another element of the same type. `Esc` while a line or an end is dragged changes nothing. Elements are put into nodes in the source panel. There are no shortcuts of its own, no search and no copying yet.
 
 ## A C4 diagram
 
@@ -163,6 +165,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+V` | Paste messages, fragments and participants | Outside fields | Sequence |
 | `Ctrl+D` | Duplicate the selected messages, fragments and participants | Outside fields | Sequence |
 | `N` | Add a state beside the selected one | Outside fields | State |
+| `Enter` | Edit the text of the selected transition | Outside fields | State |
 | `C` | Draw a transition from the selected state | Outside fields | State |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a transition | Outside fields | State |
 | `Ctrl+C` | Copy the selected states | Outside fields | State |
@@ -170,6 +173,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+V` | Paste states | Outside fields | State |
 | `Ctrl+D` | Duplicate the selected states | Outside fields | State |
 | `N` | Add an action beside the selected node | Outside fields | Activity |
+| `Enter` | Edit the guard of the selected flow | Outside fields | Activity |
 | `C` | Draw a flow from the selected node | Outside fields | Activity |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a flow | Outside fields | Activity |
 | `Ctrl+C` | Copy the selected nodes | Outside fields | Activity |
