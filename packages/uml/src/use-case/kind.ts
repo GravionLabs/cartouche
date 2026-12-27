@@ -2,6 +2,7 @@ import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
 import { layoutUseCaseDiagram, type UseCaseDiagramLayout } from './layout';
 import { renderUseCaseDiagramMarkdown } from './markdown';
 import { renderUseCaseDiagramMermaid } from './mermaid';
+import { renderUseCaseDiagramPlantUml } from './plantuml';
 import { USE_CASE_DIAGRAM_KIND, USE_CASE_DIAGRAM_VERSION, type UseCaseDiagram } from './model';
 import { useCaseDiagramPart } from './part';
 import { parseUseCaseDiagram } from './parse';
@@ -52,6 +53,17 @@ export const useCaseDiagramKind: DiagramKind<UseCaseDiagram, UseCaseDiagramLayou
           name: `${baseName}.mmd`,
           mediaType: 'text/vnd.mermaid',
           content: renderUseCaseDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'plantuml',
+      label: 'PlantUML',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.puml`,
+          mediaType: 'text/x-plantuml',
+          content: renderUseCaseDiagramPlantUml(model),
         },
       ],
     },

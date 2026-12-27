@@ -162,7 +162,7 @@ A JSON document has the keys, values and version of the YAML one. It is read wit
 
 ## Exports
 
-Besides [JSON](#json), a component diagram is exported as Mermaid (`*.mmd`) and as Markdown (`*.md`). Cartouche does not read Mermaid flowcharts.
+Besides [JSON](#json), a component diagram is exported as Mermaid (`*.mmd`), as PlantUML (`*.puml`) and as Markdown (`*.md`). Cartouche does not read Mermaid flowcharts.
 
 ### Mermaid
 
@@ -189,6 +189,32 @@ A flowchart cannot show the following. Each is written as a comment (`%%`) that 
 Left out without a comment are the ids of elements and relations, except in those comments, positions, spacing and colors, a `parent` that names no element or an interface, the elements of a circle of parents as their parents, and line breaks within a name or text, which become spaces.
 
 Names and texts are written with Mermaid's entity codes, such as `#58;` for a colon, so that none is read as a part of the syntax. An empty name becomes a space that does not break.
+
+### PlantUML
+
+The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title:
+
+- An element is named `n0`, `n1`, … in the text and labelled with its `name`:
+
+| Element | In the text |
+| :-- | :-- |
+| component | `component "name" as n0 <<stereotype>>` |
+| package with others inside | `package "name" as n0` |
+| package with nothing inside | `folder "name" as n0`, which looks the same; PlantUML would show `n0` as the heading of an empty package |
+| interface | `interface "name" as n0` |
+
+- A component or package that others lie in is a block around them.
+- `provides` is a line without an arrow (`--`), `requires` one that ends in a half circle (`--(`), `depends-on` a dotted one with an arrow (`..>`). Each has its `label`, and no text without one.
+- `direction` is written for the diagram.
+
+PlantUML cannot show the following. Each is written as a comment (`'`):
+
+- the description of the diagram and of an element
+- the directions `bottom-top` and `right-left`; the layout goes down or to the right instead
+- a `parent` that names no element or an interface, or that leads in a circle back to the element itself; the element lies outside every block
+- a relation whose `from` or `to` names no element
+
+Left out without a comment are ids, positions, spacing and colors, and line breaks within a name or text, which become spaces. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written; a stereotype with such a character stands between `<<` and `>>` instead of «».
 
 ### Markdown
 

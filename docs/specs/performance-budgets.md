@@ -6,7 +6,7 @@ How fast the core functions of Cartouche must stay on large diagrams, and how th
 
 `pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh` and its part `budgets`, so CI runs it too, in a job of its own, for a pull request into `release/next` only for the packages the change reaches. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`. These are `packages/format`, `packages/uml`, `packages/er`, `packages/c4`, `packages/mindmap` and `packages/editor`. The last one runs its benchmarks with the Angular builder (the target `perf` of its `angular.json`), one file after the other like the others.
 
-`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid, PlantUML and Markdown exporters at 500. `parse`, `serialize`, `validate`, `layout`, `svg` and the two exporters of `erDiagramKind` are measured at 200 entities. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML and Markdown exporters of `stateDiagramKind` are measured at 200 states. The same functions without PlantUML are measured of `activityDiagramKind` at 200 nodes and of `componentDiagramKind` and `useCaseDiagramKind` at 200 elements; `parse`, `serialize`, `layout` and `svg` of `deploymentDiagramKind` and `c4DiagramKind` at 200 elements. `parse`, `serialize`, `layout` and `svg` of `mindMapKind` are measured at 500 nodes. The diagrams come from `packages/uml/src/testing/large.ts`, `packages/er/src/testing/large.ts`, `packages/c4/src/testing/large.ts` and `packages/mindmap/src/testing/large.ts`, the same on every run:
+`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid, PlantUML and Markdown exporters at 500. `parse`, `serialize`, `validate`, `layout`, `svg` and the two exporters of `erDiagramKind` are measured at 200 entities. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML and Markdown exporters of `stateDiagramKind` are measured at 200 states. The same functions are measured of `componentDiagramKind` and `useCaseDiagramKind` at 200 elements, and without PlantUML of `activityDiagramKind` at 200 nodes; `parse`, `serialize`, `layout` and `svg` of `deploymentDiagramKind` and `c4DiagramKind` at 200 elements. `parse`, `serialize`, `layout` and `svg` of `mindMapKind` are measured at 500 nodes. The diagrams come from `packages/uml/src/testing/large.ts`, `packages/er/src/testing/large.ts`, `packages/c4/src/testing/large.ts` and `packages/mindmap/src/testing/large.ts`, the same on every run:
 
 - **Class diagrams:** packages of ten classes, 7 members per class (4 attributes, 3 methods), 1.3 relations per class of all six kinds between random classes, no positions.
 - **Sequence diagrams:** 12 participants, calls with their replies, `alt`, `loop`, `opt` and `par` fragments nested three deep, a note after every tenth message.
@@ -41,7 +41,7 @@ Milliseconds, set on 2026-12-22. "Seen" is the highest median of the runs on a d
 
 `parse` was made faster on 2026-12-26 ([#564](https://github.com/GravionLabs/cartouche/issues/564)). Where its budget could be lowered, its numbers are the highest of repeated runs on a developer machine (16 cores, load average 8 to 16, up to four packages measured at the same time). The `parse` rows of entity-relationship, component and deployment diagrams are the highest of 24 runs of `parse` alone (12 cores, load average 60 to 90, `packages/er`, `packages/c4`, `packages/mindmap` and `packages/uml` side by side).
 
-The PlantUML exporters of class and sequence diagrams were added later ([#602](https://github.com/GravionLabs/cartouche/issues/602)), on a developer machine (load average 7 to 31, one run). That of state diagrams followed ([#603](https://github.com/GravionLabs/cartouche/issues/603)), on a developer machine (one run).
+The PlantUML exporters of class and sequence diagrams were added later ([#602](https://github.com/GravionLabs/cartouche/issues/602)), on a developer machine (load average 7 to 31, one run). That of state diagrams followed ([#603](https://github.com/GravionLabs/cartouche/issues/603)), on a developer machine (one run), and those of component and use case diagrams ([#604](https://github.com/GravionLabs/cartouche/issues/604)), on a developer machine (16 cores, load average 8 to 11, one run).
 
 ### Class diagrams
 
@@ -138,6 +138,7 @@ Set with the layout and drawing ([#312](https://github.com/GravionLabs/cartouche
 | layout | 48 / **150** |
 | svg | 99 / **300** |
 | Mermaid | 1.3 / **50** |
+| PlantUML | 0.4 / **50** |
 | Markdown | 1.5 / **50** |
 
 ### Use case diagrams
@@ -152,6 +153,7 @@ Set with the layout and drawing ([#362](https://github.com/GravionLabs/cartouche
 | layout | 10 / **50** |
 | svg | 29 / **90** |
 | Mermaid | 2 / **50** |
+| PlantUML | 0.6 / **50** |
 | Markdown | 2.3 / **50** |
 
 ### Deployment diagrams

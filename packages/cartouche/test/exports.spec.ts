@@ -56,6 +56,8 @@ const otherValues = [
   'readDocumentKind',
   'renderClassDiagramDiffSvg',
   'renderClassDiagramPlantUml',
+  'renderUseCaseDiagramPlantUml',
+  'renderComponentDiagramPlantUml',
   'renderSequenceDiagramDiffSvg',
   'renderSequenceDiagramPlantUml',
   'renderStateDiagramPlantUml',
