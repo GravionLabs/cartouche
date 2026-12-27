@@ -72,6 +72,7 @@ const LAYOUT = {
       [connections]="connections()"
       [menu]="menu()"
       [editedText]="editedText()"
+      [unsnapped]="unsnapped()"
       (textDoubleClicked)="clickedTexts.push($event)"
     >
       <ng-template cxLineField><input class="line-field" /></ng-template>
@@ -87,6 +88,7 @@ class TestHost {
   readonly connections = signal<readonly CanvasConnection[]>([]);
   readonly menu = signal<CanvasMenuActions | undefined>(undefined);
   readonly editedText = signal<CanvasLineText | undefined>(undefined);
+  readonly unsnapped = signal(false);
   readonly clickedTexts: CanvasLineTextClick[] = [];
   readonly canvas = viewChild.required(Canvas);
 }
@@ -374,6 +376,22 @@ describe('Canvas', () => {
       drag(50, 60);
 
       expect(positions(moved)['a']).toEqual({ x: 53, y: 64 });
+    });
+
+    it.each([
+      [50, 60],
+      [2, 1],
+    ])('reports a drag by %d, %d as it is on an unsnapped canvas', async (dx, dy) => {
+      const { moved } = await setUp();
+      fixture.componentInstance.unsnapped.set(true);
+      await fixture.whenStable();
+
+      drag(dx, dy);
+
+      expect(positions(moved)).toEqual({
+        a: { x: 3 + dx, y: 4 + dy },
+        b: { x: 36 + dx, y: 21 + dy },
+      });
     });
 
     it('leaves the drag as it is when Alt is held at the release', async () => {
