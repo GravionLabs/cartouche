@@ -31,11 +31,16 @@ const FURTHER_KEYS = 200;
 const FIRST_RUNS = { warmup: 2, runs: 9 };
 const FURTHER_RUNS = { warmup: 3, runs: 15 };
 
-/** 500 classes with an attribute and a method each, all placed, so that nothing is laid out. */
+/**
+ * 500 classes with a stereotype, a note, an attribute and a method each, all placed, so that nothing is
+ * laid out.
+ */
 function model(): ClassDiagram {
   const classes = Array.from({ length: 500 }, (_, i) => ({
     id: `c${i}`,
     name: `Class${i}`,
+    stereotype: 'entity',
+    notes: [`note ${i}`],
     position: { x: (i % 25) * 260, y: Math.floor(i / 25) * 200 },
     attributes: [{ visibility: '+', name: `field${i}`, type: 'string' }],
     methods: [{ visibility: '+', name: `run${i}`, params: '', returns: 'void' }],
