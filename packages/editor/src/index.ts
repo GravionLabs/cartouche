@@ -67,7 +67,7 @@ export {
   type GridSize,
 } from './canvas/grid-preference';
 export { DocumentTabs } from './shell/document-tabs';
-export { MenuCommands } from './shell/menu-commands';
+export { type FrameCommand, MenuCommands } from './shell/menu-commands';
 export { SVG_TO_PNG, type Png, type SvgToPng } from './shell/png';
 export { ExportAction } from './shell/export-action';
 export { FileActions, NewDocuments } from './shell/file-actions';

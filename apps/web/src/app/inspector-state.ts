@@ -45,6 +45,15 @@ export class InspectorState {
     remember(INSPECTOR_OPEN_KEY, open ? '1' : '0');
   }
 
+  /**
+   * Opens or closes the panel, as its rail does. A field of the inspector commits first: the menu
+   * closes the panel while the field still has the focus.
+   */
+  toggle(): void {
+    if (this.open()) this.commitField();
+    this.setOpen(!this.open());
+  }
+
   reveal(): void {
     this.revealed.set(true);
   }
@@ -60,11 +69,13 @@ export class InspectorState {
    */
   measure(): void {
     const width = this.window.innerWidth;
-    if (width >= DOCKED_FROM !== this.docked()) {
-      const focused = this.document.activeElement as HTMLElement | null;
-      if (focused?.closest('cx-inspector-frame')) focused.blur();
-    }
+    if (width >= DOCKED_FROM !== this.docked()) this.commitField();
     this.windowWidth.set(width);
+  }
+
+  private commitField(): void {
+    const focused = this.document.activeElement as HTMLElement | null;
+    if (focused?.closest('cx-inspector-frame')) focused.blur();
   }
 }
 
