@@ -2,7 +2,7 @@
 
 # Cartouche
 
-A diagram editor for UML class, sequence, state, activity, component and use case diagrams, entity-relationship diagrams, C4 context and container diagrams and mind maps that are kept in git as small YAML files, next to the code they describe. You draw in the browser or write the YAML, check it on the command line and export a picture. A cartouche is the title block in the corner of a technical drawing: it says what the sheet shows.
+A diagram editor for UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams, C4 context and container diagrams and mind maps that are kept in git as small YAML files, next to the code they describe. You draw in the browser or write the YAML, check it on the command line and export a picture. A cartouche is the title block in the corner of a technical drawing: it says what the sheet shows.
 
 [**Website**](https://gravionlabs.github.io/cartouche/) · [**Try it online**](https://gravionlabs.github.io/cartouche/app/) · [**Guide**](docs/guide/README.md) · [**Getting started**](#getting-started) · [**Coding agents**](docs/guide/agents.md)
 
@@ -23,13 +23,14 @@ A diagram editor for UML class, sequence, state, activity, component and use cas
 | Activity diagrams | [file format](docs/specs/activity-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output; [guide](docs/guide/activity-diagrams.md) |
 | Component diagrams | [file format](docs/specs/component-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output; [guide](docs/guide/component-diagrams.md) |
 | Use case diagrams | [file format](docs/specs/use-case-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output; [guide](docs/guide/use-case-diagrams.md) |
+| Deployment diagrams | [file format](docs/specs/deployment-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; [guide](docs/guide/deployment-diagrams.md) |
 | Entity-relationship diagrams | crow's foot notation: [file format](docs/specs/er-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output; [guide](docs/guide/er-diagrams.md) |
 | C4 diagrams | context and container level: [file format](docs/specs/c4-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; web and desktop app, not yet the VS Code extension |
 | Mind maps | a topic with branches: [file format](docs/specs/mindmap-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; web and desktop app, not yet the VS Code extension |
 | Web app | [online](https://gravionlabs.github.io/cartouche/app/) as a demo, or on your machine: draw and edit every kind, see below |
 | Desktop app | the editor as a [Tauri app](docs/desktop.md) that opens and saves files directly; installers for macOS, Windows and Linux are on the [release](https://github.com/GravionLabs/cartouche/releases/latest) |
 | VS Code | an extension that edits class, sequence, state, activity, component, use case, deployment and entity-relationship diagrams beside their text; [install it from the release](docs/guide/vscode.md) |
-| Command line | `cartouche lint`, `export` and `convert` (YAML and JSON), and `diff` for class and sequence diagrams; [usage](packages/cartouche/README.md) |
+| Command line | `cartouche lint`, `export` and `convert` (YAML and JSON), and `diff` for class, sequence, state, activity, component, use case and entity-relationship diagrams; [usage](packages/cartouche/README.md) |
 | Viewer | the read-only element `<cartouche-diagram>` for web pages, with an Angular component; [usage](packages/cartouche/README.md#viewer) |
 | Coding agents | a [skill and a Claude Code plugin](docs/guide/agents.md) to write, check and export diagrams |
 | Self-hosting | the web app as a [container image](docs/self-hosting.md), `ghcr.io/gravionlabs/cartouche` |
@@ -44,9 +45,10 @@ A diagram editor for UML class, sequence, state, activity, component and use cas
 - In activity diagrams: add actions, decisions and forks, draw flows and edit names and guards in the inspector.
 - In component diagrams: add components, packages and interfaces, put elements into others, draw relations and edit stereotypes in the inspector.
 - In use case diagrams: add actors, use cases and systems, put use cases into systems, draw relations and edit them in the inspector.
+- In deployment diagrams: add nodes and artifacts, put them into nodes, draw communication paths and dependencies and edit them in the inspector.
 - In entity-relationship diagrams: add and move entities, draw relationships with their cardinalities and edit attributes in the inspector.
 - In C4 diagrams: add persons, systems, containers and boundaries, move, rename and delete them, drag them into and out of boundaries, draw relations between them with their text, move their ends and delete them, and edit elements and relations in the inspector.
-- In mind maps: add children and siblings, rename nodes in place and delete them with their branches; the layout follows the tree.
+- In mind maps: add children and siblings, rename nodes in place, edit text and color in the inspector, fold branches, search, copy and paste whole branches and delete them; the layout follows the tree.
 - A source panel with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid and Markdown (class, sequence, state, activity, component, use case and entity-relationship diagrams also to PlantUML).
 - Light, dark, high contrast or system theme.
 

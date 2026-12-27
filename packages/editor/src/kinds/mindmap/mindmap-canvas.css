@@ -121,6 +121,43 @@ cx-mindmap-canvas .f-node:has(> .topic-bar) {
   z-index: 1;
 }
 
+/* Beside the card, out of its size; unfolded it shows only where the node is pointed at. */
+cx-mindmap-canvas .fold {
+  position: absolute;
+  top: 50%;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--h-space-1);
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border: 1px solid var(--accent, var(--cx-float-border-color));
+  border-radius: 12px;
+  font: inherit;
+  font-size: var(--h-font-size-xs);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-50%);
+}
+
+cx-mindmap-canvas .fold.right {
+  left: calc(100% + 4px);
+}
+
+cx-mindmap-canvas .fold.left {
+  right: calc(100% + 4px);
+}
+
+cx-mindmap-canvas .f-node:hover .fold,
+cx-mindmap-canvas .f-node.f-selected .fold,
+cx-mindmap-canvas .fold:focus-visible,
+cx-mindmap-canvas .fold.closed {
+  opacity: 1;
+}
+
+cx-mindmap-canvas .fold:focus-visible {
+  outline: 2px solid var(--h-focus-ring-color);
+}
+
 /* Read by screen readers, not seen. */
 cx-mindmap-canvas .announcement {
   position: absolute;

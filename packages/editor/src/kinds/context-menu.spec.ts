@@ -125,8 +125,8 @@ describe.each(KINDS)('context menu of $id', (editor, sample, node, forSelection)
   });
 });
 
-describe('context menu of a kind without a clipboard', () => {
-  it('offers no entry of the clipboard, and renames', async () => {
+describe('context menu of a mind map', () => {
+  it('offers the clipboard for its branches, and renames', async () => {
     TestBed.configureTestingModule({
       providers: [{ provide: HOST, useValue: new MemoryHost() }, provideEditorKinds(mindMapEditor)],
     });
@@ -143,14 +143,22 @@ describe('context menu of a kind without a clipboard', () => {
 
     await rightClick(() => element.querySelector('.f-node'));
     await until(() => expect(labels()).toContain('Rename'));
-    expect(labels()).toEqual(['Rename', 'Delete', 'Zoom to selection', 'Copy picture']);
+    expect(labels()).toEqual([
+      'Rename',
+      'Cut',
+      'Copy',
+      'Duplicate',
+      'Delete',
+      'Zoom to selection',
+      'Copy picture',
+    ]);
 
     entry('Rename').click();
     await until(() => expect(document.activeElement?.matches('input, textarea')).toBe(true));
 
     TestBed.inject(ViewMode).toggle();
     await rightClick(() => element.querySelector('.f-node'));
-    await until(() => expect(labels()).toEqual(['Zoom to selection', 'Copy picture']));
+    await until(() => expect(labels()).toEqual(['Copy', 'Zoom to selection', 'Copy picture']));
   });
 });
 

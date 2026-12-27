@@ -96,6 +96,15 @@ describe('the samples', () => {
     ]);
   });
 
+  it('include servers, a cluster and a device of deployment diagrams', () => {
+    const deployment = samples.filter(({ kind }) => kind === 'deployment-diagram');
+    expect(deployment.map(({ id }) => id)).toEqual([
+      'cluster-services',
+      'device-cloud',
+      'web-app-servers',
+    ]);
+  });
+
   it('may be of a deployment diagram', () => {
     const root = mkdtempSync(join(tmpdir(), 'site-deployment-'));
     mkdirSync(join(root, 'samples'));

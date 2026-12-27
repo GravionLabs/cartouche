@@ -100,6 +100,8 @@ A mind map can be built with the keyboard alone, and each step is announced to s
 - Without the mouse, `Alt` and the up or down arrow move the selected node with its branch among its siblings. `Alt` and the arrow towards the central topic move it a level out, to right after its parent; the arrow away from it moves it a level in, as the last child of the sibling above it on its side. `Space` picks up nothing in a mind map.
 - `F2` renames the selected node: `Enter` confirms the name, `Esc` keeps the old name.
 - `Delete` removes the selected node with its branch and selects the sibling below it, else the one above, else the parent. The central topic cannot be deleted.
+- `.` folds the branches of the selected node away and shows them again, as does the button beside a node with children. A folded node shows how many nodes it hides. Folding is part of the view only: it changes no file, no undo step and no export. A search, and a selection of a hidden node, unfold what hides it.
+- `Ctrl+C`, `Ctrl+X` and `Ctrl+D` take whole branches; the copies get new ids. `Ctrl+V` adds them below the selected node, or below the central topic with none selected. `Ctrl+D` puts a copy after each selected node. The central topic is neither cut nor duplicated.
 - `Tab` adds only while one node is selected. `Esc` ends the selection, and `Tab` then moves on out of the diagram; `Shift+Tab` always moves back.
 - The buttons **Child** and **Sibling** below the selected node are for the pointer; `Enter` and `Tab` do the same.
 
@@ -129,7 +131,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 
 ## Finding an element
 
-`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes by their name, stereotype, notes and values, their attributes by name and type and their methods by name, parameters and return type, packages by their name and description and relations by their label; in an entity-relationship diagram entities by their name and description and the names and types of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name, description and activities and transitions by their label; in an activity diagram nodes by their name, description and the name of their lane and flows by their guard; in a component diagram elements by their name, stereotype and description and relations by their label; in a deployment diagram nodes and artifacts by their name, stereotype and description and relations by their label; in a use case diagram actors, use cases and systems by their name, stereotype and description and relations by their label; in a C4 diagram elements by their name, technology and description and relations by their text and technology. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. A view zoomed out further than 75 % is zoomed in to 75 %; a larger zoom stays, and of an element too large for the view the top left corner is shown. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
+`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes by their name, stereotype, notes and values, their attributes by name and type and their methods by name, parameters and return type, packages by their name and description and relations by their label; in an entity-relationship diagram entities by their name and description and the names and types of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name, description and activities and transitions by their label; in an activity diagram nodes by their name, description and the name of their lane and flows by their guard; in a component diagram elements by their name, stereotype and description and relations by their label; in a deployment diagram nodes and artifacts by their name, stereotype and description and relations by their label; in a use case diagram actors, use cases and systems by their name, stereotype and description and relations by their label; in a C4 diagram elements by their name, technology and description and relations by their text and technology; in a mind map nodes by their text, also those in folded branches, which the search unfolds. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. A view zoomed out further than 75 % is zoomed in to 75 %; a larger zoom stays, and of an element too large for the view the top left corner is shown. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
 
 ## File
 
@@ -244,6 +246,10 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Tab` | Add a child to the selected topic | Outside fields | Mind map |
 | `↑`, `↓`, `←`, `→` | Select the parent, a child or a sibling of the selected topic | Outside fields | Mind map |
 | `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected topic among its siblings, or one level out or in | Outside fields | Mind map |
+| `Ctrl+C` | Copy the selected topics with their branches | Outside fields | Mind map |
+| `Ctrl+X` | Cut the selected topics with their branches | Outside fields | Mind map |
+| `Ctrl+V` | Paste topics below the selected one | Outside fields | Mind map |
+| `Ctrl+D` | Duplicate the selected topics | Outside fields | Mind map |
 
 ## View
 
@@ -262,6 +268,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `↑`, `Home` | Walkthrough: go to the start | Outside fields | Sequence |
 | `↓`, `End` | Walkthrough: go to the end | Outside fields | Sequence |
 | `Esc` | End the walkthrough | Outside fields | Sequence |
+| `.` | Fold or unfold the branches of the selected topic | Outside fields | Mind map |
 
 ## Help
 

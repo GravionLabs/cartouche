@@ -393,3 +393,30 @@ test('use-case-inspector', async ({ page, appUrl }) => {
   await unhover(page);
   await shots(page, 'use-case-inspector');
 });
+
+test('deployment-nodes', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'web-app-servers');
+  await expect(page.locator('cx-deployment-canvas .f-group')).toHaveCount(4);
+  await unhover(page);
+  await shots(page, 'deployment-nodes');
+});
+
+test('deployment-relations', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'device-cloud');
+  await expect(page.locator('cx-deployment-canvas .f-group')).toHaveCount(4);
+  await unhover(page);
+  await shots(page, 'deployment-relations');
+});
+
+test('deployment-inspector', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'cluster-services');
+  // By its heading: the artifact inside takes the middle of the node.
+  await page
+    .locator('cx-deployment-canvas .f-group .heading')
+    .filter({ hasText: 'Orders' })
+    .click();
+  const inspector = page.getByRole('complementary', { name: 'Inspector' });
+  await expect(inspector.locator('input[name="stereotype"]')).toHaveValue('container');
+  await unhover(page);
+  await shots(page, 'deployment-inspector');
+});

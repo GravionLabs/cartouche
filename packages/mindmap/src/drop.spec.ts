@@ -47,6 +47,17 @@ const below = (id: string, by = 2): Point => ({
 const drop = (id: string, at: Point) => dropPlaceOf(MAP, layout, id, at);
 
 describe('the place a dragged node is dropped at', () => {
+  it('is beside or on what is drawn, with a branch folded', () => {
+    const folded = layoutMindMap(MAP, new Set(['a']));
+
+    expect(dropPlaceOf(MAP, folded, 'b', on('e'))?.parent).toBe('e');
+    const { x, y, width, height } = folded.elements.get('a')!;
+    const middle = { x: x + width / 2, y: y + height / 2 };
+    expect(dropPlaceOf(MAP, folded, 'b', middle)).toMatchObject({ parent: 'a', place: 2 });
+    // Where its hidden children would be, there is no place.
+    expect(dropPlaceOf(MAP, folded, 'b', on('a1'))?.parent).not.toBe('a');
+  });
+
   it('is the last child of the node it is dropped on, also of the central one', () => {
     expect(drop('b', on('a'))).toEqual({ parent: 'a', place: 2, mark: { id: 'a', at: 'on' } });
     expect(drop('a1', on('root'))).toEqual({
