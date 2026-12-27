@@ -138,7 +138,7 @@ describe('mind map editor', () => {
     expect(model(document)).toEqual(parseMindMap(SAMPLE));
   });
 
-  it('shows what the SVG shows, where the layout puts it, and moves no node', async () => {
+  it('shows what the SVG shows, where the layout puts it, all but the root draggable', async () => {
     await open();
     const layout = layoutMindMap(parseMindMap(SAMPLE));
 
@@ -147,7 +147,7 @@ describe('mind map editor', () => {
         .nodes()
         .find((n) => n.id === id)!;
       expect(shown.position).toEqual({ x, y });
-      expect(shown.draggable).toBe(false);
+      expect(shown.draggable).toBe(id !== 'release');
       expect(node(id).querySelector<HTMLElement>('.topic-card')!.style.width).toBe(`${width}px`);
     }
     expect(node('docs').textContent?.trim()).toBe('Docs');
@@ -451,5 +451,173 @@ describe('mind map editor', () => {
     await key('Delete');
     expect(selected(document)).toEqual(['docs']);
     expect(model(document)).toEqual(parseMindMap(SAMPLE.replace(/      children:\n.*\n.*\n/, '')));
+  });
+
+  const shape = ({ id, children }: MindMap['root']): string =>
+    children.length > 0 ? `${id}(${children.map(shape).join(' ')})` : id;
+  const START = 'release(docs(guide) tests)';
+  const middle = (document: OpenDocument, id: string) => {
+    const { x, y, width, height } = layoutMindMap(model(document)).elements.get(id)!;
+    return { x: x + width / 2, y: y + height / 2 };
+  };
+  const drag = async (ids: string[], at: { x: number; y: number }) => {
+    canvas().draggedOver.emit({ ids, at });
+    await settle();
+  };
+  const marked = () =>
+    [...element.querySelectorAll('.topic-card[class*="drop-"]')].map((card) => [
+      card.closest('.f-node')!.getAttribute('data-cx-id'),
+      [...card.classList].find((name) => name.startsWith('drop-')),
+    ]);
+  /** What the canvas reports when the pointer lets go. */
+  const drop = async (ids: string[], at: { x: number; y: number }) => {
+    canvas().draggedOver.emit(undefined);
+    canvas().moved.emit(ids.map((id) => ({ id, position: at, at })));
+    await settle();
+  };
+
+  it('takes what lies below a dragged topic along', async () => {
+    await open();
+    const parents = Object.fromEntries(
+      canvas()
+        .nodes()
+        .map((n) => [n.id, n.parentId]),
+    );
+
+    expect(parents).toEqual({
+      release: undefined,
+      docs: undefined,
+      guide: 'docs',
+      tests: undefined,
+    });
+  });
+
+  it('marks where a dragged topic would go, and moves it there as one undo step', async () => {
+    const document = await open();
+    const target = middle(document, 'tests');
+
+    await drag(['docs'], target);
+    expect(marked()).toEqual([['tests', 'drop-on']]);
+    await drop(['docs', 'guide'], target);
+
+    expect(marked()).toEqual([]);
+    expect(shape(model(document).root)).toBe('release(tests(docs(guide)))');
+    expect(selected(document)).toEqual(['docs']);
+    expect(spoken()).toBe('Docs moved to place 1 of 1 below Tests');
+    document.store.undo();
+    expect(model(document)).toEqual(parseMindMap(SAMPLE));
+    expect(document.store.canUndo()).toBe(false);
+  });
+
+  it('marks the sibling a topic is put before', async () => {
+    const document = await open();
+    const { x, y, width } = layoutMindMap(model(document)).elements.get('guide')!;
+    const at = { x: x + width / 2, y: y - 2 };
+
+    await drag(['tests'], at);
+    expect(marked()).toEqual([['guide', 'drop-before']]);
+    await drop(['tests'], at);
+
+    expect(shape(model(document).root)).toBe('release(docs(tests guide))');
+  });
+
+  it.each([
+    ['its own branch', ['docs'], 'guide'],
+    ['the central topic itself', ['release'], 'tests'],
+    ['several branches', ['docs', 'tests'], 'release'],
+  ])('changes nothing for %s', async (_, ids, onto) => {
+    const document = await open();
+    const at = middle(document, onto);
+    const putBack = vi.spyOn(canvas(), 'putBack');
+
+    await drag(ids, at);
+    expect(marked()).toEqual([]);
+    await drop(ids, at);
+
+    expect(shape(model(document).root)).toBe(START);
+    expect(document.store.canUndo()).toBe(false);
+    expect(putBack).toHaveBeenCalled();
+  });
+
+  it('puts a topic back that is dropped nowhere', async () => {
+    const document = await open();
+    const putBack = vi.spyOn(canvas(), 'putBack');
+
+    await drop(['docs'], { x: 5000, y: 5000 });
+
+    expect(shape(model(document).root)).toBe(START);
+    expect(putBack).toHaveBeenCalled();
+  });
+
+  it('drags nothing in a locked document', async () => {
+    const document = await open();
+    vi.spyOn(document.store, 'locked').mockReturnValue(true);
+    await drag(['docs'], middle(document, 'tests'));
+
+    expect(marked()).toEqual([]);
+  });
+
+  it('picks no topic up with Space', async () => {
+    const document = await open();
+    const moved = vi.fn<() => void>();
+    canvas().moved.subscribe(moved);
+    await select(document, 'docs');
+    flow().focus();
+
+    await key(' ');
+    flow().dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
+    for (const name of ['ArrowDown', ' ']) await key(name);
+
+    expect(moved).not.toHaveBeenCalled();
+    expect(model(document)).toEqual(parseMindMap(SAMPLE));
+  });
+
+  // Docs lies right of the central topic, Tests left of it.
+  it.each([
+    ['tests', 'ArrowUp', 'release(tests docs(guide))', 'Tests moved to place 1 of 2 below Release'],
+    ['docs', 'ArrowDown', 'release(tests docs(guide))', 'Docs moved to place 2 of 2 below Release'],
+    [
+      'guide',
+      'ArrowLeft',
+      'release(docs guide tests)',
+      'Guide moved to place 2 of 3 below Release',
+    ],
+  ])('moves %s with Alt and %s, and says so', async (id, arrow, after, said) => {
+    const document = await open();
+    await select(document, id);
+
+    expect(await key(arrow, { altKey: true, code: arrow })).toBe(true);
+
+    expect(shape(model(document).root)).toBe(after);
+    expect(selected(document)).toEqual([id]);
+    expect(spoken()).toBe(said);
+    document.store.undo();
+    expect(model(document)).toEqual(parseMindMap(SAMPLE));
+  });
+
+  it.each([
+    ['docs', 'ArrowUp', 'Docs cannot move up'],
+    ['docs', 'ArrowRight', 'Docs cannot move a level in'],
+    ['docs', 'ArrowLeft', 'Docs cannot move a level out'],
+    ['release', 'ArrowUp', 'The central topic is not moved'],
+  ])('says why %s stays with Alt and %s', async (id, arrow, said) => {
+    const document = await open();
+    await select(document, id);
+
+    expect(await key(arrow, { altKey: true, code: arrow })).toBe(true);
+
+    expect(model(document)).toEqual(parseMindMap(SAMPLE));
+    expect(spoken()).toBe(said);
+  });
+
+  it('moves with Alt and an arrow also in view mode', async () => {
+    const document = await open();
+    await select(document, 'tests');
+    TestBed.inject(ViewMode).toggle();
+    await settle();
+
+    await key('ArrowUp', { altKey: true, code: 'ArrowUp' });
+
+    expect(shape(model(document).root)).toBe('release(tests docs(guide))');
   });
 });

@@ -116,7 +116,7 @@ A JSON document has the keys, values and version of the YAML one. It is read wit
 
 ## In the editor
 
-The canvas shows what the SVG shows; a node cannot be moved. The selected node has buttons that add a child and a sibling after it (the root has no sibling); the new node is selected and its text is typed at once. A node is renamed in place with a double click or F2, and Delete removes it with its branch; the root cannot be deleted. Name and description are on the card over the canvas. There is no layout menu, and there is no inspector yet.
+The canvas shows what the SVG shows; a node has no position of its own. Dragging a node, or `Alt` with an arrow key, moves it with its branch to another parent or to another place among its siblings; the central topic stays. The selected node has buttons that add a child and a sibling after it (the root has no sibling); the new node is selected and its text is typed at once. A node is renamed in place with a double click or F2, and Delete removes it with its branch; the root cannot be deleted. Name and description are on the card over the canvas. There is no layout menu, and there is no inspector yet.
 
 ## Text exports
 

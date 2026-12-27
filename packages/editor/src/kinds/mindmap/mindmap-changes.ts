@@ -3,6 +3,7 @@ import {
   addChild,
   addSibling,
   changeNode,
+  moveNode,
   removeNode,
   type MindMap,
   type MindMapNode,
@@ -69,7 +70,7 @@ export type Direction = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
 const middleX = ({ x, width }: Rect) => x + width / 2;
 const middleY = ({ y, height }: Rect) => y + height / 2;
 
-function parentOf(node: MindMapNode, id: string): MindMapNode | undefined {
+export function parentOf(node: MindMapNode, id: string): MindMapNode | undefined {
   if (node.children.some((child) => child.id === id)) return node;
   for (const child of node.children) {
     const found = parentOf(child, id);
@@ -135,4 +136,48 @@ export function neighbourOf(
   const stays = (child: MindMapNode) => !removed.includes(child.id);
   const next = siblings.slice(at + 1).find(stays) ?? siblings.slice(0, at).reverse().find(stays);
   return (next ?? parent).id;
+}
+
+/** A way to move a topic without the pointer: among its siblings, or one level out or in. */
+export type Move = 'up' | 'down' | 'out' | 'in';
+
+/** Towards the central topic is out, away from it is in, on whichever side the topic lies. */
+export function moveOf(mindMap: MindMap, places: Places, id: string, direction: Direction): Move {
+  if (direction === 'ArrowUp') return 'up';
+  if (direction === 'ArrowDown') return 'down';
+  const way = direction === 'ArrowLeft' ? 'left' : 'right';
+  return way === sideOf(mindMap, places, id) ? 'in' : 'out';
+}
+
+/**
+ * The mind map with the topic and its branch moved: up or down by one among its siblings, out to
+ * right after its parent, or in as the last child of the sibling above it on its side. The mind map
+ * itself where that cannot be done.
+ */
+export function shiftTopic(mindMap: MindMap, places: Places, id: string, move: Move): MindMap {
+  const parent = parentOf(mindMap.root, id);
+  if (!parent) return mindMap;
+  const at = parent.children.findIndex((child) => child.id === id);
+  if (move === 'up') return moveNode(mindMap, id, parent.id, at - 1);
+  if (move === 'down') return moveNode(mindMap, id, parent.id, at + 1);
+  if (move === 'in') {
+    const siblings = column(mindMap, places, parent, id);
+    const above = siblings[siblings.findIndex((child) => child.id === id) - 1];
+    return above ? moveNode(mindMap, id, above.id) : mindMap;
+  }
+  const above = parentOf(mindMap.root, parent.id);
+  if (!above) return mindMap;
+  const after = above.children.findIndex((child) => child.id === parent.id) + 1;
+  return moveNode(mindMap, id, above.id, after);
+}
+
+/** The topic among these that lies in no other of them; nothing when there are several. */
+export function draggedTopic(mindMap: MindMap, chosen: readonly string[]): string | undefined {
+  const outer = chosen.filter((id) => {
+    for (let at = parentOf(mindMap.root, id); at; at = parentOf(mindMap.root, at.id)) {
+      if (chosen.includes(at.id)) return false;
+    }
+    return true;
+  });
+  return outer.length === 1 ? outer[0] : undefined;
 }
