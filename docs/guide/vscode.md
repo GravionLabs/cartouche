@@ -56,7 +56,7 @@ With `text`, a diagram that you open with "Open With" while the file is not open
 
 ## Exports
 
-**Cartouche: Export Diagram…** asks for the format (SVG, PNG, Mermaid, PlantUML, Markdown or JSON; a deployment diagram has no PlantUML) and then where to save the file. It exports the document as it is in VS Code, also with unsaved changes; SVG and PNG use the light colors. The Markdown page shows the picture as `<name>.svg` next to it, so export the SVG under the same name.
+**Cartouche: Export Diagram…** asks for the format (SVG, PNG, Mermaid, PlantUML, Markdown or JSON; deployment and C4 diagrams have no PlantUML) and then where to save the file. It exports the document as it is in VS Code, also with unsaved changes; SVG and PNG use the light colors. The Markdown page shows the picture as `<name>.svg` next to it, so export the SVG under the same name.
 
 ## Markdown preview
 
