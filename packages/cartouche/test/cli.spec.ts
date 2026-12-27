@@ -1610,7 +1610,12 @@ describe('cartouche export --check', () => {
     const args = ['--to', 'svg', '--out-dir', 'partly'];
     expect(run(['shop.uml.yaml', ...args])).toEqual(quiet);
 
-    const { status, stdout, stderr } = run(['syntax.uml.yaml', 'shop.uml.yaml', ...args, '--check']);
+    const { status, stdout, stderr } = run([
+      'syntax.uml.yaml',
+      'shop.uml.yaml',
+      ...args,
+      '--check',
+    ]);
 
     expect({ status, stdout }).toEqual({ status: 1, stdout: '' });
     expect(stderr).toMatch(/^syntax\.uml\.yaml:[23]:\d+: error format: /);
