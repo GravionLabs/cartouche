@@ -47,6 +47,7 @@ import { APP_VERSION } from './host/app-version';
 import { BrowserHost } from './host/browser-host';
 import { QUESTION_DIALOG } from './host/question-dialog-loader';
 import { INSPECTOR_MIN_WIDTH, InspectorState } from './inspector-state';
+import { NoticeToasts } from './notice-toasts';
 import { SIDEBAR_MIN_WIDTH, SidebarState } from './sidebar-state';
 import { ThemeMenu } from './theme-menu';
 import { windowTitle } from './window-title';
@@ -81,6 +82,7 @@ const DIAGRAMS_ICON =
     InspectorPanel,
     LazyPart,
     NgComponentOutlet,
+    NoticeToasts,
     RouterOutlet,
     ThemeMenu,
     ViewActions,
