@@ -23,10 +23,10 @@ export {
 } from './edits';
 export { describeC4Diagram } from './describe';
 export { c4DiagramKind } from './kind';
-export { type C4DiagramLayout, layoutC4Diagram } from './layout';
+export { C4_PADDING, type C4DiagramLayout, layoutC4Diagram } from './layout';
 export { C4_LEGEND, type C4Legend, type C4LegendEntry } from './legend';
 export { C4_MARKERS } from './markers';
-export { mayBeRelated } from './rules';
+export { holdsElements, mayBeRelated } from './rules';
 export { renderC4DiagramMarkdown } from './markdown';
 export { renderC4DiagramMermaid } from './mermaid';
 export {

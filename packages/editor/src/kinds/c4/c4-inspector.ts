@@ -1,10 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  ViewEncapsulation,
+} from '@angular/core';
 import type { C4Diagram, C4Element, C4Relation } from '@gravionlabs/cartouche-c4';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
-import { removeElements, renameElement } from './c4-changes';
+import { announcer } from '../diagram-keys';
+import { chosenParent, parentChoiceOf, parentOptionsOf } from '../nested-changes';
+import { NestingSection } from '../nesting-section';
+import { C4_NESTING, removeElements, renameElement } from './c4-changes';
 import { elementName, TYPE_TEXTS } from './c4-texts';
 
 // Material Icons (Apache 2.0): "schema", "crop_square", "trending_flat" and "select_all".
@@ -26,10 +35,13 @@ type Shown =
   | { readonly type: 'relation'; readonly relation: C4Relation }
   | { readonly type: 'several'; readonly count: number };
 
-/** The name of the selected element, and else what is selected and the name of the diagram. */
+/**
+ * The name and boundary of the selected element, and else what is selected and the name of the
+ * diagram; several elements can be put into a boundary.
+ */
 @Component({
   selector: 'cx-c4-inspector',
-  imports: [InspectorFrame, InspectorSection],
+  imports: [InspectorFrame, InspectorSection, NestingSection],
   template: `
     @for (id of key(); track id) {
       @let now = shown();
@@ -49,6 +61,21 @@ type Shown =
               <label class="field">
                 <span>Name</span>
                 <input #name name="name" [value]="e.name" (change)="setName(e.id, name)" />
+              </label>
+              <label class="field">
+                <span>Parent</span>
+                <select #parent name="parent" (change)="move(parent.value)">
+                  <option value="" [selected]="e.parent === undefined">None</option>
+                  @for (option of parents(); track option.id) {
+                    <option
+                      [value]="option.id"
+                      [selected]="e.parent === option.id"
+                      [disabled]="option.refused"
+                    >
+                      {{ option.label }}
+                    </option>
+                  }
+                </select>
               </label>
             </cx-inspector-section>
           </cx-inspector-frame>
@@ -73,14 +100,36 @@ type Shown =
             deleteLabel="Delete selection"
             (closed)="close()"
             (deleted)="remove()"
-          />
+          >
+            <cx-nesting-section
+              [choice]="choice()"
+              none="No boundary"
+              mixed="Different boundaries"
+              (chosen)="move($event)"
+            />
+          </cx-inspector-frame>
         }
         @case ('diagram') {
           <cx-inspector-frame [icon]="icons.diagram" kind="Diagram" [name]="now.name" />
         }
       }
     }
+    <p class="announcement" role="status">{{ announcement() }}</p>
   `,
+  styles: `
+    /* Read by screen readers, not seen. */
+    cx-c4-inspector .announcement {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  `,
+  // The styles reach the frame.
+  encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class C4Inspector {
@@ -109,6 +158,32 @@ export class C4Inspector {
     if (shown.type === 'element') return [shown.element.id];
     return [shown.type === 'relation' ? shown.relation.id : shown.type];
   });
+
+  /** Where the selected elements can be put, as without a pointer on the canvas. */
+  protected readonly choice = computed(() =>
+    parentChoiceOf(C4_NESTING, this.store.model(), this.selection.ids()),
+  );
+
+  /** The options for the one selected element. */
+  protected readonly parents = computed(() => {
+    const shown = this.shown();
+    const parent = shown.type === 'element' ? shown.element.parent : undefined;
+    return parentOptionsOf(C4_NESTING, this.store.model(), this.choice(), parent);
+  });
+
+  private readonly spoken = announcer();
+  protected readonly announcement = this.spoken.announcement;
+
+  protected move(to: string): void {
+    const ids = this.selection.ids();
+    let message: string | undefined;
+    this.store.apply((model) => {
+      const result = chosenParent(C4_NESTING, model, ids, to);
+      message = result.message;
+      return result.diagram;
+    });
+    if (message && !this.store.locked()) this.spoken.announce(message);
+  }
 
   protected nameOf(id: string): string {
     const element = this.store.model().elements.find((e) => e.id === id);

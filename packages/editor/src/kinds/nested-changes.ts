@@ -498,7 +498,7 @@ function freeSpot<D, E extends NestedElement>(
 }
 
 /** The smallest rectangle around all. */
-function union(rects: readonly Rect[]): Rect {
+export function union(rects: readonly Rect[]): Rect {
   const x = Math.min(...rects.map((r) => r.x));
   const y = Math.min(...rects.map((r) => r.y));
   return {

@@ -305,6 +305,7 @@ export {
 } from './component/size';
 export { renderComponentDiagramMarkdown } from './component/markdown';
 export { renderComponentDiagramMermaid } from './component/mermaid';
+export { renderComponentDiagramPlantUml } from './component/plantuml';
 export {
   COMPONENT_DIAGRAM_KIND,
   COMPONENT_DIAGRAM_VERSION,
@@ -346,6 +347,7 @@ export { copyUseCaseElements, pasteUseCaseElements } from './use-case/clipboard'
 export { useCaseDiagramKind } from './use-case/kind';
 export { renderUseCaseDiagramMarkdown } from './use-case/markdown';
 export { renderUseCaseDiagramMermaid } from './use-case/mermaid';
+export { renderUseCaseDiagramPlantUml } from './use-case/plantuml';
 export {
   USE_CASE_DIAGRAM_KIND,
   USE_CASE_DIAGRAM_VERSION,

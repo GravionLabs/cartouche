@@ -1,0 +1,17 @@
+@startuml
+title Shop
+actor "Customer" as n0
+actor "Member" as n1
+actor "Bank" as n2 <<system>>
+rectangle "Web shop" as n3 {
+  usecase "Place an order" as n4
+  usecase "Pay" as n5
+  usecase "Redeem a coupon" as n6
+}
+usecase "Ask for help" as n7
+n0 -- n4
+n2 -- n5
+n4 ..> n5 : <<include>>
+n6 ..> n4 : <<extend>> has a coupon
+n1 --|> n0
+@enduml

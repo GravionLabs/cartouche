@@ -245,7 +245,8 @@ describe('mind map editor', () => {
 
     expect(model(document).root.children.map((c) => c.id)).toEqual(['tests']);
     expect(node('guide')).toBeNull();
-    expect(document.injector.get(Selection).ids()).toEqual([]);
+    expect(selected(document)).toEqual(['release']);
+    expect(spoken()).toBe('Removed Docs and 1 below it. Release selected.');
     document.store.undo();
     expect(model(document)).toEqual(parseMindMap(SAMPLE));
   });
@@ -268,5 +269,187 @@ describe('mind map editor', () => {
     expect(module).toHaveProperty('details');
     expect(element.querySelector('cx-diagram-details')).not.toBeNull();
     expect([...document.injector.get(DocumentFindings).marks().keys()]).toEqual(['tests']);
+  });
+
+  const flow = () => element.querySelector<HTMLElement>('f-flow')!;
+  const selected = (document: OpenDocument) => document.injector.get(Selection).ids();
+  const spoken = () =>
+    element.querySelector('cx-mindmap-canvas .announcement')!.textContent!.trim();
+  /** A key pressed in the diagram, or on `target`; whether the diagram has taken it. */
+  const key = async (name: string, init: KeyboardEventInit = {}, target: HTMLElement = flow()) => {
+    const event = new KeyboardEvent('keydown', {
+      key: name,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
+    target.dispatchEvent(event);
+    await settle();
+    return event.defaultPrevented;
+  };
+  const typed = () => until(() => expect(field()).not.toBeNull());
+
+  it('adds a sibling with Enter and a child with Tab, each in renaming', async () => {
+    const document = await open();
+    await select(document, 'docs');
+
+    expect(await key('Enter')).toBe(true);
+    await typed();
+    expect(field()!.value).toBe('Topic');
+    expect(spoken()).toBe('Topic added beside Docs. Type its name, then press Enter.');
+    await type('Site');
+    expect(model(document).root.children.map((c) => c.text)).toEqual(['Docs', 'Site', 'Tests']);
+    expect(field()).toBeNull();
+    expect(spoken()).toBe('Named Site');
+
+    expect(await key('Tab')).toBe(true);
+    await typed();
+    await type('Pages');
+    expect(model(document).root.children[1]!.children.map((c) => c.text)).toEqual(['Pages']);
+    await until(() =>
+      expect(flow().getAttribute('aria-activedescendant')).toBe(node(selected(document)[0]!).id),
+    );
+  });
+
+  it('adds a child of the central topic with Enter', async () => {
+    const document = await open();
+    await select(document, 'release');
+
+    await key('Enter');
+    await typed();
+    await type('Site');
+
+    expect(model(document).root.children.map((c) => c.text)).toEqual(['Docs', 'Tests', 'Site']);
+  });
+
+  it.each([
+    ['Enter', 'docs'],
+    ['Tab', 'guide'],
+  ])('removes the node %s added when Escape leaves it unnamed', async (press, from) => {
+    const document = await open();
+    await select(document, from);
+    await key(press);
+    await typed();
+
+    await type('Topic', 'Escape');
+
+    expect(model(document)).toEqual(parseMindMap(SAMPLE));
+    expect(selected(document)).toEqual([from]);
+    expect(field()).toBeNull();
+    expect(document.store.canUndo()).toBe(false);
+    expect(document.store.canRedo()).toBe(false);
+    expect(document.store.dirty()).toBe(false);
+    expect(spoken()).toMatch(/^New topic removed\. .+ selected\.$/);
+  });
+
+  it('keeps a node that has its name when Escape ends a later renaming', async () => {
+    const document = await open();
+    await select(document, 'docs');
+    await key('Enter');
+    await typed();
+    await type('Site');
+
+    await press('F2');
+    await type('Other', 'Escape');
+
+    expect(model(document).root.children.map((c) => c.text)).toEqual(['Docs', 'Site', 'Tests']);
+  });
+
+  it('adds nothing for a held key', async () => {
+    const document = await open();
+    await select(document, 'docs');
+
+    expect(await key('Tab', { repeat: true })).toBe(true);
+    expect(await key('Enter', { repeat: true })).toBe(true);
+
+    expect(model(document)).toEqual(parseMindMap(SAMPLE));
+  });
+
+  it('leaves Tab to the browser without one selected node, and Escape deselects', async () => {
+    const document = await open();
+    expect(await key('Tab')).toBe(false);
+    await select(document, 'docs', 'tests');
+    expect(await key('Tab')).toBe(false);
+
+    await select(document, 'docs');
+    expect(await key('Tab', { shiftKey: true })).toBe(false);
+    // Not from outside the diagram either.
+    expect(await key('Tab', {}, window.document.body)).toBe(false);
+    await key('Escape');
+    await until(() => expect(selected(document)).toEqual([]));
+
+    expect(await key('Tab')).toBe(false);
+    expect(model(document)).toEqual(parseMindMap(SAMPLE));
+  });
+
+  it('leaves Tab to the browser in view mode, where nothing is added', async () => {
+    const document = await open();
+    await select(document, 'docs');
+    TestBed.inject(ViewMode).toggle();
+    await settle();
+
+    expect(await key('Tab')).toBe(false);
+    await key('Enter');
+    expect(model(document)).toEqual(parseMindMap(SAMPLE));
+    await key('ArrowRight');
+    expect(selected(document)).toEqual(['guide']);
+  });
+
+  // Docs lies right of the central topic, Tests left of it.
+  it.each([
+    ['release', 'ArrowRight', 'docs'],
+    ['release', 'ArrowLeft', 'tests'],
+    ['release', 'ArrowDown', 'release'],
+    ['docs', 'ArrowLeft', 'release'],
+    ['docs', 'ArrowRight', 'guide'],
+    ['docs', 'ArrowDown', 'docs'],
+    ['guide', 'ArrowLeft', 'docs'],
+    ['guide', 'ArrowRight', 'guide'],
+    ['tests', 'ArrowRight', 'release'],
+    ['tests', 'ArrowLeft', 'tests'],
+  ])('goes from %s with %s to %s', async (from, arrow, to) => {
+    const document = await open();
+    await select(document, from);
+
+    expect(await key(arrow)).toBe(true);
+
+    expect(selected(document)).toEqual([to]);
+  });
+
+  it('goes up and down among the siblings on the same side, and tells where', async () => {
+    const texts = ['a', 'b', 'c', 'd'];
+    const children = texts.map((id) => `    - id: ${id}\n      text: ${id}\n`).join('');
+    const document = await open(
+      parseMindMap(SAMPLE.slice(0, SAMPLE.indexOf('  children:')) + `  children:\n${children}`),
+    );
+    await select(document, 'a');
+
+    await key('ArrowDown');
+    expect(selected(document)).toEqual(['b']);
+    expect(spoken()).toBe('Topic b');
+    // c and d are on the left.
+    await key('ArrowDown');
+    expect(selected(document)).toEqual(['b']);
+    await key('ArrowUp');
+    expect(selected(document)).toEqual(['a']);
+    await select(document, 'd');
+    await key('ArrowUp');
+    expect(selected(document)).toEqual(['c']);
+  });
+
+  it('deletes with Delete and selects the sibling above the last one, else the parent', async () => {
+    const document = await open();
+    await select(document, 'docs');
+    await key('Tab');
+    await typed();
+    await type('Site');
+
+    await key('Delete');
+    expect(selected(document)).toEqual(['guide']);
+    expect(spoken()).toBe('Removed Site. Guide selected.');
+
+    await key('Delete');
+    expect(selected(document)).toEqual(['docs']);
+    expect(model(document)).toEqual(parseMindMap(SAMPLE.replace(/      children:\n.*\n.*\n/, '')));
   });
 });

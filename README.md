@@ -21,8 +21,8 @@ A diagram editor for UML class, sequence, state, activity, component and use cas
 | Sequence diagrams | [file format](docs/specs/sequence-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output |
 | State diagrams | [file format](docs/specs/state-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output; [guide](docs/guide/state-diagrams.md) |
 | Activity diagrams | [file format](docs/specs/activity-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output; [guide](docs/guide/activity-diagrams.md) |
-| Component diagrams | [file format](docs/specs/component-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; [guide](docs/guide/component-diagrams.md) |
-| Use case diagrams | [file format](docs/specs/use-case-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; [guide](docs/guide/use-case-diagrams.md) |
+| Component diagrams | [file format](docs/specs/component-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output; [guide](docs/guide/component-diagrams.md) |
+| Use case diagrams | [file format](docs/specs/use-case-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output; [guide](docs/guide/use-case-diagrams.md) |
 | Entity-relationship diagrams | crow's foot notation: [file format](docs/specs/er-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; [guide](docs/guide/er-diagrams.md) |
 | C4 diagrams | context and container level: [file format](docs/specs/c4-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; web and desktop app, not yet the VS Code extension |
 | Mind maps | a topic with branches: [file format](docs/specs/mindmap-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; web and desktop app, not yet the VS Code extension |
@@ -45,9 +45,9 @@ A diagram editor for UML class, sequence, state, activity, component and use cas
 - In component diagrams: add components, packages and interfaces, put elements into others, draw relations and edit stereotypes in the inspector.
 - In use case diagrams: add actors, use cases and systems, put use cases into systems, draw relations and edit them in the inspector.
 - In entity-relationship diagrams: add and move entities, draw relationships with their cardinalities and edit attributes in the inspector.
-- In C4 diagrams: add persons, systems, containers and boundaries, move, rename and delete them, draw relations between them with their text, move their ends and delete them; the technology of a relation and a later change of its text are written in the file.
+- In C4 diagrams: add persons, systems, containers and boundaries, move, rename and delete them, drag them into and out of boundaries or put them there in the inspector, draw relations between them with their text, move their ends and delete them; the technology of a relation and a later change of its text are written in the file.
 - In mind maps: add children and siblings, rename nodes in place and delete them with their branches; the layout follows the tree.
-- A source panel with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid and Markdown (class, sequence, state and activity diagrams also to PlantUML).
+- A source panel with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid and Markdown (class, sequence, state, activity, component and use case diagrams also to PlantUML).
 - Light, dark, high contrast or system theme.
 
 <picture>
