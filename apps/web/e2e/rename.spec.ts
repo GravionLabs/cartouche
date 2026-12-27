@@ -285,3 +285,60 @@ test('give a relation without a label one', async ({ page }) => {
 
   await expect(canvas.locator('.cx-line-text', { hasText: 'tells the time' })).toBeVisible();
 });
+
+const STATES = `kind: state-diagram
+version: 1
+name: Door
+states:
+  - { id: open, name: Open, position: { x: 0, y: 0 } }
+  - { id: closed, name: Closed, position: { x: 500, y: 0 } }
+transitions:
+  - { id: shut, from: open, to: closed, trigger: push }
+`;
+
+test('edit the text of a transition in place', async ({ page }) => {
+  await openFile(page, 'door.uml.yaml', STATES);
+  const canvas = page.locator('cx-state-canvas');
+  const field = canvas.getByRole('textbox', { name: 'Trigger [guard] / action' });
+  const labels = canvas.locator('.cx-line-text');
+  await fitted(canvas);
+
+  await labels.filter({ hasText: 'push' }).dblclick();
+  await expect(field).toBeFocused();
+  await page.keyboard.type('push [unlocked');
+  await page.keyboard.press('Enter');
+  // A line that cannot be read keeps the field, with what is wrong.
+  await expect(field).toBeFocused();
+  await expect(canvas.getByRole('alert')).toHaveText('The "]" after the guard is missing.');
+
+  await page.keyboard.type(']');
+  await page.keyboard.press('Enter');
+  await expect(field).toHaveCount(0);
+  await expect(labels).toHaveText(['push [unlocked]']);
+  await page.keyboard.press('Enter');
+  await expect(field).toHaveValue('push [unlocked]');
+});
+
+const FLOWS = `kind: activity-diagram
+version: 1
+name: Sign in
+nodes:
+  - { id: check, name: Check, position: { x: 0, y: 0 } }
+  - { id: enter, name: Enter, position: { x: 500, y: 0 } }
+flows:
+  - { id: go, from: check, to: enter, guard: valid }
+`;
+
+test('edit the guard of a flow in place', async ({ page }) => {
+  await openFile(page, 'sign-in.uml.yaml', FLOWS);
+  const canvas = page.locator('cx-activity-canvas');
+  const field = canvas.getByRole('textbox', { name: 'Guard' });
+  const labels = canvas.locator('.cx-line-text');
+  await fitted(canvas);
+
+  await labels.filter({ hasText: '[valid]' }).dblclick();
+  await expect(field).toHaveValue('valid');
+  await page.keyboard.type('known');
+  await page.keyboard.press('Enter');
+  await expect(labels).toHaveText(['[known]']);
+});
