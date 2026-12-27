@@ -6,8 +6,12 @@ import { largeClassDiagram } from '@gravionlabs/cartouche-uml/testing/large';
 import { expect, test } from './fixtures';
 
 const COUNT = 200;
-const BUDGETS = { open: 7_840, move: 7_770 };
+const BUDGETS = { open: 2_860, move: 2_530 };
 const MOVES = 3;
+
+// No trace, unlike the other tests: it takes a snapshot of the page around every action of the
+// pointer, which with this many cards takes longer than what the app does for the move.
+test.use({ trace: 'off' });
 
 /** Two frames on: what changed is drawn. */
 const drawn = (page: Page) =>
