@@ -17,7 +17,6 @@ import {
   branchColors,
   type DropPlace,
   dropPlaceOf,
-  layoutMindMap,
   type MindMap,
   moveNode,
   NODE_CARD,
@@ -33,8 +32,9 @@ import type {
 import { CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { ViewMode } from '../../canvas/view-mode';
 import { DocumentStore } from '../../documents/document-store';
-import { Selection } from '../../documents/view-state';
+import { FoldedBranches, Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
+import { DiagramClipboard } from '../diagram-clipboard';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import { mayRun, OPEN_MODAL, type Shortcut, shortcutOf } from '../../shortcuts/shortcuts';
@@ -44,15 +44,19 @@ import {
   type Direction,
   draggedTopic,
   findTopic,
+  idsBelow,
   type Move,
   moveOf,
   parentOf,
+  removeTopics,
   renameTopic,
   shiftTopic,
   stepFrom,
 } from './mindmap-changes';
+import { copyText, duplicate, pasteText } from './mindmap-clipboard';
 import { MindMapSpeech } from './mindmap-speech';
-import { ADD_CHILD, ADD_SIBLING, MINDMAP_SHORTCUTS, MOVE, STEP } from './mindmap-shortcuts';
+import { MindMapView } from './mindmap-view';
+import { ADD_CHILD, ADD_SIBLING, DUPLICATE, FOLD, MOVE, STEP } from './mindmap-shortcuts';
 
 interface TopicNode extends CanvasNode {
   /** The text as stored, which a field edits. */
@@ -63,6 +67,10 @@ interface TopicNode extends CanvasNode {
   readonly width: number;
   readonly height: number;
   readonly accent: string;
+  /** The side its branches go to, where the button that folds them is; none without children. */
+  readonly fold: 'left' | 'right' | undefined;
+  /** How many nodes it hides; 0 while it is not folded. */
+  readonly hidden: number;
 }
 
 /** A line of the SVG, without the points it gives twice where it does not turn. */
@@ -78,7 +86,7 @@ const MOVE_WORDS: Readonly<Record<Move, string>> = {
 
 /**
  * The canvas of a mind map: the nodes where the layout puts them. Dragging one, or Alt with an
- * arrow, moves it with its branch to another parent or place.
+ * arrow, moves it with its branch to another parent or place. Branches are folded in the view only.
  */
 @Component({
   selector: 'cx-mindmap-canvas',
@@ -88,12 +96,19 @@ const MOVE_WORDS: Readonly<Record<Move, string>> = {
   // The styles reach the elements f-flow draws; every rule starts with `cx-mindmap-canvas`.
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown)': 'renaming.onKey($event)' },
+  host: {
+    '(document:keydown)': 'onKey($event)',
+    '(document:copy)': 'clipboard.onCopy($event)',
+    '(document:cut)': 'clipboard.onCut($event)',
+    '(document:paste)': 'clipboard.onPaste($event)',
+  },
 })
 export class MindMapCanvas {
   private readonly store = inject<DocumentStore<MindMap>>(DocumentStore);
   private readonly selection = inject(Selection);
   private readonly viewMode = inject(ViewMode);
+  private readonly folded = inject(FoldedBranches);
+  private readonly view = inject(MindMapView);
   private readonly document = inject(DOCUMENT);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly canvas = viewChild.required(Canvas);
@@ -122,7 +137,46 @@ export class MindMapCanvas {
     drop: (id) => this.dropAdded(id),
   });
 
+  protected readonly clipboard = new DiagramClipboard({
+    document: inject(DOCUMENT),
+    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    locked: () => this.store.locked(),
+    busy: () => this.canvas().connecting(),
+    copy: () => copyText(this.store.model(), this.selection.ids()),
+    cut: ({ ids }) => {
+      const before = this.store.model();
+      this.store.apply((model) => removeTopics(model, ids));
+      // Only the central topic stays; a copy of it holds all others.
+      if (this.store.model() === before) return 'Copied only: the central topic cannot be cut';
+      this.selection.clear();
+      return undefined;
+    },
+    paste: (text) =>
+      pasteText(
+        this.store,
+        text,
+        // An undo leaves the id of a removed node selected.
+        this.selection.ids().find((id) => findTopic(this.store.model(), id) !== undefined),
+        (ids) => this.placesWith(ids),
+        (message) => this.spoken.announce(message),
+      ),
+    duplicate: () => {
+      const { root } = this.store.model();
+      const [only, ...more] = this.selection.ids();
+      if (only === root.id && more.length === 0) {
+        this.spoken.announce('The central topic is not duplicated');
+      }
+      return duplicate(this.store, this.selection.ids(), (ids) => this.placesWith(ids));
+    },
+    show: ({ ids, area }) => {
+      this.selection.set(ids);
+      this.canvas().revealWhenDrawn(area, true);
+    },
+    announce: (message) => this.spoken.announce(message),
+  });
+
   protected readonly menu = {
+    clipboard: this.clipboard,
     canRename: (id: string) => this.renaming.can(id),
     rename: (id: string) => this.renaming.start(id),
   };
@@ -134,7 +188,7 @@ export class MindMapCanvas {
     return more.length === 0 && editable ? id : undefined;
   });
 
-  private readonly layout = computed(() => layoutMindMap(this.store.model()));
+  private readonly layout = this.view.layout;
   private readonly colors = computed(() => branchColors(this.store.model()));
 
   protected readonly nodes = computed<readonly TopicNode[]>(() => {
@@ -142,13 +196,16 @@ export class MindMapCanvas {
     const { root } = this.store.model();
     const nodes: TopicNode[] = [];
     const locked = this.store.locked();
+    const folded = this.folded.ids();
     const visit = (node: MindMap['root'], parent?: string) => {
       const { x, y, width, height } = elements.get(node.id)!;
       const isRoot = node === root;
+      const closed = folded.has(node.id) && node.children.length > 0;
+      const hidden = closed ? idsBelow(this.store.model(), node.id).length : 0;
       nodes.push({
         id: node.id,
         position: { x, y },
-        label: `${isRoot ? 'Central topic' : 'Topic'} ${node.text}`,
+        label: `${isRoot ? 'Central topic' : 'Topic'} ${node.text}${closed ? `, folded, ${hidden} hidden` : ''}`,
         draggable: !isRoot && !locked,
         // A drag takes what lies below a topic along. Those below the central one are not marked
         // as in it, as it is not dragged.
@@ -160,8 +217,12 @@ export class MindMapCanvas {
         width,
         height,
         accent: accentOf(isRoot ? root.color : this.colors().get(node.id)),
+        // The first branches of the central topic go to the right.
+        fold:
+          node.children.length === 0 ? undefined : isRoot || x + width / 2 > 0 ? 'right' : 'left',
+        hidden,
       });
-      node.children.forEach((child) => visit(child, node.id));
+      if (!closed) node.children.forEach((child) => visit(child, node.id));
     };
     visit(root);
     return nodes;
@@ -172,7 +233,7 @@ export class MindMapCanvas {
     const { routes } = this.layout();
     const connections: CanvasConnection[] = [];
     const visit = (parent: MindMap['root']) => {
-      for (const child of parent.children) {
+      for (const child of parent.children.filter(({ id }) => routes.has(id))) {
         connections.push({
           // No id of a node: those are words, without `~`.
           id: `line~${child.id}`,
@@ -194,11 +255,17 @@ export class MindMapCanvas {
   constructor() {
     // Before the canvas, which takes the arrows and Tab's focus for itself.
     const onKey = (event: KeyboardEvent) => {
-      const shortcut = shortcutOf(event, MINDMAP_SHORTCUTS);
+      const shortcut = shortcutOf(event, [ADD_SIBLING, ADD_CHILD, STEP, MOVE, FOLD]);
       if (shortcut) this.onTreeKey(shortcut, event);
     };
     this.document.addEventListener('keydown', onKey, true);
     inject(DestroyRef).onDestroy(() => this.document.removeEventListener('keydown', onKey, true));
+    // What is selected is shown, e.g. a hit of the search or a problem in a folded branch.
+    effect(() => {
+      const ids = this.selection.ids();
+      this.store.model();
+      untracked(() => this.view.show(ids));
+    });
     // DOM focus stays on the diagram; this tells which topic a screen reader is at.
     effect(() => {
       const [id, ...more] = this.selection.ids();
@@ -206,6 +273,38 @@ export class MindMapCanvas {
         this.canvas().afterSorted(() => this.describeActive(more.length ? undefined : id)),
       );
     });
+  }
+
+  protected onKey(event: KeyboardEvent): void {
+    this.renaming.onKey(event);
+    this.clipboard.onDuplicate(event, DUPLICATE);
+  }
+
+  /** Folds the branches of a node away, or shows them again. */
+  protected toggle(id: string): void {
+    const below = new Set(idsBelow(this.store.model(), id));
+    if (below.size === 0) {
+      this.spoken.announce(`${this.nameOf(id)} has no topics below`);
+      return;
+    }
+    if (this.folded.ids().has(id)) {
+      this.folded.unfold([id]);
+      this.spoken.announce(`${this.nameOf(id)} unfolded`);
+    } else {
+      // A field or a selection in what is hidden goes first.
+      const renamed = this.renaming.renaming();
+      if (renamed !== undefined && below.has(renamed)) {
+        (this.document.activeElement as HTMLElement | null)?.blur();
+      }
+      const selected = this.selection.ids();
+      if (selected.some((one) => below.has(one))) {
+        this.selection.set([...new Set(selected.map((one) => (below.has(one) ? id : one)))]);
+      }
+      this.folded.fold(id);
+      this.spoken.announce(`${this.nameOf(id)} folded, ${below.size} hidden`);
+    }
+    // The bands move, and the node with them.
+    this.canvas().revealWhenDrawn(this.areaOf(id));
   }
 
   /** The class that marks a topic as the place a dragged one would take. */
@@ -254,6 +353,7 @@ export class MindMapCanvas {
     this.store.apply(change);
     const after = this.store.model();
     if (after === before) return false;
+    this.view.show([id]);
     this.selection.set([id]);
     this.canvas().revealWhenDrawn(this.areaOf(id));
     const parent = parentOf(after.root, id)!;
@@ -281,7 +381,8 @@ export class MindMapCanvas {
     event.preventDefault();
     event.stopPropagation();
     if (!mayRun(event, shortcut, this.document)) return;
-    if (shortcut === STEP) this.step(id, event.key as Direction);
+    if (shortcut === FOLD) this.toggle(id);
+    else if (shortcut === STEP) this.step(id, event.key as Direction);
     else if (shortcut === MOVE) this.shift(id, event.key as Direction);
     else if (shortcut === ADD_SIBLING && id !== this.store.model().root.id) this.addBeside(id);
     else this.addBelow(id);
@@ -331,6 +432,7 @@ export class MindMapCanvas {
       return;
     }
     this.addedFrom = from;
+    this.view.show([added]);
     this.selection.set([added]);
     this.canvas().revealWhenDrawn(this.areaOf(added));
     this.renaming.nameAdded(added);
@@ -369,6 +471,11 @@ export class MindMapCanvas {
 
   private nameOf(id: string): string {
     return this.spoken.nameOf(id);
+  }
+
+  private placesWith(ids: readonly string[]): ReadonlyMap<string, Rect> {
+    this.view.show(ids);
+    return this.layout().elements;
   }
 
   private areaOf(id: string): Rect {

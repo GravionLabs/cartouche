@@ -337,7 +337,9 @@ export class EditorToolbar {
   private selectAll(): void {
     const store = this.store();
     if (!store) return;
-    this.selection()?.set([...store.kind.layout(store.model()).elements.keys()]);
+    // The canvas knows what its view hides.
+    const places = this.canvas()?.places() ?? store.kind.layout(store.model()).elements;
+    this.selection()?.set([...places.keys()]);
   }
 
   private toggleFullScreen(): void {

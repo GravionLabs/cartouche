@@ -46,6 +46,14 @@ elements:
   - { id: pay, name: Pay, position: { x: 0, y: 0 } }
 relations: []
 `;
+const COMPONENT = `kind: component-diagram
+version: 1
+name: Shop
+elements:
+  - { id: back, type: package, name: Backend }
+  - { id: cart, name: Cart, position: { x: 0, y: 0 } }
+relations: []
+`;
 const ER = `kind: er-diagram
 version: 1
 name: Shop
@@ -84,6 +92,11 @@ beforeAll(() => {
   writeFileSync(
     join(folder, 'new.use-case.uml.yaml'),
     USE_CASE.replace('name: Pay,', 'name: Pay, parent: shop,').replace('x: 0', 'x: 40'),
+  );
+  writeFileSync(join(folder, 'old.component.uml.yaml'), COMPONENT);
+  writeFileSync(
+    join(folder, 'new.component.uml.yaml'),
+    COMPONENT.replace('name: Cart,', 'name: Cart, parent: back,').replace('x: 0', 'x: 40'),
   );
   writeFileSync(join(folder, 'old.er.yaml'), ER);
   writeFileSync(
@@ -311,6 +324,53 @@ describe('cartouche diff of state diagrams', () => {
     expect(svg.stdout).toContain('class="mark-changed"');
     expect(png).toEqual({ status: 1, stdout: '', stderr: '' });
     expect(readFileSync(join(folder, 'state.png')).subarray(1, 4).toString()).toBe('PNG');
+  });
+});
+
+describe('cartouche diff of component diagrams', () => {
+  const files = ['old.component.uml.yaml', 'new.component.uml.yaml'];
+
+  it('says what changed in words, counts the positions and exits 1', () => {
+    expect(diff(files)).toEqual({
+      status: 1,
+      stdout: 'changed component "Cart": parent (none) → "back"\n1 position changed\n',
+      stderr: '',
+    });
+  });
+
+  it('lists the positions with --positions', () => {
+    expect(diff([...files, '--positions']).stdout).toBe(
+      'changed component "Cart": parent (none) → "back", position {"x":0,"y":0} → {"x":40,"y":0}\n',
+    );
+  });
+
+  it('gives the same as data with --format json', () => {
+    const { status, stdout } = diff([...files, '--format', 'json']);
+
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout)).toEqual({
+      kind: 'component-diagram',
+      changes: [
+        {
+          change: 'changed',
+          element: 'component',
+          name: 'Cart',
+          id: 'cart',
+          fields: [{ field: 'parent', old: null, new: 'back' }],
+        },
+      ],
+      positionsChanged: 1,
+    });
+  });
+
+  it('draws the changes as SVG and PNG', () => {
+    const svg = diff([...files, '--to', 'svg']);
+    const png = diff([...files, '--to', 'png', '--out', 'component.png']);
+
+    expect(svg).toMatchObject({ status: 1, stderr: '' });
+    expect(svg.stdout).toContain('class="mark-changed"');
+    expect(png).toEqual({ status: 1, stdout: '', stderr: '' });
+    expect(readFileSync(join(folder, 'component.png')).subarray(1, 4).toString()).toBe('PNG');
   });
 });
 

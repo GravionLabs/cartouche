@@ -164,7 +164,7 @@ export class ContextMenu implements CanvasMenu {
   }
 
   private ofCanvas({ canvas, actions }: CanvasMenuRequest, paste: boolean | null): HxMenuItem[] {
-    const ids = [...this.store.kind.layout(this.store.model()).elements.keys()];
+    const ids = [...canvas.places().keys()];
     const add = this.unchangeable()
       ? []
       : this.commands()

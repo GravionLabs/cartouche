@@ -1,0 +1,20 @@
+@startuml
+title Handle order
+"Check order" as n1 -[hidden]-> n1
+"Ask for the missing data" as n3 -[hidden]-> n3
+===n4=== -[hidden]-> ===n4===
+"Pack goods" as n5 -[hidden]-> n5
+"Send invoice" as n6 -[hidden]-> n6
+===n7=== -[hidden]-> ===n7===
+n1 --> if "Complete?" as n2 then
+endif
+(*) --> n1
+n2 -->[data is missing] n3
+n3 --> n1
+n2 -->[else] ===n4===
+===n4=== --> n5
+===n4=== --> n6
+n5 --> ===n7===
+n6 --> ===n7===
+===n7=== --> (*)
+@enduml

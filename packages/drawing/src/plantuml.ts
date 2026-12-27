@@ -27,11 +27,16 @@ export function text(value: string): string {
 }
 
 /**
- * A comment line. PlantUML shows none of it, so the value is written as it is, on one line. A
- * backslash at the end would join the next line to the comment, so a dot follows it.
+ * A comment line. PlantUML shows none of it, so the value is written as it is, on one line, with two
+ * exceptions: PlantUML reads `@start…` as the start of a diagram also in a comment, so a space
+ * follows its `@`; and a backslash at the end would join the next line to the comment, so a dot
+ * follows it.
  */
 export function comment(value: string): string {
-  const line = value.replace(/[\s\p{Cc}]+/gu, ' ').trim();
+  const line = value
+    .replace(/[\s\p{Cc}]+/gu, ' ')
+    .trim()
+    .replace(/@(?=start)/gi, '@ ');
   return `' ${line}${line.endsWith('\\') ? ' .' : ''}`;
 }
 

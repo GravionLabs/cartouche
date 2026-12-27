@@ -2,11 +2,13 @@ import { computed, inject } from '@angular/core';
 import { type MindMap, mindMapKind } from '@gravionlabs/cartouche-mindmap';
 import { DocumentStore } from '../../documents/document-store';
 import type { DiagramEditorModule } from '../../documents/editor-kind';
-import { Selection } from '../../documents/view-state';
+import { FoldedBranches, Selection, SHOWN_ELEMENTS } from '../../documents/view-state';
 import { diagramDetails } from '../diagram-details';
 import { MindMapCanvas } from './mindmap-canvas';
 import { removeTopics } from './mindmap-changes';
 import { MindMapInspector } from './mindmap-inspector';
+import { searchableMindMapElements } from './mindmap-search';
+import { MindMapView } from './mindmap-view';
 import { MindMapSpeech } from './mindmap-speech';
 import { MINDMAP_SHORTCUTS } from './mindmap-shortcuts';
 
@@ -17,9 +19,24 @@ export const mindMapModule: DiagramEditorModule<MindMap> = {
   kind: mindMapKind,
   canvas: MindMapCanvas,
   inspector: MindMapInspector,
-  providers: [MindMapSpeech],
+  providers: [
+    MindMapSpeech,
+    FoldedBranches,
+    MindMapView,
+    {
+      provide: SHOWN_ELEMENTS,
+      useFactory: () => {
+        const view = inject(MindMapView);
+        return () => view.layout().elements;
+      },
+    },
+  ],
   shortcuts: MINDMAP_SHORTCUTS,
   details: diagramDetails,
+  searchable: () => {
+    const store = inject<DocumentStore<MindMap>>(DocumentStore);
+    return computed(() => searchableMindMapElements(store.model()));
+  },
   // No `layout`: a mind map arranges itself, so there is nothing for the layout menu.
   commands: () => {
     const store = inject<DocumentStore<MindMap>>(DocumentStore);

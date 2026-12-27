@@ -29,4 +29,21 @@ export const MOVE = shortcut(
   { repeats: true },
 );
 
-export const MINDMAP_SHORTCUTS = [ADD_SIBLING, ADD_CHILD, STEP, MOVE];
+export const FOLD = shortcut('fold', 'View', 'Fold or unfold the branches of the selected topic', [
+  '.',
+]);
+
+export const DUPLICATE = shortcut('duplicate', 'Edit', 'Duplicate the selected topics', ['Mod+D']);
+
+export const MINDMAP_SHORTCUTS = [
+  ADD_SIBLING,
+  ADD_CHILD,
+  STEP,
+  MOVE,
+  // The canvas listens for the events of the clipboard, not for these keys.
+  shortcut('copy', 'Edit', 'Copy the selected topics with their branches', ['Mod+C']),
+  shortcut('cut', 'Edit', 'Cut the selected topics with their branches', ['Mod+X']),
+  shortcut('paste', 'Edit', 'Paste topics below the selected one', ['Mod+V']),
+  DUPLICATE,
+  FOLD,
+];
