@@ -218,3 +218,127 @@ for (const [kind, file, content] of [
     });
   }
 }
+
+const RELATED = `kind: class-diagram
+version: 1
+name: Shop
+classes:
+  - { id: order, name: Order, position: { x: 0, y: 0 } }
+  - { id: line, name: Line, position: { x: 500, y: 0 } }
+  - { id: clock, name: Clock, position: { x: 0, y: 300 } }
+relations:
+  - { id: has, kind: composition, from: order, to: line, label: lines }
+  - { id: reads, kind: dependency, from: order, to: clock }
+`;
+
+test('edit the label of a relation in place', async ({ page }) => {
+  await openFile(page, 'shop.uml.yaml', RELATED);
+  const canvas = page.locator('cx-class-canvas');
+  const field = canvas.getByRole('textbox', { name: 'Label' });
+  const labels = canvas.locator('.cx-line-text');
+  await fitted(canvas);
+
+  await labels.filter({ hasText: 'lines' }).dblclick();
+  await expect(field).toBeFocused();
+  // The label is selected: typing replaces it. The field stays while its relation gets selected.
+  await page.keyboard.type('holds');
+  await page.keyboard.press('Enter');
+  await expect(field).toHaveCount(0);
+  await expect(labels).toHaveText(['holds']);
+  await expect(canvas.locator('f-connection.f-selected')).toHaveCount(1);
+
+  // The focus is back in the diagram, where Enter and F2 edit the selected relation.
+  for (const key of ['Enter', 'F2']) {
+    await page.keyboard.press(key);
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('holds');
+    await page.keyboard.press('Escape');
+    await expect(field).toHaveCount(0);
+    await expect(canvas.locator('f-connection.f-selected')).toHaveCount(1);
+  }
+
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('Enter');
+  await expect(labels).toHaveCount(0);
+  await page.locator('[data-action="undo"]').click();
+  await expect(labels).toHaveText(['holds']);
+});
+
+test('give a relation without a label one', async ({ page }) => {
+  await openFile(page, 'shop.uml.yaml', RELATED);
+  const canvas = page.locator('cx-class-canvas');
+  const field = canvas.getByRole('textbox', { name: 'Label' });
+  await fitted(canvas);
+
+  // Halfway down the line, where no text covers it.
+  const line = canvas.locator('f-connection[id="reads"] .f-connection-selection');
+  // The drawn line lies over the area that takes the click for it.
+  await line.click({ force: true });
+  await expect(canvas.locator('f-connection.f-selected')).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(field).toBeFocused();
+  // Nothing of the diagram lies over the field.
+  await field.click();
+  await page.keyboard.type('tells the time');
+  await page.keyboard.press('Enter');
+
+  await expect(canvas.locator('.cx-line-text', { hasText: 'tells the time' })).toBeVisible();
+});
+
+const STATES = `kind: state-diagram
+version: 1
+name: Door
+states:
+  - { id: open, name: Open, position: { x: 0, y: 0 } }
+  - { id: closed, name: Closed, position: { x: 500, y: 0 } }
+transitions:
+  - { id: shut, from: open, to: closed, trigger: push }
+`;
+
+test('edit the text of a transition in place', async ({ page }) => {
+  await openFile(page, 'door.uml.yaml', STATES);
+  const canvas = page.locator('cx-state-canvas');
+  const field = canvas.getByRole('textbox', { name: 'Trigger [guard] / action' });
+  const labels = canvas.locator('.cx-line-text');
+  await fitted(canvas);
+
+  await labels.filter({ hasText: 'push' }).dblclick();
+  await expect(field).toBeFocused();
+  await page.keyboard.type('push [unlocked');
+  await page.keyboard.press('Enter');
+  // A line that cannot be read keeps the field, with what is wrong.
+  await expect(field).toBeFocused();
+  await expect(canvas.getByRole('alert')).toHaveText('The "]" after the guard is missing.');
+
+  await page.keyboard.type(']');
+  await page.keyboard.press('Enter');
+  await expect(field).toHaveCount(0);
+  await expect(labels).toHaveText(['push [unlocked]']);
+  await page.keyboard.press('Enter');
+  await expect(field).toHaveValue('push [unlocked]');
+});
+
+const FLOWS = `kind: activity-diagram
+version: 1
+name: Sign in
+nodes:
+  - { id: check, name: Check, position: { x: 0, y: 0 } }
+  - { id: enter, name: Enter, position: { x: 500, y: 0 } }
+flows:
+  - { id: go, from: check, to: enter, guard: valid }
+`;
+
+test('edit the guard of a flow in place', async ({ page }) => {
+  await openFile(page, 'sign-in.uml.yaml', FLOWS);
+  const canvas = page.locator('cx-activity-canvas');
+  const field = canvas.getByRole('textbox', { name: 'Guard' });
+  const labels = canvas.locator('.cx-line-text');
+  await fitted(canvas);
+
+  await labels.filter({ hasText: '[valid]' }).dblclick();
+  await expect(field).toHaveValue('valid');
+  await page.keyboard.type('known');
+  await page.keyboard.press('Enter');
+  await expect(labels).toHaveText(['[known]']);
+});

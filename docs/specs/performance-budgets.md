@@ -4,7 +4,7 @@ How fast the core functions of Cartouche must stay on large diagrams, and how th
 
 ## Core functions
 
-`pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh`, so CI runs it too, for a pull request into `release/next` only for the packages the change reaches. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`. These are `packages/format`, `packages/uml`, `packages/er`, `packages/c4`, `packages/mindmap` and `packages/editor`. The last one runs its benchmarks with the Angular builder (the target `perf` of its `angular.json`), one file after the other like the others.
+`pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh` and its part `budgets`, so CI runs it too, in a job of its own, for a pull request into `release/next` only for the packages the change reaches. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`. These are `packages/format`, `packages/uml`, `packages/er`, `packages/c4`, `packages/mindmap` and `packages/editor`. The last one runs its benchmarks with the Angular builder (the target `perf` of its `angular.json`), one file after the other like the others.
 
 `parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid, PlantUML and Markdown exporters at 500. `parse`, `serialize`, `validate`, `layout`, `svg` and the two exporters of `erDiagramKind` are measured at 200 entities. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML and Markdown exporters of `stateDiagramKind` are measured at 200 states. The same functions without PlantUML are measured of `activityDiagramKind` at 200 nodes and of `componentDiagramKind` and `useCaseDiagramKind` at 200 elements; `parse`, `serialize`, `layout` and `svg` of `deploymentDiagramKind` and `c4DiagramKind` at 200 elements. `parse`, `serialize`, `layout` and `svg` of `mindMapKind` are measured at 500 nodes. The diagrams come from `packages/uml/src/testing/large.ts`, `packages/er/src/testing/large.ts`, `packages/c4/src/testing/large.ts` and `packages/mindmap/src/testing/large.ts`, the same on every run:
 
@@ -82,6 +82,8 @@ Set with the layout and drawing ([#213](https://github.com/GravionLabs/cartouche
 | svg | 17 / **60** |
 | Mermaid | 1.5 / **50** |
 | Markdown | 1.9 / **50** |
+
+`packages/er/src/mermaid-read.perf.ts` reads the Mermaid text of 200 and of 1600 entities with `readErDiagramMermaid` ([#595](https://github.com/GravionLabs/cartouche/issues/595)). The larger text has a budget of 90 ms (29 ms seen on a developer machine, one run), and it may take at most 24 times as long as the smaller one: linear growth gives 8 times, quadratic growth 64.
 
 ### State diagrams
 
@@ -195,7 +197,7 @@ Set with the layout and drawing ([#500](https://github.com/GravionLabs/cartouche
 
 ### Search in the editor
 
-A key in the search field of the editor with a class diagram of 500 classes, each with one attribute and one method, in jsdom: from typing until the count of hits is shown (`packages/editor/src/kinds/class/class-find.perf.ts`). One key is far below the smallest budget, so a timed run is a batch of keys. A first key is the first one on a model that was not searched yet, so it also collects the texts of the diagram; a further key finds them collected. Giving the document a new model, emptying the field and finding the field in the page are not timed. The 40 first keys are the median of 9 runs after 2 warm-up runs, the 200 further keys that of 15 runs after 3.
+A key in the search field of the editor with a class diagram of 500 classes, each with a stereotype, one note, one attribute and one method, in jsdom: from typing until the count of hits is shown (`packages/editor/src/kinds/class/class-find.perf.ts`). One key is far below the smallest budget, so a timed run is a batch of keys. A first key is the first one on a model that was not searched yet, so it also collects the texts of the diagram; a further key finds them collected. Giving the document a new model, emptying the field and finding the field in the page are not timed. The 40 first keys are the median of 9 runs after 2 warm-up runs, the 200 further keys that of 15 runs after 3.
 
 Set on 2026-12-23 ([#358](https://github.com/GravionLabs/cartouche/issues/358)) on a developer machine (16 cores, the highest of nine runs at load averages of 9 to 16).
 

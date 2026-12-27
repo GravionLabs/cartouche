@@ -99,6 +99,11 @@
       "why": "fixtures of their tests"
     },
     {
+      "paths": ["testdata/mindmap/"],
+      "tests": ["packages/cartouche", "apps/site"],
+      "why": "fixtures of their tests"
+    },
+    {
       "paths": ["testdata/saga-kind/"],
       "tests": ["packages/format"],
       "why": "the third kind that its tests and its typecheck use"
@@ -121,6 +126,11 @@
       "paths": ["README.md"],
       "tests": ["apps/site"],
       "why": "tests of the site compare it with the site"
+    },
+    {
+      "paths": ["CONTRIBUTING.md"],
+      "tests": ["apps/site"],
+      "why": "a test of the site compares it with the packages, apps and decisions"
     },
     {
       "paths": ["assets/"],
@@ -148,7 +158,6 @@
     {
       "paths": [
         "AGENTS.md",
-        "CONTRIBUTING.md",
         "SECURITY.md",
         "GitVersion.yml",
         "skills-lock.json",

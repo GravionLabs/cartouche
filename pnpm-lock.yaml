@@ -220,6 +220,9 @@ importers:
       '@gravionlabs/cartouche-er':
         specifier: workspace:*
         version: link:../../packages/er
+      '@gravionlabs/cartouche-mindmap':
+        specifier: workspace:*
+        version: link:../../packages/mindmap
       '@gravionlabs/cartouche-uml':
         specifier: workspace:*
         version: link:../../packages/uml
@@ -531,6 +534,9 @@ importers:
       '@gravionlabs/cartouche-format':
         specifier: workspace:*
         version: link:../format
+      '@gravionlabs/cartouche-mindmap':
+        specifier: workspace:*
+        version: link:../mindmap
       '@gravionlabs/cartouche-uml':
         specifier: workspace:*
         version: link:../uml
@@ -801,6 +807,9 @@ importers:
       '@gravionlabs/cartouche-format':
         specifier: workspace:*
         version: link:../format
+      '@gravionlabs/cartouche-mindmap':
+        specifier: workspace:*
+        version: link:../mindmap
       '@gravionlabs/cartouche-uml':
         specifier: workspace:*
         version: link:../uml

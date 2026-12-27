@@ -21,8 +21,14 @@ import {
   type CanvasMenuRequest,
   CONTEXT_MENU,
 } from './canvas-menu';
-import { CanvasConnection, CanvasGroup, CanvasNode } from './canvas-model';
-import { CanvasNodeTemplate } from './canvas-node-template';
+import {
+  CanvasConnection,
+  CanvasGroup,
+  CanvasLineText,
+  CanvasLineTextClick,
+  CanvasNode,
+} from './canvas-model';
+import { CanvasLineFieldTemplate, CanvasNodeTemplate } from './canvas-node-template';
 import { ViewMode } from './view-mode';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
@@ -49,7 +55,7 @@ const LAYOUT = {
 };
 
 @Component({
-  imports: [Canvas, CanvasNodeTemplate],
+  imports: [Canvas, CanvasLineFieldTemplate, CanvasNodeTemplate],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     CanvasControls,
@@ -57,7 +63,15 @@ const LAYOUT = {
     { provide: DocumentStore, useValue: { model, kind: { layout: () => LAYOUT }, setNotice } },
   ],
   template: `
-    <cx-canvas [nodes]="nodes()" [groups]="groups()" [connections]="connections()" [menu]="menu()">
+    <cx-canvas
+      [nodes]="nodes()"
+      [groups]="groups()"
+      [connections]="connections()"
+      [menu]="menu()"
+      [editedText]="editedText()"
+      (textDoubleClicked)="clickedTexts.push($event)"
+    >
+      <ng-template cxLineField><input class="line-field" /></ng-template>
       <ng-template cxNode [cxNodeOf]="nodes()" let-node>
         <span class="title">{{ node.title }}</span>
       </ng-template>
@@ -69,6 +83,8 @@ class TestHost {
   readonly groups = signal<readonly CanvasGroup[]>([]);
   readonly connections = signal<readonly CanvasConnection[]>([]);
   readonly menu = signal<CanvasMenuActions | undefined>(undefined);
+  readonly editedText = signal<CanvasLineText | undefined>(undefined);
+  readonly clickedTexts: CanvasLineTextClick[] = [];
   readonly canvas = viewChild.required(Canvas);
 }
 
@@ -108,6 +124,62 @@ describe('Canvas', () => {
 
     expect([...all('.f-node .title')].map((e) => e.textContent)).toEqual(['Order', 'Item']);
     expect(all('f-connection')).toHaveLength(1);
+  });
+
+  async function showTwoTexts(): Promise<void> {
+    await showTwoBoxes();
+    const at = { x: 200, y: 0 };
+    fixture.componentInstance.connections.set([
+      {
+        id: 'a-b',
+        sourceId: 'a',
+        targetId: 'b',
+        texts: [
+          { key: 'label', text: 'has', position: at },
+          { key: 'to', text: '0..*', position: at },
+        ],
+      },
+      { id: 'b-a', sourceId: 'b', targetId: 'a' },
+    ]);
+    await fixture.whenStable();
+  }
+  const lineTexts = () => [...all('.cx-line-text')].map((e) => e.textContent);
+  const fieldsOf = (line: string) =>
+    element.querySelectorAll(`f-connection[id="${line}"] .cx-line-field .line-field`);
+
+  it('says which text of which line was double-clicked', async () => {
+    await showTwoTexts();
+    const event = new MouseEvent('dblclick', { bubbles: true });
+
+    all('.cx-line-text')[1]!.dispatchEvent(event);
+
+    expect(fixture.componentInstance.clickedTexts).toEqual([{ lineId: 'a-b', key: 'to', event }]);
+  });
+
+  it('puts the field in the place of the edited text only', async () => {
+    await showTwoTexts();
+
+    fixture.componentInstance.editedText.set({ lineId: 'a-b', key: 'label' });
+    await fixture.whenStable();
+
+    expect(all('.line-field')).toHaveLength(1);
+    expect(fieldsOf('a-b')).toHaveLength(1);
+    expect(lineTexts()).toEqual(['0..*']);
+
+    fixture.componentInstance.editedText.set(undefined);
+    await fixture.whenStable();
+    expect(all('.line-field')).toHaveLength(0);
+    expect(lineTexts()).toEqual(['has', '0..*']);
+  });
+
+  it('shows the field also on a line that has no such text', async () => {
+    await showTwoTexts();
+
+    fixture.componentInstance.editedText.set({ lineId: 'b-a', key: 'label' });
+    await fixture.whenStable();
+
+    expect(fieldsOf('b-a')).toHaveLength(1);
+    expect(lineTexts()).toEqual(['has', '0..*']);
   });
 
   it('takes a press anywhere on the handle of a selected line for one on its center', async () => {

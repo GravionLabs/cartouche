@@ -20,6 +20,7 @@ A class diagram can be drawn with the keyboard alone, and each step is announced
 - `N` adds a class beside the selected one (to the right, or where there is room), in the same package, and starts renaming it. `Enter` confirms the name; one undo removes the class again.
 - `A` adds an attribute and `M` a method to the selected class: an empty field opens on the card. `Enter` adds the line and opens the next one, `Enter` on an empty field or `Esc` ends.
 - `Tab` goes from the diagram to the bar below the selected class, and from its last button on to the packages.
+- With one relation selected, `Enter` or `F2` edits its label on the line; a relation without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
 - `C` starts a relation from the selected class. The arrow keys choose the target, `Enter` opens the choice of the kind, `Esc` ends without a change.
 - `Home` and `End` select the first and the last element, `Tab` reaches the packages (with a class selected, after its bar).
 
@@ -39,7 +40,8 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 - `N` adds a state beside the selected one (to the right, or where there is room), in the same parent, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the state again.
 - `C` starts a transition from the selected state. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change.
-- `Home` and `End` select the first and the last element, `Tab` reaches the states with others inside. The first state of an empty diagram, starts and ends are added with buttons, which `Tab` reaches; activities and the texts of a transition are typed in the source panel.
+- With one transition selected, `Enter` or `F2` edits its text on the line as `trigger [guard] / action`; a transition without a text gets one. `Enter` keeps what you type, `Escape` keeps the old text, and an empty field removes it. A line that cannot be read stays in the field with what is wrong.
+- `Home` and `End` select the first and the last element, `Tab` reaches the states with others inside. The first state of an empty diagram, starts and ends are added with buttons, which `Tab` reaches; activities are edited in the inspector.
 
 ## Drawing an activity diagram
 
@@ -47,7 +49,8 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 - `N` adds an action beside the selected node (to the right, or where there is room) and starts renaming it. `Enter` confirms the name; one undo removes the action again.
 - `C` starts a flow from the selected node. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change.
-- `Home` and `End` select the first and the last element. `F2` renames an action or a decision: `Enter` confirms the name, `Shift+Enter` breaks the line. The first node of an empty diagram, decisions, forks, starts and ends are added with buttons, which `Tab` reaches; descriptions and guards are edited in the inspector.
+- With one flow selected, `Enter` or `F2` edits its guard on the line, without the square brackets; a flow without a guard gets one. `Enter` keeps what you type, `Escape` keeps the old guard, and an empty field removes it.
+- `Home` and `End` select the first and the last element. `F2` renames an action or a decision: `Enter` confirms the name, `Shift+Enter` breaks the line. The first node of an empty diagram, decisions, forks, starts and ends are added with buttons, which `Tab` reaches; descriptions are edited in the inspector.
 
 ## Drawing a component diagram
 
@@ -56,6 +59,10 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 - `N` adds a component beside the selected element (to the right, or where there is room), in the same parent, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the component again.
 - `C` starts a relation from the selected element. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change. Between a component and an interface a dialog asks whether the component provides or requires it: the arrow keys choose, `Enter` adds, `Esc` cancels.
 - `F2` renames the selected element. `Home` and `End` select the first and the last element, `Tab` reaches the elements with others inside. The first component of an empty diagram, packages and interfaces are added with buttons, which `Tab` reaches. An element is put into a package or component, or out of it, with **Parent** in the inspector.
+
+## A deployment diagram
+
+Nodes and artifacts are added with the buttons of the bottom toolbar, the first node of an empty diagram also with the button in its middle. `F2` renames the selected element, `Shift+Enter` breaks the line, and `Delete` removes what is selected, also a relation; a node is removed with what lies in it. `Home` and `End` select the first and the last element. A line dragged from the dot of a node to another node adds a communication path, one from an artifact to another artifact a dependency; no other line adds anything, and screen readers are told why. `C` starts such a line from the selected element, the arrow keys choose the target, `Enter` adds it and `Esc` ends without a change. Each end of a selected relation can be dragged to another element of the same type. `Esc` while a line or an end is dragged changes nothing. Elements are put into nodes in the source panel. There are no shortcuts of its own, no search and no copying yet.
 
 ## A C4 diagram
 
@@ -90,11 +97,11 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 
 ## Context menu
 
-A right click on an element or on the empty canvas opens a menu; so do `Shift+F10` and the menu key, for the selection, or for the canvas without one. An element is selected by the right click, unless it is selected already. Its menu has **Rename**, the commands of the kind for a selection, **Cut**, **Copy**, **Duplicate**, **Delete**, **Zoom to selection** and **Copy picture**. That of the canvas has the commands that add, **Paste**, **Select all**, **Fit** and **Copy picture**. **Paste** is there only where the browser lets the clipboard be read without asking, such as after you have allowed it; elsewhere use `Mod+V`. Entries that cannot act are greyed out, and view mode and a locked document offer no change. The arrow keys move through the menu, `Escape` closes it. Text fields and the source panel keep the menu of the system.
+A right click on an element or on the empty canvas opens a menu; so do `Shift+F10` and the menu key, for the selection, or for the canvas without one. An element is selected by the right click, unless it is selected already. Its menu has **Rename**, the commands of the kind for a selection, **Cut**, **Copy**, **Duplicate**, **Delete**, **Zoom to selection** and **Copy picture**; in a deployment diagram, which has no clipboard yet, neither menu has an entry of the clipboard. That of the canvas has the commands that add, **Paste**, **Select all**, **Fit** and **Copy picture**. **Paste** is there only where the browser lets the clipboard be read without asking, such as after you have allowed it; elsewhere use `Mod+V`. Entries that cannot act are greyed out, and view mode and a locked document offer no change. The arrow keys move through the menu, `Escape` closes it. Text fields and the source panel keep the menu of the system.
 
 ## Finding an element
 
-`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes and packages by their name, attributes, values and methods by theirs and relations by their label; in an entity-relationship diagram entities by their name and by those of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name and activities and transitions by their label; in an activity diagram nodes by their name, description and the name of their lane and flows by their guard; in a component diagram elements by their name, stereotype and description and relations by their label; in a use case diagram actors, use cases and systems by their name, stereotype and description and relations by their label; in a C4 diagram elements by their name, technology and description and relations by their text and technology. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. A view zoomed out further than 75 % is zoomed in to 75 %; a larger zoom stays, and of an element too large for the view the top left corner is shown. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
+`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes by their name, stereotype, notes and values, their attributes by name and type and their methods by name, parameters and return type, packages by their name and description and relations by their label; in an entity-relationship diagram entities by their name and description and the names and types of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name, description and activities and transitions by their label; in an activity diagram nodes by their name, description and the name of their lane and flows by their guard; in a component diagram elements by their name, stereotype and description and relations by their label; in a use case diagram actors, use cases and systems by their name, stereotype and description and relations by their label; in a C4 diagram elements by their name, technology and description and relations by their text and technology. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. A view zoomed out further than 75 % is zoomed in to 75 %; a larger zoom stays, and of an element too large for the view the top left corner is shown. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
 
 ## File
 
@@ -129,6 +136,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `N` | Add a class beside the selected one | Outside fields | Class |
 | `A` | Add an attribute to the selected class | Outside fields | Class |
 | `M` | Add a method to the selected class | Outside fields | Class |
+| `Enter` | Edit the label of the selected relation | Outside fields | Class |
 | `C` | Draw a relation from the selected class | Outside fields | Class |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Class |
 | `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected class by one grid step | Outside fields | Class |
@@ -149,6 +157,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+V` | Paste messages, fragments and participants | Outside fields | Sequence |
 | `Ctrl+D` | Duplicate the selected messages, fragments and participants | Outside fields | Sequence |
 | `N` | Add a state beside the selected one | Outside fields | State |
+| `Enter` | Edit the text of the selected transition | Outside fields | State |
 | `C` | Draw a transition from the selected state | Outside fields | State |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a transition | Outside fields | State |
 | `Ctrl+C` | Copy the selected states | Outside fields | State |
@@ -156,6 +165,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+V` | Paste states | Outside fields | State |
 | `Ctrl+D` | Duplicate the selected states | Outside fields | State |
 | `N` | Add an action beside the selected node | Outside fields | Activity |
+| `Enter` | Edit the guard of the selected flow | Outside fields | Activity |
 | `C` | Draw a flow from the selected node | Outside fields | Activity |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a flow | Outside fields | Activity |
 | `Ctrl+C` | Copy the selected nodes | Outside fields | Activity |

@@ -22,6 +22,7 @@ export {
   type Mark,
   type Paint,
 } from './comparison';
+export { type Grown, roomFor } from './room';
 export { MARGIN, svgDocument, type SvgHead } from './svg/document';
 export { markerAttribute, markerDefs, OPEN_ARROW, type Marker } from './svg/markers';
 export {

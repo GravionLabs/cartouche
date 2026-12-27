@@ -20,6 +20,7 @@ The decisions about the frame are in [ADR 0016](adr/0016-application-frame.md).
 ## UX rules
 
 - A command is written once: the native menu and the command palette take it from the same list.
+- In the web and desktop app what needs no answer (the notice of a document, reopened drafts) is a toast (`app-notice-toasts`), which stays 8 s and while it is hovered or focused; errors and questions stay inline until answered. In `cx-session-editor` a notice is a pill.
 
 ## Cross-platform
 

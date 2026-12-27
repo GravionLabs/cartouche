@@ -13,6 +13,7 @@ import {
   classes,
   deployment,
   entities,
+  mindMap,
   sequence,
   states,
   useCases,
@@ -79,6 +80,7 @@ describe('loading', () => {
       [components, 'component-diagram', 'component diagram: Shop'],
       [useCases, 'use-case-diagram', 'use case diagram: Shop'],
       [c4, 'c4-diagram', 'C4 diagram: Shop'],
+      [mindMap, 'mindmap', 'Mind map: Product launch'],
     ] as const) {
       const element = create({ source });
       expect(await next(element, 'load')).toEqual({ kind });
@@ -570,6 +572,37 @@ describe('a C4 diagram', () => {
     click(hit(element, 'orders').firstElementChild!);
     expect((await selected).selection).toMatchObject({ id: 'orders', path: ['relations', 0] });
     expect(hit(element, 'orders').getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('a mind map', () => {
+  it.each(['light', 'dark'])('is drawn %s, and its nodes picked', async (theme) => {
+    const element = await loaded({ source: mindMap, theme });
+    const drawing = find(element, 'svg.drawing');
+    // The colors of the theme are left to CSS, that of the branch stays.
+    expect(drawing.querySelector('[data-fill="card"]')).not.toBeNull();
+    expect(drawing.querySelector('[data-fill="text"]')).not.toBeNull();
+    expect(drawing.innerHTML).toContain('stroke="#');
+    expect(
+      [...element.shadowRoot!.querySelectorAll('.hit')].map((e) => e.getAttribute('aria-label')),
+    ).toEqual(
+      expect.arrayContaining([
+        'root Product launch',
+        'node Marketing',
+        'node Website',
+        'node Support',
+      ]),
+    );
+    // A node is picked by its card; the lines are no elements.
+    expect(hit(element, 'site').querySelector('rect')).not.toBeNull();
+    expect(element.shadowRoot!.querySelector('.hit path')).toBeNull();
+
+    const selected = next<DiagramSelectDetail>(element, 'select');
+    click(hit(element, 'site').firstElementChild!);
+    expect((await selected).selection).toMatchObject({
+      id: 'site',
+      path: ['root', 'children', 0, 'children', 0],
+    });
   });
 });
 

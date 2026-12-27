@@ -27,7 +27,7 @@ In the inspector a node has a type, a name, a description and a color. An action
 
 ## Decisions and guards
 
-A **decision**, the diamond, splits the flow into alternatives: add it with **Add decision**. The **guard** of each flow out of it is the condition under which that flow is taken, drawn in square brackets; type it without them. Select the decision to edit the guards of all its flows, or select one flow. At most one flow out of a decision may be without a guard.
+A **decision**, the diamond, splits the flow into alternatives: add it with **Add decision**. The **guard** of each flow out of it is the condition under which that flow is taken, drawn in square brackets; type it without them. Double-click the guard of a flow, or press `Enter` or `F2` with only the flow selected, and type it where it stands, without the square brackets; a flow without a guard gets one this way. `Enter` or a click elsewhere keeps what you type, `Escape` keeps the old guard, and an empty field removes it. In the inspector, select the decision to edit the guards of all its flows, or select one flow. At most one flow out of a decision may be without a guard.
 
 A decision also merges alternatives that come together again. A flow that leads back, such as a retry after a wrong password, needs nothing special.
 
@@ -58,6 +58,7 @@ A **lane** (swimlane) says who does what: a role, a team or a system. Each node 
 
 - With nothing selected the inspector lists the lanes: type a new name to rename one, **Move up** and **Move down** change their order, **Remove** takes one away and keeps its nodes, and **Add lane** adds one as the last.
 - With nodes selected the field **Lane** of the inspector puts them into a lane, or with **None** into none.
+- With several nodes selected the inspector also colors them all at once; where their colors differ, it says **Mixed**, and one undo takes the change back.
 - Drag a node into another lane and it belongs to that lane; the lane that takes it is marked while you drag. Dropped beside the lanes, also in the strip for nodes without one, or beyond their ends, it has no lane. Several selected nodes go together. One undo takes back place and lane; Escape while dragging changes nothing.
 - A node moved with the keyboard gets the lane its middle is moved to, and a screen reader is told.
 - An action added beside a node (`N`) is in the same lane.

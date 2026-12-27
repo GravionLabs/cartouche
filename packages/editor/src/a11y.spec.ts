@@ -16,6 +16,7 @@ import { activityDiagramEditor } from './kinds/activity/activity-diagram-editor'
 import { c4DiagramEditor } from './kinds/c4/c4-diagram-editor';
 import { classDiagramEditor } from './kinds/class/class-diagram-editor';
 import { componentDiagramEditor } from './kinds/component/component-diagram-editor';
+import { deploymentDiagramEditor } from './kinds/deployment/deployment-diagram-editor';
 import { erDiagramEditor } from './kinds/er/er-diagram-editor';
 import { sequenceEditor } from './kinds/sequence';
 import { SAMPLE as SEQUENCE_BASE } from './kinds/sequence/testing';
@@ -164,6 +165,34 @@ relations:
     to: api
 `;
 
+const DEPLOYMENT_SAMPLE = `kind: deployment-diagram
+version: 1
+name: Shop
+elements:
+  - id: cluster
+    name: Cluster
+    stereotype: execution environment
+  - id: orders
+    type: artifact
+    name: orders.jar
+    parent: cluster
+  - id: config
+    type: artifact
+    name: orders.yaml
+  - id: database
+    name: Database
+relations:
+  - id: stores
+    kind: communication-path
+    from: cluster
+    to: database
+    label: TCP
+  - id: reads
+    kind: depends-on
+    from: orders
+    to: config
+`;
+
 const USE_CASE_SAMPLE = `kind: use-case-diagram
 version: 1
 name: Shop
@@ -252,6 +281,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
         stateDiagramEditor,
         activityDiagramEditor,
         componentDiagramEditor,
+        deploymentDiagramEditor,
         useCaseDiagramEditor,
         c4DiagramEditor,
         sequenceEditor,
@@ -320,6 +350,15 @@ async function openEditor(drafts: readonly Draft[] = []) {
     await settle();
     return opened;
   };
+  const openDeployment = async (text = DEPLOYMENT_SAMPLE): Promise<OpenDocument> => {
+    const { kind } = await deploymentDiagramEditor.load();
+    const opened = await registry.open(deploymentDiagramEditor, {
+      model: kind.parse(text).model,
+      name: 'Shop',
+    });
+    await settle();
+    return opened;
+  };
   const openUseCase = async (text = USE_CASE_SAMPLE): Promise<OpenDocument> => {
     const { kind } = await useCaseDiagramEditor.load();
     const opened = await registry.open(useCaseDiagramEditor, {
@@ -357,6 +396,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
     openState,
     openActivity,
     openComponent,
+    openDeployment,
     openUseCase,
     openC4,
     openSequence,
@@ -456,7 +496,7 @@ const VIEWS: readonly View[] = [
   { name: 'a class diagram', shown: '.class-card', show: sample },
   {
     name: 'the reopened drafts of an earlier session, one of them unreadable',
-    shown: 'cx-draft-banner [data-draft=close]',
+    shown: 'cx-draft-banner [data-draft=delete]',
     drafts: [SAMPLE, SAMPLE, 'nonsense'].map((content, at) => ({
       id: `draft-${at}`,
       name: `Orders ${at}`,
@@ -468,7 +508,6 @@ const VIEWS: readonly View[] = [
       await vi.waitFor(
         () => {
           expect(e.element.querySelector('cx-draft-banner [data-draft=delete]')).not.toBeNull();
-          expect(e.element.querySelector('cx-draft-banner [data-draft=close]')).not.toBeNull();
         },
         { timeout: 4000 },
       );
@@ -986,6 +1025,46 @@ const VIEWS: readonly View[] = [
       e.fixture.debugElement
         .query(By.css('cx-canvas'))
         .triggerEventHandler('connectRequested', { sourceId: 'web', targetId: 'api' });
+      await e.settle();
+    },
+  },
+  { name: 'a deployment diagram', shown: '.node-box', show: (e) => e.openDeployment() },
+  {
+    name: 'the legend of a deployment diagram',
+    shown: 'cx-deployment-canvas cx-relation-legend li',
+    show: (e) => e.openDeployment(),
+  },
+  {
+    name: 'an empty deployment diagram',
+    shown: 'cx-deployment-canvas .empty-diagram button',
+    show: (e) => e.openDeployment('kind: deployment-diagram\nversion: 1\nname: Empty\n'),
+  },
+  {
+    name: 'the inspector of a node of a deployment diagram',
+    shown: 'cx-deployment-inspector [name=name]',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('cluster');
+    },
+  },
+  {
+    name: 'the inspector of a relation of a deployment diagram',
+    shown: 'cx-deployment-inspector .footer button',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('stores');
+    },
+  },
+  {
+    name: 'the name of an artifact being typed',
+    shown: 'cx-deployment-canvas .rename',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('config');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-deployment-canvas .rename')).not.toBeNull(),
+      );
       await e.settle();
     },
   },

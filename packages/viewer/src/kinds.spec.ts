@@ -1,0 +1,12 @@
+import { describe, expect, it } from 'vitest';
+import { kindRegistry } from './kinds';
+
+describe('the kinds of the viewer', () => {
+  it.each(['er-diagram', 'state-diagram'])('has %s without the readers of other files', (name) => {
+    const kind = kindRegistry.all().find(({ id }) => id === name);
+
+    expect(kind).toBeDefined();
+    // The element only shows documents: its bundle has a size budget.
+    expect(kind?.importers).toBeUndefined();
+  });
+});

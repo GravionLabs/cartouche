@@ -38,3 +38,12 @@ export class CanvasGroupTemplate<G extends CanvasGroup = CanvasGroup> {
     return true;
   }
 }
+
+/**
+ * `<ng-template cxLineField>…</ng-template>`: the field that stands in the place of the text of a line
+ * named by `editedText` of a canvas.
+ */
+@Directive({ selector: 'ng-template[cxLineField]' })
+export class CanvasLineFieldTemplate {
+  readonly template = inject<TemplateRef<unknown>>(TemplateRef);
+}

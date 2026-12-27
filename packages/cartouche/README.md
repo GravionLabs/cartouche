@@ -1,11 +1,11 @@
 # @gravionlabs/cartouche
 
-UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams and C4
-context and container diagrams in YAML.
+UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams, C4
+context and container diagrams and mind maps in YAML.
 
-A diagram file is `*.uml.yaml`, `*.er.yaml` for an entity-relationship diagram or `*.c4.yaml` for a C4 diagram. Every
-command also takes its JSON form, `*.uml.json`, `*.er.json` or `*.c4.json`, for exchange with APIs and tools. `diff`
-compares class and sequence diagrams only.
+A diagram file is `*.uml.yaml`, `*.er.yaml` for an entity-relationship diagram, `*.c4.yaml` for a C4 diagram or
+`*.mindmap.yaml` for a mind map. Every command also takes its JSON form, `*.uml.json`, `*.er.json`, `*.c4.json` or
+`*.mindmap.json`, for exchange with APIs and tools. `diff` compares class and sequence diagrams only.
 
 ```sh
 npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download/cartouche.tgz
@@ -14,10 +14,14 @@ npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download
 Installs the command of the latest release; `cartouche --version` prints which one it is.
 
 ```sh
-cartouche lint [--format text|json] <files or globs>
+cartouche lint [--format text|json|github] <files or globs>
 ```
 
 Prints the findings with file and line. Exit codes: `0` no errors, `1` errors, `2` wrong use.
+
+`--format github` prints one workflow command per finding, which GitHub Actions shows as an annotation at its line:
+`::error file=…,line=…,col=…,title=<code>::<message>`, with `warning` and `notice` (for an info) likewise. Run it in the
+root of the repository, so that the paths of the files fit.
 
 ```sh
 cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]
@@ -42,10 +46,22 @@ cartouche export <files or globs> --to svg|png|mermaid|md|json --out-dir <folder
 
 Writes each diagram directly into the folder, which is made when it is missing; the folders of the inputs are not kept.
 A file is named after its diagram and ends as the target does (`.svg`, `.png`, `.mmd`, `.md`, `.uml.json`, `.er.json`,
-`.c4.json`). `--name` sets the name before the ending, from `{name}` and `{theme}` (`light` or `dark` as `--theme` says);
+`.c4.json`, `.mindmap.json`). `--name` sets the name before the ending, from `{name}` and `{theme}` (`light` or `dark` as `--theme` says);
 `{name}-{theme}` keeps both themes in one folder. A Markdown page names its picture by the same rule. Two diagrams that
 would get one file name, or an existing file without `--force`, are wrong use (`2`) and nothing is written. A diagram
 that cannot be read or drawn is reported like by `lint`, the others are written, and the exit code is `1`.
+
+```sh
+cartouche export <file> --to svg|mermaid|md|json --out <path> --check [--theme light|dark]
+cartouche export <files or globs> --to svg|mermaid|md|json --out-dir <folder> --check [--name <pattern>]
+                 [--theme light|dark]
+```
+
+With `--check` nothing is written: each export is compared, as text, with the file that the same call without it would
+write; CRLF and LF line ends count as the same. Each file that is missing or differs is named on standard output, as
+`<path>: missing` or `<path>: differs`. Exit codes: `0` up to date, `1` a missing or differing file or an unreadable
+diagram, `2` wrong use. `png` is refused, since its bytes are not tested to be the same on every system; `--force` does
+not go with `--check`. A file in the folder that no diagram gives is not reported.
 
 ```sh
 cartouche convert <file> --to yaml|json [--out <path>] [--force]
@@ -143,8 +159,9 @@ For deployment diagrams it exports `deploymentDiagramKind`, `parseDeploymentDiag
 `layoutDeploymentDiagram`, `serializeDeploymentDiagram`, `renderDeploymentDiagramMermaid`,
 `renderDeploymentDiagramMarkdown` and the types of the model. Their JSON schema is
 `@gravionlabs/cartouche/deployment-diagram.schema.json`.
-Mind maps have a JSON schema, `@gravionlabs/cartouche/mindmap.schema.json`; the package and the command do not open them
-yet either.
+For mind maps it exports `mindMapKind`, `parseMindMap`, `validateMindMap`, `layoutMindMap`, `serializeMindMap`,
+`renderMindMapMermaid`, `renderMindMapMarkdown` and the types of the model. Their JSON schema is
+`@gravionlabs/cartouche/mindmap.schema.json`.
 
 The JSON schemas of class and sequence diagrams are `@gravionlabs/cartouche/class-diagram.schema.json` and
 `@gravionlabs/cartouche/sequence-diagram.schema.json`, and `@gravionlabs/cartouche/uml.schema.json` covers every

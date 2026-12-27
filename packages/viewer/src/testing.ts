@@ -135,3 +135,20 @@ relations:
   - { id: stores, kind: communication-path, from: cluster, to: database, label: TCP }
   - { id: reads, kind: depends-on, from: orders, to: config }
 `;
+
+export const mindMap = `kind: mindmap
+version: 1
+name: Product launch
+root:
+  id: launch
+  text: Product launch
+  children:
+    - id: marketing
+      text: Marketing
+      color: blue
+      children:
+        - id: site
+          text: Website
+    - id: support
+      text: Support
+`;

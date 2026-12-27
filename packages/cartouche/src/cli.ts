@@ -12,24 +12,29 @@ import type { Exported } from './export';
 import { lintDocument, type LocatedFinding } from './lint';
 import { RenderError } from './render-error';
 
-const USAGE = `Usage: cartouche lint [--format text|json] <files or globs>
+const USAGE = `Usage: cartouche lint [--format text|json|github] <files or globs>
        cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]
        cartouche export <files or globs> --to svg|png|mermaid|md|json --out-dir <folder> [--name <pattern>]
                         [--theme light|dark] [--force]
+       cartouche export <file> --to svg|mermaid|md|json --out <path> --check [--theme light|dark]
+       cartouche export <files or globs> --to svg|mermaid|md|json --out-dir <folder> --check [--name <pattern>]
+                        [--theme light|dark]
        cartouche convert <file> --to yaml|json [--out <path>] [--force]
        cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
        cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force] [--exit-zero]
        cartouche --version
 
 A diagram file is YAML or JSON: a class, sequence, state, activity, component, use case or
-deployment diagram (*.uml.yaml, *.uml.json), an entity-relationship diagram (*.er.yaml, *.er.json) or a C4
-context or container diagram (*.c4.yaml, *.c4.json).
+deployment diagram (*.uml.yaml, *.uml.json), an entity-relationship diagram (*.er.yaml, *.er.json), a C4
+context or container diagram (*.c4.yaml, *.c4.json) or a mind map (*.mindmap.yaml, *.mindmap.json).
 "-" as the file of lint, export or convert reads the diagram from standard input, as YAML or JSON only; a
 Mermaid text needs a file name. Findings name it <stdin>. "export - --to md" needs --out, which names
 the picture of the page. A file that is named "-" is given as ./-.
-convert also reads a Mermaid class or sequence diagram (*.mmd, *.mermaid, or the one Mermaid block
-of a *.md file); what it leaves out is named on standard error.
+convert also reads a Mermaid class, sequence, state or entity-relationship diagram (*.mmd, *.mermaid,
+or the one Mermaid block of a *.md file); what it leaves out is named on standard error.
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
+--format github prints each finding as a workflow command, which GitHub Actions shows as an annotation
+at its line; run it in the root of the repository, so that the paths of the files fit.
 export writes one diagram to --out, without it to standard output. --theme is for svg and png.
 With --out-dir it writes each diagram of the files and globs directly into that folder, which it
 makes when it is missing; the folders of the inputs are not kept. A file is named after its diagram
@@ -37,6 +42,11 @@ and ends as the target does. --name sets the name before the ending: {name} is t
 diagram, {theme} is light or dark as --theme says; without it the pattern is {name}. Two diagrams
 that would get the same file name, or a file that exists without --force, write nothing. A diagram
 that cannot be read or drawn is reported, the others are written, and the exit code is 1.
+With --check export writes nothing and compares each export with the file it would write, as text;
+CRLF and LF count as the same. It names each file that is missing or differs. It needs --out or
+--out-dir, does not go with --force, and refuses png, whose bytes are not known to be the same on
+every system. Files of the folder that no diagram gives are not looked at.
+Exit codes: 0 up to date, 1 a missing or differing file or an unreadable diagram, 2 wrong use.
 convert writes one diagram in the other form; comments of a YAML file are not kept.
 A PNG has twice the size of the SVG, but at most ${PNG_MAX_SIDE} px per side; a reduced one is
 reported on standard error. An existing file is replaced only with --force, a YAML file never by
@@ -51,7 +61,7 @@ Exit codes: 0 no difference, 1 a difference (0 with --exit-zero), 2 error.`;
 /** The options each command takes. */
 const OPTIONS = {
   lint: ['format'],
-  export: ['to', 'out', 'out-dir', 'name', 'theme', 'force'],
+  export: ['to', 'out', 'out-dir', 'name', 'theme', 'force', 'check'],
   convert: ['to', 'out', 'force'],
   diff: ['format', 'positions', 'exit-zero', 'to', 'out', 'theme', 'force'],
 } as const;
@@ -103,8 +113,8 @@ function ownVersion(): string {
 }
 
 async function lint(patterns: readonly string[], { format = 'text' }: Values): Promise<number> {
-  if (format !== 'text' && format !== 'json') {
-    throw new UsageError(`Unknown format "${format}"; it is "text" or "json".`);
+  if (format !== 'text' && format !== 'json' && format !== 'github') {
+    throw new UsageError(`Unknown format "${format}"; it is "text", "json" or "github".`);
   }
   if (patterns.length === 0) throw new UsageError('No files.');
 
@@ -120,7 +130,8 @@ async function lint(patterns: readonly string[], { format = 'text' }: Values): P
   if (format === 'json') {
     console.log(JSON.stringify({ findings }, undefined, 2));
   } else {
-    for (const finding of findings) console.log(line(finding));
+    const print = format === 'github' ? annotation : line;
+    for (const finding of findings) console.log(print(finding));
   }
   return findings.some(({ severity }) => severity === 'error') ? 1 : 0;
 }
@@ -237,7 +248,7 @@ async function writeDocument(
   files: readonly string[],
   values: Values,
 ): Promise<number> {
-  const { to, theme, out, force = false } = values;
+  const { to, theme, out, force = false, check = false } = values;
   const [file, ...more] = files;
   if (file === undefined) throw new UsageError('No file.');
   if (more.length > 0) {
@@ -245,23 +256,28 @@ async function writeDocument(
     throw new UsageError(`"${command}" takes one file.${hint}`);
   }
   checkTarget(to, command === 'convert' ? FORMS : TARGETS);
+  if (check) {
+    checkCheck(to, values);
+    if (out === undefined) throw new UsageError('"--check" needs --out or --out-dir.');
+  }
   const checkedTheme = themeOf(theme);
   // Not even with --force: the file that is kept does not change its form (ADR 0005).
   if (out !== undefined && to === 'json' && /\.ya?ml$/i.test(out)) {
     throw new UsageError(
-      `"${out}" is a name for YAML; JSON is named *.uml.json, *.er.json or *.c4.json.`,
+      `"${out}" is a name for YAML; JSON is named *.uml.json, *.er.json, *.c4.json or *.mindmap.json.`,
     );
   }
   if (out !== undefined && to === 'yaml' && /\.json$/i.test(out)) {
     throw new UsageError(
-      `"${out}" is a name for JSON; YAML is named *.uml.yaml, *.er.yaml or *.c4.yaml.`,
+      `"${out}" is a name for JSON; YAML is named *.uml.yaml, *.er.yaml, *.c4.yaml or *.mindmap.yaml.`,
     );
   }
   // There is no name of an input to take it from.
   if (to === 'md' && file === STDIN && out === undefined) {
     throw new UsageError('"--to md" of standard input needs --out, which names its picture.');
   }
-  checkOutput(to, out, force);
+  // --check reads the output instead of writing it.
+  if (!check) checkOutput(to, out, force);
 
   let text = await readInput(file);
   const baseName = baseNameOf(basename(out ?? file));
@@ -290,6 +306,7 @@ async function writeDocument(
     return 1;
   }
 
+  if (check && out !== undefined) return compare([{ path: out, content }]) ? 0 : 1;
   emit(content, out, force, reducedTo);
   return 0;
 }
@@ -300,11 +317,12 @@ async function exportInto(
   patterns: readonly string[],
   values: Values,
 ): Promise<number> {
-  const { to, out, name: pattern = '{name}', force = false } = values;
+  const { to, out, name: pattern = '{name}', force = false, check = false } = values;
   if (out !== undefined) throw new UsageError('"--out" does not go with --out-dir.');
   if (folder === '') throw new UsageError('--out-dir names no folder.');
   if (patterns.length === 0) throw new UsageError('No file.');
   checkTarget(to, TARGETS);
+  if (check) checkCheck(to, values);
   const theme = themeOf(values.theme);
   checkPattern(pattern);
   if (patterns.includes(STDIN)) {
@@ -343,6 +361,8 @@ async function exportInto(
     outputs.set(key, { ...exported, file, path: join(folder, target) });
   }
 
+  if (check) return compare([...outputs.values()]) && !failed ? 0 : 1;
+
   const taken = [...outputs.values()].find(({ path }) => !force && existsSync(path));
   if (taken) throw exists(taken.path);
   if (outputs.size > 0) {
@@ -358,6 +378,41 @@ async function exportInto(
   }
   return failed ? 1 : 0;
 }
+
+/** What does not go with `--check`. */
+function checkCheck(to: string, { force }: Values): void {
+  if (force) throw new UsageError('"--force" does not go with --check.');
+  if (to === 'png') {
+    throw new UsageError(
+      '"--check" does not compare PNG: its bytes are not known to be the same on every system. Check the SVG instead.',
+    );
+  }
+}
+
+/**
+ * Names on standard output each file that is missing or differs from its export, and says whether all
+ * are up to date. A checkout may end lines in CRLF, which is no change of the picture.
+ */
+function compare(outputs: readonly { path: string; content: string | Uint8Array }[]): boolean {
+  // All files are read before the first line of output: a wrong use prints no result.
+  const results = outputs.flatMap(({ path, content }) => {
+    let current: string;
+    try {
+      current = readFileSync(path, 'utf8');
+    } catch (error) {
+      const { code, message } = error as NodeJS.ErrnoException;
+      if (code === 'ENOENT') return [`${path}: missing`];
+      throw new UsageError(`Cannot read "${path}": ${message}`);
+    }
+    // PNG, the one export that is not text, is refused before.
+    const expected = content as string;
+    return unixLines(current) === unixLines(expected) ? [] : [`${path}: differs`];
+  });
+  for (const result of results) console.log(result);
+  return results.length === 0;
+}
+
+const unixLines = (text: string): string => text.replaceAll('\r\n', '\n');
 
 const PLACEHOLDER = /\{(name|theme)\}/g;
 
@@ -405,6 +460,21 @@ const isOneOf = <T extends string>(allowed: readonly T[], value: string): value 
 const line = ({ file, line, column, severity, code, message }: FileFinding) =>
   `${file}:${line}:${column}: ${severity} ${code}: ${message}`;
 
+/** The workflow command of GitHub Actions for each severity. */
+const COMMANDS = { error: 'error', warning: 'warning', info: 'notice' } as const;
+
+/** A finding as a workflow command, which GitHub Actions shows at its line. */
+const annotation = ({ file, line, column, severity, code, message }: FileFinding) =>
+  `::${COMMANDS[severity]} file=${escapeProperty(file)},line=${line},col=${column},title=${escapeProperty(code)}::${escapeData(message)}`;
+
+/** A message of a workflow command is one line, and `%` starts an escape. */
+const escapeData = (value: string): string =>
+  value.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+
+/** In a property, `:` and `,` would also end the value. */
+const escapeProperty = (value: string): string =>
+  escapeData(value).replaceAll(':', '%3A').replaceAll(',', '%2C');
+
 const exists = (path: string) => new UsageError(`"${path}" exists; --force replaces it.`);
 
 function write(path: string, content: string | Uint8Array, force: boolean): void {
@@ -430,6 +500,7 @@ function parse(args: string[]) {
         name: { type: 'string' },
         theme: { type: 'string' },
         force: { type: 'boolean' },
+        check: { type: 'boolean' },
         positions: { type: 'boolean' },
         'exit-zero': { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },

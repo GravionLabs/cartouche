@@ -12,7 +12,7 @@ Choose **New…**, then **Empty** use case diagram or one of the samples: a web 
 - A **use case** is one thing an actor gets done, such as placing an order. It is drawn as an ellipse. Add it with **Add use case**, or `N` for one beside the selected element.
 - A **system** is the boundary around the use cases that it offers. It is drawn as a frame with its name at the top. Add it with **Add system**.
 
-**Rename** an element with a double click, with `F2`, or in the inspector. Drag a use case onto a system to put it inside, and out of it again, or choose its **Parent** in the inspector. Only use cases lie in a system: actors stay outside, and systems do not lie in each other. A system with use cases inside is as large as they need; moving it moves them too. Deleting it with `Delete` deletes what is inside, with all their relations; `Ctrl+Z` brings them back.
+**Rename** an element with a double click, with `F2`, or in the inspector. Drag a use case onto a system to put it inside, and out of it again, or choose its **Parent** in the inspector. Only use cases lie in a system: actors stay outside, and systems do not lie in each other. A system with use cases inside is as large as they need; moving it moves them too. Deleting it with `Delete` deletes what is inside, with all their relations; `Ctrl+Z` brings them back. With several elements selected, the inspector colors them all at once; where their colors differ, it says **Mixed**, and one undo takes the change back.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/use-case-actors-dark.png">

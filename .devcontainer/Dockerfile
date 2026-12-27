@@ -1,4 +1,4 @@
-# The development image: what the job `ci` has, so that scripts/verify.sh passes here as it does there.
+# The development image: what the jobs of the gate in CI have, so that scripts/verify.sh passes here as it does there.
 # The Node.js version is that of .nvmrc: raise both together.
 FROM mcr.microsoft.com/devcontainers/javascript-node:5-26-trixie
 

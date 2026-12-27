@@ -29,7 +29,9 @@ A transition says when it is taken and what happens on the way, written as `trig
 - the **guard** is the condition under which it is taken, such as `amount is complete`;
 - the **action** is what is done on the way, such as `send receipt`.
 
-Each part can be left out. Select a transition and type the whole line, or each part in its own field.
+Each part can be left out. Double-click the text of a transition, or press `Enter` or `F2` with only the transition selected, and type the line where it stands; a transition without a text gets one this way. `Enter` or a click elsewhere keeps what you type, `Escape` keeps the old line, and an empty field removes the text. A line that cannot be read, such as one with a `[` that is not closed, changes nothing: after `Enter` the field stays open and says what is wrong, and a click elsewhere keeps the old line.
+
+In the inspector of a selected transition you can also type the whole line, or each part in its own field.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-transition-dark.png">
@@ -40,7 +42,7 @@ Each part can be left out. Select a transition and type the whole line, or each 
 
 A state can hold other states, over several levels: the media player is **On**, and while it is, it is **Stopped** or has a **Track loaded**, which is **Playing** or **Paused**. A transition from the outer state, such as `power` from **On**, counts for all states in it. Give each state with others inside its own start, which says where it is entered.
 
-Drag a state into another one to put it inside, and out of it to take it out; or choose its **Parent** in the inspector. With several states selected, **Inside** moves them together.
+Drag a state into another one to put it inside, and out of it to take it out; or choose its **Parent** in the inspector. With several states selected, **Inside** moves them together. The inspector also colors them all at once; where their colors differ, it says **Mixed**, and one undo takes the change back.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-nested-dark.png">

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import type { NodeColor } from '@gravionlabs/cartouche-format';
 import {
   type Attribute,
   changeClass,
@@ -28,8 +29,10 @@ import {
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { ColorSwatches } from '../../inspector/color-swatches';
+import { commonValue } from '../../inspector/common-value';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
+import { SeveralColorSection } from '../../inspector/several-color-section';
 import { Icon } from '../../shell/icon';
 import { changeMember, removeElements } from './class-changes';
 import { RELATION_KIND_TEXTS } from './relation-kinds';
@@ -55,10 +58,13 @@ type Shown =
   | { readonly type: 'relation'; readonly element: Relation }
   | { readonly type: 'several'; readonly count: number };
 
-/** The fields of the selected class, relation or package; nothing when nothing is. */
+/**
+ * The fields of the selected class, relation or package, of several classes their package and color;
+ * nothing when nothing is selected.
+ */
 @Component({
   selector: 'cx-class-inspector',
-  imports: [ColorSwatches, Icon, InspectorFrame, InspectorSection],
+  imports: [ColorSwatches, Icon, InspectorFrame, InspectorSection, SeveralColorSection],
   templateUrl: './class-inspector.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -113,6 +119,36 @@ export class ClassInspector {
 
   protected classesIn(packageId: string): number {
     return this.diagram().classes.filter((c) => c.package === packageId).length;
+  }
+
+  /** The selected classes: what a change for several of them applies to. */
+  private readonly selected = computed(() => {
+    const ids = new Set(this.selection.ids());
+    return this.diagram().classes.filter(({ id }) => ids.has(id));
+  });
+
+  /** The color of several selected classes. */
+  protected readonly severalColor = computed(() =>
+    commonValue(this.selected(), ({ color }) => color),
+  );
+
+  /** The package of several selected classes. */
+  protected readonly severalPackage = computed(() =>
+    commonValue(this.selected(), (c) => c.package),
+  );
+
+  /** Puts all of them into the package, or with `undefined` into none, as one undo step. */
+  protected setPackages(within: string | undefined): void {
+    const ids = this.selected().map(({ id }) => id);
+    this.store.apply((model) =>
+      ids.reduce((next, id) => changeClass(next, id, { package: within }), model),
+    );
+  }
+
+  /** Colors all of them, as one undo step. */
+  protected setColors(color: NodeColor | undefined): void {
+    const ids = this.selected().map(({ id }) => id);
+    this.store.apply((model) => ids.reduce((next, id) => changeClass(next, id, { color }), model));
   }
 
   protected remove(): void {

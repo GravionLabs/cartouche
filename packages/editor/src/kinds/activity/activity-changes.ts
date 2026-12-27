@@ -287,3 +287,10 @@ export function setSpacing(diagram: ActivityDiagram, spacing: Spacing): Activity
 
 /** Whether a node has a given position. */
 export const isArranged = ({ nodes }: ActivityDiagram): boolean => nodes.some((n) => n.position);
+
+/** Sets the guard of a flow as typed, without its brackets; an empty one removes it. */
+export function changeGuard(diagram: ActivityDiagram, id: string, guard: string): ActivityDiagram {
+  const flow = diagram.flows.find((f) => f.id === id);
+  if (!flow || guard === (flow.guard ?? '')) return diagram;
+  return changeActivityFlow(diagram, id, { guard: guard.trim() });
+}

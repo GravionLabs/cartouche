@@ -10,6 +10,7 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
+import type { NodeColor } from '@gravionlabs/cartouche-format';
 import {
   addAttribute,
   type Attribute,
@@ -30,8 +31,10 @@ import {
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { ColorSwatches } from '../../inspector/color-swatches';
+import { commonValue } from '../../inspector/common-value';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
+import { SeveralColorSection } from '../../inspector/several-color-section';
 import { Icon } from '../../shell/icon';
 import { CARDINALITY_TEXTS } from './cardinality-texts';
 import { removeElements, renameEntity } from './er-changes';
@@ -61,10 +64,13 @@ type Shown =
   | { readonly type: 'relationship'; readonly element: Relationship }
   | { readonly type: 'several'; readonly count: number };
 
-/** The fields of the selected entity or relationship, and else the name of the diagram. */
+/**
+ * The fields of the selected entity or relationship, of several entities their color, and else the
+ * name of the diagram.
+ */
 @Component({
   selector: 'cx-er-inspector',
-  imports: [ColorSwatches, Icon, InspectorFrame, InspectorSection],
+  imports: [ColorSwatches, Icon, InspectorFrame, InspectorSection, SeveralColorSection],
   templateUrl: './er-inspector.html',
   styleUrl: './er-inspector.css',
   // The styles reach the frame; every rule starts with `cx-er-inspector`.
@@ -116,6 +122,23 @@ export class ErInspector {
   /** The sign at the end of a line, as it is drawn. */
   protected sign(cardinality: Cardinality): string {
     return ER_MARKERS[`${cardinality}-end`].path;
+  }
+
+  /** The selected entities: what a change for several of them applies to. */
+  private readonly selected = computed(() => {
+    const ids = new Set(this.selection.ids());
+    return this.diagram().entities.filter(({ id }) => ids.has(id));
+  });
+
+  /** The color of several selected entities. */
+  protected readonly severalColor = computed(() =>
+    commonValue(this.selected(), ({ color }) => color),
+  );
+
+  /** Colors all of them, as one undo step. */
+  protected setColors(color: NodeColor | undefined): void {
+    const ids = this.selected().map(({ id }) => id);
+    this.store.apply((model) => ids.reduce((next, id) => changeEntity(next, id, { color }), model));
   }
 
   protected remove(): void {

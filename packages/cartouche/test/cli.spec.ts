@@ -157,6 +157,69 @@ describe('cartouche lint', () => {
     expect(JSON.parse(stdout)).toEqual({ findings: [] });
   });
 
+  it('prints an error as a workflow command of GitHub Actions and exits 1', () => {
+    expect(cartouche('lint', '--format', 'github', 'broken.uml.yaml')).toEqual({
+      status: 1,
+      stdout:
+        '::error file=broken.uml.yaml,line=10,col=11,title=unknown-class::The relation "places" refers to the unknown class "customer" in "from"\n',
+      stderr: '',
+    });
+  });
+
+  it('prints an info as a notice and a warning as a warning, and exits 0', () => {
+    writeFileSync(
+      join(project, 'warning.uml.yaml'),
+      `${INFO}relations:
+  - id: parts
+    kind: dependency
+    from: order
+    to: order
+    navigable: to
+`,
+    );
+
+    const { status, stdout } = cartouche('lint', '--format=github', 'warning.uml.yaml');
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(
+      /^::warning file=warning\.uml\.yaml,line=15,col=16,title=navigable-without-association::/m,
+    );
+    expect(stdout).toMatch(
+      /^::notice file=warning\.uml\.yaml,line=\d+,col=\d+,title=empty-package::/m,
+    );
+  });
+
+  it('escapes the file and the message of a workflow command', () => {
+    // Not a ":" in the name, which Windows does not take.
+    const file = '100%,a.uml.yaml';
+    writeFileSync(
+      join(project, file),
+      `${VALID}packages:\n  - id: empty\n    name: "50%0A: a, b\\r\\nc"\n`,
+    );
+
+    const { stdout } = cartouche('lint', '--format', 'github', file);
+
+    expect(stdout).toBe(
+      '::notice file=100%25%2Ca.uml.yaml,line=8,col=5,title=empty-package::The package "50%250A: a, b%0D%0Ac" has no classes\n',
+    );
+  });
+
+  it('prints nothing for GitHub Actions when there is nothing to say', () => {
+    expect(cartouche('lint', '--format', 'github', 'valid.uml.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+  });
+
+  it('exits 2 on wrong use also with --format github', () => {
+    const { status, stdout, stderr } = cartouche('lint', '--format', 'github', 'missing.uml.yaml');
+
+    expect(status).toBe(2);
+    expect(stdout).toBe('');
+    expect(stderr).toContain('No file matches "missing.uml.yaml"');
+  });
+
   it('reports a file of an unknown kind as an error that names it', () => {
     const { status, stdout } = cartouche('lint', 'unknown.uml.yaml');
 
@@ -315,6 +378,42 @@ describe('cartouche convert of Mermaid', () => {
   });
 });
 
+describe('cartouche convert of a Mermaid entity-relationship diagram', () => {
+  const MERMAID = 'erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  ORDER {\n    uuid id PK\n  }\n';
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+
+  it('converts a Mermaid file into a diagram without errors', () => {
+    save('crm.mmd', MERMAID);
+
+    expect(cartouche('convert', 'crm.mmd', '--to', 'yaml', '--out', 'crm.er.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    expect(readFileSync(join(project, 'crm.er.yaml'), 'utf8')).toContain('kind: er-diagram');
+    expect(cartouche('lint', 'crm.er.yaml').status).toBe(0);
+  });
+
+  it('reads the Mermaid block of a Markdown file, and names what it leaves out', () => {
+    save('crm.md', `# CRM\n\n\`\`\`mermaid\n${MERMAID}  style ORDER fill:#fff\n\`\`\`\n`);
+
+    const { status, stdout, stderr } = cartouche('convert', 'crm.md', '--to', 'json');
+
+    expect(status).toBe(0);
+    expect(stderr).toBe('cartouche: Styles are left out.\n');
+    expect(JSON.parse(stdout)).toMatchObject({ name: 'crm', entities: [{}, {}] });
+  });
+
+  it('names line and column of a syntax error', () => {
+    save('bad-er.mmd', 'erDiagram\n  A ||--x{ B : y\n');
+
+    const { status, stderr } = cartouche('convert', 'bad-er.mmd', '--to', 'yaml');
+
+    expect(status).toBe(1);
+    expect(stderr.startsWith('bad-er.mmd:2:9: error format: ')).toBe(true);
+  });
+});
+
 describe('cartouche convert of a Mermaid sequence diagram', () => {
   const MERMAID = 'sequenceDiagram\n  Alice->>+Bob: hello\n  Bob-->>-Alice: hi\n';
   const save = (name: string, content: string) => writeFileSync(join(project, name), content);
@@ -365,7 +464,36 @@ describe('cartouche convert of a Mermaid sequence diagram', () => {
     const { status, stderr } = cartouche('convert', 'flow.mmd', '--to', 'yaml');
 
     expect(status).toBe(1);
-    expect(stderr).toContain('Only class and sequence diagrams are read');
+    expect(stderr).toContain('Only class, sequence and entity-relationship diagrams are read');
+  });
+});
+
+describe('cartouche convert of a Mermaid state diagram', () => {
+  const MERMAID = 'stateDiagram-v2\n  [*] --> Still\n  Still --> Moving : push\n  Moving --> [*]\n';
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+
+  it('converts a Mermaid file into a diagram without errors', () => {
+    save('motion.mmd', MERMAID);
+
+    expect(cartouche('convert', 'motion.mmd', '--to', 'yaml', '--out', 'motion.uml.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    const written = readFileSync(join(project, 'motion.uml.yaml'), 'utf8');
+    expect(written).toContain('kind: state-diagram\n');
+    expect(written).toContain('name: motion\n');
+    expect(written).toContain('trigger: push\n');
+    expect(cartouche('lint', 'motion.uml.yaml').status).toBe(0);
+  });
+
+  it('gives the line of an error in the Mermaid block of a Markdown file', () => {
+    save('motion.md', '# Motion\n\n```mermaid\nstateDiagram\n  state a <<fork>>\n```\n');
+
+    const { status, stderr } = cartouche('convert', 'motion.md', '--to', 'yaml');
+
+    expect(status).toBe(1);
+    expect(stderr).toBe('motion.md:5:11: error format: Choice, fork and join are not read\n');
   });
 });
 
@@ -740,11 +868,19 @@ describe('cartouche and an entity-relationship diagram', () => {
     );
   });
 
-  it('says that it cannot be compared', () => {
-    const { status, stderr } = cartouche('diff', 'er/shop.er.yaml', 'er/shop.er.yaml');
+  it('compares it with another state', () => {
+    save('new.er.yaml', sample.replace('label: places', 'label: makes'));
 
-    expect(status).toBe(2);
-    expect(stderr).toBe('cartouche: Diagrams of the kind "er-diagram" cannot be compared.\n');
+    expect(cartouche('diff', 'er/shop.er.yaml', 'er/shop.er.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    expect(cartouche('diff', 'er/shop.er.yaml', 'new.er.yaml')).toEqual({
+      status: 1,
+      stdout: 'changed relationship "makes": label "places" → "makes"\n',
+      stderr: '',
+    });
   });
 
   it('ships the schema of the format', () => {
@@ -1099,10 +1235,10 @@ describe('cartouche and a C4 diagram', () => {
     expect(cartouche('--help').stdout).toContain('(*.c4.yaml, *.c4.json)');
     expect(
       cartouche('convert', 'shop.c4.yaml', '--to', 'json', '--out', 'other.yaml').stderr,
-    ).toContain('JSON is named *.uml.json, *.er.json or *.c4.json.');
+    ).toContain('JSON is named *.uml.json, *.er.json, *.c4.json or *.mindmap.json.');
     expect(
       cartouche('convert', 'shop.c4.yaml', '--to', 'yaml', '--out', 'other.json').stderr,
-    ).toContain('YAML is named *.uml.yaml, *.er.yaml or *.c4.yaml.');
+    ).toContain('YAML is named *.uml.yaml, *.er.yaml, *.c4.yaml or *.mindmap.yaml.');
   });
 
   it('says that it cannot be compared', () => {
@@ -1392,5 +1528,240 @@ describe('cartouche export into a folder', () => {
     expect(stderr).toContain(message);
     expect(readdirSync(cwd)).toEqual(before);
     expect(listed('x')).toBeUndefined();
+  });
+});
+
+describe('cartouche export --check', () => {
+  let cwd: string;
+
+  beforeAll(() => {
+    cwd = mkdtempSync(join(project, 'check-'));
+    writeFileSync(join(cwd, 'shop.uml.yaml'), VALID);
+    writeFileSync(join(cwd, 'bill.uml.json'), BROKEN_JSON);
+    writeFileSync(join(cwd, 'syntax.uml.yaml'), 'kind: class-diagram\nname: [\n');
+  });
+
+  function run(args: string[], input?: string) {
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [join(installed, 'dist', 'cli.js'), 'export', ...args],
+      { cwd, encoding: 'utf8', input },
+    );
+    return { status, stdout, stderr };
+  }
+
+  const read = (name: string) => readFileSync(join(cwd, name), 'utf8');
+  const save = (name: string, content: string) => writeFileSync(join(cwd, name), content);
+  const quiet = { status: 0, stdout: '', stderr: '' };
+  const outdated = (...lines: string[]) => ({
+    status: 1,
+    stdout: lines.map((text) => `${text}\n`).join(''),
+    stderr: '',
+  });
+
+  const targets = [
+    ['svg', '.svg'],
+    ['mermaid', '.mmd'],
+    ['md', '.md'],
+    ['json', '.uml.json'],
+  ] as const;
+
+  it.each(targets)('compares one file of --to %s and writes nothing', (to, ending) => {
+    const out = `one-${to}${ending}`;
+    const args = ['shop.uml.yaml', '--to', to, '--out', out];
+    const before = readdirSync(cwd);
+
+    expect(run([...args, '--check'])).toEqual(outdated(`${out}: missing`));
+    expect(readdirSync(cwd)).toEqual(before);
+
+    expect(run(args)).toEqual(quiet);
+    expect(run([...args, '--check'])).toEqual(quiet);
+
+    const changed = `${read(out)} `;
+    save(out, changed);
+    expect(run([...args, '--check'])).toEqual(outdated(`${out}: differs`));
+    expect(read(out)).toBe(changed);
+  });
+
+  it('takes a file with CRLF line ends for the same', () => {
+    const args = ['shop.uml.yaml', '--to', 'svg', '--out', 'crlf.svg'];
+    expect(run(args)).toEqual(quiet);
+    expect(read('crlf.svg')).toContain('\n');
+    save('crlf.svg', read('crlf.svg').replaceAll('\n', '\r\n'));
+
+    expect(run([...args, '--check'])).toEqual(quiet);
+  });
+
+  it('compares what the theme gives', () => {
+    const args = ['shop.uml.yaml', '--to', 'svg', '--out', 'theme.svg'];
+    expect(run(args)).toEqual(quiet);
+
+    expect(run([...args, '--theme', 'dark', '--check'])).toEqual(outdated('theme.svg: differs'));
+  });
+
+  it('reads the diagram from standard input', () => {
+    const args = ['-', '--to', 'svg', '--out', 'stdin.svg'];
+    expect(run(args, VALID)).toEqual(quiet);
+
+    expect(run([...args, '--check'], VALID)).toEqual(quiet);
+  });
+
+  it.each(targets)('names every outdated file of --out-dir for --to %s', (to, ending) => {
+    const folder = `many-${to}`;
+    const args = ['shop.uml.yaml', 'bill.uml.json', '--to', to, '--out-dir', folder];
+    const bill = join(folder, `bill${ending}`);
+    const shop = join(folder, `shop${ending}`);
+
+    expect(run([...args, '--check'])).toEqual(outdated(`${shop}: missing`, `${bill}: missing`));
+    expect(existsSync(join(cwd, folder))).toBe(false);
+
+    expect(run(args)).toEqual(quiet);
+    expect(run([...args, '--check'])).toEqual(quiet);
+
+    save(shop, 'old');
+    rmSync(join(cwd, bill));
+    expect(run([...args, '--check'])).toEqual(outdated(`${shop}: differs`, `${bill}: missing`));
+    expect(read(shop)).toBe('old');
+    expect(existsSync(join(cwd, bill))).toBe(false);
+  });
+
+  it('compares the files that --name names', () => {
+    const args = ['shop.uml.yaml', '--to', 'svg', '--out-dir', 'named', '--name', '{name}-{theme}'];
+    expect(run(args)).toEqual(quiet);
+
+    expect(run([...args, '--check'])).toEqual(quiet);
+    expect(run([...args, '--theme', 'dark', '--check'])).toEqual(
+      outdated(`${join('named', 'shop-dark.svg')}: missing`),
+    );
+  });
+
+  it('exits 1 for a diagram that cannot be read, also when the other files are up to date', () => {
+    const args = ['--to', 'svg', '--out-dir', 'partly'];
+    expect(run(['shop.uml.yaml', ...args])).toEqual(quiet);
+
+    const { status, stdout, stderr } = run([
+      'syntax.uml.yaml',
+      'shop.uml.yaml',
+      ...args,
+      '--check',
+    ]);
+
+    expect({ status, stdout }).toEqual({ status: 1, stdout: '' });
+    expect(stderr).toMatch(/^syntax\.uml\.yaml:[23]:\d+: error format: /);
+  });
+
+  it('exits 1 for one diagram that cannot be read', () => {
+    const { status, stdout, stderr } = run([
+      'syntax.uml.yaml',
+      '--to',
+      'svg',
+      '--out',
+      'syntax.svg',
+      '--check',
+    ]);
+
+    expect({ status, stdout }).toEqual({ status: 1, stdout: '' });
+    expect(stderr).toContain('error format');
+  });
+
+  it.each([
+    ['neither --out nor --out-dir', ['--to', 'svg'], 'needs --out or --out-dir'],
+    ['--force', ['--to', 'svg', '--out', 'x.svg', '--force'], '"--force" does not go with --check'],
+    ['PNG with --out', ['--to', 'png', '--out', 'x.png'], 'does not compare PNG'],
+    ['PNG with --out-dir', ['--to', 'png', '--out-dir', 'x'], 'does not compare PNG'],
+    ['an output that cannot be read', ['--to', 'svg', '--out', '.'], 'Cannot read "."'],
+  ])('exits 2 for %s', (_, args, message) => {
+    const before = readdirSync(cwd);
+
+    const { status, stdout, stderr } = run(['shop.uml.yaml', ...args, '--check']);
+
+    expect({ status, stdout }).toEqual({ status: 2, stdout: '' });
+    expect(stderr).toContain(message);
+    expect(readdirSync(cwd)).toEqual(before);
+  });
+
+  it('is an option of export only', () => {
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [join(installed, 'dist', 'cli.js'), 'convert', 'shop.uml.yaml', '--to', 'json', '--check'],
+      { cwd, encoding: 'utf8' },
+    );
+
+    expect(status).toBe(2);
+    expect(stderr).toContain('"convert" has no option "--check".');
+  });
+});
+
+describe('cartouche and a mind map', () => {
+  const sample = readFileSync(
+    fileURLToPath(new URL('../../../testdata/mindmap/launch.mindmap.yaml', import.meta.url)),
+    'utf8',
+  );
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+  const read = (name: string) => readFileSync(join(project, name), 'utf8');
+
+  beforeAll(() => save('launch.mindmap.yaml', sample));
+
+  it('checks it and places a finding', () => {
+    expect(cartouche('lint', 'launch.mindmap.yaml')).toEqual({ status: 0, stdout: '', stderr: '' });
+    save('twice.mindmap.yaml', sample.replace('id: support', 'id: site'));
+
+    const { status, stdout } = cartouche('lint', 'twice.mindmap.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^twice\.mindmap\.yaml:\d+:\d+: error /);
+  });
+
+  it.each([
+    ['svg', /^<svg /],
+    ['mermaid', /^mindmap\n/],
+    ['md', /^# Product launch\n/],
+    ['json', /"kind": "mindmap"/],
+  ])('exports %s', (to, expected) => {
+    const { status, stdout } = cartouche('export', 'launch.mindmap.yaml', '--to', to);
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(expected);
+  });
+
+  it.each([
+    ['svg', 'launch.svg'],
+    ['png', 'launch.png'],
+    ['mermaid', 'launch.mmd'],
+    ['md', 'launch.md'],
+    ['json', 'launch.mindmap.json'],
+  ])('writes %s into a folder as %s', (to, name) => {
+    const out = `maps-${to}`;
+
+    expect(cartouche('export', 'launch.mindmap.yaml', '--to', to, '--out-dir', out).status).toBe(0);
+    expect(readdirSync(join(project, out))).toEqual([name]);
+  });
+
+  it('converts to JSON and back without loss', () => {
+    cartouche('convert', 'launch.mindmap.yaml', '--to', 'json', '--out', 'copy.mindmap.json');
+
+    expect(cartouche('lint', 'copy.mindmap.json')).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(
+      cartouche('convert', 'copy.mindmap.json', '--to', 'yaml', '--out', 'copy.mindmap.yaml')
+        .status,
+    ).toBe(0);
+    expect(read('copy.mindmap.yaml')).toBe(sample);
+  });
+
+  it('names its endings in the help and in errors', () => {
+    expect(cartouche('--help').stdout).toContain('(*.mindmap.yaml, *.mindmap.json)');
+    expect(
+      cartouche('convert', 'launch.mindmap.yaml', '--to', 'json', '--out', 'other.yaml').stderr,
+    ).toContain('or *.mindmap.json.');
+    expect(
+      cartouche('convert', 'launch.mindmap.yaml', '--to', 'yaml', '--out', 'other.json').stderr,
+    ).toContain('or *.mindmap.yaml.');
+  });
+
+  it('says that it cannot be compared', () => {
+    const { status, stderr } = cartouche('diff', 'launch.mindmap.yaml', 'launch.mindmap.yaml');
+
+    expect(status).toBe(2);
+    expect(stderr).toContain('Diagrams of the kind "mindmap" cannot be compared.');
   });
 });

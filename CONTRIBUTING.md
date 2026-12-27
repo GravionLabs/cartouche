@@ -6,11 +6,20 @@ Docs, issues, commits and code are written in US English.
 
 ## Setup
 
-You need Node.js 26 and [pnpm](https://pnpm.io/installation); pnpm switches to the version in `package.json` by itself.
+You need [Git](https://git-scm.com/), Node.js 26 and [pnpm](https://pnpm.io/installation); pnpm switches to the version in `package.json` by itself.
 
 ```sh
+git clone https://github.com/GravionLabs/cartouche.git
+cd cartouche
 pnpm install
 pnpm start      # the web app at http://localhost:4200
+```
+
+The command and the other packages are built with `pnpm build`; the built command then runs without installing:
+
+```sh
+pnpm build
+node packages/cartouche/dist/cli.js lint docs/examples/*.uml.yaml
 ```
 
 The Rust code of the [desktop app](docs/desktop.md) needs [rustup](https://rustup.rs): it installs the version pinned in [`rust-toolchain.toml`](rust-toolchain.toml), with rustfmt and clippy. Without Rust the gate skips its Rust checks on a developer machine.
@@ -30,13 +39,19 @@ The tools for the desktop app are not in the container: the gate says that it sk
 
 | Path | What |
 | :-- | :-- |
-| `packages/format/` | what every kind of diagram shares; no framework |
+| `packages/format/` | YAML, errors, findings, layout helpers, registry of kinds; no framework |
+| `packages/drawing/` | what every drawn diagram needs, such as SVG frame, themes and routing of lines; no framework |
 | `packages/uml/` | class, sequence, state, activity, component, use case and deployment diagrams; no framework |
 | `packages/er/` | entity-relationship diagrams; no framework |
 | `packages/c4/` | C4 context and container diagrams; no framework |
 | `packages/mindmap/` | mind maps; no framework |
 | `packages/editor/` | the editor (Angular) |
+| `packages/editor-protocol/` | messages between the VS Code extension and its webview |
+| `packages/viewer/` | the read-only element `<cartouche-diagram>`, with an Angular wrapper |
+| `packages/cartouche/` | the published package `@gravionlabs/cartouche` and the command `cartouche` |
 | `apps/web/` | the web app |
+| `apps/vscode/` | the [VS Code extension](apps/vscode/DEVELOPING.md) |
+| `apps/desktop/` | the [desktop app](docs/desktop.md) (Tauri) |
 | `apps/site/` | the public site, built from `docs/` |
 | `lint/`, `lint-probe/` | own lint rules and the proof that they hold |
 | `docs/adr/` | decisions |
@@ -51,7 +66,18 @@ Every change of code comes with tests. Before a commit, run
 scripts/verify.sh --changed --local
 ```
 
-It runs what your change reaches and leaves the rest to CI ([AGENTS.md](AGENTS.md#commands) describes the three forms). Without arguments, `scripts/verify.sh` runs everything: it installs, checks the format, parses the SVG files (with `python3`), lints, type-checks, builds, tests, drives the built web app in Chromium and checks the performance budgets. CI runs the same script, for a pull request into `release/next` with `--changed`. It says how long each step took and lists the times at the end, on GitHub also on the page of the run. A usual run of CI takes 10 to 14 minutes; the job stops after 25. CI keeps the browser and the VS Code it downloads in caches named by their versions. The browser tests need the Chromium of Playwright, once per machine and again after an update of Playwright: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium`. `pnpm format` fixes the format of all files except Markdown.
+It runs what your change reaches and leaves the rest to CI ([AGENTS.md](AGENTS.md#commands) describes the three forms). Without arguments, `scripts/verify.sh` runs everything: it installs, checks the format, parses the SVG files (with `python3`), lints, type-checks, builds, tests, drives the built web app in Chromium and checks the performance budgets. CI runs the same script, for a pull request into `release/next` with `--changed`, in four parts that run beside each other; the check `ci` is green only when all of them are. It says how long each step took and lists the times at the end, on GitHub also on the page of the run. A job of a part stops after 20 minutes. CI keeps the browser and the VS Code it downloads in caches named by their versions. The browser tests need the Chromium of Playwright, once per machine and again after an update of Playwright: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium`. `pnpm format` fixes the format of all files except Markdown.
+
+To run one part on a machine, for example the one that failed in CI:
+
+```sh
+scripts/verify.sh --part static    # format, lint, ADR numbers, SVG files, own scripts, type check, Rust
+scripts/verify.sh --part unit      # build and tests
+scripts/verify.sh --part browser   # build and browser tests
+scripts/verify.sh --part budgets   # build and performance budgets
+```
+
+Each also takes `--changed` after it, as in `scripts/verify.sh --part unit --changed`.
 
 ## Issues, branches and pull requests
 
@@ -77,8 +103,10 @@ Decisions are recorded in [docs/adr](docs/adr/). The number of a new ADR is the 
 - [0010: activity diagrams](docs/adr/0010-activity-diagrams.md)
 - [0011: component diagrams](docs/adr/0011-component-diagrams.md)
 - [0012: use case diagrams](docs/adr/0012-use-case-diagrams.md)
+- [0013: versions and releases](docs/adr/0013-versions-and-releases.md)
 - [0014: how version 1 of the formats changes until Cartouche 1.0](docs/adr/0014-changes-of-version-1-until-1-0.md)
 - [0015: deployment diagrams](docs/adr/0015-deployment-diagrams.md)
+- [0016: the application frame](docs/adr/0016-application-frame.md)
 - [0017: C4 context and container diagrams](docs/adr/0017-c4-diagrams.md)
 - [0018: mind maps](docs/adr/0018-mind-maps.md)
 - [0019: the copies from Ariadne stay](docs/adr/0019-copies-from-ariadne-stay.md): a fix that matters for both projects is carried over by hand, as an issue in the other repository

@@ -5,6 +5,7 @@ import {
   type ErDiagram,
   erDiagramKind,
   parseErDiagram,
+  readErDiagramMermaid,
   renderErDiagramMermaid,
 } from '@gravionlabs/cartouche-er';
 import * as fc from 'fast-check';
@@ -259,6 +260,17 @@ describe('renderErDiagramMermaid', () => {
     expect(attribute).toMatchObject(safe ? { type: safe, name: safe } : {});
     expect(attribute?.comment).toBe(`name: ${value}, type: ${value}`);
     expect(attribute?.keys).toEqual(['PK']);
+  });
+
+  it('puts a type that is `any` in the comment, to tell it from no type', () => {
+    const text = renderErDiagramMermaid({
+      ...empty(),
+      entities: [{ ...entity('a'), attributes: [{ name: 'x', type: 'any' }] }],
+    });
+    expect(text).toContain('any x "type#58; any"');
+    expect(readErDiagramMermaid(text).model.entities[0]?.attributes).toEqual([
+      { name: 'x', type: 'any' },
+    ]);
   });
 
   it('escapes special characters everywhere, and Mermaid shows them', async () => {

@@ -4,10 +4,11 @@ import { c4DiagramKind, type C4Diagram, layoutC4Diagram } from '@gravionlabs/car
 import {
   drawErRelationships,
   type ErDiagram,
-  erDiagramKind,
+  erDiagramViewKind,
   layoutErDiagram,
 } from '@gravionlabs/cartouche-er';
 import { createKindRegistry, type KindRegistry, type Point } from '@gravionlabs/cartouche-format';
+import { mindMapKind } from '@gravionlabs/cartouche-mindmap';
 import {
   type ActivityDiagram,
   activityDiagramKind,
@@ -31,7 +32,7 @@ import {
   layoutUseCaseDiagram,
   sequenceDiagramKind,
   type StateDiagram,
-  stateDiagramKind,
+  stateDiagramViewKind,
   type UseCaseDiagram,
   useCaseDiagramKind,
 } from '@gravionlabs/cartouche-uml';
@@ -39,13 +40,14 @@ import {
 export const kindRegistry: KindRegistry = createKindRegistry([
   classDiagramKind,
   sequenceDiagramKind,
-  stateDiagramKind,
+  stateDiagramViewKind,
   activityDiagramKind,
   componentDiagramKind,
   useCaseDiagramKind,
   deploymentDiagramKind,
-  erDiagramKind,
+  erDiagramViewKind,
   c4DiagramKind,
+  mindMapKind,
 ]);
 
 /**
@@ -58,7 +60,7 @@ export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, re
     const { relations } = drawClassRelations(diagram, layoutClassDiagram(diagram));
     return new Map(relations.map(({ relation, points }) => [relation.id, points]));
   }
-  if (kind === stateDiagramKind.id) {
+  if (kind === stateDiagramViewKind.id) {
     const diagram = model as StateDiagram;
     const { transitions } = drawStateTransitions(diagram, layoutStateDiagram(diagram));
     return new Map(transitions.map(({ transition, points }) => [transition.id, points]));
@@ -83,7 +85,7 @@ export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, re
     const { relations } = drawDeploymentRelations(diagram, layoutDeploymentDiagram(diagram));
     return new Map(relations.map(({ relation, points }) => [relation.id, points]));
   }
-  if (kind === erDiagramKind.id) {
+  if (kind === erDiagramViewKind.id) {
     const diagram = model as ErDiagram;
     const { relationships } = drawErRelationships(diagram, layoutErDiagram(diagram));
     return new Map(relationships.map(({ relationship, points }) => [relationship.id, points]));

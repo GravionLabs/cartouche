@@ -206,7 +206,9 @@
         deleteLabel="Delete selection"
         (closed)="close()"
         (deleted)="remove()"
-      />
+      >
+        <cx-several-color-section [color]="severalColor()" (chosen)="setColors($event)" />
+      </cx-inspector-frame>
     }
     @case ('diagram') {
       <cx-inspector-frame [icon]="icons.diagram" kind="Diagram" [name]="now.name" />

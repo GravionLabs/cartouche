@@ -88,6 +88,21 @@ export function decode(value: string): string {
 
 export const clean = (raw: string): string => decode(raw.trim());
 
+/** `List~List~int~~` → `List<List<int>>`: a `~` before a name opens, any other closes. */
+export function generics(value: string): string {
+  let depth = 0;
+  return value.replace(/~/g, (tilde, at: number) => {
+    const next = value[at + 1] ?? '';
+    if (/[\p{L}\p{N}_]/u.test(next) && !(depth > 0 && value[at - 1] === '~')) {
+      depth++;
+      return '<';
+    }
+    if (depth === 0) return tilde;
+    depth--;
+    return '>';
+  });
+}
+
 /** Ids that no element has yet; a number is added to one that is taken. */
 export function ids(): (wanted: string) => string {
   const used = new Set<string>();

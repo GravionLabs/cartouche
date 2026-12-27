@@ -1,18 +1,18 @@
 ---
 name: cartouche
-description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams, component diagrams, use case diagrams, deployment diagrams (*.uml.yaml), entity-relationship diagrams (*.er.yaml) and C4 context and container diagrams (*.c4.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity, component, use case, deployment, entity-relationship or C4 diagram kept in git, lint a *.uml.yaml, *.er.yaml or *.c4.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
+description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams, component diagrams, use case diagrams, deployment diagrams (*.uml.yaml), entity-relationship diagrams (*.er.yaml), C4 context and container diagrams (*.c4.yaml) and mind maps (*.mindmap.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity, component, use case, deployment, entity-relationship or C4 diagram or a mind map kept in git, lint a *.uml.yaml, *.er.yaml, *.c4.yaml or *.mindmap.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
 license: MIT OR Apache-2.0
 compatibility: Needs the cartouche command (Node 22.17 or later); the skill says how to install it.
 ---
 
-# Cartouche: class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams in YAML
+# Cartouche: class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams and mind maps in YAML
 
 Cartouche keeps a diagram as a small YAML file next to the code it describes: `*.uml.yaml` for UML, `*.er.yaml` for an
-entity-relationship diagram, `*.c4.yaml` for a C4 context or container diagram. One file holds one diagram; its `kind` is `class-diagram`, `sequence-diagram`,
-`state-diagram`, `activity-diagram`, `component-diagram`, `use-case-diagram`, `deployment-diagram`, `er-diagram` or `c4-diagram`. The `cartouche` command checks and draws them.
+entity-relationship diagram, `*.c4.yaml` for a C4 context or container diagram, `*.mindmap.yaml` for a mind map. One file holds one diagram; its `kind` is `class-diagram`, `sequence-diagram`,
+`state-diagram`, `activity-diagram`, `component-diagram`, `use-case-diagram`, `deployment-diagram`, `er-diagram`, `c4-diagram` or `mindmap`. The `cartouche` command checks and draws them.
 
-Use this skill when the user asks for a class, sequence, state, activity, component, use case, deployment, entity-relationship or C4 diagram that should live in the
-repository, or has a `*.uml.yaml`, `*.er.yaml` or `*.c4.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
+Use this skill when the user asks for a class, sequence, state, activity, component, use case, deployment, entity-relationship or C4 diagram or a mind map that should live in the
+repository, or has a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml` or `*.mindmap.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
 code and write the diagram from it.
 
 ## Before you start
@@ -35,8 +35,8 @@ Inside a clone of the Cartouche repository, `node packages/cartouche/dist/cli.js
 
 Do all four steps every time you write or change a diagram.
 
-1. **Write** the YAML file, named `<name>.uml.yaml`, `<name>.er.yaml` for an entity-relationship diagram, or `<name>.c4.yaml`
-   for a C4 diagram.
+1. **Write** the YAML file, named `<name>.uml.yaml`, `<name>.er.yaml` for an entity-relationship diagram, `<name>.c4.yaml`
+   for a C4 diagram, or `<name>.mindmap.yaml` for a mind map.
 2. **Check** it:
 
    ```sh
@@ -52,11 +52,13 @@ Do all four steps every time you write or change a diagram.
 
 ### lint
 
-`cartouche lint [--format text|json] <files or globs>` prints one finding per line,
+`cartouche lint [--format text|json|github] <files or globs>` prints one finding per line,
 `file:line:column: severity code: message`, and nothing when all is well. Severities are `error` (fix it), `warning`
 (probably a mistake) and `info` (a hint). A file that cannot be read as a diagram, e.g. with an unknown field, has one
 finding with the code `format`; fix it and lint again, because the other checks have not run yet.
 `--format json` gives `{ "findings": [{ file, line, column, severity, code, message, elementId }] }`.
+`--format github` is for a step of GitHub Actions: each finding becomes an annotation at its line (`error`, `warning`,
+`notice` for an info). Run it in the root of the repository, so that the paths of the files fit.
 
 Exit codes: `0` no errors (there may be warnings and infos, so read the output), `1` errors, `2` wrong use.
 
@@ -82,12 +84,18 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
 
 Exit codes: `0` written, `1` the diagram cannot be read or drawn, `2` wrong use. Export does not validate: lint first.
 
+To check that committed exports still show their diagrams, repeat the call that wrote them with `--check`, with `--out`
+or `--out-dir`: `cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images --check`. It writes nothing, names
+each file that is missing or differs, and ends with `0` (up to date), `1` (outdated, or a diagram cannot be read) or `2`
+(wrong use). CRLF and LF count as the same. It refuses `png`, whose bytes are not known to be the same on every system,
+and `--force`. It does not report a file in the folder that no diagram gives.
+
 ### convert and JSON
 
 `cartouche convert <file> --to yaml|json [--out <path>] [--force]`
 
 A diagram can be JSON as well, with the same keys and checks; `lint` and `export` take it. Use JSON only to pass a
-diagram to an API or a tool, named `<name>.uml.json`, `<name>.er.json` or `<name>.c4.json`. Keep the file in the repository as YAML: `convert` never
+diagram to an API or a tool, named `<name>.uml.json`, `<name>.er.json`, `<name>.c4.json` or `<name>.mindmap.json`. Keep the file in the repository as YAML: `convert` never
 writes JSON into a `*.yaml` file or YAML into a `*.json` file. Comments of a YAML file are lost in the JSON copy. Exit
 codes: as for `export`.
 
@@ -110,7 +118,7 @@ page.
 
 `cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
 
-Compares class and sequence diagrams, not state, activity, component, use case, deployment, entity-relationship or C4 diagrams. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
+Compares class and sequence diagrams, not state, activity, component, use case, deployment, entity-relationship or C4 diagrams or mind maps. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
 review a change of a diagram: `git show main:docs/order.uml.yaml | cartouche diff - docs/order.uml.yaml`. Changed
 positions are only counted unless `--positions` is given. Keep the ids of elements, as they are what is matched.
 
@@ -703,3 +711,36 @@ relations:
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/c4-diagram-format.md>
+
+## Mind maps
+
+A topic in the middle with branches that lie in one another. There are no positions, no relations across branches and
+no lists beside the tree.
+
+- The diagram has `name`, an optional `description`, and `root`, exactly one node.
+- A node has `id` (unique in the whole file) and `text`, and may have `color` and `children`, a list of nodes in their
+  order. Leave out an empty `children`.
+- `color` is `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb`; a branch without one has
+  that of its parent. Give colors only to set a branch apart.
+- At most 49 levels below the root.
+- Mermaid export is a `mindmap`; the Markdown page is a nested list and has no picture.
+
+```yaml
+kind: mindmap
+version: 1
+name: Product launch
+root:
+  id: launch
+  text: Product launch
+  children:
+    - id: marketing
+      text: Marketing
+      color: blue
+      children:
+        - id: site
+          text: Website
+    - id: support
+      text: Support
+```
+
+All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/mindmap-format.md>

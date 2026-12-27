@@ -6,6 +6,7 @@ import {
   linkedSignal,
   ViewEncapsulation,
 } from '@angular/core';
+import type { NodeColor } from '@gravionlabs/cartouche-format';
 import {
   allowedStateParents,
   changeState,
@@ -21,8 +22,10 @@ import {
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { ColorSwatches } from '../../inspector/color-swatches';
+import { commonValue } from '../../inspector/common-value';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
+import { SeveralColorSection } from '../../inspector/several-color-section';
 import { announcer } from '../diagram-keys';
 import { chosenParent, parentChoiceOf } from '../nested-changes';
 import { NestingSection } from '../nesting-section';
@@ -74,10 +77,13 @@ type Shown =
   | { readonly type: 'transition'; readonly element: Transition }
   | { readonly type: 'several'; readonly count: number };
 
-/** The fields of the selected state or transition, and else the name of the diagram. */
+/**
+ * The fields of the selected state or transition, of several states their color and parent, and else
+ * the name of the diagram.
+ */
 @Component({
   selector: 'cx-state-inspector',
-  imports: [ColorSwatches, InspectorFrame, InspectorSection, NestingSection],
+  imports: [ColorSwatches, InspectorFrame, InspectorSection, NestingSection, SeveralColorSection],
   templateUrl: './state-inspector.html',
   styles: `
     /* Read by screen readers, not seen. */
@@ -202,6 +208,23 @@ export class StateInspector {
     return chosen === undefined || options.some(({ id }) => id === chosen)
       ? options
       : [...options, { id: chosen, text: this.nameOf(chosen), refused: true }];
+  }
+
+  /** The selected states: what a change for several of them applies to. */
+  private readonly selected = computed(() => {
+    const ids = new Set(this.selection.ids());
+    return this.store.model().states.filter(({ id }) => ids.has(id));
+  });
+
+  /** The color of several selected states. */
+  protected readonly severalColor = computed(() =>
+    commonValue(this.selected(), ({ color }) => color),
+  );
+
+  /** Colors all of them, as one undo step. */
+  protected setColors(color: NodeColor | undefined): void {
+    const ids = this.selected().map(({ id }) => id);
+    this.store.apply((model) => ids.reduce((next, id) => changeState(next, id, { color }), model));
   }
 
   protected remove(): void {
