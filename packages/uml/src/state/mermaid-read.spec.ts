@@ -170,6 +170,23 @@ describe('readStateDiagramMermaid', () => {
     }
   });
 
+  it('ends the name of a state before a "%%" that no space precedes', async () => {
+    const model = await readValid('a --> b%%todo', 'b --> c');
+    expect(model.states.map((s) => s.id)).toEqual(['a', 'b', 'c']);
+    expect(model.transitions).toHaveLength(2);
+
+    const ids = async (...lines: string[]) => (await readValid(...lines)).states.map((s) => s.id);
+    expect(await ids('a%%b')).toEqual(['a']);
+    expect(await ids('[*] --> a%%x')).toEqual(['start', 'a']);
+    expect(await ids('a --> b%% the happy path')).toEqual(['a', 'b']);
+    expect(await ids('a%%x --> b')).toEqual(['a']);
+    expect(await ids('a%%x : text')).toEqual(['a']);
+    expect(read('state a%%x').states.map((s) => s.id)).toEqual(['a']);
+    expect(await ids('state "A" as a%%x')).toEqual(['a']);
+    expect(await ids('state a%%x {', '}')).toEqual(['a%%x']);
+    expect(await ids('50% --> b%')).toEqual(['50%', 'b%']);
+  });
+
   it('reads states named like the words "hide" and "direction"', async () => {
     const model = await readValid(
       'Hide --> Shown',
@@ -235,6 +252,7 @@ describe('readStateDiagramMermaid', () => {
     ['hide empty description', 2, 1, 'Directives and settings'],
     ['scale 350 width', 2, 1, 'Directives and settings'],
     ['  %%{init: {"theme": "dark"}}%%', 2, 3, 'Directives and settings'],
+    ['%% %%{init: {}}%%', 2, 1, 'Directives and settings'],
     ['state p {\n direction LR\n }', 3, 2, 'A direction of its own'],
     ['direction up', 2, 1, 'A direction is'],
     ['a b', 2, 3, 'Unexpected text'],

@@ -64,9 +64,12 @@ const NO_NOTES = 'A note is only read right after the "}" of its state, as "note
  */
 const KEYWORD =
   /(state|note|direction(?![ \t\u00a0]*(?:-->|:))|classDef|class|style|linkStyle|click|scale|hide(?=[ \t\u00a0]+empty[ \t\u00a0]+description))(?=[ \t\u00a0"]|$)/iy;
-/** The name of a state in a transition; `-` and `:` end it, as in Mermaid. */
-const ID = /[^\s:\-{}<>;"[\]]+/y;
-/** The name of a state after `state`, where Mermaid allows `-`. */
+/** The name of a state in a transition; `-`, `:` and `%%` end it, as in Mermaid. */
+const ID = /(?:(?!%%)[^\s:\-{}<>;"[\]])+/y;
+/**
+ * The name of a state after `state`, where Mermaid allows `-`. `%%` ends it too, but not right
+ * before the `{` of a state without `as`.
+ */
 const DECLARED_ID = /[^\s:{}<>;"[\]]+/y;
 const WORD = /[A-Za-z]+/y;
 const QUOTED = /"([^"]*)"/y;
@@ -121,10 +124,13 @@ class Reader extends MermaidSource {
   private readonly noted = new Set<Draft>();
   private direction?: Direction;
   private description = '';
+  /** `load` is at work, which has not counted its line yet. */
+  private loading = false;
 
   /** Only the front matter gets here; a directive is refused by `load`. */
   protected settings(): never {
-    return new Cursor(this.lines[this.next - 1] ?? '', this.next).fail(NO_SETTINGS, 0);
+    const index = this.loading ? this.next : this.next - 1;
+    return new Cursor(this.lines[index] ?? '', index + 1).fail(NO_SETTINGS, 0);
   }
 
   protected override load(): Cursor {
@@ -134,7 +140,10 @@ class Reader extends MermaidSource {
     if (directive >= 0 && !/^\s*%%(?!\{)/.test(line)) {
       new Cursor(line, this.next + 1).fail(NO_SETTINGS, directive);
     }
-    return super.load();
+    this.loading = true;
+    const cursor = super.load();
+    this.loading = false;
+    return cursor;
   }
 
   /** Mermaid also takes `#` as the start of a comment. A comment goes to the end of its line. */
@@ -224,8 +233,15 @@ class Reader extends MermaidSource {
       if (!cursor.match(AS)) cursor.fail('An "as" and the name of the state are expected');
       cursor.space();
     }
-    const key = cursor.match(DECLARED_ID)?.[0];
-    if (key === undefined) cursor.fail('The name of a state is expected');
+    const from = cursor.at;
+    let key = cursor.match(DECLARED_ID)?.[0] ?? '';
+    cursor.space();
+    const comment = key.indexOf('%%');
+    if (comment >= 0 && (name !== undefined || cursor.text[cursor.at] !== '{')) {
+      key = key.slice(0, comment);
+      cursor.at = from + comment;
+    }
+    if (!key) cursor.fail('The name of a state is expected', from);
     const state = this.state(key);
     if (name !== undefined) state.texts.push({ from: 'as', raw: name });
     cursor.space();
