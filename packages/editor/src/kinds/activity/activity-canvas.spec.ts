@@ -670,6 +670,16 @@ flows:
       },
     );
 
+    it('is kept when the field is left', async () => {
+      const opened = await selected('yes');
+
+      await press(document.body, 'Enter');
+      await leave('settled');
+
+      expect(field()).toBeNull();
+      expect(flow(opened, 'yes').guard).toBe('settled');
+    });
+
     it('is removed by an empty field', async () => {
       const opened = await selected('yes');
 
