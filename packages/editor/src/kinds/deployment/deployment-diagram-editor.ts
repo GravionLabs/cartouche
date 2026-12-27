@@ -1,5 +1,6 @@
 import type { DeploymentDiagram } from '@gravionlabs/cartouche-uml';
 import type { DiagramEditorKind } from '../../documents/editor-kind';
+import { DEPLOYMENT_SAMPLES } from './samples';
 
 /**
  * The editor of deployment diagrams. Its components and the functions of the kind are a chunk that is
@@ -11,4 +12,5 @@ export const deploymentDiagramEditor: DiagramEditorKind<DeploymentDiagram> = {
   filePatterns: ['*.uml.yaml', '*.uml.json'],
   load: () => import('./deployment-diagram-module').then((m) => m.deploymentDiagramModule),
   description: 'Nodes and the artifacts deployed onto them.',
+  samples: DEPLOYMENT_SAMPLES,
 };

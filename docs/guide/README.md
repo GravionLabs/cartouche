@@ -1,6 +1,6 @@
 # Guide
 
-Cartouche keeps UML class, sequence, state, activity, component and use case diagrams, entity-relationship diagrams, C4 context and container diagrams and [mind maps](../specs/mindmap-format.md) as small YAML files in git. Draw them in the editor in the browser, or write the files by hand; the `cartouche` command checks and draws them. It is at an early stage, and nothing is published to a package registry yet.
+Cartouche keeps UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams, C4 context and container diagrams and [mind maps](../specs/mindmap-format.md) as small YAML files in git. Draw them in the editor in the browser, or write the files by hand; the `cartouche` command checks and draws them. It is at an early stage, and nothing is published to a package registry yet.
 
 1. [Getting started](getting-started.md): try the editor, install it, write a diagram and check it.
 2. [Install](install.md): the desktop app, the VS Code extension, the command and the container image.
@@ -10,11 +10,12 @@ Cartouche keeps UML class, sequence, state, activity, component and use case dia
 6. [Activity diagrams](activity-diagrams.md): actions, decisions, forks and joins, and exports.
 7. [Component diagrams](component-diagrams.md): components, packages, interfaces and their relations.
 8. [Use case diagrams](use-case-diagrams.md): actors, use cases, systems and the four relations.
-9. [Entity-relationship diagrams](er-diagrams.md): entities, cardinalities and exports.
-10. [Command line](command-line.md): check, export and convert diagrams.
-11. [VS Code](vscode.md): edit diagrams beside their text.
-12. [Keyboard shortcuts](shortcuts.md): the keys of the editor.
-13. [Accessibility](accessibility.md): what is checked and what does not work yet.
-14. [Coding agents](agents.md): let an agent write the diagrams.
+9. [Deployment diagrams](deployment-diagrams.md): nodes, artifacts and how they are connected.
+10. [Entity-relationship diagrams](er-diagrams.md): entities, cardinalities and exports.
+11. [Command line](command-line.md): check, export and convert diagrams.
+12. [VS Code](vscode.md): edit diagrams beside their text.
+13. [Keyboard shortcuts](shortcuts.md): the keys of the editor.
+14. [Accessibility](accessibility.md): what is checked and what does not work yet.
+15. [Coding agents](agents.md): let an agent write the diagrams.
 
-The fields of the files are described in the formats of [class diagrams](../specs/class-diagram-format.md), [sequence diagrams](../specs/sequence-diagram-format.md), [state diagrams](../specs/state-diagram-format.md), [activity diagrams](../specs/activity-diagram-format.md), [component diagrams](../specs/component-diagram-format.md), [use case diagrams](../specs/use-case-diagram-format.md) and [entity-relationship diagrams](../specs/er-diagram-format.md). For APIs and tools a diagram can also be JSON; the editor opens it and saves YAML.
+The fields of the files are described in the formats of [class diagrams](../specs/class-diagram-format.md), [sequence diagrams](../specs/sequence-diagram-format.md), [state diagrams](../specs/state-diagram-format.md), [activity diagrams](../specs/activity-diagram-format.md), [component diagrams](../specs/component-diagram-format.md), [use case diagrams](../specs/use-case-diagram-format.md), [deployment diagrams](../specs/deployment-diagram-format.md) and [entity-relationship diagrams](../specs/er-diagram-format.md). For APIs and tools a diagram can also be JSON; the editor opens it and saves YAML.
