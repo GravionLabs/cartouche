@@ -1,6 +1,6 @@
 import { comment, frame, text } from '@gravionlabs/cartouche-drawing/plantuml';
 import type { Direction } from '@gravionlabs/cartouche-format';
-import type { ActivityDiagram, ActivityNode } from './model';
+import type { ActivityDiagram, ActivityFlow, ActivityNode } from './model';
 
 /** PlantUML lays out downwards or to the right only. */
 const DIRECTIONS: Record<Direction, string> = {
@@ -14,17 +14,38 @@ const DIRECTIONS: Record<Direction, string> = {
 const SPACE = '<U+00A0>';
 
 /**
+ * The flows that write a diamond, in the order of writing. `if` stands only at an arrow, so a
+ * decision takes the first flow into it whose source is written before. Decisions that only each
+ * other lead to begin with one that is none.
+ */
+function diamondFlows(into: readonly ActivityFlow[]): ActivityFlow[] {
+  const open = new Set(into.map(({ to }) => to));
+  const chosen: ActivityFlow[] = [];
+  while (open.size > 0) {
+    const next = into.find((flow) => open.has(flow.to) && !open.has(flow.from));
+    if (next) chosen.push(next);
+    open.delete(next ? next.to : into.find((flow) => open.has(flow.to))!.from);
+  }
+  return chosen;
+}
+
+/**
  * The diagram as PlantUML text between `@startuml` and `@enduml`, with the name as title, in the
  * legacy activity syntax with free arrows.
  *
  * - An action is a text with the alias `n0`, `n1`, …, a fork is the synchronization bar `===n0===`,
  *   initial and final nodes are `(*)` and a lane is a `partition`, also one without nodes.
- * - A decision is written like an action, with its name (without one, empty) and the alias, and its
- *   flows with their guards. The legacy syntax shows a diamond only within `if`, which free arrows
- *   cannot lead to, so a comment names each decision.
- * - The syntax has no statement that only declares a node, so each action, decision and fork is
- *   declared by a hidden arrow to itself, within the `partition` of its lane. It then stands there,
- *   also without any flow.
+ * - A decision is a diamond with its name (without one, empty) and the alias: one flow into it is
+ *   written as `--> if "name" as n1 then` with `endif`, within the `partition` of its lane, and free
+ *   arrows lead to and from the alias. These flows come before the others, each after the diamond it
+ *   comes from. After a fork the arrow has no source and follows the hidden arrow of the bar, as
+ *   PlantUML would otherwise draw a second bar.
+ * - The legacy syntax shows a diamond only within `if`. A decision that no flow from another node
+ *   leads into, or one of those of which each only the others lead to, is written like an action
+ *   and named in a comment.
+ * - The syntax has no statement that only declares a node, so each action, fork and decision that is
+ *   no diamond is declared by a hidden arrow to itself, within the `partition` of its lane. It then
+ *   stands there, also without any flow.
  * - A flow is an arrow `-->`, with `[guard]` when it has one. `(*)` comes to be in the `partition`
  *   around the first arrow that names it.
  * - A lane with the name of an earlier one, or of an alias, `start` or `end`, gets spaces after its
@@ -35,11 +56,11 @@ const SPACE = '<U+00A0>';
  * - the description of the diagram
  * - the directions `bottom-top` and `right-left`; the layout goes down or to the right instead
  * - the description of a node
- * - a decision as a diamond
+ * - a decision as a diamond when no flow can write its `if`
  * - a second initial or final node: there is one start and one end, which take the flows of all
  * - an initial or final node without a flow that is shown, as `(*)` stands only at an arrow
  * - a lane of a start or end that the first arrow naming it cannot give, because it names both and
- *   their lanes differ
+ *   their lanes differ, or writes a diamond in another lane
  * - a flow whose `from` or `to` names no node, which would otherwise invent one
  * - a flow into an initial node or out of a final node, as `(*)` would mean the other one there
  *
@@ -81,6 +102,15 @@ export function renderActivityDiagramPlantUml(diagram: ActivityDiagram): string 
     final: nodes.find((node) => node.type === 'final' && shown.has(node.id)),
   };
 
+  const carriers = diamondFlows(
+    flows.filter((flow) => {
+      const from = byId.get(flow.from);
+      const to = byId.get(flow.to);
+      return to?.type === 'decision' && from !== to && !hidden(from, to);
+    }),
+  );
+  const diamonds = new Set(carriers.map(({ to }) => to));
+
   const lines: string[] = [];
   if (diagram.description) lines.push(comment(`description: ${diagram.description}`));
   if (direction === 'bottom-top' || direction === 'right-left') {
@@ -104,6 +134,7 @@ export function renderActivityDiagramPlantUml(diagram: ActivityDiagram): string 
       }
       return own;
     }
+    if (diamonds.has(id)) return own;
     if (type === 'decision') {
       own.push(comment(`decision ${nameOf(id)} is shown as an activity, not as a diamond`));
     }
@@ -133,7 +164,7 @@ export function renderActivityDiagramPlantUml(diagram: ActivityDiagram): string 
   // After all declarations, so that no arrow names a node before it is declared.
   const placed = new Set<string>();
   const laneOf = ({ lane }: ActivityNode) => (labels.has(lane ?? '') ? lane : undefined);
-  for (const flow of flows) {
+  for (const flow of [...carriers, ...flows.filter((flow) => !carriers.includes(flow))]) {
     const from = byId.get(flow.from);
     const to = byId.get(flow.to);
     const reason = hidden(from, to);
@@ -157,16 +188,28 @@ export function renderActivityDiagramPlantUml(diagram: ActivityDiagram): string 
         first.push(point);
       }
     }
-    const lane = first.map(laneOf).find((id) => id !== undefined);
+    // A diamond stands where its `if` does, so that arrow is in the lane of the decision.
+    const diamond = carriers.includes(flow) ? to! : undefined;
+    const lane = diamond ? laneOf(diamond) : first.map(laneOf).find((id) => id !== undefined);
     for (const point of first) {
       if (laneOf(point) !== lane) {
         lines.push(comment(`lane of ${point.type} node ${point.id} not shown`));
       }
     }
     const guard = flow.guard ? `[${text(flow.guard)}]` : '';
-    const arrow = `${refOf(from!)} -->${guard} ${refOf(to!)}`;
-    if (lane === undefined) lines.push(arrow);
-    else lines.push(`partition "${labels.get(lane)!}" {`, `  ${arrow}`, '}');
+    const source = refOf(from!);
+    let written = [`${source} -->${guard} ${refOf(to!)}`];
+    if (diamond) {
+      const then = `-->${guard} if "${text(diamond.name ?? '')}" as ${refOf(diamond)} then`;
+      written =
+        from!.type === 'fork'
+          ? [`${source} -[hidden]-> ${source}`, then, 'endif']
+          : [`${source} ${then}`, 'endif'];
+    }
+    if (lane === undefined) lines.push(...written);
+    else {
+      lines.push(`partition "${labels.get(lane)!}" {`, ...written.map((line) => `  ${line}`), '}');
+    }
   }
   return frame(diagram.name, lines);
 }

@@ -9,8 +9,6 @@ partition "Sales <U+007B>EU<U+007D>" {
   "Check <U+0022>it<U+0022>" as n1 -[hidden]-> n1
 }
 partition "Stock" {
-  ' decision Complete? is shown as an activity, not as a diamond
-  "Complete?" as n2 -[hidden]-> n2
   ===n4=== -[hidden]-> ===n4===
 }
 partition "Stock<U+00A0>" {
@@ -18,21 +16,24 @@ partition "Stock<U+00A0>" {
 }
 partition "n1<U+00A0>" {
 }
-' decision the decision node blank is shown as an activity, not as a diamond
-"<U+00A0>" as n3 -[hidden]-> n3
 "alone" as n6 -[hidden]-> n6
 ' initial node again not shown apart: it is the one start of start
 ' initial node unused not shown: no flow that is shown names it
 ' final node other not shown apart: it is the one end of end
 ' final node never not shown: no flow that is shown names it
+partition "Stock" {
+  n1 --> if "Complete?" as n2 then
+  endif
+}
+===n4=== -[hidden]-> ===n4===
+--> if "<U+00A0>" as n3 then
+endif
 partition "Sales <U+007B>EU<U+007D>" {
   (*) --> n1
 }
-n1 --> n2
 n2 -->[data is <U+005B>missing<U+005D>] n1
 n2 -->[else] ===n4===
 ===n4=== --> n5
-===n4=== --> n3
 n3 --> n3
 (*) --> n5
 partition "Sales <U+007B>EU<U+007D>" {

@@ -269,8 +269,9 @@ The text stands between `@startuml` and `@enduml`, with the name of the diagram 
 
 - `direction` is written for the diagram.
 - An `action` is a text with an alias `n0`, `n1`, …, a `fork` is a synchronization bar `===n0===`, `initial` and `final` nodes are `(*)`.
-- A `decision` is written like an action, with its `name` (without one, empty), and its flows with their guards. The legacy syntax shows a diamond only within `if`, which free arrows cannot lead to, so a comment names each decision.
-- The syntax has no statement that only declares a node, so each action, decision and fork is declared by a hidden arrow to itself (`-[hidden]->`). It is drawn also without any flow.
+- A `decision` is a diamond with its `name` (without one, empty). The legacy syntax shows a diamond only within `if`, so the first flow into the decision that can carry it is written as `--> if "name" as n1 then` with `endif`, and free arrows lead to and from the alias. These flows come before the others. A fork that leads into the diamond is written as its hidden arrow followed by an arrow without a source, as PlantUML would otherwise draw a second bar.
+- A decision without a flow from another node into it, such as a named decision that nothing leads to, is written like an action and named in a comment. So is one of the decisions that only each other lead to.
+- The syntax has no statement that only declares a node, so each action, fork and decision that is no diamond is declared by a hidden arrow to itself (`-[hidden]->`). It is drawn also without any flow.
 - A lane is a `partition` with its name, also without nodes. PlantUML places the partitions itself. A lane with the name of an earlier one, or of an alias, `start` or `end`, gets spaces after its name, as PlantUML would otherwise take both for one.
 - A flow is an arrow `-->`, labelled `[guard]` when it has a guard. The arrow that first names a `(*)` of a lane stands in its `partition`.
 
@@ -279,10 +280,10 @@ PlantUML cannot show the following. Each is written as a comment (`'`):
 - the description of the diagram
 - the directions `bottom-top` and `right-left`; the layout goes down or to the right instead
 - the `description` of a node
-- a decision as a diamond
+- a decision as a diamond, when no flow into it can carry the `if`
 - a second initial or final node: there is one start and one end, which take the flows of all
 - an initial or final node without a flow that is shown
-- a lane of an initial or final node that the first arrow naming it cannot give, because that arrow names both and their lanes differ
+- a lane of an initial or final node that the first arrow naming it cannot give, because that arrow names both and their lanes differ, or leads into a diamond in another lane
 - a flow whose `from` or `to` names no node
 - a flow into an initial node or out of a final node
 

@@ -100,8 +100,6 @@ describe('renderActivityDiagramPlantUml', () => {
         '  "Check <U+0022>it<U+0022>" as n1 -[hidden]-> n1',
         '}',
         'partition "Stock" {',
-        `  ' decision Complete? is shown as an activity, not as a diamond`,
-        '  "Complete?" as n2 -[hidden]-> n2',
         '  ===n4=== -[hidden]-> ===n4===',
         '}',
         'partition "Stock<U+00A0>" {',
@@ -109,21 +107,24 @@ describe('renderActivityDiagramPlantUml', () => {
         '}',
         'partition "n1<U+00A0>" {',
         '}',
-        `' decision the decision node blank is shown as an activity, not as a diamond`,
-        '"<U+00A0>" as n3 -[hidden]-> n3',
         '"alone" as n6 -[hidden]-> n6',
       ].join('\n'),
     );
     expect(written).toContain(
       [
+        'partition "Stock" {',
+        '  n1 --> if "Complete?" as n2 then',
+        '  endif',
+        '}',
+        '===n4=== -[hidden]-> ===n4===',
+        '--> if "<U+00A0>" as n3 then',
+        'endif',
         'partition "Sales <U+007B>EU<U+007D>" {',
         '  (*) --> n1',
         '}',
-        'n1 --> n2',
         'n2 -->[data is <U+005B>missing<U+005D>] n1',
         'n2 -->[else] ===n4===',
         '===n4=== --> n5',
-        '===n4=== --> n3',
         'n3 --> n3',
         '(*) --> n5',
         'partition "Sales <U+007B>EU<U+007D>" {',
@@ -155,14 +156,96 @@ describe('renderActivityDiagramPlantUml', () => {
   it('leaves no node and no flow out without a line or a comment', () => {
     const written = renderActivityDiagramPlantUml(everything);
     const declarations = everything.nodes.flatMap(({ type }, i) => {
-      if (type === 'action' || type === 'decision') return [` as n${i} -[hidden]`];
+      if (type === 'action') return [` as n${i} -[hidden]`];
+      if (type === 'decision') return [` as n${i} then`];
       return type === 'fork' ? [`===n${i}=== -[hidden]`] : [];
     });
     expect(declarations.filter((declaration) => !written.includes(declaration))).toEqual([]);
     const lines = body(written).map((line) => line.trim());
     const arrows = lines.filter((line) => line.includes(' -->') && !line.startsWith("'"));
     const comments = lines.filter((line) => line.startsWith("' flow "));
-    expect([arrows.length, comments.length]).toEqual([10, 4]);
+    // One of the ten flows shown follows a bar, so its arrow has no source.
+    const sourceless = lines.filter((line) => line.startsWith('-->'));
+    expect([arrows.length, sourceless.length, comments.length]).toEqual([9, 1, 4]);
+  });
+
+  describe('a decision', () => {
+    const decision = (id: string, more: Partial<ActivityNode> = {}): ActivityNode => ({
+      id,
+      type: 'decision',
+      name: id,
+      ...more,
+    });
+    const written = (nodes: ActivityNode[], flows: ActivityFlow[]) =>
+      body(renderActivityDiagramPlantUml(diagram(nodes, flows)));
+
+    it('is a diamond that free arrows lead to and from, written before them', () => {
+      expect(
+        written(
+          [action('a'), decision('d'), decision('e')],
+          [
+            to('1', 'e', 'a', 'back'),
+            to('2', 'd', 'e', 'yes'),
+            to('3', 'a', 'd', 'go'),
+            to('4', 'e', 'd'),
+          ],
+        ),
+      ).toEqual([
+        '"a" as n0 -[hidden]-> n0',
+        'n0 -->[go] if "d" as n1 then',
+        'endif',
+        'n1 -->[yes] if "e" as n2 then',
+        'endif',
+        'n2 -->[back] n0',
+        'n2 --> n1',
+      ]);
+    });
+
+    it('is an activity and named in a comment without a flow from another node', () => {
+      expect(written([action('a'), decision('d')], [to('1', 'd', 'd'), to('2', 'd', 'a')])).toEqual([
+        '"a" as n0 -[hidden]-> n0',
+        "' decision d is shown as an activity, not as a diamond",
+        '"d" as n1 -[hidden]-> n1',
+        'n1 --> n1',
+        'n1 --> n0',
+      ]);
+    });
+
+    it('is an activity once in decisions that only each other lead to', () => {
+      expect(written([decision('d'), decision('e')], [to('1', 'd', 'e'), to('2', 'e', 'd')])).toEqual(
+        [
+          "' decision d is shown as an activity, not as a diamond",
+          '"d" as n0 -[hidden]-> n0',
+          'n0 --> if "e" as n1 then',
+          'endif',
+          'n1 --> n0',
+        ],
+      );
+    });
+
+    it('stands in its lane, also when the start that leads to it does not', () => {
+      const result = renderActivityDiagramPlantUml({
+        ...diagram(
+          [{ id: 'i', type: 'initial', lane: 'a' }, decision('d', { lane: 'b' })],
+          [to('1', 'i', 'd')],
+        ),
+        lanes: [
+          { id: 'a', name: 'A' },
+          { id: 'b', name: 'B' },
+        ],
+      });
+      expect(body(result)).toEqual([
+        'partition "A" {',
+        '}',
+        'partition "B" {',
+        '}',
+        "' lane of initial node i not shown",
+        'partition "B" {',
+        '  (*) --> if "d" as n1 then',
+        '  endif',
+        '}',
+      ]);
+    });
   });
 
   it('writes a start and an end that one arrow names into one partition', () => {
@@ -252,6 +335,8 @@ const LINES = [
   new RegExp(`^(?: {2})?"${TEXT}" as (n\\d+) -\\[hidden\\]-> \\1$`, 'u'),
   /^(?: {2})?(===n\d+===) -\[hidden\]-> \1$/u,
   new RegExp(`^(?: {2})?${REF} -->(\\[${TEXT}\\])? ${REF}$`, 'u'),
+  new RegExp(`^(?: {2})?(?:${REF} )?-->(\\[${TEXT}\\])? if "${TEXT}" as n\\d+ then$`, 'u'),
+  /^(?: {2})?endif$/u,
 ];
 
 /** Every line is one of those the writer makes, and every partition is closed. */
