@@ -109,6 +109,9 @@
       @if (icon(); as src) {
         <img [src]="src" alt="" width="64" height="64" />
       }
+      @if (name(); as program) {
+        <h1>{{ program }}</h1>
+      }
       <p>No document is open.</p>
       <cx-file-actions />
       @if (recent.files().length > 0) {
@@ -126,6 +129,26 @@
                   (click)="files.openRecent(file)"
                 >
                   {{ file.name }}
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      @if (samples.length > 0) {
+        <section class="samples" aria-labelledby="cx-samples">
+          <h2 id="cx-samples">Samples</h2>
+          <ul>
+            @for (start of samples; track start.editor.id) {
+              <li>
+                <button
+                  type="button"
+                  data-sample
+                  [attr.data-kind]="start.editor.id"
+                  (click)="openSample(start)"
+                >
+                  <strong>{{ start.sample.name }}</strong>
+                  <span>{{ start.editor.label }}</span>
                 </button>
               </li>
             }

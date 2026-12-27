@@ -162,3 +162,22 @@ test('Escape closes the dialog of New', async ({ page, appUrl }) => {
   await page.keyboard.press('Escape');
   await expect(page.locator('cx-new-dialog')).toHaveCount(0);
 });
+
+test('the start page scrolls in a low window and fits 320 px', async ({ page, appUrl }) => {
+  await page.setViewportSize({ width: 320, height: 400 });
+  await page.goto(appUrl);
+  const start = page.locator('.empty');
+  await expect(start.getByRole('heading', { level: 1 })).toBeVisible();
+  expect(await start.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  expect(await start.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+
+  // The first and the last control can both be scrolled to.
+  const samples = start.locator('[data-sample]');
+  for (const control of [start.locator('[data-file=new]'), samples.last()]) {
+    await control.scrollIntoViewIfNeeded();
+    await expect(control).toBeInViewport({ ratio: 1 });
+  }
+  await samples.last().click();
+  await expect(page.locator('cx-document-tabs [role=tab]')).toHaveCount(1);
+  await expect(page.locator('cx-document-tabs .hx-tab-bar-modified')).toBeAttached();
+});

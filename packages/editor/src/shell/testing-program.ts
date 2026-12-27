@@ -14,11 +14,12 @@ import { ViewActions } from './view-actions';
       <cx-export-action />
       <cx-view-actions [document]="active()" />
     </div>
-    <cx-shell [icon]="icon()" />
+    <cx-shell [icon]="icon()" [name]="name()" />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TestingProgram {
   readonly icon = input<string>();
+  readonly name = input<string>();
   protected readonly active = inject(DocumentRegistry).active;
 }
