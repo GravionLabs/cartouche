@@ -1502,6 +1502,162 @@ describe('cartouche export into a folder', () => {
   });
 });
 
+describe('cartouche export --check', () => {
+  let cwd: string;
+
+  beforeAll(() => {
+    cwd = mkdtempSync(join(project, 'check-'));
+    writeFileSync(join(cwd, 'shop.uml.yaml'), VALID);
+    writeFileSync(join(cwd, 'bill.uml.json'), BROKEN_JSON);
+    writeFileSync(join(cwd, 'syntax.uml.yaml'), 'kind: class-diagram\nname: [\n');
+  });
+
+  function run(args: string[], input?: string) {
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [join(installed, 'dist', 'cli.js'), 'export', ...args],
+      { cwd, encoding: 'utf8', input },
+    );
+    return { status, stdout, stderr };
+  }
+
+  const read = (name: string) => readFileSync(join(cwd, name), 'utf8');
+  const save = (name: string, content: string) => writeFileSync(join(cwd, name), content);
+  const quiet = { status: 0, stdout: '', stderr: '' };
+  const outdated = (...lines: string[]) => ({
+    status: 1,
+    stdout: lines.map((text) => `${text}\n`).join(''),
+    stderr: '',
+  });
+
+  const targets = [
+    ['svg', '.svg'],
+    ['mermaid', '.mmd'],
+    ['md', '.md'],
+    ['json', '.uml.json'],
+  ] as const;
+
+  it.each(targets)('compares one file of --to %s and writes nothing', (to, ending) => {
+    const out = `one-${to}${ending}`;
+    const args = ['shop.uml.yaml', '--to', to, '--out', out];
+    const before = readdirSync(cwd);
+
+    expect(run([...args, '--check'])).toEqual(outdated(`${out}: missing`));
+    expect(readdirSync(cwd)).toEqual(before);
+
+    expect(run(args)).toEqual(quiet);
+    expect(run([...args, '--check'])).toEqual(quiet);
+
+    const changed = `${read(out)} `;
+    save(out, changed);
+    expect(run([...args, '--check'])).toEqual(outdated(`${out}: differs`));
+    expect(read(out)).toBe(changed);
+  });
+
+  it('takes a file with CRLF line ends for the same', () => {
+    const args = ['shop.uml.yaml', '--to', 'svg', '--out', 'crlf.svg'];
+    expect(run(args)).toEqual(quiet);
+    expect(read('crlf.svg')).toContain('\n');
+    save('crlf.svg', read('crlf.svg').replaceAll('\n', '\r\n'));
+
+    expect(run([...args, '--check'])).toEqual(quiet);
+  });
+
+  it('compares what the theme gives', () => {
+    const args = ['shop.uml.yaml', '--to', 'svg', '--out', 'theme.svg'];
+    expect(run(args)).toEqual(quiet);
+
+    expect(run([...args, '--theme', 'dark', '--check'])).toEqual(outdated('theme.svg: differs'));
+  });
+
+  it('reads the diagram from standard input', () => {
+    const args = ['-', '--to', 'svg', '--out', 'stdin.svg'];
+    expect(run(args, VALID)).toEqual(quiet);
+
+    expect(run([...args, '--check'], VALID)).toEqual(quiet);
+  });
+
+  it.each(targets)('names every outdated file of --out-dir for --to %s', (to, ending) => {
+    const folder = `many-${to}`;
+    const args = ['shop.uml.yaml', 'bill.uml.json', '--to', to, '--out-dir', folder];
+    const bill = join(folder, `bill${ending}`);
+    const shop = join(folder, `shop${ending}`);
+
+    expect(run([...args, '--check'])).toEqual(outdated(`${shop}: missing`, `${bill}: missing`));
+    expect(existsSync(join(cwd, folder))).toBe(false);
+
+    expect(run(args)).toEqual(quiet);
+    expect(run([...args, '--check'])).toEqual(quiet);
+
+    save(shop, 'old');
+    rmSync(join(cwd, bill));
+    expect(run([...args, '--check'])).toEqual(outdated(`${shop}: differs`, `${bill}: missing`));
+    expect(read(shop)).toBe('old');
+    expect(existsSync(join(cwd, bill))).toBe(false);
+  });
+
+  it('compares the files that --name names', () => {
+    const args = ['shop.uml.yaml', '--to', 'svg', '--out-dir', 'named', '--name', '{name}-{theme}'];
+    expect(run(args)).toEqual(quiet);
+
+    expect(run([...args, '--check'])).toEqual(quiet);
+    expect(run([...args, '--theme', 'dark', '--check'])).toEqual(
+      outdated(`${join('named', 'shop-dark.svg')}: missing`),
+    );
+  });
+
+  it('exits 1 for a diagram that cannot be read, also when the other files are up to date', () => {
+    const args = ['--to', 'svg', '--out-dir', 'partly'];
+    expect(run(['shop.uml.yaml', ...args])).toEqual(quiet);
+
+    const { status, stdout, stderr } = run(['syntax.uml.yaml', 'shop.uml.yaml', ...args, '--check']);
+
+    expect({ status, stdout }).toEqual({ status: 1, stdout: '' });
+    expect(stderr).toMatch(/^syntax\.uml\.yaml:[23]:\d+: error format: /);
+  });
+
+  it('exits 1 for one diagram that cannot be read', () => {
+    const { status, stdout, stderr } = run([
+      'syntax.uml.yaml',
+      '--to',
+      'svg',
+      '--out',
+      'syntax.svg',
+      '--check',
+    ]);
+
+    expect({ status, stdout }).toEqual({ status: 1, stdout: '' });
+    expect(stderr).toContain('error format');
+  });
+
+  it.each([
+    ['neither --out nor --out-dir', ['--to', 'svg'], 'needs --out or --out-dir'],
+    ['--force', ['--to', 'svg', '--out', 'x.svg', '--force'], '"--force" does not go with --check'],
+    ['PNG with --out', ['--to', 'png', '--out', 'x.png'], 'does not compare PNG'],
+    ['PNG with --out-dir', ['--to', 'png', '--out-dir', 'x'], 'does not compare PNG'],
+    ['an output that cannot be read', ['--to', 'svg', '--out', '.'], 'Cannot read "."'],
+  ])('exits 2 for %s', (_, args, message) => {
+    const before = readdirSync(cwd);
+
+    const { status, stdout, stderr } = run(['shop.uml.yaml', ...args, '--check']);
+
+    expect({ status, stdout }).toEqual({ status: 2, stdout: '' });
+    expect(stderr).toContain(message);
+    expect(readdirSync(cwd)).toEqual(before);
+  });
+
+  it('is an option of export only', () => {
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [join(installed, 'dist', 'cli.js'), 'convert', 'shop.uml.yaml', '--to', 'json', '--check'],
+      { cwd, encoding: 'utf8' },
+    );
+
+    expect(status).toBe(2);
+    expect(stderr).toContain('"convert" has no option "--check".');
+  });
+});
+
 describe('cartouche and a mind map', () => {
   const sample = readFileSync(
     fileURLToPath(new URL('../../../testdata/mindmap/launch.mindmap.yaml', import.meta.url)),
