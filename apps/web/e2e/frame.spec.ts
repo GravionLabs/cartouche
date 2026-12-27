@@ -116,7 +116,8 @@ test('the rail opens and closes the inspector, whose width and state a reload ke
   const panel = page.locator('.hx-app-shell-panel');
   const rail = page.locator('[slot=activity-end]').getByRole('button', { name: 'Inspector' });
   const splitter = page.getByRole('separator', { name: 'Resize inspector' });
-  const width = async () => (await panel.boundingBox())!.width;
+  // There is no box until the page is drawn again after a reload.
+  const width = async () => (await panel.boundingBox())?.width;
 
   await expect.poll(width).toBe(320);
   await expect(panel).toContainText('Nothing is selected.');
