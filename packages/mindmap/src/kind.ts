@@ -11,9 +11,7 @@ import { validateMindMap } from './validate';
 /** The id of the root of a new mind map. */
 const ROOT_ID = 'root';
 
-/**
- * The kind of mind maps. No program registers it yet.
- */
+/** The kind of mind maps. */
 export const mindMapKind: DiagramKind<MindMap, MindMapLayout> = {
   id: MIND_MAP_KIND,
   label: 'Mind map',
