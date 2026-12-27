@@ -25,6 +25,28 @@
         <span class="text" (dblclick)="renaming.at($event, node.id)">{{ node.shown }}</span>
       }
     </div>
+    @if (node.fold) {
+      <button
+        type="button"
+        tabindex="-1"
+        [class]="'fold ' + node.fold"
+        [class.closed]="node.hidden > 0"
+        [attr.aria-expanded]="node.hidden === 0"
+        [attr.aria-label]="
+          node.hidden > 0
+            ? 'Unfold ' + node.shown + ', ' + node.hidden + ' hidden'
+            : 'Fold ' + node.shown
+        "
+        (keydown)="onBarKey($event)"
+        (pointerdown)="keep($event)"
+        (mousedown)="keep($event)"
+        (touchstart)="$event.stopPropagation()"
+        (dblclick)="$event.stopPropagation()"
+        (click)="$event.stopPropagation(); toggle(node.id)"
+      >
+        {{ node.hidden > 0 ? node.hidden : '−' }}
+      </button>
+    }
     @if (barNode() === node.id && renaming.renaming() !== node.id) {
       <div
         class="topic-bar"

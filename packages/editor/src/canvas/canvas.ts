@@ -54,7 +54,7 @@ import { type Rect, unionRects } from '@gravionlabs/cartouche-format';
 import { DocumentStore } from '../documents/document-store';
 import { loadChunk } from '../documents/load-reader';
 import { DocumentFindings } from '../documents/findings';
-import { DocumentView, Selection, Viewport } from '../documents/view-state';
+import { DocumentView, SHOWN_ELEMENTS, Selection, Viewport } from '../documents/view-state';
 import { isTextEntry } from '../shortcuts/shortcuts';
 import { CanvasControls, ZOOM_LIMITS } from './canvas-controls';
 import {
@@ -395,6 +395,7 @@ export class Canvas implements OnDestroy {
   private readonly controls = inject(CanvasControls, { optional: true });
   private readonly findings = inject(DocumentFindings, { optional: true });
   private readonly store = inject(DocumentStore, { optional: true });
+  private readonly shownElements = inject(SHOWN_ELEMENTS, { optional: true });
   private readonly changes = inject(ChangeDetectorRef);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
@@ -565,9 +566,7 @@ export class Canvas implements OnDestroy {
     if (this.connecting() || this.dragging()) return;
     this.applySelection();
     const ids = this.selection.ids();
-    const rect = ids
-      .map((id) => this.store!.kind.layout(this.store!.model()).elements.get(id))
-      .find((found) => found !== undefined);
+    const rect = ids.map((id) => this.places().get(id)).find((found) => found !== undefined);
     const view = host.getBoundingClientRect();
     const middle = { x: view.width / 2, y: view.height / 2 };
     const at = rect
@@ -702,6 +701,12 @@ export class Canvas implements OnDestroy {
     this.moveTo(position, move);
   }
 
+  /** By id, where the elements of the document are drawn; what the view hides is not among them. */
+  places(): ReadonlyMap<string, Rect> {
+    if (this.shownElements) return this.shownElements();
+    return this.store?.kind.layout(this.store.model()).elements ?? new Map();
+  }
+
   /**
    * Shows all selected elements beside the panels, at most at 100 %. Does nothing without a
    * selection of elements the layout knows, or while the canvas is not laid out.
@@ -709,7 +714,7 @@ export class Canvas implements OnDestroy {
   fitSelection(animated = true): void {
     const ids = this.selection?.ids() ?? [];
     if (!this.store || ids.length === 0) return;
-    const { elements } = this.store.kind.layout(this.store.model());
+    const elements = this.places();
     const rects = ids.flatMap((id) => elements.get(id) ?? []);
     const area = this.element.nativeElement.getBoundingClientRect();
     if (rects.length === 0 || area.width === 0 || area.height === 0) return;
@@ -835,7 +840,7 @@ export class Canvas implements OnDestroy {
     whenDrawn(() => {
       if (this.destroyed || !this.store) return;
       if (this.selection && !this.selection.ids().includes(id)) return;
-      const rect = this.store.kind.layout(this.store.model()).elements.get(id);
+      const rect = this.places().get(id);
       if (rect) this.reveal(rect, animated, false, minScale);
     });
   }
@@ -1031,7 +1036,7 @@ export class Canvas implements OnDestroy {
     this.forgetAwaited();
     // The second press has become a drag.
     if (this.press.dragged || !this.store || !this.selection?.ids().includes(awaited.id)) return;
-    const rect = this.store.kind.layout(this.store.model()).elements.get(awaited.id);
+    const rect = this.places().get(awaited.id);
     if (rect && this.isCoveredBySelection(rect)) this.reveal(rect);
   }
 
@@ -1209,7 +1214,7 @@ export class Canvas implements OnDestroy {
     const { width, height } = this.element.nativeElement.getBoundingClientRect();
     if (width === 0 || height === 0) return true;
     const rects = this.store
-      ? [...this.store.kind.layout(this.store.model()).elements.values()]
+      ? [...this.places().values()]
       : [...this.nodes(), ...this.groups()].map(({ position }) => ({
           ...position,
           width: 0,

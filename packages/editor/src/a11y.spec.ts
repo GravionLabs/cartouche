@@ -700,6 +700,28 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'a mind map with a folded branch',
+    shown: 'cx-mindmap-canvas .fold.closed',
+    show: async (e) => {
+      await e.openMindMap();
+      e.element.querySelector<HTMLButtonElement>('.f-node[data-cx-id="release"] .fold')!.click();
+      await e.settle();
+    },
+  },
+  {
+    name: 'the inspector of a node of a mind map',
+    shown: 'cx-mindmap-inspector [name=text]',
+    show: async (e) => {
+      await e.openMindMap();
+      await e.select('docs');
+    },
+  },
+  {
+    name: 'the inspector of a mind map',
+    shown: 'cx-mindmap-inspector [name=description]',
+    show: (e) => e.openMindMap(),
+  },
+  {
     name: 'the name of an entity added by key',
     shown: 'cx-er-canvas .rename',
     show: async (e) => {

@@ -150,7 +150,7 @@ describe('mind map editor', () => {
       expect(shown.draggable).toBe(id !== 'release');
       expect(node(id).querySelector<HTMLElement>('.topic-card')!.style.width).toBe(`${width}px`);
     }
-    expect(node('docs').textContent?.trim()).toBe('Docs');
+    expect(node('docs').querySelector('.topic-card')!.textContent?.trim()).toBe('Docs');
     expect(
       node('guide').querySelector<HTMLElement>('.topic-card')!.style.getPropertyValue('--accent'),
     ).toBe('var(--h-blue-500)');
@@ -634,5 +634,259 @@ describe('mind map editor', () => {
     await key('ArrowUp', { altKey: true, code: 'ArrowUp' });
 
     expect(shape(model(document).root)).toBe('release(tests docs(guide))');
+  });
+
+  const foldButton = (id: string) => node(id)?.querySelector<HTMLButtonElement>('.fold');
+  const shownIds = () =>
+    [...element.querySelectorAll('.f-node')]
+      .map((n) => n.getAttribute('data-cx-id')!)
+      .sort((a, b) => a.localeCompare(b));
+  const ALL = ['docs', 'guide', 'release', 'tests'];
+  const fold = async (id: string) => {
+    foldButton(id)!.click();
+    await settle();
+  };
+
+  it('folds and unfolds with the button, counting what is hidden', async () => {
+    const document = await open();
+    expect(foldButton('docs')).not.toBeNull();
+    expect(foldButton('tests')).toBeNull();
+
+    await fold('release');
+    expect(shownIds()).toEqual(['release']);
+    expect(foldButton('release')!.textContent!.trim()).toBe('3');
+    expect(foldButton('release')!.getAttribute('aria-expanded')).toBe('false');
+    expect(canvas().connections()).toEqual([]);
+    expect(spoken()).toBe('Release folded, 3 hidden');
+
+    await fold('release');
+    expect(shownIds()).toEqual(ALL);
+    expect(model(document)).toEqual(parseMindMap(SAMPLE));
+    expect(document.store.dirty()).toBe(false);
+    expect(document.store.canUndo()).toBe(false);
+  });
+
+  it('folds with a key, also in view mode, and exports all', async () => {
+    const document = await open();
+    const kind = document.module.kind;
+    const svg = kind.svg(document.store.model(), {});
+    TestBed.inject(ViewMode).toggle();
+    await select(document, 'docs');
+
+    expect(await key('.')).toBe(true);
+    expect(shownIds()).toEqual(['docs', 'release', 'tests']);
+    expect(kind.svg(document.store.model(), {})).toBe(svg);
+    expect(kind.serialize(document.store.model())).toBe(kind.serialize(parseMindMap(SAMPLE)));
+    // A folded child is not stepped to.
+    await key('ArrowRight');
+    expect(selected(document)).toEqual(['docs']);
+
+    await key('.');
+    expect(shownIds()).toEqual(ALL);
+    await select(document, 'tests');
+    await key('.');
+    expect(spoken()).toBe('Tests has no topics below');
+  });
+
+  it('selects the folded node when what was selected gets hidden', async () => {
+    const document = await open();
+    await select(document, 'guide');
+
+    await fold('docs');
+
+    expect(selected(document)).toEqual(['docs']);
+    expect(shownIds()).toEqual(['docs', 'release', 'tests']);
+  });
+
+  it('unfolds what hides a selected node, as a search hit is', async () => {
+    const document = await open();
+    await fold('docs');
+    await fold('release');
+    expect(document.searchable!().map(({ id }) => id)).toEqual([
+      'release',
+      'docs',
+      'guide',
+      'tests',
+    ]);
+
+    await select(document, 'guide');
+
+    await until(() => expect(shownIds()).toEqual(ALL));
+    expect(selected(document)).toEqual(['guide']);
+    await until(() => expect(node('guide').classList).toContain('f-selected'));
+  });
+
+  it('finds a hidden node by its text in the search field and unfolds it', async () => {
+    const document = await open();
+    await fold('release');
+    await key('f', { ctrlKey: true }, window.document.body);
+    await until(() => expect(element.querySelector('cx-find input')).not.toBeNull());
+    const input = element.querySelector<HTMLInputElement>('cx-find input')!;
+
+    input.value = 'guide';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    await key('Enter', {}, input);
+
+    await until(() => expect(shownIds()).toEqual(ALL));
+    expect(selected(document)).toEqual(['guide']);
+  });
+
+  it('unfolds a node that gets a child or a moved branch', async () => {
+    const document = await open();
+    await select(document, 'docs');
+    await key('.');
+
+    await key('Tab');
+    await typed();
+    await type('Pages');
+
+    expect(shownIds()).toHaveLength(5);
+    await select(document, 'docs');
+    await key('.');
+    await drop(['tests'], middleShown('docs'));
+    expect(shownIds()).toHaveLength(5);
+    expect(model(document).root.children).toHaveLength(1);
+  });
+
+  const middleShown = (id: string) => {
+    const { position, width, height } = canvas()
+      .nodes()
+      .find((n) => n.id === id) as unknown as {
+      position: { x: number; y: number };
+      width: number;
+      height: number;
+    };
+    return { x: position.x + width / 2, y: position.y + height / 2 };
+  };
+
+  /** An event of the clipboard on the page, with the text that is on it afterwards. */
+  const clipboard = async (type: 'copy' | 'cut' | 'paste', text = '') => {
+    let written = text;
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'clipboardData', {
+      value: {
+        getData: () => written,
+        setData: (_: string, value: string) => (written = value),
+      },
+    });
+    window.document.body.dispatchEvent(event);
+    await settle();
+    return written;
+  };
+
+  it('copies a whole branch and pastes it below the selected node with new ids', async () => {
+    const document = await open();
+    await select(document, 'docs');
+    const text = await clipboard('copy');
+    expect(spoken()).toBe('Copied 2 topics');
+    await select(document, 'tests');
+    await key('.');
+
+    await clipboard('paste', text);
+
+    const pasted = model(document).root.children[1]!.children[0]!;
+    expect(shape(model(document).root)).toBe('release(docs(guide) tests(docs-2(guide-2)))');
+    expect(pasted.color).toBe('blue');
+    expect(selected(document)).toEqual(['docs-2']);
+    expect(spoken()).toBe('Pasted 2 topics');
+    document.store.undo();
+    expect(model(document)).toEqual(parseMindMap(SAMPLE));
+  });
+
+  it('pastes below the central topic without a selection, into a folded node too', async () => {
+    const document = await open();
+    await select(document, 'guide');
+    const text = await clipboard('copy');
+    await select(document);
+    await fold('release');
+
+    await clipboard('paste', text);
+
+    expect(shape(model(document).root)).toBe('release(docs(guide) tests guide-2)');
+    expect(shownIds()).toContain('guide-2');
+  });
+
+  it('cuts a branch, and never the central topic', async () => {
+    const document = await open();
+    await select(document, 'release');
+    await clipboard('cut');
+    expect(model(document)).toEqual(parseMindMap(SAMPLE));
+    expect(spoken()).toBe('Copied only: the central topic cannot be cut');
+
+    await select(document, 'docs');
+    const text = await clipboard('cut');
+
+    expect(shape(model(document).root)).toBe('release(tests)');
+    expect(spoken()).toBe('Cut 2 topics');
+    expect(text).toContain('text: Guide');
+  });
+
+  it('duplicates whole branches after the originals, with Mod+D', async () => {
+    const document = await open();
+    await select(document, 'docs', 'guide', 'tests');
+
+    expect(await key('d', { ctrlKey: true })).toBe(true);
+
+    expect(shape(model(document).root)).toBe('release(docs(guide) docs-2(guide-2) tests tests-2)');
+    expect(selected(document)).toEqual(['docs-2', 'tests-2']);
+    document.store.undo();
+    expect(model(document)).toEqual(parseMindMap(SAMPLE));
+
+    await select(document, 'release');
+    await key('d', { ctrlKey: true });
+    expect(model(document)).toEqual(parseMindMap(SAMPLE));
+    expect(spoken()).toBe('The central topic is not duplicated');
+  });
+
+  it('ignores other text, and says why a broken mind map is not pasted', async () => {
+    const document = await open();
+    await clipboard('paste', 'hello');
+    expect(model(document)).toEqual(parseMindMap(SAMPLE));
+    expect(document.store.notice()).toBeNull();
+
+    await clipboard('paste', 'kind: mindmap\nversion: 1\n');
+
+    expect(document.store.notice()).toContain('Nothing was pasted.');
+  });
+
+  it('edits text and color of a node in the inspector', async () => {
+    const document = await open();
+    await select(document, 'docs');
+    const field = element.querySelector<HTMLTextAreaElement>('cx-mindmap-inspector [name=text]')!;
+    expect(field.value).toBe('Docs');
+
+    field.value = 'Manual';
+    field.dispatchEvent(new Event('change'));
+    element.querySelector<HTMLButtonElement>('cx-mindmap-inspector [aria-label=red]')!.click();
+    await settle();
+    expect(model(document).root.children[0]).toMatchObject({ text: 'Manual', color: 'red' });
+
+    field.value = '  ';
+    field.dispatchEvent(new Event('change'));
+    expect(field.value).toBe('Manual');
+
+    await select(document, 'docs', 'tests');
+    element.querySelector<HTMLButtonElement>('cx-mindmap-inspector [aria-label=green]')!.click();
+    await settle();
+    expect(model(document).root.children.map((c) => c.color)).toEqual(['green', 'green']);
+  });
+
+  it('edits name and description of the map in the inspector', async () => {
+    const document = await open();
+    const input = <T extends HTMLInputElement | HTMLTextAreaElement>(name: string) =>
+      element.querySelector<T>(`cx-mindmap-inspector [name=${name}]`)!;
+    const change = (name: string, value: string) => {
+      input(name).value = value;
+      input(name).dispatchEvent(new Event('change'));
+    };
+
+    change('name', 'Plan');
+    change('description', 'What is next');
+    await settle();
+    expect(model(document)).toMatchObject({ name: 'Plan', description: 'What is next' });
+
+    change('name', ' ');
+    expect(input('name').value).toBe('Plan');
   });
 });
