@@ -31,13 +31,15 @@ The Windows installer is not signed: SmartScreen warns, and "More info" → "Run
 
 | Path | What |
 | :-- | :-- |
-| `apps/desktop/files/` | the crate `cartouche-files`, without Tauri: which files may be touched, reading and writing them, the recent files, the file tabs of the session, listing a folder, the arrangement of the menu, the place of the window |
+| `apps/desktop/files/` | the crate `cartouche-files`, without Tauri: which files may be touched, reading, writing, creating and renaming them, the recent files, the file tabs of the session, listing a folder, the arrangement of the menu, the place of the window |
 | `apps/desktop/src-tauri/` | the app: commands, dialogs, drop, the menu, the window, the question before closing |
 | `apps/web/src/app/host/tauri-host.ts` | `TauriHost`, loaded only inside Tauri |
 
 ## Which files the app can reach
 
 The web part cannot name a path. A file gets a number when the user chooses it in a dialog of the system, drops it on the window, starts the app with it (`cartouche-desktop diagram.uml.yaml`, also while the app runs: there is one app, and it opens the file) or opens it in the file manager, or when it is listed in a folder the user chose, and the commands take that number. An unknown number is refused. The numbers last as long as the app runs. An export of several files writes plain file names into the folder chosen, and asks before it replaces one.
+
+A new diagram and a new name are a plain file name that does not start with a dot and has the ending of a diagram, for a new name that of the old one; a JSON file gets neither. No file is replaced: a new one is made only where there is none, and a rename makes the new name as a hard link, which the system refuses for a name that is taken, before it removes the old one. On a file system without hard links, such as FAT, nothing is renamed. Only a file of a listing is renamed; it keeps its number, so its tab, and its place among the recent files.
 
 A file larger than 5 MB, the limit of every diagram, is refused with a message from its size, without being read. One that grows past it while it is open is still reported as changed.
 
@@ -117,6 +119,8 @@ The capability [`main.json`](../apps/desktop/src-tauri/capabilities/main.json) g
 | `allow-last-folder` | list the folder picked last again |
 | `allow-list-folder` | see the names of the diagrams in a folder picked, and of the folders that hold them |
 | `allow-open-entry` | read a listed diagram |
+| `allow-create-file` | make a new diagram in a folder picked or listed in one |
+| `allow-rename-file` | give a listed diagram another name |
 | `allow-watch-menu` | hear which command of the menu was chosen |
 | `allow-set-menu` | say which commands the menu shows |
 | `allow-set-title` | set the title of its window |

@@ -21,6 +21,14 @@ export interface DesktopSaved {
   readonly location: string;
 }
 
+/** A file under its new name, which keeps its number. */
+export interface DesktopRenamed {
+  readonly id: number;
+  readonly name: string;
+  /** As {@link DesktopFile.location}. */
+  readonly location: string;
+}
+
 /** A command of the editor as the native menu shows it. */
 export interface DesktopMenuItem {
   readonly id: string;
@@ -125,6 +133,15 @@ export interface DesktopCommands {
   listFolder(id: number, patterns: readonly string[]): Promise<DesktopListing>;
   /** A listed file, which then is a recent one. */
   openEntry(id: number): Promise<DesktopFile>;
+  /** A new file in a folder; no file is replaced. */
+  createFile(
+    id: number,
+    name: string,
+    content: string,
+    patterns: readonly string[],
+  ): Promise<DesktopFile>;
+  /** A new name for a listed file, which keeps its ending; no file is replaced. */
+  renameFile(id: number, name: string, patterns: readonly string[]): Promise<DesktopRenamed>;
   /** Calls `clicked` with the id of a command chosen in the menu; registered once. */
   watchMenu(clicked: (id: string) => void): Promise<void>;
   setMenu(items: readonly DesktopMenuItem[]): Promise<void>;
@@ -161,6 +178,9 @@ export function tauriCommands(): DesktopCommands {
     lastFolder: () => invoke('last_folder'),
     listFolder: (id, patterns) => invoke('list_folder', { id, patterns }),
     openEntry: (id) => invoke('open_entry', { id }),
+    createFile: (id, name, content, patterns) =>
+      invoke('create_file', { id, name, content, patterns }),
+    renameFile: (id, name, patterns) => invoke('rename_file', { id, name, patterns }),
     watchMenu: (clicked) => {
       const listener = new Channel<string>();
       listener.onmessage = clicked;

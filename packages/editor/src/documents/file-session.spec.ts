@@ -177,6 +177,21 @@ describe('FileSessionStore with MemoryHost', () => {
     expect(tabs()).toEqual([]);
   });
 
+  it('stores a tab anew when its file has another name, also under the same key', async () => {
+    program(new MemoryHost({ files: { [A]: content('a') } }));
+    await start();
+    await open(A);
+    await settle();
+    const { store } = registry.documents()[0]!;
+    const write = vi.spyOn(host.fileSession!, 'write');
+
+    // As the desktop app renames: the key is the same, the token of the name another.
+    store.rename({ name: B, key: store.file()!.key });
+    await settle();
+
+    expect(write).toHaveBeenCalledWith([{ token: B }], B);
+  });
+
   it('leaves out files that cannot be opened, names them in one message and opens the others', async () => {
     first();
     await start();

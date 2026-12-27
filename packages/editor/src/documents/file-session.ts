@@ -58,9 +58,9 @@ export class FileSessionStore {
   }
 
   private store(storage: FileSessionStorage, tabs: readonly Tab[]): void {
-    // A save gives a file a new ref, which is the same tab still.
+    // A save gives a file a new ref, which is the same tab still. A new name is another token.
     const state = JSON.stringify(
-      tabs.map(({ ref, draft, active }) => [ref.key ?? ref.name, draft, active]),
+      tabs.map(({ ref, draft, active }) => [ref.key, ref.name, draft, active]),
     );
     if (state === this.stored) return;
     this.stored = state;

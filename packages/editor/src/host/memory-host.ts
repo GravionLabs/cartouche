@@ -26,6 +26,7 @@ import {
   type StoredDraft,
   type StoredFileSession,
 } from './host';
+import { fileEnding, fileNameProblem } from './file-name';
 
 class MemoryFileRef implements FileRef {
   constructor(
@@ -407,6 +408,55 @@ export class MemoryHost implements Host {
     return opened;
   }
 
+  async createFile(
+    folder: FolderRef,
+    name: string,
+    content: string,
+    patterns: readonly string[],
+  ): Promise<OpenedFile> {
+    this.require('folders');
+    const listed = folder instanceof MemoryFolderRef || isListed(folder);
+    if (!listed) throw new HostError('denied', `${folder.name} was not opened.`);
+    const path = `${folderPath(folder)}/${name}`;
+    this.checkNewName(name, fileEnding(name, patterns));
+    if (this.files.has(path)) throw new HostError('other', `${name} exists already.`);
+    this.failIfArranged();
+    this.store(path, content);
+    this.remember(path);
+    return this.readNow(path);
+  }
+
+  async renameFile(
+    file: FileEntry,
+    name: string,
+    patterns: readonly string[],
+    open?: FileRef,
+  ): Promise<FileRef | null> {
+    this.require('folder-edit');
+    const from = file.key;
+    const inFolder = [...this.folders.all].some((folder) => from.startsWith(`${folder}/`));
+    if (!inFolder) throw new HostError('denied', `${file.name} is not in an opened folder.`);
+    const old = this.files.get(from);
+    if (!old) throw new HostError('not-found', `${file.name} does not exist.`);
+    const ending = fileEnding(baseName(from), patterns);
+    this.checkNewName(name, ending);
+    const to = `${from.slice(0, from.length - baseName(from).length)}${name}`;
+    if (to !== from && this.files.has(to)) {
+      throw new HostError('other', `${name} exists already.`);
+    }
+    this.failIfArranged();
+    const revision = open instanceof MemoryFileRef ? open.revision : old.revision;
+    if (to !== from) {
+      this.files.delete(from);
+      this.files.set(to, old);
+      const at = this.recent.indexOf(from);
+      if (at >= 0) this.recent[at] = to;
+      // As on a disk: who watches the old name sees it gone.
+      this.notify(from);
+    }
+    return open ? new MemoryFileRef(to, revision) : null;
+  }
+
   async confirm(question: Question): Promise<string | null> {
     this.questions.push(question);
     const answer = this.answer;
@@ -440,6 +490,19 @@ export class MemoryHost implements Host {
     const cancelled = this.cancelled;
     this.cancelled = false;
     return cancelled;
+  }
+
+  private checkNewName(name: string, ending: string): void {
+    const problem =
+      fileNameProblem(name) ??
+      (ending === '' ||
+      name.length === ending.length ||
+      !name.toLowerCase().endsWith(ending.toLowerCase())
+        ? `"${name}" does not have the ending of the diagram.`
+        : /\.json$/i.test(name)
+          ? `${name} is a JSON file.`
+          : null);
+    if (problem) throw new HostError('denied', problem);
   }
 
   private failIfArranged(): void {

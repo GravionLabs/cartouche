@@ -93,6 +93,7 @@ export class TauriHost implements Host {
     'open-requests',
     'recent-files',
     'folders',
+    'folder-edit',
     'native-menu',
   ]);
   readonly drafts: DraftStorage;
@@ -252,6 +253,29 @@ export class TauriHost implements Host {
 
   async openEntry({ key }: FileEntry): Promise<OpenedFile> {
     return opened(await this.call(this.commands.openEntry(Number(key))));
+  }
+
+  async createFile(
+    folder: FolderRef,
+    name: string,
+    content: string,
+    patterns: readonly string[],
+  ): Promise<OpenedFile> {
+    const { id } = folder as TauriFolderRef;
+    return opened(await this.call(this.commands.createFile(id, name, content, patterns)));
+  }
+
+  /** The file keeps its number; its new ref keeps what the old one knew of its content. */
+  async renameFile(
+    { key }: FileEntry,
+    name: string,
+    patterns: readonly string[],
+    open?: FileRef,
+  ): Promise<FileRef | null> {
+    const renamed = await this.call(this.commands.renameFile(Number(key), name, patterns));
+    if (!open) return null;
+    const { stamp, readOnly } = open as TauriFileRef;
+    return new TauriFileRef(renamed.name, renamed.id, stamp, renamed.location, readOnly);
   }
 
   setCommands(commands: readonly MenuCommand[]): void {

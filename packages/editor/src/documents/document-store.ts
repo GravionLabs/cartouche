@@ -279,6 +279,14 @@ export class DocumentStore<T = unknown> {
   }
 
   /**
+   * The file has another name now: the document follows it, with its model, what is unsaved and its
+   * history as they are.
+   */
+  rename(file: FileRef): void {
+    patchState(this.state, { name: file.name, file });
+  }
+
+  /**
    * The file of the document was deleted: it counts as unsaved, but that is no change made here.
    */
   markMissing(): void {
