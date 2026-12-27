@@ -4,8 +4,10 @@ import {
   computed,
   DestroyRef,
   DOCUMENT,
+  effect,
   ElementRef,
   inject,
+  untracked,
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
@@ -24,16 +26,19 @@ import { ViewMode } from '../../canvas/view-mode';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
-import { announcer } from '../diagram-keys';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
+import { mayRun, OPEN_MODAL, type Shortcut, shortcutOf } from '../../shortcuts/shortcuts';
 import {
   addTopicBelow,
   addTopicBeside,
+  type Direction,
   findTopic,
-  removeTopics,
   renameTopic,
+  stepFrom,
 } from './mindmap-changes';
+import { MindMapSpeech } from './mindmap-speech';
+import { ADD_CHILD, ADD_SIBLING, MINDMAP_SHORTCUTS, STEP } from './mindmap-shortcuts';
 
 interface TopicNode extends CanvasNode {
   /** The text as stored, which a field edits. */
@@ -71,9 +76,12 @@ export class MindMapCanvas {
 
   protected readonly card = NODE_CARD;
 
-  /** What a screen reader is told; the canvas says itself what is selected. */
-  private readonly spoken = announcer();
+  /** What a screen reader is told. */
+  private readonly spoken = inject(MindMapSpeech);
   protected readonly announcement = this.spoken.announcement;
+
+  /** The topic the one that was added last was added from. */
+  private addedFrom: string | undefined;
 
   protected readonly renaming = new RenameInPlace<MindMap>({
     store: this.store,
@@ -84,6 +92,7 @@ export class MindMapCanvas {
     nameOf: (id) => this.nameOf(id),
     areaOf: (id) => this.areaOf(id),
     rename: renameTopic,
+    drop: (id) => this.dropAdded(id),
   });
 
   protected readonly menu = {
@@ -152,23 +161,72 @@ export class MindMapCanvas {
   });
 
   constructor() {
-    const onTab = (event: KeyboardEvent) => {
-      if (event.key === 'Tab') this.tabIntoBar(event);
+    // Before the canvas, which takes the arrows and Tab's focus for itself.
+    const onKey = (event: KeyboardEvent) => {
+      const shortcut = shortcutOf(event, MINDMAP_SHORTCUTS);
+      if (shortcut) this.onTreeKey(shortcut, event);
     };
-    this.document.addEventListener('keydown', onTab, true);
-    inject(DestroyRef).onDestroy(() => this.document.removeEventListener('keydown', onTab, true));
+    this.document.addEventListener('keydown', onKey, true);
+    inject(DestroyRef).onDestroy(() => this.document.removeEventListener('keydown', onKey, true));
+    // DOM focus stays on the diagram; this tells which topic a screen reader is at.
+    effect(() => {
+      const [id, ...more] = this.selection.ids();
+      untracked(() =>
+        this.canvas().afterSorted(() => this.describeActive(more.length ? undefined : id)),
+      );
+    });
+  }
+
+  /** Enter, Tab and the arrows, for the one selected topic. */
+  private onTreeKey(shortcut: Shortcut, event: KeyboardEvent): void {
+    const target = event.target as Element;
+    // Not the keys of a button, a menu or the minimap.
+    const inDiagram = this.element.contains(target) && target.matches('f-flow, .f-node');
+    // Tab is taken only in the diagram, so that it moves on from anywhere else.
+    if (!inDiagram && (target !== this.document.body || shortcut === ADD_CHILD)) return;
+    const [id, ...more] = this.selection.ids();
+    if (id === undefined || more.length > 0 || !findTopic(this.store.model(), id)) return;
+    if (shortcut !== STEP && (this.store.locked() || this.viewMode.on())) return;
+    if (this.document.querySelector(OPEN_MODAL)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!mayRun(event, shortcut, this.document)) return;
+    if (shortcut === STEP) this.step(id, event.key as Direction);
+    else if (shortcut === ADD_SIBLING && id !== this.store.model().root.id) this.addBeside(id);
+    else this.addBelow(id);
+  }
+
+  private step(from: string, direction: Direction): void {
+    const to = stepFrom(this.store.model(), this.layout().elements, from, direction);
+    if (to === undefined) return;
+    this.selection.set([to]);
+    const root = to === this.store.model().root.id;
+    this.spoken.announce(`${root ? 'Central topic' : 'Topic'} ${this.nameOf(to)}`);
+  }
+
+  private describeActive(id: string | undefined): void {
+    const flow = this.element.querySelector('f-flow');
+    const node = [...this.element.querySelectorAll('.f-node')].find(
+      (found) => found.getAttribute('data-cx-id') === id,
+    );
+    if (node?.id) flow?.setAttribute('aria-activedescendant', node.id);
+    else flow?.removeAttribute('aria-activedescendant');
   }
 
   protected addBelow(id: string): void {
-    this.add((model) => addTopicBelow(model, id), `below ${this.nameOf(id)}`);
+    this.add(id, (model) => addTopicBelow(model, id), `below ${this.nameOf(id)}`);
   }
 
   protected addBeside(id: string): void {
-    this.add((model) => addTopicBeside(model, id), `beside ${this.nameOf(id)}`);
+    this.add(id, (model) => addTopicBeside(model, id), `beside ${this.nameOf(id)}`);
   }
 
   /** Adds a node, selects it, shows it and opens the field of its name. */
-  private add(change: (model: MindMap) => { diagram: MindMap; id?: string }, where: string): void {
+  private add(
+    from: string,
+    change: (model: MindMap) => { diagram: MindMap; id?: string },
+    where: string,
+  ): void {
     let added: string | undefined;
     let tried = false;
     this.store.apply((model) => {
@@ -181,6 +239,7 @@ export class MindMapCanvas {
       if (tried) this.spoken.announce('No topic added: this branch is as deep as a file can hold');
       return;
     }
+    this.addedFrom = from;
     this.selection.set([added]);
     this.canvas().revealWhenDrawn(this.areaOf(added));
     this.renaming.nameAdded(added);
@@ -188,23 +247,16 @@ export class MindMapCanvas {
   }
 
   protected onDelete(ids: readonly string[]): void {
-    const before = this.store.model();
-    this.store.apply((model) => removeTopics(model, ids));
-    if (this.store.model() !== before) this.selection.clear();
-    else if (!this.store.locked() && ids.includes(before.root.id)) {
-      this.spoken.announce('The central topic cannot be deleted');
-    }
+    this.spoken.remove(ids);
   }
 
-  /** Tab from the diagram goes to the bar of the selected node first. */
-  private tabIntoBar(event: KeyboardEvent): void {
-    if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
-    const target = event.target as HTMLElement;
-    if (!target.matches('f-flow') || !this.element.contains(target)) return;
-    const first = target.querySelector<HTMLElement>('.topic-bar button');
-    if (!first) return;
-    event.preventDefault();
-    first.focus({ preventScroll: true });
+  /** Takes away the topic that was just added, and goes back to where it was added from. */
+  private dropAdded(id: string): void {
+    this.store.discard();
+    if (findTopic(this.store.model(), id)) return;
+    const from = this.addedFrom!;
+    this.selection.set([from]);
+    this.spoken.announce(`New topic removed. ${this.nameOf(from)} selected.`);
   }
 
   /** A press on the bar is none on the node below it. */
@@ -225,8 +277,7 @@ export class MindMapCanvas {
   }
 
   private nameOf(id: string): string {
-    const text = findTopic(this.store.model(), id)?.text ?? '';
-    return nodeLines(text).join(' ');
+    return this.spoken.nameOf(id);
   }
 
   private areaOf(id: string): Rect {

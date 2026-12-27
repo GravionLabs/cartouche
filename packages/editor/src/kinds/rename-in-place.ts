@@ -27,6 +27,11 @@ export interface RenameCanvas<M> {
   refusal?(model: M, id: string, name: string): string | undefined;
   /** What is told where the text that is typed is no name. */
   readonly messages?: { kept(id: string): string; named(id: string): string };
+  /**
+   * Takes away an element that was just added, which Escape leaves without a name of its own; it
+   * tells of it. Without it the element stays, with the name it got.
+   */
+  drop?(id: string): void;
   /** Takes the focus back from a field that is outside the diagram. */
   back?(): HTMLElement | null;
 }
@@ -42,6 +47,7 @@ export class RenameInPlace<M> {
 
   /** The model right after an element was added by key: its name then belongs to the same step. */
   private added: M | undefined;
+  private addedId: string | undefined;
 
   constructor(private readonly of: RenameCanvas<M>) {
     // An element that is deleted takes its field with it: undo brings back the element alone.
@@ -78,6 +84,7 @@ export class RenameInPlace<M> {
   /** Shows the field of an element that was just added, so that naming it is part of adding it. */
   nameAdded(id: string): void {
     this.added = this.of.store.model();
+    this.addedId = id;
     // Only then the field: the flow sorts a new card among the others, which takes its focus.
     this.of.canvas().afterSorted(() => this.show(id));
   }
@@ -149,7 +156,7 @@ export class RenameInPlace<M> {
       field.closest<HTMLElement>('.f-group') ??
       field.closest<HTMLElement>('f-flow') ??
       this.of.back?.();
-    if (event.key === 'Escape') this.cancel(id);
+    if (event.key === 'Escape') this.escape(id);
     else if (!this.commit(id, field.value)) return;
     back?.focus({ preventScroll: true });
   }
@@ -162,6 +169,18 @@ export class RenameInPlace<M> {
   /** Leaving the field keeps what can be taken, else the old text. */
   leave(id: string, name: string): void {
     if (this.editing() === id && !this.commit(id, name)) this.cancel(id);
+  }
+
+  private escape(id: string): void {
+    // Only while nothing else has happened since the element was added.
+    const unnamed = this.addedId === id && this.added === this.of.store.model();
+    if (!unnamed || !this.of.drop) {
+      this.cancel(id);
+      return;
+    }
+    this.editing.set(undefined);
+    this.added = undefined;
+    this.of.drop(id);
   }
 
   private cancel(id: string): void {

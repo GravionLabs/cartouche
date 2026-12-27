@@ -687,6 +687,19 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'a node of a mind map added by key and reached by the arrows',
+    shown: 'cx-mindmap-canvas f-flow[aria-activedescendant]',
+    show: async (e) => {
+      await e.openMindMap();
+      await e.select('docs');
+      const flow = e.element.querySelector('cx-mindmap-canvas f-flow')!;
+      flow.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }),
+      );
+      await vi.waitFor(() => expect(flow.getAttribute('aria-activedescendant')).not.toBeNull());
+    },
+  },
+  {
     name: 'the name of an entity added by key',
     shown: 'cx-er-canvas .rename',
     show: async (e) => {
