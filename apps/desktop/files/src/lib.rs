@@ -14,6 +14,7 @@ mod read;
 mod recent;
 mod requested;
 mod session;
+mod start_check;
 mod system_trash;
 #[cfg(test)]
 mod test_folder;
@@ -30,6 +31,7 @@ pub use read::{Document, read, stamp};
 pub use recent::{LIMIT, Recent};
 pub use requested::requested_paths;
 pub use session::{Session, Tab};
+pub use start_check::report_shown;
 pub use system_trash::to_trash;
 pub use window::{Area, Geometry};
 pub use write::{Expect, export_path, refuse_json, write};

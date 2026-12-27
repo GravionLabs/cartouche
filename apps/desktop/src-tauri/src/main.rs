@@ -5,6 +5,7 @@ mod close;
 mod commands;
 mod menu;
 mod requests;
+mod start_check;
 mod window;
 
 use std::sync::Mutex;
@@ -21,6 +22,7 @@ fn patterns() -> commands::Patterns {
 fn main() {
     let folder = std::env::current_dir().unwrap_or_default();
     let started_with = requested_paths(std::env::args_os().skip(1), &folder);
+    let start_check = start_check::StartCheck::new(started_with.first().cloned());
     let app = tauri::Builder::default()
         // First, so that a second start ends before anything else happens.
         .plugin(tauri_plugin_single_instance::init(
@@ -38,6 +40,7 @@ fn main() {
         .manage(close::Unsaved::default())
         .manage(requests::Requests::starting_with(started_with))
         .manage(menu::MenuClicks::default())
+        .manage(start_check)
         .invoke_handler(tauri::generate_handler![
             commands::open_files,
             commands::read_file,
@@ -67,6 +70,7 @@ fn main() {
             commands::write_session,
             commands::open_session_file,
             commands::app_version,
+            commands::report_shown,
         ])
         .setup(|app| {
             let config = app.path().app_config_dir()?;

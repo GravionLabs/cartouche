@@ -1,14 +1,18 @@
-import { ApplicationRef } from '@angular/core';
+import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import {
+  AppErrors,
+  CanvasControls,
   classDiagramEditor,
+  DocumentFiles,
   DocumentRegistry,
   type FileEntry,
   HOST,
   HostError,
   type OpenedFile,
 } from '@gravionlabs/cartouche-editor';
+import type { Canvas } from '@gravionlabs/cartouche-editor/canvas';
 import { describeHostContract, type HostHarness } from '@gravionlabs/cartouche-editor/testing';
 import allowedPatterns from './desktop-file-patterns.json';
 import { appConfig } from '../app.config';
@@ -101,6 +105,7 @@ function fakeCommands() {
   let session: DesktopSession = { files: [], active: null };
   const setMenu = vi.fn<DesktopCommands['setMenu']>(async () => {});
   const setTitle = vi.fn<DesktopCommands['setTitle']>(async () => {});
+  const reportShown = vi.fn<DesktopCommands['reportShown']>(async () => {});
   const commands: DesktopCommands = {
     recentFiles: async () => recent.map((id) => ({ id, name: id.split('/').at(-1)! })),
     openRecent: async (id) => {
@@ -208,12 +213,14 @@ function fakeCommands() {
     setUnsaved,
     setTitle,
     appVersion: async () => '1.2.3',
+    reportShown,
   };
 
   return {
     commands,
     setUnsaved,
     setTitle,
+    reportShown,
     setMenu,
     click: (id: string) => clicked?.(id),
     disk,
@@ -497,6 +504,7 @@ describe('tauriCommands', () => {
     await commands.openEntry(2);
     await commands.setTitle('a — Cartouche');
     await commands.appVersion();
+    await commands.reportShown(3);
 
     expect(calls).toEqual([
       ['open_files', { filters: [], multiple: true }],
@@ -522,6 +530,7 @@ describe('tauriCommands', () => {
       ['open_entry', { id: 2 }],
       ['set_title', { title: 'a — Cartouche' }],
       ['app_version', {}],
+      ['report_shown', { id: 3 }],
     ]);
   });
 });
@@ -581,5 +590,86 @@ describe('the desktop app', () => {
     registry.close(document.id);
     await settle();
     expect(setTitle).toHaveBeenLastCalledWith('Cartouche');
+  });
+
+  /** The desktop app with a document of a file, and a canvas that has not drawn yet. */
+  async function showing(key: string | null = '3', elements = 1) {
+    const fake = fakeCommands();
+    TestBed.configureTestingModule({
+      providers: [...appConfig.providers, provideTauriHost(fake.commands)],
+    });
+    const settle = () => TestBed.inject(ApplicationRef).whenStable();
+    const module = await classDiagramEditor.load();
+    const document = TestBed.inject(DocumentRegistry).openLoaded(module, {
+      model: module.kind.create('a'),
+      name: 'a.uml.yaml',
+      file: key === null ? undefined : { name: 'a.uml.yaml', key },
+    });
+    const shown = signal(false);
+    const places = new Map(
+      Array.from({ length: elements }, (_, n) => [`${n}`, { x: 0, y: 0, width: 1, height: 1 }]),
+    );
+    const canvas = { shown: () => shown(), places: () => places } as unknown as Canvas;
+    const controls = document.injector.get(CanvasControls);
+    const draw = async () => {
+      controls.register(canvas);
+      shown.set(true);
+      await settle();
+    };
+    await settle();
+    return { ...fake, document, controls, canvas, shown, draw, settle };
+  }
+
+  it('reports a file once, when the canvas has drawn its elements', async () => {
+    const { reportShown, controls, canvas, shown, settle } = await showing();
+    expect(reportShown).not.toHaveBeenCalled();
+
+    controls.register(canvas);
+    await settle();
+    expect(reportShown).not.toHaveBeenCalled();
+
+    shown.set(true);
+    await settle();
+    expect(reportShown).toHaveBeenCalledExactlyOnceWith(3);
+
+    controls.unregister(canvas);
+    await settle();
+    controls.register(canvas);
+    await settle();
+    expect(reportShown).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not report a diagram without elements', async () => {
+    const { reportShown, draw } = await showing('3', 0);
+
+    await draw();
+
+    expect(reportShown).not.toHaveBeenCalled();
+  });
+
+  it('does not report a document without a file', async () => {
+    const { reportShown, draw } = await showing(null);
+
+    await draw();
+
+    expect(reportShown).not.toHaveBeenCalled();
+  });
+
+  it('does not report after an unexpected error', async () => {
+    const { reportShown, draw } = await showing();
+    TestBed.inject(AppErrors).report(new Error('broken'));
+
+    await draw();
+
+    expect(reportShown).not.toHaveBeenCalled();
+  });
+
+  it('does not report after a file could not be opened', async () => {
+    const { reportShown, draw } = await showing();
+    TestBed.inject(DocumentFiles).report('"b.uml.yaml" could not be opened.');
+
+    await draw();
+
+    expect(reportShown).not.toHaveBeenCalled();
   });
 });

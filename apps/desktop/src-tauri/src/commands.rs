@@ -20,6 +20,7 @@ use tauri_plugin_dialog::{
 use crate::close::Unsaved;
 use crate::menu::{Item, MenuClicks};
 use crate::requests::Requests;
+use crate::start_check::StartCheck;
 
 /// The patterns of the diagrams of the app, fixed when it is built: a listing takes no other.
 pub struct Patterns(pub Vec<String>);
@@ -668,4 +669,27 @@ fn name_of(path: &Path) -> String {
 #[tauri::command]
 pub fn app_version(app: AppHandle) -> String {
     app.package_info().version.to_string()
+}
+
+/// The canvas has drawn the elements of the file `id`. Does nothing without the check of the start;
+/// with it, for the diagram of the command line, writes the result file and ends the app.
+#[tauri::command]
+pub fn report_shown(
+    app: AppHandle,
+    grants: Granted<'_>,
+    check: State<'_, StartCheck>,
+    id: Id,
+) -> Result<(), Failure> {
+    let (Some(result), Some(given)) = (&check.result, &check.given) else {
+        return Ok(());
+    };
+    match cartouche_files::report_shown(result, given, &path_of(&grants, id)?) {
+        Ok(true) => app.exit(0),
+        Ok(false) => {}
+        Err(error) => {
+            eprintln!("The result of the start check was not written: {error}");
+            app.exit(1);
+        }
+    }
+    Ok(())
 }
