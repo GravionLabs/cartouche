@@ -1,6 +1,6 @@
 # Cartouche
 
-Edit UML class, sequence, state, activity, component, use case and deployment diagrams (`*.uml.yaml`) entity-relationship diagrams (`*.er.yaml`)
+Edit UML class, sequence, state, activity, component, use case and deployment diagrams (`*.uml.yaml`), entity-relationship diagrams (`*.er.yaml`)
 and C4 context and container diagrams (`*.c4.yaml`) that are kept as YAML files, as diagrams, next to the text.
 
 - A `*.uml.yaml`, `*.er.yaml` or `*.c4.yaml` file opens as a diagram. The file stays a text document of VS Code, so undo, redo and saving work as

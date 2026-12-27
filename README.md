@@ -24,7 +24,7 @@ A diagram editor for UML class, sequence, state, activity, component and use cas
 | Component diagrams | [file format](docs/specs/component-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output; [guide](docs/guide/component-diagrams.md) |
 | Use case diagrams | [file format](docs/specs/use-case-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output; [guide](docs/guide/use-case-diagrams.md) |
 | Entity-relationship diagrams | crow's foot notation: [file format](docs/specs/er-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output; [guide](docs/guide/er-diagrams.md) |
-| C4 diagrams | context and container level: [file format](docs/specs/c4-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; web and desktop app, not yet the VS Code extension |
+| C4 diagrams | context and container level: [file format](docs/specs/c4-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output |
 | Mind maps | a topic with branches: [file format](docs/specs/mindmap-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; web and desktop app, not yet the VS Code extension |
 | Web app | [online](https://gravionlabs.github.io/cartouche/app/) as a demo, or on your machine: draw and edit every kind, see below |
 | Desktop app | the editor as a [Tauri app](docs/desktop.md) that opens and saves files directly; installers for macOS, Windows and Linux are on the [release](https://github.com/GravionLabs/cartouche/releases/latest) |
