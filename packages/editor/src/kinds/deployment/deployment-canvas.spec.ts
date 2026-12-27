@@ -224,13 +224,124 @@ describe('deployment diagram editor', () => {
     expect(model(document)).toEqual(parseDeploymentDiagram(SAMPLE));
   });
 
-  it('keeps the parent of an element that is dragged elsewhere', async () => {
+  it('keeps the parent of an element that is moved without a pointer', async () => {
     const document = await open();
-    const { x, y } = layout(document).get('database')!;
-    canvas().moved.emit([{ id: 'notes', position: { x, y: y + 10 }, at: { x: x + 5, y: y + 5 } }]);
+    const { x, y } = layout(document).get('orders')!;
+    canvas().moved.emit([{ id: 'orders', position: { x, y: y + 10 } }]);
     await settle();
 
-    expect(elementOf(document, 'notes')?.parent).toBeUndefined();
+    expect(elementOf(document, 'orders')?.parent).toBe('worker');
+  });
+
+  it('marks an empty node and drops into it as one step', async () => {
+    const document = await open();
+    const before = model(document);
+    const at = inside(document, 'database');
+
+    canvas().draggedOver.emit({ ids: ['notes'], at });
+    await settle();
+    expect(marked()).toEqual(['Database']);
+    canvas().draggedOver.emit(undefined);
+    await settle();
+    expect(marked()).toEqual([]);
+
+    await drop(['notes'], at);
+    expect(elementOf(document, 'notes')?.parent).toBe('database');
+    expect(model(document).relations).toEqual(before.relations);
+    expect(spoken()).toBe('notes.txt moved into Database');
+    document.store.undo();
+    expect(model(document)).toBe(before);
+    expect(document.store.canUndo()).toBe(false);
+  });
+
+  it('marks no artifact, nor a node itself or one inside it', async () => {
+    const document = await open();
+
+    for (const [dragged, over] of [
+      ['database', 'notes'],
+      ['cluster', 'worker'],
+      ['worker', 'worker'],
+    ] as const) {
+      canvas().draggedOver.emit({ ids: [dragged], at: inside(document, over) });
+      await settle();
+      expect(marked()).toEqual([]);
+    }
+    await drop(['cluster'], inside(document, 'worker'));
+    expect(elementOf(document, 'cluster')?.parent).toBeUndefined();
+    await drop(['database'], inside(document, 'notes'));
+    expect(elementOf(document, 'database')?.parent).toBeUndefined();
+  });
+
+  it('takes several elements out together, keeps the relations and the rest in place', async () => {
+    const document = await open();
+    const before = model(document);
+    const places = layout(document);
+    const cluster = places.get('cluster')!;
+
+    await drop(['orders', 'config'], { x: cluster.x, y: cluster.y + cluster.height + 400 });
+
+    expect(['orders', 'config'].map((id) => elementOf(document, id)?.parent)).toEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(model(document).relations).toEqual(before.relations);
+    for (const id of ['database', 'notes']) {
+      expect(layout(document).get(id)).toEqual(places.get(id));
+    }
+    // The node that is left empty shrinks.
+    expect(layout(document).get('worker')!.height).toBeLessThan(places.get('worker')!.height);
+    document.store.undo();
+    expect(model(document)).toBe(before);
+  });
+
+  it('marks and drops nothing in a locked document', async () => {
+    const document = await open();
+    const before = model(document);
+    const at = inside(document, 'database');
+    document.store.lock();
+
+    canvas().draggedOver.emit({ ids: ['notes'], at });
+    await settle();
+    expect(marked()).toEqual([]);
+    await drop(['notes'], at);
+
+    expect(model(document)).toBe(before);
+    expect(spoken()).toBe('');
+  });
+
+  it('puts elements into nodes and out again from the inspector', async () => {
+    const document = await open();
+    const list = () =>
+      element.querySelector<HTMLSelectElement>('cx-deployment-inspector [name=parent]')!;
+    const options = () => [...list().options].map((o) => o.textContent!.trim());
+    const said = () => element.querySelector('cx-deployment-inspector .announcement')!.textContent;
+
+    await select(document, 'cluster');
+    expect(options()).toEqual(['None', 'Database']);
+
+    await select(document, 'notes');
+    expect(options()).toEqual(['None', 'Cluster', 'Worker', 'Database']);
+    list().value = 'database';
+    list().dispatchEvent(new Event('change'));
+    await settle();
+    expect(elementOf(document, 'notes')?.parent).toBe('database');
+    expect(said()).toBe('notes.txt moved into Database');
+
+    await select(document, 'notes', 'orders');
+    expect(options()).toEqual(['Different parents', 'No parent', 'Cluster', 'Worker', 'Database']);
+    list().value = '';
+    await click('[data-action=move-into]');
+    expect(['notes', 'orders'].map((id) => elementOf(document, id)?.parent)).toEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(said()).toBe('orders.jar and notes.txt moved out of Worker and Database');
+    expect(model(document).relations).toHaveLength(2);
+    document.store.undo();
+    expect(['notes', 'orders'].map((id) => elementOf(document, id)?.parent)).toEqual([
+      'database',
+      'worker',
+    ]);
   });
 
   it('renames a node and an artifact in place, also a node with others inside', async () => {
@@ -291,7 +402,6 @@ describe('deployment diagram editor', () => {
     expect(model(document).relations.map(({ id }) => id)).toEqual(['reads']);
   });
 
-  const spoken = () => element.querySelector('cx-deployment-canvas .announcement')!.textContent;
   const connect = async (sourceId: string, targetId: string) => {
     canvas().connectRequested.emit({ sourceId, targetId });
     await settle();

@@ -4,6 +4,7 @@ import {
   computed,
   DOCUMENT,
   inject,
+  signal,
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
@@ -25,6 +26,7 @@ import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
 import type {
   CanvasConnection,
+  CanvasDrag,
   CanvasGroup,
   CanvasLink,
   CanvasMove,
@@ -37,13 +39,14 @@ import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { announcer } from '../diagram-keys';
+import { droppedElements, markedTarget } from '../nested-changes';
 import { RelationLegend } from '../relation-legend';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
   addNewElement,
+  DEPLOYMENT_NESTING,
   drawnLine,
-  moveElements,
   moveRelationEnd,
   relate,
   removeElements,
@@ -76,9 +79,10 @@ interface ElementGroup extends CanvasGroup, Content {
 }
 
 /**
- * The canvas of a deployment diagram: nodes and artifacts, those with others inside as groups, and
- * the relations between them. Elements are moved, renamed and deleted. A line drawn between two
- * elements becomes the relation that fits them; relations are deleted and their ends moved.
+ * The canvas of a deployment diagram: nodes and artifacts, those with others inside as groups, into
+ * and out of which elements are dragged, and the relations between them. Elements are moved, renamed
+ * and deleted. A line drawn between two elements becomes the relation that fits them; relations are
+ * deleted and their ends moved.
  */
 @Component({
   selector: 'cx-deployment-canvas',
@@ -108,6 +112,9 @@ export class DeploymentCanvas {
   protected readonly legendRows = DEPLOYMENT_LEGEND_ROWS;
 
   protected readonly card = DEPLOYMENT_CARD;
+
+  /** The element that would take what is being dragged, which is marked. */
+  protected readonly target = signal<string | undefined>(undefined);
 
   /** What a screen reader is told; the canvas says itself what is selected. */
   private readonly spoken = announcer();
@@ -222,8 +229,22 @@ export class DeploymentCanvas {
     return this.store.model().elements.find((e) => e.id === id);
   }
 
+  protected onDraggedOver(drag: CanvasDrag | undefined): void {
+    this.target.set(
+      drag && !this.store.locked()
+        ? markedTarget(DEPLOYMENT_NESTING, this.store.model(), drag)
+        : undefined,
+    );
+  }
+
   protected onMoved(moves: readonly CanvasMove[]): void {
-    this.store.apply((model) => moveElements(model, moves));
+    let message: string | undefined;
+    this.store.apply((model) => {
+      const dropped = droppedElements(DEPLOYMENT_NESTING, model, moves);
+      message = dropped.message;
+      return dropped.diagram;
+    });
+    if (message && !this.store.locked()) this.spoken.announce(message);
   }
 
   protected onDelete(ids: readonly string[]): void {

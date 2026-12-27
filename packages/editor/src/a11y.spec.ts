@@ -1041,10 +1041,18 @@ const VIEWS: readonly View[] = [
   },
   {
     name: 'the inspector of a node of a deployment diagram',
-    shown: 'cx-deployment-inspector [name=name]',
+    shown: 'cx-deployment-inspector [name=parent]',
     show: async (e) => {
       await e.openDeployment();
       await e.select('cluster');
+    },
+  },
+  {
+    name: 'the inspector of several elements of a deployment diagram, to put them into a node',
+    shown: 'cx-deployment-inspector [name=parent]',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('config', 'database');
     },
   },
   {
