@@ -1,6 +1,6 @@
-# Tests the action of action.yml, used from the checkout with the command of a release, and its script
-# (scripts/action.sh). A workflow of its own with a path filter, not a step of the gate scripts/verify.sh: it downloads
-# a release. It is not a required check.
+# Tests the action of action.yml, used from the checkout with the command of a release, and its scripts
+# (scripts/action.sh and scripts/action-diff.mjs). A workflow of its own with a path filter, not a step of the gate
+# scripts/verify.sh: it downloads a release. It is not a required check.
 name: Action test
 
 on:
@@ -10,6 +10,8 @@ on:
       - 'action.yml'
       - 'scripts/action.sh'
       - 'scripts/action.test.sh'
+      - 'scripts/action-diff.mjs'
+      - 'scripts/action-diff.test.mjs'
       - 'testdata/action/**'
       - '.github/workflows/action-test.yml'
   workflow_dispatch:
@@ -30,19 +32,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: the script
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: the scripts
         run: scripts/action.test.sh
 
+      # The checkout has no history of a base, so these uses draw no changed diagrams; the job `pictures` does.
       # The version is that of the fixtures (testdata/action/README.md); the job `latest` leaves it out.
       - name: the examples pass
         uses: ./ # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
         with:
+          diff: 'false'
           version: 0.3.0
           files: docs/examples/*.uml.yaml
           out-dir: testdata/action/exports
       - name: the examples pass, dark
         uses: ./ # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
         with:
+          diff: 'false'
           version: 0.3.0
           files: docs/examples/*.uml.yaml
           out-dir: testdata/action/exports
@@ -54,6 +63,7 @@ jobs:
         continue-on-error: true
         uses: ./ # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
         with:
+          diff: 'false'
           version: 0.3.0
           files: |
             docs/examples/*.uml.yaml
@@ -63,6 +73,7 @@ jobs:
         continue-on-error: true
         uses: ./ # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
         with:
+          diff: 'false'
           version: 0.3.0
           files: docs/examples/*.uml.yaml
           out-dir: testdata/action/outdated
@@ -71,6 +82,7 @@ jobs:
         continue-on-error: true
         uses: ./ # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
         with:
+          diff: 'false'
           version: 0.3.0
           files: |
             docs/examples/*.uml.yaml
@@ -88,6 +100,65 @@ jobs:
           [ "$OUTDATED" = 'failure passed failed' ]
           [ "$BOTH" = 'failure failed failed' ]
 
+  # A pull request of its own: two commits on the checkout and an event that names them.
+  pictures:
+    name: changed diagrams
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: a pull request that changes diagrams
+        run: |
+          git config user.name test
+          git config user.email test@localhost
+          mkdir pictures
+          cp docs/examples/order-domain.uml.yaml pictures/changed.uml.yaml
+          cp docs/examples/place-order.uml.yaml pictures/old-name.uml.yaml
+          cp samples/shop.er.yaml pictures/deleted.er.yaml
+          cp samples/study-plan.mindmap.yaml pictures/map.mindmap.yaml
+          git add pictures
+          git commit -qm base
+          base=$(git rev-parse HEAD)
+          sed -i 's/name: Order$/name: Purchase/' pictures/changed.uml.yaml
+          sed -i 's/text: Observer$/text: Listener/' pictures/map.mindmap.yaml
+          [ "$(git diff --name-only | wc -l)" -eq 2 ]
+          git mv pictures/old-name.uml.yaml pictures/renamed.uml.yaml
+          git rm -q pictures/deleted.er.yaml
+          cp samples/library.er.yaml pictures/new.er.yaml
+          git add pictures
+          git commit -qm head
+          printf '{"pull_request":{"base":{"sha":"%s"},"head":{"sha":"%s"}}}' \
+            "$base" "$(git rev-parse HEAD)" >"$GITHUB_EVENT_PATH"
+      - id: pictures
+        uses: ./ # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
+        with:
+          version: 0.3.0
+          files: pictures/*.yaml
+          artifact-name: action-test-pictures
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: action-test-pictures
+          path: ${{ runner.temp }}/downloaded
+      - name: the list and the pictures
+        env:
+          REPORT: ${{ steps.pictures.outputs.diff-report }}
+          URL: ${{ steps.pictures.outputs.artifact-url }}
+          DOWNLOADED: ${{ runner.temp }}/downloaded
+        run: |
+          cat "$REPORT"
+          ls "$DOWNLOADED"
+          [ -n "$URL" ]
+          grep -q '^pictures/changed.uml.yaml: changed$' "$REPORT"
+          grep -q 'Purchase' "$REPORT"
+          grep -q '^pictures/new.er.yaml: new$' "$REPORT"
+          grep -q '^pictures/renamed.uml.yaml: renamed from pictures/old-name.uml.yaml$' "$REPORT"
+          grep -q '^pictures/deleted.er.yaml: deleted$' "$REPORT"
+          grep -q '^pictures/map.mindmap.yaml: changed$' "$REPORT"
+          grep -q 'kind "mindmap" cannot be compared' "$REPORT"
+          [ "$(find "$DOWNLOADED" -name '*.png' | wc -l)" -eq 3 ]
+
   latest:
     name: latest release
     runs-on: ubuntu-24.04
@@ -98,6 +169,7 @@ jobs:
           persist-credentials: false
       - uses: ./ # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
         with:
+          diff: 'false'
           files: docs/examples/*.uml.yaml
 
   checksum:
@@ -130,6 +202,7 @@ jobs:
         continue-on-error: true
         uses: ./ # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
         with:
+          diff: 'false'
           version: 0.3.0
           files: docs/examples/*.uml.yaml
       - name: it failed before the checks

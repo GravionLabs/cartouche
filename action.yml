@@ -1,7 +1,8 @@
 # The action `uses: GravionLabs/cartouche@<ref>` (docs/guide/command-line.md, "In GitHub Actions"). The logic is
-# scripts/action.sh; .github/workflows/action-test.yml tests both. Inputs reach the shell as environment variables only.
+# scripts/action.sh and scripts/action-diff.mjs; .github/workflows/action-test.yml tests them. Inputs reach the shell as
+# environment variables only.
 name: Cartouche
-description: Lints Cartouche diagrams and checks their committed exports.
+description: Lints Cartouche diagrams, checks their committed exports and draws the changes of a pull request.
 
 inputs:
   files:
@@ -26,9 +27,19 @@ inputs:
     required: false
     default: '{name}'
   theme:
-    description: The theme of the exports, light or dark; light without it.
+    description: The theme of the exports and of the pictures of changes, light or dark; light without it.
     required: false
     default: ''
+  diff:
+    description: >-
+      Whether a run for a pull request draws the changed diagrams, true or false. It needs the history of the base
+      (fetch-depth: 0 of actions/checkout).
+    required: false
+    default: 'true'
+  artifact-name:
+    description: The name of the artifact with those pictures, unique within a run.
+    required: false
+    default: cartouche-diagrams
 
 outputs:
   lint:
@@ -37,6 +48,12 @@ outputs:
   export:
     description: passed, failed or skipped (no out-dir); empty when the command could not be installed.
     value: ${{ steps.check.outputs.export }}
+  diff-report:
+    description: The file with the list of the changed diagrams; empty when none was looked for.
+    value: ${{ steps.check.outputs.report }}
+  artifact-url:
+    description: The link of the artifact with the pictures; empty without one.
+    value: ${{ steps.upload.outputs.artifact-url }}
 
 runs:
   using: composite
@@ -61,4 +78,27 @@ runs:
         INPUT_TO: ${{ inputs.to }}
         INPUT_NAME: ${{ inputs.name }}
         INPUT_THEME: ${{ inputs.theme }}
+        INPUT_DIFF: ${{ inputs.diff }}
+        EVENT_PATH: ${{ github.event_path }}
       run: bash "$GITHUB_ACTION_PATH/scripts/action.sh"
+    # Also after a failed check: the pictures do not depend on it.
+    - id: upload
+      if: ${{ !cancelled() && steps.check.outputs.pictures != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.check.outputs.pictures }}
+        if-no-files-found: error
+        # A job that runs again replaces its own; two uses of one run still need a name each.
+        overwrite: ${{ github.run_attempt > 1 }}
+    - if: ${{ !cancelled() && steps.check.outputs.report != '' }}
+      shell: bash
+      env:
+        REPORT: ${{ steps.check.outputs.report }}
+        ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+      run: |
+        {
+          printf '### Changed diagrams\n\n'
+          [ -z "$ARTIFACT_URL" ] || printf '[The pictures](%s)\n\n' "$ARTIFACT_URL"
+          cat "$REPORT"
+        } >> "$GITHUB_STEP_SUMMARY"

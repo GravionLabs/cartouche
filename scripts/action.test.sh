@@ -33,6 +33,11 @@ printf '#!/usr/bin/env bash\necho "$PWD" >"$STUB/installed"\n' >"$work/bin/npm"
 # node: the command. It records its arguments, one per line, and ends as the test says.
 cat >"$work/bin/node" <<'STUB'
 #!/usr/bin/env bash
+# The script of the changed diagrams has tests of its own (scripts/action-diff.test.mjs).
+if [[ $1 == */action-diff.mjs ]]; then
+  echo "$CARTOUCHE_CLI" >"$STUB/diff.cli"
+  exit "${DIFF_STATUS:-0}"
+fi
 shift
 printf '%s\n' "$@" >"$STUB/$1.args"
 if [ "$1" = lint ]; then exit "${LINT_STATUS:-0}"; else exit "${EXPORT_STATUS:-0}"; fi
@@ -43,11 +48,11 @@ chmod +x "$work/bin/"*
 # Runs the script with the variables given as NAME=value; sets out and status.
 run() {
   rm -f "${work:?}/urls" "${work:?}/installed" "${work:?}/lint.args" "${work:?}/export.args" \
-    "${work:?}/summary" "${work:?}/output"
+    "${work:?}/summary" "${work:?}/output" "${work:?}/diff.cli"
   status=0
   out=$(cd "$work/repo" && env PATH="$work/bin:$PATH" STUB="$work" RUNNER_TEMP="$work/runner" \
     GITHUB_STEP_SUMMARY="$work/summary" GITHUB_OUTPUT="$work/output" ACTION_REF= INPUT_FILES=a.uml.yaml \
-    INPUT_VERSION= INPUT_OUT_DIR= INPUT_TO=svg INPUT_NAME='{name}' INPUT_THEME= "$@" \
+    INPUT_VERSION= INPUT_OUT_DIR= INPUT_TO=svg INPUT_NAME='{name}' INPUT_THEME= INPUT_DIFF= "$@" \
     bash "$scripts/action.sh" 2>&1) || status=$?
 }
 urls() { cat "$work/urls"; }
@@ -102,6 +107,21 @@ for case in '1 0 failed passed lint' '0 1 passed failed exports' '2 2 failed fai
   contains "$(cat "$work/summary")" "| exports | $export_result |"
 done
 
+# The changed diagrams: by default, with the installed command; "false" leaves them out, and a failure fails the step.
+run
+contains "$(cat "$work/diff.cli")" /node_modules/@gravionlabs/cartouche/dist/cli.js
+run INPUT_DIFF=false
+[ "$status" -eq 0 ] && [ ! -e "$work/diff.cli" ] || fail "diff=false drew"
+run DIFF_STATUS=1
+[ "$status" -eq 1 ] || fail "a failed diff ended with $status"
+contains "$out" "failed: changed diagrams"
+run INPUT_DIFF=yes
+[ "$status" -eq 1 ] && [ ! -e "$work/urls" ] || fail "a diff that is neither true nor false was accepted"
+
+# What the checks print of the branch is not read as commands.
+run INPUT_OUT_DIR=out
+contains "$out" '::stop-commands::'
+
 # A file that differs from its checksum, or that the checksums do not name, is not installed.
 right=$(sha256sum "$work/release/cartouche.tgz")
 for sums in "$(printf '0%.0s' {1..64})  cartouche.tgz" "${right%% *}  other.tgz"; do
@@ -112,5 +132,8 @@ for sums in "$(printf '0%.0s' {1..64})  cartouche.tgz" "${right%% *}  other.tgz"
   contains "$(cat "$work/summary")" "does not match its SHA256SUMS"
   [ ! -e "$work/installed" ] && [ ! -e "$work/lint.args" ] || fail "installed despite the checksum"
 done
+
+# With the real node, which the stand-ins above hide from the script.
+node --test "$scripts/action-diff.test.mjs"
 
 echo "the tests of the action passed"
