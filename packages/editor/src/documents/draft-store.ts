@@ -7,6 +7,7 @@ import { HOST } from '../host/host-token';
 import { DocumentRegistry, type OpenDocument } from './document-registry';
 import { EDITOR_KINDS } from './editor-kind';
 import { ChunkError, loadReader } from './load-reader';
+import { ViewportStore } from './viewport-store';
 
 /** The pause after a change before the draft is written, in milliseconds. */
 export const DRAFT_PAUSE = 1000;
@@ -53,6 +54,8 @@ export interface FailedDraft {
  * drafts of an earlier session are opened again at the start, except those another window has. A
  * host without the ability `drafts` makes this do nothing.
  *
+ * A reopened document has the viewport it was left with ({@link ViewportStore}).
+ *
  * With the ability `file-session` a draft also holds the token of its file and the file's text it is
  * based on. The reopened document is bound to that file again; if the file holds another text by now,
  * the document is marked as diverged from it.
@@ -63,6 +66,7 @@ export class DraftStore {
   private readonly storage = this.host.drafts;
   private readonly registry = inject(DocumentRegistry);
   private readonly kinds = inject(EDITOR_KINDS);
+  private readonly viewports = inject(ViewportStore);
   /** By the id of the document. */
   private readonly tracked = new Map<string, Tracked>();
   /** One write or removal after the other, so that a late write never brings a draft back. */
@@ -219,7 +223,7 @@ export class DraftStore {
         // A file has one tab: one that is open already stays with that.
         const file = this.isOpen(files[at]?.ref) ? undefined : files[at];
         const { token, base } = draft;
-        const { id } = this.registry.openLoaded(
+        const opened = this.registry.openLoaded(
           module,
           {
             model,
@@ -231,6 +235,8 @@ export class DraftStore {
           },
           true,
         );
+        const { id } = opened;
+        this.viewports.restore(opened, draft.id, token);
         this.tracked.set(id, {
           draftId: draft.id,
           order: orderOf(draft),

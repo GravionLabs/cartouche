@@ -57,6 +57,8 @@ The app opens the files of the last session again, in the order of their tabs an
 
 The drafts come back first, each bound to its file again, so that saving writes there. For that a draft holds the token of its file and the text the file had when the draft was last based on it. If the file holds another text by now, the app says that it has changed, and saving asks before it overwrites. A draft whose file is gone or cannot be read, whose token is not known, or that was written by an earlier version opens without its file: saving asks for the place. A file whose unsaved changes a draft holds has one tab, that of the draft. A file that is gone or cannot be read is left out with a message, and is no longer stored. A file the app is started with comes to the front, and no file gets two tabs.
 
+Each reopened tab has the zoom and the place it was left with. They are kept in the storage of the web view, by the token of the file and the id of the draft.
+
 Drafts of unsaved documents are kept in the storage of the web view, as in a browser.
 
 ## Opening from the file manager
