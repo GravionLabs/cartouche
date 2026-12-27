@@ -166,4 +166,61 @@ describe('SourceSync', () => {
     expect(sync.rangesOf(['b'])).toEqual([]);
     expect(sync.elementAt(3, 8)).toBeUndefined();
   });
+
+  const LINE = '# yaml-language-server: $schema=a.json';
+
+  it('adds, changes and removes the schema line, which counts as a change without a step', () => {
+    store.markSaved(store.model(), 'a.yaml');
+
+    for (const line of [LINE, `${LINE}?v=2`]) {
+      type(`${line}\n${TEXT}`);
+
+      expect(store.schemaLine()).toBe(line);
+      expect(store.fileText()).toBe(`${line}\n${TEXT}`);
+      expect(store.dirty()).toBe(true);
+      expect(store.canUndo()).toBe(false);
+      expect(sync.text()).toBe(`${line}\n${TEXT}`);
+      expect(sync.commented()).toBe(false);
+    }
+
+    type(TEXT);
+
+    expect(store.schemaLine()).toBeNull();
+    expect(store.fileText()).toBe(TEXT);
+    expect(store.dirty()).toBe(false);
+  });
+
+  it('writes the line before the text of a model changed in the diagram', () => {
+    type(`${LINE}\n${TEXT}`);
+
+    store.apply(rename('Delta'));
+    sync.modelChanged();
+
+    expect(sync.text()).toBe(`${LINE}\n${TEXT.replace('Alpha', 'Delta')}`);
+  });
+
+  it('shows a schema line that was taken over without another model', () => {
+    store.takeOverSchemaLine(LINE);
+    sync.modelChanged();
+
+    expect(sync.text()).toBe(`${LINE}\n${TEXT}`);
+  });
+
+  it('counts the lines of the text for places in it', () => {
+    type(`${LINE}\n${TEXT}`);
+
+    expect(sync.rangesOf(['b'])).toMatchObject([{ line: 5 }]);
+    expect(sync.elementAt(4, 8)).toBe('a');
+  });
+
+  it('keeps the line while the model is locked or a text is only tried', () => {
+    const release = store.lock();
+    store.replaceText(`${LINE}\n${TEXT}`);
+    expect(store.schemaLine()).toBeNull();
+    release();
+
+    store.preview(() => void store.tryReplaceText(`${LINE}\n${TEXT}`));
+    expect(store.schemaLine()).toBeNull();
+    expect(store.fileText()).toBe(TEXT);
+  });
 });

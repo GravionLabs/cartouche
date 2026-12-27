@@ -61,7 +61,9 @@ export class SourcePanel implements OnInit {
 
     // Diagram to text.
     effect(() => {
-      this.document().store.model();
+      const { store } = this.document();
+      store.model();
+      store.schemaLine();
       untracked(() => this.sync.modelChanged());
     });
     effect(() => this.editor()?.setText(this.sync.text()));

@@ -141,14 +141,14 @@ export class FileSessionStore {
         : this.registry.documents().find(({ store }) => store.file()?.key === ref.key);
     const open = shown();
     if (open) return open;
-    const { editor, model, notes } = (await loadReader(this.kinds))(content);
+    const { editor, model, notes, schemaLine } = (await loadReader(this.kinds))(content);
     const module = await editor.load();
     // The user may have opened it in the meantime.
     const meanwhile = shown();
     if (meanwhile) return meanwhile;
     const document = this.registry.openLoaded(
       module,
-      { model, name: ref.name, file: ref, base: content },
+      { model, name: ref.name, file: ref, base: content, schemaLine },
       true,
     );
     this.viewports.restore(document, undefined, token);

@@ -859,4 +859,61 @@ describe('SessionEditor', () => {
     await settle();
     expect(boxes()).toEqual(['a']);
   });
+
+  const LINE = '# yaml-language-server: $schema=a.json';
+  const lined = (title: string, ...boxes: string[]) => `${LINE}\n${text(title, ...boxes)}`;
+
+  it('keeps the schema line of the document through an edit, and sends nothing on opening', async () => {
+    await start(lined('T', 'a'));
+    await sent();
+    expect(session.edits).toEqual([]);
+
+    add('b');
+    await sent();
+
+    expect(session.edits.map((edit) => edit.text)).toEqual([lined('T', 'a', 'b')]);
+    expect(messages()).toBe('');
+  });
+
+  it('sends a schema line that is added, changed or removed in the source panel', async () => {
+    await start(text('T', 'a'));
+    await openSource();
+
+    for (const typed of [lined('T', 'a'), `${LINE}2\n${text('T', 'a')}`, text('T', 'a')]) {
+      typing!.onChange(typed);
+      await settle(SOURCE_DEBOUNCE_MS + 100);
+      await sent();
+
+      expect(session.edits.at(-1)?.text).toBe(typed);
+    }
+    expect(session.edits).toHaveLength(3);
+    expect(messages()).toBe('');
+  });
+
+  it('takes over a document that was changed outside only in the schema line', async () => {
+    await start(text('T', 'a'));
+    await openSource();
+
+    host.changeDocument(lined('T', 'a'));
+    await settle();
+
+    expect(store().schemaLine()).toBe(LINE);
+    expect(shownText).toBe(lined('T', 'a'));
+    await sent();
+    expect(session.edits).toEqual([]);
+  });
+
+  it('says so when a schema line not sent yet is overtaken by a change outside', async () => {
+    await start(text('T', 'a'));
+    await openSource();
+
+    typing!.onChange(lined('T', 'a'));
+    // Read, but the pause before the edit is sent is not over.
+    typing!.onBlur();
+    host.changeDocument(text('T', 'b'));
+    await settle();
+
+    expect(messages()).toContain('Your last change was not applied');
+    expect(store().schemaLine()).toBeNull();
+  });
 });

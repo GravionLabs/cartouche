@@ -205,7 +205,7 @@ export class DocumentFiles {
       );
       if (importing.length > 0) return await this.import(importing, file);
       const read = await loadReader(this.kinds);
-      const { editor, model, notes } = read(content);
+      const { editor, model, notes, schemaLine } = read(content);
       const module = await editor.load();
       // The file session may have opened it in the meantime.
       const restored = shown();
@@ -215,6 +215,7 @@ export class DocumentFiles {
         name: ref.name,
         file: ref,
         base: content,
+        schemaLine,
       });
       if (notes.length > 0) opened.store.setNotice(notes.join(' '));
     } catch (error) {
@@ -273,7 +274,7 @@ export class DocumentFiles {
     if (!overwrite && store.diverged()) return this.askToOverwrite(document, ref);
     try {
       const model = store.model();
-      const content = store.kind.serialize(model);
+      const content = store.fileText(model);
       const saved = await this.host.save(ref, content, { overwrite });
       store.markSaved(model, saved.name, saved, content);
     } catch (error) {
@@ -303,7 +304,7 @@ export class DocumentFiles {
     const { store } = document;
     try {
       const model = store.model();
-      const content = store.kind.serialize(model);
+      const content = store.fileText(model);
       const ref = await this.host.saveAs(suggestedName(document), content);
       if (ref) {
         store.markSaved(model, ref.name, ref, content);

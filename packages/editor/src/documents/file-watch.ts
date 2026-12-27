@@ -1,4 +1,5 @@
 import { DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { schemaLineOf } from '@gravionlabs/cartouche-format/schema-line';
 import { type FileRef, HostError, type OpenedFile } from '../host/host';
 import { HOST } from '../host/host-token';
 import { DocumentRegistry, type OpenDocument } from './document-registry';
@@ -119,11 +120,18 @@ export class FileWatch {
     const watched = this.watched.get(id);
     if (!watched) return;
     const before = store.model();
+    const line = store.schemaLine();
     const reports = watched.reports;
     try {
       const { ref, content } = await this.host.read(watched.ref);
       // Saved or closed meanwhile, or edited: the user was not asked about losing that edit.
-      if (this.watched.get(id) !== watched || store.model() !== before) return;
+      if (
+        this.watched.get(id) !== watched ||
+        store.model() !== before ||
+        store.schemaLine() !== line
+      ) {
+        return;
+      }
       const { model, notes } = store.kind.parse(content);
       this.take(document, { ref, content }, model);
       store.setNotice(notes.length > 0 ? notes.join(' ') : null);
@@ -170,7 +178,7 @@ export class FileWatch {
   private async report(document: OpenDocument, watched: Watched): Promise<void> {
     const { id, store } = document;
     const report = ++watched.reports;
-    const before = store.model();
+    const before = { model: store.model(), schemaLine: store.schemaLine() };
     let file: OpenedFile | null = null;
     let gone = false;
     try {
@@ -184,7 +192,7 @@ export class FileWatch {
     if (gone) {
       store.markMissing();
       this.settle(id, 'deleted');
-    } else if (file && file.content === store.kind.serialize(store.model())) {
+    } else if (file && file.content === store.fileText()) {
       // The file says what the document says: there is nothing to ask.
       store.markSaved(store.model(), file.ref.name, file.ref, file.content);
     } else if (!file || !this.takeUnasked(document, watched, file, before)) {
@@ -201,14 +209,15 @@ export class FileWatch {
     document: OpenDocument,
     watched: Watched,
     { ref, content }: OpenedFile,
-    before: unknown,
+    before: { readonly model: unknown; readonly schemaLine: string | null },
   ): boolean {
     const { id, injector, store } = document;
     const typing =
       injector.get(SourceDraft).waits(store.model()) ||
       // Only the editor of the active document has fields.
       (this.registry.activeId() === id && this.fields.waiting());
-    if (typing || store.dirty() || store.model() !== before || store.file() !== watched.ref) {
+    const edited = store.model() !== before.model || store.schemaLine() !== before.schemaLine;
+    if (typing || store.dirty() || edited || store.file() !== watched.ref) {
       return false;
     }
     try {
@@ -231,6 +240,7 @@ export class FileWatch {
     if (store.kind.serialize(model) !== store.kind.serialize(store.model())) {
       store.takeOver(model);
     }
+    store.takeOverSchemaLine(schemaLineOf(content));
     store.markSaved(store.model(), ref.name, ref, content);
     this.settle(id, null);
     this.keepSelected(document);
