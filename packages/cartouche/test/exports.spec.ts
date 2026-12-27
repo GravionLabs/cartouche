@@ -57,6 +57,8 @@ const otherValues = [
   'renderClassDiagramDiffSvg',
   'renderClassDiagramPlantUml',
   'renderErDiagramPlantUml',
+  'renderUseCaseDiagramPlantUml',
+  'renderComponentDiagramPlantUml',
   'renderSequenceDiagramDiffSvg',
   'renderSequenceDiagramPlantUml',
   'renderStateDiagramPlantUml',

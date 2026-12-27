@@ -11,5 +11,6 @@ benchmark(componentDiagramKind, '200 elements', largeComponentDiagram(200), {
   layout: 150,
   svg: 300,
   mermaid: 50,
+  plantuml: 50,
   markdown: 50,
 });
