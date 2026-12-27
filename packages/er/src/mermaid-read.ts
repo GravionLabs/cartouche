@@ -116,6 +116,7 @@ const COMMENT = /%% (.*)$/y;
 interface DraftAttribute {
   readonly type: string;
   readonly name: string;
+  readonly optional: boolean;
   readonly keys: ReadonlySet<string>;
   readonly comment: string;
 }
@@ -297,7 +298,8 @@ class Reader extends MermaidSource {
     if (!cursor.take(':')) cursor.fail('A ":" and the label are expected');
     cursor.space();
     const at = cursor.at;
-    const label = cursor.match(QUOTED)?.[1] ?? cursor.match(WORD)?.[0];
+    const quoted = this.quoted(cursor);
+    const label = quoted?.value ?? cursor.match(WORD)?.[0];
     if (label === undefined) cursor.fail('A label is expected; "" is none', at);
     this.declare(from);
     this.declare(to);
@@ -308,7 +310,7 @@ class Reader extends MermaidSource {
       identifying: line === '--' || line === 'to',
       cardinality: { from: left, to: right },
     });
-    return cursor;
+    return quoted?.cursor ?? cursor;
   }
 
   /** The attributes between `{` and `}`, on as many lines as they take. */
@@ -322,8 +324,13 @@ class Reader extends MermaidSource {
       }
     };
     for (forward(); !cursor.take('}'); forward()) {
-      const type = this.type(cursor);
+      let { type, optional } = this.type(cursor);
       forward();
+      // Mermaid has `type?` for an attribute that may be without a value.
+      if (!optional && cursor.take('?')) {
+        optional = true;
+        forward();
+      }
       const name = this.word(cursor, 'The name of an attribute is expected');
       forward();
       const keys = new Set<string>();
@@ -338,12 +345,12 @@ class Reader extends MermaidSource {
       }
       forward();
       let comment = '';
-      if (cursor.text[cursor.at] === '"') {
-        const quoted = cursor.match(QUOTED);
-        if (!quoted) cursor.fail('The closing quote is missing');
-        comment = decode(quoted[1]!);
+      const quoted = this.quoted(cursor);
+      if (quoted) {
+        comment = decode(quoted.value);
+        cursor = quoted.cursor;
       }
-      draft.attributes.push({ type, name, keys, comment });
+      draft.attributes.push({ type, name, optional, keys, comment });
     }
     return cursor;
   }
@@ -356,11 +363,37 @@ class Reader extends MermaidSource {
     return word;
   }
 
-  /** A type; `List~int~` is read as `List<int>`, with all that stands between the `~`. */
-  private type(cursor: Cursor): string {
+  /**
+   * A text in quotes, and the cursor behind it; nothing when no quote is at the cursor. It may go
+   * on over later lines, which are joined with a space, without their comments, as Mermaid does.
+   */
+  private quoted(first: Cursor): { value: string; cursor: Cursor } | undefined {
+    const at = first.at;
+    if (!first.take('"')) return undefined;
+    const parts: string[] = [];
+    let cursor = first;
+    let close = cursor.text.indexOf('"', cursor.at);
+    while (close < 0) {
+      parts.push(cursor.rest());
+      if (this.next >= this.lines.length) first.fail('The closing quote is missing', at);
+      cursor = this.load();
+      if (cursor.text.startsWith('%%', cursor.at)) cursor.rest();
+      close = cursor.text.indexOf('"', cursor.at);
+    }
+    parts.push(cursor.text.slice(cursor.at, close));
+    cursor.at = close + 1;
+    return { value: parts.filter(Boolean).join(' '), cursor };
+  }
+
+  /**
+   * A type; `List~int~` is read as `List<int>`, with all that stands between the `~`. A `?` that
+   * belongs to a generic type says that the attribute is optional.
+   */
+  private type(cursor: Cursor): { type: string; optional: boolean } {
     const start = cursor.at;
-    if (!cursor.match(GENERIC_HEAD))
-      return this.word(cursor, 'The type of an attribute is expected');
+    if (!cursor.match(GENERIC_HEAD)) {
+      return { type: this.word(cursor, 'The type of an attribute is expected'), optional: false };
+    }
     let tildes = 1;
     let at = cursor.at;
     for (; at < cursor.text.length; at++) {
@@ -370,7 +403,9 @@ class Reader extends MermaidSource {
     }
     if (tildes % 2 !== 0) cursor.fail('The second "~" of the type is missing', start);
     cursor.at = at;
-    return generics(cursor.text.slice(start, at).trim());
+    const type = cursor.text.slice(start, at).trim();
+    const optional = type.endsWith('?');
+    return { type: generics(optional ? type.slice(0, -1) : type), optional };
   }
 
   private model(fallback: string): ErDiagram {
@@ -439,6 +474,7 @@ class Reader extends MermaidSource {
       ...(keys.has('PK') && { key: true }),
       ...(keys.has('FK') && { foreign: true }),
       ...(keys.has('UK') && { unique: true }),
+      ...(draft.optional && { optional: true }),
     };
   }
 

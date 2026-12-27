@@ -166,6 +166,51 @@ describe('readErDiagramMermaid', () => {
     ]);
   });
 
+  it.each([
+    ['string? a', { type: 'string' }],
+    ['string ?a', { type: 'string' }],
+    ['string\n?\n a', { type: 'string' }],
+    ['string? a PK "x"', { type: 'string', key: true }],
+    ['varchar(3)? a', { type: 'varchar(3)' }],
+    ['int[]? a', { type: 'int[]' }],
+    ['`my t`? a', { type: 'my t' }],
+    ['List~int~? a', { type: 'List<int>' }],
+    ['List~int~ ? a', { type: 'List<int>' }],
+    ['List~List~int~~? a', { type: 'List<List<int>>' }],
+  ])('reads the optional attribute %j', async (line, expected) => {
+    const { model } = await accepted('A {', line, '}');
+    expect(model.entities[0]?.attributes).toEqual([{ name: 'a', optional: true, ...expected }]);
+  });
+
+  it('keeps a `?` within a generic type', async () => {
+    const { model } = await accepted('A { List~List~int?~~ a }');
+    expect(model.entities[0]?.attributes).toEqual([{ name: 'a', type: 'List<List<int?>>' }]);
+  });
+
+  it('reads a comment of an attribute that runs over lines', async () => {
+    const { model, notes } = await accepted(
+      'A {',
+      '  int a "type: map',
+      '    %% not a part of it',
+      '',
+      '    <K>"  int b',
+      '}',
+    );
+    expect(model.entities[0]?.attributes).toEqual([
+      { name: 'a', type: 'int' },
+      { name: 'b', type: 'int' },
+    ]);
+    expect(notes).toEqual(['Comments of attributes are left out.']);
+    const real = await accepted('A { map_K__V_ a "type: map<K,', 'V>" }');
+    expect(real.model.entities[0]?.attributes).toEqual([{ name: 'a', type: 'map<K, V>' }]);
+  });
+
+  it('reads a label of a relationship that runs over lines', async () => {
+    const { model } = await accepted('A ||--|| B : "multi', '  line" C', 'C ||--|| D : "x', '"');
+    expect(model.relationships.map((r) => r.label)).toEqual(['multi line', 'x']);
+    expect(model.entities.map((e) => e.name)).toEqual(['A', 'B', 'C', 'D']);
+  });
+
   it('adds what is said again of an entity, and keeps its first alias', async () => {
     const { model } = await accepted('A[First] { int a }', 'A[Second] { int b }', 'A');
     expect(model.entities).toEqual([
@@ -273,6 +318,8 @@ describe('readErDiagramMermaid', () => {
     ['erDiagram\n  A {\n    PK a\n  }', 3, 5],
     ['erDiagram\n  A {\n    List~int a\n  }', 3, 5],
     ['erDiagram\n  A {\n    int a "x\n  }', 3, 11],
+    ['erDiagram\n  A ||--|| B : "x\ny', 2, 16],
+    ['erDiagram\n  A ||--|| B : "x\ny" }', 3, 4],
     ['erDiagram\n  "A', 2, 3],
     ['erDiagram\n  A[B', 2, 6],
     ['erDiagram\n  end ', 2, 3],
@@ -510,6 +557,8 @@ describe('Mermaid, property-based', () => {
     ['tildes', `A {${'~'.repeat(200_001)}`],
     ['open quotes', `A ${'"'.repeat(200_001)}`],
     ['an open entity', `A {${'\n'.repeat(100_000)}`],
+    ['an open label over many lines', `A ||--|| B : "${'x\n'.repeat(100_000)}`],
+    ['many labels over two lines', 'A ||--|| B : "x\ny"\n'.repeat(20_000)],
     ['a comment of many types', `A { int a "name: ${', type: '.repeat(30_000)}" }`],
     ['spaces after direction', `direction${' '.repeat(200_000)}x`],
     ['a list of styles', `A:::${'a , '.repeat(50_000)}`],
