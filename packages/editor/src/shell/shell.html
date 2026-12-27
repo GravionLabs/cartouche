@@ -1,4 +1,4 @@
-@if (shown().length > 0) {
+@if (hasTabs()) {
   <div class="bar cx-compact">
     <cx-document-tabs />
   </div>
@@ -36,6 +36,11 @@
     <button hx-button type="button" variant="text" severity="secondary" (click)="files.dismiss()">
       Dismiss
     </button>
+  </div>
+}
+@if (settingsShown() && settings) {
+  <div class="settings">
+    <cx-lazy [load]="settings.load" message="The settings could not be loaded." />
   </div>
 }
 @for (document of shown(); track document.id) {
@@ -99,7 +104,7 @@
     }
   </div>
 } @empty {
-  @if (restored()) {
+  @if (restored() && !settingsShown()) {
     <div class="empty">
       @if (icon(); as src) {
         <img [src]="src" alt="" width="64" height="64" />

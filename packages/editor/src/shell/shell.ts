@@ -17,6 +17,7 @@ import { HxButton } from '@gravionlabs/helix-ui';
 import { CanvasControls } from '../canvas/canvas-controls';
 import { CoversCanvas } from '../canvas/covers-canvas';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
+import { SETTINGS_TAB } from '../documents/settings-tab';
 import { DraftStore } from '../documents/draft-store';
 import { FileSessionStore } from '../documents/file-session';
 import { Selection } from '../documents/view-state';
@@ -41,7 +42,8 @@ import { SourceResizer } from './source-resizer';
 import { EditorToolbar } from './toolbar';
 
 /**
- * The frame of the editor: the tabs, the editor of the document shown, its inspector floating over
+ * The frame of the editor: the tabs, the editor of the document shown (or the settings, a tab of
+ * the program, see `SETTINGS_TAB`), its inspector floating over
  * the canvas unless it is docked elsewhere, the card with its name and
  * description and the toolbar over its canvas with the menus of the layout, the grid and the
  * problems and, when it is opened, the source panel. Only that editor is mounted,
@@ -79,6 +81,9 @@ import { EditorToolbar } from './toolbar';
 })
 export class Shell {
   private readonly registry = inject(DocumentRegistry);
+  protected readonly settings = inject(SETTINGS_TAB);
+  protected readonly hasTabs = computed(() => this.registry.tabIds().length > 0);
+  protected readonly settingsShown = this.registry.settingsShown;
   private readonly lazy = viewChild<LazyPart>('sourceLazy');
 
   protected readonly sourcePanel = inject(SOURCE_PANEL);
@@ -115,18 +120,24 @@ export class Shell {
   private readonly commands = inject(MenuCommands);
   protected readonly recent = inject(RecentFiles);
 
-  /** The shared shortcuts this host has. */
+  /** The shared shortcuts this host and program have. */
   private readonly shared = SHORTCUTS.filter(
-    ({ group }) => group !== 'File' || this.files.available,
+    ({ id, group }) =>
+      (group !== 'File' || this.files.available) && (id !== 'settings' || !!this.settings),
   );
 
   /**
    * What the dialog shows: the shared ones and those of the kind of the active document; without a
-   * document only what works then.
+   * document only what works then, and on the settings tab also what changes and closes tabs.
    */
   protected readonly shortcuts = computed(() => {
     const active = this.registry.active();
-    if (!active) return this.shared.filter(({ withoutDocument }) => withoutDocument);
+    if (!active) {
+      const tabs = this.registry.settingsShown();
+      return this.shared.filter(
+        ({ withoutDocument, group }) => withoutDocument || (tabs && group === 'Documents'),
+      );
+    }
     const shared = this.shared.filter(({ id }) => id !== 'find' || active.searchable);
     return [...shared, ...(active.module.shortcuts ?? []), ...kindShortcuts(active.commands)];
   });
@@ -149,6 +160,7 @@ export class Shell {
       save: () => this.save(false),
       saveAs: () => this.save(true),
       closeTab: (id) => void this.tabs()?.close(id),
+      settings: this.settings ? () => this.registry.openSettings() : undefined,
       help: () => this.showShortcuts(),
     });
     inject(DestroyRef).onDestroy(disconnect);
@@ -162,12 +174,14 @@ export class Shell {
 
   /**
    * Open, Save and Save as, also while the user types: the browser's own dialogs for these keys
-   * never show. So the keys of the command palette, which the program shows. And `?`, outside
-   * fields.
+   * never show. So the keys of the command palette, which the program shows. And `?` and those of
+   * the settings, outside fields.
    */
   protected onKey(event: KeyboardEvent): void {
     const shortcut = shortcutOf(event, this.shared);
-    if (!shortcut || (shortcut.group !== 'File' && shortcut.group !== 'Help')) return;
+    if (!shortcut) return;
+    const { id, group } = shortcut;
+    if (group !== 'File' && group !== 'Help' && id !== 'settings') return;
     event.preventDefault();
     // Not while a question is asked.
     if (!mayRun(event, shortcut, this.document) || !this.runs.claim(shortcut.id, 'key')) return;
@@ -175,6 +189,8 @@ export class Shell {
       this.commands.askForPalette();
     } else if (shortcut.id === 'shortcuts') {
       this.showShortcuts();
+    } else if (shortcut.id === 'settings') {
+      this.registry.openSettings();
     } else if (shortcut.id === 'open') {
       void this.files.open();
     } else {

@@ -72,8 +72,11 @@ Nodes and artifacts are added with the buttons of the bottom toolbar, the first 
 
 ## A C4 diagram
 
-Elements are added with the buttons of the bottom toolbar. `F2` renames the selected element and `Delete` removes what is selected, also a relation.
+A C4 diagram can be drawn with the keyboard alone, and each step is announced to screen readers. The buttons of the bottom toolbar, which `Tab` reaches, add a person, system, container or boundary. `F2` renames the selected element, `Shift+Enter` breaks the line, and `Delete` removes what is selected, also a relation. `Home` and `End` select the first and the last element.
 
+- `N` adds an element of the same type as the selected one beside it (to the right, or where there is room), in the same boundary, and starts renaming it. `Enter` confirms the name; one undo removes the element again. The first element, or one of another type, is added with the buttons.
+- With one relation selected, `Enter`, `F2` or a double click edits its text on the line; a relation without a text gets one. `Enter` keeps what you type, `Escape` keeps the old text, and an empty field removes it. The technology is edited in the inspector.
+- `Ctrl+C`, `Ctrl+X`, `Ctrl+V` and `Ctrl+D` copy, cut, paste and duplicate the selected elements with what lies in them and the relations among them. The copies get new ids.
 - A line dragged from the dot of a person, system or container to another one adds a relation and shows a field for its text: `Enter` or leaving the field keeps the text, `Shift+Enter` breaks the line, `Esc` leaves the relation without one. A boundary is neither start nor target. With the keyboard, `C` starts a relation from the selected element, the arrow keys choose the target, `Enter` adds it and `Esc` ends without a change.
 - Each end of a selected relation can be dragged to another element. `Esc` while a line or an end is dragged changes nothing.
 - A person, system, container or boundary is dragged into a boundary, which is marked, and out of it again; several selected elements go together, and one undo takes it back. `Esc` while dragging changes nothing. Without the mouse, choose **Parent** in the inspector, or for several elements **Inside** and then **Move**.
@@ -89,10 +92,12 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 ## A mind map
 
-A mind map can be built with the keyboard alone, and each step is announced to screen readers. It arranges itself, so no node is moved.
+A mind map can be built with the keyboard alone, and each step is announced to screen readers. It arranges itself, so a node has no place of its own: moving one changes its parent or its place among its siblings.
 
 - With one node selected, `Enter` adds a sibling after it (on the central topic: a child) and `Tab` adds a child. The new node is in renaming: `Enter` keeps what you type, `Shift+Enter` breaks the line, and `Esc` removes the new node again and selects the one you added it from.
 - The arrow keys move through the tree as it lies on screen: towards the central topic selects the parent, away from it the child nearest in height, up and down the sibling above or below on the same side. From the central topic the left and right arrows select a child on that side.
+- Dragging a node takes its branch with it. Dropped on a node it becomes that node's last child, dropped between two siblings it takes that place; a dashed frame or a bar marks where it would go. Dropped anywhere else or on its own branch nothing changes, `Esc` while dragging changes nothing, and the central topic is not dragged. One undo takes a move back.
+- Without the mouse, `Alt` and the up or down arrow move the selected node with its branch among its siblings. `Alt` and the arrow towards the central topic move it a level out, to right after its parent; the arrow away from it moves it a level in, as the last child of the sibling above it on its side. `Space` picks up nothing in a mind map.
 - `F2` renames the selected node: `Enter` confirms the name, `Esc` keeps the old name.
 - `Delete` removes the selected node with its branch and selects the sibling below it, else the one above, else the parent. The central topic cannot be deleted.
 - `Tab` adds only while one node is selected. `Esc` ends the selection, and `Tab` then moves on out of the diagram; `Shift+Tab` always moves back.
@@ -100,7 +105,7 @@ A mind map can be built with the keyboard alone, and each step is announced to s
 
 ## Moving with the keyboard
 
-In every kind of diagram but a mind map `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. In class diagrams `Alt` and an arrow key move the selected class by one step of the grid; in entity-relationship, state, activity, component, deployment and use case diagrams they move all selected elements, with what lies inside them. Each key press is its own step of undo. While you type a new message, `Enter` adds it and `Esc` ends without one.
+In every kind of diagram but a mind map `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. In class diagrams `Alt` and an arrow key move the selected class by one step of the grid; in entity-relationship, state, activity, component, deployment, use case and C4 diagrams they move all selected elements, with what lies inside them. Each key press is its own step of undo. While you type a new message, `Enter` adds it and `Esc` ends without one.
 
 ## View mode
 
@@ -113,6 +118,10 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 ## Zooming to the selection
 
 `Z` or its button in the bottom toolbar shows all selected elements in the part of the view that no panel covers, at most at 100 %. Without a selection the button is disabled.
+
+## Settings
+
+`Ctrl+,`, the gear of the activity bar, above the button of the command palette, or the command palette of the web and desktop apps opens the settings in a tab beside those of the diagrams, with the theme and the grid. A choice applies at once and is remembered. The tab is changed and closed like that of a diagram, and while it is shown no key of a diagram acts. The [VS Code extension](vscode.md) has no settings tab.
 
 ## Context menu
 
@@ -222,6 +231,11 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+X` | Cut the selected elements | Outside fields | Use case |
 | `Ctrl+V` | Paste elements | Outside fields | Use case |
 | `Ctrl+D` | Duplicate the selected elements | Outside fields | Use case |
+| `N` | Add an element of the same type beside the selected one | Outside fields | C4 |
+| `Enter` | Edit the text of the selected relation | Outside fields | C4 |
+| `C` | Draw a relation from the selected element | Outside fields | C4 |
+| `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | C4 |
+| `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected elements by one grid step | Outside fields | C4 |
 | `Ctrl+C` | Copy the selected elements | Outside fields | C4 |
 | `Ctrl+X` | Cut the selected elements | Outside fields | C4 |
 | `Ctrl+V` | Paste elements | Outside fields | C4 |
@@ -229,6 +243,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Enter` | Add a topic after the selected one; on the central topic, a child | Outside fields | Mind map |
 | `Tab` | Add a child to the selected topic | Outside fields | Mind map |
 | `↑`, `↓`, `←`, `→` | Select the parent, a child or a sibling of the selected topic | Outside fields | Mind map |
+| `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected topic among its siblings, or one level out or in | Outside fields | Mind map |
 
 ## View
 
@@ -241,6 +256,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `0` | Fit to screen | Outside fields | All |
 | `Z` | Zoom to selection | Outside fields | All |
 | `F` | Full screen | Outside fields | All |
+| `Ctrl+,` | Settings | Outside fields | All |
 | `←` | Walkthrough: previous message | Outside fields | Sequence |
 | `→` | Walkthrough: next message | Outside fields | Sequence |
 | `↑`, `Home` | Walkthrough: go to the start | Outside fields | Sequence |

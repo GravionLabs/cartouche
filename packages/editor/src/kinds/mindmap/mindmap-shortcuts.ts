@@ -21,4 +21,12 @@ export const STEP = shortcut(
   { repeats: true },
 );
 
-export const MINDMAP_SHORTCUTS = [ADD_SIBLING, ADD_CHILD, STEP];
+export const MOVE = shortcut(
+  'tree-move',
+  'Edit',
+  'Move the selected topic among its siblings, or one level out or in',
+  ARROWS.map((arrow) => `Alt+${arrow}`),
+  { repeats: true },
+);
+
+export const MINDMAP_SHORTCUTS = [ADD_SIBLING, ADD_CHILD, STEP, MOVE];

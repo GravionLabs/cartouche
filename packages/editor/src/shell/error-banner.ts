@@ -104,7 +104,8 @@ import { Icon } from './icon';
 })
 export class ErrorBanner {
   protected readonly errors = inject(AppErrors);
-  protected readonly active = inject(DocumentRegistry).active;
+  /** Also behind the settings: the diagram of an error can still be rescued. */
+  protected readonly active = inject(DocumentRegistry).current;
   private readonly host = inject(HOST);
   protected readonly canSave = this.host.abilities.has('files');
 

@@ -168,6 +168,7 @@ export {
   parseErDiagram,
   renderErDiagramMarkdown,
   renderErDiagramMermaid,
+  renderErDiagramPlantUml,
   serializeErDiagram,
   validateErDiagram,
   type Attribute as ErAttribute,
