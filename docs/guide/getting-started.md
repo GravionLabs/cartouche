@@ -101,7 +101,7 @@ Drag the edge of the sidebar or of the inspector, or focus it and use the arrow 
 | Rename and delete in the explorer | no | yes |
 | Recent files | no | in the sidebar, on the start page and in the command palette |
 | **Save** | overwrites the file in Chrome and Edge, downloads a copy in other browsers | writes the file |
-| Menu of the system | no | has the commands of the toolbar and the palette |
+| Menu of the system | no | has the commands of the command palette, with the recent files |
 | Window | the tab of the browser | at least 720 by 480 |
 | Version in the status bar | no | yes |
 
