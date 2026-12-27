@@ -72,6 +72,19 @@ cx-canvas .cx-line-text {
   border-radius: var(--h-border-radius-sm);
 }
 
+/* The field in the place of a text of a line. */
+cx-canvas .cx-line-field {
+  position: absolute;
+  width: 16ch;
+  font-size: var(--h-font-size-xs);
+  line-height: 18px;
+  text-align: center;
+}
+
+cx-canvas .cx-line-field cx-rename-field .rename {
+  font-weight: inherit;
+}
+
 cx-canvas f-connection:hover .cx-line-text {
   border-color: var(--h-text-muted-color);
 }

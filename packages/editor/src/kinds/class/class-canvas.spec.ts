@@ -715,6 +715,165 @@ describe('class diagram editor', () => {
     expect(document.store.model()).toBe(before);
   });
 
+  describe('the label of a relation', () => {
+    const field = () => element.querySelector<HTMLTextAreaElement>('textarea[aria-label="Label"]');
+    const labelOf = (document: OpenDocument, id: string) =>
+      model(document).relations.find((r) => r.id === id)!.label;
+    const labelText = () => connection('has').querySelectorAll<HTMLElement>('.cx-line-text');
+    const doubleClick = async (text: string) => {
+      [...labelText()]
+        .find((e) => e.textContent === text)!
+        .dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+      await settle();
+    };
+    const type = async (value: string, key = 'Enter') => {
+      field()!.value = value;
+      field()!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await settle();
+    };
+    async function selected(...ids: string[]): Promise<OpenDocument> {
+      const document = await open();
+      document.injector.get(Selection).set(ids);
+      await settle();
+      return document;
+    }
+
+    it('is edited in place after a double click, as one undo step', async () => {
+      const document = await open();
+      const before = model(document);
+
+      await doubleClick('lines');
+      expect(field()!.value).toBe('lines');
+      expect(document.injector.get(Selection).ids()).toEqual(['has']);
+      expect([...labelText()].map((e) => e.textContent)).toEqual(['1', '0..*']);
+      await type('  holds  ');
+
+      expect(labelOf(document, 'has')).toBe('holds');
+      expect(field()).toBeNull();
+      expect(element.querySelector('.announcement')!.textContent).toBe('Label changed');
+      document.store.undo();
+      expect(document.store.model()).toBe(before);
+    });
+
+    it.each(['Enter', 'F2'])(
+      'is edited with %s while only the relation is selected',
+      async (key) => {
+        await selected('has');
+
+        await press(key);
+
+        expect(field()!.value).toBe('lines');
+      },
+    );
+
+    it('starts on a relation that has none', async () => {
+      const document = await selected('reads');
+
+      await press('Enter');
+      expect(field()!.value).toBe('');
+      await type('tells the time');
+
+      expect(labelOf(document, 'reads')).toBe('tells the time');
+      document.store.undo();
+      expect(labelOf(document, 'reads')).toBeUndefined();
+    });
+
+    it('is removed by an empty field', async () => {
+      const document = await selected('has');
+
+      await press('F2');
+      await type('  ');
+
+      expect(model(document).relations[0]).not.toHaveProperty('label');
+      expect(element.querySelector('.announcement')!.textContent).toBe('Label removed');
+      document.store.undo();
+      expect(labelOf(document, 'has')).toBe('lines');
+    });
+
+    it('stays as it was after Escape, and after Enter without a change', async () => {
+      const document = await selected('has');
+      const before = document.store.model();
+
+      await press('Enter');
+      await type('other', 'Escape');
+      expect(field()).toBeNull();
+      await press('Enter');
+      await type('lines');
+
+      expect(document.store.model()).toBe(before);
+      expect(document.store.canUndo()).toBe(false);
+    });
+
+    it('is kept when the field is left', async () => {
+      const document = await selected('has');
+
+      await press('Enter');
+      field()!.value = 'holds';
+      field()!.dispatchEvent(new FocusEvent('blur'));
+      await settle();
+
+      expect(labelOf(document, 'has')).toBe('holds');
+    });
+
+    it('is not edited with several elements selected, or with another one', async () => {
+      const document = await selected('has', 'reads');
+
+      await press('Enter');
+      await press('F2');
+      expect(field()).toBeNull();
+
+      document.injector.get(Selection).set(['clock']);
+      await settle();
+      await press('Enter');
+      expect(field()).toBeNull();
+    });
+
+    it('leaves Enter to a button', async () => {
+      await selected('has');
+      const button = document.createElement('button');
+      element.querySelector('cx-canvas')!.append(button);
+
+      button.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+      await settle();
+
+      expect(field()).toBeNull();
+      button.remove();
+    });
+
+    it('has no field for the multiplicities', async () => {
+      await open();
+
+      await doubleClick('0..*');
+
+      expect(element.querySelector('textarea')).toBeNull();
+    });
+
+    it.each(['view mode', 'a locked document'])('is not offered in %s', async (state) => {
+      const document = await selected('has');
+      if (state === 'view mode') TestBed.inject(ViewMode).toggle();
+      else document.store.lock();
+      await settle();
+
+      await doubleClick('lines');
+      await press('Enter');
+      await press('F2');
+
+      expect(field()).toBeNull();
+    });
+
+    it('closes when the document gets locked', async () => {
+      const document = await selected('has');
+      await press('Enter');
+
+      document.store.lock();
+      await settle();
+
+      expect(field()).toBeNull();
+    });
+  });
+
   it('marks a relation the document has a finding about', async () => {
     await open(
       parseClassDiagram(`${SAMPLE}  - id: self

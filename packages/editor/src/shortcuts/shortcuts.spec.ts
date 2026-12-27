@@ -66,6 +66,7 @@ describe('the list of shortcuts', () => {
       'N',
       'A',
       'M',
+      'Enter',
       'C',
       'Ctrl+↑, Ctrl+↓, Ctrl+←, Ctrl+→',
       'Alt+↑, Alt+↓, Alt+←, Alt+→',
