@@ -1,6 +1,6 @@
 # Releasing
 
-**Merging the release pull request (`release/next` → `main`) publishes a release.** Nobody edits a version. The workflow is [`release.yml`](../.github/workflows/release.yml), the decision [ADR 0013](adr/0013-versions-and-releases.md).
+**Merging the release pull request into `main` publishes a release.** [partition](https://github.com/GravionLabs/partition) opens it, from a commit of `release/next` with green checks, once every issue of an open milestone with at least one Feature is closed and merged; a person starts one without a milestone with `partition release start GravionLabs/cartouche`. A person merges it, with a merge commit. Nobody edits a version. The workflow is [`release.yml`](../.github/workflows/release.yml), the decision [ADR 0013](adr/0013-versions-and-releases.md).
 
 ## What a release has
 
