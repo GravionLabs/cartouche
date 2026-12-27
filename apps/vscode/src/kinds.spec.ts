@@ -7,6 +7,7 @@ describe('diagramEnding', () => {
     ['/w/a.uml.json', '.uml.json'],
     ['/w/a.ER.JSON', '.er.json'],
     ['/w/a.c4.json', '.c4.json'],
+    ['/w/a.mindmap.json', '.mindmap.json'],
     ['/w/a.json', undefined],
     ['/w/package.json', undefined],
     ['/w/a.uml.json.bak', undefined],
@@ -37,6 +38,7 @@ describe('yamlEnding', () => {
     ['/w/a.uml.yaml', '.uml.yaml'],
     ['/w/a.ER.YAML', '.er.yaml'],
     ['/w/a.C4.yaml', '.c4.yaml'],
+    ['/w/a.MindMap.yaml', '.mindmap.yaml'],
     ['/w/a.er.json', undefined],
     ['/w/a.yaml', undefined],
   ])('of %s is %s', (name, ending) => {
@@ -47,7 +49,7 @@ describe('yamlEnding', () => {
     const { contributes } = JSON.parse(
       readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
     );
-    const patterns = ['*.uml.yaml', '*.er.yaml', '*.c4.yaml'];
+    const patterns = ['*.uml.yaml', '*.er.yaml', '*.c4.yaml', '*.mindmap.yaml'];
     for (const pattern of patterns) expect(yamlEnding(pattern)).toBe(pattern.slice(1));
     expect(contributes.customEditors[0].selector).toEqual(
       patterns.map((filenamePattern) => ({ filenamePattern })),
@@ -61,7 +63,7 @@ describe('yamlEnding', () => {
     const { contributes, activationEvents } = JSON.parse(
       readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
     );
-    const names = ['a.uml.yaml', 'a.er.yaml', 'a.c4.yaml'];
+    const names = ['a.uml.yaml', 'a.er.yaml', 'a.c4.yaml', 'a.mindmap.yaml'];
     for (const name of names) {
       expect(activationEvents).toContain(`workspaceContains:**/*${name.slice(1)}`);
     }

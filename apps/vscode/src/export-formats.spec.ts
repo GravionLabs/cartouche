@@ -17,6 +17,7 @@ describe('baseName', () => {
     expect(baseName('order.v2.uml.yaml')).toBe('order.v2');
     expect(baseName('/a/shop.er.yaml')).toBe('shop');
     expect(baseName('/a/shop.c4.yaml')).toBe('shop');
+    expect(baseName('/a/shop.mindmap.yaml')).toBe('shop');
   });
 });
 
@@ -65,6 +66,20 @@ describe('exportChoices', () => {
 
     expect(made.flat().map(({ file }) => file.name)).toEqual(
       ['svg', 'png', 'mmd', 'md', 'c4.json'].map((ending) => `shop.${ending}`),
+    );
+  });
+
+  it('offers those of a mind map', async () => {
+    const text = readFileSync(
+      new URL('../../../testdata/mindmap/launch.mindmap.yaml', import.meta.url),
+      'utf8',
+    );
+    const made = await Promise.all(
+      exportChoices(text, 'shop', kindRegistry, rasterise).map((choice) => choice.make()),
+    );
+
+    expect(made.flat().map(({ file }) => file.name)).toEqual(
+      ['svg', 'png', 'mmd', 'md', 'mindmap.json'].map((ending) => `shop.${ending}`),
     );
   });
 

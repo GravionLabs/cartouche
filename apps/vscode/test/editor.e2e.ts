@@ -14,6 +14,7 @@ const KINDS = [
   { kind: 'use case', file: 'use-case.uml.yaml', canvas: 'cx-use-case-canvas' },
   { kind: 'deployment', file: 'deployment.uml.yaml', canvas: 'cx-deployment-canvas' },
   { kind: 'C4', file: 'container.c4.yaml', canvas: 'cx-c4-canvas' },
+  { kind: 'mind map', file: 'launch.mindmap.yaml', canvas: 'cx-mindmap-canvas' },
 ];
 
 /** Beside `samples/`: the diagrams of the tests of the other kinds. */
@@ -40,6 +41,10 @@ const FILES = {
   ),
   'container.c4.yaml': readFileSync(
     new URL('../../../testdata/c4-diagram/container.c4.yaml', import.meta.url),
+    'utf8',
+  ),
+  'launch.mindmap.yaml': readFileSync(
+    new URL('../../../testdata/mindmap/launch.mindmap.yaml', import.meta.url),
     'utf8',
   ),
   'shop.er.yaml': readFileSync(
@@ -173,6 +178,32 @@ test('renames a participant in place on the canvas of a sequence diagram', async
   await expect(head('Typed name')).toBeVisible();
   await window.keyboard.press(`${MOD}+s`);
   await expect.poll(() => read(file)).toContain('name: Typed name');
+});
+
+test('adds topics to a mind map with Tab and Enter', async () => {
+  const file = 'launch.mindmap.yaml';
+  code = await startVsCode(file, {}, FILES);
+  const { window } = code;
+  const canvas = diagram(window).locator('cx-mindmap-canvas');
+  const field = canvas.getByRole('textbox', { name: 'Name' });
+
+  await canvas.locator('.f-node .text', { hasText: /^Support$/ }).click();
+  // Tab adds a child and opens the field of its name; VS Code must not take either key.
+  await window.keyboard.press('Tab');
+  await expect(field).toBeFocused();
+  await window.keyboard.type('Hotline');
+  await window.keyboard.press('Enter');
+  await expect(field).toHaveCount(0);
+  // Enter adds a sibling of the topic that is selected.
+  await window.keyboard.press('Enter');
+  await expect(field).toBeFocused();
+  await window.keyboard.type('Forum');
+  await window.keyboard.press('Enter');
+  await expect(field).toHaveCount(0);
+
+  await window.keyboard.press(`${MOD}+s`);
+  await expect.poll(() => read(file)).toContain('text: Forum');
+  expect(read(file)).toContain('text: Hotline');
 });
 
 /** Ways to make a change right before the tab is closed, from a tab without unsaved changes. */

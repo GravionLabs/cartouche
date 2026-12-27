@@ -296,6 +296,9 @@ importers:
       '@gravionlabs/cartouche-format':
         specifier: workspace:*
         version: link:../../packages/format
+      '@gravionlabs/cartouche-mindmap':
+        specifier: workspace:*
+        version: link:../../packages/mindmap
       '@gravionlabs/cartouche-uml':
         specifier: workspace:*
         version: link:../../packages/uml
