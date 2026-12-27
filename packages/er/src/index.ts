@@ -41,6 +41,7 @@ export {
   type Relationship,
 } from './model';
 export { parseErDiagram } from './parse';
+export { renderErDiagramPlantUml } from './plantuml';
 export { serializeErDiagram, serializeErDiagramJson } from './serialize';
 export { layoutErDiagram, type ErDiagramLayout } from './layout';
 export { ER_MARKERS, erMarkerDefs, type ErMarkerName } from './markers';
