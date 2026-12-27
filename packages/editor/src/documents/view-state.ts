@@ -1,4 +1,5 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, InjectionToken, signal } from '@angular/core';
+import type { Rect } from '@gravionlabs/cartouche-format';
 
 // What the editor shows of a document beyond its content. Both live in the injector of the document,
 // so they survive the editor being created anew on every change of tab. None is part of the document;
@@ -18,6 +19,35 @@ export class Selection {
     this.selected.set([]);
   }
 }
+
+/**
+ * The elements of a document whose branches are folded away, by their ids. Part of the view only:
+ * no file, undo step or export knows it.
+ */
+@Injectable()
+export class FoldedBranches {
+  private readonly folded = signal<ReadonlySet<string>>(new Set());
+  readonly ids = this.folded.asReadonly();
+
+  fold(id: string): void {
+    this.folded.update((ids) => new Set([...ids, id]));
+  }
+
+  unfold(ids: readonly string[]): void {
+    const before = this.folded();
+    const after = new Set(before);
+    for (const id of ids) after.delete(id);
+    if (after.size < before.size) this.folded.set(after);
+  }
+}
+
+/**
+ * By id, where the elements of a document are drawn, for a kind whose view shows less than the
+ * layout of its kind, as with folded branches. Provided by the module of such a kind.
+ */
+export const SHOWN_ELEMENTS = new InjectionToken<() => ReadonlyMap<string, Rect>>(
+  'cx.shown-elements',
+);
 
 export interface Viewport {
   readonly scale: number;

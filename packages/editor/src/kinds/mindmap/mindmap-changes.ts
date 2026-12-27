@@ -62,6 +62,16 @@ export function removeTopics(mindMap: MindMap, selected: readonly string[]): Min
 
 export const topicCount = (mindMap: MindMap): number => ids(mindMap.root).length;
 
+/** The ids of all nodes below this one; none for an unknown id. */
+export const idsBelow = (mindMap: MindMap, id: string): readonly string[] =>
+  findTopic(mindMap, id)?.children.flatMap(ids) ?? [];
+
+/** The ids of the nodes above this one, the root first. */
+export function ancestorsOf(mindMap: MindMap, id: string): readonly string[] {
+  const parent = parentOf(mindMap.root, id);
+  return parent ? [...ancestorsOf(mindMap, parent.id), parent.id] : [];
+}
+
 /** Where the layout puts the topics, which says on which side of the central one they lie. */
 type Places = ReadonlyMap<string, Rect>;
 
@@ -110,9 +120,11 @@ export function stepFrom(
   }
   const way = direction === 'ArrowLeft' ? 'left' : 'right';
   if (parent && way !== sideOf(mindMap, places, id)) return parent.id;
+  // Those of a folded node have no place.
+  const shown = node.children.filter((child) => places.has(child.id));
   const children = parent
-    ? node.children
-    : node.children.filter((child) => sideOf(mindMap, places, child.id) === way);
+    ? shown
+    : shown.filter((child) => sideOf(mindMap, places, child.id) === way);
   const height = middleY(places.get(id)!);
   const off = (child: MindMapNode) => Math.abs(middleY(places.get(child.id)!) - height);
   return [...children].sort((a, b) => off(a) - off(b))[0]?.id;

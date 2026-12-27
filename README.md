@@ -46,7 +46,7 @@ A diagram editor for UML class, sequence, state, activity, component and use cas
 - In use case diagrams: add actors, use cases and systems, put use cases into systems, draw relations and edit them in the inspector.
 - In entity-relationship diagrams: add and move entities, draw relationships with their cardinalities and edit attributes in the inspector.
 - In C4 diagrams: add persons, systems, containers and boundaries, move, rename and delete them, drag them into and out of boundaries, draw relations between them with their text, move their ends and delete them, and edit elements and relations in the inspector.
-- In mind maps: add children and siblings, rename nodes in place and delete them with their branches; the layout follows the tree.
+- In mind maps: add children and siblings, rename nodes in place, edit text and color in the inspector, fold branches, search, copy and paste whole branches and delete them; the layout follows the tree.
 - A source panel with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid and Markdown (class, sequence, state, activity, component, use case and entity-relationship diagrams also to PlantUML).
 - Light, dark, high contrast or system theme.
 
