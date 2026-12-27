@@ -29,6 +29,14 @@ lanes:
 nodes:
   - { id: pack, name: Pack, lane: sales }
 `;
+const STATE = `kind: state-diagram
+version: 1
+name: Order
+states:
+  - { id: open, name: Open }
+  - { id: paid, name: Paid, position: { x: 0, y: 0 } }
+transitions: []
+`;
 const ER = `kind: er-diagram
 version: 1
 name: Shop
@@ -58,6 +66,11 @@ beforeAll(() => {
     join(folder, 'new.activity.uml.yaml'),
     ACTIVITY.replace('lane: sales', 'lane: store'),
   );
+  writeFileSync(join(folder, 'old.state.uml.yaml'), STATE);
+  writeFileSync(
+    join(folder, 'new.state.uml.yaml'),
+    STATE.replace('name: Paid,', 'name: Paid, parent: open,').replace('x: 0', 'x: 40'),
+  );
   writeFileSync(join(folder, 'old.er.yaml'), ER);
   writeFileSync(
     join(folder, 'new.er.yaml'),
@@ -81,7 +94,11 @@ function diff(args: readonly string[], input?: string) {
 
 describe('cartouche diff', () => {
   it('says nothing about equal diagrams and exits 0', () => {
-    expect(diff(['old.uml.yaml', 'old.uml.yaml'])).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(diff(['old.uml.yaml', 'old.uml.yaml'])).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
   });
 
   it('says what changed, counts the positions and exits 1', () => {
@@ -116,8 +133,15 @@ describe('cartouche diff', () => {
   });
 
   it('reads a diagram from standard input, as from git show', () => {
-    expect(diff(['-', 'new.uml.yaml'], OLD)).toMatchObject({ status: 1, stderr: '' });
-    expect(diff(['new.uml.yaml', '-'], NEW)).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(diff(['-', 'new.uml.yaml'], OLD)).toMatchObject({
+      status: 1,
+      stderr: '',
+    });
+    expect(diff(['new.uml.yaml', '-'], NEW)).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
   });
 
   it('exits 2 for two diagrams of different kinds', () => {
@@ -226,6 +250,53 @@ describe('cartouche diff of activity diagrams', () => {
     expect(svg.stdout).toContain('class="mark-changed"');
     expect(png).toEqual({ status: 1, stdout: '', stderr: '' });
     expect(readFileSync(join(folder, 'activity.png')).subarray(1, 4).toString()).toBe('PNG');
+  });
+});
+
+describe('cartouche diff of state diagrams', () => {
+  const files = ['old.state.uml.yaml', 'new.state.uml.yaml'];
+
+  it('says what changed in words, counts the positions and exits 1', () => {
+    expect(diff(files)).toEqual({
+      status: 1,
+      stdout: 'changed state "Paid": parent (none) → "open"\n1 position changed\n',
+      stderr: '',
+    });
+  });
+
+  it('lists the positions with --positions', () => {
+    expect(diff([...files, '--positions']).stdout).toBe(
+      'changed state "Paid": parent (none) → "open", position {"x":0,"y":0} → {"x":40,"y":0}\n',
+    );
+  });
+
+  it('gives the same as data with --format json', () => {
+    const { status, stdout } = diff([...files, '--format', 'json']);
+
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout)).toEqual({
+      kind: 'state-diagram',
+      changes: [
+        {
+          change: 'changed',
+          element: 'state',
+          name: 'Paid',
+          id: 'paid',
+          fields: [{ field: 'parent', old: null, new: 'open' }],
+        },
+      ],
+      positionsChanged: 1,
+    });
+  });
+
+  it('draws the changes as SVG and PNG', () => {
+    const svg = diff([...files, '--to', 'svg']);
+    const png = diff([...files, '--to', 'png', '--out', 'state.png']);
+
+    expect(svg).toMatchObject({ status: 1, stderr: '' });
+    expect(svg.stdout).toContain('class="mark-changed"');
+    expect(png).toEqual({ status: 1, stdout: '', stderr: '' });
+    expect(readFileSync(join(folder, 'state.png')).subarray(1, 4).toString()).toBe('PNG');
   });
 });
 

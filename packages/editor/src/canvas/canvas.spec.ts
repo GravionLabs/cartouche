@@ -291,6 +291,52 @@ describe('Canvas', () => {
     await vi.waitFor(() => expect(canvas.scale()).toBe(1));
   });
 
+  /** A canvas of 1000 x 600 on a document that was left with this view. */
+  async function comeBackTo(x: number, earlier: boolean): Promise<DocumentView> {
+    const measure = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, 0, 1000, 600));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [DocumentView] });
+    const view = TestBed.inject(DocumentView);
+    view.viewport = { position: { x, y: 0 }, scale: 0.5 };
+    view.earlier = earlier;
+    fixture = TestBed.createComponent(TestHost);
+    fixture.componentInstance.nodes.set([{ id: 'a', title: 'A', position: { x: 100, y: 100 } }]);
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(fixture.componentInstance.canvas().shown()).toBe(true));
+    measure.mockRestore();
+    return view;
+  }
+
+  // The diagram of the layout reaches from x 100 to 960.
+  it.each([
+    ['shows a part of the diagram', -40, true, true],
+    ['shows nothing of the diagram', -5000, true, false],
+    ['shows nothing of the diagram but was left in this run', -5000, false, true],
+  ])('takes a stored view that %s: %s', async (_, x, earlier, kept) => {
+    const view = await comeBackTo(x, earlier);
+    const canvas = fixture.componentInstance.canvas();
+
+    expect(view.earlier).toBe(false);
+    expect(canvas.toView({ x: 0, y: 0 }).x === x).toBe(kept);
+    expect(view.live!()!.position.x === x).toBe(kept);
+  });
+
+  it('writes what it shows when it is left, and says so', async () => {
+    const view = await comeBackTo(-40, false);
+    const left = vi.fn<() => void>();
+    view.left = left;
+    fixture.componentInstance.canvas().setScale(1);
+    view.viewport = null;
+
+    fixture.destroy();
+
+    expect(view.viewport).toMatchObject({ scale: 1 });
+    expect(left).toHaveBeenCalledOnce();
+    expect(view.live).toBeNull();
+  });
+
   it('says the scale of a view it comes back to', async () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [DocumentView] });

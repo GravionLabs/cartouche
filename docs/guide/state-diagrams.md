@@ -75,7 +75,7 @@ The export writes each of these as a comment (`%%`) in the text instead of drawi
 
 It leaves out positions, spacing and colors without a comment, and line breaks within a text become spaces. Mermaid draws all starts inside one state as one, and all ends as one. The description and activities of a state with others inside become a note next to it.
 
-Cartouche does not read Mermaid state diagrams, and `cartouche diff` does not compare state diagrams.
+Cartouche does not read Mermaid state diagrams.
 
 ## Write it by hand
 

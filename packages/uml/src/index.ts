@@ -172,6 +172,8 @@ export {
   type WalkContext,
   type WalkStep,
 } from './sequence/walkthrough';
+export { renderStateDiagramDiffSvg } from './state/compare';
+export { diffStateDiagrams } from './state/diff';
 export { stateDiagramKind } from './state/kind';
 export { stateDiagramViewKind } from './state/view-kind';
 export { copyStateElements, pasteStateElements } from './state/clipboard';

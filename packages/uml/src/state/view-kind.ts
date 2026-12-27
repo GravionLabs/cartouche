@@ -1,4 +1,6 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderStateDiagramDiffSvg } from './compare';
+import { diffStateDiagrams } from './diff';
 import { layoutStateDiagram, type StateDiagramLayout } from './layout';
 import { renderStateDiagramMarkdown } from './markdown';
 import { renderStateDiagramMermaid } from './mermaid';
@@ -46,6 +48,8 @@ export const stateDiagramViewKind: DiagramKind<StateDiagram, StateDiagramLayout>
   },
 
   svg: renderStateDiagramSvg,
+  diff: diffStateDiagrams,
+  diffSvg: renderStateDiagramDiffSvg,
   part: stateDiagramPart,
   exporters: [
     {
