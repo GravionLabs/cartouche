@@ -229,3 +229,22 @@ A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 
 - **Comments** of a YAML file are not in its JSON copy.
 
 `cartouche convert` writes one form from the other, `cartouche export --to json` and the export menu of the editor write the copy. The editor opens JSON and always saves YAML: it never writes into a `*.json` file.
+
+## Text exports
+
+The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json). This section says what the PlantUML text shows and leaves out.
+
+### PlantUML
+
+The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written.
+
+PlantUML cannot show the following. Each is written as a comment (`'`):
+
+- the description of the diagram
+- the directions `bottom-top` and `right-left`; the layout goes down or to the right instead
+- the layer and description of a package
+- `navigable` on another kind of relation than `association`
+- a `package` that names no package; the class lies outside every package
+- a relation whose `from` or `to` names no class
+
+Left out without a comment are ids, positions, sizes, spacing and colors, and line breaks within a name or text, which become spaces.
