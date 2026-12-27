@@ -11,6 +11,7 @@
   (relinked)="onRelinked($event)"
   (showing)="legend()?.arrange()"
   (moved)="onMoved($event)"
+  (draggedOver)="onDraggedOver($event)"
   (deleteRequested)="onDelete($event)"
 >
   <ng-template cxGroup [cxGroupOf]="groups()" let-group>
@@ -26,6 +27,7 @@
     [class]="'look-' + item.look"
     [class.holds]="holds"
     [class.external]="item.external"
+    [class.drop-target]="target() === item.id"
     [style.--accent]="item.accent"
     [style.width.px]="item.width"
     [style.height.px]="item.height"

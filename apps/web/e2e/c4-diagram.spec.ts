@@ -197,3 +197,71 @@ elements:
   await page.keyboard.press('Control+z');
   await expect(relations).toHaveCount(1);
 });
+
+test('drop a system into a boundary and out again, and give a drag up with Escape', async ({
+  page,
+}) => {
+  const canvas = page.locator('cx-c4-canvas');
+  await openFile(
+    page,
+    'drop.c4.yaml',
+    `kind: c4-diagram
+version: 1
+name: Drop
+elements:
+  - id: platform
+    type: boundary
+    name: Platform
+    position: { x: 40, y: 80 }
+  - id: shop
+    name: Shop
+    position: { x: 420, y: 80 }
+  - id: bank
+    name: Bank
+    position: { x: 420, y: 320 }
+relations:
+  - id: pays
+    from: shop
+    to: bank
+`,
+  );
+  const shop = canvas.locator('.f-node[aria-label="System Shop"]');
+  const boundary = canvas.locator('.f-node[aria-label="Boundary Platform"]');
+  const group = canvas.locator('.f-group');
+  const relations = canvas.locator('.f-connection[aria-label^="Relation from Shop to Bank"]');
+  const marked = canvas.locator('.drop-target');
+  const over = async (to: { x: number; y: number }) => {
+    const at = await middle(shop);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+  };
+  await middle(shop);
+  const start = (await shop.boundingBox())!;
+
+  await over(await middle(boundary));
+  await expect(marked).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(marked).toHaveCount(0);
+  await page.mouse.up();
+  await expect(group).toHaveCount(0);
+  await expect.poll(async () => (await shop.boundingBox())!.x).toBeCloseTo(start.x, 0);
+  await expect(page.locator('.hx-tab-bar-tab-modified')).toHaveCount(0);
+
+  await over(await middle(boundary));
+  await page.mouse.up();
+  await expect(group).toHaveAttribute('aria-label', /^Boundary Platform/);
+  await expect(canvas.getByRole('status')).toHaveText('Shop moved into Platform');
+  await expect(relations).toHaveCount(1);
+
+  // Below the boundary, outside.
+  const frame = (await group.boundingBox())!;
+  await over({ x: frame.x + frame.width / 2, y: frame.y + frame.height + 80 });
+  await page.mouse.up();
+  await expect(group).toHaveCount(0);
+  await expect(canvas.getByRole('status')).toHaveText('Shop moved out of Platform');
+  await expect(relations).toHaveCount(1);
+
+  await page.keyboard.press('Control+z');
+  await expect(group).toHaveCount(1);
+});
