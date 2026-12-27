@@ -650,6 +650,77 @@ describe('App', () => {
     });
   });
 
+  describe('the folders of the browser', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    /** The three pickers of the File System Access API; the tree of one folder with one file. */
+    function stubFileSystem(showDirectoryPicker: () => Promise<unknown>): void {
+      vi.stubGlobal('showOpenFilePicker', vi.fn());
+      vi.stubGlobal('showSaveFilePicker', vi.fn());
+      vi.stubGlobal('showDirectoryPicker', showDirectoryPicker);
+    }
+    const folder = {
+      kind: 'directory',
+      name: 'shop',
+      isSameEntry: async () => false,
+      values: async function* () {
+        yield { kind: 'file', name: 'orders.uml.yaml' };
+      },
+    };
+    const button = (element: HTMLElement) =>
+      element.querySelector<HTMLButtonElement>('cx-shell [data-open-folder]');
+
+    async function start(): Promise<HTMLElement> {
+      const element = await render();
+      await TestBed.inject(Router).navigateByUrl('/');
+      await vi.waitFor(() => expect(element.querySelector('cx-shell .empty')).not.toBeNull());
+      return element;
+    }
+
+    it('has no explorer and no Open Folder without showDirectoryPicker', async () => {
+      const element = await start();
+
+      expect(element.querySelector('hx-activity-bar button[aria-label="Explorer"]')).toBeNull();
+      expect(element.querySelector('[data-open-folder]')).toBeNull();
+    });
+
+    it('opens the folder that is picked, and keeps the start page on a cancel', async () => {
+      const picker = vi
+        .fn<() => Promise<unknown>>()
+        .mockRejectedValueOnce(new DOMException('', 'AbortError'))
+        .mockResolvedValue(folder);
+      stubFileSystem(picker);
+      const element = await start();
+
+      button(element)!.click();
+      await new Promise((resolve) => setTimeout(resolve));
+      await TestBed.inject(ApplicationRef).whenStable();
+      expect(element.querySelector('app-explorer-view')).toBeNull();
+
+      button(element)!.click();
+      await vi.waitFor(() =>
+        expect(element.querySelector('app-explorer-view [role=treeitem]')?.textContent).toContain(
+          'orders.uml.yaml',
+        ),
+      );
+    });
+
+    it('says that the permission for the folder was refused', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      stubFileSystem(async () => Promise.reject(new DOMException('', 'NotAllowedError')));
+      const element = await start();
+
+      button(element)!.click();
+
+      await vi.waitFor(() =>
+        expect(element.querySelector('app-explorer-view [role=alert]')?.textContent).toContain(
+          'The browser was not allowed to access the folder.',
+        ),
+      );
+      vi.restoreAllMocks();
+    });
+  });
+
   describe('explorer', () => {
     const model = (name: string) => `kind: class-diagram\nversion: 1\nname: ${name}\nclasses: []\n`;
     const files = {
@@ -1415,7 +1486,17 @@ describe('App', () => {
         await start();
         await openFolder();
 
-        del('orders.uml.yaml');
+        const reached = vi.fn<(event: Event) => void>();
+        document.addEventListener('keydown', reached);
+        try {
+          del('orders.uml.yaml');
+          del('sales');
+          press('orders.uml.yaml', 'F2');
+          // Not the diagram's keys either.
+          expect(reached).not.toHaveBeenCalled();
+        } finally {
+          document.removeEventListener('keydown', reached);
+        }
         contextMenu(row('orders.uml.yaml'));
 
         await until(() => expect(entries()).toEqual(['New Diagram…']));

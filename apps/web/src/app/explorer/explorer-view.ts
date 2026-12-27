@@ -273,19 +273,21 @@ export class ExplorerView {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === 'F2') {
       const entry = this.entryAt(event.target as Element);
-      if (entry?.kind !== 'file' || !this.explorer.editable) return;
+      if (entry?.kind !== 'file') return;
       event.preventDefault();
-      // Not the diagram's key as well, which names its selected element.
+      // Not the diagram's key as well, which names its selected element; also where no file can be
+      // renamed.
       event.stopPropagation();
-      this.startRename(entry, event.target as HTMLElement);
+      if (this.explorer.editable) this.startRename(entry, event.target as HTMLElement);
     }
     if (event.key === 'Delete') {
       const entry = this.entryAt(event.target as Element);
-      if (!entry || !this.explorer.editable) return;
+      if (!entry) return;
       event.preventDefault();
-      // Not the diagram's key as well, which removes its selected element; also on a folder.
+      // Not the diagram's key as well, which removes its selected element; also on a folder, and
+      // where no file can be deleted.
       event.stopPropagation();
-      if (entry.kind === 'file' && !event.repeat) {
+      if (entry.kind === 'file' && this.explorer.editable && !event.repeat) {
         void this.remove(entry, event.target as HTMLElement);
       }
     }
