@@ -117,6 +117,28 @@ describe('renderComponentDiagramDiffSvg', () => {
     expect(all(mixed, '[class^="socket-"]')).toHaveLength(0);
   });
 
+  it('puts nothing into what is an interface now', () => {
+    const retyped = renderComponentDiagramDiffSvg(
+      diagram(`elements:
+  - { id: p, name: Holder }
+  - { id: c, name: Inner, parent: p }
+  - { id: x, name: User }
+relations: []
+`),
+      diagram(`elements:
+  - { id: p, type: interface, name: Holder }
+  - { id: x, name: User }
+relations:
+  - { id: r, kind: requires, from: x, to: p }
+`),
+    );
+
+    expect(marksOf(groupOf(retyped, 'Inner'))).toEqual(['mark-removed']);
+    // The interface stays a circle, with the half circle of what requires it.
+    expect(groupOf(retyped, 'Holder').querySelector('circle')).not.toBeNull();
+    expect(all(retyped, '.socket-added')).toHaveLength(1);
+  });
+
   it('says the changes in the text alternative', () => {
     expect(read(svg).querySelector('desc')!.textContent).toContain('added component "Mail"');
   });

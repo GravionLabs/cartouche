@@ -26,6 +26,7 @@ export function renderComponentDiagramDiffSvg(
       withParts: (diagram, elements, relations) => ({ ...diagram, elements, relations }),
       padding: COMPONENT_PADDING,
       headingOf: (element) => componentSize(element, true).height,
+      holds: ({ type }) => type !== 'interface',
     },
     from,
     to,
