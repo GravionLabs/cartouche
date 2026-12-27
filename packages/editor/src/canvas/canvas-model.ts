@@ -107,6 +107,17 @@ export interface CanvasText {
   readonly position: CanvasPoint;
 }
 
+/** One text of a line: the line and the `key` of the text. */
+export interface CanvasLineText {
+  readonly lineId: string;
+  readonly key: string;
+}
+
+/** A text of a line was double-clicked; the event is that of the double click. */
+export interface CanvasLineTextClick extends CanvasLineText {
+  readonly event: MouseEvent;
+}
+
 /** The end of a line, drawn along it; `refX` and `refY` are the point that lies on its end. */
 export interface CanvasMarker {
   readonly width: number;

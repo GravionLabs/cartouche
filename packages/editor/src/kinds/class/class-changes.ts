@@ -257,6 +257,16 @@ export function renameElement(diagram: ClassDiagram, id: string, name: string): 
   return changePackage(changeClass(diagram, id, { name: trimmed }), id, { name: trimmed });
 }
 
+/**
+ * The relation under another label, without the space around it; an empty one removes it. The label
+ * as it is changes nothing.
+ */
+export function changeLabel(diagram: ClassDiagram, id: string, label: string): ClassDiagram {
+  const relation = diagram.relations.find((r) => r.id === id);
+  if (!relation || label === (relation.label ?? '')) return diagram;
+  return changeRelation(diagram, id, { label: label.trim() });
+}
+
 function pinned(diagram: ClassDiagram, elements: ReadonlyMap<string, Rect>): ClassDiagram {
   const at = ({ id }: { readonly id: string }): Point => {
     const { x, y } = elements.get(id)!;

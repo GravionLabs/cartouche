@@ -33,7 +33,11 @@ import type {
   CanvasNode,
   CanvasRelink,
 } from '../../canvas/canvas-model';
-import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import {
+  CanvasGroupTemplate,
+  CanvasLineFieldTemplate,
+  CanvasNodeTemplate,
+} from '../../canvas/canvas-node-template';
 import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { accentOf } from '../accent';
@@ -48,6 +52,7 @@ import {
   addNewClass,
   type CardLine,
   changeLine,
+  changeLabel,
   lineText,
   moveElements,
   moveRelation,
@@ -58,7 +63,16 @@ import {
 } from './class-changes';
 import { DiagramClipboard } from '../diagram-clipboard';
 import { copyText, duplicate, pasteText } from './class-clipboard';
-import { ADD_ATTRIBUTE, ADD_BESIDE, ADD_METHOD, DUPLICATE, MOVE_CLASS } from './class-shortcuts';
+import {
+  ADD_ATTRIBUTE,
+  ADD_BESIDE,
+  ADD_METHOD,
+  DUPLICATE,
+  EDIT_LABEL,
+  MOVE_CLASS,
+} from './class-shortcuts';
+import { LineTextInPlace } from '../line-text-in-place';
+import { RenameField } from '../rename-field';
 import { MemberBar } from './member-bar';
 import { RelationChoice } from '../relation-choice';
 import { RelationLegend } from '../relation-legend';
@@ -120,6 +134,7 @@ function navigationText(
   imports: [
     Canvas,
     CanvasGroupTemplate,
+    CanvasLineFieldTemplate,
     CanvasNodeTemplate,
     CoversCanvas,
     HxButton,
@@ -127,6 +142,7 @@ function navigationText(
     NgTemplateOutlet,
     RelationChoice,
     RelationLegend,
+    RenameField,
   ],
   templateUrl: './class-canvas.html',
   styleUrl: './class-canvas.css',
@@ -283,6 +299,23 @@ export class ClassCanvas {
     });
   });
 
+  /** The label of a relation, edited on its line. */
+  protected readonly labeling = new LineTextInPlace<ClassDiagram>({
+    store: this.store,
+    selection: this.selection,
+    canvas: () => this.canvas(),
+    announce: (message) => this.announce(message),
+    key: 'label',
+    name: 'Label',
+    shortcut: EDIT_LABEL,
+    textOf: (model, id) => {
+      const relation = model.relations.find((r) => r.id === id);
+      return relation && (relation.label ?? '');
+    },
+    lineOf: (id) => this.connections().find((connection) => connection.id === id),
+    change: changeLabel,
+  });
+
   /** A line that was drawn and waits for its kind. */
   protected readonly drawn = signal<(CanvasLink & { from: string; to: string }) | undefined>(
     undefined,
@@ -328,6 +361,7 @@ export class ClassCanvas {
 
   protected onKey(event: KeyboardEvent): void {
     this.startRename(event);
+    this.labeling.onKey(event);
     this.clipboard.onDuplicate(event, DUPLICATE);
   }
 
