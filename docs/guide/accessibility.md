@@ -4,7 +4,7 @@ Cartouche aims to meet WCAG 2.2 level AA in the editor, the viewer and the expor
 
 ## Without a mouse
 
-A class diagram can be drawn with the keyboard alone: add classes with `N`, relate them with `C`, rename with `F2`, move with `Alt` and the arrow keys, and follow a relation with `Ctrl` and the arrow keys. Each of these steps is announced to screen readers. `Alt` and the arrow keys also move the selected elements of entity-relationship, state, activity, component and use case diagrams. All keys are in [Keyboard shortcuts](shortcuts.md).
+A class diagram can be drawn with the keyboard alone: add classes with `N`, relate them with `C`, rename with `F2`, move with `Alt` and the arrow keys, and follow a relation with `Ctrl` and the arrow keys. Each of these steps is announced to screen readers. `Alt` and the arrow keys also move the selected elements of entity-relationship, state, activity, component, use case and deployment diagrams. All keys are in [Keyboard shortcuts](shortcuts.md).
 
 An entity-relationship diagram has `C` and `Ctrl` with the arrow keys for its relationships, `A` to add an attribute to the selected entity and `Enter` or `F2` to edit one on its card, and an **Add entity** button in the toolbar.
 
