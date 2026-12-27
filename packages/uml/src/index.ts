@@ -345,6 +345,8 @@ export {
   type NewComponentRelation,
 } from './component/edits';
 export { copyUseCaseElements, pasteUseCaseElements } from './use-case/clipboard';
+export { renderUseCaseDiagramDiffSvg } from './use-case/compare';
+export { diffUseCaseDiagrams } from './use-case/diff';
 export { useCaseDiagramKind } from './use-case/kind';
 export { renderUseCaseDiagramMarkdown } from './use-case/markdown';
 export { renderUseCaseDiagramMermaid } from './use-case/mermaid';
