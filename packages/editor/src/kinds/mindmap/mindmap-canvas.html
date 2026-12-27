@@ -1,0 +1,79 @@
+<cx-canvas
+  [menu]="menu"
+  #canvas
+  label="Mind map"
+  fixedByKeys
+  [nodes]="nodes()"
+  [connections]="connections()"
+  (deleteRequested)="onDelete($event)"
+  (draggedOver)="onDraggedOver($event)"
+  (moved)="onMoved($event)"
+>
+  <ng-template cxNode [cxNodeOf]="nodes()" let-node>
+    <div
+      [class]="'topic-card ' + markOf(node.id)"
+      [class.central]="node.root"
+      [style.--accent]="node.accent"
+      [style.width.px]="node.width"
+      [style.min-height.px]="node.height"
+      [style.padding]="card.paddingY + 'px ' + card.paddingX + 'px'"
+      [style.line-height.px]="card.line"
+    >
+      @if (renaming.renaming() === node.id) {
+        <cx-rename-field [rename]="renaming" [elementId]="node.id" [name]="node.text" />
+      } @else {
+        <span class="text" (dblclick)="renaming.at($event, node.id)">{{ node.shown }}</span>
+      }
+    </div>
+    @if (node.fold) {
+      <button
+        type="button"
+        tabindex="-1"
+        [class]="'fold ' + node.fold"
+        [class.closed]="node.hidden > 0"
+        [attr.aria-expanded]="node.hidden === 0"
+        [attr.aria-label]="
+          node.hidden > 0
+            ? 'Unfold ' + node.shown + ', ' + node.hidden + ' hidden'
+            : 'Fold ' + node.shown
+        "
+        (keydown)="onBarKey($event)"
+        (pointerdown)="keep($event)"
+        (mousedown)="keep($event)"
+        (touchstart)="$event.stopPropagation()"
+        (dblclick)="$event.stopPropagation()"
+        (click)="$event.stopPropagation(); toggle(node.id)"
+      >
+        {{ node.hidden > 0 ? node.hidden : '−' }}
+      </button>
+    }
+    @if (barNode() === node.id && renaming.renaming() !== node.id) {
+      <div
+        class="topic-bar"
+        role="group"
+        [attr.aria-label]="'Add to ' + node.shown"
+        (keydown)="onBarKey($event)"
+        (pointerdown)="keep($event)"
+        (mousedown)="keep($event)"
+        (touchstart)="$event.stopPropagation()"
+        (dblclick)="$event.stopPropagation()"
+        (click)="$event.stopPropagation()"
+      >
+        <button type="button" data-add="child" aria-label="Add child" (click)="addBelow(node.id)">
+          Child
+        </button>
+        @if (!node.root) {
+          <button
+            type="button"
+            data-add="sibling"
+            aria-label="Add sibling"
+            (click)="addBeside(node.id)"
+          >
+            Sibling
+          </button>
+        }
+      </div>
+    }
+  </ng-template>
+</cx-canvas>
+<p class="announcement" role="status">{{ announcement() }}</p>

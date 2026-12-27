@@ -71,6 +71,7 @@
               (change)="setDescription(n, description.value)"
             ></textarea>
           </label>
+          <ng-container *ngTemplateOutlet="laneField" />
           <div class="field">
             <span>Color</span>
             <cx-color-swatches [value]="n.color" (chosen)="setNode(n.id, { color: $event })" />
@@ -147,10 +148,84 @@
         deleteLabel="Delete selection"
         (closed)="close()"
         (deleted)="remove()"
-      />
+      >
+        <ng-container *ngTemplateOutlet="laneField" />
+        <cx-several-color-section [color]="severalColor()" (chosen)="setColors($event)" />
+      </cx-inspector-frame>
     }
     @case ('diagram') {
-      <cx-inspector-frame [icon]="icons.diagram" kind="Diagram" [name]="now.name" />
+      <cx-inspector-frame [icon]="icons.diagram" kind="Diagram" [name]="now.name">
+        <cx-inspector-section title="Lanes" [count]="lanes().length">
+          @for (lane of lanes(); track lane.id; let i = $index, last = $last) {
+            <div class="row value lane" role="group" [attr.aria-label]="'Lane ' + lane.title">
+              <input
+                #laneInput
+                name="lane-name"
+                aria-label="Name of the lane"
+                autocomplete="off"
+                [value]="lane.name"
+                (change)="renameLane(lane, laneInput)"
+              />
+              <button
+                type="button"
+                class="icon-button"
+                data-action="up"
+                [attr.aria-label]="'Move ' + lane.title + ' up'"
+                [disabled]="i === 0"
+                (click)="moveLane(lane, i, -1)"
+              >
+                <cx-icon name="directionUp" />
+              </button>
+              <button
+                type="button"
+                class="icon-button"
+                data-action="down"
+                [attr.aria-label]="'Move ' + lane.title + ' down'"
+                [disabled]="last"
+                (click)="moveLane(lane, i, 1)"
+              >
+                <cx-icon name="directionDown" />
+              </button>
+              <button
+                type="button"
+                class="icon-button"
+                data-action="remove"
+                [attr.aria-label]="'Remove ' + lane.title"
+                (click)="removeLane(lane, i)"
+              >
+                <cx-icon name="close" />
+              </button>
+            </div>
+          }
+          <form class="row" (submit)="addLane($event, newLane)">
+            <input
+              #newLane
+              name="new-lane"
+              aria-label="Name of a new lane"
+              placeholder="New lane"
+              autocomplete="off"
+              data-commits-on-submit
+            />
+            <button type="submit" class="ghost">Add lane</button>
+          </form>
+        </cx-inspector-section>
+      </cx-inspector-frame>
     }
   }
 }
+<p class="announcement" role="status">{{ announcement() }}</p>
+
+<ng-template #laneField>
+  @if (laneOptions(); as options) {
+    <label class="field">
+      <span>Lane</span>
+      <select #lane name="lane" (change)="chooseLane(lane)">
+        @for (option of options; track option.key) {
+          <option [value]="option.value" [selected]="option.selected" [disabled]="option.refused">
+            {{ option.text }}
+          </option>
+        }
+      </select>
+    </label>
+  }
+</ng-template>

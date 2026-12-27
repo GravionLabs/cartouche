@@ -16,6 +16,14 @@ export const ADD_METHOD = shortcut('add-method', 'Edit', 'Add a method to the se
   'M',
 ]);
 
+/** F2, the key that renames, does it too. */
+export const EDIT_LABEL = shortcut(
+  'edit-label',
+  'Edit',
+  'Edit the label of the selected relation',
+  ['Enter'],
+);
+
 export const MOVE_CLASS = shortcut(
   'move-class',
   'Edit',
@@ -35,6 +43,7 @@ export const CLASS_SHORTCUTS = [
   ADD_BESIDE,
   ADD_ATTRIBUTE,
   ADD_METHOD,
+  EDIT_LABEL,
   // The drawing area listens for this one and the next, where it is `connectable`.
   shortcut('relate', 'Edit', 'Draw a relation from the selected class', ['C']),
   shortcut(

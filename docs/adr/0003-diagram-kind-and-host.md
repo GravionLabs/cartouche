@@ -4,7 +4,7 @@
 - Date: 2026-12-22
 - Issues: #12, #2, #1, #19
 - Builds on: [ADR 0001](0001-stack-workspace-and-packages.md), [ADR 0002](0002-uml-document-format.md)
-- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Proposed): the viewer and JSON
+- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Accepted): the viewer and JSON; [ADR 0020](0020-folder-explorer.md) (Accepted): the abilities `folders` and `folder-edit`
 
 ## Context
 
@@ -123,7 +123,7 @@ Changed with #110: the editor part holds no `DiagramKind` itself, so that readin
 ```ts
 type HostAbility =
   | 'files' | 'save-in-place' | 'watch' | 'recent-files' | 'drafts'
-  | 'clipboard-image' | 'native-menu' | 'open-requests' | 'document-session';
+  | 'clipboard-image' | 'native-menu' | 'open-requests' | 'document-session' | 'file-session';
 
 interface Host {
   readonly abilities: ReadonlySet<HostAbility>;
@@ -139,6 +139,7 @@ interface Host {
   recentFiles(): Promise<readonly RecentFile[]>;
   openRecent(file: RecentFile): Promise<OpenedFile | null>;
   readonly drafts?: DraftStorage;
+  readonly fileSession?: FileSessionStorage;                  // with `file-session`
 
   confirm(question: Question): Promise<string | null>;          // the id of the chosen answer
   copy(content: ClipboardContent): Promise<void>;
@@ -160,6 +161,7 @@ interface Host {
 Added with #48: a `MenuCommand` names the part of the menu it belongs to (`group`), so that a host can arrange it as its system does; the recent files are commands of the group `Recent`. A `FileRef` may have a `key`, equal for the same file, so that a file that is open comes to the front.
 
 - `FileRef` is opaque and remembers the state of the file when it was read. `save` fails with `changed-on-disk` if the file has changed since; the shell then asks, and `overwrite` carries the answer. A `FileRef` with `readOnly` is saved with `saveAs`.
+- **The files of the last session** (#462): with `file-session`, `FileSessionStorage` gives the token of a file the user chose, which opens the same file in a later run, and keeps the list of the file tabs with the one in front. The list is written in one step and opens only files that have a token. `TauriHost` alone offers it; its Rust part keeps the list, as the web part never names a path.
 - **VS Code owns the document itself.** It has the ability `document-session` instead of `files`: `DocumentSession` gives the text with a version, reports changes and takes an edit together with the version it was made on. Undo, saving and the unsaved state then belong to VS Code, and the shell turns its own off.
 - Hosts: `BrowserHost` and `TauriHost` in `apps/web` (the second is loaded only inside Tauri), `VsCodeHost` in the webview of `apps/vscode`, `MemoryHost` in `packages/editor` for tests. One set of contract tests runs against all of them and skips what `abilities` leaves out.
 

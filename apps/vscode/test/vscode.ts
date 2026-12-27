@@ -3,6 +3,7 @@ import {
   expect,
   type ElectronApplication,
   type FrameLocator,
+  type Locator,
   type Page,
 } from '@playwright/test';
 import {
@@ -10,15 +11,26 @@ import {
   resolveCliArgsFromVSCodeExecutablePath,
 } from '@vscode/test-electron';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Pinned, so that a new VS Code does not break the gate on a day nobody changed anything. */
+/**
+ * Pinned, so that a new VS Code does not break the gate on a day nobody changed anything. Renovate
+ * raises it in a pull request, where these tests run in the new version (`.github/renovate.json5`).
+ */
 const VSCODE_VERSION = '1.150.0';
 
 const extension = fileURLToPath(new URL('..', import.meta.url));
+
+/** The oldest VS Code that `engines.vscode` in package.json names, as `^1.2.3`. */
+export const MINIMUM_VSCODE_VERSION = (
+  JSON.parse(readFileSync(join(extension, 'package.json'), 'utf8')) as {
+    engines: { vscode: string };
+  }
+).engines.vscode.replace(/^\^/, '');
+
 const samples = fileURLToPath(new URL('../../../samples', import.meta.url));
 
 const SETTINGS = {
@@ -37,6 +49,8 @@ const SETTINGS = {
 
 export interface VsCode {
   readonly window: Page;
+  /** Of this VS Code, as it says itself. */
+  readonly version: string;
   /** Of Electron, for what only it can do, as sizing the window. */
   readonly application: ElectronApplication;
   /** The folder that is open, with copies of the samples. */
@@ -51,18 +65,20 @@ export interface VsCode {
 /**
  * A VS Code of its own, with the built extension, showing one file. `files` are written into the
  * workspace beside the samples, by name. With `vsix`, that file is installed into VS Code and the
- * extension runs as installed, not from this folder.
+ * extension runs as installed, not from this folder. Without a `version` it is the pinned VS Code, or
+ * the one at `CARTOUCHE_VSCODE_PATH`; with one, that version is downloaded.
  */
 export async function startVsCode(
   file: string,
   settings: Readonly<Record<string, unknown>> = {},
   files: Readonly<Record<string, string>> = {},
   vsix?: string,
+  version?: string,
 ): Promise<VsCode> {
   const executablePath =
-    process.env['CARTOUCHE_VSCODE_PATH'] ??
+    (version === undefined ? process.env['CARTOUCHE_VSCODE_PATH'] : undefined) ??
     (await downloadAndUnzipVSCode({
-      version: VSCODE_VERSION,
+      version: version ?? VSCODE_VERSION,
       cachePath: join(extension, '.vscode-test'),
     }));
   const root = mkdtempSync(join(tmpdir(), 'cartouche-vscode-'));
@@ -82,6 +98,9 @@ export async function startVsCode(
   const application: ElectronApplication = await _electron.launch({
     executablePath,
     env,
+    // Without this, Playwright puts a directory into the temp directory and removes it only after it
+    // reported the app as closed, so the worker can end first and leave it there.
+    artifactsDir: join(root, 'artifacts'),
     args: [
       '--no-sandbox',
       '--disable-gpu',
@@ -107,8 +126,12 @@ export async function startVsCode(
       .getByText('All installed extensions are temporarily disabled.', { exact: true })
       .waitFor();
   }
-  await window.locator('.explorer-viewlet').getByRole('treeitem', { name: file }).dblclick();
+  const entry = window.locator('.explorer-viewlet').getByRole('treeitem', { name: file });
+  await scrollTo(window, entry);
+  if (vsix) await openAsDiagram(window, entry);
+  else await entry.dblclick();
   return {
+    version: await application.evaluate(({ app }) => app.getVersion()),
     window,
     application,
     folder,
@@ -116,9 +139,7 @@ export async function startVsCode(
     violations,
     close: async () => {
       // Closing the window would ask about unsaved changes; this ends VS Code at once.
-      const gone = new Promise<void>((resolve) => application.once('close', () => resolve()));
-      await application.evaluate(({ app }) => app.exit(0)).catch(() => undefined);
-      await gone;
+      await end(application);
       rmSync(root, { recursive: true, force: true });
     },
   };
@@ -154,6 +175,72 @@ async function offered(window: Page, title: string): Promise<void> {
   }).toPass();
   await window.keyboard.press('Escape');
   await expect(window.locator('.quick-input-widget')).toBeHidden();
+}
+
+/**
+ * Scrolls the explorer down to a file. It only has the rows in view, and the samples are more than it
+ * shows.
+ */
+async function scrollTo(window: Page, entry: Locator): Promise<void> {
+  const tree = window.locator('.explorer-viewlet').getByRole('tree');
+  await tree.getByRole('treeitem').first().waitFor();
+  await tree.hover();
+  await expect(async () => {
+    if (!(await entry.isVisible())) await window.mouse.wheel(0, 200);
+    await expect(entry).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 30_000 });
+}
+
+/**
+ * Opens a diagram with an installed extension. VS Code can offer the commands of an extension before it
+ * knows its editor, and the file then opens as plain text and stays so. It is closed and opened again.
+ */
+async function openAsDiagram(window: Page, entry: Locator): Promise<void> {
+  const webview = window.locator('iframe.webview');
+  const text = window.locator('.editor-instance .monaco-editor');
+  await expect(async () => {
+    await entry.dblclick();
+    await expect(webview.or(text).first()).toBeVisible({ timeout: 10_000 });
+    if (await text.isVisible()) {
+      await command(window, 'View: Close All Editors');
+      await expect(text).toBeHidden();
+      throw new Error('the file opened as text');
+    }
+  }).toPass({ timeout: 30_000 });
+}
+
+/**
+ * Ends VS Code. VS Code 1.100.0 sometimes does not count as closed after it was told to exit (CI,
+ * 2026-12-26), as when a process of it stays behind or keeps its output open. Then everything it started
+ * is killed and its output let go, so that the test ends.
+ */
+async function end(application: ElectronApplication): Promise<void> {
+  const child = application.process();
+  let closed = false;
+  const gone = new Promise<void>((resolve) =>
+    application.once('close', () => {
+      closed = true;
+      resolve();
+    }),
+  );
+  // Not awaited: a VS Code that hangs does not answer either.
+  void application.evaluate(({ app }) => app.exit(0)).catch(() => undefined);
+  let timer: NodeJS.Timeout | undefined;
+  await Promise.race([gone, new Promise((resolve) => (timer = setTimeout(resolve, 10_000)))]);
+  clearTimeout(timer);
+  if (closed) return;
+  console.warn(
+    `VS Code did not close (exit code ${child.exitCode}, signal ${child.signalCode}); it is killed`,
+  );
+  try {
+    // Playwright starts it as the leader of a process group, except on Windows.
+    if (process.platform === 'win32') child.kill('SIGKILL');
+    else process.kill(-child.pid!, 'SIGKILL');
+  } catch {
+    // Nothing of the group is left.
+  }
+  for (const stream of child.stdio) stream?.destroy();
+  await gone;
 }
 
 /** The page inside the webview of the editor that is shown. */

@@ -4,7 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, openFile, test } from './fixtures';
+import { ACTIVITY_BAR, expect, openFile, test } from './fixtures';
 
 const SAMPLE = join(import.meta.dirname, '../../../docs/examples/order-domain.uml.yaml');
 const PANELS = [
@@ -14,6 +14,22 @@ const PANELS = [
   'cx-editor-toolbar',
 ];
 const COVERABLE = 'cx-class-canvas .class-card, cx-class-canvas .package-name';
+
+/**
+ * Sizes the window so that the editor, beside the rail and a docked inspector, is as wide as in a
+ * window of `width + ACTIVITY_BAR` without them.
+ */
+async function editorWidth(page: Page, width: number): Promise<void> {
+  const editor = page.locator('.hx-app-shell-content');
+  // The frame takes 60 px of such a window: the activity bar, its gaps and the borders.
+  const wanted = width + ACTIVITY_BAR - 60;
+  let window = width + ACTIVITY_BAR;
+  // More than once: from 800 px of the window on the panel is there and takes its room.
+  for (let at = 0; at < 3; at++) {
+    await page.setViewportSize({ width: window, height: 800 });
+    window += wanted - Math.round((await editor.boundingBox())!.width);
+  }
+}
 
 const legend = (page: Page) => page.locator('cx-relation-legend details');
 
@@ -107,10 +123,10 @@ relations:
 `;
 
 for (const width of [800, 700]) {
-  test(`on a narrow canvas of a window ${width} px wide the folded legend costs no room`, async ({
+  test(`on a narrow canvas of ${width} px and its frame the folded legend costs no room`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width, height: 800 });
+    await editorWidth(page, width);
     await openFile(page, 'one-package.uml.yaml', ONE_PACKAGE);
     await expect(page.locator('cx-class-canvas .f-node')).toHaveCount(2);
     await expect(legend(page)).not.toHaveAttribute('open');
@@ -132,7 +148,7 @@ for (const width of [800, 700]) {
 
 test('the legend starts folded without room, and keeps what the user chooses', async ({ page }) => {
   // Low enough for the unfolded legend to take width the diagram needs.
-  await page.setViewportSize({ width: 1100, height: 800 });
+  await editorWidth(page, 1100);
   await openSample(page);
   await expect(legend(page)).not.toHaveAttribute('open');
 
@@ -150,7 +166,9 @@ test('the legend starts folded without room, and keeps what the user chooses', a
   await expect(legend(page)).toHaveAttribute('open');
 });
 
-test('the inspector comes with a selection, and Fit uses the room it leaves', async ({ page }) => {
+test('the docked inspector covers nothing: Fit and a click use the whole canvas', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openSample(page);
   const inspector = page.locator('cx-inspector-frame');
@@ -161,14 +179,14 @@ test('the inspector comes with a selection, and Fit uses the room it leaves', as
   const without = await fit();
   await expect(inspector).toHaveCount(0);
 
-  // The class at the left: the panel does not cover it, so the diagram stays where it is.
+  // A selection moves nothing and Fit is the same with it: the panel takes no room of the canvas.
   const cards = page.locator('cx-class-canvas .class-card');
   const lefts = await cards.evaluateAll((all) => all.map((e) => e.getBoundingClientRect().left));
   await cards.nth(lefts.indexOf(Math.min(...lefts))).click();
   await expect(inspector).toBeVisible();
   expect(await places(page)).toBe(without);
 
-  await fit();
+  expect(await fit()).toBe(without);
   expect(await covered(page)).toEqual([]);
 
   await page.locator('cx-inspector-frame .close').click();
@@ -176,8 +194,10 @@ test('the inspector comes with a selection, and Fit uses the room it leaves', as
   expect(await fit()).toBe(without);
 });
 
-test('a click on a class that the inspector would cover moves it into view', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+test('a click on a class that the floating inspector would cover moves it into view', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 799, height: 800 });
   await openFile(
     page,
     'wide.uml.yaml',

@@ -1,6 +1,7 @@
 import '@gravionlabs/cartouche-format';
 import '@gravionlabs/cartouche-er'; // forbidden
 import '@gravionlabs/cartouche-c4'; // forbidden
+import '@gravionlabs/cartouche-mindmap'; // forbidden
 import '@gravionlabs/cartouche-uml'; // forbidden
 import '@gravionlabs/cartouche-editor';
 import '@gravionlabs/cartouche-editor-protocol'; // forbidden
@@ -20,3 +21,5 @@ window.__TAURI__.invoke(); // forbidden
 new Blob(['text']); // allowed
 import '@gravionlabs/cartouche-viewer'; // forbidden
 import '@gravionlabs/cartouche-drawing'; // forbidden
+import '@gravionlabs/helix-app'; // forbidden
+import '@gravionlabs/helix-app/workbench'; // forbidden

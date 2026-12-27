@@ -17,8 +17,10 @@ import {
   OnDestroy,
   output,
   signal,
+  Type,
   viewChild,
   viewChildren,
+  ViewContainerRef,
   ViewEncapsulation,
 } from '@angular/core';
 import {
@@ -50,14 +52,17 @@ import {
 } from '@foblex/flow';
 import { type Rect, unionRects } from '@gravionlabs/cartouche-format';
 import { DocumentStore } from '../documents/document-store';
+import { loadChunk } from '../documents/load-reader';
 import { DocumentFindings } from '../documents/findings';
-import { DocumentView, Selection, Viewport } from '../documents/view-state';
+import { DocumentView, SHOWN_ELEMENTS, Selection, Viewport } from '../documents/view-state';
 import { isTextEntry } from '../shortcuts/shortcuts';
-import { CanvasControls } from './canvas-controls';
+import { CanvasControls, ZOOM_LIMITS } from './canvas-controls';
 import {
   CanvasConnection,
   CanvasDrag,
   CanvasGroup,
+  CanvasLineText,
+  CanvasLineTextClick,
   CanvasLink,
   CanvasMarker,
   CanvasMove,
@@ -65,8 +70,13 @@ import {
   CanvasPoint,
   CanvasRelink,
 } from './canvas-model';
+import { CanvasMenu, CanvasMenuActions, CONTEXT_MENU } from './canvas-menu';
 import { CoversCanvas } from './covers-canvas';
-import { CanvasGroupTemplate, CanvasNodeTemplate } from './canvas-node-template';
+import {
+  CanvasGroupTemplate,
+  CanvasLineFieldTemplate,
+  CanvasNodeTemplate,
+} from './canvas-node-template';
 import { alongRoute, ROUTED, routedBuilder, sideOf } from './connection-lines';
 import { fitAround, fitPadding, inTheWay } from './fit-padding';
 import { freeArea, nearestFree, shrinkToFree } from './free-area';
@@ -98,9 +108,50 @@ interface Anchor extends CanvasPoint {
 const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [] } };
 
 /**
+ * On Windows, Chromium asks for its menu when the menu key is released, also after a cancelled
+ * keydown, and of whatever has the focus by then: an entry of the menu, or the diagram while the menu
+ * loads. This cancels the release and takes that one `contextmenu` before anything hears of it. A
+ * press of the pointer or of another key ends it, and so does the release. Returns how to end it.
+ */
+function holdOffSystemMenu(document: Document, key: string): () => void {
+  const over = new AbortController();
+  const options = { capture: true, signal: over.signal };
+  const release = () => over.abort();
+  document.addEventListener(
+    'contextmenu',
+    (event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      release();
+    },
+    options,
+  );
+  document.addEventListener(
+    'keyup',
+    (event) => {
+      if (event.key !== key) return;
+      event.preventDefault();
+      // The browser's menu, if it still comes, does so before the next task.
+      setTimeout(release);
+    },
+    options,
+  );
+  document.addEventListener('pointerdown', release, options);
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (!event.repeat) release();
+    },
+    options,
+  );
+  return release;
+}
+
+/**
  * The drawing area: a grid that pans (drag) and zooms (wheel, pinch, toolbar), with the nodes and
  * connections it is given. It fills its parent and knows no kind of diagram. Nodes and groups can
- * be dragged and, with the keyboard, reached, grabbed (Space) and moved; it only reports the move.
+ * be dragged and, with the keyboard, reached, grabbed (Space, unless `fixedByKeys`) and moved; it
+ * only reports the move.
  *
  * The grid is as {@link GridPreference} says.
  *
@@ -110,7 +161,14 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
  * In the injector of a document it keeps zoom, position and selection there, and comes back as it
  * was left. It marks the elements the document has findings about.
  *
- * A drag of nodes and groups is reported while it goes on, and Escape ends it without a move.
+ * A drag of nodes and groups is reported while it goes on, and Escape ends it without a move. Escape
+ * also gives up a line that is being drawn or an end that is being moved with the pointer.
+ *
+ * A double click on a text of a line is reported, and `editedText` puts the field of the `cxLineField`
+ * template in the place of one.
+ *
+ * With `menu`, a right click, Shift+F10 or the menu key opens the context menu, on an element,
+ * which gets selected unless it is, or on the empty canvas. Text fields keep that of the system.
  *
  * The canvas changes nothing itself; it says what was moved and what is to be removed. The same
  * with lines: on a `connectable` canvas, one drawn from the dot of a node to another node (or with
@@ -126,6 +184,8 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
     '[class.cx-no-grid]': '!grid.shown()',
     '[class.cx-view-mode]': 'viewMode.on()',
     '(pointerdown)': 'onPointerDown($event)',
+    '(contextmenu)': 'onContextMenu($event)',
+    '(document:keydown)': 'onMenuKey($event)',
     '(document:pointerup)': 'onPointerEnd($event)',
     '(document:pointercancel)': 'onPointerEnd($event)',
   },
@@ -135,13 +195,20 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
     // The keyboard layer is off in f-flow unless asked for.
     provideFFlow(withA11y(A11Y)),
     {
-      // Drawing a line with the keyboard only where the canvas is `connectable`.
+      // Drawing a line with the keyboard only where the canvas is `connectable`, and picking a
+      // node up only where it is not `fixedByKeys`.
       provide: F_A11Y_CONFIG,
       useFactory: () => {
-        const connectable = inject(new HostAttributeToken('connectable'), { optional: true });
-        return mergeA11yConfig(
-          connectable === null ? { ...A11Y, keys: { ...A11Y.keys, connect: [] } } : A11Y,
-        );
+        const attribute = (name: string) =>
+          inject(new HostAttributeToken(name), { optional: true }) !== null;
+        return mergeA11yConfig({
+          ...A11Y,
+          keys: {
+            ...A11Y.keys,
+            ...(attribute('connectable') ? {} : { connect: [] }),
+            ...(attribute('fixedByKeys') ? { grab: [] } : {}),
+          },
+        });
       },
     },
     { provide: F_CONNECTION_BUILDERS, useValue: { [ROUTED]: routedBuilder(CORNER) } },
@@ -156,8 +223,18 @@ export class Canvas implements OnDestroy {
   readonly markers = input<Readonly<Record<string, CanvasMarker>>>({});
   /** Nodes show a dot to draw a line from. Written as an attribute, not bound. */
   readonly connectable = input(false, { transform: booleanAttribute });
+  /** The keyboard picks up no node or group, only a pointer drags them. Written as an attribute. */
+  readonly fixedByKeys = input(false, { transform: booleanAttribute });
   /** The name of the drawing area for screen readers. */
   readonly label = input('Diagram');
+
+  /** What the context menu does with the elements; without it there is no menu of its own. */
+  readonly menu = input<CanvasMenuActions>();
+  /**
+   * The text of a line that is being edited: the `cxLineField` template stands in its place, in the
+   * middle of the line when the line has no text of that key.
+   */
+  readonly editedText = input<CanvasLineText>();
 
   /** Nodes and groups were dragged or moved with the keyboard, all of one gesture at once. */
   readonly moved = output<readonly CanvasMove[]>();
@@ -169,11 +246,14 @@ export class Canvas implements OnDestroy {
   readonly relinked = output<CanvasRelink>();
   /** The delete key was pressed; the ids of the selected elements. */
   readonly deleteRequested = output<readonly string[]>();
+  /** A text of a line was double-clicked. */
+  readonly textDoubleClicked = output<CanvasLineTextClick>();
   /** The diagram is drawn and about to be shown for the first time by this canvas. */
   readonly showing = output<void>();
 
   protected readonly nodeTemplate = contentChild(CanvasNodeTemplate);
   protected readonly groupTemplate = contentChild(CanvasGroupTemplate);
+  protected readonly lineField = contentChild(CanvasLineFieldTemplate);
   protected readonly portNodes = computed(() => this.nodes().filter((node) => node.ports));
   protected readonly plainNodes = computed(() => this.nodes().filter((node) => !node.ports));
   /** Only from the dot of a node; a drag anywhere else on a node moves it. */
@@ -181,6 +261,7 @@ export class Canvas implements OnDestroy {
     (event.target as Element).closest('.cx-dot') !== null;
   protected readonly noWaypoints = () => false;
   protected readonly end = EFMarkerType.END;
+  protected readonly limits = ZOOM_LIMITS;
 
   /** The number of drags that were given up, after which everything is put back. */
   private readonly restores = signal(0);
@@ -195,22 +276,28 @@ export class Canvas implements OnDestroy {
   /** The connections with what the template needs of them. */
   protected readonly lines = computed(() => {
     this.restores();
+    const edited = this.editedText();
     return this.connections().map((connection) => {
       const { id, sourceId, targetId, path, route, sides } = connection;
       const markers = this.markers();
       const end = (name: string | undefined) =>
         name !== undefined && markers[name] ? { name, ...markers[name] } : undefined;
       // Without a path there is nothing to measure along: the texts sit in the middle.
+      const editedKey = edited?.lineId === id ? edited.key : undefined;
+      const place = (position: number, dx: number, dy: number) => ({
+        position,
+        transform: `translate(${dx}px, ${dy}px) translate(-50%, -50%)`,
+      });
       const texts = (connection.texts ?? []).map((text) => {
         const { position, dx, dy } = path
           ? alongRoute(path, text.position)
           : { position: 0.5, dx: 0, dy: 0 };
-        return {
-          ...text,
-          position,
-          transform: `translate(${dx}px, ${dy}px) translate(-50%, -50%)`,
-        };
+        return { ...text, ...place(position, dx, dy), edited: text.key === editedKey };
       });
+      // A line without that text gets the field in its middle.
+      if (editedKey !== undefined && !texts.some((text) => text.edited)) {
+        texts.push({ key: editedKey, text: '', ...place(0.5, 0, 0), edited: true });
+      }
       const common = {
         ...connection,
         texts,
@@ -227,7 +314,7 @@ export class Canvas implements OnDestroy {
           sourceSide: sides?.source ?? EFConnectionConnectableSide.DEFAULT,
           targetSide: sides?.target ?? EFConnectionConnectableSide.DEFAULT,
           radius: 6,
-          unselectable: !!route,
+          unselectable: !!route || !!connection.unselectable,
           waypoints: undefined,
         };
       }
@@ -240,7 +327,7 @@ export class Canvas implements OnDestroy {
         sourceSide: sideOf(path[0]!, path[1]!),
         targetSide: sideOf(path[path.length - 1]!, path[path.length - 2]!),
         radius: CORNER,
-        unselectable: false,
+        unselectable: !!connection.unselectable,
         waypoints: path.map(({ x, y }) => ({ x, y })),
       };
     });
@@ -284,6 +371,9 @@ export class Canvas implements OnDestroy {
   readonly dragging = this.pointerDragging.asReadonly();
 
   private readonly views = signal(0);
+  private readonly currentScale = signal(1);
+  /** The zoom as it is drawn; 1 is 100 %. */
+  readonly scale = this.currentScale.asReadonly();
   /**
    * Changes whenever the diagram is panned or zoomed, or the canvas or a panel over it gets another
    * size, for what follows these with {@link toView} and {@link placeClear}.
@@ -305,10 +395,16 @@ export class Canvas implements OnDestroy {
   private readonly controls = inject(CanvasControls, { optional: true });
   private readonly findings = inject(DocumentFindings, { optional: true });
   private readonly store = inject(DocumentStore, { optional: true });
+  private readonly shownElements = inject(SHOWN_ELEMENTS, { optional: true });
   private readonly changes = inject(ChangeDetectorRef);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly rendered = signal(false);
+  private readonly menuSlot = viewChild.required('menuSlot', { read: ViewContainerRef });
+  private readonly loadMenu = inject(CONTEXT_MENU);
+  /** Ends what {@link holdOffSystemMenu} has begun for the last menu key. */
+  private releaseSystemMenu: (() => void) | undefined;
+  private menuPart: Promise<CanvasMenu> | undefined;
   /** What f-flow does not know to be in its group while a pointer is down on a node or group. */
   protected readonly detached = signal<ReadonlySet<string>>(new Set());
   /** Set while a pointer is down on a group, whose focus is then not a choice by keyboard. */
@@ -327,6 +423,8 @@ export class Canvas implements OnDestroy {
   private grabbed:
     | { readonly ids: readonly string[]; at: CanvasPoint; givenUp?: boolean }
     | undefined;
+  /** Whether the press is on a dot or on the handle of a line, and whether that was given up. */
+  private lineDrag: 'active' | 'givenUp' | undefined;
   /** Whether the press before that one has moved. */
   private draggedBefore = false;
   /** The element a press has selected, until the press is over. */
@@ -340,6 +438,7 @@ export class Canvas implements OnDestroy {
   private destroyed = false;
 
   constructor() {
+    if (this.view) this.view.live = () => (this.rendered() ? this.viewport() : undefined);
     // After the render: the frame has read the signal by the time the canvas is made.
     afterNextRender(() => {
       this.controls?.register(this);
@@ -352,10 +451,7 @@ export class Canvas implements OnDestroy {
     // Shows a selection that was made elsewhere, or that was left here before.
     effect(() => {
       const ids = this.selection?.ids();
-      if (!ids || !this.rendered()) return;
-      const added = this.select(ids);
-      if (this.followSelection) this.revealOnly(added);
-      this.followSelection = true;
+      if (ids && this.rendered()) this.show(ids);
     });
     // Before f-flow handles them, which says at once what a key has selected.
     const element = this.element.nativeElement;
@@ -363,6 +459,7 @@ export class Canvas implements OnDestroy {
     const onKey = ({ key, repeat, target }: KeyboardEvent) => {
       if (MODIFIERS.has(key)) return;
       if (!repeat) this.byKeyboard = true;
+      if (!this.press.down) this.lineDrag = undefined;
       // A move by key is none of the pointer.
       if (!this.press.down) this.grabbed = undefined;
       if (!isTextEntry(target)) this.applySelection();
@@ -371,11 +468,15 @@ export class Canvas implements OnDestroy {
     element.addEventListener('keydown', (event) => this.keepFromFlow(event), true);
     element.addEventListener(
       'pointerdown',
-      ({ clientX, clientY }) => {
+      ({ clientX, clientY, button, target }) => {
         this.byKeyboard = false;
+        // A right press opens the menu; it neither drags nor clicks.
+        if (button === 2) return;
         this.draggedBefore = this.press.dragged;
         this.press = { x: clientX, y: clientY, down: true, dragged: false };
         this.grabbed = undefined;
+        const onLine = (target as Element).closest('.cx-dot, .f-connection-drag-handle');
+        this.lineDrag = onLine ? 'active' : undefined;
       },
       true,
     );
@@ -398,16 +499,22 @@ export class Canvas implements OnDestroy {
     // Before f-flow and the panels, for which Escape means something else.
     const onEscape = (event: KeyboardEvent) => {
       const grabbed = this.grabbed;
-      if (event.key !== 'Escape' || !grabbed || !this.press.down || !this.press.dragged) return;
+      if (event.key !== 'Escape' || !this.press.down || !this.press.dragged) return;
+      if (!grabbed && !this.lineDrag) return;
       event.preventDefault();
       event.stopPropagation();
-      if (grabbed.givenUp) return;
-      grabbed.givenUp = true;
-      // f-flow cannot cancel a drag by pointer, only end it; the move it then reports is dropped.
-      const { x, y } = this.toView(grabbed.at);
-      const view = this.element.nativeElement.getBoundingClientRect();
+      if (grabbed?.givenUp || this.lineDrag === 'givenUp') return;
+      // f-flow cannot cancel a drag by pointer, only end it; what it then reports is dropped. A line
+      // ends where it began, so that no target stays marked.
+      let at: CanvasPoint = this.press;
+      if (grabbed) {
+        grabbed.givenUp = true;
+        const { x, y } = this.toView(grabbed.at);
+        const view = this.element.nativeElement.getBoundingClientRect();
+        at = { x: view.left + x, y: view.top + y };
+      } else this.lineDrag = 'givenUp';
       element.ownerDocument.dispatchEvent(
-        new MouseEvent('pointerup', { clientX: view.left + x, clientY: view.top + y }),
+        new MouseEvent('pointerup', { clientX: at.x, clientY: at.y }),
       );
       this.restores.update((n) => n + 1);
     };
@@ -425,6 +532,80 @@ export class Canvas implements OnDestroy {
     });
   }
 
+  protected onContextMenu(event: MouseEvent): void {
+    const target = event.target as Element;
+    if (!this.menu() || !this.store || !this.selection || isTextEntry(target)) return;
+    event.preventDefault();
+    if (this.connecting() || this.dragging()) return;
+    const id = target.closest<HTMLElement>('[data-cx-id]')?.dataset['cxId'];
+    if (id === undefined) this.selection.clear();
+    else if (!this.selection.ids().includes(id)) this.selection.set([id]);
+    this.openMenu(id === undefined ? 'canvas' : 'element', target, {
+      x: event.clientX,
+      y: event.clientY,
+    });
+  }
+
+  /**
+   * Shift+F10 and the menu key, in the diagram or nowhere in particular. The menu is of the selection,
+   * and of the empty canvas without one.
+   */
+  protected onMenuKey(event: KeyboardEvent): void {
+    const { key, shiftKey, ctrlKey, metaKey, altKey, defaultPrevented } = event;
+    const asked = key === 'ContextMenu' || (key === 'F10' && shiftKey);
+    if (!asked || ctrlKey || metaKey || altKey || defaultPrevented) return;
+    const target = event.target as Element;
+    const host = this.element.nativeElement;
+    const inDiagram = target === host.ownerDocument.body || host.contains(target);
+    if (!inDiagram || !this.menu() || !this.store || !this.selection || isTextEntry(target)) return;
+    if (host.ownerDocument.querySelector('dialog[open]')) return;
+    // Also keeps the browser from asking for its own menu, except for the menu key on Windows.
+    event.preventDefault();
+    this.releaseSystemMenu?.();
+    this.releaseSystemMenu = holdOffSystemMenu(host.ownerDocument, key);
+    if (this.connecting() || this.dragging()) return;
+    this.applySelection();
+    const ids = this.selection.ids();
+    const rect = ids.map((id) => this.places().get(id)).find((found) => found !== undefined);
+    const view = host.getBoundingClientRect();
+    const middle = { x: view.width / 2, y: view.height / 2 };
+    const at = rect
+      ? this.toView({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 })
+      : middle;
+    const inside = (value: number, size: number) => Math.min(Math.max(value, 0), size);
+    this.openMenu(ids.length > 0 ? 'element' : 'canvas', target, {
+      x: view.left + inside(at.x, view.width),
+      y: view.top + inside(at.y, view.height),
+    });
+  }
+
+  private openMenu(on: 'element' | 'canvas', target: Element, point: CanvasPoint): void {
+    // The release of the press that asked for the menu may go to the menu.
+    this.pointerOnGroup = false;
+    const host = this.element.nativeElement;
+    const flow = host.querySelector<HTMLElement>('f-flow')!;
+    const active = host.ownerDocument.activeElement;
+    // It has to hold what was pressed: the menu closes for a release anywhere else.
+    const keeps = active instanceof HTMLElement && host.contains(active) && active.contains(target);
+    const returnFocus = keeps ? active : flow;
+    returnFocus.focus({ preventScroll: true });
+    this.menuPart ??= loadChunk(this.loadMenu).then(
+      (component: Type<CanvasMenu>) => this.menuSlot().createComponent(component).instance,
+    );
+    void this.menuPart.then(
+      (menu) =>
+        this.destroyed
+          ? undefined
+          : menu.open({ canvas: this, actions: this.menu()!, on, point, returnFocus }),
+      (error: unknown) => {
+        console.error(error);
+        // The next time it is tried again.
+        this.menuPart = undefined;
+        this.store?.setNotice('The menu could not be loaded. Check your connection and try again.');
+      },
+    );
+  }
+
   /**
    * f-flow takes an arrow with a modifier for more than a kind without lines to draw offers: with
    * Alt for an arrow alone, and with Ctrl or Cmd for a step along a line.
@@ -440,15 +621,29 @@ export class Canvas implements OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.releaseSystemMenu?.();
     this.controls?.unwatch(this.element.nativeElement);
     this.controls?.unregister(this);
+    if (!this.view) return;
+    this.view.live = null;
     // A canvas that never drew has nothing worth keeping.
-    if (!this.view || !this.rendered()) return;
+    if (!this.rendered()) return;
+    this.view.viewport = this.viewport();
+    this.view.left?.();
+  }
+
+  /** What the canvas shows now. */
+  private viewport(): Viewport {
     const { position, scaledPosition, scale } = this.canvas().transform;
-    this.view.viewport = {
+    return {
       position: { x: position.x + scaledPosition.x, y: position.y + scaledPosition.y },
       scale,
     };
+  }
+
+  /** Puts everything where the inputs say, after a move that changed nothing. */
+  putBack(): void {
+    this.restores.update((n) => n + 1);
   }
 
   /** Whether a line is being drawn, by key or pointer, and waits for its end. */
@@ -476,6 +671,17 @@ export class Canvas implements OnDestroy {
     this.zoom().zoomOut();
   }
 
+  /** Zooms to this scale, within {@link ZOOM_LIMITS}, around the middle of the view. */
+  setScale(scale: number): void {
+    const next = Math.min(Math.max(scale, ZOOM_LIMITS.min), ZOOM_LIMITS.max);
+    const { width, height } = this.element.nativeElement.getBoundingClientRect();
+    const middle = this.viewMiddle();
+    this.canvas().transform.scale = next;
+    this.moveTo({ x: width / 2 - middle.x * next, y: height / 2 - middle.y * next }, false);
+    // At once, not with the debounced event of f-flow: the next step starts from here.
+    this.currentScale.set(next);
+  }
+
   /** Shows the whole diagram, at most at 100 %. Without nodes it goes back to the start view. */
   fit(animated = true): void {
     const move = animated && !prefersReducedMotion();
@@ -495,6 +701,12 @@ export class Canvas implements OnDestroy {
     this.moveTo(position, move);
   }
 
+  /** By id, where the elements of the document are drawn; what the view hides is not among them. */
+  places(): ReadonlyMap<string, Rect> {
+    if (this.shownElements) return this.shownElements();
+    return this.store?.kind.layout(this.store.model()).elements ?? new Map();
+  }
+
   /**
    * Shows all selected elements beside the panels, at most at 100 %. Does nothing without a
    * selection of elements the layout knows, or while the canvas is not laid out.
@@ -502,7 +714,7 @@ export class Canvas implements OnDestroy {
   fitSelection(animated = true): void {
     const ids = this.selection?.ids() ?? [];
     if (!this.store || ids.length === 0) return;
-    const { elements } = this.store.kind.layout(this.store.model());
+    const elements = this.places();
     const rects = ids.flatMap((id) => elements.get(id) ?? []);
     const area = this.element.nativeElement.getBoundingClientRect();
     if (rects.length === 0 || area.width === 0 || area.height === 0) return;
@@ -613,6 +825,7 @@ export class Canvas implements OnDestroy {
   }
 
   protected onViewChange(): void {
+    this.currentScale.set(this.canvas().getScale());
     this.views.update((n) => n + 1);
   }
 
@@ -627,7 +840,7 @@ export class Canvas implements OnDestroy {
     whenDrawn(() => {
       if (this.destroyed || !this.store) return;
       if (this.selection && !this.selection.ids().includes(id)) return;
-      const rect = this.store.kind.layout(this.store.model()).elements.get(id);
+      const rect = this.places().get(id);
       if (rect) this.reveal(rect, animated, false, minScale);
     });
   }
@@ -764,8 +977,11 @@ export class Canvas implements OnDestroy {
 
   protected onRendered(): void {
     this.showing.emit();
-    const viewport = this.view?.viewport;
-    if (viewport) this.restore(viewport);
+    const view = this.view;
+    // What an earlier run stored may show nothing of the diagram as it is now.
+    if (view?.earlier && view.viewport && !this.showsDiagram(view.viewport)) view.viewport = null;
+    if (view) view.earlier = false;
+    if (view?.viewport) this.restore(view.viewport);
     else if (!this.isEmpty()) this.fit(false);
     this.rendered.set(true);
   }
@@ -820,7 +1036,7 @@ export class Canvas implements OnDestroy {
     this.forgetAwaited();
     // The second press has become a drag.
     if (this.press.dragged || !this.store || !this.selection?.ids().includes(awaited.id)) return;
-    const rect = this.store.kind.layout(this.store.model()).elements.get(awaited.id);
+    const rect = this.places().get(awaited.id);
     if (rect && this.isCoveredBySelection(rect)) this.reveal(rect);
   }
 
@@ -863,6 +1079,7 @@ export class Canvas implements OnDestroy {
    * f-flow reads the parent at `mousedown`, which follows at once: the change is drawn here.
    */
   protected onElementPointerDown(id: string, event: PointerEvent): void {
+    if (event.button === 2) return;
     const along = this.selected.includes(id) || event.ctrlKey || event.metaKey || event.shiftKey;
     const moving = new Set(along ? [...this.selected, id] : [id]);
     // Not from the dot, where a line begins.
@@ -934,7 +1151,8 @@ export class Canvas implements OnDestroy {
 
   protected onMove(event: FMoveNodesEvent): void {
     const grabbed = this.press.dragged ? this.grabbed : undefined;
-    if (grabbed?.givenUp) {
+    // A read-only document puts back what was dragged.
+    if (grabbed?.givenUp || this.viewMode.readOnly()) {
       this.restores.update((n) => n + 1);
       return;
     }
@@ -952,6 +1170,7 @@ export class Canvas implements OnDestroy {
   }
 
   protected onCreateConnection({ sourceId, targetId }: FCreateConnectionEvent): void {
+    if (this.lineDrag === 'givenUp') return;
     const source = this.nodeOf(sourceId);
     const target = this.nodeOf(targetId);
     if (source !== undefined && target !== undefined) {
@@ -961,6 +1180,7 @@ export class Canvas implements OnDestroy {
 
   /** An end dropped on nothing stays where it was. */
   protected onReassign(event: FReassignConnectionEvent): void {
+    if (this.lineDrag === 'givenUp') return;
     const connection = this.connections().find(({ id }) => id === event.connectionId);
     if (!connection) return;
     const source = this.nodeOf(event.nextSourceId) ?? connection.sourceId;
@@ -989,12 +1209,38 @@ export class Canvas implements OnDestroy {
     this.deleteRequested.emit([...event.nodeIds, ...event.groupIds, ...event.connectionIds]);
   }
 
+  /** Whether a part of a node or group is in view; true while the canvas is not laid out. */
+  private showsDiagram({ position, scale }: Viewport): boolean {
+    const { width, height } = this.element.nativeElement.getBoundingClientRect();
+    if (width === 0 || height === 0) return true;
+    const rects = this.store
+      ? [...this.places().values()]
+      : [...this.nodes(), ...this.groups()].map(({ position }) => ({
+          ...position,
+          width: 0,
+          height: 0,
+        }));
+    const area = { x: 0, y: 0, width, height };
+    const at = (x: number, y: number) => ({ x: position.x + x * scale, y: position.y + y * scale });
+    return rects.some((rect) =>
+      overlaps(area, at(rect.x, rect.y), at(rect.x + rect.width, rect.y + rect.height)),
+    );
+  }
+
   private restore({ position, scale }: Viewport): void {
     const canvas = this.canvas();
     canvas.transform.position = { ...position };
     canvas.transform.scaledPosition = { x: 0, y: 0 };
     canvas.transform.scale = scale;
     canvas.redraw();
+    canvas.emitCanvasChangeEvent();
+  }
+
+  /** Shows a selection made elsewhere and, except the one left here before, follows it. */
+  private show(ids: readonly string[]): void {
+    const added = this.select(ids);
+    if (this.followSelection) this.revealOnly(added);
+    this.followSelection = true;
   }
 
   /** Shows the selection in the flow and returns what it did not show yet. */
@@ -1028,10 +1274,13 @@ export class Canvas implements OnDestroy {
   }
 
   /**
-   * A key that comes before a queued selection has taken effect, as on a busy machine, would act on
-   * the selection before: `c` would not start a line.
+   * A key that comes before a selection has taken effect, as on a busy machine, would act on the
+   * selection before: `c` would not start a line, Delete would remove what is no longer selected.
+   * That is one that is queued, or one made elsewhere that the effect has not shown yet.
    */
   private applySelection(): void {
+    const ids = this.selection?.ids();
+    if (ids && this.rendered()) this.show(ids);
     if (this.queued === 0) return;
     this.mediator().execute(new SelectRequest(...this.flowSelection(), false));
   }

@@ -6,12 +6,28 @@ The entity-relationship editor draws a logical data model in crow's foot notatio
 
 Choose **New…**, then **Empty** entity-relationship diagram or one of the samples: a shop, a blog or a library. **Open…** opens a file, and so does dropping it on the page.
 
+## From Mermaid
+
+**Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `erDiagram`. It becomes a new, unsaved entity-relationship diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
+
+Entities with their aliases, attributes with their types (also generic ones such as `List~int~`), the keys `PK`, `FK` and `UK` and a `?` for an optional one, relationships with their cardinalities, in signs or in words, their labels and whether they are identifying, the direction, the title and `accDescr` are read. A notice says what was left out or read differently:
+
+- styles: `classDef`, `class`, `style` and `:::`
+- settings: `%%{init: …}%%` directives and everything in the frontmatter but the title
+- subgraphs; their entities are kept
+- relationships of a subgraph
+- comments of attributes, but for those in which the export keeps a name or type that Mermaid cannot write
+- parent markers (`u`), which are read as exactly one
+
+A direction within a subgraph and comments (`%%`) are not kept, and no notice names them. A comment above an entity becomes its description only in a text written by the export.
+
 ## Draw
 
 - **Add an entity** with **Add entity** in the toolbar below the canvas.
 - **Rename** it with a double click on its name, with `F2`, or in the inspector. `Enter` keeps what you type, `Escape` or an empty name keeps the old one.
 - **Relate** two entities by dragging from the dot of one to the other, or with `C` and the arrow keys. The editor then asks for the cardinality at each end.
-- **Move** an entity by dragging it. Drag an end of a selected relationship to another entity to move that end.
+- **Edit the label of a relationship** with a double click on it, or with `Enter` or `F2` while only the relationship is selected; so a relationship without a label gets one. `Enter` or leaving the field keeps what you type, `Shift+Enter` starts a new line, which the diagram shows as a space, `Escape` keeps the old label, and an empty field removes it. Each change is one step to undo. In view mode and while the document is locked nothing opens. The cardinalities at the ends are chosen in the inspector.
+- **Move** an entity by dragging it. Drag an end of a selected relationship to another entity to move that end. `Alt` with an arrow key moves the selected entities by one step of the grid.
 - **Delete** the selection with `Delete`. `Ctrl+Z` brings it back.
 
 <picture>
@@ -21,7 +37,16 @@ Choose **New…**, then **Empty** entity-relationship diagram or one of the samp
 
 ## Attributes
 
-Select an entity to edit its name, description, color and attributes in the inspector. A new attribute is typed as one line, then `Enter`: the name, the type after a `:`, then any of `key`, `foreign`, `unique` and `optional`, as in `id: uuid key` or `email: text unique optional`. The type is one word, apart from what stands in brackets, as in `decimal(10, 2)`.
+Attributes are added and edited on the card of their entity:
+
+- **Add** one with **Attribute** below the selected entity, or with `A`. `Enter` adds the line and opens the next one; `Enter` on an empty field or `Escape` ends.
+- **Edit** one with a double click on it. From the keyboard, `Tab` goes to the attributes of the selected entity, the up and down arrow keys move between them, and `Enter` or `F2` edits. `Enter` keeps the line, `Escape` keeps the old one, and an empty line removes the attribute.
+
+Each change is one step of undo. View mode and a read-only document offer neither. The inspector edits the same attributes, and the name, description and color of the entity.
+
+A line is the name, the type after a `:`, then any of `key`, `foreign`, `unique` and `optional`, as in `id: uuid key` or `email: text unique optional`. The type is one word, apart from what stands in brackets, as in `decimal(10, 2)`. A name with spaces or a type such as `double precision`, written in the file or in the inspector, stays as long as you leave it as it is while you edit the rest of the line.
+
+With several entities selected, the inspector colors them all at once; where their colors differ, it says **Mixed**, and one undo takes the change back.
 
 On the card, `PK` marks a part of the primary key, `FK` of a foreign key and `U` a unique attribute. A `?` behind the name marks an optional one. The attributes of the key come first.
 
@@ -56,7 +81,11 @@ Entities without a position are placed by the automatic layout; the **layout** m
 
 ## Export
 
-**Export**, after **Save as** in the top bar, makes SVG and PNG pictures, a Mermaid `erDiagram`, a Markdown page with a table of each entity, and JSON. Mermaid cannot say that an attribute is optional, and it leaves out positions and colors.
+**Export**, after **Save as** in the top bar, makes SVG and PNG pictures, a Mermaid `erDiagram`, PlantUML text, a Markdown page with a table of each entity, and JSON. Mermaid cannot say that an attribute is optional, and it leaves out positions and colors.
+
+**PlantUML** text is a `.puml` file. It leaves out positions, spacing and colors, and writes what it cannot show, such as the description of the diagram or of an entity, as a comment (`'`). See [the format](../specs/er-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
+
+With entities selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected entities and the relationships between them. They are where they are in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/er-export-dark.png">
@@ -69,8 +98,6 @@ The [command line](command-line.md) does the same:
 cartouche lint shop.er.yaml
 cartouche export shop.er.yaml --to svg --out shop.svg
 ```
-
-It does not read Mermaid `erDiagram` files, and `cartouche diff` does not compare entity-relationship diagrams.
 
 ## Write it by hand
 

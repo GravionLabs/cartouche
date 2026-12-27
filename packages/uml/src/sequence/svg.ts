@@ -14,9 +14,6 @@ import {
   type SvgTheme,
   THEMES,
   viewOf,
-} from '@gravionlabs/cartouche-drawing';
-import type { DocumentPath, Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
-import {
   BADGE,
   badge,
   type Comparison,
@@ -29,7 +26,8 @@ import {
   outline,
   type Paint,
   REMOVED_DASH,
-} from '../comparison';
+} from '@gravionlabs/cartouche-drawing';
+import type { DocumentPath, Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
 import { describeSequenceDiagram } from './describe';
 import { sequenceElements } from './elements';
 import { layoutSequenceDiagram, REF_TAB, type SequenceDiagramLayout } from './layout';

@@ -10,6 +10,79 @@ hx-app-shell {
   min-height: 0;
 }
 
+/* The card of the docked inspector; helix-app frames the panel around it. */
+.inspector-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--h-surface-card);
+}
+
+.inspector-panel cx-inspector-panel {
+  flex: 1;
+}
+
+/* The activity bar with the button of the command palette below it, framed as the bar alone is. */
+.activity {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: 48px;
+  margin-inline-end: var(--hx-panel-gap);
+  padding-bottom: 4px;
+  overflow: hidden;
+  background: var(--h-content-background, var(--h-surface-frame));
+  border: 1px solid var(--h-content-border-color);
+  border-radius: var(--hx-panel-radius);
+}
+
+.activity hx-activity-bar {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  background: transparent;
+  border: 0;
+}
+
+/* The size of helix-app, which it states with `max()`, said plainly. */
+.activity ::ng-deep button.hx-palette-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/*
+ * In a narrow window the sidebar and its splitter lie over the editor, which keeps its width
+ * (ADR 0016). Over the toolbar of the canvas, under the menus of the bar above.
+ */
+@media (width < 800px) {
+  hx-app-shell ::ng-deep .hx-app-shell-body {
+    position: relative;
+  }
+
+  hx-app-shell ::ng-deep :is(.hx-app-shell-sidebar, .hx-app-shell-resizer) {
+    position: absolute;
+    z-index: 5;
+    top: var(--hx-panel-gap);
+    bottom: var(--hx-panel-gap);
+    /* The activity bar is 48 px, with a gap on both sides. */
+    left: calc(2 * var(--hx-panel-gap) + 48px);
+  }
+
+  hx-app-shell ::ng-deep .hx-app-shell-sidebar {
+    box-shadow: var(--h-overlay-popover-shadow);
+  }
+
+  hx-app-shell ::ng-deep .hx-app-shell-resizer {
+    left: calc(2 * var(--hx-panel-gap) + 48px + var(--cx-sidebar-width));
+  }
+}
+
 /* helix-app's bar is a 26 px title bar, too low for the logo and the buttons. Ariadne's is 52 px. */
 hx-app-toolbar {
   height: 52px;
@@ -187,4 +260,14 @@ cx-lazy {
   border: 1px solid color-mix(in srgb, var(--h-red-500) 50%, var(--h-content-border-color));
   border-radius: calc(2 * var(--h-content-border-radius));
   box-shadow: var(--h-overlay-popover-shadow);
+}
+
+/* The explorer is a part of the sidebar, not a message over the shell. */
+.explorer cx-lazy {
+  position: static;
+  width: auto;
+  max-width: none;
+  background: none;
+  border: 0;
+  box-shadow: none;
 }

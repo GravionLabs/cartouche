@@ -20,6 +20,7 @@ The decisions about the frame are in [ADR 0016](adr/0016-application-frame.md).
 ## UX rules
 
 - A command is written once: the native menu and the command palette take it from the same list.
+- In the web and desktop app what needs no answer (the notice of a document, reopened drafts) is a toast (`app-notice-toasts`), which stays 8 s and while it is hovered or focused; errors and questions stay inline until answered. In `cx-session-editor` a notice is a pill.
 
 ## Cross-platform
 
@@ -37,4 +38,3 @@ The decisions about the frame are in [ADR 0016](adr/0016-application-frame.md).
 | STYLEGUIDE.md, Tokens: light, dark and the primary color are set through `provideHxTheme` and `HxTheme` | Light, dark and high contrast are set by `Theme`; `provideHxTheme` has `manageDark: false` | Helix knows no high contrast, and VS Code passes its own theme (`Theme.setHostTheme`) |
 | platform.md, Ctrl and Cmd: a shortcut is one `hxShortcut`; no app tests `metaKey` or `ctrlKey` itself | The lists of `packages/editor/src/shortcuts/`, matched by their own code, and canvases that test the modifiers | The lists also say where a key applies and hold in VS Code; `HxShortcutRegistry` does not replace them ([ADR 0016](adr/0016-application-frame.md)) |
 | platform.md, Platform switch: the app reads no `navigator.platform` | `isMac` reads it for the names of the keys | `packages/editor` also runs in a browser and in VS Code, where nothing provides the platform of Helix |
-| platform.md, Window size: a Tauri app has a `minWidth` of at least 720 | `apps/desktop` has a `minWidth` of 640 | Open: why 640? |

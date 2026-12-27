@@ -2,7 +2,7 @@
 
 To draw such a diagram in the editor, see [sequence diagrams](../guide/sequence-diagrams.md) in the guide.
 
-A sequence diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [sequence-diagram.schema.json](sequence-diagram.schema.json) describes the same fields for editors, and [uml.schema.json](uml.schema.json) chooses by `kind` between it and the schemas of class, state, activity, component and use case diagrams; [place-order.uml.yaml](../examples/place-order.uml.yaml) is a sample.
+A sequence diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [sequence-diagram.schema.json](sequence-diagram.schema.json) describes the same fields for editors, and [uml.schema.json](uml.schema.json) chooses by `kind` between it and the schemas of class, state, activity, component, use case and deployment diagrams; [place-order.uml.yaml](../examples/place-order.uml.yaml) is a sample.
 
 The file holds no coordinate: the order of participants and messages is the layout.
 
@@ -210,3 +210,22 @@ A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 
 - **Comments** of a YAML file are not in its JSON copy.
 
 `cartouche convert` writes one form from the other, `cartouche export --to json` and the export menu of the editor write the copy. The editor opens JSON and always saves YAML: it never writes into a `*.json` file.
+
+## Text exports
+
+The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json). This section says what the PlantUML text shows and leaves out.
+
+### PlantUML
+
+The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written.
+
+PlantUML cannot show the following. Each is written as a comment (`'`):
+
+- the description of the diagram
+- the `file` of a reference
+- a reference over no known participant, and the unknown participants of any other reference
+- a message from or to an unknown participant, and a note on one
+- `create` for a participant that already took part, or that creates itself, and a second `destroy` of a participant; each is written as an ordinary message
+- `activate` of a `reply` of a participant to itself while an activation of it is open, and of a message that destroys its receiver or reaches one that is destroyed already
+
+A note that follows an unknown message is written at the end. A reference over several participants reaches from the first to the last of them. Left out without a comment are the ids, and line breaks within a name or text, which become spaces.

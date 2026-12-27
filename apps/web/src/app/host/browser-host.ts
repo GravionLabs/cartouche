@@ -34,6 +34,8 @@ interface FileHandle {
   readonly name: string;
   getFile(): Promise<File>;
   createWritable(): Promise<Writable>;
+  /** Whether both handles are of the same file or folder; the names alone do not tell. */
+  isSameEntry(other: FileHandle): Promise<boolean>;
 }
 
 interface PickerType {
@@ -52,6 +54,13 @@ interface FileSystemAccess {
   }): Promise<FileHandle>;
 }
 
+/** One watch of a file: what it has last seen there. */
+interface Watching {
+  readonly key: string;
+  /** `null` once the file is gone. */
+  seen: string | null;
+}
+
 type DroppedItem = DataTransferItem & {
   getAsFileSystemHandle?(): Promise<FileHandle | null>;
 };
@@ -63,6 +72,8 @@ class BrowserFileRef implements FileRef {
     readonly handle?: FileHandle,
     /** The text of the file when it was read or written, to notice other writers. */
     readonly content?: string,
+    /** The same for all refs of one file; set together with the handle. */
+    readonly key?: string,
   ) {}
 
   get readOnly(): boolean {
@@ -71,9 +82,10 @@ class BrowserFileRef implements FileRef {
 }
 
 /**
- * The host of the web app. With the File System Access API it saves files in place; where that is
- * missing, files are opened by upload and saved by download. Files dropped on the page are asked to
- * be opened. Drafts are kept in the local storage of the browser.
+ * The host of the web app. With the File System Access API it saves files in place and looks at an
+ * open file when the window gets the focus; where that is missing, files are opened by upload and
+ * saved by download. Files dropped on the page are asked to be opened. Drafts are kept in the local
+ * storage of the browser.
  */
 @Injectable({ providedIn: 'root' })
 export class BrowserHost implements Host {
@@ -83,11 +95,22 @@ export class BrowserHost implements Host {
     'files',
     'open-requests',
     'drafts',
-    ...(this.fileSystem ? (['save-in-place'] as const) : []),
+    ...(this.fileSystem ? (['save-in-place', 'watch'] as const) : []),
     ...(takesPictures(this.document) ? (['clipboard-image'] as const) : []),
   ]);
 
   readonly drafts: DraftStorage = localDrafts(this.document);
+
+  /** Each file that had a handle since the page was loaded, with its `FileRef.key`. */
+  private readonly known: { readonly handle: FileHandle; readonly key: string }[] = [];
+  /** One handle after the other, so that two of a new file do not get two keys. */
+  private identifying: Promise<unknown> = Promise.resolve();
+
+  private readonly watching = new Set<Watching>();
+  /** How many saves of this host are under way, by the key of the file. */
+  private readonly saving = new Map<string, number>();
+  /** Counts the finished saves: what was read while one ran may be older than what it wrote. */
+  private saves = 0;
 
   private readonly queue = signal<readonly Asked[]>([]);
   /** The question to show now. */
@@ -108,7 +131,7 @@ export class BrowserHost implements Host {
         const handles = await cancelled(
           fileSystem.showOpenFilePicker({ multiple, ...(types.length > 0 && { types }) }),
         );
-        return handles && (await readEach(handles, readHandle, failed));
+        return handles && (await readEach(handles, (handle) => this.readHandle(handle), failed));
       }
       const files = await this.upload(patterns, multiple);
       return files && (await readEach(files, readUpload, failed));
@@ -119,11 +142,11 @@ export class BrowserHost implements Host {
 
   async save(ref: FileRef, content: string, options?: SaveOptions): Promise<FileRef> {
     if (!this.fileSystem) throw new HostUnsupportedError('save-in-place');
-    const { handle, content: known } = ref as BrowserFileRef;
+    const { handle, content: known, key } = ref as BrowserFileRef;
     if (!handle) throw new HostError('other', `${ref.name} cannot be written in place.`);
     try {
       // Checked right before the file is replaced. A removed file fails here and is not recreated.
-      await write(handle, content, async () => {
+      await this.writeOwn(key!, handle, content, async () => {
         const current = await (await handle.getFile()).text();
         if (current !== known && !options?.overwrite) {
           throw new HostError('changed-on-disk', `${ref.name} changed on disk.`);
@@ -132,7 +155,7 @@ export class BrowserHost implements Host {
     } catch (error) {
       throw hostError(error);
     }
-    return new BrowserFileRef(handle.name, handle, content);
+    return new BrowserFileRef(handle.name, handle, content, key);
   }
 
   async saveAs(suggestedName: string, content: string): Promise<FileRef | null> {
@@ -147,8 +170,9 @@ export class BrowserHost implements Host {
       if (/\.json$/i.test(handle.name)) {
         throw new HostError('other', `${handle.name} is a JSON file; save it as a YAML file.`);
       }
-      await write(handle, content);
-      return new BrowserFileRef(handle.name, handle, content);
+      const key = await this.keyOf(handle);
+      await this.writeOwn(key, handle, content);
+      return new BrowserFileRef(handle.name, handle, content, key);
     } catch (error) {
       throw hostError(error);
     }
@@ -203,7 +227,7 @@ export class BrowserHost implements Host {
             name = found?.name ?? name;
             if (found?.kind === 'directory') throw new HostError('other', 'It is a folder.');
             const opened = found
-              ? await readHandle(found)
+              ? await this.readHandle(found)
               : file
                 ? await readUpload(file)
                 : undefined;
@@ -272,12 +296,56 @@ export class BrowserHost implements Host {
     }
   }
 
-  watch(): never {
-    throw new HostUnsupportedError('watch');
+  /**
+   * Looks at the file each time the window gets the focus. A file without a handle cannot be looked
+   * at and is not watched. A look that fails for another reason than a removed file, such as a
+   * permission that is gone, says nothing; the next focus looks again. No look asks for permission.
+   */
+  watch(ref: FileRef, changed: () => void): () => void {
+    if (!this.fileSystem) throw new HostUnsupportedError('watch');
+    const { handle, content, key } = ref as BrowserFileRef;
+    const view = this.document.defaultView;
+    if (!handle || !view) return () => {};
+    const watching: Watching = { key: key!, seen: content! };
+    let stopped = false;
+    const look = async () => {
+      const saves = this.saves;
+      let current: string | null;
+      try {
+        current = await (await handle.getFile()).text();
+      } catch (error) {
+        if ((error as { name?: unknown } | null)?.name !== 'NotFoundError') return;
+        current = null;
+      }
+      // A save of this host is no change by others; what it has written is seen already.
+      if (stopped || this.saving.get(watching.key) || this.saves !== saves) return;
+      if (current === watching.seen) return;
+      watching.seen = current;
+      changed();
+    };
+    // One look after the other, so that an older state is not reported after a newer one.
+    let looking = Promise.resolve();
+    const focused = () => {
+      looking = looking.then(look).catch((error: unknown) => console.error(error));
+    };
+    this.watching.add(watching);
+    view.addEventListener('focus', focused);
+    return () => {
+      stopped = true;
+      this.watching.delete(watching);
+      view.removeEventListener('focus', focused);
+    };
   }
 
-  read(): never {
-    throw new HostUnsupportedError('watch');
+  async read(ref: FileRef): Promise<OpenedFile> {
+    if (!this.fileSystem) throw new HostUnsupportedError('watch');
+    const { handle } = ref as BrowserFileRef;
+    if (!handle) throw new HostError('other', `${ref.name} cannot be read again.`);
+    try {
+      return await this.readHandle(handle);
+    } catch (error) {
+      throw hostError(error);
+    }
   }
 
   recentFiles(): never {
@@ -288,12 +356,65 @@ export class BrowserHost implements Host {
     throw new HostUnsupportedError('recent-files');
   }
 
+  openFolder(): never {
+    throw new HostUnsupportedError('folders');
+  }
+
+  lastFolder(): never {
+    throw new HostUnsupportedError('folders');
+  }
+
+  listFolder(): never {
+    throw new HostUnsupportedError('folders');
+  }
+
+  openEntry(): never {
+    throw new HostUnsupportedError('folders');
+  }
+
   setCommands(): never {
     throw new HostUnsupportedError('native-menu');
   }
 
   extension<X>(_token: HostExtensionToken<X>): X | undefined {
     return undefined;
+  }
+
+  /** As `write`, and known to the watches of the file as what this host has written. */
+  private async writeOwn(
+    key: string,
+    handle: FileHandle,
+    content: string,
+    beforeClose?: () => Promise<void>,
+  ): Promise<void> {
+    this.saving.set(key, (this.saving.get(key) ?? 0) + 1);
+    try {
+      await write(handle, content, beforeClose);
+      for (const watching of this.watching) if (watching.key === key) watching.seen = content;
+    } finally {
+      this.saving.set(key, this.saving.get(key)! - 1);
+      this.saves++;
+    }
+  }
+
+  private async readHandle(handle: FileHandle): Promise<OpenedFile> {
+    const content = await (await handle.getFile()).text();
+    const key = await this.keyOf(handle);
+    return { ref: new BrowserFileRef(handle.name, handle, content, key), content };
+  }
+
+  /** A handle that cannot be compared counts as another file: a wrong match would show the wrong one. */
+  private keyOf(handle: FileHandle): Promise<string> {
+    const found = this.identifying.then(async () => {
+      for (const known of this.known) {
+        if (await known.handle.isSameEntry(handle).catch(() => false)) return known.key;
+      }
+      const key = `file-${this.known.length + 1}`;
+      this.known.push({ handle, key });
+      return key;
+    });
+    this.identifying = found;
+    return found;
   }
 
   private pickSave(
@@ -386,7 +507,7 @@ function readDraft(id: string, stored: string | null): StoredDraft {
   } catch {
     // Reported below.
   }
-  const { name, content, savedAt, order, shownAt, file } = entry;
+  const { name, content, savedAt, order, shownAt, file, token, base } = entry;
   if (typeof name === 'string' && typeof content === 'string' && typeof savedAt === 'string') {
     return {
       id,
@@ -396,6 +517,7 @@ function readDraft(id: string, stored: string | null): StoredDraft {
       ...(typeof order === 'number' && { order }),
       ...(typeof shownAt === 'number' && { shownAt }),
       ...(typeof file === 'string' && { file }),
+      ...(typeof token === 'string' && typeof base === 'string' && { token, base }),
     };
   }
   return {
@@ -420,11 +542,6 @@ function endingOf(pattern: string): string {
 
 function pickerType(description: string, endings: readonly string[]): PickerType {
   return { description, accept: { 'application/yaml': endings } };
-}
-
-async function readHandle(handle: FileHandle): Promise<OpenedFile> {
-  const content = await (await handle.getFile()).text();
-  return { ref: new BrowserFileRef(handle.name, handle, content), content };
 }
 
 async function readUpload(file: File): Promise<OpenedFile> {

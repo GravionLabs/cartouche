@@ -16,6 +16,11 @@ export interface CanvasNode {
    * connections name the ids of the ports. Such a node is in no group.
    */
   readonly ports?: readonly CanvasPort[];
+  /**
+   * `true` for a node that is no end of a line to draw or to move: it has no dot and is not marked
+   * as a target. Lines that end at it already are drawn as to any other.
+   */
+  readonly unconnectable?: boolean;
 }
 
 /** A box behind its nodes. What is drawn in it is the group template of the one who uses the canvas. */
@@ -37,6 +42,13 @@ export interface CanvasGroup {
    * the node.
    */
   readonly headHeight?: number;
+  /** As that of a node. */
+  readonly unconnectable?: boolean;
+  /**
+   * `true` for a group that is only drawn, behind the nodes and lines: it is not selected, dragged or
+   * focused, and a press on it is one on the empty canvas.
+   */
+  readonly inert?: boolean;
 }
 
 export type CanvasSide = 'left' | 'right';
@@ -70,6 +82,10 @@ export interface CanvasConnection {
   /** An arrow head at the target. */
   readonly arrow?: 'open' | 'filled';
   readonly dashed?: boolean;
+  /** A line that only shows how nodes belong together: it is not selected. */
+  readonly unselectable?: boolean;
+  /** The color of a line with a `path`, as a CSS value; the muted color of text without. */
+  readonly color?: string;
   /** The ends of a line with a `path` cannot be dragged elsewhere. */
   readonly fixedEnds?: boolean;
   /** Stands out from the other lines, or steps back behind them. */
@@ -93,6 +109,17 @@ export interface CanvasText {
   readonly key: string;
   readonly text: string;
   readonly position: CanvasPoint;
+}
+
+/** One text of a line: the line and the `key` of the text. */
+export interface CanvasLineText {
+  readonly lineId: string;
+  readonly key: string;
+}
+
+/** A text of a line was double-clicked; the event is that of the double click. */
+export interface CanvasLineTextClick extends CanvasLineText {
+  readonly event: MouseEvent;
 }
 
 /** The end of a line, drawn along it; `refX` and `refY` are the point that lies on its end. */

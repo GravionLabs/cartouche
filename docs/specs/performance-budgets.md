@@ -4,17 +4,20 @@ How fast the core functions of Cartouche must stay on large diagrams, and how th
 
 ## Core functions
 
-`pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh`, so CI runs it too. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`. These are `packages/format`, `packages/uml`, `packages/er` and `packages/editor`. The last one runs its benchmarks with the Angular builder (the target `perf` of its `angular.json`), one file after the other like the others.
+`pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh` and its part `budgets`, so CI runs it too, in a job of its own, for a pull request into `release/next` only for the packages the change reaches. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`. These are `packages/format`, `packages/uml`, `packages/er`, `packages/c4`, `packages/mindmap` and `packages/editor`. The last one runs its benchmarks with the Angular builder (the target `perf` of its `angular.json`), one file after the other like the others.
 
-`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid and Markdown exporters at 500. `parse`, `serialize`, `layout`, `svg` and the two exporters of `erDiagramKind` are measured at 200 entities, `parse`, `serialize`, `layout` and `svg` of `stateDiagramKind` at 200 states of `activityDiagramKind` at 200 nodes and of `componentDiagramKind` and `useCaseDiagramKind` at 200 elements. The diagrams come from `packages/uml/src/testing/large.ts` and `packages/er/src/testing/large.ts`, the same on every run:
+`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid, PlantUML and Markdown exporters at 500. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML and Markdown exporters of `erDiagramKind` are measured at 200 entities. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML and Markdown exporters of `stateDiagramKind` are measured at 200 states. The same functions are measured of `activityDiagramKind` at 200 nodes and of `componentDiagramKind` and `useCaseDiagramKind` at 200 elements; `parse`, `serialize`, `layout` and `svg` of `deploymentDiagramKind` and `c4DiagramKind` at 200 elements. `parse`, `serialize`, `layout` and `svg` of `mindMapKind` are measured at 500 nodes. The diagrams come from `packages/uml/src/testing/large.ts`, `packages/er/src/testing/large.ts`, `packages/c4/src/testing/large.ts` and `packages/mindmap/src/testing/large.ts`, the same on every run:
 
 - **Class diagrams:** packages of ten classes, 7 members per class (4 attributes, 3 methods), 1.3 relations per class of all six kinds between random classes, no positions.
 - **Sequence diagrams:** 12 participants, calls with their replies, `alt`, `loop`, `opt` and `par` fragments nested three deep, a note after every tenth message.
 - **Entity-relationship diagrams:** 6 attributes per entity, 1.3 relationships per entity between random entities, one in 20 of them also to itself, every other relationship with a label, no positions.
 - **State diagrams:** every 20th state holds the next nine, of which the first holds three of the others, a third of the states have two activities, 1.3 transitions per state between any two states, one in 20 of them to itself, every other one with a trigger and a guard, no positions.
-- **Activity diagrams:** blocks of ten nodes with actions, a decision with guards and two paths between two bars, 1.2 flows per node, every third block leads back to its start, no positions.
+- **Activity diagrams:** blocks of ten nodes with actions, a decision with guards and two paths between two bars, 1.2 flows per node, every third block leads back to its start, no positions. All eight functions are also measured with the nodes in 5 lanes.
 - **Component diagrams:** blocks of ten elements with a package of six components, of which the first holds two of the others, and three interfaces beside it, 1.3 relations per element of all three kinds, every other one with a label, no positions.
+- **Deployment diagrams:** blocks of ten elements with a node that holds two nodes, with four and two artifacts in them, and a node beside it, 1.3 relations per element, half of them communication paths between nodes and half dependencies between artifacts, every other one with a label, no positions.
 - **Use case diagrams:** blocks of ten elements with a system of six use cases, a use case outside of it and two actors, 1.3 relations per element, two of three of them associations of an actor with a use case, the others between use cases, every fourth with a label, no positions.
+- **C4 diagrams:** blocks of ten elements with a boundary of six containers (applications, a database and a queue), two systems, one of them external, and a person, 1.3 relations per element between random elements, every other one with a text and a technology, no positions.
+- **Mind maps:** eight branches below the root, then five below each node, filled level by level, every fifth text long enough to be broken into lines and every seventh of two lines.
 
 Each measurement is the median of 5 runs after 2 warm-up runs and prints one `perf:` line with its number. Above its budget it fails; above 70 % of it it passes with a warning (`::warning`, shown on the CI run).
 
@@ -24,6 +27,8 @@ Each measurement is the median of 5 runs after 2 warm-up runs and prints one `pe
 
 - **Open:** from choosing the file until every class is drawn; one measurement.
 - **Move:** from pressing the pointer on a class, over the drag, until the moved class is drawn; the median of 3.
+
+This test records no Playwright trace, unlike the other browser tests: a trace takes a snapshot of the page around every action of the pointer, which with 200 cards took about two thirds of the measured move.
 
 The budgets leave room for slow machines: the headless browser draws without a graphics card, and the highest numbers were seen with all cores busy.
 
@@ -36,86 +41,158 @@ The budgets leave room for slow machines: the headless browser draws without a g
 
 Milliseconds, set on 2026-12-22. "Seen" is the highest median of the runs on a developer machine (12 cores, with a load average of 20 to 50 from other work) and on CI (`ubuntu-24.04`); the budget is in bold. `layout` and `svg` of class diagrams were made faster later that day ([#144](https://github.com/GravionLabs/cartouche/issues/144)); their numbers are the highest of repeated runs on the developer machine (load average 9 to 20).
 
+`parse` was made faster on 2026-12-26 ([#564](https://github.com/GravionLabs/cartouche/issues/564)). Where its budget could be lowered, its numbers are the highest of repeated runs on a developer machine (16 cores, load average 8 to 16, up to four packages measured at the same time). The `parse` rows of entity-relationship, component and deployment diagrams are the highest of 24 runs of `parse` alone (12 cores, load average 60 to 90, `packages/er`, `packages/c4`, `packages/mindmap` and `packages/uml` side by side).
+
+The PlantUML exporters of class and sequence diagrams were added later ([#602](https://github.com/GravionLabs/cartouche/issues/602)), on a developer machine (load average 7 to 31, one run). That of state diagrams followed ([#603](https://github.com/GravionLabs/cartouche/issues/603)), on a developer machine (one run), those of component and use case diagrams ([#604](https://github.com/GravionLabs/cartouche/issues/604)), on a developer machine (16 cores, load average 8 to 11, one run), and that of entity-relationship diagrams ([#605](https://github.com/GravionLabs/cartouche/issues/605)), on a developer machine (16 cores, load average 8, one run).
+
 ### Class diagrams
 
 | Function | 50: seen / budget | 200: seen / budget | 500: seen / budget |
 | :-- | --: | --: | --: |
-| parse | 93 / **280** | 209 / **630** | 467 / **1410** |
+| parse | 64 / **200** | 167 / **510** | 182 / **550** |
 | serialize | 11 / **50** | 41 / **130** | 138 / **420** |
 | validate | 0.1 / **50** | 0.1 / **50** | 0.5 / **50** |
 | layout | 2.9 / **50** | 16 / **50** | 102 / **310** |
 | svg | 7.2 / **50** | 30 / **90** | 160 / **480** |
 | Mermaid | – | – | 14 / **50** |
+| PlantUML | – | – | 2.4 / **50** |
 | Markdown | – | – | 5 / **50** |
 
 ### Sequence diagrams
 
 | Function | 50: seen / budget | 200: seen / budget | 500: seen / budget |
 | :-- | --: | --: | --: |
-| parse | 14 / **50** | 83 / **250** | 135 / **410** |
+| parse | 14 / **50** | 35 / **110** | 58 / **180** |
 | serialize | 7 / **50** | 8.7 / **50** | 31 / **100** |
 | validate | 0.3 / **50** | 0.5 / **50** | 1 / **50** |
 | layout | 0.5 / **50** | 5.9 / **50** | 2.1 / **50** |
 | svg | 1.1 / **50** | 2 / **50** | 4.3 / **50** |
 | Mermaid | – | – | 1.1 / **50** |
+| PlantUML | – | – | 0.6 / **50** |
 | Markdown | – | – | 1 / **50** |
 
 ### Entity-relationship diagrams
 
-Set with the layout and drawing ([#213](https://github.com/GravionLabs/cartouche/issues/213)) on a developer machine (16 cores, load average 9 to 12).
+Set with the layout and drawing ([#213](https://github.com/GravionLabs/cartouche/issues/213)) on a developer machine (16 cores, load average 9 to 12). `validate` was added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs) and on CI (`ubuntu-24.04`, one run).
 
 | Function | 200: seen / budget |
 | :-- | --: |
-| parse | 123 / **370** |
+| parse | 93 / **280** |
 | serialize | 30 / **90** |
+| validate | 0.1 / **50** |
 | layout | 11 / **50** |
 | svg | 17 / **60** |
 | Mermaid | 1.5 / **50** |
+| PlantUML | 1.5 / **50** |
 | Markdown | 1.9 / **50** |
+
+`packages/er/src/mermaid-read.perf.ts` reads the Mermaid text of 200 and of 1600 entities with `readErDiagramMermaid` ([#595](https://github.com/GravionLabs/cartouche/issues/595)). The larger text has a budget of 90 ms (29 ms seen on a developer machine, one run), and it may take at most 24 times as long as the smaller one: linear growth gives 8 times, quadratic growth 64.
 
 ### State diagrams
 
-Set with the layout and drawing ([#292](https://github.com/GravionLabs/cartouche/issues/292)) on a developer machine (load average 5 and higher, the highest of repeated runs).
+Set with the layout and drawing ([#292](https://github.com/GravionLabs/cartouche/issues/292)) on a developer machine (load average 5 and higher, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs) and on CI (`ubuntu-24.04`, one run).
 
 | Function | 200: seen / budget |
 | :-- | --: |
-| parse | 78 / **240** |
+| parse | 40 / **120** |
 | serialize | 27 / **90** |
+| validate | 0.6 / **50** |
 | layout | 53 / **160** |
 | svg | 85 / **260** |
+| Mermaid | 2.1 / **50** |
+| PlantUML | 0.5 / **50** |
+| Markdown | 0.9 / **50** |
 
 ### Activity diagrams
 
-Set with the layout and drawing ([#325](https://github.com/GravionLabs/cartouche/issues/325)) on a developer machine (load average 27 to 41).
+Set with the layout and drawing ([#325](https://github.com/GravionLabs/cartouche/issues/325)) on a developer machine (load average 27 to 41). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs) and on CI (`ubuntu-24.04`, one run). The PlantUML exporter followed ([#630](https://github.com/GravionLabs/cartouche/issues/630)), at both sizes, on a developer machine (16 cores, load average 5 to 8, one run).
 
 | Function | 200: seen / budget |
 | :-- | --: |
 | parse | 23 / **70** |
 | serialize | 5.3 / **50** |
+| validate | 0.4 / **50** |
 | layout | 4.9 / **50** |
 | svg | 13 / **50** |
+| Mermaid | 1.4 / **50** |
+| PlantUML | 0.5 / **50** |
+| Markdown | 1.4 / **50** |
+
+With lanes ([#469](https://github.com/GravionLabs/cartouche/issues/469)): the same 200 nodes in 5 lanes, three in a row in the same lane and every 20th outside all. Set on a developer machine (16 cores, load average 7 to 8, the highest of repeated runs); `validate` and the exporters with those above.
+
+| Function | 200 in 5 lanes: seen / budget |
+| :-- | --: |
+| parse | 30 / **90** |
+| serialize | 8.3 / **50** |
+| validate | 0.3 / **50** |
+| layout | 14 / **50** |
+| svg | 35 / **110** |
+| Mermaid | 1.8 / **50** |
+| PlantUML | 0.5 / **50** |
+| Markdown | 1.5 / **50** |
 
 ### Component diagrams
 
-Set with the layout and drawing ([#312](https://github.com/GravionLabs/cartouche/issues/312)) on a developer machine (16 cores, load average 8 to 13, the highest of repeated runs).
+Set with the layout and drawing ([#312](https://github.com/GravionLabs/cartouche/issues/312)) on a developer machine (16 cores, load average 8 to 13, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs) and on CI (`ubuntu-24.04`, one run).
 
 | Function | 200: seen / budget |
 | :-- | --: |
-| parse | 77 / **240** |
+| parse | 32 / **100** |
 | serialize | 20 / **60** |
+| validate | 0.6 / **50** |
 | layout | 48 / **150** |
 | svg | 99 / **300** |
+| Mermaid | 1.3 / **50** |
+| PlantUML | 0.4 / **50** |
+| Markdown | 1.5 / **50** |
 
 ### Use case diagrams
 
-Set with the layout and drawing ([#362](https://github.com/GravionLabs/cartouche/issues/362)) on a developer machine (load average 12 to 16, the highest of repeated runs).
+Set with the layout and drawing ([#362](https://github.com/GravionLabs/cartouche/issues/362)) on a developer machine (load average 12 to 16, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs) and on CI (`ubuntu-24.04`, one run).
 
 | Function | 200: seen / budget |
 | :-- | --: |
-| parse | 46 / **140** |
+| parse | 40 / **120** |
 | serialize | 6.3 / **50** |
+| validate | 0.5 / **50** |
 | layout | 10 / **50** |
 | svg | 29 / **90** |
+| Mermaid | 2 / **50** |
+| PlantUML | 0.6 / **50** |
+| Markdown | 2.3 / **50** |
+
+### Deployment diagrams
+
+Set with the layout and drawing ([#476](https://github.com/GravionLabs/cartouche/issues/476)) on a developer machine (load average 8 to 14, the highest of three runs).
+
+| Function | 200: seen / budget |
+| :-- | --: |
+| parse | 23 / **70** |
+| serialize | 7.4 / **50** |
+| layout | 21 / **70** |
+| svg | 43 / **130** |
+
+### C4 diagrams
+
+Set with the layout and drawing ([#488](https://github.com/GravionLabs/cartouche/issues/488)) on a developer machine (load average 12 to 23, the highest of repeated runs).
+
+| Function | 200: seen / budget |
+| :-- | --: |
+| parse | 35 / **110** |
+| serialize | 9.9 / **50** |
+| layout | 48 / **150** |
+| svg | 50 / **150** |
+
+### Mind maps
+
+Set with the layout and drawing ([#500](https://github.com/GravionLabs/cartouche/issues/500)) on a developer machine (load average 25 to 33, the highest of repeated runs).
+
+| Function | 500: seen / budget |
+| :-- | --: |
+| parse | 19 / **60** |
+| serialize | 4.7 / **50** |
+| layout | 1.4 / **50** |
+| svg | 3.2 / **50** |
 
 ### Layout of nodes inside nodes
 
@@ -127,7 +204,7 @@ Set with the layout and drawing ([#362](https://github.com/GravionLabs/cartouche
 
 ### Search in the editor
 
-A key in the search field of the editor with a class diagram of 500 classes, each with one attribute and one method, in jsdom: from typing until the count of hits is shown (`packages/editor/src/kinds/class/class-find.perf.ts`). One key is far below the smallest budget, so a timed run is a batch of keys. A first key is the first one on a model that was not searched yet, so it also collects the texts of the diagram; a further key finds them collected. Giving the document a new model, emptying the field and finding the field in the page are not timed. The 40 first keys are the median of 9 runs after 2 warm-up runs, the 200 further keys that of 15 runs after 3.
+A key in the search field of the editor with a class diagram of 500 classes, each with a stereotype, one note, one attribute and one method, in jsdom: from typing until the count of hits is shown (`packages/editor/src/kinds/class/class-find.perf.ts`). One key is far below the smallest budget, so a timed run is a batch of keys. A first key is the first one on a model that was not searched yet, so it also collects the texts of the diagram; a further key finds them collected. Giving the document a new model, emptying the field and finding the field in the page are not timed. The 40 first keys are the median of 9 runs after 2 warm-up runs, the 200 further keys that of 15 runs after 3.
 
 Set on 2026-12-23 ([#358](https://github.com/GravionLabs/cartouche/issues/358)) on a developer machine (16 cores, the highest of nine runs at load averages of 9 to 16).
 
@@ -138,9 +215,9 @@ Set on 2026-12-23 ([#358](https://github.com/GravionLabs/cartouche/issues/358)) 
 
 ### Browser
 
-Milliseconds, set on 2026-12-22.
+Milliseconds, set on 2026-12-26 ([#563](https://github.com/GravionLabs/cartouche/issues/563)), when the test stopped recording a trace, on a developer machine (16 cores, load average 6 to 15, the highest of repeated runs, the highest of them in a run of the whole gate). The app was not made faster by this: with the trace, the same build took 1188 ms to open and 1500 ms to move on that machine.
 
 | Action | 200: seen / budget |
 | :-- | --: |
-| open | 2613 / **7840** |
-| move | 2589 / **7770** |
+| open | 953 / **2860** |
+| move | 843 / **2530** |

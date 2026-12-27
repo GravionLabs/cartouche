@@ -10,10 +10,13 @@ import {
   shortcutOf,
 } from './shortcuts';
 import { ACTIVITY_SHORTCUTS } from '../kinds/activity/activity-shortcuts';
+import { C4_SHORTCUTS } from '../kinds/c4/c4-shortcuts';
 import { COMPONENT_SHORTCUTS } from '../kinds/component/component-shortcuts';
+import { DEPLOYMENT_SHORTCUTS } from '../kinds/deployment/deployment-shortcuts';
 import { USE_CASE_SHORTCUTS } from '../kinds/use-case/use-case-shortcuts';
 import { CLASS_SHORTCUTS } from '../kinds/class/class-shortcuts';
 import { ER_SHORTCUTS } from '../kinds/er/er-shortcuts';
+import { MINDMAP_SHORTCUTS } from '../kinds/mindmap/mindmap-shortcuts';
 import { STATE_SHORTCUTS } from '../kinds/state/state-shortcuts';
 import { SEQUENCE_SHORTCUTS, WALKTHROUGH_SHORTCUTS } from '../kinds/sequence/sequence-shortcuts';
 
@@ -52,11 +55,12 @@ describe('the list of shortcuts', () => {
       'Ctrl+Shift+Z, Ctrl+Y',
       'Delete, Backspace',
       'F2',
+      'Shift+F10, ContextMenu',
       '↑, ↓, ←, →',
       'Ctrl+A',
       'Esc',
     ]);
-    expect(keys('View')).toEqual(['Ctrl+F', 'V', '+', '-', '0', 'Z', 'F']);
+    expect(keys('View')).toEqual(['Ctrl+F', 'V', '+', '-', '0', 'Z', 'F', 'Ctrl+,']);
   });
 
   it('leaves what only class diagrams have to their own list', () => {
@@ -64,6 +68,7 @@ describe('the list of shortcuts', () => {
       'N',
       'A',
       'M',
+      'Enter',
       'C',
       'Ctrl+↑, Ctrl+↓, Ctrl+←, Ctrl+→',
       'Alt+↑, Alt+↓, Alt+←, Alt+→',
@@ -87,6 +92,8 @@ describe('the list of shortcuts', () => {
   it('works without a document only for opening and the list itself', () => {
     expect(SHORTCUTS.filter((s) => s.withoutDocument).map(({ id }) => id)).toEqual([
       'open',
+      'settings',
+      'palette',
       'shortcuts',
     ]);
   });
@@ -102,6 +109,11 @@ describe('the list of shortcuts', () => {
     expect(found(press('f', { ctrlKey: true }))).toBe('find');
     expect(found(press('f', { metaKey: true }))).toBe('find');
     expect(found(press('z'))).toBe('zoom-selection');
+    expect(found(press(',', { ctrlKey: true }))).toBe('settings');
+    expect(found(press(',', { metaKey: true }))).toBe('settings');
+    expect(found(press(','))).toBeNull();
+    expect(found(press('k', { ctrlKey: true }))).toBe('palette');
+    expect(found(press('k', { metaKey: true }))).toBe('palette');
   });
 
   it('takes Alt shortcuts by the place of the key, as Option changes the character', () => {
@@ -116,7 +128,7 @@ describe('the list of shortcuts', () => {
     expect(found(press('z', { altKey: true, code: 'KeyW' }))).toBeNull();
   });
 
-  it('leaves a field its own keys, except those of Open, Save and Save as', () => {
+  it('leaves a field its own keys, except those of the files and the palette', () => {
     const input = document.createElement('input');
     const editable = document.createElement('div');
     editable.setAttribute('contenteditable', 'true');
@@ -135,7 +147,7 @@ describe('the list of shortcuts', () => {
             },
             target,
           );
-          expect(found(event)).toBe(group === 'File' ? id : null);
+          expect(found(event)).toBe(group === 'File' || id === 'palette' ? id : null);
         }
       }
     }
@@ -187,7 +199,10 @@ describe('the list of shortcuts', () => {
       ['State', STATE_SHORTCUTS],
       ['Activity', ACTIVITY_SHORTCUTS],
       ['Component', COMPONENT_SHORTCUTS],
+      ['Deployment', DEPLOYMENT_SHORTCUTS],
       ['Use case', USE_CASE_SHORTCUTS],
+      ['C4', C4_SHORTCUTS],
+      ['Mind map', MINDMAP_SHORTCUTS],
     ] as const;
     expect(rows).toEqual(
       SHORTCUT_GROUPS.flatMap((title) =>

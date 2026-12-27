@@ -27,10 +27,11 @@ export function lineLabel(
   box: Rect,
   lineHeight: number,
   theme: SvgTheme,
+  fill: string = theme.text,
 ): string {
   const rows = textLines(text, x, box.y, lineHeight, {
     size: 12,
-    fill: theme.text,
+    fill,
     anchor: 'middle',
   });
   return `<g><rect x="${num(box.x)}" y="${num(box.y)}" width="${num(box.width)}" height="${num(box.height)}" rx="4" fill="${theme.background}"/>${rows}</g>`;

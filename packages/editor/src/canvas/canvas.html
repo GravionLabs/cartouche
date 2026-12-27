@@ -16,11 +16,17 @@
   </f-background>
   <f-line-alignment />
   <f-selection-area />
-  <f-canvas fZoom [fZoomMinimum]="0.05" [fZoomMaximum]="2" (fCanvasChange)="onViewChange()">
+  <f-canvas
+    fZoom
+    [fZoomMinimum]="limits.min"
+    [fZoomMaximum]="limits.max"
+    (fCanvasChange)="onViewChange()"
+  >
     <f-connection-for-create class="cx-draft" fType="segment" fBehavior="floating" [fRadius]="8" />
     @for (connection of lines(); track connection.id) {
       <f-connection
         [fConnectionId]="connection.id"
+        [attr.data-cx-id]="connection.unselectable ? null : connection.id"
         [fSourceId]="connection.source"
         [fTargetId]="connection.target"
         [fBehavior]="connection.behavior"
@@ -36,6 +42,7 @@
         [class.cx-current]="connection.emphasis === 'current'"
         [class.cx-faded]="connection.emphasis === 'faded'"
         [class.cx-routed]="connection.path"
+        [style.--cx-line-color]="connection.color ?? null"
         [class.cx-fixed-ends]="connection.fixedEnds"
         [attr.aria-label]="labelOf(connection)"
         [attr.data-severity]="severityOf(connection.id)"
@@ -94,7 +101,20 @@
         }
         @for (text of connection.texts; track text.key) {
           <span class="cx-line-place" fConnectionContent [position]="text.position">
-            <span class="cx-line-text" [style.transform]="text.transform">{{ text.text }}</span>
+            @if (text.edited && lineField(); as field) {
+              <span class="cx-line-field" [style.transform]="text.transform">
+                <ng-container *ngTemplateOutlet="field.template" />
+              </span>
+            } @else {
+              <span
+                class="cx-line-text"
+                [style.transform]="text.transform"
+                (dblclick)="
+                  textDoubleClicked.emit({ lineId: connection.id, key: text.key, event: $event })
+                "
+                >{{ text.text }}</span
+              >
+            }
           </span>
         }
       </f-connection>
@@ -104,23 +124,27 @@
         fGroup
         fDragHandle
         [class]="group.className ?? ''"
-        tabindex="0"
+        [class.cx-inert]="group.inert"
+        [attr.role]="group.inert ? 'group' : null"
+        [attr.tabindex]="group.inert ? null : 0"
         (pointerdown)="pointerOnGroup = true; onElementPointerDown(group.id, $event)"
         (pointerup)="pointerOnGroup = false"
         (pointercancel)="pointerOnGroup = false"
         (focus)="onGroupFocus(group.id)"
         [fGroupId]="group.id"
+        [attr.data-cx-id]="group.inert ? null : group.id"
+        [fGroupSelectionDisabled]="!!group.inert"
         [fGroupParentId]="detached().has(group.id) ? null : group.parentId"
         [fGroupPosition]="positions().get(group.id)!"
         [fGroupSize]="group.size"
-        [fGroupDraggingDisabled]="group.draggable === false"
+        [fGroupDraggingDisabled]="group.inert || group.draggable === false"
         [attr.aria-label]="labelOf(group)"
         [attr.data-severity]="severityOf(group.id)"
       >
         @if (groupTemplate(); as content) {
           <ng-container *ngTemplateOutlet="content.template; context: { $implicit: group }" />
         }
-        @if (group.headHeight !== undefined) {
+        @if (group.headHeight !== undefined && !group.unconnectable) {
           <!-- Not the group itself: f-flow would take it before the nodes inside. -->
           <span
             class="cx-group-end"
@@ -144,7 +168,7 @@
             aria-hidden="true"
           ></span>
         }
-        @if (connectable() && group.headHeight !== undefined) {
+        @if (connectable() && group.headHeight !== undefined && !group.unconnectable) {
           <span
             class="cx-dot"
             fConnector
@@ -164,6 +188,7 @@
         [attr.aria-label]="labelOf(node)"
         [attr.data-severity]="severityOf(node.id)"
         [fNodeId]="node.id"
+        [attr.data-cx-id]="node.id"
         [fNodePosition]="positions().get(node.id)!"
         [fNodeDraggingDisabled]="node.draggable === false"
       >
@@ -188,10 +213,12 @@
         fDragHandle
         fConnector
         fConnectorType="source-target"
+        [fConnectorDisabled]="!!node.unconnectable"
         [class]="node.className ?? ''"
         [attr.aria-label]="labelOf(node)"
         [fConnectorId]="node.id"
         [fNodeId]="node.id"
+        [attr.data-cx-id]="node.id"
         (pointerdown)="onElementPointerDown(node.id, $event)"
         [fNodeParentId]="detached().has(node.id) ? null : node.parentId"
         [fNodePosition]="positions().get(node.id)!"
@@ -214,7 +241,7 @@
             aria-hidden="true"
           ></span>
         }
-        @if (connectable()) {
+        @if (connectable() && !node.unconnectable) {
           <span
             class="cx-dot"
             fConnector
@@ -230,3 +257,4 @@
     <f-minimap class="cx-minimap" cxCoversCanvas [cxFit]="false" [fMinSize]="2000" />
   }
 </f-flow>
+<ng-container #menuSlot />

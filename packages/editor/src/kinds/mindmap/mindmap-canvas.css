@@ -1,0 +1,170 @@
+/* The cards and lines of the SVG of the mind map. */
+cx-mindmap-canvas {
+  position: relative;
+  display: block;
+  height: 100%;
+}
+
+cx-mindmap-canvas .f-node {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: grab;
+  outline: none;
+}
+
+cx-mindmap-canvas .f-node.f-node-dragging-disabled {
+  cursor: default;
+}
+
+cx-mindmap-canvas .topic-card {
+  box-sizing: border-box;
+  font-size: 13px;
+  text-align: center;
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border-radius: 8px;
+  /* The border is a ring, which takes no room: the layout knows the size of the card. */
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+
+cx-mindmap-canvas .topic-card.central {
+  font-weight: 700;
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+cx-mindmap-canvas .f-node.f-selected .topic-card,
+cx-mindmap-canvas .f-node:focus-visible .topic-card {
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 0 0 8px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+/* Would take what is being dragged. */
+cx-mindmap-canvas .f-node .topic-card.drop-on {
+  outline: 2px dashed var(--cx-card-focus-color, var(--h-primary-color));
+  outline-offset: 5px;
+}
+
+/* What is being dragged would go before or after this one: a bar in the gap. */
+cx-mindmap-canvas .topic-card:is(.drop-before, .drop-after) {
+  position: relative;
+}
+
+cx-mindmap-canvas .topic-card:is(.drop-before, .drop-after)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--cx-card-focus-color, var(--h-primary-color));
+  border-radius: 2px;
+}
+
+cx-mindmap-canvas .topic-card.drop-before::after {
+  bottom: calc(100% + 4px);
+}
+
+cx-mindmap-canvas .topic-card.drop-after::after {
+  top: calc(100% + 4px);
+}
+
+cx-mindmap-canvas .text {
+  display: block;
+  white-space: pre;
+}
+
+cx-mindmap-canvas .f-flow f-connection.f-connection.f-connection.cx-routed .f-connection-path {
+  stroke: var(--cx-severity-color, var(--cx-line-color));
+  stroke-width: 2px;
+}
+
+/* Below the card, out of its size. */
+cx-mindmap-canvas .topic-bar {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  display: flex;
+  padding: var(--h-space-1);
+  white-space: nowrap;
+  font-size: var(--h-font-size-xs);
+  background: var(--h-surface-card);
+  border: 1px solid var(--cx-float-border-color);
+  border-radius: var(--h-border-radius-md);
+  box-shadow: var(--h-overlay-popover-shadow);
+  transform: translateX(-50%);
+}
+
+cx-mindmap-canvas .topic-bar button {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 var(--h-space-2);
+  color: var(--h-text-color);
+  background: transparent;
+  border: 0;
+  border-radius: var(--h-border-radius-sm);
+  font: inherit;
+  cursor: pointer;
+}
+
+cx-mindmap-canvas .topic-bar button:hover {
+  background: color-mix(in srgb, var(--h-text-muted-color) 16%, transparent);
+}
+
+cx-mindmap-canvas .topic-bar button:focus-visible {
+  outline: 2px solid var(--h-focus-ring-color);
+}
+
+/* Its bar reaches past the card, over what is below. */
+cx-mindmap-canvas .f-node:has(> .topic-bar) {
+  z-index: 1;
+}
+
+/* Beside the card, out of its size; unfolded it shows only where the node is pointed at. */
+cx-mindmap-canvas .fold {
+  position: absolute;
+  top: 50%;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--h-space-1);
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border: 1px solid var(--accent, var(--cx-float-border-color));
+  border-radius: 12px;
+  font: inherit;
+  font-size: var(--h-font-size-xs);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-50%);
+}
+
+cx-mindmap-canvas .fold.right {
+  left: calc(100% + 4px);
+}
+
+cx-mindmap-canvas .fold.left {
+  right: calc(100% + 4px);
+}
+
+cx-mindmap-canvas .f-node:hover .fold,
+cx-mindmap-canvas .f-node.f-selected .fold,
+cx-mindmap-canvas .fold:focus-visible,
+cx-mindmap-canvas .fold.closed {
+  opacity: 1;
+}
+
+cx-mindmap-canvas .fold:focus-visible {
+  outline: 2px solid var(--h-focus-ring-color);
+}
+
+/* Read by screen readers, not seen. */
+cx-mindmap-canvas .announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

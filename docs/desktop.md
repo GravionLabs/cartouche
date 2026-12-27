@@ -1,6 +1,6 @@
 # The desktop app
 
-`apps/desktop` is a [Tauri 2](https://tauri.app) app around the build of the web app ([ADR 0004](adr/0004-desktop-shell.md)). It edits class, sequence, state, activity, component, use case and entity-relationship diagrams, opens and saves their files directly, has a native menu, keeps the recent files and the size and place of its window.
+`apps/desktop` is a [Tauri 2](https://tauri.app) app around the build of the web app ([ADR 0004](adr/0004-desktop-shell.md)). It edits class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 context and container diagrams, opens and saves their files directly, has a native menu, keeps the recent files and the open file tabs and the size and place of its window. Its status bar shows the version.
 
 ## Build and run
 
@@ -12,7 +12,7 @@ pnpm --filter @gravionlabs/cartouche-desktop start   # runs the app with the dev
 pnpm --filter @gravionlabs/cartouche-desktop build   # builds apps/desktop/src-tauri/target/release/cartouche-desktop
 ```
 
-`pnpm build` of the workspace leaves the desktop app out, and the gate checks of its Rust only the format and the crate for files. The app is compiled and linted by the workflow [`desktop.yml`](../.github/workflows/desktop.yml) on Linux, on every pull request and every push to a release branch that changes `apps/desktop/`, the web host (`apps/web/src/app/host/`), `pnpm-lock.yaml` or the workflow. The [release workflow](releasing.md) builds it for all systems, on a pull request that changes `apps/desktop/` among others.
+`pnpm build` of the workspace leaves the desktop app out, and the gate checks of its Rust only the format and the crate for files (the crate only when the change reaches it, with `--changed`). The app is compiled and linted by the workflow [`desktop.yml`](../.github/workflows/desktop.yml) on Linux, on every pull request and every push to a release branch that changes `apps/desktop/`, the web host (`apps/web/src/app/host/`), `pnpm-lock.yaml` or the workflow. The [release workflow](releasing.md) builds it for all systems, on a pull request that changes `apps/desktop/` among others.
 
 ## Installers
 
@@ -31,39 +31,60 @@ The Windows installer is not signed: SmartScreen warns, and "More info" → "Run
 
 | Path | What |
 | :-- | :-- |
-| `apps/desktop/files/` | the crate `cartouche-files`, without Tauri: which files may be touched, reading and writing them, the recent files, the arrangement of the menu, the place of the window |
+| `apps/desktop/files/` | the crate `cartouche-files`, without Tauri: which files may be touched, reading and writing them, the recent files, the file tabs of the session, listing a folder, the arrangement of the menu, the place of the window |
 | `apps/desktop/src-tauri/` | the app: commands, dialogs, drop, the menu, the window, the question before closing |
 | `apps/web/src/app/host/tauri-host.ts` | `TauriHost`, loaded only inside Tauri |
 
 ## Which files the app can reach
 
-The web part cannot name a path. A file gets a number when the user chooses it in a dialog of the system, drops it on the window, starts the app with it (`cartouche-desktop diagram.uml.yaml`, also while the app runs: there is one app, and it opens the file) or opens it in the file manager, and the commands take that number. An unknown number is refused. The numbers last as long as the app runs. An export of several files writes plain file names into the folder chosen, and asks before it replaces one.
+The web part cannot name a path. A file gets a number when the user chooses it in a dialog of the system, drops it on the window, starts the app with it (`cartouche-desktop diagram.uml.yaml`, also while the app runs: there is one app, and it opens the file) or opens it in the file manager, or when it is listed in a folder the user chose, and the commands take that number. An unknown number is refused. The numbers last as long as the app runs. An export of several files writes plain file names into the folder chosen, and asks before it replaces one.
+
+A file larger than 5 MB, the limit of every diagram, is refused with a message from its size, without being read. One that grows past it while it is open is still reported as changed.
+
+The web part does see where such a file is: with each one it reads or saves it gets the path, with the home folder as `~`, for display only. The tooltip of the tab shows it, and tabs with the same name show their folder. No command accepts a path, so it opens nothing. A list of recent files carries names only. A draft carries the name of its file, the token that binds it to the file again (see below) and the text the file had; no path.
 
 The last ten files opened or saved under a new name are kept in the file `recent-files` in the configuration folder of the app, so that the menu and the empty page offer them after a restart too. The web part names one by an id from that list; only a file on it can be opened this way. One that is gone is taken off the list.
+
+### Folders
+
+A folder is chosen in a dialog of the system ([ADR 0020](adr/0020-folder-explorer.md)), which the view [Explorer](guide/getting-started.md#the-editor) shows. A listing holds the files that match a pattern of a diagram, without regard to case, and the folders that hold one. The patterns the web part may ask for are fixed when the app is built ([`desktop-file-patterns.json`](../apps/web/src/app/host/desktop-file-patterns.json)). Hidden files and folders and folders named `node_modules` or `target` are skipped, and no symbolic link or junction is listed. A file or folder of a listing is reached only while its path still resolves to itself inside the folder; a file the user also chose by itself is reached as above. A listing ends at 8 levels of folders, 5,000 entries or 50,000 entries looked at, and says so. A folder that cannot be read is listed and marked.
+
+The path of the last folder is kept in the file `last-folder` in the configuration folder of the app and offered again at the next start; one that is gone, or now reached through a link, is forgotten.
+
+## The files of the last session
+
+The app opens the files of the last session again, in the order of their tabs and with the same one in front. Each change of the tabs, their order or the one in front is stored in the file `open-files` beside `recent-files`, in one step; lines of a damaged file that cannot be understood are ignored. The web part names a file of it by a token that says nothing about its path: it gets one only for a file the user chose or one listed in a folder the user chose, and opens only what has one.
+
+The drafts come back first, each bound to its file again, so that saving writes there. For that a draft holds the token of its file and the text the file had when the draft was last based on it. If the file holds another text by now, the app says that it has changed, and saving asks before it overwrites. A draft whose file is gone or cannot be read, whose token is not known, or that was written by an earlier version opens without its file: saving asks for the place. A file whose unsaved changes a draft holds has one tab, that of the draft. A file that is gone or cannot be read is left out with a message, and is no longer stored. A file the app is started with comes to the front, and no file gets two tabs.
+
+Each reopened tab has the zoom and the place it was left with. They are kept in the storage of the web view, by the token of the file and the id of the draft.
 
 Drafts of unsaved documents are kept in the storage of the web view, as in a browser.
 
 ## Opening from the file manager
 
-A file opened while the app runs gets a tab; one that is open already comes to the front. The installers do not register the app for diagrams yet, apart from macOS (#49). A diagram is a `*.uml.yaml` file (class, sequence, state, activity, component and use case diagrams) or a `*.er.yaml` file (entity-relationship diagrams), and most systems know only the last part, `.yaml`. Cartouche does not make itself the program for every YAML file.
+A file opened while the app runs gets a tab; one that is open already comes to the front. The installers do not register the app for diagrams yet, apart from macOS (#49). A diagram is a `*.uml.yaml` file (class, sequence, state, activity, component, use case and deployment diagrams), a `*.er.yaml` file (entity-relationship diagrams), a `*.c4.yaml` file (C4 diagrams) or a `*.mindmap.yaml` file (mind maps), and most systems know only the last part, `.yaml`. Cartouche does not make itself the program for every YAML file.
 
 - **macOS.** The app bundle offers itself for YAML files as an alternative, never as the default: [`tauri.macos.conf.json`](../apps/desktop/src-tauri/tauri.macos.conf.json). Build it with `pnpm --filter @gravionlabs/cartouche-desktop exec tauri build --bundles app` and move `Cartouche.app` from `src-tauri/target/release/bundle/macos/` to Applications. To open one diagram by a double click, select it in the Finder, choose File → Get Info, pick Cartouche under "Open with" and do **not** press "Change All…". Right click → Open With does it once.
-- **Linux.** The system can tell `*.uml.yaml` and `*.er.yaml` from other YAML files. Declare the types and make Cartouche its program:
+- **Linux.** The system can tell `*.uml.yaml`, `*.er.yaml` and `*.c4.yaml` from other YAML files. Declare the types and make Cartouche its program:
 
   ```sh
   xdg-mime install --mode user apps/desktop/linux/cartouche-uml.xml
   xdg-mime install --mode user apps/desktop/linux/cartouche-er.xml
+  xdg-mime install --mode user apps/desktop/linux/cartouche-c4.xml
   cp apps/desktop/linux/cartouche.desktop ~/.local/share/applications/   # expects cartouche-desktop on the PATH
-  xdg-mime default cartouche.desktop application/x-cartouche-uml+yaml application/x-cartouche-er+yaml
+  xdg-mime default cartouche.desktop application/x-cartouche-uml+yaml application/x-cartouche-er+yaml application/x-cartouche-c4+yaml
   ```
 
 - **Windows.** It knows only the last part. Choose right click → Open with → Choose another app → `cartouche-desktop.exe` and "Just once", or drop the file on the window.
 
 ## Menu and window
 
-The menu has the commands of the editor, with the keys of those that use `Ctrl` (`Cmd` on macOS); keys without it stay with the page, as a menu would take them from text fields. On macOS the menu of the app comes first; elsewhere "Quit" ends the menu "File". Cut, copy, paste and select all are the items of the system.
+The title of the window is the name of the document shown, `<name> — Cartouche`, with `•` before it while the document is unsaved, and `Cartouche` without a document.
 
-The size and place of the window are kept in the file `window` beside the recent files. A window whose top edge would be on no screen comes to the middle of the main one.
+The menu has the commands of the editor, with the keys of those that use `Ctrl` (`Cmd` on macOS); keys without it stay with the page, as a menu would take them from text fields. On macOS the menu of the app comes first; elsewhere "Quit" ends the menu "File". "Settings…" (`Ctrl+,`, `Cmd+,`) is in the menu of the app on macOS and in "File" elsewhere. "View" has "Command Palette", "Toggle Sidebar" and "Toggle Inspector", which do what the search button, the sidebar's button in the activity bar and the inspector's button at the right edge do. A window narrower than 800 pixels has no button for the inspector, which floats over the canvas, so "Toggle Inspector" is greyed out there. Cut, copy, paste and select all are the items of the system.
+
+The window is at least 720 wide and 480 high. Its size and place are kept in the file `window` beside the recent files; a smaller size saved there is raised to these. A window whose top edge would be on no screen comes to the middle of the main one.
 
 ## Writing
 
@@ -92,8 +113,18 @@ The capability [`main.json`](../apps/desktop/src-tauri/capabilities/main.json) g
 | `allow-set-unsaved` | say whether closing has to ask |
 | `allow-recent-files` | list the names of the recent files |
 | `allow-open-recent` | read a file of that list |
+| `allow-open-folder` | show the folder dialog and list what the user picks |
+| `allow-last-folder` | list the folder picked last again |
+| `allow-list-folder` | see the names of the diagrams in a folder picked, and of the folders that hold them |
+| `allow-open-entry` | read a listed diagram |
 | `allow-watch-menu` | hear which command of the menu was chosen |
 | `allow-set-menu` | say which commands the menu shows |
+| `allow-set-title` | set the title of its window |
+| `allow-session-token` | get the token of a file the user chose |
+| `allow-read-session` | list the file tabs of the last session, by token and name |
+| `allow-write-session` | store the file tabs |
+| `allow-open-session-file` | read a file that has a token |
+| `allow-app-version` | read the version of the app |
 
 The content security policy is on ([`tauri.conf.json`](../apps/desktop/src-tauri/tauri.conf.json)): scripts, styles, pictures and fonts come from the app only, and nothing is loaded from the network. Inline styles are allowed, as Angular and f-flow set them at run time.
 

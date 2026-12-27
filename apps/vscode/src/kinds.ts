@@ -1,12 +1,14 @@
 // The kinds of the extension host: registered once, here (ADR 0001). Those of the webview are in
 // `webview/kinds.ts`.
 
+import { c4DiagramKind } from '@gravionlabs/cartouche-c4';
 import { erDiagramKind } from '@gravionlabs/cartouche-er';
 import { createKindRegistry, type KindRegistry } from '@gravionlabs/cartouche-format';
 import {
   activityDiagramKind,
   classDiagramKind,
   componentDiagramKind,
+  deploymentDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,
   useCaseDiagramKind,
@@ -20,15 +22,26 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   activityDiagramKind,
   componentDiagramKind,
   useCaseDiagramKind,
+  deploymentDiagramKind,
+  c4DiagramKind,
 ]);
 
 /**
- * The ending of a diagram file of the extension that the name has, as `.uml.yaml`; JSON files are
- * left to the text editor. `package.json` names the same endings.
+ * The ending of a diagram file that the name has, as `.uml.yaml` or `.er.json`: the files that are
+ * checked for Problems. `package.json` names the same endings.
  */
-export function yamlEnding(name: string): string | undefined {
+export function diagramEnding(name: string): string | undefined {
   return kindRegistry
     .all()
     .flatMap(({ filePatterns }) => filePatterns.map((pattern) => pattern.replace(/^\*/, '')))
-    .find((ending) => ending.endsWith('.yaml') && name.toLowerCase().endsWith(ending));
+    .find((ending) => name.toLowerCase().endsWith(ending));
+}
+
+/**
+ * The same for the YAML form only, which the extension opens as a diagram; JSON files are left to
+ * the text editor.
+ */
+export function yamlEnding(name: string): string | undefined {
+  const ending = diagramEnding(name);
+  return ending?.endsWith('.yaml') ? ending : undefined;
 }

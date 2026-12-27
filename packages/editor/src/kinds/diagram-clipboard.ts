@@ -3,10 +3,10 @@
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
 import { DiagramFormatError } from '@gravionlabs/cartouche-format/errors';
 import type { DocumentStore } from '../documents/document-store';
-import { isTextEntry, mayRun, type Shortcut, shortcutOf } from '../shortcuts/shortcuts';
+import { isTextEntry, mayRun, OPEN_MODAL, type Shortcut, shortcutOf } from '../shortcuts/shortcuts';
 
 /** The text a diagram of Cartouche starts its top level with, in YAML or in JSON. */
-const OF_CARTOUCHE = /^(?:\{\s*)?["']?kind["']?\s*:\s*["']?[a-z]+-diagram\b/m;
+const OF_CARTOUCHE = /^(?:\{\s*)?["']?kind["']?\s*:\s*["']?(?:[a-z]+-diagram|mindmap)\b/m;
 
 /** How the notice of a rejected paste starts; the next paste that works takes it away. */
 const NOT_PASTED = 'Nothing was pasted.';
@@ -38,8 +38,8 @@ export interface ClipboardCanvas {
   busy(): boolean;
   /** The selection as text; `undefined` when there is nothing to copy. */
   copy(): Copied | undefined;
-  /** Removes what was copied, in one undo step. */
-  cut(copied: Copied): void;
+  /** Removes what was copied, in one undo step. Returns what to tell instead where it cannot. */
+  cut(copied: Copied): string | void;
   paste(text: string): Pasted | undefined;
   duplicate(): Pasted | undefined;
   /** Selects what was added and brings it into view. */
@@ -49,6 +49,50 @@ export interface ClipboardCanvas {
 
 export class DiagramClipboard {
   constructor(private readonly canvas: ClipboardCanvas) {}
+
+  /** Whether the selection holds something to copy. */
+  canCopy(): boolean {
+    return !this.canvas.busy() && this.canvas.copy() !== undefined;
+  }
+
+  /** For the context menu, which has no event of the clipboard: `write` puts the text there. */
+  async copyWith(write: (text: string) => Promise<void>): Promise<void> {
+    const copied = await this.written(write);
+    if (copied) this.canvas.announce(`Copied ${copied.what}`);
+  }
+
+  /** As {@link copyWith}; nothing is removed unless the text is on the clipboard. */
+  async cutWith(write: (text: string) => Promise<void>): Promise<void> {
+    if (this.canvas.locked()) return;
+    const copied = await this.written(write);
+    if (!copied || this.canvas.locked()) return;
+    this.cutCopied(copied);
+  }
+
+  duplicate(): void {
+    if (this.canvas.locked() || this.canvas.busy()) return;
+    const pasted = this.canvas.duplicate();
+    if (pasted) this.show(pasted, 'Duplicated');
+  }
+
+  pasteFrom(text: string): void {
+    if (!text || this.canvas.locked() || this.canvas.busy()) return;
+    const pasted = this.canvas.paste(text);
+    if (pasted) this.show(pasted, 'Pasted');
+  }
+
+  private async written(write: (text: string) => Promise<void>): Promise<Copied | undefined> {
+    const copied = this.canvas.busy() ? undefined : this.canvas.copy();
+    if (!copied) return undefined;
+    try {
+      await write(copied.text);
+      return copied;
+    } catch (error) {
+      console.error(error);
+      this.canvas.announce('Nothing was copied: the clipboard could not be written');
+      return undefined;
+    }
+  }
 
   /** For keys on the document; `shortcut` is that of duplicating. */
   onDuplicate(event: KeyboardEvent, shortcut: Shortcut): void {
@@ -69,9 +113,12 @@ export class DiagramClipboard {
   onCut(event: ClipboardEvent): void {
     if (this.canvas.locked()) return;
     const copied = this.copy(event);
-    if (!copied) return;
-    this.canvas.cut(copied);
-    this.canvas.announce(`Cut ${copied.what}`);
+    if (copied) this.cutCopied(copied);
+  }
+
+  private cutCopied(copied: Copied): void {
+    const refused = this.canvas.cut(copied);
+    this.canvas.announce(refused || `Cut ${copied.what}`);
   }
 
   onPaste(event: ClipboardEvent): void {
@@ -108,7 +155,7 @@ export class DiagramClipboard {
     return (
       !event.defaultPrevented &&
       !isTextEntry(document.activeElement) &&
-      !document.querySelector('dialog[open]') &&
+      !document.querySelector(OPEN_MODAL) &&
       !this.canvas.busy()
     );
   }

@@ -58,3 +58,63 @@ test('new, rename, connect, move, save and open an activity diagram', async ({ p
   await expect(page.getByRole('tab')).toHaveCount(2);
   await expect(flows(page)).toHaveCount(1);
 });
+
+const LANED = `kind: activity-diagram
+version: 1
+name: Order
+lanes:
+  - id: sales
+    name: Sales
+  - id: stock
+    name: Stock
+nodes:
+  - id: take
+    name: Take order
+    lane: sales
+  - id: pick
+    name: Pick
+    lane: stock
+flows:
+  - id: one
+    from: take
+    to: pick
+`;
+
+test('drags a node into another lane, and not when Escape ends the drag', async ({ page }) => {
+  await openFile(page, 'lanes.uml.yaml', LANED);
+  const lane = (name: string) => canvas(page).locator(`.f-group[aria-label="Lane ${name}"]`);
+  await expect(lane('Sales')).toBeVisible();
+  const action = node(page, 'Action Take order');
+  const said = canvas(page).locator('.announcement');
+  const marked = canvas(page).locator('.activity-lane.drop-target');
+
+  // A press on a lane is one on the empty canvas: it selects nothing and drags the view.
+  const inLane = (await lane('Stock').boundingBox())!;
+  const empty = { x: inLane.x + inLane.width / 2, y: inLane.y + inLane.height - 6 };
+  const before = (await lane('Stock').boundingBox())!.x;
+  await drag(page, empty, { x: empty.x + 40, y: empty.y });
+  await expect.poll(async () => (await lane('Stock').boundingBox())!.x).toBeCloseTo(before + 40, 0);
+  await expect(canvas(page).locator('.f-selected')).toHaveCount(0);
+
+  const from = await middle(action);
+  const stock = (await lane('Stock').boundingBox())!;
+  const to = { x: stock.x + stock.width / 2, y: from.y };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 10 });
+  await expect(marked).toHaveText('Stock');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(marked).toHaveCount(0);
+  await expect.poll(async () => (await middle(action)).x).toBeCloseTo(from.x, 0);
+  await expect(said).toHaveText('');
+
+  await drag(page, await middle(action), to);
+  await expect(said).toHaveText('Take order moved into lane Stock');
+  await expect(marked).toHaveCount(0);
+
+  const download = page.waitForEvent('download');
+  await page.keyboard.press('Control+s');
+  const content = await readFile(await (await download).path(), 'utf8');
+  expect(content.match(/lane: stock/g)).toHaveLength(2);
+});

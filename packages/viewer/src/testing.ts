@@ -109,3 +109,46 @@ relations:
   - { id: discount, kind: extend, from: coupon, to: order, label: has a coupon }
   - { id: is-customer, kind: generalization, from: member, to: customer }
 `;
+
+export const c4 = `kind: c4-diagram
+version: 1
+name: Shop
+elements:
+  - { id: customer, type: person, name: Customer }
+  - { id: shop, type: boundary, name: Web shop }
+  - { id: web, type: container, name: Web app, technology: Angular, parent: shop }
+  - { id: database, type: container, name: Database, shape: database, parent: shop }
+relations:
+  - { id: orders, from: customer, to: web, text: Orders goods, technology: HTTPS }
+  - { id: stores, from: web, to: database, text: Reads and writes }
+`;
+
+export const deployment = `kind: deployment-diagram
+version: 1
+name: Shop
+elements:
+  - { id: cluster, name: Cluster, stereotype: execution environment }
+  - { id: orders, type: artifact, name: orders.jar, parent: cluster }
+  - { id: config, type: artifact, name: orders.yaml, parent: cluster }
+  - { id: database, name: Database server, stereotype: device }
+relations:
+  - { id: stores, kind: communication-path, from: cluster, to: database, label: TCP }
+  - { id: reads, kind: depends-on, from: orders, to: config }
+`;
+
+export const mindMap = `kind: mindmap
+version: 1
+name: Product launch
+root:
+  id: launch
+  text: Product launch
+  children:
+    - id: marketing
+      text: Marketing
+      color: blue
+      children:
+        - id: site
+          text: Website
+    - id: support
+      text: Support
+`;

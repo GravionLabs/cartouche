@@ -1,6 +1,8 @@
 export { parseAttributeLine, type AttributeLine } from './attribute-line';
 export { copyErElements, pasteErElements } from './clipboard';
+export { renderErDiagramDiffSvg } from './compare';
 export { describeErDiagram } from './describe';
+export { diffErDiagrams } from './diff';
 export {
   addAttribute,
   addEntity,
@@ -26,6 +28,7 @@ export {
 export { erDiagramKind } from './kind';
 export { renderErDiagramMarkdown } from './markdown';
 export { renderErDiagramMermaid } from './mermaid';
+export { erDiagramMermaidImporter, readErDiagramMermaid } from './mermaid-read';
 export {
   CARDINALITIES,
   ER_DIAGRAM_KIND,
@@ -38,6 +41,7 @@ export {
   type Relationship,
 } from './model';
 export { parseErDiagram } from './parse';
+export { renderErDiagramPlantUml } from './plantuml';
 export { serializeErDiagram, serializeErDiagramJson } from './serialize';
 export { layoutErDiagram, type ErDiagramLayout } from './layout';
 export { ER_MARKERS, erMarkerDefs, type ErMarkerName } from './markers';
@@ -49,3 +53,4 @@ export {
 export { renderErDiagramSvg } from './svg';
 export { ENTITY_CARD, entityCompartments, marksWidth, oneLine, type AttributeRow } from './size';
 export { validateErDiagram, type ErFinding, type ErFindingCode } from './validate';
+export { erDiagramViewKind } from './view-kind';

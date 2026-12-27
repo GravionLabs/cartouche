@@ -34,11 +34,29 @@
     schedule: ['at any time'],
   },
   osvVulnerabilityAlerts: true,
+  // The VS Code the tests of the extension run in: a version in a TypeScript file, which no manager of Renovate reads.
+  customManagers: [
+    {
+      customType: 'regex',
+      managerFilePatterns: ['apps/vscode/test/vscode.ts'],
+      matchStrings: ["const VSCODE_VERSION = '(?<currentValue>[^']+)';"],
+      depNameTemplate: 'microsoft/vscode',
+      datasourceTemplate: 'github-releases',
+    },
+  ],
   packageRules: [
     {
       // Angular 22 allows only `typescript >=6.0 <6.1`. Raise it with the Angular release that allows more.
       matchPackageNames: ['typescript'],
       allowedVersions: '<6.1.0',
+    },
+    {
+      // `engines.vscode` is the oldest VS Code the extension runs in, raised by hand. The types must not be newer, or
+      // the API they allow is missing there and the extension cannot be packed. `rangeStrategy: 'bump'` would raise
+      // both (Renovate reads `engines.vscode` as the dependency `vscode`), so neither is updated.
+      matchFileNames: ['apps/vscode/package.json'],
+      matchDepNames: ['@types/vscode', 'vscode'],
+      enabled: false,
     },
     {
       // The shared workflows follow the major tag @v1 on purpose: no digest pin.

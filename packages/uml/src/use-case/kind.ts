@@ -1,8 +1,12 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderUseCaseDiagramDiffSvg } from './compare';
+import { diffUseCaseDiagrams } from './diff';
 import { layoutUseCaseDiagram, type UseCaseDiagramLayout } from './layout';
 import { renderUseCaseDiagramMarkdown } from './markdown';
 import { renderUseCaseDiagramMermaid } from './mermaid';
+import { renderUseCaseDiagramPlantUml } from './plantuml';
 import { USE_CASE_DIAGRAM_KIND, USE_CASE_DIAGRAM_VERSION, type UseCaseDiagram } from './model';
+import { useCaseDiagramPart } from './part';
 import { parseUseCaseDiagram } from './parse';
 import { serializeUseCaseDiagram, serializeUseCaseDiagramJson } from './serialize';
 import { renderUseCaseDiagramSvg } from './svg';
@@ -28,6 +32,9 @@ export const useCaseDiagramKind: DiagramKind<UseCaseDiagram, UseCaseDiagramLayou
   validate: validateUseCaseDiagram,
   layout: layoutUseCaseDiagram,
   svg: renderUseCaseDiagramSvg,
+  diff: diffUseCaseDiagrams,
+  diffSvg: renderUseCaseDiagramDiffSvg,
+  part: useCaseDiagramPart,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
@@ -50,6 +57,17 @@ export const useCaseDiagramKind: DiagramKind<UseCaseDiagram, UseCaseDiagramLayou
           name: `${baseName}.mmd`,
           mediaType: 'text/vnd.mermaid',
           content: renderUseCaseDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'plantuml',
+      label: 'PlantUML',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.puml`,
+          mediaType: 'text/x-plantuml',
+          content: renderUseCaseDiagramPlantUml(model),
         },
       ],
     },

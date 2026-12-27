@@ -1,6 +1,6 @@
 {
   "name": "cartouche",
-  "description": "Write, check and export UML class, sequence, state, activity, component and use case diagrams (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) with the cartouche command.",
+  "description": "Write, check and export UML class, sequence, state, activity, component, use case and deployment diagrams (*.uml.yaml), entity-relationship diagrams (*.er.yaml), C4 context and container diagrams (*.c4.yaml) and mind maps (*.mindmap.yaml) with the cartouche command.",
   "author": {
     "name": "GravionLabs",
     "url": "https://github.com/GravionLabs"
@@ -16,6 +16,9 @@
     "activity-diagram",
     "component-diagram",
     "use-case-diagram",
+    "deployment-diagram",
+    "c4-diagram",
+    "mindmap",
     "diagram"
   ]
 }

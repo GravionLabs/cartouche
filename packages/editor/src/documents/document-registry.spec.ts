@@ -191,4 +191,28 @@ describe('DocumentRegistry', () => {
 
     expect(registry.active()).toBe(document);
   });
+
+  it('puts documents in an order at the places they have among all', async () => {
+    const [a, b, c] = [await create(), await create(), await create()];
+
+    registry.arrange([c.id, 'none', a.id, c.id]);
+
+    expect(registry.documents()).toEqual([c, b, a]);
+    expect(registry.active()).toBe(c);
+  });
+
+  it('counts what is brought to the front by the user, not by restoring', async () => {
+    const first = await create();
+    const module = await boxEditor.load();
+    const chosen = registry.chosen;
+
+    const behind = registry.openLoaded(module, { model: module.kind.create('x'), name: 'x' }, true);
+    registry.activate(behind.id, true);
+    registry.activate('none');
+    expect(registry.chosen).toBe(chosen);
+    expect(registry.active()).toBe(behind);
+
+    registry.activate(first.id);
+    expect(registry.chosen).toBe(chosen + 1);
+  });
 });

@@ -1,10 +1,13 @@
 // The kinds of this program: registered once, here (ADR 0001).
 
+import { c4DiagramKind } from '@gravionlabs/cartouche-c4';
 import { erDiagramKind } from '@gravionlabs/cartouche-er';
+import { mindMapKind } from '@gravionlabs/cartouche-mindmap';
 import {
   activityDiagramKind,
   classDiagramKind,
   componentDiagramKind,
+  deploymentDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,
   useCaseDiagramKind,
@@ -12,9 +15,12 @@ import {
 
 export {
   activityDiagramKind,
+  c4DiagramKind,
   classDiagramKind,
   componentDiagramKind,
+  deploymentDiagramKind,
   erDiagramKind,
+  mindMapKind,
   sequenceDiagramKind,
   stateDiagramKind,
   useCaseDiagramKind,

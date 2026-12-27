@@ -1,0 +1,41 @@
+@startuml
+title Every <U+0022>feature<U+0022>
+' description: What the writer knows.
+' direction: right-left
+left to right direction
+' layer of p0: domain
+' description of p0: The core.
+package "Domain" as p0 {
+  abstract class "Order<U+003C>T<U+003E> " as c0 <<aggregate>> {
+    {field} -items : List<U+003C>Item<U+003E><U+005B><U+005D>
+    {field} {static} #count
+    {method} +total(tax: number) : Money
+    {method} {static} ~create()
+    {method} {abstract} -check()
+    {method} {static} {abstract} +both()
+  }
+}
+package "Empty" as p1 {
+}
+class "Status" as c1 <<enumeration>> {
+  {field} OPEN
+  {field} <U+002D>1
+  {field} done (all)
+}
+' unknown package of c2: gone
+class "Lost" as c2
+c0 -- c1
+c0 ..> c1
+c0 --|> c1
+c0 o-- c1
+c0 *-- c1
+c0 ..|> c1
+c0 --> c2
+c0 <-- c2
+c0 <--> c2
+' navigable of the composition below: to
+c0 "1" *-- "0..*" c1 : has <U+003C>some<U+003E>
+' dependency from a to nowhere: unknown class
+note bottom of c0 : Holds the <U+002A><U+002A>items<U+002A><U+002A>.
+note bottom of c0 : end note
+@enduml

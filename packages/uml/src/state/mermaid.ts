@@ -3,8 +3,8 @@ import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
 import type { Direction } from '@gravionlabs/cartouche-format';
 import { describeStateDiagram } from './describe';
 import { stateTexts, transitionLabel } from './labels';
-import type { State, StateDiagram } from './model';
-import { nestingOf } from '../nested/nesting';
+import type { State, StateDiagram, Transition } from './model';
+import { parentsShown } from './nesting';
 
 const DIRECTIONS: Record<Direction, string> = {
   'top-bottom': 'TB',
@@ -22,7 +22,7 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
   const { states, transitions } = diagram;
   const byId = new Map(states.map((state) => [state.id, state]));
   const aliases = new Map(states.map(({ id }, i) => [id, `s${i}`]));
-  const parents = parentsShown(states, byId);
+  const parents = parentsShown(states);
 
   const nameOf = (id: string) => {
     const state = byId.get(id);
@@ -38,7 +38,7 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
   for (const transition of transitions) {
     const from = byId.get(transition.from);
     const to = byId.get(transition.to);
-    const label = transitionLabel(transition, safe);
+    const label = labelOf(transition);
     const problem = whyNotShown(from, to, parents);
     if (problem !== undefined) {
       comments.push(
@@ -80,7 +80,7 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
     ...(children.get(parent) ?? []).flatMap((state) => {
       const alias = aliases.get(state.id)!;
       const head = `${indent}state "${safe(state.name ?? state.id)}" as ${alias}`;
-      const texts = stateTexts(state).map(safe);
+      const texts = linesOf(state);
       const inside = block(state.id, `${indent}  `);
       if (inside.length === 0) {
         return [head, ...texts.map((line) => `${indent}${alias} : ${line}`)];
@@ -108,21 +108,23 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
   return `${lines.join('\n')}\n`;
 }
 
+/** A `/` of a trigger is a code, so that the reader does not take it for the start of the action. */
+function labelOf(transition: Transition): string {
+  const trigger = transition.trigger && safe(transition.trigger).replaceAll('/', '#47;');
+  const rest = transitionLabel({ ...transition, trigger: undefined }, safe);
+  return [trigger, rest].filter(Boolean).join(' ');
+}
+
 /**
- * The state each state is written in. A `parent` that names no state of the type `state`, or a state
- * that lies in itself over its parents, is none.
+ * The lines of a state. A description that looks like an activity starts with a code, so that the
+ * reader takes it for the description it is.
  */
-function parentsShown(
-  states: readonly State[],
-  byId: ReadonlyMap<string, State>,
-): ReadonlyMap<string, string> {
-  return nestingOf(
-    states.map((state) =>
-      state.parent !== undefined && byId.get(state.parent)?.type !== 'state'
-        ? { ...state, parent: undefined }
-        : state,
-    ),
-  ).parentOf;
+function linesOf(state: State): string[] {
+  const lines = stateTexts(state).map(safe);
+  if (state.description && /^\s*(entry|do|exit)\s*\//.test(state.description)) {
+    lines[0] = lines[0]!.replace(/^./, (first) => `#${first.charCodeAt(0)};`);
+  }
+  return lines;
 }
 
 function whyNotShown(

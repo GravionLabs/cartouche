@@ -12,7 +12,7 @@ Choose **New…**, then **Empty** use case diagram or one of the samples: a web 
 - A **use case** is one thing an actor gets done, such as placing an order. It is drawn as an ellipse. Add it with **Add use case**, or `N` for one beside the selected element.
 - A **system** is the boundary around the use cases that it offers. It is drawn as a frame with its name at the top. Add it with **Add system**.
 
-**Rename** an element with a double click, with `F2`, or in the inspector. Drag a use case onto a system to put it inside, and out of it again, or choose its **Parent** in the inspector. Only use cases lie in a system: actors stay outside, and systems do not lie in each other. A system with use cases inside is as large as they need; moving it moves them too. Deleting it with `Delete` deletes what is inside, with all their relations; `Ctrl+Z` brings them back.
+**Rename** an element with a double click, with `F2`, or in the inspector. Drag a use case onto a system to put it inside, and out of it again, or choose its **Parent** in the inspector. Only use cases lie in a system: actors stay outside, and systems do not lie in each other. A system with use cases inside is as large as they need; moving it moves them too. Deleting it with `Delete` deletes what is inside, with all their relations; `Ctrl+Z` brings them back. With several elements selected, the inspector colors them all at once; where their colors differ, it says **Mixed**, and one undo takes the change back.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/use-case-actors-dark.png">
@@ -20,6 +20,8 @@ Choose **New…**, then **Empty** use case diagram or one of the samples: a web 
 </picture>
 
 ## Relations
+
+`Alt` with an arrow key moves the selected elements, with what lies inside them, by one step of the grid.
 
 Draw a relation by dragging from the dot of an element to another one, or with `C` and the arrow keys. There are four, and the direction matters for the last three:
 
@@ -31,6 +33,8 @@ Draw a relation by dragging from the dot of an element to another one, or with `
 | generalization | from the special actor or use case to the general one | the first one is a kind of the second one | a line with a hollow triangle at the general one |
 
 So the arrow of `include` points at the part that is shared, such as signing in, and the arrow of `extend` points at the use case that works without the addition. Between two use cases the editor asks which relation you mean. A relation may have a **label**, such as the condition of an `extend`, and the **Relations** legend at the top of the canvas shows which line is which. No relation leads from or to a system.
+
+The label is edited where it stands on the line: with a double click on it, or with `Enter` or `F2` while only the relation is selected; so a relation without a label gets one. `Enter` or leaving the field keeps what you type, `Shift+Enter` starts a new line, `Escape` keeps the old label, and an empty field removes it. Each change is one step to undo. In view mode and while the document is locked nothing opens. A double click on «include» or «extend» edits the label below it.
 
 There are **no extension points**: an `extend` does not say at which step of the extended use case it takes place. Write the condition into its label, and the rest into the description of the use case.
 
@@ -50,12 +54,16 @@ Elements without a position are placed by the automatic layout; the **layout** m
 
 ## Export
 
-**Export** makes SVG and PNG pictures, a Mermaid `flowchart`, a Markdown page with tables of the actors and use cases, and JSON. The [command line](command-line.md) does the same:
+**Export** makes SVG and PNG pictures, a Mermaid `flowchart`, PlantUML text, a Markdown page with tables of the actors and use cases, and JSON. The [command line](command-line.md) does the same:
 
 ```sh
 cartouche lint shop.uml.yaml
 cartouche export shop.uml.yaml --to mermaid --out shop.mmd
 ```
+
+With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected elements and the use cases in a selected system, the systems around them and the relations between the selected ones. They are where they are in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
+
+**PlantUML** text is a `.puml` file. It leaves out positions, spacing and colors, and writes what it cannot show, such as descriptions or a relation between a system and a use case inside it, as a comment (`'`). See [the format](../specs/use-case-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
 ### What Mermaid cannot show
 
@@ -67,7 +75,7 @@ Mermaid has no use case diagram, so the export is a flowchart. An actor is a cir
 
 Positions, spacing and colors are left out: see [the format](../specs/use-case-diagram-format.md#mermaid).
 
-Cartouche does not read Mermaid flowcharts, and `cartouche diff` does not compare use case diagrams.
+Cartouche does not read Mermaid flowcharts.
 
 ## Write it by hand
 

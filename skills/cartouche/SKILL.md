@@ -1,18 +1,18 @@
 ---
 name: cartouche
-description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams, component diagrams, use case diagrams (*.uml.yaml) and entity-relationship diagrams (*.er.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity, component, use case or entity-relationship diagram kept in git, lint a *.uml.yaml or *.er.yaml file, or export one as SVG, PNG, Mermaid or a Markdown page.
+description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams, component diagrams, use case diagrams, deployment diagrams (*.uml.yaml), entity-relationship diagrams (*.er.yaml), C4 context and container diagrams (*.c4.yaml) and mind maps (*.mindmap.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity, component, use case, deployment, entity-relationship or C4 diagram or a mind map kept in git, lint a *.uml.yaml, *.er.yaml, *.c4.yaml or *.mindmap.yaml file, or export one as SVG, PNG, Mermaid, PlantUML or a Markdown page.
 license: MIT OR Apache-2.0
 compatibility: Needs the cartouche command (Node 22.17 or later); the skill says how to install it.
 ---
 
-# Cartouche: class, sequence, state, activity, component, use case and entity-relationship diagrams in YAML
+# Cartouche: class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams and mind maps in YAML
 
 Cartouche keeps a diagram as a small YAML file next to the code it describes: `*.uml.yaml` for UML, `*.er.yaml` for an
-entity-relationship diagram. One file holds one diagram; its `kind` is `class-diagram`, `sequence-diagram`,
-`state-diagram`, `activity-diagram`, `component-diagram`, `use-case-diagram` or `er-diagram`. The `cartouche` command checks and draws them.
+entity-relationship diagram, `*.c4.yaml` for a C4 context or container diagram, `*.mindmap.yaml` for a mind map. One file holds one diagram; its `kind` is `class-diagram`, `sequence-diagram`,
+`state-diagram`, `activity-diagram`, `component-diagram`, `use-case-diagram`, `deployment-diagram`, `er-diagram`, `c4-diagram` or `mindmap`. The `cartouche` command checks and draws them.
 
-Use this skill when the user asks for a class, sequence, state, activity, component, use case or entity-relationship diagram that should live in the
-repository, or has a `*.uml.yaml` or `*.er.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
+Use this skill when the user asks for a class, sequence, state, activity, component, use case, deployment, entity-relationship or C4 diagram or a mind map that should live in the
+repository, or has a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml` or `*.mindmap.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
 code and write the diagram from it.
 
 ## Before you start
@@ -35,7 +35,8 @@ Inside a clone of the Cartouche repository, `node packages/cartouche/dist/cli.js
 
 Do all four steps every time you write or change a diagram.
 
-1. **Write** the YAML file, named `<name>.uml.yaml`, or `<name>.er.yaml` for an entity-relationship diagram.
+1. **Write** the YAML file, named `<name>.uml.yaml`, `<name>.er.yaml` for an entity-relationship diagram, `<name>.c4.yaml`
+   for a C4 diagram, or `<name>.mindmap.yaml` for a mind map.
 2. **Check** it:
 
    ```sh
@@ -51,19 +52,30 @@ Do all four steps every time you write or change a diagram.
 
 ### lint
 
-`cartouche lint [--format text|json] <files or globs>` prints one finding per line,
+`cartouche lint [--format text|json|github] <files or globs>` prints one finding per line,
 `file:line:column: severity code: message`, and nothing when all is well. Severities are `error` (fix it), `warning`
 (probably a mistake) and `info` (a hint). A file that cannot be read as a diagram, e.g. with an unknown field, has one
 finding with the code `format`; fix it and lint again, because the other checks have not run yet.
 `--format json` gives `{ "findings": [{ file, line, column, severity, code, message, elementId }] }`.
+`--format github` is for a step of GitHub Actions: each finding becomes an annotation at its line (`error`, `warning`,
+`notice` for an info). Run it in the root of the repository, so that the paths of the files fit.
 
 Exit codes: `0` no errors (there may be warnings and infos, so read the output), `1` errors, `2` wrong use.
 
 ### export
 
-`cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]`
+`cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]`
 
+- `plantuml` writes PlantUML text (`.puml`) for class, sequence, state, activity, component, use case and
+  entity-relationship diagrams. It has no positions or colors; most of what else it cannot show is a `'` comment. A
+  deployment or C4 diagram or a mind map has no PlantUML export (exit `1`).
 - Without `--out` the result goes to standard output.
+- Several diagrams go into a folder with one call:
+  `cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images`. Each file is named after its diagram, with the
+  ending of the target, directly in the folder. `--name "{name}-{theme}"` sets the name before the ending (only these two
+  placeholders), so light and dark (`--theme dark`) fit into one folder; use the same options for `--to md`. Two diagrams
+  that would get one name write nothing (exit `2`); a diagram that cannot be read is reported, the others are written
+  (exit `1`).
 - An existing file is replaced only with `--force`, so exporting again after a change needs it. Do not use it on a
   file that you did not export yourself without asking.
 - `md` is a page that shows the picture as `<name>.svg` next to it, `<name>` being that of `--out`: export the SVG
@@ -75,30 +87,48 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
 
 Exit codes: `0` written, `1` the diagram cannot be read or drawn, `2` wrong use. Export does not validate: lint first.
 
+To check that committed exports still show their diagrams, repeat the call that wrote them with `--check`, with `--out`
+or `--out-dir`: `cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images --check`. It writes nothing, names
+each file that is missing or differs, and ends with `0` (up to date), `1` (outdated, or a diagram cannot be read) or `2`
+(wrong use). CRLF and LF count as the same. It refuses `png`, whose bytes are not known to be the same on every system,
+and `--force`. It does not report a file in the folder that no diagram gives.
+
 ### convert and JSON
 
 `cartouche convert <file> --to yaml|json [--out <path>] [--force]`
 
 A diagram can be JSON as well, with the same keys and checks; `lint` and `export` take it. Use JSON only to pass a
-diagram to an API or a tool, named `<name>.uml.json` or `<name>.er.json`. Keep the file in the repository as YAML: `convert` never
+diagram to an API or a tool, named `<name>.uml.json`, `<name>.er.json`, `<name>.c4.json` or `<name>.mindmap.json`. Keep the file in the repository as YAML: `convert` never
 writes JSON into a `*.yaml` file or YAML into a `*.json` file. Comments of a YAML file are lost in the JSON copy. Exit
 codes: as for `export`.
 
-`convert` also reads a Mermaid class or sequence diagram (`*.mmd`, `*.mermaid`, or a `*.md` file with exactly one Mermaid block):
+`convert` also reads a Mermaid class (`classDiagram`), sequence (`sequenceDiagram`), state (`stateDiagram-v2`,
+`stateDiagram`) or entity-relationship diagram (`erDiagram`), from a `*.mmd` or `*.mermaid` file or a `*.md` file with
+exactly one Mermaid block:
 
 ```sh
 cartouche convert diagram.mmd --to yaml --out docs/diagram.uml.yaml
 ```
 
-What it leaves out is named on standard error; tell the user, then lint the result. Other kinds of Mermaid diagrams are not read.
+What it leaves out is named on standard error; tell the user, then lint the result. An entity-relationship diagram
+belongs in `<name>.er.yaml`, the three others in `<name>.uml.yaml`. Other kinds of Mermaid diagrams are not read.
+
+### Standard input
+
+`lint`, `export` and `convert` take `-` as the file and read the diagram from standard input, so a text you hold needs
+no temporary file: `git show main:docs/order.uml.yaml | cartouche lint -`. It is read as YAML or JSON only; a Mermaid
+text needs a file name. Findings name it `<stdin>`, and `export - --to md` needs `--out`, which names the picture of the
+page.
 
 ### diff
 
 `cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
 
-Compares class and sequence diagrams, not state, activity, component, use case or entity-relationship diagrams. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
-review a change of a diagram: `git show main:docs/order.uml.yaml | cartouche diff - docs/order.uml.yaml`. Changed
-positions are only counted unless `--positions` is given. Keep the ids of elements, as they are what is matched.
+Compares two class, sequence, state, activity, component, use case or entity-relationship diagrams of the same kind, not
+deployment or C4 diagrams or mind maps (exit `2`). Says which elements were added, removed or changed, one line each;
+use it to tell the user what you changed, or to review a change of a diagram: `git show main:docs/order.uml.yaml |
+cartouche diff - docs/order.uml.yaml`. Changed positions are only counted unless `--positions` is given. Keep the ids of
+elements, as they are what is matched.
 
 `cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force]` draws both states in one
 picture with added, removed and changed elements marked; use it to show the user a change. Same exit codes.
@@ -326,7 +356,10 @@ nodes or activities inside others. For the states of one object use a state diag
 participants a sequence diagram.
 
 - A lane (swimlane: who does it) has `id` and `name`; the order of the list is the order of the lanes. A node
-  names its lane in `lane`. In a diagram with lanes, give every node one. Lanes are checked and are in the Mermaid and Markdown exports, but not drawn yet.
+  names its lane in `lane`. In a diagram with lanes, give every node one. SVG and PNG draw them as
+  columns (rows for `left-right` and `right-left`) and move the nodes of a lane into it, so positions are not needed.
+  `lint` reports a `lane` that names no lane and warns about a node without one. Mermaid export writes each lane as a
+  `subgraph`, Markdown export adds a column "Lane" to the table of the nodes.
 - A node has `id`, and may have `type`, `name`, `description`, `color` and `lane`.
 - `type` is `action` (the default, leave it out), `initial`, `final`, `decision` (the diamond) or `fork` (the bar).
   An action needs a `name`, a decision may have one, the others must not have one.
@@ -342,26 +375,42 @@ participants a sequence diagram.
 kind: activity-diagram
 version: 1
 name: Handle order
+lanes:
+  - id: sales
+    name: Sales
+  - id: warehouse
+    name: Warehouse
+  - id: accounting
+    name: Accounting
 nodes:
   - id: start
     type: initial
+    lane: sales
   - id: check
     name: Check order
+    lane: sales
   - id: complete
     type: decision
     name: Complete?
+    lane: sales
   - id: ask
     name: Ask for the missing data
+    lane: sales
   - id: split
     type: fork
+    lane: warehouse
   - id: pack
     name: Pack goods
+    lane: warehouse
   - id: bill
     name: Send invoice
+    lane: accounting
   - id: join
     type: fork
+    lane: warehouse
   - id: end
     type: final
+    lane: warehouse
 flows:
   - id: begin
     from: start
@@ -571,3 +620,135 @@ relationships:
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/er-diagram-format.md>
+
+## Deployment diagrams
+
+Where the parts of a system run: nodes, and the artifacts deployed onto them. Lists: `elements` and `relations`.
+
+- An element has `id` and `name`, and may have `type`, `stereotype`, `description`, `color` and `parent`.
+- `type` is `node` (the default, leave it out) or `artifact`.
+- Only a node may have a `stereotype`, written without «», such as `device` or `execution environment`.
+- An element inside a node names it in `parent`; the list is flat. Nothing lies in an artifact.
+- A relation has `id`, `kind`, `from`, `to`, and may have `label`.
+- `communication-path` connects two nodes, `depends-on` two artifacts.
+- Leave out `position`: the layout is computed. Keep the ones a file already has.
+- Mermaid export is a flowchart; what it cannot show is written as comments.
+
+```yaml
+kind: deployment-diagram
+version: 1
+name: Shop
+elements:
+  - id: cluster
+    name: Cluster
+    stereotype: execution environment
+  - id: orders
+    type: artifact
+    name: orders.jar
+    parent: cluster
+  - id: config
+    type: artifact
+    name: orders.yaml
+    parent: cluster
+  - id: database
+    name: Database server
+    stereotype: device
+relations:
+  - id: stores
+    kind: communication-path
+    from: cluster
+    to: database
+    label: TCP
+  - id: reads
+    kind: depends-on
+    from: orders
+    to: config
+```
+
+All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/deployment-diagram-format.md>
+
+## C4 diagrams
+
+A software system at the context level (who uses it, which systems it talks to) or the container level (the
+applications and data stores it consists of). Lists: `elements` and `relations`. There is no field for the level and no
+component level; use a component diagram for that.
+
+- An element has `id` and `name`, and may have `type`, `description`, `color`, `parent` and `external`.
+- `type` is `system` (the default, leave it out), `person`, `container` or `boundary` (a frame around others).
+- `external: true` marks what lies outside of what is described.
+- Only a container may have `technology` and `shape`: `application` (the default, leave it out), `database` or `queue`.
+- An element inside another names its boundary in `parent`; the list is flat. Only a boundary can be a parent.
+- A relation has `id`, `from`, `to`, and may have `text` (what happens) and `technology` (how). Give each a `text`.
+  No relation leads from or to a boundary.
+- Leave out `position`: the layout is computed. Keep the ones a file already has.
+- Mermaid export is a flowchart; the Markdown page has tables and sentences and no picture.
+
+```yaml
+kind: c4-diagram
+version: 1
+name: Shop containers
+elements:
+  - id: customer
+    type: person
+    name: Customer
+    external: true
+  - id: shop
+    type: boundary
+    name: Shop
+  - id: web
+    type: container
+    name: Web app
+    technology: Angular
+    parent: shop
+  - id: database
+    type: container
+    name: Database
+    technology: PostgreSQL
+    shape: database
+    parent: shop
+relations:
+  - id: orders
+    from: customer
+    to: web
+    text: Orders goods
+    technology: HTTPS
+  - id: stores
+    from: web
+    to: database
+    text: Reads and writes orders
+```
+
+All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/c4-diagram-format.md>
+
+## Mind maps
+
+A topic in the middle with branches that lie in one another. There are no positions, no relations across branches and
+no lists beside the tree.
+
+- The diagram has `name`, an optional `description`, and `root`, exactly one node.
+- A node has `id` (unique in the whole file) and `text`, and may have `color` and `children`, a list of nodes in their
+  order. Leave out an empty `children`.
+- `color` is `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb`; a branch without one has
+  that of its parent. Give colors only to set a branch apart.
+- At most 49 levels below the root.
+- Mermaid export is a `mindmap`; the Markdown page is a nested list and has no picture.
+
+```yaml
+kind: mindmap
+version: 1
+name: Product launch
+root:
+  id: launch
+  text: Product launch
+  children:
+    - id: marketing
+      text: Marketing
+      color: blue
+      children:
+        - id: site
+          text: Website
+    - id: support
+      text: Support
+```
+
+All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/mindmap-format.md>

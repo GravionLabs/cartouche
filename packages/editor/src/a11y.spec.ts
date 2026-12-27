@@ -13,9 +13,14 @@ import type { Draft } from './host/host';
 import { HOST } from './host/host-token';
 import { MemoryHost } from './host/memory-host';
 import { activityDiagramEditor } from './kinds/activity/activity-diagram-editor';
+import { c4DiagramEditor } from './kinds/c4/c4-diagram-editor';
 import { classDiagramEditor } from './kinds/class/class-diagram-editor';
 import { componentDiagramEditor } from './kinds/component/component-diagram-editor';
+import { deploymentDiagramEditor } from './kinds/deployment/deployment-diagram-editor';
 import { erDiagramEditor } from './kinds/er/er-diagram-editor';
+import { mindMapEditor } from './kinds/mindmap/mindmap-editor';
+import { sequenceEditor } from './kinds/sequence';
+import { SAMPLE as SEQUENCE_BASE } from './kinds/sequence/testing';
 import { stateDiagramEditor } from './kinds/state/state-diagram-editor';
 import { useCaseDiagramEditor } from './kinds/use-case/use-case-diagram-editor';
 import { AppErrors } from './shell/app-errors';
@@ -80,6 +85,19 @@ relationships:
     to: order
     label: places
     cardinality: { from: one, to: zero-or-many }
+`;
+
+const MIND_MAP_SAMPLE = `kind: mindmap
+version: 1
+name: Release
+root:
+  id: release
+  text: Release
+  children:
+    - id: docs
+      text: Docs
+    - id: tests
+      text: Tests
 `;
 
 const STATE_SAMPLE = `kind: state-diagram
@@ -161,6 +179,34 @@ relations:
     to: api
 `;
 
+const DEPLOYMENT_SAMPLE = `kind: deployment-diagram
+version: 1
+name: Shop
+elements:
+  - id: cluster
+    name: Cluster
+    stereotype: execution environment
+  - id: orders
+    type: artifact
+    name: orders.jar
+    parent: cluster
+  - id: config
+    type: artifact
+    name: orders.yaml
+  - id: database
+    name: Database
+relations:
+  - id: stores
+    kind: communication-path
+    from: cluster
+    to: database
+    label: TCP
+  - id: reads
+    kind: depends-on
+    from: orders
+    to: config
+`;
+
 const USE_CASE_SAMPLE = `kind: use-case-diagram
 version: 1
 name: Shop
@@ -188,6 +234,43 @@ relations:
     to: pay
 `;
 
+const C4_SAMPLE = `kind: c4-diagram
+version: 1
+name: Shop
+elements:
+  - id: customer
+    type: person
+    name: Customer
+    external: true
+  - id: platform
+    type: boundary
+    name: Platform
+  - id: web
+    type: container
+    name: Web
+    technology: Angular
+    parent: platform
+  - id: db
+    type: container
+    name: Orders
+    shape: database
+    parent: platform
+relations:
+  - id: uses
+    from: customer
+    to: web
+    text: orders
+`;
+
+// The sample of the sequence tests, with what it lacks: a reference and a note.
+const SEQUENCE_SAMPLE = `${SEQUENCE_BASE}  - id: again
+    ref: Sign in
+    over: [a, b]
+notes:
+  - on: c
+    text: a store
+`;
+
 async function openEditor(drafts: readonly Draft[] = []) {
   const host = new MemoryHost();
   // Drafts are looked for once, when the editor starts.
@@ -209,10 +292,14 @@ async function openEditor(drafts: readonly Draft[] = []) {
       provideEditorKinds(
         classDiagramEditor,
         erDiagramEditor,
+        mindMapEditor,
         stateDiagramEditor,
         activityDiagramEditor,
         componentDiagramEditor,
+        deploymentDiagramEditor,
         useCaseDiagramEditor,
+        c4DiagramEditor,
+        sequenceEditor,
       ),
     ],
   });
@@ -251,6 +338,15 @@ async function openEditor(drafts: readonly Draft[] = []) {
     await settle();
     return opened;
   };
+  const openMindMap = async (): Promise<OpenDocument> => {
+    const { kind } = await mindMapEditor.load();
+    const opened = await registry.open(mindMapEditor, {
+      model: kind.parse(MIND_MAP_SAMPLE).model,
+      name: 'Release',
+    });
+    await settle();
+    return opened;
+  };
   const openState = async (text = STATE_SAMPLE): Promise<OpenDocument> => {
     const { kind } = await stateDiagramEditor.load();
     const opened = await registry.open(stateDiagramEditor, {
@@ -278,11 +374,38 @@ async function openEditor(drafts: readonly Draft[] = []) {
     await settle();
     return opened;
   };
+  const openDeployment = async (text = DEPLOYMENT_SAMPLE): Promise<OpenDocument> => {
+    const { kind } = await deploymentDiagramEditor.load();
+    const opened = await registry.open(deploymentDiagramEditor, {
+      model: kind.parse(text).model,
+      name: 'Shop',
+    });
+    await settle();
+    return opened;
+  };
   const openUseCase = async (text = USE_CASE_SAMPLE): Promise<OpenDocument> => {
     const { kind } = await useCaseDiagramEditor.load();
     const opened = await registry.open(useCaseDiagramEditor, {
       model: kind.parse(text).model,
       name: 'Shop',
+    });
+    await settle();
+    return opened;
+  };
+  const openC4 = async (text = C4_SAMPLE): Promise<OpenDocument> => {
+    const { kind } = await c4DiagramEditor.load();
+    const opened = await registry.open(c4DiagramEditor, {
+      model: kind.parse(text).model,
+      name: 'Shop',
+    });
+    await settle();
+    return opened;
+  };
+  const openSequence = async (text = SEQUENCE_SAMPLE): Promise<OpenDocument> => {
+    const { kind } = await sequenceEditor.load();
+    const opened = await registry.open(sequenceEditor, {
+      model: kind.parse(text).model,
+      name: 'Sample',
     });
     await settle();
     return opened;
@@ -294,10 +417,14 @@ async function openEditor(drafts: readonly Draft[] = []) {
     click,
     open,
     openEr,
+    openMindMap,
     openState,
     openActivity,
     openComponent,
+    openDeployment,
     openUseCase,
+    openC4,
+    openSequence,
     select,
   };
 }
@@ -324,7 +451,44 @@ const selected = (...ids: string[]) => {
   };
 };
 
+const contextMenu = (target: string) => async (e: Editor) => {
+  await e.open();
+  await vi.waitFor(async () => {
+    e.element
+      .querySelector(target)!
+      .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await e.settle();
+    expect(document.querySelector('.hx-menu-item')).not.toBeNull();
+  });
+};
+
+const sequenceSelected = (...ids: string[]) => {
+  return async (e: Editor) => {
+    await e.openSequence();
+    await e.select(...ids);
+  };
+};
+
+/** The walkthrough of the sample, after the clicks on these buttons of its panel. */
+const walkthrough = (...buttons: string[]) => {
+  return async (e: Editor) => {
+    await e.openSequence();
+    await e.click('[data-action=walkthrough]');
+    for (const button of buttons) await e.click(`cx-walkthrough-panel ${button}`);
+  };
+};
+
 const VIEWS: readonly View[] = [
+  {
+    name: 'the context menu of an element',
+    shown: '.hx-menu-overlay .hx-menu-item',
+    show: contextMenu('[data-cx-id="line"]'),
+  },
+  {
+    name: 'the context menu of the canvas',
+    shown: '.hx-menu-overlay .hx-menu-item',
+    show: contextMenu('cx-class-canvas f-flow'),
+  },
   { name: 'the shell without a document', shown: '.empty cx-file-actions', show: async () => {} },
   {
     name: 'the new diagram dialog',
@@ -357,7 +521,7 @@ const VIEWS: readonly View[] = [
   { name: 'a class diagram', shown: '.class-card', show: sample },
   {
     name: 'the reopened drafts of an earlier session, one of them unreadable',
-    shown: 'cx-draft-banner [data-draft=close]',
+    shown: 'cx-draft-banner [data-draft=delete]',
     drafts: [SAMPLE, SAMPLE, 'nonsense'].map((content, at) => ({
       id: `draft-${at}`,
       name: `Orders ${at}`,
@@ -369,7 +533,6 @@ const VIEWS: readonly View[] = [
       await vi.waitFor(
         () => {
           expect(e.element.querySelector('cx-draft-banner [data-draft=delete]')).not.toBeNull();
-          expect(e.element.querySelector('cx-draft-banner [data-draft=close]')).not.toBeNull();
         },
         { timeout: 4000 },
       );
@@ -453,6 +616,28 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'a selected entity with its attributes and the bar below it',
+    shown: 'cx-er-canvas .attribute-bar',
+    show: async (e) => {
+      await e.openEr();
+      await e.select('customer');
+    },
+  },
+  {
+    name: 'an attribute that cannot be read, typed on the card',
+    shown: 'cx-er-canvas .line-error',
+    show: async (e) => {
+      await e.openEr();
+      await e.select('customer');
+      e.element.querySelector<HTMLButtonElement>('cx-er-canvas .attribute-bar button')!.click();
+      await e.settle();
+      const field = e.element.querySelector<HTMLInputElement>('cx-er-canvas input.line')!;
+      field.value = 'a: b c';
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await e.settle();
+    },
+  },
+  {
     name: 'the bar of a selected class, with its menu',
     shown: 'cx-member-bar [role=menu]',
     show: async (e) => {
@@ -480,6 +665,62 @@ const VIEWS: readonly View[] = [
     },
   },
   { name: 'an entity-relationship diagram', shown: '.entity-card', show: (e) => e.openEr() },
+  { name: 'a mind map', shown: '.topic-card', show: (e) => e.openMindMap() },
+  {
+    name: 'a selected node of a mind map with the bar below it',
+    shown: 'cx-mindmap-canvas .topic-bar',
+    show: async (e) => {
+      await e.openMindMap();
+      await e.select('docs');
+    },
+  },
+  {
+    name: 'the name of a node of a mind map that is being typed',
+    shown: 'cx-mindmap-canvas textarea',
+    show: async (e) => {
+      await e.openMindMap();
+      await e.select('docs');
+      e.element.querySelector<HTMLButtonElement>('.topic-bar [data-add="child"]')!.click();
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-mindmap-canvas textarea')).not.toBeNull(),
+      );
+    },
+  },
+  {
+    name: 'a node of a mind map added by key and reached by the arrows',
+    shown: 'cx-mindmap-canvas f-flow[aria-activedescendant]',
+    show: async (e) => {
+      await e.openMindMap();
+      await e.select('docs');
+      const flow = e.element.querySelector('cx-mindmap-canvas f-flow')!;
+      flow.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }),
+      );
+      await vi.waitFor(() => expect(flow.getAttribute('aria-activedescendant')).not.toBeNull());
+    },
+  },
+  {
+    name: 'a mind map with a folded branch',
+    shown: 'cx-mindmap-canvas .fold.closed',
+    show: async (e) => {
+      await e.openMindMap();
+      e.element.querySelector<HTMLButtonElement>('.f-node[data-cx-id="release"] .fold')!.click();
+      await e.settle();
+    },
+  },
+  {
+    name: 'the inspector of a node of a mind map',
+    shown: 'cx-mindmap-inspector [name=text]',
+    show: async (e) => {
+      await e.openMindMap();
+      await e.select('docs');
+    },
+  },
+  {
+    name: 'the inspector of a mind map',
+    shown: 'cx-mindmap-inspector [name=description]',
+    show: (e) => e.openMindMap(),
+  },
   {
     name: 'the name of an entity added by key',
     shown: 'cx-er-canvas .rename',
@@ -611,6 +852,26 @@ const VIEWS: readonly View[] = [
     },
   },
   { name: 'an activity diagram', shown: '.activity-action', show: (e) => e.openActivity() },
+  {
+    name: 'an activity diagram with lanes and the list of them',
+    shown: 'cx-activity-inspector [name=lane-name]',
+    show: (e) =>
+      e.openActivity(
+        'kind: activity-diagram\nversion: 1\nname: Order\nlanes:\n  - id: sales\n    name: Sales\n' +
+          'nodes:\n  - id: check\n    name: Check\n    lane: sales\nflows: []\n',
+      ),
+  },
+  {
+    name: 'the inspector of the lane of a node of an activity diagram',
+    shown: 'cx-activity-inspector [name=lane]',
+    show: async (e) => {
+      await e.openActivity(
+        'kind: activity-diagram\nversion: 1\nname: Order\nlanes:\n  - id: sales\n    name: Sales\n' +
+          'nodes:\n  - id: check\n    name: Check\n    lane: gone\nflows: []\n',
+      );
+      await e.select('check');
+    },
+  },
   {
     name: 'an empty activity diagram',
     shown: 'cx-activity-canvas .empty-diagram button',
@@ -772,6 +1033,44 @@ const VIEWS: readonly View[] = [
       await e.settle();
     },
   },
+  { name: 'a C4 diagram', shown: '.look-database', show: (e) => e.openC4() },
+  {
+    name: 'an empty C4 diagram',
+    shown: 'cx-c4-canvas .empty-diagram button',
+    show: (e) => e.openC4('kind: c4-diagram\nversion: 1\nname: Empty\n'),
+  },
+  {
+    name: 'the inspector of an element of a C4 diagram',
+    shown: 'cx-c4-inspector [name=name]',
+    show: async (e) => {
+      await e.openC4();
+      await e.select('web');
+    },
+  },
+  {
+    name: 'the inspector of a boundary with content of a C4 diagram',
+    shown: 'cx-c4-inspector .hint',
+    show: async (e) => {
+      await e.openC4();
+      await e.select('platform');
+    },
+  },
+  {
+    name: 'the inspector of a relation of a C4 diagram',
+    shown: 'cx-c4-inspector [name=technology]',
+    show: async (e) => {
+      await e.openC4();
+      await e.select('uses');
+    },
+  },
+  {
+    name: 'the inspector of several elements of a C4 diagram, to put them into a boundary',
+    shown: 'cx-c4-inspector [name=parent]',
+    show: async (e) => {
+      await e.openC4();
+      await e.select('web', 'customer');
+    },
+  },
   { name: 'a component diagram', shown: '.element-circle', show: (e) => e.openComponent() },
   {
     name: 'an empty component diagram',
@@ -833,6 +1132,190 @@ const VIEWS: readonly View[] = [
         .triggerEventHandler('connectRequested', { sourceId: 'web', targetId: 'api' });
       await e.settle();
     },
+  },
+  {
+    name: 'the name of an element added with N to a C4 diagram',
+    shown: 'cx-c4-canvas .rename',
+    show: async (e) => {
+      await e.openC4();
+      await e.select('db');
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }),
+      );
+      await vi.waitFor(() => expect(document.querySelector('cx-c4-canvas .rename')).not.toBeNull());
+      await e.settle();
+    },
+  },
+  {
+    name: 'the text of a relation of a C4 diagram being edited',
+    shown: 'cx-c4-canvas .rename',
+    show: async (e) => {
+      await e.openC4();
+      await e.select('uses');
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+      await vi.waitFor(() => expect(document.querySelector('cx-c4-canvas .rename')).not.toBeNull());
+      await e.settle();
+    },
+  },
+  { name: 'a deployment diagram', shown: '.node-box', show: (e) => e.openDeployment() },
+  {
+    name: 'the legend of a deployment diagram',
+    shown: 'cx-deployment-canvas cx-relation-legend li',
+    show: (e) => e.openDeployment(),
+  },
+  {
+    name: 'an empty deployment diagram',
+    shown: 'cx-deployment-canvas .empty-diagram button',
+    show: (e) => e.openDeployment('kind: deployment-diagram\nversion: 1\nname: Empty\n'),
+  },
+  {
+    name: 'the inspector of a node of a deployment diagram',
+    shown: 'cx-deployment-inspector [name=stereotype]',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('cluster');
+    },
+  },
+  {
+    name: 'the inspector of an artifact of a deployment diagram',
+    shown: 'cx-deployment-inspector [name=type]',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('orders');
+    },
+  },
+  {
+    name: 'the inspector of several elements of a deployment diagram, to put them into a node',
+    shown: 'cx-deployment-inspector [name=parent]',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('config', 'database');
+    },
+  },
+  {
+    name: 'the inspector of a relation of a deployment diagram',
+    shown: 'cx-deployment-inspector [name=label]',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('stores');
+    },
+  },
+  {
+    name: 'the name of a node added with N to a deployment diagram',
+    shown: 'cx-deployment-canvas .rename',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('database');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', cancelable: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-deployment-canvas .rename')).not.toBeNull(),
+      );
+    },
+  },
+  {
+    name: 'the label of a relation of a deployment diagram being edited',
+    shown: 'cx-deployment-canvas .rename',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('stores');
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-deployment-canvas .rename')).not.toBeNull(),
+      );
+      await e.settle();
+    },
+  },
+  {
+    name: 'the name of an artifact being typed',
+    shown: 'cx-deployment-canvas .rename',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('config');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-deployment-canvas .rename')).not.toBeNull(),
+      );
+      await e.settle();
+    },
+  },
+  { name: 'a sequence diagram', shown: '.cx-seq-reference', show: (e) => e.openSequence() },
+  {
+    name: 'an empty sequence diagram',
+    shown: 'cx-sequence-canvas .empty',
+    show: (e) => e.openSequence('kind: sequence-diagram\nversion: 1\nname: Empty\n'),
+  },
+  {
+    name: 'a selected message of a sequence diagram, with the actions on it',
+    shown: 'cx-sequence-canvas [aria-label="Fragments and notes"]',
+    show: sequenceSelected('first'),
+  },
+  {
+    name: 'a message of a sequence diagram being added',
+    shown: 'cx-sequence-canvas .new-message',
+    show: async (e) => {
+      await sequenceSelected('a')(e);
+      await e.click('cx-sequence-canvas .plus');
+    },
+  },
+  {
+    name: 'the name of a participant being typed',
+    shown: 'cx-sequence-canvas textarea.rename',
+    show: async (e) => {
+      await sequenceSelected('a')(e);
+      e.element
+        .querySelector('cx-sequence-canvas f-flow')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+      await e.settle();
+    },
+  },
+  {
+    name: 'the inspector of a participant',
+    shown: 'cx-sequence-inspector [name=kind]',
+    show: sequenceSelected('a'),
+  },
+  {
+    name: 'the inspector of a message',
+    shown: 'cx-sequence-inspector [name=activate]',
+    show: sequenceSelected('first'),
+  },
+  {
+    name: 'the inspector of a reference',
+    shown: 'cx-sequence-inspector [name=over]',
+    show: sequenceSelected('again'),
+  },
+  {
+    name: 'the inspector of a fragment',
+    shown: 'cx-sequence-inspector [name=branch]',
+    show: sequenceSelected('@messages[2]'),
+  },
+  {
+    name: 'the inspector of a note',
+    shown: 'cx-sequence-inspector [name=after]',
+    show: sequenceSelected('@notes[0]'),
+  },
+  {
+    name: 'the inspector of several elements of a sequence diagram',
+    shown: 'cx-sequence-inspector cx-inspector-frame footer',
+    show: sequenceSelected('first', 'second'),
+  },
+  {
+    name: 'the walkthrough panel at the first message',
+    shown: 'cx-walkthrough-panel .text',
+    show: walkthrough(),
+  },
+  {
+    name: 'the walkthrough panel at the choice of a branch',
+    shown: 'cx-walkthrough-panel [data-branch]',
+    show: walkthrough('[data-walk=next]'),
+  },
+  {
+    name: 'the walkthrough panel at the end',
+    shown: 'cx-walkthrough-panel [data-walk=next][aria-disabled=true]',
+    show: walkthrough('[data-walk=next]', '[data-branch]', '[data-walk=end]'),
   },
   {
     name: 'the search field with its hits',
@@ -924,16 +1407,28 @@ const VIEWS: readonly View[] = [
 
 const style = document.createElement('style');
 
+const clear = () => {
+  TestBed.resetTestingModule();
+  document.body.replaceChildren();
+};
+
 beforeAll(() => {
   style.textContent = themeCss;
   document.head.append(style);
 });
+// The first diagram and the first run of axe take seconds on a busy machine, later ones a fraction
+// of that. Done here, that time does not count against the limit of the first test.
+beforeAll(async () => {
+  const editor = await openEditor();
+  await editor.open();
+  await axeFindings();
+  clear();
+}, 60_000);
 afterAll(() => style.remove());
 beforeEach(() => localStorage.clear());
 afterEach(() => {
   vi.unstubAllGlobals();
-  TestBed.resetTestingModule();
-  document.body.replaceChildren();
+  clear();
 });
 
 describe.each(THEMES)('accessibility, %s theme', (theme) => {

@@ -1,14 +1,20 @@
 // What the gestures on the canvas do to an entity-relationship diagram; each is one call of
 // `DocumentStore.apply`.
 import {
+  addAttribute,
   addEntity,
   addRelationship,
+  type Attribute,
   type Cardinalities,
+  changeAttribute,
   changeEntity,
   changeRelationship,
   type ErDiagram,
   layoutErDiagram,
   moveEntity,
+  oneLine,
+  parseAttributeLine,
+  removeAttribute,
   removeEntity,
   removeRelationship,
   setDirection as storeDirection,
@@ -53,7 +59,11 @@ export function relate(
   { sourceId, targetId }: CanvasLink,
   cardinality: Cardinalities,
 ): { diagram: ErDiagram; id?: string } {
-  const next = addRelationship(diagram, { from: sourceId, to: targetId, cardinality });
+  const next = addRelationship(diagram, {
+    from: sourceId,
+    to: targetId,
+    cardinality,
+  });
   return next === diagram ? { diagram } : { diagram: next, id: next.relationships.at(-1)?.id };
 }
 
@@ -66,7 +76,10 @@ export function moveRelationshipEnd(
 }
 
 /** A first entity, or another one, with a name no entity has. */
-export function addNewEntity(diagram: ErDiagram): { diagram: ErDiagram; id?: string } {
+export function addNewEntity(diagram: ErDiagram): {
+  diagram: ErDiagram;
+  id?: string;
+} {
   const names = new Set(diagram.entities.map((e) => e.name));
   let name = 'Entity';
   for (let n = 2; names.has(name); n++) name = `Entity${n}`;
@@ -103,6 +116,85 @@ export function renameEntity(diagram: ErDiagram, id: string, name: string): ErDi
   return changeEntity(diagram, id, { name: name.trim() });
 }
 
+const FLAGS = ['key', 'foreign', 'unique', 'optional'] as const;
+
+/** An attribute as the line it is typed as, see `parseAttributeLine`. */
+export function attributeLine(attribute: Attribute): string {
+  const { name, type } = attribute;
+  const typed = type ? `${oneLine(name)}: ${oneLine(type)}` : oneLine(name);
+  return [typed, ...FLAGS.filter((flag) => attribute[flag])].join(' ');
+}
+
+/** A changed model, or why the typed line cannot be read. */
+export type LineChange = { readonly diagram: ErDiagram } | { readonly error: string };
+
+/** A new attribute at the end of an entity; an empty line adds nothing. */
+export function addAttributeLine(diagram: ErDiagram, entityId: string, text: string): LineChange {
+  if (!text.trim()) return { diagram };
+  const read = parseAttributeLine(text);
+  return 'error' in read ? read : { diagram: addAttribute(diagram, entityId, read.attribute) };
+}
+
+/**
+ * The attribute at `index` with another line; an empty one removes it. Nothing changes for the line
+ * it has already, or when `original` is no longer there.
+ */
+export function changeAttributeLine(
+  diagram: ErDiagram,
+  entityId: string,
+  index: number,
+  original: Attribute,
+  text: string,
+): LineChange {
+  const current = diagram.entities.find((e) => e.id === entityId)?.attributes[index];
+  if (current !== original || text === attributeLine(original)) return { diagram };
+  if (!text.trim()) return { diagram: removeAttribute(diagram, entityId, index) };
+  const read = readChanged(original, text.trim());
+  if ('error' in read) return read;
+  const { name, type, key, foreign, unique, optional } = read.attribute;
+  const changes = { name, type, key, foreign, unique, optional };
+  return { diagram: changeAttribute(diagram, entityId, index, changes) };
+}
+
+/**
+ * The line of a changed attribute. A file may hold a name or type that no line can say, such as
+ * `double precision`: left as it was, it is kept, and only the rest of the line is read.
+ */
+function readChanged(original: Attribute, line: string): ReturnType<typeof parseAttributeLine> {
+  const name = oneLine(original.name);
+  const type = oneLine(original.type);
+  // Whether the parser reads the text back as it stands.
+  const plainName = /^[^\s:]+$/.test(original.name);
+  const asType = parseAttributeLine(`n: ${original.type}`);
+  const plainType = !type || ('attribute' in asType && asType.attribute.type === original.type);
+
+  let rest = line;
+  const keptName = !plainName && startsWithWord(rest, name, ':');
+  if (keptName) rest = `n${rest.slice(name.length)}`;
+  let keptType = false;
+  const colon = rest.indexOf(':');
+  if (!plainType && colon >= 0) {
+    const typed = rest.slice(colon + 1).trimStart();
+    keptType = startsWithWord(typed, type);
+    if (keptType) rest = `${rest.slice(0, colon)}: t${typed.slice(type.length)}`;
+  }
+
+  const read = parseAttributeLine(rest);
+  if ('error' in read) return read;
+  return {
+    attribute: {
+      ...read.attribute,
+      ...(keptName ? { name: original.name } : {}),
+      ...(keptType ? { type: original.type } : {}),
+    },
+  };
+}
+
+/** Whether `text` begins with all of `start`, followed by its end, a space or one of `more`. */
+const startsWithWord = (text: string, start: string, more = ''): boolean =>
+  text.startsWith(start) &&
+  (text.length === start.length || ` ${more}`.includes(text[start.length]!));
+
 /** Choosing what holds already is no change. */
 export function setDirection(diagram: ErDiagram, direction: Direction): ErDiagram {
   return direction === (diagram.direction ?? 'top-bottom')
@@ -118,3 +210,13 @@ export function setSpacing(diagram: ErDiagram, spacing: Spacing): ErDiagram {
 
 /** Whether an entity has a given position. */
 export const isArranged = ({ entities }: ErDiagram): boolean => entities.some((e) => e.position);
+
+/**
+ * The relationship under another label, without the space around it; an empty one removes it. The label
+ * as it is changes nothing.
+ */
+export function changeLabel(diagram: ErDiagram, id: string, label: string): ErDiagram {
+  const relationship = diagram.relationships.find((r) => r.id === id);
+  if (!relationship || label === (relationship.label ?? '')) return diagram;
+  return changeRelationship(diagram, id, { label: label.trim() });
+}

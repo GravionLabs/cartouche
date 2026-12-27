@@ -6,6 +6,9 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, openFile, test } from './fixtures';
 
 const SAMPLE = join(import.meta.dirname, '../../../docs/examples/order-domain.uml.yaml');
+
+// The app as it starts: with the sidebar docked where the window is wide enough.
+test.use({ sidebar: true });
 const NAME = 'a-diagram-with-a-name-that-is-far-too-long-for-its-tab.uml.yaml';
 const ACTIONS = ['new', 'open', 'save', 'save-as'];
 /** In the order of the bar; the diagram of `open` has no walkthrough. */
@@ -157,7 +160,7 @@ test('a narrow window hides labels step by step and keeps every button', async (
   await expect(page.getByRole('button', { name: 'New…' })).toHaveAttribute('title', 'New');
 });
 
-// So wide that its PNG is reduced, which the bar then says in a notice.
+// So wide that its PNG is reduced, which a toast then says.
 const WIDE = `kind: class-diagram
 version: 1
 name: Wide
@@ -174,13 +177,35 @@ classes:
       y: 0
 `;
 
-test('a narrow bar with a notice and an error keeps every button in reach', async ({ page }) => {
+/** Exports the PNG of {@link WIDE}, which raises the notice; gives its toast. */
+async function raiseNotice(page: Page): Promise<Locator> {
   await openFile(page, NAME, WIDE);
   await page.locator('[data-action=export]').click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: /^Download .*\.png$/ }).click();
   await download;
-  await expect(page.locator('cx-document-messages .notice')).toBeVisible();
+  const toast = page.locator('app-notice-toasts .hx-toast-item');
+  await expect(toast).toBeVisible();
+  return toast;
+}
+
+test('a toast stays while the pointer is on it, and goes after its time', async ({ page }) => {
+  await page.clock.install();
+  const toast = await raiseNotice(page);
+
+  await toast.hover();
+  await page.clock.runFor(30_000);
+  await expect(toast).toBeVisible();
+
+  await page.mouse.move(0, 300);
+  await page.clock.runFor(8_000);
+  await expect(toast).toBeHidden();
+});
+
+test('a narrow bar with an error keeps every button in reach, and a toast covers none', async ({
+  page,
+}) => {
+  const toast = await raiseNotice(page);
   // Saving fails; the app logs why, which the fixture would take for an error of the page.
   await page.evaluate(() => {
     console.error = () => {};
@@ -190,15 +215,25 @@ test('a narrow bar with a notice and an error keeps every button in reach', asyn
   });
   await button(page, 'save-as').click();
   await expect(page.locator('cx-document-messages .error')).toBeVisible();
+  // The focus keeps the toast for as long as the widths take.
+  const close = toast.getByRole('button', { name: 'Close' });
+  await close.focus();
 
   for (const width of [1280, 1200, 1199, 1000, 999, 800, 799, 600, 599, 360, 320]) {
     await page.setViewportSize({ width, height: 700 });
     await expectInside(page, width);
     for (const id of ACTIONS) await button(page, id).click({ trial: true });
     await page.getByRole('button', { name: /^Theme:/ }).click({ trial: true });
-    for (const name of ['Close notice', 'Close error']) {
-      await page.getByRole('button', { name }).click({ trial: true });
-    }
+    await page.getByRole('button', { name: 'Close error' }).click({ trial: true });
+    await close.click({ trial: true });
+    // Between the toolbar and the status bar, inside the window.
+    const box = (await toast.boundingBox())!;
+    const above = (await page.locator('hx-app-toolbar').boundingBox())!;
+    const below = (await page.locator('hx-status-bar').boundingBox())!;
+    expect(box.y, `${width}`).toBeGreaterThanOrEqual(above.y + above.height);
+    expect(box.y + box.height, `${width}`).toBeLessThanOrEqual(below.y);
+    expect(box.x, `${width}`).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, `${width}`).toBeLessThanOrEqual(width);
   }
 });
 

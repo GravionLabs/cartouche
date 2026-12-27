@@ -1,7 +1,9 @@
 import {
   activityDiagramEditor,
+  c4DiagramEditor,
   classDiagramEditor,
   componentDiagramEditor,
+  deploymentDiagramEditor,
   erDiagramEditor,
   stateDiagramEditor,
   useCaseDiagramEditor,
@@ -17,4 +19,6 @@ export const kinds = [
   activityDiagramEditor,
   componentDiagramEditor,
   useCaseDiagramEditor,
+  deploymentDiagramEditor,
+  c4DiagramEditor,
 ];

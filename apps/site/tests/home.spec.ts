@@ -14,11 +14,11 @@ describe('the start page', () => {
     expect(body.trim()).toBe('');
   });
 
-  it('has the two actions', () => {
-    expect(values('text').slice(-2)).toEqual(['Try the editor', 'Read the guide']);
+  it('has the demo first, then the install and the guide', () => {
+    expect(values('text').slice(-3)).toEqual(['Try the editor', 'Install', 'Read the guide']);
   });
 
-  it('has thirteen feature cards of at most two sentences', () => {
+  it('has fourteen feature cards of at most two sentences', () => {
     expect(values('title')).toEqual([
       'Editor in the browser',
       'Class diagrams',
@@ -27,6 +27,7 @@ describe('the start page', () => {
       'Activity diagrams',
       'Component diagrams',
       'Use case diagrams',
+      'Deployment diagrams',
       'Entity-relationship diagrams',
       'Plain files',
       'Checks and pictures',

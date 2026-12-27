@@ -45,6 +45,23 @@ describe('checkDiagramText', () => {
     expect(check(lost)).toMatchObject([{ severity: 'error', range: { line: 9 } }]);
   });
 
+  it('checks a C4 diagram', () => {
+    const text =
+      'kind: c4-diagram\nversion: 1\nname: Shop\nelements:\n  - id: a\n    name: Order\n' +
+      'relations:\n  - id: r\n    from: a\n    to: missing\n';
+
+    expect(check(text)).toContainEqual(
+      expect.objectContaining({
+        severity: 'error',
+        range: expect.objectContaining({ line: 9 }),
+      }),
+    );
+    for (const name of ['context', 'container']) {
+      const url = new URL(`../../../testdata/c4-diagram/${name}.c4.yaml`, import.meta.url);
+      expect(check(readFileSync(url, 'utf8'))).toEqual([]);
+    }
+  });
+
   it('checks a state diagram', () => {
     const text = readFileSync(
       new URL('../../../testdata/state-diagram/order.uml.yaml', import.meta.url),
@@ -92,6 +109,17 @@ describe('checkDiagramText', () => {
     expect(check(lost)).toContainEqual(expect.objectContaining({ severity: 'error' }));
   });
 
+  it('checks a deployment diagram', () => {
+    const text = readFileSync(
+      new URL('../../../testdata/deployment-diagram/shop.uml.yaml', import.meta.url),
+      'utf8',
+    );
+    const lost = `${text}  - { id: lost, kind: depends-on, from: orders, to: nowhere }\n`;
+
+    expect(check(text)).toEqual([]);
+    expect(check(lost)).toContainEqual(expect.objectContaining({ severity: 'error' }));
+  });
+
   it('places a syntax error in its line', () => {
     const [problem, ...rest] = check('kind: class-diagram\nversion: 1\nname: [\n');
 
@@ -111,7 +139,7 @@ describe('checkDiagramText', () => {
     const [problem] = check('kind: flow-chart\n');
 
     expect(problem!.message).toContain(
-      'class-diagram, sequence-diagram, er-diagram, state-diagram, activity-diagram, component-diagram, use-case-diagram',
+      'class-diagram, sequence-diagram, er-diagram, state-diagram, activity-diagram, component-diagram, use-case-diagram, deployment-diagram',
     );
     expect(problem!.range.line).toBe(0);
   });

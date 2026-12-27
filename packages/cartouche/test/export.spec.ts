@@ -10,6 +10,7 @@ import { openDocument } from '@gravionlabs/cartouche-format';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { kindRegistry } from '../src/kinds';
+import { baseNameOf } from '../src/targets';
 
 const packageDir = fileURLToPath(new URL('..', import.meta.url));
 const examples = fileURLToPath(new URL('../../../docs/examples/', import.meta.url));
@@ -23,9 +24,15 @@ const samples = [
   fileURLToPath(new URL('../../../testdata/activity-diagram/review.uml.yaml', import.meta.url)),
   fileURLToPath(new URL('../../../testdata/component-diagram/shared.uml.yaml', import.meta.url)),
   fileURLToPath(new URL('../../../testdata/use-case-diagram/library.uml.yaml', import.meta.url)),
+  fileURLToPath(new URL('../../../testdata/deployment-diagram/placed.uml.yaml', import.meta.url)),
+  fileURLToPath(new URL('../../../testdata/c4-diagram/container.c4.yaml', import.meta.url)),
+  fileURLToPath(new URL('../../../testdata/mindmap/launch.mindmap.yaml', import.meta.url)),
 ].map((file) => {
   const { kind, model } = openDocument(readFileSync(file, 'utf8'), kindRegistry);
-  const [name, ending] = basename(file).split(/\.(?=(?:uml|er)\.yaml$)/) as [string, string];
+  const [name, ending] = basename(file).split(/\.(?=(?:uml|er|c4|mindmap)\.yaml$)/) as [
+    string,
+    string,
+  ];
   return { name, json: ending.replace('yaml', 'json'), file, kind, model };
 });
 
@@ -98,6 +105,24 @@ describe.each(samples)('cartouche export of $name', ({ name, json, file, kind, m
     expect(written(target).toString()).toBe(expected!.content);
   });
 });
+
+const plantUml = (kind: (typeof samples)[number]['kind']) =>
+  kind.exporters.find(({ id }) => id === 'plantuml');
+
+describe.each(samples.filter(({ kind }) => plantUml(kind)))(
+  'cartouche export of $name to PlantUML',
+  ({ name, file, kind, model }) => {
+    it('writes it with the exporter of its kind', async () => {
+      const target = `${name}.puml`;
+
+      const result = cartouche('export', file, '--to', 'plantuml', '--out', target);
+
+      expect(result).toMatchObject({ status: 0, stderr: '' });
+      const [expected] = await plantUml(kind)!.export(model, { baseName: name });
+      expect(written(target).toString()).toBe(expected!.content);
+    });
+  },
+);
 
 describe('cartouche export', () => {
   it('writes the PNG of an abstract method in italics that are not bold', async () => {
@@ -185,6 +210,13 @@ describe('cartouche export', () => {
       /^cartouche: The PNG is reduced to 0\.\d\d times the size of the SVG instead of 2, to stay within 16384 px per side\.\n$/,
     );
     expect(Math.max(...pngSize(written(target)))).toBe(16_384);
+
+    const folder = `large-folder-${count}`;
+    const into = cartouche('export', 'large.uml.yaml', '--to', 'png', '--out-dir', folder);
+
+    expect(into.status).toBe(0);
+    expect(into.stderr).toContain(`cartouche: "${join(folder, 'large.png')}" is reduced to 0.`);
+    expect(written(join(folder, 'large.png')).equals(written(target))).toBe(true);
   });
 
   it('exits 1 with a short message when the renderer fails', () => {
@@ -210,6 +242,43 @@ describe('cartouche export', () => {
     expect(status).toBe(1);
     expect(stderr).toBe('cartouche: The PNG could not be drawn: unreachable\n');
     expect(existsSync(join(out, 'failed.png'))).toBe(false);
+  });
+
+  it('names the file of each diagram that cannot be drawn into a folder', () => {
+    // The built command with a renderer that traps as `resvg` did for very large pictures.
+    const trap =
+      'WebAssembly.instantiate = async () => { throw new WebAssembly.RuntimeError("unreachable"); };';
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [
+        '--import',
+        `data:text/javascript,${encodeURIComponent(trap)}`,
+        join(packageDir, 'dist', 'cli.js'),
+        'export',
+        file,
+        '--to',
+        'png',
+        '--out-dir',
+        'failed',
+      ],
+      { cwd: out, encoding: 'utf8' },
+    );
+
+    expect(status).toBe(1);
+    expect(stderr).toContain(`cartouche: ${file}: The PNG could not be drawn: `);
+    expect(existsSync(join(out, 'failed'))).toBe(false);
+  });
+
+  it.each([
+    ['shop.c4.yaml', 'shop'],
+    ['shop.c4.json', 'shop'],
+    ['shop.mindmap.yaml', 'shop'],
+    ['shop.mindmap.json', 'shop'],
+    ['shop.uml.yaml', 'shop'],
+    ['shop.er.json', 'shop'],
+    ['shop.v2.svg', 'shop.v2'],
+  ])('names what is written for %s "%s"', (file, name) => {
+    expect(baseNameOf(file)).toBe(name);
   });
 
   it('names the picture of a Markdown page after --out', () => {

@@ -1,6 +1,9 @@
 import { layoutErDiagram, parseErDiagram } from '@gravionlabs/cartouche-er';
 import {
+  addAttributeLine,
   addNewEntity,
+  attributeLine,
+  changeAttributeLine,
   isArranged,
   moveElements,
   moveRelationshipEnd,
@@ -98,5 +101,47 @@ describe('changes of an entity-relationship diagram', () => {
     expect(wide.spacing).toBe('spacious');
     expect('spacing' in setSpacing(wide, 'normal')).toBe(false);
     expect(setDirection(diagram, 'left-right').direction).toBe('left-right');
+  });
+
+  it('writes an attribute as the line it is read from', () => {
+    expect(attributeLine({ name: 'id', type: 'uuid', key: true, unique: true })).toBe(
+      'id: uuid key unique',
+    );
+    expect(attributeLine({ name: 'phone', type: '', optional: true })).toBe('phone optional');
+  });
+
+  it('changes nothing for an empty new line, the same line, or an attribute that is gone', () => {
+    const added = addAttributeLine(diagram, 'order', 'total: money');
+    const next = 'diagram' in added ? added.diagram : diagram;
+    const original = next.entities[1]!.attributes[0]!;
+
+    expect(addAttributeLine(diagram, 'order', '  ')).toEqual({ diagram });
+    expect(changeAttributeLine(next, 'order', 0, original, 'total: money')).toEqual({
+      diagram: next,
+    });
+    expect(changeAttributeLine(next, 'order', 0, { ...original }, 'sum: money')).toEqual({
+      diagram: next,
+    });
+  });
+
+  it.each([
+    ['home phone', 'text', 'home phone: text key', { name: 'home phone', type: 'text', key: true }],
+    ['a:b', '', 'a:b optional', { name: 'a:b', type: '', optional: true }],
+    ['at', 'timestamp with time zone', 'at: date', { name: 'at', type: 'date' }],
+    [
+      'at',
+      'double precision',
+      'since: double precision',
+      { name: 'since', type: 'double precision' },
+    ],
+    ['multi\nline', 'text', 'multi line: int', { name: 'multi\nline', type: 'int' }],
+  ])('reads a changed line of "%s: %s": %s', (name, type, line, expected) => {
+    const original = { name, type };
+    const entity = { ...diagram.entities[1]!, attributes: [original] };
+    const before = { ...diagram, entities: [diagram.entities[0]!, entity] };
+
+    const change = changeAttributeLine(before, 'order', 0, original, line);
+
+    expect('diagram' in change && change.diagram.entities[1]!.attributes).toEqual([expected]);
   });
 });

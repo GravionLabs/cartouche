@@ -10,6 +10,15 @@ import { boxEditor, boxKind, type Boxes } from '../documents/testing-kind';
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
+import { activityDiagramEditor } from '../kinds/activity/activity-diagram-editor';
+import { classDiagramEditor } from '../kinds/class/class-diagram-editor';
+import { componentDiagramEditor } from '../kinds/component/component-diagram-editor';
+import { deploymentDiagramEditor } from '../kinds/deployment/deployment-diagram-editor';
+import { erDiagramEditor } from '../kinds/er/er-diagram-editor';
+import { sequenceEditor } from '../kinds/sequence';
+import { stateDiagramEditor } from '../kinds/state/state-diagram-editor';
+import { useCaseDiagramEditor } from '../kinds/use-case/use-case-diagram-editor';
+import { PictureCopier } from './copy-picture';
 import { SVG_TO_PNG, svgToPng } from './png';
 import { TestingProgram } from './testing-program';
 
@@ -290,6 +299,26 @@ describe('Shell menus', () => {
       expect(offered()[0]?.[0]).toBe(`${baseName}.svg`);
     });
 
+    it.each([
+      ['class', classDiagramEditor, 'class-diagram', 'classes: []\nrelations: []'],
+      ['sequence', sequenceEditor, 'sequence-diagram', 'participants: []\nmessages: []'],
+      ['state', stateDiagramEditor, 'state-diagram', 'states: []\ntransitions: []'],
+      ['activity', activityDiagramEditor, 'activity-diagram', 'nodes: []\nflows: []'],
+      ['component', componentDiagramEditor, 'component-diagram', 'elements: []\nrelations: []'],
+      ['use case', useCaseDiagramEditor, 'use-case-diagram', 'elements: []\nrelations: []'],
+      ['entity-relationship', erDiagramEditor, 'er-diagram', 'entities: []\nrelationships: []'],
+    ])('offers PlantUML for a %s diagram', async (_, diagramEditor, kindName, lists) => {
+      await setUp();
+      const module = await diagramEditor.load();
+      const { model } = module.kind.parse(`kind: ${kindName}\nversion: 1\nname: a\n${lists}\n`);
+      registry.openLoaded(module, { model, name: 'a' });
+      await settle();
+
+      await click('[data-action=export]');
+
+      expect(element.querySelector('[data-file="a.puml"]')?.textContent).toContain('PlantUML');
+    });
+
     describe('of the selection', () => {
       const toggle = () => element.querySelector<HTMLInputElement>('[data-export=selection]');
       const files = () => offered().map(([name]) => name);
@@ -364,6 +393,68 @@ describe('Shell menus', () => {
         expect(element.querySelector('[role=status]')?.textContent?.trim()).toBe(
           'a-selection.png was copied to the clipboard.',
         );
+      });
+
+      it.each([
+        [
+          'state',
+          stateDiagramEditor,
+          'states:\n  - { id: a, name: Kept }\n  - { id: b, name: Gone }',
+        ],
+        [
+          'activity',
+          activityDiagramEditor,
+          'nodes:\n  - { id: a, name: Kept }\n  - { id: b, name: Gone }',
+        ],
+        [
+          'component',
+          componentDiagramEditor,
+          'elements:\n  - { id: a, name: Kept }\n  - { id: b, name: Gone }',
+        ],
+        [
+          'deployment',
+          deploymentDiagramEditor,
+          'elements:\n  - { id: a, name: Kept }\n  - { id: b, name: Gone }',
+        ],
+        [
+          'use-case',
+          useCaseDiagramEditor,
+          'elements:\n  - { id: a, name: Kept }\n  - { id: b, name: Gone }',
+        ],
+        ['er', erDiagramEditor, 'entities:\n  - { id: a, name: Kept }\n  - { id: b, name: Gone }'],
+      ])('exports and copies the selection of a %s diagram', async (id, diagramEditor, lists) => {
+        const module = await diagramEditor.load();
+        const lines: Record<string, string> = {
+          state: 'transitions: []',
+          activity: 'flows: []',
+          component: 'relations: []',
+          deployment: 'relations: []',
+          'use-case': 'relations: []',
+          er: 'relationships: []',
+        };
+        const kindName = id === 'er' ? 'er-diagram' : `${id}-diagram`;
+        const text = `kind: ${kindName}\nversion: 1\nname: a\n${lists}\n${lines[id]}\n`;
+        const { model } = module.kind.parse(text);
+        const document = registry.openLoaded(module, { model, name: 'a' });
+        await settle();
+        document.injector.get(Selection).set(['a']);
+        await settle();
+        await click('[data-action=export]');
+        await click('[data-export=selection]');
+
+        await click('[data-file="a-selection.svg"] [data-export=save]');
+        await click('[data-action=export]');
+        await click('[data-export=selection]');
+        await click('[data-file="a-selection.png"] [data-export=copy]');
+        await TestBed.inject(PictureCopier).copyDocument(document);
+
+        for (const svg of [host.exported[0]!.content as string, ...drawn]) {
+          expect(svg).toContain('Kept');
+          expect(svg).not.toContain('Gone');
+        }
+        expect(drawn).toHaveLength(2);
+        expect(document.store.model()).toBe(model);
+        expect(document.store.canUndo()).toBe(false);
       });
 
       it('closes the menu when the selection changes', async () => {

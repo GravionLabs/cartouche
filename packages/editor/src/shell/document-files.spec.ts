@@ -440,6 +440,39 @@ describe('file actions of the shell', () => {
     expect(host.readFile('up.boxes')).toBe(text('a'));
   });
 
+  it('brings the tab of an open file to the front, with its changes', async () => {
+    await setUp();
+    const first = await openFile();
+    await change();
+    await drop('b.boxes', text('b'));
+
+    await openFile();
+
+    expect(registry.documents()).toHaveLength(2);
+    expect(registry.active()).toBe(first);
+    expect(first.store.model()).toEqual({ title: 't', boxes: ['a', 'b'] });
+  });
+
+  it('opens another file of the same name in its own tab', async () => {
+    await setUp();
+    await files.receive({ ref: { name: FILE, key: 'x' }, content: text('a') });
+
+    await files.receive({ ref: { name: FILE, key: 'y' }, content: text('b') });
+
+    expect(registry.documents()).toHaveLength(2);
+    expect(store().model()).toEqual({ title: 't', boxes: ['b'] });
+  });
+
+  it('opens a file without a key in a new tab each time', async () => {
+    await setUp();
+    const upload = { ref: { name: FILE, readOnly: true }, content: text('a') };
+
+    await files.receive(upload);
+    await files.receive(upload);
+
+    expect(registry.documents()).toHaveLength(2);
+  });
+
   it('offers no file action when the host has no files', async () => {
     await setUp(HOST_ABILITIES.filter((ability) => ability === 'document-session'));
     await registry.create(editor);
@@ -448,5 +481,30 @@ describe('file actions of the shell', () => {
     expect(button('open')).toBeNull();
     expect(button('save')).toBeNull();
     expect((await press('s')).defaultPrevented).toBe(false);
+  });
+
+  it('opens the files of the last session and says which it could not', async () => {
+    await setUp();
+    host.writeFile('b.boxes', text('b'));
+    host.pickNext(FILE, 'b.boxes');
+    await files.open();
+    await settle();
+    host.removeFile('b.boxes');
+    host.closeWindow();
+    const next = new MemoryHost({ windowOf: host, files: { [FILE]: text('a') } });
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [{ provide: HOST, useValue: next }, provideEditorKinds(editor)],
+    });
+    registry = TestBed.inject(DocumentRegistry);
+    fixture = TestBed.createComponent(Shell);
+    actions = TestBed.createComponent(FileActions);
+    await settle();
+
+    await vi.waitFor(() => expect(TestBed.inject(DocumentFiles).messages()).toHaveLength(1));
+    await settle();
+
+    expect(registry.documents().map(({ store }) => store.name())).toEqual([FILE]);
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('b.boxes');
   });
 });

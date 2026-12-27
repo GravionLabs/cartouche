@@ -1,10 +1,10 @@
 # ADR 0010: Activity diagrams
 
-- Status: Proposed
+- Status: Accepted (by the owner on 2026-12-26)
 - Date: 2026-12-23
 - Issues: #323, #225, #1
 - Amends: [ADR 0002](0002-uml-document-format.md)
-- Amended by: [ADR 0016](0016-lanes-of-activity-diagrams.md) (Accepted): lanes
+- Amended by: [ADR 0021](0021-lanes-of-activity-diagrams.md) (Accepted): lanes
 
 ## Context
 

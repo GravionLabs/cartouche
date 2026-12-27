@@ -4,6 +4,7 @@ export { renderClassDiagramDiffSvg } from './class/compare';
 export { diffClassDiagrams } from './class/diff';
 export { renderClassDiagramMarkdown } from './class/markdown';
 export { renderClassDiagramMermaid } from './class/mermaid';
+export { renderClassDiagramPlantUml } from './class/plantuml';
 export { readClassDiagramMermaid } from './class/mermaid-read';
 export {
   CLASS_MARKERS,
@@ -85,6 +86,7 @@ export { renderSequenceDiagramDiffSvg } from './sequence/compare';
 export { diffSequenceDiagrams } from './sequence/diff';
 export { renderSequenceDiagramMarkdown } from './sequence/markdown';
 export { renderSequenceDiagramMermaid } from './sequence/mermaid';
+export { renderSequenceDiagramPlantUml } from './sequence/plantuml';
 export { readSequenceDiagramMermaid } from './sequence/mermaid-read';
 export {
   PARTICIPANT_ICONS,
@@ -170,11 +172,16 @@ export {
   type WalkContext,
   type WalkStep,
 } from './sequence/walkthrough';
+export { renderStateDiagramDiffSvg } from './state/compare';
+export { diffStateDiagrams } from './state/diff';
 export { stateDiagramKind } from './state/kind';
+export { stateDiagramViewKind } from './state/view-kind';
 export { copyStateElements, pasteStateElements } from './state/clipboard';
-export { coversElements } from './nested/overlaps';
+export { coversElements } from '@gravionlabs/cartouche-format';
 export { renderStateDiagramMarkdown } from './state/markdown';
 export { renderStateDiagramMermaid } from './state/mermaid';
+export { readStateDiagramMermaid } from './state/mermaid-read';
+export { renderStateDiagramPlantUml } from './state/plantuml';
 export { ancestorsOf as stateAncestorsOf, type Nesting, nestingOf } from './state/nesting';
 export {
   STATE_DIAGRAM_KIND,
@@ -219,9 +226,12 @@ export {
   type TransitionChanges,
 } from './state/edits';
 export { copyActivityElements, pasteActivityElements } from './activity/clipboard';
+export { renderActivityDiagramDiffSvg } from './activity/compare';
+export { diffActivityDiagrams } from './activity/diff';
 export { activityDiagramKind } from './activity/kind';
 export { renderActivityDiagramMarkdown } from './activity/markdown';
 export { renderActivityDiagramMermaid } from './activity/mermaid';
+export { renderActivityDiagramPlantUml } from './activity/plantuml';
 export {
   ACTIVITY_DIAGRAM_KIND,
   ACTIVITY_DIAGRAM_VERSION,
@@ -236,6 +246,7 @@ export {
 export { parseActivityDiagram } from './activity/parse';
 export { serializeActivityDiagram, serializeActivityDiagramJson } from './activity/serialize';
 export { layoutActivityDiagram, type ActivityDiagramLayout } from './activity/layout';
+export type { ActivityLaneBand, ActivityLanes } from './activity/lanes';
 export {
   CORNER as ACTIVITY_FLOW_CORNER,
   drawActivityFlows,
@@ -270,7 +281,9 @@ export {
   type NewActivityFlow,
   type NewActivityNode,
 } from './activity/edits';
-export { ancestorsOf } from './nested/nesting';
+export { ancestorsOf } from '@gravionlabs/cartouche-format';
+export { renderComponentDiagramDiffSvg } from './component/compare';
+export { diffComponentDiagrams } from './component/diff';
 export { componentDiagramKind } from './component/kind';
 export {
   COMPONENT_PADDING,
@@ -296,6 +309,7 @@ export {
 } from './component/size';
 export { renderComponentDiagramMarkdown } from './component/markdown';
 export { renderComponentDiagramMermaid } from './component/mermaid';
+export { renderComponentDiagramPlantUml } from './component/plantuml';
 export {
   COMPONENT_DIAGRAM_KIND,
   COMPONENT_DIAGRAM_VERSION,
@@ -334,9 +348,12 @@ export {
   type NewComponentRelation,
 } from './component/edits';
 export { copyUseCaseElements, pasteUseCaseElements } from './use-case/clipboard';
+export { renderUseCaseDiagramDiffSvg } from './use-case/compare';
+export { diffUseCaseDiagrams } from './use-case/diff';
 export { useCaseDiagramKind } from './use-case/kind';
 export { renderUseCaseDiagramMarkdown } from './use-case/markdown';
 export { renderUseCaseDiagramMermaid } from './use-case/mermaid';
+export { renderUseCaseDiagramPlantUml } from './use-case/plantuml';
 export {
   USE_CASE_DIAGRAM_KIND,
   USE_CASE_DIAGRAM_VERSION,
@@ -388,7 +405,23 @@ export {
   type UseCaseElementChanges,
   type UseCaseRelationChanges,
 } from './use-case/edits';
+export { copyDeploymentElements, pasteDeploymentElements } from './deployment/clipboard';
 export { deploymentDiagramKind } from './deployment/kind';
+export { renderDeploymentDiagramMarkdown } from './deployment/markdown';
+export { renderDeploymentDiagramMermaid } from './deployment/mermaid';
+export {
+  DEPLOYMENT_PADDING,
+  layoutDeploymentDiagram,
+  type DeploymentDiagramLayout,
+} from './deployment/layout';
+export {
+  CORNER as DEPLOYMENT_RELATION_CORNER,
+  drawDeploymentRelations,
+  type DeploymentRelationDrawing,
+  type DeploymentText,
+} from './deployment/relations';
+export { renderDeploymentDiagramSvg } from './deployment/svg';
+export { DEPLOYMENT_CARD, deploymentSize, deploymentTexts } from './deployment/size';
 export {
   DEPLOYMENT_DIAGRAM_KIND,
   DEPLOYMENT_DIAGRAM_VERSION,

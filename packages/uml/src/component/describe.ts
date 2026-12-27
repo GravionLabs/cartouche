@@ -1,5 +1,5 @@
+import { nestingOf } from '@gravionlabs/cartouche-format';
 import { count, sentence } from '@gravionlabs/cartouche-drawing';
-import { nestingOf } from '../nested/nesting';
 import type { ComponentDiagram, ComponentElement, ComponentRelationKind } from './model';
 
 const VERBS: Record<ComponentRelationKind, string> = {

@@ -10,7 +10,8 @@ export type ShortcutGroup = (typeof SHORTCUT_GROUPS)[number];
 
 /**
  * Where a shortcut applies. A field the user types in keeps its own keys; only the shortcuts of the
- * files also work there, so that the browser's own Open and Save never show instead.
+ * files and of the command palette also work there, so that the browser's own Open and Save never
+ * show instead.
  */
 export type ShortcutScope = 'everywhere' | 'outside-fields';
 
@@ -72,6 +73,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   // The key that macOS calls Delete is Backspace.
   shortcut('delete', 'Edit', 'Delete the selection', ['Delete', 'Backspace']),
   shortcut('rename', 'Edit', 'Rename the selection', ['F2']),
+  // The canvas listens for the keys.
+  shortcut('context-menu', 'Edit', 'Open the context menu', ['Shift+F10', 'ContextMenu']),
   // The canvas listens for the arrows.
   shortcut('select-nearest', 'Edit', 'Select the nearest element', ARROWS, REPEATS),
   shortcut('select-all', 'Edit', 'Select everything', ['Mod+A']),
@@ -84,6 +87,12 @@ export const SHORTCUTS: readonly Shortcut[] = [
   shortcut('fit', 'View', 'Fit to screen', ['0'], REPEATS),
   shortcut('zoom-selection', 'View', 'Zoom to selection', ['Z'], REPEATS),
   shortcut('full-screen', 'View', 'Full screen', ['F']),
+  // Only where the program has settings.
+  shortcut('settings', 'View', 'Settings', ['Mod+,'], { withoutDocument: true }),
+  shortcut('palette', 'Help', 'Command palette', ['Mod+K'], {
+    where: 'everywhere',
+    withoutDocument: true,
+  }),
   shortcut('shortcuts', 'Help', 'Keyboard shortcuts', ['?'], { withoutDocument: true }),
 ];
 
@@ -208,10 +217,14 @@ export function shortcutOf(event: KeyboardEvent, among: readonly Shortcut[]): Sh
   return found;
 }
 
+/** What is in the page while a question or a dialog is open, also one that is no `<dialog>`. */
+export const OPEN_MODAL = 'dialog[open], [aria-modal="true"]';
+
 /**
  * Whether the keys may act now: not while a question or a dialog is open, and, held down, only what
  * repeats.
  */
 export function mayRun(event: KeyboardEvent, of: Shortcut, document: Document): boolean {
-  return (!event.repeat || !!of.repeats) && !document.querySelector('dialog[open]');
+  // The command palette is a dialog of the CDK, which is no `<dialog>`.
+  return (!event.repeat || !!of.repeats) && !document.querySelector(OPEN_MODAL);
 }

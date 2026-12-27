@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal, type Type, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import {
@@ -6,16 +6,30 @@ import {
   FConnectionComponent,
   FDraggableDirective,
   FFlowComponent,
+  FMoveNodesEvent,
   FSelectionChangeEvent,
   FZoomDirective,
 } from '@foblex/flow';
 import { DocumentStore } from '../documents/document-store';
-import { Selection } from '../documents/view-state';
+import { DocumentView, Selection } from '../documents/view-state';
 import { Canvas } from './canvas';
 import styles from './canvas.css' with { loader: 'text' };
 import { CanvasControls } from './canvas-controls';
-import { CanvasConnection, CanvasGroup, CanvasNode } from './canvas-model';
-import { CanvasNodeTemplate } from './canvas-node-template';
+import {
+  type CanvasMenu,
+  type CanvasMenuActions,
+  type CanvasMenuRequest,
+  CONTEXT_MENU,
+} from './canvas-menu';
+import {
+  CanvasConnection,
+  CanvasGroup,
+  CanvasLineText,
+  CanvasLineTextClick,
+  CanvasNode,
+} from './canvas-model';
+import { CanvasLineFieldTemplate, CanvasNodeTemplate } from './canvas-node-template';
+import { ViewMode } from './view-mode';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -29,6 +43,7 @@ interface Box extends CanvasNode {
 }
 
 const model = signal({});
+const setNotice = vi.fn<(notice: string) => void>();
 
 /** `near` is beside the panel of the tests below, `far` and the group `g` are under it. */
 const LAYOUT = {
@@ -40,15 +55,23 @@ const LAYOUT = {
 };
 
 @Component({
-  imports: [Canvas, CanvasNodeTemplate],
+  imports: [Canvas, CanvasLineFieldTemplate, CanvasNodeTemplate],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     CanvasControls,
     Selection,
-    { provide: DocumentStore, useValue: { model, kind: { layout: () => LAYOUT } } },
+    { provide: DocumentStore, useValue: { model, kind: { layout: () => LAYOUT }, setNotice } },
   ],
   template: `
-    <cx-canvas [nodes]="nodes()" [groups]="groups()" [connections]="connections()">
+    <cx-canvas
+      [nodes]="nodes()"
+      [groups]="groups()"
+      [connections]="connections()"
+      [menu]="menu()"
+      [editedText]="editedText()"
+      (textDoubleClicked)="clickedTexts.push($event)"
+    >
+      <ng-template cxLineField><input class="line-field" /></ng-template>
       <ng-template cxNode [cxNodeOf]="nodes()" let-node>
         <span class="title">{{ node.title }}</span>
       </ng-template>
@@ -59,6 +82,9 @@ class TestHost {
   readonly nodes = signal<readonly Box[]>([]);
   readonly groups = signal<readonly CanvasGroup[]>([]);
   readonly connections = signal<readonly CanvasConnection[]>([]);
+  readonly menu = signal<CanvasMenuActions | undefined>(undefined);
+  readonly editedText = signal<CanvasLineText | undefined>(undefined);
+  readonly clickedTexts: CanvasLineTextClick[] = [];
   readonly canvas = viewChild.required(Canvas);
 }
 
@@ -100,6 +126,133 @@ describe('Canvas', () => {
     expect(all('f-connection')).toHaveLength(1);
   });
 
+  it('gives f-flow a new selection before a key that comes before it is drawn', async () => {
+    await showTwoBoxes();
+    const selection = fixture.debugElement.query(By.directive(Canvas)).injector.get(Selection);
+    inside(FFlowComponent).fFullRendered.emit('flow');
+    selection.set(['a']);
+    await fixture.whenStable();
+    const select = vi.spyOn(inside(FFlowComponent), 'select');
+
+    selection.set(['b']);
+    element
+      .querySelector('f-flow')!
+      .dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Delete' }));
+
+    expect(select).toHaveBeenCalledExactlyOnceWith(['b'], [], false);
+  });
+
+  /** A selects, is drawn, then B is selected; the keys come before the canvas has had a turn. */
+  async function keysRightAfterSelecting(before: string[], next: string, ...keys: string[]) {
+    await showTwoBoxes();
+    const selection = fixture.debugElement.query(By.directive(Canvas)).injector.get(Selection);
+    inside(FFlowComponent).fFullRendered.emit('flow');
+    selection.set(before);
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    selection.set([next]);
+    const flow = element.querySelector('f-flow')!;
+    for (const key of keys) {
+      flow.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    }
+    return selection;
+  }
+
+  it.each(['Delete', 'Backspace'])('removes what was just selected with %s', async (key) => {
+    const removed = vi.fn<(ids: readonly string[]) => void>();
+    fixture.componentInstance.canvas().deleteRequested.subscribe(removed);
+
+    await keysRightAfterSelecting(['a'], 'b', key);
+
+    expect(removed).toHaveBeenCalledExactlyOnceWith(['b']);
+  });
+
+  it('moves what was just selected with Space and an arrow', async () => {
+    const moved = vi.fn<(moves: readonly { id: string }[]) => void>();
+    fixture.componentInstance.canvas().moved.subscribe(moved);
+
+    await keysRightAfterSelecting(['a'], 'b', ' ', 'ArrowDown');
+    // The release of Space puts down what it has moved.
+    element
+      .querySelector('f-flow')!
+      .dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
+    await fixture.whenStable();
+
+    expect(moved.mock.calls.map(([moves]) => moves.map(({ id }) => id))).toEqual([['b']]);
+  });
+
+  it('steps with an arrow from what was just selected', async () => {
+    const selection = await keysRightAfterSelecting(['a'], 'b', 'ArrowLeft');
+    await fixture.whenStable();
+
+    // Left of `b` is the line to `a`; from `a` there is nothing to the left.
+    expect(selection.ids()).toEqual(['a-b']);
+  });
+
+  it('gives up with Escape what was just selected', async () => {
+    const selection = await keysRightAfterSelecting([], 'b', 'Escape');
+    await fixture.whenStable();
+
+    expect(selection.ids()).toEqual([]);
+  });
+
+  async function showTwoTexts(): Promise<void> {
+    await showTwoBoxes();
+    const at = { x: 200, y: 0 };
+    fixture.componentInstance.connections.set([
+      {
+        id: 'a-b',
+        sourceId: 'a',
+        targetId: 'b',
+        texts: [
+          { key: 'label', text: 'has', position: at },
+          { key: 'to', text: '0..*', position: at },
+        ],
+      },
+      { id: 'b-a', sourceId: 'b', targetId: 'a' },
+    ]);
+    await fixture.whenStable();
+  }
+  const lineTexts = () => [...all('.cx-line-text')].map((e) => e.textContent);
+  const fieldsOf = (line: string) =>
+    element.querySelectorAll(`f-connection[id="${line}"] .cx-line-field .line-field`);
+
+  it('says which text of which line was double-clicked', async () => {
+    await showTwoTexts();
+    const event = new MouseEvent('dblclick', { bubbles: true });
+
+    all('.cx-line-text')[1]!.dispatchEvent(event);
+
+    expect(fixture.componentInstance.clickedTexts).toEqual([{ lineId: 'a-b', key: 'to', event }]);
+  });
+
+  it('puts the field in the place of the edited text only', async () => {
+    await showTwoTexts();
+
+    fixture.componentInstance.editedText.set({ lineId: 'a-b', key: 'label' });
+    await fixture.whenStable();
+
+    expect(all('.line-field')).toHaveLength(1);
+    expect(fieldsOf('a-b')).toHaveLength(1);
+    expect(lineTexts()).toEqual(['0..*']);
+
+    fixture.componentInstance.editedText.set(undefined);
+    await fixture.whenStable();
+    expect(all('.line-field')).toHaveLength(0);
+    expect(lineTexts()).toEqual(['has', '0..*']);
+  });
+
+  it('shows the field also on a line that has no such text', async () => {
+    await showTwoTexts();
+
+    fixture.componentInstance.editedText.set({ lineId: 'b-a', key: 'label' });
+    await fixture.whenStable();
+
+    expect(fieldsOf('b-a')).toHaveLength(1);
+    expect(lineTexts()).toEqual(['has', '0..*']);
+  });
+
   it('takes a press anywhere on the handle of a selected line for one on its center', async () => {
     await showTwoBoxes();
     const line: FConnectionComponent = fixture.debugElement.query(
@@ -129,6 +282,24 @@ describe('Canvas', () => {
     expect(styles).not.toMatch(/overflow: (hidden|auto|scroll)/);
   });
 
+  it('puts back what was dragged in a read-only document, and says of no move', async () => {
+    await showTwoBoxes();
+    const canvas = fixture.componentInstance.canvas();
+    const moved = vi.fn<() => void>();
+    canvas.moved.subscribe(moved);
+    const move = () =>
+      inside(FDraggableDirective).fMoveNodes.emit(
+        new FMoveNodesEvent([{ id: 'a', position: { x: 40, y: 40 } }]),
+      );
+
+    move();
+    expect(moved).toHaveBeenCalledOnce();
+
+    TestBed.inject(ViewMode).setReadOnly();
+    move();
+    expect(moved).toHaveBeenCalledOnce();
+  });
+
   it('zooms in and out', () => {
     const zoom = inside(FZoomDirective);
     const zoomIn = vi.spyOn(zoom, 'zoomIn').mockImplementation(() => {});
@@ -139,6 +310,113 @@ describe('Canvas', () => {
 
     expect(zoomIn).toHaveBeenCalledOnce();
     expect(zoomOut).toHaveBeenCalledOnce();
+  });
+
+  /** A canvas of 1000×600. */
+  function laidOut(): Canvas {
+    const view = fixture.debugElement.query(By.directive(Canvas)).nativeElement as Element;
+    vi.spyOn(view, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ width: 1000, height: 600 }),
+    );
+    return fixture.componentInstance.canvas();
+  }
+
+  it('sets the scale around the middle of the view', async () => {
+    const canvas = laidOut();
+    const flow = inside(FCanvasComponent);
+    flow.transform.position = { x: 100, y: 40 };
+    const middle = canvas.viewMiddle();
+
+    canvas.setScale(2);
+
+    expect(flow.getScale()).toBe(2);
+    expect(canvas.viewMiddle()).toEqual(middle);
+    await vi.waitFor(() => expect(canvas.scale()).toBe(2));
+  });
+
+  it('keeps a set scale within the limits of the canvas', async () => {
+    const canvas = laidOut();
+
+    canvas.setScale(0);
+    await vi.waitFor(() => expect(canvas.scale()).toBe(0.05));
+    canvas.setScale(7);
+    await vi.waitFor(() => expect(canvas.scale()).toBe(2));
+    const zoom = inside(FZoomDirective);
+    expect([zoom.minimum, zoom.maximum]).toEqual([0.05, 2]);
+  });
+
+  it('says its scale after the wheel, a step of the toolbar and Fit', async () => {
+    const canvas = laidOut();
+    await vi.waitFor(() => expect(canvas.shown()).toBe(true));
+    const flow = element.querySelector('f-flow')!;
+
+    canvas.setScale(0.5);
+    await vi.waitFor(() => expect(canvas.scale()).toBe(0.5));
+    flow.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(canvas.scale()).toBeGreaterThan(0.5));
+    const wheeled = canvas.scale();
+    canvas.zoomOut();
+    await vi.waitFor(() => expect(canvas.scale()).toBeLessThan(wheeled));
+    // jsdom measures no boxes; an empty diagram is fitted to the start view, at 100 %.
+    canvas.fit(false);
+    await vi.waitFor(() => expect(canvas.scale()).toBe(1));
+  });
+
+  /** A canvas of 1000 x 600 on a document that was left with this view. */
+  async function comeBackTo(x: number, earlier: boolean): Promise<DocumentView> {
+    const measure = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, 0, 1000, 600));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [DocumentView] });
+    const view = TestBed.inject(DocumentView);
+    view.viewport = { position: { x, y: 0 }, scale: 0.5 };
+    view.earlier = earlier;
+    fixture = TestBed.createComponent(TestHost);
+    fixture.componentInstance.nodes.set([{ id: 'a', title: 'A', position: { x: 100, y: 100 } }]);
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(fixture.componentInstance.canvas().shown()).toBe(true));
+    measure.mockRestore();
+    return view;
+  }
+
+  // The diagram of the layout reaches from x 100 to 960.
+  it.each([
+    ['shows a part of the diagram', -40, true, true],
+    ['shows nothing of the diagram', -5000, true, false],
+    ['shows nothing of the diagram but was left in this run', -5000, false, true],
+  ])('takes a stored view that %s: %s', async (_, x, earlier, kept) => {
+    const view = await comeBackTo(x, earlier);
+    const canvas = fixture.componentInstance.canvas();
+
+    expect(view.earlier).toBe(false);
+    expect(canvas.toView({ x: 0, y: 0 }).x === x).toBe(kept);
+    expect(view.live!()!.position.x === x).toBe(kept);
+  });
+
+  it('writes what it shows when it is left, and says so', async () => {
+    const view = await comeBackTo(-40, false);
+    const left = vi.fn<() => void>();
+    view.left = left;
+    fixture.componentInstance.canvas().setScale(1);
+    view.viewport = null;
+
+    fixture.destroy();
+
+    expect(view.viewport).toMatchObject({ scale: 1 });
+    expect(left).toHaveBeenCalledOnce();
+    expect(view.live).toBeNull();
+  });
+
+  it('says the scale of a view it comes back to', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [DocumentView] });
+    const view = TestBed.inject(DocumentView);
+    view.viewport = { position: { x: 10, y: 20 }, scale: 0.4 };
+    fixture = TestBed.createComponent(TestHost);
+    await fixture.whenStable();
+
+    await vi.waitFor(() => expect(fixture.componentInstance.canvas().scale()).toBe(0.4));
   });
 
   it('fits the diagram with room for the toolbar, at most at 100 %', async () => {
@@ -662,5 +940,208 @@ describe('Canvas', () => {
     expect(canvas.getPosition()).toEqual({ x: 0, y: 0 });
     expect(canvas.hostElement.style.transform).toBe('matrix(1, 0, 0, 1, 0, 0)');
     expect(fit).not.toHaveBeenCalled();
+  });
+});
+
+describe('Canvas context menu', () => {
+  let fixture: ComponentFixture<TestHost>;
+  let element: HTMLElement;
+  let selection: Selection;
+  const opened: CanvasMenuRequest[] = [];
+  let load: () => Promise<Type<CanvasMenu>>;
+
+  @Component({ template: '', changeDetection: ChangeDetectionStrategy.OnPush })
+  class FakeMenu implements CanvasMenu {
+    async open(request: CanvasMenuRequest): Promise<void> {
+      opened.push(request);
+    }
+  }
+
+  const actions: CanvasMenuActions = {
+    clipboard: {
+      canCopy: () => true,
+      copyWith: async () => {},
+      cutWith: async () => {},
+      duplicate: () => {},
+      pasteFrom: () => {},
+    },
+    canRename: () => true,
+    rename: () => {},
+  };
+
+  beforeEach(async () => {
+    opened.length = 0;
+    setNotice.mockClear();
+    load = async () => FakeMenu;
+    TestBed.configureTestingModule({
+      providers: [{ provide: CONTEXT_MENU, useValue: () => load() }],
+    });
+    fixture = TestBed.createComponent(TestHost);
+    element = fixture.nativeElement;
+    document.body.append(element);
+    fixture.componentInstance.menu.set(actions);
+    fixture.componentInstance.nodes.set([
+      { id: 'near', title: 'Order', position: { x: 100, y: 100 } },
+      { id: 'far', title: 'Item', position: { x: 800, y: 100 } },
+    ]);
+    await fixture.whenStable();
+    selection = fixture.debugElement.query(By.directive(Canvas)).injector.get(Selection);
+  });
+
+  afterEach(() => element.remove());
+
+  const loaded = () => new Promise((resolve) => setTimeout(resolve, 20));
+  const flow = () => element.querySelector<HTMLElement>('f-flow')!;
+  const node = (id: string) => element.querySelector<HTMLElement>(`[data-cx-id="${id}"]`)!;
+  const rightClick = async (target: Element) => {
+    const event = new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      clientX: 30,
+      clientY: 40,
+    });
+    target.dispatchEvent(event);
+    await loaded();
+    return event;
+  };
+  const press = async (target: Element, init: KeyboardEventInit) => {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+    target.dispatchEvent(event);
+    await loaded();
+    return event;
+  };
+
+  it('opens on an element, which gets selected', async () => {
+    selection.set(['far']);
+    const event = await rightClick(node('near').querySelector('.title')!);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(selection.ids()).toEqual(['near']);
+    expect(opened.map(({ on, point }) => [on, point])).toEqual([['element', { x: 30, y: 40 }]]);
+    expect(opened[0]!.returnFocus).toBe(flow());
+  });
+
+  it('keeps a selection of several that holds the element', async () => {
+    selection.set(['far', 'near']);
+    await rightClick(node('near'));
+
+    expect(selection.ids()).toEqual(['far', 'near']);
+  });
+
+  it('opens on the empty canvas, without a selection', async () => {
+    selection.set(['far']);
+    await rightClick(flow());
+
+    expect(selection.ids()).toEqual([]);
+    expect(opened.map(({ on }) => on)).toEqual(['canvas']);
+  });
+
+  it('leaves a text field its menu of the system', async () => {
+    const field = document.createElement('textarea');
+    node('near').append(field);
+
+    expect((await rightClick(field)).defaultPrevented).toBe(false);
+    expect((await press(field, { key: 'F10', shiftKey: true })).defaultPrevented).toBe(false);
+    expect(opened).toEqual([]);
+  });
+
+  it('keeps the menu of the system without actions of a kind', async () => {
+    fixture.componentInstance.menu.set(undefined);
+    await fixture.whenStable();
+
+    expect((await rightClick(node('near'))).defaultPrevented).toBe(false);
+    expect((await press(flow(), { key: 'ContextMenu' })).defaultPrevented).toBe(false);
+    expect(opened).toEqual([]);
+  });
+
+  it('opens for the selection with Shift+F10 and the menu key', async () => {
+    selection.set(['near']);
+    expect((await press(flow(), { key: 'F10', shiftKey: true })).defaultPrevented).toBe(true);
+    selection.clear();
+    await press(document.body, { key: 'ContextMenu' });
+
+    expect(opened.map(({ on }) => on)).toEqual(['element', 'canvas']);
+  });
+
+  it('does not open for other keys, or keys outside of the diagram', async () => {
+    const outside = document.createElement('button');
+    document.body.append(outside);
+
+    await press(flow(), { key: 'F10' });
+    await press(outside, { key: 'ContextMenu' });
+    outside.remove();
+
+    expect(opened).toEqual([]);
+  });
+
+  /** The menu key on Windows: the browser asks for its menu once the key is released. */
+  const releaseMenuKey = (on: Element) => {
+    const keyup = new KeyboardEvent('keyup', {
+      bubbles: true,
+      cancelable: true,
+      key: 'ContextMenu',
+    });
+    const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    on.dispatchEvent(keyup);
+    on.dispatchEvent(menu);
+    return [keyup.defaultPrevented, menu.defaultPrevented];
+  };
+
+  it('holds off the menu of the system after the menu key, outside of the canvas', async () => {
+    const entry = document.createElement('button');
+    document.body.append(entry);
+    onTestFinished(() => entry.remove());
+    await press(flow(), { key: 'ContextMenu' });
+
+    expect(releaseMenuKey(entry)).toEqual([true, true]);
+    await loaded();
+    expect((await rightClick(entry)).defaultPrevented).toBe(false);
+  });
+
+  it('keeps the menu of the selection when the menu key is released in the diagram', async () => {
+    selection.set(['near']);
+    await press(flow(), { key: 'ContextMenu' });
+
+    expect(releaseMenuKey(flow())).toEqual([true, true]);
+    await loaded();
+    expect(selection.ids()).toEqual(['near']);
+    expect(opened.map(({ on }) => on)).toEqual(['element']);
+  });
+
+  it.each<[string, () => Event]>([
+    ['a press of the pointer', () => new PointerEvent('pointerdown', { bubbles: true })],
+    ['another key', () => new KeyboardEvent('keydown', { bubbles: true, key: 'a' })],
+  ])('takes a right click again after %s', async (_, input) => {
+    await press(flow(), { key: 'F10', shiftKey: true });
+    flow().dispatchEvent(input());
+
+    await rightClick(flow());
+
+    expect(opened).toHaveLength(2);
+  });
+
+  it('opens the menu of the canvas on a line that cannot be selected', async () => {
+    fixture.componentInstance.connections.set([
+      { id: 'message:line', sourceId: 'near', targetId: 'far', route: 'straight' },
+    ]);
+    await fixture.whenStable();
+    selection.set(['near']);
+
+    await rightClick(element.querySelector('f-connection path')!);
+
+    expect(selection.ids()).toEqual([]);
+    expect(opened.map(({ on }) => on)).toEqual(['canvas']);
+  });
+
+  it('says that the menu could not be loaded, and loads it the next time', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    load = () => Promise.reject(new Error('offline'));
+    await rightClick(flow());
+
+    expect(setNotice).toHaveBeenCalledWith(expect.stringContaining('could not be loaded'));
+    load = async () => FakeMenu;
+    await rightClick(flow());
+    expect(opened).toHaveLength(1);
+    vi.restoreAllMocks();
   });
 });

@@ -6,12 +6,28 @@ The state diagram editor draws the states of one object and the transitions betw
 
 Choose **New…**, then **Empty** state diagram or one of the samples: the life of an order, a door with a lock or a media player. **Open…** opens a file, and so does dropping it on the page.
 
+## From Mermaid
+
+**Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `stateDiagram-v2` or `stateDiagram`. It becomes a new, unsaved state diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
+
+States with their names (`state "…" as`, `s : …`) and descriptions, their activities (`entry / …`, `do / …`, `exit / …`), states inside others, starts and ends (`[*]`), transitions with `trigger [guard] / action`, the direction of the diagram, its title and `accDescr` are read, as is the `note right of` that the export writes after a state with others inside. A notice says what was left out:
+
+- choices, forks and joins, with their transitions
+- concurrent regions: the `--` is left out, and the states of all regions lie together in their state
+- all other notes
+- styles: `classDef`, `class`, `style`, `linkStyle` and `:::`
+- links and callbacks (`click`)
+- a direction within a state
+- settings: `%%{init: …}%%` directives, `hide empty description`, `scale` and everything in the frontmatter but the title
+
+Comments are not kept, and no notice names them. The details are in [the format](../specs/state-diagram-format.md#reading-mermaid).
+
 ## Draw
 
 - **Add a state** with **Add state** in the toolbar below the canvas, or `N` for one beside the selected state. **Add start** and **Add end** add where the diagram begins and where it is over.
 - **Rename** a state with a double click on its name, with `F2`, or in the inspector.
 - **Draw a transition** by dragging from the dot of a state to another one, or with `C` and the arrow keys. It may lead back to the state it comes from. Nothing leads into a start or out of an end.
-- **Move** a state by dragging it. Drag an end of a selected transition to another state to move that end.
+- **Move** a state by dragging it. Drag an end of a selected transition to another state to move that end. `Alt` with an arrow key moves the selected states, with the states inside them, by one step of the grid.
 - **Delete** the selection with `Delete`; the states inside a state and their transitions go with it. `Ctrl+Z` brings them back.
 
 In the inspector a state has a name, a description, a color and its activities: **Entry** is done on entering the state, **Do** while it lasts and **Exit** on leaving it. The card shows them as `entry / …`, `do / …` and `exit / …`.
@@ -29,7 +45,9 @@ A transition says when it is taken and what happens on the way, written as `trig
 - the **guard** is the condition under which it is taken, such as `amount is complete`;
 - the **action** is what is done on the way, such as `send receipt`.
 
-Each part can be left out. Select a transition and type the whole line, or each part in its own field.
+Each part can be left out. Double-click the text of a transition, or press `Enter` or `F2` with only the transition selected, and type the line where it stands; a transition without a text gets one this way. `Enter` or a click elsewhere keeps what you type, `Escape` keeps the old line, and an empty field removes the text. A line that cannot be read, such as one with a `[` that is not closed, changes nothing: after `Enter` the field stays open and says what is wrong, and a click elsewhere keeps the old line.
+
+In the inspector of a selected transition you can also type the whole line, or each part in its own field.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-transition-dark.png">
@@ -40,7 +58,7 @@ Each part can be left out. Select a transition and type the whole line, or each 
 
 A state can hold other states, over several levels: the media player is **On**, and while it is, it is **Stopped** or has a **Track loaded**, which is **Playing** or **Paused**. A transition from the outer state, such as `power` from **On**, counts for all states in it. Give each state with others inside its own start, which says where it is entered.
 
-Drag a state into another one to put it inside, and out of it to take it out; or choose its **Parent** in the inspector. With several states selected, **Inside** moves them together.
+Drag a state into another one to put it inside, and out of it to take it out; or choose its **Parent** in the inspector. With several states selected, **Inside** moves them together. The inspector also colors them all at once; where their colors differ, it says **Mixed**, and one undo takes the change back.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-nested-dark.png">
@@ -53,12 +71,16 @@ States without a position are placed by the automatic layout; the **layout** men
 
 ## Export
 
-**Export** makes SVG and PNG pictures, a Mermaid `stateDiagram-v2`, a Markdown page with a table of the states and one of the transitions, and JSON. The [command line](command-line.md) does the same:
+**Export** makes SVG and PNG pictures, a Mermaid `stateDiagram-v2`, PlantUML text, a Markdown page with a table of the states and one of the transitions, and JSON. The [command line](command-line.md) does the same:
 
 ```sh
 cartouche lint order.uml.yaml
 cartouche export order.uml.yaml --to mermaid --out order.mmd
 ```
+
+With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected states and those inside them, the states around them and the transitions between the selected ones. They are where they are in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
+
+**PlantUML** text is a `.puml` file. It leaves out positions, spacing and colors, and writes what it cannot show, such as the description of the diagram or the activities of an initial or final state, as a comment (`'`). See [the format](../specs/state-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
 ### What Mermaid cannot show
 
@@ -70,8 +92,6 @@ The export writes each of these as a comment (`%%`) in the text instead of drawi
 - a start or end without a transition that is shown.
 
 It leaves out positions, spacing and colors without a comment, and line breaks within a text become spaces. Mermaid draws all starts inside one state as one, and all ends as one. The description and activities of a state with others inside become a note next to it.
-
-Cartouche does not read Mermaid state diagrams, and `cartouche diff` does not compare state diagrams.
 
 ## Write it by hand
 

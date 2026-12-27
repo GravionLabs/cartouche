@@ -22,7 +22,7 @@ Participants and actors with their aliases and kinds, all message arrows, `creat
 
 ## Participants
 
-The name and description of the diagram are in the card at the top left of the canvas. The inspector on the right appears when something is selected.
+The name and description of the diagram are in the card at the top left of the canvas. The inspector on the right shows what is selected: [beside the diagram or over it](class-diagrams.md), as the window allows.
 
 **Add participant** in the toolbar below the canvas adds one. Rename it with a double click on its name or with `F2`, choose its kind (actor, participant, boundary, control, entity or database) in the inspector, and drag it to another place from left to right.
 
@@ -68,6 +68,8 @@ In another diagram a participant of a copied message is the one with the same id
 ## Check, save and export
 
 **Problems**, **Source**, **Save** and **Export** work as for [class diagrams](class-diagrams.md#check). A sequence diagram has no layout menu.
+
+**PlantUML** text is a `.puml` file. What it cannot show, such as the description of the diagram or the file of a reference, is written as a comment (`'`). See [the format](../specs/sequence-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
 **Selection only** in the export menu draws the selected messages and fragments, with the notes on their messages and the participants that take part; a selected participant is drawn too.
 

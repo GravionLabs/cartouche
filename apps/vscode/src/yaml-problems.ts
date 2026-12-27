@@ -2,8 +2,8 @@
 // commit 58d8016414153d1d95d87b334252690f5e75b6d6. Unlike there, only open files are checked.
 
 import * as vscode from 'vscode';
-import { kindRegistry } from './kinds';
-import { isDiagramFile, isShown, tabUri } from './tabs';
+import { diagramEnding, kindRegistry } from './kinds';
+import { isShown, tabUri } from './tabs';
 import { checkDiagramText } from './yaml-diagnostics';
 
 const PAUSE_MS = 300;
@@ -16,14 +16,15 @@ const SEVERITIES = {
 
 /** Not the old versions of a file, which a diff shows under other schemes. */
 const isChecked = (uri: vscode.Uri): boolean =>
-  (uri.scheme === 'file' || uri.scheme === 'untitled') && isDiagramFile(uri);
+  (uri.scheme === 'file' || uri.scheme === 'untitled') && diagramEnding(uri.path) !== undefined;
 
 const isAtOrBelow = (uri: vscode.Uri, path: vscode.Uri): boolean =>
   uri.toString() === path.toString() || uri.toString().startsWith(`${path.toString()}/`);
 
 /**
- * The problems panel for the open `*.uml.yaml` and `*.er.yaml` files, as a diagram or as text: checked on opening
- * and after a short pause in typing, until the file is closed or it or a folder above it is gone.
+ * The problems panel for the open `*.uml.yaml`, `*.er.yaml` and `*.c4.yaml` files, as a diagram or as text,
+ * and their JSON forms `*.uml.json`, `*.er.json` and `*.c4.json`: checked on opening and after a short pause in typing, until the file is
+ * closed or it or a folder above it is gone.
  */
 export class YamlProblems implements vscode.Disposable {
   private readonly diagnostics = vscode.languages.createDiagnosticCollection('cartouche');

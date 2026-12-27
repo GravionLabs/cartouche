@@ -12,7 +12,7 @@ Choose **New…**, then **Empty** component diagram or one of the samples: the s
 - A **package** groups components and other packages, such as the layers of an application. Add it with **Add package**.
 - An **interface** is what one component offers and another uses. It is drawn as a circle with its name below. Add it with **Add interface**.
 
-**Rename** an element with a double click, with `F2`, or in the inspector. Drag an element onto a package or a component to put it inside, and out of it again, or choose its **Parent** in the inspector. A component may hold parts of its own; a package lies only in a package, and nothing lies in an interface. A package or component with elements inside is as large as they need; moving it moves them too. Deleting it with `Delete` deletes what is inside, with all their relations; `Ctrl+Z` brings them back.
+**Rename** an element with a double click, with `F2`, or in the inspector. Drag an element onto a package or a component to put it inside, and out of it again, or choose its **Parent** in the inspector. A component may hold parts of its own; a package lies only in a package, and nothing lies in an interface. A package or component with elements inside is as large as they need; moving it moves them too. Deleting it with `Delete` deletes what is inside, with all their relations; `Ctrl+Z` brings them back. With several elements selected, the inspector colors them all at once; where their colors differ, it says **Mixed**, and one undo takes the change back.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/component-packages-dark.png">
@@ -20,6 +20,8 @@ Choose **New…**, then **Empty** component diagram or one of the samples: the s
 </picture>
 
 ## Relations
+
+`Alt` with an arrow key moves the selected elements, with what lies inside them, by one step of the grid.
 
 Draw a relation by dragging from the dot of an element to another one, or with `C` and the arrow keys. There are three:
 
@@ -30,6 +32,8 @@ Draw a relation by dragging from the dot of an element to another one, or with `
 | depends on | from a component or package to another | the one needs the other | a dashed line with an arrow |
 
 Between a component and an interface the editor asks which of the two you mean. A relation may have a **label**, and the **Relations** legend at the top of the canvas shows which line is which.
+
+The label is edited where it stands on the line: with a double click on it, or with `Enter` or `F2` while only the relation is selected; so a relation without a label gets one. `Enter` or leaving the field keeps what you type, `Shift+Enter` starts a new line, `Escape` keeps the old label, and an empty field removes it. Each change is one step to undo. In view mode and while the document is locked nothing opens.
 
 ## Interfaces of a component with parts
 
@@ -55,12 +59,16 @@ Elements without a position are placed by the automatic layout; the **layout** m
 
 ## Export
 
-**Export** makes SVG and PNG pictures, a Mermaid `flowchart`, a Markdown page with tables of the packages, components, interfaces and dependencies, and JSON. The [command line](command-line.md) does the same:
+**Export** makes SVG and PNG pictures, a Mermaid `flowchart`, PlantUML text, a Markdown page with tables of the packages, components, interfaces and dependencies, and JSON. The [command line](command-line.md) does the same:
 
 ```sh
 cartouche lint shop.uml.yaml
 cartouche export shop.uml.yaml --to mermaid --out shop.mmd
 ```
+
+With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected elements and those inside them, the elements around them and the relations between the selected ones. They are where they are in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
+
+**PlantUML** text is a `.puml` file. It leaves out positions, spacing and colors, and writes what it cannot show, such as descriptions, as a comment (`'`). See [the format](../specs/component-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
 ### What Mermaid cannot show
 
@@ -72,7 +80,7 @@ Mermaid has no component diagram, so the export is a flowchart. An interface is 
 
 Positions, spacing and colors are left out: see [the format](../specs/component-diagram-format.md#mermaid).
 
-Cartouche does not read Mermaid flowcharts, and `cartouche diff` does not compare component diagrams.
+Cartouche does not read Mermaid flowcharts.
 
 ## Write it by hand
 

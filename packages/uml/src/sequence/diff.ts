@@ -3,7 +3,7 @@
 // messages and fragments is part of the diagram.
 
 import type { DiagramDiff, ElementChange, FieldChange } from '@gravionlabs/cartouche-format';
-import { changed, content, fieldChanges, pair, type Pairs } from '../diff';
+import { changed, content, fieldChanges, pair, type Pairs } from '@gravionlabs/cartouche-drawing';
 import { sequenceElements } from './elements';
 import {
   type Fragment,
@@ -310,7 +310,7 @@ function notes(from: SequenceDiagram, to: SequenceDiagram): ElementChange[] {
  * the moved one follows, in the old and in the new order. Places would not do: added and removed
  * siblings shift them too, so a moved entry can have the same one twice.
  */
-function reordered(
+export function reordered(
   indexes: readonly (readonly number[])[],
   names: readonly string[],
 ): Map<number, FieldChange[]> {

@@ -47,6 +47,8 @@ export class SourcePanel implements OnInit {
 
   protected sync!: SourceSync;
   private selection!: Selection;
+  private draft!: SourceDraft;
+  private readonly typed = () => this.sync.unapplied();
   private readonly editor = signal<CodeEditor | null>(null);
   protected readonly failed = signal(false);
   protected readonly loading = signal(true);
@@ -86,6 +88,7 @@ export class SourcePanel implements OnInit {
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       this.sync?.close();
+      if (this.draft?.unapplied === this.typed) this.draft.unapplied = null;
       this.editor()?.destroy();
     });
   }
@@ -93,7 +96,9 @@ export class SourcePanel implements OnInit {
   ngOnInit(): void {
     const { store, injector } = this.document();
     this.selection = injector.get(Selection);
-    this.sync = new SourceSync(store, injector.get(SourceDraft));
+    this.draft = injector.get(SourceDraft);
+    this.sync = new SourceSync(store, this.draft);
+    this.draft.unapplied = this.typed;
   }
 
   /** Reads a text that was just typed now instead of after the pause. */

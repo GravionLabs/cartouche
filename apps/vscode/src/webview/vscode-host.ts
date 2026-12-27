@@ -117,6 +117,22 @@ export class VsCodeHost implements Host {
     throw new HostUnsupportedError('recent-files');
   }
 
+  async openFolder(): Promise<never> {
+    throw new HostUnsupportedError('folders');
+  }
+
+  async lastFolder(): Promise<never> {
+    throw new HostUnsupportedError('folders');
+  }
+
+  async listFolder(): Promise<never> {
+    throw new HostUnsupportedError('folders');
+  }
+
+  async openEntry(): Promise<never> {
+    throw new HostUnsupportedError('folders');
+  }
+
   setCommands(): void {
     throw new HostUnsupportedError('native-menu');
   }
@@ -133,8 +149,8 @@ export class VsCodeHost implements Host {
     const message = parseHostMessage(data);
     if (!message) return;
     if (message.type === 'changed') {
-      const { text, version } = message;
-      for (const changed of this.listeners) changed({ text, version });
+      const changedDocument = sessionDocument(message);
+      for (const changed of this.listeners) changed(changedDocument);
       return;
     }
     const waiting = this.waiting.get(message.id);
@@ -149,6 +165,14 @@ export class VsCodeHost implements Host {
 
   private document(reply: HostMessage): SessionDocument {
     if (reply.type !== 'document') throw new HostError('other', `Unexpected ${reply.type}.`);
-    return { text: reply.text, version: reply.version };
+    return sessionDocument(reply);
   }
+}
+
+function sessionDocument({
+  text,
+  version,
+  readOnly,
+}: Extract<HostMessage, { type: 'document' | 'changed' }>): SessionDocument {
+  return readOnly ? { text, version, readOnly } : { text, version };
 }

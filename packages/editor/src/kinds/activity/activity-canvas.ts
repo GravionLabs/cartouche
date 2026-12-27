@@ -5,6 +5,7 @@ import {
   DOCUMENT,
   ElementRef,
   inject,
+  signal,
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
@@ -21,25 +22,36 @@ import {
 import type { Rect } from '@gravionlabs/cartouche-format';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
+import { GridPreference } from '../../canvas/grid-preference';
 import type {
   CanvasConnection,
+  CanvasDrag,
+  CanvasGroup,
   CanvasLink,
   CanvasMove,
   CanvasNode,
   CanvasRelink,
 } from '../../canvas/canvas-model';
-import { CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import {
+  CanvasGroupTemplate,
+  CanvasLineFieldTemplate,
+  CanvasNodeTemplate,
+} from '../../canvas/canvas-node-template';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
+import { LineTextInPlace } from '../line-text-in-place';
+import { moveSelection } from '../move-selection';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
   addActionBeside,
   addNewNode,
-  moveElements,
+  changeGuard,
+  dropElements,
+  markedLane,
   moveFlowEnd,
   refusal,
   relate,
@@ -47,7 +59,7 @@ import {
   renameNode,
 } from './activity-changes';
 import { copyText, duplicate, pasteText } from './activity-clipboard';
-import { ADD_BESIDE, DUPLICATE } from './activity-shortcuts';
+import { ADD_BESIDE, DUPLICATE, EDIT_GUARD, MOVE_SELECTION } from './activity-shortcuts';
 import { nodeLabel, nodeName } from './activity-texts';
 
 interface ActivityCanvasNode extends CanvasNode {
@@ -62,13 +74,29 @@ interface ActivityCanvasNode extends CanvasNode {
   readonly nameBox: Rect;
 }
 
+/** A lane, drawn behind the nodes and flows. */
+interface ActivityCanvasLane extends CanvasGroup {
+  readonly name: string;
+  /** The part with the name, from the top left corner of the lane. */
+  readonly heading: Rect;
+  /** The side of the heading that faces the nodes, which has a line. */
+  readonly edge: 'top' | 'right' | 'bottom' | 'left';
+}
+
 /** The least width of the field for the name of a decision. */
 const NAME_FIELD = 96;
 
 /** The canvas of an activity diagram. */
 @Component({
   selector: 'cx-activity-canvas',
-  imports: [Canvas, CanvasNodeTemplate, HxButton, RenameField],
+  imports: [
+    Canvas,
+    CanvasGroupTemplate,
+    CanvasLineFieldTemplate,
+    CanvasNodeTemplate,
+    HxButton,
+    RenameField,
+  ],
   templateUrl: './activity-canvas.html',
   styleUrls: ['../nested-canvas.css', './activity-canvas.css'],
   // The styles reach the elements f-flow draws; every rule starts with `cx-activity-canvas`.
@@ -85,8 +113,12 @@ export class ActivityCanvas {
   private readonly store = inject<DocumentStore<ActivityDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
   private readonly canvas = viewChild.required(Canvas);
+  private readonly grid = inject(GridPreference);
 
   protected readonly card = ACTIVITY_CARD;
+
+  /** The lane that would take what is being dragged, which is marked. */
+  protected readonly target = signal<string | undefined>(undefined);
 
   /** What a screen reader is told; the canvas says itself what is selected and connected. */
   private readonly spoken = announcer();
@@ -126,11 +158,20 @@ export class ActivityCanvas {
     announce: (message) => this.announce(message),
   });
 
+  protected readonly menu = {
+    clipboard: this.clipboard,
+    canRename: (id: string) => this.renaming.can(id),
+    rename: (id: string) => this.renaming.start(id),
+  };
+
   constructor() {
     onDiagramKeys(
-      [ADD_BESIDE],
+      [ADD_BESIDE, MOVE_SELECTION],
       () => this.canvas().connecting(),
-      () => this.renaming.addBeside(addActionBeside),
+      (shortcut, event) => {
+        if (shortcut === MOVE_SELECTION) this.moveSelected(event.key);
+        else this.renaming.addBeside(addActionBeside);
+      },
     );
   }
 
@@ -159,6 +200,27 @@ export class ActivityCanvas {
       };
     });
   });
+
+  /** The bands of the lanes where the SVG has them. */
+  protected readonly lanes = computed<readonly ActivityCanvasLane[]>(() =>
+    (this.layout().lanes ?? []).map(({ id, name, heading, x, y, width, height }) => ({
+      id,
+      name,
+      position: { x, y },
+      size: { width, height },
+      label: `Lane ${name.replace(/\s*\n\s*/g, ' ')}`,
+      inert: true,
+      heading: { ...heading, x: heading.x - x, y: heading.y - y },
+      edge:
+        heading.width < width
+          ? heading.x === x
+            ? 'right'
+            : 'left'
+          : heading.y === y
+            ? 'bottom'
+            : 'top',
+    })),
+  );
 
   protected readonly fieldWidth = (box: Rect): number => Math.max(NAME_FIELD, box.width + 16);
 
@@ -189,10 +251,43 @@ export class ActivityCanvas {
     });
   });
 
+  /** The guard of a flow, edited where it stands, without its square brackets. */
+  protected readonly labeling = new LineTextInPlace<ActivityDiagram>({
+    store: this.store,
+    selection: this.selection,
+    canvas: () => this.canvas(),
+    announce: (message) => this.announce(message),
+    key: 'guard',
+    name: 'Guard',
+    shortcut: EDIT_GUARD,
+    textOf: (model, id) => {
+      const flow = model.flows.find((f) => f.id === id);
+      return flow && (flow.guard ?? '');
+    },
+    lineOf: (id) => this.connections().find((connection) => connection.id === id),
+    change: changeGuard,
+  });
+
   protected readonly empty = computed(() => this.store.model().nodes.length === 0);
+
+  /** Alt with an arrow. */
+  private moveSelected(key: string): void {
+    moveSelection(key, this.grid.gap(), {
+      store: this.store,
+      ids: this.selection.ids(),
+      elements: ({ nodes }) => nodes,
+      rects: (diagram) => layoutActivityDiagram(diagram).elements,
+      move: dropElements,
+      nameOf: nodeName,
+      things: 'nodes',
+      reveal: (rect) => this.canvas().reveal(rect, false),
+      announce: (message) => this.announce(message),
+    });
+  }
 
   protected onKey(event: KeyboardEvent): void {
     this.renaming.onKey(event);
+    this.labeling.onKey(event);
     this.clipboard.onDuplicate(event, DUPLICATE);
   }
 
@@ -214,8 +309,20 @@ export class ActivityCanvas {
     this.spoken.announce(message);
   }
 
+  protected onDraggedOver(drag: CanvasDrag | undefined): void {
+    this.target.set(
+      drag && !this.store.locked() ? markedLane(this.store.model(), drag) : undefined,
+    );
+  }
+
   protected onMoved(moves: readonly CanvasMove[]): void {
-    this.store.apply((model) => moveElements(model, moves));
+    let message: string | undefined;
+    this.store.apply((model) => {
+      const dropped = dropElements(model, moves);
+      message = dropped.message;
+      return dropped.diagram;
+    });
+    if (message && !this.store.locked()) this.announce(message);
   }
 
   protected onDelete(ids: readonly string[]): void {

@@ -1,13 +1,24 @@
 import { ApplicationRef, ErrorHandler } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import {
+  CanvasControls,
   classDiagramEditor,
   type DiagramEditorKind,
+  DocumentFiles,
+  DocumentRegistry,
+  EDITOR_KINDS,
+  HOST,
+  HostError,
+  MenuCommands,
   NewDocuments,
+  RecentFiles,
 } from '@gravionlabs/cartouche-editor';
 import { sequenceEditor } from '@gravionlabs/cartouche-editor/kinds/sequence';
+import { MemoryHost } from '@gravionlabs/cartouche-editor/testing';
 import { App } from './app';
 import { appConfig } from './app.config';
+import { APP_VERSION } from './host/app-version';
 import { BrowserHost } from './host/browser-host';
 import { QuestionDialog } from './host/question-dialog';
 import { QUESTION_DIALOG } from './host/question-dialog-loader';
@@ -26,6 +37,13 @@ describe('App', () => {
     TestBed.configureTestingModule({ providers: appConfig.providers });
   });
 
+  const setWidth = (width: number) =>
+    Object.defineProperty(window, 'innerWidth', {
+      value: width,
+      configurable: true,
+      writable: true,
+    });
+
   async function render(): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
@@ -37,6 +55,82 @@ describe('App', () => {
 
     expect(element.querySelector('hx-app-shell hx-app-toolbar')).not.toBeNull();
     expect(element.querySelector('img.logo')?.getAttribute('src')).toBe('icon.svg');
+  });
+
+  it('docks the inspector in the right panel, which its rail opens and closes', async () => {
+    setWidth(1280);
+    const element = await render();
+    const settled = () => TestBed.inject(ApplicationRef).whenStable();
+    const panel = () => element.querySelector<HTMLElement>('.hx-app-shell-panel')!;
+    const rail = () => element.querySelector<HTMLButtonElement>('[slot=activity-end] button')!;
+
+    expect(panel().querySelector('aside[aria-label=Inspector] cx-inspector-panel')).not.toBeNull();
+    expect(panel().textContent).toContain('Nothing is selected.');
+    expect(panel().hidden).toBe(false);
+
+    rail().click();
+    await settled();
+    expect(panel().hidden).toBe(true);
+    expect(rail().getAttribute('aria-pressed')).toBe('false');
+    expect(localStorage.getItem('cartouche.inspector-open')).toBe('0');
+
+    rail().click();
+    await settled();
+    expect(panel().hidden).toBe(false);
+  });
+
+  it('has neither panel nor rail in a narrow window', async () => {
+    const before = window.innerWidth;
+    setWidth(700);
+    const element = await render();
+
+    expect(element.querySelector('cx-inspector-panel, [slot=activity-end]')).toBeNull();
+    setWidth(before);
+  });
+
+  it('has the palette, the sidebar and the inspector among the commands of the editor', async () => {
+    const before = window.innerWidth;
+    setWidth(1280);
+    const fixture = TestBed.createComponent(App);
+    const element: HTMLElement = fixture.nativeElement;
+    await TestBed.inject(Router).navigateByUrl('/');
+    const commands = TestBed.inject(MenuCommands);
+    const settled = () => fixture.whenStable();
+    await vi.waitFor(async () => {
+      await settled();
+      expect(commands.commands().map(({ id }) => id)).toContain('toggle-inspector');
+    });
+    const command = (id: string) => commands.commands().find((one) => one.id === id)!;
+    const run = async (id: string) => {
+      // Each its own press.
+      command(id).run();
+      await settled();
+    };
+    const sidebar = () => element.querySelector<HTMLElement>('.hx-app-shell-sidebar')!;
+    const panel = () => element.querySelector<HTMLElement>('.hx-app-shell-panel')!;
+
+    expect(command('toggle-sidebar').label).toBe('Toggle Sidebar');
+    await run('toggle-sidebar');
+    expect(sidebar().hidden).toBe(true);
+    expect(localStorage.getItem('cartouche.sidebar-open')).toBe('0');
+
+    expect(command('toggle-inspector').label).toBe('Toggle Inspector');
+    await run('toggle-inspector');
+    expect(panel().hidden).toBe(true);
+    expect(localStorage.getItem('cartouche.inspector-open')).toBe('0');
+
+    // A narrow window has no rail, so there is nothing to toggle.
+    setWidth(720);
+    window.dispatchEvent(new Event('resize'));
+    await settled();
+    expect(command('toggle-inspector').enabled).toBe(false);
+    // Last: the palette it opens is a modal, behind which no command acts.
+    expect(command('palette')).toMatchObject({ label: 'Command Palette', shortcut: 'Mod+K' });
+    const asked = commands.paletteAsked();
+    await run('palette');
+    expect(commands.paletteAsked()).toBe(asked + 1);
+    setWidth(before);
+    fixture.destroy();
   });
 
   it('gives the header room for its controls', async () => {
@@ -239,6 +333,106 @@ describe('App', () => {
     expect(bar(element).slice(-3)).toEqual(['System theme', 'Walkthrough', 'Source']);
   });
 
+  it('names the document shown in the title of the page', async () => {
+    await render();
+    const registry = TestBed.inject(DocumentRegistry);
+    expect(document.title).toBe('Cartouche');
+
+    const first = await TestBed.inject(DocumentRegistry).create(classDiagramEditor);
+    await settle();
+    expect(document.title).toBe('Untitled — Cartouche');
+
+    first.store.apply((model) => ({ ...(model as object) }));
+    await settle();
+    expect(document.title).toBe('• Untitled — Cartouche');
+
+    first.store.markSaved(first.store.model());
+    const second = await registry.create(classDiagramEditor);
+    await settle();
+    expect(document.title).toBe('Untitled 2 — Cartouche');
+    registry.activate(first.id);
+    await settle();
+    expect(document.title).toBe('Untitled — Cartouche');
+
+    registry.close(first.id);
+    registry.close(second.id);
+    await settle();
+    expect(document.title).toBe('Cartouche');
+  });
+
+  describe('status bar', () => {
+    const zoomItem = (element: HTMLElement) => element.querySelector('hx-status-zoom');
+    const level = (element: HTMLElement) =>
+      element.querySelector<HTMLButtonElement>('.hx-status-zoom-level')!;
+    const control = (element: HTMLElement, name: string) =>
+      element.querySelector<HTMLButtonElement>(`hx-status-zoom [aria-label="${name}"]`)!;
+
+    it('has neither a zoom nor a version without a document, in the browser', async () => {
+      const element = await render();
+
+      expect(element.querySelector('hx-app-shell > hx-status-bar')).not.toBeNull();
+      expect(zoomItem(element)).toBeNull();
+      expect(element.querySelector('hx-status-version')).toBeNull();
+    });
+
+    it('shows the zoom of the diagram, sets it and resets it', async () => {
+      const element = await withDocument(classDiagramEditor);
+      // The canvas is drawn by the page of the start route.
+      await TestBed.inject(Router).navigateByUrl('/');
+      const canvas = () =>
+        TestBed.inject(DocumentRegistry).active()!.injector.get(CanvasControls).canvas()!;
+      await vi.waitFor(async () => {
+        await settle();
+        expect(zoomItem(element)).not.toBeNull();
+      });
+      const shows = (text: string) =>
+        vi.waitFor(async () => {
+          await settle();
+          expect(level(element).textContent?.trim()).toBe(text);
+        });
+
+      canvas().setScale(0.5);
+      await shows('50%');
+      control(element, 'Zoom in').click();
+      await shows('60%');
+      level(element).click();
+      await shows('100%');
+      expect(canvas().scale()).toBe(1);
+
+      // Reads 100 % already, but is not quite there.
+      canvas().setScale(0.996);
+      await vi.waitFor(() => expect(canvas().scale()).toBe(0.996));
+      await settle();
+      level(element).click();
+      await vi.waitFor(() => expect(canvas().scale()).toBe(1));
+
+      canvas().setScale(0.05);
+      await shows('5%');
+      expect(control(element, 'Zoom out').disabled).toBe(true);
+      canvas().setScale(2);
+      await shows('200%');
+      expect(control(element, 'Zoom in').disabled).toBe(true);
+
+      TestBed.inject(DocumentRegistry).close(TestBed.inject(DocumentRegistry).activeId()!);
+      await vi.waitFor(async () => {
+        await settle();
+        expect(zoomItem(element)).toBeNull();
+      });
+    });
+
+    it('shows the version of a host that has one', async () => {
+      const host = new MemoryHost();
+      host.provideExtension(APP_VERSION, Promise.resolve('1.2.3'));
+      TestBed.overrideProvider(HOST, { useValue: host });
+      const element = await render();
+
+      await vi.waitFor(async () => {
+        await settle();
+        expect(element.querySelector('hx-status-version')?.textContent).toContain('1.2.3');
+      });
+    });
+  });
+
   it('shows the banner for an error nobody handled', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const element = await render();
@@ -249,5 +443,569 @@ describe('App', () => {
     expect(element.querySelector('cx-error-banner [role=alert]')?.textContent).toContain('Broken.');
     expect(log).toHaveBeenCalledOnce();
     log.mockRestore();
+  });
+
+  describe('activity bar and sidebar', () => {
+    const windowWidth = window.innerWidth;
+    afterEach(() => {
+      resize(windowWidth);
+      vi.restoreAllMocks();
+    });
+
+    function resize(width: number): void {
+      setWidth(width);
+      window.dispatchEvent(new Event('resize'));
+    }
+
+    const toggle = (element: HTMLElement) =>
+      element.querySelector<HTMLButtonElement>('hx-activity-bar button')!;
+    const sidebar = (element: HTMLElement) =>
+      element.querySelector<HTMLElement>('.hx-app-shell-sidebar')!;
+    const splitter = (element: HTMLElement) =>
+      element.querySelector<HTMLElement>('.hx-app-shell-sidebar + hx-splitter');
+    const key = (target: HTMLElement, name: string) =>
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+
+    async function click(button: HTMLElement): Promise<void> {
+      button.click();
+      await settle();
+    }
+
+    it('opens and closes the sidebar with the activity bar, and remembers it', async () => {
+      const element = await render();
+
+      expect(toggle(element).getAttribute('aria-label')).toBe('Diagrams');
+      expect(toggle(element).getAttribute('aria-pressed')).toBe('true');
+      expect(sidebar(element).hidden).toBe(false);
+      await click(toggle(element));
+      expect(toggle(element).getAttribute('aria-pressed')).toBe('false');
+      expect(sidebar(element).hidden).toBe(true);
+      expect(splitter(element)).toBeNull();
+      expect(localStorage.getItem('cartouche.sidebar-open')).toBe('0');
+      await click(toggle(element));
+      expect(sidebar(element).hidden).toBe(false);
+      expect(localStorage.getItem('cartouche.sidebar-open')).toBe('1');
+    });
+
+    it('resizes the sidebar with the keys of the splitter, and remembers the width', async () => {
+      const element = await render();
+
+      expect(sidebar(element).style.width).toBe('260px');
+      key(splitter(element)!, 'ArrowRight');
+      await settle();
+      expect(sidebar(element).style.width).toBe('276px');
+      expect(localStorage.getItem('cartouche.sidebar-width')).toBe('276');
+      key(splitter(element)!, 'End');
+      await settle();
+      expect(sidebar(element).style.width).toBe('480px');
+      key(splitter(element)!, 'Home');
+      await settle();
+      expect(sidebar(element).style.width).toBe('160px');
+      expect(localStorage.getItem('cartouche.sidebar-width')).toBe('160');
+    });
+
+    it('starts with the remembered width and state', async () => {
+      localStorage.setItem('cartouche.sidebar-width', '300');
+      localStorage.setItem('cartouche.sidebar-open', '0');
+      const element = await render();
+
+      expect(sidebar(element).hidden).toBe(true);
+      await click(toggle(element));
+      expect(sidebar(element).style.width).toBe('300px');
+    });
+
+    it('falls back to the defaults when storage is blocked', async () => {
+      localStorage.setItem('cartouche.sidebar-width', '300');
+      localStorage.setItem('cartouche.sidebar-open', '0');
+      const blocked = () => {
+        throw new DOMException('blocked', 'SecurityError');
+      };
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+      const element = await render();
+
+      expect(sidebar(element).hidden).toBe(false);
+      expect(sidebar(element).style.width).toBe('260px');
+      key(splitter(element)!, 'ArrowRight');
+      await settle();
+      expect(sidebar(element).style.width).toBe('276px');
+      await click(toggle(element));
+      expect(sidebar(element).hidden).toBe(true);
+    });
+
+    it('starts closed below 800 px, and keeps the docked state as it was', async () => {
+      resize(799);
+      localStorage.setItem('cartouche.sidebar-open', '1');
+      const element = await render();
+
+      expect(sidebar(element).hidden).toBe(true);
+      await click(toggle(element));
+      expect(sidebar(element).hidden).toBe(false);
+      await click(toggle(element));
+      expect(localStorage.getItem('cartouche.sidebar-open')).toBe('1');
+      resize(800);
+      await settle();
+      expect(sidebar(element).hidden).toBe(false);
+      resize(320);
+      await settle();
+      expect(sidebar(element).hidden).toBe(true);
+    });
+
+    it('is no wider than a narrow window has room for', async () => {
+      localStorage.setItem('cartouche.sidebar-width', '480');
+      resize(320);
+      const element = await render();
+      await click(toggle(element));
+
+      expect(sidebar(element).style.width).toBe('256px');
+      expect(localStorage.getItem('cartouche.sidebar-width')).toBe('480');
+    });
+
+    const openButtons = (element: HTMLElement) => [
+      ...element.querySelectorAll<HTMLButtonElement>('[data-open-document]'),
+    ];
+
+    async function openTwo(): Promise<void> {
+      const registry = TestBed.inject(DocumentRegistry);
+      const module = await classDiagramEditor.load();
+      registry.openLoaded(module, { model: module.kind.create('One'), name: 'One' });
+      registry.openLoaded(module, {
+        model: module.kind.create('Two'),
+        name: 'Two',
+        unsaved: true,
+      });
+      await settle();
+    }
+
+    it('lists the open documents with their unsaved changes, and activates the chosen', async () => {
+      const element = await render();
+      expect(element.querySelector('app-diagrams-view')?.textContent).toContain(
+        'No open diagrams.',
+      );
+      await openTwo();
+      const registry = TestBed.inject(DocumentRegistry);
+
+      const [one, two] = openButtons(element);
+      expect(one!.textContent?.trim()).toBe('One');
+      expect(two!.textContent).toContain('(unsaved changes)');
+      expect(one!.querySelector('.dot')).toBeNull();
+      expect(two!.querySelector('.dot')).not.toBeNull();
+      expect(two!.getAttribute('aria-current')).toBe('true');
+      await click(one!);
+      expect(registry.active()?.store.name()).toBe('One');
+      expect(one!.getAttribute('aria-current')).toBe('true');
+      expect(two!.getAttribute('aria-current')).toBeNull();
+      expect(sidebar(element).hidden).toBe(false);
+
+      registry.close(registry.activeId()!);
+      await settle();
+      expect(openButtons(element)).toHaveLength(1);
+    });
+
+    it('closes the sidebar over a narrow editor when a document is chosen', async () => {
+      resize(600);
+      const element = await render();
+      document.body.append(element);
+      await openTwo();
+      await click(toggle(element));
+
+      await click(openButtons(element)[0]!);
+
+      expect(TestBed.inject(DocumentRegistry).active()?.store.name()).toBe('One');
+      expect(sidebar(element).hidden).toBe(true);
+      expect(document.activeElement).toBe(toggle(element));
+      element.remove();
+    });
+
+    it('leaves the recent section out for a host without recent files', async () => {
+      const element = await render();
+
+      expect(element.querySelector('#app-recent-files')).toBeNull();
+    });
+
+    it('lists the recent files of a host that has them, and opens the chosen one', async () => {
+      const host = new MemoryHost();
+      TestBed.overrideProvider(HOST, { useValue: host });
+      // A file is read with all kinds; the test build resolves only what the web app depends on.
+      TestBed.overrideProvider(EDITOR_KINDS, { useValue: [classDiagramEditor] });
+      const element = await render();
+      const view = () => element.querySelector('app-diagrams-view')!;
+      expect(view().textContent).toContain('No recent files.');
+
+      const module = await classDiagramEditor.load();
+      host.writeFile('orders.uml.yaml', module.kind.serialize(module.kind.create('Orders')));
+      host.pickNext('orders.uml.yaml');
+      await TestBed.inject(DocumentFiles).open();
+      await TestBed.inject(RecentFiles).refresh();
+      await settle();
+      const registry = TestBed.inject(DocumentRegistry);
+      registry.close(registry.activeId()!);
+      await settle();
+
+      const recent = () => view().querySelector<HTMLButtonElement>('[data-recent-file]');
+      expect(recent()?.textContent?.trim()).toBe('orders.uml.yaml');
+      recent()!.click();
+      await vi.waitFor(() => expect(registry.active()?.store.name()).toBe('orders.uml.yaml'));
+    });
+  });
+
+  describe('explorer', () => {
+    const model = (name: string) => `kind: class-diagram\nversion: 1\nname: ${name}\nclasses: []\n`;
+    const files = {
+      'shop/orders.uml.yaml': model('Orders'),
+      'shop/stock.uml.yaml': model('Stock'),
+      'shop/sales/invoices.uml.yaml': model('Invoices'),
+    };
+    const windowWidth = window.innerWidth;
+    let host: MemoryHost;
+    let element: HTMLElement;
+
+    beforeEach(() => setWidth(1280));
+
+    afterEach(() => {
+      element?.remove();
+      setWidth(windowWidth);
+      vi.restoreAllMocks();
+    });
+
+    function configure(options: ConstructorParameters<typeof MemoryHost>[0] = {}): void {
+      host = new MemoryHost(options);
+      TestBed.overrideProvider(HOST, { useValue: host });
+      // Opening a file asks every kind, and the tests of this app cannot load those of `er`.
+      TestBed.overrideProvider(EDITOR_KINDS, { useValue: [classDiagramEditor] });
+    }
+
+    async function start(): Promise<void> {
+      element = await render();
+      document.body.append(element);
+      await TestBed.inject(Router).navigateByUrl('/');
+    }
+
+    const settled = () => TestBed.inject(ApplicationRef).whenStable();
+    async function until(check: () => void): Promise<void> {
+      await vi.waitFor(async () => {
+        await settled();
+        check();
+      });
+    }
+
+    const registry = () => TestBed.inject(DocumentRegistry);
+    const barButton = (label: string) =>
+      element.querySelector<HTMLButtonElement>(`hx-activity-bar button[aria-label="${label}"]`);
+    const view = () => element.querySelector<HTMLElement>('app-explorer-view')!;
+    const sidebar = () => element.querySelector<HTMLElement>('.hx-app-shell-sidebar')!;
+    const items = () => [...view().querySelectorAll<HTMLElement>('[role=treeitem]')];
+    const labelOf = (item: HTMLElement) =>
+      item.querySelector(':scope > div .hx-tree-node-label')!.textContent!.trim();
+    const item = (name: string) => items().find((one) => labelOf(one) === name)!;
+    const row = (name: string) => item(name).querySelector<HTMLElement>(':scope > div')!;
+    const names = () => items().map(labelOf);
+    const selected = () =>
+      items()
+        .filter((one) => one.getAttribute('aria-selected') === 'true')
+        .map(labelOf);
+    const press = (name: string, key: string) =>
+      item(name).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    const viewButton = (what: 'open-folder' | 'refresh') =>
+      view().querySelector<HTMLButtonElement>(`[data-${what}]`)!;
+
+    async function openFolder(): Promise<void> {
+      await until(() => expect(barButton('Explorer')).not.toBeNull());
+      barButton('Explorer')!.click();
+      await until(() => expect(view()?.querySelector('[data-open-folder]')).toBeTruthy());
+      host.pickNextFolder('shop');
+      viewButton('open-folder').click();
+      await until(() => expect(items().length).toBeGreaterThan(0));
+    }
+
+    it('has neither view nor button for a host without folders', async () => {
+      configure({ abilities: ['files', 'native-menu'] });
+      await start();
+      await until(() => expect(host.commands.map(({ id }) => id)).toContain('open'));
+
+      expect(barButton('Diagrams')).not.toBeNull();
+      expect(barButton('Explorer')).toBeNull();
+      expect(element.querySelector('[data-open-folder]')).toBeNull();
+      expect(host.commands.map(({ id }) => id)).not.toContain('open-folder');
+    });
+
+    it('offers Open Folder on the start page, and then shows the view', async () => {
+      configure({ files });
+      await start();
+
+      await until(() => expect(element.querySelector('cx-shell .empty')).not.toBeNull());
+      const button = element.querySelector<HTMLButtonElement>('cx-shell [data-open-folder]')!;
+      expect(button.textContent?.trim()).toBe('Open Folder…');
+      expect(element.querySelector('app-explorer-view')).toBeNull();
+      host.pickNextFolder('shop');
+      button.click();
+
+      await until(() => expect(names()).toEqual(['sales', 'orders.uml.yaml', 'stock.uml.yaml']));
+      expect(barButton('Explorer')!.getAttribute('aria-pressed')).toBe('true');
+      expect(view().querySelector('h3')?.textContent).toBe('shop');
+    });
+
+    it('offers Open Folder in the view without a folder', async () => {
+      configure({ files });
+      await start();
+      await until(() => expect(barButton('Explorer')).not.toBeNull());
+      barButton('Explorer')!.click();
+
+      await until(() => expect(view()?.textContent).toContain('No folder is open.'));
+      expect(viewButton('open-folder').textContent?.trim()).toBe('Open Folder…');
+      expect(view().querySelector('[data-refresh]')).toBeNull();
+    });
+
+    it('has the command Open Folder, which shows the view in a closed sidebar', async () => {
+      configure({ files });
+      localStorage.setItem('cartouche.sidebar-open', '0');
+      await start();
+      await until(() => expect(host.commands.map(({ id }) => id)).toContain('open-folder'));
+      // The palette reads the same list.
+      const command = () =>
+        TestBed.inject(MenuCommands)
+          .commands()
+          .find(({ id }) => id === 'open-folder')!;
+      expect(command()).toMatchObject({ label: 'Open Folder…', group: 'File' });
+
+      // Cancelled: nothing changes.
+      command().run();
+      await settled();
+      expect(element.querySelector('app-explorer-view')).toBeNull();
+      expect(sidebar().hidden).toBe(true);
+
+      host.pickNextFolder('shop');
+      // Another press.
+      await new Promise((resolve) => setTimeout(resolve));
+      command().run();
+      await until(() => expect(names()).toContain('orders.uml.yaml'));
+      expect(sidebar().hidden).toBe(false);
+    });
+
+    it('takes the folder the host kept', async () => {
+      const before = new MemoryHost({ files });
+      before.pickNextFolder('shop');
+      await before.openFolder();
+      configure({ windowOf: before, files });
+      await start();
+      await until(() => expect(barButton('Explorer')).not.toBeNull());
+      barButton('Explorer')!.click();
+
+      await until(() => expect(names()).toContain('orders.uml.yaml'));
+    });
+
+    it('opens a file by click and by keys, and activates the tab it has', async () => {
+      configure({ files });
+      await start();
+      await openFolder();
+      const opened = vi.spyOn(host, 'openEntry');
+
+      row('orders.uml.yaml').click();
+      await until(() => expect(registry().active()?.store.name()).toBe('orders.uml.yaml'));
+      expect(selected()).toEqual(['orders.uml.yaml']);
+
+      press('sales', 'Enter');
+      await until(() => expect(names()).toContain('invoices.uml.yaml'));
+      expect(selected()).toEqual(['orders.uml.yaml']);
+      press('invoices.uml.yaml', ' ');
+      await until(() => expect(registry().active()?.store.name()).toBe('invoices.uml.yaml'));
+      expect(selected()).toEqual(['invoices.uml.yaml']);
+
+      press('orders.uml.yaml', 'Enter');
+      await until(() => expect(registry().active()?.store.name()).toBe('orders.uml.yaml'));
+      expect(registry().documents()).toHaveLength(2);
+      expect(opened).toHaveBeenCalledTimes(2);
+
+      // The mark follows the tab that is chosen elsewhere.
+      registry().activate(registry().documents()[1]!.id);
+      await until(() => expect(selected()).toEqual(['invoices.uml.yaml']));
+
+      // A click closes a folder, and leaves the mark where it is.
+      row('sales').click();
+      await until(() => expect(names()).not.toContain('invoices.uml.yaml'));
+      expect(selected()).toEqual([]);
+    });
+
+    it('marks unsaved, changed and deleted files differently, also for screen readers', async () => {
+      configure({ files });
+      await start();
+      await openFolder();
+      for (const name of ['orders.uml.yaml', 'stock.uml.yaml']) {
+        row(name).click();
+        await until(() => expect(selected()).toEqual([name]));
+      }
+      const [orders, stock] = registry().documents();
+      const marks = (name: string) =>
+        [...row(name).querySelectorAll('[data-mark]')].map((mark) =>
+          mark.getAttribute('data-mark'),
+        );
+      expect(marks('orders.uml.yaml')).toEqual([]);
+
+      stock!.store.takeOver(stock!.store.kind.parse(model('Unsaved')).model);
+      await until(() => expect(marks('stock.uml.yaml')).toEqual(['unsaved']));
+      expect(row('stock.uml.yaml').textContent).toContain('(unsaved changes)');
+
+      host.writeFile('shop/stock.uml.yaml', model('Other'));
+      await until(() => expect(marks('stock.uml.yaml')).toEqual(['changed', 'unsaved']));
+      expect(row('stock.uml.yaml').textContent).toContain('(changed outside the editor)');
+
+      host.removeFile('shop/orders.uml.yaml');
+      await until(() => expect(marks('orders.uml.yaml')).toContain('deleted'));
+      expect(row('orders.uml.yaml').textContent).toContain('(deleted)');
+
+      // It keeps its place while it is open, and its tab can be chosen there.
+      window.dispatchEvent(new Event('focus'));
+      await settled();
+      expect(names()).toContain('orders.uml.yaml');
+      row('orders.uml.yaml').click();
+      await until(() => expect(registry().active()?.id).toBe(orders!.id));
+      registry().close(orders!.id);
+      await until(() => expect(names()).not.toContain('orders.uml.yaml'));
+    });
+
+    it('keeps the folder of a deleted file while the file is open', async () => {
+      configure({ files });
+      await start();
+      await openFolder();
+      press('sales', 'Enter');
+      await until(() => expect(names()).toContain('invoices.uml.yaml'));
+      row('invoices.uml.yaml').click();
+      await until(() => expect(selected()).toEqual(['invoices.uml.yaml']));
+
+      host.removeFolder('shop/sales');
+      viewButton('refresh').click();
+      await until(() => expect(row('invoices.uml.yaml').textContent).toContain('(deleted)'));
+      expect(names()).toEqual(['sales', 'invoices.uml.yaml', 'orders.uml.yaml', 'stock.uml.yaml']);
+    });
+
+    it('lists again by button and on window focus, and keeps folders expanded', async () => {
+      configure({ files });
+      await start();
+      await openFolder();
+      press('sales', 'ArrowRight');
+      await until(() => expect(names()).toContain('invoices.uml.yaml'));
+
+      host.writeFile('shop/sales/new.uml.yaml', model('New'));
+      viewButton('refresh').click();
+      await until(() => expect(names()).toContain('new.uml.yaml'));
+      expect(names()).toContain('invoices.uml.yaml');
+
+      host.writeFile('shop/later.uml.yaml', model('Later'));
+      window.dispatchEvent(new Event('focus'));
+      await until(() => expect(names()).toContain('later.uml.yaml'));
+      expect(item('sales').getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('lists once more after requests during a listing', async () => {
+      configure({ files });
+      await start();
+      await openFolder();
+      const list = host.listFolder.bind(host);
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      const listed = vi.spyOn(host, 'listFolder').mockImplementationOnce(async (...args) => {
+        await held;
+        return list(...args);
+      });
+
+      for (let n = 0; n < 3; n++) window.dispatchEvent(new Event('focus'));
+      expect(listed).toHaveBeenCalledTimes(1);
+      release();
+      await until(() => expect(listed).toHaveBeenCalledTimes(2));
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(listed).toHaveBeenCalledTimes(2);
+    });
+
+    it('says that a listing is cut', async () => {
+      configure({ files, folderLimits: { entries: 1 } });
+      await start();
+      await openFolder();
+
+      expect(view().querySelector('[role=status]')?.textContent).toContain(
+        'the list stops at 1 files and folders',
+      );
+    });
+
+    it('says why a file could not be opened or the folder not listed', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      configure({ files });
+      await start();
+      await openFolder();
+
+      host.removeFile('shop/stock.uml.yaml');
+      row('stock.uml.yaml').click();
+      await until(() => {
+        expect(element.querySelector('cx-shell [role=alert]')?.textContent).toContain(
+          '"stock.uml.yaml" could not be opened',
+        );
+        expect(names()).not.toContain('stock.uml.yaml');
+      });
+
+      host.removeFolder('shop');
+      viewButton('refresh').click();
+      await until(() =>
+        expect(view().querySelector('[role=alert]')?.textContent).toContain(
+          'The folder could not be listed',
+        ),
+      );
+    });
+
+    it('says why a folder could not be opened, and marks one that cannot be read', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      configure({ files });
+      await start();
+      await until(() => expect(element.querySelector('cx-shell [data-open-folder]')).toBeTruthy());
+      vi.spyOn(host, 'openFolder').mockRejectedValueOnce(new HostError('denied', 'Not allowed.'));
+      element.querySelector<HTMLButtonElement>('cx-shell [data-open-folder]')!.click();
+      await until(() =>
+        expect(view()?.querySelector('[role=alert]')?.textContent).toContain('Not allowed.'),
+      );
+
+      const list = host.listFolder.bind(host);
+      vi.spyOn(host, 'listFolder').mockImplementationOnce(async (...args) => {
+        const { root } = await list(...args);
+        const locked = { kind: 'folder' as const, name: 'locked', key: 'shop/locked' };
+        return {
+          root: { ...root, entries: [{ ...locked, entries: [], unreadable: true }] },
+        };
+      });
+      host.pickNextFolder('shop');
+      viewButton('open-folder').click();
+
+      await until(() => expect(names()).toEqual(['locked']));
+      expect(row('locked').textContent).toContain('(cannot be read)');
+      expect(view().querySelector('[role=alert]')).toBeNull();
+    });
+
+    it('closes the sidebar over a narrow editor when a file is chosen', async () => {
+      configure({ files });
+      await start();
+      await openFolder();
+      setWidth(600);
+      window.dispatchEvent(new Event('resize'));
+      await settled();
+      barButton('Explorer')!.click();
+      await until(() => expect(sidebar().hidden).toBe(false));
+
+      row('orders.uml.yaml').click();
+
+      await until(() => expect(sidebar().hidden).toBe(true));
+      expect(document.activeElement).toBe(barButton('Explorer'));
+    });
+
+    it('expands the folder of the document shown once a refresh lists it', async () => {
+      configure({ files });
+      await start();
+      await openFolder();
+      host.writeFile('shop/fresh/new.uml.yaml', model('New'));
+      host.requestOpen('shop/fresh/new.uml.yaml');
+      await until(() => expect(registry().active()?.store.name()).toBe('new.uml.yaml'));
+      expect(names()).not.toContain('fresh');
+
+      viewButton('refresh').click();
+
+      await until(() => expect(selected()).toEqual(['new.uml.yaml']));
+      expect(item('fresh').getAttribute('aria-expanded')).toBe('true');
+    });
   });
 });

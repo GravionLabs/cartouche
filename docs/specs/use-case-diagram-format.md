@@ -1,6 +1,6 @@
 # Format of use case diagrams, version 1
 
-The command `cartouche` checks, converts and exports these diagrams ([guide](../guide/command-line.md)), and the viewer shows them. The editor opens them: actors, use cases and systems are made, moved, renamed and deleted on the canvas, relations are drawn, shown and deleted there, and their ends are moved. `diff` does not compare them. Model, reader, writer, [findings](#findings), edits, layout and drawing are in `packages/uml/src/use-case/`.
+The command `cartouche` checks, converts and exports these diagrams ([guide](../guide/command-line.md)), and the viewer shows them. The editor opens them: actors, use cases and systems are made, moved, renamed and deleted on the canvas, relations are drawn, shown and deleted there, and their ends are moved. Model, reader, writer, [findings](#findings), edits, layout and drawing are in `packages/uml/src/use-case/`.
 
 A use case diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows what the users of a system do with it ([ADR 0012](../adr/0012-use-case-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [use-case-diagram.schema.json](use-case-diagram.schema.json) describes the same fields for editors.
 
@@ -191,7 +191,7 @@ A JSON document has the keys, values and version of the YAML one. It is read wit
 
 ## Exports
 
-Besides [JSON](#json), a use case diagram is exported as Mermaid (`*.mmd`) and as Markdown (`*.md`). Cartouche does not read Mermaid flowcharts.
+Besides [JSON](#json), a use case diagram is exported as Mermaid (`*.mmd`), as PlantUML (`*.puml`) and as Markdown (`*.md`). Cartouche does not read Mermaid flowcharts.
 
 ### Mermaid
 
@@ -233,6 +233,39 @@ A flowchart also cannot show the following. Each is written as a comment (`%%`) 
 - the `description` of an element
 
 A `parent` that is not the `id` of a system, or one of an actor or a system, is left out: the element is written outside of all systems.
+
+### PlantUML
+
+The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title:
+
+- An element is named `n0`, `n1`, … in the text and labelled with its `name`:
+
+| Element | In the text |
+| :-- | :-- |
+| system | `rectangle "name" as n0`, a block around its use cases |
+| use case | `usecase "name" as n0` |
+| actor | `actor "name" as n0 <<stereotype>>` |
+
+- A `label` follows the text of the kind, after a space:
+
+| Kind | In the text | Text on the line |
+| :-- | :-- | :-- |
+| `association` | `--`, without an arrow | only the `label` |
+| `include` | `..>`, dotted with an arrow | «include» |
+| `extend` | `..>`, dotted with an arrow | «extend» |
+| `generalization` | `--\|>`, with a hollow triangle | only the `label` |
+
+- `direction` is written for the diagram.
+
+PlantUML cannot show the following. Each is written as a comment (`'`):
+
+- the description of the diagram and of an element
+- the directions `bottom-top` and `right-left`; the layout goes down or to the right instead
+- a `parent` that is not the `id` of a system, or one of an actor or a system; the element lies outside every system
+- a relation whose `from` or `to` names no element
+- a relation between a system and a use case inside it
+
+Left out without a comment are ids, positions, spacing and colors, and line breaks within a name or text, which become spaces. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written; a stereotype with such a character stands between `<<` and `>>` instead of «».
 
 ### Markdown
 

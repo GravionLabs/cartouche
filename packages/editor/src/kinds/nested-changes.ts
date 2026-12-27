@@ -131,6 +131,15 @@ export interface NestedKind<D, E extends NestedElement> {
   readonly nameOf: (element: E) => string;
 }
 
+/**
+ * What it takes to say where dragged elements would go; lanes, which only take elements and are
+ * not dragged themselves, tell no more than this.
+ */
+export type DropKind<D, E extends NestedElement> = Pick<
+  NestedKind<D, E>,
+  'elements' | 'rects' | 'mayHold' | 'nameOf'
+>;
+
 /** Stores where elements were moved to, with those inside them; see {@link movedElements}. */
 export function movedInDiagram<D, E extends NestedElement>(
   kind: NestedKind<D, E>,
@@ -161,7 +170,7 @@ export function outermostOf(
 
 /** The elements that can take all of these: neither one of them nor in one, and of a fitting type. */
 export function parentsFor<D, E extends NestedElement>(
-  kind: NestedKind<D, E>,
+  kind: DropKind<D, E>,
   diagram: D,
   ids: readonly string[],
 ): readonly E[] {
@@ -180,7 +189,7 @@ export function parentsFor<D, E extends NestedElement>(
 
 /** The innermost element under the point that can take these; of two beside each other, the upper. */
 export function dropTargetOf<D, E extends NestedElement>(
-  kind: NestedKind<D, E>,
+  kind: DropKind<D, E>,
   diagram: D,
   ids: readonly string[],
   at: Point,
@@ -199,7 +208,7 @@ export function dropTargetOf<D, E extends NestedElement>(
 
 /** Those of {@link outermostOf} that would get another parent; none if `parent` cannot take them. */
 export function changingParentOf<D, E extends NestedElement>(
-  kind: NestedKind<D, E>,
+  kind: DropKind<D, E>,
   diagram: D,
   ids: readonly string[],
   parent: string | undefined,
@@ -214,7 +223,7 @@ export function changingParentOf<D, E extends NestedElement>(
 
 /** The element to mark while these are dragged: the one that would take them as a new parent. */
 export function markedTarget<D, E extends NestedElement>(
-  kind: NestedKind<D, E>,
+  kind: DropKind<D, E>,
   diagram: D,
   { ids, at }: CanvasDrag,
 ): string | undefined {
@@ -274,7 +283,7 @@ export function putIntoParent<D, E extends NestedElement>(
 
 /** What a screen reader is told about {@link changingParentOf}; `undefined` if nothing changes. */
 export function parentChangeTextOf<D, E extends NestedElement>(
-  kind: NestedKind<D, E>,
+  kind: DropKind<D, E>,
   diagram: D,
   ids: readonly string[],
   parent: string | undefined,
@@ -489,7 +498,7 @@ function freeSpot<D, E extends NestedElement>(
 }
 
 /** The smallest rectangle around all. */
-function union(rects: readonly Rect[]): Rect {
+export function union(rects: readonly Rect[]): Rect {
   const x = Math.min(...rects.map((r) => r.x));
   const y = Math.min(...rects.map((r) => r.y));
   return {

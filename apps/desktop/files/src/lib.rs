@@ -1,24 +1,31 @@
 //! The files of the desktop app. The web part never names a path: it names a file the user chose by
-//! the number [`Grants`] gave it, so that there is nothing to refuse but an unknown number.
+//! the number [`Grants`] gave it, or the folder the user chose and what a listing holds of it, so
+//! that there is nothing to refuse but an unknown number.
 
 #[cfg(test)]
 mod dev_profile;
 mod error;
+mod folder;
 mod grants;
+mod location;
 mod menu;
 mod read;
 mod recent;
 mod requested;
+mod session;
 #[cfg(test)]
 mod test_folder;
 mod window;
 mod write;
 
 pub use error::{Code, Error};
+pub use folder::{Cut, Folder, LIMITS, LastFolder, Limits, Listed, Listing, list};
 pub use grants::{Grants, Id};
+pub use location::location;
 pub use menu::{Command, Entry, Menu, Native, QUIT, accelerator, menu_bar};
 pub use read::{Document, read, stamp};
 pub use recent::{LIMIT, Recent};
 pub use requested::requested_paths;
+pub use session::{Session, Tab};
 pub use window::{Area, Geometry};
 pub use write::{Expect, export_path, refuse_json, write};

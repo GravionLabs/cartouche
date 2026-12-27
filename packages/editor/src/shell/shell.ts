@@ -5,17 +5,22 @@ import {
   computed,
   DestroyRef,
   DOCUMENT,
+  effect,
   inject,
   input,
   inputBinding,
   outputBinding,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { CanvasControls } from '../canvas/canvas-controls';
 import { CoversCanvas } from '../canvas/covers-canvas';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
+import { SETTINGS_TAB } from '../documents/settings-tab';
 import { DraftStore } from '../documents/draft-store';
+import { type DiagramEditorKind, type DiagramSample, EDITOR_KINDS } from '../documents/editor-kind';
+import { FileSessionStore } from '../documents/file-session';
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { KeyRuns } from '../shortcuts/key-runs';
@@ -27,9 +32,10 @@ import { DocumentTabs } from './document-tabs';
 import { DraftBanner } from './draft-banner';
 import { FileChangeBanner } from './file-change-banner';
 import { FileActions, NewDocuments } from './file-actions';
+import { FOLDER_OPENER } from './folder-opener';
 import { Find } from './find';
 import { LazyPart } from './lazy-part';
-import { followWithMenu } from './menu-commands';
+import { MenuCommands } from './menu-commands';
 import { RecentFiles } from './recent-files';
 import { TOOLBAR_MENUS } from './menu-loaders';
 import { SOURCE_PANEL } from './source-panel-loader';
@@ -38,15 +44,23 @@ import { SourceResizer } from './source-resizer';
 import { EditorToolbar } from './toolbar';
 
 /**
- * The frame of the editor: the tabs, the editor of the document shown, the card with its name and
+ * The frame of the editor: the tabs, the editor of the document shown (or the settings, a tab of
+ * the program, see `SETTINGS_TAB`), its inspector floating over
+ * the canvas unless it is docked elsewhere, the card with its name and
  * description and the toolbar over its canvas with the menus of the layout, the grid and the
  * problems and, when it is opened, the source panel. Only that editor is mounted,
  * with the injector of its document. It fills its parent and knows no kind of diagram. It listens
- * for the shortcuts of the file actions and `?`, which shows all of them, and opens what the host
+ * for the shortcuts of the file actions, of the command palette and `?`, which shows all of them, and opens what the host
  * asks it to, e.g. dropped files. The unsaved documents of an earlier session are open again at the
- * start. Above the editor it says so and, for a file that others have changed, offers to reload it. The other messages about a document and the
- * actions on it are not its part: a program shows `DocumentMessages`, `FileActions`, `ExportAction`
- * and `ViewActions` in its header.
+ * start, and after them the file tabs, for a host that keeps them. Above the editor it offers to
+ * rescue a draft that could not be opened and, for a file that others have changed, to reload it.
+ * The other messages and the actions on a document are not its part: a program says that drafts were
+ * reopened (`DraftStore.reopened`) and shows `DocumentMessages`, `FileActions`, `ExportAction` and
+ * `ViewActions` in its header.
+ *
+ * Without a document it shows the start page: the icon and the name of the program, New and Open,
+ * Open Folder where there is a `FOLDER_OPENER`, the
+ * recent files and the first sample of each kind that has samples, which opens as an unsaved copy.
  */
 @Component({
   selector: 'cx-shell',
@@ -73,6 +87,9 @@ import { EditorToolbar } from './toolbar';
 })
 export class Shell {
   private readonly registry = inject(DocumentRegistry);
+  protected readonly settings = inject(SETTINGS_TAB);
+  protected readonly hasTabs = computed(() => this.registry.tabIds().length > 0);
+  protected readonly settingsShown = this.registry.settingsShown;
   private readonly lazy = viewChild<LazyPart>('sourceLazy');
 
   protected readonly sourcePanel = inject(SOURCE_PANEL);
@@ -85,8 +102,23 @@ export class Shell {
 
   protected readonly source = inject(SourcePanelState);
 
+  /** Leaves the floating inspector out: the program shows it in a `cx-inspector-panel`. */
+  readonly dockedInspector = input(false);
+
   /** The address of the icon of the program, shown while no document is open. */
   readonly icon = input<string>();
+
+  /** The name of the program, the heading of the start page. */
+  readonly name = input<string>();
+
+  /** The first sample of each kind that has one, for the start page. */
+  protected readonly samples = inject(EDITOR_KINDS).flatMap((editor) =>
+    editor.samples?.length ? [{ editor, sample: editor.samples[0]! }] : [],
+  );
+  private readonly newDocuments = inject(NewDocuments);
+  /** Set where the program shows a folder and the host can open one. */
+  protected readonly folders = inject(HOST).abilities.has('folders') ? inject(FOLDER_OPENER) : null;
+  private openingSample = false;
 
   /** The active document as a list, so that another document gets another editor. */
   protected readonly shown = computed(() => {
@@ -103,20 +135,27 @@ export class Shell {
   private readonly dialog = viewChild.required(ShortcutsDialog);
   private readonly tabs = viewChild(DocumentTabs);
   private readonly runs = inject(KeyRuns);
+  private readonly commands = inject(MenuCommands);
   protected readonly recent = inject(RecentFiles);
 
-  /** The shared shortcuts this host has. */
+  /** The shared shortcuts this host and program have. */
   private readonly shared = SHORTCUTS.filter(
-    ({ group }) => group !== 'File' || this.files.available,
+    ({ id, group }) =>
+      (group !== 'File' || this.files.available) && (id !== 'settings' || !!this.settings),
   );
 
   /**
    * What the dialog shows: the shared ones and those of the kind of the active document; without a
-   * document only what works then.
+   * document only what works then, and on the settings tab also what changes and closes tabs.
    */
   protected readonly shortcuts = computed(() => {
     const active = this.registry.active();
-    if (!active) return this.shared.filter(({ withoutDocument }) => withoutDocument);
+    if (!active) {
+      const tabs = this.registry.settingsShown();
+      return this.shared.filter(
+        ({ withoutDocument, group }) => withoutDocument || (tabs && group === 'Documents'),
+      );
+    }
     const shared = this.shared.filter(({ id }) => id !== 'find' || active.searchable);
     return [...shared, ...(active.module.shortcuts ?? []), ...kindShortcuts(active.commands)];
   });
@@ -131,29 +170,45 @@ export class Shell {
       inject(DestroyRef).onDestroy(stop);
     }
     void this.recent.refresh();
+    void inject(FileSessionStore).restored.then((failure) => {
+      if (failure) this.files.report(failure);
+    });
+    const disconnect = this.commands.connect({
+      open: () => void this.files.open(),
+      save: () => this.save(false),
+      saveAs: () => this.save(true),
+      closeTab: (id) => void this.tabs()?.close(id),
+      settings: this.settings ? () => this.registry.openSettings() : undefined,
+      help: () => this.showShortcuts(),
+    });
+    inject(DestroyRef).onDestroy(disconnect);
     if (host.abilities.has('native-menu')) {
-      followWithMenu({
-        open: () => void this.files.open(),
-        save: () => this.save(false),
-        saveAs: () => this.save(true),
-        closeTab: (id) => void this.tabs()?.close(id),
-        help: () => this.showShortcuts(),
+      effect(() => {
+        const commands = this.commands.commands();
+        untracked(() => host.setCommands(commands));
       });
     }
   }
 
   /**
    * Open, Save and Save as, also while the user types: the browser's own dialogs for these keys
-   * never show. And `?`, outside fields.
+   * never show. So the keys of the command palette, which the program shows. And `?` and those of
+   * the settings, outside fields.
    */
   protected onKey(event: KeyboardEvent): void {
     const shortcut = shortcutOf(event, this.shared);
-    if (!shortcut || (shortcut.group !== 'File' && shortcut.id !== 'shortcuts')) return;
+    if (!shortcut) return;
+    const { id, group } = shortcut;
+    if (group !== 'File' && group !== 'Help' && id !== 'settings') return;
     event.preventDefault();
     // Not while a question is asked.
     if (!mayRun(event, shortcut, this.document) || !this.runs.claim(shortcut.id, 'key')) return;
-    if (shortcut.id === 'shortcuts') {
+    if (shortcut.id === 'palette') {
+      this.commands.askForPalette();
+    } else if (shortcut.id === 'shortcuts') {
       this.showShortcuts();
+    } else if (shortcut.id === 'settings') {
+      this.registry.openSettings();
     } else if (shortcut.id === 'open') {
       void this.files.open();
     } else {
@@ -166,6 +221,23 @@ export class Shell {
     (this.lazy()?.instance() as { flush(): void } | undefined)?.flush();
     if (as) void this.files.saveAs();
     else void this.files.save();
+  }
+
+  /** One at a time: a second click while the sample loads would open a second copy. */
+  protected async openSample({
+    editor,
+    sample,
+  }: {
+    editor: DiagramEditorKind;
+    sample: DiagramSample;
+  }): Promise<void> {
+    if (this.openingSample) return;
+    this.openingSample = true;
+    try {
+      await this.newDocuments.createSample(editor, sample, { unsaved: true });
+    } finally {
+      this.openingSample = false;
+    }
   }
 
   protected showShortcuts(): void {

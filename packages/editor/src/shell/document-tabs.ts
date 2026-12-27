@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { HxTabBar } from '@gravionlabs/helix-ui';
 import { DocumentRegistry } from '../documents/document-registry';
+import { SETTINGS_TAB, SETTINGS_TAB_ID } from '../documents/settings-tab';
 import { HOST } from '../host/host-token';
 import {
   alternativeOf,
@@ -22,10 +23,34 @@ import {
 const DISCARD = 'discard';
 const TAB_SHORTCUTS = SHORTCUTS.filter(({ group }) => group === 'Documents');
 
+interface Named {
+  readonly name: string;
+  readonly location?: string;
+}
+
 /**
- * One tab per open document, with its name and a mark for unsaved changes. The keyboard works as in
+ * The name, and for a file whose name another tab has too also its folder: as many folders, from the
+ * nearest one on, as it takes to tell them apart.
+ */
+function labelOf({ name, location }: Named, all: readonly Named[]): string {
+  if (location === undefined || all.filter((tab) => tab.name === name).length < 2) return name;
+  const folders = (path: string) => path.split(/[\\/]/).slice(0, -1);
+  const own = folders(location);
+  const others = all
+    .filter((tab) => tab.name === name && tab.location !== location)
+    .flatMap((tab) => (tab.location === undefined ? [] : [folders(tab.location)]));
+  const tail = (parts: readonly string[], length: number) => parts.slice(-length).join('/');
+  let length = 1;
+  while (length < own.length && others.some((o) => tail(o, length) === tail(own, length))) length++;
+  return own.length === 0 ? name : `${tail(own, length)}/${name}`;
+}
+
+/**
+ * One tab per open document, with its name and a mark for unsaved changes; the tooltip says where
+ * its file is, and tabs of the same name also show their folder. The keyboard works as in
  * `hx-tab-bar`: arrows, Home and End change the tab, Delete closes it. Its shortcuts change and close
- * the tab from anywhere outside a field. What is put inside sits at the end of the bar.
+ * the tab from anywhere outside a field. The settings tab, when open, is the last one and behaves
+ * like the others, but is never marked. What is put inside sits at the end of the bar.
  */
 @Component({
   selector: 'cx-document-tabs',
@@ -36,7 +61,7 @@ const TAB_SHORTCUTS = SHORTCUTS.filter(({ group }) => group === 'Documents');
       ariaLabel="Open documents"
       modifiedLabel="Unsaved changes"
       [tabs]="tabs()"
-      [value]="registry.activeId()"
+      [value]="registry.shownTab()"
       (valueChange)="activate($event)"
       (closed)="close($event)"
     >
@@ -79,21 +104,33 @@ const TAB_SHORTCUTS = SHORTCUTS.filter(({ group }) => group === 'Documents');
 export class DocumentTabs {
   protected readonly registry = inject(DocumentRegistry);
   private readonly host = inject(HOST);
+  private readonly settings = inject(SETTINGS_TAB);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly page = inject(DOCUMENT);
   private readonly asking = new Set<string>();
 
-  protected readonly tabs = computed(() =>
-    this.registry.documents().map(({ id, store }) => ({
+  protected readonly tabs = computed(() => {
+    const open = this.registry.documents().map(({ id, store }) => ({
       id,
-      label: store.name(),
+      name: store.name(),
+      location: store.file()?.location,
       modified: store.dirty(),
-    })),
-  );
+    }));
+    const documents = open.map((tab) => ({
+      id: tab.id,
+      label: labelOf(tab, open),
+      title: tab.location ?? tab.name,
+      modified: tab.modified,
+    }));
+    if (!this.registry.settingsOpen()) return documents;
+    const label = this.settings?.label ?? '';
+    return [...documents, { id: SETTINGS_TAB_ID, label, title: label, modified: false }];
+  });
 
   protected activate(id: string | null): void {
-    if (id !== null) this.registry.activate(id);
+    // The tabs may name the one shown again, which is no choice of the user.
+    if (id !== null && id !== this.registry.shownTab()) this.registry.showTab(id);
   }
 
   protected onKey(event: KeyboardEvent): void {
@@ -104,19 +141,19 @@ export class DocumentTabs {
   }
 
   private run(shortcut: Shortcut, event: KeyboardEvent): void {
-    const documents = this.registry.documents();
-    const active = this.registry.activeId();
-    const at = documents.findIndex((document) => document.id === active);
-    const show = (index: number) => this.activate(documents[index]?.id ?? null);
+    const tabs = this.registry.tabIds();
+    const active = this.registry.shownTab();
+    const at = tabs.indexOf(active ?? '');
+    const show = (index: number) => this.activate(tabs[index] ?? null);
     switch (shortcut.id) {
       case 'tab-number':
         return show(alternativeOf(event, shortcut));
       case 'tab-last':
-        return show(documents.length - 1);
+        return show(tabs.length - 1);
       case 'tab-previous':
-        return show((at - 1 + documents.length) % documents.length);
+        return show((at - 1 + tabs.length) % tabs.length);
       case 'tab-next':
-        return show((at + 1) % documents.length);
+        return show((at + 1) % tabs.length);
       case 'tab-close':
         if (active !== null) void this.close(active);
     }
@@ -124,6 +161,10 @@ export class DocumentTabs {
 
   /** A document with unsaved changes is only closed when the user agrees to lose them. */
   async close(id: string): Promise<void> {
+    if (id === SETTINGS_TAB_ID) {
+      this.registry.closeSettings();
+      return;
+    }
     const document = this.registry.documents().find((open) => open.id === id);
     if (!document || this.asking.has(id)) return;
     const asked = document.store.dirty();
@@ -147,7 +188,7 @@ export class DocumentTabs {
       }
     }
     this.registry.close(id);
-    if (asked) this.focus(this.registry.activeId());
+    if (asked) this.focus(this.registry.shownTab());
   }
 
   /**
@@ -157,7 +198,7 @@ export class DocumentTabs {
   private focus(id: string | null): void {
     afterNextRender(
       () => {
-        const index = this.registry.documents().findIndex((document) => document.id === id);
+        const index = this.registry.tabIds().indexOf(id ?? '');
         this.element.nativeElement.querySelectorAll<HTMLElement>('[role=tab]')[index]?.focus();
       },
       { injector: this.injector },

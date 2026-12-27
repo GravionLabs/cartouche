@@ -7,6 +7,7 @@ import {
   type StateDiagram,
 } from '@gravionlabs/cartouche-uml';
 import { Canvas } from '../../canvas/canvas';
+import { GridPreference } from '../../canvas/grid-preference';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
 import { provideEditorKinds } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
@@ -40,7 +41,7 @@ states:
     name: Ready
     parent: open
     position: { x: 360, y: 120 }
-  - { id: done, name: Done, position: { x: 800, y: 120 } }
+  - { id: done, name: Done, description: nothing left to ship, position: { x: 800, y: 120 } }
 transitions:
   - id: check
     from: draft
@@ -107,6 +108,7 @@ describe('state diagram editor with the keyboard', () => {
     await settle();
     return data;
   };
+  const alt = (key: string) => press(key, { altKey: true, code: key });
   const model = () => document_.store.model() as StateDiagram;
   const ids = () => model().states.map((s) => s.id);
   const state = (id: string) => model().states.find((s) => s.id === id)!;
@@ -191,6 +193,16 @@ describe('state diagram editor with the keyboard', () => {
     expect(added.from).toBe('done');
     expect(selection().ids()).toEqual([added.id]);
     expect(said()).toMatch(/^Transition from Done to .+ added$/);
+  });
+
+  it('draws a transition with C from what was just selected, before the canvas shows it', async () => {
+    await select('draft');
+
+    selection().set(['done']);
+    await press('c');
+    await press('Enter');
+
+    expect(model().transitions.at(-1)!.from).toBe('done');
   });
 
   it('adds no transition after C and Escape', async () => {
@@ -280,6 +292,7 @@ describe('state diagram editor with the keyboard', () => {
     ['submit', 'check'],
     ['valid', 'check'],
     ['notify', 'check'],
+    ['left to ship', 'done'],
   ])('finds "%s"', async (query, id) => {
     element.querySelector<HTMLElement>('[data-action=find]')!.click();
     await settle();
@@ -290,6 +303,67 @@ describe('state diagram editor with the keyboard', () => {
     await press('Enter', {}, input);
 
     expect(selection().ids()).toEqual([id]);
+  });
+
+  const step = () => TestBed.inject(GridPreference).gap();
+  const corners = (...chosen: string[]) => chosen.map((id) => [rect(id).x, rect(id).y]);
+
+  it('moves the selected states with Alt and an arrow, each press its own step of undo', async () => {
+    const before = model();
+    const moved = ['open', 'done', 'draft', 'ready'];
+    const from = corners(...moved);
+    const by = (x: number) => from.map(([left, top]) => [left! + x, top]);
+    await select('open', 'done');
+
+    await alt('ArrowRight');
+    const once = model();
+    expect(corners(...moved)).toEqual(by(step()));
+    expect(said()).toBe('2 states moved right');
+
+    await alt('ArrowRight');
+    expect(corners(...moved)).toEqual(by(2 * step()));
+
+    document_.store.undo();
+    expect(model()).toBe(once);
+    document_.store.undo();
+    expect(model()).toBe(before);
+  });
+
+  it('moves one of the states up, down and left, and names it', async () => {
+    const [[x, y]] = corners('done') as [[number, number]];
+    await select('done');
+
+    await alt('ArrowDown');
+    expect(corners('done')).toEqual([[x, y + step()]]);
+    expect(said()).toBe('Done moved down');
+    await alt('ArrowLeft');
+    expect(corners('done')).toEqual([[x - step(), y + step()]]);
+    await alt('ArrowUp');
+    expect(corners('done')).toEqual([[x - step(), y]]);
+    expect(said()).toBe('Done moved up');
+  });
+
+  it('moves nothing with Alt and an arrow without a selection or when locked', async () => {
+    const before = model();
+    await alt('ArrowRight');
+    await select('check');
+    await alt('ArrowRight');
+    await select('done');
+    const unlock = document_.store.lock();
+    await alt('ArrowRight');
+    unlock();
+
+    expect(model()).toBe(before);
+    expect(said()).toBe('');
+  });
+
+  it('moves what lies inside a selected holder once, also when it is selected too', async () => {
+    const from = corners('draft', 'ready');
+    await select('open', 'draft');
+
+    await alt('ArrowDown');
+
+    expect(corners('draft', 'ready')).toEqual(from.map(([x, y]) => [x, y! + step()]));
   });
 
   it('lists the shortcuts of state diagrams with the shared ones', async () => {

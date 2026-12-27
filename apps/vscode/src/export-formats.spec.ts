@@ -16,6 +16,7 @@ describe('baseName', () => {
     expect(baseName('/a/b/order.uml.yaml')).toBe('order');
     expect(baseName('order.v2.uml.yaml')).toBe('order.v2');
     expect(baseName('/a/shop.er.yaml')).toBe('shop');
+    expect(baseName('/a/shop.c4.yaml')).toBe('shop');
   });
 });
 
@@ -27,12 +28,13 @@ describe('exportChoices', () => {
       'SVG',
       'PNG',
       'Mermaid',
+      'PlantUML',
       'Markdown',
       'JSON',
     ]);
     const made = await Promise.all(choices.map((choice) => choice.make()));
     expect(made.flat().map(({ file }) => file.name)).toEqual(
-      ['svg', 'png', 'mmd', 'md', 'uml.json'].map((ending) => `${name}.${ending}`),
+      ['svg', 'png', 'mmd', 'puml', 'md', 'uml.json'].map((ending) => `${name}.${ending}`),
     );
     expect(made[0]![0]!.file.content).toMatch(/^<svg/);
     expect(made[1]![0]!.reducedTo).toBe(1);
@@ -48,7 +50,21 @@ describe('exportChoices', () => {
     );
 
     expect(made.flat().map(({ file }) => file.name)).toEqual(
-      ['svg', 'png', 'mmd', 'md', 'er.json'].map((ending) => `shop.${ending}`),
+      ['svg', 'png', 'mmd', 'puml', 'md', 'er.json'].map((ending) => `shop.${ending}`),
+    );
+  });
+
+  it('offers those of a C4 diagram', async () => {
+    const text = readFileSync(
+      new URL('../../../testdata/c4-diagram/container.c4.yaml', import.meta.url),
+      'utf8',
+    );
+    const made = await Promise.all(
+      exportChoices(text, 'shop', kindRegistry, rasterise).map((choice) => choice.make()),
+    );
+
+    expect(made.flat().map(({ file }) => file.name)).toEqual(
+      ['svg', 'png', 'mmd', 'md', 'c4.json'].map((ending) => `shop.${ending}`),
     );
   });
 
@@ -62,7 +78,7 @@ describe('exportChoices', () => {
     );
 
     expect(made.flat().map(({ file }) => file.name)).toEqual(
-      ['svg', 'png', 'mmd', 'md', 'uml.json'].map((ending) => `order.${ending}`),
+      ['svg', 'png', 'mmd', 'puml', 'md', 'uml.json'].map((ending) => `order.${ending}`),
     );
   });
 
@@ -76,7 +92,7 @@ describe('exportChoices', () => {
     );
 
     expect(made.flat().map(({ file }) => file.name)).toEqual(
-      ['svg', 'png', 'mmd', 'md', 'uml.json'].map((ending) => `order.${ending}`),
+      ['svg', 'png', 'mmd', 'puml', 'md', 'uml.json'].map((ending) => `order.${ending}`),
     );
   });
 
@@ -90,13 +106,27 @@ describe('exportChoices', () => {
     );
 
     expect(made.flat().map(({ file }) => file.name)).toEqual(
-      ['svg', 'png', 'mmd', 'md', 'uml.json'].map((ending) => `shop.${ending}`),
+      ['svg', 'png', 'mmd', 'puml', 'md', 'uml.json'].map((ending) => `shop.${ending}`),
     );
   });
 
   it('offers those of a use case diagram', async () => {
     const text = readFileSync(
       new URL('../../../testdata/use-case-diagram/shop.uml.yaml', import.meta.url),
+      'utf8',
+    );
+    const made = await Promise.all(
+      exportChoices(text, 'shop', kindRegistry, rasterise).map((choice) => choice.make()),
+    );
+
+    expect(made.flat().map(({ file }) => file.name)).toEqual(
+      ['svg', 'png', 'mmd', 'puml', 'md', 'uml.json'].map((ending) => `shop.${ending}`),
+    );
+  });
+
+  it('offers those of a deployment diagram', async () => {
+    const text = readFileSync(
+      new URL('../../../testdata/deployment-diagram/shop.uml.yaml', import.meta.url),
       'utf8',
     );
     const made = await Promise.all(

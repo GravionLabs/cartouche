@@ -3,7 +3,31 @@
 @if (demoNotice) {
   <ng-container *ngComponentOutlet="demoNotice" />
 }
-<hx-app-shell [collapsed]="true">
+<ng-template #diagramsIcon><cx-icon [path]="diagramsPath" /></ng-template>
+<ng-template #explorerIcon><cx-icon [path]="explorerPath" /></ng-template>
+<ng-template #settingsIcon><cx-icon [path]="settingsPath" /></ng-template>
+<ng-template #inspectorIcon><cx-icon [path]="inspectorPath" /></ng-template>
+<hx-app-shell
+  #shell
+  [activeId]="view()"
+  (activeIdChange)="view.set($event)"
+  [collapsed]="!sidebar.open()"
+  (collapsedChange)="sidebar.setOpen(!$event)"
+  [sidebarWidth]="sidebar.width()"
+  (sidebarWidthChange)="sidebar.setWidth($event)"
+  [minWidth]="sidebarMinWidth"
+  [maxWidth]="sidebar.maxWidth()"
+  [style.--cx-sidebar-width.px]="sidebar.width()"
+  [panelResizable]="inspector.docked()"
+  [panelOpen]="inspector.open()"
+  (panelOpenChange)="inspector.setOpen($event)"
+  panelId="inspector"
+  [panelWidth]="inspector.width()"
+  (panelWidthChange)="inspector.setWidth($event)"
+  [minPanelWidth]="inspectorMinWidth"
+  [maxPanelWidth]="inspector.maxWidth()"
+  panelResizerLabel="Resize inspector"
+>
   <hx-app-toolbar class="cx-compact" slot="toolbar">
     <div class="start" slot="start">
       <div class="brand">
@@ -16,15 +40,82 @@
       </div>
     </div>
     <div class="end" slot="end">
-      <cx-document-messages />
+      <!-- The notices are toasts, not pills. -->
+      <cx-document-messages errorsOnly />
       <div class="view">
         <app-theme-menu />
         <cx-view-actions [document]="active()" />
       </div>
     </div>
   </hx-app-toolbar>
+  <div class="activity" slot="activity">
+    <hx-activity-bar
+      label="Views"
+      [items]="views()"
+      [activeId]="view()"
+      [expanded]="sidebar.open()"
+      (selected)="openedSettings($event) || shell.selectView($event)"
+    />
+    <hx-palette-button
+      [iconPath]="searchPath"
+      [shortcut]="paletteKeys.keys"
+      [ariaShortcuts]="paletteKeys.aria"
+      (activated)="commands.askForPalette()"
+    />
+  </div>
+  <nav slot="sidebar" [attr.aria-label]="view() === 'explorer' ? 'Explorer' : 'Diagrams'">
+    <div [hidden]="view() !== 'diagrams'">
+      <app-diagrams-view (chosen)="chosen()" />
+    </div>
+    @if (explorerWanted()) {
+      <div class="explorer" [hidden]="view() !== 'explorer'">
+        <cx-lazy
+          [load]="loadExplorer"
+          [bindings]="explorerBindings"
+          message="The explorer could not be loaded."
+        />
+      </div>
+    }
+  </nav>
   <router-outlet />
+  @if (inspector.docked()) {
+    <aside class="inspector-panel" slot="panel" aria-label="Inspector">
+      <cx-inspector-panel (reading)="inspector.reveal()" />
+    </aside>
+  }
+  <!-- A block of its own: a block with two elements is not projected into their slots. -->
+  @if (inspector.docked()) {
+    <hx-activity-bar
+      slot="activity-end"
+      side="right"
+      size="small"
+      label="Panels"
+      [items]="panels()"
+      activeId="inspector"
+      [expanded]="inspector.open()"
+      (selected)="inspector.toggle()"
+    />
+  }
+  <hx-status-bar slot="status">
+    @if (canvas()) {
+      <hx-status-zoom
+        slot="end"
+        [value]="zoom()"
+        (valueChange)="setZoom($event)"
+        (click)="zoomClicked($event)"
+        [min]="zoomMinimum"
+        [max]="zoomMaximum"
+      />
+    }
+    @if (version(); as version) {
+      <hx-status-version slot="end" [version]="version" />
+    }
+  </hx-status-bar>
 </hx-app-shell>
+<app-notice-toasts />
+@if (paletteWanted()) {
+  <cx-lazy [load]="commandPalette" message="The command palette could not be loaded." />
+}
 @if (asked()) {
   <cx-lazy [load]="questionDialog" message="The question could not be shown." />
 }

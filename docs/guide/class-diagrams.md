@@ -33,6 +33,7 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 
 - **Add a class** with **Add class** in the toolbar below the canvas, or press `N` to add one beside the selected class. **Add package** adds a package.
 - **Rename** a class or package with a double click on its name, with `F2`, or in the inspector. The field opens with the name selected: `Enter` keeps what you type, `Escape` or an empty name keeps the old one. A double click does nothing while the document is locked.
+- **Edit the label of a relation** with a double click on it, or with `Enter` or `F2` while only the relation is selected; so a relation without a label gets one. `Enter` or leaving the field keeps what you type, `Shift+Enter` starts a new line, `Escape` keeps the old label, and an empty field removes it. Each change is one step to undo. In view mode and while the document is locked nothing opens. The multiplicities at the ends are edited in the inspector.
 - **Add to a class** with the bar below the selected class: **Attribute**, **Method**, and under **More** a note, the stereotype when the class has none, and a value when it is an enumeration. An empty field opens at the end of that part of the card and shows the form, such as `+name: Type` or `+name(param: Type): Type`. `Enter` adds the line and opens the next field, so several are typed in a row; `Enter` on an empty field or `Esc` ends. Leaving the field adds what can be read. A line with parentheses typed as an attribute becomes a method, and the next field follows there. Each added line is one step to undo, and an empty field is not saved or exported. `A` adds an attribute and `M` a method with the keyboard. The bar is not shown with several elements selected, while dragging or while the document is locked.
 - **Edit a line on the card** with a double click on an attribute, a method, a note, the stereotype or a value of an enumeration. A member is edited as one line, such as `+total: Money` or `+pay(amount: Money): void`. `Enter` or leaving the field keeps what you type, `Escape` keeps the old text; in a note, `Shift+Enter` starts a new line. An attribute typed as a method moves to the methods, and the other way round. An empty text removes the line, and `Ctrl+Z` brings it back. When a member cannot be read, `Enter` leaves the field open and says why; leaving the field then keeps the old member. Nothing opens while the document is locked.
 - **Move** a class by dragging it, or with `Alt` and an arrow key. A class that is moved into or out of a package changes its package.
@@ -61,11 +62,12 @@ A field you type in and the source panel keep these keys for their text.
 
 ## Edit the details
 
-The inspector on the right appears when something is selected, and shows it. The name and description of the diagram are in the card at the top left, its direction and spacing in the layout menu of the toolbar.
+The inspector on the right shows what is selected. In a window of 800 px and more it is a panel beside the diagram, which the rail at the right edge opens and closes and whose width you can change; in a narrower window, and in VS Code, it floats over the canvas and appears when something is selected. The name and description of the diagram are in the card at the top left, its direction and spacing in the layout menu of the toolbar.
 
 - **Class:** name, stereotype, abstract, package, color, values, attributes, methods and notes. A new member is typed as one line, such as `+total: Money` or `-add(line: OrderLine): void`, then `Enter`. The words `static` and `abstract` after the visibility, in any order, make a member static (underlined) or a method abstract (italic), as in `+static create(): Order` or `#abstract validate()`; remove the word to remove the mark. An attribute cannot be abstract. In `+static: int` and `+abstract()` the word is the name. A class with the stereotype `enumeration` or `enum` also has its **Values**: type one and press `Enter`, change it in its field, and move or remove it with the buttons beside it.
 - **Relation:** kind, both ends, label and the multiplicity at each end. An association also has **Navigable**: not specified, to one of the two classes, or both ways. Another kind removes it.
 - **Package:** name, layer and description.
+- **Several classes:** the package and the color of all of them at once. Where they differ, the field says **Mixed**; each change is one step of undo.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/class-inspector-dark.png">
@@ -100,7 +102,9 @@ The same **layout** menu brings selected classes into line. With two or more sel
   <img src="../images/guide/source-panel-light.png" alt="A class diagram next to its YAML in the source panel">
 </picture>
 
-**Save** writes the file. In Chrome and Edge it overwrites the file you opened; other browsers download a copy. Unsaved diagrams are kept in the browser and are [open again at the next start](getting-started.md#unsaved-diagrams). **Export**, after **Save as** in the top bar, opens a menu that makes SVG, PNG, Mermaid, Markdown and JSON files. The theme is chosen at the right of the top bar.
+**Save** writes the file. In Chrome and Edge it overwrites the file you opened; other browsers download a copy. Unsaved diagrams are kept in the browser and are [open again at the next start](getting-started.md#unsaved-diagrams). **Export**, after **Save as** in the top bar, opens a menu that makes SVG, PNG, Mermaid, PlantUML, Markdown and JSON files. The theme is chosen at the right of the top bar.
+
+**PlantUML** text is a `.puml` file. It leaves out positions, sizes and colors, and writes what it cannot show, such as the description of the diagram or the layer of a package, as a comment (`'`). See [the format](../specs/class-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
 With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected classes, those of a selected package, the packages around them and the relations between them, where they are in the diagram. It is named after the file with `-selection` added. The other files always have the whole diagram.
 

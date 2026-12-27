@@ -32,9 +32,12 @@ describe('the examples of the skill', () => {
   it('are one of each format', () => {
     expect(examples.map(({ name }) => name).sort()).toEqual([
       'activity-diagram',
+      'c4-diagram',
       'class-diagram',
       'component-diagram',
+      'deployment-diagram',
       'er-diagram',
+      'mindmap',
       'sequence-diagram',
       'state-diagram',
       'use-case-diagram',
@@ -47,8 +50,17 @@ describe('the examples of the skill', () => {
     expect(others.filter(({ text }) => /^\s*kind:/m.test(text))).toEqual([]);
   });
 
+  // Lint, below, also says that every `lane` of a node names one of them and that none is left out.
+  it('show lanes in the activity diagram', () => {
+    const { text } = examples.find(({ name }) => name === 'activity-diagram')!;
+
+    expect(text).toMatch(/^lanes:\n  - id: /m);
+    expect(text).toMatch(/^    lane: /m);
+  });
+
   it.each(examples)('$name: cartouche lint finds nothing', ({ name, text }) => {
-    const file = name === 'er-diagram' ? 'example.er.yaml' : 'example.uml.yaml';
+    const ending = { 'er-diagram': 'er', 'c4-diagram': 'c4', mindmap: 'mindmap' }[name] ?? 'uml';
+    const file = `example.${ending}.yaml`;
     writeFileSync(join(folder, file), text);
 
     const { status, stdout, stderr } = spawnSync(process.execPath, [cli, 'lint', file], {

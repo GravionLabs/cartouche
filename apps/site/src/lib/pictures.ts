@@ -4,9 +4,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   activityDiagramKind,
+  c4DiagramKind,
   classDiagramKind,
   componentDiagramKind,
+  deploymentDiagramKind,
   erDiagramKind,
+  mindMapKind,
   EXAMPLES,
   sequenceDiagramKind,
   stateDiagramKind,
@@ -23,7 +26,10 @@ const KINDS = [
   activityDiagramKind,
   componentDiagramKind,
   useCaseDiagramKind,
+  deploymentDiagramKind,
   erDiagramKind,
+  c4DiagramKind,
+  mindMapKind,
 ];
 
 type Kind = (typeof KINDS)[number];

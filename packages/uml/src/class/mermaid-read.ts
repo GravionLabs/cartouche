@@ -8,7 +8,15 @@ import {
   type Imported,
   type Importer,
 } from '@gravionlabs/cartouche-format';
-import { clean, Cursor, decode, ids, MermaidSource, mermaidKeyword } from '../mermaid-source';
+import {
+  clean,
+  Cursor,
+  decode,
+  generics,
+  ids,
+  MermaidSource,
+  mermaidKeyword,
+} from '@gravionlabs/cartouche-drawing/mermaid-source';
 import { describeClassDiagram } from './describe';
 import {
   type Attribute,
@@ -113,21 +121,6 @@ interface Link {
   readonly multiplicity: { readonly from: string; readonly to: string };
 }
 
-/** `List~List~int~~` → `List<List<int>>`: a `~` before a name opens, any other closes. */
-function generics(value: string): string {
-  let depth = 0;
-  return value.replace(/~/g, (tilde, at: number) => {
-    const next = value[at + 1] ?? '';
-    if (/[\p{L}\p{N}_]/u.test(next) && !(depth > 0 && value[at - 1] === '~')) {
-      depth++;
-      return '<';
-    }
-    if (depth === 0) return tilde;
-    depth--;
-    return '>';
-  });
-}
-
 /** A text in which `\n` and `<br>` break the line, as Mermaid draws it. */
 const multiline = (raw: string): string => decode(raw.replace(/\\n|<br\s?\/?>/gi, '\n').trim());
 
@@ -165,7 +158,7 @@ class Reader extends MermaidSource {
     const start = cursor.at;
     if (!cursor.keyword('classDiagram') && !cursor.keyword('classDiagram-v2')) {
       cursor.fail(
-        'Only class and sequence diagrams are read; "classDiagram" or "sequenceDiagram" is expected here',
+        'Only class, sequence, state and entity-relationship diagrams are read; "classDiagram", "sequenceDiagram", "stateDiagram-v2", "stateDiagram" or "erDiagram" is expected here',
         start,
       );
     }

@@ -23,4 +23,17 @@ describe('diagramPath', () => {
   ])('turns %s of an entity-relationship diagram into %s', (chosen, path) => {
     expect(diagramPath(chosen, '.er.yaml')).toBe(path);
   });
+
+  it.each([
+    ['/w/a', '/w/a.c4.yaml'],
+    ['/w/a.c4', '/w/a.c4.yaml'],
+    ['/w/a.c4.yaml', '/w/a.c4.yaml'],
+    ['/w/a.er.yaml', '/w/a.c4.yaml'],
+  ])('turns %s of a C4 diagram into %s', (chosen, path) => {
+    expect(diagramPath(chosen, '.c4.yaml')).toBe(path);
+  });
+
+  it('replaces the ending of a C4 diagram', () => {
+    expect(diagramPath('/w/a.c4.yaml', '.uml.yaml')).toBe('/w/a.uml.yaml');
+  });
 });

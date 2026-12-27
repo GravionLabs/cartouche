@@ -25,7 +25,7 @@ interface PreviewEnv {
 }
 
 /** A fence of one of these languages holds a diagram; its `kind` says which one. */
-const FENCES = ['uml', 'er'];
+const FENCES = ['uml', 'er', 'c4'];
 // A scheme has two characters at least, so that a drive of Windows is a path.
 const REMOTE = /^([a-z][a-z0-9+.-]+:|\/\/)/i;
 /** Far more than a page holds, so that no diagram of a page is drawn again. */
@@ -33,9 +33,9 @@ const CACHE_SIZE = 200;
 const MAX_MESSAGE = 200;
 
 /**
- * Draws diagrams in Markdown: a fence ` ```uml ` or ` ```er ` holds the YAML, an image link to a
- * `*.uml.yaml` or `*.er.yaml` file shows that file. A diagram that cannot be read is a short message in
- * its place.
+ * Draws diagrams in Markdown: a fence ` ```uml `, ` ```er ` or ` ```c4 ` holds the YAML, an image link
+ * to a `*.uml.yaml`, `*.er.yaml` or `*.c4.yaml` file shows that file. A diagram that cannot be read is a
+ * short message in its place.
  *
  * The picture is an `<img>` with a `data:` URI: nothing in it can run or load anything, and its ids
  * and styles cannot reach the page. There is one for light and one for dark themes;

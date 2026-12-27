@@ -13,9 +13,6 @@ import {
   accentColor,
   cut,
   viewOf,
-} from '@gravionlabs/cartouche-drawing';
-import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
-import {
   BADGE,
   badge,
   type Comparison,
@@ -29,7 +26,8 @@ import {
   outline,
   type Paint,
   REMOVED_DASH,
-} from '../comparison';
+} from '@gravionlabs/cartouche-drawing';
+import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
 import { describeClassDiagram } from './describe';
 import { layoutClassDiagram } from './layout';
 import { classMarkerDefs, classRelationStyle } from './markers';

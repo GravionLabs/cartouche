@@ -14,8 +14,18 @@ const COMMANDS: &[&str] = &[
     "set_unsaved",
     "recent_files",
     "open_recent",
+    "open_folder",
+    "last_folder",
+    "list_folder",
+    "open_entry",
     "watch_menu",
     "set_menu",
+    "set_title",
+    "session_token",
+    "read_session",
+    "write_session",
+    "open_session_file",
+    "app_version",
 ];
 
 fn main() {

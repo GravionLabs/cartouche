@@ -8,13 +8,24 @@
 // Three files of the package are written here and not committed: `icon.png` from the icon of Cartouche,
 // `LICENSE` with both license texts (vsce takes one file) and `CHANGELOG.md`, which git-cliff makes from
 // the Conventional Commits that touch the extension and the packages in it.
+//
+// A file over the size budget below is removed again, and the script fails.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createVSIX } from '@vscode/vsce';
 import { writeIcon } from './icon.mjs';
+
+/**
+ * The most bytes the .vsix may have. Who installs the extension downloads all of it, and a dependency, font or
+ * WebAssembly that is bundled by accident shows in its size only. It had 2.76 MB when this was set (2026-12-26):
+ * about 20 % are left for features, less than a second copy of the WebAssembly of the PNG export (0.95 MB
+ * packed) needs. It is raised only for something that is meant to be in the file, with the reason and the new
+ * size in the pull request, never only to make a check pass.
+ */
+const SIZE_BUDGET = 3_300_000;
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const repository = resolve(root, '../..');
@@ -52,7 +63,13 @@ writeFileSync(
 const changelog = join(root, 'CHANGELOG.md');
 rmSync(changelog, { force: true });
 const inExtension = ['apps/vscode', 'packages/editor', 'packages/editor-protocol'];
-const drawnWith = ['packages/format', 'packages/drawing', 'packages/uml', 'packages/er'];
+const drawnWith = [
+  'packages/format',
+  'packages/drawing',
+  'packages/uml',
+  'packages/er',
+  'packages/c4',
+];
 execFileSync(
   process.execPath,
   [
@@ -81,4 +98,13 @@ await createVSIX({
   updatePackageJson: false,
   gitTagVersion: false,
 });
+const { size } = statSync(packagePath);
+if (size > SIZE_BUDGET) {
+  // A file that is too large must not be taken for the result.
+  rmSync(packagePath);
+  console.error(
+    `The .vsix has ${size} bytes, more than its budget of ${SIZE_BUDGET} (scripts/package.mjs).`,
+  );
+  process.exit(1);
+}
 console.log(packagePath);

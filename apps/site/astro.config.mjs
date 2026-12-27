@@ -17,6 +17,9 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 // `/<repository>/` on GitHub Pages.
 const base = baseOf(process.env['SITE_BASE']);
 const readme = readFileSync(new URL('../../docs/guide/README.md', import.meta.url), 'utf8');
+// The picture of a shared link (`.github/social-preview.png`, an asset of `siteAssets`); crawlers
+// take an absolute address only.
+const SOCIAL_IMAGE = `https://gravionlabs.github.io${base}social-preview.png`;
 
 export default defineConfig({
   site: 'https://gravionlabs.github.io',
@@ -32,8 +35,13 @@ export default defineConfig({
     starlight({
       title: 'Cartouche',
       description:
-        'UML class, sequence, state, activity, component and use case diagrams and entity-relationship diagrams as small YAML files, kept in git next to the code they describe.',
+        'UML class, sequence, state, activity, component, use case and deployment diagrams and entity-relationship diagrams as small YAML files, kept in git next to the code they describe.',
       favicon: '/logo.svg',
+      // Starlight writes `twitter:card` (`summary_large_image`) by itself, but names no picture.
+      head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: SOCIAL_IMAGE } },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: SOCIAL_IMAGE } },
+      ],
       social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
       // Resolved against the path of a page from this folder (`../../docs/…`).
       editLink: { baseUrl: `${REPO_URL}/edit/main/apps/site/` },

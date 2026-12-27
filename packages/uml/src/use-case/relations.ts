@@ -1,8 +1,7 @@
 // The lines and texts of the relations between elements.
 
-import type { Point, Rect } from '@gravionlabs/cartouche-format';
-import { linkLabels } from '../nested/lines';
-import { nestingOf } from '../nested/nesting';
+import { type Point, type Rect, nestingOf } from '@gravionlabs/cartouche-format';
+import { linkLabels } from '@gravionlabs/cartouche-drawing';
 import type { UseCaseDiagramLayout } from './layout';
 import type { UseCaseDiagram, UseCaseRelation } from './model';
 import { useCaseSize } from './size';

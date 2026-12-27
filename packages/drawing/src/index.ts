@@ -1,8 +1,28 @@
-// What every drawn diagram needs, whatever its kind. The escaping and the blocks of Markdown and of Mermaid
-// have entries of their own, `/markdown` and `/mermaid`: each has an `escape`.
+// What every drawn diagram needs, whatever its kind, and what the comparisons of two states share. The escaping and the blocks of Markdown and of Mermaid
+// have entries of their own, `/markdown` and `/mermaid`: each has an `escape`. So has PlantUML text,
+// `/plantuml`. So has the shared reader
+// of Mermaid text, `/mermaid-source`.
 
 export { alternativeText, count, sentence } from './alternative';
 export { textSize } from './text';
+export { changed, content, fieldChanges, merge, pair, type Fields, type Pairs } from './diff';
+export {
+  BADGE,
+  badge,
+  changeSummary,
+  FADED,
+  legend,
+  MARK_COLORS,
+  MARKS,
+  middle,
+  outline,
+  REMOVED_DASH,
+  type Comparison,
+  type Drawn,
+  type Mark,
+  type Paint,
+} from './comparison';
+export { type Grown, roomFor } from './room';
 export { MARGIN, svgDocument, type SvgHead } from './svg/document';
 export { markerAttribute, markerDefs, OPEN_ARROW, type Marker } from './svg/markers';
 export {
@@ -32,3 +52,14 @@ export {
 export { orthogonal, type Ends } from './route/orthogonal';
 export { overlaps, RectIndex } from './route/rect-index';
 export { byPair, LOOP, PARALLEL_GAP, pairOf, straightRoutes, type Link } from './route/straight';
+export { moveApart, type MovableLine } from './nested/apart';
+export { layoutNested, nestedRoutes, type NestedDiagram, type NestedLayout } from './nested/layout';
+export {
+  drawNestedLines,
+  linkLabels,
+  obstacleIndex,
+  type LinkLabel,
+  type NestedLines,
+  type Placed,
+  type RoutedLink,
+} from './nested/lines';

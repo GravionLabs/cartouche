@@ -234,4 +234,47 @@ describe('state diagram inspector', () => {
     expect(field('line')).toBe(line);
     expect(document.activeElement).toBe(line);
   });
+
+  it('colors several states at once, shows differing colors as mixed, in one undo step', async () => {
+    const selectAll = async (...ids: string[]) => {
+      document_.injector.get(Selection).set(ids);
+      await settle();
+    };
+    const colors = () =>
+      ['open', 'closed'].map((id) => model().states.find((e) => e.id === id)!.color);
+    const swatch = (name: string) =>
+      inspector().querySelector<HTMLElement>(`cx-color-swatches [aria-label="${name}"]`)!;
+    const checked = () =>
+      [...inspector().querySelectorAll('cx-color-swatches [aria-checked="true"]')].map((e) =>
+        e.getAttribute('aria-label'),
+      );
+    const label = () =>
+      inspector().querySelector('cx-several-color-section .field > span')!.textContent!.trim();
+    document_.store.apply((m) => changeState(m as never, 'open', { color: 'blue' }));
+
+    // A relation among them has no color and does not count.
+    await selectAll('open', 'closed', 'submit');
+    expect(label()).toBe('Color: Mixed');
+    expect(checked()).toEqual([]);
+
+    const before = model();
+    swatch('red').click();
+    await settle();
+    expect(colors()).toEqual(['red', 'red']);
+    expect(label()).toBe('Color');
+    expect(checked()).toEqual(['red']);
+
+    // The color they have already is no further step.
+    swatch('red').click();
+    await settle();
+    document_.store.undo();
+    await settle();
+    expect(model()).toBe(before);
+    expect(label()).toBe('Color: Mixed');
+
+    swatch('Default').click();
+    await settle();
+    expect(colors()).toEqual([undefined, undefined]);
+    expect(checked()).toEqual(['Default']);
+  });
 });

@@ -2,7 +2,22 @@
 
 The command `cartouche` checks diagrams, draws, converts and compares them, without a browser. Use it in CI and in documentation builds.
 
-It handles class, sequence, [state](../specs/state-diagram-format.md), [activity](../specs/activity-diagram-format.md), [component](../specs/component-diagram-format.md) and [use case diagrams](../specs/use-case-diagram-format.md) (`*.uml.yaml`) and [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`); `diff` compares only class and sequence diagrams. Every command also takes the JSON form, `*.uml.json` or `*.er.json`. A folder is not searched: name files or a glob.
+It handles class, sequence, [state](../specs/state-diagram-format.md), [activity](../specs/activity-diagram-format.md), [component](../specs/component-diagram-format.md), [use case](../specs/use-case-diagram-format.md) and [deployment diagrams](../specs/deployment-diagram-format.md) (`*.uml.yaml`), [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`), [C4 context and container diagrams](../specs/c4-diagram-format.md) (`*.c4.yaml`) and [mind maps](../specs/mindmap-format.md) (`*.mindmap.yaml`). `diff` compares class, sequence, state, activity, component, use case and entity-relationship diagrams, not deployment diagrams, C4 diagrams and mind maps. Every command also takes the JSON form, `*.uml.json`, `*.er.json`, `*.c4.json` or `*.mindmap.json`. A folder is not searched: name files or a glob.
+
+## Standard input
+
+`lint`, `export` and `convert` read the diagram from standard input when the file is `-`, so a script needs no temporary file:
+
+```sh
+git show main:shop.uml.yaml | cartouche lint -
+cartouche export - --to svg --out shop.svg < shop.uml.yaml
+cartouche convert - --to yaml < shop.uml.json
+```
+
+- Standard input is read as a diagram in YAML or JSON only. A [Mermaid](#mermaid) text needs a file name.
+- A finding names it `<stdin>`; the exit codes are those of a file.
+- `export - --to md` needs `--out`, which names the picture of the page.
+- A file that is named `-` is given as `./-`.
 
 ## Install
 
@@ -17,11 +32,11 @@ npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download
 ## Check
 
 ```sh
-cartouche lint [--format text|json] <files or globs>
-cartouche lint "docs/**/*.uml.yaml" "docs/**/*.er.yaml"
+cartouche lint [--format text|json|github] <files or globs>
+cartouche lint "docs/**/*.uml.yaml" "docs/**/*.er.yaml" "docs/**/*.c4.yaml" "docs/**/*.mindmap.yaml"
 ```
 
-Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--format json` gives `{ "findings": [...] }` for other tools. A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation), [sequence](../specs/sequence-diagram-format.md#validation), [state](../specs/state-diagram-format.md#validation), [activity](../specs/activity-diagram-format.md#findings), [component](../specs/component-diagram-format.md#findings), [use case](../specs/use-case-diagram-format.md#findings) and [entity-relationship diagrams](../specs/er-diagram-format.md#validation).
+Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--format json` gives `{ "findings": [...] }` for other tools, and `--format github` the annotations of [GitHub Actions](#in-github-actions). A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation), [sequence](../specs/sequence-diagram-format.md#validation), [state](../specs/state-diagram-format.md#validation), [activity](../specs/activity-diagram-format.md#findings), [component](../specs/component-diagram-format.md#findings), [use case](../specs/use-case-diagram-format.md#findings), [deployment](../specs/deployment-diagram-format.md#findings), [entity-relationship](../specs/er-diagram-format.md#validation), [C4 diagrams](../specs/c4-diagram-format.md#findings) and [mind maps](../specs/mindmap-format.md#validation).
 
 | Exit code | Meaning |
 | :-- | :-- |
@@ -32,17 +47,94 @@ Each finding is one line, `file:line:column: severity code: message`; nothing is
 ## Export
 
 ```sh
-cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]
+cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]
 cartouche export shop.uml.yaml --to svg --out shop.svg
 cartouche export shop.er.yaml --to mermaid
+cartouche export shop.uml.yaml --to plantuml --out shop.puml
 ```
 
 - Without `--out` the result goes to standard output. An existing file is replaced only with `--force`.
 - `--theme` sets the colors of `svg` and `png`; `light` when not set.
 - `png` has twice the size of the SVG, and at most 16384 px per side. It is drawn with the font Inter that comes with the command, so a character that Inter lacks is missing.
-- `md` is a page that shows the picture as `<name>.svg` next to it, where `<name>` is that of `--out`, or of the input. Export the SVG under the same name.
+- `plantuml` writes [PlantUML text](#plantuml-in-gitlab) for class, sequence, state, activity, component, use case and entity-relationship diagrams. A deployment or C4 diagram or a mind map has none: it is reported and the command ends with `1`.
+- `md` is a page that shows the picture as `<name>.svg` next to it, where `<name>` is that of `--out`, or of the input. Export the SVG under the same name. The page of a C4 diagram has tables and sentences and no picture, that of a mind map a nested list and no picture.
+- `<name>` is the file name without `.uml`, `.er`, `.c4` or `.mindmap` and the ending: `export shop.c4.yaml` names its files `shop.*`.
 
 `export` does not validate; run `lint` first. It ends with `0` when the file was written, `1` when the diagram cannot be read or drawn, `2` on wrong use.
+
+### Several diagrams into a folder
+
+```sh
+cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>] [--theme light|dark] [--force]
+cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images
+```
+
+- Each diagram gets one file directly in the folder; the folders of the inputs are not kept. The folder is made when it is missing. Globs are read as `lint` reads them; a glob without a match is wrong use. Standard input has no name, so `-` is not taken.
+- A file is named after its diagram, with the ending of the target: `.svg`, `.png`, `.mmd`, `.puml`, `.md`, or `.uml.json`, `.er.json`, `.c4.json` and `.mindmap.json`.
+- `--name <pattern>` sets the name before the ending. `{name}` is the name of the diagram, `{theme}` is `light` or `dark` as `--theme` says (`light` when not set); the default is `{name}`. Another placeholder or a path separator is wrong use.
+- A Markdown page names its picture by the same rule, so `--to svg` and `--to md` with the same options into one folder fit together.
+- Light and dark pictures in one folder:
+
+  ```sh
+  cartouche export "docs/**/*.uml.yaml" --to svg --out-dir images --name "{name}-{theme}"
+  cartouche export "docs/**/*.uml.yaml" --to svg --out-dir images --name "{name}-{theme}" --theme dark
+  ```
+
+- Two diagrams that would get the same file name, such as `x.uml.yaml` of two folders, are wrong use; the message names both, and nothing is written. So is a file that exists, without `--force`.
+- A diagram that cannot be read as one or drawn is reported like by `lint`, on standard error; the others are written and the command ends with `1`. A file that cannot be opened ends with `2` before anything is written.
+- `--out` names one file and is for one diagram.
+
+### Check committed exports
+
+```sh
+cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark]
+cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>] [--theme light|dark]
+cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images --check
+```
+
+`--check` writes nothing and compares each export with the file that the same call without it would write, so give it the options that the files were written with. It names each file that is missing or differs on standard output:
+
+```text
+docs/images/shop.svg: differs
+docs/images/bill.svg: missing
+```
+
+| Exit code | Meaning |
+| :-- | :-- |
+| `0` | every file is up to date; nothing is printed |
+| `1` | a file is missing or differs, or a diagram cannot be read or drawn |
+| `2` | wrong use, or an existing file that cannot be read |
+
+- The files are compared as text; CRLF and LF line ends count as the same.
+- `png` is refused: that its bytes are the same on every system is not tested. Check the SVG instead.
+- `--check` needs `--out` or `--out-dir` and does not go with `--force`.
+- A file in the folder that no diagram gives, such as the picture of a deleted diagram, is not reported.
+- Another version of the command may draw differently; use the same version to write and to check.
+
+### PlantUML in GitLab
+
+`--to plantuml` writes text between `@startuml` and `@enduml`. What it shows and leaves out is described for [class](../specs/class-diagram-format.md#plantuml), [sequence](../specs/sequence-diagram-format.md#plantuml), [state](../specs/state-diagram-format.md#plantuml), [activity](../specs/activity-diagram-format.md#plantuml), [component](../specs/component-diagram-format.md#plantuml), [use case](../specs/use-case-diagram-format.md#plantuml) and [entity-relationship diagrams](../specs/er-diagram-format.md#plantuml).
+
+[GitLab renders PlantUML](https://docs.gitlab.com/administration/integration/plantuml/) in Markdown, in a fenced block with the language `plantuml`. GitLab.com does so without setup; on a self-managed instance an administrator enables it and connects a PlantUML server. Paste the text into such a block:
+
+````markdown
+```plantuml
+@startuml
+title Order domain
+class "Order" as c0
+@enduml
+```
+````
+
+Or commit the exported file and include it, with a path relative to the Markdown file, so that the page follows the next export:
+
+````markdown
+```plantuml
+::include{file=shop.puml}
+```
+````
+
+GitLab shows an included file only in the committed page, not in the preview of its editor. [`--check`](#check-committed-exports) tells whether the committed file still matches its diagram.
 
 ## Convert to JSON and back
 
@@ -54,13 +146,13 @@ Between YAML and JSON nothing of the diagram is lost, but comments, anchors and 
 
 ### Mermaid
 
-`convert` also reads a Mermaid class or sequence diagram: a `*.mmd` or `*.mermaid` file, or a `*.md` or `*.markdown` file with exactly one Mermaid block.
+`convert` also reads four kinds of Mermaid diagrams: class (`classDiagram`), sequence (`sequenceDiagram`), state (`stateDiagram-v2` or `stateDiagram`) and entity-relationship diagrams (`erDiagram`). It takes a `*.mmd` or `*.mermaid` file, or a `*.md` or `*.markdown` file with exactly one Mermaid block.
 
 ```sh
 cartouche convert diagram.mmd --to yaml --out diagram.uml.yaml
 ```
 
-What Cartouche has no place for is left out and named on standard error; the guides of [class diagrams](class-diagrams.md#from-mermaid) and [sequence diagrams](sequence-diagrams.md#from-mermaid) list it. A syntax error is reported with its line and column and ends with `1`, as does a Markdown file with no or several Mermaid blocks.
+What Cartouche has no place for is left out and named on standard error; the guides of [class diagrams](class-diagrams.md#from-mermaid), [sequence diagrams](sequence-diagrams.md#from-mermaid), [state diagrams](state-diagrams.md#from-mermaid) and [entity-relationship diagrams](er-diagrams.md#from-mermaid) list it. A syntax error is reported with its line and column and ends with `1`, as does a Markdown file with no or several Mermaid blocks.
 
 ## Compare
 
@@ -77,7 +169,7 @@ changed attribute "Order.total": type "number" → "Money"
 2 positions changed
 ```
 
-Elements are matched by their id, so a renamed class is one change, and a changed id is a removed and an added element. The order of participants and messages counts; that of classes does not. `--positions` lists changed positions instead of counting them. The data of `--format json` is described in the [README of the package](../../packages/cartouche/README.md).
+Elements are matched by their id, so a renamed class is one change, and a changed id is a removed and an added element; attributes and methods, which have no id, are matched by their name, and fragments and notes of a sequence diagram by what they hold. The order of participants, messages and fragments of a sequence diagram and of the lanes of an activity diagram counts; no other order does. `--positions` lists changed positions instead of counting them. Class, sequence, state, activity, component, use case and entity-relationship diagrams are compared; deployment diagrams, C4 diagrams and mind maps are not. The elements and fields of each kind and the data of `--format json` are described in the [README of the package](../../packages/cartouche/README.md).
 
 ### As a picture
 
@@ -94,7 +186,7 @@ Draws the new diagram with what was removed put back, so that both states are in
 | removed | red | minus | dashed |
 | changed | amber | wave | solid |
 
-The rest is muted, and a legend below the drawing names the signs. In a class card a changed attribute or method is marked by itself, in a sequence diagram a single message. A removed element stands where it was; without a position, or when something new stands there now, the layout places it. Where a card that shows its removed members would cover something, what is below it or to its right moves on to make room. A removed message has no effect on activations and lifelines. The text alternative of the picture lists the changes. Without a difference the picture is that of `export`. A class that only moved is not marked.
+The rest is muted, and a legend below the drawing names the signs. In a class card a changed attribute or method is marked by itself, in an entity card a changed attribute, in a sequence diagram a single message. A removed element stands where it was; without a position, or when something new stands there now, the layout places it. Where a card that shows its removed members would cover something, what is below it or to its right moves on to make room. A removed message has no effect on activations and lifelines. The text alternative of the picture lists the changes. Without a difference the picture is that of `export`. What only moved on the canvas is not marked.
 
 `--out`, `--theme` and `--force` work as for `export`; `--format` and `--positions` belong to the words. The exit codes are the same as without `--to`: the picture is written also when the command ends with `1`.
 
@@ -109,7 +201,19 @@ The rest is muted, and a legend below the drawing names the signs. In a class ca
 After the install steps above:
 
 ```sh
-cartouche lint "docs/**/*.uml.yaml"
+cartouche lint --format github "docs/**/*.uml.yaml"
 ```
 
-The step fails when a diagram has errors.
+The step fails when a diagram has errors. `--format github` prints one [workflow command](https://docs.github.com/actions/reference/workflows-and-actions/workflow-commands) per finding instead of its line of text, so that GitHub shows it as an annotation at its line, also in the changed files of a pull request:
+
+```text
+::error file=docs/shop.uml.yaml,line=10,col=11,title=unknown-class::The relation "places" refers to the unknown class "customer" in "from"
+```
+
+An error is an `error`, a warning a `warning` and an info a `notice`; the title is the code of the rule. The exit codes are those of the other formats. Run the step in the root of the repository: the file of an annotation is the path as `lint` names it. GitHub shows only a limited number of annotations of one step.
+
+To fail the step when a committed picture no longer shows its diagram, [check the exports](#check-committed-exports):
+
+```sh
+cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images --check
+```

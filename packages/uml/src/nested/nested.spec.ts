@@ -1,9 +1,8 @@
 import { type Link, overlaps } from '@gravionlabs/cartouche-drawing';
-import type { Rect } from '@gravionlabs/cartouche-format';
+import { type Rect, ancestorsOf, nestingOf, type Placeable } from '@gravionlabs/cartouche-format';
 import { describe, expect, it } from 'vitest';
-import { layoutNested, type Placeable } from './layout';
-import { drawNestedLines } from './lines';
-import { ancestorsOf, nestingOf } from './nesting';
+import { layoutNested } from '@gravionlabs/cartouche-drawing';
+import { drawNestedLines, linkLabels } from '@gravionlabs/cartouche-drawing';
 
 // Packages, components in them and interfaces as circles, which no diagram here has.
 interface Part extends Placeable {
@@ -113,5 +112,37 @@ describe('layout and lines of nested elements', () => {
       [x, y + height / 2],
       [x + width, y + height / 2],
     ]).toContainEqual([end.x, end.y]);
+  });
+});
+
+describe('linkLabels', () => {
+  it('keeps a label off a right border that is wider than a line', () => {
+    const elements: Part[] = [{ id: 'holder' }, { id: 'inside', parent: 'holder' }];
+    const rects = new Map<string, Rect>([
+      ['holder', { x: 0, y: 0, width: 200, height: 300 }],
+      ['inside', { x: 20, y: 50, width: 40, height: 40 }],
+    ]);
+    // Upright, so close to the right border that its label on the line reaches 10 into it.
+    const line = [
+      { x: 185, y: 120 },
+      { x: 185, y: 260 },
+    ];
+    const rightOf = (rightBorderOf?: () => number) => {
+      const [label] = linkLabels(
+        [{ link: { id: 'l', from: 'inside', to: 'inside' }, points: line }],
+        () => 'ab',
+        {
+          elements,
+          rects,
+          nesting: nestingOf(elements),
+          isDot: () => false,
+          headingOf: () => HEADING,
+          rightBorderOf,
+        },
+      );
+      return label!.box.x + label!.box.width;
+    };
+    expect(rightOf()).toBeGreaterThan(190);
+    expect(rightOf(() => 20)).toBeLessThanOrEqual(180);
   });
 });

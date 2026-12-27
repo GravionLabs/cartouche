@@ -1,0 +1,109 @@
+/* The elements of the SVG of the deployment diagram, with its measures. A border is a ring or the
+   stroke of a path, which takes no room: the layout knows the size of an element. */
+
+/* The legend goes by the width, see relation-legend.ts. */
+cx-deployment-canvas {
+  container-type: inline-size;
+}
+
+cx-deployment-canvas .element-shape {
+  position: relative;
+  box-sizing: border-box;
+  text-align: center;
+  font-size: var(--h-font-size-xs);
+  color: var(--h-text-color);
+}
+
+cx-deployment-canvas .element-artifact {
+  border-radius: 6px;
+  background: var(--h-surface-card);
+  box-shadow: 0 0 0 1.5px var(--accent, var(--cx-card-border-color));
+}
+
+cx-deployment-canvas .element-artifact.holds {
+  background: color-mix(in srgb, var(--h-text-muted-color) 6%, transparent);
+}
+
+cx-deployment-canvas .node-box {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+cx-deployment-canvas .node-box path {
+  stroke: var(--accent, var(--cx-card-border-color));
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+}
+
+cx-deployment-canvas .node-box .front {
+  fill: var(--h-surface-card);
+}
+
+cx-deployment-canvas .node-box .flank {
+  fill: color-mix(in srgb, var(--h-text-muted-color) 18%, var(--h-surface-card));
+}
+
+cx-deployment-canvas .holds .node-box .front {
+  fill: color-mix(in srgb, var(--h-text-muted-color) 6%, transparent);
+}
+
+cx-deployment-canvas .document-symbol {
+  position: absolute;
+  overflow: visible;
+}
+
+cx-deployment-canvas .document-symbol path {
+  fill: var(--h-surface-card);
+  stroke: var(--accent, var(--h-text-muted-color));
+}
+
+/* In the middle of the card or of the front of the box. */
+cx-deployment-canvas .heading {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+cx-deployment-canvas .holds .heading {
+  bottom: auto;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+cx-deployment-canvas .rule {
+  position: absolute;
+  left: 0;
+  height: 1px;
+  background: var(--accent, var(--cx-card-border-color));
+}
+
+cx-deployment-canvas .stereotype {
+  display: block;
+  font-size: 11px;
+  white-space: pre;
+  color: var(--h-text-muted-color);
+}
+
+cx-deployment-canvas .name {
+  display: block;
+  min-height: 1lh;
+  font-size: 13px;
+  white-space: pre;
+}
+
+cx-deployment-canvas .f-node:hover .element-shape,
+cx-deployment-canvas .f-group:hover > .element-shape {
+  outline: 1px solid var(--h-text-muted-color);
+  outline-offset: 1.5px;
+}
+
+cx-deployment-canvas .f-node:is(.f-selected, :focus-visible) .element-shape,
+cx-deployment-canvas .f-group:is(.f-selected, :focus-visible) > .element-shape {
+  outline: 2px solid var(--cx-card-focus-color, var(--h-primary-color));
+  outline-offset: 2px;
+}

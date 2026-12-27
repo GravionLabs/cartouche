@@ -9,24 +9,32 @@ import {
 } from '@angular/core';
 import type { RenameInPlace } from './rename-in-place';
 
-/** The field a name is typed in on a canvas. */
+let fields = 0;
+
+/** The field a name, or another text, is typed in on a canvas. */
 @Component({
   selector: 'cx-rename-field',
   template: `
     <textarea
       #field
       class="rename"
-      aria-label="Name"
+      [attr.aria-label]="label()"
+      [attr.aria-invalid]="rename().error() ? 'true' : null"
+      [attr.aria-describedby]="rename().error() ? errorId : null"
       [rows]="name().split('\\n').length"
       [value]="name()"
       (keydown)="rename().onFieldKey($event, elementId())"
-      (blur)="rename().commit(elementId(), field.value)"
+      (input)="rename().onFieldInput()"
+      (blur)="rename().leave(elementId(), field.value)"
       data-preview="cxpreview"
       (cxpreview)="rename().preview(elementId(), field.value)"
       (pointerdown)="$event.stopPropagation()"
       (mousedown)="$event.stopPropagation()"
       (dblclick)="$event.stopPropagation()"
     ></textarea>
+    @if (rename().error(); as error) {
+      <span class="rename-error" role="alert" [id]="errorId">{{ error }}</span>
+    }
   `,
   styles: `
     cx-rename-field {
@@ -49,14 +57,29 @@ import type { RenameInPlace } from './rename-in-place';
       font-weight: 600;
       text-align: inherit;
     }
+
+    cx-rename-field .rename[aria-invalid] {
+      border-color: var(--h-red-500);
+    }
+
+    cx-rename-field .rename-error {
+      display: block;
+      padding: 0 var(--h-space-1);
+      white-space: normal;
+      color: var(--h-red-500);
+      background: var(--h-surface-card);
+    }
   `,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RenameField {
+  protected readonly errorId = `cx-rename-error-${++fields}`;
   readonly rename = input.required<RenameInPlace<unknown>>();
   readonly elementId = input.required<string>();
   readonly name = input.required<string>();
+  /** What the field is called, where it holds another text than a name. */
+  readonly label = input('Name');
   private readonly field = viewChild.required<ElementRef<HTMLTextAreaElement>>('field');
 
   constructor() {

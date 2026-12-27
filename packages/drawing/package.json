@@ -3,13 +3,15 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT OR Apache-2.0",
-  "description": "What every drawn diagram needs: the frame of an SVG, themes, text sizes, text alternatives and escaping. No framework.",
+  "description": "What every drawn diagram needs: the frame of an SVG, themes, text sizes, text alternatives, escaping, what Mermaid and PlantUML text share, the shared reader of Mermaid text, routing, elements that lie in others and the comparison of two states. No framework.",
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./markdown": "./src/markdown.ts",
     "./mermaid": "./src/mermaid.ts",
+    "./mermaid-source": "./src/mermaid-source.ts",
+    "./plantuml": "./src/plantuml.ts",
     "./testing/benchmark": "./src/testing/benchmark.ts"
   },
   "scripts": {

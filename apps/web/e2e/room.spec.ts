@@ -30,9 +30,8 @@ test('a width of a larger window leaves the canvas 320 px', async ({ page }) => 
   await expect(page.locator('cx-source-panel')).toBeVisible();
 
   const visible = async () => {
-    const canvas = (await page.locator('.editor .canvas').boundingBox())!;
-    const inspector = (await page.locator('cx-inspector-frame').boundingBox())!;
-    return inspector.x - canvas.x;
+    // The inspector is docked beside the editor, so the whole canvas is free of it.
+    return (await page.locator('.editor .canvas').boundingBox())!.width;
   };
   await expect.poll(visible).toBeGreaterThanOrEqual(320);
   const divider = page.getByRole('separator', { name: 'Resize the source panel' });

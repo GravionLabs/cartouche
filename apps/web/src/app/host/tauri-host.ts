@@ -1,7 +1,12 @@
 import {
   type ClipboardContent,
   type DraftStorage,
+  type FileEntry,
   type FileRef,
+  type FileSessionStorage,
+  type FolderEntry,
+  type FolderListing,
+  type FolderRef,
   type Host,
   type HostAbility,
   HostError,
@@ -15,8 +20,15 @@ import {
   type RecentFile,
   type SaveOptions,
 } from '@gravionlabs/cartouche-editor';
+import { APP_VERSION } from './app-version';
 import type { BrowserHost } from './browser-host';
-import type { DesktopCommands, DesktopFile, DesktopSaved } from './tauri-commands';
+import type {
+  DesktopCommands,
+  DesktopEntry,
+  DesktopFile,
+  DesktopFolder,
+  DesktopSaved,
+} from './tauri-commands';
 
 /** How often a watched file is looked at, in milliseconds. */
 export const WATCH_PAUSE = 1000;
@@ -27,10 +39,35 @@ class TauriFileRef implements FileRef {
     readonly id: number,
     /** The state of the file when it was read or written. */
     readonly stamp: string,
+    readonly location: string,
     readonly readOnly = false,
   ) {}
 
   /** A file keeps its number for as long as the app runs. */
+  get key(): string {
+    return String(this.id);
+  }
+}
+
+class TauriFolderRef implements FolderRef {
+  constructor(
+    readonly name: string,
+    readonly id: number,
+  ) {}
+}
+
+class TauriFolderEntry extends TauriFolderRef implements FolderEntry {
+  readonly kind = 'folder';
+
+  constructor(
+    name: string,
+    id: number,
+    readonly entries: readonly (FolderEntry | FileEntry)[],
+    readonly unreadable: boolean,
+  ) {
+    super(name, id);
+  }
+
   get key(): string {
     return String(this.id);
   }
@@ -51,12 +88,28 @@ export class TauriHost implements Host {
     'save-in-place',
     'watch',
     'drafts',
+    'file-session',
     'clipboard-image',
     'open-requests',
     'recent-files',
+    'folders',
     'native-menu',
   ]);
   readonly drafts: DraftStorage;
+  /** Kept by the Rust part, which alone knows the paths. */
+  readonly fileSession: FileSessionStorage = {
+    token: (ref) => this.call(this.commands.sessionToken((ref as TauriFileRef).id)),
+    read: async () => {
+      const { files, active } = await this.call(this.commands.readSession());
+      // Rust has no `undefined`: a tab without a draft comes with `null`.
+      return {
+        files: files.map(({ draft, ...file }) => ({ ...file, ...(draft && { draft }) })),
+        active,
+      };
+    },
+    write: (files, active) => this.call(this.commands.writeSession(files, active)),
+    open: async (token) => opened(await this.call(this.commands.openSessionFile(token))),
+  };
 
   /** The stamps of the files written here, which are no changes by others. */
   private readonly written = new Map<number, string>();
@@ -68,6 +121,7 @@ export class TauriHost implements Host {
   /** The menu as it was handed over last, so that it is only built anew when it differs. */
   private shown: string | undefined;
   private watchingMenu = false;
+  private version: Promise<string> | undefined;
 
   constructor(
     private readonly commands: DesktopCommands,
@@ -181,6 +235,25 @@ export class TauriHost implements Host {
     return opened(await this.call(this.commands.openRecent(id)));
   }
 
+  async openFolder(): Promise<FolderRef | null> {
+    return folderRef(await this.call(this.commands.openFolder()));
+  }
+
+  async lastFolder(): Promise<FolderRef | null> {
+    return folderRef(await this.call(this.commands.lastFolder()));
+  }
+
+  async listFolder(folder: FolderRef, patterns: readonly string[]): Promise<FolderListing> {
+    const { id } = folder as TauriFolderRef;
+    const { root, cut } = await this.call(this.commands.listFolder(id, patterns));
+    const listing = { root: folderEntry(root) };
+    return cut ? { ...listing, cut } : listing;
+  }
+
+  async openEntry({ key }: FileEntry): Promise<OpenedFile> {
+    return opened(await this.call(this.commands.openEntry(Number(key))));
+  }
+
   setCommands(commands: readonly MenuCommand[]): void {
     this.menu = new Map(commands.map((command) => [command.id, command]));
     const report = (error: unknown) => console.error(error);
@@ -201,8 +274,10 @@ export class TauriHost implements Host {
     void this.commands.setMenu(items).catch(report);
   }
 
-  extension<X>(_token: HostExtensionToken<X>): X | undefined {
-    return undefined;
+  extension<X>(token: HostExtensionToken<X>): X | undefined {
+    if (token !== APP_VERSION) return undefined;
+    this.version ??= this.call(this.commands.appVersion());
+    return this.version as X;
   }
 
   /** Takes the waiting files, but only while someone opens them. */
@@ -216,9 +291,9 @@ export class TauriHost implements Host {
     }
   }
 
-  private saved({ id, name, stamp }: DesktopSaved): FileRef {
+  private saved({ id, name, stamp, location }: DesktopSaved): FileRef {
     this.written.set(id, stamp);
-    return new TauriFileRef(name, id, stamp);
+    return new TauriFileRef(name, id, stamp, location);
   }
 
   private async call<T>(command: Promise<T>): Promise<T> {
@@ -230,8 +305,26 @@ export class TauriHost implements Host {
   }
 }
 
-function opened({ id, name, content, stamp, readOnly }: DesktopFile): OpenedFile {
-  return { ref: new TauriFileRef(name, id, stamp, readOnly), content };
+function opened({ id, name, content, stamp, location, readOnly }: DesktopFile): OpenedFile {
+  return { ref: new TauriFileRef(name, id, stamp, location, readOnly), content };
+}
+
+function folderRef(folder: DesktopFolder | null): FolderRef | null {
+  return folder && new TauriFolderRef(folder.name, folder.id);
+}
+
+function folderEntry({
+  id,
+  name,
+  entries,
+  unreadable,
+}: Extract<DesktopEntry, { kind: 'folder' }>): FolderEntry {
+  const below = entries.map((entry) =>
+    entry.kind === 'folder'
+      ? folderEntry(entry)
+      : { kind: entry.kind, name: entry.name, key: String(entry.id) },
+  );
+  return new TauriFolderEntry(name, id, below, unreadable);
 }
 
 const CODES: readonly HostErrorCode[] = ['denied', 'not-found', 'changed-on-disk', 'no-space'];

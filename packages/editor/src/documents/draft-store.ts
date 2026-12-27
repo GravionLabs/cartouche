@@ -2,11 +2,12 @@
 // apps/web/src/app/storage/draft-recovery.ts at commit 58d8016.
 
 import { computed, DOCUMENT, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import type { Draft, StoredDraft } from '../host/host';
+import type { Draft, FileRef, OpenedFile, StoredDraft } from '../host/host';
 import { HOST } from '../host/host-token';
 import { DocumentRegistry, type OpenDocument } from './document-registry';
 import { EDITOR_KINDS } from './editor-kind';
 import { ChunkError, loadReader } from './load-reader';
+import { ViewportStore } from './viewport-store';
 
 /** The pause after a change before the draft is written, in milliseconds. */
 export const DRAFT_PAUSE = 1000;
@@ -19,6 +20,11 @@ interface Tracked {
   shownAt?: number;
   /** The name of the file the document had, also in an earlier session. */
   file?: string;
+  /** The ref and the text of the file as the draft was last scheduled with them. */
+  ref: FileRef | null;
+  base: string | null;
+  /** The token and the text of a draft that was reopened without its file. */
+  unbound?: Pick<Draft, 'token' | 'base'>;
   /** The notice that it was reopened without its file, until it is saved. */
   told?: string;
   /** The model the draft was last scheduled for. */
@@ -47,6 +53,12 @@ export interface FailedDraft {
  * pause; its draft is removed once it has no unsaved changes, as after saving, or is closed. The
  * drafts of an earlier session are opened again at the start, except those another window has. A
  * host without the ability `drafts` makes this do nothing.
+ *
+ * A reopened document has the viewport it was left with ({@link ViewportStore}).
+ *
+ * With the ability `file-session` a draft also holds the token of its file and the file's text it is
+ * based on. The reopened document is bound to that file again; if the file holds another text by now,
+ * the document is marked as diverged from it.
  */
 @Injectable({ providedIn: 'root' })
 export class DraftStore {
@@ -54,12 +66,18 @@ export class DraftStore {
   private readonly storage = this.host.drafts;
   private readonly registry = inject(DocumentRegistry);
   private readonly kinds = inject(EDITOR_KINDS);
+  private readonly viewports = inject(ViewportStore);
   /** By the id of the document. */
   private readonly tracked = new Map<string, Tracked>();
   /** One write or removal after the other, so that a late write never brings a draft back. */
   private queue = Promise.resolve();
   private lastStamp = 0;
   private activeId: string | null = null;
+  /** The token of each file that was asked for, or the answer on its way. */
+  private readonly tokens = new WeakMap<
+    FileRef,
+    string | undefined | Promise<string | undefined>
+  >();
 
   private readonly done = signal(!this.storage);
   /** Whether the drafts of an earlier session are open, as far as they can be. */
@@ -77,9 +95,15 @@ export class DraftStore {
   /** What could not be done with drafts. */
   readonly messages = computed(() => [...this.failures().values()]);
 
+  /** Settles with {@link ready}. */
+  readonly loaded: Promise<void>;
+
   constructor() {
-    if (!this.storage) return;
-    void this.load();
+    if (!this.storage) {
+      this.loaded = Promise.resolve();
+      return;
+    }
+    this.loaded = this.load();
     effect(() => {
       const documents = this.registry.documents();
       const activeId = this.registry.activeId();
@@ -187,29 +211,46 @@ export class DraftStore {
       for (const draft of drafts) this.refuse(draft, error, draft);
       return;
     }
+    const sorted = [...drafts].sort((a, b) => orderOf(a) - orderOf(b));
+    const files = await Promise.all(sorted.map((draft) => this.fileOf(draft)));
     // What was opened in the meantime, such as by a link, stays in front.
     const shown = this.registry.activeId();
     let front: { readonly id: string; readonly shownAt: number } | undefined;
     let count = 0;
-    for (const draft of [...drafts].sort((a, b) => orderOf(a) - orderOf(b))) {
+    for (const [at, draft] of sorted.entries()) {
       try {
         const { module, model } = read(draft.content);
-        const { id } = this.registry.openLoaded(module, {
-          model,
-          name: draft.name,
-          unsaved: true,
-          draftId: draft.id,
-        });
+        // A file has one tab: one that is open already stays with that.
+        const file = this.isOpen(files[at]?.ref) ? undefined : files[at];
+        const { token, base } = draft;
+        const opened = this.registry.openLoaded(
+          module,
+          {
+            model,
+            name: draft.name,
+            unsaved: true,
+            draftId: draft.id,
+            base,
+            ...(file && { file: file.ref, diverged: file.content !== base }),
+          },
+          true,
+        );
+        const { id } = opened;
+        this.viewports.restore(opened, draft.id, token);
         this.tracked.set(id, {
           draftId: draft.id,
           order: orderOf(draft),
           shownAt: draft.shownAt,
           file: draft.file,
+          ref: file?.ref ?? null,
+          base: base ?? null,
+          ...(!file && { unbound: { token, base } }),
           model,
           stored: true,
           last: draft,
-          told: draft.file === undefined ? undefined : this.tell(id, draft.name),
+          told: file || draft.file === undefined ? undefined : this.tell(id, draft.name),
         });
+        if (file) this.tokens.set(file.ref, token);
         const shownAt = draft.shownAt ?? 0;
         if (!front || shownAt > front.shownAt) front = { id, shownAt };
         this.lastStamp = Math.max(this.lastStamp, shownAt, orderOf(draft));
@@ -219,8 +260,25 @@ export class DraftStore {
       }
     }
     const active = shown ?? front?.id;
-    if (active !== undefined) this.registry.activate(active);
+    if (active !== undefined) this.registry.activate(active, true);
     this.count.update((reopened) => reopened + count);
+  }
+
+  /** The file of a draft as it is now; `undefined` if the draft cannot be bound to it. */
+  private async fileOf({ token, base }: Draft): Promise<OpenedFile | undefined> {
+    if (token === undefined || base === undefined) return undefined;
+    try {
+      return await this.host.fileSession?.open(token);
+    } catch (error) {
+      console.warn(error);
+      return undefined;
+    }
+  }
+
+  private isOpen(ref: FileRef | undefined): boolean {
+    const key = ref?.key;
+    if (key === undefined) return false;
+    return this.registry.documents().some(({ store }) => store.file()?.key === key);
   }
 
   private tell(id: string, name: string): string {
@@ -256,6 +314,7 @@ export class DraftStore {
     const dirty = store.dirty();
     const pristine = store.pristine();
     const file = store.file();
+    const base = store.base();
     store.name();
     untracked(() => {
       let tracked = this.tracked.get(document.id);
@@ -264,6 +323,8 @@ export class DraftStore {
           draftId: store.draftId,
           order: this.stamp(),
           model: undefined,
+          ref: null,
+          base: null,
           stored: false,
         };
         this.tracked.set(document.id, tracked);
@@ -277,7 +338,11 @@ export class DraftStore {
         tracked.told = undefined;
       }
       if (!dirty) this.remove(tracked);
-      else if (tracked.model !== model && (tracked.stored || !pristine)) {
+      else if (
+        // Also after a save that left changes: the draft is then based on another text.
+        (tracked.model !== model || tracked.ref !== file || tracked.base !== base) &&
+        (tracked.stored || !pristine)
+      ) {
         this.schedule(document, tracked);
       }
     });
@@ -302,7 +367,11 @@ export class DraftStore {
   private schedule(document: OpenDocument, tracked: Tracked): void {
     clearTimeout(tracked.timer);
     tracked.model = document.store.model();
+    tracked.ref = document.store.file();
+    tracked.base = document.store.base();
     tracked.stored = true;
+    // Asked for now, so that a write when the page is left does not wait for the answer.
+    if (tracked.ref && tracked.base !== null) void this.tokenOf(tracked.ref);
     tracked.timer = setTimeout(() => this.write(document, tracked), DRAFT_PAUSE);
   }
 
@@ -311,6 +380,9 @@ export class DraftStore {
     tracked.timer = undefined;
     const name = store.name();
     void this.enqueue(async () => {
+      // Read together with the model, before anything is waited for.
+      const ref = store.file();
+      const base = store.base();
       let content: string;
       try {
         content = store.kind.serialize(store.model());
@@ -320,12 +392,54 @@ export class DraftStore {
       }
       const { draftId: id, order, shownAt, file } = tracked;
       const savedAt = new Date().toISOString();
+      const binding = await this.bindingOf(tracked, ref, base);
       await this.put(
         tracked,
-        { id, name, content, savedAt, order, ...(shownAt && { shownAt }), ...(file && { file }) },
+        {
+          id,
+          name,
+          content,
+          savedAt,
+          order,
+          ...(shownAt && { shownAt }),
+          ...(file && { file }),
+          ...binding,
+        },
         name,
       );
     });
+  }
+
+  /** What binds a draft to its file in a later run; nothing where the host cannot. */
+  private async bindingOf(
+    { unbound }: Tracked,
+    ref: FileRef | null,
+    base: string | null,
+  ): Promise<Pick<Draft, 'token' | 'base'>> {
+    // Without a file, what an earlier write bound stays.
+    if (!ref) return unbound?.token !== undefined && unbound.base !== undefined ? unbound : {};
+    if (base === null) return {};
+    const token = await this.tokenOf(ref);
+    return token === undefined ? {} : { token, base };
+  }
+
+  private tokenOf(ref: FileRef): string | undefined | Promise<string | undefined> {
+    const storage = this.host.fileSession;
+    if (!storage || this.tokens.has(ref)) return this.tokens.get(ref);
+    const asked = storage.token(ref).then(
+      (token) => {
+        this.tokens.set(ref, token);
+        return token;
+      },
+      (error: unknown) => {
+        console.error(error);
+        // Asked again with the next write.
+        this.tokens.delete(ref);
+        return undefined;
+      },
+    );
+    this.tokens.set(ref, asked);
+    return asked;
   }
 
   private async put(tracked: Tracked, draft: Draft, name: string): Promise<void> {

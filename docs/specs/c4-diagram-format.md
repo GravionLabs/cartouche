@@ -1,6 +1,6 @@
 # Format of C4 diagrams, version 1
 
-No program opens these diagrams yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader, writer and the [text exports](#text-exports) are in `packages/c4/`; there are no findings, layout or drawing yet.
+The command [`cartouche`](../guide/command-line.md) checks, draws and converts these diagrams and the viewer shows them; `diff` does not compare them. The web app, the desktop app and the [VS Code extension](../guide/vscode.md) open, draw and save them: persons, systems, containers and boundaries are added, moved, renamed and deleted there, and relations are drawn with their text, have their ends moved and are deleted. The technology of a relation, a later change of its text, what lies in a boundary and the other fields are written in the file. Model, reader, writer, [findings](#findings), edits, [layout and drawing](#drawing) and the [text exports](#text-exports) are in `packages/c4/`.
 
 A C4 diagram is one YAML file named `*.c4.yaml`; for exchange it can also be [JSON](#json). It shows a software system at one of the first two levels of the [C4 model](https://c4model.com): its context (who uses it and which other systems it talks to) or its containers (the applications and data stores it consists of) ([ADR 0017](../adr/0017-c4-diagrams.md)). No field says which level it is. The component level is left to [UML component diagrams](component-diagram-format.md). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [c4-diagram.schema.json](c4-diagram.schema.json) describes the same fields for editors.
 
@@ -57,6 +57,22 @@ relations:
     to: payments
     text: Charges
 ```
+
+## Drawing
+
+Elements without a `position` are placed in layers in the `direction` and `spacing` of the diagram; a given position is kept, and an element with others inside takes its place and size from them.
+
+| Element | Drawn as |
+| :-- | :-- |
+| person | a card with round corners and the figure of a person |
+| system | a plain card |
+| container, application | a card with a title bar |
+| container, database | a cylinder |
+| container, queue | a cylinder on its side |
+| boundary, and any element with others inside | a dashed frame with its heading |
+| external element | its outline twice, one inside the other |
+
+A card has the name, the type in brackets (with the `technology` of a container) and the `description`; a frame has only name and type. Long texts are wrapped. A relation is a line with an arrow at `to`, labelled with its `text` and below it its `technology` in brackets; one from an element to itself is a loop, and one that names an unknown element is left out. A legend below the diagram explains the types and shapes that are drawn, and the style of external elements if there is one.
 
 ## Schema for editors
 
@@ -122,10 +138,28 @@ There is one kind of relation; it leads from `from` to `to`.
 - The `id` of an element or relation is unique in the whole document.
 - A `technology` or `shape` on another type than `container` is an error, also an empty one or `application`.
 - A `position` of a boundary that other elements lie in is an error. The JSON Schema cannot say this.
-- Whether `parent`, `from` and `to` name something that exists, and something of a fitting type, is not checked: such a diagram opens.
+- Whether `parent`, `from` and `to` name something that exists, and something of a fitting type, is not checked while reading: such a diagram opens, with [findings](#findings).
 - An optional text that is empty is otherwise the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
+
+## Findings
+
+A diagram that can be read may still have mistakes. They are findings: they name an element or relation by its `id` and the place in the document by its path, and they never stop a diagram from opening or being saved.
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| `from` or `to` of a relation names no element | error | `unknown-element` | `relations[i].from` or `.to` |
+| `from` or `to` of a relation is a boundary | error | `boundary-relation` | `relations[i].from` or `.to` |
+| `parent` names no element | error | `unknown-parent` | `elements[i].parent` |
+| `parent` is no boundary | error | `parent-not-boundary` | `elements[i].parent` |
+| elements lie in each other in a circle; reported once, at the element that comes first | error | `parent-cycle` | `elements[i].parent` |
+| a relation has no text | warning | `relation-without-text` | `relations[i]` |
+| a person, system or container has no relation, in a diagram that has a relation | warning | `element-without-relation` | `elements[i]` |
+| an element has the same name as an earlier one | warning | `duplicate-element-name` | `elements[i].name` |
+| no element lies in a boundary | warning | `empty-boundary` | `elements[i]` |
+
+The findings on relations come first, then those on elements.
 
 ## Writing
 
@@ -147,7 +181,7 @@ A JSON document has the keys, values and version of the YAML one. It is read wit
 
 ## Text exports
 
-The kind has the exporters Mermaid (`<name>.mmd`), Markdown (`<name>.md`) and [JSON](#json). Mermaid is not read back.
+The kind has the exporters Mermaid (`<name>.mmd`), Markdown (`<name>.md`) and [JSON](#json). Mermaid is not read back. There is no PlantUML export.
 
 ### Mermaid
 
@@ -161,4 +195,4 @@ A flowchart cannot show, or this text leaves out:
 
 ### Markdown
 
-The name, the description, a table of the elements (name, type with the shape of a container, technology, external, the element it lies in, description) and a sentence for each relation, such as `Customer uses Web app: Orders goods (HTTPS).` There is no picture, as C4 diagrams are not drawn yet.
+The name, the description, a table of the elements (name, type with the shape of a container, technology, external, the element it lies in, description) and a sentence for each relation, such as `Customer uses Web app: Orders goods (HTTPS).` There is no picture.

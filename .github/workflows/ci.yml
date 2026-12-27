@@ -1,5 +1,7 @@
-# The gate scripts/verify.sh. The job `ci` is required by the rulesets main and release (with `pr-checks / PR checks`);
-# keep its name. A new package or app takes part through its scripts, without a change here.
+# The gate scripts/verify.sh: for a pull request into release/next what the change reaches (`--changed`), everything
+# otherwise. Its parts run beside each other, one job of the matrix each. The job `ci` sums them up; it is required by
+# the rulesets main and release (with `pr-checks / PR checks`); keep its name. A new package or app takes part through
+# its scripts, without a change here.
 name: CI
 
 on:
@@ -20,15 +22,75 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ci:
-    name: ci
+  gate:
+    name: gate (${{ matrix.part }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # The longest part, the browser tests, takes about 7 minutes (2026-12-26). The margin is for a slow runner and the
+    # tests of a new kind of diagram. verify.sh says how long each step took.
+    timeout-minutes: 20
+    strategy:
+      # Every part reports, also when another one failed.
+      fail-fast: false
+      matrix:
+        # The parts that verify.sh names. Each builds for itself: that is faster than a job that builds and passes the
+        # result on as an artifact, which the others would have to wait for.
+        part: [static, unit, browser, budgets]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The selection compares with the base of the pull request.
+          fetch-depth: 0
       - uses: GravionLabs/ci/node/setup@v1
         with:
           package-manager: pnpm
-      - run: scripts/verify.sh
+      # What the gate would download on every run, kept by version. Only the exact key restores, with no `restore-keys`,
+      # so that a new version is downloaded in full. A run saves a cache only when it passes. A run on main, among them
+      # the gate of a release, uses no cache: it takes nothing that was kept earlier and shows that the downloads work.
+      - id: versions
+        run: scripts/cache-keys.sh >> "$GITHUB_OUTPUT"
+      - name: cache the browser of the browser tests
+        if: matrix.part == 'browser' && github.ref != 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] no cache on main, so none in a release
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.playwright }}
+      - name: cache the VS Code of the extension tests
+        if: matrix.part == 'browser' && github.ref != 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] no cache on main, so none in a release
+        with:
+          path: apps/vscode/.vscode-test
+          key: vscode-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.vscode }}
+      - name: gate
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PART: ${{ matrix.part }}
+          # A push, a pull request into main, a manual run and the call from release.yml run everything.
+          SELECT: ${{ github.event_name == 'pull_request' && github.base_ref == 'release/next' }}
+        run: |
+          if [ "$SELECT" != true ]; then
+            exec scripts/verify.sh --part "$PART"
+          fi
+          # The selection and its rules of the base commit: a change cannot narrow its own checks. A base without
+          # them makes verify.sh run everything.
+          selector="$RUNNER_TEMP/gate-selector"
+          mkdir -p "$selector"
+          git archive "$BASE" scripts | tar -x -C "$selector"
+          CARTOUCHE_GATE_SELECTOR="$selector/scripts" scripts/verify.sh --part "$PART" --changed "$BASE"
+
+  # The required check. It runs always, also after a part failed or was cancelled: a skipped required check counts as
+  # passed. Only when every part ended green is the result of the matrix `success`.
+  ci:
+    name: ci
+    needs: [gate]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: every part is green
+        env:
+          RESULT: ${{ needs.gate.result }}
+        run: |
+          echo "the parts of the gate ended with: $RESULT"
+          [ "$RESULT" = success ]

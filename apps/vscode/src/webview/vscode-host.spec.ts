@@ -15,10 +15,20 @@ function connected() {
     const data = structuredClone(message);
     queueMicrotask(() => window.dispatchEvent(new MessageEvent('message', { data })));
   };
-  const state = { text: 'first', version: 1, answer: null as string | null, clipboard: '' };
+  const state = {
+    text: 'first',
+    version: 1,
+    readOnly: false,
+    answer: null as string | null,
+    clipboard: '',
+  };
   const session = new EditorSession(
     {
-      read: () => ({ text: state.text, version: state.version }),
+      read: () => ({
+        text: state.text,
+        version: state.version,
+        ...(state.readOnly && { readOnly: true as const }),
+      }),
       replace: async (text) => {
         change(text);
         return true;
@@ -91,5 +101,24 @@ describe('VsCodeHost', () => {
 
     await expect(host.session.read()).resolves.toEqual({ text: 'first', version: 1 });
     expect(changed).not.toHaveBeenCalled();
+  });
+});
+
+describe('VsCodeHost with a read-only document', () => {
+  it('says so when it reads it and when it changes', async () => {
+    const { host, state, change } = connected();
+    state.readOnly = true;
+    const changed = vi.fn<(document: unknown) => void>();
+    host.session.onChange(changed);
+
+    await expect(host.session.read()).resolves.toEqual({
+      text: 'first',
+      version: 1,
+      readOnly: true,
+    });
+    change('second');
+    await vi.waitFor(() =>
+      expect(changed).toHaveBeenCalledWith({ text: 'second', version: 2, readOnly: true }),
+    );
   });
 });

@@ -1,4 +1,5 @@
 <cx-canvas
+  [menu]="menu"
   #canvas
   label="State diagram"
   [nodes]="nodes()"
@@ -11,7 +12,19 @@
   (moved)="onMoved($event)"
   (draggedOver)="onDraggedOver($event)"
   (deleteRequested)="onDelete($event)"
+  [editedText]="labeling.edited()"
+  (textDoubleClicked)="labeling.onDoubleClick($event)"
 >
+  <ng-template cxLineField>
+    @if (labeling.edited(); as edited) {
+      <cx-rename-field
+        label="Trigger [guard] / action"
+        [rename]="labeling.field"
+        [elementId]="edited.lineId"
+        [name]="labeling.value()"
+      />
+    }
+  </ng-template>
   <ng-template cxGroup [cxGroupOf]="groups()" let-group>
     <div
       class="state-frame"

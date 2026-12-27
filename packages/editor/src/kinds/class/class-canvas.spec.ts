@@ -445,8 +445,16 @@ describe('class diagram editor', () => {
     expect(rect(document, 'order')).not.toEqual(order);
   });
 
-  /** A drag with the mouse, through the events f-flow listens to. */
+  /**
+   * A drag with the mouse, through the events f-flow listens to.
+   *
+   * f-flow takes a press within 8 px of the end of a line as one on that end, wherever its target
+   * is. jsdom gives every element the size zero, so the ends lie around (0, 0), and the start of a
+   * line that a drag has moved stays off by that drag until the line is drawn again. The press is
+   * far from all of that, so that it does not matter when f-flow draws.
+   */
   const drag = async (target: Element, by: { x: number; y: number }) => {
+    const from = 500;
     const fire = (on: EventTarget, type: string, x: number, y: number) =>
       on.dispatchEvent(
         new MouseEvent(type, {
@@ -457,13 +465,13 @@ describe('class diagram editor', () => {
           clientY: y,
         }),
       );
-    fire(target, 'pointerdown', 10, 10);
-    fire(target, 'mousedown', 10, 10);
+    fire(target, 'pointerdown', from, from);
+    fire(target, 'mousedown', from, from);
     await new Promise((resolve) => setTimeout(resolve, 20));
     // The first move past the threshold starts the drag, the next one drags.
-    fire(document, 'mousemove', 20, 20);
-    fire(document, 'mousemove', 10 + by.x, 10 + by.y);
-    fire(document, 'pointerup', 10 + by.x, 10 + by.y);
+    fire(document, 'mousemove', from + 10, from + 10);
+    fire(document, 'mousemove', from + by.x, from + by.y);
+    fire(document, 'pointerup', from + by.x, from + by.y);
     await settle();
   };
 
@@ -705,6 +713,192 @@ describe('class diagram editor', () => {
     expect(model(document).relations[1]).toMatchObject({ from: 'order', to: 'line' });
     document.store.undo();
     expect(document.store.model()).toBe(before);
+  });
+
+  describe('the label of a relation', () => {
+    const field = () => element.querySelector<HTMLTextAreaElement>('textarea[aria-label="Label"]');
+    const labelOf = (document: OpenDocument, id: string) =>
+      model(document).relations.find((r) => r.id === id)!.label;
+    const labelText = () => connection('has').querySelectorAll<HTMLElement>('.cx-line-text');
+    const doubleClick = async (text: string) => {
+      [...labelText()]
+        .find((e) => e.textContent === text)!
+        .dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+      await settle();
+    };
+    const type = async (value: string, key = 'Enter') => {
+      field()!.value = value;
+      field()!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await settle();
+    };
+    async function selected(...ids: string[]): Promise<OpenDocument> {
+      const document = await open();
+      document.injector.get(Selection).set(ids);
+      await settle();
+      return document;
+    }
+
+    it('is edited in place after a double click, as one undo step', async () => {
+      const document = await open();
+      const before = model(document);
+
+      await doubleClick('lines');
+      expect(field()!.value).toBe('lines');
+      expect(document.injector.get(Selection).ids()).toEqual(['has']);
+      expect([...labelText()].map((e) => e.textContent)).toEqual(['1', '0..*']);
+      await type('  holds  ');
+
+      expect(labelOf(document, 'has')).toBe('holds');
+      expect(field()).toBeNull();
+      expect(element.querySelector('.announcement')!.textContent).toBe('Label changed');
+      document.store.undo();
+      expect(document.store.model()).toBe(before);
+    });
+
+    it.each(['Enter', 'F2'])(
+      'is edited with %s while only the relation is selected',
+      async (key) => {
+        await selected('has');
+
+        await press(key);
+
+        expect(field()!.value).toBe('lines');
+      },
+    );
+
+    it('starts on a relation that has none', async () => {
+      const document = await selected('reads');
+
+      await press('Enter');
+      expect(field()!.value).toBe('');
+      await type('tells the time');
+
+      expect(labelOf(document, 'reads')).toBe('tells the time');
+      document.store.undo();
+      expect(labelOf(document, 'reads')).toBeUndefined();
+    });
+
+    it('is removed by an empty field', async () => {
+      const document = await selected('has');
+
+      await press('F2');
+      await type('  ');
+
+      expect(model(document).relations[0]).not.toHaveProperty('label');
+      expect(element.querySelector('.announcement')!.textContent).toBe('Label removed');
+      document.store.undo();
+      expect(labelOf(document, 'has')).toBe('lines');
+    });
+
+    it('stays as it was after Escape, and after Enter without a change', async () => {
+      const document = await selected('has');
+      const before = document.store.model();
+
+      await press('Enter');
+      await type('other', 'Escape');
+      expect(field()).toBeNull();
+      await press('Enter');
+      await type('lines');
+
+      expect(document.store.model()).toBe(before);
+      expect(document.store.canUndo()).toBe(false);
+    });
+
+    it('is kept when the field is left', async () => {
+      const document = await selected('has');
+
+      await press('Enter');
+      field()!.value = 'holds';
+      field()!.dispatchEvent(new FocusEvent('blur'));
+      await settle();
+
+      expect(labelOf(document, 'has')).toBe('holds');
+    });
+
+    it('has no field after undo when the relation was deleted while it was edited', async () => {
+      const document = await selected('has');
+      await press('Enter');
+      expect(field()).not.toBeNull();
+
+      document.store.apply((m) => ({
+        ...(m as ClassDiagram),
+        relations: (m as ClassDiagram).relations.filter((r) => r.id !== 'has'),
+      }));
+      await settle();
+      document.store.undo();
+      await settle();
+
+      expect(field()).toBeNull();
+      expect([...labelText()].map((e) => e.textContent)).toContain('lines');
+    });
+
+    it('is not edited with several elements selected, or with another one', async () => {
+      const document = await selected('has', 'reads');
+
+      await press('Enter');
+      await press('F2');
+      expect(field()).toBeNull();
+
+      document.injector.get(Selection).set(['clock']);
+      await settle();
+      await press('Enter');
+      expect(field()).toBeNull();
+    });
+
+    it.each(['Enter', 'F2'])('leaves %s alone for a relation with no line', async (key) => {
+      const document = await open(parseClassDiagram(SAMPLE.replace('to: clock', 'to: gone')));
+      document.injector.get(Selection).set(['reads']);
+      await settle();
+
+      await press(key);
+
+      expect(field()).toBeNull();
+    });
+
+    it('leaves Enter to a button', async () => {
+      await selected('has');
+      const button = document.createElement('button');
+      element.querySelector('cx-canvas')!.append(button);
+
+      button.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+      await settle();
+
+      expect(field()).toBeNull();
+      button.remove();
+    });
+
+    it('has no field for the multiplicities', async () => {
+      await open();
+
+      await doubleClick('0..*');
+
+      expect(element.querySelector('textarea')).toBeNull();
+    });
+
+    it.each(['view mode', 'a locked document'])('is not offered in %s', async (state) => {
+      const document = await selected('has');
+      if (state === 'view mode') TestBed.inject(ViewMode).toggle();
+      else document.store.lock();
+      await settle();
+
+      await doubleClick('lines');
+      await press('Enter');
+      await press('F2');
+
+      expect(field()).toBeNull();
+    });
+
+    it('closes when the document gets locked', async () => {
+      const document = await selected('has');
+      await press('Enter');
+
+      document.store.lock();
+      await settle();
+
+      expect(field()).toBeNull();
+    });
   });
 
   it('marks a relation the document has a finding about', async () => {
@@ -1199,5 +1393,214 @@ describe('class diagram editor', () => {
       await doubleClick('.attributes li');
       expect(field()).not.toBeNull();
     });
+  });
+});
+
+describe('class diagram context menu', () => {
+  let fixture: ComponentFixture<Shell>;
+  let element: HTMLElement;
+  let registry: DocumentRegistry;
+  let host: MemoryHost;
+  let diagram: OpenDocument;
+
+  const until = (check: () => void) => vi.waitFor(check, { timeout: 4000 });
+  const model = () => diagram.store.model() as ClassDiagram;
+  const selection = () => diagram.injector.get(Selection);
+  const canvas = () => fixture.debugElement.query(By.directive(Canvas)).componentInstance as Canvas;
+
+  beforeEach(async () => {
+    host = new MemoryHost();
+    TestBed.configureTestingModule({
+      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(classDiagramEditor)],
+    });
+    registry = TestBed.inject(DocumentRegistry);
+    fixture = TestBed.createComponent(Shell);
+    element = fixture.nativeElement;
+    document.body.append(element);
+    diagram = await registry.open(classDiagramEditor, {
+      model: parseClassDiagram(SAMPLE),
+      name: 'Orders',
+    });
+    await until(() => {
+      if (!canvas()['rendered']()) throw new Error('not drawn yet');
+    });
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+    element.remove();
+    clipboard(undefined);
+  });
+
+  /** The clipboard of the browser, with the permission to read it in this state. */
+  function clipboard(state: PermissionState | undefined, text = ''): void {
+    Object.defineProperty(navigator, 'permissions', {
+      configurable: true,
+      value: state && { query: async () => ({ state }) },
+    });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: state && { readText: async () => text },
+    });
+  }
+
+  const entries = () => [...document.querySelectorAll<HTMLElement>('.hx-menu-item')];
+  const labels = () => entries().map((item) => item.textContent!.trim());
+  const disabled = () =>
+    entries()
+      .filter((item) => item.getAttribute('aria-disabled') === 'true')
+      .map((item) => item.textContent!.trim());
+  const choose = async (label: string) => {
+    entries()
+      .find((item) => item.textContent!.trim() === label)!
+      .click();
+    await until(() => expect(entries()).toEqual([]));
+  };
+  const rightClick = async (selector: string) => {
+    element
+      .querySelector(selector)!
+      .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await until(() => expect(entries()).not.toEqual([]));
+  };
+  const onClass = (id: string) => rightClick(`cx-class-canvas [data-cx-id="${id}"]`);
+  const onCanvas = () => rightClick('cx-class-canvas f-flow');
+
+  const ELEMENT = [
+    'Rename',
+    'Cut',
+    'Copy',
+    'Duplicate',
+    'Delete',
+    'Zoom to selection',
+    'Copy picture',
+  ];
+  const CANVAS = ['Add class', 'Add package', 'Select all', 'Fit', 'Copy picture'];
+
+  it('offers what can be done with an element', async () => {
+    await onClass('clock');
+
+    expect(labels()).toEqual(ELEMENT);
+    expect(selection().ids()).toEqual(['clock']);
+  });
+
+  it('disables what cannot act on a relation', async () => {
+    selection().set(['has']);
+    element
+      .querySelector('cx-class-canvas f-flow')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true }),
+      );
+    await until(() => expect(entries()).not.toEqual([]));
+
+    expect(disabled()).toEqual(['Rename', 'Cut', 'Copy', 'Duplicate']);
+  });
+
+  it('renames on the canvas', async () => {
+    await onClass('clock');
+    await choose('Rename');
+
+    await until(() =>
+      expect((document.activeElement as HTMLInputElement | null)?.value).toBe('Clock'),
+    );
+  });
+
+  it('copies, cuts, duplicates and deletes', async () => {
+    const copy = vi.spyOn(host, 'copy');
+    await onClass('clock');
+    await choose('Copy');
+    expect(copy).toHaveBeenLastCalledWith({ text: expect.stringContaining('name: Clock') });
+
+    await onClass('clock');
+    await choose('Duplicate');
+    await until(() => expect(model().classes).toHaveLength(4));
+
+    await onClass('clock');
+    await choose('Cut');
+    await until(() => expect(model().classes).toHaveLength(3));
+
+    await onClass('line');
+    await choose('Delete');
+    await until(() => expect(model().classes.map((c) => c.id)).not.toContain('line'));
+    await until(() => expect(document.activeElement?.tagName).toBe('F-FLOW'));
+  });
+
+  it('keeps what it could not copy', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const copy = vi.spyOn(host, 'copy').mockRejectedValue(new Error('denied'));
+    await onClass('clock');
+    await choose('Cut');
+
+    await until(() => expect(copy).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(model().classes).toHaveLength(3);
+    vi.restoreAllMocks();
+  });
+
+  it('offers on the empty canvas what adds, and no Paste without the permission', async () => {
+    clipboard('prompt', 'text');
+    await onCanvas();
+
+    expect(labels()).toEqual(CANVAS);
+    await choose('Select all');
+    expect(selection().ids()).toEqual(
+      expect.arrayContaining(['order', 'line', 'clock', 'domain', 'other']),
+    );
+  });
+
+  it('pastes where the clipboard can be read without a question', async () => {
+    clipboard(
+      'granted',
+      'kind: class-diagram\nversion: 1\nname: X\nclasses:\n  - { id: tax, name: Tax }\n',
+    );
+    await onCanvas();
+    expect(labels()).toContain('Paste');
+    await choose('Paste');
+
+    await until(() => expect(model().classes.map((c) => c.name)).toContain('Tax'));
+  });
+
+  it('disables Paste for an empty clipboard', async () => {
+    clipboard('granted');
+    await onCanvas();
+
+    expect(disabled()).toContain('Paste');
+  });
+
+  it('adds through the command of the kind', async () => {
+    await onCanvas();
+    await choose('Add class');
+
+    await until(() => expect(model().classes).toHaveLength(4));
+  });
+
+  it.each([
+    ['in view mode', () => TestBed.inject(ViewMode).toggle()],
+    ['for a locked document', () => diagram.store.lock()],
+  ])('offers no change %s', async (_, lock) => {
+    clipboard('granted', 'text');
+    lock();
+    await onClass('clock');
+    expect(labels()).toEqual(['Copy', 'Zoom to selection', 'Copy picture']);
+
+    await onCanvas();
+    await until(() => expect(labels()).toEqual(['Select all', 'Fit', 'Copy picture']));
+  });
+
+  it('is used by keyboard, closes with Escape and returns the focus', async () => {
+    const flow = element.querySelector<HTMLElement>('cx-class-canvas f-flow')!;
+    flow.focus();
+    await onCanvas();
+    await until(() => expect(document.activeElement?.textContent?.trim()).toBe('Add class'));
+    const key = (name: string, code: number) =>
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: name, keyCode: code, bubbles: true, cancelable: true }),
+      );
+
+    key('ArrowDown', 40);
+    expect(document.activeElement?.textContent?.trim()).toBe('Add package');
+    key('Escape', 27);
+
+    await until(() => expect(entries()).toEqual([]));
+    expect(document.activeElement).toBe(flow);
   });
 });

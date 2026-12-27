@@ -8,7 +8,7 @@ import { SourceResizer } from './source-resizer';
   imports: [SourceResizer],
   template: `
     <div class="editor">
-      <aside class="inspector"></aside>
+      <div class="canvas"><aside class="inspector"></aside></div>
       <div cxSourceResizer></div>
     </div>
   `,
@@ -123,6 +123,21 @@ describe('the divider of the source panel', () => {
     await showInspector(true);
 
     expect(width()).toBe(280);
+    expect(value('max')).toBe(280);
+  });
+
+  it('watches the inspector that comes back to float, after a docked one', async () => {
+    total = 900;
+    await start();
+    element.querySelector('.inspector')!.remove();
+    await new Promise((resolve) => setTimeout(resolve));
+    const back = document.createElement('aside');
+    back.className = 'inspector';
+    element.querySelector('.canvas')!.append(back);
+    await new Promise((resolve) => setTimeout(resolve));
+
+    await showInspector(true);
+
     expect(value('max')).toBe(280);
   });
 });

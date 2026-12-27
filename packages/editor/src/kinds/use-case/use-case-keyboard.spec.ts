@@ -7,6 +7,7 @@ import {
   type UseCaseDiagram,
 } from '@gravionlabs/cartouche-uml';
 import { Canvas } from '../../canvas/canvas';
+import { GridPreference } from '../../canvas/grid-preference';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
 import { provideEditorKinds } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
@@ -98,6 +99,7 @@ describe('use case diagram editor with the keyboard', () => {
     await settle();
     return data;
   };
+  const alt = (key: string) => press(key, { altKey: true, code: key });
   const model = () => document_.store.model() as UseCaseDiagram;
   const ids = () => model().elements.map((e) => e.id);
   const of = (id: string) => model().elements.find((e) => e.id === id)!;
@@ -252,6 +254,67 @@ describe('use case diagram editor with the keyboard', () => {
     await press('Enter', {}, input);
 
     expect(selection().ids()).toEqual([id]);
+  });
+
+  const step = () => TestBed.inject(GridPreference).gap();
+  const corners = (...chosen: string[]) => chosen.map((id) => [rect(id).x, rect(id).y]);
+
+  it('moves the selected elements with Alt and an arrow, each press its own step of undo', async () => {
+    const before = model();
+    const moved = ['shop', 'help', 'order', 'pay'];
+    const from = corners(...moved);
+    const by = (x: number) => from.map(([left, top]) => [left! + x, top]);
+    await select('shop', 'help');
+
+    await alt('ArrowRight');
+    const once = model();
+    expect(corners(...moved)).toEqual(by(step()));
+    expect(said()).toBe('2 elements moved right');
+
+    await alt('ArrowRight');
+    expect(corners(...moved)).toEqual(by(2 * step()));
+
+    document_.store.undo();
+    expect(model()).toBe(once);
+    document_.store.undo();
+    expect(model()).toBe(before);
+  });
+
+  it('moves one of the elements up, down and left, and names it', async () => {
+    const [[x, y]] = corners('help') as [[number, number]];
+    await select('help');
+
+    await alt('ArrowDown');
+    expect(corners('help')).toEqual([[x, y + step()]]);
+    expect(said()).toBe('Help moved down');
+    await alt('ArrowLeft');
+    expect(corners('help')).toEqual([[x - step(), y + step()]]);
+    await alt('ArrowUp');
+    expect(corners('help')).toEqual([[x - step(), y]]);
+    expect(said()).toBe('Help moved up');
+  });
+
+  it('moves nothing with Alt and an arrow without a selection or when locked', async () => {
+    const before = model();
+    await alt('ArrowRight');
+    await select('orders');
+    await alt('ArrowRight');
+    await select('help');
+    const unlock = document_.store.lock();
+    await alt('ArrowRight');
+    unlock();
+
+    expect(model()).toBe(before);
+    expect(said()).toBe('');
+  });
+
+  it('moves what lies inside a selected holder once, also when it is selected too', async () => {
+    const from = corners('order', 'pay');
+    await select('shop', 'order');
+
+    await alt('ArrowDown');
+
+    expect(corners('order', 'pay')).toEqual(from.map(([x, y]) => [x, y! + step()]));
   });
 
   it('lists the shortcuts of use case diagrams with the shared ones', async () => {

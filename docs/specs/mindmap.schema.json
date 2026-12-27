@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gravionlabs.github.io/cartouche/schemas/mindmap.schema.json",
+  "title": "Cartouche mind map, version 1",
+  "description": "A *.mindmap.yaml file, or its JSON copy *.mindmap.json. See mindmap-format.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "version", "name", "root"],
+  "properties": {
+    "$schema": {},
+    "kind": { "const": "mindmap" },
+    "version": { "const": 1 },
+    "name": { "$ref": "#/$defs/requiredText" },
+    "description": { "type": "string" },
+    "root": { "$ref": "#/$defs/node" }
+  },
+  "$defs": {
+    "requiredText": { "type": "string", "minLength": 1 },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "text": { "$ref": "#/$defs/requiredText" },
+        "color": {
+          "anyOf": [
+            { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
+            { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+          ]
+        },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/node" } }
+      }
+    }
+  }
+}

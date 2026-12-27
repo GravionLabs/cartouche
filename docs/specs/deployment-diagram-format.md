@@ -1,6 +1,6 @@
 # Format of deployment diagrams, version 1
 
-No program opens these diagrams yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader and writer are in `packages/uml/src/deployment/`; there are [findings](#findings) and edit functions, no layout or drawing yet.
+The command [`cartouche`](../guide/command-line.md) checks, exports and converts these diagrams (`lint`, `export`, `convert`; `diff` does not compare them), and the viewer `<cartouche-diagram>` shows them. The web app and the desktop app open and draw them: nodes and artifacts are added, moved, renamed and deleted on the canvas, dragged into and out of nodes there (or put into them in the inspector), and relations are drawn, moved and deleted, and their labels edited, there; the other fields of elements and relations are edited in the inspector. The [VS Code extension](../guide/vscode.md) edits them too. [The guide](../guide/deployment-diagrams.md) shows how to draw them. Model, reader, writer, layout, SVG and the [exports](#exports) are in `packages/uml/src/deployment/`; there are also [findings](#findings) and edit functions.
 
 A deployment diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows where the parts of a system run: nodes, and the artifacts deployed onto them ([ADR 0015](../adr/0015-deployment-diagrams.md)). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [deployment-diagram.schema.json](deployment-diagram.schema.json) describes the same fields for editors.
 
@@ -47,6 +47,10 @@ relations:
     from: orders
     to: config
 ```
+
+## Drawing
+
+`layoutDeploymentDiagram` keeps given positions and places the other elements in the `direction` and `spacing` of the diagram; a node with others inside encloses them. `renderDeploymentDiagramSvg` draws a node as a three-dimensional box with its name and «stereotype», in its heading when others lie in it, and an artifact as a card with the document symbol, «artifact» and its name. A `communication-path` is a plain line, a `depends-on` a dashed line with an open arrow; both end at the visible outline and show their `label`. The text alternative says what lies in what and names the paths and dependencies.
 
 ## Schema for editors
 
@@ -152,3 +156,42 @@ A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 
 ```
 
 A JSON document has the keys, values and version of the YAML one. It is read with the same checks and written in the fixed form of [the JSON of class diagrams](class-diagram-format.md#json).
+
+## Exports
+
+Besides [JSON](#json), a deployment diagram is exported as Mermaid (`*.mmd`) and as Markdown (`*.md`). There is no PlantUML export. Cartouche does not read Mermaid flowcharts.
+
+### Mermaid
+
+Mermaid has no deployment diagram, so the text is a `flowchart`:
+
+- `direction` is written as `TB`, `BT`, `LR` or `RL`; without one it is `TB`.
+- An element is named `n0`, `n1`, … in the text:
+
+| Element | In the text |
+| :-- | :-- |
+| node with others inside | `subgraph n0["«stereotype»<br/>name"]` … `end` |
+| node without anything inside | `n0[["«stereotype»<br/>name"]]`, a box with a double side |
+| artifact | `n0[/"name"/]`, a slanted box |
+
+- `communication-path` is a line without an arrow (`---`), `depends-on` a dotted one with an arrow (`-.->`). Each has its `label`, if it has one.
+- The name of the diagram is its `accTitle`; the description and a text on what is there, what lies in what and what is connected are its `accDescr`.
+
+A flowchart cannot show the following. Each is written as a comment (`%%`) that names it:
+
+- a relation whose `from` or `to` names no element
+- a relation between a node and something inside it, over any number of levels
+- the `description` of an element
+
+Left out without a comment are the ids of elements and relations, except in those comments, positions, spacing and colors, a `parent` that names no element or an artifact, the elements of a circle of parents as their parents, and line breaks within a name or text, which become spaces.
+
+Names and texts are written with Mermaid's entity codes, such as `#58;` for a colon, so that none is read as a part of the syntax. An empty name becomes a space that does not break.
+
+### Markdown
+
+The page has the name, the description and the picture, referred to as `<name of the file>.svg` next to the page; the export does not write the picture. It has these tables:
+
+- elements with type, name, stereotype, what they lie in and their description
+- relations with from, kind, to and label
+
+A name of an element that does not exist is its id, marked as unknown.

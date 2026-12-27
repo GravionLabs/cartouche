@@ -179,7 +179,7 @@ A JSON document has the keys, values and version of the YAML one. It is read wit
 
 ## Exports
 
-Besides [JSON](#json), a state diagram is exported as Mermaid (`*.mmd`) and as Markdown (`*.md`). Cartouche does not read Mermaid state diagrams.
+Besides [JSON](#json), a state diagram is exported as Mermaid (`*.mmd`), as PlantUML (`*.puml`) and as Markdown (`*.md`). A Mermaid state diagram can also be [read](#reading-mermaid).
 
 ### Mermaid
 
@@ -188,8 +188,8 @@ The text is a `stateDiagram-v2`:
 - A state is named `s0`, `s1`, … and labelled with its `name`. A state that others lie in is written as a block around them.
 - `initial` and `final` states are `[*]`, in the block of their `parent`. Mermaid draws all initial states of one block as one start, and all final states as one end.
 - `direction` is written for the diagram.
-- A transition has the label `trigger [guard] / action`, with the parts that are set. It is written in the block that both of its states lie in.
-- The `description` and then `entry / …`, `do / …` and `exit / …` are lines of the state. Mermaid allows no such lines on a state with others inside, so there they are a note next to it.
+- A transition has the label `trigger [guard] / action`, with the parts that are set. It is written in the block that both of its states lie in. A `/` of a trigger is written as `#47;`, so that it is not read as the start of the action.
+- The `description` and then `entry / …`, `do / …` and `exit / …` are lines of the state. A description that itself starts like one of these has its first letter written as a code. Mermaid allows no such lines on a state with others inside, so there they are a note next to it.
 - The name of the diagram is its `accTitle`; the description and the sentences on what is drawn are its `accDescr`.
 
 Mermaid cannot show the following. Each is written as a comment (`%%`) that names it:
@@ -203,6 +203,52 @@ Mermaid cannot show the following. Each is written as a comment (`%%`) that name
 Left out without a comment are the ids of states, except in those comments, positions, spacing and colors, and line breaks within a name or text, which become spaces. A `parent` that names no state of the type `state`, or that leads in a circle back to the state itself, leaves the state outside every block.
 
 Names and texts are written with Mermaid's entity codes, such as `#58;` for a colon, so that none is read as a part of the syntax. An empty label becomes a space that does not break.
+
+### Reading Mermaid
+
+A file `*.mmd` or `*.mermaid` that starts with `stateDiagram` or `stateDiagram-v2` is read into a state diagram: by `cartouche convert`, also from the one Mermaid block of a Markdown page, and by Open in the editor.
+
+- The name of the diagram is its `accTitle` or `title`, else the name of the file. `accDescr` is its description, without the sentences on what is drawn that the writer ends it with.
+- `direction` outside of all states is the direction of the diagram.
+- A state has the name that the text uses for it as its `id`. Its `name` is the text of `state "…" as`, else its first line `s : …` that is no activity, as Mermaid shows it, else that `id`. Further lines are its `description`.
+- A line `entry / …`, `do / …` or `exit / …` is that activity.
+- A state lies in the state in whose block it stands. A block says so before a `state` statement does, and that before a transition does.
+- `[*]` at the start of a transition is the initial state of its block, at the end the final state. There is one of each per block.
+- The text of a transition is split into `trigger [guard] / action`. A text that is not written that way is the trigger as a whole.
+- A note `note right of` right after the `}` of its state gives lines of that state, as the writer writes it. It gives no notice.
+- Comments (`%%`, `#`) are not kept, neither are positions, spacing and colors, which the text does not have.
+
+What Cartouche has no place for is left out, and a notice names each kind of thing once; the rest is read. `cartouche convert` prints the notices on standard error.
+
+- Choice, fork and join (`state f <<choice>>`, `<<fork>>`, `<<join>>`, also with `[[…]]`), with every transition that starts or ends at one. A `[*]` with no other transition is left out too.
+- Concurrent regions: the `--` within a state is left out, and the states of all regions lie in that state, with one initial and one final state.
+- Every note but the one of the writer. A state that only a note names is read, as Mermaid shows it.
+- Styles: `classDef`, `class`, `style`, `linkStyle` and `:::`.
+- Links and callbacks: `click`.
+- A direction within a state.
+- Directives and settings: `%%{…}%%`, `hide empty description`, `scale`, and the settings before the diagram but `title`.
+
+A text that is no state diagram is an error with line and column, and nothing is read. So are a choice, fork or join with a block of its own, one written without `state` (`f <<fork>>`), and states nested more than 100 deep. The ids of the initial and final state of a state with an id of more than 100 characters do not repeat it.
+
+### PlantUML
+
+The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title:
+
+- A state is named `s0`, `s1`, … and labelled with its `name`. A state that others lie in is written as a block around them.
+- `initial` and `final` states are states of their own with `<<start>>` and `<<end>>`, in the block of their `parent`, so a transition can also lead to or from one across the border of a block.
+- `direction` is written for the diagram.
+- A transition has the label `trigger [guard] / action`, with the parts that are set.
+- The `description` and then `entry / …`, `do / …` and `exit / …` are lines of the state, also of one with others inside.
+
+PlantUML cannot show the following. Each is written as a comment (`'`):
+
+- the description of the diagram
+- the directions `bottom-top` and `right-left`; the layout goes down or to the right instead
+- the `name`, `description` and activities of an initial or final state
+- a `parent` that names no state of the type `state`, or that leads in a circle back to the state itself; the state lies outside every block
+- a transition whose `from` or `to` names no state
+
+Left out without a comment are ids, positions, spacing and colors, and line breaks within a name or text, which become spaces. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written.
 
 ### Markdown
 

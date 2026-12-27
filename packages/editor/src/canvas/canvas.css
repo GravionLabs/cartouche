@@ -80,6 +80,12 @@ cx-canvas [data-severity='info'] {
   --cx-severity-color: var(--h-blue-500);
   --cx-severity-sign: 'i';
 }
+/* A press on a group that is only drawn goes to the canvas behind it. */
+cx-canvas .f-flow .f-group.cx-inert,
+cx-canvas .f-flow .f-group.cx-inert * {
+  pointer-events: none;
+}
+
 cx-canvas :is(.f-node, .f-group)[data-severity] {
   outline: 2px solid var(--cx-severity-color);
   outline-offset: 2px;

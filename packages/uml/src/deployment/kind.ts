@@ -1,20 +1,22 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { type DeploymentDiagramLayout, layoutDeploymentDiagram } from './layout';
+import { renderDeploymentDiagramMarkdown } from './markdown';
+import { renderDeploymentDiagramMermaid } from './mermaid';
 import {
   DEPLOYMENT_DIAGRAM_KIND,
   DEPLOYMENT_DIAGRAM_VERSION,
   type DeploymentDiagram,
 } from './model';
 import { parseDeploymentDiagram } from './parse';
+import { deploymentDiagramPart } from './part';
 import { serializeDeploymentDiagram, serializeDeploymentDiagramJson } from './serialize';
+import { renderDeploymentDiagramSvg } from './svg';
 import { validateDeploymentDiagram } from './validate';
 
 const LISTS = ['elements', 'relations'] as const;
 
-/**
- * What deployment diagrams offer of their kind so far. Layout and drawing are missing, so no program
- * can register it yet.
- */
-export const deploymentDiagramKind: Omit<DiagramKind<DeploymentDiagram>, 'layout' | 'svg'> = {
+/** Deployment diagrams as a kind; the command `cartouche`, the viewer and the site register it. */
+export const deploymentDiagramKind: DiagramKind<DeploymentDiagram, DeploymentDiagramLayout> = {
   id: DEPLOYMENT_DIAGRAM_KIND,
   label: 'deployment diagram',
   filePatterns: ['*.uml.yaml', '*.uml.json'],
@@ -29,6 +31,9 @@ export const deploymentDiagramKind: Omit<DiagramKind<DeploymentDiagram>, 'layout
   parse: (text) => ({ model: parseDeploymentDiagram(text), notes: [] }),
   serialize: serializeDeploymentDiagram,
   validate: validateDeploymentDiagram,
+  layout: layoutDeploymentDiagram,
+  svg: renderDeploymentDiagramSvg,
+  part: deploymentDiagramPart,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
@@ -43,6 +48,28 @@ export const deploymentDiagramKind: Omit<DiagramKind<DeploymentDiagram>, 'layout
   },
 
   exporters: [
+    {
+      id: 'mermaid',
+      label: 'Mermaid',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.mmd`,
+          mediaType: 'text/vnd.mermaid',
+          content: renderDeploymentDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'markdown',
+      label: 'Markdown',
+      export: (model, options) => [
+        {
+          name: `${options.baseName}.md`,
+          mediaType: 'text/markdown',
+          content: renderDeploymentDiagramMarkdown(model, options),
+        },
+      ],
+    },
     {
       id: 'json',
       label: 'JSON',

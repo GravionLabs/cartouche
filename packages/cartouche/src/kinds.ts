@@ -1,11 +1,14 @@
 // The kinds of this program: registered once, here (ADR 0001).
 
+import { c4DiagramKind } from '@gravionlabs/cartouche-c4';
 import { erDiagramKind } from '@gravionlabs/cartouche-er';
 import { createKindRegistry, type KindRegistry } from '@gravionlabs/cartouche-format';
+import { mindMapKind } from '@gravionlabs/cartouche-mindmap';
 import {
   activityDiagramKind,
   classDiagramKind,
   componentDiagramKind,
+  deploymentDiagramKind,
   sequenceDiagramKind,
   stateDiagramKind,
   useCaseDiagramKind,
@@ -19,5 +22,8 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   activityDiagramKind,
   componentDiagramKind,
   useCaseDiagramKind,
+  deploymentDiagramKind,
   erDiagramKind,
+  c4DiagramKind,
+  mindMapKind,
 ]);

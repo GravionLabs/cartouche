@@ -1,12 +1,14 @@
 // The kinds of this program: registered once, here (ADR 0001).
 
+import { c4DiagramKind, type C4Diagram, layoutC4Diagram } from '@gravionlabs/cartouche-c4';
 import {
   drawErRelationships,
   type ErDiagram,
-  erDiagramKind,
+  erDiagramViewKind,
   layoutErDiagram,
 } from '@gravionlabs/cartouche-er';
 import { createKindRegistry, type KindRegistry, type Point } from '@gravionlabs/cartouche-format';
+import { mindMapKind } from '@gravionlabs/cartouche-mindmap';
 import {
   type ActivityDiagram,
   activityDiagramKind,
@@ -14,19 +16,23 @@ import {
   type ClassDiagram,
   type ComponentDiagram,
   componentDiagramKind,
+  type DeploymentDiagram,
+  deploymentDiagramKind,
   drawActivityFlows,
   drawClassRelations,
   drawComponentRelations,
+  drawDeploymentRelations,
   drawStateTransitions,
   drawUseCaseRelations,
   layoutActivityDiagram,
   layoutClassDiagram,
   layoutComponentDiagram,
+  layoutDeploymentDiagram,
   layoutStateDiagram,
   layoutUseCaseDiagram,
   sequenceDiagramKind,
   type StateDiagram,
-  stateDiagramKind,
+  stateDiagramViewKind,
   type UseCaseDiagram,
   useCaseDiagramKind,
 } from '@gravionlabs/cartouche-uml';
@@ -34,11 +40,14 @@ import {
 export const kindRegistry: KindRegistry = createKindRegistry([
   classDiagramKind,
   sequenceDiagramKind,
-  stateDiagramKind,
+  stateDiagramViewKind,
   activityDiagramKind,
   componentDiagramKind,
   useCaseDiagramKind,
-  erDiagramKind,
+  deploymentDiagramKind,
+  erDiagramViewKind,
+  c4DiagramKind,
+  mindMapKind,
 ]);
 
 /**
@@ -51,7 +60,7 @@ export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, re
     const { relations } = drawClassRelations(diagram, layoutClassDiagram(diagram));
     return new Map(relations.map(({ relation, points }) => [relation.id, points]));
   }
-  if (kind === stateDiagramKind.id) {
+  if (kind === stateDiagramViewKind.id) {
     const diagram = model as StateDiagram;
     const { transitions } = drawStateTransitions(diagram, layoutStateDiagram(diagram));
     return new Map(transitions.map(({ transition, points }) => [transition.id, points]));
@@ -71,10 +80,19 @@ export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, re
     const { relations } = drawUseCaseRelations(diagram, layoutUseCaseDiagram(diagram));
     return new Map(relations.map(({ relation, points }) => [relation.id, points]));
   }
-  if (kind === erDiagramKind.id) {
+  if (kind === deploymentDiagramKind.id) {
+    const diagram = model as DeploymentDiagram;
+    const { relations } = drawDeploymentRelations(diagram, layoutDeploymentDiagram(diagram));
+    return new Map(relations.map(({ relation, points }) => [relation.id, points]));
+  }
+  if (kind === erDiagramViewKind.id) {
     const diagram = model as ErDiagram;
     const { relationships } = drawErRelationships(diagram, layoutErDiagram(diagram));
     return new Map(relationships.map(({ relationship, points }) => [relationship.id, points]));
+  }
+  if (kind === c4DiagramKind.id) {
+    // The layout has the lines already.
+    return layoutC4Diagram(model as C4Diagram).routes;
   }
   return new Map();
 }

@@ -7,7 +7,9 @@ import {
   HostError,
   HostExtensionToken,
   HostUnsupportedError,
+  type FileEntry,
   type FileRef,
+  type FolderEntry,
   type Host,
   type HostAbility,
   type OpenedFile,
@@ -19,13 +21,17 @@ import {
  */
 export interface HostHarness {
   readonly host: Host;
-  /** Removes a file as another program would; needed with `recent-files`. */
+  /** Removes a file as another program would; needed with `recent-files` and `file-session`. */
   removeFile?(name: string): void | Promise<void>;
   /** Creates or changes a file as another program would. */
   writeFile(name: string, content: string): void | Promise<void>;
   readFile(name: string): string | undefined | Promise<string | undefined>;
   /** What the user picks in the next open dialog. */
   pickNext(...names: string[]): void;
+  /** The folder the user picks in the next folder dialog; needed with `folders`. A file `a/b` is `b` in `a`. */
+  pickNextFolder?(name: string): void;
+  /** Removes a folder with what is in it; needed with `folders`. */
+  removeFolder?(name: string): void | Promise<void>;
   /** The user cancels the next dialog. */
   cancelNextDialog(): void;
   answerNext(id: string): void;
@@ -76,6 +82,7 @@ export function describeHostContract(
     it('offers the abilities it is tested with', () => {
       expect([...host.abilities].sort()).toEqual([...abilities].sort());
       expect(host.drafts !== undefined).toBe(has('drafts'));
+      expect(host.fileSession !== undefined).toBe(has('file-session'));
       expect(host.session !== undefined).toBe(has('document-session'));
     });
 
@@ -273,6 +280,148 @@ export function describeHostContract(
       });
     });
 
+    describe.skipIf(!has('file-session'))('file session', () => {
+      it('stores the tabs and opens each again by its token', async () => {
+        const session = host.fileSession!;
+        const a = await session.token((await openFile(A, 'a')).ref);
+        const b = await session.token((await openFile(B, 'b')).ref);
+        await session.write([{ token: b }, { token: a, draft: 'd' }], a);
+        const stored = await session.read();
+        expect(stored.files).toEqual([
+          { token: b, name: B },
+          { token: a, draft: 'd', name: A },
+        ]);
+        expect(stored.active).toBe(a);
+        await harness.writeFile(A, 'changed');
+        await expect(session.open(a)).resolves.toMatchObject({ content: 'changed' });
+        await session.write([], null);
+        await expect(session.read()).resolves.toEqual({ files: [], active: null });
+      });
+
+      it('opens and stores only files the user chose', async () => {
+        const session = host.fileSession!;
+        await harness.writeFile(B, 'b');
+        await expect(session.open(B)).rejects.toMatchObject({ code: 'denied' });
+        await expect(session.write([{ token: B }], null)).rejects.toMatchObject({ code: 'denied' });
+      });
+
+      it('fails with not-found for a file that is gone', async () => {
+        const session = host.fileSession!;
+        const token = await session.token((await openFile(A, 'a')).ref);
+        await harness.removeFile!(A);
+        await expect(session.open(token)).rejects.toMatchObject({ code: 'not-found' });
+      });
+    });
+
+    describe.skipIf(!has('folders'))('folders', () => {
+      const PATTERNS = ['*.uml.yaml'];
+      /** Names of a listing, a folder with its entries. */
+      const names = (folder: FolderEntry): unknown[] =>
+        folder.entries.map((entry) =>
+          entry.kind === 'file' ? entry.name : [entry.name, ...names(entry)],
+        );
+
+      async function pick(folder: string) {
+        harness.pickNextFolder!(folder);
+        const picked = await host.openFolder();
+        if (!picked) throw new Error(`${folder} was not opened`);
+        return picked;
+      }
+
+      async function files(...paths: string[]) {
+        for (const path of paths) await harness.writeFile(path, path);
+      }
+
+      it('lists the diagrams and the folders that hold one, without the skipped ones', async () => {
+        await files(
+          'p/A.UML.YAML',
+          'p/notes.yaml',
+          'p/sub/deep/b.uml.yaml',
+          'p/empty/readme.md',
+          'p/.hidden/c.uml.yaml',
+          'p/.d.uml.yaml',
+          'p/node_modules/e.uml.yaml',
+          'p/target/f.uml.yaml',
+        );
+        const { root, cut } = await host.listFolder(await pick('p'), PATTERNS);
+        expect(root.name).toBe('p');
+        expect(names(root)).toEqual([['sub', ['deep', 'b.uml.yaml']], 'A.UML.YAML']);
+        expect(cut).toBeUndefined();
+      });
+
+      it('opens a listed file, whose key stays its key and that of its open ref', async () => {
+        await files('p/a.uml.yaml');
+        const folder = await pick('p');
+        const [first] = (await host.listFolder(folder, PATTERNS)).root.entries as FileEntry[];
+        const opened = await host.openEntry(first!);
+        expect(opened.content).toBe('p/a.uml.yaml');
+        expect(opened.ref.name).toBe('a.uml.yaml');
+        expect(opened.ref.key).toBe(first!.key);
+        const [again] = (await host.listFolder(folder, PATTERNS)).root.entries as FileEntry[];
+        expect(again!.key).toBe(first!.key);
+      });
+
+      it.skipIf(!has('recent-files'))('keeps a listed file among the recent ones', async () => {
+        await files('p/a.uml.yaml');
+        const [first] = (await host.listFolder(await pick('p'), PATTERNS)).root.entries;
+        await host.openEntry(first as FileEntry);
+        expect((await host.recentFiles()).map((file) => file.name)).toEqual(['a.uml.yaml']);
+      });
+
+      it.skipIf(!has('file-session'))('opens a listed file again by its token', async () => {
+        await files('p/a.uml.yaml', 'p/sub/a.uml.yaml');
+        const { root } = await host.listFolder(await pick('p'), PATTERNS);
+        const [sub, top] = root.entries as [FolderEntry, FileEntry];
+        const session = host.fileSession!;
+        const first = await host.openEntry(top);
+        const second = await host.openEntry(sub.entries[0] as FileEntry);
+        const a = await session.token(first.ref);
+        const b = await session.token(second.ref);
+        expect(a).not.toBe(b);
+        await session.write([{ token: a }, { token: b }], a);
+        expect((await session.read()).files).toEqual([
+          { token: a, name: 'a.uml.yaml' },
+          { token: b, name: 'a.uml.yaml' },
+        ]);
+        await expect(session.open(a)).resolves.toMatchObject({
+          ref: { name: 'a.uml.yaml', key: first.ref.key },
+          content: 'p/a.uml.yaml',
+        });
+        await expect(session.open(b)).resolves.toMatchObject({
+          ref: { name: 'a.uml.yaml', key: second.ref.key },
+          content: 'p/sub/a.uml.yaml',
+        });
+      });
+
+      it('lists a folder of a listing', async () => {
+        await files('p/sub/b.uml.yaml');
+        const [sub] = (await host.listFolder(await pick('p'), PATTERNS)).root.entries;
+        const listing = await host.listFolder(sub as FolderEntry, PATTERNS);
+        expect(names(listing.root)).toEqual(['b.uml.yaml']);
+      });
+
+      it('refuses an entry that was never listed', async () => {
+        const never = host.openEntry({ kind: 'file', name: 'x.uml.yaml', key: '999' });
+        await expect(never).rejects.toMatchObject({ name: 'HostError', code: 'denied' });
+      });
+
+      it('keeps the folder picked last, also when the next dialog is cancelled', async () => {
+        await expect(host.lastFolder()).resolves.toBeNull();
+        await files('p/a.uml.yaml');
+        await pick('p');
+        harness.cancelNextDialog();
+        await expect(host.openFolder()).resolves.toBeNull();
+        await expect(host.lastFolder()).resolves.toMatchObject({ name: 'p' });
+      });
+
+      it('forgets a folder that is gone', async () => {
+        await files('p/a.uml.yaml');
+        await pick('p');
+        await harness.removeFolder!('p');
+        await expect(host.lastFolder()).resolves.toBeNull();
+      });
+    });
+
     describe.skipIf(!has('drafts'))('drafts', () => {
       it('writes, replaces and removes drafts by id', async () => {
         const drafts = host.drafts!;
@@ -350,6 +499,10 @@ export function describeHostContract(
         ['open-requests', 'onOpenRequest', () => host.onOpenRequest(() => {})],
         ['recent-files', 'recentFiles', () => host.recentFiles()],
         ['recent-files', 'openRecent', () => host.openRecent({ id: A, name: A })],
+        ['folders', 'openFolder', () => host.openFolder()],
+        ['folders', 'lastFolder', () => host.lastFolder()],
+        ['folders', 'listFolder', () => host.listFolder({ name: A }, [])],
+        ['folders', 'openEntry', () => host.openEntry({ kind: 'file', name: A, key: '0' })],
         ['clipboard-image', 'copy of an image', () => host.copy({ image: new Uint8Array() })],
         ['native-menu', 'setCommands', () => host.setCommands([])],
       ];

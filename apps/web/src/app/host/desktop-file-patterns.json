@@ -1,0 +1,10 @@
+[
+  "*.c4.json",
+  "*.c4.yaml",
+  "*.er.json",
+  "*.er.yaml",
+  "*.mindmap.json",
+  "*.mindmap.yaml",
+  "*.uml.json",
+  "*.uml.yaml"
+]

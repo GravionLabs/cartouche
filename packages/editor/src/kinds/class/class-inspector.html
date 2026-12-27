@@ -327,7 +327,27 @@
         (closed)="close()"
         (deleted)="remove()"
       >
-        <p>Select one element to edit it.</p>
+        @let within = severalPackage();
+        @if (within) {
+          <cx-inspector-section title="Package">
+            <label class="field">
+              <span>Package</span>
+              <select #packages name="package" (change)="setPackages(packages.value || undefined)">
+                @if (within.mixed) {
+                  <option value="" disabled [selected]="true">Mixed</option>
+                }
+                <option value="" [selected]="!within.mixed && !within.value">None</option>
+                @for (p of diagram().packages; track p.id) {
+                  <option [value]="p.id" [selected]="within.value === p.id">{{ p.name }}</option>
+                }
+              </select>
+            </label>
+          </cx-inspector-section>
+        }
+        <cx-several-color-section [color]="severalColor()" (chosen)="setColors($event)" />
+        @if (!severalColor()) {
+          <p>Select one element to edit it.</p>
+        }
       </cx-inspector-frame>
     }
   }

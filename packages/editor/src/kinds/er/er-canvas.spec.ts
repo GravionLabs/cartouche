@@ -9,6 +9,7 @@ import {
   parseErDiagram,
 } from '@gravionlabs/cartouche-er';
 import { Canvas } from '../../canvas/canvas';
+import { ViewMode } from '../../canvas/view-mode';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
 import { provideEditorKinds } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
@@ -81,7 +82,10 @@ describe('entity-relationship diagram editor', () => {
     await settle();
   }
   async function open(model: ErDiagram = parseErDiagram(SAMPLE)): Promise<OpenDocument> {
-    const document = await registry.open(erDiagramEditor, { model, name: 'Shop' });
+    const document = await registry.open(erDiagramEditor, {
+      model,
+      name: 'Shop',
+    });
     await drawn();
     return document;
   }
@@ -111,6 +115,10 @@ describe('entity-relationship diagram editor', () => {
 
     // What the editor knows before the chunk is loaded says the same as the kind.
     expect(erDiagramEditor).toMatchObject({ id, label, filePatterns });
+    // Open offers a file to the importers only when the editor names its ending.
+    expect(erDiagramEditor.importPatterns).toEqual(
+      module.kind.importers?.flatMap((importer) => importer.filePatterns),
+    );
     expect(id).toBe('er-diagram');
     expect(module.kind).toBe(erDiagramKind);
   });
@@ -165,7 +173,11 @@ describe('entity-relationship diagram editor', () => {
       label: 'Relationship from Customer (exactly one) to Order (zero or many), places',
     });
     expect(places!.texts).toEqual([
-      { key: 'label', text: 'places', position: { x: svg.texts[0]!.x, y: svg.texts[0]!.y } },
+      {
+        key: 'label',
+        text: 'places',
+        position: { x: svg.texts[0]!.x, y: svg.texts[0]!.y },
+      },
     ]);
     expect(contains).toMatchObject({ dashed: false, texts: [] });
     expect(
@@ -226,7 +238,10 @@ describe('entity-relationship diagram editor', () => {
   describe('a drawn line', () => {
     const dialog = () => element.querySelector('cx-cardinality-choice dialog');
     const draw = async () => {
-      canvas().connectRequested.emit({ sourceId: 'customer', targetId: 'order' });
+      canvas().connectRequested.emit({
+        sourceId: 'customer',
+        targetId: 'order',
+      });
       await settle();
     };
 
@@ -269,10 +284,17 @@ describe('entity-relationship diagram editor', () => {
   it('moves an end of a relationship to another entity', async () => {
     const document = await open();
 
-    canvas().relinked.emit({ id: 'places', sourceId: 'customer', targetId: 'customer' });
+    canvas().relinked.emit({
+      id: 'places',
+      sourceId: 'customer',
+      targetId: 'customer',
+    });
     await settle();
 
-    expect(model(document).relationships[0]).toMatchObject({ from: 'customer', to: 'customer' });
+    expect(model(document).relationships[0]).toMatchObject({
+      from: 'customer',
+      to: 'customer',
+    });
   });
 
   it('shows the name of the diagram or of the selection in the inspector', async () => {
@@ -319,5 +341,380 @@ describe('entity-relationship diagram editor', () => {
     await files.save();
 
     expect(host.readFile('shop.er.yaml')).toContain('kind: er-diagram');
+  });
+
+  describe('attributes on the card', () => {
+    const field = () => node('Customer').querySelector<HTMLInputElement>('input.line')!;
+    const row = (name: string) =>
+      [...node('Customer').querySelectorAll<HTMLElement>('.row')].find(
+        (e) => e.querySelector('.attribute')!.textContent === name,
+      )!;
+    const attributes = (document: OpenDocument) => model(document).entities[0]!.attributes;
+    const button = () => node('Customer').querySelector<HTMLButtonElement>('.attribute-bar button');
+    const doubleClick = async (target: Element) => {
+      target.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      await settle();
+    };
+    const type = async (text: string, key = 'Enter') => {
+      field().value = text;
+      field().dispatchEvent(new Event('input'));
+      await press(field(), key);
+    };
+    async function openSelected(text?: string): Promise<OpenDocument> {
+      const document = await open(text ? parseErDiagram(text) : undefined);
+      await select(document, 'customer');
+      return document;
+    }
+    beforeEach(() => globalThis.document.body.appendChild(element));
+    afterEach(() => element.remove());
+
+    it('offers to add one on the selected entity only, and A does the same', async () => {
+      const document = await open();
+      expect(element.querySelector('.attribute-bar')).toBeNull();
+      await select(document, 'customer');
+      expect(element.querySelectorAll('.attribute-bar')).toHaveLength(1);
+
+      button()!.click();
+      await settle();
+      expect(field().getAttribute('aria-label')).toBe('New attribute');
+      expect(globalThis.document.activeElement).toBe(field());
+      await press(field(), 'Escape');
+      expect(field()).toBeNull();
+
+      await press(element.querySelector('f-flow')!, 'a');
+      expect(field().getAttribute('aria-label')).toBe('New attribute');
+    });
+
+    it('adds each line as one step of undo and ends with an empty one', async () => {
+      const document = await openSelected();
+      const before = model(document);
+      button()!.click();
+      await settle();
+
+      await type('city: text optional');
+      expect(field().value).toBe('');
+      await type('zip: text');
+      await type('');
+
+      expect(field()).toBeNull();
+      expect(attributes(document).slice(3)).toEqual([
+        { name: 'city', type: 'text', optional: true },
+        { name: 'zip', type: 'text' },
+      ]);
+      document.store.undo();
+      expect(attributes(document)).toHaveLength(4);
+      document.store.undo();
+      expect(model(document)).toBe(before);
+    });
+
+    it('keeps a line it cannot read and says why; leaving the field drops it', async () => {
+      const document = await openSelected();
+      const before = model(document);
+      button()!.click();
+      await settle();
+
+      await type('a: text nullable');
+      expect(node('Customer').querySelector('[role=alert]')!.textContent).toContain('nullable');
+      expect(field().value).toBe('a: text nullable');
+      field().blur();
+      await settle();
+
+      expect(field()).toBeNull();
+      expect(model(document)).toBe(before);
+    });
+
+    it('does not show the error of a left line on the field for a new attribute', async () => {
+      const document = await openSelected();
+      const before = model(document);
+      await doubleClick(row('email'));
+      field().value = 'mail: text nullable';
+      // The button keeps the focus in the field, which is left only when the new one takes it.
+      button()!.click();
+      await settle();
+
+      expect(field().getAttribute('aria-label')).toBe('New attribute');
+      expect(field().getAttribute('aria-invalid')).toBeNull();
+      expect(node('Customer').querySelector('[role=alert]')).toBeNull();
+      expect(model(document)).toBe(before);
+    });
+
+    it('adds what can be read when the field is left', async () => {
+      const document = await openSelected();
+      button()!.click();
+      await settle();
+      field().value = 'city';
+      field().blur();
+      await settle();
+
+      expect(attributes(document).at(-1)).toEqual({ name: 'city', type: '' });
+      expect(field()).toBeNull();
+    });
+
+    it('edits the line of a double clicked attribute as one step', async () => {
+      const document = await open();
+      const before = model(document);
+
+      // Of the second compartment: the row is not at the place of the attribute in the model.
+      await doubleClick(row('phone?'));
+      expect(field().value).toBe('phone optional');
+      await type('mobile: text unique');
+
+      expect(field()).toBeNull();
+      expect(attributes(document)[2]).toEqual({
+        name: 'mobile',
+        type: 'text',
+        unique: true,
+      });
+      expect(attributes(document)).toHaveLength(3);
+      document.store.undo();
+      expect(model(document)).toBe(before);
+      expect(document.store.canUndo()).toBe(false);
+    });
+
+    it.each(['Enter', ' ', 'F2'])(
+      'edits a focused attribute with "%s", and goes back to it',
+      async (key) => {
+        const document = await openSelected();
+        row('email').focus();
+        await press(row('email'), key);
+
+        expect(field().value).toBe('email: text unique');
+        expect(element.querySelector('cx-er-canvas input[aria-label=Name]')).toBeNull();
+        await type('mail: text');
+
+        expect(attributes(document)[1]).toEqual({ name: 'mail', type: 'text' });
+        expect(globalThis.document.activeElement).toBe(row('mail'));
+      },
+    );
+
+    it('moves between the rows with the arrows, without moving the selection', async () => {
+      const document = await openSelected();
+      row('id').focus();
+      await press(row('id'), 'ArrowDown');
+
+      expect(globalThis.document.activeElement).toBe(row('email'));
+      expect(document.injector.get(Selection).ids()).toEqual(['customer']);
+    });
+
+    it('keeps the old line on Escape, and removes the attribute with an empty one', async () => {
+      const document = await openSelected();
+      const before = model(document);
+      await doubleClick(row('email'));
+      await type('other', 'Escape');
+      expect(model(document)).toBe(before);
+
+      await doubleClick(row('email'));
+      await type('');
+      expect(attributes(document).map((a) => a.name)).toEqual(['id', 'phone']);
+      document.store.undo();
+      expect(model(document)).toBe(before);
+    });
+
+    it('keeps a name and a type that no line can say', async () => {
+      const text = SAMPLE.replace(
+        '{ name: phone, optional: true }',
+        '{ name: "home phone", type: double precision }',
+      );
+      const document = await openSelected(text);
+      const before = model(document);
+      await doubleClick(row('home phone'));
+      await type(field().value);
+      expect(model(document)).toBe(before);
+
+      await doubleClick(row('home phone'));
+      await type('home phone: double precision unique');
+      expect(attributes(document)[2]).toEqual({
+        name: 'home phone',
+        type: 'double precision',
+        unique: true,
+      });
+    });
+
+    it('takes the typed line when saving from the field', async () => {
+      const document = await openSelected();
+      const save = async () => {
+        field().dispatchEvent(
+          new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true }),
+        );
+        await settle();
+      };
+
+      await doubleClick(row('email'));
+      field().value = 'mail: text';
+      await save();
+      expect(attributes(document)[1]).toEqual({ name: 'mail', type: 'text' });
+
+      button()!.click();
+      await settle();
+      field().value = 'city: text';
+      await save();
+      expect(attributes(document).at(-1)).toEqual({ name: 'city', type: 'text' });
+    });
+
+    it('closes an open field without a change when view mode begins', async () => {
+      const document = await openSelected();
+      const before = model(document);
+      await doubleClick(row('email'));
+      field().value = 'mail: text';
+      TestBed.inject(ViewMode).toggle();
+      await settle();
+
+      expect(node('Customer').querySelector('input.line')).toBeNull();
+      expect(model(document)).toBe(before);
+    });
+
+    it('offers none of it in view mode', async () => {
+      const document = await openSelected();
+      const before = model(document);
+      TestBed.inject(ViewMode).toggle();
+      await settle();
+
+      await tryToEdit();
+      expect(model(document)).toBe(before);
+    });
+
+    it('offers none of it while the document is locked', async () => {
+      const document = await openSelected();
+      const before = model(document);
+      const unlock = document.store.lock();
+      await settle();
+
+      await tryToEdit();
+      expect(model(document)).toBe(before);
+      unlock();
+    });
+
+    /** Every way in; none offers a control or opens a field. */
+    async function tryToEdit(): Promise<void> {
+      expect(element.querySelector('.attribute-bar')).toBeNull();
+      expect(element.querySelector('.row[tabindex]')).toBeNull();
+      await press(element.querySelector('f-flow')!, 'a');
+      await doubleClick(row('email'));
+      await press(row('email'), 'Enter');
+      await press(row('email'), 'F2');
+      expect(node('Customer').querySelector('input.line')).toBeNull();
+    }
+  });
+
+  describe('the label of a relationship', () => {
+    const field = () => element.querySelector<HTMLTextAreaElement>('textarea[aria-label="Label"]');
+    const relationOf = (document: OpenDocument, id: string) =>
+      model(document).relationships.find((r) => r.id === id)!;
+    const textsOf = (id: string) => [
+      ...element.querySelectorAll<HTMLElement>(`f-connection[data-cx-id="${id}"] .cx-line-text`),
+    ];
+    const doubleClick = async (id: string) => {
+      textsOf(id)[0]!.dispatchEvent(
+        new MouseEvent('dblclick', { bubbles: true, cancelable: true }),
+      );
+      await settle();
+    };
+    const key = async (name: string) => {
+      element
+        .querySelector('f-flow')!
+        .dispatchEvent(
+          new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }),
+        );
+      await settle();
+    };
+    const type = async (value: string, name = 'Enter') => {
+      field()!.value = value;
+      field()!.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+      await settle();
+    };
+    const selected = async (...ids: string[]): Promise<OpenDocument> => {
+      const document = await open();
+      document.injector.get(Selection).set(ids);
+      await settle();
+      return document;
+    };
+
+    it('is edited in place after a double click, as one undo step', async () => {
+      const document = await open();
+      const before = document.store.model();
+
+      await doubleClick('places');
+      expect(field()!.value).toBe('places');
+      expect(document.injector.get(Selection).ids()).toEqual(['places']);
+      await type('  holds  ');
+
+      expect(relationOf(document, 'places').label).toBe('holds');
+      expect(field()).toBeNull();
+      expect(element.querySelector('.announcement')!.textContent).toBe('Label changed');
+      document.store.undo();
+      expect(document.store.model()).toBe(before);
+    });
+
+    it.each(['Enter', 'F2'])('is edited with %s while only it is selected', async (name) => {
+      await selected('places');
+
+      await key(name);
+
+      expect(field()!.value).toBe('places');
+    });
+
+    it.each(['Enter', 'F2'])('starts with %s on a line that has none', async (name) => {
+      const document = await selected('contains');
+
+      await key(name);
+      expect(field()!.value).toBe('');
+      await type('uses');
+
+      expect(relationOf(document, 'contains').label).toBe('uses');
+      document.store.undo();
+      expect(relationOf(document, 'contains').label).toBeUndefined();
+    });
+
+    it('is removed by an empty field', async () => {
+      const document = await selected('places');
+
+      await key('F2');
+      await type('  ');
+
+      expect(relationOf(document, 'places')).not.toHaveProperty('label');
+      expect(element.querySelector('.announcement')!.textContent).toBe('Label removed');
+      document.store.undo();
+      expect(relationOf(document, 'places').label).toBe('places');
+    });
+
+    it('stays as it was after Escape, and after Enter without a change', async () => {
+      const document = await selected('places');
+      const before = document.store.model();
+
+      await key('Enter');
+      await type('other', 'Escape');
+      expect(field()).toBeNull();
+      await key('Enter');
+      await type('places');
+
+      expect(document.store.model()).toBe(before);
+      expect(document.store.canUndo()).toBe(false);
+    });
+
+    it('is not edited with several elements selected, or with another one', async () => {
+      const document = await selected('places', 'contains');
+
+      await key('Enter');
+      await key('F2');
+      expect(field()).toBeNull();
+
+      document.injector.get(Selection).set(['customer']);
+      await settle();
+      await key('Enter');
+      expect(field()).toBeNull();
+    });
+
+    it.each(['view mode', 'a locked document'])('is not offered in %s', async (state) => {
+      const document = await selected('places');
+      if (state === 'view mode') TestBed.inject(ViewMode).toggle();
+      else document.store.lock();
+      await settle();
+
+      await doubleClick('places');
+      await key('Enter');
+      await key('F2');
+
+      expect(field()).toBeNull();
+    });
   });
 });

@@ -4,11 +4,11 @@ Cartouche aims to meet WCAG 2.2 level AA in the editor, the viewer and the expor
 
 ## Without a mouse
 
-A class diagram can be drawn with the keyboard alone: add classes with `N`, relate them with `C`, rename with `F2`, move with `Alt` and the arrow keys, and follow a relation with `Ctrl` and the arrow keys. Each of these steps is announced to screen readers. All keys are in [Keyboard shortcuts](shortcuts.md).
+A class diagram can be drawn with the keyboard alone: add classes with `N`, relate them with `C`, rename with `F2`, move with `Alt` and the arrow keys, and follow a relation with `Ctrl` and the arrow keys. Each of these steps is announced to screen readers. `Alt` and the arrow keys also move the selected elements of entity-relationship, state, activity, component, use case and deployment diagrams. All keys are in [Keyboard shortcuts](shortcuts.md).
 
-An entity-relationship diagram has `C` and `Ctrl` with the arrow keys for its relationships, and an **Add entity** button in the toolbar.
+An entity-relationship diagram has `C` and `Ctrl` with the arrow keys for its relationships, `A` to add an attribute to the selected entity and `Enter` or `F2` to edit one on its card, and an **Add entity** button in the toolbar.
 
-In every kind of diagram the arrow keys select the nearest element, `Space` picks it up, the arrows move it (`Shift` for larger steps) and `Space` drops it; that reorders participants and messages of a sequence diagram. The **+** between two rows is a button reached with `Tab`, and so are the fields and buttons for fragments and notes.
+In every kind of diagram the arrow keys select the nearest element, `Space` picks it up, the arrows move it (`Shift` for larger steps) and `Space` drops it; that reorders participants and messages of a sequence diagram. A mind map is different: the arrow keys move through its tree, `Space` picks up nothing, `Alt` with an arrow moves a topic with its branch, and `Enter` and `Tab` [add nodes](shortcuts.md#a-mind-map). The **+** between two rows is a button reached with `Tab`, and so are the fields and buttons for fragments and notes.
 
 ## Themes and motion
 
@@ -26,16 +26,15 @@ In VS Code the theme follows the color theme of VS Code, and there is no choice 
 
 ## Exports
 
-An SVG has the name of the diagram as its title, a text alternative as its description and `role="img"`. Mermaid text has `accTitle` and `accDescr`. A PNG cannot carry a text alternative: give it an `alt` text where you put it, or use the SVG.
+An SVG has the name of the diagram as its title, a text alternative as its description and `role="img"`. Mermaid text has `accTitle` and `accDescr`. PlantUML text has the name of the diagram as its title and no text alternative. A PNG cannot carry a text alternative: give it an `alt` text where you put it, or use the SVG.
 
 ## What is checked automatically
 
-The tests of every change run [axe-core](https://github.com/dequelabs/axe-core) on the shell, the tabs, the dialogs, the menus, the source panel, the inspector and the class diagram canvas in all three themes, check that targets are at least 24 by 24 px, and check the colors of the themes against WCAG AA. They run without a browser, so they do not judge the painted page.
+The tests of every change run [axe-core](https://github.com/dequelabs/axe-core) on the shell, the tabs, the dialogs, the menus, the source panel, the inspector, the canvas of each kind of diagram in the editor and the walkthrough panel of a sequence diagram in all three themes, check that targets are at least 24 by 24 px, and check the colors of the themes against WCAG AA. They run without a browser, so they do not judge the painted page.
 
 ## Known limitations
 
 - No test by a person with a screen reader is recorded; the steps are in the [checklist](../specs/accessibility-checklist.md), whose results table is empty.
-- The automatic axe checks do not cover the canvas of sequence diagrams.
 - There is no high contrast light theme: VS Code's High Contrast Light gets the ordinary light one.
 - The colors that come from VS Code are not checked for contrast.
 - Colors you pick for a class are not checked for contrast.

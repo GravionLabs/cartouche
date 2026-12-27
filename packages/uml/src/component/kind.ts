@@ -1,8 +1,12 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderComponentDiagramDiffSvg } from './compare';
+import { diffComponentDiagrams } from './diff';
 import { type ComponentDiagramLayout, layoutComponentDiagram } from './layout';
 import { renderComponentDiagramMarkdown } from './markdown';
 import { renderComponentDiagramMermaid } from './mermaid';
+import { renderComponentDiagramPlantUml } from './plantuml';
 import { COMPONENT_DIAGRAM_KIND, COMPONENT_DIAGRAM_VERSION, type ComponentDiagram } from './model';
+import { componentDiagramPart } from './part';
 import { parseComponentDiagram } from './parse';
 import { serializeComponentDiagram, serializeComponentDiagramJson } from './serialize';
 import { renderComponentDiagramSvg } from './svg';
@@ -28,6 +32,9 @@ export const componentDiagramKind: DiagramKind<ComponentDiagram, ComponentDiagra
   validate: validateComponentDiagram,
   layout: layoutComponentDiagram,
   svg: renderComponentDiagramSvg,
+  diff: diffComponentDiagrams,
+  diffSvg: renderComponentDiagramDiffSvg,
+  part: componentDiagramPart,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
@@ -50,6 +57,17 @@ export const componentDiagramKind: DiagramKind<ComponentDiagram, ComponentDiagra
           name: `${baseName}.mmd`,
           mediaType: 'text/vnd.mermaid',
           content: renderComponentDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'plantuml',
+      label: 'PlantUML',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.puml`,
+          mediaType: 'text/x-plantuml',
+          content: renderComponentDiagramPlantUml(model),
         },
       ],
     },

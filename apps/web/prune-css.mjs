@@ -1,15 +1,40 @@
 // Leaves out the styles of Helix that nothing uses.
 
-/** The sections of `core.css` that each component of Helix needs. */
+/** The sections of `styles.css` of `helix-ui` that each component of Helix needs. */
 const SECTIONS = {
   HxButton: ['button'],
+  // The tree of the explorer; it has no filter and no check boxes.
+  HxTree: ['tree'],
+  HxTreeNode: [],
+  HxTreeNodeTemplate: [],
+  // The notices.
+  HxMessageService: [],
+  HxToast: ['toast'],
   // The bar scrolls with the scroller of the tabs and has a menu for those that do not fit.
   HxTabBar: ['tab-bar', 'tabs', 'menu'],
   HxTooltip: ['tooltip', 'kbd'],
+  // The context menu of the canvas.
+  HxMenu: ['menu'],
+  HxMenuItem: [],
   // The frame of `@gravionlabs/helix-app` has a drawer and splitters inside.
   HxAppShell: ['drawer', 'splitter'],
+  // Their styles are in `styles.css` and `workbench.css` of `helix-app`.
+  HxActivityBar: [],
+  HxActivityBarItem: [],
   HxAppToolbar: [],
+  HxStatusBar: [],
+  HxStatusZoom: [],
+  HxStatusVersion: [],
+  HxCommandPalette: ['dialog', 'button', 'quick-pick', 'kbd'],
+  HxCommandRegistry: [],
+  HxPaletteRegistry: [],
+  HxPaletteButton: ['tooltip', 'kbd'],
+  HxCommand: [],
   HxTheme: [],
+  // A tree of pages, a list of them in a narrow window, and fields with the controls of the items
+  // that the pages of Cartouche have.
+  HxSettingsView: ['tree', 'list', 'field', 'input', 'select', 'switch', 'button'],
+  HxSettingsRegistry: [],
 };
 
 /** Needed by whatever opens an overlay. */
@@ -31,10 +56,10 @@ export function usedSections(sources) {
   return [...ALWAYS, ...[...names].flatMap((name) => SECTIONS[name])];
 }
 
-/** A component of `core.css` starts with its name, then what it is, in two comments. */
+/** A component of the styles starts with its name, then what it is, in two comments. */
 const HEADING = /^ {2}\/\* ([a-z-]+) \*\/\n(?= {2}\/\*|(?<=cdk-overlay \*\/\n))/gm;
 
-/** `core.css` with only these sections. */
+/** The styles with only these sections. */
 export function pruneCore(css, wanted) {
   const headings = [...css.matchAll(HEADING)];
   const names = headings.map(([, name]) => name);

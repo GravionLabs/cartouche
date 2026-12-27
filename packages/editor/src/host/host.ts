@@ -14,7 +14,9 @@
  * - `save-in-place`: `save`
  * - `watch`: `watch`, `read`
  * - `recent-files`: `recentFiles`, `openRecent`
+ * - `folders`: `openFolder`, `lastFolder`, `listFolder`, `openEntry`
  * - `drafts`: `drafts`
+ * - `file-session`: `fileSession`; the host can open the files of an earlier run again
  * - `clipboard-image`: `copy` with an image (text can always be copied)
  * - `native-menu`: `setCommands`
  * - `open-requests`: `onOpenRequest`
@@ -25,7 +27,9 @@ export const HOST_ABILITIES = [
   'save-in-place',
   'watch',
   'recent-files',
+  'folders',
   'drafts',
+  'file-session',
   'clipboard-image',
   'native-menu',
   'open-requests',
@@ -64,6 +68,11 @@ export class HostUnsupportedError extends Error {
  */
 export interface FileRef {
   readonly name: string;
+  /**
+   * Where the file is, such as `~/shop/model.uml.yaml`. For display only: nothing is opened by it. Left out by a host
+   * that does not say.
+   */
+  readonly location?: string;
   /** Set when this file cannot be written in place; it is then saved with `saveAs`. */
   readonly readOnly?: boolean;
   /**
@@ -109,6 +118,33 @@ export interface RecentFile {
   readonly name: string;
 }
 
+/** A folder, opaque: only the host that made it can use it. */
+export interface FolderRef {
+  readonly name: string;
+}
+
+export interface FileEntry {
+  readonly kind: 'file';
+  readonly name: string;
+  /** Equal to `FileRef.key` of this file once it is open, and the same in the next listing. */
+  readonly key: string;
+}
+
+export interface FolderEntry extends FolderRef {
+  readonly kind: 'folder';
+  /** The same in the next listing. */
+  readonly key: string;
+  readonly entries: readonly (FolderEntry | FileEntry)[];
+  /** It could not be read; `entries` is then empty. */
+  readonly unreadable?: boolean;
+}
+
+export interface FolderListing {
+  readonly root: FolderEntry;
+  /** Present when entries are left out; holds the limits that were reached. */
+  readonly cut?: { readonly depth?: number; readonly entries?: number };
+}
+
 /** The unsaved state of one document. */
 export interface Draft {
   readonly id: string;
@@ -120,8 +156,15 @@ export interface Draft {
   readonly order?: number;
   /** When its document was last in front; the greatest was in front last. */
   readonly shownAt?: number;
-  /** The name of the file the document had. The draft keeps no way back to it. */
+  /** The name of the file the document had. */
   readonly file?: string;
+  /**
+   * The token of that file, as `FileSessionStorage.token` gives it, to bind the document to it
+   * again. Only a host with the ability `file-session` has one; present exactly with `base`.
+   */
+  readonly token?: string;
+  /** The text of the file as it was when the draft was last based on it. */
+  readonly base?: string;
 }
 
 /** A stored draft that cannot be read; it can still be removed by its id. */
@@ -149,6 +192,35 @@ export interface DraftStorage {
    */
   claim(id: string): Promise<boolean>;
   release(id: string): void;
+}
+
+/** A file tab of the session, named by the token of its file. */
+export interface SessionFile {
+  readonly token: string;
+  /** The id of the draft that holds what was not saved in the file. */
+  readonly draft?: string;
+}
+
+/** The file tabs as they were stored last. */
+export interface StoredFileSession {
+  /** In the order of the tabs; `name` is that of the file. */
+  readonly files: readonly (SessionFile & { readonly name: string })[];
+  /** The token of the file that was in front. */
+  readonly active: string | null;
+}
+
+/**
+ * The file tabs that are open again at the next start. A token opens its file in a later run, and
+ * only a file the user chose has one.
+ */
+export interface FileSessionStorage {
+  token(ref: FileRef): Promise<string>;
+  /** As the earlier run has stored it; empty when there is none or it is damaged. */
+  read(): Promise<StoredFileSession>;
+  /** Replaces what is stored, in one step; fails with `denied` for a token it has not given. */
+  write(files: readonly SessionFile[], active: string | null): Promise<void>;
+  /** The file as it is now; fails with `not-found` if it is gone, `denied` for an unknown token. */
+  open(token: string): Promise<OpenedFile>;
 }
 
 export interface Question {
@@ -183,6 +255,8 @@ export interface MenuCommand {
 export interface SessionDocument {
   readonly text: string;
   readonly version: number;
+  /** Set when the document cannot be written: the editor only shows it and sends no edit. */
+  readonly readOnly?: boolean;
 }
 
 /** A document the host owns: undo, saving and the unsaved state belong to the host. */
@@ -247,8 +321,24 @@ export interface Host {
    */
   recentFiles(): Promise<readonly RecentFile[]>;
   openRecent(file: RecentFile): Promise<OpenedFile | null>;
+
+  /** Lets the user pick a folder; `null` when cancelled. */
+  openFolder(): Promise<FolderRef | null>;
+  /** The folder picked last, also before a restart; `null` when none is kept or it is gone. */
+  lastFolder(): Promise<FolderRef | null>;
+  /**
+   * The files below the folder that match `patterns` (as `DiagramKind.filePatterns`, without regard to case) and the
+   * folders that hold one. Hidden files and folders and folders named `node_modules` or `target` are left out, and no
+   * symbolic link is followed. A listing that reached a limit says so in `cut`; one that fails is an error or has the
+   * folders that could not be read marked, never silently short.
+   */
+  listFolder(folder: FolderRef, patterns: readonly string[]): Promise<FolderListing>;
+  /** Opens a listed file; it is a recent file like any other. */
+  openEntry(file: FileEntry): Promise<OpenedFile>;
   /** Present exactly with the ability `drafts`. */
   readonly drafts?: DraftStorage;
+  /** Present exactly with the ability `file-session`. */
+  readonly fileSession?: FileSessionStorage;
 
   /** Resolves to the id of the chosen answer, or `null` when cancelled. */
   confirm(question: Question): Promise<string | null>;

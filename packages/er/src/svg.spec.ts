@@ -9,6 +9,7 @@ import {
   parseErDiagram,
   renderErDiagramSvg,
 } from '@gravionlabs/cartouche-er';
+import { textSize } from '@gravionlabs/cartouche-drawing';
 import { DIRECTIONS, type Rect, SPACINGS } from '@gravionlabs/cartouche-format';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -200,5 +201,26 @@ describe('renderErDiagramSvg', () => {
       }),
       { numRuns: 200 },
     );
+  });
+});
+
+describe('an entity with a CJK name', () => {
+  // Longer than the narrowest card takes: every character is one em of the 13 px of the name.
+  const name = '订单服务管理中心'.repeat(3);
+
+  it('is drawn with a card that the name fits into', () => {
+    const svg = read(
+      renderErDiagramSvg({
+        ...erDiagramKind.create('A'),
+        entities: [{ id: 'a', name, attributes: [] }],
+      }),
+    );
+    const [card] = svg.querySelectorAll('g rect');
+    const width = Number(card!.getAttribute('width'));
+    const drawn = [...svg.querySelectorAll('text')].find((t) => t.textContent === name)!;
+    expect(width).toBeGreaterThanOrEqual(
+      Array.from(name).length * Number(drawn.getAttribute('font-size')),
+    );
+    expect(width).toBeGreaterThanOrEqual(textSize(name).width);
   });
 });

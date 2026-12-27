@@ -1,0 +1,133 @@
+# Format of mind maps, version 1
+
+The command [`cartouche`](../guide/command-line.md) checks, exports and converts mind maps (`lint`, `export`, `convert`; `diff` does not compare them) and the viewer shows them. The web app and the desktop app [open and edit them](#in-the-editor); the VS Code extension does not open them yet. Model, reader, writer, [findings](#validation), edits, [layout and drawing](#layout-and-drawing) and the [text exports](#text-exports) are in `packages/mindmap/`.
+
+A mind map is one YAML file named `*.mindmap.yaml`; for exchange it can also be [JSON](#json). It has one topic in the middle, the `root`, with branches that lie in one another as the file nests them ([ADR 0018](../adr/0018-mind-maps.md)). There are no positions, which follow from the tree, and no relations across branches. Which branches are folded belongs to the view and is not stored. The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [mindmap.schema.json](mindmap.schema.json) describes the same fields for editors.
+
+```yaml
+kind: mindmap
+version: 1
+name: Product launch
+description: What is left to do before the release.
+root:
+  id: launch
+  text: Product launch
+  children:
+    - id: marketing
+      text: Marketing
+      color: blue
+      children:
+        - id: site
+          text: Website
+        - id: news
+          text: Announcement
+    - id: support
+      text: Support
+```
+
+## Schema for editors
+
+An editor that runs the [YAML language server](https://github.com/redhat-developer/yaml-language-server) completes and checks a file that binds itself to [the schema of its format](mindmap.schema.json) with this comment as its first line:
+
+```text
+# yaml-language-server: $schema=https://gravionlabs.github.io/cartouche/schemas/mindmap.schema.json
+```
+
+Cartouche does not keep comments: a file it saves or writes has lost the line.
+
+## Fields
+
+The fields are written in the order of these tables. An unknown field is an error; only a top-level `$schema` is accepted, ignored and not written.
+
+### Diagram
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `kind` | yes | `mindmap` |
+| `version` | yes | `1` |
+| `name` | yes | text |
+| `description` | no | text |
+| `root` | yes | a node |
+
+A new mind map has a root whose text is its name. Later the two are independent.
+
+### Node
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `text` | yes | text |
+| `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
+| `children` | no | list of nodes, in their order |
+
+## Layout and drawing
+
+Where the nodes lie follows from the tree alone, so the same map always gives the same picture.
+
+- The root is in the middle. The first of its children are on the right, the others on the left, split where the heights of the two sides differ least; of two equal splits the one with more on the right. Each side shows its branches from top to bottom in the order of the file.
+- A branch grows away from the root. A text keeps its line breaks, and a line longer than 32 characters is broken at a space, a longer word within. Blank lines before and after a text are not shown.
+- A branch has its `color`, else that of its nearest ancestor that has one, the root included, else one of the eight named colors by its place under the root, in the order of their table above.
+- The layout can leave out the branches of folded nodes and marks those nodes. Which side a branch is on follows from the whole tree, so folding never moves one across. The picture as SVG shows everything, in a light or a dark theme.
+
+## Depth
+
+A tree has at most **49 levels of branches** below the root: the children of the root are the first level, their children the second. The limit follows from the one of every Cartouche document, at most 100 mappings and lists inside one another (ADR 0002, rule 14): each level takes two, the list `children` and the node in it. A deeper file is refused with the message that it is nested more than 100 levels deep. A node of the 49th level cannot have a `children` list, not even an empty one.
+
+## Reading
+
+- A document is read completely or not at all. An error names the path of the value, e.g. `root.children[2].text`.
+- The `id` of a node is unique in the whole document. The JSON Schema cannot say this, nor the limit of the depth.
+- An optional text that is empty is the same as an absent one. A required text must not be empty.
+- A newer `version` is refused with a request to update Cartouche.
+- Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
+
+## Validation
+
+A mind map that can be read may still have mistakes. They are findings: they name the node by its `id` and the place in the document by its path, and they never stop a mind map from opening or being saved.
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| the `text` of a node is empty or only white space | warning | `empty-text` | `text` of the node, e.g. `root.children[0].text` |
+| two children of one node have the same text | warning | `duplicate-sibling-text` | `text` of each but the first |
+
+A file cannot hold a text without any character, which is refused at [reading](#reading). Texts are compared exactly, so `Site` and `site` are two texts; blank texts are reported as empty only. The findings are in the order of the file.
+
+## Writing
+
+The same mind map always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out, and so is an empty list `children`. Comments, anchors and `$schema` are not kept.
+
+## JSON
+
+A mind map can also be passed as JSON, for exchange between APIs and tools ([ADR 0005](../adr/0005-embeddable-viewer-and-json.md)). The file that is kept stays `*.mindmap.yaml`; a tool that writes a JSON copy names it `*.mindmap.json`.
+
+```json
+{
+  "kind": "mindmap",
+  "version": 1,
+  "name": "Trip",
+  "root": {
+    "id": "root",
+    "text": "Trip"
+  }
+}
+```
+
+A JSON document has the keys, values and version of the YAML one. It is read with the same checks and written in the fixed form of [the JSON of class diagrams](class-diagram-format.md#json).
+
+## In the editor
+
+The canvas shows what the SVG shows; a node has no position of its own. Dragging a node, or `Alt` with an arrow key, moves it with its branch to another parent or to another place among its siblings; the central topic stays. The selected node has buttons that add a child and a sibling after it (the root has no sibling); the new node is selected and its text is typed at once. A node is renamed in place with a double click or F2, and Delete removes it with its branch; the root cannot be deleted. The inspector edits the text and color of a node, the color of several, and with nothing selected the name and description of the map, which are also on the card over the canvas. There is no layout menu.
+
+A node with children is folded and unfolded with the button beside it or with `.`; folded it shows how many nodes it hides. Folding belongs to the view: the file, the undo history and the exports do not know it. The search finds nodes by their text and unfolds what hides a hit. Copy, cut, paste and duplicate take whole branches; the copies get new ids, and paste adds them below the selected node.
+
+## Text exports
+
+The kind has the exporters Mermaid (`<name>.mmd`), Markdown (`<name>.md`) and [JSON](#json) (`<name>.mindmap.json`). Neither Mermaid nor Markdown is read back. There is no PlantUML export. In both, the text of a node is on one line: line breaks and other runs of white space become one space, and characters that would be read as syntax are escaped. A text of only spaces stays a node with a space.
+
+### Mermaid
+
+A [`mindmap`](https://mermaid.js.org/syntax/mindmap.html) with the root and all branches in their order, indented by two spaces for each level. Nodes are named `n0`, `n1`, … and are boxes. The name of the mind map, its description, the ids and the colors are left out.
+
+### Markdown
+
+The name as heading, the description and the tree as a nested list with the root at the top. There is no picture; ids and colors are left out.

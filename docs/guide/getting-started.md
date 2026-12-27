@@ -1,13 +1,20 @@
 # Getting started
 
-You need [Git](https://git-scm.com/), Node.js 26 and [pnpm](https://pnpm.io/installation). Nothing of Cartouche is published to a package registry yet, so you work in its repository:
+Nothing has to be built: try the editor online, or install Cartouche from its latest release.
+
+## Try it online
+
+The [online demo](https://gravionlabs.github.io/cartouche/app/) is the editor in your browser. There you draw a diagram, see its YAML next to it and save the file.
+
+## Install
+
+The [latest release](https://github.com/GravionLabs/cartouche/releases/latest) carries the [desktop app](install.md#desktop-app), the [VS Code extension](install.md#vs-code-extension) and the [command](install.md#command-line), and there is a [container image](install.md#container-image) of the web app. To install the command, with Node 22.17 or later:
 
 ```sh
-git clone https://github.com/GravionLabs/cartouche.git
-cd cartouche
-pnpm install
-pnpm build
+npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download/cartouche.tgz
 ```
+
+To work on Cartouche itself, see [Contributing](../../CONTRIBUTING.md).
 
 ## Write a diagram
 
@@ -36,7 +43,7 @@ No class has a position: the automatic layout places them. All fields are in the
 ## Check it
 
 ```sh
-node packages/cartouche/dist/cli.js lint shop.uml.yaml
+cartouche lint shop.uml.yaml
 ```
 
 A mistake is printed with file, line and column. The command ends with `0` without errors, `1` with errors and `2` when it was called wrongly.
@@ -61,23 +68,29 @@ These pictures are drawn from the files in [docs/examples](../examples/) by the 
 
 ## Samples
 
-The **New…** dialog of the editor lists the kinds of diagram and offers samples of the chosen one, among them common design patterns, the life of an order, the review of a change, the services of a web shop, the use cases of a library and the data models of a shop, a blog and a library. They are the files of [samples](../../samples/).
+The **New…** dialog of the editor lists the kinds of diagram and offers samples of the chosen one, among them common design patterns, the life of an order, the review of a change, the services of a web shop, the use cases of a library, services on a cluster and the data models of a shop, a blog and a library. They are the files of [samples](../../samples/).
 
-## Run the editor
+While no diagram is open, the start page offers **New…**, **Open…**, **Open Folder…** and the recent files (both in the desktop app) and one sample of each kind of diagram. A sample opened there is an unsaved copy.
 
-```sh
-pnpm start
-```
+## The editor
 
-The web app is then served at `http://localhost:4200`. It is also [online](https://gravionlabs.github.io/cartouche/app/).
+The editor runs [online](https://gravionlabs.github.io/cartouche/app/), in the [desktop app](install.md#desktop-app) and in your own [container](install.md#container-image).
+
+The bar at the left edge opens and closes the sidebar with the view **Diagrams**: the open diagrams, each with a dot while it has unsaved changes, and in the desktop app the recent files. Choose one to show it. Drag the edge of the sidebar, or focus it and use the arrow keys, Home and End, to change its width; width and open state are remembered. In a window narrower than 800 px the sidebar starts closed and lies over the diagram.
+
+The desktop app has a second view there, **Explorer**: the diagrams of a folder as a tree. **Open Folder…**, in the view, on the start page, in the command palette and in the menu, chooses the folder; the app offers the last one again at the next start. A click or Enter on a file opens it in a tab, or shows the tab it already has, and the diagram shown is the selected item. An open file with unsaved changes has a dot, one changed outside the editor `!`, and one deleted outside `×` with its name struck through; a deleted file stays in the tree while it is open. **Refresh**, or coming back to the window, reads the folder again and leaves the folders open or closed as they were. A very large folder is not listed completely, and the view says so.
+
+The status bar at the bottom shows the zoom of the diagram, from 5 to 200 %: `−` and `+` change it, and a click on the percentage sets 100 %. The desktop app also shows its version there.
 
 ## When a file changes outside the editor
 
-A desktop host that watches files tells you when another program, such as git, changes or deletes a file that is open. The web app in the browser does not watch files; there you learn it when you save.
+The desktop app tells you when another program, such as git, changes or deletes a file that is open. The web app does so when its window gets the focus again, in browsers that save files in place, such as Chrome and Edge. In the other browsers it does not look at a file again after opening it. It also says nothing while the browser no longer allows it to read the file; saving then says so.
 
-The message appears above the diagram and replaces nothing until you answer it:
+A diagram without unsaved changes is reloaded at once, and a short message says so. Zoom, position and the selection stay where the elements still exist, and one undo brings the old state back.
 
-- **Reload** takes the file as it is now. Zoom, position and the selection stay where the elements still exist, and one undo brings the old state back. With unsaved changes the button says **Reload and lose my changes**.
+With unsaved changes, or with text you have typed that is not part of the diagram yet, such as an invalid text in the source panel, a message appears above the diagram instead and replaces nothing until you answer it. It also appears while the file cannot be read, for example because it is only half written; the next readable change of an unchanged diagram is then reloaded.
+
+- **Reload** takes the file as it is now. With unsaved changes the button says **Reload and lose my changes**.
 - **Keep** leaves the document as it is. Saving it then asks before it overwrites the file.
 
 A deleted file is reported too. The document stays open, counts as unsaved, and saving it asks where.
@@ -85,6 +98,8 @@ A deleted file is reported too. The document stays open, counts as unsaved, and 
 ## Unsaved diagrams
 
 Changes you have not saved are kept as a draft in the browser, or in the desktop app. At the next start these diagrams are simply open again, in their tabs and with the dot of unsaved changes, and a short message says how many there are. Closing such a tab asks first; if you do not keep the changes, the draft is deleted. A diagram you never changed, such as a sample you only looked at, leaves no draft.
+
+A reopened diagram is shown with the zoom and at the place you left it; if nothing of it would be in view there, it is fitted. A file you open yourself is fitted.
 
 - A reopened diagram no longer knows its file: **Save** asks for the place again.
 - With Cartouche open in two windows, each keeps its own diagrams. Those of a window that was closed or has crashed are opened by the window started next.

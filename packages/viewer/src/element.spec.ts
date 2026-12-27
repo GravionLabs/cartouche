@@ -6,7 +6,18 @@ import {
   type DiagramSelectDetail,
 } from './element';
 import type { ViewerError } from './load';
-import { activities, components, classes, entities, sequence, states, useCases } from './testing';
+import {
+  activities,
+  c4,
+  components,
+  classes,
+  deployment,
+  entities,
+  mindMap,
+  sequence,
+  states,
+  useCases,
+} from './testing';
 
 defineCartoucheDiagram();
 
@@ -68,6 +79,8 @@ describe('loading', () => {
       [activities, 'activity-diagram', 'activity diagram: Order'],
       [components, 'component-diagram', 'component diagram: Shop'],
       [useCases, 'use-case-diagram', 'use case diagram: Shop'],
+      [c4, 'c4-diagram', 'C4 diagram: Shop'],
+      [mindMap, 'mindmap', 'Mind map: Product launch'],
     ] as const) {
       const element = create({ source });
       expect(await next(element, 'load')).toEqual({ kind });
@@ -535,6 +548,89 @@ describe('a use case diagram', () => {
       // A relation is picked along its line, not by a rectangle.
       expect(hit(element, 'payment').querySelector('path')).not.toBeNull();
       expect(hit(element, 'order').querySelector('rect')).not.toBeNull();
+    },
+  );
+});
+
+describe('a C4 diagram', () => {
+  it('is drawn light and dark, and its elements and lines can be picked', async () => {
+    const element = await loaded({ source: c4, theme: 'light' });
+    for (const theme of ['light', 'dark', 'auto'] as const) {
+      element.theme = theme;
+      // The colors of the theme are left to CSS.
+      expect(find(element, 'svg.drawing').querySelector('[data-fill="card"]')).not.toBeNull();
+      expect(find(element, 'svg.drawing').querySelector('[data-stroke="muted"]')).not.toBeNull();
+    }
+    expect(hit(element, 'web').getAttribute('aria-label')).toBe('container Web app');
+    expect(hit(element, 'orders').getAttribute('aria-label')).toBe(
+      'relation Orders goods from Customer to Web app',
+    );
+    expect(hit(element, 'web').querySelector('rect')).not.toBeNull();
+    expect(hit(element, 'orders').querySelector('path')!.getAttribute('d')).toMatch(/^M/);
+
+    const selected = next<DiagramSelectDetail>(element, 'select');
+    click(hit(element, 'orders').firstElementChild!);
+    expect((await selected).selection).toMatchObject({ id: 'orders', path: ['relations', 0] });
+    expect(hit(element, 'orders').getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('a mind map', () => {
+  it.each(['light', 'dark'])('is drawn %s, and its nodes picked', async (theme) => {
+    const element = await loaded({ source: mindMap, theme });
+    const drawing = find(element, 'svg.drawing');
+    // The colors of the theme are left to CSS, that of the branch stays.
+    expect(drawing.querySelector('[data-fill="card"]')).not.toBeNull();
+    expect(drawing.querySelector('[data-fill="text"]')).not.toBeNull();
+    expect(drawing.innerHTML).toContain('stroke="#');
+    expect(
+      [...element.shadowRoot!.querySelectorAll('.hit')].map((e) => e.getAttribute('aria-label')),
+    ).toEqual(
+      expect.arrayContaining([
+        'root Product launch',
+        'node Marketing',
+        'node Website',
+        'node Support',
+      ]),
+    );
+    // A node is picked by its card; the lines are no elements.
+    expect(hit(element, 'site').querySelector('rect')).not.toBeNull();
+    expect(element.shadowRoot!.querySelector('.hit path')).toBeNull();
+
+    const selected = next<DiagramSelectDetail>(element, 'select');
+    click(hit(element, 'site').firstElementChild!);
+    expect((await selected).selection).toMatchObject({
+      id: 'site',
+      path: ['root', 'children', 0, 'children', 0],
+    });
+  });
+});
+
+describe('a deployment diagram', () => {
+  it.each(['light', 'dark'])(
+    'is drawn %s, and its nodes, artifacts and relations picked',
+    async (theme) => {
+      const element = await loaded({ source: deployment, theme });
+
+      expect(find(element, '.viewport').getAttribute('aria-label')).toBe(
+        'deployment diagram: Shop',
+      );
+      expect(find(element, 'svg.drawing').querySelector('[data-fill="card"]')).not.toBeNull();
+      const labels = [...element.shadowRoot!.querySelectorAll('.hit')].map((hit) =>
+        hit.getAttribute('aria-label'),
+      );
+      expect(labels).toEqual(
+        expect.arrayContaining([
+          'node Cluster',
+          'artifact orders.jar',
+          'node Database server',
+          'communication-path relation TCP from Cluster to Database server',
+          'depends-on relation from orders.jar to orders.yaml',
+        ]),
+      );
+      // A relation is picked along its line, not by a rectangle.
+      expect(hit(element, 'stores').querySelector('path')).not.toBeNull();
+      expect(hit(element, 'orders').querySelector('rect')).not.toBeNull();
     },
   );
 });

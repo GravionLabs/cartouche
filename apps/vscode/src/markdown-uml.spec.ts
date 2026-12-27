@@ -54,6 +54,14 @@ elements:
     name: Pay
 `;
 
+const DEPLOYMENT = `kind: deployment-diagram
+version: 1
+name: Shop
+elements:
+  - id: server
+    name: Server
+`;
+
 let base: string;
 let workspace: string;
 let outside: string;
@@ -93,7 +101,7 @@ const drawings = (html: string) =>
   );
 
 describe('a fence', () => {
-  it.each([CLASSES, SEQUENCE, STATES, ACTIVITY, COMPONENTS, USE_CASES])(
+  it.each([CLASSES, SEQUENCE, STATES, ACTIVITY, COMPONENTS, USE_CASES, DEPLOYMENT])(
     'is drawn for light and for dark themes',
     (diagram) => {
       const html = render('Before\n\n' + fence(diagram) + '\nAfter\n');
@@ -147,6 +155,15 @@ describe('an image link', () => {
 
     expect(drawings(render('```er\n' + shop + '```\n'))).toHaveLength(2);
     expect(drawings(render('![m](a.er.yaml)'))).toHaveLength(2);
+  });
+
+  it('draws a C4 diagram of a fence and of a linked file', () => {
+    const shop =
+      'kind: c4-diagram\nversion: 1\nname: Shop\nelements:\n  - id: a\n    name: Order\n';
+    write(join(workspace, 'docs', 'a.c4.yaml'), shop);
+
+    expect(drawings(render('```c4\n' + shop + '```\n'))).toHaveLength(2);
+    expect(drawings(render('![m](a.c4.yaml)'))).toHaveLength(2);
   });
 
   it.each(['a.uml.yaml', '/docs/a.uml.yaml'])(

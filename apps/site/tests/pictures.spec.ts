@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +10,8 @@ const repo = fileURLToPath(new URL('../../..', import.meta.url));
 
 describe('the pictures of the examples', () => {
   const pictures = drawPictures(repo);
+  // The picture of a shared link: the social preview of the repository.
+  const socialPreview = readFileSync(join(repo, '.github/social-preview.png'));
 
   it('are of class and sequence diagrams, in light and dark', () => {
     expect([...pictures.keys()]).toEqual([
@@ -32,12 +34,14 @@ describe('the pictures of the examples', () => {
       expect(readFileSync(join(out, 'images', name), 'utf8')).toBe(svg);
     }
     expect(readFileSync(join(out, 'logo.svg'), 'utf8')).toContain('<svg');
+    expect(readFileSync(join(out, 'social-preview.png'))).toEqual(socialPreview);
     rmSync(out, { recursive: true });
   });
 
   it('are served by the dev server, and nothing outside the assets is', () => {
     const [name, svg] = [...pictures][0]!;
     expect(assetOf(repo, `/cartouche/images/${name}`)).toBe(svg);
+    expect(assetOf(repo, '/cartouche/social-preview.png')).toEqual(socialPreview);
     expect(assetOf(repo, '/cartouche/images/%2e%2e/index.md')).toBeNull();
   });
 });
@@ -64,11 +68,12 @@ describe('the samples', () => {
     expect(state.map(({ id }) => id)).toEqual(['door-lock', 'media-player', 'order-lifecycle']);
   });
 
-  it('include an order, a sign-in and a review of activity diagrams', () => {
+  it('include an order, a return, a sign-in and a review of activity diagrams', () => {
     const activity = samples.filter(({ kind }) => kind === 'activity-diagram');
     expect(activity.map(({ id }) => id)).toEqual([
       'change-review',
       'order-fulfillment',
+      'order-return',
       'sign-in-retry',
     ]);
   });
@@ -89,6 +94,63 @@ describe('the samples', () => {
       'online-banking',
       'web-shop-use-cases',
     ]);
+  });
+
+  it('include servers, a cluster and a device of deployment diagrams', () => {
+    const deployment = samples.filter(({ kind }) => kind === 'deployment-diagram');
+    expect(deployment.map(({ id }) => id)).toEqual([
+      'cluster-services',
+      'device-cloud',
+      'web-app-servers',
+    ]);
+  });
+
+  it('may be of a deployment diagram', () => {
+    const root = mkdtempSync(join(tmpdir(), 'site-deployment-'));
+    mkdirSync(join(root, 'samples'));
+    copyFileSync(
+      join(repo, 'testdata/deployment-diagram/shop.uml.yaml'),
+      join(root, 'samples/shop.uml.yaml'),
+    );
+
+    expect(readSamples(root)).toMatchObject([{ id: 'shop', kind: 'deployment-diagram' }]);
+    expect([...drawSamples(root).keys()]).toEqual([
+      'samples/shop-light.svg',
+      'samples/shop-dark.svg',
+    ]);
+    rmSync(root, { recursive: true });
+  });
+
+  it('may be of a C4 diagram', () => {
+    const root = mkdtempSync(join(tmpdir(), 'site-c4-'));
+    mkdirSync(join(root, 'samples'));
+    copyFileSync(
+      join(repo, 'testdata/c4-diagram/container.c4.yaml'),
+      join(root, 'samples/shop.c4.yaml'),
+    );
+
+    expect(readSamples(root)).toMatchObject([{ id: 'shop', kind: 'c4-diagram' }]);
+    expect([...drawSamples(root).keys()]).toEqual([
+      'samples/shop-light.svg',
+      'samples/shop-dark.svg',
+    ]);
+    rmSync(root, { recursive: true });
+  });
+
+  it('may be a mind map', () => {
+    const root = mkdtempSync(join(tmpdir(), 'site-mindmap-'));
+    mkdirSync(join(root, 'samples'));
+    copyFileSync(
+      join(repo, 'testdata/mindmap/launch.mindmap.yaml'),
+      join(root, 'samples/launch.mindmap.yaml'),
+    );
+
+    expect(readSamples(root)).toMatchObject([{ id: 'launch', kind: 'mindmap' }]);
+    expect([...drawSamples(root).keys()]).toEqual([
+      'samples/launch-light.svg',
+      'samples/launch-dark.svg',
+    ]);
+    rmSync(root, { recursive: true });
   });
 
   it('are drawn in light and dark', () => {

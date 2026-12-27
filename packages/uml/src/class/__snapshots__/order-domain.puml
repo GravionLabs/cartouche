@@ -1,0 +1,51 @@
+@startuml
+title Order domain
+' description: Orders and their payment, in three layers.
+top to bottom direction
+' layer of p0: domain
+' description of p0: Business entities and value objects.
+package "Domain" as p0 {
+  abstract class "AggregateRoot" as c0 {
+    {field} #id : string
+    {method} #record(event: DomainEvent) : void
+  }
+  class "Order" as c1 {
+    {field} -status : OrderStatus
+    {field} -total : Money
+    {method} +addLine(productId: string, quantity: number) : void
+    {method} +checkout() : void
+  }
+  class "OrderLine" as c2 {
+    {field} -productId : string
+    {field} -quantity : number
+    {method} +subtotal() : Money
+  }
+  class "Money" as c3 <<value object>> {
+    {field} +amount : number
+    {field} +currency : string
+  }
+}
+' layer of p1: application
+' description of p1: Use cases and the contracts they need.
+package "Application" as p1 {
+  class "OrderRepository" as c4 <<interface>> {
+    {method} +save(order: Order) : Promise<U+003C>void<U+003E>
+  }
+  class "PlaceOrder" as c5 {
+    {method} +execute(command: PlaceOrderCommand) : Promise<U+003C>string<U+003E>
+  }
+}
+' layer of p2: infrastructure
+package "Infrastructure" as p2 {
+  class "SqlOrderRepository" as c6 {
+    {field} ~connection
+  }
+}
+c1 --|> c0
+c1 "1" *-- "1..*" c2 : lines
+c1 o-- "1" c3
+c2 -- c3 : unit price
+c5 ..> c4
+c6 ..|> c4
+note bottom of c1 : Aggregate root
+@enduml

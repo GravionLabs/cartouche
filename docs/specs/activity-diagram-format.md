@@ -1,8 +1,8 @@
 # Format of activity diagrams, version 1
 
-The command `cartouche` checks, converts and exports these diagrams ([guide](../guide/command-line.md)), the viewer shows them, and the web app, the desktop app and the VS Code extension edit them. `diff` does not compare them. Reading, writing and drawing are in `packages/uml/src/activity/`.
+The command `cartouche` checks, converts and exports these diagrams ([guide](../guide/command-line.md)), the viewer shows them, and the web app, the desktop app and the VS Code extension edit them. `diff` compares them: lanes, nodes and flows by their id, the lanes also by their order. Reading, writing and drawing are in `packages/uml/src/activity/`.
 
-An activity diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows a flow of work with decisions and parallel paths ([ADR 0010](../adr/0010-activity-diagrams.md), [ADR 0016](../adr/0016-lanes-of-activity-diagrams.md) for lanes). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [activity-diagram.schema.json](activity-diagram.schema.json) describes the same fields for editors.
+An activity diagram is one YAML file named `*.uml.yaml`; for exchange it can also be [JSON](#json). It shows a flow of work with decisions and parallel paths ([ADR 0010](../adr/0010-activity-diagrams.md), [ADR 0021](../adr/0021-lanes-of-activity-diagrams.md) for lanes). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [activity-diagram.schema.json](activity-diagram.schema.json) describes the same fields for editors.
 
 ```yaml
 kind: activity-diagram
@@ -137,7 +137,16 @@ flows:
     to: end
 ```
 
-The pictures and the editor do not show lanes yet; [Mermaid](#mermaid) and [Markdown](#markdown) do.
+### Lanes in the picture
+
+The SVG and PNG pictures draw each lane as a band with a border and its name, behind the nodes and flows; the name is at the start of the flow (at the top for `top-bottom`, at the bottom for `bottom-top`, on the left for `left-right`, on the right for `right-left`), before every line and text of the diagram. Their text alternative names the lane of each node.
+
+- Every node of a lane lies fully inside its band, and the bands follow each other in the order of the list without overlapping. Along the flow every node is where it would be without lanes.
+- The nodes outside all lanes, also those that name an unknown lane, lie in a strip after the last lane, without a name and a border.
+- A band is at least as wide (a row: as high) as the name of its lane needs, also without any node.
+- Given positions are kept when they keep the lanes apart and in order: the nodes of a lane end where those of the next one begin or before, and there is room for the names. Otherwise a whole lane is moved across the flow until they do, keeping the places of its nodes relative to each other. The file is not changed.
+
+The canvas of the editor draws the lanes in the same places, and a node dragged into a lane there gets that `lane`. The editor also edits lanes: its inspector adds, renames, reorders and removes them (the nodes of a removed lane stay, without one) and sets the lane of the selected nodes; [Mermaid](#mermaid), [PlantUML](#plantuml) and [Markdown](#markdown) show the lanes too.
 
 ### Node
 
@@ -224,7 +233,7 @@ A JSON document has the keys, values and version of the YAML one. It is read wit
 
 ## Exports
 
-Besides [JSON](#json), an activity diagram is exported as Mermaid (`*.mmd`) and as Markdown (`*.md`). Cartouche does not read Mermaid flowcharts.
+Besides [JSON](#json), an activity diagram is exported as Mermaid (`*.mmd`), as PlantUML (`*.puml`) and as Markdown (`*.md`). Cartouche does not read Mermaid flowcharts.
 
 ### Mermaid
 
@@ -253,6 +262,32 @@ A flowchart cannot show the following. Each is written as a comment (`%%`) that 
 Left out without a comment are the ids of nodes and flows, except in those comments, the ids of lanes, a lane of a node that does not exist, positions, spacing and colors, and line breaks within a name or text, which become spaces.
 
 Names and texts are written with Mermaid's entity codes, such as `#58;` for a colon, so that none is read as a part of the syntax. An empty label becomes a space that does not break.
+
+### PlantUML
+
+The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title, in PlantUML's [legacy activity syntax](https://plantuml.com/activity-diagram-legacy) with free arrows:
+
+- `direction` is written for the diagram.
+- An `action` is a text with an alias `n0`, `n1`, …, a `fork` is a synchronization bar `===n0===`, `initial` and `final` nodes are `(*)`.
+- A `decision` is a diamond with its `name` (without one, empty). The legacy syntax shows a diamond only within `if`, so the first flow into the decision that can carry it is written as `--> if "name" as n1 then` with `endif`, and free arrows lead to and from the alias. These flows come before the others. A fork that leads into the diamond is written as its hidden arrow followed by an arrow without a source, as PlantUML would otherwise draw a second bar.
+- A decision without a flow from another node into it, such as a named decision that nothing leads to, is written like an action and named in a comment. So is one of the decisions that only each other lead to.
+- The syntax has no statement that only declares a node, so each action, fork and decision that is no diamond is declared by a hidden arrow to itself (`-[hidden]->`). It is drawn also without any flow.
+- A lane is a `partition` with its name, also without nodes. PlantUML places the partitions itself. A lane with the name of an earlier one, or of an alias, `start` or `end`, gets spaces after its name, as PlantUML would otherwise take both for one.
+- A flow is an arrow `-->`, labelled `[guard]` when it has a guard. The arrow that first names a `(*)` of a lane stands in its `partition`.
+
+PlantUML cannot show the following. Each is written as a comment (`'`):
+
+- the description of the diagram
+- the directions `bottom-top` and `right-left`; the layout goes down or to the right instead
+- the `description` of a node
+- a decision as a diamond, when no flow into it can carry the `if`
+- a second initial or final node: there is one start and one end, which take the flows of all
+- an initial or final node without a flow that is shown
+- a lane of an initial or final node that the first arrow naming it cannot give, because that arrow names both and their lanes differ, or leads into a diamond in another lane
+- a flow whose `from` or `to` names no node
+- a flow into an initial node or out of a final node
+
+Left out without a comment are the ids of nodes and flows, except in those comments, the ids of lanes, a lane of a node that does not exist, the order of the lanes, positions, spacing and colors, and line breaks within a name or text, which become spaces. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written. In a comment, a space follows the `@` of `@start`, which PlantUML would read as the start of a diagram.
 
 ### Markdown
 

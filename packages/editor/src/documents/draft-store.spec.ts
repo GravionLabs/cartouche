@@ -3,11 +3,15 @@ import { TestBed } from '@angular/core/testing';
 import type { Draft, DraftStorage } from '../host/host';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
+import { DocumentFiles } from '../shell/document-files';
 import { DocumentRegistry, type OpenDocument } from './document-registry';
 import type { DocumentStore } from './document-store';
 import { DRAFT_PAUSE, DraftStore } from './draft-store';
 import { provideEditorKinds } from './editor-kind';
+import { FileWatch } from './file-watch';
 import { addBox, boxEditor, boxKind, type Boxes } from './testing-kind';
+import { DocumentView, type Viewport } from './view-state';
+import { VIEWPORT_LIMIT, VIEWPORTS_STORAGE_KEY } from './viewport-store';
 
 // The box format has no field `kind`, so the test kind reads its files as YAML of this form.
 const kind = {
@@ -39,6 +43,7 @@ describe('DraftStore with MemoryHost', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    localStorage.clear();
     host = new MemoryHost();
     storage = host.drafts!;
     TestBed.configureTestingModule({
@@ -410,6 +415,98 @@ describe('DraftStore with MemoryHost', () => {
     expect(drafts.messages()).toEqual(['The drafts could not be read: blocked']);
   });
 
+  describe('the viewport', () => {
+    const at = (x: number): Viewport => ({ scale: 0.5, position: { x, y: -x } });
+    const viewOf = (document: OpenDocument) => document.injector.get(DocumentView);
+    /** As a canvas that is left does. */
+    const leave = (document: OpenDocument, viewport: Viewport) => {
+      viewOf(document).viewport = viewport;
+      viewOf(document).left!();
+    };
+    const storedViewports = () =>
+      JSON.parse(localStorage.getItem(VIEWPORTS_STORAGE_KEY) ?? '{}') as Record<string, unknown>;
+    const viewports = () => registry.documents().map((document) => viewOf(document).viewport);
+
+    it('is written when a canvas is left and comes back, also for tabs not shown again', async () => {
+      await start();
+      const [a, b] = [await create(), await create()];
+      await change(a, 'c');
+      await change(b, 'c');
+      leave(a, at(1));
+      leave(b, at(2));
+
+      await restart();
+      expect(viewports()).toEqual([at(1), at(2)]);
+      expect(registry.documents().every((document) => viewOf(document).earlier)).toBe(true);
+
+      // Neither was shown by a canvas, and the page is left again.
+      window.dispatchEvent(new Event('pagehide'));
+      await restart();
+      expect(viewports()).toEqual([at(1), at(2)]);
+    });
+
+    it('is what the canvas shows when the page is left', async () => {
+      await start();
+      const document = await create();
+      await change(document, 'c', 0);
+      viewOf(document).live = () => at(3);
+
+      window.dispatchEvent(new Event('pagehide'));
+      await settle();
+      await restart();
+
+      expect(viewports()).toEqual([at(3)]);
+    });
+
+    it.each([
+      ['no JSON', '{'],
+      ['no object', 'null'],
+      ['no numbers', { scale: 1, position: { x: '1', y: 2 } }],
+      ['no position', { scale: 1 }],
+      ['a scale out of range', { scale: 0, position: { x: 1, y: 2 } }],
+      ['nothing', null],
+    ])('is not taken from a stored value that is %s', async (_, value) => {
+      await storage.write(earlier('one'));
+      localStorage.setItem(
+        VIEWPORTS_STORAGE_KEY,
+        typeof value === 'string' ? value : JSON.stringify({ 'draft:one': value }),
+      );
+      await start();
+
+      expect(names()).toEqual(['one.boxes']);
+      expect(viewports()).toEqual([null]);
+      expect(drafts.messages()).toEqual([]);
+    });
+
+    it('is not given to a document that was not restored', async () => {
+      await start();
+      const first = await create();
+      await change(first, 'c');
+      leave(first, at(1));
+
+      const second = await create();
+
+      expect(viewOf(second).viewport).toBeNull();
+    });
+
+    it('is kept for so many documents only, the one written longest ago dropped', async () => {
+      const full = Object.fromEntries(
+        Array.from({ length: VIEWPORT_LIMIT }, (_, n) => [`draft:${n}`, at(n)]),
+      );
+      localStorage.setItem(VIEWPORTS_STORAGE_KEY, JSON.stringify(full));
+      await start();
+      const document = await create();
+      await change(document, 'c');
+
+      leave(document, at(1));
+
+      const keys = Object.keys(storedViewports());
+      expect(keys).toHaveLength(VIEWPORT_LIMIT);
+      expect(keys).not.toContain('draft:0');
+      expect(keys.at(-1)).toBe(`draft:${document.store.draftId}`);
+    });
+  });
+
   it('does nothing with a host without drafts', async () => {
     TestBed.overrideProvider(HOST, { useValue: new MemoryHost({ abilities: ['files'] }) });
     await start();
@@ -419,5 +516,242 @@ describe('DraftStore with MemoryHost', () => {
     expect(drafts.failed()).toEqual([]);
     expect(drafts.ready()).toBe(true);
     expect(drafts.messages()).toEqual([]);
+  });
+
+  describe('the file of a draft', () => {
+    const A = 'a.boxes';
+    const onDisk = content('a');
+
+    const open = async () => {
+      host.writeFile(A, onDisk);
+      host.pickNext(A);
+      await TestBed.inject(DocumentFiles).open();
+      await settle();
+      return registry.active()!;
+    };
+    /** A run with a changed document of the file, and its draft written. */
+    const edited = async () => {
+      await start();
+      const document = await open();
+      await change(document, 'new');
+      return document;
+    };
+    /** The next run; `disk` is what the file holds by then, `null` when it is gone. */
+    const reopen = async (disk: string | null = onDisk, before?: (next: MemoryHost) => void) => {
+      const previous = TestBed.inject(HOST) as MemoryHost;
+      previous.closeWindow();
+      const next = new MemoryHost({
+        windowOf: previous,
+        files: disk === null ? {} : { [A]: disk },
+      });
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [{ provide: HOST, useValue: next }, provideEditorKinds(editor)],
+      });
+      before?.(next);
+      const files = TestBed.inject(DocumentFiles);
+      await start();
+      const document = registry.active()!;
+      return {
+        host: next,
+        files,
+        document,
+        store: document.store as DocumentStore<Boxes>,
+        change: () => TestBed.inject(FileWatch).changes().get(document.id),
+      };
+    };
+    const boxesOf = (text: string | undefined) => (kind.parse(text!).model as Boxes).boxes;
+
+    it('is stored with the draft, as token and text, in one write', async () => {
+      const write = vi.spyOn(storage, 'write');
+      await edited();
+
+      expect(write).toHaveBeenCalledTimes(1);
+      expect(write.mock.calls[0]![0]).toMatchObject({ token: A, base: onDisk, file: A });
+    });
+
+    it('does not hold up the write when the page is left', async () => {
+      await start();
+      const document = await open();
+      const token = host.fileSession!.token.bind(host.fileSession);
+      vi.spyOn(host.fileSession!, 'token').mockImplementation(async (ref) => {
+        await new Promise((resolve) => setTimeout(resolve, DRAFT_PAUSE / 2));
+        return token(ref);
+      });
+      await change(document, 'new', DRAFT_PAUSE - 1);
+
+      window.dispatchEvent(new Event('pagehide'));
+      await settle();
+
+      expect(await stored()).toEqual([expect.objectContaining({ token: A, base: onDisk })]);
+    });
+
+    it('leaves the draft written without it when the host cannot give a token', async () => {
+      await start();
+      const document = await open();
+      vi.spyOn(host.fileSession!, 'token').mockRejectedValue(new Error('denied'));
+
+      await change(document, 'new');
+
+      const [draft] = await stored();
+      expect(draft).toMatchObject({ file: A });
+      expect(draft).not.toHaveProperty('token');
+    });
+
+    it('is not stored for a document without a file', async () => {
+      await start();
+      await change(await create(), 'c');
+
+      const [draft] = await stored();
+      expect(draft).not.toHaveProperty('token');
+      expect(draft).not.toHaveProperty('base');
+    });
+
+    it('is written in place by Save when it is unchanged', async () => {
+      await edited();
+
+      const later = await reopen();
+      expect(later.store.file()?.name).toBe(A);
+      expect(later.store.dirty()).toBe(true);
+      expect(later.store.notice()).toBeNull();
+      expect(later.change()).toBeUndefined();
+
+      await later.files.save();
+      await settle();
+
+      expect(later.host.questions).toEqual([]);
+      expect(boxesOf(later.host.readFile(A))).toEqual(['a', 'new']);
+      expect(later.store.dirty()).toBe(false);
+      expect(await stored()).toEqual([]);
+    });
+
+    it('shows the banner when it has changed, and Save asks before overwriting', async () => {
+      await edited();
+      const theirs = content('theirs');
+
+      const later = await reopen(theirs);
+      expect(later.store.file()?.name).toBe(A);
+      expect(later.change()).toBe('changed');
+
+      await later.files.save();
+      await settle();
+      expect(later.host.questions).toHaveLength(1);
+      expect(later.host.readFile(A)).toBe(theirs);
+      expect(later.store.dirty()).toBe(true);
+
+      later.host.answerNext('overwrite');
+      await later.files.save();
+      await settle();
+      expect(boxesOf(later.host.readFile(A))).toEqual(['a', 'new']);
+      expect(later.store.diverged()).toBe(false);
+      expect(later.change()).toBeUndefined();
+      expect(await stored()).toEqual([]);
+    });
+
+    it('still asks after the change was kept and after another restart', async () => {
+      await edited();
+      const theirs = content('theirs');
+      const second = await reopen(theirs);
+      TestBed.inject(FileWatch).keep(second.document.id);
+      await change(second.document, 'more');
+      expect(await stored()).toEqual([expect.objectContaining({ token: A, base: onDisk })]);
+
+      const third = await reopen(theirs);
+      expect(third.change()).toBe('changed');
+      await third.files.save();
+
+      expect(third.host.questions).toHaveLength(1);
+      expect(third.host.readFile(A)).toBe(theirs);
+    });
+
+    it('can be reloaded over the draft when it has changed', async () => {
+      await edited();
+      const later = await reopen(content('theirs'));
+
+      await TestBed.inject(FileWatch).reload(later.document);
+      await settle();
+
+      expect(later.store.model().boxes).toEqual(['theirs']);
+      expect(later.store.dirty()).toBe(false);
+      expect(later.store.diverged()).toBe(false);
+      expect(await stored()).toEqual([]);
+    });
+
+    it('is the base of the draft after a save that left changes', async () => {
+      const document = await edited();
+      const store = document.store as DocumentStore<Boxes>;
+      const written = store.model();
+      await change(document, 'later');
+
+      const text = kind.serialize(written);
+      store.markSaved(written, A, store.file(), text);
+      await settle(DRAFT_PAUSE);
+
+      expect(await stored()).toEqual([expect.objectContaining({ base: text })]);
+    });
+
+    const expectUnbound = async (later: Awaited<ReturnType<typeof reopen>>) => {
+      expect(later.store.file()).toBeNull();
+      expect(later.store.dirty()).toBe(true);
+      expect(later.store.notice()).toContain('was reopened without its file');
+      expect(later.change()).toBeUndefined();
+      expect(await stored()).toHaveLength(1);
+    };
+
+    it('is not bound when it is gone, and the draft keeps token and text', async () => {
+      await edited();
+
+      const later = await reopen(null);
+      await expectUnbound(later);
+
+      await change(later.document, 'more');
+      expect(await stored()).toEqual([expect.objectContaining({ token: A, base: onDisk })]);
+    });
+
+    it('is not bound by a token the host does not know', async () => {
+      await edited();
+      const [draft] = await stored();
+      await storage.write({ ...draft!, token: 'unknown' });
+
+      const later = await reopen();
+      expect(later.store.model().boxes).toEqual(['a', 'new']);
+      await expectUnbound(later);
+    });
+
+    it('is not bound by a draft of the old form', async () => {
+      await edited();
+      const { token: _token, base: _base, ...old } = (await stored())[0]!;
+      await storage.write(old);
+
+      const later = await reopen();
+      expect(later.store.model().boxes).toEqual(['a', 'new']);
+      await expectUnbound(later);
+    });
+
+    it('has one tab when it is asked to be opened while the drafts are', async () => {
+      await edited();
+      let request!: Promise<void>;
+
+      const later = await reopen(onDisk, (next) => {
+        next.pickNext(A);
+        request = next
+          .open({ filters: [] })
+          .then((given) => TestBed.inject(DocumentFiles).receive(given![0]!));
+      });
+      await request;
+
+      expect(registry.documents()).toHaveLength(1);
+      expect(later.store.dirty()).toBe(true);
+    });
+
+    it('is given to only one of two drafts that have it', async () => {
+      await edited();
+      const [draft] = await stored();
+      await storage.write({ ...draft!, id: 'second', order: draft!.order! + 1 });
+
+      await reopen();
+
+      expect(registry.documents().map(({ store }) => store.file()?.name)).toEqual([A, undefined]);
+    });
   });
 });
