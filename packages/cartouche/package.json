@@ -2,7 +2,7 @@
   "name": "@gravionlabs/cartouche",
   "version": "0.0.0",
   "license": "MIT OR Apache-2.0",
-  "description": "UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams and C4 context and container diagrams in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`, and a read-only viewer for web pages and Angular apps.",
+  "description": "UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams, C4 context and container diagrams and mind maps in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`, and a read-only viewer for web pages and Angular apps.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/GravionLabs/cartouche.git",
@@ -70,6 +70,7 @@
     "@gravionlabs/cartouche-c4": "workspace:*",
     "@gravionlabs/cartouche-er": "workspace:*",
     "@gravionlabs/cartouche-format": "workspace:*",
+    "@gravionlabs/cartouche-mindmap": "workspace:*",
     "@gravionlabs/cartouche-uml": "workspace:*",
     "@gravionlabs/cartouche-viewer": "workspace:*",
     "@types/node": "^26.6.0",
