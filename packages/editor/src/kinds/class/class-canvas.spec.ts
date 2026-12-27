@@ -828,6 +828,16 @@ describe('class diagram editor', () => {
       expect(field()).toBeNull();
     });
 
+    it.each(['Enter', 'F2'])('leaves %s alone for a relation with no line', async (key) => {
+      const document = await open(parseClassDiagram(SAMPLE.replace('to: clock', 'to: gone')));
+      document.injector.get(Selection).set(['reads']);
+      await settle();
+
+      await press(key);
+
+      expect(field()).toBeNull();
+    });
+
     it('leaves Enter to a button', async () => {
       await selected('has');
       const button = document.createElement('button');

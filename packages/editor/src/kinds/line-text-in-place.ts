@@ -107,8 +107,10 @@ export class LineTextInPlace<M> {
     this.field.at(event, lineId);
   }
 
+  /** The text of a line the canvas draws; a line to what is not there is not drawn. */
   private textIn(id: string): string | undefined {
-    return this.of.textOf(this.of.store.model(), id);
+    const text = this.of.textOf(this.of.store.model(), id);
+    return this.of.lineOf(id) ? text : undefined;
   }
 
   /** Whether a key pressed there is meant for the diagram. */
