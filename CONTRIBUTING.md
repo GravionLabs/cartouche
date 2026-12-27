@@ -1,6 +1,6 @@
 # Contributing to Cartouche
 
-[README.md](README.md) says what Cartouche is. [AGENTS.md](AGENTS.md) holds the rules in full, for people and coding agents alike; this page is the way in. Report a vulnerability privately, as the [security policy](SECURITY.md) says, never in a public issue.
+[README.md](README.md) says what Cartouche is. [AGENTS.md](AGENTS.md) holds the rules that every task needs, for people and coding agents alike, and names the files in [docs/agents-md-refs/](docs/agents-md-refs/) that hold the others; this page is the way in. Report a vulnerability privately, as the [security policy](SECURITY.md) says, never in a public issue.
 
 Docs, issues, commits and code are written in US English.
 
