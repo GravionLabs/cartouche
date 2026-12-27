@@ -85,20 +85,6 @@ cx-c4-canvas .cx-line-text {
   text-align: center;
 }
 
-/* The field for the text of a new relation, with its middle on that of the line. */
-cx-c4-canvas .relation-text {
-  position: absolute;
-  width: 12rem;
-  transform: translate(-50%, -50%);
-  text-align: center;
-  font-size: var(--h-font-size-xs);
-  z-index: 1;
-}
-
-cx-c4-canvas .relation-text .rename {
-  font-weight: 400;
-}
-
 /* The samples of the legend in the colors of the elements. */
 cx-c4-canvas cx-relation-legend li[data-kind] path {
   stroke: var(--h-primary-color);

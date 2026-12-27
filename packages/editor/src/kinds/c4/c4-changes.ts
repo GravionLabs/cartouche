@@ -22,7 +22,7 @@ import {
 } from '@gravionlabs/cartouche-c4';
 import type { Alignment, Axis, Direction, Spacing } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
-import { arrangeableIn, movedInDiagram, type NestedKind } from '../nested-changes';
+import { addedBeside, arrangeableIn, movedInDiagram, type NestedKind } from '../nested-changes';
 import { elementName, TYPE_TEXTS } from './c4-texts';
 
 const rectsOf = (diagram: C4Diagram) => layoutC4Diagram(diagram).elements;
@@ -80,12 +80,25 @@ export function removeElements(diagram: C4Diagram, ids: readonly string[]): C4Di
 export function addNewElement(
   diagram: C4Diagram,
   type: C4ElementType = 'system',
+  parent?: string,
 ): { diagram: C4Diagram; id?: string } {
   const names = new Set(diagram.elements.map((e) => e.name));
   let name = TYPE_TEXTS[type];
   for (let n = 2; names.has(name); n++) name = `${TYPE_TEXTS[type]}${n}`;
-  const next = addC4Element(diagram, { type, name });
+  const next = addC4Element(diagram, { type, name, ...(parent ? { parent } : {}) });
   return next === diagram ? { diagram } : { diagram: next, id: next.elements.at(-1)?.id };
+}
+
+/** A new element of the same type beside another one; see {@link addedBeside}. */
+export function addElementBeside(
+  diagram: C4Diagram,
+  beside: string,
+): { diagram: C4Diagram; id?: string } {
+  const type = diagram.elements.find((e) => e.id === beside)?.type;
+  if (!type) return { diagram };
+  return addedBeside(C4_NESTING, diagram, beside, (next, parent) =>
+    addNewElement(next, type, parent),
+  );
 }
 
 /** Nothing changes for an empty name. */

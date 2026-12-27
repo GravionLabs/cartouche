@@ -87,6 +87,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   shortcut('fit', 'View', 'Fit to screen', ['0'], REPEATS),
   shortcut('zoom-selection', 'View', 'Zoom to selection', ['Z'], REPEATS),
   shortcut('full-screen', 'View', 'Full screen', ['F']),
+  // Only where the program has settings.
+  shortcut('settings', 'View', 'Settings', ['Mod+,'], { withoutDocument: true }),
   shortcut('palette', 'Help', 'Command palette', ['Mod+K'], {
     where: 'everywhere',
     withoutDocument: true,

@@ -150,7 +150,8 @@ function holdOffSystemMenu(document: Document, key: string): () => void {
 /**
  * The drawing area: a grid that pans (drag) and zooms (wheel, pinch, toolbar), with the nodes and
  * connections it is given. It fills its parent and knows no kind of diagram. Nodes and groups can
- * be dragged and, with the keyboard, reached, grabbed (Space) and moved; it only reports the move.
+ * be dragged and, with the keyboard, reached, grabbed (Space, unless `fixedByKeys`) and moved; it
+ * only reports the move.
  *
  * The grid is as {@link GridPreference} says.
  *
@@ -194,13 +195,20 @@ function holdOffSystemMenu(document: Document, key: string): () => void {
     // The keyboard layer is off in f-flow unless asked for.
     provideFFlow(withA11y(A11Y)),
     {
-      // Drawing a line with the keyboard only where the canvas is `connectable`.
+      // Drawing a line with the keyboard only where the canvas is `connectable`, and picking a
+      // node up only where it is not `fixedByKeys`.
       provide: F_A11Y_CONFIG,
       useFactory: () => {
-        const connectable = inject(new HostAttributeToken('connectable'), { optional: true });
-        return mergeA11yConfig(
-          connectable === null ? { ...A11Y, keys: { ...A11Y.keys, connect: [] } } : A11Y,
-        );
+        const attribute = (name: string) =>
+          inject(new HostAttributeToken(name), { optional: true }) !== null;
+        return mergeA11yConfig({
+          ...A11Y,
+          keys: {
+            ...A11Y.keys,
+            ...(attribute('connectable') ? {} : { connect: [] }),
+            ...(attribute('fixedByKeys') ? { grab: [] } : {}),
+          },
+        });
       },
     },
     { provide: F_CONNECTION_BUILDERS, useValue: { [ROUTED]: routedBuilder(CORNER) } },
@@ -215,6 +223,8 @@ export class Canvas implements OnDestroy {
   readonly markers = input<Readonly<Record<string, CanvasMarker>>>({});
   /** Nodes show a dot to draw a line from. Written as an attribute, not bound. */
   readonly connectable = input(false, { transform: booleanAttribute });
+  /** The keyboard picks up no node or group, only a pointer drags them. Written as an attribute. */
+  readonly fixedByKeys = input(false, { transform: booleanAttribute });
   /** The name of the drawing area for screen readers. */
   readonly label = input('Diagram');
 
@@ -630,6 +640,11 @@ export class Canvas implements OnDestroy {
       position: { x: position.x + scaledPosition.x, y: position.y + scaledPosition.y },
       scale,
     };
+  }
+
+  /** Puts everything where the inputs say, after a move that changed nothing. */
+  putBack(): void {
+    this.restores.update((n) => n + 1);
   }
 
   /** Whether a line is being drawn, by key or pointer, and waits for its end. */

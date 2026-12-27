@@ -10,6 +10,7 @@ import {
 import { CanvasControls } from '../canvas/canvas-controls';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
 import { EDITOR_KINDS } from '../documents/editor-kind';
+import { SETTINGS_TAB_ID } from '../documents/settings-tab';
 import type { MenuCommand, MenuGroup } from '../host/host';
 import { KeyRuns } from '../shortcuts/key-runs';
 import { isTextEntry, OPEN_MODAL, shortcutById } from '../shortcuts/shortcuts';
@@ -27,6 +28,8 @@ export interface MenuActions {
   saveAs(): void;
   closeTab(id: string): void;
   help(): void;
+  /** Set where the program has settings. */
+  settings?(): void;
 }
 
 /**
@@ -164,18 +167,6 @@ export class MenuCommands {
       );
       const view = (id: string, label: string, run: () => void) =>
         command(id, 'View', label, run, { enabled: !!canvas });
-      const tab = (id: string, label: string, step: number) =>
-        command(
-          id,
-          'Documents',
-          label,
-          () => {
-            const open = registry.documents();
-            const at = open.findIndex((one) => one.id === registry.activeId());
-            registry.activate(open[(at + step + open.length) % open.length]!.id);
-          },
-          { enabled: registry.documents().length > 1 },
-        );
       return [
         ...(files.available
           ? [
@@ -183,7 +174,7 @@ export class MenuCommands {
               command('save-as', 'File', 'Save As…', () => actions.saveAs()),
             ]
           : []),
-        command('tab-close', 'File', 'Close Tab', () => actions.closeTab(active.id)),
+        closeTab(actions, active.id),
         ...(pictures.available
           ? [
               command(
@@ -201,10 +192,32 @@ export class MenuCommands {
         command('zoom-selection', 'View', 'Zoom to Selection', () => canvas?.fitSelection(), {
           enabled: !!canvas && active.injector.get(Selection).ids().length > 0,
         }),
-        tab('tab-previous', 'Show Previous Tab', -1),
-        tab('tab-next', 'Show Next Tab', 1),
+        ...tabSteps(),
       ];
     };
+
+    const closeTab = (actions: MenuActions, id: string): MenuCommand =>
+      command('tab-close', 'File', 'Close Tab', () => actions.closeTab(id));
+
+    const tabSteps = (): MenuCommand[] =>
+      (
+        [
+          ['tab-previous', 'Show Previous Tab', -1],
+          ['tab-next', 'Show Next Tab', 1],
+        ] as const
+      ).map(([id, label, step]) =>
+        command(
+          id,
+          'Documents',
+          label,
+          () => {
+            const open = registry.tabIds();
+            const at = open.indexOf(registry.shownTab() ?? '');
+            registry.showTab(open[(at + step + open.length) % open.length]!);
+          },
+          { enabled: registry.tabIds().length > 1 },
+        ),
+      );
 
     return computed(() => {
       const actions = this.actions();
@@ -224,6 +237,10 @@ export class MenuCommands {
           ),
         ...history(active),
         ...(active ? ofDocument(actions, active) : []),
+        ...(registry.settingsShown() ? [closeTab(actions, SETTINGS_TAB_ID), ...tabSteps()] : []),
+        ...(actions.settings
+          ? [command('settings', 'View', 'Settings', () => actions.settings?.())]
+          : []),
         command('shortcuts', 'Help', 'Keyboard Shortcuts', () => actions.help()),
       ];
     });

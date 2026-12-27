@@ -136,7 +136,7 @@ or ends with `(another branch)`).
 
 The package also exports the functions behind the command, among them `openDocument`, `kindRegistry` and `lintDocument`.
 For entity-relationship diagrams it exports `erDiagramKind`, `parseErDiagram`, `validateErDiagram`, `layoutErDiagram`,
-`serializeErDiagram`, `renderErDiagramMermaid`, `renderErDiagramMarkdown` and the types of the model (the attribute is
+`serializeErDiagram`, `renderErDiagramMermaid`, `renderErDiagramPlantUml`, `renderErDiagramMarkdown` and the types of the model (the attribute is
 `ErAttribute`). Their JSON schema, for editors, is `@gravionlabs/cartouche/er-diagram.schema.json`.
 For class diagrams it exports `classDiagramKind`, `renderClassDiagramMermaid`, `renderClassDiagramPlantUml`,
 `renderClassDiagramMarkdown` and more.

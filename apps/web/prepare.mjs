@@ -22,7 +22,8 @@ const ours = [
   ...sources('../../packages/editor/src', ['.ts', '.html', '.css']),
 ];
 const helix = 'node_modules/@gravionlabs';
-const core = pruneCore(read(`${helix}/helix-ui/core.css`), usedSections(ours));
+// `styles.css` has every component; `core.css` lacks some, such as the tree of the settings.
+const core = pruneCore(read(`${helix}/helix-ui/styles.css`), usedSections(ours));
 const theirs = [
   core,
   read(`${helix}/helix-app/styles.css`),

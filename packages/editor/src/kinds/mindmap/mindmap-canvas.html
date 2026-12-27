@@ -2,13 +2,16 @@
   [menu]="menu"
   #canvas
   label="Mind map"
+  fixedByKeys
   [nodes]="nodes()"
   [connections]="connections()"
   (deleteRequested)="onDelete($event)"
+  (draggedOver)="onDraggedOver($event)"
+  (moved)="onMoved($event)"
 >
   <ng-template cxNode [cxNodeOf]="nodes()" let-node>
     <div
-      class="topic-card"
+      [class]="'topic-card ' + markOf(node.id)"
       [class.central]="node.root"
       [style.--accent]="node.accent"
       [style.width.px]="node.width"

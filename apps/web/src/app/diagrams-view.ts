@@ -141,7 +141,7 @@ export class DiagramsView {
       id,
       name: store.name(),
       dirty: store.dirty(),
-      active: id === this.registry.activeId(),
+      active: id === this.registry.active()?.id,
     })),
   );
 
