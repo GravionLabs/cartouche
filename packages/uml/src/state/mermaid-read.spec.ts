@@ -311,10 +311,12 @@ function expectReadBack(diagram: StateDiagram): void {
 
 describe('Mermaid state diagrams, property-based', () => {
   it('reads back what the writer wrote', () => {
+    expect.hasAssertions();
     fc.assert(fc.property(diagrams, expectReadBack), RUNS);
   });
 
   it('reads back the texts that look like a part of the syntax', () => {
+    expect.hasAssertions();
     const value = fc.oneof(
       fc.constantFrom(
         'entry / x',

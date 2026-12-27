@@ -173,6 +173,7 @@ export {
   type WalkStep,
 } from './sequence/walkthrough';
 export { stateDiagramKind } from './state/kind';
+export { stateDiagramViewKind } from './state/view-kind';
 export { copyStateElements, pasteStateElements } from './state/clipboard';
 export { coversElements } from '@gravionlabs/cartouche-format';
 export { renderStateDiagramMarkdown } from './state/markdown';

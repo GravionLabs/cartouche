@@ -32,7 +32,7 @@ import {
   layoutUseCaseDiagram,
   sequenceDiagramKind,
   type StateDiagram,
-  stateDiagramKind,
+  stateDiagramViewKind,
   type UseCaseDiagram,
   useCaseDiagramKind,
 } from '@gravionlabs/cartouche-uml';
@@ -40,7 +40,7 @@ import {
 export const kindRegistry: KindRegistry = createKindRegistry([
   classDiagramKind,
   sequenceDiagramKind,
-  stateDiagramKind,
+  stateDiagramViewKind,
   activityDiagramKind,
   componentDiagramKind,
   useCaseDiagramKind,
@@ -60,7 +60,7 @@ export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, re
     const { relations } = drawClassRelations(diagram, layoutClassDiagram(diagram));
     return new Map(relations.map(({ relation, points }) => [relation.id, points]));
   }
-  if (kind === stateDiagramKind.id) {
+  if (kind === stateDiagramViewKind.id) {
     const diagram = model as StateDiagram;
     const { transitions } = drawStateTransitions(diagram, layoutStateDiagram(diagram));
     return new Map(transitions.map(({ transition, points }) => [transition.id, points]));
