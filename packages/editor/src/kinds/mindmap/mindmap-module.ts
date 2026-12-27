@@ -7,6 +7,8 @@ import { diagramDetails } from '../diagram-details';
 import { MindMapCanvas } from './mindmap-canvas';
 import { removeTopics } from './mindmap-changes';
 import { MindMapInspector } from './mindmap-inspector';
+import { MindMapSpeech } from './mindmap-speech';
+import { MINDMAP_SHORTCUTS } from './mindmap-shortcuts';
 
 // Material Icons (Apache 2.0): "delete".
 const DELETE_ICON = 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z';
@@ -15,12 +17,14 @@ export const mindMapModule: DiagramEditorModule<MindMap> = {
   kind: mindMapKind,
   canvas: MindMapCanvas,
   inspector: MindMapInspector,
-  providers: [],
+  providers: [MindMapSpeech],
+  shortcuts: MINDMAP_SHORTCUTS,
   details: diagramDetails,
   // No `layout`: a mind map arranges itself, so there is nothing for the layout menu.
   commands: () => {
     const store = inject<DocumentStore<MindMap>>(DocumentStore);
     const selection = inject(Selection);
+    const speech = inject(MindMapSpeech);
     return [
       {
         id: 'delete',
@@ -29,10 +33,7 @@ export const mindMapModule: DiagramEditorModule<MindMap> = {
         group: 'edit',
         // Not for the root, which stays.
         enabled: computed(() => removeTopics(store.model(), selection.ids()) !== store.model()),
-        run: () => {
-          store.apply((model) => removeTopics(model, selection.ids()));
-          selection.clear();
-        },
+        run: () => speech.remove(selection.ids()),
       },
     ];
   },

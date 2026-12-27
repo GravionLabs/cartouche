@@ -1,4 +1,4 @@
-import { comment, frame, text } from '@gravionlabs/cartouche-drawing/plantuml';
+import { comment, frame, stereotype, text } from '@gravionlabs/cartouche-drawing/plantuml';
 import type { Direction } from '@gravionlabs/cartouche-format';
 import type {
   Attribute,
@@ -119,15 +119,6 @@ function classLines(c: Class, alias: string, indent: string): string[] {
 function className(name: string): string {
   const written = text(name);
   return written.endsWith('>') ? `${written} ` : written;
-}
-
-/**
- * PlantUML skips a stereotype that starts with `<<<`, as one with a code at its start would, and shows
- * nothing. A space before the code prevents that.
- */
-function stereotype(value: string): string {
-  const written = text(value);
-  return `<<${written.startsWith('<') ? ' ' : ''}${written}>>`;
 }
 
 /** `{field}` keeps a name with parentheses from being read as a method. */

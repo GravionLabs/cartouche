@@ -152,10 +152,12 @@ For activity diagrams it exports `activityDiagramKind`, `parseActivityDiagram`, 
 `layoutActivityDiagram`, `serializeActivityDiagram`, `renderActivityDiagramMermaid`, `renderActivityDiagramMarkdown`
 and the types of the model. Their JSON schema is `@gravionlabs/cartouche/activity-diagram.schema.json`.
 For component diagrams it exports `componentDiagramKind`, `parseComponentDiagram`, `validateComponentDiagram`,
-`layoutComponentDiagram`, `serializeComponentDiagram`, `renderComponentDiagramMermaid`, `renderComponentDiagramMarkdown`
+`layoutComponentDiagram`, `serializeComponentDiagram`, `renderComponentDiagramMermaid`, `renderComponentDiagramPlantUml`,
+`renderComponentDiagramMarkdown`
 and the types of the model. Their JSON schema is `@gravionlabs/cartouche/component-diagram.schema.json`.
 For use case diagrams it exports `useCaseDiagramKind`, `parseUseCaseDiagram`, `validateUseCaseDiagram`,
-`layoutUseCaseDiagram`, `serializeUseCaseDiagram`, `renderUseCaseDiagramMermaid`, `renderUseCaseDiagramMarkdown`
+`layoutUseCaseDiagram`, `serializeUseCaseDiagram`, `renderUseCaseDiagramMermaid`, `renderUseCaseDiagramPlantUml`,
+`renderUseCaseDiagramMarkdown`
 and the types of the model. Their JSON schema is `@gravionlabs/cartouche/use-case-diagram.schema.json`.
 For C4 context and container diagrams it exports `c4DiagramKind`, `parseC4Diagram`, `validateC4Diagram`,
 `layoutC4Diagram`, `serializeC4Diagram`, `renderC4DiagramMermaid`, `renderC4DiagramMarkdown` and the types of the model.

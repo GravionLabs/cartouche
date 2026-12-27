@@ -24,6 +24,7 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
+import { GridPreference } from '../../canvas/grid-preference';
 import type {
   CanvasConnection,
   CanvasDrag,
@@ -45,6 +46,7 @@ import { DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
 import { LineTextInPlace } from '../line-text-in-place';
 import { droppedElements, markedTarget } from '../nested-changes';
+import { moveSelection } from '../move-selection';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
@@ -57,10 +59,11 @@ import {
   removeElements,
   renameState,
   STATE_NESTING,
+  moveElements,
   transitionLineError,
 } from './state-changes';
 import { copyText, duplicate, pasteText } from './state-clipboard';
-import { ADD_BESIDE, DUPLICATE, EDIT_TRANSITION } from './state-shortcuts';
+import { ADD_BESIDE, DUPLICATE, EDIT_TRANSITION, MOVE_SELECTION } from './state-shortcuts';
 import { stateName } from './state-texts';
 
 /** What a card and the frame of a state with others inside show. */
@@ -111,6 +114,7 @@ export class StateCanvas {
   private readonly store = inject<DocumentStore<StateDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
   private readonly canvas = viewChild.required(Canvas);
+  private readonly grid = inject(GridPreference);
 
   protected readonly card = STATE_CARD;
 
@@ -135,9 +139,12 @@ export class StateCanvas {
 
   constructor() {
     onDiagramKeys(
-      [ADD_BESIDE],
+      [ADD_BESIDE, MOVE_SELECTION],
       () => this.canvas().connecting(),
-      () => this.renaming.addBeside(addStateBeside),
+      (shortcut, event) => {
+        if (shortcut === MOVE_SELECTION) this.moveSelected(event.key);
+        else this.renaming.addBeside(addStateBeside);
+      },
     );
   }
 
@@ -277,6 +284,21 @@ export class StateCanvas {
     canRename: (id: string) => this.renaming.can(id),
     rename: (id: string) => this.renaming.start(id),
   };
+
+  /** Alt with an arrow. */
+  private moveSelected(key: string): void {
+    moveSelection(key, this.grid.gap(), {
+      store: this.store,
+      ids: this.selection.ids(),
+      elements: STATE_NESTING.elements,
+      rects: STATE_NESTING.rects,
+      move: (diagram, moves) => ({ diagram: moveElements(diagram, moves) }),
+      nameOf: STATE_NESTING.nameOf,
+      things: 'states',
+      reveal: (rect) => this.canvas().reveal(rect, false),
+      announce: (message) => this.announce(message),
+    });
+  }
 
   protected onKey(event: KeyboardEvent): void {
     this.renaming.onKey(event);

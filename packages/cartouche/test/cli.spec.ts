@@ -581,11 +581,12 @@ describe('cartouche and a state diagram', () => {
     );
   });
 
-  it('says that it cannot be compared', () => {
-    const { status, stderr } = cartouche('diff', 'order.state.uml.yaml', 'order.state.uml.yaml');
-
-    expect(status).toBe(2);
-    expect(stderr).toBe('cartouche: Diagrams of the kind "state-diagram" cannot be compared.\n');
+  it('finds no difference between it and itself', () => {
+    expect(cartouche('diff', 'order.state.uml.yaml', 'order.state.uml.yaml')).toMatchObject({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
   });
 
   it('ships the schema of the format', () => {

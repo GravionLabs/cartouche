@@ -5,6 +5,7 @@ import { DocumentRegistry, type OpenDocument } from './document-registry';
 import { DraftStore } from './draft-store';
 import { EDITOR_KINDS } from './editor-kind';
 import { loadReader } from './load-reader';
+import { ViewportStore } from './viewport-store';
 
 /** What of one tab is stored. */
 interface Tab {
@@ -16,7 +17,7 @@ interface Tab {
 /**
  * The file tabs, kept by the `Host` for the next start: which files are open, their order and the one
  * in front, stored on each change. At the start the files of the earlier run are opened again, after
- * the drafts and without those a draft holds. A host without the ability `file-session` makes this do
+ * the drafts and without those a draft holds, each with the viewport it was left with. A host without the ability `file-session` makes this do
  * nothing.
  */
 @Injectable({ providedIn: 'root' })
@@ -25,6 +26,7 @@ export class FileSessionStore {
   private readonly registry = inject(DocumentRegistry);
   private readonly drafts = inject(DraftStore);
   private readonly kinds = inject(EDITOR_KINDS);
+  private readonly viewports = inject(ViewportStore);
 
   /** Nothing is stored before the earlier files are open: a part of them would replace all. */
   private readonly done = signal(false);
@@ -115,7 +117,7 @@ export class FileSessionStore {
     for (const [at, file] of files.entries()) {
       try {
         const read = reading[at];
-        const document = read ? await this.open(await read) : heldBy(file.draft);
+        const document = read ? await this.open(await read, file.token) : heldBy(file.draft);
         if (!document) continue;
         ids.push(document.id);
         if (file.token === active) front = document.id;
@@ -132,7 +134,7 @@ export class FileSessionStore {
   }
 
   /** The document of the file; the one that is open already, if there is one. */
-  private async open({ ref, content }: OpenedFile): Promise<OpenDocument> {
+  private async open({ ref, content }: OpenedFile, token: string): Promise<OpenDocument> {
     const shown = () =>
       ref.key === undefined
         ? undefined
@@ -149,6 +151,7 @@ export class FileSessionStore {
       { model, name: ref.name, file: ref, base: content },
       true,
     );
+    this.viewports.restore(document, undefined, token);
     if (notes.length > 0) document.store.setNotice(notes.join(' '));
     return document;
   }

@@ -687,6 +687,19 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'a node of a mind map added by key and reached by the arrows',
+    shown: 'cx-mindmap-canvas f-flow[aria-activedescendant]',
+    show: async (e) => {
+      await e.openMindMap();
+      await e.select('docs');
+      const flow = e.element.querySelector('cx-mindmap-canvas f-flow')!;
+      flow.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }),
+      );
+      await vi.waitFor(() => expect(flow.getAttribute('aria-activedescendant')).not.toBeNull());
+    },
+  },
+  {
     name: 'the name of an entity added by key',
     shown: 'cx-er-canvas .rename',
     show: async (e) => {
@@ -1012,6 +1025,14 @@ const VIEWS: readonly View[] = [
       await e.select('web');
     },
   },
+  {
+    name: 'the inspector of several elements of a C4 diagram, to put them into a boundary',
+    shown: 'cx-c4-inspector [name=parent]',
+    show: async (e) => {
+      await e.openC4();
+      await e.select('web', 'customer');
+    },
+  },
   { name: 'a component diagram', shown: '.element-circle', show: (e) => e.openComponent() },
   {
     name: 'an empty component diagram',
@@ -1087,15 +1108,31 @@ const VIEWS: readonly View[] = [
   },
   {
     name: 'the inspector of a node of a deployment diagram',
-    shown: 'cx-deployment-inspector [name=name]',
+    shown: 'cx-deployment-inspector [name=stereotype]',
     show: async (e) => {
       await e.openDeployment();
       await e.select('cluster');
     },
   },
   {
+    name: 'the inspector of an artifact of a deployment diagram',
+    shown: 'cx-deployment-inspector [name=type]',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('orders');
+    },
+  },
+  {
+    name: 'the inspector of several elements of a deployment diagram, to put them into a node',
+    shown: 'cx-deployment-inspector [name=parent]',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('config', 'database');
+    },
+  },
+  {
     name: 'the inspector of a relation of a deployment diagram',
-    shown: 'cx-deployment-inspector .footer button',
+    shown: 'cx-deployment-inspector [name=label]',
     show: async (e) => {
       await e.openDeployment();
       await e.select('stores');

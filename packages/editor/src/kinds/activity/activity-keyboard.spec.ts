@@ -7,6 +7,7 @@ import {
   parseActivityDiagram,
 } from '@gravionlabs/cartouche-uml';
 import { Canvas } from '../../canvas/canvas';
+import { GridPreference } from '../../canvas/grid-preference';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
 import { provideEditorKinds } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
@@ -94,6 +95,7 @@ describe('activity diagram editor with the keyboard', () => {
     await settle();
     return data;
   };
+  const alt = (key: string) => press(key, { altKey: true, code: key });
   const model = () => document_.store.model() as ActivityDiagram;
   const ids = () => model().nodes.map((n) => n.id);
   const selection = () => document_.injector.get(Selection);
@@ -278,6 +280,81 @@ describe('activity diagram editor with the keyboard', () => {
     await press('Enter', {}, input);
 
     expect(selection().ids()).toEqual(['ship']);
+  });
+
+  const step = () => TestBed.inject(GridPreference).gap();
+  const corners = (...chosen: string[]) => chosen.map((id) => [rect(id).x, rect(id).y]);
+
+  it('moves the selected nodes with Alt and an arrow, each press its own step of undo', async () => {
+    const before = model();
+    const moved = ['check', 'ship'];
+    const from = corners(...moved);
+    const by = (x: number) => from.map(([left, top]) => [left! + x, top]);
+    await select('check', 'ship');
+
+    await alt('ArrowRight');
+    const once = model();
+    expect(corners(...moved)).toEqual(by(step()));
+    expect(said()).toBe('2 nodes moved right');
+
+    await alt('ArrowRight');
+    expect(corners(...moved)).toEqual(by(2 * step()));
+
+    document_.store.undo();
+    expect(model()).toBe(once);
+    document_.store.undo();
+    expect(model()).toBe(before);
+  });
+
+  it('moves one of the nodes up, down and left, and names it', async () => {
+    const [[x, y]] = corners('ship') as [[number, number]];
+    await select('ship');
+
+    await alt('ArrowDown');
+    expect(corners('ship')).toEqual([[x, y + step()]]);
+    expect(said()).toBe('Ship moved down');
+    await alt('ArrowLeft');
+    expect(corners('ship')).toEqual([[x - step(), y + step()]]);
+    await alt('ArrowUp');
+    expect(corners('ship')).toEqual([[x - step(), y]]);
+    expect(said()).toBe('Ship moved up');
+  });
+
+  it('moves nothing with Alt and an arrow without a selection or when locked', async () => {
+    const before = model();
+    await alt('ArrowRight');
+    await select('then');
+    await alt('ArrowRight');
+    await select('ship');
+    const unlock = document_.store.lock();
+    await alt('ArrowRight');
+    unlock();
+
+    expect(model()).toBe(before);
+    expect(said()).toBe('');
+  });
+
+  it('gives a node the lane it is moved into with Alt and an arrow, and says it', async () => {
+    // A lane with a fixed place, and Check with its middle just left of it.
+    const x = Math.round(500 - rect('check').width / 2 - step() / 2);
+    document_.store.apply(() => ({
+      ...model(),
+      lanes: [{ id: 'office', name: 'Office' }],
+      laneSpans: { lanes: [{ start: 500, end: 900 }] },
+      nodes: model().nodes.map((n) => {
+        if (n.id === 'ship') return { ...n, lane: 'office' };
+        return n.id === 'check' ? { ...n, position: { x, y: 40 } } : n;
+      }),
+    }));
+    await settle();
+    await select('check');
+    const lane = () => model().nodes.find((n) => n.id === 'check')!.lane;
+    expect(lane()).toBeUndefined();
+
+    await alt('ArrowRight');
+
+    expect(lane()).toBe('office');
+    expect(said()).toBe('Check moved into lane Office');
   });
 
   it('lists the shortcuts of activity diagrams with the shared ones', async () => {
