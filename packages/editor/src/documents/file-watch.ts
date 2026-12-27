@@ -91,6 +91,25 @@ export class FileWatch {
   }
 
   /**
+   * Deletes the file of a document through `remove`. The document then stays, marked as one whose
+   * file is deleted, without waiting for the watch: a host need not report what it did itself. When
+   * `remove` fails, nothing changes.
+   */
+  async delete(document: OpenDocument, remove: () => Promise<void>): Promise<void> {
+    await remove();
+    // Closed meanwhile.
+    if (!this.registry.documents().includes(document)) return;
+    const watched = this.watched.get(document.id);
+    if (watched) {
+      // What is being read for a change reported before is dropped.
+      watched.reports++;
+      watched.gone = true;
+    }
+    document.store.markMissing();
+    this.settle(document.id, 'deleted');
+  }
+
+  /**
    * Replaces the model by that of the file, as one undo step. What is selected and still there stays
    * selected. A file that cannot be read changes nothing, and the question stays; so does a model
    * edited while the file was read. A change reported meanwhile is handled afterwards.

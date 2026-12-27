@@ -1,5 +1,5 @@
-//! A new diagram in a folder of a listing, and a new name for a listed one (ADR 0020). Nothing here
-//! ever replaces a file.
+//! A new diagram in a folder of a listing, and a new name or the trash for a listed one (ADR 0020).
+//! Nothing here ever replaces a file, or removes one for good.
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write as _};
@@ -86,6 +86,17 @@ pub fn rename(
         Err(error) => return Err(taken(&new, &error)),
     }
     Ok(new)
+}
+
+/// Moves the file at `path` to the trash of the system through `trash`, which says why when the
+/// system refuses. Only a file is moved, never a folder or what a link leads to.
+pub fn delete(path: &Path, trash: impl FnOnce(&Path) -> Result<(), String>) -> Result<(), Error> {
+    let found = fs::symlink_metadata(path).map_err(|error| Error::io(path, &error))?;
+    if !found.is_file() {
+        let name = name_of(path);
+        return Err(Error::new(Code::Denied, format!("{name} is not a file.")));
+    }
+    trash(path).map_err(|why| Error::new(Code::Other, why))
 }
 
 /// Whether the folder has an entry spelled exactly `name`.
@@ -256,6 +267,45 @@ mod tests {
         renamed(&a, "A.uml.yaml").unwrap();
 
         assert_eq!(folder.names(), ["A.uml.yaml"]);
+    }
+
+    #[test]
+    fn hands_a_file_to_the_trash() {
+        let folder = Folder::new("delete");
+        let a = folder.file("a.uml.yaml", "a");
+        let bin = Folder::new("delete-bin");
+
+        delete(&a, |path| {
+            fs::rename(path, bin.0.join("a.uml.yaml")).map_err(|error| error.to_string())
+        })
+        .unwrap();
+
+        assert!(folder.names().is_empty());
+        assert_eq!(bin.names(), ["a.uml.yaml"]);
+    }
+
+    #[test]
+    fn leaves_a_file_the_trash_refuses() {
+        let folder = Folder::new("delete-refused");
+        let a = folder.file("a.uml.yaml", "a");
+
+        let error = delete(&a, |_| Err("No trash on this drive.".into())).unwrap_err();
+
+        assert_eq!(error.code, Code::Other);
+        assert_eq!(error.message, "No trash on this drive.");
+        assert_eq!(text(&a), "a");
+    }
+
+    #[test]
+    fn deletes_no_folder_and_nothing_that_is_gone() {
+        let folder = Folder::new("delete-nothing");
+        let sub = folder.0.join("c.uml.yaml");
+        fs::create_dir(&sub).unwrap();
+        let never = |_: &Path| -> Result<(), String> { panic!("handed to the trash") };
+
+        assert_eq!(delete(&sub, never).unwrap_err().code, Code::Denied);
+        let gone = folder.0.join("a.uml.yaml");
+        assert_eq!(delete(&gone, never).unwrap_err().code, Code::NotFound);
     }
 
     #[test]

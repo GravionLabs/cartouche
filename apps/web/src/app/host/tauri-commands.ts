@@ -142,6 +142,7 @@ export interface DesktopCommands {
   ): Promise<DesktopFile>;
   /** A new name for a listed file, which keeps its ending; no file is replaced. */
   renameFile(id: number, name: string, patterns: readonly string[]): Promise<DesktopRenamed>;
+  deleteFile(id: number): Promise<void>;
   /** Calls `clicked` with the id of a command chosen in the menu; registered once. */
   watchMenu(clicked: (id: string) => void): Promise<void>;
   setMenu(items: readonly DesktopMenuItem[]): Promise<void>;
@@ -181,6 +182,7 @@ export function tauriCommands(): DesktopCommands {
     createFile: (id, name, content, patterns) =>
       invoke('create_file', { id, name, content, patterns }),
     renameFile: (id, name, patterns) => invoke('rename_file', { id, name, patterns }),
+    deleteFile: (id) => invoke('delete_file', { id }),
     watchMenu: (clicked) => {
       const listener = new Channel<string>();
       listener.onmessage = clicked;

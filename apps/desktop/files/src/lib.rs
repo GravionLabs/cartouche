@@ -19,7 +19,7 @@ mod test_folder;
 mod window;
 mod write;
 
-pub use edit::{create, rename};
+pub use edit::{create, delete, rename};
 pub use error::{Code, Error};
 pub use folder::{Cut, Folder, LIMITS, LastFolder, Limits, Listed, Listing, list};
 pub use grants::{Grants, Id};

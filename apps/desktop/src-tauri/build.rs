@@ -20,6 +20,7 @@ const COMMANDS: &[&str] = &[
     "open_entry",
     "create_file",
     "rename_file",
+    "delete_file",
     "watch_menu",
     "set_menu",
     "set_title",

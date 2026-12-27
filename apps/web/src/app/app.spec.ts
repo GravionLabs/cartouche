@@ -1236,6 +1236,191 @@ describe('App', () => {
         dialog().dispatchEvent(new Event('cancel', { cancelable: true }));
         await until(() => expect(view().querySelector('dialog')).toBeNull());
       });
+
+      const del = (name: string) => press(name, 'Delete');
+      const orders = 'shop/orders.uml.yaml';
+
+      async function openOrders() {
+        configure({ files });
+        await start();
+        await openFolder();
+        row('orders.uml.yaml').click();
+        await until(() => expect(registry().active()?.store.name()).toBe('orders.uml.yaml'));
+        return registry().active()!;
+      }
+
+      const change = (tab: ReturnType<typeof registry.prototype.active>) =>
+        tab!.store.apply((model: unknown) => ({ ...(model as object), name: 'Changed' }));
+
+      it('asks by name, with Cancel first, and moves the file to the trash', async () => {
+        configure({ files });
+        await start();
+        await openFolder();
+        host.answerNext('trash');
+
+        del('orders.uml.yaml');
+
+        await until(() => expect(names()).toEqual(['sales', 'stock.uml.yaml']));
+        expect(host.trashed).toEqual([orders]);
+        expect(host.questions[0]!.message).toBe('Move "orders.uml.yaml" to the trash?');
+        expect(host.questions[0]!.answers.map(({ id }) => id)).toEqual(['cancel', 'trash']);
+      });
+
+      it('asks once for a held or repeated Delete, and gives the focus back to the tree', async () => {
+        configure({ files });
+        await start();
+        await openFolder();
+        const tree = item('orders.uml.yaml');
+        tree.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Delete', repeat: true, bubbles: true }),
+        );
+        await settled();
+        expect(host.questions).toEqual([]);
+
+        tree.focus();
+        host.answerNext('trash');
+        del('orders.uml.yaml');
+        del('orders.uml.yaml');
+
+        await until(() => expect(names()).not.toContain('orders.uml.yaml'));
+        await until(() => expect(document.activeElement).toBe(items()[0]));
+        expect(host.questions).toHaveLength(1);
+      });
+
+      it.each(['cancel', 'escape'])('keeps the file after %s', async (how) => {
+        configure({ files });
+        await start();
+        await openFolder();
+        if (how === 'cancel') host.answerNext('cancel');
+        else host.cancelNextDialog();
+
+        del('orders.uml.yaml');
+        await until(() => expect(host.questions).toHaveLength(1));
+
+        expect(host.readFile(orders)).toBeDefined();
+        expect(host.trashed).toEqual([]);
+        expect(names()).toContain('orders.uml.yaml');
+      });
+
+      it('keeps the open tab, marked as deleted, and saving it asks for a place', async () => {
+        const tab = await openOrders();
+        change(tab);
+        host.answerNext('trash');
+
+        del('orders.uml.yaml');
+
+        await until(() => expect(host.trashed).toEqual([orders]));
+        expect(host.questions[0]!.message).toContain('It has unsaved changes');
+        await until(() =>
+          expect(item('orders.uml.yaml').querySelector('[data-mark=deleted]')).not.toBeNull(),
+        );
+        expect(registry().active()).toBe(tab);
+        expect(TestBed.inject(FileWatch).deleted(tab.id)).toBe(true);
+        expect(TestBed.inject(FileWatch).changes().get(tab.id)).toBe('deleted');
+
+        host.saveNextAs('shop/again.uml.yaml');
+        await TestBed.inject(DocumentFiles).save(tab);
+
+        expect(host.readFile(orders)).toBeUndefined();
+        expect(host.readFile('shop/again.uml.yaml')).toContain('name: Changed');
+      });
+
+      it('counts a saved tab as unsaved once its file is in the trash', async () => {
+        const tab = await openOrders();
+        host.answerNext('trash');
+
+        del('orders.uml.yaml');
+
+        await until(() => expect(tab.store.dirty()).toBe(true));
+        expect(host.questions[0]!.message).not.toContain('unsaved');
+      });
+
+      it('leaves file, tree and tab when the system refuses, and says why', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const tab = await openOrders();
+        const ref = tab.store.file();
+        const before = names();
+        host.failNextWrite('denied');
+        host.answerNext('trash');
+
+        del('orders.uml.yaml');
+
+        await until(() =>
+          expect(element.textContent).toContain(
+            '"orders.uml.yaml" could not be moved to the trash: The write failed: denied.',
+          ),
+        );
+        expect(host.readFile(orders)).toBeDefined();
+        expect(names()).toEqual(before);
+        expect(tab.store.file()).toBe(ref);
+        expect(tab.store.dirty()).toBe(false);
+        expect(TestBed.inject(FileWatch).deleted(tab.id)).toBe(false);
+      });
+
+      it('does not delete a document while it is saved', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const tab = await openOrders();
+        const save = host.save.bind(host);
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => (release = resolve));
+        vi.spyOn(host, 'save').mockImplementationOnce(async (...args) => {
+          await held;
+          return save(...args);
+        });
+        const saved = TestBed.inject(DocumentFiles).save(tab);
+        host.answerNext('trash');
+
+        del('orders.uml.yaml');
+
+        await until(() => expect(element.textContent).toContain('is being saved'));
+        release();
+        await saved;
+        expect(host.trashed).toEqual([]);
+      });
+
+      it('deletes by the context menu', async () => {
+        configure({ files });
+        await start();
+        await openFolder();
+        host.answerNext('trash');
+        contextMenu(row('stock.uml.yaml'));
+        await until(() => expect(entries()).toContain('Delete…'));
+
+        pickEntry('Delete…');
+
+        await until(() => expect(host.trashed).toEqual(['shop/stock.uml.yaml']));
+      });
+
+      it('keeps Delete on a row of the tree from the diagram, and only there', async () => {
+        configure({ files });
+        await start();
+        await openFolder();
+        const reached = vi.fn<(event: Event) => void>();
+        document.addEventListener('keydown', reached);
+        try {
+          del('sales');
+          host.answerNext('cancel');
+          del('orders.uml.yaml');
+          expect(reached).not.toHaveBeenCalled();
+          view().dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+          expect(reached).toHaveBeenCalledTimes(1);
+        } finally {
+          document.removeEventListener('keydown', reached);
+        }
+        await until(() => expect(host.questions).toHaveLength(1));
+      });
+
+      it('offers no delete to a host that cannot', async () => {
+        configure({ files, abilities: ['files', 'folders', 'native-menu'] });
+        await start();
+        await openFolder();
+
+        del('orders.uml.yaml');
+        contextMenu(row('orders.uml.yaml'));
+
+        await until(() => expect(entries()).toEqual(['New Diagram…']));
+        expect(host.questions).toEqual([]);
+      });
     });
   });
 });

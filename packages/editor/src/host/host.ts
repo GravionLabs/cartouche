@@ -15,7 +15,7 @@
  * - `watch`: `watch`, `read`
  * - `recent-files`: `recentFiles`, `openRecent`
  * - `folders`: `openFolder`, `lastFolder`, `listFolder`, `openEntry`, `createFile`
- * - `folder-edit`: `renameFile`; offered only together with `folders`
+ * - `folder-edit`: `renameFile`, `deleteFile`; offered only together with `folders`
  * - `drafts`: `drafts`
  * - `file-session`: `fileSession`; the host can open the files of an earlier run again
  * - `clipboard-image`: `copy` with an image (text can always be copied)
@@ -361,6 +361,12 @@ export interface Host {
     patterns: readonly string[],
     open?: FileRef,
   ): Promise<FileRef | null>;
+  /**
+   * Moves a listed file to the trash of the system; there is no permanent delete. It is no longer a
+   * recent file, and `watch` need not report it. One the system refuses to move stays, and the call
+   * fails with a {@link HostError} whose message says why.
+   */
+  deleteFile(file: FileEntry): Promise<void>;
   /** Present exactly with the ability `drafts`. */
   readonly drafts?: DraftStorage;
   /** Present exactly with the ability `file-session`. */

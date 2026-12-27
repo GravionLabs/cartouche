@@ -140,18 +140,45 @@ export class DocumentFiles {
    * also while the document is being saved, which is then not renamed.
    */
   async rename(file: FileEntry, name: string, patterns: readonly string[]): Promise<void> {
+    await this.changeListed(
+      file,
+      () => this.host.renameFile(file, name, patterns),
+      (document) => {
+        const ref = document.store.file()!;
+        return this.watch.rename(document, () => this.host.renameFile(file, name, patterns, ref));
+      },
+    );
+  }
+
+  /**
+   * Moves a listed file to the trash. Its tab, if it has one, stays with its model, marked as
+   * deleted, and saving it asks for a place. Fails with the reason, and file and tab then stay as
+   * they were; also while the document is being saved, which is then not deleted.
+   */
+  async delete(file: FileEntry): Promise<void> {
+    await this.changeListed(
+      file,
+      () => this.host.deleteFile(file),
+      (document) => this.watch.delete(document, () => this.host.deleteFile(file)),
+    );
+  }
+
+  /** `open` for a file that has a tab, `closed` for one that has none; then the recent files. */
+  private async changeListed(
+    file: FileEntry,
+    closed: () => Promise<unknown>,
+    open: (document: OpenDocument) => Promise<void>,
+  ): Promise<void> {
     const document = this.registry.documents().find(({ store }) => store.file()?.key === file.key);
-    if (!document) {
-      await this.host.renameFile(file, name, patterns);
-    } else {
+    if (!document) await closed();
+    else {
       if (this.saving.has(document.id)) {
         throw new HostError('other', `"${file.name}" is being saved. Try again.`);
       }
-      // No save while the file has no name that is certain.
+      // No save while the file is not at a place that is certain.
       this.saving.add(document.id);
       try {
-        const ref = document.store.file()!;
-        await this.watch.rename(document, () => this.host.renameFile(file, name, patterns, ref));
+        await open(document);
       } finally {
         this.saving.delete(document.id);
       }

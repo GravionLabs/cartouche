@@ -380,6 +380,10 @@ export class BrowserHost implements Host {
     throw new HostUnsupportedError('folder-edit');
   }
 
+  deleteFile(): never {
+    throw new HostUnsupportedError('folder-edit');
+  }
+
   setCommands(): never {
     throw new HostUnsupportedError('native-menu');
   }
