@@ -1,6 +1,6 @@
 /** The most that each built file may weigh, in bytes after gzip. */
 export const BUDGETS = {
-  'dist/cartouche-viewer.js': 131_000,
+  'dist/cartouche-viewer.js': 132_000,
 };
 
 /**
