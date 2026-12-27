@@ -11,7 +11,7 @@
 #                                       job of its own; without --part all run here, one after the other. Every check is
 #                                       in exactly one part (scripts/select/parts.test.mjs); install and build are what a
 #                                       part needs and run in several.
-# Format, lint, ADR numbers and the SVG check always run for the whole repository. The selection is scripts/select with
+# Format, lint, ADR numbers, the size of AGENTS.md and the SVG check always run for the whole repository. The selection is scripts/select with
 # the rules of scripts/changed-paths.json. CARTOUCHE_GATE_SELECTOR is a folder that holds other ones in place of
 # scripts/: CI passes those of the base commit.
 set -euo pipefail
@@ -108,12 +108,14 @@ if in_part static; then
   scripts/test-gate.sh
   step "ADR numbers"
   scripts/check-adr-numbers.sh
+  step "size of AGENTS.md"
+  node scripts/check-agents-md.mjs
   step "SVG files parse"
   git ls-files -z '*.svg' | xargs -0 -n1 python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])'
   step "lint"
   pnpm run lint
   step "tests of the selection"
-  node --test scripts/select/select.test.mjs scripts/select/parts.test.mjs
+  node --test scripts/select/select.test.mjs scripts/select/parts.test.mjs scripts/check-agents-md.test.mjs
   step "typecheck"
   # `pnpm -r` without a filter would run all packages, so a step with an empty selection is left out here.
   if [ -n "$all" ]; then

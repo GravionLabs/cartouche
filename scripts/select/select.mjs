@@ -133,7 +133,9 @@ export function plan(selection, packages) {
 export function report(selection, packages, { local = false } = {}) {
   if (selection.all) return `everything runs: ${selection.all}\n`;
   const { changed, read, reached } = selection;
-  const lines = ['always runs: install, format (also of Rust), ADR numbers, SVG files, lint'];
+  const lines = [
+    'always runs: install, format (also of Rust), ADR numbers, AGENTS.md size, SVG files, lint',
+  ];
   for (const dir of packages.keys()) {
     if (changed.has(dir)) lines.push(`changed: ${dir} (${changed.get(dir)})`);
     else if (read.has(dir)) lines.push(`read by tests: ${dir} (${read.get(dir)})`);
