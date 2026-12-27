@@ -440,10 +440,7 @@ export class Canvas implements OnDestroy {
     // Shows a selection that was made elsewhere, or that was left here before.
     effect(() => {
       const ids = this.selection?.ids();
-      if (!ids || !this.rendered()) return;
-      const added = this.select(ids);
-      if (this.followSelection) this.revealOnly(added);
-      this.followSelection = true;
+      if (ids && this.rendered()) this.show(ids);
     });
     // Before f-flow handles them, which says at once what a key has selected.
     const element = this.element.nativeElement;
@@ -1219,6 +1216,13 @@ export class Canvas implements OnDestroy {
     canvas.emitCanvasChangeEvent();
   }
 
+  /** Shows a selection made elsewhere and, except the one left here before, follows it. */
+  private show(ids: readonly string[]): void {
+    const added = this.select(ids);
+    if (this.followSelection) this.revealOnly(added);
+    this.followSelection = true;
+  }
+
   /** Shows the selection in the flow and returns what it did not show yet. */
   private select(ids: readonly string[]): readonly string[] {
     if (ids.length === this.selected.length && ids.every((id, i) => id === this.selected[i]))
@@ -1250,10 +1254,13 @@ export class Canvas implements OnDestroy {
   }
 
   /**
-   * A key that comes before a queued selection has taken effect, as on a busy machine, would act on
-   * the selection before: `c` would not start a line.
+   * A key that comes before a selection has taken effect, as on a busy machine, would act on the
+   * selection before: `c` would not start a line, Delete would remove what is no longer selected.
+   * That is one that is queued, or one made elsewhere that the effect has not shown yet.
    */
   private applySelection(): void {
+    const ids = this.selection?.ids();
+    if (ids && this.rendered()) this.show(ids);
     if (this.queued === 0) return;
     this.mediator().execute(new SelectRequest(...this.flowSelection(), false));
   }

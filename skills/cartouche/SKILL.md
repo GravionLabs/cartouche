@@ -99,13 +99,16 @@ diagram to an API or a tool, named `<name>.uml.json`, `<name>.er.json`, `<name>.
 writes JSON into a `*.yaml` file or YAML into a `*.json` file. Comments of a YAML file are lost in the JSON copy. Exit
 codes: as for `export`.
 
-`convert` also reads a Mermaid class or sequence diagram (`*.mmd`, `*.mermaid`, or a `*.md` file with exactly one Mermaid block):
+`convert` also reads a Mermaid class (`classDiagram`), sequence (`sequenceDiagram`), state (`stateDiagram-v2`,
+`stateDiagram`) or entity-relationship diagram (`erDiagram`), from a `*.mmd` or `*.mermaid` file or a `*.md` file with
+exactly one Mermaid block:
 
 ```sh
 cartouche convert diagram.mmd --to yaml --out docs/diagram.uml.yaml
 ```
 
-What it leaves out is named on standard error; tell the user, then lint the result. Other kinds of Mermaid diagrams are not read.
+What it leaves out is named on standard error; tell the user, then lint the result. An entity-relationship diagram
+belongs in `<name>.er.yaml`, the three others in `<name>.uml.yaml`. Other kinds of Mermaid diagrams are not read.
 
 ### Standard input
 
@@ -118,7 +121,7 @@ page.
 
 `cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
 
-Compares class and sequence diagrams, not state, activity, component, use case, deployment, entity-relationship or C4 diagrams or mind maps. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
+Compares class, sequence, state and use case diagrams, not activity, component, deployment, entity-relationship or C4 diagrams or mind maps. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
 review a change of a diagram: `git show main:docs/order.uml.yaml | cartouche diff - docs/order.uml.yaml`. Changed
 positions are only counted unless `--positions` is given. Keep the ids of elements, as they are what is matched.
 

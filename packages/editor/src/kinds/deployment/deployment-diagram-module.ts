@@ -22,6 +22,8 @@ import {
   setSpacing,
 } from './deployment-changes';
 import { DeploymentInspector } from './deployment-inspector';
+import { searchableDeploymentElements } from './deployment-search';
+import { DEPLOYMENT_SHORTCUTS } from './deployment-shortcuts';
 
 // Material Icons (Apache 2.0): "add_box", "note_add" and "delete".
 const ADDABLE = [
@@ -45,7 +47,12 @@ export const deploymentDiagramModule: DiagramEditorModule<DeploymentDiagram> = {
   canvas: DeploymentCanvas,
   inspector: DeploymentInspector,
   providers: [],
+  shortcuts: DEPLOYMENT_SHORTCUTS,
   details: diagramDetails,
+  searchable: () => {
+    const store = inject<DocumentStore<DeploymentDiagram>>(DocumentStore);
+    return computed(() => searchableDeploymentElements(store.model()));
+  },
   layout: () => {
     const store = inject<DocumentStore<DeploymentDiagram>>(DocumentStore);
     const selection = inject(Selection);
