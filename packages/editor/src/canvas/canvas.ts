@@ -61,6 +61,8 @@ import {
   CanvasConnection,
   CanvasDrag,
   CanvasGroup,
+  CanvasLineText,
+  CanvasLineTextClick,
   CanvasLink,
   CanvasMarker,
   CanvasMove,
@@ -70,7 +72,11 @@ import {
 } from './canvas-model';
 import { CanvasMenu, CanvasMenuActions, CONTEXT_MENU } from './canvas-menu';
 import { CoversCanvas } from './covers-canvas';
-import { CanvasGroupTemplate, CanvasNodeTemplate } from './canvas-node-template';
+import {
+  CanvasGroupTemplate,
+  CanvasLineFieldTemplate,
+  CanvasNodeTemplate,
+} from './canvas-node-template';
 import { alongRoute, ROUTED, routedBuilder, sideOf } from './connection-lines';
 import { fitAround, fitPadding, inTheWay } from './fit-padding';
 import { freeArea, nearestFree, shrinkToFree } from './free-area';
@@ -157,6 +163,9 @@ function holdOffSystemMenu(document: Document, key: string): () => void {
  * A drag of nodes and groups is reported while it goes on, and Escape ends it without a move. Escape
  * also gives up a line that is being drawn or an end that is being moved with the pointer.
  *
+ * A double click on a text of a line is reported, and `editedText` puts the field of the `cxLineField`
+ * template in the place of one.
+ *
  * With `menu`, a right click, Shift+F10 or the menu key opens the context menu, on an element,
  * which gets selected unless it is, or on the empty canvas. Text fields keep that of the system.
  *
@@ -211,6 +220,11 @@ export class Canvas implements OnDestroy {
 
   /** What the context menu does with the elements; without it there is no menu of its own. */
   readonly menu = input<CanvasMenuActions>();
+  /**
+   * The text of a line that is being edited: the `cxLineField` template stands in its place, in the
+   * middle of the line when the line has no text of that key.
+   */
+  readonly editedText = input<CanvasLineText>();
 
   /** Nodes and groups were dragged or moved with the keyboard, all of one gesture at once. */
   readonly moved = output<readonly CanvasMove[]>();
@@ -222,11 +236,14 @@ export class Canvas implements OnDestroy {
   readonly relinked = output<CanvasRelink>();
   /** The delete key was pressed; the ids of the selected elements. */
   readonly deleteRequested = output<readonly string[]>();
+  /** A text of a line was double-clicked. */
+  readonly textDoubleClicked = output<CanvasLineTextClick>();
   /** The diagram is drawn and about to be shown for the first time by this canvas. */
   readonly showing = output<void>();
 
   protected readonly nodeTemplate = contentChild(CanvasNodeTemplate);
   protected readonly groupTemplate = contentChild(CanvasGroupTemplate);
+  protected readonly lineField = contentChild(CanvasLineFieldTemplate);
   protected readonly portNodes = computed(() => this.nodes().filter((node) => node.ports));
   protected readonly plainNodes = computed(() => this.nodes().filter((node) => !node.ports));
   /** Only from the dot of a node; a drag anywhere else on a node moves it. */
@@ -249,22 +266,28 @@ export class Canvas implements OnDestroy {
   /** The connections with what the template needs of them. */
   protected readonly lines = computed(() => {
     this.restores();
+    const edited = this.editedText();
     return this.connections().map((connection) => {
       const { id, sourceId, targetId, path, route, sides } = connection;
       const markers = this.markers();
       const end = (name: string | undefined) =>
         name !== undefined && markers[name] ? { name, ...markers[name] } : undefined;
       // Without a path there is nothing to measure along: the texts sit in the middle.
+      const editedKey = edited?.lineId === id ? edited.key : undefined;
+      const place = (position: number, dx: number, dy: number) => ({
+        position,
+        transform: `translate(${dx}px, ${dy}px) translate(-50%, -50%)`,
+      });
       const texts = (connection.texts ?? []).map((text) => {
         const { position, dx, dy } = path
           ? alongRoute(path, text.position)
           : { position: 0.5, dx: 0, dy: 0 };
-        return {
-          ...text,
-          position,
-          transform: `translate(${dx}px, ${dy}px) translate(-50%, -50%)`,
-        };
+        return { ...text, ...place(position, dx, dy), edited: text.key === editedKey };
       });
+      // A line without that text gets the field in its middle.
+      if (editedKey !== undefined && !texts.some((text) => text.edited)) {
+        texts.push({ key: editedKey, text: '', ...place(0.5, 0, 0), edited: true });
+      }
       const common = {
         ...connection,
         texts,

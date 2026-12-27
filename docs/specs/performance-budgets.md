@@ -83,6 +83,8 @@ Set with the layout and drawing ([#213](https://github.com/GravionLabs/cartouche
 | Mermaid | 1.5 / **50** |
 | Markdown | 1.9 / **50** |
 
+`packages/er/src/mermaid-read.perf.ts` reads the Mermaid text of 200 and of 1600 entities with `readErDiagramMermaid` ([#595](https://github.com/GravionLabs/cartouche/issues/595)). The larger text has a budget of 90 ms (29 ms seen on a developer machine, one run), and it may take at most 24 times as long as the smaller one: linear growth gives 8 times, quadratic growth 64.
+
 ### State diagrams
 
 Set with the layout and drawing ([#292](https://github.com/GravionLabs/cartouche/issues/292)) on a developer machine (load average 5 and higher, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs) and on CI (`ubuntu-24.04`, one run).
@@ -197,7 +199,7 @@ Set with the layout and drawing ([#500](https://github.com/GravionLabs/cartouche
 
 ### Search in the editor
 
-A key in the search field of the editor with a class diagram of 500 classes, each with one attribute and one method, in jsdom: from typing until the count of hits is shown (`packages/editor/src/kinds/class/class-find.perf.ts`). One key is far below the smallest budget, so a timed run is a batch of keys. A first key is the first one on a model that was not searched yet, so it also collects the texts of the diagram; a further key finds them collected. Giving the document a new model, emptying the field and finding the field in the page are not timed. The 40 first keys are the median of 9 runs after 2 warm-up runs, the 200 further keys that of 15 runs after 3.
+A key in the search field of the editor with a class diagram of 500 classes, each with a stereotype, one note, one attribute and one method, in jsdom: from typing until the count of hits is shown (`packages/editor/src/kinds/class/class-find.perf.ts`). One key is far below the smallest budget, so a timed run is a batch of keys. A first key is the first one on a model that was not searched yet, so it also collects the texts of the diagram; a further key finds them collected. Giving the document a new model, emptying the field and finding the field in the page are not timed. The 40 first keys are the median of 9 runs after 2 warm-up runs, the 200 further keys that of 15 runs after 3.
 
 Set on 2026-12-23 ([#358](https://github.com/GravionLabs/cartouche/issues/358)) on a developer machine (16 cores, the highest of nine runs at load averages of 9 to 16).
 

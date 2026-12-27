@@ -100,7 +100,20 @@
         }
         @for (text of connection.texts; track text.key) {
           <span class="cx-line-place" fConnectionContent [position]="text.position">
-            <span class="cx-line-text" [style.transform]="text.transform">{{ text.text }}</span>
+            @if (text.edited && lineField(); as field) {
+              <span class="cx-line-field" [style.transform]="text.transform">
+                <ng-container *ngTemplateOutlet="field.template" />
+              </span>
+            } @else {
+              <span
+                class="cx-line-text"
+                [style.transform]="text.transform"
+                (dblclick)="
+                  textDoubleClicked.emit({ lineId: connection.id, key: text.key, event: $event })
+                "
+                >{{ text.text }}</span
+              >
+            }
           </span>
         }
       </f-connection>

@@ -75,7 +75,8 @@ test('a save writes into the file that was opened', async ({ page }) => {
   await addClass(page);
   await page.keyboard.press('Control+s');
 
-  await expect.poll(() => readFile(page, FILE)).toContain('name: Class');
+  // A read throws while the save replaces the file; toPass tries again, expect.poll would not.
+  await expect(async () => expect(await readFile(page, FILE)).toContain('name: Class')).toPass();
   expect(await readFile(page, FILE)).toContain('name: Order');
 });
 
@@ -107,6 +108,6 @@ test('Save as writes to a new file, which the next save writes into', async ({ p
   const first = await readFile(page, copy);
   await addClass(page);
   await page.keyboard.press('Control+s');
-  await expect.poll(() => readFile(page, copy)).not.toBe(first);
+  await expect(async () => expect(await readFile(page, copy)).not.toBe(first)).toPass();
   expect(await readFile(page, FILE)).toBe(CONTENT);
 });

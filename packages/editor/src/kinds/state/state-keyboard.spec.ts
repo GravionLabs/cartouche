@@ -40,7 +40,7 @@ states:
     name: Ready
     parent: open
     position: { x: 360, y: 120 }
-  - { id: done, name: Done, position: { x: 800, y: 120 } }
+  - { id: done, name: Done, description: nothing left to ship, position: { x: 800, y: 120 } }
 transitions:
   - id: check
     from: draft
@@ -280,6 +280,7 @@ describe('state diagram editor with the keyboard', () => {
     ['submit', 'check'],
     ['valid', 'check'],
     ['notify', 'check'],
+    ['left to ship', 'done'],
   ])('finds "%s"', async (query, id) => {
     element.querySelector<HTMLElement>('[data-action=find]')!.click();
     await settle();
