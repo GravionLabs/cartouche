@@ -18,7 +18,6 @@ import {
   output,
   signal,
   Type,
-  untracked,
   viewChild,
   viewChildren,
   ViewContainerRef,
@@ -462,11 +461,7 @@ export class Canvas implements OnDestroy {
       if (!this.press.down) this.lineDrag = undefined;
       // A move by key is none of the pointer.
       if (!this.press.down) this.grabbed = undefined;
-      if (isTextEntry(target)) return;
-      // The key may come before the effect above has seen a selection made by the key before.
-      const ids = this.selection?.ids();
-      if (ids && this.rendered()) untracked(() => this.show(ids));
-      this.applySelection();
+      if (!isTextEntry(target)) this.applySelection();
     };
     element.addEventListener('keydown', onKey, true);
     element.addEventListener('keydown', (event) => this.keepFromFlow(event), true);
@@ -1236,7 +1231,7 @@ export class Canvas implements OnDestroy {
     canvas.emitCanvasChangeEvent();
   }
 
-  /** Shows a selection made outside the flow and, after the first one, brings it into view. */
+  /** Shows a selection made elsewhere and, except the one left here before, follows it. */
   private show(ids: readonly string[]): void {
     const added = this.select(ids);
     if (this.followSelection) this.revealOnly(added);
@@ -1274,10 +1269,13 @@ export class Canvas implements OnDestroy {
   }
 
   /**
-   * A key that comes before a queued selection has taken effect, as on a busy machine, would act on
-   * the selection before: `c` would not start a line.
+   * A key that comes before a selection has taken effect, as on a busy machine, would act on the
+   * selection before: `c` would not start a line, Delete would remove what is no longer selected.
+   * That is one that is queued, or one made elsewhere that the effect has not shown yet.
    */
   private applySelection(): void {
+    const ids = this.selection?.ids();
+    if (ids && this.rendered()) this.show(ids);
     if (this.queued === 0) return;
     this.mediator().execute(new SelectRequest(...this.flowSelection(), false));
   }

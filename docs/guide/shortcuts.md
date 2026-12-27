@@ -2,7 +2,7 @@
 
 Press `?` in the editor, or use the button with the keyboard in the bottom toolbar, to see this list. On macOS, Cmd replaces Ctrl and Option replaces Alt.
 
-The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state, activity, component, use case or C4 diagrams or in mind maps. The dialog lists those of the open diagram.
+The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state, activity, component, deployment, use case or C4 diagrams or in mind maps. The dialog lists those of the open diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/shortcuts-dark.png">
@@ -64,7 +64,11 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 ## A deployment diagram
 
-Nodes and artifacts are added with the buttons of the bottom toolbar, the first node of an empty diagram also with the button in its middle. `F2` renames the selected element, `Shift+Enter` breaks the line, and `Delete` removes what is selected, also a relation; a node is removed with what lies in it. `Home` and `End` select the first and the last element. A line dragged from the dot of a node to another node adds a communication path, one from an artifact to another artifact a dependency; no other line adds anything, and screen readers are told why. `C` starts such a line from the selected element, the arrow keys choose the target, `Enter` adds it and `Esc` ends without a change. Each end of a selected relation can be dragged to another element of the same type. `Esc` while a line or an end is dragged changes nothing. A node or artifact is dragged into a node, which is marked, and out of it; the selected elements go together, and `Esc` while dragging changes nothing. Without the mouse, the inspector has "Parent" for one element and "Inside" for several. There are no shortcuts of its own, no search and no copying yet.
+Nodes and artifacts are added with the buttons of the bottom toolbar, the first node of an empty diagram also with the button in its middle. `F2` renames the selected element, `Shift+Enter` breaks the line, and `Delete` removes what is selected, also a relation; a node is removed with what lies in it. `Home` and `End` select the first and the last element. A line dragged from the dot of a node to another node adds a communication path, one from an artifact to another artifact a dependency; no other line adds anything, and screen readers are told why. `C` starts such a line from the selected element, the arrow keys choose the target, `Enter` adds it and `Esc` ends without a change. Each end of a selected relation can be dragged to another element of the same type. `Esc` while a line or an end is dragged changes nothing. A node or artifact is dragged into a node, which is marked, and out of it; the selected elements go together, and `Esc` while dragging changes nothing. Without the mouse, the inspector has "Parent" for one element and "Inside" for several. 
+
+- `N` adds an element of the same type as the selected one beside it (to the right, or where there is room), in the same node, and starts renaming it. `Enter` confirms the name; one undo removes the element again. The first element, or one of the other type, is added with the buttons, which `Tab` reaches.
+- With one relation selected, `Enter` or `F2` edits its label on the line; a relation without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
+- `Ctrl+C`, `Ctrl+X`, `Ctrl+V` and `Ctrl+D` copy, cut, paste and duplicate the selected elements with what lies in them and the relations among them. The copies get new ids.
 
 ## A C4 diagram
 
@@ -98,7 +102,7 @@ A mind map can be built with the keyboard alone, and each step is announced to s
 
 ## Moving with the keyboard
 
-In every kind of diagram but a mind map `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. In class diagrams `Alt` and an arrow key move the selected class by one step of the grid; in entity-relationship, state, activity, component and use case diagrams they move all selected elements, with what lies inside them. Each key press is its own step of undo. While you type a new message, `Enter` adds it and `Esc` ends without one.
+In every kind of diagram but a mind map `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. In class diagrams `Alt` and an arrow key move the selected class by one step of the grid; in entity-relationship, state, activity, component, deployment and use case diagrams they move all selected elements, with what lies inside them. Each key press is its own step of undo. While you type a new message, `Enter` adds it and `Esc` ends without one.
 
 ## View mode
 
@@ -114,11 +118,11 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 
 ## Context menu
 
-A right click on an element or on the empty canvas opens a menu; so do `Shift+F10` and the menu key, for the selection, or for the canvas without one. An element is selected by the right click, unless it is selected already. Its menu has **Rename**, the commands of the kind for a selection, **Cut**, **Copy**, **Duplicate**, **Delete**, **Zoom to selection** and **Copy picture**; in a deployment diagram, which has no clipboard yet, neither menu has an entry of the clipboard. That of the canvas has the commands that add, **Paste**, **Select all**, **Fit** and **Copy picture**. **Paste** is there only where the browser lets the clipboard be read without asking, such as after you have allowed it; elsewhere use `Mod+V`. Entries that cannot act are greyed out, and view mode and a locked document offer no change. The arrow keys move through the menu, `Escape` closes it. Text fields and the source panel keep the menu of the system.
+A right click on an element or on the empty canvas opens a menu; so do `Shift+F10` and the menu key, for the selection, or for the canvas without one. An element is selected by the right click, unless it is selected already. Its menu has **Rename**, the commands of the kind for a selection, **Cut**, **Copy**, **Duplicate**, **Delete**, **Zoom to selection** and **Copy picture**. That of the canvas has the commands that add, **Paste**, **Select all**, **Fit** and **Copy picture**. **Paste** is there only where the browser lets the clipboard be read without asking, such as after you have allowed it; elsewhere use `Mod+V`. Entries that cannot act are greyed out, and view mode and a locked document offer no change. The arrow keys move through the menu, `Escape` closes it. Text fields and the source panel keep the menu of the system.
 
 ## Finding an element
 
-`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes by their name, stereotype, notes and values, their attributes by name and type and their methods by name, parameters and return type, packages by their name and description and relations by their label; in an entity-relationship diagram entities by their name and description and the names and types of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name, description and activities and transitions by their label; in an activity diagram nodes by their name, description and the name of their lane and flows by their guard; in a component diagram elements by their name, stereotype and description and relations by their label; in a use case diagram actors, use cases and systems by their name, stereotype and description and relations by their label; in a C4 diagram elements by their name, technology and description and relations by their text and technology. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. A view zoomed out further than 75 % is zoomed in to 75 %; a larger zoom stays, and of an element too large for the view the top left corner is shown. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
+`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes by their name, stereotype, notes and values, their attributes by name and type and their methods by name, parameters and return type, packages by their name and description and relations by their label; in an entity-relationship diagram entities by their name and description and the names and types of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name, description and activities and transitions by their label; in an activity diagram nodes by their name, description and the name of their lane and flows by their guard; in a component diagram elements by their name, stereotype and description and relations by their label; in a deployment diagram nodes and artifacts by their name, stereotype and description and relations by their label; in a use case diagram actors, use cases and systems by their name, stereotype and description and relations by their label; in a C4 diagram elements by their name, technology and description and relations by their text and technology. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. A view zoomed out further than 75 % is zoomed in to 75 %; a larger zoom stays, and of an element too large for the view the top left corner is shown. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
 
 ## File
 
@@ -202,6 +206,15 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+X` | Cut the selected elements | Outside fields | Component |
 | `Ctrl+V` | Paste elements | Outside fields | Component |
 | `Ctrl+D` | Duplicate the selected elements | Outside fields | Component |
+| `N` | Add an element of the same type beside the selected one | Outside fields | Deployment |
+| `Enter` | Edit the label of the selected relation | Outside fields | Deployment |
+| `C` | Draw a relation from the selected element | Outside fields | Deployment |
+| `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Deployment |
+| `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected elements by one grid step | Outside fields | Deployment |
+| `Ctrl+C` | Copy the selected elements | Outside fields | Deployment |
+| `Ctrl+X` | Cut the selected elements | Outside fields | Deployment |
+| `Ctrl+V` | Paste elements | Outside fields | Deployment |
+| `Ctrl+D` | Duplicate the selected elements | Outside fields | Deployment |
 | `N` | Add a use case beside the selected element | Outside fields | Use case |
 | `Enter` | Edit the label of the selected relation | Outside fields | Use case |
 | `C` | Draw a relation from the selected element | Outside fields | Use case |

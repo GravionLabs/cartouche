@@ -400,6 +400,7 @@ export {
   type UseCaseElementChanges,
   type UseCaseRelationChanges,
 } from './use-case/edits';
+export { copyDeploymentElements, pasteDeploymentElements } from './deployment/clipboard';
 export { deploymentDiagramKind } from './deployment/kind';
 export { renderDeploymentDiagramMarkdown } from './deployment/markdown';
 export { renderDeploymentDiagramMermaid } from './deployment/mermaid';
