@@ -7,6 +7,7 @@ import {
   FDraggableDirective,
   FFlowComponent,
   FMoveNodesEvent,
+  FNodeDirective,
   FSelectionChangeEvent,
   FZoomDirective,
 } from '@foblex/flow';
@@ -26,9 +27,11 @@ import {
   CanvasGroup,
   CanvasLineText,
   CanvasLineTextClick,
+  CanvasMove,
   CanvasNode,
 } from './canvas-model';
 import { CanvasLineFieldTemplate, CanvasNodeTemplate } from './canvas-node-template';
+import { type GridSize, GridPreference } from './grid-preference';
 import { ViewMode } from './view-mode';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
@@ -298,6 +301,134 @@ describe('Canvas', () => {
     TestBed.inject(ViewMode).setReadOnly();
     move();
     expect(moved).toHaveBeenCalledOnce();
+  });
+
+  describe('snapping to the grid', () => {
+    beforeEach(() => localStorage.clear());
+    afterEach(() => localStorage.clear());
+
+    /** `a` is off the grid, `b` is 33 right and 17 below it. */
+    async function setUp(size: GridSize = 'normal', snap = true) {
+      const grid = TestBed.inject(GridPreference);
+      grid.setSize(size);
+      grid.setSnap(snap);
+      fixture.componentInstance.nodes.set([
+        { id: 'a', title: 'A', position: { x: 3, y: 4 } },
+        { id: 'b', title: 'B', position: { x: 36, y: 21 } },
+      ]);
+      await fixture.whenStable();
+      const canvas = fixture.componentInstance.canvas();
+      const moved = vi.fn<(moves: readonly CanvasMove[]) => void>();
+      canvas.moved.subscribe(moved);
+      const putBack = () =>
+        element.querySelector<HTMLElement>('.f-node[data-cx-id=a]')!.style.transform;
+      return { moved, putBack };
+    }
+
+    /** Drags `a`, and `b` with it, by `dx` and `dy`, as f-flow reports it. */
+    function drag(dx: number, dy: number, options: PointerEventInit = {}) {
+      const pointer = (type: string, x: number, y: number, more: PointerEventInit = {}) =>
+        new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, ...more });
+      const node = element.querySelector('.f-node[data-cx-id=a]')!;
+      node.dispatchEvent(pointer('pointerdown', 100, 100, { ctrlKey: true }));
+      document.dispatchEvent(pointer('pointermove', 150, 150));
+      document.dispatchEvent(pointer('pointerup', 150, 150, options));
+      inside(FDraggableDirective).fMoveNodes.emit(
+        new FMoveNodesEvent([
+          { id: 'b', position: { x: 36 + dx, y: 21 + dy } },
+          { id: 'a', position: { x: 3 + dx, y: 4 + dy } },
+        ]),
+      );
+    }
+
+    const positions = (moved: ReturnType<typeof vi.fn<(m: readonly CanvasMove[]) => void>>) =>
+      Object.fromEntries(moved.mock.calls[0]![0].map(({ id, position }) => [id, position]));
+
+    it.each([
+      ['dense', { x: 55, y: 65 }],
+      ['normal', { x: 50, y: 70 }],
+      ['wide', { x: 60, y: 60 }],
+    ] as const)(
+      'puts the pressed element on a dot of the %s grid and moves the others as far',
+      async (size, to) => {
+        const { moved } = await setUp(size);
+
+        drag(50.4, 61.2);
+
+        expect(positions(moved)).toEqual({ a: to, b: { x: to.x + 33, y: to.y + 17 } });
+      },
+    );
+
+    it('snaps while the grid is hidden', async () => {
+      const { moved } = await setUp();
+      TestBed.inject(GridPreference).setShown(false);
+
+      drag(50, 60);
+
+      expect(positions(moved)['a']).toEqual({ x: 50, y: 70 });
+    });
+
+    it('leaves the drag as it is when it is off', async () => {
+      const { moved } = await setUp('normal', false);
+
+      drag(50, 60);
+
+      expect(positions(moved)['a']).toEqual({ x: 53, y: 64 });
+    });
+
+    it('leaves the drag as it is when Alt is held at the release', async () => {
+      const { moved } = await setUp();
+
+      drag(50, 60, { altKey: true });
+
+      expect(positions(moved)['a']).toEqual({ x: 53, y: 64 });
+    });
+
+    it('says of no move and puts back a drag that ends where the element was', async () => {
+      const { moved, putBack } = await setUp();
+      const before = putBack();
+
+      drag(0, 0);
+      await fixture.whenStable();
+
+      expect(moved).not.toHaveBeenCalled();
+      expect(putBack()).toBe(before);
+    });
+
+    it('says of no move when it snaps back to where the element was', async () => {
+      const { moved } = await setUp();
+      fixture.componentInstance.nodes.set([{ id: 'a', title: 'A', position: { x: 10, y: 10 } }]);
+      await fixture.whenStable();
+      const node = element.querySelector<HTMLElement>('.f-node[data-cx-id=a]')!;
+      const before = node.style.transform;
+      const pointer = (type: string, x: number) =>
+        new PointerEvent(type, { bubbles: true, clientX: x, clientY: 100 });
+      node.dispatchEvent(pointer('pointerdown', 100));
+      document.dispatchEvent(pointer('pointermove', 106));
+      document.dispatchEvent(pointer('pointerup', 106));
+      // f-flow has placed the node there already.
+      const dragged = fixture.debugElement.query(By.css('.f-node[data-cx-id=a]'));
+      dragged.injector.get(FNodeDirective).applyPosition({ x: 16, y: 10 });
+      await vi.waitFor(() => expect(node.style.transform).not.toBe(before));
+
+      inside(FDraggableDirective).fMoveNodes.emit(
+        new FMoveNodesEvent([{ id: 'a', position: { x: 16, y: 10 } }]),
+      );
+      await fixture.whenStable();
+
+      expect(moved).not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(node.style.transform).toBe(before));
+    });
+
+    it('does not snap a move by keyboard', async () => {
+      const { moved } = await setUp();
+
+      inside(FDraggableDirective).fMoveNodes.emit(
+        new FMoveNodesEvent([{ id: 'a', position: { x: 13, y: 4 } }]),
+      );
+
+      expect(positions(moved)['a']).toEqual({ x: 13, y: 4 });
+    });
   });
 
   it('zooms in and out', () => {

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { classDiagramKind, type ClassDiagram } from '@gravionlabs/cartouche-uml';
 import {
   GRID_SIZE_STORAGE_KEY,
+  GRID_SNAP_STORAGE_KEY,
   GRID_STORAGE_KEY,
   GridPreference,
 } from '../../canvas/grid-preference';
@@ -65,6 +66,29 @@ describe('GridMenu', () => {
     expect(find(`[data-size=${size}]`)!.getAttribute('aria-checked')).toBe('true');
     expect(localStorage.getItem(GRID_SIZE_STORAGE_KEY)).toBe(size);
     expect(store.canUndo()).toBe(false);
+  });
+
+  it('switches snapping, off at first, remembers it and leaves the file alone', async () => {
+    const { store, find, click } = await setUp();
+    await click('[data-action=grid]');
+    const snap = () => find('[data-grid=snap]')!;
+    expect(snap().textContent?.trim()).toBe('Snap to grid');
+    expect(snap().getAttribute('aria-checked')).toBe('false');
+
+    await click('[data-grid=snap]');
+
+    expect(snap().getAttribute('aria-checked')).toBe('true');
+    expect(localStorage.getItem(GRID_SNAP_STORAGE_KEY)).toBe('on');
+    await click('[data-grid=snap]');
+    expect(snap().getAttribute('aria-checked')).toBe('false');
+    expect(localStorage.getItem(GRID_SNAP_STORAGE_KEY)).toBe('off');
+    expect(store.canUndo()).toBe(false);
+  });
+
+  it('starts with the snapping that was remembered', () => {
+    localStorage.setItem(GRID_SNAP_STORAGE_KEY, 'on');
+
+    expect(TestBed.inject(GridPreference).snap()).toBe(true);
   });
 
   it('closes on a press elsewhere', async () => {

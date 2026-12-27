@@ -106,6 +106,12 @@ describe('mind map editor', () => {
   const deletion = (document: OpenDocument) => document.commands.find((c) => c.id === 'delete')!;
   const offered = (document: OpenDocument) => deletion(document).enabled?.();
 
+  it('switches snapping to the grid off, as its topics have no free positions', async () => {
+    await open();
+
+    expect(canvas().unsnapped()).toBe(true);
+  });
+
   it('loads its components only when a document is made, without a layout menu', async () => {
     const module = await mindMapEditor.load();
     const { id, label, filePatterns } = module.kind;

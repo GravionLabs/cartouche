@@ -13,8 +13,8 @@ const SIZES: readonly { id: GridSize; label: string }[] = [
 ];
 
 /**
- * The grid menu of the toolbar: show or hide the grid and set its size. It stays open after a choice,
- * so the grid can be tuned while looking at it.
+ * The grid menu of the toolbar: show or hide the grid, switch snapping to it and set its size. It
+ * stays open after a choice, so the grid can be tuned while looking at it.
  */
 @Component({
   selector: 'cx-grid-menu',
@@ -39,6 +39,22 @@ const SIZES: readonly { id: GridSize; label: string }[] = [
         <span class="name">Show grid</span>
         <span class="mark">
           @if (grid.shown()) {
+            <cx-icon name="ok" />
+          }
+        </span>
+      </button>
+      <button
+        type="button"
+        role="menuitemcheckbox"
+        class="item"
+        data-grid="snap"
+        [attr.aria-checked]="grid.snap()"
+        (click)="grid.setSnap(!grid.snap())"
+      >
+        <span class="mark"></span>
+        <span class="name">Snap to grid</span>
+        <span class="mark">
+          @if (grid.snap()) {
             <cx-icon name="ok" />
           }
         </span>

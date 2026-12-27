@@ -11,18 +11,23 @@ export const GRID_GAPS: Readonly<Record<GridSize, number>> = { dense: 10, normal
 
 export const GRID_STORAGE_KEY = 'cartouche-grid';
 export const GRID_SIZE_STORAGE_KEY = 'cartouche-grid-size';
+export const GRID_SNAP_STORAGE_KEY = 'cartouche-grid-snap';
 
 /**
- * The grid of the canvas, shown or hidden and how dense: a choice of the user on this device and no
- * part of a file. All documents share it. Anything unreadable is a shown grid of normal size.
+ * The grid of the canvas, shown or hidden, how dense, and whether a drag snaps to it: a choice of the
+ * user on this device and no part of a file. All documents share it. Anything unreadable is a shown
+ * grid of normal size without snapping.
  */
 @Injectable({ providedIn: 'root' })
 export class GridPreference {
   private readonly visible = signal(read(GRID_STORAGE_KEY) !== 'hidden');
   private readonly chosen = signal(readSize());
+  private readonly snaps = signal(read(GRID_SNAP_STORAGE_KEY) === 'on');
 
   readonly shown = this.visible.asReadonly();
   readonly size = this.chosen.asReadonly();
+  /** Whether a dragged element lands on the grid, also while that is hidden. */
+  readonly snap = this.snaps.asReadonly();
   readonly gap = computed(() => GRID_GAPS[this.chosen()]);
 
   setShown(shown: boolean): void {
@@ -33,6 +38,11 @@ export class GridPreference {
   setSize(size: GridSize): void {
     this.chosen.set(size);
     remember(GRID_SIZE_STORAGE_KEY, size);
+  }
+
+  setSnap(snap: boolean): void {
+    this.snaps.set(snap);
+    remember(GRID_SNAP_STORAGE_KEY, snap ? 'on' : 'off');
   }
 }
 
