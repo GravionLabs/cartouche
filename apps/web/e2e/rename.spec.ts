@@ -258,6 +258,8 @@ test('edit the label of a relation in place', async ({ page }) => {
   }
 
   await page.keyboard.press('Enter');
+  // Before the field has the focus, Delete is for the relation.
+  await expect(field).toBeFocused();
   await page.keyboard.press('Delete');
   await page.keyboard.press('Enter');
   await expect(labels).toHaveCount(0);
