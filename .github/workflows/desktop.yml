@@ -1,4 +1,4 @@
-# Compiles and lints the desktop app (docs/desktop.md). A workflow of its own with a path filter, not a step of the gate
+# Compiles, lints and starts the desktop app (docs/desktop.md). A workflow of its own with a path filter, not a step of the gate
 # scripts/verify.sh: the app needs the web view of the system. It is not a required check.
 name: Desktop app check
 
@@ -45,3 +45,6 @@ jobs:
         working-directory: apps/desktop/src-tauri
       # Builds the web app and embeds it, as an installer does; a debug build shares most of what clippy compiled.
       - run: pnpm --filter @gravionlabs/cartouche-desktop exec tauri build --debug --no-bundle -- --locked
+      # An app that does not start or does not show a diagram fails here (docs/desktop.md, "The check of the start").
+      - run: apps/desktop/scripts/start-check.sh apps/desktop/src-tauri/target/debug/cartouche-desktop samples/shop.er.yaml
+        timeout-minutes: 5

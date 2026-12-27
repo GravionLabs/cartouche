@@ -12,7 +12,19 @@ pnpm --filter @gravionlabs/cartouche-desktop start   # runs the app with the dev
 pnpm --filter @gravionlabs/cartouche-desktop build   # builds apps/desktop/src-tauri/target/release/cartouche-desktop
 ```
 
-`pnpm build` of the workspace leaves the desktop app out, and the gate checks of its Rust only the format and the crate for files (the crate only when the change reaches it, with `--changed`). The app is compiled and linted by the workflow [`desktop.yml`](../.github/workflows/desktop.yml) on Linux, on every pull request and every push to a release branch that changes `apps/desktop/`, the web host (`apps/web/src/app/host/`), `pnpm-lock.yaml` or the workflow. The [release workflow](releasing.md) builds it for all systems, on a pull request that changes `apps/desktop/` among others.
+`pnpm build` of the workspace leaves the desktop app out, and the gate checks of its Rust only the format and the crate for files (the crate only when the change reaches it, with `--changed`). The app is compiled, linted and [started](#the-check-of-the-start) by the workflow [`desktop.yml`](../.github/workflows/desktop.yml) on Linux, on every pull request and every push to a release branch that changes `apps/desktop/`, the web host (`apps/web/src/app/host/`), `pnpm-lock.yaml` or the workflow. The [release workflow](releasing.md) builds it for all systems, on a pull request that changes `apps/desktop/` among others.
+
+## The check of the start
+
+With the environment variable `CARTOUCHE_START_CHECK` set to the path of a result file, the app writes into that file the path of the diagram it was started with, once the canvas has drawn its elements, and ends with exit code 0. It writes nothing for a diagram that cannot be read or shown or has no elements, or after an unexpected error, and then does not end by itself. A result file that cannot be written ends it with exit code 1. Without the variable it writes no such file and does not end by itself.
+
+[`desktop.yml`](../.github/workflows/desktop.yml) starts the app it has built this way, on Linux, with a sample:
+
+```sh
+apps/desktop/scripts/start-check.sh apps/desktop/src-tauri/target/debug/cartouche-desktop samples/shop.er.yaml
+```
+
+[The script](../apps/desktop/scripts/start-check.sh) needs `xvfb-run` and `dbus-run-session`. It gives the app a display, a session bus and a home folder of its own, ends it after 60 seconds, and fails unless the app has ended with 0 and the result file names that diagram; it prints what the app wrote.
 
 ## Installers
 
@@ -133,6 +145,7 @@ The capability [`main.json`](../apps/desktop/src-tauri/capabilities/main.json) g
 | `allow-write-session` | store the file tabs |
 | `allow-open-session-file` | read a file that has a token |
 | `allow-app-version` | read the version of the app |
+| `allow-report-shown` | say that a file is drawn; heeded only by the [check of the start](#the-check-of-the-start) |
 
 The content security policy is on ([`tauri.conf.json`](../apps/desktop/src-tauri/tauri.conf.json)): scripts, styles, pictures and fonts come from the app only, and nothing is loaded from the network. Inline styles are allowed, as Angular and f-flow set them at run time.
 

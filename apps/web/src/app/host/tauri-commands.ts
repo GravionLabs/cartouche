@@ -150,6 +150,8 @@ export interface DesktopCommands {
   setTitle(title: string): Promise<void>;
   /** The version of the desktop app. */
   appVersion(): Promise<string>;
+  /** The canvas has drawn the elements of the file `id`, for the check of the start of the app. */
+  reportShown(id: number): Promise<void>;
 }
 
 export function tauriCommands(): DesktopCommands {
@@ -191,5 +193,6 @@ export function tauriCommands(): DesktopCommands {
     setMenu: (items) => invoke('set_menu', { items }),
     setTitle: (title) => invoke('set_title', { title }),
     appVersion: () => invoke('app_version'),
+    reportShown: (id) => invoke('report_shown', { id }),
   };
 }
