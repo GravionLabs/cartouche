@@ -8,6 +8,7 @@ import {
   type DeploymentDiagram,
 } from './model';
 import { parseDeploymentDiagram } from './parse';
+import { deploymentDiagramPart } from './part';
 import { serializeDeploymentDiagram, serializeDeploymentDiagramJson } from './serialize';
 import { renderDeploymentDiagramSvg } from './svg';
 import { validateDeploymentDiagram } from './validate';
@@ -32,6 +33,7 @@ export const deploymentDiagramKind: DiagramKind<DeploymentDiagram, DeploymentDia
   validate: validateDeploymentDiagram,
   layout: layoutDeploymentDiagram,
   svg: renderDeploymentDiagramSvg,
+  part: deploymentDiagramPart,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {

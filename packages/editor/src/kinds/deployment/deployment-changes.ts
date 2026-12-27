@@ -1,0 +1,139 @@
+// What the gestures on the canvas do to a deployment diagram; each is one call of
+// `DocumentStore.apply`.
+import {
+  addDeploymentElement,
+  changeDeploymentElement,
+  clearDeploymentPositions,
+  DEPLOYMENT_PADDING,
+  type DeploymentDiagram,
+  type DeploymentElement,
+  type DeploymentElementType,
+  deploymentSize,
+  layoutDeploymentDiagram,
+  mayLieInDeployment,
+  moveDeploymentElement,
+  removeDeploymentElement,
+  removeDeploymentRelation,
+  setDeploymentDirection,
+  setDeploymentParent,
+  setDeploymentSpacing,
+} from '@gravionlabs/cartouche-uml';
+import {
+  alignedPlaces,
+  type Alignment,
+  type Axis,
+  type Direction,
+  distributedPlaces,
+  type Point,
+  type Rect,
+  type Spacing,
+} from '@gravionlabs/cartouche-format';
+import type { CanvasMove } from '../../canvas/canvas-model';
+import { arrangeableIn, arrangingMoves, movedInDiagram, type NestedKind } from '../nested-changes';
+import { elementName, TYPE_TEXTS } from './deployment-texts';
+
+/** How nodes hold elements. */
+export const DEPLOYMENT_NESTING: NestedKind<DeploymentDiagram, DeploymentElement> = {
+  elements: ({ elements }) => elements,
+  withElements: (diagram, elements) => ({ ...diagram, elements }),
+  rects: (diagram) => layoutDeploymentDiagram(diagram).elements,
+  spacing: ({ spacing }) => spacing,
+  mayHold: (parent, element) => mayLieInDeployment(element.type, parent.type),
+  setParent: setDeploymentParent,
+  move: (diagram, id, by) => moveDeploymentElement(diagram, id, by),
+  firstPlace: (parent) => ({
+    x: DEPLOYMENT_PADDING,
+    y: deploymentSize(parent, true).height + DEPLOYMENT_PADDING,
+  }),
+  nameOf: elementName,
+};
+
+/** Stores where elements were moved to, with those inside them. */
+export const moveElements = (
+  diagram: DeploymentDiagram,
+  moves: readonly CanvasMove[],
+): DeploymentDiagram => movedInDiagram(DEPLOYMENT_NESTING, diagram, moves);
+
+/** Removes the relations, and the elements with those inside and all their relations. */
+export function removeElements(
+  diagram: DeploymentDiagram,
+  ids: readonly string[],
+): DeploymentDiagram {
+  return ids.reduce(
+    (next, id) => removeDeploymentRelation(removeDeploymentElement(next, id), id),
+    diagram,
+  );
+}
+
+/** A new element with a name no element has. */
+export function addNewElement(
+  diagram: DeploymentDiagram,
+  type: DeploymentElementType,
+): { diagram: DeploymentDiagram; id?: string } {
+  const names = new Set(diagram.elements.map((e) => e.name));
+  let name = TYPE_TEXTS[type];
+  for (let n = 2; names.has(name); n++) name = `${TYPE_TEXTS[type]}${n}`;
+  const next = addDeploymentElement(diagram, { type, name });
+  return next === diagram ? { diagram } : { diagram: next, id: next.elements.at(-1)?.id };
+}
+
+/** Nothing changes for an empty name. */
+export function renameElement(
+  diagram: DeploymentDiagram,
+  id: string,
+  name: string,
+): DeploymentDiagram {
+  return changeDeploymentElement(diagram, id, { name: name.trim() || undefined });
+}
+
+/** The selected elements that can be aligned and distributed; see {@link arrangeableIn}. */
+export const arrangeable = (
+  { elements }: DeploymentDiagram,
+  ids: readonly string[],
+): readonly string[] => arrangeableIn(elements, ids);
+
+export function alignElements(
+  diagram: DeploymentDiagram,
+  ids: readonly string[],
+  alignment: Alignment,
+): DeploymentDiagram {
+  return arrange(diagram, ids, 2, (rects) => alignedPlaces(rects, alignment));
+}
+
+export function distributeElements(
+  diagram: DeploymentDiagram,
+  ids: readonly string[],
+  axis: Axis,
+): DeploymentDiagram {
+  return arrange(diagram, ids, 3, (rects) => distributedPlaces(rects, axis));
+}
+
+function arrange(
+  diagram: DeploymentDiagram,
+  ids: readonly string[],
+  least: number,
+  places: (rects: readonly Rect[]) => readonly Point[],
+): DeploymentDiagram {
+  const { elements } = layoutDeploymentDiagram(diagram);
+  return moveElements(diagram, arrangingMoves(diagram.elements, elements, ids, least, places));
+}
+
+/** Choosing what holds already is no change. */
+export function setDirection(diagram: DeploymentDiagram, direction: Direction): DeploymentDiagram {
+  return direction === (diagram.direction ?? 'top-bottom')
+    ? diagram
+    : setDeploymentDirection(diagram, direction);
+}
+
+/** `normal` is stored as no value. */
+export function setSpacing(diagram: DeploymentDiagram, spacing: Spacing): DeploymentDiagram {
+  if (spacing === (diagram.spacing ?? 'normal')) return diagram;
+  return setDeploymentSpacing(diagram, spacing === 'normal' ? undefined : spacing);
+}
+
+/** Whether an element has a given position. */
+export const isArranged = ({ elements }: DeploymentDiagram): boolean =>
+  elements.some((e) => e.position);
+
+/** Leaves the place of every element to the automatic layout. */
+export const clearPositions = clearDeploymentPositions;

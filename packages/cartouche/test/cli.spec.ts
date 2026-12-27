@@ -157,6 +157,69 @@ describe('cartouche lint', () => {
     expect(JSON.parse(stdout)).toEqual({ findings: [] });
   });
 
+  it('prints an error as a workflow command of GitHub Actions and exits 1', () => {
+    expect(cartouche('lint', '--format', 'github', 'broken.uml.yaml')).toEqual({
+      status: 1,
+      stdout:
+        '::error file=broken.uml.yaml,line=10,col=11,title=unknown-class::The relation "places" refers to the unknown class "customer" in "from"\n',
+      stderr: '',
+    });
+  });
+
+  it('prints an info as a notice and a warning as a warning, and exits 0', () => {
+    writeFileSync(
+      join(project, 'warning.uml.yaml'),
+      `${INFO}relations:
+  - id: parts
+    kind: dependency
+    from: order
+    to: order
+    navigable: to
+`,
+    );
+
+    const { status, stdout } = cartouche('lint', '--format=github', 'warning.uml.yaml');
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(
+      /^::warning file=warning\.uml\.yaml,line=15,col=16,title=navigable-without-association::/m,
+    );
+    expect(stdout).toMatch(
+      /^::notice file=warning\.uml\.yaml,line=\d+,col=\d+,title=empty-package::/m,
+    );
+  });
+
+  it('escapes the file and the message of a workflow command', () => {
+    // Not a ":" in the name, which Windows does not take.
+    const file = '100%,a.uml.yaml';
+    writeFileSync(
+      join(project, file),
+      `${VALID}packages:\n  - id: empty\n    name: "50%0A: a, b\\r\\nc"\n`,
+    );
+
+    const { stdout } = cartouche('lint', '--format', 'github', file);
+
+    expect(stdout).toBe(
+      '::notice file=100%25%2Ca.uml.yaml,line=8,col=5,title=empty-package::The package "50%250A: a, b%0D%0Ac" has no classes\n',
+    );
+  });
+
+  it('prints nothing for GitHub Actions when there is nothing to say', () => {
+    expect(cartouche('lint', '--format', 'github', 'valid.uml.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+  });
+
+  it('exits 2 on wrong use also with --format github', () => {
+    const { status, stdout, stderr } = cartouche('lint', '--format', 'github', 'missing.uml.yaml');
+
+    expect(status).toBe(2);
+    expect(stdout).toBe('');
+    expect(stderr).toContain('No file matches "missing.uml.yaml"');
+  });
+
   it('reports a file of an unknown kind as an error that names it', () => {
     const { status, stdout } = cartouche('lint', 'unknown.uml.yaml');
 
@@ -315,6 +378,42 @@ describe('cartouche convert of Mermaid', () => {
   });
 });
 
+describe('cartouche convert of a Mermaid entity-relationship diagram', () => {
+  const MERMAID = 'erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  ORDER {\n    uuid id PK\n  }\n';
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+
+  it('converts a Mermaid file into a diagram without errors', () => {
+    save('crm.mmd', MERMAID);
+
+    expect(cartouche('convert', 'crm.mmd', '--to', 'yaml', '--out', 'crm.er.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    expect(readFileSync(join(project, 'crm.er.yaml'), 'utf8')).toContain('kind: er-diagram');
+    expect(cartouche('lint', 'crm.er.yaml').status).toBe(0);
+  });
+
+  it('reads the Mermaid block of a Markdown file, and names what it leaves out', () => {
+    save('crm.md', `# CRM\n\n\`\`\`mermaid\n${MERMAID}  style ORDER fill:#fff\n\`\`\`\n`);
+
+    const { status, stdout, stderr } = cartouche('convert', 'crm.md', '--to', 'json');
+
+    expect(status).toBe(0);
+    expect(stderr).toBe('cartouche: Styles are left out.\n');
+    expect(JSON.parse(stdout)).toMatchObject({ name: 'crm', entities: [{}, {}] });
+  });
+
+  it('names line and column of a syntax error', () => {
+    save('bad-er.mmd', 'erDiagram\n  A ||--x{ B : y\n');
+
+    const { status, stderr } = cartouche('convert', 'bad-er.mmd', '--to', 'yaml');
+
+    expect(status).toBe(1);
+    expect(stderr.startsWith('bad-er.mmd:2:9: error format: ')).toBe(true);
+  });
+});
+
 describe('cartouche convert of a Mermaid sequence diagram', () => {
   const MERMAID = 'sequenceDiagram\n  Alice->>+Bob: hello\n  Bob-->>-Alice: hi\n';
   const save = (name: string, content: string) => writeFileSync(join(project, name), content);
@@ -365,7 +464,7 @@ describe('cartouche convert of a Mermaid sequence diagram', () => {
     const { status, stderr } = cartouche('convert', 'flow.mmd', '--to', 'yaml');
 
     expect(status).toBe(1);
-    expect(stderr).toContain('Only class and sequence diagrams are read');
+    expect(stderr).toContain('Only class, sequence and entity-relationship diagrams are read');
   });
 });
 

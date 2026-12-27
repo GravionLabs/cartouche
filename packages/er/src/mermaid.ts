@@ -26,14 +26,22 @@ const DIRECTIONS: Record<Direction, string> = {
 };
 
 /** The type of an attribute that has none; Mermaid needs one. */
-const NO_TYPE = 'any';
+export const NO_TYPE = 'any';
+
+/** What a type or name of an attribute cannot have, each replaced by `_`. */
+const REFUSED = /[^\p{L}\p{M}\p{N}_\-()[\].,]|[\x80-\xbf]/gu;
+
+/** What a value and the word that stands for it have in common, for the reader. */
+export const safeWordKey = (value: string): string =>
+  value.replace(REFUSED, '').replaceAll('_', '');
 
 /**
  * The diagram as a Mermaid `erDiagram`. An entity is named by its name where Mermaid takes it as a
  * name and no other entity has it; else it is named `e0`, `e1`, … and labelled with its name.
  *
  * A type or name of an attribute that Mermaid does not accept is written with `_` in place of what it
- * refuses, and the real one is in the comment of the attribute. The description of an entity is a
+ * refuses, and the real one is in the comment of the attribute. An attribute without a type has the
+ * type `any`; a type that is `any` is in the comment too. The description of an entity is a
  * `%%` comment above it.
  *
  * The name of the diagram is its `accTitle`; the description and a sentence on what is drawn are its
@@ -125,7 +133,7 @@ function attributeLine({ name, type, key, foreign, unique }: Attribute): string 
   const keys = [key && 'PK', foreign && 'FK', unique && 'UK'].filter(Boolean).join(', ');
   const real = [
     safeName !== name && clean(name) && `name: ${clean(name)}`,
-    type && safeType !== type && clean(type) && `type: ${clean(type)}`,
+    type && (safeType !== type || type === NO_TYPE) && clean(type) && `type: ${clean(type)}`,
   ]
     .filter(Boolean)
     .join(', ');
@@ -137,9 +145,7 @@ function attributeLine({ name, type, key, foreign, unique }: Attribute): string 
  * `- ( ) [ ] . ,`. `PK`, `FK` and `UK` at the start would be read as a key.
  */
 function word(value: string): string {
-  const safe = value
-    .replace(/[^\p{L}\p{M}\p{N}_\-()[\].,]|[\x80-\xbf]/gu, '_')
-    .replace(/^(?![\p{L}_])/u, '_');
+  const safe = value.replace(REFUSED, '_').replace(/^(?![\p{L}_])/u, '_');
   return /^(?:PK|FK|UK)\b/i.test(safe) ? `_${safe}` : safe;
 }
 
