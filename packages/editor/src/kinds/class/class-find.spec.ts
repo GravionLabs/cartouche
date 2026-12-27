@@ -24,14 +24,17 @@ name: Orders
 packages:
   - id: domain
     name: Ordering
+    description: what a customer buys
 classes:
   - id: order
     name: Order
     package: domain
+    stereotype: aggregate
+    notes: [kept for ten years]
     attributes:
       - { visibility: "-", name: total, type: Money }
     methods:
-      - { visibility: "+", name: addLine, params: "", returns: void }
+      - { visibility: "+", name: addLine, params: "item: Product", returns: Receipt }
   - id: state
     name: State
     stereotype: enumeration
@@ -118,6 +121,12 @@ describe('finding an element of a class diagram', () => {
     ['TOTAL', 'order'],
     ['addline', 'order'],
     ['is in', 'has'],
+    ['customer buys', 'domain'],
+    ['aggregate', 'order'],
+    ['ten years', 'order'],
+    ['money', 'order'],
+    ['product', 'order'],
+    ['receipt', 'order'],
   ])('finds %s', async (text, first) => {
     await start(parseClassDiagram(SAMPLE));
     await ctrlF();
@@ -127,6 +136,20 @@ describe('finding an element of a class diagram', () => {
     await settle();
 
     expect(selected()).toEqual([first]);
+  });
+
+  it('brings a class found by a note into view like every other hit', async () => {
+    await start(parseClassDiagram(SAMPLE));
+    const reveal = vi.spyOn(Canvas.prototype, 'revealElement');
+    await ctrlF();
+    await type('ten years');
+
+    press(field()!, 'Enter');
+    await settle();
+
+    expect(selected()).toEqual(['order']);
+    expect(reveal).toHaveBeenCalledWith('order', 0.75);
+    reveal.mockRestore();
   });
 
   it('counts the hits and goes through them, around the ends', async () => {

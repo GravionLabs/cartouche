@@ -28,6 +28,7 @@ export {
 export { erDiagramKind } from './kind';
 export { renderErDiagramMarkdown } from './markdown';
 export { renderErDiagramMermaid } from './mermaid';
+export { erDiagramMermaidImporter, readErDiagramMermaid } from './mermaid-read';
 export {
   CARDINALITIES,
   ER_DIAGRAM_KIND,
@@ -51,3 +52,4 @@ export {
 export { renderErDiagramSvg } from './svg';
 export { ENTITY_CARD, entityCompartments, marksWidth, oneLine, type AttributeRow } from './size';
 export { validateErDiagram, type ErFinding, type ErFindingCode } from './validate';
+export { erDiagramViewKind } from './view-kind';
