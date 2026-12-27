@@ -807,6 +807,22 @@ describe('mind map editor', () => {
     expect(shownIds()).toContain('guide-2');
   });
 
+  it('pastes below the central topic after an undone paste', async () => {
+    const document = await open();
+    await select(document, 'docs');
+    const text = await clipboard('copy');
+    await select(document, 'tests');
+    await clipboard('paste', text);
+    document.store.undo();
+    await settle();
+
+    await clipboard('paste', text);
+
+    expect(shape(model(document).root)).toBe('release(docs(guide) tests docs-2(guide-2))');
+    expect(selected(document)).toEqual(['docs-2']);
+    expect(spoken()).toBe('Pasted 2 topics');
+  });
+
   it('cuts a branch, and never the central topic', async () => {
     const document = await open();
     await select(document, 'release');

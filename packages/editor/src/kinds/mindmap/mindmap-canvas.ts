@@ -155,7 +155,8 @@ export class MindMapCanvas {
       pasteText(
         this.store,
         text,
-        this.selection.ids()[0],
+        // An undo leaves the id of a removed node selected.
+        this.selection.ids().find((id) => findTopic(this.store.model(), id) !== undefined),
         (ids) => this.placesWith(ids),
         (message) => this.spoken.announce(message),
       ),
