@@ -25,6 +25,7 @@ An AI coding agent can write class, sequence, state, activity, component, use ca
 - "Draw a class diagram of the order module in `docs/`." The agent reads the code, writes `*.uml.yaml`, lints it until it is clean and exports an SVG.
 - "Draw what happens when a customer places an order." The same with a sequence diagram.
 - "Draw the data model of the shop." The same with an entity-relationship diagram, in a `*.er.yaml` file.
-- "Check the diagrams in `docs/`." It runs `cartouche lint "docs/**/*.{uml,er}.yaml"` and explains the findings.
+- "Show the containers of the shop and what they talk to." The same with a C4 diagram, in a `*.c4.yaml` file.
+- "Check the diagrams in `docs/`." It runs `cartouche lint "docs/**/*.{uml,er,c4}.yaml"` and explains the findings.
 
 The agent runs the command on your machine, with the permissions you give it. Cartouche does not read source code by itself: the diagram is as good as what the agent read, so look at the picture.

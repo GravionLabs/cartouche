@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import type { DiagramKind } from '@gravionlabs/cartouche-format';
 import type { SamplePicture } from '../documents/editor-kind';
 import { activityDiagramEditor } from './activity/activity-diagram-editor';
+import { c4DiagramEditor } from './c4/c4-diagram-editor';
 import { classDiagramEditor } from './class/class-diagram-editor';
 import { componentDiagramEditor } from './component/component-diagram-editor';
 import { deploymentDiagramEditor } from './deployment/deployment-diagram-editor';
@@ -19,6 +20,7 @@ const samplesFolder = resolve(process.cwd(), '../../samples');
 const files = readdirSync(samplesFolder);
 const editors = [
   { folder: 'activity', editor: activityDiagramEditor },
+  { folder: 'c4', editor: c4DiagramEditor },
   { folder: 'class', editor: classDiagramEditor },
   { folder: 'component', editor: componentDiagramEditor },
   { folder: 'deployment', editor: deploymentDiagramEditor },

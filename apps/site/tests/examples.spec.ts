@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkExamples, examplesOf } from '../src/lib/examples';
-import { guidePages } from '../src/lib/sidebar';
+import { isSitePage } from '../src/lib/pages';
+import { guidePages, sidebarOf } from '../src/lib/sidebar';
 
 const repo = fileURLToPath(new URL('../../..', import.meta.url));
 const example = (text: string) => [{ source: 'docs/guide/x.md', line: 10, text }];
@@ -74,6 +75,14 @@ describe('the check of the examples', () => {
   });
 });
 
+describe('the site', () => {
+  it('lists the format of C4 diagrams and links it in the sidebar', () => {
+    expect(isSitePage('docs/specs/c4-diagram-format.md')).toBe(true);
+    const links = sidebarOf('').flatMap(({ items }) => items.map(({ link }) => link));
+    expect(links).toContain('/specs/c4-diagram-format/');
+  });
+});
+
 describe('the guide', () => {
   const readme = readFileSync(join(repo, 'docs/guide/README.md'), 'utf8');
 
@@ -84,6 +93,7 @@ describe('the guide', () => {
           'class-diagrams',
           'sequence-diagrams',
           'er-diagrams',
+          'c4-diagrams',
           'command-line',
           'shortcuts',
           'accessibility',

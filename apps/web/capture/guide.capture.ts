@@ -1,5 +1,5 @@
 // The pictures of the guide, one test for each, named after its pictures. The diagrams are those of
-// `docs/examples`, and the shop of `samples/` for the entity-relationship diagrams.
+// `docs/examples`, and those of `samples/`.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -276,12 +276,18 @@ test('er-export', async ({ page, appUrl }) => {
   await shots(page, 'er-export');
 });
 
-async function openSample(page: Page, appUrl: string, id: string): Promise<void> {
+async function openSample(
+  page: Page,
+  appUrl: string,
+  id: string,
+  ending: 'uml' | 'c4' = 'uml',
+): Promise<void> {
   await openApp(page, appUrl);
+  const file = `${id}.${ending}.yaml`;
   await openDiagram(
     page,
-    `${id}.uml.yaml`,
-    readFileSync(join(import.meta.dirname, `../../../samples/${id}.uml.yaml`), 'utf8'),
+    file,
+    readFileSync(join(import.meta.dirname, '../../../samples', file), 'utf8'),
   );
 }
 
@@ -419,4 +425,35 @@ test('deployment-inspector', async ({ page, appUrl }) => {
   await expect(inspector.locator('input[name="stereotype"]')).toHaveValue('container');
   await unhover(page);
   await shots(page, 'deployment-inspector');
+});
+
+test('c4-context', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'ticketing-context', 'c4');
+  await expect(page.locator('cx-c4-canvas .f-node')).toHaveCount(5);
+  await unhover(page);
+  await shots(page, 'c4-context');
+});
+
+test('c4-containers', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'ticketing-containers', 'c4');
+  await expect(page.locator('cx-c4-canvas .f-group')).toHaveCount(1);
+  await unhover(page);
+  await shots(page, 'c4-containers');
+});
+
+test('c4-inspector', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'ticketing-containers', 'c4');
+  await page.locator('cx-c4-canvas .f-node .name', { hasText: /^Database$/ }).click();
+  const inspector = page.getByRole('complementary', { name: 'Inspector' });
+  await expect(inspector.locator('input[name="technology"]')).toHaveValue('PostgreSQL');
+  await unhover(page);
+  await shots(page, 'c4-inspector');
+});
+
+test('c4-export', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'ticketing-containers', 'c4');
+  await page.locator('[data-action="export"]').click();
+  await page.locator('[data-export="save"]').first().waitFor();
+  await unhover(page);
+  await shots(page, 'c4-export');
 });
