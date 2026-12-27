@@ -62,6 +62,21 @@ describe('checkDiagramText', () => {
     }
   });
 
+  it('checks a mind map', () => {
+    const text =
+      'kind: mindmap\nversion: 1\nname: Plan\nroot:\n  id: a\n  text: Plan\n  children:\n' +
+      '    - id: b\n      text: Docs\n    - id: c\n      text: Docs\n';
+
+    expect(check(text)).toContainEqual(
+      expect.objectContaining({
+        severity: 'warning',
+        range: expect.objectContaining({ line: 10 }),
+      }),
+    );
+    const url = new URL('../../../testdata/mindmap/launch.mindmap.yaml', import.meta.url);
+    expect(check(readFileSync(url, 'utf8'))).toEqual([]);
+  });
+
   it('checks a state diagram', () => {
     const text = readFileSync(
       new URL('../../../testdata/state-diagram/order.uml.yaml', import.meta.url),

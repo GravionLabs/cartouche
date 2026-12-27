@@ -1,6 +1,6 @@
 # Format of mind maps, version 1
 
-The command [`cartouche`](../guide/command-line.md) checks, exports and converts mind maps (`lint`, `export`, `convert`; `diff` does not compare them) and the viewer shows them. The web app and the desktop app [open and edit them](#in-the-editor); the VS Code extension does not open them yet. Model, reader, writer, [findings](#validation), edits, [layout and drawing](#layout-and-drawing) and the [text exports](#text-exports) are in `packages/mindmap/`.
+The command [`cartouche`](../guide/command-line.md) checks, exports and converts mind maps (`lint`, `export`, `convert`; `diff` does not compare them) and the viewer shows them. The web app, the desktop app and the [VS Code extension](../guide/vscode.md) [open and edit them](#in-the-editor). Model, reader, writer, [findings](#validation), edits, [layout and drawing](#layout-and-drawing) and the [text exports](#text-exports) are in `packages/mindmap/`.
 
 A mind map is one YAML file named `*.mindmap.yaml`; for exchange it can also be [JSON](#json). It has one topic in the middle, the `root`, with branches that lie in one another as the file nests them ([ADR 0018](../adr/0018-mind-maps.md)). There are no positions, which follow from the tree, and no relations across branches. Which branches are folded belongs to the view and is not stored. The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [mindmap.schema.json](mindmap.schema.json) describes the same fields for editors.
 

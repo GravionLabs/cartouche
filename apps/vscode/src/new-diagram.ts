@@ -8,7 +8,7 @@ import type { Views } from './views';
 /** The path the diagram is written to: the chosen one, with the ending of its kind. */
 export function diagramPath(chosen: string, ending: string): string {
   if (chosen.toLowerCase().endsWith(ending)) return chosen;
-  return `${chosen.replace(/(\.(uml|er|c4))?\.(yaml|yml)$|\.(uml|er|c4)$/i, '')}${ending}`;
+  return `${chosen.replace(/(\.(uml|er|c4|mindmap))?\.(yaml|yml)$|\.(uml|er|c4|mindmap)$/i, '')}${ending}`;
 }
 
 /** "New Diagram…": asks for the kind and the file, writes an empty diagram and opens it. */

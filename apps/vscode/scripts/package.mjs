@@ -69,6 +69,7 @@ const drawnWith = [
   'packages/uml',
   'packages/er',
   'packages/c4',
+  'packages/mindmap',
 ];
 execFileSync(
   process.execPath,
