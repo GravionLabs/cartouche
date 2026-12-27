@@ -21,6 +21,8 @@ Choose **New…**, then **Empty** use case diagram or one of the samples: a web 
 
 ## Relations
 
+`Alt` with an arrow key moves the selected elements, with what lies inside them, by one step of the grid.
+
 Draw a relation by dragging from the dot of an element to another one, or with `C` and the arrow keys. There are four, and the direction matters for the last three:
 
 | Relation | Leads | Means | Drawn as |

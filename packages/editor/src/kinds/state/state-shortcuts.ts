@@ -5,6 +5,14 @@ export const ADD_BESIDE = shortcut('add-beside', 'Edit', 'Add a state beside the
   'N',
 ]);
 
+export const MOVE_SELECTION = shortcut(
+  'move-selection',
+  'Edit',
+  'Move the selected states by one grid step',
+  ARROWS.map((arrow) => `Alt+${arrow}`),
+  { repeats: true },
+);
+
 export const DUPLICATE = shortcut('duplicate', 'Edit', 'Duplicate the selected states', ['Mod+D']);
 
 export const STATE_SHORTCUTS = [
@@ -18,6 +26,7 @@ export const STATE_SHORTCUTS = [
     ARROWS.map((arrow) => `Mod+${arrow}`),
     { repeats: true },
   ),
+  MOVE_SELECTION,
   // The canvas listens for the events of the clipboard, not for these keys.
   shortcut('copy', 'Edit', 'Copy the selected states', ['Mod+C']),
   shortcut('cut', 'Edit', 'Cut the selected states', ['Mod+X']),

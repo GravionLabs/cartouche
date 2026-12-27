@@ -21,6 +21,8 @@ Choose **New…**, then **Empty** component diagram or one of the samples: the s
 
 ## Relations
 
+`Alt` with an arrow key moves the selected elements, with what lies inside them, by one step of the grid.
+
 Draw a relation by dragging from the dot of an element to another one, or with `C` and the arrow keys. There are three:
 
 | Relation | Leads | Means | Drawn as |

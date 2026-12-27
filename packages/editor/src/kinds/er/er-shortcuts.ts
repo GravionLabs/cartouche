@@ -12,6 +12,14 @@ export const ADD_ATTRIBUTE = shortcut(
   ['A'],
 );
 
+export const MOVE_SELECTION = shortcut(
+  'move-selection',
+  'Edit',
+  'Move the selected entities by one grid step',
+  ARROWS.map((arrow) => `Alt+${arrow}`),
+  { repeats: true },
+);
+
 export const DUPLICATE = shortcut('duplicate', 'Edit', 'Duplicate the selected entities', [
   'Mod+D',
 ]);
@@ -28,6 +36,7 @@ export const ER_SHORTCUTS = [
     ARROWS.map((arrow) => `Mod+${arrow}`),
     { repeats: true },
   ),
+  MOVE_SELECTION,
   // The canvas listens for the events of the clipboard, not for these keys.
   shortcut('copy', 'Edit', 'Copy the selected entities', ['Mod+C']),
   shortcut('cut', 'Edit', 'Cut the selected entities', ['Mod+X']),

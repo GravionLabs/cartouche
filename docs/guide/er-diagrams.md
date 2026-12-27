@@ -11,7 +11,7 @@ Choose **New…**, then **Empty** entity-relationship diagram or one of the samp
 - **Add an entity** with **Add entity** in the toolbar below the canvas.
 - **Rename** it with a double click on its name, with `F2`, or in the inspector. `Enter` keeps what you type, `Escape` or an empty name keeps the old one.
 - **Relate** two entities by dragging from the dot of one to the other, or with `C` and the arrow keys. The editor then asks for the cardinality at each end.
-- **Move** an entity by dragging it. Drag an end of a selected relationship to another entity to move that end.
+- **Move** an entity by dragging it. Drag an end of a selected relationship to another entity to move that end. `Alt` with an arrow key moves the selected entities by one step of the grid.
 - **Delete** the selection with `Delete`. `Ctrl+Z` brings it back.
 
 <picture>
