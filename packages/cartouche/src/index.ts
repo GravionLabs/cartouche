@@ -67,6 +67,7 @@ export {
   parseActivityDiagram,
   renderActivityDiagramMarkdown,
   renderActivityDiagramMermaid,
+  renderActivityDiagramPlantUml,
   serializeActivityDiagram,
   validateActivityDiagram,
   componentDiagramKind,

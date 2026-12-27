@@ -1,4 +1,6 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderComponentDiagramDiffSvg } from './compare';
+import { diffComponentDiagrams } from './diff';
 import { type ComponentDiagramLayout, layoutComponentDiagram } from './layout';
 import { renderComponentDiagramMarkdown } from './markdown';
 import { renderComponentDiagramMermaid } from './mermaid';
@@ -30,6 +32,8 @@ export const componentDiagramKind: DiagramKind<ComponentDiagram, ComponentDiagra
   validate: validateComponentDiagram,
   layout: layoutComponentDiagram,
   svg: renderComponentDiagramSvg,
+  diff: diffComponentDiagrams,
+  diffSvg: renderComponentDiagramDiffSvg,
   part: componentDiagramPart,
 
   pathOf(model, elementId): DocumentPath | undefined {
