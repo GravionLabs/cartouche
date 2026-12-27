@@ -81,7 +81,7 @@ cartouche lint shop.er.yaml
 cartouche export shop.er.yaml --to svg --out shop.svg
 ```
 
-It does not read Mermaid `erDiagram` files, and `cartouche diff` does not compare entity-relationship diagrams.
+It does not read Mermaid `erDiagram` files.
 
 ## Write it by hand
 
