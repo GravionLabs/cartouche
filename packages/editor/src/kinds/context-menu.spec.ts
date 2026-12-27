@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { DocumentRegistry } from '../documents/document-registry';
 import { type DiagramEditorKind, provideEditorKinds } from '../documents/editor-kind';
 import { Selection } from '../documents/view-state';
+import { ViewMode } from '../canvas/view-mode';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { SessionEditor } from '../shell/session-editor';
@@ -15,6 +16,7 @@ import { CLASS_SAMPLES } from './class/samples';
 import { classDiagramEditor } from './class/class-diagram-editor';
 import { COMPONENT_SAMPLES } from './component/samples';
 import { componentDiagramEditor } from './component/component-diagram-editor';
+import { deploymentDiagramEditor } from './deployment/deployment-diagram-editor';
 import { ER_SAMPLES } from './er/samples';
 import { erDiagramEditor } from './er/er-diagram-editor';
 import { sequenceEditor } from './sequence';
@@ -110,6 +112,39 @@ describe.each(KINDS)('context menu of $id', (editor, sample, node, forSelection)
 
     entry('Rename').click();
     await until(() => expect(document.activeElement?.matches('input, textarea')).toBe(true));
+  });
+});
+
+describe('context menu of a kind without a clipboard', () => {
+  it('offers no entry of the clipboard, and renames', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: HOST, useValue: new MemoryHost() },
+        provideEditorKinds(deploymentDiagramEditor),
+      ],
+    });
+    const element = create(Shell);
+    const { kind } = await deploymentDiagramEditor.load();
+    const text =
+      'kind: deployment-diagram\nversion: 1\nname: a\nelements:\n  - { id: a, name: A }\n';
+    await TestBed.inject(DocumentRegistry).open(deploymentDiagramEditor, {
+      model: kind.parse(text).model,
+      name: 'Sample',
+    });
+
+    await rightClick(() => element.querySelector('f-flow'));
+    expect(labels()).toEqual(['Add node', 'Add artifact', 'Select all', 'Fit', 'Copy picture']);
+
+    await rightClick(() => element.querySelector('.f-node'));
+    await until(() => expect(labels()).toContain('Rename'));
+    expect(labels()).toEqual(['Rename', 'Delete', 'Zoom to selection', 'Copy picture']);
+
+    entry('Rename').click();
+    await until(() => expect(document.activeElement?.matches('input, textarea')).toBe(true));
+
+    TestBed.inject(ViewMode).toggle();
+    await rightClick(() => element.querySelector('.f-node'));
+    await until(() => expect(labels()).toEqual(['Zoom to selection', 'Copy picture']));
   });
 });
 
