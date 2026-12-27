@@ -68,7 +68,7 @@ These pictures are drawn from the files in [docs/examples](../examples/) by the 
 
 ## Samples
 
-The **New…** dialog of the editor lists the kinds of diagram and offers samples of the chosen one, among them common design patterns, the life of an order, the review of a change, the services of a web shop, the use cases of a library, services on a cluster, the data models of a shop, a blog and a library the context and containers of a ticket shop and mind maps of a product launch and a study plan. They are the files of [samples](../../samples/).
+The **New…** dialog of the editor lists the kinds of diagram and offers samples of the chosen one, among them common design patterns, the life of an order, the review of a change, the services of a web shop, the use cases of a library, services on a cluster, the data models of a shop, a blog and a library, the context and containers of a ticket shop, and mind maps of a product launch and a study plan. They are the files of [samples](../../samples/).
 
 While no diagram is open, the start page offers **New…**, **Open…**, **Open Folder…** and the recent files (both in the desktop app) and one sample of each kind of diagram. A sample opened there is an unsaved copy.
 
