@@ -433,7 +433,7 @@ describe('C4 diagram editor', () => {
     await settle();
   };
   const textField = () =>
-    element.querySelector<HTMLTextAreaElement>('cx-c4-canvas .relation-text textarea');
+    element.querySelector<HTMLTextAreaElement>('cx-c4-canvas textarea.rename');
   const openField = async () => {
     await until(() => expect(textField()).not.toBeNull());
     return textField()!;
@@ -457,7 +457,7 @@ describe('C4 diagram editor', () => {
 
     expect(model(document).relations.at(-1)!.text).toBe('pays with');
     expect(textField()).toBeNull();
-    expect(spoken()).toContain('Relation text: pays with');
+    expect(spoken()).toContain('Text changed');
     expect(globalThis.document.activeElement).toBe(element.querySelector('cx-c4-canvas f-flow'));
     document.store.undo();
     expect(model(document)).toBe(before);
@@ -475,7 +475,7 @@ describe('C4 diagram editor', () => {
     expect(textField()).toBeNull();
     expect(model(document).relations).toHaveLength(4);
     expect(model(document).relations.at(-1)!.text).toBeUndefined();
-    expect(spoken()).toContain('Text of the relation kept');
+    expect(spoken()).toContain('Text kept');
   });
 
   it('keeps the text of one relation when the next is drawn', async () => {

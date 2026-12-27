@@ -72,8 +72,11 @@ Nodes and artifacts are added with the buttons of the bottom toolbar, the first 
 
 ## A C4 diagram
 
-Elements are added with the buttons of the bottom toolbar. `F2` renames the selected element and `Delete` removes what is selected, also a relation.
+A C4 diagram can be drawn with the keyboard alone, and each step is announced to screen readers. The buttons of the bottom toolbar, which `Tab` reaches, add a person, system, container or boundary. `F2` renames the selected element, `Shift+Enter` breaks the line, and `Delete` removes what is selected, also a relation. `Home` and `End` select the first and the last element.
 
+- `N` adds an element of the same type as the selected one beside it (to the right, or where there is room), in the same boundary, and starts renaming it. `Enter` confirms the name; one undo removes the element again. The first element, or one of another type, is added with the buttons.
+- With one relation selected, `Enter`, `F2` or a double click edits its text on the line; a relation without a text gets one. `Enter` keeps what you type, `Escape` keeps the old text, and an empty field removes it. The technology is edited in the inspector.
+- `Ctrl+C`, `Ctrl+X`, `Ctrl+V` and `Ctrl+D` copy, cut, paste and duplicate the selected elements with what lies in them and the relations among them. The copies get new ids.
 - A line dragged from the dot of a person, system or container to another one adds a relation and shows a field for its text: `Enter` or leaving the field keeps the text, `Shift+Enter` breaks the line, `Esc` leaves the relation without one. A boundary is neither start nor target. With the keyboard, `C` starts a relation from the selected element, the arrow keys choose the target, `Enter` adds it and `Esc` ends without a change.
 - Each end of a selected relation can be dragged to another element. `Esc` while a line or an end is dragged changes nothing.
 - A person, system, container or boundary is dragged into a boundary, which is marked, and out of it again; several selected elements go together, and one undo takes it back. `Esc` while dragging changes nothing. Without the mouse, choose **Parent** in the inspector, or for several elements **Inside** and then **Move**.
@@ -102,7 +105,7 @@ A mind map can be built with the keyboard alone, and each step is announced to s
 
 ## Moving with the keyboard
 
-In every kind of diagram but a mind map `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. In class diagrams `Alt` and an arrow key move the selected class by one step of the grid; in entity-relationship, state, activity, component, deployment and use case diagrams they move all selected elements, with what lies inside them. Each key press is its own step of undo. While you type a new message, `Enter` adds it and `Esc` ends without one.
+In every kind of diagram but a mind map `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. In class diagrams `Alt` and an arrow key move the selected class by one step of the grid; in entity-relationship, state, activity, component, deployment, use case and C4 diagrams they move all selected elements, with what lies inside them. Each key press is its own step of undo. While you type a new message, `Enter` adds it and `Esc` ends without one.
 
 ## View mode
 
@@ -228,6 +231,11 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+X` | Cut the selected elements | Outside fields | Use case |
 | `Ctrl+V` | Paste elements | Outside fields | Use case |
 | `Ctrl+D` | Duplicate the selected elements | Outside fields | Use case |
+| `N` | Add an element of the same type beside the selected one | Outside fields | C4 |
+| `Enter` | Edit the text of the selected relation | Outside fields | C4 |
+| `C` | Draw a relation from the selected element | Outside fields | C4 |
+| `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | C4 |
+| `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected elements by one grid step | Outside fields | C4 |
 | `Ctrl+C` | Copy the selected elements | Outside fields | C4 |
 | `Ctrl+X` | Cut the selected elements | Outside fields | C4 |
 | `Ctrl+V` | Paste elements | Outside fields | C4 |
