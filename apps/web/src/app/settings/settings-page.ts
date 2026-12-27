@@ -18,8 +18,8 @@ import {
 import { HxSettingsRegistry, HxSettingsView } from '@gravionlabs/helix-app';
 import { HxButton } from '@gravionlabs/helix-ui';
 
-/** Below this width of the tab the list of pages and a page are not shown side by side. */
-const NARROW_BELOW = 600;
+/** Below this width of the tab the list of 240 px would leave a page less than 280 px beside it. */
+const NARROW_BELOW = 520;
 
 const APPEARANCE = 'appearance';
 /** The group of Helix that every registry has. */
