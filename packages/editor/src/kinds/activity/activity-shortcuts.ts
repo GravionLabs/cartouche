@@ -7,8 +7,14 @@ export const ADD_BESIDE = shortcut('add-beside', 'Edit', 'Add an action beside t
 
 export const DUPLICATE = shortcut('duplicate', 'Edit', 'Duplicate the selected nodes', ['Mod+D']);
 
+/** F2, the key that renames, does it too. */
+export const EDIT_GUARD = shortcut('edit-guard', 'Edit', 'Edit the guard of the selected flow', [
+  'Enter',
+]);
+
 export const ACTIVITY_SHORTCUTS = [
   ADD_BESIDE,
+  EDIT_GUARD,
   shortcut('relate', 'Edit', 'Draw a flow from the selected node', ['C']),
   shortcut(
     'follow-relation',

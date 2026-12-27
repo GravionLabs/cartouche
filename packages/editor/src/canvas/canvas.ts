@@ -304,7 +304,7 @@ export class Canvas implements OnDestroy {
           sourceSide: sides?.source ?? EFConnectionConnectableSide.DEFAULT,
           targetSide: sides?.target ?? EFConnectionConnectableSide.DEFAULT,
           radius: 6,
-          unselectable: !!route,
+          unselectable: !!route || !!connection.unselectable,
           waypoints: undefined,
         };
       }
@@ -317,7 +317,7 @@ export class Canvas implements OnDestroy {
         sourceSide: sideOf(path[0]!, path[1]!),
         targetSide: sideOf(path[path.length - 1]!, path[path.length - 2]!),
         radius: CORNER,
-        unselectable: false,
+        unselectable: !!connection.unselectable,
         waypoints: path.map(({ x, y }) => ({ x, y })),
       };
     });
