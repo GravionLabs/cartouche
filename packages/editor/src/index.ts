@@ -64,6 +64,7 @@ export { OPEN_MODAL } from './shortcuts/shortcuts';
 export {
   GRID_SIZE_STORAGE_KEY,
   GRID_SIZES,
+  GRID_SNAP_STORAGE_KEY,
   GridPreference,
   type GridSize,
 } from './canvas/grid-preference';

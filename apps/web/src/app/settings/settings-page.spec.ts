@@ -5,6 +5,7 @@ import {
   classDiagramEditor,
   DocumentRegistry,
   GRID_SIZE_STORAGE_KEY,
+  GRID_SNAP_STORAGE_KEY,
   GridPreference,
   MenuCommands,
   Theme,
@@ -145,6 +146,18 @@ describe('the settings of the app', () => {
     expect([grid.shown(), grid.size()]).toEqual([false, 'wide']);
     expect([item('grid-shown').get(), item('grid-size').get()]).toEqual([false, 'wide']);
     expect(localStorage.getItem(GRID_SIZE_STORAGE_KEY)).toBe('wide');
+  });
+
+  it('switch snapping to the grid, off at first, and keep it', async () => {
+    await render();
+    await openSettings();
+    const grid = TestBed.inject(GridPreference);
+    expect(item('grid-snap').get()).toBe(false);
+
+    item('grid-snap').set(true);
+
+    expect([grid.snap(), item('grid-snap').get()]).toEqual([true, true]);
+    expect(localStorage.getItem(GRID_SNAP_STORAGE_KEY)).toBe('on');
   });
 
   it('mark no document in the sidebar while they are shown', async () => {

@@ -120,6 +120,15 @@ export class SettingsPage {
                 set: (shown) => grid.setShown(shown),
               },
               {
+                id: 'grid-snap',
+                kind: 'toggle',
+                label: 'Snap to grid',
+                description:
+                  'A dragged element lands on the grid. Hold Alt at the release to skip.',
+                get: () => grid.snap(),
+                set: (snap) => grid.setSnap(snap),
+              },
+              {
                 id: 'grid-size',
                 kind: 'select',
                 label: 'Grid size',

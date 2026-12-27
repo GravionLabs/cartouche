@@ -153,7 +153,9 @@ function holdOffSystemMenu(document: Document, key: string): () => void {
  * be dragged and, with the keyboard, reached, grabbed (Space, unless `fixedByKeys`) and moved; it
  * only reports the move.
  *
- * The grid is as {@link GridPreference} says.
+ * The grid is as {@link GridPreference} says. With snapping on, a drag with the pointer ends with the
+ * pressed element on a dot of the grid and all dragged ones moved by the same distance, unless `Alt`
+ * is held at the release or the canvas is `unsnapped`.
  *
  * An element selected from elsewhere or with the keyboard is brought into view. A click moves the
  * canvas only when the panel that the selection opens would cover the element.
@@ -225,6 +227,8 @@ export class Canvas implements OnDestroy {
   readonly connectable = input(false, { transform: booleanAttribute });
   /** The keyboard picks up no node or group, only a pointer drags them. Written as an attribute. */
   readonly fixedByKeys = input(false, { transform: booleanAttribute });
+  /** The elements have no free positions, so a drag never snaps to the grid. Written as an attribute. */
+  readonly unsnapped = input(false, { transform: booleanAttribute });
   /** The name of the drawing area for screen readers. */
   readonly label = input('Diagram');
 
@@ -418,10 +422,15 @@ export class Canvas implements OnDestroy {
   /** Whether the last input on the canvas was a key, not a pointer. */
   private byKeyboard = false;
   /** The last press on the canvas: whether it still holds, and whether it has moved. */
-  private press = { x: 0, y: 0, down: false, dragged: false };
+  private press = { x: 0, y: 0, down: false, dragged: false, alt: false };
   /** The nodes and groups under the last press, which a drag takes along. */
   private grabbed:
-    | { readonly ids: readonly string[]; at: CanvasPoint; givenUp?: boolean }
+    | {
+        readonly pressed: string;
+        readonly ids: readonly string[];
+        at: CanvasPoint;
+        givenUp?: boolean;
+      }
     | undefined;
   /** Whether the press is on a dot or on the handle of a line, and whether that was given up. */
   private lineDrag: 'active' | 'givenUp' | undefined;
@@ -473,7 +482,7 @@ export class Canvas implements OnDestroy {
         // A right press opens the menu; it neither drags nor clicks.
         if (button === 2) return;
         this.draggedBefore = this.press.dragged;
-        this.press = { x: clientX, y: clientY, down: true, dragged: false };
+        this.press = { x: clientX, y: clientY, down: true, dragged: false, alt: false };
         this.grabbed = undefined;
         const onLine = (target as Element).closest('.cx-dot, .f-connection-drag-handle');
         this.lineDrag = onLine ? 'active' : undefined;
@@ -1084,7 +1093,8 @@ export class Canvas implements OnDestroy {
     const moving = new Set(along ? [...this.selected, id] : [id]);
     // Not from the dot, where a line begins.
     if (!(event.target as Element).closest('.cx-dot')) {
-      this.grabbed = { ids: [...moving], at: this.toCanvas(event.clientX, event.clientY) };
+      const at = this.toCanvas(event.clientX, event.clientY);
+      this.grabbed = { pressed: id, ids: [...moving], at };
     }
     const parents = new Map([...this.groups(), ...this.nodes()].map((e) => [e.id, e.parentId]));
     const carried = (element: string) => {
@@ -1135,8 +1145,9 @@ export class Canvas implements OnDestroy {
     this.releaseHandle?.();
     this.pointerDragging.set(false);
     if (this.press.down) {
-      const { clientX, clientY } = event as PointerEvent;
+      const { clientX, clientY, altKey } = event as PointerEvent;
       this.press.down = false;
+      this.press.alt = altKey;
       this.press.dragged ||= this.isDrag(clientX, clientY);
       if (this.press.dragged && this.grabbed) {
         // f-flow reports the move right after this.
@@ -1156,7 +1167,46 @@ export class Canvas implements OnDestroy {
       this.restores.update((n) => n + 1);
       return;
     }
-    this.moved.emit(grabbed ? event.nodes.map((n) => ({ ...n, at: grabbed.at })) : event.nodes);
+    if (!grabbed) {
+      this.moved.emit(event.nodes);
+      return;
+    }
+    const nodes = this.snapped(event.nodes, grabbed.pressed);
+    // f-flow has placed what was dragged; snapping may leave all of it where it was.
+    if (!nodes) {
+      this.restores.update((n) => n + 1);
+      return;
+    }
+    this.moved.emit(nodes.map((n) => ({ ...n, at: grabbed.at })));
+  }
+
+  /**
+   * Where a drag ends: with snapping, all moved on by what puts the top left corner of the pressed
+   * element on a dot of the grid. `undefined` when nothing moves then; a drag that ends where the
+   * pressed element already was is none, also when that is between the dots.
+   */
+  private snapped(
+    moves: readonly CanvasMove[],
+    pressed: string,
+  ): readonly CanvasMove[] | undefined {
+    if (!this.grid.snap() || this.unsnapped() || this.press.alt) return moves;
+    const held = moves.find(({ id }) => id === pressed)?.position;
+    if (!held) return moves;
+    const before = new Map([...this.nodes(), ...this.groups()].map((e) => [e.id, e.position]));
+    const stays = (id: string, { x, y }: CanvasPoint) => {
+      const from = before.get(id);
+      return !!from && Math.round(x) === Math.round(from.x) && Math.round(y) === Math.round(from.y);
+    };
+    if (stays(pressed, held)) return undefined;
+    // The dots are in the middle of the cells of the grid, see the pattern of the background.
+    const gap = this.grid.gap();
+    const onDot = (value: number) => Math.round((value - gap / 2) / gap) * gap + gap / 2;
+    const shift = { x: onDot(held.x) - held.x, y: onDot(held.y) - held.y };
+    const snapped = moves.map((move) => ({
+      ...move,
+      position: { x: move.position.x + shift.x, y: move.position.y + shift.y },
+    }));
+    return snapped.every(({ id, position }) => stays(id, position)) ? undefined : snapped;
   }
 
   /** The arrows of f-flow pass groups by, so each is a tab stop, and reaching one selects it. */
