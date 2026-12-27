@@ -427,6 +427,7 @@ export class Canvas implements OnDestroy {
   private destroyed = false;
 
   constructor() {
+    if (this.view) this.view.live = () => (this.rendered() ? this.viewport() : undefined);
     // After the render: the frame has read the signal by the time the canvas is made.
     afterNextRender(() => {
       this.controls?.register(this);
@@ -617,10 +618,18 @@ export class Canvas implements OnDestroy {
     this.releaseSystemMenu?.();
     this.controls?.unwatch(this.element.nativeElement);
     this.controls?.unregister(this);
+    if (!this.view) return;
+    this.view.live = null;
     // A canvas that never drew has nothing worth keeping.
-    if (!this.view || !this.rendered()) return;
+    if (!this.rendered()) return;
+    this.view.viewport = this.viewport();
+    this.view.left?.();
+  }
+
+  /** What the canvas shows now. */
+  private viewport(): Viewport {
     const { position, scaledPosition, scale } = this.canvas().transform;
-    this.view.viewport = {
+    return {
       position: { x: position.x + scaledPosition.x, y: position.y + scaledPosition.y },
       scale,
     };
@@ -951,8 +960,11 @@ export class Canvas implements OnDestroy {
 
   protected onRendered(): void {
     this.showing.emit();
-    const viewport = this.view?.viewport;
-    if (viewport) this.restore(viewport);
+    const view = this.view;
+    // What an earlier run stored may show nothing of the diagram as it is now.
+    if (view?.earlier && view.viewport && !this.showsDiagram(view.viewport)) view.viewport = null;
+    if (view) view.earlier = false;
+    if (view?.viewport) this.restore(view.viewport);
     else if (!this.isEmpty()) this.fit(false);
     this.rendered.set(true);
   }
@@ -1178,6 +1190,24 @@ export class Canvas implements OnDestroy {
 
   protected onDelete(event: FDeleteSelectedEvent): void {
     this.deleteRequested.emit([...event.nodeIds, ...event.groupIds, ...event.connectionIds]);
+  }
+
+  /** Whether a part of a node or group is in view; true while the canvas is not laid out. */
+  private showsDiagram({ position, scale }: Viewport): boolean {
+    const { width, height } = this.element.nativeElement.getBoundingClientRect();
+    if (width === 0 || height === 0) return true;
+    const rects = this.store
+      ? [...this.store.kind.layout(this.store.model()).elements.values()]
+      : [...this.nodes(), ...this.groups()].map(({ position }) => ({
+          ...position,
+          width: 0,
+          height: 0,
+        }));
+    const area = { x: 0, y: 0, width, height };
+    const at = (x: number, y: number) => ({ x: position.x + x * scale, y: position.y + y * scale });
+    return rects.some((rect) =>
+      overlaps(area, at(rect.x, rect.y), at(rect.x + rect.width, rect.y + rect.height)),
+    );
   }
 
   private restore({ position, scale }: Viewport): void {
