@@ -29,7 +29,9 @@ A transition says when it is taken and what happens on the way, written as `trig
 - the **guard** is the condition under which it is taken, such as `amount is complete`;
 - the **action** is what is done on the way, such as `send receipt`.
 
-Each part can be left out. Select a transition and type the whole line, or each part in its own field.
+Each part can be left out. Double-click the text of a transition, or press `Enter` or `F2` with only the transition selected, and type the line where it stands; a transition without a text gets one this way. `Enter` or a click elsewhere keeps what you type, `Escape` keeps the old line, and an empty field removes the text. A line that cannot be read, such as one with a `[` that is not closed, changes nothing: after `Enter` the field stays open and says what is wrong, and a click elsewhere keeps the old line.
+
+In the inspector of a selected transition you can also type the whole line, or each part in its own field.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-transition-dark.png">

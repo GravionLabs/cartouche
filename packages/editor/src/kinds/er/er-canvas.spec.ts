@@ -595,4 +595,126 @@ describe('entity-relationship diagram editor', () => {
       expect(node('Customer').querySelector('input.line')).toBeNull();
     }
   });
+
+  describe('the label of a relationship', () => {
+    const field = () => element.querySelector<HTMLTextAreaElement>('textarea[aria-label="Label"]');
+    const relationOf = (document: OpenDocument, id: string) =>
+      model(document).relationships.find((r) => r.id === id)!;
+    const textsOf = (id: string) => [
+      ...element.querySelectorAll<HTMLElement>(`f-connection[data-cx-id="${id}"] .cx-line-text`),
+    ];
+    const doubleClick = async (id: string) => {
+      textsOf(id)[0]!.dispatchEvent(
+        new MouseEvent('dblclick', { bubbles: true, cancelable: true }),
+      );
+      await settle();
+    };
+    const key = async (name: string) => {
+      element
+        .querySelector('f-flow')!
+        .dispatchEvent(
+          new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }),
+        );
+      await settle();
+    };
+    const type = async (value: string, name = 'Enter') => {
+      field()!.value = value;
+      field()!.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+      await settle();
+    };
+    const selected = async (...ids: string[]): Promise<OpenDocument> => {
+      const document = await open();
+      document.injector.get(Selection).set(ids);
+      await settle();
+      return document;
+    };
+
+    it('is edited in place after a double click, as one undo step', async () => {
+      const document = await open();
+      const before = document.store.model();
+
+      await doubleClick('places');
+      expect(field()!.value).toBe('places');
+      expect(document.injector.get(Selection).ids()).toEqual(['places']);
+      await type('  holds  ');
+
+      expect(relationOf(document, 'places').label).toBe('holds');
+      expect(field()).toBeNull();
+      expect(element.querySelector('.announcement')!.textContent).toBe('Label changed');
+      document.store.undo();
+      expect(document.store.model()).toBe(before);
+    });
+
+    it.each(['Enter', 'F2'])('is edited with %s while only it is selected', async (name) => {
+      await selected('places');
+
+      await key(name);
+
+      expect(field()!.value).toBe('places');
+    });
+
+    it.each(['Enter', 'F2'])('starts with %s on a line that has none', async (name) => {
+      const document = await selected('contains');
+
+      await key(name);
+      expect(field()!.value).toBe('');
+      await type('uses');
+
+      expect(relationOf(document, 'contains').label).toBe('uses');
+      document.store.undo();
+      expect(relationOf(document, 'contains').label).toBeUndefined();
+    });
+
+    it('is removed by an empty field', async () => {
+      const document = await selected('places');
+
+      await key('F2');
+      await type('  ');
+
+      expect(relationOf(document, 'places')).not.toHaveProperty('label');
+      expect(element.querySelector('.announcement')!.textContent).toBe('Label removed');
+      document.store.undo();
+      expect(relationOf(document, 'places').label).toBe('places');
+    });
+
+    it('stays as it was after Escape, and after Enter without a change', async () => {
+      const document = await selected('places');
+      const before = document.store.model();
+
+      await key('Enter');
+      await type('other', 'Escape');
+      expect(field()).toBeNull();
+      await key('Enter');
+      await type('places');
+
+      expect(document.store.model()).toBe(before);
+      expect(document.store.canUndo()).toBe(false);
+    });
+
+    it('is not edited with several elements selected, or with another one', async () => {
+      const document = await selected('places', 'contains');
+
+      await key('Enter');
+      await key('F2');
+      expect(field()).toBeNull();
+
+      document.injector.get(Selection).set(['customer']);
+      await settle();
+      await key('Enter');
+      expect(field()).toBeNull();
+    });
+
+    it.each(['view mode', 'a locked document'])('is not offered in %s', async (state) => {
+      const document = await selected('places');
+      if (state === 'view mode') TestBed.inject(ViewMode).toggle();
+      else document.store.lock();
+      await settle();
+
+      await doubleClick('places');
+      await key('Enter');
+      await key('F2');
+
+      expect(field()).toBeNull();
+    });
+  });
 });

@@ -1,0 +1,29 @@
+@startuml
+title Every <U+0022>feature<U+0022>
+' description: What the writer knows.
+' direction: bottom-top
+top to bottom direction
+' description of n0: All of it.
+rectangle "Web <U+0022>shop<U+0022>" as n0 {
+  usecase "Place <U+003C>order<U+003E>" as n1
+  ' description of n2: By card.
+  usecase "Pay" as n2
+}
+actor "Customer" as n3
+actor "Bank" as n4 <<system>>
+' parent of n5 not shown: shop
+actor "Admin" as n5 << <U+0028>x)>>
+rectangle "Later" as n6
+' parent of n7 not shown: gone
+usecase "Help" as n7
+n3 -- n1
+n4 -- n2 : is <U+0022>asked<U+0022>
+n1 ..> n2 : <<include>>
+n7 ..> n1 : <<extend>> on <U+003C>demand<U+003E>
+n5 --|> n3
+n3 -- n0
+' association from shop to order with x: one of its ends lies in the other
+' include from pay to shop: one of its ends lies in the other
+' association from customer to nowhere with y: unknown element
+' association from nothing to pay: unknown element
+@enduml

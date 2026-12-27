@@ -11,5 +11,6 @@ benchmark(useCaseDiagramKind, '200 elements', largeUseCaseDiagram(200), {
   layout: 50,
   svg: 90,
   mermaid: 50,
+  plantuml: 50,
   markdown: 50,
 });

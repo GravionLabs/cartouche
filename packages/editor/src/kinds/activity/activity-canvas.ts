@@ -31,17 +31,23 @@ import type {
   CanvasNode,
   CanvasRelink,
 } from '../../canvas/canvas-model';
-import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import {
+  CanvasGroupTemplate,
+  CanvasLineFieldTemplate,
+  CanvasNodeTemplate,
+} from '../../canvas/canvas-node-template';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
+import { LineTextInPlace } from '../line-text-in-place';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
   addActionBeside,
   addNewNode,
+  changeGuard,
   dropElements,
   markedLane,
   moveFlowEnd,
@@ -51,7 +57,7 @@ import {
   renameNode,
 } from './activity-changes';
 import { copyText, duplicate, pasteText } from './activity-clipboard';
-import { ADD_BESIDE, DUPLICATE } from './activity-shortcuts';
+import { ADD_BESIDE, DUPLICATE, EDIT_GUARD } from './activity-shortcuts';
 import { nodeLabel, nodeName } from './activity-texts';
 
 interface ActivityCanvasNode extends CanvasNode {
@@ -81,7 +87,14 @@ const NAME_FIELD = 96;
 /** The canvas of an activity diagram. */
 @Component({
   selector: 'cx-activity-canvas',
-  imports: [Canvas, CanvasGroupTemplate, CanvasNodeTemplate, HxButton, RenameField],
+  imports: [
+    Canvas,
+    CanvasGroupTemplate,
+    CanvasLineFieldTemplate,
+    CanvasNodeTemplate,
+    HxButton,
+    RenameField,
+  ],
   templateUrl: './activity-canvas.html',
   styleUrls: ['../nested-canvas.css', './activity-canvas.css'],
   // The styles reach the elements f-flow draws; every rule starts with `cx-activity-canvas`.
@@ -232,10 +245,28 @@ export class ActivityCanvas {
     });
   });
 
+  /** The guard of a flow, edited where it stands, without its square brackets. */
+  protected readonly labeling = new LineTextInPlace<ActivityDiagram>({
+    store: this.store,
+    selection: this.selection,
+    canvas: () => this.canvas(),
+    announce: (message) => this.announce(message),
+    key: 'guard',
+    name: 'Guard',
+    shortcut: EDIT_GUARD,
+    textOf: (model, id) => {
+      const flow = model.flows.find((f) => f.id === id);
+      return flow && (flow.guard ?? '');
+    },
+    lineOf: (id) => this.connections().find((connection) => connection.id === id),
+    change: changeGuard,
+  });
+
   protected readonly empty = computed(() => this.store.model().nodes.length === 0);
 
   protected onKey(event: KeyboardEvent): void {
     this.renaming.onKey(event);
+    this.labeling.onKey(event);
     this.clipboard.onDuplicate(event, DUPLICATE);
   }
 

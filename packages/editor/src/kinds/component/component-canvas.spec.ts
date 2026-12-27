@@ -9,6 +9,7 @@ import {
   parseComponentDiagram,
 } from '@gravionlabs/cartouche-uml';
 import { Canvas } from '../../canvas/canvas';
+import { ViewMode } from '../../canvas/view-mode';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
 import { provideEditorKinds } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
@@ -448,5 +449,127 @@ describe('component diagram editor', () => {
     await click('[data-direction=left-right]');
 
     expect(model(document).direction).toBe('left-right');
+  });
+
+  describe('the label of a relation', () => {
+    const field = () => element.querySelector<HTMLTextAreaElement>('textarea[aria-label="Label"]');
+    const relationOf = (document: OpenDocument, id: string) =>
+      model(document).relations.find((r) => r.id === id)!;
+    const textsOf = (id: string) => [
+      ...element.querySelectorAll<HTMLElement>(`f-connection[data-cx-id="${id}"] .cx-line-text`),
+    ];
+    const doubleClick = async (id: string) => {
+      textsOf(id)[0]!.dispatchEvent(
+        new MouseEvent('dblclick', { bubbles: true, cancelable: true }),
+      );
+      await settle();
+    };
+    const key = async (name: string) => {
+      element
+        .querySelector('f-flow')!
+        .dispatchEvent(
+          new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }),
+        );
+      await settle();
+    };
+    const type = async (value: string, name = 'Enter') => {
+      field()!.value = value;
+      field()!.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+      await settle();
+    };
+    const selected = async (...ids: string[]): Promise<OpenDocument> => {
+      const document = await open();
+      document.injector.get(Selection).set(ids);
+      await settle();
+      return document;
+    };
+
+    it('is edited in place after a double click, as one undo step', async () => {
+      const document = await open();
+      const before = document.store.model();
+
+      await doubleClick('depends');
+      expect(field()!.value).toBe('reads');
+      expect(document.injector.get(Selection).ids()).toEqual(['depends']);
+      await type('  holds  ');
+
+      expect(relationOf(document, 'depends').label).toBe('holds');
+      expect(field()).toBeNull();
+      expect(element.querySelector('.announcement')!.textContent).toBe('Label changed');
+      document.store.undo();
+      expect(document.store.model()).toBe(before);
+    });
+
+    it.each(['Enter', 'F2'])('is edited with %s while only it is selected', async (name) => {
+      await selected('depends');
+
+      await key(name);
+
+      expect(field()!.value).toBe('reads');
+    });
+
+    it.each(['Enter', 'F2'])('starts with %s on a line that has none', async (name) => {
+      const document = await selected('provides');
+
+      await key(name);
+      expect(field()!.value).toBe('');
+      await type('uses');
+
+      expect(relationOf(document, 'provides').label).toBe('uses');
+      document.store.undo();
+      expect(relationOf(document, 'provides').label).toBeUndefined();
+    });
+
+    it('is removed by an empty field', async () => {
+      const document = await selected('depends');
+
+      await key('F2');
+      await type('  ');
+
+      expect(relationOf(document, 'depends')).not.toHaveProperty('label');
+      expect(element.querySelector('.announcement')!.textContent).toBe('Label removed');
+      document.store.undo();
+      expect(relationOf(document, 'depends').label).toBe('reads');
+    });
+
+    it('stays as it was after Escape, and after Enter without a change', async () => {
+      const document = await selected('depends');
+      const before = document.store.model();
+
+      await key('Enter');
+      await type('other', 'Escape');
+      expect(field()).toBeNull();
+      await key('Enter');
+      await type('reads');
+
+      expect(document.store.model()).toBe(before);
+      expect(document.store.canUndo()).toBe(false);
+    });
+
+    it('is not edited with several elements selected, or with another one', async () => {
+      const document = await selected('depends', 'provides');
+
+      await key('Enter');
+      await key('F2');
+      expect(field()).toBeNull();
+
+      document.injector.get(Selection).set(['web']);
+      await settle();
+      await key('Enter');
+      expect(field()).toBeNull();
+    });
+
+    it.each(['view mode', 'a locked document'])('is not offered in %s', async (state) => {
+      const document = await selected('depends');
+      if (state === 'view mode') TestBed.inject(ViewMode).toggle();
+      else document.store.lock();
+      await settle();
+
+      await doubleClick('depends');
+      await key('Enter');
+      await key('F2');
+
+      expect(field()).toBeNull();
+    });
   });
 });

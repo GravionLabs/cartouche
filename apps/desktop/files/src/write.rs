@@ -43,6 +43,8 @@ pub fn refuse_json(path: &Path) -> Result<(), Error> {
         "er"
     } else if lower.ends_with(".c4.json") {
         "c4"
+    } else if lower.ends_with(".mindmap.json") {
+        "mindmap"
     } else {
         "uml"
     };
@@ -498,6 +500,7 @@ mod tests {
             ("a.uml.json", "*.uml.yaml"),
             ("a.ER.json", "*.er.yaml"),
             ("a.c4.json", "*.c4.yaml"),
+            ("a.mindmap.json", "*.mindmap.yaml"),
         ] {
             let error = refuse_json(Path::new(name)).unwrap_err();
             assert!(error.message.contains(yaml), "{}", error.message);
