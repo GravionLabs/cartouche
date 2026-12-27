@@ -126,7 +126,7 @@ export async function startVsCode(
       .getByText('All installed extensions are temporarily disabled.', { exact: true })
       .waitFor();
   }
-  const entry = window.locator('.explorer-viewlet').getByRole('treeitem', { name: file });
+  const entry = await inExplorer(window, file);
   if (vsix) await openAsDiagram(window, entry);
   else await entry.dblclick();
   return {
@@ -174,6 +174,21 @@ async function offered(window: Page, title: string): Promise<void> {
   }).toPass();
   await window.keyboard.press('Escape');
   await expect(window.locator('.quick-input-widget')).toBeHidden();
+}
+
+/**
+ * The row of a file in the explorer. The explorer draws only the rows in view, and the workspace can
+ * hold more files than the window shows, so it scrolls down to the file.
+ */
+async function inExplorer(window: Page, file: string): Promise<Locator> {
+  const rows = window.locator('.explorer-viewlet').getByRole('treeitem');
+  const entry = window.locator('.explorer-viewlet').getByRole('treeitem', { name: file });
+  await rows.first().hover();
+  await expect(async () => {
+    if (!(await entry.isVisible())) await window.mouse.wheel(0, 200);
+    await expect(entry).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 30_000 });
+  return entry;
 }
 
 /**
