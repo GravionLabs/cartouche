@@ -128,6 +128,22 @@ describe('the samples', () => {
     rmSync(root, { recursive: true });
   });
 
+  it('may be a mind map', () => {
+    const root = mkdtempSync(join(tmpdir(), 'site-mindmap-'));
+    mkdirSync(join(root, 'samples'));
+    copyFileSync(
+      join(repo, 'testdata/mindmap/launch.mindmap.yaml'),
+      join(root, 'samples/launch.mindmap.yaml'),
+    );
+
+    expect(readSamples(root)).toMatchObject([{ id: 'launch', kind: 'mindmap' }]);
+    expect([...drawSamples(root).keys()]).toEqual([
+      'samples/launch-light.svg',
+      'samples/launch-dark.svg',
+    ]);
+    rmSync(root, { recursive: true });
+  });
+
   it('are drawn in light and dark', () => {
     expect([...drawSamples(repo).keys()]).toEqual(
       samples.flatMap(({ id }) => [`samples/${id}-light.svg`, `samples/${id}-dark.svg`]),

@@ -2,7 +2,7 @@
 
 The command `cartouche` checks diagrams, draws, converts and compares them, without a browser. Use it in CI and in documentation builds.
 
-It handles class, sequence, [state](../specs/state-diagram-format.md), [activity](../specs/activity-diagram-format.md), [component](../specs/component-diagram-format.md), [use case](../specs/use-case-diagram-format.md) and [deployment diagrams](../specs/deployment-diagram-format.md) (`*.uml.yaml`), [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`) and [C4 context and container diagrams](../specs/c4-diagram-format.md) (`*.c4.yaml`); `diff` compares only class and sequence diagrams. Every command also takes the JSON form, `*.uml.json`, `*.er.json` or `*.c4.json`. A folder is not searched: name files or a glob.
+It handles class, sequence, [state](../specs/state-diagram-format.md), [activity](../specs/activity-diagram-format.md), [component](../specs/component-diagram-format.md), [use case](../specs/use-case-diagram-format.md) and [deployment diagrams](../specs/deployment-diagram-format.md) (`*.uml.yaml`), [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`), [C4 context and container diagrams](../specs/c4-diagram-format.md) (`*.c4.yaml`) and [mind maps](../specs/mindmap-format.md) (`*.mindmap.yaml`); `diff` compares only class and sequence diagrams. Every command also takes the JSON form, `*.uml.json`, `*.er.json`, `*.c4.json` or `*.mindmap.json`. A folder is not searched: name files or a glob.
 
 ## Standard input
 
@@ -33,10 +33,10 @@ npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download
 
 ```sh
 cartouche lint [--format text|json|github] <files or globs>
-cartouche lint "docs/**/*.uml.yaml" "docs/**/*.er.yaml" "docs/**/*.c4.yaml"
+cartouche lint "docs/**/*.uml.yaml" "docs/**/*.er.yaml" "docs/**/*.c4.yaml" "docs/**/*.mindmap.yaml"
 ```
 
-Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--format json` gives `{ "findings": [...] }` for other tools, and `--format github` the annotations of [GitHub Actions](#in-github-actions). A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation), [sequence](../specs/sequence-diagram-format.md#validation), [state](../specs/state-diagram-format.md#validation), [activity](../specs/activity-diagram-format.md#findings), [component](../specs/component-diagram-format.md#findings), [use case](../specs/use-case-diagram-format.md#findings), [deployment](../specs/deployment-diagram-format.md#findings), [entity-relationship](../specs/er-diagram-format.md#validation) and [C4 diagrams](../specs/c4-diagram-format.md#findings).
+Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--format json` gives `{ "findings": [...] }` for other tools, and `--format github` the annotations of [GitHub Actions](#in-github-actions). A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation), [sequence](../specs/sequence-diagram-format.md#validation), [state](../specs/state-diagram-format.md#validation), [activity](../specs/activity-diagram-format.md#findings), [component](../specs/component-diagram-format.md#findings), [use case](../specs/use-case-diagram-format.md#findings), [deployment](../specs/deployment-diagram-format.md#findings), [entity-relationship](../specs/er-diagram-format.md#validation), [C4 diagrams](../specs/c4-diagram-format.md#findings) and [mind maps](../specs/mindmap-format.md#validation).
 
 | Exit code | Meaning |
 | :-- | :-- |
@@ -55,8 +55,8 @@ cartouche export shop.er.yaml --to mermaid
 - Without `--out` the result goes to standard output. An existing file is replaced only with `--force`.
 - `--theme` sets the colors of `svg` and `png`; `light` when not set.
 - `png` has twice the size of the SVG, and at most 16384 px per side. It is drawn with the font Inter that comes with the command, so a character that Inter lacks is missing.
-- `md` is a page that shows the picture as `<name>.svg` next to it, where `<name>` is that of `--out`, or of the input. Export the SVG under the same name. The page of a C4 diagram has tables and sentences and no picture.
-- `<name>` is the file name without `.uml`, `.er` or `.c4` and the ending: `export shop.c4.yaml` names its files `shop.*`.
+- `md` is a page that shows the picture as `<name>.svg` next to it, where `<name>` is that of `--out`, or of the input. Export the SVG under the same name. The page of a C4 diagram has tables and sentences and no picture, that of a mind map a nested list and no picture.
+- `<name>` is the file name without `.uml`, `.er`, `.c4` or `.mindmap` and the ending: `export shop.c4.yaml` names its files `shop.*`.
 
 `export` does not validate; run `lint` first. It ends with `0` when the file was written, `1` when the diagram cannot be read or drawn, `2` on wrong use.
 
@@ -68,7 +68,7 @@ cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images
 ```
 
 - Each diagram gets one file directly in the folder; the folders of the inputs are not kept. The folder is made when it is missing. Globs are read as `lint` reads them; a glob without a match is wrong use. Standard input has no name, so `-` is not taken.
-- A file is named after its diagram, with the ending of the target: `.svg`, `.png`, `.mmd`, `.md`, or `.uml.json`, `.er.json` and `.c4.json`.
+- A file is named after its diagram, with the ending of the target: `.svg`, `.png`, `.mmd`, `.md`, or `.uml.json`, `.er.json`, `.c4.json` and `.mindmap.json`.
 - `--name <pattern>` sets the name before the ending. `{name}` is the name of the diagram, `{theme}` is `light` or `dark` as `--theme` says (`light` when not set); the default is `{name}`. Another placeholder or a path separator is wrong use.
 - A Markdown page names its picture by the same rule, so `--to svg` and `--to md` with the same options into one folder fit together.
 - Light and dark pictures in one folder:
