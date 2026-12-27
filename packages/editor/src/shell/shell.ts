@@ -48,9 +48,11 @@ import { EditorToolbar } from './toolbar';
  * with the injector of its document. It fills its parent and knows no kind of diagram. It listens
  * for the shortcuts of the file actions, of the command palette and `?`, which shows all of them, and opens what the host
  * asks it to, e.g. dropped files. The unsaved documents of an earlier session are open again at the
- * start, and after them the file tabs, for a host that keeps them. Above the editor it says so and, for a file that others have changed, offers to reload it. The other messages about a document and the
- * actions on it are not its part: a program shows `DocumentMessages`, `FileActions`, `ExportAction`
- * and `ViewActions` in its header.
+ * start, and after them the file tabs, for a host that keeps them. Above the editor it offers to
+ * rescue a draft that could not be opened and, for a file that others have changed, to reload it.
+ * The other messages and the actions on a document are not its part: a program says that drafts were
+ * reopened (`DraftStore.reopened`) and shows `DocumentMessages`, `FileActions`, `ExportAction` and
+ * `ViewActions` in its header.
  */
 @Component({
   selector: 'cx-shell',

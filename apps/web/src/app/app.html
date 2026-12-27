@@ -37,7 +37,8 @@
       </div>
     </div>
     <div class="end" slot="end">
-      <cx-document-messages />
+      <!-- The notices are toasts, not pills. -->
+      <cx-document-messages errorsOnly />
       <div class="view">
         <app-theme-menu />
         <cx-view-actions [document]="active()" />
@@ -97,6 +98,7 @@
     }
   </hx-status-bar>
 </hx-app-shell>
+<app-notice-toasts />
 @if (paletteWanted()) {
   <cx-lazy [load]="commandPalette" message="The command palette could not be loaded." />
 }

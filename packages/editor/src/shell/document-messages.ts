@@ -1,16 +1,19 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { DocumentRegistry } from '../documents/document-registry';
 import { Icon } from './icon';
 
-/** The notice and the error about the document shown, as pills for the header of a program. */
+/**
+ * The notice and the error about the document shown, as pills for the header of a program. A program
+ * that shows the notices itself leaves them out with `errorsOnly`.
+ */
 @Component({
   selector: 'cx-document-messages',
   host: { class: 'cx-compact' },
   imports: [HxButton, Icon],
   template: `
     @if (active()?.store; as store) {
-      @if (store.notice(); as notice) {
+      @if (!errorsOnly() && store.notice(); as notice) {
         <p class="pill notice" role="status">
           <span [title]="notice">{{ notice }}</span>
           <button
@@ -86,5 +89,6 @@ import { Icon } from './icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentMessages {
+  readonly errorsOnly = input(false, { transform: booleanAttribute });
   protected readonly active = inject(DocumentRegistry).active;
 }
