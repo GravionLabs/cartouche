@@ -95,7 +95,7 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 
 ## Settings
 
-`Ctrl+,`, the button at the bottom of the activity bar or the command palette of the web and desktop apps opens the settings in a tab beside those of the diagrams, with the theme and the grid. A choice applies at once and is remembered. The tab is changed and closed like that of a diagram, and while it is shown no key of a diagram acts. The [VS Code extension](vscode.md) has no settings tab.
+`Ctrl+,`, the gear of the activity bar, above the button of the command palette, or the command palette of the web and desktop apps opens the settings in a tab beside those of the diagrams, with the theme and the grid. A choice applies at once and is remembered. The tab is changed and closed like that of a diagram, and while it is shown no key of a diagram acts. The [VS Code extension](vscode.md) has no settings tab.
 
 ## Context menu
 

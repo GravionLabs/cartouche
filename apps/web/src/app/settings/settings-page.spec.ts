@@ -30,8 +30,37 @@ describe('the settings of the app', () => {
       writable: true,
     });
   let element: HTMLElement;
+  /** The observers of the settings tab, which the tests tell its width. */
+  let tabObservers: Map<Element, ResizeObserverCallback>;
+
+  const resizeTab = async (width: number) => {
+    for (const [target, callback] of tabObservers) {
+      const entry = { target, contentRect: { width } } as ResizeObserverEntry;
+      callback([entry], {} as ResizeObserver);
+    }
+    await settled();
+  };
+
+  afterEach(() => vi.unstubAllGlobals());
 
   beforeEach(() => {
+    tabObservers = new Map();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        private target?: Element;
+        constructor(private readonly callback: ResizeObserverCallback) {}
+        observe(target: Element): void {
+          if (target.tagName !== 'APP-SETTINGS-PAGE') return;
+          this.target = target;
+          tabObservers.set(target, this.callback);
+        }
+        unobserve(): void {}
+        disconnect(): void {
+          if (this.target) tabObservers.delete(this.target);
+        }
+      },
+    );
     localStorage.clear();
     document.documentElement.className = '';
     TestBed.configureTestingModule({ providers: appConfig.providers });
@@ -132,16 +161,23 @@ describe('the settings of the app', () => {
     expect(open().getAttribute('aria-current')).toBeNull();
   });
 
-  it('show the list of pages or one page in a narrow window, with a way back', async () => {
-    setWidth(320);
+  it('show the list of pages or one page in a narrow tab of a wide window, with a way back', async () => {
     await render();
     await openSettings();
     const back = () => element.querySelector<HTMLButtonElement>('app-settings-page [data-back]');
+    expect(back()).toBeNull();
 
+    await resizeTab(332);
     back()!.click();
     await settled();
 
     expect(back()).toBeNull();
+    expect(view()!.classList).toContain('hx-settings-view-narrow');
     expect(view()!.querySelector('hx-grouped-list')).not.toBeNull();
+
+    await resizeTab(800);
+
+    expect(view()!.classList).not.toContain('hx-settings-view-narrow');
+    expect(view()!.textContent).toContain('Theme');
   });
 });

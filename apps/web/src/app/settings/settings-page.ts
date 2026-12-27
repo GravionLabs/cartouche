@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  DOCUMENT,
+  ElementRef,
   inject,
   Injectable,
   signal,
@@ -18,7 +18,7 @@ import {
 import { HxSettingsRegistry, HxSettingsView } from '@gravionlabs/helix-app';
 import { HxButton } from '@gravionlabs/helix-ui';
 
-/** Below this width of the window the list of pages and a page are not shown side by side. */
+/** Below this width of the tab the list of pages and a page are not shown side by side. */
 const NARROW_BELOW = 600;
 
 const APPEARANCE = 'appearance';
@@ -46,7 +46,6 @@ export class SettingsPageState {
 @Component({
   selector: 'app-settings-page',
   imports: [HxButton, HxSettingsView],
-  host: { '(window:resize)': 'measure()' },
   template: `
     @if (narrow() && state.page() !== '') {
       <button hx-button type="button" variant="text" data-back (click)="state.page.set('')">
@@ -74,8 +73,7 @@ export class SettingsPageState {
 })
 export class SettingsPage {
   protected readonly state = inject(SettingsPageState);
-  private readonly window = inject(DOCUMENT).defaultView!;
-  protected readonly narrow = signal(this.window.innerWidth < NARROW_BELOW);
+  protected readonly narrow = signal(false);
 
   constructor() {
     const theme = inject(Theme);
@@ -134,11 +132,19 @@ export class SettingsPage {
         ],
       }),
     ];
-    inject(DestroyRef).onDestroy(() => remove.forEach((one) => one()));
+    // The tab gets what the sidebar and the inspector leave, so the window says nothing of its width.
+    const size = new ResizeObserver(([entry]) => this.measure(entry.contentRect.width));
+    size.observe(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement);
+    inject(DestroyRef).onDestroy(() => {
+      size.disconnect();
+      remove.forEach((one) => one());
+    });
   }
 
-  protected measure(): void {
-    const narrow = this.window.innerWidth < NARROW_BELOW;
+  private measure(width: number): void {
+    // A tab that is not laid out has no width to go by.
+    if (width === 0) return;
+    const narrow = width < NARROW_BELOW;
     // Side by side again there is a page to show.
     if (!narrow && this.state.page() === '') this.state.page.set(APPEARANCE);
     this.narrow.set(narrow);
