@@ -806,15 +806,12 @@ describe('cartouche and a use case diagram', () => {
     );
   });
 
-  it('says that it cannot be compared', () => {
-    const { status, stderr } = cartouche(
-      'diff',
-      'shop.use-case.uml.yaml',
-      'shop.use-case.uml.yaml',
-    );
-
-    expect(status).toBe(2);
-    expect(stderr).toBe('cartouche: Diagrams of the kind "use-case-diagram" cannot be compared.\n');
+  it('compares it with itself', () => {
+    expect(cartouche('diff', 'shop.use-case.uml.yaml', 'shop.use-case.uml.yaml')).toMatchObject({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
   });
 
   it('ships the schema of the format', () => {

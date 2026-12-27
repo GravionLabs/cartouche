@@ -118,7 +118,7 @@ page.
 
 `cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
 
-Compares class and sequence diagrams, not state, activity, component, use case, deployment, entity-relationship or C4 diagrams or mind maps. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
+Compares class, sequence, state and use case diagrams, not activity, component, deployment, entity-relationship or C4 diagrams or mind maps. Says which elements were added, removed or changed, one line each; use it to tell the user what you changed, or to
 review a change of a diagram: `git show main:docs/order.uml.yaml | cartouche diff - docs/order.uml.yaml`. Changed
 positions are only counted unless `--positions` is given. Keep the ids of elements, as they are what is matched.
 
