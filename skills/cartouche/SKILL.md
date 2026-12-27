@@ -52,11 +52,13 @@ Do all four steps every time you write or change a diagram.
 
 ### lint
 
-`cartouche lint [--format text|json] <files or globs>` prints one finding per line,
+`cartouche lint [--format text|json|github] <files or globs>` prints one finding per line,
 `file:line:column: severity code: message`, and nothing when all is well. Severities are `error` (fix it), `warning`
 (probably a mistake) and `info` (a hint). A file that cannot be read as a diagram, e.g. with an unknown field, has one
 finding with the code `format`; fix it and lint again, because the other checks have not run yet.
 `--format json` gives `{ "findings": [{ file, line, column, severity, code, message, elementId }] }`.
+`--format github` is for a step of GitHub Actions: each finding becomes an annotation at its line (`error`, `warning`,
+`notice` for an info). Run it in the root of the repository, so that the paths of the files fit.
 
 Exit codes: `0` no errors (there may be warnings and infos, so read the output), `1` errors, `2` wrong use.
 

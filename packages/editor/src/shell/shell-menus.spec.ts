@@ -12,6 +12,7 @@ import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { activityDiagramEditor } from '../kinds/activity/activity-diagram-editor';
 import { componentDiagramEditor } from '../kinds/component/component-diagram-editor';
+import { deploymentDiagramEditor } from '../kinds/deployment/deployment-diagram-editor';
 import { erDiagramEditor } from '../kinds/er/er-diagram-editor';
 import { stateDiagramEditor } from '../kinds/state/state-diagram-editor';
 import { useCaseDiagramEditor } from '../kinds/use-case/use-case-diagram-editor';
@@ -389,6 +390,11 @@ describe('Shell menus', () => {
           'elements:\n  - { id: a, name: Kept }\n  - { id: b, name: Gone }',
         ],
         [
+          'deployment',
+          deploymentDiagramEditor,
+          'elements:\n  - { id: a, name: Kept }\n  - { id: b, name: Gone }',
+        ],
+        [
           'use-case',
           useCaseDiagramEditor,
           'elements:\n  - { id: a, name: Kept }\n  - { id: b, name: Gone }',
@@ -400,6 +406,7 @@ describe('Shell menus', () => {
           state: 'transitions: []',
           activity: 'flows: []',
           component: 'relations: []',
+          deployment: 'relations: []',
           'use-case': 'relations: []',
           er: 'relationships: []',
         };

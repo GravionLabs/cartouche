@@ -43,6 +43,7 @@ export { activityDiagramEditor } from './kinds/activity/activity-diagram-editor'
 export { c4DiagramEditor } from './kinds/c4/c4-diagram-editor';
 export { classDiagramEditor } from './kinds/class/class-diagram-editor';
 export { componentDiagramEditor } from './kinds/component/component-diagram-editor';
+export { deploymentDiagramEditor } from './kinds/deployment/deployment-diagram-editor';
 export { erDiagramEditor } from './kinds/er/er-diagram-editor';
 export { stateDiagramEditor } from './kinds/state/state-diagram-editor';
 export { useCaseDiagramEditor } from './kinds/use-case/use-case-diagram-editor';

@@ -12,7 +12,7 @@ import type { Exported } from './export';
 import { lintDocument, type LocatedFinding } from './lint';
 import { RenderError } from './render-error';
 
-const USAGE = `Usage: cartouche lint [--format text|json] <files or globs>
+const USAGE = `Usage: cartouche lint [--format text|json|github] <files or globs>
        cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]
        cartouche export <files or globs> --to svg|png|mermaid|md|json --out-dir <folder> [--name <pattern>]
                         [--theme light|dark] [--force]
@@ -27,9 +27,11 @@ context or container diagram (*.c4.yaml, *.c4.json) or a mind map (*.mindmap.yam
 "-" as the file of lint, export or convert reads the diagram from standard input, as YAML or JSON only; a
 Mermaid text needs a file name. Findings name it <stdin>. "export - --to md" needs --out, which names
 the picture of the page. A file that is named "-" is given as ./-.
-convert also reads a Mermaid class or sequence diagram (*.mmd, *.mermaid, or the one Mermaid block
-of a *.md file); what it leaves out is named on standard error.
+convert also reads a Mermaid class, sequence or entity-relationship diagram (*.mmd, *.mermaid, or
+the one Mermaid block of a *.md file); what it leaves out is named on standard error.
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
+--format github prints each finding as a workflow command, which GitHub Actions shows as an annotation
+at its line; run it in the root of the repository, so that the paths of the files fit.
 export writes one diagram to --out, without it to standard output. --theme is for svg and png.
 With --out-dir it writes each diagram of the files and globs directly into that folder, which it
 makes when it is missing; the folders of the inputs are not kept. A file is named after its diagram
@@ -103,8 +105,8 @@ function ownVersion(): string {
 }
 
 async function lint(patterns: readonly string[], { format = 'text' }: Values): Promise<number> {
-  if (format !== 'text' && format !== 'json') {
-    throw new UsageError(`Unknown format "${format}"; it is "text" or "json".`);
+  if (format !== 'text' && format !== 'json' && format !== 'github') {
+    throw new UsageError(`Unknown format "${format}"; it is "text", "json" or "github".`);
   }
   if (patterns.length === 0) throw new UsageError('No files.');
 
@@ -120,7 +122,8 @@ async function lint(patterns: readonly string[], { format = 'text' }: Values): P
   if (format === 'json') {
     console.log(JSON.stringify({ findings }, undefined, 2));
   } else {
-    for (const finding of findings) console.log(line(finding));
+    const print = format === 'github' ? annotation : line;
+    for (const finding of findings) console.log(print(finding));
   }
   return findings.some(({ severity }) => severity === 'error') ? 1 : 0;
 }
@@ -404,6 +407,21 @@ const isOneOf = <T extends string>(allowed: readonly T[], value: string): value 
 
 const line = ({ file, line, column, severity, code, message }: FileFinding) =>
   `${file}:${line}:${column}: ${severity} ${code}: ${message}`;
+
+/** The workflow command of GitHub Actions for each severity. */
+const COMMANDS = { error: 'error', warning: 'warning', info: 'notice' } as const;
+
+/** A finding as a workflow command, which GitHub Actions shows at its line. */
+const annotation = ({ file, line, column, severity, code, message }: FileFinding) =>
+  `::${COMMANDS[severity]} file=${escapeProperty(file)},line=${line},col=${column},title=${escapeProperty(code)}::${escapeData(message)}`;
+
+/** A message of a workflow command is one line, and `%` starts an escape. */
+const escapeData = (value: string): string =>
+  value.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+
+/** In a property, `:` and `,` would also end the value. */
+const escapeProperty = (value: string): string =>
+  escapeData(value).replaceAll(':', '%3A').replaceAll(',', '%2C');
 
 const exists = (path: string) => new UsageError(`"${path}" exists; --force replaces it.`);
 

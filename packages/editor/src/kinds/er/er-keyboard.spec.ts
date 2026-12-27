@@ -29,7 +29,7 @@ entities:
       - { name: email, type: text }
     position: { x: 40, y: 40 }
   - { id: order, name: Order, position: { x: 400, y: 60 } }
-  - { id: item, name: Item, position: { x: 100, y: 500 } }
+  - { id: item, name: Item, description: one line of a basket, position: { x: 100, y: 500 } }
 relationships:
   - id: places
     from: customer
@@ -245,6 +245,8 @@ describe('entity-relationship diagram editor with the keyboard', () => {
     ['cust', 'customer'],
     ['email', 'customer'],
     ['places', 'places'],
+    ['text', 'customer'],
+    ['basket', 'item'],
   ])('finds "%s"', async (query, id) => {
     element.querySelector<HTMLElement>('[data-action=find]')!.click();
     await settle();

@@ -4,7 +4,7 @@ import { c4DiagramKind, type C4Diagram, layoutC4Diagram } from '@gravionlabs/car
 import {
   drawErRelationships,
   type ErDiagram,
-  erDiagramKind,
+  erDiagramViewKind,
   layoutErDiagram,
 } from '@gravionlabs/cartouche-er';
 import { createKindRegistry, type KindRegistry, type Point } from '@gravionlabs/cartouche-format';
@@ -45,7 +45,7 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   componentDiagramKind,
   useCaseDiagramKind,
   deploymentDiagramKind,
-  erDiagramKind,
+  erDiagramViewKind,
   c4DiagramKind,
   mindMapKind,
 ]);
@@ -85,7 +85,7 @@ export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, re
     const { relations } = drawDeploymentRelations(diagram, layoutDeploymentDiagram(diagram));
     return new Map(relations.map(({ relation, points }) => [relation.id, points]));
   }
-  if (kind === erDiagramKind.id) {
+  if (kind === erDiagramViewKind.id) {
     const diagram = model as ErDiagram;
     const { relationships } = drawErRelationships(diagram, layoutErDiagram(diagram));
     return new Map(relationships.map(({ relationship, points }) => [relationship.id, points]));
