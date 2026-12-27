@@ -9,6 +9,8 @@ The column Diagram says where a shortcut works: in every kind of diagram, or onl
   <img src="../images/guide/shortcuts-light.png" alt="The dialog with the keyboard shortcuts of a class diagram">
 </picture>
 
+In the explorer of the desktop app `F2` renames the file of the tree that has the focus, and `Shift+F10` or the menu key open its context menu.
+
 A field you type in keeps its own keys: only Open, Save, Save as and the command palette work there too. No shortcut acts while a dialog is open.
 
 The command palette of the web and desktop apps lists every command that can be done now, with its keys, and the recent files; typing narrows the list and `Enter` runs a command. The button at the bottom of the activity bar opens it too.

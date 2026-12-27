@@ -18,6 +18,8 @@ const COMMANDS: &[&str] = &[
     "last_folder",
     "list_folder",
     "open_entry",
+    "create_file",
+    "rename_file",
     "watch_menu",
     "set_menu",
     "set_title",

@@ -145,6 +145,24 @@ function fakeCommands() {
       remember(nameOf(id));
       return { ...file, name: file.name.split('/').at(-1)! };
     },
+    createFile: async (id, name, content) => {
+      const path = `${nameOf(id)}/${name}`;
+      if (disk.has(path)) throw { code: 'other', message: `${name} exists already.` };
+      write(path, content);
+      remember(path);
+      return { ...read(path), name };
+    },
+    // As the Rust part: the file keeps its number.
+    renameFile: async (id, name) => {
+      const from = nameOf(id);
+      const to = `${from.slice(0, from.lastIndexOf('/') + 1)}${name}`;
+      const content = disk.get(from) ?? fail('not-found');
+      if (disk.has(to)) throw { code: 'other', message: `${name} exists already.` };
+      disk.delete(from);
+      disk.set(to, content);
+      names[id] = to;
+      return { id, name, location: `~/diagrams/${to}` };
+    },
     setMenu,
     openFiles: async (_filters, multiple) => {
       if (takeCancel()) return null;
@@ -250,6 +268,7 @@ describeHostContract(
     'recent-files',
     'file-session',
     'folders',
+    'folder-edit',
     'native-menu',
   ],
   harness,

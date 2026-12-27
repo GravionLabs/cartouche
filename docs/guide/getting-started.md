@@ -80,6 +80,8 @@ The bar at the left edge opens and closes the sidebar with the view **Diagrams**
 
 The desktop app has a second view there, **Explorer**: the diagrams of a folder as a tree. **Open Folder…**, in the view, on the start page, in the command palette and in the menu, chooses the folder; the app offers the last one again at the next start. A click or Enter on a file opens it in a tab, or shows the tab it already has, and the diagram shown is the selected item. An open file with unsaved changes has a dot, one changed outside the editor `!`, and one deleted outside `×` with its name struck through; a deleted file stays in the tree while it is open. **Refresh**, or coming back to the window, reads the folder again and leaves the folders open or closed as they were. A very large folder is not listed completely, and the view says so.
 
+**New Diagram…**, in the view and in the context menu of the tree, asks for the kind and the name, adds the ending of the kind, writes the empty diagram and opens it. From the context menu it goes into the folder chosen there, or beside the file; with the button it goes into the folder that was opened. **Rename…** in the context menu of a file, or `F2`, gives it another name and keeps its ending; an open tab follows with its unsaved changes and saves to the new file. The context menu opens by a right click, `Shift+F10` or the menu key. A name that is empty, starts with a dot, holds `/` or `\`, is `..` or is taken is refused, and no file is ever replaced.
+
 The status bar at the bottom shows the zoom of the diagram, from 5 to 200 %: `−` and `+` change it, and a click on the percentage sets 100 %. The desktop app also shows its version there.
 
 ## When a file changes outside the editor

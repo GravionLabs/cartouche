@@ -21,6 +21,8 @@
     "allow-last-folder",
     "allow-list-folder",
     "allow-open-entry",
+    "allow-create-file",
+    "allow-rename-file",
     "allow-watch-menu",
     "allow-set-menu",
     "allow-set-title",

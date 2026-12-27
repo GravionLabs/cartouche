@@ -56,6 +56,8 @@ fn main() {
             commands::last_folder,
             commands::list_folder,
             commands::open_entry,
+            commands::create_file,
+            commands::rename_file,
             commands::watch_menu,
             commands::set_menu,
             commands::set_title,

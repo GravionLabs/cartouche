@@ -547,6 +547,68 @@ pub async fn open_entry(
     Ok(opened(id, &path, document))
 }
 
+/// An empty diagram in a folder of a listing; it is a recent file like any other. No file is
+/// replaced.
+#[tauri::command]
+pub async fn create_file(
+    grants: Granted<'_>,
+    recent: Recents<'_>,
+    allowed: State<'_, Patterns>,
+    id: Id,
+    name: String,
+    content: String,
+    patterns: Vec<String>,
+) -> Result<Opened, Failure> {
+    let (path, id) = {
+        let mut grants = grants.lock().unwrap();
+        let (folder, root) = grants.folder(id)?;
+        let (folder, root) = (folder.to_path_buf(), root.to_path_buf());
+        let path =
+            cartouche_files::create(&folder, &name, content.as_bytes(), &patterns, &allowed.0)?;
+        let id = grants.grant_listed(&root, vec![path.clone()])[0];
+        (path, id)
+    };
+    let document = cartouche_files::read(&path)?;
+    remember(&recent, &path);
+    Ok(opened(id, &path, document))
+}
+
+#[derive(Serialize)]
+pub struct Renamed {
+    id: Id,
+    name: String,
+    /// For display only; no command takes it.
+    location: String,
+}
+
+/// A new name for a listed file, which keeps its number. The numbers are held while it is renamed,
+/// so that no other command uses the old path meanwhile.
+#[tauri::command]
+pub async fn rename_file(
+    grants: Granted<'_>,
+    recent: Recents<'_>,
+    allowed: State<'_, Patterns>,
+    id: Id,
+    name: String,
+    patterns: Vec<String>,
+) -> Result<Renamed, Failure> {
+    let (old, new) = {
+        let mut grants = grants.lock().unwrap();
+        let old = grants.entry(id)?.to_path_buf();
+        let new = cartouche_files::rename(&old, &name, &patterns, &allowed.0)?;
+        grants.renamed(id, new.clone());
+        (old, new)
+    };
+    if let Err(error) = recent.lock().unwrap().rename(&old, &new) {
+        eprintln!("The list of recent files was not written: {error}");
+    }
+    Ok(Renamed {
+        id,
+        name: name_of(&new),
+        location: cartouche_files::location(&new),
+    })
+}
+
 #[tauri::command]
 pub fn watch_menu(clicks: State<MenuClicks>, listener: Channel<String>) {
     clicks.listen(listener);
