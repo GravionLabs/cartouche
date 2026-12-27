@@ -13,7 +13,19 @@
   (moved)="onMoved($event)"
   (draggedOver)="onDraggedOver($event)"
   (deleteRequested)="onDelete($event)"
+  [editedText]="labeling.edited()"
+  (textDoubleClicked)="labeling.onDoubleClick($event)"
 >
+  <ng-template cxLineField>
+    @if (labeling.edited(); as edited) {
+      <cx-rename-field
+        label="Text"
+        [rename]="labeling.field"
+        [elementId]="edited.lineId"
+        [name]="labeling.value()"
+      />
+    }
+  </ng-template>
   <ng-template cxGroup [cxGroupOf]="groups()" let-group>
     <ng-container *ngTemplateOutlet="shape; context: { $implicit: group, holds: true }" />
   </ng-template>
@@ -52,13 +64,6 @@
   </div>
 </ng-template>
 <p class="announcement" role="status">{{ announcement() }}</p>
-@if (textField(); as field) {
-  <div class="relation-text" [style.left.px]="field.x" [style.top.px]="field.y">
-    @for (id of [field.id]; track id) {
-      <cx-rename-field label="Text" [rename]="labeling" [elementId]="id" [name]="field.text" />
-    }
-  </div>
-}
 @if (legendRows().length) {
   <cx-relation-legend
     cxCoversCanvas

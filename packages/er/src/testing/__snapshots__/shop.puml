@@ -1,0 +1,39 @@
+@startuml
+title Shop
+' description: What a shop keeps about its orders.
+entity "Customer" as e0 {
+  {field} * id : uuid <<PK>>
+  --
+  {field} * email : text <<UK>>
+  {field} phone
+}
+entity "Address" as e1 {
+  {field} * id : uuid <<PK>>
+  --
+  {field} * customer_id : uuid <<FK>>
+  {field} * street : text
+}
+entity "Order" as e2 {
+  {field} * id : uuid <<PK>>
+  --
+  {field} * placed_at : timestamp
+  {field} * customer_id : uuid <<FK>>
+  {field} address_id : uuid <<FK>>
+}
+entity "OrderLine" as e3 {
+  {field} * order_id : uuid <<PK>> <<FK>>
+  {field} * product_id : uuid <<PK>> <<FK>>
+  --
+  {field} * quantity : integer
+}
+entity "Product" as e4 {
+  {field} * id : uuid <<PK>>
+  --
+  {field} * sku : text <<UK>>
+}
+e0 ||..o{ e2 : places
+e0 ||..o{ e1 : lives at
+e1 |o..o{ e2 : ships to
+e2 ||--|{ e3 : contains
+e4 ||--o{ e3 : is ordered in
+@enduml

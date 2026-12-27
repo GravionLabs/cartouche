@@ -11,5 +11,6 @@ benchmark(erDiagramKind, '200 entities', largeErDiagram(200), {
   layout: 50,
   svg: 60,
   mermaid: 50,
+  plantuml: 50,
   markdown: 50,
 });
