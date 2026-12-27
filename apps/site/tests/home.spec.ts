@@ -14,11 +14,16 @@ describe('the start page', () => {
     expect(body.trim()).toBe('');
   });
 
+  it('names mind maps in the headline and the tagline', () => {
+    expect(values('text')[0]).toContain('mind maps');
+    expect(values('tagline')[0]).toContain('mind maps');
+  });
+
   it('has the demo first, then the install and the guide', () => {
     expect(values('text').slice(-3)).toEqual(['Try the editor', 'Install', 'Read the guide']);
   });
 
-  it('has fifteen feature cards of at most two sentences', () => {
+  it('has sixteen feature cards of at most two sentences', () => {
     expect(values('title')).toEqual([
       'Editor in the browser',
       'Class diagrams',
@@ -30,6 +35,7 @@ describe('the start page', () => {
       'Deployment diagrams',
       'Entity-relationship diagrams',
       'C4 diagrams',
+      'Mind maps',
       'Plain files',
       'Checks and pictures',
       'VS Code',

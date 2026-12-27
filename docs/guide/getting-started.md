@@ -18,7 +18,7 @@ To work on Cartouche itself, see [Contributing](../../CONTRIBUTING.md).
 
 ## Write a diagram
 
-One `*.uml.yaml` file holds one UML diagram; an [entity-relationship diagram](er-diagrams.md) is a `*.er.yaml` file and a [C4 diagram](c4-diagrams.md) a `*.c4.yaml` file. Save this as `shop.uml.yaml`:
+One `*.uml.yaml` file holds one UML diagram; an [entity-relationship diagram](er-diagrams.md) is a `*.er.yaml` file, a [C4 diagram](c4-diagrams.md) a `*.c4.yaml` file and a [mind map](mind-maps.md) a `*.mindmap.yaml` file. Save this as `shop.uml.yaml`:
 
 ```yaml
 kind: class-diagram
@@ -68,7 +68,7 @@ These pictures are drawn from the files in [docs/examples](../examples/) by the 
 
 ## Samples
 
-The **New…** dialog of the editor lists the kinds of diagram and offers samples of the chosen one, among them common design patterns, the life of an order, the review of a change, the services of a web shop, the use cases of a library, services on a cluster, the data models of a shop, a blog and a library and the context and containers of a ticket shop. They are the files of [samples](../../samples/).
+The **New…** dialog of the editor lists the kinds of diagram and offers samples of the chosen one, among them common design patterns, the life of an order, the review of a change, the services of a web shop, the use cases of a library, services on a cluster, the data models of a shop, a blog and a library, the context and containers of a ticket shop, and mind maps of a product launch and a study plan. They are the files of [samples](../../samples/).
 
 While no diagram is open, the start page offers **New…**, **Open…**, **Open Folder…** (in the desktop app and in Chrome and Edge), the recent files (in the desktop app) and one sample of each kind of diagram. A sample opened there is an unsaved copy.
 
