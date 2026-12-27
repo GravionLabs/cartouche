@@ -20,6 +20,7 @@ A class diagram can be drawn with the keyboard alone, and each step is announced
 - `N` adds a class beside the selected one (to the right, or where there is room), in the same package, and starts renaming it. `Enter` confirms the name; one undo removes the class again.
 - `A` adds an attribute and `M` a method to the selected class: an empty field opens on the card. `Enter` adds the line and opens the next one, `Enter` on an empty field or `Esc` ends.
 - `Tab` goes from the diagram to the bar below the selected class, and from its last button on to the packages.
+- With one relation selected, `Enter` or `F2` edits its label on the line; a relation without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
 - `C` starts a relation from the selected class. The arrow keys choose the target, `Enter` opens the choice of the kind, `Esc` ends without a change.
 - `Home` and `End` select the first and the last element, `Tab` reaches the packages (with a class selected, after its bar).
 
@@ -133,6 +134,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `N` | Add a class beside the selected one | Outside fields | Class |
 | `A` | Add an attribute to the selected class | Outside fields | Class |
 | `M` | Add a method to the selected class | Outside fields | Class |
+| `Enter` | Edit the label of the selected relation | Outside fields | Class |
 | `C` | Draw a relation from the selected class | Outside fields | Class |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Class |
 | `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected class by one grid step | Outside fields | Class |
