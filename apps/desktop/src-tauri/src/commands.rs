@@ -609,6 +609,22 @@ pub async fn rename_file(
     })
 }
 
+/// Moves a listed file to the trash of the system; there is no permanent delete. The numbers are
+/// held meanwhile, as for a rename.
+#[tauri::command]
+pub async fn delete_file(grants: Granted<'_>, recent: Recents<'_>, id: Id) -> Result<(), Failure> {
+    let path = {
+        let grants = grants.lock().unwrap();
+        let path = grants.entry(id)?.to_path_buf();
+        cartouche_files::delete(&path, cartouche_files::to_trash)?;
+        path
+    };
+    if let Err(error) = recent.lock().unwrap().remove(&path) {
+        eprintln!("The list of recent files was not written: {error}");
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub fn watch_menu(clicks: State<MenuClicks>, listener: Channel<String>) {
     clicks.listen(listener);

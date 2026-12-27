@@ -58,6 +58,7 @@ fn main() {
             commands::open_entry,
             commands::create_file,
             commands::rename_file,
+            commands::delete_file,
             commands::watch_menu,
             commands::set_menu,
             commands::set_title,

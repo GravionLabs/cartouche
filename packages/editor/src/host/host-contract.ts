@@ -435,6 +435,32 @@ export function describeHostContract(
         expect(await harness.readFile('p/b.uml.yaml')).toBe('p/b.uml.yaml');
       });
 
+      it.skipIf(!has('folder-edit'))('moves a listed file out of the folder', async () => {
+        await files('p/a.uml.yaml', 'p/b.uml.yaml');
+        const folder = await pick('p');
+        const [a] = (await host.listFolder(folder, PATTERNS)).root.entries as FileEntry[];
+
+        await host.deleteFile(a!);
+
+        expect(await harness.readFile('p/a.uml.yaml')).toBeUndefined();
+        expect(await harness.readFile('p/b.uml.yaml')).toBe('p/b.uml.yaml');
+        expect(names((await host.listFolder(folder, PATTERNS)).root)).toEqual(['b.uml.yaml']);
+        await expect(host.deleteFile(a!)).rejects.toMatchObject({ code: 'not-found' });
+      });
+
+      it.skipIf(!has('folder-edit') || !has('recent-files'))(
+        'takes a deleted file off the recent files',
+        async () => {
+          await files('p/a.uml.yaml');
+          const [a] = (await host.listFolder(await pick('p'), PATTERNS)).root.entries;
+          await host.openEntry(a as FileEntry);
+
+          await host.deleteFile(a as FileEntry);
+
+          await expect(host.recentFiles()).resolves.toEqual([]);
+        },
+      );
+
       it('lists a folder of a listing', async () => {
         await files('p/sub/b.uml.yaml');
         const [sub] = (await host.listFolder(await pick('p'), PATTERNS)).root.entries;
@@ -551,6 +577,7 @@ export function describeHostContract(
           'renameFile',
           () => host.renameFile({ kind: 'file', name: A, key: '0' }, B, []),
         ],
+        ['folder-edit', 'deleteFile', () => host.deleteFile({ kind: 'file', name: A, key: '0' })],
         ['clipboard-image', 'copy of an image', () => host.copy({ image: new Uint8Array() })],
         ['native-menu', 'setCommands', () => host.setCommands([])],
       ];

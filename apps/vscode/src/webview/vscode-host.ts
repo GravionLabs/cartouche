@@ -141,6 +141,10 @@ export class VsCodeHost implements Host {
     throw new HostUnsupportedError('folder-edit');
   }
 
+  async deleteFile(): Promise<never> {
+    throw new HostUnsupportedError('folder-edit');
+  }
+
   setCommands(): void {
     throw new HostUnsupportedError('native-menu');
   }

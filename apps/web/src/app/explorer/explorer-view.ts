@@ -40,7 +40,8 @@ import { RenameDialog } from './rename-dialog';
  * selected item. A click, Enter or the space bar opens a file, and opens or closes a folder.
  *
  * The context menu (right click, `Shift+F10` or the menu key) makes a new diagram in the folder it
- * is opened on, or beside the file, and renames a file where the host can; `F2` renames too.
+ * is opened on, or beside the file, and renames or deletes a file where the host can; `F2` renames
+ * and `Delete` deletes too.
  */
 @Component({
   selector: 'app-explorer-view',
@@ -221,7 +222,7 @@ export class ExplorerView {
   protected readonly creating = signal<FolderRef | null>(null);
   protected readonly renaming = signal<FileEntry | null>(null);
   protected readonly refusal = signal<string | null>(null);
-  /** While a file is made or renamed: a second press does nothing. */
+  /** While a file is made, renamed or deleted: a second press does nothing. */
   private busy = false;
   private returnTo: HTMLElement | null = null;
 
@@ -278,6 +279,16 @@ export class ExplorerView {
       event.stopPropagation();
       this.startRename(entry, event.target as HTMLElement);
     }
+    if (event.key === 'Delete') {
+      const entry = this.entryAt(event.target as Element);
+      if (!entry || !this.explorer.editable) return;
+      event.preventDefault();
+      // Not the diagram's key as well, which removes its selected element; also on a folder.
+      event.stopPropagation();
+      if (entry.kind === 'file' && !event.repeat) {
+        void this.remove(entry, event.target as HTMLElement);
+      }
+    }
     if (event.key === 'Enter' || event.key === ' ') this.choose(event);
   }
 
@@ -302,7 +313,10 @@ export class ExplorerView {
     this.items.set([
       item('New Diagram…', () => this.startNew(folder, origin)),
       ...(file && this.explorer.editable
-        ? [item('Rename…', () => this.startRename(file, origin))]
+        ? [
+            item('Rename…', () => this.startRename(file, origin)),
+            item('Delete…', () => void this.remove(file, origin)),
+          ]
         : []),
     ]);
     this.changes.detectChanges();
@@ -324,6 +338,19 @@ export class ExplorerView {
     this.returnTo = origin;
     this.refusal.set(null);
     this.renaming.set(file);
+  }
+
+  private async remove(file: FileEntry, origin: HTMLElement): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      await this.explorer.delete(file);
+      // The focus goes back to the row, or to the first one when the row is gone.
+      this.returnTo = origin;
+      this.close();
+    } finally {
+      this.busy = false;
+    }
   }
 
   private async create({ editor, name = '' }: NewChoice): Promise<void> {

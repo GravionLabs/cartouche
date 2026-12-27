@@ -278,6 +278,10 @@ export class TauriHost implements Host {
     return new TauriFileRef(renamed.name, renamed.id, stamp, renamed.location, readOnly);
   }
 
+  async deleteFile({ key }: FileEntry): Promise<void> {
+    await this.call(this.commands.deleteFile(Number(key)));
+  }
+
   setCommands(commands: readonly MenuCommand[]): void {
     this.menu = new Map(commands.map((command) => [command.id, command]));
     const report = (error: unknown) => console.error(error);

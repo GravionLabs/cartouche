@@ -42,7 +42,7 @@ export class Explorer implements FolderOpener {
   ];
 
   readonly available = this.host.abilities.has('folders');
-  /** Whether listed files can be renamed. */
+  /** Whether listed files can be renamed and deleted. */
   readonly editable = this.host.abilities.has('folder-edit');
 
   private readonly chosen = signal<FolderRef | null>(null);
@@ -179,6 +179,36 @@ export class Explorer implements FolderOpener {
     }
     await this.refresh();
     return null;
+  }
+
+  /**
+   * Moves a listed file to the trash after a question, which names it and says when it has unsaved
+   * changes. Why it could not be moved is reported, and nothing changes then.
+   */
+  async delete(file: FileEntry): Promise<void> {
+    try {
+      const unsaved = this.marks().get(file.key)?.unsaved;
+      const answer = await this.host.confirm({
+        title: 'Move to Trash',
+        message: unsaved
+          ? `Move "${file.name}" to the trash? It has unsaved changes, which its tab keeps.`
+          : `Move "${file.name}" to the trash?`,
+        // The first answer has the focus: cancelling is the default.
+        answers: [
+          { id: 'cancel', label: 'Cancel' },
+          { id: 'trash', label: 'Move to Trash' },
+        ],
+      });
+      if (answer !== 'trash') return;
+      this.files.dismiss();
+      await this.files.delete(file);
+    } catch (error) {
+      console.error(error);
+      this.files.report(`"${file.name}" could not be moved to the trash: ${reason(error)}`);
+      if (error instanceof HostError && error.code === 'not-found') await this.refresh();
+      return;
+    }
+    await this.refresh();
   }
 
   private show(folder: FolderRef): void {
