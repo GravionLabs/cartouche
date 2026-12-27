@@ -130,6 +130,15 @@ void test('every check of the whole gate is in exactly one part', () => {
     parts.filter((part) => installsBrowser(divided[part])),
     ['browser'],
   );
+  // The key of the cache names the browsers that are installed.
+  const installed = divided.browser.calls
+    .flatMap((call) => / playwright install (.*)$/.exec(call)?.[1].split(' ') ?? [])
+    .filter((word) => !word.startsWith('--'));
+  assert.deepEqual(installed, ['chromium', 'firefox', 'webkit']);
+  assert.match(
+    readFileSync(join(root, 'scripts/cache-keys.sh'), 'utf8'),
+    new RegExp(`^browsers=${installed.join('-')}$`, 'm'),
+  );
 });
 
 void test('every check of a selection is in exactly one part', () => {

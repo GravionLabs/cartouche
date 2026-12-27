@@ -139,9 +139,11 @@ if in_part unit || [ -n "$browser$budgets" ]; then
     echo "left out: no package of the selection"
   fi
 fi
-# A runner of CI has no browser of Playwright yet; a developer machine is told to install it.
+# A runner of CI has no browser of Playwright yet; a developer machine is told to install it. WebKit also needs libraries
+# of the system that the runner lacks. scripts/cache-keys.sh names the same browsers.
 if [ -n "${CI:-}" ] && [ -n "$browser" ]; then
-  pnpm --filter @gravionlabs/cartouche-web exec playwright install --only-shell chromium
+  pnpm --filter @gravionlabs/cartouche-web exec playwright install --only-shell chromium firefox
+  pnpm --filter @gravionlabs/cartouche-web exec playwright install --with-deps webkit
 fi
 # From here on the tests run, with a temp directory of their own that has to be empty afterwards, also when one of them
 # fails. It is directly in /tmp, as the path of a Unix socket below it is limited to about 100 bytes.

@@ -45,7 +45,7 @@ Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
 | `pnpm format` | formats all files except Markdown; `pnpm format:check` only checks |
 | `pnpm lint` | oxlint, then the lint probe |
 | `pnpm typecheck`, `pnpm build`, `pnpm test` | run in every package that has the script |
-| `pnpm --filter @gravionlabs/cartouche-web e2e` | the [browser tests](apps/web/e2e/) against the built app (`pnpm build` first); once before: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium` |
+| `pnpm --filter @gravionlabs/cartouche-web e2e` | the [browser tests](apps/web/e2e/) against the built app (`pnpm build` first), in Chromium, the main path also in Firefox and WebKit; once before: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium firefox webkit` (on Linux, `--with-deps` also installs their system libraries). Without Firefox or WebKit it says so and runs without them; in CI it fails |
 | `pnpm --filter cartouche-vscode e2e` | the tests of the extension in a real VS Code (`pnpm build` first); Linux with `xvfb-run`, elsewhere [see here](apps/vscode/DEVELOPING.md) |
 | `pnpm --filter @gravionlabs/cartouche-web capture` | takes the [pictures of the guide](docs/images/guide/) anew with [a script](apps/web/capture/); needs the Chromium of the browser tests, and `ffmpeg` for the GIF, which is skipped without it |
 | `pnpm perf` | the benchmarks (`*.perf.ts`) against [their budgets](docs/specs/performance-budgets.md); `pnpm test` does not run them |
