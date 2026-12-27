@@ -13,11 +13,11 @@ import { lintDocument, type LocatedFinding } from './lint';
 import { RenderError } from './render-error';
 
 const USAGE = `Usage: cartouche lint [--format text|json|github] <files or globs>
-       cartouche export <file> --to svg|png|mermaid|md|json [--out <path>] [--theme light|dark] [--force]
-       cartouche export <files or globs> --to svg|png|mermaid|md|json --out-dir <folder> [--name <pattern>]
+       cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]
+       cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>]
                         [--theme light|dark] [--force]
-       cartouche export <file> --to svg|mermaid|md|json --out <path> --check [--theme light|dark]
-       cartouche export <files or globs> --to svg|mermaid|md|json --out-dir <folder> --check [--name <pattern>]
+       cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark]
+       cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>]
                         [--theme light|dark]
        cartouche convert <file> --to yaml|json [--out <path>] [--force]
        cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
@@ -36,6 +36,8 @@ lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
 --format github prints each finding as a workflow command, which GitHub Actions shows as an annotation
 at its line; run it in the root of the repository, so that the paths of the files fit.
 export writes one diagram to --out, without it to standard output. --theme is for svg and png.
+plantuml is for class, sequence, state, activity, component, use case and entity-relationship
+diagrams; another one is reported and the exit code is 1.
 With --out-dir it writes each diagram of the files and globs directly into that folder, which it
 makes when it is missing; the folders of the inputs are not kept. A file is named after its diagram
 and ends as the target does. --name sets the name before the ending: {name} is the name of the
