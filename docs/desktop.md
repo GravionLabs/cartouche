@@ -1,6 +1,6 @@
 # The desktop app
 
-`apps/desktop` is a [Tauri 2](https://tauri.app) app around the build of the web app ([ADR 0004](adr/0004-desktop-shell.md)). It edits class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 context and container diagrams, opens and saves their files directly, has a native menu, keeps the recent files and the open file tabs and the size and place of its window. Its status bar shows the version.
+`apps/desktop` is a [Tauri 2](https://tauri.app) app around the build of the web app ([ADR 0004](adr/0004-desktop-shell.md)). It edits class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 context and container diagrams and mind maps, opens and saves their files directly, has a native menu, keeps the recent files and the open file tabs and the size and place of its window. Its status bar shows the version.
 
 ## Build and run
 
@@ -31,13 +31,15 @@ The Windows installer is not signed: SmartScreen warns, and "More info" → "Run
 
 | Path | What |
 | :-- | :-- |
-| `apps/desktop/files/` | the crate `cartouche-files`, without Tauri: which files may be touched, reading and writing them, the recent files, the file tabs of the session, listing a folder, the arrangement of the menu, the place of the window |
+| `apps/desktop/files/` | the crate `cartouche-files`, without Tauri: which files may be touched, reading, writing, creating and renaming them, the recent files, the file tabs of the session, listing a folder, the arrangement of the menu, the place of the window |
 | `apps/desktop/src-tauri/` | the app: commands, dialogs, drop, the menu, the window, the question before closing |
 | `apps/web/src/app/host/tauri-host.ts` | `TauriHost`, loaded only inside Tauri |
 
 ## Which files the app can reach
 
 The web part cannot name a path. A file gets a number when the user chooses it in a dialog of the system, drops it on the window, starts the app with it (`cartouche-desktop diagram.uml.yaml`, also while the app runs: there is one app, and it opens the file) or opens it in the file manager, or when it is listed in a folder the user chose, and the commands take that number. An unknown number is refused. The numbers last as long as the app runs. An export of several files writes plain file names into the folder chosen, and asks before it replaces one.
+
+A new diagram and a new name are a plain file name that does not start with a dot and has the ending of a diagram, for a new name that of the old one; a JSON file gets neither. No file is replaced: a new one is made only where there is none, and a rename makes the new name as a hard link, which the system refuses for a name that is taken, before it removes the old one. On a file system without hard links, such as FAT, nothing is renamed. Only a file of a listing is renamed; it keeps its number, so its tab, and its place among the recent files.
 
 A file larger than 5 MB, the limit of every diagram, is refused with a message from its size, without being read. One that grows past it while it is open is still reported as changed.
 
@@ -66,14 +68,15 @@ Drafts of unsaved documents are kept in the storage of the web view, as in a bro
 A file opened while the app runs gets a tab; one that is open already comes to the front. The installers do not register the app for diagrams yet, apart from macOS (#49). A diagram is a `*.uml.yaml` file (class, sequence, state, activity, component, use case and deployment diagrams), a `*.er.yaml` file (entity-relationship diagrams), a `*.c4.yaml` file (C4 diagrams) or a `*.mindmap.yaml` file (mind maps), and most systems know only the last part, `.yaml`. Cartouche does not make itself the program for every YAML file.
 
 - **macOS.** The app bundle offers itself for YAML files as an alternative, never as the default: [`tauri.macos.conf.json`](../apps/desktop/src-tauri/tauri.macos.conf.json). Build it with `pnpm --filter @gravionlabs/cartouche-desktop exec tauri build --bundles app` and move `Cartouche.app` from `src-tauri/target/release/bundle/macos/` to Applications. To open one diagram by a double click, select it in the Finder, choose File → Get Info, pick Cartouche under "Open with" and do **not** press "Change All…". Right click → Open With does it once.
-- **Linux.** The system can tell `*.uml.yaml`, `*.er.yaml` and `*.c4.yaml` from other YAML files. Declare the types and make Cartouche its program:
+- **Linux.** The system can tell `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml` and `*.mindmap.yaml` from other YAML files. Declare the types and make Cartouche its program:
 
   ```sh
   xdg-mime install --mode user apps/desktop/linux/cartouche-uml.xml
   xdg-mime install --mode user apps/desktop/linux/cartouche-er.xml
   xdg-mime install --mode user apps/desktop/linux/cartouche-c4.xml
+  xdg-mime install --mode user apps/desktop/linux/cartouche-mindmap.xml
   cp apps/desktop/linux/cartouche.desktop ~/.local/share/applications/   # expects cartouche-desktop on the PATH
-  xdg-mime default cartouche.desktop application/x-cartouche-uml+yaml application/x-cartouche-er+yaml application/x-cartouche-c4+yaml
+  xdg-mime default cartouche.desktop application/x-cartouche-uml+yaml application/x-cartouche-er+yaml application/x-cartouche-c4+yaml application/x-cartouche-mindmap+yaml
   ```
 
 - **Windows.** It knows only the last part. Choose right click → Open with → Choose another app → `cartouche-desktop.exe` and "Just once", or drop the file on the window.
@@ -117,6 +120,8 @@ The capability [`main.json`](../apps/desktop/src-tauri/capabilities/main.json) g
 | `allow-last-folder` | list the folder picked last again |
 | `allow-list-folder` | see the names of the diagrams in a folder picked, and of the folders that hold them |
 | `allow-open-entry` | read a listed diagram |
+| `allow-create-file` | make a new diagram in a folder picked or listed in one |
+| `allow-rename-file` | give a listed diagram another name |
 | `allow-watch-menu` | hear which command of the menu was chosen |
 | `allow-set-menu` | say which commands the menu shows |
 | `allow-set-title` | set the title of its window |

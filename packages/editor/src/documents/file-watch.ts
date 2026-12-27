@@ -63,6 +63,34 @@ export class FileWatch {
   }
 
   /**
+   * Renames the file of a document through `rename`, which gives its new ref. The watch of the old
+   * ref stops before, so that the old name is not seen to be gone, and the document follows the new
+   * ref, with what was asked about the file still asked. When `rename` fails, the old ref is watched
+   * again.
+   */
+  async rename(document: OpenDocument, rename: () => Promise<FileRef | null>): Promise<void> {
+    const { id, store } = document;
+    const watched = this.watched.get(id);
+    watched?.stop();
+    // Another object, so that what is being read for the old ref is dropped.
+    const paused = watched && { ...watched, stop: () => {}, reports: 0 };
+    if (paused) this.watched.set(id, paused);
+    let renamed: FileRef | null = null;
+    try {
+      renamed = await rename();
+    } finally {
+      // Not when the document was closed meanwhile.
+      const open = this.registry.documents().includes(document);
+      if (paused && this.watched.get(id) === paused) {
+        this.watched.delete(id);
+        const ref = renamed ?? paused.ref;
+        if (open) this.start(document, ref, paused.gone);
+      }
+      if (open && renamed) store.rename(renamed);
+    }
+  }
+
+  /**
    * Replaces the model by that of the file, as one undo step. What is selected and still there stays
    * selected. A file that cannot be read changes nothing, and the question stays; so does a model
    * edited while the file was read. A change reported meanwhile is handled afterwards.
@@ -99,15 +127,19 @@ export class FileWatch {
     // Another ref: the document was saved or reloaded, which answers what was asked.
     this.end(id);
     if (!ref) return;
+    this.start(document, ref);
+    // A restored draft whose file others have changed: the ref is new, so no watch reports it.
+    if (document.store.diverged()) this.settle(id, 'changed');
+  }
+
+  private start(document: OpenDocument, ref: FileRef, gone = false): void {
     const watched: Watched = {
       ref,
       stop: this.host.watch(ref, () => void this.report(document, watched)),
       reports: 0,
-      gone: false,
+      gone,
     };
-    this.watched.set(id, watched);
-    // A restored draft whose file others have changed: the ref is new, so no watch reports it.
-    if (document.store.diverged()) this.settle(id, 'changed');
+    this.watched.set(document.id, watched);
   }
 
   private end(id: string): void {

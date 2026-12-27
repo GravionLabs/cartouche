@@ -5,7 +5,13 @@ import { DraftStore } from '../documents/draft-store';
 import { type DiagramEditorKind, EDITOR_KINDS } from '../documents/editor-kind';
 import { FileWatch } from '../documents/file-watch';
 import { ChunkError, loadChunk, loadReader } from '../documents/load-reader';
-import { type FileRef, HostError, type OpenedFile, type RecentFile } from '../host/host';
+import {
+  type FileEntry,
+  type FileRef,
+  HostError,
+  type OpenedFile,
+  type RecentFile,
+} from '../host/host';
 import { HOST } from '../host/host-token';
 
 /** Something to tell the user about a file that belongs to no open document. */
@@ -126,6 +132,31 @@ export class DocumentFiles {
 
   async saveAs(document: OpenDocument | null = this.registry.active()): Promise<void> {
     await this.exclusively(document, (open) => this.writeAs(open));
+  }
+
+  /**
+   * Gives a listed file another name. Its tab, if it has one, follows with its unsaved changes and
+   * saves to the new file from then on. Fails with the reason, and the tab then keeps its old file;
+   * also while the document is being saved, which is then not renamed.
+   */
+  async rename(file: FileEntry, name: string, patterns: readonly string[]): Promise<void> {
+    const document = this.registry.documents().find(({ store }) => store.file()?.key === file.key);
+    if (!document) {
+      await this.host.renameFile(file, name, patterns);
+    } else {
+      if (this.saving.has(document.id)) {
+        throw new HostError('other', `"${file.name}" is being saved. Try again.`);
+      }
+      // No save while the file has no name that is certain.
+      this.saving.add(document.id);
+      try {
+        const ref = document.store.file()!;
+        await this.watch.rename(document, () => this.host.renameFile(file, name, patterns, ref));
+      } finally {
+        this.saving.delete(document.id);
+      }
+    }
+    await this.recent.refresh();
   }
 
   private async load(file: OpenedFile): Promise<void> {

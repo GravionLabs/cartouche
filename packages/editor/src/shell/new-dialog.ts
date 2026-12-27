@@ -7,12 +7,13 @@ import {
   DestroyRef,
   inject,
   Injector,
+  input,
   output,
   signal,
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { HxButton } from '@gravionlabs/helix-ui';
+import { HxButton, HxInput } from '@gravionlabs/helix-ui';
 import {
   type DiagramEditorKind,
   type DiagramSample,
@@ -28,6 +29,8 @@ export interface NewChoice {
   readonly editor: DiagramEditorKind;
   /** Left out for an empty document. */
   readonly sample?: DiagramSample;
+  /** The name typed, when the dialog asks for one. */
+  readonly name?: string;
 }
 
 /** Below this width the list of the kinds is a select field. */
@@ -36,11 +39,12 @@ export const NARROW_QUERY = '(width < 600px)';
 /**
  * The "New diagram" dialog: the registered kinds on the left, and on the right the chosen one, to
  * start empty or from one of its samples. In a narrow window the kinds are a select field above.
- * It is open for as long as it exists.
+ * It is open for as long as it exists. With `named` it is for a new file: it asks for a name too and
+ * offers the empty diagram only.
  */
 @Component({
   selector: 'cx-new-dialog',
-  imports: [HxButton],
+  imports: [HxButton, HxInput],
   template: `
     <dialog
       #dialog
@@ -102,6 +106,27 @@ export const NARROW_QUERY = '(width < 600px)';
             [attr.aria-labelledby]="narrow() ? null : 'cx-new-tab-' + editor.id"
           >
             <h3>{{ title(editor) }}</h3>
+            @if (named()) {
+              <label class="select">
+                Name
+                <input
+                  #nameField
+                  hx-input
+                  type="text"
+                  data-new-name
+                  autocomplete="off"
+                  spellcheck="false"
+                  [attr.aria-invalid]="refusal() ? true : null"
+                  [attr.aria-describedby]="refusal() ? 'cx-new-refusal' : null"
+                  (input)="typed.set(nameField.value)"
+                  (keydown.enter)="createEmpty($event)"
+                  [value]="typed()"
+                />
+              </label>
+              @if (refusal(); as refusal) {
+                <p id="cx-new-refusal" class="refusal" role="alert">{{ refusal }}</p>
+              }
+            }
             @if (editor.description) {
               <p>{{ editor.description }}</p>
             }
@@ -111,14 +136,14 @@ export const NARROW_QUERY = '(width < 600px)';
                   type="button"
                   data-start="empty"
                   [attr.aria-label]="'Empty ' + editor.label"
-                  (click)="chosen.emit({ editor })"
+                  (click)="start(editor)"
                 >
                   <span class="picture empty" aria-hidden="true">+</span>
                   <strong>Empty</strong>
                   <span class="description">A new {{ editor.label }} without content.</span>
                 </button>
               </li>
-              @for (sample of editor.samples; track sample.name) {
+              @for (sample of named() ? [] : editor.samples; track sample.name) {
                 <li>
                   <button
                     type="button"
@@ -315,6 +340,14 @@ export const NARROW_QUERY = '(width < 600px)';
       color: var(--h-text-muted-color);
       font-size: 0.85rem;
     }
+    .select input {
+      flex: 1;
+      min-width: 0;
+    }
+    .refusal {
+      color: var(--h-text-color);
+      font-weight: 600;
+    }
     .actions {
       display: flex;
       justify-content: flex-end;
@@ -342,6 +375,11 @@ export const NARROW_QUERY = '(width < 600px)';
 export class NewDialog {
   readonly chosen = output<NewChoice>();
   readonly closed = output<void>();
+  /** Set for a new file, whose name the dialog asks for. */
+  readonly named = input(false);
+  /** Why the name was refused; the dialog stays open for another one. */
+  readonly refusal = input<string | null>(null);
+  protected readonly typed = signal('');
 
   protected readonly kinds = inject(EDITOR_KINDS);
   /** The kind of the last new document, or the first one. */
@@ -363,6 +401,7 @@ export class NewDialog {
   constructor() {
     // Only the pictures of the chosen kind are loaded.
     effect(() => {
+      if (this.named()) return;
       for (const sample of this.chosenKind()?.samples ?? []) void this.loadPicture(sample);
     });
     // jsdom has no `matchMedia`.
@@ -445,7 +484,11 @@ export class NewDialog {
     event.preventDefault();
     // A key held down since it opened the dialog creates nothing.
     if ((event as KeyboardEvent).repeat) return;
-    this.chosen.emit({ editor: this.chosenKind()! });
+    this.start(this.chosenKind()!);
+  }
+
+  protected start(editor: DiagramEditorKind): void {
+    this.chosen.emit(this.named() ? { editor, name: this.typed() } : { editor });
   }
 
   private focusKind(): void {

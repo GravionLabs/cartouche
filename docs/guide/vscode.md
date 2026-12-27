@@ -1,6 +1,6 @@
 # Cartouche in VS Code
 
-The VS Code extension opens class, sequence, state, activity, component, use case and deployment diagrams (`*.uml.yaml`), entity-relationship diagrams (`*.er.yaml`) and [C4 context and container diagrams](../specs/c4-diagram-format.md) (`*.c4.yaml`) as diagrams, next to the text. The file stays a normal text document of VS Code, so save, undo, redo, git and "Reopen Editor With" work as always.
+The VS Code extension opens class, sequence, state, activity, component, use case and deployment diagrams (`*.uml.yaml`), entity-relationship diagrams (`*.er.yaml`), [C4 context and container diagrams](../specs/c4-diagram-format.md) (`*.c4.yaml`) and [mind maps](../specs/mindmap-format.md) (`*.mindmap.yaml`) as diagrams, next to the text. The file stays a normal text document of VS Code, so save, undo, redo, git and "Reopen Editor With" work as always.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/vscode-beside-text-dark.png">
@@ -18,13 +18,13 @@ There are no automatic updates: to update, install a newer file over the old one
 
 ## Edit beside the text
 
-Open a `*.uml.yaml`, `*.er.yaml` or `*.c4.yaml` file, or start one with **Cartouche: New Diagram…** (also in the context menu of a folder in the Explorer). The diagram opens first; the buttons at the top right of the editor switch to the text or open it to the side. Diagram and text show the same document: a change in one is in the other at once, and one change in the diagram is one undo step. Draw as in the editor in the browser: see [class diagrams](class-diagrams.md), [sequence diagrams](sequence-diagrams.md), [entity-relationship diagrams](er-diagrams.md), [C4 diagrams](c4-diagrams.md) and the [keyboard shortcuts](shortcuts.md). The diagram follows the color theme of VS Code.
+Open a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml` or `*.mindmap.yaml` file, or start one with **Cartouche: New Diagram…** (also in the context menu of a folder in the Explorer). The diagram opens first; the buttons at the top right of the editor switch to the text or open it to the side. Diagram and text show the same document: a change in one is in the other at once, and one change in the diagram is one undo step. Draw as in the editor in the browser: see [class diagrams](class-diagrams.md), [sequence diagrams](sequence-diagrams.md), [entity-relationship diagrams](er-diagrams.md), [C4 diagrams](c4-diagrams.md) and the [keyboard shortcuts](shortcuts.md). The diagram follows the color theme of VS Code.
 
 A document that VS Code cannot write, such as the old side of a change in Source Control or an entry of the Timeline, is only shown: [view mode](shortcuts.md#view-mode) stays on, nothing can be added, moved or removed, and there is no inspector. A sequence diagram can still be [walked through](shortcuts.md#walking-through-a-sequence-diagram).
 
 ## Problems
 
-The findings of the open files are in the **Problems** panel, on their lines; they are those of [`cartouche lint`](command-line.md#check), and they are checked while you type. A file that cannot be read as a diagram is listed there too. The JSON form of a diagram, `*.uml.json`, `*.er.json` and `*.c4.json`, is listed in the same way while its text is open; it opens as text, not as a diagram.
+The findings of the open files are in the **Problems** panel, on their lines; they are those of [`cartouche lint`](command-line.md#check), and they are checked while you type. A file that cannot be read as a diagram is listed there too. The JSON form of a diagram, `*.uml.json`, `*.er.json`, `*.c4.json` and `*.mindmap.json`, is listed in the same way while its text is open; it opens as text, not as a diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/vscode-problems-dark.png">
@@ -35,7 +35,7 @@ For completion and validation against the schema while you edit the text, also i
 
 ## Commands
 
-All are in the Command Palette, under "Cartouche". The context menu of a `*.uml.yaml`, `*.er.yaml` or `*.c4.yaml` file in the Explorer offers **Show as Diagram**, **Show as Text** and **Export Diagram…** for that file.
+All are in the Command Palette, under "Cartouche". The context menu of a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml` or `*.mindmap.yaml` file in the Explorer offers **Show as Diagram**, **Show as Text** and **Export Diagram…** for that file.
 
 | Command | Does |
 | :-- | :-- |
@@ -50,17 +50,17 @@ All are in the Command Palette, under "Cartouche". The context menu of a `*.uml.
 
 | Setting | Values | Does |
 | :-- | :-- | :-- |
-| `cartouche.defaultView` | `diagram` (default), `text` | what a `*.uml.yaml`, `*.er.yaml` or `*.c4.yaml` file opens as |
+| `cartouche.defaultView` | `diagram` (default), `text` | what a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml` or `*.mindmap.yaml` file opens as |
 
 With `text`, a diagram that you open with "Open With" while the file is not open yet, and a diagram tab restored after a restart, show the text first.
 
 ## Exports
 
-**Cartouche: Export Diagram…** asks for the format (SVG, PNG, Mermaid, PlantUML, Markdown or JSON; deployment and C4 diagrams have no PlantUML) and then where to save the file. It exports the document as it is in VS Code, also with unsaved changes; SVG and PNG use the light colors. The Markdown page shows the picture as `<name>.svg` next to it, so export the SVG under the same name.
+**Cartouche: Export Diagram…** asks for the format (SVG, PNG, Mermaid, PlantUML, Markdown or JSON; deployment diagrams, C4 diagrams and mind maps have no PlantUML) and then where to save the file. It exports the document as it is in VS Code, also with unsaved changes; SVG and PNG use the light colors. The Markdown page shows the picture as `<name>.svg` next to it, so export the SVG under the same name; that of a mind map is a nested list without a picture.
 
 ## Markdown preview
 
-The Markdown preview of VS Code draws a diagram from a fenced block with the language `uml`, `er` or `c4`, or from an image link to a `*.uml.yaml`, `*.er.yaml` or `*.c4.yaml` file:
+The Markdown preview of VS Code draws a diagram from a fenced block with the language `uml`, `er`, `c4` or `mindmap`, or from an image link to a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml` or `*.mindmap.yaml` file:
 
 ````markdown
 ```uml

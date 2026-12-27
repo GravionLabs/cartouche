@@ -2,14 +2,19 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import {
   DocumentFiles,
   DocumentRegistry,
+  type DiagramEditorKind,
   EDITOR_KINDS,
   type FileEntry,
+  fileEnding,
+  fileNameProblem,
   FileWatch,
   type FolderListing,
   type FolderOpener,
   type FolderRef,
   HOST,
   HostError,
+  NewDocuments,
+  withEnding,
 } from '@gravionlabs/cartouche-editor';
 import { type Place, places, type TreeEntry, withFile } from './explorer-tree';
 
@@ -31,11 +36,14 @@ export class Explorer implements FolderOpener {
   private readonly registry = inject(DocumentRegistry);
   private readonly files = inject(DocumentFiles);
   private readonly watch = inject(FileWatch);
+  private readonly newDocuments = inject(NewDocuments);
   private readonly patterns = [
     ...new Set(inject(EDITOR_KINDS).flatMap(({ filePatterns }) => filePatterns)),
   ];
 
   readonly available = this.host.abilities.has('folders');
+  /** Whether listed files can be renamed. */
+  readonly editable = this.host.abilities.has('folder-edit');
 
   private readonly chosen = signal<FolderRef | null>(null);
   readonly folder = this.chosen.asReadonly();
@@ -137,6 +145,40 @@ export class Explorer implements FolderOpener {
       this.files.report(`"${file.name}" could not be opened: ${reason(error)}`);
       if (error instanceof HostError && error.code === 'not-found') await this.refresh();
     }
+  }
+
+  /**
+   * A new, empty diagram of a kind in a folder of the listing, or in the chosen one, and opens it.
+   * Resolves to why it was not made, or `null`.
+   */
+  async create(folder: FolderRef, editor: DiagramEditorKind, name: string): Promise<string | null> {
+    const problem = await this.newDocuments.createFile(folder, editor, name, this.patterns);
+    if (problem === null) await this.refresh();
+    return problem;
+  }
+
+  /** The ending of a listed file, which a new name keeps. */
+  ending({ name }: FileEntry): string {
+    return fileEnding(name, this.patterns);
+  }
+
+  /** Gives a listed file the name `typed`, with its ending. Resolves to why not, or `null`. */
+  async rename(file: FileEntry, typed: string): Promise<string | null> {
+    const problem = fileNameProblem(typed);
+    if (problem) return problem;
+    const ending = this.ending(file);
+    const name = withEnding(typed, ending);
+    if (name.length === ending.length) return 'Give the file a name.';
+    if (name === file.name) return null;
+    try {
+      await this.files.rename(file, name, this.patterns);
+    } catch (error) {
+      console.error(error);
+      if (error instanceof HostError && error.code === 'not-found') await this.refresh();
+      return reason(error);
+    }
+    await this.refresh();
+    return null;
   }
 
   private show(folder: FolderRef): void {

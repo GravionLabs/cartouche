@@ -8,6 +8,7 @@ import {
   DocumentFiles,
   DocumentRegistry,
   EDITOR_KINDS,
+  FileWatch,
   HOST,
   HostError,
   MenuCommands,
@@ -1006,6 +1007,235 @@ describe('App', () => {
 
       await until(() => expect(selected()).toEqual(['new.uml.yaml']));
       expect(item('fresh').getAttribute('aria-expanded')).toBe('true');
+    });
+
+    describe('new and rename', () => {
+      const dialog = () => view().querySelector('dialog')!;
+      // The dialog of a new name is one of Helix, which is drawn in an overlay.
+      const renameDialog = () => document.querySelector<HTMLElement>('[role=dialog]');
+      const open = () => renameDialog() ?? view().querySelector('dialog');
+      const field = () => open()!.querySelector<HTMLInputElement>('input')!;
+      const alert = () => open()?.textContent;
+
+      function type(value: string): void {
+        field().value = value;
+        field().dispatchEvent(new Event('input'));
+      }
+
+      const enter = () =>
+        field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+      const contextMenu = (target: Element) =>
+        target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      const entries = () =>
+        [...document.querySelectorAll<HTMLElement>('[role=menuitem]')].map((entry) =>
+          entry.textContent!.trim(),
+        );
+      const pickEntry = (label: string) =>
+        [...document.querySelectorAll<HTMLElement>('[role=menuitem]')]
+          .find((entry) => entry.textContent!.trim() === label)!
+          .click();
+
+      async function newIn(target: Element): Promise<void> {
+        contextMenu(target);
+        await until(() => expect(entries()).toContain('New Diagram…'));
+        pickEntry('New Diagram…');
+        await until(() => expect(view().querySelector('input[data-new-name]')).not.toBeNull());
+      }
+
+      async function renaming(name: string): Promise<void> {
+        press(name, 'F2');
+        await until(() => expect(renameDialog()?.querySelector('input')).toBeTruthy());
+      }
+
+      const create = () =>
+        dialog().querySelector<HTMLButtonElement>('button[data-start=empty]')!.click();
+
+      it('makes a diagram of the kind in the folder of the context menu, and opens it', async () => {
+        configure({ files });
+        await start();
+        await openFolder();
+        await newIn(row('sales'));
+        expect(dialog().querySelector('[data-start=sample]')).toBeNull();
+
+        type('returns');
+        create();
+
+        await until(() => expect(registry().active()?.store.name()).toBe('returns.uml.yaml'));
+        expect(host.readFile('shop/sales/returns.uml.yaml')).toContain('kind: class-diagram');
+        expect(host.readFile('shop/sales/returns.uml.yaml')).toContain('name: returns');
+        expect(registry().active()!.store.dirty()).toBe(false);
+        expect(view().querySelector('dialog')).toBeNull();
+        await until(() => expect(selected()).toEqual(['returns.uml.yaml']));
+      });
+
+      it('makes it beside the file of the context menu, or in the chosen folder', async () => {
+        configure({ files });
+        await start();
+        await openFolder();
+        press('sales', 'ArrowRight');
+        await until(() => expect(names()).toContain('invoices.uml.yaml'));
+        await newIn(row('invoices.uml.yaml'));
+        type('beside');
+        enter();
+        await until(() => expect(host.readFile('shop/sales/beside.uml.yaml')).toBeDefined());
+
+        view().querySelector<HTMLButtonElement>('[data-new-file]')!.click();
+        await until(() => expect(view().querySelector('input[data-new-name]')).not.toBeNull());
+        type('top.uml.yaml');
+        enter();
+        await until(() => expect(host.readFile('shop/top.uml.yaml')).toBeDefined());
+      });
+
+      it.each([
+        ['orders', 'orders.uml.yaml exists already.'],
+        ['  ', 'Give the file a name.'],
+        ['a/b', 'A file name cannot hold'],
+        ['a\\b', 'A file name cannot hold'],
+        ['..', '".." is no file name.'],
+      ])('refuses the new name %j and writes nothing', async (name, message) => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        configure({ files });
+        await start();
+        await openFolder();
+        const made = vi.spyOn(host, 'createFile');
+        await newIn(row('orders.uml.yaml'));
+        type(name);
+        create();
+
+        await until(() => expect(alert()).toContain(message));
+        expect(host.readFile('shop/orders.uml.yaml')).toBe(files['shop/orders.uml.yaml']);
+        expect(made.mock.calls.length).toBe(name === 'orders' ? 1 : 0);
+        expect(registry().documents()).toEqual([]);
+
+        await renaming('stock.uml.yaml');
+        type(name);
+        enter();
+        await until(() => expect(renameDialog()?.textContent).toContain(message));
+        expect(host.readFile('shop/orders.uml.yaml')).toBe(files['shop/orders.uml.yaml']);
+        expect(host.readFile('shop/stock.uml.yaml')).toBe(files['shop/stock.uml.yaml']);
+      });
+
+      it('renames by F2 with the ending kept, and the tab saves to the new file', async () => {
+        configure({ files });
+        await start();
+        await openFolder();
+        row('orders.uml.yaml').click();
+        await until(() => expect(registry().active()?.store.name()).toBe('orders.uml.yaml'));
+        const tab = registry().active()!;
+        tab.store.apply((model) => ({ ...(model as object), name: 'Changed' }));
+
+        const keys = vi.fn<(event: Event) => void>();
+        document.addEventListener('keydown', keys);
+        await renaming('orders.uml.yaml');
+        // The key is the tree's alone, or the diagram would name its selected element too.
+        expect(keys).not.toHaveBeenCalled();
+        document.removeEventListener('keydown', keys);
+        expect(field().value).toBe('orders');
+        type('purchases');
+        enter();
+
+        await until(() => expect(names()).toContain('purchases.uml.yaml'));
+        await settled();
+        expect(names()).not.toContain('orders.uml.yaml');
+        expect(registry().documents()).toEqual([tab]);
+        expect(tab.store.name()).toBe('purchases.uml.yaml');
+        expect(tab.store.dirty()).toBe(true);
+        expect(tab.store.canUndo()).toBe(true);
+        expect(TestBed.inject(FileWatch).changes().size).toBe(0);
+        expect(TestBed.inject(FileWatch).deleted(tab.id)).toBe(false);
+
+        await TestBed.inject(DocumentFiles).save(tab);
+
+        expect(host.readFile('shop/purchases.uml.yaml')).toContain('name: Changed');
+        expect(host.readFile('shop/orders.uml.yaml')).toBeUndefined();
+        expect(host.questions).toEqual([]);
+        // The new name is watched.
+        await settled();
+        host.removeFile('shop/purchases.uml.yaml');
+        await until(() => expect(TestBed.inject(FileWatch).deleted(tab.id)).toBe(true));
+      });
+
+      it('renames a file without a tab by the context menu', async () => {
+        configure({ files });
+        await start();
+        await openFolder();
+        contextMenu(row('stock.uml.yaml'));
+        await until(() => expect(entries()).toContain('Rename…'));
+        pickEntry('Rename…');
+        await until(() => expect(renameDialog()?.querySelector('input')).toBeTruthy());
+        type('store');
+        document.querySelector<HTMLButtonElement>('[data-rename]')!.click();
+
+        await until(() => expect(names()).toContain('store.uml.yaml'));
+        expect(host.readFile('shop/store.uml.yaml')).toBe(files['shop/stock.uml.yaml']);
+        expect(host.readFile('shop/stock.uml.yaml')).toBeUndefined();
+        expect(renameDialog()).toBeNull();
+        expect(registry().documents()).toEqual([]);
+      });
+
+      it('keeps the tab and watches the old file when the rename fails', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        configure({ files });
+        await start();
+        await openFolder();
+        row('orders.uml.yaml').click();
+        await until(() => expect(registry().active()?.store.name()).toBe('orders.uml.yaml'));
+        const tab = registry().active()!;
+        const ref = tab.store.file();
+        host.failNextWrite('no-space');
+
+        await renaming('orders.uml.yaml');
+        type('purchases');
+        enter();
+
+        await until(() => expect(alert()).toContain('no-space'));
+        expect(tab.store.file()).toBe(ref);
+        expect(tab.store.name()).toBe('orders.uml.yaml');
+        host.removeFile('shop/orders.uml.yaml');
+        await until(() => expect(TestBed.inject(FileWatch).deleted(tab.id)).toBe(true));
+      });
+
+      it('does not rename a document while it is saved', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        configure({ files });
+        await start();
+        await openFolder();
+        row('orders.uml.yaml').click();
+        await until(() => expect(registry().active()?.store.name()).toBe('orders.uml.yaml'));
+        const save = host.save.bind(host);
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => (release = resolve));
+        vi.spyOn(host, 'save').mockImplementationOnce(async (...args) => {
+          await held;
+          return save(...args);
+        });
+        const saved = TestBed.inject(DocumentFiles).save(registry().active());
+
+        await renaming('orders.uml.yaml');
+        type('purchases');
+        enter();
+        await until(() => expect(alert()).toContain('is being saved'));
+        release();
+        await saved;
+
+        expect(host.readFile('shop/purchases.uml.yaml')).toBeUndefined();
+      });
+
+      it('offers no rename to a host that cannot, and closes on Escape', async () => {
+        configure({ files, abilities: ['files', 'folders', 'native-menu'] });
+        await start();
+        await openFolder();
+        press('orders.uml.yaml', 'F2');
+        contextMenu(row('orders.uml.yaml'));
+        await until(() => expect(entries()).toEqual(['New Diagram…']));
+        expect(view().querySelector('dialog')).toBeNull();
+
+        pickEntry('New Diagram…');
+        await until(() => expect(view().querySelector('dialog')).not.toBeNull());
+        dialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+        await until(() => expect(view().querySelector('dialog')).toBeNull());
+      });
     });
   });
 });

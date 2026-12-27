@@ -65,6 +65,19 @@ impl Recent {
             })
     }
 
+    /// A file of the list that has a new name keeps its place; another one is not added.
+    pub fn rename(&mut self, old: &Path, new: &Path) -> Result<(), Error> {
+        let (old, new) = (plain(old), plain(new));
+        if old == new || !self.paths.contains(&old) {
+            return Ok(());
+        }
+        self.paths.retain(|known| *known != new);
+        if let Some(at) = self.paths.iter().position(|known| *known == old) {
+            self.paths[at] = new;
+        }
+        self.write()
+    }
+
     pub fn remove(&mut self, path: &Path) -> Result<(), Error> {
         self.paths.retain(|known| known != path);
         self.write()
@@ -152,6 +165,21 @@ mod tests {
 
         recent.remove(&file(1)).unwrap();
         assert_eq!(recent.path(&id).unwrap_err().code, Code::Denied);
+    }
+
+    #[test]
+    fn keeps_the_place_of_a_renamed_file_and_adds_none() {
+        let folder = Folder::new("recent-renamed");
+        let store = folder.0.join("recent");
+        let mut recent = Recent::load(store.clone());
+        for n in 1..4 {
+            recent.add(&file(n)).unwrap();
+        }
+
+        recent.rename(&file(2), &file(1)).unwrap();
+        recent.rename(&file(7), &file(8)).unwrap();
+
+        assert_eq!(names(&Recent::load(store)), ["3.uml.yaml", "1.uml.yaml"]);
     }
 
     #[test]

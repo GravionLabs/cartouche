@@ -4,6 +4,7 @@
 
 #[cfg(test)]
 mod dev_profile;
+mod edit;
 mod error;
 mod folder;
 mod grants;
@@ -18,6 +19,7 @@ mod test_folder;
 mod window;
 mod write;
 
+pub use edit::{create, rename};
 pub use error::{Code, Error};
 pub use folder::{Cut, Folder, LIMITS, LastFolder, Limits, Listed, Listing, list};
 pub use grants::{Grants, Id};

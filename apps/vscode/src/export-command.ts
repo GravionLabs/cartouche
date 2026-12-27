@@ -16,7 +16,7 @@ export async function exportCommand(uri: unknown, rasterise: Rasterise): Promise
   const diagram = targetUri(uri);
   if (!diagram) {
     void vscode.window.showWarningMessage(
-      'Open a diagram (*.uml.yaml, *.er.yaml, *.c4.yaml) to export it.',
+      'Open a diagram (*.uml.yaml, *.er.yaml, *.c4.yaml, *.mindmap.yaml) to export it.',
     );
     return;
   }

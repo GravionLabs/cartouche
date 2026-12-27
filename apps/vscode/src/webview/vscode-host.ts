@@ -133,6 +133,14 @@ export class VsCodeHost implements Host {
     throw new HostUnsupportedError('folders');
   }
 
+  async createFile(): Promise<never> {
+    throw new HostUnsupportedError('folders');
+  }
+
+  async renameFile(): Promise<never> {
+    throw new HostUnsupportedError('folder-edit');
+  }
+
   setCommands(): void {
     throw new HostUnsupportedError('native-menu');
   }

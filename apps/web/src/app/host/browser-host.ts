@@ -372,6 +372,14 @@ export class BrowserHost implements Host {
     throw new HostUnsupportedError('folders');
   }
 
+  createFile(): never {
+    throw new HostUnsupportedError('folders');
+  }
+
+  renameFile(): never {
+    throw new HostUnsupportedError('folder-edit');
+  }
+
   setCommands(): never {
     throw new HostUnsupportedError('native-menu');
   }
