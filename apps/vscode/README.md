@@ -1,20 +1,21 @@
 # Cartouche
 
-Edit UML class, sequence, state, activity, component, use case and deployment diagrams (`*.uml.yaml`) and entity-relationship diagrams (`*.er.yaml`)
-that are kept as YAML files, as diagrams, next to the text.
+Edit UML class, sequence, state, activity, component, use case and deployment diagrams (`*.uml.yaml`) entity-relationship diagrams (`*.er.yaml`)
+and C4 context and container diagrams (`*.c4.yaml`) that are kept as YAML files, as diagrams, next to the text.
 
-- A `*.uml.yaml` or `*.er.yaml` file opens as a diagram. The file stays a text document of VS Code, so undo, redo and saving work as
+- A `*.uml.yaml`, `*.er.yaml` or `*.c4.yaml` file opens as a diagram. The file stays a text document of VS Code, so undo, redo and saving work as
   usual, and you can show the text instead or beside the diagram.
 - **Cartouche: New Diagram…** starts a diagram.
 - **Cartouche: Export Diagram…** writes SVG, PNG and the other formats of the kind of diagram.
 - The context menu of a diagram file in the Explorer shows it as a diagram or as text and exports it.
 - Findings of the open files show in the Problems panel; this needs nothing else.
-- The JSON form of a diagram, `*.uml.json` and `*.er.json`, opens as text. It is completed and checked against the
+- The JSON form of a diagram, `*.uml.json`, `*.er.json` and `*.c4.json`, opens as text. It is completed and checked against the
   schema by VS Code itself, and its findings show in the Problems panel too.
 - With the [YAML extension of Red Hat](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml)
   (`redhat.vscode-yaml`), which you install yourself, the YAML is also checked against the schema of the format. Without
   it there is no schema check.
-- The Markdown preview draws ```` ```uml ```` and ```` ```er ```` fences and image links to `*.uml.yaml` and `*.er.yaml` files.
+- The Markdown preview draws ```` ```uml ````, ```` ```er ```` and ```` ```c4 ```` fences and image links to `*.uml.yaml`, `*.er.yaml` and `*.c4.yaml`
+  files.
 
 The setting `cartouche.defaultView` decides whether a file opens as a diagram or as text.
 

@@ -16,6 +16,7 @@ describe('baseName', () => {
     expect(baseName('/a/b/order.uml.yaml')).toBe('order');
     expect(baseName('order.v2.uml.yaml')).toBe('order.v2');
     expect(baseName('/a/shop.er.yaml')).toBe('shop');
+    expect(baseName('/a/shop.c4.yaml')).toBe('shop');
   });
 });
 
@@ -50,6 +51,20 @@ describe('exportChoices', () => {
 
     expect(made.flat().map(({ file }) => file.name)).toEqual(
       ['svg', 'png', 'mmd', 'puml', 'md', 'er.json'].map((ending) => `shop.${ending}`),
+    );
+  });
+
+  it('offers those of a C4 diagram', async () => {
+    const text = readFileSync(
+      new URL('../../../testdata/c4-diagram/container.c4.yaml', import.meta.url),
+      'utf8',
+    );
+    const made = await Promise.all(
+      exportChoices(text, 'shop', kindRegistry, rasterise).map((choice) => choice.make()),
+    );
+
+    expect(made.flat().map(({ file }) => file.name)).toEqual(
+      ['svg', 'png', 'mmd', 'md', 'c4.json'].map((ending) => `shop.${ending}`),
     );
   });
 

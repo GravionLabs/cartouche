@@ -70,7 +70,8 @@ describe('the context menu of the Explorer', () => {
     const [, folder, pattern] = /^(.*) && resourceFilename =~ \/(.*)\/$/.exec(when ?? '') ?? [];
     expect(folder).toBe('!explorerResourceIsFolder');
     const names = new RegExp(pattern!);
-    for (const name of ['shop.uml.yaml', 'shop.er.yaml']) expect(name).toMatch(names);
+    for (const name of ['shop.uml.yaml', 'shop.er.yaml', 'shop.c4.yaml'])
+      expect(name).toMatch(names);
     for (const name of ['shop.yaml', 'shop.uml.json', 'shop.er.yaml.bak', 'shopuml.yaml']) {
       expect(name).not.toMatch(names);
     }

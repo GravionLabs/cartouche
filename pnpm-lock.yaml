@@ -281,6 +281,9 @@ importers:
       '@foblex/flow':
         specifier: ^19.5.0
         version: 19.5.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))
+      '@gravionlabs/cartouche-c4':
+        specifier: workspace:*
+        version: link:../../packages/c4
       '@gravionlabs/cartouche-editor':
         specifier: workspace:*
         version: link:../../packages/editor

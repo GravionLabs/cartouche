@@ -28,7 +28,7 @@ A diagram editor for UML class, sequence, state, activity, component and use cas
 | Mind maps | a topic with branches: [file format](docs/specs/mindmap-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; web and desktop app, not yet the VS Code extension |
 | Web app | [online](https://gravionlabs.github.io/cartouche/app/) as a demo, or on your machine: draw and edit every kind, see below |
 | Desktop app | the editor as a [Tauri app](docs/desktop.md) that opens and saves files directly; installers for macOS, Windows and Linux are on the [release](https://github.com/GravionLabs/cartouche/releases/latest) |
-| VS Code | an extension that edits class, sequence, state, activity, component, use case, deployment and entity-relationship diagrams beside their text; [install it from the release](docs/guide/vscode.md) |
+| VS Code | an extension that edits class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams beside their text; [install it from the release](docs/guide/vscode.md) |
 | Command line | `cartouche lint`, `export` and `convert` (YAML and JSON), and `diff` for class and sequence diagrams; [usage](packages/cartouche/README.md) |
 | Viewer | the read-only element `<cartouche-diagram>` for web pages, with an Angular component; [usage](packages/cartouche/README.md#viewer) |
 | Coding agents | a [skill and a Claude Code plugin](docs/guide/agents.md) to write, check and export diagrams |
