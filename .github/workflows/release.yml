@@ -1,5 +1,12 @@
-# Release (docs/releasing.md, ADR 0013). A push to main, the merge of the release pull request, publishes; every other
-# run builds the same files and keeps them as artifacts of the run for seven days.
+# Release (docs/releasing.md, ADR 0013). What is built when:
+#
+#   a push to main, the merge of the release pull request    everything, and publishes it
+#   a pull request that changes how something is packed      the parts it concerns (scripts/release-parts.mjs)
+#   the label `build:installers` on a pull request           the installers of the desktop app (installers-label.yml)
+#   a run by hand                                            everything, or only the installers
+#
+# The release pull request itself builds nothing. The files of a run that does not publish are its artifacts for seven
+# days. All parts, for a release:
 #
 #   version -> checks (the gate) + vsix + cli + desktop + image-test -> image -> release
 #
@@ -15,13 +22,18 @@ name: Release
 on:
   push:
     branches: [main]
-  # What only a release would find out: a change of how something is packed.
+  # What only a release would find out: a change of how something is packed. The files of scripts/release-parts.mjs.
   pull_request:
     branches: [main, 'release/**']
     paths:
       - '.github/workflows/release.yml'
       - 'rust-toolchain.toml'
-      - 'apps/desktop/**'
+      - 'apps/desktop/package.json'
+      - 'apps/desktop/src-tauri/tauri.conf.json'
+      - 'apps/desktop/src-tauri/tauri.macos.conf.json'
+      - 'apps/desktop/src-tauri/tauri.windows.conf.json'
+      - 'apps/desktop/src-tauri/tauri.linux.conf.json'
+      - 'apps/desktop/src-tauri/icons/**'
       - 'apps/vscode/package.json'
       - 'apps/vscode/.vscodeignore'
       - 'apps/vscode/build.mjs'
@@ -33,6 +45,11 @@ on:
       - 'compose.yaml'
       - 'scripts/test-image.sh'
   workflow_dispatch:
+    inputs:
+      installers-only:
+        description: Only the installers of the desktop app
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -44,6 +61,9 @@ concurrency:
 jobs:
   version:
     name: Version
+    # The release pull request holds everything since the last release; each change was built on its own pull request.
+    # It comes from the branch partition cuts for it, or from release/next.
+    if: ${{ !(github.head_ref == 'release/next' || startsWith(github.head_ref, 'partition/release-')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -57,6 +77,11 @@ jobs:
       major: ${{ steps.version.outputs.major }}
       minor: ${{ steps.version.outputs.minor }}
       patch: ${{ steps.version.outputs.patch }}
+      # what this run builds
+      desktop: ${{ steps.parts.outputs.desktop }}
+      vsix: ${{ steps.parts.outputs.vsix }}
+      cli: ${{ steps.parts.outputs.cli }}
+      image: ${{ steps.parts.outputs.image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,6 +91,12 @@ jobs:
         uses: GravionLabs/ci/versioning/determine-version@v1
         with:
           gitversion-config-file: GitVersion.yml
+      - id: parts
+        env:
+          EVENT: ${{ github.event_name }}
+          INSTALLERS_ONLY: ${{ inputs.installers-only }}
+        shell: bash # with pipefail: a failed script fails the job
+        run: node scripts/release-parts.mjs | tee -a "$GITHUB_OUTPUT"
 
   # A pull request and a release branch have their own run of the gate.
   checks:
@@ -78,6 +109,7 @@ jobs:
   vsix:
     name: VS Code extension
     needs: version
+    if: needs.version.outputs.vsix == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -106,6 +138,7 @@ jobs:
   cli:
     name: Command
     needs: version
+    if: needs.version.outputs.cli == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -140,14 +173,12 @@ jobs:
   desktop:
     name: Desktop app (${{ matrix.target }})
     needs: version
+    if: needs.version.outputs.desktop != '[]'
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: macos-latest, target: aarch64-apple-darwin, bundles: dmg }
-          - { os: macos-latest, target: x86_64-apple-darwin, bundles: dmg }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, bundles: nsis }
-          - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, bundles: 'deb,appimage' }
+        # os, target and bundles of scripts/release-parts.mjs
+        include: ${{ fromJSON(needs.version.outputs.desktop) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     permissions:
@@ -259,6 +290,8 @@ jobs:
 
   image-test:
     name: Container image
+    needs: version
+    if: needs.version.outputs.image == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
