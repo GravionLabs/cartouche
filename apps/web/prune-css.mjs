@@ -3,6 +3,9 @@
 /** The sections of `core.css` that each component of Helix needs. */
 const SECTIONS = {
   HxButton: ['button'],
+  // The notices.
+  HxMessageService: [],
+  HxToast: ['toast'],
   // The bar scrolls with the scroller of the tabs and has a menu for those that do not fit.
   HxTabBar: ['tab-bar', 'tabs', 'menu'],
   HxTooltip: ['tooltip', 'kbd'],

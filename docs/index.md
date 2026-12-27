@@ -13,6 +13,9 @@ hero:
     - text: Try the editor
       link: /app/
       variant: primary
+    - text: Install
+      link: /guide/install/
+      variant: secondary
     - text: Read the guide
       link: /guide/
       variant: secondary
@@ -48,11 +51,11 @@ features:
     details: The command line finds mistakes with file and line. It exports SVG, PNG, Mermaid and Markdown.
     link: /guide/command-line/
   - title: VS Code
-    details: Edit a diagram beside its text. You build the extension yourself for now.
+    details: Edit a diagram beside its text. Install it from the latest release.
     link: /guide/vscode/
   - title: Desktop app
-    details: The editor as an app that opens and saves files directly. You build it yourself for now.
-    link: https://github.com/GravionLabs/cartouche/blob/main/docs/desktop.md
+    details: The editor as an app that opens and saves files directly. Install it from the latest release.
+    link: /guide/install/#desktop-app
   - title: Coding agents
     details: A skill lets an agent write a diagram, check it and export the picture.
     link: /guide/agents/

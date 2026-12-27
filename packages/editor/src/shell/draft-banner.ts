@@ -1,29 +1,25 @@
 // Follows Ariadne (https://github.com/GravionLabs/ariadne): apps/web/src/app/draft-banner.ts and
 // .html at commit 58d8016.
 
-import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { DraftStore } from '../documents/draft-store';
-import { Icon } from './icon';
-
-/** How long the message about the reopened documents stays, in milliseconds. */
-export const REOPENED_SHOWN = 8000;
 
 /**
- * Says that unsaved documents of an earlier session are open again, offers to rescue or delete a
- * draft that could not be opened, and says what could not be done with a draft. It shows nothing
- * when there is none of these.
+ * Offers to rescue or delete a draft that could not be opened, and says what could not be done with a
+ * draft. It shows nothing when there is none of these. That drafts were reopened needs no answer; a
+ * program says it itself, with `DraftStore.reopened`.
  */
 @Component({
   selector: 'cx-draft-banner',
   host: { class: 'cx-compact' },
-  imports: [HxButton, Icon],
+  imports: [HxButton],
   template: `
     @for (message of drafts.messages(); track $index) {
       <p class="failure" role="alert">{{ message }}</p>
     }
     @for (draft of drafts.failed(); track draft.id) {
-      <div class="row failed">
+      <div class="row">
         <p role="alert">
           {{ draft.name ? '"' + draft.name + '"' : 'A saved draft' }} could not be reopened:
           {{ draft.error }}
@@ -59,26 +55,6 @@ export const REOPENED_SHOWN = 8000;
         </span>
       </div>
     }
-    <!-- There before it says anything, so that screen readers announce what appears in it. -->
-    <div role="status">
-      @if (drafts.reopened(); as count) {
-        <div class="row reopened">
-          <p>{{ count }} unsaved {{ count === 1 ? 'diagram was' : 'diagrams were' }} reopened</p>
-          <button
-            hx-button
-            type="button"
-            variant="text"
-            severity="secondary"
-            iconOnly
-            aria-label="Close message"
-            data-draft="close"
-            (click)="drafts.dismissReopened()"
-          >
-            <cx-icon name="close" />
-          </button>
-        </div>
-      }
-    </div>
   `,
   styles: `
     :host {
@@ -112,12 +88,4 @@ export const REOPENED_SHOWN = 8000;
 })
 export class DraftBanner {
   protected readonly drafts = inject(DraftStore);
-
-  constructor() {
-    effect((onCleanup) => {
-      if (!this.drafts.reopened()) return;
-      const timer = setTimeout(() => this.drafts.dismissReopened(), REOPENED_SHOWN);
-      onCleanup(() => clearTimeout(timer));
-    });
-  }
 }

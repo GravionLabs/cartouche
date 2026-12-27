@@ -44,4 +44,21 @@ describe('DocumentMessages', () => {
     expect(element.querySelector('.pill')).toBeNull();
     expect(second.store.error()).toBeNull();
   });
+
+  it('leaves the notice to the program with `errorsOnly`', async () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: HOST, useValue: new MemoryHost() }, provideEditorKinds(boxEditor)],
+    });
+    const fixture = TestBed.createComponent(DocumentMessages);
+    fixture.componentRef.setInput('errorsOnly', true);
+    const element = fixture.nativeElement as HTMLElement;
+    const { store } = await TestBed.inject(DocumentRegistry).create(boxEditor);
+
+    store.setNotice('Converted.');
+    store.setError('Broken.');
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(element.querySelector('[role=status]')).toBeNull();
+    expect(element.querySelector('[role=alert]')?.textContent?.trim()).toBe('Broken.');
+  });
 });
