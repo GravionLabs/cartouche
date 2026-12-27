@@ -127,6 +127,7 @@ export async function startVsCode(
       .waitFor();
   }
   const entry = window.locator('.explorer-viewlet').getByRole('treeitem', { name: file });
+  await scrollTo(window, entry);
   if (vsix) await openAsDiagram(window, entry);
   else await entry.dblclick();
   return {
@@ -174,6 +175,20 @@ async function offered(window: Page, title: string): Promise<void> {
   }).toPass();
   await window.keyboard.press('Escape');
   await expect(window.locator('.quick-input-widget')).toBeHidden();
+}
+
+/**
+ * Scrolls the explorer down to a file. It only has the rows in view, and the samples are more than it
+ * shows.
+ */
+async function scrollTo(window: Page, entry: Locator): Promise<void> {
+  const tree = window.locator('.explorer-viewlet').getByRole('tree');
+  await tree.getByRole('treeitem').first().waitFor();
+  await tree.hover();
+  await expect(async () => {
+    if (!(await entry.isVisible())) await window.mouse.wheel(0, 200);
+    await expect(entry).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 30_000 });
 }
 
 /**
