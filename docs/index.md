@@ -54,7 +54,7 @@ features:
     details: One YAML file per diagram that diffs and reviews like code.
     link: /guide/getting-started/#write-a-diagram
   - title: Checks and pictures
-    details: The command line finds mistakes with file and line. It exports SVG, PNG, Mermaid and Markdown.
+    details: The command line finds mistakes with file and line. It exports SVG, PNG, Mermaid, PlantUML and Markdown.
     link: /guide/command-line/
   - title: VS Code
     details: Edit a diagram beside its text. Install it from the latest release.

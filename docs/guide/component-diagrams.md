@@ -59,7 +59,7 @@ Elements without a position are placed by the automatic layout; the **layout** m
 
 ## Export
 
-**Export** makes SVG and PNG pictures, a Mermaid `flowchart`, a Markdown page with tables of the packages, components, interfaces and dependencies, and JSON. The [command line](command-line.md) does the same:
+**Export** makes SVG and PNG pictures, a Mermaid `flowchart`, PlantUML text, a Markdown page with tables of the packages, components, interfaces and dependencies, and JSON. The [command line](command-line.md) does the same:
 
 ```sh
 cartouche lint shop.uml.yaml
@@ -67,6 +67,8 @@ cartouche export shop.uml.yaml --to mermaid --out shop.mmd
 ```
 
 With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected elements and those inside them, the elements around them and the relations between the selected ones. They are where they are in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
+
+**PlantUML** text is a `.puml` file. It leaves out positions, spacing and colors, and writes what it cannot show, such as descriptions, as a comment (`'`). See [the format](../specs/component-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
 ### What Mermaid cannot show
 

@@ -26,7 +26,7 @@ In VS Code the theme follows the color theme of VS Code, and there is no choice 
 
 ## Exports
 
-An SVG has the name of the diagram as its title, a text alternative as its description and `role="img"`. Mermaid text has `accTitle` and `accDescr`. A PNG cannot carry a text alternative: give it an `alt` text where you put it, or use the SVG.
+An SVG has the name of the diagram as its title, a text alternative as its description and `role="img"`. Mermaid text has `accTitle` and `accDescr`. PlantUML text has the name of the diagram as its title and no text alternative. A PNG cannot carry a text alternative: give it an `alt` text where you put it, or use the SVG.
 
 ## What is checked automatically
 
