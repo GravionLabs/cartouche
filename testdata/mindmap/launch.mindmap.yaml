@@ -1,0 +1,18 @@
+kind: mindmap
+version: 1
+name: Product launch
+description: What is left to do before the release.
+root:
+  id: launch
+  text: Product launch
+  children:
+    - id: marketing
+      text: Marketing
+      color: blue
+      children:
+        - id: site
+          text: Website
+        - id: news
+          text: Announcement
+    - id: support
+      text: Support

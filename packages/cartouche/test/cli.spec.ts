@@ -1135,10 +1135,10 @@ describe('cartouche and a C4 diagram', () => {
     expect(cartouche('--help').stdout).toContain('(*.c4.yaml, *.c4.json)');
     expect(
       cartouche('convert', 'shop.c4.yaml', '--to', 'json', '--out', 'other.yaml').stderr,
-    ).toContain('JSON is named *.uml.json, *.er.json or *.c4.json.');
+    ).toContain('JSON is named *.uml.json, *.er.json, *.c4.json or *.mindmap.json.');
     expect(
       cartouche('convert', 'shop.c4.yaml', '--to', 'yaml', '--out', 'other.json').stderr,
-    ).toContain('YAML is named *.uml.yaml, *.er.yaml or *.c4.yaml.');
+    ).toContain('YAML is named *.uml.yaml, *.er.yaml, *.c4.yaml or *.mindmap.yaml.');
   });
 
   it('says that it cannot be compared', () => {
@@ -1428,5 +1428,79 @@ describe('cartouche export into a folder', () => {
     expect(stderr).toContain(message);
     expect(readdirSync(cwd)).toEqual(before);
     expect(listed('x')).toBeUndefined();
+  });
+});
+
+describe('cartouche and a mind map', () => {
+  const sample = readFileSync(
+    fileURLToPath(new URL('../../../testdata/mindmap/launch.mindmap.yaml', import.meta.url)),
+    'utf8',
+  );
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+  const read = (name: string) => readFileSync(join(project, name), 'utf8');
+
+  beforeAll(() => save('launch.mindmap.yaml', sample));
+
+  it('checks it and places a finding', () => {
+    expect(cartouche('lint', 'launch.mindmap.yaml')).toEqual({ status: 0, stdout: '', stderr: '' });
+    save('twice.mindmap.yaml', sample.replace('id: support', 'id: site'));
+
+    const { status, stdout } = cartouche('lint', 'twice.mindmap.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^twice\.mindmap\.yaml:\d+:\d+: error /);
+  });
+
+  it.each([
+    ['svg', /^<svg /],
+    ['mermaid', /^mindmap\n/],
+    ['md', /^# Product launch\n/],
+    ['json', /"kind": "mindmap"/],
+  ])('exports %s', (to, expected) => {
+    const { status, stdout } = cartouche('export', 'launch.mindmap.yaml', '--to', to);
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(expected);
+  });
+
+  it.each([
+    ['svg', 'launch.svg'],
+    ['png', 'launch.png'],
+    ['mermaid', 'launch.mmd'],
+    ['md', 'launch.md'],
+    ['json', 'launch.mindmap.json'],
+  ])('writes %s into a folder as %s', (to, name) => {
+    const out = `maps-${to}`;
+
+    expect(cartouche('export', 'launch.mindmap.yaml', '--to', to, '--out-dir', out).status).toBe(0);
+    expect(readdirSync(join(project, out))).toEqual([name]);
+  });
+
+  it('converts to JSON and back without loss', () => {
+    cartouche('convert', 'launch.mindmap.yaml', '--to', 'json', '--out', 'copy.mindmap.json');
+
+    expect(cartouche('lint', 'copy.mindmap.json')).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(
+      cartouche('convert', 'copy.mindmap.json', '--to', 'yaml', '--out', 'copy.mindmap.yaml')
+        .status,
+    ).toBe(0);
+    expect(read('copy.mindmap.yaml')).toBe(sample);
+  });
+
+  it('names its endings in the help and in errors', () => {
+    expect(cartouche('--help').stdout).toContain('(*.mindmap.yaml, *.mindmap.json)');
+    expect(
+      cartouche('convert', 'launch.mindmap.yaml', '--to', 'json', '--out', 'other.yaml').stderr,
+    ).toContain('or *.mindmap.json.');
+    expect(
+      cartouche('convert', 'launch.mindmap.yaml', '--to', 'yaml', '--out', 'other.json').stderr,
+    ).toContain('or *.mindmap.yaml.');
+  });
+
+  it('says that it cannot be compared', () => {
+    const { status, stderr } = cartouche('diff', 'launch.mindmap.yaml', 'launch.mindmap.yaml');
+
+    expect(status).toBe(2);
+    expect(stderr).toContain('Diagrams of the kind "mindmap" cannot be compared.');
   });
 });
