@@ -60,7 +60,7 @@ The tools for the desktop app are not in the container: the gate says that it sk
 
 ## The gate
 
-Every change of code comes with tests. Before a commit, run
+Every change of code comes with tests. Before a commit, run the tests of what you changed; the checks of the pull request run the gate. To run it on your machine:
 
 ```sh
 scripts/verify.sh --changed --local

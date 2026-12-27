@@ -36,7 +36,7 @@ Node.js 26 and pnpm; pnpm switches to the version in `package.json` by itself.
 | `scripts/verify.sh` | the gate with everything: install, format, its own scripts, ADR numbers, lint, tests of the selection, typecheck, build, test, browser tests, Rust, performance budgets; fails when a test leaves something in the temp directory it gives them; says how long each step took. CI runs it on a push to `release/**`, for a pull request into `main`, by hand and before a release |
 | `scripts/verify.sh --part <part>` | one part of the gate: `static` (format, lint, ADR numbers, SVG files, the tests of its own scripts, type check, Rust), `unit` (build, tests), `browser` (browser tests) or `budgets`; every part installs, and `browser` and `budgets` build when they have something to run. Goes before `--changed`, e.g. `scripts/verify.sh --part unit --changed`. CI runs each part in a job of its own, and the check `ci` is green when all are |
 | `scripts/verify.sh --changed [<base>]` | what the difference to the base (default `origin/release/next`) reaches: typecheck, build, tests, browser tests and budgets of the changed packages and of those that depend on them; format, lint, ADR numbers and SVG files always for the whole repository. CI runs it for a pull request into `release/next`, with the selection and rules of the base commit |
-| `scripts/verify.sh --changed --local [<base>]` | the gate of a session before its pull request (`.agents/config.json`): as `--changed`, but tests and budgets of the changed packages only, and browser tests only when they changed; CI runs the rest |
+| `scripts/verify.sh --changed --local [<base>]` | the short form for a run on a machine (`.agents/config.json`): as `--changed`, but tests and budgets of the changed packages only, and browser tests only when they changed; CI runs the rest |
 | `pnpm install` | installs the workspace |
 | `pnpm start` | serves the web app at `http://localhost:4200`; `/dev/cards?count=500` draws cards to measure the canvas |
 | `pnpm --filter @gravionlabs/cartouche-desktop start`, `build` | runs the [desktop app](docs/desktop.md), builds it without an installer; needs Rust and the system libraries, so `pnpm build` leaves it out |
@@ -64,7 +64,7 @@ A dependency younger than 7 days is not installed (`minimumReleaseAge`; an excep
 
 ## Rules
 
-- Run `scripts/verify.sh --changed --local` before a commit. Every change of code comes with tests.
+- Every change of code comes with tests. Before a commit, run the tests of what you changed and format, lint and type check of the changed packages. Leave `scripts/verify.sh`, also with `--changed --local`, to the checks of the pull request. Run it here only when the change is about these checks themselves or a person asks for it, once and never two at the same time. When a check of the pull request fails, run that test or step here before you push the fix.
 - A file that a package reads from outside its folder gets a rule with a reason in `scripts/changed-paths.json`. A path that no rule and no package covers runs everything.
 - Work goes into `release/next`, never straight into `main`. Cut a branch `<type>/<nr>-<slug>` from `release/next` and open the pull request into `release/next`. `main` only receives the release pull request, as a merge commit.
 - Decisions are recorded in `docs/adr/`. The number of a new ADR is the number of the issue that brings it, with at least four digits (`0444-folder-explorer.md` for #444), not the next free number as the skill `adr` says. The numbers have gaps; an existing ADR keeps its number.
