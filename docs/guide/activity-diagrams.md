@@ -58,6 +58,7 @@ A **lane** (swimlane) says who does what: a role, a team or a system. Each node 
 
 - With nothing selected the inspector lists the lanes: type a new name to rename one, **Move up** and **Move down** change their order, **Remove** takes one away and keeps its nodes, and **Add lane** adds one as the last.
 - With nodes selected the field **Lane** of the inspector puts them into a lane, or with **None** into none.
+- With several nodes selected the inspector also colors them all at once; where their colors differ, it says **Mixed**, and one undo takes the change back.
 - Drag a node into another lane and it belongs to that lane; the lane that takes it is marked while you drag. Dropped beside the lanes, also in the strip for nodes without one, or beyond their ends, it has no lane. Several selected nodes go together. One undo takes back place and lane; Escape while dragging changes nothing.
 - A node moved with the keyboard gets the lane its middle is moved to, and a screen reader is told.
 - An action added beside a node (`N`) is in the same lane.
@@ -88,7 +89,11 @@ With elements selected, the menu also offers **Selection only** for SVG and PNG.
 
 Mermaid has no activity diagram, so the export is a flowchart. It writes the description of a node, and a flow that names no node, as a comment (`%%`), and leaves out positions, spacing and colors: see [the format](../specs/activity-diagram-format.md#mermaid).
 
-Cartouche does not read Mermaid flowcharts, and `cartouche diff` does not compare activity diagrams.
+Cartouche does not read Mermaid flowcharts.
+
+## Compare
+
+[`cartouche diff`](command-line.md#compare) says what changed between two activity diagrams, and draws it with `--to svg` or `--to png`. Lanes, nodes and flows are matched by their id: a node that moved to another lane is one change of its `lane`, and a lane that moved among the others is a change of its `order`.
 
 ## Write it by hand
 

@@ -9,7 +9,8 @@
     "../drawing/src/**/*.ts",
     "../uml/src/**/*.ts",
     "../er/src/**/*.ts",
-    "../c4/src/**/*.ts"
+    "../c4/src/**/*.ts",
+    "../mindmap/src/**/*.ts"
   ],
   "exclude": ["../*/src/**/*.spec.ts", "../*/src/**/*.perf.ts"]
 }

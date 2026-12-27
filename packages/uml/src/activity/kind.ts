@@ -1,4 +1,6 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderActivityDiagramDiffSvg } from './compare';
+import { diffActivityDiagrams } from './diff';
 import { layoutActivityDiagram, type ActivityDiagramLayout } from './layout';
 import { renderActivityDiagramMarkdown } from './markdown';
 import { renderActivityDiagramMermaid } from './mermaid';
@@ -42,6 +44,8 @@ export const activityDiagramKind: DiagramKind<ActivityDiagram, ActivityDiagramLa
   },
 
   svg: renderActivityDiagramSvg,
+  diff: diffActivityDiagrams,
+  diffSvg: renderActivityDiagramDiffSvg,
   part: activityDiagramPart,
   exporters: [
     {

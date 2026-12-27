@@ -5,6 +5,7 @@ import {
   inject,
   ViewEncapsulation,
 } from '@angular/core';
+import type { NodeColor } from '@gravionlabs/cartouche-format';
 import {
   changeUseCaseElement,
   changeUseCaseRelation,
@@ -21,8 +22,10 @@ import {
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { ColorSwatches } from '../../inspector/color-swatches';
+import { commonValue } from '../../inspector/common-value';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
+import { SeveralColorSection } from '../../inspector/several-color-section';
 import { announcer } from '../diagram-keys';
 import { chosenParent, parentChoiceOf, parentOptionsOf } from '../nested-changes';
 import { NestingSection } from '../nesting-section';
@@ -83,10 +86,13 @@ type Shown =
 /** Tells the lists of stereotypes of several inspectors apart. */
 let inspectors = 0;
 
-/** The fields of the selected element or relation, and else the name of the diagram. */
+/**
+ * The fields of the selected element or relation, of several elements their color and system, and
+ * else the name of the diagram.
+ */
 @Component({
   selector: 'cx-use-case-inspector',
-  imports: [ColorSwatches, InspectorFrame, InspectorSection, NestingSection],
+  imports: [ColorSwatches, InspectorFrame, InspectorSection, NestingSection, SeveralColorSection],
   templateUrl: './use-case-inspector.html',
   styles: `
     /* Read by screen readers, not seen. */
@@ -321,6 +327,25 @@ export class UseCaseInspector {
       return result.diagram;
     });
     if (message && !this.store.locked()) this.spoken.announce(message);
+  }
+
+  /** The selected elements: what a change for several of them applies to. */
+  private readonly selected = computed(() => {
+    const ids = new Set(this.selection.ids());
+    return this.store.model().elements.filter(({ id }) => ids.has(id));
+  });
+
+  /** The color of several selected elements. */
+  protected readonly severalColor = computed(() =>
+    commonValue(this.selected(), ({ color }) => color),
+  );
+
+  /** Colors all of them, as one undo step. */
+  protected setColors(color: NodeColor | undefined): void {
+    const ids = this.selected().map(({ id }) => id);
+    this.store.apply((model) =>
+      ids.reduce((next, id) => changeUseCaseElement(next, id, { color }), model),
+    );
   }
 
   protected remove(): void {

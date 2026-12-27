@@ -22,8 +22,8 @@ const USAGE = `Usage: cartouche lint [--format text|json] <files or globs>
        cartouche --version
 
 A diagram file is YAML or JSON: a class, sequence, state, activity, component, use case or
-deployment diagram (*.uml.yaml, *.uml.json), an entity-relationship diagram (*.er.yaml, *.er.json) or a C4
-context or container diagram (*.c4.yaml, *.c4.json).
+deployment diagram (*.uml.yaml, *.uml.json), an entity-relationship diagram (*.er.yaml, *.er.json), a C4
+context or container diagram (*.c4.yaml, *.c4.json) or a mind map (*.mindmap.yaml, *.mindmap.json).
 "-" as the file of lint, export or convert reads the diagram from standard input, as YAML or JSON only; a
 Mermaid text needs a file name. Findings name it <stdin>. "export - --to md" needs --out, which names
 the picture of the page. A file that is named "-" is given as ./-.
@@ -249,12 +249,12 @@ async function writeDocument(
   // Not even with --force: the file that is kept does not change its form (ADR 0005).
   if (out !== undefined && to === 'json' && /\.ya?ml$/i.test(out)) {
     throw new UsageError(
-      `"${out}" is a name for YAML; JSON is named *.uml.json, *.er.json or *.c4.json.`,
+      `"${out}" is a name for YAML; JSON is named *.uml.json, *.er.json, *.c4.json or *.mindmap.json.`,
     );
   }
   if (out !== undefined && to === 'yaml' && /\.json$/i.test(out)) {
     throw new UsageError(
-      `"${out}" is a name for JSON; YAML is named *.uml.yaml, *.er.yaml or *.c4.yaml.`,
+      `"${out}" is a name for JSON; YAML is named *.uml.yaml, *.er.yaml, *.c4.yaml or *.mindmap.yaml.`,
     );
   }
   // There is no name of an input to take it from.

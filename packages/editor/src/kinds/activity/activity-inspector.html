@@ -150,6 +150,7 @@
         (deleted)="remove()"
       >
         <ng-container *ngTemplateOutlet="laneField" />
+        <cx-several-color-section [color]="severalColor()" (chosen)="setColors($event)" />
       </cx-inspector-frame>
     }
     @case ('diagram') {
