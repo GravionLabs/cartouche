@@ -425,12 +425,14 @@ dependencies = [
  "tauri-plugin-clipboard-manager",
  "tauri-plugin-dialog",
  "tauri-plugin-single-instance",
- "trash",
 ]
 
 [[package]]
 name = "cartouche-files"
 version = "0.0.0"
+dependencies = [
+ "trash",
+]
 
 [[package]]
 name = "cc"

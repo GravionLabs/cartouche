@@ -616,26 +616,13 @@ pub async fn delete_file(grants: Granted<'_>, recent: Recents<'_>, id: Id) -> Re
     let path = {
         let grants = grants.lock().unwrap();
         let path = grants.entry(id)?.to_path_buf();
-        cartouche_files::delete(&path, to_trash)?;
+        cartouche_files::delete(&path, cartouche_files::to_trash)?;
         path
     };
     if let Err(error) = recent.lock().unwrap().remove(&path) {
         eprintln!("The list of recent files was not written: {error}");
     }
     Ok(())
-}
-
-/// Fails where the file cannot go to the trash, and leaves it there then.
-fn to_trash(path: &Path) -> Result<(), String> {
-    #[allow(unused_mut)]
-    let mut trash = trash::TrashContext::default();
-    // The other way asks the Finder, which needs a permission of the user.
-    #[cfg(target_os = "macos")]
-    {
-        use trash::macos::{DeleteMethod, TrashContextExtMacos as _};
-        trash.set_delete_method(DeleteMethod::NsFileManager);
-    }
-    trash.delete(path).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
