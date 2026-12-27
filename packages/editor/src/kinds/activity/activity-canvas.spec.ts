@@ -11,6 +11,7 @@ import {
 import { Canvas } from '../../canvas/canvas';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
 import { provideEditorKinds } from '../../documents/editor-kind';
+import { ViewMode } from '../../canvas/view-mode';
 import { Selection } from '../../documents/view-state';
 import { HOST } from '../../host/host-token';
 import { MemoryHost } from '../../host/memory-host';
@@ -610,5 +611,100 @@ flows:
     expect(node(document, 'ship')!.lane).toBe('gone');
     expect(canvas().groups()).toEqual([]);
     expect(said()).toBe('');
+  });
+
+  describe('the guard of a flow', () => {
+    const field = () => element.querySelector<HTMLTextAreaElement>('textarea[aria-label="Guard"]');
+    const line = (id: string) => element.querySelector<HTMLElement>(`f-connection[id="${id}"]`)!;
+    const doubleClick = async (id: string) => {
+      line(id)
+        .querySelector('.cx-line-text')!
+        .dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+      await settle();
+    };
+    const type = async (value: string, key = 'Enter') => {
+      field()!.value = value;
+      field()!.dispatchEvent(new Event('input', { bubbles: true }));
+      field()!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await settle();
+    };
+    const leave = async (value: string) => {
+      field()!.value = value;
+      field()!.dispatchEvent(new FocusEvent('blur'));
+      await settle();
+    };
+    async function selected(...ids: string[]) {
+      const opened = await open();
+      await select(opened, ...ids);
+      return opened;
+    }
+    const flow = (opened: OpenDocument, id: string) =>
+      model(opened).flows.find((f) => f.id === id)!;
+
+    it('is edited in place after a double click, without brackets, as one undo step', async () => {
+      const opened = await open();
+      const before = model(opened);
+
+      await doubleClick('yes');
+      expect(field()!.value).toBe('paid');
+      expect(opened.injector.get(Selection).ids()).toEqual(['yes']);
+      await type('  settled ');
+
+      expect(flow(opened, 'yes').guard).toBe('settled');
+      expect(field()).toBeNull();
+      expect(said()).toBe('Guard changed');
+      opened.store.undo();
+      expect(opened.store.model()).toBe(before);
+    });
+
+    it.each(['Enter', 'F2'])(
+      'is started with %s on the selected flow that has none',
+      async (key) => {
+        const opened = await selected('then');
+
+        await press(document.body, key);
+        expect(field()!.value).toBe('');
+        await type('ready');
+
+        expect(flow(opened, 'then').guard).toBe('ready');
+      },
+    );
+
+    it('is removed by an empty field', async () => {
+      const opened = await selected('yes');
+
+      await press(document.body, 'F2');
+      await type(' ');
+
+      expect(flow(opened, 'yes')).not.toHaveProperty('guard');
+      expect(said()).toBe('Guard removed');
+    });
+
+    it('stays as it was after Escape, and after Enter without a change', async () => {
+      const opened = await selected('yes');
+      const before = opened.store.model();
+
+      await press(document.body, 'Enter');
+      await type('other', 'Escape');
+      await press(document.body, 'Enter');
+      await type('paid');
+
+      expect(field()).toBeNull();
+      expect(opened.store.model()).toBe(before);
+      expect(opened.store.canUndo()).toBe(false);
+    });
+
+    it.each(['view mode', 'a locked document'])('is not offered in %s', async (mode) => {
+      const opened = await selected('yes');
+      if (mode === 'view mode') TestBed.inject(ViewMode).toggle();
+      else opened.store.lock();
+      await settle();
+
+      await doubleClick('yes');
+      await press(document.body, 'Enter');
+      await press(document.body, 'F2');
+
+      expect(field()).toBeNull();
+    });
   });
 });
