@@ -201,7 +201,7 @@ describe('readErDiagramMermaid', () => {
       { name: 'b', type: 'int' },
     ]);
     expect(notes).toEqual(['Comments of attributes are left out.']);
-    const real = await accepted('A { map_K__V_ a "type: map<K,', 'V>" }');
+    const real = await accepted('A { map_K,_V_ a "type: map<K,', 'V>" }');
     expect(real.model.entities[0]?.attributes).toEqual([{ name: 'a', type: 'map<K, V>' }]);
   });
 
