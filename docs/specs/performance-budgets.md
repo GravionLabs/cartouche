@@ -6,13 +6,13 @@ How fast the core functions of Cartouche must stay on large diagrams, and how th
 
 `pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh`, so CI runs it too, for a pull request into `release/next` only for the packages the change reaches. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`. These are `packages/format`, `packages/uml`, `packages/er`, `packages/c4`, `packages/mindmap` and `packages/editor`. The last one runs its benchmarks with the Angular builder (the target `perf` of its `angular.json`), one file after the other like the others.
 
-`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid, PlantUML and Markdown exporters at 500. `parse`, `serialize`, `validate`, `layout`, `svg` and the two exporters of `erDiagramKind` are measured at 200 entities. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML and Markdown exporters of `stateDiagramKind` are measured at 200 states. The same functions without PlantUML are measured of `activityDiagramKind` at 200 nodes and of `componentDiagramKind` and `useCaseDiagramKind` at 200 elements; `parse`, `serialize`, `layout` and `svg` of `deploymentDiagramKind` and `c4DiagramKind` at 200 elements. `parse`, `serialize`, `layout` and `svg` of `mindMapKind` are measured at 500 nodes. The diagrams come from `packages/uml/src/testing/large.ts`, `packages/er/src/testing/large.ts`, `packages/c4/src/testing/large.ts` and `packages/mindmap/src/testing/large.ts`, the same on every run:
+`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid, PlantUML and Markdown exporters at 500. `parse`, `serialize`, `validate`, `layout`, `svg` and the two exporters of `erDiagramKind` are measured at 200 entities. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML and Markdown exporters of `stateDiagramKind` are measured at 200 states. The same functions are measured of `activityDiagramKind` at 200 nodes, and without PlantUML of `componentDiagramKind` and `useCaseDiagramKind` at 200 elements; `parse`, `serialize`, `layout` and `svg` of `deploymentDiagramKind` and `c4DiagramKind` at 200 elements. `parse`, `serialize`, `layout` and `svg` of `mindMapKind` are measured at 500 nodes. The diagrams come from `packages/uml/src/testing/large.ts`, `packages/er/src/testing/large.ts`, `packages/c4/src/testing/large.ts` and `packages/mindmap/src/testing/large.ts`, the same on every run:
 
 - **Class diagrams:** packages of ten classes, 7 members per class (4 attributes, 3 methods), 1.3 relations per class of all six kinds between random classes, no positions.
 - **Sequence diagrams:** 12 participants, calls with their replies, `alt`, `loop`, `opt` and `par` fragments nested three deep, a note after every tenth message.
 - **Entity-relationship diagrams:** 6 attributes per entity, 1.3 relationships per entity between random entities, one in 20 of them also to itself, every other relationship with a label, no positions.
 - **State diagrams:** every 20th state holds the next nine, of which the first holds three of the others, a third of the states have two activities, 1.3 transitions per state between any two states, one in 20 of them to itself, every other one with a trigger and a guard, no positions.
-- **Activity diagrams:** blocks of ten nodes with actions, a decision with guards and two paths between two bars, 1.2 flows per node, every third block leads back to its start, no positions. All seven functions are also measured with the nodes in 5 lanes.
+- **Activity diagrams:** blocks of ten nodes with actions, a decision with guards and two paths between two bars, 1.2 flows per node, every third block leads back to its start, no positions. All eight functions are also measured with the nodes in 5 lanes.
 - **Component diagrams:** blocks of ten elements with a package of six components, of which the first holds two of the others, and three interfaces beside it, 1.3 relations per element of all three kinds, every other one with a label, no positions.
 - **Deployment diagrams:** blocks of ten elements with a node that holds two nodes, with four and two artifacts in them, and a node beside it, 1.3 relations per element, half of them communication paths between nodes and half dependencies between artifacts, every other one with a label, no positions.
 - **Use case diagrams:** blocks of ten elements with a system of six use cases, a use case outside of it and two actors, 1.3 relations per element, two of three of them associations of an actor with a use case, the others between use cases, every fourth with a label, no positions.
@@ -102,7 +102,7 @@ Set with the layout and drawing ([#292](https://github.com/GravionLabs/cartouche
 
 ### Activity diagrams
 
-Set with the layout and drawing ([#325](https://github.com/GravionLabs/cartouche/issues/325)) on a developer machine (load average 27 to 41). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs) and on CI (`ubuntu-24.04`, one run).
+Set with the layout and drawing ([#325](https://github.com/GravionLabs/cartouche/issues/325)) on a developer machine (load average 27 to 41). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs) and on CI (`ubuntu-24.04`, one run). The PlantUML exporter followed ([#630](https://github.com/GravionLabs/cartouche/issues/630)), at both sizes, on a developer machine (16 cores, load average 5 to 8, one run).
 
 | Function | 200: seen / budget |
 | :-- | --: |
@@ -112,6 +112,7 @@ Set with the layout and drawing ([#325](https://github.com/GravionLabs/cartouche
 | layout | 4.9 / **50** |
 | svg | 13 / **50** |
 | Mermaid | 1.4 / **50** |
+| PlantUML | 0.5 / **50** |
 | Markdown | 1.4 / **50** |
 
 With lanes ([#469](https://github.com/GravionLabs/cartouche/issues/469)): the same 200 nodes in 5 lanes, three in a row in the same lane and every 20th outside all. Set on a developer machine (16 cores, load average 7 to 8, the highest of repeated runs); `validate` and the exporters with those above.
@@ -124,6 +125,7 @@ With lanes ([#469](https://github.com/GravionLabs/cartouche/issues/469)): the sa
 | layout | 14 / **50** |
 | svg | 35 / **110** |
 | Mermaid | 1.8 / **50** |
+| PlantUML | 0.5 / **50** |
 | Markdown | 1.5 / **50** |
 
 ### Component diagrams

@@ -144,7 +144,8 @@ For state diagrams it exports `stateDiagramKind`, `parseStateDiagram`, `validate
 `renderStateDiagramMarkdown` and the types of the model. Their
 JSON schema is `@gravionlabs/cartouche/state-diagram.schema.json`.
 For activity diagrams it exports `activityDiagramKind`, `parseActivityDiagram`, `validateActivityDiagram`,
-`layoutActivityDiagram`, `serializeActivityDiagram`, `renderActivityDiagramMermaid`, `renderActivityDiagramMarkdown`
+`layoutActivityDiagram`, `serializeActivityDiagram`, `renderActivityDiagramMermaid`, `renderActivityDiagramPlantUml`,
+`renderActivityDiagramMarkdown`
 and the types of the model. Their JSON schema is `@gravionlabs/cartouche/activity-diagram.schema.json`.
 For component diagrams it exports `componentDiagramKind`, `parseComponentDiagram`, `validateComponentDiagram`,
 `layoutComponentDiagram`, `serializeComponentDiagram`, `renderComponentDiagramMermaid`, `renderComponentDiagramMarkdown`

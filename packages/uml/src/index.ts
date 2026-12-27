@@ -229,6 +229,7 @@ export { diffActivityDiagrams } from './activity/diff';
 export { activityDiagramKind } from './activity/kind';
 export { renderActivityDiagramMarkdown } from './activity/markdown';
 export { renderActivityDiagramMermaid } from './activity/mermaid';
+export { renderActivityDiagramPlantUml } from './activity/plantuml';
 export {
   ACTIVITY_DIAGRAM_KIND,
   ACTIVITY_DIAGRAM_VERSION,

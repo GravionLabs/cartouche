@@ -1,0 +1,46 @@
+@startuml
+title Every <U+0022>feature<U+0022>
+' description: What the writer knows.
+' direction: right-left
+left to right direction
+partition "Sales <U+007B>EU<U+007D>" {
+  ' description of the initial node start not shown: Here it begins.
+  ' description of Check "it" not shown: first step
+  "Check <U+0022>it<U+0022>" as n1 -[hidden]-> n1
+}
+partition "Stock" {
+  ' decision Complete? is shown as an activity, not as a diamond
+  "Complete?" as n2 -[hidden]-> n2
+  ===n4=== -[hidden]-> ===n4===
+}
+partition "Stock<U+00A0>" {
+  "pack" as n5 -[hidden]-> n5
+}
+partition "n1<U+00A0>" {
+}
+' decision the decision node blank is shown as an activity, not as a diamond
+"<U+00A0>" as n3 -[hidden]-> n3
+"alone" as n6 -[hidden]-> n6
+' initial node again not shown apart: it is the one start of start
+' initial node unused not shown: no flow that is shown names it
+' final node other not shown apart: it is the one end of end
+' final node never not shown: no flow that is shown names it
+partition "Sales <U+007B>EU<U+007D>" {
+  (*) --> n1
+}
+n1 --> n2
+n2 -->[data is <U+005B>missing<U+005D>] n1
+n2 -->[else] ===n4===
+===n4=== --> n5
+===n4=== --> n3
+n3 --> n3
+(*) --> n5
+partition "Sales <U+007B>EU<U+007D>" {
+  n5 --> (*)
+}
+n3 --> (*)
+' flow back from pack to the initial node start with [redo] not shown: PlantUML has no arrow into an initial node
+' flow after from the final node end to Check "it" not shown: PlantUML has no arrow out of a final node
+' flow nowhere from Check "it" to nowhere (unknown) with [x] not shown: a node it names does not exist
+' flow nothing from nothing (unknown) to Check "it" not shown: a node it names does not exist
+@enduml
