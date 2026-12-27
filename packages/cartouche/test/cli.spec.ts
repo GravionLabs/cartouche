@@ -464,7 +464,10 @@ describe('cartouche convert of a Mermaid sequence diagram', () => {
     const { status, stderr } = cartouche('convert', 'flow.mmd', '--to', 'yaml');
 
     expect(status).toBe(1);
-    expect(stderr).toContain('Only class, sequence and entity-relationship diagrams are read');
+    expect(stderr).toContain(
+      'Only class, sequence, state and entity-relationship diagrams are read; "classDiagram", ' +
+        '"sequenceDiagram", "stateDiagram-v2", "stateDiagram" or "erDiagram" is expected here',
+    );
   });
 });
 
@@ -499,6 +502,20 @@ describe('cartouche convert of a Mermaid state diagram', () => {
     );
     expect(JSON.parse(stdout)).toMatchObject({
       states: [{}, {}, {}, {}],
+      transitions: [{}, {}, {}],
+    });
+  });
+
+  it('reads the Mermaid block of a Markdown file', () => {
+    save('machine.md', `# Machine\n\n\`\`\`mermaid\n${MERMAID}\`\`\`\n`);
+
+    const { status, stdout, stderr } = cartouche('convert', 'machine.md', '--to', 'json');
+
+    expect(status).toBe(0);
+    expect(stderr).toBe('');
+    expect(JSON.parse(stdout)).toMatchObject({
+      kind: 'state-diagram',
+      name: 'machine',
       transitions: [{}, {}, {}],
     });
   });
