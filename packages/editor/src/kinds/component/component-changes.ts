@@ -213,3 +213,17 @@ export function setSpacing(diagram: ComponentDiagram, spacing: Spacing): Compone
 /** Whether an element has a given position. */
 export const isArranged = ({ elements }: ComponentDiagram): boolean =>
   elements.some((e: ComponentElement) => e.position);
+
+/**
+ * The relation under another label, without the space around it; an empty one removes it. The label
+ * as it is changes nothing.
+ */
+export function changeLabel(
+  diagram: ComponentDiagram,
+  id: string,
+  label: string,
+): ComponentDiagram {
+  const relation = diagram.relations.find((r) => r.id === id);
+  if (!relation || label === (relation.label ?? '')) return diagram;
+  return changeComponentRelation(diagram, id, { label: label.trim() });
+}

@@ -75,7 +75,8 @@ cx-canvas .cx-line-text {
 /* The field in the place of a text of a line. */
 cx-canvas .cx-line-field {
   position: absolute;
-  width: 16ch;
+  /* Room for a line such as `trigger [guard] / action`. */
+  width: 28ch;
   font-size: var(--h-font-size-xs);
   line-height: 18px;
   text-align: center;
