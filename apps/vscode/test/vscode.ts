@@ -126,7 +126,10 @@ export async function startVsCode(
       .getByText('All installed extensions are temporarily disabled.', { exact: true })
       .waitFor();
   }
-  const entry = window.locator('.explorer-viewlet').getByRole('treeitem', { name: file });
+  // Exact: the name of a fixture can be part of the name of a sample, as `launch.mindmap.yaml` is.
+  const entry = window
+    .locator('.explorer-viewlet')
+    .getByRole('treeitem', { name: file, exact: true });
   await scrollTo(window, entry);
   if (vsix) await openAsDiagram(window, entry);
   else await entry.dblclick();
