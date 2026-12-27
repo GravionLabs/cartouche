@@ -1139,6 +1139,33 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the name of a node added with N to a deployment diagram',
+    shown: 'cx-deployment-canvas .rename',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('database');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', cancelable: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-deployment-canvas .rename')).not.toBeNull(),
+      );
+    },
+  },
+  {
+    name: 'the label of a relation of a deployment diagram being edited',
+    shown: 'cx-deployment-canvas .rename',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('stores');
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-deployment-canvas .rename')).not.toBeNull(),
+      );
+      await e.settle();
+    },
+  },
+  {
     name: 'the name of an artifact being typed',
     shown: 'cx-deployment-canvas .rename',
     show: async (e) => {

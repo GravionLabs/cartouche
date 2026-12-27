@@ -34,7 +34,13 @@ import {
   type Spacing,
 } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
-import { arrangeableIn, arrangingMoves, movedInDiagram, type NestedKind } from '../nested-changes';
+import {
+  addedBeside,
+  arrangeableIn,
+  arrangingMoves,
+  movedInDiagram,
+  type NestedKind,
+} from '../nested-changes';
 import { elementName, TYPE_TEXTS } from './deployment-texts';
 
 /** How nodes hold elements. */
@@ -121,12 +127,29 @@ export function removeElements(
 export function addNewElement(
   diagram: DeploymentDiagram,
   type: DeploymentElementType,
+  parent?: string,
 ): { diagram: DeploymentDiagram; id?: string } {
   const names = new Set(diagram.elements.map((e) => e.name));
   let name = TYPE_TEXTS[type];
   for (let n = 2; names.has(name); n++) name = `${TYPE_TEXTS[type]}${n}`;
-  const next = addDeploymentElement(diagram, { type, name });
+  const next = addDeploymentElement(diagram, {
+    type,
+    name,
+    ...(parent === undefined ? {} : { parent }),
+  });
   return next === diagram ? { diagram } : { diagram: next, id: next.elements.at(-1)?.id };
+}
+
+/** A new element of the same type beside another one; see {@link addedBeside}. */
+export function addElementBeside(
+  diagram: DeploymentDiagram,
+  beside: string,
+): { diagram: DeploymentDiagram; id?: string } {
+  const type = diagram.elements.find((e) => e.id === beside)?.type;
+  if (!type) return { diagram };
+  return addedBeside(DEPLOYMENT_NESTING, diagram, beside, (next, parent) =>
+    addNewElement(next, type, parent),
+  );
 }
 
 /** Nothing changes for an empty name. */
@@ -189,3 +212,17 @@ export const isArranged = ({ elements }: DeploymentDiagram): boolean =>
 
 /** Leaves the place of every element to the automatic layout. */
 export const clearPositions = clearDeploymentPositions;
+
+/**
+ * The relation under another label, without the space around it; an empty one removes it. The label
+ * as it is changes nothing.
+ */
+export function changeLabel(
+  diagram: DeploymentDiagram,
+  id: string,
+  label: string,
+): DeploymentDiagram {
+  const relation = diagram.relations.find((r) => r.id === id);
+  if (!relation || label === (relation.label ?? '')) return diagram;
+  return changeDeploymentRelation(diagram, id, { label: label.trim() });
+}

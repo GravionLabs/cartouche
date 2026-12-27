@@ -17,6 +17,7 @@ import { classDiagramEditor } from './class/class-diagram-editor';
 import { COMPONENT_SAMPLES } from './component/samples';
 import { componentDiagramEditor } from './component/component-diagram-editor';
 import { deploymentDiagramEditor } from './deployment/deployment-diagram-editor';
+import { mindMapEditor } from './mindmap/mindmap-editor';
 import { ER_SAMPLES } from './er/samples';
 import { erDiagramEditor } from './er/er-diagram-editor';
 import { sequenceEditor } from './sequence';
@@ -73,6 +74,15 @@ const KINDS: readonly (readonly [
   [activityDiagramEditor, ACTIVITY_SAMPLES[0]!, '[data-cx-id="receive"]', []],
   [componentDiagramEditor, COMPONENT_SAMPLES[0]!, '.f-node[data-cx-id]', []],
   [useCaseDiagramEditor, USE_CASE_SAMPLES[0]!, '.f-node', []],
+  [
+    deploymentDiagramEditor,
+    {
+      load: async () =>
+        'kind: deployment-diagram\nversion: 1\nname: a\nelements:\n  - { id: a, name: A }\n',
+    },
+    '.f-node',
+    [],
+  ],
 ];
 
 describe.each(KINDS)('context menu of $id', (editor, sample, node, forSelection) => {
@@ -118,22 +128,18 @@ describe.each(KINDS)('context menu of $id', (editor, sample, node, forSelection)
 describe('context menu of a kind without a clipboard', () => {
   it('offers no entry of the clipboard, and renames', async () => {
     TestBed.configureTestingModule({
-      providers: [
-        { provide: HOST, useValue: new MemoryHost() },
-        provideEditorKinds(deploymentDiagramEditor),
-      ],
+      providers: [{ provide: HOST, useValue: new MemoryHost() }, provideEditorKinds(mindMapEditor)],
     });
     const element = create(Shell);
-    const { kind } = await deploymentDiagramEditor.load();
-    const text =
-      'kind: deployment-diagram\nversion: 1\nname: a\nelements:\n  - { id: a, name: A }\n';
-    await TestBed.inject(DocumentRegistry).open(deploymentDiagramEditor, {
+    const { kind } = await mindMapEditor.load();
+    const text = 'kind: mindmap\nversion: 1\nname: a\nroot:\n  id: a\n  text: A\n';
+    await TestBed.inject(DocumentRegistry).open(mindMapEditor, {
       model: kind.parse(text).model,
       name: 'Sample',
     });
 
     await rightClick(() => element.querySelector('f-flow'));
-    expect(labels()).toEqual(['Add node', 'Add artifact', 'Select all', 'Fit', 'Copy picture']);
+    expect(labels()).toEqual(['Select all', 'Fit', 'Copy picture']);
 
     await rightClick(() => element.querySelector('.f-node'));
     await until(() => expect(labels()).toContain('Rename'));
