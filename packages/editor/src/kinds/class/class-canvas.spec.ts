@@ -815,6 +815,23 @@ describe('class diagram editor', () => {
       expect(labelOf(document, 'has')).toBe('holds');
     });
 
+    it('has no field after undo when the relation was deleted while it was edited', async () => {
+      const document = await selected('has');
+      await press('Enter');
+      expect(field()).not.toBeNull();
+
+      document.store.apply((m) => ({
+        ...(m as ClassDiagram),
+        relations: (m as ClassDiagram).relations.filter((r) => r.id !== 'has'),
+      }));
+      await settle();
+      document.store.undo();
+      await settle();
+
+      expect(field()).toBeNull();
+      expect([...labelText()].map((e) => e.textContent)).toContain('lines');
+    });
+
     it('is not edited with several elements selected, or with another one', async () => {
       const document = await selected('has', 'reads');
 

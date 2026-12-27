@@ -1,0 +1,119 @@
+// A mind map against real clicks and keys: make, add, rename, delete, save and open.
+
+import { readFile } from 'node:fs/promises';
+import type { Page } from '@playwright/test';
+import { expect, openFile, test, newDiagram } from './fixtures';
+
+const canvas = (page: Page) => page.locator('cx-mindmap-canvas');
+const topics = (page: Page) => canvas(page).locator('.f-node');
+const topic = (page: Page, name: string) =>
+  topics(page).filter({ has: page.locator('.text', { hasText: new RegExp(`^${name}$`) }) });
+const lines = (page: Page) => canvas(page).locator('.f-connection[aria-label^="Branch"]');
+
+/** Types the name of the node whose field is open. */
+async function name(page: Page, text: string): Promise<void> {
+  const field = canvas(page).getByRole('textbox', { name: 'Name' });
+  await expect(field).toBeFocused();
+  await field.fill(text);
+  await field.press('Enter');
+  await expect(topic(page, text)).toBeVisible();
+}
+
+test('new, add, rename, delete, save and open a mind map', async ({ page }) => {
+  await newDiagram(page, 'Mind map');
+  await expect(topics(page)).toHaveCount(1);
+  await topics(page).click();
+  await expect(canvas(page).getByRole('button', { name: 'Add sibling' })).toHaveCount(0);
+  const panel = page.locator('cx-inspector-panel');
+  await expect(panel.getByText('Nodes are changed on the canvas.')).toBeVisible();
+  await expect(panel.getByText('Nothing is selected.')).toBeHidden();
+
+  await canvas(page).getByRole('button', { name: 'Add child' }).click();
+  await name(page, 'Docs');
+  await canvas(page).getByRole('button', { name: 'Add sibling' }).click();
+  await name(page, 'Tests');
+  await expect(lines(page)).toHaveCount(2);
+
+  // Neither the pointer nor the keys move a node. The view may pan, so it is measured from the root.
+  const node = topic(page, 'Tests');
+  const offset = async () => {
+    const [root, box] = [await topics(page).first().boundingBox(), await node.boundingBox()];
+    return { x: Math.round(box!.x - root!.x), y: Math.round(box!.y - root!.y) };
+  };
+  const before = await offset();
+  const box = (await node.boundingBox())!;
+  await page.mouse.move(box.x + 5, box.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 100, box.y + 100, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(offset).toEqual(before);
+  await canvas(page).locator('f-flow').focus();
+  for (const key of ['Space', 'ArrowRight', 'ArrowRight', 'Space']) await page.keyboard.press(key);
+  await expect.poll(offset).toEqual(before);
+
+  await topic(page, 'Docs').locator('.text').dblclick();
+  await name(page, 'Manual');
+
+  await topic(page, 'Manual').click();
+  await page.keyboard.press('Delete');
+  await expect(topics(page)).toHaveCount(2);
+
+  const download = page.waitForEvent('download');
+  await page.keyboard.press('Control+s');
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/\.mindmap\.yaml$/);
+  const content = await readFile(await file.path(), 'utf8');
+  expect(content).toContain('kind: mindmap');
+  expect(content).toContain('text: Tests');
+  expect(content).not.toContain('Manual');
+
+  await openFile(page, 'again.mindmap.yaml', content);
+  await expect(page.getByRole('tab')).toHaveCount(2);
+  await expect(topics(page)).toHaveCount(2);
+
+  const dropped = await page.evaluateHandle((text) => {
+    const data = new DataTransfer();
+    data.items.add(new File([text], 'dropped.mindmap.yaml'));
+    return data;
+  }, content);
+  await canvas(page).dispatchEvent('dragover', { dataTransfer: dropped });
+  await canvas(page).dispatchEvent('drop', { dataTransfer: dropped });
+  await expect(page.getByRole('tab')).toHaveCount(3);
+});
+
+test('source panel, minimap, SVG export and drafts work for a mind map', async ({ page }) => {
+  // The browser asks before a page with unsaved changes is left.
+  page.on('dialog', (dialog) => void dialog.accept());
+  await newDiagram(page, 'Mind map');
+  await topics(page).click();
+  await canvas(page).getByRole('button', { name: 'Add child' }).click();
+  await name(page, 'Docs');
+  await expect(canvas(page).locator('f-minimap')).toBeVisible();
+
+  await page.locator('.source-toggle').click();
+  const source = page.locator('cx-source-panel');
+  await expect(source.locator('.cm-content')).toContainText('text: Docs');
+  await source.locator('.cm-line', { hasText: 'text: Docs' }).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' and guides');
+  await expect(topic(page, 'Docs and guides')).toBeVisible();
+
+  await page.locator('[data-action="export"]').click();
+  const started = page.waitForEvent('download');
+  await page.getByRole('button', { name: /^Download .*\.svg$/ }).click();
+  const svg = await readFile(await (await started).path(), 'utf8');
+  expect(svg).toContain('Docs and guides');
+
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Object.keys(localStorage)
+          .filter((key) => key.startsWith('cartouche-draft:'))
+          .map((key) => localStorage.getItem(key))
+          .join(),
+      ),
+    )
+    .toContain('Docs and guides');
+  await page.reload();
+  await expect(topic(page, 'Docs and guides')).toBeVisible();
+});

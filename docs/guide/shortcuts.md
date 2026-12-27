@@ -79,9 +79,17 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 - `C` starts a relation from the selected element. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change. Between two use cases a dialog asks for the kind: the arrow keys choose, `Enter` adds, `Esc` cancels.
 - `F2` renames the selected element. `Home` and `End` select the first and the last element, `Tab` reaches the systems. Actors and systems, and the first use case of an empty diagram, are added with buttons, which `Tab` reaches. A use case is put into a system, or out of it, with **Parent** in the inspector.
 
+## A mind map
+
+A mind map can be built with the keyboard alone, and each step is announced to screen readers. It arranges itself, so no node is moved.
+
+- `Tab` goes from the diagram to the bar below the selected node, with **Child** and **Sibling**; the central topic has only **Child**. `Enter` or `Space` presses the button, which adds the node and starts renaming it. `Esc` goes back to the diagram.
+- `F2` renames the selected node: `Enter` confirms the name, `Shift+Enter` breaks the line, `Esc` keeps the old name.
+- `Delete` removes the selected node with its branch. The central topic cannot be deleted.
+
 ## Moving with the keyboard
 
-In every kind of diagram `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. In class diagrams `Alt` and an arrow key move the selected class by one step of the grid; in entity-relationship, state, activity, component and use case diagrams they move all selected elements, with what lies inside them. Each key press is its own step of undo. While you type a new message, `Enter` adds it and `Esc` ends without one.
+In every kind of diagram but a mind map `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. In class diagrams `Alt` and an arrow key move the selected class by one step of the grid; in entity-relationship, state, activity, component and use case diagrams they move all selected elements, with what lies inside them. Each key press is its own step of undo. While you type a new message, `Enter` adds it and `Esc` ends without one.
 
 ## View mode
 

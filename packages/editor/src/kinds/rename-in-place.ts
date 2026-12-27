@@ -1,6 +1,6 @@
 // Renaming an element where its name is drawn, for whatever kind has a canvas: F2 or a double click
 // shows a field, which `cx-rename-field` draws.
-import { DOCUMENT, inject, signal } from '@angular/core';
+import { DOCUMENT, effect, inject, signal } from '@angular/core';
 import type { Rect } from '@gravionlabs/cartouche-format';
 import type { Canvas } from '../canvas/canvas';
 import type { DocumentStore } from '../documents/document-store';
@@ -43,7 +43,15 @@ export class RenameInPlace<M> {
   /** The model right after an element was added by key: its name then belongs to the same step. */
   private added: M | undefined;
 
-  constructor(private readonly of: RenameCanvas<M>) {}
+  constructor(private readonly of: RenameCanvas<M>) {
+    // An element that is deleted takes its field with it: undo brings back the element alone.
+    effect(() => {
+      const id = this.editing();
+      if (id === undefined || this.of.has(id)) return;
+      this.editing.set(undefined);
+      this.added = undefined;
+    });
+  }
 
   /**
    * For N: adds an element beside the one that is selected, if it is the only one, and names it.

@@ -6,6 +6,7 @@ import {
   deploymentDiagramEditor,
   type DiagramEditorKind,
   erDiagramEditor,
+  mindMapEditor,
   stateDiagramEditor,
   useCaseDiagramEditor,
 } from '@gravionlabs/cartouche-editor';
@@ -32,4 +33,5 @@ export const kinds = [
   withCanvasStyles(useCaseDiagramEditor),
   withCanvasStyles(deploymentDiagramEditor),
   withCanvasStyles(c4DiagramEditor),
+  withCanvasStyles(mindMapEditor),
 ];
