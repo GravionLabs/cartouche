@@ -30,7 +30,7 @@ test('a changed diagram is open again after a reload, and only in one window', a
 
   await expect(page.getByRole('tab')).toHaveText(/Untitled/);
   await expect(classes).toHaveCount(1);
-  await expect(page.locator('cx-draft-banner [role="status"]')).toContainText(
+  await expect(page.locator('app-notice-toasts [role="status"]')).toContainText(
     '1 unsaved diagram was reopened',
   );
 
