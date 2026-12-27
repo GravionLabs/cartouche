@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # What the action of action.yml does: installs the command of a release, checks its checksum, lints the diagrams and,
-# with a folder of exports, checks them. It runs in the folder of the diagrams.
+# with a folder of exports, checks them, and in a run for a pull request draws the changed diagrams
+# (scripts/action-diff.mjs). It runs in the folder of the diagrams.
 # It reads ACTION_REF (the ref the action is used with) and the inputs INPUT_FILES, INPUT_VERSION, INPUT_OUT_DIR,
-# INPUT_TO, INPUT_NAME and INPUT_THEME; it writes GITHUB_OUTPUT and GITHUB_STEP_SUMMARY when they are set.
+# INPUT_TO, INPUT_NAME, INPUT_THEME and INPUT_DIFF, and passes EVENT_PATH on; it writes GITHUB_OUTPUT and
+# GITHUB_STEP_SUMMARY when they are set.
 set -euo pipefail
+scripts=$(cd "$(dirname "$0")" && pwd)
 
 releases=https://github.com/GravionLabs/cartouche/releases
 semver='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
@@ -25,6 +28,9 @@ while IFS= read -r line || [ -n "$line" ]; do
   [ -z "$line" ] || files+=("$line")
 done <<<"${INPUT_FILES:-}"
 [ ${#files[@]} -gt 0 ] || fail 'The input "files" names no file.'
+
+diff=${INPUT_DIFF:-true}
+[[ $diff == true || $diff == false ]] || fail 'The input "diff" is not true or false.'
 
 # The input, else the tag the action is used with, else the latest release.
 version=${INPUT_VERSION:-}
@@ -60,10 +66,23 @@ actual=$(sha256sum "$work/cartouche.tgz")
 ) || fail "The command of release v$version could not be installed."
 cli=$work/node_modules/@gravionlabs/cartouche/dist/cli.js
 
+# The log of the checks holds names and texts of the branch: the runner reads no command in it meanwhile. The token is
+# one that the branch cannot know.
+token=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+quoted() {
+  local status=0
+  printf '::stop-commands::%s\n' "$token"
+  "$@" || status=$?
+  printf '\n::%s::\n' "$token"
+  return "$status"
+}
+
 # Both checks run, also when the first one fails. "--" keeps a file from being read as an option.
 lint=passed
 status=0
-node "$cli" lint --format github -- "${files[@]}" </dev/null || status=$?
+# The annotations on standard output are commands, escaped by the command; its messages on standard error are not.
+node "$cli" lint --format github -- "${files[@]}" </dev/null 2>"$work/lint.err" || status=$?
+[ ! -s "$work/lint.err" ] || quoted cat "$work/lint.err"
 [ "$status" -eq 0 ] || lint=failed
 export=skipped
 if [ -n "${INPUT_OUT_DIR:-}" ]; then
@@ -73,8 +92,14 @@ if [ -n "${INPUT_OUT_DIR:-}" ]; then
   [ -z "${INPUT_NAME:-}" ] || options+=(--name="$INPUT_NAME")
   [ -z "${INPUT_THEME:-}" ] || options+=(--theme="$INPUT_THEME")
   status=0
-  node "$cli" export "${options[@]}" --check -- "${files[@]}" </dev/null || status=$?
+  quoted node "$cli" export "${options[@]}" --check -- "${files[@]}" </dev/null || status=$?
   [ "$status" -eq 0 ] || export=failed
+fi
+
+# Not part of the checks: a difference of diagrams fails nothing, a missing history of the base does.
+drawn=
+if [ "$diff" = true ]; then
+  CARTOUCHE_CLI=$cli node "$scripts/action-diff.mjs" </dev/null || drawn=failed
 fi
 
 printf 'lint=%s\nexport=%s\n' "$lint" "$export" >>"$output"
@@ -84,6 +109,7 @@ echo "lint: $lint, exports: $export"
 failed=()
 [ "$lint" != failed ] || failed+=(lint)
 [ "$export" != failed ] || failed+=(exports)
+[ "$drawn" != failed ] || failed+=('changed diagrams')
 if [ ${#failed[@]} -gt 0 ]; then
   printf '::error::Cartouche: failed: %s\n' "${failed[*]}"
   exit 1

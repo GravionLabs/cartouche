@@ -198,7 +198,7 @@ The rest is muted, and a legend below the drawing names the signs. In a class ca
 
 ## In GitHub Actions
 
-The action of this repository lints the diagrams and checks their committed exports in one step. This is a complete workflow file, for example `.github/workflows/diagrams.yml`; put the tag of a release for `<tag>`, the first one that has the action or a later one:
+The action of this repository lints the diagrams and checks their committed exports in one step, and in a pull request [draws the changed diagrams](#the-changed-diagrams-of-a-pull-request). This is a complete workflow file, for example `.github/workflows/diagrams.yml`; put the tag of a release for `<tag>`, the first one that has the action or a later one:
 
 ```yaml workflow
 name: Diagrams
@@ -216,6 +216,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # the history of the base, for the pictures of the changes
       - uses: GravionLabs/cartouche@<tag>
         with:
           files: |
@@ -230,13 +231,30 @@ jobs:
 | `out-dir` | none | the folder of the committed exports; without it the exports are not checked |
 | `to` | `svg` | the target of the exports: `svg`, `mermaid`, `plantuml`, `md` or `json` |
 | `name` | `{name}` | the [name pattern](#several-diagrams-into-a-folder) of the exports |
-| `theme` | `light` | the theme of the exports, `light` or `dark` |
+| `theme` | `light` | the theme of the exports and of the pictures of changes, `light` or `dark` |
+| `diff` | `true` | whether a pull request [gets its changed diagrams drawn](#the-changed-diagrams-of-a-pull-request), `true` or `false` |
+| `artifact-name` | `cartouche-diagrams` | the name of the artifact with those pictures, unique within a run |
 
 - Without `version` it is the release whose tag the action is used with (`@v1.2.3`), and otherwise, as with a commit or a branch, the latest one. Another version of the command may draw differently: `version`, or the tag without it, has to be the one the exports were written with.
 - The action downloads `cartouche.tgz` of that release, compares it with the `SHA256SUMS` of the release and fails when it differs. The dependencies of the command come from npm within the ranges of the package; the checksum does not cover them.
-- It runs [`lint --format github`](#annotations) and, with `out-dir`, [`export --check`](#check-committed-exports) on the same files. Both run also when the first one fails; the step fails when one does, and its log and the job summary say which. Its outputs `lint` and `export` are `passed` or `failed`, `export` also `skipped`.
-- Light and dark pictures are two steps, each with its `theme` and `name: '{name}-{theme}'`.
+- It runs [`lint --format github`](#annotations) and, with `out-dir`, [`export --check`](#check-committed-exports) on the same files. Both run also when the first one fails; the step fails when one does, and its log and the job summary say which. Its outputs `lint` and `export` are `passed` or `failed`, `export` also `skipped`; [`diff-report` and `artifact-url`](#the-changed-diagrams-of-a-pull-request) are about the changes.
+- Light and dark pictures are two steps, each with its `theme` and `name: '{name}-{theme}'`. Give one of them `diff: 'false'`, or both an `artifact-name` of their own.
 - It needs no token and no secret. It is tested on Linux runners. It sets up Node 24, which the later steps of the job also get.
+
+### The changed diagrams of a pull request
+
+In a run for a pull request the action also draws what the pull request changes, so that a reviewer need not read the YAML diff. The workflow file above is all it takes; `fetch-depth: 0` is needed, because the diagrams are compared with the commit at which the branch left the base.
+
+- It takes the diagrams among `files` that the pull request adds, changes, renames or deletes.
+- A changed diagram is drawn as [`diff --to png`](#as-a-picture) of the old and the new file, a renamed one against its old name, a new one as [`export --to png`](#export) draws it. A deleted diagram, and one renamed to a name that `files` does not take, is only named.
+- The pictures of a run are one artifact. The job summary links it and lists each changed diagram with its picture's file name and the changes in words.
+- A diagram of a kind that `diff` does not compare (deployment, C4, mind map) or that cannot be read on one side is named there with the reason. Neither it nor a difference fails the step.
+- Without a changed diagram there is no artifact, and the summary says so. In a run that is not for a pull request this part is left out with a notice.
+- When the history of the base is missing in the checkout, the step fails and says to set `fetch-depth: 0`. `diff: 'false'` switches this part off.
+- No comment is written: `permissions: contents: read` is enough, also for a pull request from a fork.
+- Its output `diff-report` is the file with the list, `artifact-url` the link of the artifact.
+
+Use the action on `pull_request`, not on `pull_request_target`: it reads files of the branch, and `pull_request_target` runs with the rights and secrets of the base repository.
 
 ### Annotations
 
