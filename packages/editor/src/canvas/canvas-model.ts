@@ -82,6 +82,10 @@ export interface CanvasConnection {
   /** An arrow head at the target. */
   readonly arrow?: 'open' | 'filled';
   readonly dashed?: boolean;
+  /** A line that only shows how nodes belong together: it is not selected. */
+  readonly unselectable?: boolean;
+  /** The color of a line with a `path`, as a CSS value; the muted color of text without. */
+  readonly color?: string;
   /** The ends of a line with a `path` cannot be dragged elsewhere. */
   readonly fixedEnds?: boolean;
   /** Stands out from the other lines, or steps back behind them. */
