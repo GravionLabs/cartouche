@@ -71,6 +71,11 @@ const ID = /(?:(?!%%)[^\s:\-{}<>;"[\]])+/y;
  * before the `{` of a state without `as`.
  */
 const DECLARED_ID = /[^\s:{}<>;"[\]]+/y;
+/**
+ * What makes a `state` statement a choice, fork or join. Mermaid looks for it in the whole rest of
+ * the line, also in a comment, in quotes and after a `{`.
+ */
+const PSEUDOSTATE = /<<(?:fork|join|choice)>>|\[\[(?:fork|join|choice)\]\]/i;
 const WORD = /[A-Za-z]+/y;
 const QUOTED = /"([^"]*)"/y;
 const REGIONS = /--(?!>)/y;
@@ -122,6 +127,8 @@ class Reader extends MermaidSource {
   /** The state whose `}` was the last statement, which alone may get a note. */
   private closed?: Draft;
   private readonly noted = new Set<Draft>();
+  /** The line without a pseudostate after its first `state`; a search for each would add up. */
+  private searched?: string;
   private direction?: Direction;
   private description = '';
   /** `load` is at work, which has not counted its line yet. */
@@ -224,6 +231,11 @@ class Reader extends MermaidSource {
 
   /** What follows `state`. */
   private declaration(cursor: Cursor): void {
+    if (this.searched !== cursor.text) {
+      const pseudostate = cursor.text.slice(cursor.at).search(PSEUDOSTATE);
+      if (pseudostate >= 0) cursor.fail(NO_PSEUDOSTATES, cursor.at + pseudostate);
+      this.searched = cursor.text;
+    }
     let name: string | undefined;
     if (cursor.text[cursor.at] === '"') {
       const quoted = cursor.match(QUOTED);

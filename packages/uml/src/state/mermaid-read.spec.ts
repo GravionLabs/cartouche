@@ -184,6 +184,9 @@ describe('readStateDiagramMermaid', () => {
     expect(read('state a%%x').states.map((s) => s.id)).toEqual(['a']);
     expect(await ids('state "A" as a%%x')).toEqual(['a']);
     expect(await ids('state a%%x {', '}')).toEqual(['a%%x']);
+    // Only a "state" statement and the names of the pseudostates make one of a comment.
+    expect(await ids('a%%x <<fork>>')).toEqual(['a']);
+    expect(read('state a%%x [[link]] <<x>>').states.map((s) => s.id)).toEqual(['a']);
     expect(await ids('50% --> b%')).toEqual(['50%', 'b%']);
   });
 
@@ -236,6 +239,15 @@ describe('readStateDiagramMermaid', () => {
     ['state a <<fork>>', 2, 9, 'Choice, fork and join'],
     ['state a [[join]]', 2, 9, 'Choice, fork and join'],
     ['a <<fork>>', 2, 3, 'Choice, fork and join'],
+    ['state a%%x <<fork>>', 2, 12, 'Choice, fork and join'],
+    ['state a%%x<<choice>>', 2, 11, 'Choice, fork and join'],
+    ['state a%%x [[join]]', 2, 12, 'Choice, fork and join'],
+    ['state "A" as a%%x <<fork>>', 2, 19, 'Choice, fork and join'],
+    ['state a %% was <<fork>>', 2, 16, 'Choice, fork and join'],
+    ['state a # was [[Choice]]', 2, 15, 'Choice, fork and join'],
+    ['state p { %% <<fork>>\n a\n}', 2, 14, 'Choice, fork and join'],
+    ['state "A <<fork>>" as a', 2, 10, 'Choice, fork and join'],
+    ['state "A" as a:t <<fork>>', 2, 18, 'Choice, fork and join'],
     ['state p {\n a\n --\n b\n }', 4, 2, 'Concurrent regions'],
     ['a\n note right of a : text', 3, 2, 'A note'],
     ['a\n note left of a\n x\n end note', 3, 2, 'A note'],
