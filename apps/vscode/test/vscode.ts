@@ -126,7 +126,8 @@ export async function startVsCode(
       .getByText('All installed extensions are temporarily disabled.', { exact: true })
       .waitFor();
   }
-  const entry = await inExplorer(window, file);
+  const entry = window.locator('.explorer-viewlet').getByRole('treeitem', { name: file });
+  await scrollTo(window, entry);
   if (vsix) await openAsDiagram(window, entry);
   else await entry.dblclick();
   return {
@@ -177,18 +178,17 @@ async function offered(window: Page, title: string): Promise<void> {
 }
 
 /**
- * The row of a file in the explorer. The explorer draws only the rows in view, and the workspace can
- * hold more files than the window shows, so it scrolls down to the file.
+ * Scrolls the explorer down to a file. It only has the rows in view, and the samples are more than it
+ * shows.
  */
-async function inExplorer(window: Page, file: string): Promise<Locator> {
-  const rows = window.locator('.explorer-viewlet').getByRole('treeitem');
-  const entry = window.locator('.explorer-viewlet').getByRole('treeitem', { name: file });
-  await rows.first().hover();
+async function scrollTo(window: Page, entry: Locator): Promise<void> {
+  const tree = window.locator('.explorer-viewlet').getByRole('tree');
+  await tree.getByRole('treeitem').first().waitFor();
+  await tree.hover();
   await expect(async () => {
     if (!(await entry.isVisible())) await window.mouse.wheel(0, 200);
     await expect(entry).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 30_000 });
-  return entry;
 }
 
 /**

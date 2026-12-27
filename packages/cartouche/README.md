@@ -5,7 +5,8 @@ context and container diagrams and mind maps in YAML.
 
 A diagram file is `*.uml.yaml`, `*.er.yaml` for an entity-relationship diagram, `*.c4.yaml` for a C4 diagram or
 `*.mindmap.yaml` for a mind map. Every command also takes its JSON form, `*.uml.json`, `*.er.json`, `*.c4.json` or
-`*.mindmap.json`, for exchange with APIs and tools. `diff` compares class and sequence diagrams only.
+`*.mindmap.json`, for exchange with APIs and tools. `diff` compares class, sequence, state, activity, component, use case and entity-relationship diagrams,
+not deployment diagrams, C4 diagrams and mind maps.
 
 ```sh
 npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download/cartouche.tgz
@@ -90,9 +91,13 @@ Says what changed between two diagrams of one kind, one line per element. `-` re
 `git show main:shop.uml.yaml | cartouche diff - shop.uml.yaml`. Exit codes: `0` no difference, `1` a difference (`0`
 with `--exit-zero`), `2` wrong use, an unreadable diagram or two different kinds.
 
-Elements are matched by id, members of a class by their name, fragments and notes of a sequence diagram by what they
-hold. The order of participants, messages and fragments counts; that of packages, classes, members and relations does
-not. Changed positions of classes and packages, and sizes of packages, are only counted, unless `--positions` is given.
+It compares class, sequence, state, activity, component, use case and entity-relationship diagrams; deployment diagrams, C4 diagrams and mind maps
+are not compared (`2`).
+
+Elements are matched by id; the attributes and methods of a class and the attributes of an entity, which have none, by
+their name; fragments and notes of a sequence diagram by what they hold. The order of the participants, messages and
+fragments of a sequence diagram and of the lanes of an activity diagram counts; no other order does. Changed positions,
+and sizes of packages of a class diagram, are only counted, unless `--positions` is given.
 
 With `--to` it draws the new diagram with what was removed put back, and marks what was added (green, plus), removed
 (red, minus, dashed) and changed (amber, wave); the rest is muted and a legend names the signs. Without a difference
@@ -121,18 +126,55 @@ it is the picture of `export`. The exit codes are the same. `drawDocumentDiff` d
 | :-- | :-- |
 | `kind` | the kind of both diagrams |
 | `changes[].change` | `added`, `removed` or `changed` |
-| `changes[].element` | `diagram`, `package`, `class`, `attribute`, `method`, `relation`, `participant`, `message`, `fragment` or `note` |
+| `changes[].element` | what changed; [by kind](#elements-and-fields-by-kind) |
 | `changes[].name` | what a reader knows it by: a name, `Class.member`, the label or ends of a relation, the text of a message or note |
-| `changes[].id` | the element id; of the class for a member, of the old diagram for a removed element, none for `diagram`; a fragment or note has one made of its place, such as `@messages[2]` |
+| `changes[].id` | the element id; of the class or entity for a member, of the old diagram for a removed element, none for `diagram`; a fragment or note has one made of its place, such as `@messages[2]` |
 | `changes[].fields` | for `changed`: `field`, `old` and `new`; `null` for a value that is not set |
 | `positionsChanged` | the number of elements whose position or size differs, listed or not |
 
-A field is one of the file, or `order` (for a participant, message or fragment that moved: what it follows among the
-participants, or in its list of messages, as `first` or `after <name>`, counting only those that did not move; `after
-another <name>` where old and new have the same words), `branches` (the new
-order of the branches of a fragment, as their old numbers from 1, the first branch included) or `within` (the fragment,
-and branch, that holds a message or fragment; where old and new have the same words, the new one starts with `another`
-or ends with `(another branch)`).
+#### Elements and fields by kind
+
+Every kind has the element `diagram`, for what is said about the diagram as a whole. `position`, and `size` of a
+package of a class diagram, are listed only with `--positions`.
+
+| `kind` | `element` | `fields[].field` |
+| :-- | :-- | :-- |
+| `class-diagram` | `diagram` | `name`, `description`, `direction`, `spacing` |
+| | `package` | `name`, `layer`, `description`, `position`, `size` |
+| | `class` | `name`, `package`, `stereotype`, `abstract`, `values`, `notes`, `color`, `position` |
+| | `attribute` | `visibility`, `static`, `name`, `type` |
+| | `method` | `visibility`, `static`, `abstract`, `name`, `params`, `returns` |
+| | `relation` | `kind`, `from`, `to`, `navigable`, `label`, `multiplicity.from`, `multiplicity.to` |
+| `sequence-diagram` | `diagram` | `name`, `description` |
+| | `participant` | `name`, `kind`, `order` |
+| | `message` | `from`, `to`, `text`, `kind`, `activate`, `order`, `within` |
+| | `reference` | `ref`, `over`, `file`, `order`, `within` |
+| | `fragment` | `fragment`, `label`, `else`, `branches`, `order`, `within` |
+| | `note` | `on`, `after`, `text` |
+| `state-diagram` | `diagram` | `name`, `description`, `direction`, `spacing` |
+| | `state` (also initial and final) | `type`, `name`, `description`, `color`, `parent`, `entry`, `do`, `exit`, `position` |
+| | `transition` | `from`, `to`, `trigger`, `guard`, `action` |
+| `activity-diagram` | `diagram` | `name`, `description`, `direction`, `spacing` |
+| | `lane` | `name`, `order` |
+| | `node` | `type`, `name`, `description`, `color`, `lane`, `position` |
+| | `flow` | `from`, `to`, `guard` |
+| `component-diagram` | `diagram` | `name`, `description`, `direction`, `spacing` |
+| | `component`, `package`, `interface` | `type`, `name`, `stereotype`, `description`, `color`, `parent`, `position` |
+| | `relation` | `kind`, `from`, `to`, `label` |
+| `use-case-diagram` | `diagram` | `name`, `description`, `direction`, `spacing` |
+| | `actor`, `use case`, `system` | `type`, `name`, `stereotype`, `description`, `color`, `parent`, `position` |
+| | `relation` | `kind`, `from`, `to`, `label` |
+| `er-diagram` | `diagram` | `name`, `description`, `direction`, `spacing` |
+| | `entity` | `name`, `description`, `color`, `position` |
+| | `attribute` | `name`, `type`, `key`, `foreign`, `unique`, `optional` |
+| | `relationship` | `from`, `to`, `label`, `identifying`, `cardinality.from`, `cardinality.to` |
+
+A field is one of the file, or `order` (for a lane that moved among the lanes, as `first` or `after <name>`; for a
+participant, message, reference or fragment that moved: what it follows among the participants, or in its list of
+messages, as `first` or `after <name>`, counting only those that did not move; `after another <name>` where old and new
+have the same words), `branches` (the new order of the branches of a fragment, as their old numbers from 1, the first
+branch included) or `within` (the fragment, and branch, that holds a message or fragment; where old and new have the
+same words, the new one starts with `another` or ends with `(another branch)`).
 
 The package also exports the functions behind the command, among them `openDocument`, `kindRegistry` and `lintDocument`.
 For entity-relationship diagrams it exports `erDiagramKind`, `parseErDiagram`, `validateErDiagram`, `layoutErDiagram`,
