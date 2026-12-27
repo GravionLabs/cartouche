@@ -20,6 +20,8 @@ export interface NestedDrawing<D, E extends NestedElement, L extends NestedLink>
   /** The room between the border of an element and what lies in it, and the height of its heading. */
   readonly padding: number;
   readonly headingOf: (element: E) => number;
+  /** Whether others can lie in this element; every one can without it. */
+  readonly holds?: (element: E) => boolean;
 }
 
 /** The elements and links of the new diagram with the removed ones, and the mark of each. */
@@ -64,14 +66,16 @@ export function together<D, E extends NestedElement, L extends NestedLink>(
 
   /** The list of the new diagram with the removed ones, each marked. */
   const list = <T extends { readonly id: string }>(
-    isOfList: (element: string) => boolean,
+    link: boolean,
     old: readonly T[],
     now: readonly T[],
     { removed, added, kept }: ReturnType<typeof byId<T>>,
     back: (value: T) => T,
   ): T[] => {
     const changed = new Set(
-      changes.filter((c) => c.change === 'changed' && isOfList(c.element)).map(({ id }) => id),
+      changes
+        .filter((c) => c.change === 'changed' && (c.element === parts.link) === link)
+        .map(({ id }) => id),
     );
     const stays = new Map(
       now.map((value) => {
@@ -100,17 +104,20 @@ export function together<D, E extends NestedElement, L extends NestedLink>(
   };
 
   const oldIds = new Set(oldElements.map(({ id }) => id));
-  // Elements may have more than one name in the changes, so they are told apart from the links.
-  const isElement = (element: string) => element !== parts.link;
-  const all = list(isElement, oldElements, newElements, elements, ({ parent, ...element }) => {
+  /** Whether what the new diagram has under this id can still hold what was removed. */
+  const holdsNow = (id: string) => {
+    const now = newElements.find((e) => e.id === id);
+    return !now || (drawing.holds?.(now) ?? true);
+  };
+  const all = list(false, oldElements, newElements, elements, ({ parent, ...element }) => {
     // A parent that the old diagram did not have was none there.
-    const holder = parent !== undefined && oldIds.has(parent) ? { parent: elementId(parent) } : {};
+    const held = parent !== undefined && oldIds.has(parent) && holdsNow(elementId(parent));
+    const holder = held ? { parent: elementId(parent) } : {};
     return { ...element, id: elementId(element.id), ...holder } as E;
   });
   // A removed link that named no element was not drawn, and is not now.
   const drawn = links.removed.filter((l) => oldIds.has(l.from) && oldIds.has(l.to));
-  const isLink = (element: string) => element === parts.link;
-  const allLinks = list(isLink, oldLinks, newLinks, { ...links, removed: drawn }, (link) => ({
+  const allLinks = list(true, oldLinks, newLinks, { ...links, removed: drawn }, (link) => ({
     ...link,
     id: linkId(link.id),
     from: elementId(link.from),

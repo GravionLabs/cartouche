@@ -126,6 +126,22 @@ describe('Canvas', () => {
     expect(all('f-connection')).toHaveLength(1);
   });
 
+  it('gives f-flow a new selection before a key that comes before it is drawn', async () => {
+    await showTwoBoxes();
+    const selection = fixture.debugElement.query(By.directive(Canvas)).injector.get(Selection);
+    inside(FFlowComponent).fFullRendered.emit('flow');
+    selection.set(['a']);
+    await fixture.whenStable();
+    const select = vi.spyOn(inside(FFlowComponent), 'select');
+
+    selection.set(['b']);
+    element
+      .querySelector('f-flow')!
+      .dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Delete' }));
+
+    expect(select).toHaveBeenCalledExactlyOnceWith(['b'], [], false);
+  });
+
   async function showTwoTexts(): Promise<void> {
     await showTwoBoxes();
     const at = { x: 200, y: 0 };

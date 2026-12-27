@@ -5,7 +5,7 @@ import { diffNested, type NestedParts } from '../nested/diff';
 import type { State, StateDiagram, Transition } from './model';
 
 export const STATE_PARTS: NestedParts<StateDiagram, State, Transition> = {
-  element: 'state',
+  element: () => 'state',
   link: 'transition',
   elements: ({ states }) => states,
   links: ({ transitions }) => transitions,

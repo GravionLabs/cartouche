@@ -37,6 +37,15 @@ states:
   - { id: paid, name: Paid, position: { x: 0, y: 0 } }
 transitions: []
 `;
+const USE_CASE = `kind: use-case-diagram
+version: 1
+name: Shop
+elements:
+  - { id: shop, type: system, name: Shop }
+  - { id: browse, name: Browse, parent: shop }
+  - { id: pay, name: Pay, position: { x: 0, y: 0 } }
+relations: []
+`;
 const COMPONENT = `kind: component-diagram
 version: 1
 name: Shop
@@ -78,6 +87,11 @@ beforeAll(() => {
   writeFileSync(
     join(folder, 'new.state.uml.yaml'),
     STATE.replace('name: Paid,', 'name: Paid, parent: open,').replace('x: 0', 'x: 40'),
+  );
+  writeFileSync(join(folder, 'old.use-case.uml.yaml'), USE_CASE);
+  writeFileSync(
+    join(folder, 'new.use-case.uml.yaml'),
+    USE_CASE.replace('name: Pay,', 'name: Pay, parent: shop,').replace('x: 0', 'x: 40'),
   );
   writeFileSync(join(folder, 'old.component.uml.yaml'), COMPONENT);
   writeFileSync(
@@ -357,6 +371,53 @@ describe('cartouche diff of component diagrams', () => {
     expect(svg.stdout).toContain('class="mark-changed"');
     expect(png).toEqual({ status: 1, stdout: '', stderr: '' });
     expect(readFileSync(join(folder, 'component.png')).subarray(1, 4).toString()).toBe('PNG');
+  });
+});
+
+describe('cartouche diff of use case diagrams', () => {
+  const files = ['old.use-case.uml.yaml', 'new.use-case.uml.yaml'];
+
+  it('says what changed in words, counts the positions and exits 1', () => {
+    expect(diff(files)).toEqual({
+      status: 1,
+      stdout: 'changed use case "Pay": parent (none) → "shop"\n1 position changed\n',
+      stderr: '',
+    });
+  });
+
+  it('lists the positions with --positions', () => {
+    expect(diff([...files, '--positions']).stdout).toBe(
+      'changed use case "Pay": parent (none) → "shop", position {"x":0,"y":0} → {"x":40,"y":0}\n',
+    );
+  });
+
+  it('gives the same as data with --format json', () => {
+    const { status, stdout } = diff([...files, '--format', 'json']);
+
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout)).toEqual({
+      kind: 'use-case-diagram',
+      changes: [
+        {
+          change: 'changed',
+          element: 'use case',
+          name: 'Pay',
+          id: 'pay',
+          fields: [{ field: 'parent', old: null, new: 'shop' }],
+        },
+      ],
+      positionsChanged: 1,
+    });
+  });
+
+  it('draws the changes as SVG and PNG', () => {
+    const svg = diff([...files, '--to', 'svg']);
+    const png = diff([...files, '--to', 'png', '--out', 'use-case.png']);
+
+    expect(svg).toMatchObject({ status: 1, stderr: '' });
+    expect(svg.stdout).toContain('class="mark-changed"');
+    expect(png).toEqual({ status: 1, stdout: '', stderr: '' });
+    expect(readFileSync(join(folder, 'use-case.png')).subarray(1, 4).toString()).toBe('PNG');
   });
 });
 

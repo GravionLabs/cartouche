@@ -26,8 +26,8 @@ export interface NestedLink {
 
 /** What a comparison reads of a kind of diagram. */
 export interface NestedParts<D, E extends NestedElement, L extends NestedLink> {
-  /** What an element and a link are called in the changes; an element may be named by its type. */
-  readonly element: string | ((element: E) => string);
+  /** What an element and a link are called in the changes; no element is called as the links. */
+  readonly element: (element: E) => string;
   readonly link: string;
   readonly elements: (diagram: D) => readonly E[];
   readonly links: (diagram: D) => readonly L[];
@@ -96,9 +96,7 @@ export function diffNested<
   const byId = <T extends { readonly id: string }>(before: readonly T[], after: readonly T[]) =>
     pair(before, after, ({ id }) => id);
 
-  const { element } = parts;
-  const elementKind = typeof element === 'string' ? () => element : element;
-  list(elementKind, byId(parts.elements(from), parts.elements(to)), elementName, (old, now) => [
+  list(parts.element, byId(parts.elements(from), parts.elements(to)), elementName, (old, now) => [
     ...fieldChanges(parts.elementFields(old), parts.elementFields(now)),
     ...moved(old, now),
   ]);
