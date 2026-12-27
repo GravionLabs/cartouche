@@ -47,6 +47,17 @@ export async function axeFindings(root: Element = document.body): Promise<string
 /** WCAG 2.2, 2.5.8 target size (minimum), in px. */
 const MIN_TARGET = 24;
 
+/** Targets that may be narrower, each with why. Their height is checked all the same. */
+const NARROW: readonly { selector: string; reason: string }[] = [
+  {
+    // The two splitters of the frame of the web app, as wide as the gap between its panels.
+    selector: '.hx-app-shell-resizer',
+    reason:
+      'the keys of the splitter do the same as the pointer, and a 24 px target would lie over the ' +
+      'scroll bar and the entries beside it',
+  },
+];
+
 const TARGETS = [
   'button',
   'a[href]',
@@ -61,7 +72,7 @@ const TARGETS = [
 ].join(', ');
 
 /**
- * The targets under `root` that the style sheets do not make at least 24×24 px. jsdom has no layout,
+ * The targets at and under `root` that the style sheets do not make at least 24×24 px. jsdom has no layout,
  * so what counts is what is declared: `width`, `height` or their `min-` forms. A size that is left
  * to the content counts as too small; `theme.css` gives every control the minimum, so a spec loads
  * it, and what fails here is a rule that takes it away again.
@@ -72,7 +83,8 @@ export function smallTargets(root: Element = document.body): string[] {
     if (value.endsWith('px')) return number;
     return value.endsWith('rem') ? number * 16 : 0;
   };
-  return [...root.querySelectorAll<HTMLElement>(TARGETS)]
+  const under = [...root.querySelectorAll<HTMLElement>(TARGETS)];
+  return (root.matches(TARGETS) ? [root as HTMLElement, ...under] : under)
     .filter((element) => !element.closest('[hidden], [inert]'))
     .flatMap((element) => {
       // A check box is hit through its label around it, which is then the target.
@@ -83,7 +95,10 @@ export function smallTargets(root: Element = document.body): string[] {
       const width = Math.max(px(style.width), px(style.minWidth));
       const height = Math.max(px(style.height), px(style.minHeight));
       // A width of 100 % is that of the container, which is wider than a target.
-      const wide = width >= MIN_TARGET || style.width === '100%';
+      const wide =
+        width >= MIN_TARGET ||
+        style.width === '100%' ||
+        NARROW.some(({ selector }) => target.matches(selector));
       if (wide && height >= MIN_TARGET) return [];
       const name = element.getAttribute('aria-label') ?? element.textContent?.trim().slice(0, 30);
       const classes = [...element.classList].map((c) => `.${c}`).join('');

@@ -107,4 +107,11 @@ it.each(THEMES)('has no findings and small targets in the sidebar, %s theme', as
   // Also those of the docked inspector: its rail and its splitter.
   expect(document.querySelectorAll(parts)).toHaveLength(5);
   expect(found).toEqual([]);
+  // The exception of `smallTargets` (docs/STYLEGUIDE.md): the two splitters of the frame are as
+  // wide as its gap, which `min-width` of `theme.css` would widen to 24 px. Their keys resize.
+  const splitters = [...document.querySelectorAll<HTMLElement>('.hx-app-shell-resizer')];
+  expect(splitters.map((s) => [s.getAttribute('tabindex'), getComputedStyle(s).minWidth])).toEqual([
+    ['0', '0px'],
+    ['0', '0px'],
+  ]);
 });

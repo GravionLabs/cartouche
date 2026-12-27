@@ -15,7 +15,7 @@ The decisions about the frame are in [ADR 0016](adr/0016-application-frame.md).
 - The frame (shell, sidebar, palette, settings) is composed in `apps/web`. `packages/editor` imports neither `@gravionlabs/helix-app` nor anything of Tauri; it offers components and services that the frame places.
 - The VS Code extension shows `cx-session-editor` and nothing of the frame.
 - A setting is a page of `HxSettingsRegistry` over the existing store (`Theme`, the grid preference); there is no second store for it, and no `provideHxSettings()`.
-- A target is at least 24 by 24 px.
+- A target is at least 24 by 24 px; the one exception is under Deviations.
 
 ## UX rules
 
@@ -38,3 +38,4 @@ The decisions about the frame are in [ADR 0016](adr/0016-application-frame.md).
 | STYLEGUIDE.md, Tokens: light, dark and the primary color are set through `provideHxTheme` and `HxTheme` | Light, dark and high contrast are set by `Theme`; `provideHxTheme` has `manageDark: false` | Helix knows no high contrast, and VS Code passes its own theme (`Theme.setHostTheme`) |
 | platform.md, Ctrl and Cmd: a shortcut is one `hxShortcut`; no app tests `metaKey` or `ctrlKey` itself | The lists of `packages/editor/src/shortcuts/`, matched by their own code, and canvases that test the modifiers | The lists also say where a key applies and hold in VS Code; `HxShortcutRegistry` does not replace them ([ADR 0016](adr/0016-application-frame.md)) |
 | platform.md, Platform switch: the app reads no `navigator.platform` | `isMac` reads it for the names of the keys | `packages/editor` also runs in a browser and in VS Code, where nothing provides the platform of Helix |
+| STYLEGUIDE.md and this file: a target is at least 24 by 24 px | The two splitters of the frame are only as wide as the gap between its panels (`--hx-panel-gap`); Helix takes the pointer a few px beside it | The keys of the splitter do the same as the pointer, and a 24 px target would lie over the scroll bar and the entries beside it |
