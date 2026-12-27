@@ -113,7 +113,9 @@ export class SessionEditor {
   constructor() {
     this.sync.typed = () => this.lazy()?.instance() as TypedText | undefined;
     effect(() => {
-      this.sync.document()?.store.model();
+      const store = this.sync.document()?.store;
+      store?.model();
+      store?.schemaLine();
       untracked(() => this.sync.changed());
     });
     void this.sync.start();

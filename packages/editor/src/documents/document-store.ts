@@ -2,6 +2,7 @@ import { computed, inject, Injectable, InjectionToken, signal } from '@angular/c
 import type { DiagramKind } from '@gravionlabs/cartouche-format';
 // The errors alone: the package as a whole brings YAML and the layout into the first bundle.
 import { DiagramFormatError } from '@gravionlabs/cartouche-format/errors';
+import { schemaLineOf, withSchemaLine } from '@gravionlabs/cartouche-format/schema-line';
 import { patchState, signalState } from '@ngrx/signals';
 import type { FileRef } from '../host/host';
 
@@ -23,6 +24,8 @@ export interface DocumentInit<T = unknown> {
   readonly draftId?: string;
   /** The text of the file the model is based on. */
   readonly base?: string;
+  /** The schema line of the text the model was read from (ADR 0569). */
+  readonly schemaLine?: string | null;
   /** Set when the file no longer holds `base`: writing it in place loses what others wrote. */
   readonly diverged?: boolean;
 }
@@ -37,6 +40,9 @@ interface State {
   readonly model: unknown;
   /** The model as last saved. Models are immutable, so identity means unchanged. */
   readonly saved: unknown;
+  /** The schema line of the file, which is kept beside the model (ADR 0569). */
+  readonly schemaLine: string | null;
+  readonly savedSchemaLine: string | null;
   /** Its file was deleted, and it was not written or read since. */
   readonly missing: boolean;
   readonly past: readonly unknown[];
@@ -49,7 +55,7 @@ interface State {
 }
 
 /** What an edit changes. */
-type Content = Pick<State, 'model' | 'past' | 'future' | 'error'>;
+type Content = Pick<State, 'model' | 'schemaLine' | 'past' | 'future' | 'error'>;
 
 function newDraftId(): string {
   // `crypto.randomUUID` is missing on pages served without TLS.
@@ -73,6 +79,8 @@ export class DocumentStore<T = unknown> {
     name: this.init.name,
     model: this.init.model,
     saved: this.init.unsaved ? NOT_SAVED : this.init.model,
+    schemaLine: this.init.schemaLine ?? null,
+    savedSchemaLine: this.init.schemaLine ?? null,
     missing: false,
     past: [],
     future: [],
@@ -83,7 +91,7 @@ export class DocumentStore<T = unknown> {
     diverged: this.init.diverged ?? false,
   });
 
-  /** The text of the last model that could be written, for {@link recoveryText}. */
+  /** The text of the last file that could be written, for {@link recoveryText}. */
   private written: string | null = null;
 
   constructor() {
@@ -112,6 +120,8 @@ export class DocumentStore<T = unknown> {
    */
   readonly diverged = computed(() => this.state.diverged());
   readonly model = computed(() => this.state.model() as T);
+  /** The first line of the file when it names its schema; a change of it has no undo step. */
+  readonly schemaLine = computed(() => this.state.schemaLine());
   readonly error = computed(() => this.state.error());
   /** Something to tell about the document that is no error. */
   readonly notice = computed(() => this.state.notice());
@@ -121,8 +131,15 @@ export class DocumentStore<T = unknown> {
    * {@link takeOver} does.
    */
   readonly locked = computed(() => this.locks() > 0);
-  /** Whether the model differs from what was last saved or read: the changes made here. */
-  readonly edited = computed(() => this.state.model() !== this.state.saved());
+  /**
+   * Whether the model or the schema line differs from what was last saved or read: the changes made
+   * here.
+   */
+  readonly edited = computed(
+    () =>
+      this.state.model() !== this.state.saved() ||
+      this.state.schemaLine() !== this.state.savedSchemaLine(),
+  );
   /** Whether closing would lose something: changes made here, or the file is gone. */
   readonly dirty = computed(() => this.edited() || this.state.missing());
   /** Unsaved from the start and as it was then, such as an untouched sample: nothing was done. */
@@ -130,7 +147,8 @@ export class DocumentStore<T = unknown> {
     () =>
       this.state.saved() === NOT_SAVED &&
       !this.state.missing() &&
-      this.state.model() === this.init.model,
+      this.state.model() === this.init.model &&
+      this.state.schemaLine() === (this.init.schemaLine ?? null),
   );
   readonly canUndo = computed(() => !this.locked() && this.state.past().length > 0);
   readonly canRedo = computed(() => !this.locked() && this.state.future().length > 0);
@@ -143,6 +161,14 @@ export class DocumentStore<T = unknown> {
       if (held) this.locks.update((n) => n - 1);
       held = false;
     };
+  }
+
+  /**
+   * The text of the file: the schema line, then what the kind writes for the model. Whoever writes or
+   * compares the text of a file asks here.
+   */
+  fileText(model: T = this.model(), schemaLine: string | null = this.schemaLine()): string {
+    return withSchemaLine(schemaLine, this.kind.serialize(model));
   }
 
   /** Applies one edit as one undo step. An edit that returns the model it got records nothing. */
@@ -171,6 +197,11 @@ export class DocumentStore<T = unknown> {
    */
   takeOver(next: T): void {
     this.record(next);
+  }
+
+  /** Takes over the schema line of a text from outside the editor, as {@link takeOver}. */
+  takeOverSchemaLine(schemaLine: string | null): void {
+    this.change({ schemaLine });
   }
 
   private record(next: T): void {
@@ -233,7 +264,7 @@ export class DocumentStore<T = unknown> {
 
   /**
    * Replaces the model by that of a text, as one undo step; a text that says the same is no step.
-   * Returns `false`, keeping the model and setting the error, when the text is not a document.
+   * The schema line becomes that of the text, without a step of its own. Returns `false`, keeping the model and setting the error, when the text is not a document.
    */
   replaceText(text: string): boolean {
     const error = this.tryReplaceText(text);
@@ -254,12 +285,13 @@ export class DocumentStore<T = unknown> {
       return error;
     }
     if (this.kind.serialize(next) !== this.kind.serialize(this.current())) this.apply(() => next);
+    if (!this.locked()) this.change({ schemaLine: schemaLineOf(text) });
     return null;
   }
 
   /**
    * Only after the write has finished. `model` is what was written, which may be older than the
-   * model by now. `base` is the text the file then holds.
+   * model by now. `base` is the text the file then holds, with the schema line that was written.
    */
   markSaved(
     model: T,
@@ -269,6 +301,7 @@ export class DocumentStore<T = unknown> {
   ): void {
     patchState(this.state, {
       saved: model,
+      savedSchemaLine: base === null ? this.state.schemaLine() : schemaLineOf(base),
       missing: false,
       name,
       file,
@@ -302,8 +335,8 @@ export class DocumentStore<T = unknown> {
   }
 
   /**
-   * The text to rescue the work with: that of the model, or, when it cannot be written, that of the
-   * last model that could. `null` when none ever could.
+   * The text to rescue the work with: that of the file, or, when the model cannot be written, that
+   * of the last one that could. `null` when none ever could.
    */
   recoveryText(): string | null {
     this.keepText();
@@ -312,7 +345,7 @@ export class DocumentStore<T = unknown> {
 
   private keepText(): void {
     try {
-      this.written = this.kind.serialize(this.state.model() as T);
+      this.written = this.fileText(this.state.model() as T, this.state.schemaLine());
     } catch {
       // The text of an earlier model stays.
     }
@@ -329,12 +362,18 @@ export class DocumentStore<T = unknown> {
       return;
     }
     patchState(this.state, changes);
-    if ('model' in changes) this.keepText();
+    if ('model' in changes || 'schemaLine' in changes) this.keepText();
   }
 
   private content(): Content {
     if (this.trial) return this.trial;
-    const { model, past, future, error } = this.state;
-    return { model: model(), past: past(), future: future(), error: error() };
+    const { model, schemaLine, past, future, error } = this.state;
+    return {
+      model: model(),
+      schemaLine: schemaLine(),
+      past: past(),
+      future: future(),
+      error: error(),
+    };
   }
 }

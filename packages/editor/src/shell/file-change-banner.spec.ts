@@ -35,6 +35,8 @@ describe('a file changed by others', () => {
     await TestBed.inject(ApplicationRef).whenStable();
   };
   const setUp = async (abilities?: readonly HostAbility[]) => {
+    // Another spec file may have left the source panel open, which then says what waits.
+    localStorage.clear();
     host = new MemoryHost({ abilities, files: { [FILE]: text('a', 'b') } });
     TestBed.configureTestingModule({
       providers: [{ provide: HOST, useValue: host }, provideEditorKinds(editor)],
@@ -215,7 +217,8 @@ describe('a file changed by others', () => {
     await setUp();
     const document = await open();
     const draft = document.injector.get(SourceDraft);
-    if (elsewhere) draft.kept = { text: '', model: store().model(), invalid: true };
+    if (elsewhere)
+      draft.kept = { text: '', model: store().model(), schemaLine: null, invalid: true };
     else draft.unapplied = () => '';
 
     await writeFile(text('c'));
