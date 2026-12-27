@@ -184,7 +184,10 @@ export class App {
   protected chosen(): void {
     if (!this.sidebar.narrow()) return;
     this.sidebar.setOpen(false);
-    this.element.nativeElement.querySelector<HTMLElement>('hx-activity-bar button')?.focus();
+    const shown = this.views().find(({ id }) => id === this.view())?.label;
+    this.element.nativeElement
+      .querySelector<HTMLElement>(`hx-activity-bar button[aria-label="${shown}"]`)
+      ?.focus();
   }
 
   protected readonly diagramsPath = DIAGRAMS_ICON;

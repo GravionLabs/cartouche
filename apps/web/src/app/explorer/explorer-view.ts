@@ -1,8 +1,8 @@
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
   inject,
   output,
   untracked,
@@ -171,7 +171,8 @@ export class ExplorerView {
   });
 
   constructor() {
-    effect(() => {
+    // After the rendering: before it the tree does not know new nodes, and does not expand them.
+    afterRenderEffect(() => {
       const tree = this.tree();
       const key = this.explorer.activeKey();
       const entries = this.explorer.entries();

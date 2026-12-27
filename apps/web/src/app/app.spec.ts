@@ -990,6 +990,22 @@ describe('App', () => {
       row('orders.uml.yaml').click();
 
       await until(() => expect(sidebar().hidden).toBe(true));
+      expect(document.activeElement).toBe(barButton('Explorer'));
+    });
+
+    it('expands the folder of the document shown once a refresh lists it', async () => {
+      configure({ files });
+      await start();
+      await openFolder();
+      host.writeFile('shop/fresh/new.uml.yaml', model('New'));
+      host.requestOpen('shop/fresh/new.uml.yaml');
+      await until(() => expect(registry().active()?.store.name()).toBe('new.uml.yaml'));
+      expect(names()).not.toContain('fresh');
+
+      viewButton('refresh').click();
+
+      await until(() => expect(selected()).toEqual(['new.uml.yaml']));
+      expect(item('fresh').getAttribute('aria-expanded')).toBe('true');
     });
   });
 });
