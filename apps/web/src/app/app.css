@@ -261,3 +261,13 @@ cx-lazy {
   border-radius: calc(2 * var(--h-content-border-radius));
   box-shadow: var(--h-overlay-popover-shadow);
 }
+
+/* The explorer is a part of the sidebar, not a message over the shell. */
+.explorer cx-lazy {
+  position: static;
+  width: auto;
+  max-width: none;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}

@@ -24,6 +24,7 @@ export { DocumentStore, HISTORY_LIMIT } from './documents/document-store';
 export { SETTINGS_TAB, SETTINGS_TAB_ID, type SettingsTab } from './documents/settings-tab';
 export { DRAFT_PAUSE, DraftStore, type FailedDraft } from './documents/draft-store';
 export { FileSessionStore } from './documents/file-session';
+export { type FileChange, FileWatch } from './documents/file-watch';
 export {
   EDITOR_KINDS,
   provideEditorKinds,
@@ -70,6 +71,7 @@ export { DocumentTabs } from './shell/document-tabs';
 export { type FrameCommand, MenuCommands } from './shell/menu-commands';
 export { SVG_TO_PNG, type Png, type SvgToPng } from './shell/png';
 export { ExportAction } from './shell/export-action';
+export { FOLDER_OPENER, type FolderOpener } from './shell/folder-opener';
 export { FileActions, NewDocuments } from './shell/file-actions';
 export { Icon, type IconName } from './shell/icon';
 export { InspectorPanel } from './shell/inspector-panel';

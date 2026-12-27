@@ -18,10 +18,10 @@ export interface ExportChoice {
   make(): Promise<readonly ExportFile[]>;
 }
 
-/** `dir/order.uml.yaml` and `dir/order.er.yaml` → `order`. */
+/** `dir/order.uml.yaml`, `dir/order.er.yaml` and `dir/order.c4.yaml` → `order`. */
 export function baseName(path: string): string {
   const name = path.slice(path.lastIndexOf('/') + 1);
-  return name.replace(/(?<=.)\.(uml|er)\.yaml$/i, '');
+  return name.replace(/(?<=.)\.(uml|er|c4)\.yaml$/i, '');
 }
 
 /**

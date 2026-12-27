@@ -114,6 +114,18 @@
       }
       <p>No document is open.</p>
       <cx-file-actions />
+      @if (folders) {
+        <button
+          hx-button
+          type="button"
+          variant="text"
+          severity="secondary"
+          data-open-folder
+          (click)="folders.openFolder()"
+        >
+          Open Folder…
+        </button>
+      }
       @if (recent.files().length > 0) {
         <section class="recent" aria-labelledby="cx-recent">
           <h2 id="cx-recent">Recent files</h2>

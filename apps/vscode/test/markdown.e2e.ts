@@ -63,6 +63,15 @@ elements:
     name: Server
 \`\`\`
 
+\`\`\`c4
+kind: c4-diagram
+version: 1
+name: Shop
+elements:
+  - id: web
+    name: Web app
+\`\`\`
+
 \`\`\`uml
 kind: nothing
 \`\`\`
@@ -85,7 +94,7 @@ test('draws diagrams in the Markdown preview and follows the saved file', async 
 
   // One picture of each diagram is shown: the one for the theme.
   const shown = preview.locator('.cartouche-uml img:visible');
-  await expect(shown).toHaveCount(8);
+  await expect(shown).toHaveCount(9);
   const dark = await preview.locator('body.vscode-dark').count();
   for (const picture of await shown.all()) {
     await expect(picture).toHaveClass(`cartouche-uml-${dark ? 'dark' : 'light'}`);

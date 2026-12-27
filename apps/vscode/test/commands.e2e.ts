@@ -321,8 +321,12 @@ test('has the schema it names', async () => {
   code = await startVsCode(FILE);
   const extension = fileURLToPath(new URL('..', import.meta.url));
   const { contributes } = JSON.parse(readFileSync(join(extension, 'package.json'), 'utf8'));
-  const [uml, er] = contributes.yamlValidation;
-  expect([uml.fileMatch, er.fileMatch]).toEqual(['*.uml.yaml', '*.er.yaml']);
+  const [uml, er, c4] = contributes.yamlValidation;
+  expect([uml.fileMatch, er.fileMatch, c4.fileMatch]).toEqual([
+    '*.uml.yaml',
+    '*.er.yaml',
+    '*.c4.yaml',
+  ]);
   const schema = join(extension, uml.url);
   const { oneOf } = JSON.parse(readFileSync(schema, 'utf8'));
   for (const { $ref } of oneOf) expect(existsSync(join(dirname(schema), $ref))).toBe(true);
@@ -330,5 +334,5 @@ test('has the schema it names', async () => {
   for (const file of readdirSync(dirname(schema))) {
     expect(JSON.parse(readFileSync(join(dirname(schema), file), 'utf8'))).not.toHaveProperty('$id');
   }
-  expect(existsSync(join(extension, er.url))).toBe(true);
+  for (const { url } of [er, c4]) expect(existsSync(join(extension, url))).toBe(true);
 });

@@ -157,6 +157,15 @@ describe('an image link', () => {
     expect(drawings(render('![m](a.er.yaml)'))).toHaveLength(2);
   });
 
+  it('draws a C4 diagram of a fence and of a linked file', () => {
+    const shop =
+      'kind: c4-diagram\nversion: 1\nname: Shop\nelements:\n  - id: a\n    name: Order\n';
+    write(join(workspace, 'docs', 'a.c4.yaml'), shop);
+
+    expect(drawings(render('```c4\n' + shop + '```\n'))).toHaveLength(2);
+    expect(drawings(render('![m](a.c4.yaml)'))).toHaveLength(2);
+  });
+
   it.each(['a.uml.yaml', '/docs/a.uml.yaml'])(
     'whose src VS Code has rewritten is drawn: %s',
     (link) => {

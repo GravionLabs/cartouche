@@ -1,9 +1,10 @@
 import { ApplicationConfig, ErrorHandler, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
-import { AppErrorHandler, provideEditorKinds } from '@gravionlabs/cartouche-editor';
+import { AppErrorHandler, FOLDER_OPENER, provideEditorKinds } from '@gravionlabs/cartouche-editor';
 import { provideHxTheme } from '@gravionlabs/helix-ui';
 import { routes } from './app.routes';
 import { demoProviders } from './demo/demo-providers';
+import { Explorer } from './explorer/explorer';
 import { provideBrowserHost } from './host/provide-browser-host';
 import { kinds } from './kinds';
 import { provideSampleLink } from './sample-link';
@@ -20,6 +21,7 @@ export const appConfig: ApplicationConfig = {
     provideEditorKinds(...kinds),
     provideSampleLink(),
     provideSettingsTab(),
+    { provide: FOLDER_OPENER, useExisting: Explorer },
     ...demoProviders,
   ],
 };
