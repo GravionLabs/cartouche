@@ -85,7 +85,7 @@ Each also takes `--changed` after it, as in `scripts/verify.sh --part unit --cha
 - One branch and one pull request per PBI. Cut `<type>/<nr>-<slug>` from `release/next` and open the pull request into `release/next`.
 - Commits and the pull request title follow [Conventional Commits](https://www.conventionalcommits.org/); they decide the next version.
 - The body of the pull request says `Closes #<PBI>`.
-- `main` only receives the release pull request from `release/next`, as a merge commit. That merge publishes a [release](docs/releasing.md).
+- `main` only receives the release pull request, made from a commit of `release/next`, as a merge commit. That merge publishes a [release](docs/releasing.md).
 
 ## Decisions
 
