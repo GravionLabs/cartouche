@@ -56,21 +56,35 @@ pub fn accelerator(shortcut: &str) -> Option<String> {
     Some(format!("CmdOrCtrl+{keys}"))
 }
 
-/// The menu bar. On macOS it starts with the menu of the app, which has "Quit"; elsewhere "Quit"
-/// ends the menu "File".
+/// The id of the editor's command for the settings, whose place is the system's, not its group's.
+const SETTINGS: &str = "settings";
+
+/// The menu bar. On macOS it starts with the menu of the app, which has "Settings…" and "Quit";
+/// elsewhere both end the menu "File".
 pub fn menu_bar(mac: bool, commands: &[Command]) -> Vec<Menu> {
+    let entry = |command: &Command| Entry::Command {
+        id: command.id.clone(),
+        label: command.label.clone(),
+        accelerator: command.shortcut.as_deref().and_then(accelerator),
+        enabled: command.enabled,
+    };
     let of = |group: &str| -> Vec<Entry> {
         commands
             .iter()
-            .filter(|command| command.group == group)
-            .map(|command| Entry::Command {
-                id: command.id.clone(),
-                label: command.label.clone(),
-                accelerator: command.shortcut.as_deref().and_then(accelerator),
-                enabled: command.enabled,
-            })
+            .filter(|command| command.group == group && command.id != SETTINGS)
+            .map(entry)
             .collect()
     };
+    let settings: Vec<Entry> = commands
+        .iter()
+        .filter(|command| command.id == SETTINGS)
+        .map(|command| {
+            entry(&Command {
+                label: "Settings…".into(),
+                ..command.clone()
+            })
+        })
+        .collect();
     let quit = |label: &str| Entry::Command {
         id: QUIT.into(),
         label: label.into(),
@@ -93,6 +107,7 @@ pub fn menu_bar(mac: bool, commands: &[Command]) -> Vec<Menu> {
             "Cartouche",
             vec![
                 native(&[Native::About]),
+                settings.clone(),
                 native(&[Native::Hide, Native::HideOthers, Native::ShowAll]),
                 vec![quit("Quit Cartouche")],
             ],
@@ -103,10 +118,12 @@ pub fn menu_bar(mac: bool, commands: &[Command]) -> Vec<Menu> {
     if !recent.is_empty() {
         file.push(Entry::Submenu(menu("Open Recent", vec![recent])));
     }
-    bar.push(menu(
-        "File",
-        vec![file, if mac { Vec::new() } else { vec![quit("Quit")] }],
-    ));
+    let end = if mac {
+        vec![file]
+    } else {
+        vec![file, settings, vec![quit("Quit")]]
+    };
+    bar.push(menu("File", end));
     // Undo and redo come first, as usual, then the clipboard, then what a kind adds.
     let (history, others): (Vec<_>, Vec<_>) = of("Edit").into_iter().partition(
         |entry| matches!(entry, Entry::Command { id, .. } if id == "undo" || id == "redo"),
@@ -210,6 +227,66 @@ mod tests {
             ["open", "Open Recent>recent:1", "-", "quit"]
         );
         assert_eq!(outline(bar.last().unwrap()), ["About"]);
+    }
+
+    #[test]
+    fn has_the_settings_in_the_menu_of_the_app_on_macos_and_in_file_elsewhere() {
+        let mut all = commands();
+        all.push(command("View", "settings", Some("Mod+,")));
+
+        for (mac, at, expected) in [
+            (
+                true,
+                0,
+                &[
+                    "About",
+                    "-",
+                    "settings",
+                    "-",
+                    "Hide",
+                    "HideOthers",
+                    "ShowAll",
+                    "-",
+                    "quit",
+                ][..],
+            ),
+            (
+                false,
+                0,
+                &["open", "Open Recent>recent:1", "-", "settings", "-", "quit"][..],
+            ),
+        ] {
+            let bar = menu_bar(mac, &all);
+            assert_eq!(outline(&bar[at]), expected);
+            assert!(bar[at].entries.contains(&Entry::Command {
+                id: "settings".into(),
+                label: "Settings…".into(),
+                accelerator: Some("CmdOrCtrl+,".into()),
+                enabled: true,
+            }));
+            // Nowhere else, also not in View, where its group would put it.
+            let all_entries: Vec<_> = bar.iter().flat_map(outline).collect();
+            assert_eq!(all_entries.iter().filter(|id| *id == "settings").count(), 1);
+            assert!(bar.iter().all(|menu| menu.title != "View"));
+        }
+    }
+
+    #[test]
+    fn has_the_commands_of_the_frame_in_view() {
+        let frame = [
+            command("View", "palette", Some("Mod+K")),
+            command("View", "toggle-sidebar", None),
+            command("View", "toggle-inspector", None),
+        ];
+
+        for mac in [true, false] {
+            let bar = menu_bar(mac, &frame);
+            let view = bar.iter().find(|menu| menu.title == "View").unwrap();
+            assert_eq!(
+                outline(view),
+                ["palette", "toggle-sidebar", "toggle-inspector"]
+            );
+        }
     }
 
     #[test]

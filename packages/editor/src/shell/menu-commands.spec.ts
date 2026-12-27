@@ -1,4 +1,4 @@
-import { ApplicationRef } from '@angular/core';
+import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideEditorKinds } from '../documents/editor-kind';
 import { boxEditor } from '../documents/testing-kind';
@@ -45,6 +45,30 @@ describe('the commands of the editor', () => {
     expect(host.commands).toEqual([]);
     fixture.destroy();
     expect(commands.commands()).toEqual([]);
+  });
+
+  it('list those of the frame under View, as they are now, until it takes them back', async () => {
+    const { commands, fixture } = await setUp();
+    const possible = signal(false);
+    const run = vi.fn<() => void>();
+    const palette = () => commands.commands().find(({ id }) => id === 'palette');
+    const toggle = () => commands.commands().find(({ id }) => id === 'toggle-sidebar');
+
+    const remove = commands.addFrame(() => [
+      { id: 'palette', label: 'Command Palette', run },
+      { id: 'toggle-sidebar', label: 'Toggle Sidebar', enabled: possible(), run },
+    ]);
+    expect(palette()).toMatchObject({ group: 'View', shortcut: 'Mod+K', enabled: true });
+    expect(toggle()).toMatchObject({ label: 'Toggle Sidebar', enabled: false });
+    possible.set(true);
+    expect(toggle()?.enabled).toBe(true);
+    toggle()!.run();
+    expect(run).toHaveBeenCalledOnce();
+
+    remove();
+    expect(palette()).toBeUndefined();
+    expect(toggle()).toBeUndefined();
+    fixture.destroy();
   });
 
   it('have no settings, nor their keys, where the program has none', async () => {

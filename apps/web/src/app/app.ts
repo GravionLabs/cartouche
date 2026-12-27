@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -174,6 +175,23 @@ export class App {
   protected readonly version = signal<string | undefined>(undefined);
 
   constructor() {
+    // Each does what its control in the window does; the native menu has them too.
+    const remove = this.commands.addFrame(() => [
+      { id: 'palette', label: 'Command Palette', run: () => this.commands.askForPalette() },
+      {
+        id: 'toggle-sidebar',
+        label: 'Toggle Sidebar',
+        run: () => this.sidebar.setOpen(!this.sidebar.open()),
+      },
+      {
+        id: 'toggle-inspector',
+        label: 'Toggle Inspector',
+        // A narrow window has no rail: the inspector floats over the canvas.
+        enabled: this.inspector.docked(),
+        run: () => this.inspector.toggle(),
+      },
+    ]);
+    inject(DestroyRef).onDestroy(remove);
     const title = inject(Title);
     effect(() => title.setTitle(windowTitle(this.active())));
     inject(HOST)

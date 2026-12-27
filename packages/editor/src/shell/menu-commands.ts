@@ -32,14 +32,24 @@ export interface MenuActions {
   settings?(): void;
 }
 
+/** A command of the frame a program has around the editor, such as one that closes its sidebar. */
+export interface FrameCommand {
+  readonly id: string;
+  readonly label: string;
+  readonly enabled?: boolean;
+  run(): void;
+}
+
 /**
  * The commands of the editor, the one list that the native menu and the command palette of a program
- * read. It is empty until the frame of the editor, the `Shell`, is there.
+ * read, with those a program adds for its own frame. It is empty until the frame of the editor, the
+ * `Shell`, is there.
  */
 @Injectable({ providedIn: 'root' })
 export class MenuCommands {
   private readonly page = inject(DOCUMENT);
   private readonly actions = signal<MenuActions | null>(null);
+  private readonly frame = signal<(() => readonly FrameCommand[]) | null>(null);
   /** Whether the focus is in a text field. */
   private readonly typing = signal(false);
   private held = false;
@@ -67,6 +77,17 @@ export class MenuCommands {
     this.actions.set(actions);
     return () => {
       if (this.actions() === actions) this.actions.set(null);
+    };
+  }
+
+  /**
+   * The program says what its own frame can do, listed under View; `commands` is read again when a
+   * signal in it changes. Returns how to take it back.
+   */
+  addFrame(commands: () => readonly FrameCommand[]): () => void {
+    this.frame.set(commands);
+    return () => {
+      if (this.frame() === commands) this.frame.set(null);
     };
   }
 
@@ -236,6 +257,9 @@ export class MenuCommands {
             command(`recent:${file.id}`, 'Recent', file.name, () => void files.openRecent(file)),
           ),
         ...history(active),
+        ...(this.frame()?.() ?? []).map((own) =>
+          command(own.id, 'View', own.label, () => own.run(), { enabled: own.enabled ?? true }),
+        ),
         ...(active ? ofDocument(actions, active) : []),
         ...(registry.settingsShown() ? [closeTab(actions, SETTINGS_TAB_ID), ...tabSteps()] : []),
         ...(actions.settings

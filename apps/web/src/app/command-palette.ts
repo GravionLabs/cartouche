@@ -38,7 +38,8 @@ export class CommandPalette {
       const commands = this.commands.commands();
       untracked(() => {
         const registered = commands
-          .filter(({ enabled }) => enabled !== false)
+          // Not the one that opens it, which the native menu has.
+          .filter(({ id, enabled }) => enabled !== false && id !== 'palette')
           .map((command) => this.registry.register(this.entry(command)));
         onCleanup(() => registered.forEach((remove) => remove()));
       });
