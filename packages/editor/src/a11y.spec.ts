@@ -687,6 +687,19 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'a node of a mind map added by key and reached by the arrows',
+    shown: 'cx-mindmap-canvas f-flow[aria-activedescendant]',
+    show: async (e) => {
+      await e.openMindMap();
+      await e.select('docs');
+      const flow = e.element.querySelector('cx-mindmap-canvas f-flow')!;
+      flow.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }),
+      );
+      await vi.waitFor(() => expect(flow.getAttribute('aria-activedescendant')).not.toBeNull());
+    },
+  },
+  {
     name: 'the name of an entity added by key',
     shown: 'cx-er-canvas .rename',
     show: async (e) => {
@@ -1010,6 +1023,14 @@ const VIEWS: readonly View[] = [
     show: async (e) => {
       await e.openC4();
       await e.select('web');
+    },
+  },
+  {
+    name: 'the inspector of several elements of a C4 diagram, to put them into a boundary',
+    shown: 'cx-c4-inspector [name=parent]',
+    show: async (e) => {
+      await e.openC4();
+      await e.select('web', 'customer');
     },
   },
   { name: 'a component diagram', shown: '.element-circle', show: (e) => e.openComponent() },

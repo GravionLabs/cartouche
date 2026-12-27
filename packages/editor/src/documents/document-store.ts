@@ -196,6 +196,17 @@ export class DocumentStore<T = unknown> {
     this.change({ model: next, future: [], error: null });
   }
 
+  /**
+   * Takes back the last edit as if it had not been made: nothing brings it back. For an element that
+   * was added and then given up.
+   */
+  discard(): void {
+    if (this.locked()) return;
+    const { past } = this.content();
+    if (past.length === 0) return;
+    this.change({ model: past[past.length - 1], past: past.slice(0, -1), future: [], error: null });
+  }
+
   undo(): void {
     if (this.locked()) return;
     const { past, future, model } = this.content();

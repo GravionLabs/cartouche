@@ -10,6 +10,7 @@ import { DRAFT_PAUSE, DraftStore } from './draft-store';
 import { provideEditorKinds } from './editor-kind';
 import { FileSessionStore } from './file-session';
 import { addBox, boxEditor, boxKind, type Boxes } from './testing-kind';
+import { DocumentView, type Viewport } from './view-state';
 
 // The box format has no field `kind`, so the test kind reads its files as YAML of this form.
 const kind = {
@@ -34,6 +35,7 @@ describe('FileSessionStore with MemoryHost', () => {
   let session: FileSessionStore;
 
   beforeEach(() => {
+    localStorage.clear();
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -103,6 +105,47 @@ describe('FileSessionStore with MemoryHost', () => {
     expect(tabs()).toEqual([C, A, B]);
     expect(front()).toBe(A);
     expect(registry.anyDirty()).toBe(false);
+  });
+
+  const viewOf = (name: string) =>
+    registry
+      .documents()
+      .find((document) => document.store.name() === name)!
+      .injector.get(DocumentView);
+  const at = (x: number): Viewport => ({ scale: 0.5, position: { x, y: -x } });
+  /** As a canvas that is left does. */
+  const leave = (name: string, viewport: Viewport) => {
+    viewOf(name).viewport = viewport;
+    viewOf(name).left!();
+  };
+
+  it('gives each restored tab its viewport, also one not shown again', async () => {
+    first();
+    await start();
+    await open(A, B);
+    leave(A, at(1));
+    leave(B, at(2));
+
+    await restart();
+    expect([viewOf(A).viewport, viewOf(B).viewport]).toEqual([at(1), at(2)]);
+
+    window.dispatchEvent(new Event('pagehide'));
+    await restart();
+    expect([viewOf(A).viewport, viewOf(B).viewport]).toEqual([at(1), at(2)]);
+  });
+
+  it('gives a file that is opened anew no viewport of an earlier run', async () => {
+    first();
+    await start();
+    await open(A);
+    leave(A, at(1));
+    registry.close(registry.active()!.id);
+    await settle();
+
+    await restart();
+    await open(A);
+
+    expect(viewOf(A).viewport).toBeNull();
   });
 
   it('stores each change of the tabs, their order and the one in front', async () => {

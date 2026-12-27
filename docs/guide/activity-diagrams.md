@@ -20,7 +20,7 @@ Choose **New…**, then **Empty** activity diagram or one of the samples: an ord
 - **Add a start** and an **end** with **Add start** and **Add end**: where the flow begins and where it is over.
 - **Rename** an action or a decision with a double click, with `F2`, or in the inspector.
 - **Draw a flow** by dragging from the dot of a node to another one, or with `C` and the arrow keys. It may lead back to an earlier node. Nothing leads into a start or out of an end.
-- **Move** a node by dragging it. Drag an end of a selected flow to another node to move that end.
+- **Move** a node by dragging it. Drag an end of a selected flow to another node to move that end. `Alt` with an arrow key moves the selected nodes by one step of the grid.
 - **Delete** the selection with `Delete`; its flows go with it. `Ctrl+Z` brings them back.
 
 In the inspector a node has a type, a name, a description and a color. An action needs a name, a decision may have one, and the other types have none.

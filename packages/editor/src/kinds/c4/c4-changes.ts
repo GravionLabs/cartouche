@@ -3,29 +3,46 @@ import {
   addC4Element,
   addC4Relation,
   alignC4Elements,
+  C4_PADDING,
   type C4Diagram,
+  type C4Element,
   type C4ElementType,
+  c4Size,
   changeC4Element,
   changeC4Relation,
   distributeC4Elements,
+  holdsElements,
   layoutC4Diagram,
+  moveC4Element,
   removeC4Element,
   removeC4Relation,
   setC4Direction,
+  setC4Parent,
   setC4Spacing,
 } from '@gravionlabs/cartouche-c4';
 import type { Alignment, Axis, Direction, Spacing } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
-import { arrangeableIn, movedElements } from '../nested-changes';
-import { TYPE_TEXTS } from './c4-texts';
+import { arrangeableIn, movedInDiagram, type NestedKind } from '../nested-changes';
+import { elementName, TYPE_TEXTS } from './c4-texts';
 
 const rectsOf = (diagram: C4Diagram) => layoutC4Diagram(diagram).elements;
 
-/** Stores where elements were moved to, with those inside them; see {@link movedElements}. */
-export function moveElements(diagram: C4Diagram, moves: readonly CanvasMove[]): C4Diagram {
-  const elements = movedElements(diagram.elements, rectsOf(diagram), moves);
-  return elements === diagram.elements ? diagram : { ...diagram, elements };
-}
+/** How boundaries hold elements. */
+export const C4_NESTING: NestedKind<C4Diagram, C4Element> = {
+  elements: ({ elements }) => elements,
+  withElements: (diagram, elements) => ({ ...diagram, elements }),
+  rects: rectsOf,
+  spacing: ({ spacing }) => spacing,
+  mayHold: (parent) => holdsElements(parent.type),
+  setParent: setC4Parent,
+  move: (diagram, id, by) => moveC4Element(diagram, id, by),
+  firstPlace: (parent) => ({ x: C4_PADDING, y: c4Size(parent, true).height + C4_PADDING }),
+  nameOf: elementName,
+};
+
+/** Stores where elements were moved to, with those inside them. */
+export const moveElements = (diagram: C4Diagram, moves: readonly CanvasMove[]): C4Diagram =>
+  movedInDiagram(C4_NESTING, diagram, moves);
 
 /**
  * A relation from one element to another; nothing changes where one is a boundary or both are the
