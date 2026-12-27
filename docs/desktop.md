@@ -82,9 +82,9 @@ A file opened while the app runs gets a tab; one that is open already comes to t
 
 The title of the window is the name of the document shown, `<name> — Cartouche`, with `•` before it while the document is unsaved, and `Cartouche` without a document.
 
-The menu has the commands of the editor, with the keys of those that use `Ctrl` (`Cmd` on macOS); keys without it stay with the page, as a menu would take them from text fields. On macOS the menu of the app comes first; elsewhere "Quit" ends the menu "File". Cut, copy, paste and select all are the items of the system.
+The menu has the commands of the editor, with the keys of those that use `Ctrl` (`Cmd` on macOS); keys without it stay with the page, as a menu would take them from text fields. On macOS the menu of the app comes first; elsewhere "Quit" ends the menu "File". "Settings…" (`Ctrl+,`, `Cmd+,`) is in the menu of the app on macOS and in "File" elsewhere. "View" has "Command Palette", "Toggle Sidebar" and "Toggle Inspector", which do what the search button, the sidebar's button in the activity bar and the inspector's button at the right edge do. A window narrower than 800 pixels has no button for the inspector, which floats over the canvas, so "Toggle Inspector" is greyed out there. Cut, copy, paste and select all are the items of the system.
 
-The size and place of the window are kept in the file `window` beside the recent files. A window whose top edge would be on no screen comes to the middle of the main one.
+The window is at least 720 wide and 480 high. Its size and place are kept in the file `window` beside the recent files; a smaller size saved there is raised to these. A window whose top edge would be on no screen comes to the middle of the main one.
 
 ## Writing
 

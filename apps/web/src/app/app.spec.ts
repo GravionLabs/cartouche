@@ -9,6 +9,7 @@ import {
   DocumentRegistry,
   EDITOR_KINDS,
   HOST,
+  MenuCommands,
   NewDocuments,
   RecentFiles,
 } from '@gravionlabs/cartouche-editor';
@@ -84,6 +85,51 @@ describe('App', () => {
 
     expect(element.querySelector('cx-inspector-panel, [slot=activity-end]')).toBeNull();
     setWidth(before);
+  });
+
+  it('has the palette, the sidebar and the inspector among the commands of the editor', async () => {
+    const before = window.innerWidth;
+    setWidth(1280);
+    const fixture = TestBed.createComponent(App);
+    const element: HTMLElement = fixture.nativeElement;
+    await TestBed.inject(Router).navigateByUrl('/');
+    const commands = TestBed.inject(MenuCommands);
+    const settled = () => fixture.whenStable();
+    await vi.waitFor(async () => {
+      await settled();
+      expect(commands.commands().map(({ id }) => id)).toContain('toggle-inspector');
+    });
+    const command = (id: string) => commands.commands().find((one) => one.id === id)!;
+    const run = async (id: string) => {
+      // Each its own press.
+      command(id).run();
+      await settled();
+    };
+    const sidebar = () => element.querySelector<HTMLElement>('.hx-app-shell-sidebar')!;
+    const panel = () => element.querySelector<HTMLElement>('.hx-app-shell-panel')!;
+
+    expect(command('toggle-sidebar').label).toBe('Toggle Sidebar');
+    await run('toggle-sidebar');
+    expect(sidebar().hidden).toBe(true);
+    expect(localStorage.getItem('cartouche.sidebar-open')).toBe('0');
+
+    expect(command('toggle-inspector').label).toBe('Toggle Inspector');
+    await run('toggle-inspector');
+    expect(panel().hidden).toBe(true);
+    expect(localStorage.getItem('cartouche.inspector-open')).toBe('0');
+
+    // A narrow window has no rail, so there is nothing to toggle.
+    setWidth(720);
+    window.dispatchEvent(new Event('resize'));
+    await settled();
+    expect(command('toggle-inspector').enabled).toBe(false);
+    // Last: the palette it opens is a modal, behind which no command acts.
+    expect(command('palette')).toMatchObject({ label: 'Command Palette', shortcut: 'Mod+K' });
+    const asked = commands.paletteAsked();
+    await run('palette');
+    expect(commands.paletteAsked()).toBe(asked + 1);
+    setWidth(before);
+    fixture.destroy();
   });
 
   it('gives the header room for its controls', async () => {

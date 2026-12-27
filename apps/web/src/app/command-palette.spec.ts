@@ -95,6 +95,15 @@ describe('the command palette', () => {
     await settle();
   };
 
+  it('lists the toggles of the frame, but not the command that opens it', async () => {
+    await setUp();
+    await openPalette();
+
+    expect(labels()).toContain('Toggle Sidebar');
+    expect(labels()).not.toContain('Command Palette');
+    expect(enabledInMenu()).toContain('Command Palette');
+  });
+
   it('has its button below the activity bar, which opens it', async () => {
     await setUp();
 
@@ -116,7 +125,8 @@ describe('the command palette', () => {
 
     await openPalette();
 
-    expect([...labels()].sort()).toEqual([...enabledInMenu()].sort());
+    const listed = enabledInMenu().filter((label) => label !== 'Command Palette');
+    expect([...labels()].sort()).toEqual(listed.sort());
     expect(labels()).toEqual(
       expect.arrayContaining([FILE, 'Show Previous Tab', 'Show Next Tab', 'Close Tab', 'Save']),
     );
