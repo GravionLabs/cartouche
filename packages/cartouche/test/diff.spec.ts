@@ -37,6 +37,21 @@ states:
   - { id: paid, name: Paid, position: { x: 0, y: 0 } }
 transitions: []
 `;
+const ER = `kind: er-diagram
+version: 1
+name: Shop
+entities:
+  - id: order
+    name: Order
+    position: { x: 0, y: 0 }
+    attributes:
+      - { name: total, type: integer }
+  - id: customer
+    name: Customer
+    attributes: []
+relationships:
+  - { id: places, from: customer, to: order, cardinality: { from: one, to: many } }
+`;
 const SEQUENCE = 'kind: sequence-diagram\nversion: 1\nname: Order\n';
 
 let folder: string;
@@ -55,6 +70,13 @@ beforeAll(() => {
   writeFileSync(
     join(folder, 'new.state.uml.yaml'),
     STATE.replace('name: Paid,', 'name: Paid, parent: open,').replace('x: 0', 'x: 40'),
+  );
+  writeFileSync(join(folder, 'old.er.yaml'), ER);
+  writeFileSync(
+    join(folder, 'new.er.yaml'),
+    ER.replace('type: integer', 'type: money')
+      .replace('to: many', 'to: zero-or-many')
+      .replace('x: 0', 'x: 40'),
   );
   writeFileSync(join(folder, 'broken.uml.yaml'), 'kind: class-diagram\nname: [\n');
 });
@@ -275,5 +297,62 @@ describe('cartouche diff of state diagrams', () => {
     expect(svg.stdout).toContain('class="mark-changed"');
     expect(png).toEqual({ status: 1, stdout: '', stderr: '' });
     expect(readFileSync(join(folder, 'state.png')).subarray(1, 4).toString()).toBe('PNG');
+  });
+});
+
+describe('cartouche diff of entity-relationship diagrams', () => {
+  const files = ['old.er.yaml', 'new.er.yaml'];
+
+  it('says what changed in words, counts the positions and exits 1', () => {
+    expect(diff(files)).toEqual({
+      status: 1,
+      stdout:
+        'changed attribute "Order.total": type "integer" → "money"\n' +
+        'changed relationship "Customer → Order": cardinality.to "many" → "zero-or-many"\n' +
+        '1 position changed\n',
+      stderr: '',
+    });
+  });
+
+  it('lists the positions with --positions', () => {
+    expect(diff([...files, '--positions']).stdout).toContain(
+      'changed entity "Order": position {"x":0,"y":0} → {"x":40,"y":0}\n',
+    );
+  });
+
+  it('gives the same as data with --format json', () => {
+    const { status, stdout } = diff([...files, '--format', 'json']);
+
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout)).toEqual({
+      kind: 'er-diagram',
+      changes: [
+        {
+          change: 'changed',
+          element: 'attribute',
+          name: 'Order.total',
+          id: 'order',
+          fields: [{ field: 'type', old: 'integer', new: 'money' }],
+        },
+        {
+          change: 'changed',
+          element: 'relationship',
+          name: 'Customer → Order',
+          id: 'places',
+          fields: [{ field: 'cardinality.to', old: 'many', new: 'zero-or-many' }],
+        },
+      ],
+      positionsChanged: 1,
+    });
+  });
+
+  it('draws the changes as SVG and PNG', () => {
+    const svg = diff([...files, '--to', 'svg']);
+    const png = diff([...files, '--to', 'png', '--out', 'er.png']);
+
+    expect(svg).toMatchObject({ status: 1, stderr: '' });
+    expect(svg.stdout).toContain('class="mark-changed"');
+    expect(png).toEqual({ status: 1, stdout: '', stderr: '' });
+    expect(readFileSync(join(folder, 'er.png')).subarray(1, 4).toString()).toBe('PNG');
   });
 });
