@@ -229,3 +229,13 @@ function arrange(
     arrangingMoves(inSystems(diagram.elements), elements, ids, least, places),
   );
 }
+
+/**
+ * The relation under another label, without the space around it; an empty one removes it. The label
+ * as it is changes nothing.
+ */
+export function changeLabel(diagram: UseCaseDiagram, id: string, label: string): UseCaseDiagram {
+  const relation = diagram.relations.find((r) => r.id === id);
+  if (!relation || label === (relation.label ?? '')) return diagram;
+  return changeUseCaseRelation(diagram, id, { label: label.trim() });
+}
