@@ -1,5 +1,6 @@
 import type { MindMap } from '@gravionlabs/cartouche-mindmap';
 import type { DiagramEditorKind } from '../../documents/editor-kind';
+import { MINDMAP_SAMPLES } from './samples';
 
 /**
  * The editor of mind maps. Its components and the functions of the kind are a chunk that is loaded
@@ -11,4 +12,5 @@ export const mindMapEditor: DiagramEditorKind<MindMap> = {
   filePatterns: ['*.mindmap.yaml', '*.mindmap.json'],
   load: () => import('./mindmap-module').then((m) => m.mindMapModule),
   description: 'A topic in the middle and the branches of ideas around it.',
+  samples: MINDMAP_SAMPLES,
 };

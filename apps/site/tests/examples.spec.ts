@@ -81,6 +81,12 @@ describe('the site', () => {
     const links = sidebarOf('').flatMap(({ items }) => items.map(({ link }) => link));
     expect(links).toContain('/specs/c4-diagram-format/');
   });
+
+  it('lists the format of mind maps and links it in the sidebar', () => {
+    expect(isSitePage('docs/specs/mindmap-format.md')).toBe(true);
+    const links = sidebarOf('').flatMap(({ items }) => items.map(({ link }) => link));
+    expect(links).toContain('/specs/mindmap-format/');
+  });
 });
 
 describe('the guide', () => {
@@ -94,6 +100,7 @@ describe('the guide', () => {
           'sequence-diagrams',
           'er-diagrams',
           'c4-diagrams',
+          'mind-maps',
           'command-line',
           'shortcuts',
           'accessibility',

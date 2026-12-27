@@ -280,10 +280,10 @@ async function openSample(
   page: Page,
   appUrl: string,
   id: string,
-  ending: 'uml' | 'c4' = 'uml',
+  ending: 'uml.yaml' | 'c4.yaml' | 'mindmap.yaml' = 'uml.yaml',
 ): Promise<void> {
   await openApp(page, appUrl);
-  const file = `${id}.${ending}.yaml`;
+  const file = `${id}.${ending}`;
   await openDiagram(
     page,
     file,
@@ -428,21 +428,21 @@ test('deployment-inspector', async ({ page, appUrl }) => {
 });
 
 test('c4-context', async ({ page, appUrl }) => {
-  await openSample(page, appUrl, 'ticketing-context', 'c4');
+  await openSample(page, appUrl, 'ticketing-context', 'c4.yaml');
   await expect(page.locator('cx-c4-canvas .f-node')).toHaveCount(5);
   await unhover(page);
   await shots(page, 'c4-context');
 });
 
 test('c4-containers', async ({ page, appUrl }) => {
-  await openSample(page, appUrl, 'ticketing-containers', 'c4');
+  await openSample(page, appUrl, 'ticketing-containers', 'c4.yaml');
   await expect(page.locator('cx-c4-canvas .f-group')).toHaveCount(1);
   await unhover(page);
   await shots(page, 'c4-containers');
 });
 
 test('c4-inspector', async ({ page, appUrl }) => {
-  await openSample(page, appUrl, 'ticketing-containers', 'c4');
+  await openSample(page, appUrl, 'ticketing-containers', 'c4.yaml');
   await page.locator('cx-c4-canvas .f-node .name', { hasText: /^Database$/ }).click();
   const inspector = page.getByRole('complementary', { name: 'Inspector' });
   await expect(inspector.locator('input[name="technology"]')).toHaveValue('PostgreSQL');
@@ -451,9 +451,57 @@ test('c4-inspector', async ({ page, appUrl }) => {
 });
 
 test('c4-export', async ({ page, appUrl }) => {
-  await openSample(page, appUrl, 'ticketing-containers', 'c4');
+  await openSample(page, appUrl, 'ticketing-containers', 'c4.yaml');
   await page.locator('[data-action="export"]').click();
   await page.locator('[data-export="save"]').first().waitFor();
   await unhover(page);
   await shots(page, 'c4-export');
+});
+
+const topicNamed = (page: Page, text: string) =>
+  page
+    .locator('cx-mindmap-canvas .f-node')
+    .filter({ has: page.locator('.text', { hasText: new RegExp(`^${text}$`) }) });
+
+test('mindmap-typing', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'product-launch', 'mindmap.yaml');
+  await topicNamed(page, 'Pricing').click();
+  await page.keyboard.press('Enter');
+  await page.locator('cx-mindmap-canvas cx-rename-field textarea').fill('Payment methods');
+  await page.keyboard.press('Enter');
+  await expect(topicNamed(page, 'Payment methods')).toBeVisible();
+  await unhover(page);
+  await shots(page, 'mindmap-typing');
+});
+
+test('mindmap-dragging', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'product-launch', 'mindmap.yaml');
+  const start = await middle(topicNamed(page, 'Pricing'));
+  const end = await middle(topicNamed(page, 'Support'));
+  // Held near its top and moved to the lower edge of the other one, so it does not hide that.
+  await page.mouse.move(start.x, start.y - 12);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y + 12, { steps: 10 });
+  // The mark of where the branch would go; the button stays down for both themes.
+  await expect(page.locator('cx-mindmap-canvas .topic-card[class*="drop-"]')).toHaveCount(1);
+  await shots(page, 'mindmap-dragging');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+});
+
+test('mindmap-folding', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'product-launch', 'mindmap.yaml');
+  await page.getByRole('button', { name: 'Fold Product', exact: true }).click();
+  await page.getByRole('button', { name: 'Fold Support', exact: true }).click();
+  await expect(page.locator('cx-mindmap-canvas .fold.closed')).toHaveCount(2);
+  await unhover(page);
+  await shots(page, 'mindmap-folding');
+});
+
+test('mindmap-export', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'product-launch', 'mindmap.yaml');
+  await page.locator('[data-action="export"]').click();
+  await page.locator('[data-export="save"]').first().waitFor();
+  await unhover(page);
+  await shots(page, 'mindmap-export');
 });

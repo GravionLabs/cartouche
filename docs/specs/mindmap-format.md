@@ -116,6 +116,8 @@ A JSON document has the keys, values and version of the YAML one. It is read wit
 
 ## In the editor
 
+The [guide to mind maps](../guide/mind-maps.md) shows this with pictures.
+
 The canvas shows what the SVG shows; a node has no position of its own. Dragging a node, or `Alt` with an arrow key, moves it with its branch to another parent or to another place among its siblings; the central topic stays. The selected node has buttons that add a child and a sibling after it (the root has no sibling); the new node is selected and its text is typed at once. A node is renamed in place with a double click or F2, and Delete removes it with its branch; the root cannot be deleted. The inspector edits the text and color of a node, the color of several, and with nothing selected the name and description of the map, which are also on the card over the canvas. There is no layout menu.
 
 A node with children is folded and unfolded with the button beside it or with `.`; folded it shows how many nodes it hides. Folding belongs to the view: the file, the undo history and the exports do not know it. The search finds nodes by their text and unfolds what hides a hit. Copy, cut, paste and duplicate take whole branches; the copies get new ids, and paste adds them below the selected node.
