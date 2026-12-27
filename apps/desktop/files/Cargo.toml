@@ -6,8 +6,9 @@ license = "MIT OR Apache-2.0"
 edition = "2024"
 publish = false
 
-# No dependencies, and no Tauri: the tests of this crate need no system libraries.
+# No Tauri, and nothing that needs a library of the system to build: the tests run everywhere.
 [dependencies]
+trash = "5.4.2"
 
 [lints.rust]
 unsafe_code = "forbid"

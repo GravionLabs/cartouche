@@ -102,6 +102,8 @@ export class MemoryHost implements Host {
   /** What the editor handed to the host, to assert on. */
   readonly exported: OutputFile[] = [];
   readonly questions: Question[] = [];
+  /** The paths of the files moved to the trash. */
+  readonly trashed: string[] = [];
   clipboard: ClipboardContent | undefined;
   commands: readonly MenuCommand[] = [];
 
@@ -455,6 +457,21 @@ export class MemoryHost implements Host {
       this.notify(from);
     }
     return open ? new MemoryFileRef(to, revision) : null;
+  }
+
+  /** `failNextWrite` stands for a system that refuses the move. */
+  async deleteFile(file: FileEntry): Promise<void> {
+    this.require('folder-edit');
+    const path = file.key;
+    const inFolder = [...this.folders.all].some((folder) => path.startsWith(`${folder}/`));
+    if (!inFolder) throw new HostError('denied', `${file.name} is not in an opened folder.`);
+    if (!this.files.has(path)) throw new HostError('not-found', `${file.name} does not exist.`);
+    this.failIfArranged();
+    // No watcher hears of it: a host need not report what it does itself.
+    this.files.delete(path);
+    this.trashed.push(path);
+    const at = this.recent.indexOf(path);
+    if (at >= 0) this.recent.splice(at, 1);
   }
 
   async confirm(question: Question): Promise<string | null> {

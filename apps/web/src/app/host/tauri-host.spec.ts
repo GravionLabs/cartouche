@@ -163,6 +163,12 @@ function fakeCommands() {
       names[id] = to;
       return { id, name, location: `~/diagrams/${to}` };
     },
+    deleteFile: async (id) => {
+      const name = nameOf(id);
+      if (!disk.delete(name)) fail('not-found');
+      const at = recent.indexOf(name);
+      if (at >= 0) recent.splice(at, 1);
+    },
     setMenu,
     openFiles: async (_filters, multiple) => {
       if (takeCancel()) return null;

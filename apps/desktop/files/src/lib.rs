@@ -14,12 +14,13 @@ mod read;
 mod recent;
 mod requested;
 mod session;
+mod system_trash;
 #[cfg(test)]
 mod test_folder;
 mod window;
 mod write;
 
-pub use edit::{create, rename};
+pub use edit::{create, delete, rename};
 pub use error::{Code, Error};
 pub use folder::{Cut, Folder, LIMITS, LastFolder, Limits, Listed, Listing, list};
 pub use grants::{Grants, Id};
@@ -29,5 +30,6 @@ pub use read::{Document, read, stamp};
 pub use recent::{LIMIT, Recent};
 pub use requested::requested_paths;
 pub use session::{Session, Tab};
+pub use system_trash::to_trash;
 pub use window::{Area, Geometry};
 pub use write::{Expect, export_path, refuse_json, write};

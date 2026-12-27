@@ -23,6 +23,7 @@
     "allow-open-entry",
     "allow-create-file",
     "allow-rename-file",
+    "allow-delete-file",
     "allow-watch-menu",
     "allow-set-menu",
     "allow-set-title",
