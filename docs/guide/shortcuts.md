@@ -31,6 +31,7 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 - `N` adds an entity beside the selected one (to the right, or where there is room) and starts renaming it. `Enter` confirms the name; one undo removes the entity again.
 - `A` adds an attribute to the selected entity: an empty field opens on the card. `Enter` adds the line and opens the next one, `Enter` on an empty field or `Esc` ends.
 - `Tab` goes from the diagram to the attributes of the selected entity and the button below it. The up and down arrow keys move between the attributes, `Enter` or `F2` edits the one with the focus as one line, `Esc` goes back to the diagram.
+- With one relationship selected, `Enter` or `F2` edits its label on the line; a relationship without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
 - `C` starts a relationship from the selected entity. The arrow keys choose the target, `Enter` opens the choice of the cardinalities, `Esc` ends without a change.
 - `Home` and `End` select the first and the last element.
 
@@ -40,7 +41,8 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 - `N` adds a state beside the selected one (to the right, or where there is room), in the same parent, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the state again.
 - `C` starts a transition from the selected state. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change.
-- `Home` and `End` select the first and the last element, `Tab` reaches the states with others inside. The first state of an empty diagram, starts and ends are added with buttons, which `Tab` reaches; activities and the texts of a transition are edited in the inspector.
+- With one transition selected, `Enter` or `F2` edits its text on the line as `trigger [guard] / action`; a transition without a text gets one. `Enter` keeps what you type, `Escape` keeps the old text, and an empty field removes it. A line that cannot be read stays in the field with what is wrong.
+- `Home` and `End` select the first and the last element, `Tab` reaches the states with others inside. The first state of an empty diagram, starts and ends are added with buttons, which `Tab` reaches; activities are edited in the inspector.
 
 ## Drawing an activity diagram
 
@@ -48,7 +50,8 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 - `N` adds an action beside the selected node (to the right, or where there is room) and starts renaming it. `Enter` confirms the name; one undo removes the action again.
 - `C` starts a flow from the selected node. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change.
-- `Home` and `End` select the first and the last element. `F2` renames an action or a decision: `Enter` confirms the name, `Shift+Enter` breaks the line. The first node of an empty diagram, decisions, forks, starts and ends are added with buttons, which `Tab` reaches; descriptions and guards are edited in the inspector.
+- With one flow selected, `Enter` or `F2` edits its guard on the line, without the square brackets; a flow without a guard gets one. `Enter` keeps what you type, `Escape` keeps the old guard, and an empty field removes it.
+- `Home` and `End` select the first and the last element. `F2` renames an action or a decision: `Enter` confirms the name, `Shift+Enter` breaks the line. The first node of an empty diagram, decisions, forks, starts and ends are added with buttons, which `Tab` reaches; descriptions are edited in the inspector.
 
 ## Drawing a component diagram
 
@@ -56,11 +59,12 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 - `N` adds a component beside the selected element (to the right, or where there is room), in the same parent, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the component again.
 - `C` starts a relation from the selected element. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change. Between a component and an interface a dialog asks whether the component provides or requires it: the arrow keys choose, `Enter` adds, `Esc` cancels.
+- With one relation selected, `Enter` or `F2` edits its label on the line; a relation without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
 - `F2` renames the selected element. `Home` and `End` select the first and the last element, `Tab` reaches the elements with others inside. The first component of an empty diagram, packages and interfaces are added with buttons, which `Tab` reaches. An element is put into a package or component, or out of it, with **Parent** in the inspector.
 
 ## A deployment diagram
 
-Nodes and artifacts are added with the buttons of the bottom toolbar, the first node of an empty diagram also with the button in its middle. `F2` renames the selected element, `Shift+Enter` breaks the line, and `Delete` removes what is selected, also a relation; a node is removed with what lies in it. `Home` and `End` select the first and the last element. Relations are added, and elements put into nodes, in the source panel. There are no shortcuts of its own, no search and no copying yet.
+Nodes and artifacts are added with the buttons of the bottom toolbar, the first node of an empty diagram also with the button in its middle. `F2` renames the selected element, `Shift+Enter` breaks the line, and `Delete` removes what is selected, also a relation; a node is removed with what lies in it. `Home` and `End` select the first and the last element. A line dragged from the dot of a node to another node adds a communication path, one from an artifact to another artifact a dependency; no other line adds anything, and screen readers are told why. `C` starts such a line from the selected element, the arrow keys choose the target, `Enter` adds it and `Esc` ends without a change. Each end of a selected relation can be dragged to another element of the same type. `Esc` while a line or an end is dragged changes nothing. A node or artifact is dragged into a node, which is marked, and out of it; the selected elements go together, and `Esc` while dragging changes nothing. Without the mouse, the inspector has "Parent" for one element and "Inside" for several. There are no shortcuts of its own, no search and no copying yet.
 
 ## A C4 diagram
 
@@ -75,11 +79,20 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 - `N` adds a use case beside the selected element (to the right, or where there is room), in the same system, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the use case again.
 - `C` starts a relation from the selected element. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change. Between two use cases a dialog asks for the kind: the arrow keys choose, `Enter` adds, `Esc` cancels.
+- With one relation selected, `Enter` or `F2` edits its label on the line; a relation without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
 - `F2` renames the selected element. `Home` and `End` select the first and the last element, `Tab` reaches the systems. Actors and systems, and the first use case of an empty diagram, are added with buttons, which `Tab` reaches. A use case is put into a system, or out of it, with **Parent** in the inspector.
+
+## A mind map
+
+A mind map can be built with the keyboard alone, and each step is announced to screen readers. It arranges itself, so no node is moved.
+
+- `Tab` goes from the diagram to the bar below the selected node, with **Child** and **Sibling**; the central topic has only **Child**. `Enter` or `Space` presses the button, which adds the node and starts renaming it. `Esc` goes back to the diagram.
+- `F2` renames the selected node: `Enter` confirms the name, `Shift+Enter` breaks the line, `Esc` keeps the old name.
+- `Delete` removes the selected node with its branch. The central topic cannot be deleted.
 
 ## Moving with the keyboard
 
-In every kind of diagram `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. While you type a new message, `Enter` adds it and `Esc` ends without one.
+In every kind of diagram but a mind map `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. While you type a new message, `Enter` adds it and `Esc` ends without one.
 
 ## View mode
 
@@ -144,6 +157,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+D` | Duplicate the selected classes and packages | Outside fields | Class |
 | `N` | Add an entity beside the selected one | Outside fields | Entity-relationship |
 | `A` | Add an attribute to the selected entity | Outside fields | Entity-relationship |
+| `Enter` | Edit the label of the selected relationship | Outside fields | Entity-relationship |
 | `C` | Draw a relationship from the selected entity | Outside fields | Entity-relationship |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relationship | Outside fields | Entity-relationship |
 | `Ctrl+C` | Copy the selected entities | Outside fields | Entity-relationship |
@@ -155,6 +169,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+V` | Paste messages, fragments and participants | Outside fields | Sequence |
 | `Ctrl+D` | Duplicate the selected messages, fragments and participants | Outside fields | Sequence |
 | `N` | Add a state beside the selected one | Outside fields | State |
+| `Enter` | Edit the text of the selected transition | Outside fields | State |
 | `C` | Draw a transition from the selected state | Outside fields | State |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a transition | Outside fields | State |
 | `Ctrl+C` | Copy the selected states | Outside fields | State |
@@ -162,6 +177,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+V` | Paste states | Outside fields | State |
 | `Ctrl+D` | Duplicate the selected states | Outside fields | State |
 | `N` | Add an action beside the selected node | Outside fields | Activity |
+| `Enter` | Edit the guard of the selected flow | Outside fields | Activity |
 | `C` | Draw a flow from the selected node | Outside fields | Activity |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a flow | Outside fields | Activity |
 | `Ctrl+C` | Copy the selected nodes | Outside fields | Activity |
@@ -169,6 +185,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+V` | Paste nodes | Outside fields | Activity |
 | `Ctrl+D` | Duplicate the selected nodes | Outside fields | Activity |
 | `N` | Add a component beside the selected element | Outside fields | Component |
+| `Enter` | Edit the label of the selected relation | Outside fields | Component |
 | `C` | Draw a relation from the selected element | Outside fields | Component |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Component |
 | `Ctrl+C` | Copy the selected elements | Outside fields | Component |
@@ -176,6 +193,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+V` | Paste elements | Outside fields | Component |
 | `Ctrl+D` | Duplicate the selected elements | Outside fields | Component |
 | `N` | Add a use case beside the selected element | Outside fields | Use case |
+| `Enter` | Edit the label of the selected relation | Outside fields | Use case |
 | `C` | Draw a relation from the selected element | Outside fields | Use case |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Use case |
 | `Ctrl+C` | Copy the selected elements | Outside fields | Use case |

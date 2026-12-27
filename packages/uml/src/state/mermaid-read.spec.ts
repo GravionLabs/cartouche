@@ -185,6 +185,7 @@ describe('readStateDiagramMermaid', () => {
     expect(await ids('state "A" as a%%x')).toEqual(['a']);
     expect(await ids('state a%%x {', '}')).toEqual(['a%%x']);
     // Only a "state" statement and the names of the pseudostates make one of a comment.
+    expect(await ids('state a%%x <<fork>>', 'a')).toEqual(['a']);
     expect(await ids('a%%x <<fork>>')).toEqual(['a']);
     expect(read('state a%%x [[link]] <<x>>').states.map((s) => s.id)).toEqual(['a']);
     expect(await ids('50% --> b%')).toEqual(['50%', 'b%']);
@@ -234,38 +235,204 @@ describe('readStateDiagramMermaid', () => {
     });
   });
 
+  const PSEUDOSTATES_NOTE = 'Choice, fork and join are left out, with their transitions.';
+  const REGIONS_NOTE = 'Concurrent regions are left out; their states lie together in their state.';
+  const NOTES_NOTE = 'Notes are left out.';
+  const STYLES_NOTE = 'Styles are left out.';
+  const LINKS_NOTE = 'Links and callbacks are left out.';
+  const DIRECTIONS_NOTE = 'Directions within a state are left out.';
+  const SETTINGS_NOTE = 'Directives and settings of Mermaid are left out.';
+
+  /** What is read of a text that Mermaid accepts. */
+  const readWithNotes = async (...lines: string[]) => {
+    const input = ['stateDiagram-v2', ...lines].join('\n');
+    await mermaid.parse(input);
+    const { model, notes } = readStateDiagramMermaid(input, { name: 'order' });
+    expect(parseStateDiagram(serializeStateDiagram(model))).toStrictEqual(model);
+    return {
+      states: model.states.map(({ id }) => id),
+      transitions: model.transitions.map(({ from, to }) => `${from}>${to}`),
+      model,
+      notes,
+    };
+  };
+
+  it.each(['<<choice>>', '<<fork>>', '<<join>>', '[[choice]]', '[[fork]]', '[[join]]', '<<Fork>>'])(
+    'leaves out a %s with its transitions, also those before it',
+    async (mark) => {
+      const read = await readWithNotes(
+        '  [*] --> a',
+        '  a --> p : go',
+        `  state p ${mark}`,
+        '  p --> b',
+        '  p --> [*]',
+        '  b --> a',
+      );
+      expect(read.states).toEqual(['start', 'a', 'b']);
+      expect(read.transitions).toEqual(['start>a', 'b>a']);
+      expect(read.notes).toEqual([PSEUDOSTATES_NOTE]);
+    },
+  );
+
+  it('leaves out a pseudostate in a block, and the start that led only to it', async () => {
+    const read = await readWithNotes(
+      'state s {',
+      '  state f <<fork>>',
+      '  [*] --> f',
+      '  f --> a',
+      '}',
+    );
+    expect(read.states).toEqual(['s', 'a']);
+    expect(read.transitions).toEqual([]);
+    expect(read.model.states[1]).toMatchObject({ parent: 's' });
+  });
+
+  it.each([
+    ['state f <<fork>>\n state f {\n }', 3, 10],
+    ['state f {\n }\n state f <<fork>>', 4, 10],
+  ])('refuses a block of a pseudostate in %j', (body, line, column) => {
+    const error = thrownBy(`stateDiagram-v2\n ${body}`) as DiagramFormatError;
+    expect(error.message).toContain('has no block');
+    expect(error.range).toMatchObject({ line, column });
+  });
+
+  it('reads the states of concurrent regions into their state', async () => {
+    const read = await readWithNotes(
+      'state s {',
+      '  [*] --> a',
+      '  --',
+      '  [*] --> b',
+      '  --',
+      '  c',
+      '}',
+    );
+    expect(read.states).toEqual(['s', 's-start', 'a', 'b', 'c']);
+    expect(read.transitions).toEqual(['s-start>a', 's-start>b']);
+    expect(read.model.states.slice(1).map((s) => s.parent)).toEqual(['s', 's', 's', 's']);
+    expect(read.notes).toEqual([REGIONS_NOTE]);
+  });
+
+  it.each<[string, string[]]>([
+    ['note right of a : text', ['a']],
+    ['note left of a : text', ['a']],
+    ['note left of a\n  x --> y\n end note', ['a']],
+    ['note right of a\n  text\n end note', ['a']],
+    ['note right of z : only here', ['a', 'z']],
+    ['note "floating" as n', ['a']],
+    ['note "over\n two lines" as n', ['a']],
+    ['state p {\n c\n }\n note left of p\n x\n end note', ['a', 'p', 'c']],
+    ['state p {\n c\n }\n note right of p : x', ['a', 'p', 'c']],
+    ['state p {\n c\n }\n d\n note right of p\n x\n end note', ['a', 'p', 'c', 'd']],
+  ])('leaves out the note %j and reads the rest', async (note, states) => {
+    const read = await readWithNotes('a', note);
+    expect(read.states).toEqual(states);
+    expect(read.model.states.every((s) => !('description' in s))).toBe(true);
+    expect(read.notes).toEqual([NOTES_NOTE]);
+  });
+
+  it('keeps the note of the writer and leaves out a second one', async () => {
+    const note = ['note right of p', 'About', 'end note'];
+    const once = await readWithNotes('state p {', 'a', '}', ...note);
+    expect(once.notes).toEqual([]);
+    const twice = await readWithNotes('state p {', 'a', '}', ...note, ...note);
+    expect(twice.model.states[0]).toMatchObject({ description: 'About' });
+    expect(twice.notes).toEqual([NOTES_NOTE]);
+  });
+
+  it.each<[string, string]>([
+    ['classDef hot fill:#f00', STYLES_NOTE],
+    ['class a hot', STYLES_NOTE],
+    ['class a, b hot', STYLES_NOTE],
+    ['style a fill:#f00', STYLES_NOTE],
+    ['a:::hot', STYLES_NOTE],
+    ['click a href "https://example.org"', LINKS_NOTE],
+    ['click a "https://example.org" "tooltip"', LINKS_NOTE],
+    ['hide empty description', SETTINGS_NOTE],
+    ['scale 350 width', SETTINGS_NOTE],
+    ['%%{init: {"theme": "dark"}}%%', SETTINGS_NOTE],
+    ['%%{init: {\n "theme": "dark"\n }}%%', SETTINGS_NOTE],
+  ])('leaves out %j and reads the rest', async (statement, note) => {
+    const read = await readWithNotes('a --> b', statement, 'b --> c');
+    expect(read.states).toEqual(['a', 'b', 'c']);
+    expect(read.transitions).toEqual(['a>b', 'b>c']);
+    expect(read.notes).toEqual([note]);
+  });
+
+  it('leaves out the classes given at a transition and at a state with a block', async () => {
+    const read = await readWithNotes('[*]:::x --> a:::hot', 'a:::hot --> b:::hot : go');
+    expect(read.transitions).toEqual(['start>a', 'a>b']);
+    expect(read.model.transitions[1]).toMatchObject({ trigger: 'go' });
+    expect(read.notes).toEqual([STYLES_NOTE]);
+
+    // Mermaid has no class after `state`; here it says nothing either.
+    const block = readStateDiagramMermaid('stateDiagram\n state p:::hot {\n a\n }');
+    expect(block.model.states.map((s) => s.id)).toEqual(['p', 'a']);
+    expect(block.notes).toEqual([STYLES_NOTE]);
+  });
+
+  it('leaves out settings before the diagram and keeps the title', async () => {
+    const input = '---\ntitle: T\nconfig:\n  theme: dark\n---\nstateDiagram-v2\n a';
+    await mermaid.parse(input);
+    const { model, notes } = readStateDiagramMermaid(input);
+    expect(model.name).toBe('T');
+    expect(notes).toEqual([SETTINGS_NOTE]);
+  });
+
+  it('leaves out the direction of a state and keeps that of the diagram', async () => {
+    const read = await readWithNotes('direction LR', 'state p {', ' direction BT', ' a', '}');
+    expect(read.model.direction).toBe('left-right');
+    expect(read.notes).toEqual([DIRECTIONS_NOTE]);
+  });
+
+  it('names each kind of thing once, in a fixed order', async () => {
+    const read = await readWithNotes(
+      'style a fill:#f00',
+      'style b fill:#f00',
+      'state p {',
+      '  a',
+      '  --',
+      '  b',
+      '  --',
+      '  c',
+      '}',
+      'note left of a : x',
+      'note left of b : y',
+      'state f <<fork>>',
+      'state j <<join>>',
+    );
+    expect(read.notes).toEqual([PSEUDOSTATES_NOTE, REGIONS_NOTE, NOTES_NOTE, STYLES_NOTE]);
+  });
+
+  it('reads "linkStyle" before "-->" as the name of a state', async () => {
+    const read = await readWithNotes('linkStyle --> b');
+    expect(read.transitions).toEqual(['linkStyle>b']);
+    expect(read.notes).toEqual([]);
+  });
+
+  it('does not repeat a long name in the ids of its start and end', () => {
+    const name = 'a'.repeat(101);
+    const { model } = readStateDiagramMermaid(`stateDiagram\n state ${name} {\n [*] --> b\n }`);
+    expect(model.states.map((s) => s.id)).toEqual([name, 'start', 'b']);
+  });
+
   it.each<[string, number, number, string]>([
-    ['state a <<choice>>', 2, 9, 'Choice, fork and join'],
-    ['state a <<fork>>', 2, 9, 'Choice, fork and join'],
-    ['state a [[join]]', 2, 9, 'Choice, fork and join'],
-    ['a <<fork>>', 2, 3, 'Choice, fork and join'],
-    ['state a%%x <<fork>>', 2, 12, 'Choice, fork and join'],
-    ['state a%%x<<choice>>', 2, 11, 'Choice, fork and join'],
-    ['state a%%x [[join]]', 2, 12, 'Choice, fork and join'],
-    ['state "A" as a%%x <<fork>>', 2, 19, 'Choice, fork and join'],
-    ['state a %% was <<fork>>', 2, 16, 'Choice, fork and join'],
-    ['state a # was [[Choice]]', 2, 15, 'Choice, fork and join'],
-    ['state p { %% <<fork>>\n a\n}', 2, 14, 'Choice, fork and join'],
-    ['state "A <<fork>>" as a', 2, 10, 'Choice, fork and join'],
-    ['state "A" as a:t <<fork>>', 2, 18, 'Choice, fork and join'],
-    ['state p {\n a\n --\n b\n }', 4, 2, 'Concurrent regions'],
-    ['a\n note right of a : text', 3, 2, 'A note'],
-    ['a\n note left of a\n x\n end note', 3, 2, 'A note'],
-    ['a\n note right of a\n x\n end note', 3, 2, 'A note'],
-    ['state p {\n a\n }\n b\n note right of p\n x\n end note', 6, 2, 'A note'],
-    ['note "floating" as n', 2, 1, 'A note'],
+    ['a <<fork>>', 2, 3, 'A choice, fork or join is written'],
+    ['state a <<x>>', 2, 9, 'A choice, fork or join is written'],
+    ['state "A <<fork>>" as a', 2, 18, 'This is no statement'],
+    ['state p { %% <<fork>>\n a\n}', 4, 1, 'There is nothing'],
+    ['a\n --\n b', 3, 2, 'This is no statement'],
+    ['note over a : x', 2, 1, 'A note is written'],
+    ['note right of : x', 2, 15, 'The name of a state'],
+    ['note "a" n', 2, 10, 'An "as"'],
+    ['note "a', 2, 6, 'The closing quote'],
     ['state p {\n a\n }\n note right of p\n x', 6, 3, 'The "end note"'],
-    ['classDef hot fill:#f00', 2, 1, 'Styles'],
-    ['class a hot', 2, 1, 'Styles'],
-    ['style a fill:#f00', 2, 1, 'Styles'],
-    ['a:::hot', 2, 2, 'Styles'],
-    ['a --> b:::hot', 2, 8, 'Styles'],
-    ['click a href "x"', 2, 1, 'Links'],
-    ['hide empty description', 2, 1, 'Directives and settings'],
-    ['scale 350 width', 2, 1, 'Directives and settings'],
-    ['  %%{init: {"theme": "dark"}}%%', 2, 3, 'Directives and settings'],
-    ['%% %%{init: {}}%%', 2, 1, 'Directives and settings'],
-    ['state p {\n direction LR\n }', 3, 2, 'A direction of its own'],
+    ['note left of a\n x', 3, 3, 'The "end note"'],
+    ['class --> b', 2, 1, 'This is no statement'],
+    ['style --> b', 2, 1, 'This is no statement'],
+    ['click --> b', 2, 1, 'This is no statement'],
+    ['scale --> b', 2, 1, 'This is no statement'],
+    ['a:::', 2, 2, 'The name of a class'],
+    ['  %%{init:', 2, 1, 'The "}%%"'],
     ['direction up', 2, 1, 'A direction is'],
     ['a b', 2, 3, 'Unexpected text'],
     ['a --> ', 2, 7, 'This is no statement'],
@@ -282,9 +449,7 @@ describe('readStateDiagramMermaid', () => {
     expect(error.range).toMatchObject({ line, column });
   });
 
-  it('refuses settings before the diagram, and another kind of diagram', () => {
-    const settings = thrownBy('---\nconfig:\n---\nstateDiagram') as DiagramFormatError;
-    expect(settings.range).toMatchObject({ line: 2, column: 1 });
+  it('refuses another kind of diagram', () => {
     expect(thrownBy('flowchart TD')).toMatchObject({ range: { line: 1, column: 1 } });
     expect(thrownBy('')).toBeInstanceOf(DiagramFormatError);
   });
@@ -472,6 +637,15 @@ describe('Mermaid state diagrams, property-based', () => {
       '#35;',
       '%%{',
       '}%%',
+      '<<fork>>',
+      '[[join]]',
+      'left of ',
+      ':::',
+      'classDef ',
+      'class ',
+      'style ',
+      'click ',
+      'scale 1 width',
     ),
     awkward,
   );
@@ -490,5 +664,48 @@ describe('Mermaid state diagrams, property-based', () => {
       }),
       { numRuns: 2000 },
     );
+  });
+
+  const many = (text: string, times = 30_000) => text.repeat(times);
+  it.each([
+    ['spaces', `${' '.repeat(200_000)}x`],
+    ['a long name', `${'a'.repeat(200_000)} --> b`],
+    ['states', many('state a\n')],
+    ['states on one line', many('state a { } ')],
+    ['states with a text', `state "${'a'.repeat(200_000)}" as a`],
+    ['open blocks', many('state a {\n')],
+    ['transitions', many('a --> b : c [d] / e\n')],
+    ['starts and ends', many('[*] --> a\na --> [*]\n')],
+    ['starts in a state with a long name', `state ${'a'.repeat(100_000)} {\n${many('[*]-->b\n')}}`],
+    ['brackets in a transition', `a --> b : ${'['.repeat(200_000)}`],
+    ['descriptions', many('a : text\n')],
+    ['pseudostates', many('state f <<fork>>\nf --> a\n')],
+    ['pseudostates on one line', many('state a <<join>> ')],
+    ['marks after many states', `${many('state a { } ')}%% <<fork>>`],
+    ['open marks', `state ${many('<<fork')}`],
+    ['regions', `state s {\n${many('--\n')}}`],
+    ['regions on one line', `state s {${many('-- ', 100_000)}}`],
+    ['one-line notes', many('note left of a : x\n')],
+    ['long notes', many('note left of a\n x\n end note\n')],
+    ['the note of the writer', `state p {\n}\nnote right of p\n${many('x\n')}end note`],
+    ['an open note', `note left of a\n${many('x\n', 100_000)}`],
+    ['floating notes on one line', many('note "x" as n\n')],
+    ['an open floating note', `note "${many('\n', 100_000)}`],
+    ['styles', many('classDef a fill:#f00\n')],
+    ['a long list of classes', `class ${many('a, ', 100_000)}a b`],
+    ['spaces in a list of classes', `class a${' '.repeat(200_000)}`],
+    ['classes of states', `a${many(':::x')}`],
+    ['links', many('click a href "x"\n')],
+    ['an open link', `click a "${'x'.repeat(200_000)}`],
+    ['settings', many('hide empty description\n')],
+    ['directives', many('%%{a}%% ')],
+    ['directives without an end in comments', many('%% %%{a\n')],
+    ['comments', many('a --> b %% c\n')],
+    ['an open description', `accDescr {${many('\n', 100_000)}`],
+  ])('takes no longer than linear for %s', (_, body) => {
+    const start = Date.now();
+    const error = thrownBy(`stateDiagram-v2\n${body}`);
+    expect(error === undefined || error instanceof DiagramFormatError).toBe(true);
+    expect(Date.now() - start).toBeLessThan(2000);
   });
 });

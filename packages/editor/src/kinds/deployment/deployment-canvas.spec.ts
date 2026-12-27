@@ -224,13 +224,136 @@ describe('deployment diagram editor', () => {
     expect(model(document)).toEqual(parseDeploymentDiagram(SAMPLE));
   });
 
-  it('keeps the parent of an element that is dragged elsewhere', async () => {
+  it('keeps the parent of an element that is moved without a pointer', async () => {
     const document = await open();
-    const { x, y } = layout(document).get('database')!;
-    canvas().moved.emit([{ id: 'notes', position: { x, y: y + 10 }, at: { x: x + 5, y: y + 5 } }]);
+    const { x, y } = layout(document).get('orders')!;
+    canvas().moved.emit([{ id: 'orders', position: { x, y: y + 10 } }]);
     await settle();
 
-    expect(elementOf(document, 'notes')?.parent).toBeUndefined();
+    expect(elementOf(document, 'orders')?.parent).toBe('worker');
+  });
+
+  const spoken = () => element.querySelector('cx-deployment-canvas .announcement')!.textContent;
+  const inside = (document: OpenDocument, id: string) => {
+    const { x, y, width, height } = layout(document).get(id)!;
+    return { x: x + width / 2, y: y + height / 2 };
+  };
+  const marked = () =>
+    [...element.querySelectorAll('.drop-target .name')].map((e) => e.textContent);
+  const drop = async (ids: readonly string[], at: { x: number; y: number }) => {
+    canvas().moved.emit(ids.map((id) => ({ id, position: at, at })));
+    await settle();
+  };
+
+  it('marks an empty node and drops into it as one step', async () => {
+    const document = await open();
+    const before = model(document);
+    const at = inside(document, 'database');
+
+    canvas().draggedOver.emit({ ids: ['notes'], at });
+    await settle();
+    expect(marked()).toEqual(['Database']);
+    canvas().draggedOver.emit(undefined);
+    await settle();
+    expect(marked()).toEqual([]);
+
+    await drop(['notes'], at);
+    expect(elementOf(document, 'notes')?.parent).toBe('database');
+    expect(model(document).relations).toEqual(before.relations);
+    expect(spoken()).toBe('notes.txt moved into Database');
+    document.store.undo();
+    expect(model(document)).toBe(before);
+    expect(document.store.canUndo()).toBe(false);
+  });
+
+  it('marks no artifact, nor a node itself or one inside it', async () => {
+    const document = await open();
+
+    for (const [dragged, over] of [
+      ['database', 'notes'],
+      ['cluster', 'worker'],
+      ['worker', 'worker'],
+    ] as const) {
+      canvas().draggedOver.emit({ ids: [dragged], at: inside(document, over) });
+      await settle();
+      expect(marked()).toEqual([]);
+    }
+    await drop(['cluster'], inside(document, 'worker'));
+    expect(elementOf(document, 'cluster')?.parent).toBeUndefined();
+    await drop(['database'], inside(document, 'notes'));
+    expect(elementOf(document, 'database')?.parent).toBeUndefined();
+  });
+
+  it('takes several elements out together, keeps the relations and the rest in place', async () => {
+    const document = await open();
+    const before = model(document);
+    const places = layout(document);
+    const cluster = places.get('cluster')!;
+
+    await drop(['orders', 'config'], { x: cluster.x, y: cluster.y + cluster.height + 400 });
+
+    expect(['orders', 'config'].map((id) => elementOf(document, id)?.parent)).toEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(model(document).relations).toEqual(before.relations);
+    for (const id of ['database', 'notes']) {
+      expect(layout(document).get(id)).toEqual(places.get(id));
+    }
+    // The node that is left empty shrinks.
+    expect(layout(document).get('worker')!.height).toBeLessThan(places.get('worker')!.height);
+    document.store.undo();
+    expect(model(document)).toBe(before);
+  });
+
+  it('marks and drops nothing in a locked document', async () => {
+    const document = await open();
+    const before = model(document);
+    const at = inside(document, 'database');
+    document.store.lock();
+
+    canvas().draggedOver.emit({ ids: ['notes'], at });
+    await settle();
+    expect(marked()).toEqual([]);
+    await drop(['notes'], at);
+
+    expect(model(document)).toBe(before);
+    expect(spoken()).toBe('');
+  });
+
+  it('puts elements into nodes and out again from the inspector', async () => {
+    const document = await open();
+    const list = () =>
+      element.querySelector<HTMLSelectElement>('cx-deployment-inspector [name=parent]')!;
+    const options = () => [...list().options].map((o) => o.textContent!.trim());
+    const said = () => element.querySelector('cx-deployment-inspector .announcement')!.textContent;
+
+    await select(document, 'cluster');
+    expect(options()).toEqual(['None', 'Database']);
+
+    await select(document, 'notes');
+    expect(options()).toEqual(['None', 'Cluster', 'Worker', 'Database']);
+    list().value = 'database';
+    list().dispatchEvent(new Event('change'));
+    await settle();
+    expect(elementOf(document, 'notes')?.parent).toBe('database');
+    expect(said()).toBe('notes.txt moved into Database');
+
+    await select(document, 'notes', 'orders');
+    expect(options()).toEqual(['Different parents', 'No parent', 'Cluster', 'Worker', 'Database']);
+    list().value = '';
+    await click('[data-action=move-into]');
+    expect(['notes', 'orders'].map((id) => elementOf(document, id)?.parent)).toEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(said()).toBe('orders.jar and notes.txt moved out of Worker and Database');
+    expect(model(document).relations).toHaveLength(2);
+    document.store.undo();
+    expect(['notes', 'orders'].map((id) => elementOf(document, id)?.parent)).toEqual([
+      'database',
+      'worker',
+    ]);
   });
 
   it('renames a node and an artifact in place, also a node with others inside', async () => {
@@ -283,18 +406,98 @@ describe('deployment diagram editor', () => {
     expect(model(document).relations.map(({ id }) => id)).toEqual(['stores']);
   });
 
-  it('deletes a selected relation with the keyboard, and drags no end of one', async () => {
+  it('deletes a selected relation with the keyboard', async () => {
     const document = await open();
     await select(document, 'stores');
-
-    expect(
-      canvas()
-        .connections()
-        .every(({ fixedEnds }) => fixedEnds),
-    ).toBe(true);
     await press(element.querySelector('f-flow')!, 'Delete');
 
     expect(model(document).relations.map(({ id }) => id)).toEqual(['reads']);
+  });
+
+  const connect = async (sourceId: string, targetId: string) => {
+    canvas().connectRequested.emit({ sourceId, targetId });
+    await settle();
+  };
+  const relink = async (id: string, sourceId: string, targetId: string) => {
+    canvas().relinked.emit({ id, sourceId, targetId });
+    await settle();
+  };
+
+  it.each([
+    ['communication-path', 'Communication path', 'database', 'cluster', 'Database to Cluster'],
+    ['depends-on', 'Dependency', 'notes', 'orders', 'notes.txt to orders.jar'],
+  ])('adds a %s without a question, in one step', async (kind, name, from, to, ends) => {
+    const document = await open();
+    const before = model(document);
+
+    await connect(from, to);
+
+    const added = model(document).relations.at(-1)!;
+    expect(model(document).relations).toHaveLength(3);
+    expect(added).toMatchObject({ kind, from, to });
+    expect(document.injector.get(Selection).ids()).toEqual([added.id]);
+    expect(spoken()).toContain(`${name} from ${ends} added`);
+    expect(element.querySelector('cx-relation-choice')).toBeNull();
+    document.store.undo();
+    expect(model(document)).toBe(before);
+    expect(document.store.canUndo()).toBe(false);
+  });
+
+  it.each([
+    ['node', 'artifact', 'database', 'notes', 'No relation between Database and notes.txt'],
+    ['artifact', 'node', 'notes', 'database', 'No relation between notes.txt and Database'],
+    ['node', 'itself', 'database', 'database', 'Database cannot be related to itself'],
+    ['artifact', 'itself', 'notes', 'notes', 'notes.txt cannot be related to itself'],
+  ])('adds nothing for a line from a %s to %s and says why', async (_, __, from, to, why) => {
+    const document = await open();
+
+    await connect(from, to);
+
+    expect(document.store.canUndo()).toBe(false);
+    expect(spoken()).toContain(why);
+  });
+
+  it('moves an end of a relation in one step, only where its kind allows it', async () => {
+    const document = await open();
+    const before = model(document);
+
+    await relink('stores', 'worker', 'notes');
+    expect(model(document)).toBe(before);
+    expect(spoken()).toContain('Communication path cannot lead from Worker to notes.txt');
+    await relink('reads', 'database', 'config');
+    expect(model(document)).toBe(before);
+    expect(spoken()).toContain('Dependency cannot lead from Database to orders.yaml');
+
+    await relink('stores', 'cluster', 'database');
+    expect(model(document).relations[0]).toMatchObject({ from: 'cluster', to: 'database' });
+    document.store.undo();
+    expect(model(document)).toBe(before);
+  });
+
+  it('draws and moves nothing in a locked document', async () => {
+    const document = await open();
+    const before = model(document);
+    document.store.lock();
+
+    await connect('database', 'cluster');
+    await relink('stores', 'cluster', 'database');
+
+    expect(model(document)).toBe(before);
+    expect(spoken()).toBe('');
+  });
+
+  it('explains the two kinds of lines in a legend', async () => {
+    await open();
+
+    expect(
+      [...element.querySelectorAll('cx-relation-legend li')].map((li) => li.textContent?.trim()),
+    ).toEqual(['Communication path', 'Dependency']);
+  });
+
+  it('has no legend without a relation', async () => {
+    await open({ ...parseDeploymentDiagram(SAMPLE), relations: [] });
+
+    expect(element.querySelector('cx-relation-legend')).toBeNull();
   });
 
   it('shows the name of the diagram or of the selection in the inspector', async () => {

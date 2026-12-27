@@ -14,7 +14,10 @@ import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
-import { removeElements, renameElement } from './deployment-changes';
+import { announcer } from '../diagram-keys';
+import { chosenParent, parentChoiceOf, parentOptionsOf } from '../nested-changes';
+import { NestingSection } from '../nesting-section';
+import { DEPLOYMENT_NESTING, removeElements, renameElement } from './deployment-changes';
 import { elementName, RELATION_TEXTS, TYPE_TEXTS } from './deployment-texts';
 
 // Material Icons (Apache 2.0): "schema", "crop_square", "trending_flat" and "select_all".
@@ -37,12 +40,13 @@ type Shown =
   | { readonly type: 'several'; readonly count: number };
 
 /**
- * The name of the selected element, which it changes, and else what is selected: a relation by its
- * ends, several by their number, and the name of the diagram. Each selection can be deleted.
+ * The name of the selected element and the node it lies in, which it changes, and else what is
+ * selected: a relation by its ends, several by their number, which can be put into a node, and the
+ * name of the diagram. Each selection can be deleted.
  */
 @Component({
   selector: 'cx-deployment-inspector',
-  imports: [InspectorFrame, InspectorSection],
+  imports: [InspectorFrame, InspectorSection, NestingSection],
   template: `
     @for (id of key(); track id) {
       @let now = shown();
@@ -62,6 +66,21 @@ type Shown =
               <label class="field">
                 <span>Name</span>
                 <input #name name="name" [value]="e.name" (change)="setName(e.id, name)" />
+              </label>
+              <label class="field">
+                <span>Parent</span>
+                <select #parent name="parent" (change)="move(parent.value)">
+                  <option value="" [selected]="e.parent === undefined">None</option>
+                  @for (option of parents(); track option.id) {
+                    <option
+                      [value]="option.id"
+                      [selected]="e.parent === option.id"
+                      [disabled]="option.refused"
+                    >
+                      {{ option.label }}
+                    </option>
+                  }
+                </select>
               </label>
             </cx-inspector-section>
           </cx-inspector-frame>
@@ -87,12 +106,32 @@ type Shown =
             deleteLabel="Delete selection"
             (closed)="close()"
             (deleted)="remove()"
-          />
+          >
+            <cx-nesting-section
+              [choice]="choice()"
+              none="No parent"
+              mixed="Different parents"
+              (chosen)="move($event)"
+            />
+          </cx-inspector-frame>
         }
         @case ('diagram') {
           <cx-inspector-frame [icon]="icons.diagram" kind="Diagram" [name]="now.name" />
         }
       }
+    }
+    <p class="announcement" role="status">{{ announcement() }}</p>
+  `,
+  styles: `
+    /* Read by screen readers, not seen. */
+    cx-deployment-inspector .announcement {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   `,
   // The styles of the fields reach the frame.
@@ -126,6 +165,32 @@ export class DeploymentInspector {
     if (shown.type === 'element') return [shown.element.id];
     return [shown.type === 'relation' ? shown.relation.id : shown.type];
   });
+
+  /** Where the selected elements can be put, as without a pointer on the canvas. */
+  protected readonly choice = computed(() =>
+    parentChoiceOf(DEPLOYMENT_NESTING, this.store.model(), this.selection.ids()),
+  );
+
+  /** The options for the one selected element. */
+  protected readonly parents = computed(() => {
+    const shown = this.shown();
+    const parent = shown.type === 'element' ? shown.element.parent : undefined;
+    return parentOptionsOf(DEPLOYMENT_NESTING, this.store.model(), this.choice(), parent);
+  });
+
+  private readonly spoken = announcer();
+  protected readonly announcement = this.spoken.announcement;
+
+  protected move(to: string): void {
+    const ids = this.selection.ids();
+    let message: string | undefined;
+    this.store.apply((model) => {
+      const result = chosenParent(DEPLOYMENT_NESTING, model, ids, to);
+      message = result.message;
+      return result.diagram;
+    });
+    if (message && !this.store.locked()) this.spoken.announce(message);
+  }
 
   protected nameOf(id: string): string {
     const element = this.store.model().elements.find((e) => e.id === id);
