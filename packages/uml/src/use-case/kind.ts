@@ -1,4 +1,6 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderUseCaseDiagramDiffSvg } from './compare';
+import { diffUseCaseDiagrams } from './diff';
 import { layoutUseCaseDiagram, type UseCaseDiagramLayout } from './layout';
 import { renderUseCaseDiagramMarkdown } from './markdown';
 import { renderUseCaseDiagramMermaid } from './mermaid';
@@ -30,6 +32,8 @@ export const useCaseDiagramKind: DiagramKind<UseCaseDiagram, UseCaseDiagramLayou
   validate: validateUseCaseDiagram,
   layout: layoutUseCaseDiagram,
   svg: renderUseCaseDiagramSvg,
+  diff: diffUseCaseDiagrams,
+  diffSvg: renderUseCaseDiagramDiffSvg,
   part: useCaseDiagramPart,
 
   pathOf(model, elementId): DocumentPath | undefined {

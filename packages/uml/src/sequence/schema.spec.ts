@@ -10,6 +10,7 @@ import {
 import activitySample from '../../../../testdata/activity-diagram/order.uml.yaml?raw';
 import classSample from '../../../../docs/examples/order-domain.uml.yaml?raw';
 import componentSample from '../../../../testdata/component-diagram/shop.uml.yaml?raw';
+import deploymentSample from '../../../../testdata/deployment-diagram/shop.uml.yaml?raw';
 import sample from '../../../../docs/examples/place-order.uml.yaml?raw';
 import stateSample from '../../../../testdata/state-diagram/order.uml.yaml?raw';
 import useCaseSample from '../../../../testdata/use-case-diagram/shop.uml.yaml?raw';
@@ -143,6 +144,7 @@ describe('the JSON Schema of all UML diagrams', () => {
     expect(validateUml(readYaml(activitySample))).toBe(true);
     expect(validateUml(readYaml(componentSample))).toBe(true);
     expect(validateUml(readYaml(useCaseSample))).toBe(true);
+    expect(validateUml(readYaml(deploymentSample))).toBe(true);
     expect(validateUml({ kind: 'other', version: 1, name: 'A' })).toBe(false);
     expect(validateUml({ ...HEAD, classes: [] })).toBe(false);
   });

@@ -90,7 +90,7 @@
     },
     {
       "paths": ["testdata/deployment-diagram/"],
-      "tests": ["packages/uml", "packages/cartouche", "apps/site"],
+      "tests": ["packages/uml", "packages/cartouche", "apps/site", "apps/vscode", "apps/desktop"],
       "why": "fixtures of their tests"
     },
     {

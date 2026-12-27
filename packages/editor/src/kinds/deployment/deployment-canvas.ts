@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DOCUMENT,
+  ElementRef,
   inject,
   signal,
   viewChild,
@@ -24,6 +25,7 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
+import { GridPreference } from '../../canvas/grid-preference';
 import type {
   CanvasConnection,
   CanvasDrag,
@@ -33,26 +35,38 @@ import type {
   CanvasNode,
   CanvasRelink,
 } from '../../canvas/canvas-model';
-import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import {
+  CanvasGroupTemplate,
+  CanvasLineFieldTemplate,
+  CanvasNodeTemplate,
+} from '../../canvas/canvas-node-template';
 import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
-import { announcer } from '../diagram-keys';
+import { DiagramClipboard } from '../diagram-clipboard';
+import { announcer, onDiagramKeys } from '../diagram-keys';
+import { LineTextInPlace } from '../line-text-in-place';
+import { moveSelection } from '../move-selection';
 import { droppedElements, markedTarget } from '../nested-changes';
 import { RelationLegend } from '../relation-legend';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
+  addElementBeside,
   addNewElement,
+  changeLabel,
   DEPLOYMENT_NESTING,
+  moveElements,
   drawnLine,
   moveRelationEnd,
   relate,
   removeElements,
   renameElement,
 } from './deployment-changes';
+import { copyText, duplicate, pasteText } from './deployment-clipboard';
 import { DEPLOYMENT_LEGEND_ROWS } from './deployment-relations';
+import { ADD_BESIDE, DUPLICATE, EDIT_LABEL, MOVE_SELECTION } from './deployment-shortcuts';
 import { elementName, RELATION_TEXTS, TYPE_TEXTS } from './deployment-texts';
 
 /** What a node and the group of an element with others inside show. */
@@ -80,15 +94,16 @@ interface ElementGroup extends CanvasGroup, Content {
 
 /**
  * The canvas of a deployment diagram: nodes and artifacts, those with others inside as groups, into
- * and out of which elements are dragged, and the relations between them. Elements are moved, renamed
- * and deleted. A line drawn between two elements becomes the relation that fits them; relations are
- * deleted and their ends moved.
+ * and out of which elements are dragged, and the relations between them. Elements are added, moved,
+ * renamed, copied and deleted. A line drawn between two elements becomes the relation that fits them;
+ * relations are labeled and deleted and their ends moved.
  */
 @Component({
   selector: 'cx-deployment-canvas',
   imports: [
     Canvas,
     CanvasGroupTemplate,
+    CanvasLineFieldTemplate,
     CanvasNodeTemplate,
     CoversCanvas,
     HxButton,
@@ -101,13 +116,19 @@ interface ElementGroup extends CanvasGroup, Content {
   // The styles reach the elements f-flow draws.
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown)': 'renaming.onKey($event)' },
+  host: {
+    '(document:keydown)': 'onKey($event)',
+    '(document:copy)': 'clipboard.onCopy($event)',
+    '(document:cut)': 'clipboard.onCut($event)',
+    '(document:paste)': 'clipboard.onPaste($event)',
+  },
 })
 export class DeploymentCanvas {
   private readonly store = inject<DocumentStore<DeploymentDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
   private readonly document = inject(DOCUMENT);
   private readonly canvas = viewChild.required(Canvas);
+  private readonly grid = inject(GridPreference);
   protected readonly legend = viewChild(RelationLegend);
   protected readonly legendRows = DEPLOYMENT_LEGEND_ROWS;
 
@@ -134,10 +155,65 @@ export class DeploymentCanvas {
     rename: renameElement,
   });
 
+  protected readonly clipboard = new DiagramClipboard({
+    document: inject(DOCUMENT),
+    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    locked: () => this.store.locked(),
+    busy: () => this.canvas().connecting(),
+    copy: () => copyText(this.store.model(), this.selection.ids()),
+    cut: ({ ids }) => {
+      this.store.apply((model) => removeElements(model, ids));
+      this.selection.clear();
+    },
+    paste: (text) => pasteText(this.store, text, this.canvas().viewMiddle()),
+    duplicate: () => {
+      this.renaming.forgetAdded();
+      return duplicate(this.store, this.selection.ids());
+    },
+    show: ({ ids, area }) => {
+      this.selection.set(ids);
+      this.canvas().revealWhenDrawn(area, true);
+    },
+    announce: (message) => this.spoken.announce(message),
+  });
+
   protected readonly menu = {
+    clipboard: this.clipboard,
     canRename: (id: string) => this.renaming.can(id),
     rename: (id: string) => this.renaming.start(id),
   };
+
+  constructor() {
+    onDiagramKeys(
+      [ADD_BESIDE, MOVE_SELECTION],
+      () => this.canvas().connecting(),
+      (shortcut, event) => {
+        if (shortcut === MOVE_SELECTION) this.moveSelected(event.key);
+        else this.renaming.addBeside(addElementBeside);
+      },
+    );
+  }
+
+  /** Alt with an arrow. */
+  private moveSelected(key: string): void {
+    moveSelection(key, this.grid.gap(), {
+      store: this.store,
+      ids: this.selection.ids(),
+      elements: DEPLOYMENT_NESTING.elements,
+      rects: DEPLOYMENT_NESTING.rects,
+      move: (diagram, moves) => ({ diagram: moveElements(diagram, moves) }),
+      nameOf: DEPLOYMENT_NESTING.nameOf,
+      things: 'elements',
+      reveal: (rect) => this.canvas().reveal(rect, false),
+      announce: (message) => this.spoken.announce(message),
+    });
+  }
+
+  protected onKey(event: KeyboardEvent): void {
+    this.renaming.onKey(event);
+    this.labeling.onKey(event);
+    this.clipboard.onDuplicate(event, DUPLICATE);
+  }
 
   private readonly layout = computed(() => layoutDeploymentDiagram(this.store.model()));
   private readonly nesting = computed(() => nestingOf(this.store.model().elements));
@@ -221,6 +297,23 @@ export class DeploymentCanvas {
           .map(({ text, x, y }) => ({ key: 'label', text, position: { x, y } })),
       };
     });
+  });
+
+  /** The label of a relation, edited on its line. */
+  protected readonly labeling = new LineTextInPlace<DeploymentDiagram>({
+    store: this.store,
+    selection: this.selection,
+    canvas: () => this.canvas(),
+    announce: (message) => this.spoken.announce(message),
+    key: 'label',
+    name: 'Label',
+    shortcut: EDIT_LABEL,
+    textOf: (model, id) => {
+      const relation = model.relations.find((r) => r.id === id);
+      return relation && (relation.label ?? '');
+    },
+    lineOf: (id) => this.connections().find((connection) => connection.id === id),
+    change: changeLabel,
   });
 
   protected readonly empty = computed(() => this.store.model().elements.length === 0);

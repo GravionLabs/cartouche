@@ -12,6 +12,7 @@ import {
 import { ACTIVITY_SHORTCUTS } from '../kinds/activity/activity-shortcuts';
 import { C4_SHORTCUTS } from '../kinds/c4/c4-shortcuts';
 import { COMPONENT_SHORTCUTS } from '../kinds/component/component-shortcuts';
+import { DEPLOYMENT_SHORTCUTS } from '../kinds/deployment/deployment-shortcuts';
 import { USE_CASE_SHORTCUTS } from '../kinds/use-case/use-case-shortcuts';
 import { CLASS_SHORTCUTS } from '../kinds/class/class-shortcuts';
 import { ER_SHORTCUTS } from '../kinds/er/er-shortcuts';
@@ -194,6 +195,7 @@ describe('the list of shortcuts', () => {
       ['State', STATE_SHORTCUTS],
       ['Activity', ACTIVITY_SHORTCUTS],
       ['Component', COMPONENT_SHORTCUTS],
+      ['Deployment', DEPLOYMENT_SHORTCUTS],
       ['Use case', USE_CASE_SHORTCUTS],
       ['C4', C4_SHORTCUTS],
       ['Mind map', MINDMAP_SHORTCUTS],

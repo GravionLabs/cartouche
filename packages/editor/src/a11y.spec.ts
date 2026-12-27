@@ -1026,6 +1026,22 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the inspector of a boundary with content of a C4 diagram',
+    shown: 'cx-c4-inspector .hint',
+    show: async (e) => {
+      await e.openC4();
+      await e.select('platform');
+    },
+  },
+  {
+    name: 'the inspector of a relation of a C4 diagram',
+    shown: 'cx-c4-inspector [name=technology]',
+    show: async (e) => {
+      await e.openC4();
+      await e.select('uses');
+    },
+  },
+  {
     name: 'the inspector of several elements of a C4 diagram, to put them into a boundary',
     shown: 'cx-c4-inspector [name=parent]',
     show: async (e) => {
@@ -1136,6 +1152,33 @@ const VIEWS: readonly View[] = [
     show: async (e) => {
       await e.openDeployment();
       await e.select('stores');
+    },
+  },
+  {
+    name: 'the name of a node added with N to a deployment diagram',
+    shown: 'cx-deployment-canvas .rename',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('database');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', cancelable: true }));
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-deployment-canvas .rename')).not.toBeNull(),
+      );
+    },
+  },
+  {
+    name: 'the label of a relation of a deployment diagram being edited',
+    shown: 'cx-deployment-canvas .rename',
+    show: async (e) => {
+      await e.openDeployment();
+      await e.select('stores');
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+      await vi.waitFor(() =>
+        expect(document.querySelector('cx-deployment-canvas .rename')).not.toBeNull(),
+      );
+      await e.settle();
     },
   },
   {
