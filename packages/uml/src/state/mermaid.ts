@@ -3,7 +3,7 @@ import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
 import type { Direction } from '@gravionlabs/cartouche-format';
 import { describeStateDiagram } from './describe';
 import { stateTexts, transitionLabel } from './labels';
-import type { State, StateDiagram } from './model';
+import type { State, StateDiagram, Transition } from './model';
 import { parentsShown } from './nesting';
 
 const DIRECTIONS: Record<Direction, string> = {
@@ -38,7 +38,7 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
   for (const transition of transitions) {
     const from = byId.get(transition.from);
     const to = byId.get(transition.to);
-    const label = transitionLabel(transition, safe);
+    const label = labelOf(transition);
     const problem = whyNotShown(from, to, parents);
     if (problem !== undefined) {
       comments.push(
@@ -80,7 +80,7 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
     ...(children.get(parent) ?? []).flatMap((state) => {
       const alias = aliases.get(state.id)!;
       const head = `${indent}state "${safe(state.name ?? state.id)}" as ${alias}`;
-      const texts = stateTexts(state).map(safe);
+      const texts = linesOf(state);
       const inside = block(state.id, `${indent}  `);
       if (inside.length === 0) {
         return [head, ...texts.map((line) => `${indent}${alias} : ${line}`)];
@@ -106,6 +106,25 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
   if (diagram.direction) lines.push(`  direction ${DIRECTIONS[diagram.direction]}`);
   lines.push(...block(undefined, '  '), ...comments);
   return `${lines.join('\n')}\n`;
+}
+
+/** A `/` of a trigger is a code, so that the reader does not take it for the start of the action. */
+function labelOf(transition: Transition): string {
+  const trigger = transition.trigger && safe(transition.trigger).replaceAll('/', '#47;');
+  const rest = transitionLabel({ ...transition, trigger: undefined }, safe);
+  return [trigger, rest].filter(Boolean).join(' ');
+}
+
+/**
+ * The lines of a state. A description that looks like an activity starts with a code, so that the
+ * reader takes it for the description it is.
+ */
+function linesOf(state: State): string[] {
+  const lines = stateTexts(state).map(safe);
+  if (state.description && /^\s*(entry|do|exit)\s*\//.test(state.description)) {
+    lines[0] = lines[0]!.replace(/^./, (first) => `#${first.charCodeAt(0)};`);
+  }
+  return lines;
 }
 
 function whyNotShown(

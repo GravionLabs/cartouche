@@ -175,10 +175,12 @@ export {
 export { renderStateDiagramDiffSvg } from './state/compare';
 export { diffStateDiagrams } from './state/diff';
 export { stateDiagramKind } from './state/kind';
+export { stateDiagramViewKind } from './state/view-kind';
 export { copyStateElements, pasteStateElements } from './state/clipboard';
 export { coversElements } from '@gravionlabs/cartouche-format';
 export { renderStateDiagramMarkdown } from './state/markdown';
 export { renderStateDiagramMermaid } from './state/mermaid';
+export { readStateDiagramMermaid } from './state/mermaid-read';
 export { renderStateDiagramPlantUml } from './state/plantuml';
 export { ancestorsOf as stateAncestorsOf, type Nesting, nestingOf } from './state/nesting';
 export {

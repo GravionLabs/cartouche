@@ -121,6 +121,9 @@ describe('state diagram editor', () => {
     const { id, label, filePatterns } = module.kind;
 
     expect(stateDiagramEditor).toMatchObject({ id, label, filePatterns });
+    expect(stateDiagramEditor.importPatterns).toEqual(
+      module.kind.importers?.flatMap((importer) => importer.filePatterns),
+    );
     expect(module.kind).toBe(stateDiagramKind);
   });
 

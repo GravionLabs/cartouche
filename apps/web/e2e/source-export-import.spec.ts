@@ -86,7 +86,7 @@ test('a Mermaid file opens as a new, unsaved diagram and says what was left out'
   await openFile(page, 'shop.mmd', MERMAID);
 
   await expect(names(page)).toHaveText(['Order', 'Line']);
-  await expect(page.locator('cx-document-messages .notice span')).toHaveText(
+  await expect(page.locator('app-notice-toasts .hx-toast-detail')).toHaveText(
     'Styles are left out. Links are left out.',
   );
   const tab = page.locator('cx-document-tabs [role=tab]');

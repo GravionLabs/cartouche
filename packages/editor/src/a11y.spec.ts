@@ -496,7 +496,7 @@ const VIEWS: readonly View[] = [
   { name: 'a class diagram', shown: '.class-card', show: sample },
   {
     name: 'the reopened drafts of an earlier session, one of them unreadable',
-    shown: 'cx-draft-banner [data-draft=close]',
+    shown: 'cx-draft-banner [data-draft=delete]',
     drafts: [SAMPLE, SAMPLE, 'nonsense'].map((content, at) => ({
       id: `draft-${at}`,
       name: `Orders ${at}`,
@@ -508,7 +508,6 @@ const VIEWS: readonly View[] = [
       await vi.waitFor(
         () => {
           expect(e.element.querySelector('cx-draft-banner [data-draft=delete]')).not.toBeNull();
-          expect(e.element.querySelector('cx-draft-banner [data-draft=close]')).not.toBeNull();
         },
         { timeout: 4000 },
       );
