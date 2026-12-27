@@ -202,25 +202,27 @@ describe('renderActivityDiagramPlantUml', () => {
     });
 
     it('is an activity and named in a comment without a flow from another node', () => {
-      expect(written([action('a'), decision('d')], [to('1', 'd', 'd'), to('2', 'd', 'a')])).toEqual([
-        '"a" as n0 -[hidden]-> n0',
-        "' decision d is shown as an activity, not as a diamond",
-        '"d" as n1 -[hidden]-> n1',
-        'n1 --> n1',
-        'n1 --> n0',
-      ]);
-    });
-
-    it('is an activity once in decisions that only each other lead to', () => {
-      expect(written([decision('d'), decision('e')], [to('1', 'd', 'e'), to('2', 'e', 'd')])).toEqual(
+      expect(written([action('a'), decision('d')], [to('1', 'd', 'd'), to('2', 'd', 'a')])).toEqual(
         [
+          '"a" as n0 -[hidden]-> n0',
           "' decision d is shown as an activity, not as a diamond",
-          '"d" as n0 -[hidden]-> n0',
-          'n0 --> if "e" as n1 then',
-          'endif',
+          '"d" as n1 -[hidden]-> n1',
+          'n1 --> n1',
           'n1 --> n0',
         ],
       );
+    });
+
+    it('is an activity once in decisions that only each other lead to', () => {
+      expect(
+        written([decision('d'), decision('e')], [to('1', 'd', 'e'), to('2', 'e', 'd')]),
+      ).toEqual([
+        "' decision d is shown as an activity, not as a diamond",
+        '"d" as n0 -[hidden]-> n0',
+        'n0 --> if "e" as n1 then',
+        'endif',
+        'n1 --> n0',
+      ]);
     });
 
     it('stands in its lane, also when the start that leads to it does not', () => {
