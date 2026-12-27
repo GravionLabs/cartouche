@@ -99,13 +99,16 @@ diagram to an API or a tool, named `<name>.uml.json`, `<name>.er.json`, `<name>.
 writes JSON into a `*.yaml` file or YAML into a `*.json` file. Comments of a YAML file are lost in the JSON copy. Exit
 codes: as for `export`.
 
-`convert` also reads a Mermaid class or sequence diagram (`*.mmd`, `*.mermaid`, or a `*.md` file with exactly one Mermaid block):
+`convert` also reads a Mermaid class (`classDiagram`), sequence (`sequenceDiagram`), state (`stateDiagram-v2`,
+`stateDiagram`) or entity-relationship diagram (`erDiagram`), from a `*.mmd` or `*.mermaid` file or a `*.md` file with
+exactly one Mermaid block:
 
 ```sh
 cartouche convert diagram.mmd --to yaml --out docs/diagram.uml.yaml
 ```
 
-What it leaves out is named on standard error; tell the user, then lint the result. Other kinds of Mermaid diagrams are not read.
+What it leaves out is named on standard error; tell the user, then lint the result. An entity-relationship diagram
+belongs in `<name>.er.yaml`, the three others in `<name>.uml.yaml`. Other kinds of Mermaid diagrams are not read.
 
 ### Standard input
 

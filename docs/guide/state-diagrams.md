@@ -6,6 +6,22 @@ The state diagram editor draws the states of one object and the transitions betw
 
 Choose **New…**, then **Empty** state diagram or one of the samples: the life of an order, a door with a lock or a media player. **Open…** opens a file, and so does dropping it on the page.
 
+## From Mermaid
+
+**Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `stateDiagram-v2` or `stateDiagram`. It becomes a new, unsaved state diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
+
+States with their names (`state "…" as`, `s : …`) and descriptions, their activities (`entry / …`, `do / …`, `exit / …`), states inside others, starts and ends (`[*]`), transitions with `trigger [guard] / action`, the direction of the diagram, its title and `accDescr` are read, as is the `note right of` that the export writes after a state with others inside. A notice says what was left out:
+
+- choices, forks and joins, with their transitions
+- concurrent regions: the `--` is left out, and the states of all regions lie together in their state
+- all other notes
+- styles: `classDef`, `class`, `style`, `linkStyle` and `:::`
+- links and callbacks (`click`)
+- a direction within a state
+- settings: `%%{init: …}%%` directives, `hide empty description`, `scale` and everything in the frontmatter but the title
+
+Comments are not kept, and no notice names them. The details are in [the format](../specs/state-diagram-format.md#reading-mermaid).
+
 ## Draw
 
 - **Add a state** with **Add state** in the toolbar below the canvas, or `N` for one beside the selected state. **Add start** and **Add end** add where the diagram begins and where it is over.
@@ -75,7 +91,7 @@ The export writes each of these as a comment (`%%`) in the text instead of drawi
 
 It leaves out positions, spacing and colors without a comment, and line breaks within a text become spaces. Mermaid draws all starts inside one state as one, and all ends as one. The description and activities of a state with others inside become a note next to it.
 
-Cartouche does not read Mermaid state diagrams, and `cartouche diff` does not compare state diagrams.
+`cartouche diff` does not compare state diagrams.
 
 ## Write it by hand
 

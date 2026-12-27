@@ -6,6 +6,21 @@ The entity-relationship editor draws a logical data model in crow's foot notatio
 
 Choose **New…**, then **Empty** entity-relationship diagram or one of the samples: a shop, a blog or a library. **Open…** opens a file, and so does dropping it on the page.
 
+## From Mermaid
+
+**Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `erDiagram`. It becomes a new, unsaved entity-relationship diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
+
+Entities with their aliases, attributes with their types (also generic ones such as `List~int~`), the keys `PK`, `FK` and `UK` and a `?` for an optional one, relationships with their cardinalities, in signs or in words, their labels and whether they are identifying, the direction, the title and `accDescr` are read. A notice says what was left out or read differently:
+
+- styles: `classDef`, `class`, `style` and `:::`
+- settings: `%%{init: …}%%` directives and everything in the frontmatter but the title
+- subgraphs; their entities are kept
+- relationships of a subgraph
+- comments of attributes, but for those in which the export keeps a name or type that Mermaid cannot write
+- parent markers (`u`), which are read as exactly one
+
+A direction within a subgraph and comments (`%%`) are not kept, and no notice names them. A comment above an entity becomes its description only in a text written by the export.
+
 ## Draw
 
 - **Add an entity** with **Add entity** in the toolbar below the canvas.
@@ -80,8 +95,6 @@ The [command line](command-line.md) does the same:
 cartouche lint shop.er.yaml
 cartouche export shop.er.yaml --to svg --out shop.svg
 ```
-
-It does not read Mermaid `erDiagram` files.
 
 ## Write it by hand
 

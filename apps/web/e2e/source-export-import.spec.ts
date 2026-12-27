@@ -27,6 +27,13 @@ const MERMAID = `classDiagram
   click Line href "https://example.com"
 `;
 
+const STATE_MERMAID = `stateDiagram-v2
+  [*] --> Still
+  Still --> Moving : push
+  Moving --> [*]
+  style Still fill:#f00
+`;
+
 const names = (page: Page) => page.locator('cx-class-canvas .name');
 
 test('typing in the source panel changes the canvas, unless the text is invalid', async ({
@@ -98,4 +105,18 @@ test('a Mermaid file opens as a new, unsaved diagram and says what was left out'
   await page.keyboard.press('ControlOrMeta+s');
   expect((await started).suggestedFilename()).toBe('shop.uml.yaml');
   await expect(tab.locator('.hx-tab-bar-modified')).toHaveCount(0);
+});
+
+test('a Mermaid state diagram opens as a new, unsaved diagram with its notice', async ({
+  page,
+}) => {
+  await openFile(page, 'motion.mmd', STATE_MERMAID);
+
+  await expect(page.locator('cx-state-canvas .name')).toHaveText(['Still', 'Moving']);
+  await expect(page.locator('app-notice-toasts .hx-toast-detail')).toHaveText(
+    'Styles are left out.',
+  );
+  const tab = page.locator('cx-document-tabs [role=tab]');
+  await expect(tab).toHaveText(/motion/);
+  await expect(tab.locator('.hx-tab-bar-modified')).toBeVisible();
 });
