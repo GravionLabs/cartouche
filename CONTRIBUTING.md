@@ -66,7 +66,18 @@ Every change of code comes with tests. Before a commit, run
 scripts/verify.sh --changed --local
 ```
 
-It runs what your change reaches and leaves the rest to CI ([AGENTS.md](AGENTS.md#commands) describes the three forms). Without arguments, `scripts/verify.sh` runs everything: it installs, checks the format, parses the SVG files (with `python3`), lints, type-checks, builds, tests, drives the built web app in Chromium and checks the performance budgets. CI runs the same script, for a pull request into `release/next` with `--changed`. It says how long each step took and lists the times at the end, on GitHub also on the page of the run. A usual run of CI takes 10 to 14 minutes; the job stops after 25. CI keeps the browser and the VS Code it downloads in caches named by their versions. The browser tests need the Chromium of Playwright, once per machine and again after an update of Playwright: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium`. `pnpm format` fixes the format of all files except Markdown.
+It runs what your change reaches and leaves the rest to CI ([AGENTS.md](AGENTS.md#commands) describes the three forms). Without arguments, `scripts/verify.sh` runs everything: it installs, checks the format, parses the SVG files (with `python3`), lints, type-checks, builds, tests, drives the built web app in Chromium and checks the performance budgets. CI runs the same script, for a pull request into `release/next` with `--changed`, in four parts that run beside each other; the check `ci` is green only when all of them are. It says how long each step took and lists the times at the end, on GitHub also on the page of the run. A job of a part stops after 20 minutes. CI keeps the browser and the VS Code it downloads in caches named by their versions. The browser tests need the Chromium of Playwright, once per machine and again after an update of Playwright: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium`. `pnpm format` fixes the format of all files except Markdown.
+
+To run one part on a machine, for example the one that failed in CI:
+
+```sh
+scripts/verify.sh --part static    # format, lint, ADR numbers, SVG files, own scripts, type check, Rust
+scripts/verify.sh --part unit      # build and tests
+scripts/verify.sh --part browser   # build and browser tests
+scripts/verify.sh --part budgets   # build and performance budgets
+```
+
+Each also takes `--changed` after it, as in `scripts/verify.sh --part unit --changed`.
 
 ## Issues, branches and pull requests
 

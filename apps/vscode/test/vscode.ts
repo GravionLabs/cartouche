@@ -3,6 +3,7 @@ import {
   expect,
   type ElectronApplication,
   type FrameLocator,
+  type Locator,
   type Page,
 } from '@playwright/test';
 import {
@@ -125,7 +126,9 @@ export async function startVsCode(
       .getByText('All installed extensions are temporarily disabled.', { exact: true })
       .waitFor();
   }
-  await window.locator('.explorer-viewlet').getByRole('treeitem', { name: file }).dblclick();
+  const entry = window.locator('.explorer-viewlet').getByRole('treeitem', { name: file });
+  if (vsix) await openAsDiagram(window, entry);
+  else await entry.dblclick();
   return {
     version: await application.evaluate(({ app }) => app.getVersion()),
     window,
@@ -135,9 +138,7 @@ export async function startVsCode(
     violations,
     close: async () => {
       // Closing the window would ask about unsaved changes; this ends VS Code at once.
-      const gone = new Promise<void>((resolve) => application.once('close', () => resolve()));
-      await application.evaluate(({ app }) => app.exit(0)).catch(() => undefined);
-      await gone;
+      await end(application);
       rmSync(root, { recursive: true, force: true });
     },
   };
@@ -173,6 +174,58 @@ async function offered(window: Page, title: string): Promise<void> {
   }).toPass();
   await window.keyboard.press('Escape');
   await expect(window.locator('.quick-input-widget')).toBeHidden();
+}
+
+/**
+ * Opens a diagram with an installed extension. VS Code can offer the commands of an extension before it
+ * knows its editor, and the file then opens as plain text and stays so. It is closed and opened again.
+ */
+async function openAsDiagram(window: Page, entry: Locator): Promise<void> {
+  const webview = window.locator('iframe.webview');
+  const text = window.locator('.editor-instance .monaco-editor');
+  await expect(async () => {
+    await entry.dblclick();
+    await expect(webview.or(text).first()).toBeVisible({ timeout: 10_000 });
+    if (await text.isVisible()) {
+      await command(window, 'View: Close All Editors');
+      await expect(text).toBeHidden();
+      throw new Error('the file opened as text');
+    }
+  }).toPass({ timeout: 30_000 });
+}
+
+/**
+ * Ends VS Code. VS Code 1.100.0 sometimes does not count as closed after it was told to exit (CI,
+ * 2026-12-26), as when a process of it stays behind or keeps its output open. Then everything it started
+ * is killed and its output let go, so that the test ends.
+ */
+async function end(application: ElectronApplication): Promise<void> {
+  const child = application.process();
+  let closed = false;
+  const gone = new Promise<void>((resolve) =>
+    application.once('close', () => {
+      closed = true;
+      resolve();
+    }),
+  );
+  // Not awaited: a VS Code that hangs does not answer either.
+  void application.evaluate(({ app }) => app.exit(0)).catch(() => undefined);
+  let timer: NodeJS.Timeout | undefined;
+  await Promise.race([gone, new Promise((resolve) => (timer = setTimeout(resolve, 10_000)))]);
+  clearTimeout(timer);
+  if (closed) return;
+  console.warn(
+    `VS Code did not close (exit code ${child.exitCode}, signal ${child.signalCode}); it is killed`,
+  );
+  try {
+    // Playwright starts it as the leader of a process group, except on Windows.
+    if (process.platform === 'win32') child.kill('SIGKILL');
+    else process.kill(-child.pid!, 'SIGKILL');
+  } catch {
+    // Nothing of the group is left.
+  }
+  for (const stream of child.stdio) stream?.destroy();
+  await gone;
 }
 
 /** The page inside the webview of the editor that is shown. */

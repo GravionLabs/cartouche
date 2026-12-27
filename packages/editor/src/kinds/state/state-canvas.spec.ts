@@ -11,6 +11,7 @@ import {
 import { Canvas } from '../../canvas/canvas';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
 import { provideEditorKinds } from '../../documents/editor-kind';
+import { ViewMode } from '../../canvas/view-mode';
 import { Selection } from '../../documents/view-state';
 import { HOST } from '../../host/host-token';
 import { MemoryHost } from '../../host/memory-host';
@@ -462,5 +463,136 @@ ${second}`),
     await settle();
 
     expect(model(document).states.some((s) => s.position)).toBe(false);
+  });
+
+  describe('the text of a transition', () => {
+    const field = () =>
+      element.querySelector<HTMLTextAreaElement>('textarea[aria-label="Trigger [guard] / action"]');
+    const line = (id: string) => element.querySelector<HTMLElement>(`f-connection[id="${id}"]`)!;
+    const doubleClick = async (id: string) => {
+      line(id)
+        .querySelector('.cx-line-text')!
+        .dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+      await settle();
+    };
+    const type = async (value: string, key = 'Enter') => {
+      field()!.value = value;
+      field()!.dispatchEvent(new Event('input', { bubbles: true }));
+      field()!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await settle();
+    };
+    const leave = async (value: string) => {
+      field()!.value = value;
+      field()!.dispatchEvent(new FocusEvent('blur'));
+      await settle();
+    };
+    async function selected(...ids: string[]) {
+      const opened = await open();
+      await select(opened, ...ids);
+      return opened;
+    }
+    const transition = (opened: OpenDocument, id: string) =>
+      model(opened).transitions.find((t) => t.id === id)!;
+    const error = () => element.querySelector('cx-state-canvas [role="alert"]')?.textContent;
+    const said = () => element.querySelector('cx-state-canvas .announcement')!.textContent;
+
+    it('is edited in place after a double click, as one undo step', async () => {
+      const opened = await open();
+      const before = model(opened);
+
+      await doubleClick('check');
+      expect(field()!.value).toBe('check [valid]');
+      expect(opened.injector.get(Selection).ids()).toEqual(['check']);
+      await type('submit [complete] / send receipt');
+
+      expect(transition(opened, 'check')).toMatchObject({
+        trigger: 'submit',
+        guard: 'complete',
+        action: 'send receipt',
+      });
+      expect(field()).toBeNull();
+      expect(said()).toBe('Transition text changed');
+      opened.store.undo();
+      expect(opened.store.model()).toBe(before);
+    });
+
+    it.each(['Enter', 'F2'])(
+      'is started with %s on the selected transition that has none',
+      async (key) => {
+        const opened = await selected('begin');
+
+        await press(document.body, key);
+        expect(field()!.value).toBe('');
+        await type('/ log');
+
+        expect(transition(opened, 'begin').action).toBe('log');
+        opened.store.undo();
+        expect(transition(opened, 'begin')).not.toHaveProperty('action');
+      },
+    );
+
+    it('is removed by an empty field', async () => {
+      const opened = await selected('check');
+
+      await press(document.body, 'F2');
+      await type('');
+
+      expect(transition(opened, 'check')).not.toHaveProperty('trigger');
+      expect(transition(opened, 'check')).not.toHaveProperty('guard');
+      expect(said()).toBe('Transition text removed');
+    });
+
+    it('stays in the field with the error when it cannot be read', async () => {
+      const opened = await selected('check');
+      const before = opened.store.model();
+
+      await press(document.body, 'Enter');
+      await type('check [valid');
+
+      expect(opened.store.model()).toBe(before);
+      expect(field()!.value).toBe('check [valid');
+      expect(field()!.getAttribute('aria-invalid')).toBe('true');
+      expect(error()).toBe('The "]" after the guard is missing.');
+      expect(field()!.getAttribute('aria-describedby')).toBe(
+        element.querySelector('cx-state-canvas [role="alert"]')!.id,
+      );
+
+      await type('check [ok]');
+      expect(error()).toBeUndefined();
+      expect(transition(opened, 'check').guard).toBe('ok');
+    });
+
+    it('keeps the old line when a field that cannot be read is left or cancelled', async () => {
+      const opened = await selected('check');
+      const before = opened.store.model();
+
+      await press(document.body, 'Enter');
+      await leave('check [valid');
+      expect(field()).toBeNull();
+      expect(said()).toBe('Transition text kept');
+
+      await press(document.body, 'Enter');
+      await type('check [valid');
+      await type('check [valid', 'Escape');
+
+      expect(field()).toBeNull();
+      expect(opened.store.model()).toBe(before);
+      expect(opened.store.canUndo()).toBe(false);
+      await press(document.body, 'Enter');
+      expect(error()).toBeUndefined();
+    });
+
+    it.each(['view mode', 'a locked document'])('is not offered in %s', async (mode) => {
+      const opened = await selected('check');
+      if (mode === 'view mode') TestBed.inject(ViewMode).toggle();
+      else opened.store.lock();
+      await settle();
+
+      await doubleClick('check');
+      await press(document.body, 'Enter');
+      await press(document.body, 'F2');
+
+      expect(field()).toBeNull();
+    });
   });
 });

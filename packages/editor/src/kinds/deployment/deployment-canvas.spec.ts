@@ -283,18 +283,99 @@ describe('deployment diagram editor', () => {
     expect(model(document).relations.map(({ id }) => id)).toEqual(['stores']);
   });
 
-  it('deletes a selected relation with the keyboard, and drags no end of one', async () => {
+  it('deletes a selected relation with the keyboard', async () => {
     const document = await open();
     await select(document, 'stores');
-
-    expect(
-      canvas()
-        .connections()
-        .every(({ fixedEnds }) => fixedEnds),
-    ).toBe(true);
     await press(element.querySelector('f-flow')!, 'Delete');
 
     expect(model(document).relations.map(({ id }) => id)).toEqual(['reads']);
+  });
+
+  const spoken = () => element.querySelector('cx-deployment-canvas .announcement')!.textContent;
+  const connect = async (sourceId: string, targetId: string) => {
+    canvas().connectRequested.emit({ sourceId, targetId });
+    await settle();
+  };
+  const relink = async (id: string, sourceId: string, targetId: string) => {
+    canvas().relinked.emit({ id, sourceId, targetId });
+    await settle();
+  };
+
+  it.each([
+    ['communication-path', 'Communication path', 'database', 'cluster', 'Database to Cluster'],
+    ['depends-on', 'Dependency', 'notes', 'orders', 'notes.txt to orders.jar'],
+  ])('adds a %s without a question, in one step', async (kind, name, from, to, ends) => {
+    const document = await open();
+    const before = model(document);
+
+    await connect(from, to);
+
+    const added = model(document).relations.at(-1)!;
+    expect(model(document).relations).toHaveLength(3);
+    expect(added).toMatchObject({ kind, from, to });
+    expect(document.injector.get(Selection).ids()).toEqual([added.id]);
+    expect(spoken()).toContain(`${name} from ${ends} added`);
+    expect(element.querySelector('cx-relation-choice')).toBeNull();
+    document.store.undo();
+    expect(model(document)).toBe(before);
+    expect(document.store.canUndo()).toBe(false);
+  });
+
+  it.each([
+    ['node', 'artifact', 'database', 'notes', 'No relation between Database and notes.txt'],
+    ['artifact', 'node', 'notes', 'database', 'No relation between notes.txt and Database'],
+    ['node', 'itself', 'database', 'database', 'Database cannot be related to itself'],
+    ['artifact', 'itself', 'notes', 'notes', 'notes.txt cannot be related to itself'],
+  ])('adds nothing for a line from a %s to %s and says why', async (_, __, from, to, why) => {
+    const document = await open();
+
+    await connect(from, to);
+
+    expect(document.store.canUndo()).toBe(false);
+    expect(spoken()).toContain(why);
+  });
+
+  it('moves an end of a relation in one step, only where its kind allows it', async () => {
+    const document = await open();
+    const before = model(document);
+
+    await relink('stores', 'worker', 'notes');
+    expect(model(document)).toBe(before);
+    expect(spoken()).toContain('Communication path cannot lead from Worker to notes.txt');
+    await relink('reads', 'database', 'config');
+    expect(model(document)).toBe(before);
+    expect(spoken()).toContain('Dependency cannot lead from Database to orders.yaml');
+
+    await relink('stores', 'cluster', 'database');
+    expect(model(document).relations[0]).toMatchObject({ from: 'cluster', to: 'database' });
+    document.store.undo();
+    expect(model(document)).toBe(before);
+  });
+
+  it('draws and moves nothing in a locked document', async () => {
+    const document = await open();
+    const before = model(document);
+    document.store.lock();
+
+    await connect('database', 'cluster');
+    await relink('stores', 'cluster', 'database');
+
+    expect(model(document)).toBe(before);
+    expect(spoken()).toBe('');
+  });
+
+  it('explains the two kinds of lines in a legend', async () => {
+    await open();
+
+    expect(
+      [...element.querySelectorAll('cx-relation-legend li')].map((li) => li.textContent?.trim()),
+    ).toEqual(['Communication path', 'Dependency']);
+  });
+
+  it('has no legend without a relation', async () => {
+    await open({ ...parseDeploymentDiagram(SAMPLE), relations: [] });
+
+    expect(element.querySelector('cx-relation-legend')).toBeNull();
   });
 
   it('shows the name of the diagram or of the selection in the inspector', async () => {

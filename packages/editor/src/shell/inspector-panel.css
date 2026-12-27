@@ -13,8 +13,9 @@
   color: var(--h-text-muted-color);
 }
 
-/* Not beside the fields of a selection, nor above a walkthrough. */
+/* Not beside what a kind shows for a selection, nor above a walkthrough. */
 :host:has(cx-inspector-frame) .nothing.selected,
+:host:has([data-instead]) .nothing.selected,
 :host:has([data-reading]) .nothing {
   display: none;
 }
