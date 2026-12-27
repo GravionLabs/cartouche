@@ -324,13 +324,11 @@ class Reader extends MermaidSource {
       }
     };
     for (forward(); !cursor.take('}'); forward()) {
-      let { type, optional } = this.type(cursor);
+      const { type, optional: marked } = this.type(cursor);
       forward();
       // Mermaid has `type?` for an attribute that may be without a value.
-      if (!optional && cursor.take('?')) {
-        optional = true;
-        forward();
-      }
+      const optional = marked || cursor.take('?');
+      forward();
       const name = this.word(cursor, 'The name of an attribute is expected');
       forward();
       const keys = new Set<string>();
