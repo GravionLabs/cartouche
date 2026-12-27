@@ -63,7 +63,13 @@ writeFileSync(
 const changelog = join(root, 'CHANGELOG.md');
 rmSync(changelog, { force: true });
 const inExtension = ['apps/vscode', 'packages/editor', 'packages/editor-protocol'];
-const drawnWith = ['packages/format', 'packages/drawing', 'packages/uml', 'packages/er'];
+const drawnWith = [
+  'packages/format',
+  'packages/drawing',
+  'packages/uml',
+  'packages/er',
+  'packages/c4',
+];
 execFileSync(
   process.execPath,
   [

@@ -1,5 +1,6 @@
 import {
   activityDiagramEditor,
+  c4DiagramEditor,
   classDiagramEditor,
   componentDiagramEditor,
   deploymentDiagramEditor,
@@ -19,4 +20,5 @@ export const kinds = [
   componentDiagramEditor,
   useCaseDiagramEditor,
   deploymentDiagramEditor,
+  c4DiagramEditor,
 ];

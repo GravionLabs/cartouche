@@ -6,6 +6,7 @@ describe('diagramEnding', () => {
     ['/w/a.uml.yaml', '.uml.yaml'],
     ['/w/a.uml.json', '.uml.json'],
     ['/w/a.ER.JSON', '.er.json'],
+    ['/w/a.c4.json', '.c4.json'],
     ['/w/a.json', undefined],
     ['/w/package.json', undefined],
     ['/w/a.uml.json.bak', undefined],
@@ -35,6 +36,7 @@ describe('yamlEnding', () => {
   it.each([
     ['/w/a.uml.yaml', '.uml.yaml'],
     ['/w/a.ER.YAML', '.er.yaml'],
+    ['/w/a.C4.yaml', '.c4.yaml'],
     ['/w/a.er.json', undefined],
     ['/w/a.yaml', undefined],
   ])('of %s is %s', (name, ending) => {
@@ -45,7 +47,7 @@ describe('yamlEnding', () => {
     const { contributes } = JSON.parse(
       readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
     );
-    const patterns = ['*.uml.yaml', '*.er.yaml'];
+    const patterns = ['*.uml.yaml', '*.er.yaml', '*.c4.yaml'];
     for (const pattern of patterns) expect(yamlEnding(pattern)).toBe(pattern.slice(1));
     expect(contributes.customEditors[0].selector).toEqual(
       patterns.map((filenamePattern) => ({ filenamePattern })),
@@ -53,5 +55,22 @@ describe('yamlEnding', () => {
     expect(contributes.yamlValidation.map((v: { fileMatch: string }) => v.fileMatch)).toEqual(
       patterns,
     );
+  });
+
+  it('activates and offers its commands for every ending', () => {
+    const { contributes, activationEvents } = JSON.parse(
+      readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+    );
+    const names = ['a.uml.yaml', 'a.er.yaml', 'a.c4.yaml'];
+    for (const name of names) {
+      expect(activationEvents).toContain(`workspaceContains:**/*${name.slice(1)}`);
+    }
+    const conditions = Object.values(contributes.menus as Record<string, { when: string }[]>)
+      .flat()
+      .flatMap(({ when }) => /resourceFilename =~ \/(.*)\//.exec(when)?.[1] ?? []);
+    expect(conditions.length).toBeGreaterThan(0);
+    for (const condition of conditions) {
+      for (const name of names) expect(name).toMatch(new RegExp(condition));
+    }
   });
 });

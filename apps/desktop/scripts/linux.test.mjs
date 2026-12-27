@@ -17,6 +17,10 @@ void test('the desktop entry opens the declared types, one for each pattern', ()
     }));
   const opened = /^MimeType=(.*);$/m.exec(read('cartouche.desktop'))[1].split(';');
 
-  assert.deepEqual(declared.map(({ pattern }) => pattern).sort(), ['*.er.yaml', '*.uml.yaml']);
+  assert.deepEqual(declared.map(({ pattern }) => pattern).sort(), [
+    '*.c4.yaml',
+    '*.er.yaml',
+    '*.uml.yaml',
+  ]);
   assert.deepEqual(opened.sort(), declared.map(({ type }) => type).sort());
 });

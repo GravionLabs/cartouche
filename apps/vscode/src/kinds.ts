@@ -1,6 +1,7 @@
 // The kinds of the extension host: registered once, here (ADR 0001). Those of the webview are in
 // `webview/kinds.ts`.
 
+import { c4DiagramKind } from '@gravionlabs/cartouche-c4';
 import { erDiagramKind } from '@gravionlabs/cartouche-er';
 import { createKindRegistry, type KindRegistry } from '@gravionlabs/cartouche-format';
 import {
@@ -22,6 +23,7 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   componentDiagramKind,
   useCaseDiagramKind,
   deploymentDiagramKind,
+  c4DiagramKind,
 ]);
 
 /**
