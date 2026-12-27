@@ -24,9 +24,18 @@ export const DUPLICATE = shortcut('duplicate', 'Edit', 'Duplicate the selected e
   'Mod+D',
 ]);
 
+/** F2, the key that renames, does it too. */
+export const EDIT_LABEL = shortcut(
+  'edit-label',
+  'Edit',
+  'Edit the label of the selected relationship',
+  ['Enter'],
+);
+
 export const ER_SHORTCUTS = [
   ADD_BESIDE,
   ADD_ATTRIBUTE,
+  EDIT_LABEL,
   // The drawing area listens for this one and the next, where it is `connectable`.
   shortcut('relate', 'Edit', 'Draw a relationship from the selected entity', ['C']),
   shortcut(

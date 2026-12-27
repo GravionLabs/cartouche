@@ -33,6 +33,8 @@ Draw a relation by dragging from the dot of an element to another one, or with `
 
 Between a component and an interface the editor asks which of the two you mean. A relation may have a **label**, and the **Relations** legend at the top of the canvas shows which line is which.
 
+The label is edited where it stands on the line: with a double click on it, or with `Enter` or `F2` while only the relation is selected; so a relation without a label gets one. `Enter` or leaving the field keeps what you type, `Shift+Enter` starts a new line, `Escape` keeps the old label, and an empty field removes it. Each change is one step to undo. In view mode and while the document is locked nothing opens.
+
 ## Interfaces of a component with parts
 
 There are **no ports**. To say what a component with parts offers or needs, draw the interface outside of it, beside its border, and let the part that does the work provide or require it. The line crosses the border, so the reader sees which part answers.

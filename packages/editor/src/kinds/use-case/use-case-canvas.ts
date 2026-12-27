@@ -36,7 +36,11 @@ import type {
   CanvasNode,
   CanvasRelink,
 } from '../../canvas/canvas-model';
-import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import {
+  CanvasGroupTemplate,
+  CanvasNodeTemplate,
+  CanvasLineFieldTemplate,
+} from '../../canvas/canvas-node-template';
 import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
@@ -47,6 +51,7 @@ import { droppedElements, markedTarget } from '../nested-changes';
 import { RelationChoice, type RelationOption } from '../relation-choice';
 import { RelationLegend } from '../relation-legend';
 import { moveSelection } from '../move-selection';
+import { LineTextInPlace } from '../line-text-in-place';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
@@ -58,11 +63,12 @@ import {
   removeElements,
   renameElement,
   USE_CASE_NESTING,
+  changeLabel,
   moveElements,
 } from './use-case-changes';
 import { copyText, duplicate, pasteText } from './use-case-clipboard';
 import { relationMeaning, USE_CASE_LEGEND_ROWS } from './use-case-relations';
-import { ADD_BESIDE, DUPLICATE, MOVE_SELECTION } from './use-case-shortcuts';
+import { ADD_BESIDE, DUPLICATE, EDIT_LABEL, MOVE_SELECTION } from './use-case-shortcuts';
 import { elementName, RELATION_TEXTS, TYPE_TEXTS } from './use-case-texts';
 
 /** What a node and the group of a system show. */
@@ -98,6 +104,7 @@ interface SystemGroup extends CanvasGroup, Content {
   selector: 'cx-use-case-canvas',
   imports: [
     Canvas,
+    CanvasLineFieldTemplate,
     CanvasGroupTemplate,
     CanvasNodeTemplate,
     CoversCanvas,
@@ -221,6 +228,7 @@ export class UseCaseCanvas {
 
   protected onKey(event: KeyboardEvent): void {
     this.renaming.onKey(event);
+    this.labeling.onKey(event);
     this.clipboard.onDuplicate(event, DUPLICATE);
   }
 
@@ -309,6 +317,23 @@ export class UseCaseCanvas {
           .map(({ text, x, y }) => ({ key: 'label', text, position: { x, y } })),
       };
     });
+  });
+
+  /** The label of a relation, edited on its line. */
+  protected readonly labeling = new LineTextInPlace<UseCaseDiagram>({
+    store: this.store,
+    selection: this.selection,
+    canvas: () => this.canvas(),
+    announce: (message) => this.spoken.announce(message),
+    key: 'label',
+    name: 'Label',
+    shortcut: EDIT_LABEL,
+    textOf: (model, id) => {
+      const relation = model.relations.find((r) => r.id === id);
+      return relation && (relation.label ?? '');
+    },
+    lineOf: (id) => this.connections().find((connection) => connection.id === id),
+    change: changeLabel,
   });
 
   protected readonly empty = computed(() => this.store.model().elements.length === 0);

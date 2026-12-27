@@ -1,5 +1,5 @@
 // A deployment diagram against real clicks: make, add, rename, move a node with what is inside,
-// delete a relation, save, drop a file and get the draft back after a reload.
+// drop an element into a node and out again, delete a relation, save, drop a file and get the draft back after a reload.
 
 import { readFile } from 'node:fs/promises';
 import type { Locator } from '@playwright/test';
@@ -200,4 +200,74 @@ elements:
   await page.keyboard.press('Control+z');
   await expect(relation('Dependency from orders.jar to notes.txt')).toHaveCount(0);
   await expect(path).toHaveCount(1);
+});
+
+test('drop an artifact into a node and out again, and give a drag up with Escape', async ({
+  page,
+}) => {
+  const canvas = page.locator('cx-deployment-canvas');
+  await openFile(
+    page,
+    'drop.uml.yaml',
+    `kind: deployment-diagram
+version: 1
+name: Drop
+elements:
+  - id: server
+    name: Server
+    position: { x: 40, y: 80 }
+  - id: app
+    type: artifact
+    name: app.jar
+    position: { x: 360, y: 80 }
+  - id: conf
+    type: artifact
+    name: app.yaml
+    position: { x: 360, y: 280 }
+relations:
+  - id: reads
+    kind: depends-on
+    from: app
+    to: conf
+`,
+  );
+  const app = canvas.locator('.f-node[aria-label="Artifact app.jar"]');
+  const server = canvas.locator('.f-node[aria-label="Node Server"]');
+  const group = canvas.locator('.f-group');
+  const relations = canvas.locator('.f-connection[aria-label^="Dependency from app.jar"]');
+  const marked = canvas.locator('.drop-target');
+  const over = async (to: { x: number; y: number }) => {
+    const at = await middle(app);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+  };
+  await middle(app);
+  const start = (await app.boundingBox())!;
+
+  await over(await middle(server));
+  await expect(marked).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(marked).toHaveCount(0);
+  await page.mouse.up();
+  await expect(group).toHaveCount(0);
+  await expect.poll(async () => (await app.boundingBox())!.x).toBeCloseTo(start.x, 0);
+  await expect(page.locator('.hx-tab-bar-tab-modified')).toHaveCount(0);
+
+  await over(await middle(server));
+  await page.mouse.up();
+  await expect(group).toHaveAttribute('aria-label', /^Node Server/);
+  await expect(canvas.getByRole('status')).toHaveText('app.jar moved into Server');
+  await expect(relations).toHaveCount(1);
+
+  // Below the node, outside.
+  const frame = (await group.boundingBox())!;
+  await over({ x: frame.x + frame.width / 2, y: frame.y + frame.height + 80 });
+  await page.mouse.up();
+  await expect(group).toHaveCount(0);
+  await expect(canvas.getByRole('status')).toHaveText('app.jar moved out of Server');
+  await expect(relations).toHaveCount(1);
+
+  await page.keyboard.press('Control+z');
+  await expect(group).toHaveCount(1);
 });

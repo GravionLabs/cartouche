@@ -37,7 +37,11 @@ import type {
   CanvasNode,
   CanvasRelink,
 } from '../../canvas/canvas-model';
-import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
+import {
+  CanvasGroupTemplate,
+  CanvasNodeTemplate,
+  CanvasLineFieldTemplate,
+} from '../../canvas/canvas-node-template';
 import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
@@ -48,6 +52,7 @@ import { RelationChoice } from '../relation-choice';
 import { RelationLegend } from '../relation-legend';
 import { droppedElements, markedTarget } from '../nested-changes';
 import { moveSelection } from '../move-selection';
+import { LineTextInPlace } from '../line-text-in-place';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
@@ -59,11 +64,12 @@ import {
   COMPONENT_NESTING,
   removeElements,
   renameElement,
+  changeLabel,
   moveElements,
 } from './component-changes';
 import { copyText, duplicate, pasteText } from './component-clipboard';
 import { COMPONENT_LEGEND_ROWS } from './component-relations';
-import { ADD_BESIDE, DUPLICATE, MOVE_SELECTION } from './component-shortcuts';
+import { ADD_BESIDE, DUPLICATE, EDIT_LABEL, MOVE_SELECTION } from './component-shortcuts';
 import { elementName, RELATION_MEANINGS, RELATION_TEXTS, TYPE_TEXTS } from './component-texts';
 
 type Side = 'top' | 'right' | 'bottom' | 'left';
@@ -107,6 +113,7 @@ interface ElementGroup extends CanvasGroup, Content {
   selector: 'cx-component-canvas',
   imports: [
     Canvas,
+    CanvasLineFieldTemplate,
     CanvasGroupTemplate,
     CanvasNodeTemplate,
     CoversCanvas,
@@ -231,6 +238,7 @@ export class ComponentCanvas {
 
   protected onKey(event: KeyboardEvent): void {
     this.renaming.onKey(event);
+    this.labeling.onKey(event);
     this.clipboard.onDuplicate(event, DUPLICATE);
   }
 
@@ -346,6 +354,23 @@ export class ComponentCanvas {
           .map(({ text, x, y }) => ({ key: 'label', text, position: { x, y } })),
       };
     });
+  });
+
+  /** The label of a relation, edited on its line. */
+  protected readonly labeling = new LineTextInPlace<ComponentDiagram>({
+    store: this.store,
+    selection: this.selection,
+    canvas: () => this.canvas(),
+    announce: (message) => this.spoken.announce(message),
+    key: 'label',
+    name: 'Label',
+    shortcut: EDIT_LABEL,
+    textOf: (model, id) => {
+      const relation = model.relations.find((r) => r.id === id);
+      return relation && (relation.label ?? '');
+    },
+    lineOf: (id) => this.connections().find((connection) => connection.id === id),
+    change: changeLabel,
   });
 
   protected readonly empty = computed(() => this.store.model().elements.length === 0);
