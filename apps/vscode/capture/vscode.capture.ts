@@ -65,8 +65,9 @@ A link to a file:
 let code: VsCode | undefined;
 
 test.afterEach(async () => {
-  await code?.close();
+  const started = code;
   code = undefined;
+  await started?.close();
 });
 
 /** A VS Code of the size of the pictures, showing one file, without notices. */
