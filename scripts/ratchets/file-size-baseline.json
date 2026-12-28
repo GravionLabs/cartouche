@@ -2,8 +2,8 @@
   "apps/web/src/app/app.spec.ts": 1507,
   "apps/web/src/app/host/browser-host.spec.ts": 946,
   "packages/editor/src/a11y.spec.ts": 1528,
-  "packages/editor/src/canvas/canvas.spec.ts": 1296,
-  "packages/editor/src/canvas/canvas.ts": 1366,
+  "packages/editor/src/canvas/canvas.spec.ts": 1335,
+  "packages/editor/src/canvas/canvas.ts": 1310,
   "packages/editor/src/kinds/class/class-canvas.spec.ts": 1606,
   "packages/editor/src/kinds/mindmap/mindmap-canvas.spec.ts": 914,
   "packages/editor/src/kinds/sequence/sequence-editor.spec.ts": 907
