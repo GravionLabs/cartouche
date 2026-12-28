@@ -1,0 +1,81 @@
+# The diagrams of this repository, checked like the workflow of docs/guide/reviews.md checks them: lint, committed
+# exports and pictures of the changes. It builds the command of the checkout instead of `uses: ./`, which installs the
+# command of a release: that one may draw differently and may not know a new kind. samples/ has no committed export.
+# It is not a required check.
+name: Diagrams
+
+on:
+  pull_request:
+    branches: [main, 'release/**']
+    paths:
+      - 'docs/examples/**'
+      - 'samples/**'
+      - 'docs/images/examples/**'
+      - '.github/workflows/diagrams.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diagrams-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  diagrams:
+    name: diagrams
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the history of the base, for the pictures of the changes
+      - uses: GravionLabs/ci/node/setup@v1
+        with:
+          package-manager: pnpm
+      - id: build
+        name: build the command
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter '@gravionlabs/cartouche...' build
+      - name: lint
+        run: node packages/cartouche/dist/cli.js lint --format github 'docs/examples/*.yaml' 'samples/*.yaml'
+      # Also after findings of lint: the exports and the pictures do not depend on it.
+      - name: check the committed exports
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          failed=0
+          for theme in light dark; do
+            node packages/cartouche/dist/cli.js export 'docs/examples/*.yaml' --to svg --out-dir docs/images/examples \
+              --name "{name}-$theme" --theme "$theme" --check || failed=1
+          done
+          exit "$failed"
+      - id: changes
+        name: draw the changed diagrams
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          CARTOUCHE_CLI: ${{ github.workspace }}/packages/cartouche/dist/cli.js
+          INPUT_FILES: |
+            docs/examples/*.yaml
+            samples/*.yaml
+          EVENT_PATH: ${{ github.event_path }}
+        run: node scripts/action-diff.mjs
+      - id: upload
+        if: ${{ !cancelled() && steps.changes.outputs.pictures != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diagrams
+          path: ${{ steps.changes.outputs.pictures }}
+          if-no-files-found: error
+          overwrite: ${{ github.run_attempt > 1 }}
+      - name: summary
+        if: ${{ !cancelled() && steps.changes.outputs.report != '' }}
+        env:
+          REPORT: ${{ steps.changes.outputs.report }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          {
+            printf '### Changed diagrams\n\n'
+            [ -z "$ARTIFACT_URL" ] || printf '[The pictures](%s)\n\n' "$ARTIFACT_URL"
+            cat "$REPORT"
+          } >> "$GITHUB_STEP_SUMMARY"

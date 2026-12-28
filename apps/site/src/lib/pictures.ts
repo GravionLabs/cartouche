@@ -35,11 +35,11 @@ const KINDS = [
 type Kind = (typeof KINDS)[number];
 
 function draw(path: string, kind: Kind, text: string): [string, string][] {
-  const name = path.slice(path.indexOf('/') + 1);
   return THEMES.map((theme): [string, string] => {
     // Each kind gets the model that its own parser made.
     const { model } = kind.parse(text);
-    const svg = kind.svg(model as never, { theme, idPrefix: `${name}-${theme}-` });
+    // No `idPrefix`: each picture is a file of its own, the one that `cartouche export` writes.
+    const svg = kind.svg(model as never, { theme });
     return [`${path}-${theme}.svg`, svg];
   });
 }
