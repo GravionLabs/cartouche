@@ -5,6 +5,7 @@ import type { Canvas } from '../canvas/canvas';
 import type { DocumentStore } from '../documents/document-store';
 import { Selection } from '../documents/view-state';
 import { ARROWS, shortcut } from '../shortcuts/shortcuts';
+import { provideMemoryStorage } from '../testing/memory-storage';
 import { clipboardOf } from './diagram-clipboard';
 import { addedBeside } from './nested-changes';
 import { nestedBoxes, NestedCanvas, type NestedDrawing } from './nested-canvas';
@@ -193,9 +194,12 @@ describe('NestedCanvas', () => {
   };
 
   beforeEach(() => {
-    localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [Selection, { provide: STORE, useFactory: () => storeOfBoxes(opened) }],
+      providers: [
+        Selection,
+        provideMemoryStorage(),
+        { provide: STORE, useFactory: () => storeOfBoxes(opened) },
+      ],
     });
   });
   afterEach(() => fixture?.nativeElement.remove());
