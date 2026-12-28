@@ -30,7 +30,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0 # the history of the base, for the pictures of the changes
-      - uses: GravionLabs/ci/node/setup@v1
+      - uses: GravionLabs/ci/node/setup@v1 # zizmor: ignore[unpinned-uses] the major tag on purpose, see renovate.json5
         with:
           package-manager: pnpm
       - id: build
