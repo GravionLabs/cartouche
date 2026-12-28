@@ -175,6 +175,10 @@
       "why": "they always run"
     },
     {
+      "paths": [".github/renovate.json5"],
+      "why": "only scripts/ci-workflow.test.mjs reads it, which always runs"
+    },
+    {
       "paths": ["AGENTS.md"],
       "why": "only the check of its size and its test read it, which always run"
     },
@@ -189,7 +193,6 @@
         "skills-lock.json",
         ".claude-plugin/",
         ".devcontainer/",
-        ".github/renovate.json5",
         ".editorconfig",
         ".gitignore"
       ],
