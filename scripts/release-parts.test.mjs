@@ -22,7 +22,6 @@ void test('the source builds nothing', () => {
       'apps/desktop/src-tauri/src/main.rs',
       'apps/desktop/src-tauri/Cargo.lock',
       'apps/desktop/files/src/lib.rs',
-      'apps/desktop/linux/cartouche.desktop',
       'apps/vscode/src/extension.ts',
       'packages/cartouche/src/cli.ts',
       'pnpm-lock.yaml',
@@ -42,6 +41,15 @@ void test('a change of the packaging builds the installers it concerns', () => {
   ]);
   assert.deepEqual(targets(of(`${src}/tauri.linux.conf.json`)), ['x86_64-unknown-linux-gnu']);
   assert.deepEqual(targets(of(`${src}/tauri.windows.conf.json`)), ['x86_64-pc-windows-msvc']);
+  for (const file of [
+    'linux/cartouche.desktop',
+    'linux/cartouche-uml.xml',
+    'scripts/check-deb.mjs',
+  ]) {
+    const parts = of(`apps/desktop/${file}`);
+    assert.deepEqual(targets(parts), ['x86_64-unknown-linux-gnu'], file);
+    assert.deepEqual({ ...parts, desktop: [] }, nothing, file);
+  }
 });
 
 void test('image, extension and command are built alone', () => {

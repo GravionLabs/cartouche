@@ -62,7 +62,7 @@ An installer costs many runner minutes, and all repositories of the account shar
 | the label `build:installers` on a pull request | the four installers of the desktop app, once, for its present head |
 | Actions → Release → "Run workflow", for any branch | everything, or with "Only the installers" those |
 
-The files that say how something is packed are listed in [`scripts/release-parts.mjs`](../scripts/release-parts.mjs), with the parts each one concerns: `tauri.macos.conf.json` the two macOS installers, `Dockerfile` the image. The source of the desktop app is not among them; [`desktop.yml`](../.github/workflows/desktop.yml) builds and starts the app for it. `apps/desktop/linux/` is not either: no installer has these files yet (#49).
+The files that say how something is packed are listed in [`scripts/release-parts.mjs`](../scripts/release-parts.mjs), with the parts each one concerns: `tauri.macos.conf.json` the two macOS installers, `Dockerfile` the image. The source of the desktop app is not among them; [`desktop.yml`](../.github/workflows/desktop.yml) builds and starts the app for it.
 
 **Set the label on the release pull request before you merge it.** It holds everything since the last release, so it builds nothing by itself, and a fault that only the packaging on macOS or Windows shows would otherwise be found by the release. The label starts `release.yml` on the branch, and its jobs show in the checks of the pull request. To build again after a push, remove the label and set it again. That takes the triage role. A branch in a fork cannot be built this way.
 
