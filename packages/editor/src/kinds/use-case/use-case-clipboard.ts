@@ -9,7 +9,7 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import { clipboardOf, countText } from '../diagram-clipboard';
 
-export const { copyText, duplicate, pasteText } = clipboardOf<UseCaseDiagram>({
+export const USE_CASE_CLIPBOARD = clipboardOf<UseCaseDiagram>({
   copy: copyUseCaseElements,
   add: pasteUseCaseElements,
   idsOf: (copy) => copy.elements.map((element) => element.id),

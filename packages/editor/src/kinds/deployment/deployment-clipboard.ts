@@ -9,7 +9,7 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import { clipboardOf, countText } from '../diagram-clipboard';
 
-export const { copyText, duplicate, pasteText } = clipboardOf<DeploymentDiagram>({
+export const DEPLOYMENT_CLIPBOARD = clipboardOf<DeploymentDiagram>({
   copy: copyDeploymentElements,
   add: pasteDeploymentElements,
   idsOf: (copy) => copy.elements.map((element) => element.id),
