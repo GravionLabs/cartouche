@@ -2,8 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  DOCUMENT,
-  ElementRef,
   inject,
   signal,
   viewChild,
@@ -11,7 +9,6 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import {
-  ancestorsOf,
   CLASS_MARKERS,
   COMPONENT_CARD,
   type ComponentDiagram,
@@ -22,21 +19,11 @@ import {
   drawComponentRelations,
   interfaceCircle,
   layoutComponentDiagram,
-  nestingOf,
   tabSize,
 } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
-import { GridPreference } from '../../canvas/grid-preference';
-import type {
-  CanvasConnection,
-  CanvasDrag,
-  CanvasGroup,
-  CanvasLink,
-  CanvasMove,
-  CanvasNode,
-  CanvasRelink,
-} from '../../canvas/canvas-model';
+import type { CanvasConnection, CanvasLink, CanvasRelink } from '../../canvas/canvas-model';
 import {
   CanvasGroupTemplate,
   CanvasNodeTemplate,
@@ -46,15 +33,11 @@ import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
-import { DiagramClipboard } from '../diagram-clipboard';
-import { announcer, onDiagramKeys } from '../diagram-keys';
 import { RelationChoice } from '../relation-choice';
+import { NestedCanvas } from '../nested-canvas';
 import { RelationLegend } from '../relation-legend';
-import { droppedElements, markedTarget } from '../nested-changes';
-import { moveSelection } from '../move-selection';
 import { LineTextInPlace } from '../line-text-in-place';
 import { RenameField } from '../rename-field';
-import { RenameInPlace } from '../rename-in-place';
 import {
   addComponentBeside,
   addNewElement,
@@ -65,9 +48,8 @@ import {
   removeElements,
   renameElement,
   changeLabel,
-  moveElements,
 } from './component-changes';
-import { copyText, duplicate, pasteText } from './component-clipboard';
+import { COMPONENT_CLIPBOARD } from './component-clipboard';
 import { COMPONENT_LEGEND_ROWS } from './component-relations';
 import { ADD_BESIDE, DUPLICATE, EDIT_LABEL, MOVE_SELECTION } from './component-shortcuts';
 import { elementName, RELATION_MEANINGS, RELATION_TEXTS, TYPE_TEXTS } from './component-texts';
@@ -90,18 +72,6 @@ interface Content {
   readonly tab: { readonly width: number; readonly height: number } | undefined;
   /** The half circles around the circle of an interface, as paths. */
   readonly sockets: readonly string[];
-}
-
-interface ElementNode extends CanvasNode, Content {
-  readonly width: number;
-  readonly height: number;
-}
-
-interface ElementGroup extends CanvasGroup, Content {
-  readonly width: number;
-  readonly height: number;
-  /** The height of the heading, above what lies inside. */
-  readonly headHeight: number;
 }
 
 /**
@@ -130,17 +100,15 @@ interface ElementGroup extends CanvasGroup, Content {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown)': 'onKey($event)',
-    '(document:copy)': 'clipboard.onCopy($event)',
-    '(document:cut)': 'clipboard.onCut($event)',
-    '(document:paste)': 'clipboard.onPaste($event)',
+    '(document:copy)': 'nested.clipboard.onCopy($event)',
+    '(document:cut)': 'nested.clipboard.onCut($event)',
+    '(document:paste)': 'nested.clipboard.onPaste($event)',
   },
 })
 export class ComponentCanvas {
   private readonly store = inject<DocumentStore<ComponentDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
-  private readonly document = inject(DOCUMENT);
   private readonly canvas = viewChild.required(Canvas);
-  private readonly grid = inject(GridPreference);
   protected readonly legend = viewChild(RelationLegend);
   protected readonly legendRows = COMPONENT_LEGEND_ROWS;
 
@@ -161,89 +129,31 @@ export class ComponentCanvas {
 
   protected readonly card = COMPONENT_CARD;
 
-  /** The element that would take what is being dragged, which is marked. */
-  protected readonly target = signal<string | undefined>(undefined);
-
-  /** What a screen reader is told; the canvas says itself what is selected and connected. */
-  private readonly spoken = announcer();
-  protected readonly announcement = this.spoken.announcement;
-
-  protected readonly renaming = new RenameInPlace<ComponentDiagram>({
+  protected readonly nested = new NestedCanvas<ComponentDiagram, ComponentElement, Content>({
     store: this.store,
     selection: this.selection,
     canvas: () => this.canvas(),
-    announce: (message) => this.spoken.announce(message),
-    has: (id) => this.elementOf(id) !== undefined,
-    nameOf: (id) => {
-      const element = this.elementOf(id);
-      return element ? elementName(element) : '';
+    kind: COMPONENT_NESTING,
+    drawing: {
+      content: (element, holds) => this.content(element, holds),
+      labelOf,
+      headHeight: (element) => componentSize(element, true).height,
+      inside: 'elements',
     },
-    areaOf: (id) => this.layout().elements.get(id)!,
+    rects: () => this.layout().elements,
+    clipboard: COMPONENT_CLIPBOARD,
+    shortcuts: { addBeside: ADD_BESIDE, moveSelection: MOVE_SELECTION, duplicate: DUPLICATE },
     rename: renameElement,
+    remove: removeElements,
+    addBeside: addComponentBeside,
   });
-
-  protected readonly clipboard = new DiagramClipboard({
-    document: inject(DOCUMENT),
-    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
-    locked: () => this.store.locked(),
-    busy: () => this.canvas().connecting(),
-    copy: () => copyText(this.store.model(), this.selection.ids()),
-    cut: ({ ids }) => {
-      this.store.apply((model) => removeElements(model, ids));
-      this.selection.clear();
-    },
-    paste: (text) => pasteText(this.store, text, this.canvas().viewMiddle()),
-    duplicate: () => {
-      this.renaming.forgetAdded();
-      return duplicate(this.store, this.selection.ids());
-    },
-    show: ({ ids, area }) => {
-      this.selection.set(ids);
-      this.canvas().revealWhenDrawn(area, true);
-    },
-    announce: (message) => this.spoken.announce(message),
-  });
-
-  protected readonly menu = {
-    clipboard: this.clipboard,
-    canRename: (id: string) => this.renaming.can(id),
-    rename: (id: string) => this.renaming.start(id),
-  };
-
-  constructor() {
-    onDiagramKeys(
-      [ADD_BESIDE, MOVE_SELECTION],
-      () => this.canvas().connecting(),
-      (shortcut, event) => {
-        if (shortcut === MOVE_SELECTION) this.moveSelected(event.key);
-        else this.renaming.addBeside(addComponentBeside);
-      },
-    );
-  }
-
-  /** Alt with an arrow. */
-  private moveSelected(key: string): void {
-    moveSelection(key, this.grid.gap(), {
-      store: this.store,
-      ids: this.selection.ids(),
-      elements: COMPONENT_NESTING.elements,
-      rects: COMPONENT_NESTING.rects,
-      move: (diagram, moves) => ({ diagram: moveElements(diagram, moves) }),
-      nameOf: COMPONENT_NESTING.nameOf,
-      things: 'elements',
-      reveal: (rect) => this.canvas().reveal(rect, false),
-      announce: (message) => this.spoken.announce(message),
-    });
-  }
 
   protected onKey(event: KeyboardEvent): void {
-    this.renaming.onKey(event);
+    this.nested.onKey(event);
     this.labeling.onKey(event);
-    this.clipboard.onDuplicate(event, DUPLICATE);
   }
 
   private readonly layout = computed(() => layoutComponentDiagram(this.store.model()));
-  private readonly nesting = computed(() => nestingOf(this.store.model().elements));
   private readonly drawing = computed(() =>
     drawComponentRelations(this.store.model(), this.layout()),
   );
@@ -279,56 +189,6 @@ export class ComponentCanvas {
     );
   }
 
-  /** The id of the group an element lies in. */
-  private parentOf({ id }: ComponentElement): string | undefined {
-    return this.nesting().parentOf.get(id);
-  }
-
-  protected readonly nodes = computed<readonly ElementNode[]>(() => {
-    const { elements } = this.layout();
-    const { childrenOf } = this.nesting();
-    return this.store
-      .model()
-      .elements.filter(({ id }) => !childrenOf.has(id))
-      .map((element) => {
-        const { x, y, width, height } = elements.get(element.id)!;
-        return {
-          ...this.content(element, false),
-          id: element.id,
-          position: { x, y },
-          parentId: this.parentOf(element),
-          label: labelOf(element),
-          width,
-          height,
-        };
-      });
-  });
-
-  /** The outer ones first, so that what lies in them is on top. */
-  protected readonly groups = computed<readonly ElementGroup[]>(() => {
-    const { elements } = this.layout();
-    const nesting = this.nesting();
-    return this.store
-      .model()
-      .elements.filter(({ id }) => nesting.childrenOf.has(id))
-      .map((element) => ({ element, depth: ancestorsOf(nesting, element.id).length }))
-      .sort((a, b) => a.depth - b.depth)
-      .map(({ element }) => {
-        const { x, y, width, height } = elements.get(element.id)!;
-        return {
-          ...this.content(element, true),
-          id: element.id,
-          position: { x, y },
-          size: { width, height },
-          parentId: this.parentOf(element),
-          label: `${labelOf(element)}, with elements inside`,
-          headHeight: componentSize(element, true).height,
-          width,
-          height,
-        };
-      });
-  });
-
   protected readonly markers = { arrow: CLASS_MARKERS.arrow };
 
   /** The relations as the SVG draws them: the same lines and texts in the same places. */
@@ -361,7 +221,7 @@ export class ComponentCanvas {
     store: this.store,
     selection: this.selection,
     canvas: () => this.canvas(),
-    announce: (message) => this.spoken.announce(message),
+    announce: (message) => this.nested.announce(message),
     key: 'label',
     name: 'Label',
     shortcut: EDIT_LABEL,
@@ -373,41 +233,12 @@ export class ComponentCanvas {
     change: changeLabel,
   });
 
-  protected readonly empty = computed(() => this.store.model().elements.length === 0);
-
-  private elementOf(id: string): ComponentElement | undefined {
-    return this.store.model().elements.find((e) => e.id === id);
-  }
-
-  protected onDraggedOver(drag: CanvasDrag | undefined): void {
-    this.target.set(
-      drag && !this.store.locked()
-        ? markedTarget(COMPONENT_NESTING, this.store.model(), drag)
-        : undefined,
-    );
-  }
-
-  protected onMoved(moves: readonly CanvasMove[]): void {
-    let message: string | undefined;
-    this.store.apply((model) => {
-      const dropped = droppedElements(COMPONENT_NESTING, model, moves);
-      message = dropped.message;
-      return dropped.diagram;
-    });
-    if (message && !this.store.locked()) this.spoken.announce(message);
-  }
-
-  protected onDelete(ids: readonly string[]): void {
-    this.store.apply((model) => removeElements(model, ids));
-    this.selection.clear();
-  }
-
   protected onConnect(link: CanvasLink): void {
     if (this.store.locked()) return;
     const line = drawnLine(this.store.model(), link);
     if (!line) return;
     if ('refused' in line) {
-      this.spoken.announce(line.refused);
+      this.nested.announce(line.refused);
       return;
     }
     const { from, to, kinds } = line;
@@ -431,7 +262,7 @@ export class ComponentCanvas {
 
   protected onCancel(): void {
     this.drawn.set(undefined);
-    this.spoken.announce('No relation added');
+    this.nested.announce('No relation added');
   }
 
   private addRelation(
@@ -448,7 +279,7 @@ export class ComponentCanvas {
     if (added === undefined) return;
     this.selection.set([added]);
     const ends = `from ${elementName(from)} to ${elementName(to)}`;
-    this.spoken.announce(`${RELATION_TEXTS[kind]} ${ends} added`);
+    this.nested.announce(`${RELATION_TEXTS[kind]} ${ends} added`);
   }
 
   protected onRelinked(change: CanvasRelink): void {
@@ -457,25 +288,15 @@ export class ComponentCanvas {
     this.store.apply((model) => moveRelationEnd(model, change));
     if (this.store.model() !== before) return;
     const relation = before.relations.find((r) => r.id === change.id);
-    const from = this.elementOf(change.sourceId);
-    const to = this.elementOf(change.targetId);
+    const from = this.nested.elementOf(change.sourceId);
+    const to = this.nested.elementOf(change.targetId);
     if (!relation || !from || !to) return;
     const ends = `from ${elementName(from)} to ${elementName(to)}`;
-    this.spoken.announce(`${RELATION_TEXTS[relation.kind]} cannot lead ${ends}`);
+    this.nested.announce(`${RELATION_TEXTS[relation.kind]} cannot lead ${ends}`);
   }
 
   protected addComponent(): void {
-    let added: string | undefined;
-    this.store.apply((model) => {
-      const result = addNewElement(model);
-      added = result.id;
-      return result.diagram;
-    });
-    if (added === undefined) return;
-    this.selection.set([added]);
-    this.canvas().fitWhenDrawn();
-    // The button that had the focus is gone.
-    this.document.querySelector<HTMLElement>('cx-component-canvas f-flow')?.focus();
+    this.nested.addFirst((diagram) => addNewElement(diagram));
   }
 }
 

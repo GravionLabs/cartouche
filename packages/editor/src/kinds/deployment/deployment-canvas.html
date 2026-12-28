@@ -1,18 +1,18 @@
 <cx-canvas
-  [menu]="menu"
+  [menu]="nested.menu"
   #canvas
   label="Deployment diagram"
-  [nodes]="nodes()"
-  [groups]="groups()"
+  [nodes]="nested.nodes()"
+  [groups]="nested.groups()"
   [connections]="connections()"
   [markers]="markers"
   connectable
   (connectRequested)="onConnect($event)"
   (relinked)="onRelinked($event)"
   (showing)="legend()?.arrange()"
-  (moved)="onMoved($event)"
-  (draggedOver)="onDraggedOver($event)"
-  (deleteRequested)="onDelete($event)"
+  (moved)="nested.onMoved($event)"
+  (draggedOver)="nested.onDraggedOver($event)"
+  (deleteRequested)="nested.remove($event)"
   [editedText]="labeling.edited()"
   (textDoubleClicked)="labeling.onDoubleClick($event)"
 >
@@ -26,10 +26,10 @@
       />
     }
   </ng-template>
-  <ng-template cxGroup [cxGroupOf]="groups()" let-group>
+  <ng-template cxGroup [cxGroupOf]="nested.groups()" let-group>
     <ng-container *ngTemplateOutlet="shape; context: { $implicit: group, holds: true }" />
   </ng-template>
-  <ng-template cxNode [cxNodeOf]="nodes()" let-node>
+  <ng-template cxNode [cxNodeOf]="nested.nodes()" let-node>
     <ng-container *ngTemplateOutlet="shape; context: { $implicit: node, holds: false }" />
   </ng-template>
 </cx-canvas>
@@ -38,7 +38,7 @@
     class="element-shape"
     [class]="'element-' + item.shape"
     [class.holds]="holds"
-    [class.drop-target]="target() === item.id"
+    [class.drop-target]="nested.target() === item.id"
     [style.--accent]="item.accent"
     [style.width.px]="item.width"
     [style.height.px]="item.height"
@@ -77,10 +77,12 @@
       @if (item.stereotype) {
         <span class="stereotype">{{ item.stereotype }}</span>
       }
-      @if (renaming.renaming() === item.id) {
-        <cx-rename-field [rename]="renaming" [elementId]="item.id" [name]="item.name" />
+      @if (nested.renaming.renaming() === item.id) {
+        <cx-rename-field [rename]="nested.renaming" [elementId]="item.id" [name]="item.name" />
       } @else {
-        <strong class="name" (dblclick)="renaming.at($event, item.id)">{{ item.name }}</strong>
+        <strong class="name" (dblclick)="nested.renaming.at($event, item.id)">{{
+          item.name
+        }}</strong>
       }
     </div>
     @if (holds) {
@@ -92,11 +94,11 @@
     }
   </div>
 </ng-template>
-<p class="announcement" role="status">{{ announcement() }}</p>
+<p class="announcement" role="status">{{ nested.announcement() }}</p>
 @if (connections().length) {
   <cx-relation-legend cxCoversCanvas [canvas]="canvas" [rows]="legendRows" />
 }
-@if (empty()) {
+@if (nested.empty()) {
   <div class="empty-diagram">
     <p>This deployment diagram is empty.</p>
     <button hx-button type="button" (click)="addNode()">Add node</button>
