@@ -46,7 +46,8 @@ number and its reason stand in [`scripts/package.mjs`](scripts/package.mjs).
 
 `test/installed.e2e.ts`, one of the tests in VS Code, packs the built extension, installs the file into a clean VS Code
 and opens a sample with it: in the pinned VS Code and in the oldest one that `engines.vscode` names, which it reads from
-`package.json`. It also checks that packing over the budget fails. The [release workflow](../../docs/releasing.md)
+`package.json`. In the pinned one it also edits a diagram in a folder that is not trusted, which only an installed
+extension shows: VS Code never switches off one under development. It also checks that packing over the budget fails. The [release workflow](../../docs/releasing.md)
 attaches the file to the release; no marketplace has it yet.
 
 ## Commands

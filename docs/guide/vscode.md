@@ -16,6 +16,15 @@ The extension is not in a marketplace. Download `cartouche-vscode-<version>.vsix
 
 There are no automatic updates: to update, install a newer file over the old one. To remove it, uninstall "Cartouche" in the Extensions view.
 
+## Restricted Mode and virtual workspaces
+
+The extension works in full in a folder that you have not trusted ([Restricted Mode](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)), and no setting is restricted there. It runs no code of the folder, starts no process and asks no network. It reads the files you open and the diagram files inside the workspace that a Markdown preview links to, and it writes only what you edit, create or export.
+
+In a [virtual workspace](https://code.visualstudio.com/api/extension-guides/virtual-workspaces), whose files are not on a disk, as a repository opened from GitHub without a clone, the support is limited:
+
+- **Works:** diagrams open and can be edited where VS Code can write the file, **New Diagram…**, **Export Diagram…**, and fenced diagrams in the Markdown preview.
+- **Does not work:** the Markdown preview draws no linked diagram file, and the [Problems](#problems) panel lists nothing for the files of the workspace.
+
 ## Edit beside the text
 
 Open a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml` or `*.mindmap.yaml` file, or start one with **Cartouche: New Diagram…** (also in the context menu of a folder in the Explorer). The diagram opens first; the buttons at the top right of the editor switch to the text or open it to the side. Diagram and text show the same document: a change in one is in the other at once, and one change in the diagram is one undo step. Draw as in the editor in the browser: see [class diagrams](class-diagrams.md), [sequence diagrams](sequence-diagrams.md), [entity-relationship diagrams](er-diagrams.md), [C4 diagrams](c4-diagrams.md), [mind maps](mind-maps.md) and the [keyboard shortcuts](shortcuts.md). The diagram follows the color theme of VS Code.
