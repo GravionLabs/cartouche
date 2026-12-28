@@ -52,18 +52,25 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     show(app, Vec::new())
 }
 
-pub fn show(app: &AppHandle, items: Vec<Item>) -> tauri::Result<()> {
+/// The menus for the commands of the editor, with the label, key and state of each item as the menu
+/// of the system takes them.
+fn bar(mac: bool, items: Vec<Item>) -> Vec<Menu> {
     let commands: Vec<Command> = items
         .into_iter()
         .map(|item| Command {
             id: item.id,
-            label: item.label,
+            // `&` marks the key of the menu; a file name may have one.
+            label: item.label.replace('&', "&&"),
             shortcut: item.shortcut,
             enabled: item.enabled,
             group: item.group,
         })
         .collect();
-    let bar = menu_bar(cfg!(target_os = "macos"), &commands)
+    menu_bar(mac, &commands)
+}
+
+pub fn show(app: &AppHandle, items: Vec<Item>) -> tauri::Result<()> {
+    let bar = bar(cfg!(target_os = "macos"), items)
         .iter()
         .map(|menu| submenu(app, menu))
         .collect::<tauri::Result<Vec<_>>>()?;
@@ -82,11 +89,9 @@ fn submenu(app: &AppHandle, menu: &Menu) -> tauri::Result<Submenu<Wry>> {
                 accelerator,
                 enabled,
             } => {
-                // `&` marks the key of the menu; a file name may have one.
-                let label = label.replace('&', "&&");
-                let item = MenuItem::with_id(app, id, &label, *enabled, accelerator.as_deref())
+                let item = MenuItem::with_id(app, id, label, *enabled, accelerator.as_deref())
                     // Keys the system does not know are left to the page.
-                    .or_else(|_| MenuItem::with_id(app, id, &label, *enabled, None::<&str>))?;
+                    .or_else(|_| MenuItem::with_id(app, id, label, *enabled, None::<&str>))?;
                 built.append(&item)?;
             }
             Entry::Native(item) => built.append(&native(app, *item)?)?,
@@ -109,5 +114,90 @@ fn native(app: &AppHandle, item: Native) -> tauri::Result<PredefinedMenuItem<Wry
         Native::SelectAll => PredefinedMenuItem::select_all(app, None),
         Native::Minimize => PredefinedMenuItem::minimize(app, None),
         Native::CloseWindow => PredefinedMenuItem::close_window(app, None),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use tauri::ipc::InvokeResponseBody;
+
+    use super::*;
+
+    fn item(group: &str, id: &str, label: &str, shortcut: Option<&str>, enabled: bool) -> Item {
+        Item {
+            id: id.into(),
+            label: label.into(),
+            shortcut: shortcut.map(Into::into),
+            enabled,
+            group: group.into(),
+        }
+    }
+
+    fn entries<'a>(bar: &'a [Menu], title: &str) -> &'a [Entry] {
+        &bar.iter().find(|menu| menu.title == title).unwrap().entries
+    }
+
+    #[test]
+    fn an_item_keeps_its_id_key_and_state() {
+        let items = vec![item("File", "save", "Save", Some("Mod+S"), false)];
+
+        let bar = bar(false, items);
+
+        assert_eq!(
+            entries(&bar, "File")[0],
+            Entry::Command {
+                id: "save".into(),
+                label: "Save".into(),
+                accelerator: Some("CmdOrCtrl+S".into()),
+                enabled: false,
+            }
+        );
+    }
+
+    #[test]
+    fn an_ampersand_of_a_label_is_no_key_of_the_menu() {
+        let items = vec![item("File", "recent:1", "R&D.uml.yaml", None, true)];
+
+        let bar = bar(false, items);
+
+        assert_eq!(
+            entries(&bar, "File")[0],
+            Entry::Command {
+                id: "recent:1".into(),
+                label: "R&&D.uml.yaml".into(),
+                accelerator: None,
+                enabled: true,
+            }
+        );
+    }
+
+    #[test]
+    fn the_menu_of_the_app_is_there_on_macos_only() {
+        assert_eq!(bar(true, Vec::new())[0].title, "Cartouche");
+        assert_eq!(bar(false, Vec::new())[0].title, "File");
+    }
+
+    #[test]
+    fn a_click_is_told_to_the_last_listener() {
+        let clicks = MenuClicks::default();
+        // Nobody listens yet.
+        clicks.tell("open");
+        let told = Arc::new(Mutex::new(Vec::new()));
+        for page in ["gone", "reloaded"] {
+            let told = told.clone();
+            clicks.listen(Channel::new(move |body| {
+                let InvokeResponseBody::Json(id) = body else {
+                    panic!("an id is sent as JSON");
+                };
+                told.lock().unwrap().push((page, id));
+                Ok(())
+            }));
+        }
+
+        clicks.tell("save");
+
+        assert_eq!(*told.lock().unwrap(), [("reloaded", "\"save\"".to_owned())]);
     }
 }
