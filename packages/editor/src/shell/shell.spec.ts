@@ -37,6 +37,7 @@ describe('Shell', () => {
   let typing: CodeEditorOptions | undefined;
 
   beforeEach(async () => {
+    localStorage.clear();
     host = new MemoryHost();
     typing = undefined;
     const codeEditor = async (_: HTMLElement, options: CodeEditorOptions) => {
@@ -450,7 +451,6 @@ describe('Shell', () => {
   });
 
   it('opens the source panel for every document, and keeps its width', async () => {
-    localStorage.clear();
     const first = await create();
     const panel = () => element.querySelector<HTMLElement>('cx-source-panel');
     const toggle = () => element.querySelector<HTMLButtonElement>('.source-toggle')!;
