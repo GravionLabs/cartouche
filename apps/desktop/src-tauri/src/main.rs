@@ -120,3 +120,18 @@ fn main() {
         }
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn has_the_patterns_of_the_diagrams() {
+        let patterns = patterns().0;
+
+        for pattern in ["*.uml.yaml", "*.er.yaml", "*.c4.yaml", "*.mindmap.yaml"] {
+            assert!(patterns.iter().any(|p| p == pattern), "{pattern}");
+        }
+        assert!(patterns.iter().all(|p| p.starts_with("*.")), "{patterns:?}");
+    }
+}
