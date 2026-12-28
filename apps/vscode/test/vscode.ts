@@ -261,6 +261,21 @@ export async function command(window: Page, title: string): Promise<void> {
   await window.locator('.quick-input-list .monaco-list-row', { hasText: title }).first().click();
 }
 
+/** Opens a file of the folder by its whole name, wherever the explorer is scrolled to. */
+export async function quickOpen(window: Page, file: string): Promise<void> {
+  // A picker that is still closing is the same element.
+  await expect(window.locator('.quick-input-widget')).toBeHidden();
+  await window.keyboard.press(process.platform === 'darwin' ? 'Meta+p' : 'Control+p');
+  await window.locator('.quick-input-widget input').fill(file);
+  // The whole name, as that of a file can be part of the name of another one.
+  const name = new RegExp(`^${file.replaceAll('.', '\\.')}$`);
+  await window
+    .locator('.quick-input-list .monaco-list-row')
+    .filter({ has: window.locator('.label-name', { hasText: name }) })
+    .first()
+    .click();
+}
+
 /** Picks an entry in the picker a command has opened over a diagram, which then has the focus again. */
 export async function pick(window: Page, label: string): Promise<void> {
   await window.locator('.quick-input-widget input').fill(label);

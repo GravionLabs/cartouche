@@ -1,7 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { command, diagram, pick, startVsCode, type VsCode } from './vscode';
+import { command, diagram, pick, quickOpen, startVsCode, type VsCode } from './vscode';
+
+/** Set by `scripts/verify.sh --whole`: the whole flow for every kind, as before a release. */
+const WHOLE = process.env['CARTOUCHE_WHOLE_SET'] === '1';
 
 /** One sample of each kind, with what its canvas is and a text the sample writes. */
 const KINDS = [
@@ -77,7 +80,33 @@ const closeByMouse = (window: Page) =>
 
 const read = (file: string) => readFileSync(join(code.folder, file), 'utf8');
 
-for (const { kind, file, canvas } of KINDS) {
+test('opens a file of every kind: its canvas shows, and no error', async () => {
+  // Ten diagrams in one test.
+  test.slow();
+  code = await startVsCode(KINDS[0]!.file, {}, FILES);
+  const { window } = code;
+
+  for (const { kind, file, canvas } of KINDS) {
+    await test.step(kind, async () => {
+      // One diagram at a time, so that what is checked is that of this file.
+      await command(window, 'View: Close All Editors');
+      await expect(window.locator('.tabs-container .tab')).toHaveCount(0);
+      await expect(window.locator('iframe.webview.ready:visible')).toHaveCount(0);
+      await quickOpen(window, file);
+      await expect(diagram(window).locator(canvas)).toBeVisible();
+      await expect(nameIn(window)).toHaveValue(/^name: (.*)$/m.exec(read(file))![1]!);
+      await expect(diagram(window).locator('.error, .messages, .unreadable')).toHaveCount(0);
+      // Here, to name the kind; after the test it would not be known.
+      expect(code.violations).toEqual([]);
+    });
+  }
+});
+
+/**
+ * The flow of one kind stands for all: what goes between the editor and VS Code is the same for every
+ * kind. The whole set runs it for each.
+ */
+for (const { kind, file, canvas } of WHOLE ? KINDS : KINDS.slice(0, 1)) {
   test(`${kind}: opens a diagram, changes, saves, undoes and follows the text`, async () => {
     code = await startVsCode(file, {}, FILES);
     const { window } = code;

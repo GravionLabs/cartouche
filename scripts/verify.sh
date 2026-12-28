@@ -7,7 +7,11 @@
 #        verify.sh --changed --local [<base>]
 #                                       the narrower selection of a session: tests and budgets of the changed packages
 #                                       only, browser tests only when they changed; the rest is left to CI
-#        verify.sh --part <part> [...]  one part of any of these: static, unit, browser or budgets. CI runs each part in a
+#        verify.sh --whole [...]        the whole set, with any of these or --part before it: the flow in VS Code for
+#                                       every kind of diagram and axe on every view in every theme. Without it they run
+#                                       for one kind, and in one theme but for the views that differ by theme. CI runs
+#                                       the whole set only before a release.
+#        verify.sh --part <part> [...]  one part of any of these: static, unit, browser, vscode or budgets. CI runs each part in a
 #                                       job of its own; without --part all run here, one after the other. Every check is
 #                                       in exactly one part (scripts/select/parts.test.mjs); install and build are what a
 #                                       part needs and run in several.
@@ -17,12 +21,18 @@
 set -euo pipefail
 
 # The jobs of .github/workflows/ci.yml name the same parts.
-parts='static unit browser budgets'
+parts='static unit browser vscode budgets'
 usage() {
-  echo "usage: verify.sh [--part ${parts// /|}] [--changed [--local] [<base>]]" >&2
+  echo "usage: verify.sh [--whole] [--part ${parts// /|}] [--changed [--local] [<base>]]" >&2
   exit 2
 }
 part= changed= base=origin/release/next local_only=
+# The tests read this. Only the switch sets it, not what the caller's environment happens to hold.
+unset CARTOUCHE_WHOLE_SET
+if [ "${1:-}" = --whole ]; then
+  export CARTOUCHE_WHOLE_SET=1
+  shift
+fi
 if [ "${1:-}" = --part ]; then
   part=${2:-}
   [[ -n "$part" && " $parts " == *" $part "* ]] || usage
@@ -73,6 +83,9 @@ trap finish EXIT
 
 rust=1
 typechecks=() builds=() tests=() perfs=() e2es=()
+# The tests in VS Code are a part of their own; every other package with browser tests is in the part browser.
+vscode_package=cartouche-vscode
+vscode_tests=
 if [ -n "$changed" ]; then
   step "selection"
   selector=${CARTOUCHE_GATE_SELECTOR:-scripts}
@@ -87,7 +100,9 @@ if [ -n "$changed" ]; then
       build) builds+=(--filter "$value...") ;;
       test) tests+=(--filter "$value") ;;
       perf) perfs+=(--filter "$value") ;;
-      e2e) e2es+=(--filter "$value") ;;
+      e2e)
+        if [ "$value" = "$vscode_package" ]; then vscode_tests=1; else e2es+=(--filter "$value"); fi
+        ;;
       rust) [ "$value" != 1 ] || rust=1 ;;
       esac
     done <<<"$plan"
@@ -127,12 +142,14 @@ if in_part static; then
     echo "left out: no package of the selection"
   fi
 fi
-# The part unit builds everything selected, so that is where a build that fails is found. browser and budgets need the
-# build only when they have something to run.
-browser= budgets=
+[ -z "$all" ] || vscode_tests=1
+# The part unit builds everything selected, so that is where a build that fails is found. browser, vscode and budgets need
+# the build only when they have something to run.
+browser= vscode= budgets=
 if in_part browser && { [ -z "$part" ] || [ -n "$all" ] || [ ${#e2es[@]} -gt 0 ]; }; then browser=1; fi
+if in_part vscode && { [ -z "$part" ] || [ -n "$vscode_tests" ]; }; then vscode=1; fi
 if in_part budgets && { [ -z "$part" ] || [ -n "$all" ] || [ ${#perfs[@]} -gt 0 ]; }; then budgets=1; fi
-if in_part unit || [ -n "$browser$budgets" ]; then
+if in_part unit || [ -n "$browser$vscode$budgets" ]; then
   step "build"
   if [ -n "$all" ]; then
     pnpm run build
@@ -167,11 +184,19 @@ if in_part unit; then
 fi
 if in_part browser; then
   step "browser tests"
-  # Also the tests of the extension in a real VS Code: on Linux under xvfb-run, elsewhere skipped with a message.
   if [ -n "$all" ]; then
-    pnpm -r --workspace-concurrency=1 --if-present run e2e
+    pnpm -r --filter "!$vscode_package" --workspace-concurrency=1 --if-present run e2e
   elif [ ${#e2es[@]} -gt 0 ]; then
     pnpm -r "${e2es[@]}" --workspace-concurrency=1 --if-present run e2e
+  else
+    echo "left out: none in the selection"
+  fi
+fi
+if in_part vscode; then
+  step "tests in VS Code"
+  # The extension in a real VS Code: on Linux under xvfb-run, elsewhere skipped with a message.
+  if [ -n "$vscode_tests" ]; then
+    pnpm --filter "$vscode_package" run e2e
   else
     echo "left out: none in the selection"
   fi

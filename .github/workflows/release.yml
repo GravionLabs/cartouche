@@ -105,6 +105,9 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] actionlint 1.7 does not know $/ yet
+    # Before anything is published, and in no other run: the flow in VS Code for every kind of diagram, axe in every theme.
+    with:
+      whole: true
 
   vsix:
     name: VS Code extension

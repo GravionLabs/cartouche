@@ -14,7 +14,7 @@ Rules for humans and coding agents working on Cartouche, a diagram editor for di
 | `pnpm --filter cartouche-vscode e2e` | the extension in a real VS Code (`pnpm build` first); Linux with `xvfb-run`, elsewhere [see here](apps/vscode/DEVELOPING.md) |
 | `pnpm perf` | benchmarks against [their budgets](docs/specs/performance-budgets.md); `pnpm test` does not run them |
 
-The gate is `scripts/verify.sh --changed --local` (`.agents/config.json`); without arguments `scripts/verify.sh` runs everything, and `--part <part>` one part. The head of the script describes the forms.
+The gate is `scripts/verify.sh --changed --local` (`.agents/config.json`); without arguments `scripts/verify.sh` runs everything, and `--part <part>` one part, among them `vscode`, the tests in VS Code. Only before a release, or with `--whole`, the flow in VS Code runs for every kind and axe runs every view in every theme. The head of the script describes the forms.
 
 ## Repo rules
 

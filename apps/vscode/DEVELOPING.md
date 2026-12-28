@@ -61,13 +61,14 @@ attaches the file to the release; no marketplace has it yet.
 
 ## Tests in a real VS Code
 
-[`test/`](test/) starts VS Code with the built extension and drives its window with Playwright: it opens a sample of
-each kind, changes, saves and undoes it, changes the text beside it, moves and closes the tab, and shows a page with
+[`test/`](test/) starts VS Code with the built extension and drives its window with Playwright: it opens a file of
+every kind, changes, saves and undoes one, changes the text beside it (for every kind with
+`CARTOUCHE_WHOLE_SET=1`, which `scripts/verify.sh --whole` sets before a release), moves and closes the tab, and shows a page with
 diagrams in the Markdown preview. They fail on anything a webview's content security policy refuses. The first run downloads the pinned VS Code into `.vscode-test/`; set
 `CARTOUCHE_VSCODE_PATH` to the binary of another one. The oldest VS Code, which only the test of the packed file uses,
 is downloaded there too, also when the variable is set.
 
-The gate runs them on Linux under `xvfb-run` (package `xvfb`), so that no window opens.
+The gate runs them in its part `vscode`, on Linux under `xvfb-run` (package `xvfb`), so that no window opens.
 
 **On a Mac** (and on Windows) the gate skips them and says so, because they would open windows. To run them there,
 allow the windows and leave the mouse and keyboard alone while they run:
