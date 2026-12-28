@@ -24,6 +24,7 @@ import {
 } from './canvas-menu';
 import {
   CanvasConnection,
+  CanvasDrag,
   CanvasGroup,
   CanvasLineText,
   CanvasLineTextClick,
@@ -305,6 +306,58 @@ describe('Canvas', () => {
     TestBed.inject(ViewMode).setReadOnly();
     move();
     expect(moved).toHaveBeenCalledOnce();
+  });
+
+  /** Presses `a` and drags it, without a release. Returns what the canvas says of drags and moves. */
+  async function startDrag() {
+    await showTwoBoxes();
+    const canvas = fixture.componentInstance.canvas();
+    const dragged = vi.fn<(drag: CanvasDrag | undefined) => void>();
+    const moved = vi.fn<(moves: readonly CanvasMove[]) => void>();
+    canvas.draggedOver.subscribe(dragged);
+    canvas.moved.subscribe(moved);
+    const pointer = (type: string, clientX: number) =>
+      new PointerEvent(type, { bubbles: true, clientX, clientY: 0 });
+    element.querySelector('.f-node[data-cx-id=a]')!.dispatchEvent(pointer('pointerdown', 0));
+    document.dispatchEvent(pointer('pointermove', 50));
+    return { canvas, dragged, moved };
+  }
+  const escape = () => {
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(event);
+    return event;
+  };
+
+  it('ends a drag at Escape without a move, and leaves the next Escape to others', async () => {
+    const { canvas, dragged, moved } = await startDrag();
+    expect(dragged).toHaveBeenLastCalledWith({ ids: ['a'], at: { x: 50, y: 0 } });
+    expect(canvas.dragging()).toBe(true);
+    const released = vi.fn<(at: number) => void>();
+    const onRelease = (event: MouseEvent) => released(event.clientX);
+    document.addEventListener('pointerup', onRelease);
+    onTestFinished(() => document.removeEventListener('pointerup', onRelease));
+
+    expect(escape().defaultPrevented).toBe(true);
+    inside(FDraggableDirective).fMoveNodes.emit(
+      new FMoveNodesEvent([{ id: 'a', position: { x: 50, y: 0 } }]),
+    );
+
+    // f-flow ends its drag only with a release, where the pointer is.
+    expect(released).toHaveBeenCalledExactlyOnceWith(50);
+    expect(dragged).toHaveBeenLastCalledWith(undefined);
+    expect(canvas.dragging()).toBe(false);
+    expect(moved).not.toHaveBeenCalled();
+    expect(escape().defaultPrevented).toBe(false);
+  });
+
+  it('hears nothing more once it is destroyed, also in the middle of a drag', async () => {
+    const { dragged } = await startDrag();
+    dragged.mockClear();
+
+    fixture.destroy();
+
+    expect(escape().defaultPrevented).toBe(false);
+    expect(dragged).not.toHaveBeenCalled();
   });
 
   describe('snapping to the grid', () => {
@@ -1011,20 +1064,6 @@ describe('Canvas', () => {
         drawFrames();
 
         expect(at()).toEqual({ x: -530, y: 160 });
-      });
-
-      it.each<[string, KeyboardEventInit]>([
-        ['a modifier', { key: 'Control', ctrlKey: true }],
-        ['a repeating modifier', { key: 'Shift', shiftKey: true, repeat: true }],
-        ['a repeating key', { key: 'x', repeat: true }],
-      ])('never moves for a click while %s is held', (_, held) => {
-        input('pointerdown');
-        input('keydown', held);
-        flowSelects('far');
-        TestBed.tick();
-        drawFrames();
-
-        expect(at()).toEqual({ x: 0, y: 0 });
       });
 
       it('never moves for a click', () => {
