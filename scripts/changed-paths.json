@@ -165,7 +165,8 @@
       "paths": [
         "scripts/check-adr-numbers.sh",
         "scripts/check-agents-md.mjs",
-        "scripts/check-agents-md.test.mjs"
+        "scripts/check-agents-md.test.mjs",
+        "scripts/ci-workflow.test.mjs"
       ],
       "why": "they always run"
     },

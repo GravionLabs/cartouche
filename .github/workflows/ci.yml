@@ -19,7 +19,10 @@ permissions:
 concurrency:
   # In a called run `github.workflow` is the name of the caller, so it does not cancel a run of this workflow.
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A push to release/next lets the running run end; of the waiting ones GitHub keeps only the newest. The commits of
+  # a dropped run are covered by the newest one only as long as a push selects nothing and runs every part (SELECT
+  # below). A newer push to a pull request cancels the older run.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/release/next' }}
 
 jobs:
   gate:
