@@ -2,7 +2,6 @@ import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { FCanvasComponent } from '@foblex/flow';
-import { DiagramFormatError, readYaml, writeYaml } from '@gravionlabs/cartouche-format';
 import { ClassCanvas } from '../kinds/class/class-canvas';
 import { classDiagramEditor } from '../kinds/class/class-diagram-editor';
 import { sequenceEditor } from '../kinds/sequence';
@@ -11,18 +10,14 @@ import type { DocumentStore } from '../documents/document-store';
 import { provideEditorKinds } from '../documents/editor-kind';
 import { SESSION_PAUSE } from '../documents/session-sync';
 import { SETTINGS_TAB } from '../documents/settings-tab';
-import { addBox, BoxCanvas, boxEditor, boxKind, type Boxes } from '../documents/testing-kind';
-import {
-  type DocumentSession,
-  type HostAbility,
-  HostError,
-  type SessionDocument,
-} from '../host/host';
+import { addBox, BoxCanvas, type Boxes } from '../documents/testing-kind';
+import { type HostAbility, HostError } from '../host/host';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { Selection } from '../documents/view-state';
 import { CODE_EDITOR_FACTORY, type CodeEditorOptions } from '../source/code-editor';
 import { SOURCE_DEBOUNCE_MS } from '../source/source-sync';
+import { text, watched, yamlBoxes } from '../testing/session';
 import { SVG_TO_PNG } from './png';
 import { SessionEditor } from './session-editor';
 
@@ -32,65 +27,6 @@ globalThis.ResizeObserver ??= class {
   unobserve(): void {}
   disconnect(): void {}
 };
-
-/** The boxes as YAML, as the reader of the files takes YAML alone. */
-const yamlBoxes: typeof boxEditor = {
-  ...boxEditor,
-  load: async () => ({
-    ...(await boxEditor.load()),
-    kind: {
-      ...boxKind,
-      parse: (text) => {
-        const { title, boxes } = readYaml(text) as Boxes;
-        if (!title) throw new DiagramFormatError('The title is missing.', ['title']);
-        return { model: { title, boxes }, notes: [] };
-      },
-      serialize: ({ title, boxes }) => writeYaml({ kind: 'boxes', title, boxes }),
-    },
-  }),
-};
-
-/** The text of a box diagram. */
-const text = (title: string, ...boxes: string[]) => writeYaml({ kind: 'boxes', title, boxes });
-
-/**
- * The session of a `MemoryHost`, watched: it records the edits, can hold back their answers and can
- * deliver a change again, as a slow line between editor and host would.
- */
-function watched(host: MemoryHost, readOnly = false) {
-  const inner = host.session!;
-  const edits: { text: string; version: number }[] = [];
-  const listeners = new Set<(document: SessionDocument) => void>();
-  let gate: Promise<void> | undefined;
-  let release = () => {};
-  /** As a host says it of a document that cannot be written. */
-  const marked = (document: SessionDocument) => (readOnly ? { ...document, readOnly } : document);
-  const session: DocumentSession = {
-    read: async () => marked(await inner.read()),
-    onChange: (changed) => {
-      listeners.add(changed);
-      const stop = inner.onChange((document) => changed(marked(document)));
-      return () => {
-        listeners.delete(changed);
-        stop();
-      };
-    },
-    edit: async (text, version) => {
-      edits.push({ text, version });
-      await gate;
-      return inner.edit(text, version);
-    },
-  };
-  Object.defineProperty(host, 'session', { value: session });
-  return {
-    session,
-    edits,
-    deliver: (document: SessionDocument) => listeners.forEach((changed) => changed(document)),
-    holdEdits: () => void (gate = new Promise<void>((resolve) => (release = resolve))),
-    releaseEdits: () => release(),
-    read: () => inner.read(),
-  };
-}
 
 describe('SessionEditor', () => {
   let fixture: ComponentFixture<SessionEditor>;
@@ -247,20 +183,6 @@ describe('SessionEditor', () => {
     expect(element.querySelector(selector)).not.toBeNull();
     await sent();
     expect(session.edits).toEqual([]);
-  });
-
-  it('sends quick changes as one edit, on the version they were made on', async () => {
-    await start(text('T', 'a'));
-
-    add('b');
-    await settle();
-    add('c');
-    await sent();
-
-    expect(session.edits).toEqual([{ text: text('T', 'a', 'b', 'c'), version: 1 }]);
-    add('d');
-    await sent();
-    expect(session.edits[1]).toEqual({ text: text('T', 'a', 'b', 'c', 'd'), version: 2 });
   });
 
   it('sends a waiting change at once when the window loses the focus', async () => {
@@ -527,16 +449,6 @@ describe('SessionEditor', () => {
     await sent();
   });
 
-  it('sends no edit for a change that was taken back before it was sent', async () => {
-    await start(text('T', 'a'));
-
-    add('b');
-    store().undo();
-    await sent();
-
-    expect(session.edits).toEqual([]);
-  });
-
   it('sends what is typed in the source panel after the typing pauses', async () => {
     await start(text('T', 'a'));
     await openSource();
@@ -547,25 +459,6 @@ describe('SessionEditor', () => {
     await settle(SOURCE_DEBOUNCE_MS + SESSION_PAUSE + 100);
 
     expect(session.edits).toEqual([{ text: text('T', 'a', 'bc'), version: 1 }]);
-  });
-
-  it('waits for an edit before it sends the next one', async () => {
-    await start(text('T', 'a'));
-    session.holdEdits();
-    add('b');
-    await sent();
-    add('c');
-    await sent();
-    expect(session.edits).toHaveLength(1);
-
-    session.releaseEdits();
-    await sent();
-
-    expect(session.edits).toEqual([
-      { text: text('T', 'a', 'b'), version: 1 },
-      { text: text('T', 'a', 'b', 'c'), version: 2 },
-    ]);
-    expect(messages()).toBe('');
   });
 
   it('takes a change of the host and keeps selection, zoom and position', async () => {
@@ -636,42 +529,6 @@ describe('SessionEditor', () => {
     expect(written).toContain('one');
   });
 
-  it('ignores a change that arrives late or twice', async () => {
-    await start(text('T', 'a'));
-    host.changeDocument(text('T', 'b'));
-    host.changeDocument(text('T', 'c'));
-    await settle();
-
-    session.deliver({ text: text('T', 'b'), version: 2 });
-    session.deliver({ text: text('T', 'other'), version: 3 });
-    await settle();
-
-    expect(boxes()).toEqual(['c']);
-  });
-
-  it('ignores a change that is older than what an edit has made', async () => {
-    await start(text('T', 'a'));
-    add('b');
-    await sent();
-
-    session.deliver({ text: text('T', 'a'), version: 1 });
-    await settle();
-
-    expect(boxes()).toEqual(['a', 'b']);
-  });
-
-  it('drops a change not yet sent when the host has a newer text, and says so', async () => {
-    await start(text('T', 'a'));
-    add('mine');
-
-    host.changeDocument(text('T', 'theirs'));
-    await sent();
-
-    expect(boxes()).toEqual(['theirs']);
-    expect(session.edits).toEqual([]);
-    expect(messages()).toContain('was not applied');
-  });
-
   it('drops text typed in the source panel when the host has a newer one, and says so', async () => {
     await start(text('T', 'a'));
     await openSource();
@@ -683,76 +540,6 @@ describe('SessionEditor', () => {
     expect(boxes()).toEqual(['theirs']);
     expect(shownText).toBe(text('T', 'theirs'));
     expect(session.edits).toEqual([]);
-    expect(messages()).toContain('was not applied');
-  });
-
-  it('takes over the newer text when an edit is refused, and never sends the old one again', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    await start(text('T', 'a'));
-    session.holdEdits();
-    add('mine');
-    await sent();
-    add('more');
-    // The change of the host is on its way: only the refusal tells.
-    const changed = vi.spyOn(session, 'deliver');
-    host.changeDocument(text('T', 'theirs'));
-
-    session.releaseEdits();
-    await sent();
-    await sent();
-
-    expect(changed).not.toHaveBeenCalled();
-    expect(boxes()).toEqual(['theirs']);
-    expect(session.edits).toHaveLength(1);
-    expect(await session.read()).toEqual({ text: text('T', 'theirs'), version: 2 });
-    expect(messages()).toContain('was not applied');
-  });
-
-  it('keeps what was changed on a newer text while the refused edit was on its way', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    await start(text('T', 'a'));
-    session.holdEdits();
-    add('mine');
-    await sent();
-    host.changeDocument(text('T', 'theirs'));
-    await settle();
-    add('after');
-
-    session.releaseEdits();
-    await sent();
-    await sent();
-
-    expect(await session.read()).toEqual({ text: text('T', 'theirs', 'after'), version: 3 });
-    expect(boxes()).toEqual(['theirs', 'after']);
-    expect(messages()).toContain('was not applied');
-  });
-
-  it('goes back to the text of the host when an edit fails for another reason', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    await start(text('T', 'a'));
-    host.failNextWrite('denied');
-
-    add('mine');
-    await sent();
-    await sent();
-
-    expect(boxes()).toEqual(['a']);
-    expect(session.edits).toHaveLength(1);
-    expect(messages()).toContain('was not applied: The write failed: denied.');
-  });
-
-  it('sends nothing when even the reading fails after a refused edit', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    await start(text('T', 'a'));
-    host.failNextWrite('other');
-    vi.spyOn(host.session!, 'read').mockRejectedValueOnce(new HostError('other'));
-
-    add('mine');
-    await sent();
-    await sent();
-
-    expect(boxes()).toEqual(['a']);
-    expect(session.edits).toHaveLength(1);
     expect(messages()).toContain('was not applied');
   });
 
@@ -885,30 +672,8 @@ describe('SessionEditor', () => {
     expect(session.edits).toEqual([]);
   });
 
-  it('starts with the findings for a text that cannot be read', async () => {
-    await start('');
-
-    expect(element.querySelector('.unreadable')?.textContent).toContain('Line 1:1');
-
-    host.changeDocument(text('T', 'a'));
-    await settle();
-    expect(boxes()).toEqual(['a']);
-  });
-
   const LINE = '# yaml-language-server: $schema=a.json';
   const lined = (title: string, ...boxes: string[]) => `${LINE}\n${text(title, ...boxes)}`;
-
-  it('keeps the schema line of the document through an edit, and sends nothing on opening', async () => {
-    await start(lined('T', 'a'));
-    await sent();
-    expect(session.edits).toEqual([]);
-
-    add('b');
-    await sent();
-
-    expect(session.edits.map((edit) => edit.text)).toEqual([lined('T', 'a', 'b')]);
-    expect(messages()).toBe('');
-  });
 
   it('sends a schema line that is added, changed or removed in the source panel', async () => {
     await start(text('T', 'a'));
@@ -936,19 +701,5 @@ describe('SessionEditor', () => {
     expect(shownText).toBe(lined('T', 'a'));
     await sent();
     expect(session.edits).toEqual([]);
-  });
-
-  it('says so when a schema line not sent yet is overtaken by a change outside', async () => {
-    await start(text('T', 'a'));
-    await openSource();
-
-    typing!.onChange(lined('T', 'a'));
-    // Read, but the pause before the edit is sent is not over.
-    typing!.onBlur();
-    host.changeDocument(text('T', 'b'));
-    await settle();
-
-    expect(messages()).toContain('Your last change was not applied');
-    expect(store().schemaLine()).toBeNull();
   });
 });
