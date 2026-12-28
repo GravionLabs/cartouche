@@ -1,7 +1,8 @@
-// The part of the action for a pull request (scripts/action.sh runs it): finds the diagrams among the input "files" that
+// The part of the action for a pull request (scripts/action.sh runs it, and .github/workflows/diagrams.yml with the command of the
+// checkout): finds the diagrams among the input "files" that
 // the pull request changes, draws each against the commit at which its branch left the base, and writes the list of them.
 // It runs in the folder of the diagrams and reads them from the git objects, never from the working tree, so that a link
-// of the branch leads nowhere. It reads CARTOUCHE_CLI (the installed command), INPUT_FILES, INPUT_THEME, EVENT_PATH (the
+// of the branch leads nowhere. It reads CARTOUCHE_CLI (the path of the command), INPUT_FILES, INPUT_THEME, EVENT_PATH (the
 // event of the run) and RUNNER_TEMP; it writes "report" and "pictures" to GITHUB_OUTPUT.
 //
 // Names and texts of the branch are untrusted: nothing of them is printed to the log, they reach the command only as the

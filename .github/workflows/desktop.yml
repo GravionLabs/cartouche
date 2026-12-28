@@ -1,4 +1,4 @@
-# Compiles, lints and starts the desktop app (docs/desktop.md). A workflow of its own with a path filter, not a step of the gate
+# Compiles, lints, tests and starts the desktop app (docs/desktop.md). A workflow of its own with a path filter, not a step of the gate
 # scripts/verify.sh: the app needs the web view of the system. It is not a required check.
 name: Desktop app check
 
@@ -42,6 +42,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # First: it fails faster than the build and does not need the web app.
       - run: cargo clippy --locked -- -D warnings
+        working-directory: apps/desktop/src-tauri
+      # The unit tests of the app crate; those of the crate for files run in the gate.
+      - run: cargo test --locked
         working-directory: apps/desktop/src-tauri
       # Builds the web app and embeds it, as an installer does; a debug build shares most of what clippy compiled.
       - run: pnpm --filter @gravionlabs/cartouche-desktop exec tauri build --debug --no-bundle -- --locked
