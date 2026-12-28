@@ -42,6 +42,8 @@ export interface HostHarness {
   dispose?(): void | Promise<void>;
   /** Set when `saveAs` has no dialog that could be cancelled, as with a download. */
   readonly savesWithoutDialog?: boolean;
+  /** Set when the folder picked last is not kept, as in a browser. */
+  readonly forgetsFolder?: boolean;
 }
 
 const FILTERS = [{ description: 'Diagrams', patterns: ['*.uml.yaml'] }];
@@ -393,6 +395,74 @@ export function describeHostContract(
         });
       });
 
+      it('makes a new file, opens it and replaces none', async () => {
+        await files('p/sub/b.uml.yaml');
+        const folder = await pick('p');
+        const [sub] = (await host.listFolder(folder, PATTERNS)).root.entries as FolderEntry[];
+        const made = await host.createFile(sub!, 'a.uml.yaml', 'new', PATTERNS);
+        expect(made.ref.name).toBe('a.uml.yaml');
+        expect(made.content).toBe('new');
+        expect(await harness.readFile('p/sub/a.uml.yaml')).toBe('new');
+        const taken = host.createFile(sub!, 'b.uml.yaml', 'mine', PATTERNS);
+        await expect(taken).rejects.toMatchObject({ name: 'HostError' });
+        expect(await harness.readFile('p/sub/b.uml.yaml')).toBe('p/sub/b.uml.yaml');
+      });
+
+      it.skipIf(!has('folder-edit'))(
+        'renames a listed file, whose open ref saves to the new name',
+        async () => {
+          await files('p/a.uml.yaml');
+          const folder = await pick('p');
+          const [a] = (await host.listFolder(folder, PATTERNS)).root.entries as FileEntry[];
+          const open = await host.openEntry(a!);
+          const ref = await host.renameFile(a!, 'b.uml.yaml', PATTERNS, open.ref);
+          expect(ref!.name).toBe('b.uml.yaml');
+          expect(await harness.readFile('p/a.uml.yaml')).toBeUndefined();
+          await host.save(ref!, 'saved');
+          expect(await harness.readFile('p/b.uml.yaml')).toBe('saved');
+          expect(await harness.readFile('p/a.uml.yaml')).toBeUndefined();
+          const [b] = (await host.listFolder(folder, PATTERNS)).root.entries as FileEntry[];
+          expect(b!.key).toBe(ref!.key);
+          await expect(host.renameFile(b!, 'c.uml.yaml', PATTERNS)).resolves.toBeNull();
+          expect(await harness.readFile('p/c.uml.yaml')).toBe('saved');
+        },
+      );
+
+      it.skipIf(!has('folder-edit'))('renames no file over another one', async () => {
+        await files('p/a.uml.yaml', 'p/b.uml.yaml');
+        const [a] = (await host.listFolder(await pick('p'), PATTERNS)).root.entries as FileEntry[];
+        const taken = host.renameFile(a!, 'b.uml.yaml', PATTERNS);
+        await expect(taken).rejects.toMatchObject({ name: 'HostError' });
+        expect(await harness.readFile('p/a.uml.yaml')).toBe('p/a.uml.yaml');
+        expect(await harness.readFile('p/b.uml.yaml')).toBe('p/b.uml.yaml');
+      });
+
+      it.skipIf(!has('folder-edit'))('moves a listed file out of the folder', async () => {
+        await files('p/a.uml.yaml', 'p/b.uml.yaml');
+        const folder = await pick('p');
+        const [a] = (await host.listFolder(folder, PATTERNS)).root.entries as FileEntry[];
+
+        await host.deleteFile(a!);
+
+        expect(await harness.readFile('p/a.uml.yaml')).toBeUndefined();
+        expect(await harness.readFile('p/b.uml.yaml')).toBe('p/b.uml.yaml');
+        expect(names((await host.listFolder(folder, PATTERNS)).root)).toEqual(['b.uml.yaml']);
+        await expect(host.deleteFile(a!)).rejects.toMatchObject({ code: 'not-found' });
+      });
+
+      it.skipIf(!has('folder-edit') || !has('recent-files'))(
+        'takes a deleted file off the recent files',
+        async () => {
+          await files('p/a.uml.yaml');
+          const [a] = (await host.listFolder(await pick('p'), PATTERNS)).root.entries;
+          await host.openEntry(a as FileEntry);
+
+          await host.deleteFile(a as FileEntry);
+
+          await expect(host.recentFiles()).resolves.toEqual([]);
+        },
+      );
+
       it('lists a folder of a listing', async () => {
         await files('p/sub/b.uml.yaml');
         const [sub] = (await host.listFolder(await pick('p'), PATTERNS)).root.entries;
@@ -405,7 +475,8 @@ export function describeHostContract(
         await expect(never).rejects.toMatchObject({ name: 'HostError', code: 'denied' });
       });
 
-      it('keeps the folder picked last, also when the next dialog is cancelled', async () => {
+      it('keeps the folder picked last, also when the next dialog is cancelled', async (test) => {
+        test.skip(!!harness.forgetsFolder);
         await expect(host.lastFolder()).resolves.toBeNull();
         await files('p/a.uml.yaml');
         await pick('p');
@@ -503,6 +574,13 @@ export function describeHostContract(
         ['folders', 'lastFolder', () => host.lastFolder()],
         ['folders', 'listFolder', () => host.listFolder({ name: A }, [])],
         ['folders', 'openEntry', () => host.openEntry({ kind: 'file', name: A, key: '0' })],
+        ['folders', 'createFile', () => host.createFile({ name: A }, A, '', [])],
+        [
+          'folder-edit',
+          'renameFile',
+          () => host.renameFile({ kind: 'file', name: A, key: '0' }, B, []),
+        ],
+        ['folder-edit', 'deleteFile', () => host.deleteFile({ kind: 'file', name: A, key: '0' })],
         ['clipboard-image', 'copy of an image', () => host.copy({ image: new Uint8Array() })],
         ['native-menu', 'setCommands', () => host.setCommands([])],
       ];

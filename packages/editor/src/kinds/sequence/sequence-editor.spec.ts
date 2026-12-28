@@ -152,6 +152,12 @@ describe('sequence diagram editor', () => {
     expect(element.textContent).toContain('This sequence diagram has no participants yet.');
   });
 
+  it('switches snapping to the grid off, as its elements have no free positions', async () => {
+    await show();
+
+    expect(canvas().unsnapped()).toBe(true);
+  });
+
   it('puts participants in another order as one undo step', async () => {
     await show();
     const x = (id: string) => sequenceDiagramKind.layout(store.model()).elements.get(id)!.x;

@@ -18,6 +18,9 @@ const COMMANDS: &[&str] = &[
     "last_folder",
     "list_folder",
     "open_entry",
+    "create_file",
+    "rename_file",
+    "delete_file",
     "watch_menu",
     "set_menu",
     "set_title",
@@ -26,6 +29,7 @@ const COMMANDS: &[&str] = &[
     "write_session",
     "open_session_file",
     "app_version",
+    "report_shown",
 ];
 
 fn main() {

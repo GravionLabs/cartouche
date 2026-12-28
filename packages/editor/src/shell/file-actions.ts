@@ -12,8 +12,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { HxButton } from '@gravionlabs/helix-ui';
+import { DeviceStorage } from '../documents/device-storage';
 import { DocumentRegistry } from '../documents/document-registry';
 import { type DiagramEditorKind, type DiagramSample, EDITOR_KINDS } from '../documents/editor-kind';
+import { fileNameProblem, withEnding } from '../host/file-name';
+import type { FolderRef } from '../host/host';
+import { HOST } from '../host/host-token';
 import { isMac, keyText, shortcutById } from '../shortcuts/shortcuts';
 import { DocumentFiles } from './document-files';
 import { Icon } from './icon';
@@ -26,6 +30,9 @@ import { NEW_DIALOG } from './new-dialog-loader';
 @Injectable({ providedIn: 'root' })
 export class NewDocuments {
   private readonly registry = inject(DocumentRegistry);
+  private readonly host = inject(HOST);
+  private readonly files = inject(DocumentFiles);
+  private readonly storage = inject(DeviceStorage);
   private readonly failed = signal<{ readonly text: string; retry(): void } | null>(null);
   readonly failure = this.failed.asReadonly();
 
@@ -33,7 +40,7 @@ export class NewDocuments {
     this.failed.set(null);
     try {
       await this.registry.create(editor);
-      rememberKind(editor.id);
+      rememberKind(this.storage, editor.id);
     } catch (error) {
       this.fail(editor, error, () => void this.create(editor));
     }
@@ -53,10 +60,40 @@ export class NewDocuments {
       const { kind } = await editor.load();
       const { model } = kind.parse(await sample.load());
       await this.registry.open(editor, { model, name: sample.name, unsaved });
-      rememberKind(editor.id);
+      rememberKind(this.storage, editor.id);
     } catch (error) {
       this.fail(editor, error, () => void this.createSample(editor, sample, { unsaved }));
     }
+  }
+
+  /**
+   * A new, empty diagram as a file in a folder of the host, opened: `typed` with the ending of the
+   * kind. Resolves to why it was not made, or `null`; no file is ever replaced.
+   */
+  async createFile(
+    folder: FolderRef,
+    editor: DiagramEditorKind,
+    typed: string,
+    patterns: readonly string[],
+  ): Promise<string | null> {
+    const problem = fileNameProblem(typed);
+    if (problem) return problem;
+    const ending = editor.filePatterns[0]!.replace(/^\*/, '');
+    const name = withEnding(typed, ending);
+    const base = name.slice(0, -ending.length);
+    if (base === '') return 'Give the file a name.';
+    let file;
+    try {
+      const { kind } = await editor.load();
+      const content = kind.serialize(kind.create(base));
+      file = await this.host.createFile(folder, name, content, patterns);
+    } catch (error) {
+      console.error(error);
+      return error instanceof Error ? error.message : String(error);
+    }
+    rememberKind(this.storage, editor.id);
+    await this.files.receive(file);
+    return null;
   }
 
   private fail(editor: DiagramEditorKind, error: unknown, retry: () => void): void {

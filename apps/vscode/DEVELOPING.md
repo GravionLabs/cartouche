@@ -1,10 +1,10 @@
 # Developing the VS Code extension
 
-A custom text editor for `*.uml.yaml`, `*.er.yaml` and `*.c4.yaml`. The file stays a text document of VS Code, which owns undo, redo, saving and
+A custom text editor for `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml` and `*.mindmap.yaml`. The file stays a text document of VS Code, which owns undo, redo, saving and
 the unsaved state.
 
-The Markdown preview of VS Code draws a ```` ```uml ````, ```` ```er ```` or ```` ```c4 ```` fence and an image link to a `*.uml.yaml`, `*.er.yaml` or
-`*.c4.yaml` file
+The Markdown preview of VS Code draws a ```` ```uml ````, ```` ```er ````, ```` ```c4 ```` or ```` ```mindmap ```` fence and an image link to a `*.uml.yaml`,
+`*.er.yaml`, `*.c4.yaml` or `*.mindmap.yaml` file
 (`![orders](../models/orders.uml.yaml)`; a link that starts with `/` is seen from the workspace folder). It reads only
 files inside the workspace and draws a changed file once it is saved.
 
@@ -20,12 +20,12 @@ files inside the workspace and draws a changed file once it is saved.
 | What | Where |
 | :-- | :-- |
 | Problems panel: the findings of the open files, YAML and JSON form, as `cartouche lint` has them | `src/yaml-diagnostics.ts`, `src/yaml-problems.ts` |
-| Schemas for `*.uml.yaml`, `*.er.yaml` and `*.c4.yaml` (`yamlValidation`) and `*.uml.json`, `*.er.json` and `*.c4.json` (`jsonValidation`), copied from `docs/specs/` by `build.mjs` without their `$id`, so that the `$ref`s stay between these files | `dist/schema/` |
+| Schemas for `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml` and `*.mindmap.yaml` (`yamlValidation`) and `*.uml.json`, `*.er.json`, `*.c4.json` and `*.mindmap.json` (`jsonValidation`), copied from `docs/specs/` by `build.mjs` without their `$id`, so that the `$ref`s stay between these files | `dist/schema/` |
 | New Diagram… | `src/new-diagram.ts` |
 | Show as Text or Diagram, open one beside the other, `cartouche.defaultView` | `src/views.ts` |
 | Export Diagram…: SVG, PNG and what the kind offers; a file is written whole or not at all | `src/export-*.ts`, `src/png.ts`, `src/write-file.ts` |
 
-The custom editor stays the default editor of all three. With `cartouche.defaultView` set to `text` it gives way to
+The custom editor stays the default editor of all of them. With `cartouche.defaultView` set to `text` it gives way to
 the text when VS Code opens a file anew. A switch from the text, by a command of the extension or by "Reopen Editor
 With", keeps the diagram. VS Code does not say why it opens an editor, so "Open With" on a file that is not open yet,
 and a diagram tab restored after a restart, show the text first.
@@ -46,7 +46,8 @@ number and its reason stand in [`scripts/package.mjs`](scripts/package.mjs).
 
 `test/installed.e2e.ts`, one of the tests in VS Code, packs the built extension, installs the file into a clean VS Code
 and opens a sample with it: in the pinned VS Code and in the oldest one that `engines.vscode` names, which it reads from
-`package.json`. It also checks that packing over the budget fails. The [release workflow](../../docs/releasing.md)
+`package.json`. In the pinned one it also edits a diagram in a folder that is not trusted, which only an installed
+extension shows: VS Code never switches off one under development. It also checks that packing over the budget fails. The [release workflow](../../docs/releasing.md)
 attaches the file to the release; no marketplace has it yet.
 
 ## Commands
@@ -61,13 +62,14 @@ attaches the file to the release; no marketplace has it yet.
 
 ## Tests in a real VS Code
 
-[`test/`](test/) starts VS Code with the built extension and drives its window with Playwright: it opens a sample of
-each kind, changes, saves and undoes it, changes the text beside it, moves and closes the tab, and shows a page with
+[`test/`](test/) starts VS Code with the built extension and drives its window with Playwright: it opens a file of
+every kind, changes, saves and undoes one, changes the text beside it (for every kind with
+`CARTOUCHE_WHOLE_SET=1`, which `scripts/verify.sh --whole` sets before a release), moves and closes the tab, and shows a page with
 diagrams in the Markdown preview. They fail on anything a webview's content security policy refuses. The first run downloads the pinned VS Code into `.vscode-test/`; set
 `CARTOUCHE_VSCODE_PATH` to the binary of another one. The oldest VS Code, which only the test of the packed file uses,
 is downloaded there too, also when the variable is set.
 
-The gate runs them on Linux under `xvfb-run` (package `xvfb`), so that no window opens.
+The gate runs them in its part `vscode`, on Linux under `xvfb-run` (package `xvfb`), so that no window opens.
 
 **On a Mac** (and on Windows) the gate skips them and says so, because they would open windows. To run them there,
 allow the windows and leave the mouse and keyboard alone while they run:

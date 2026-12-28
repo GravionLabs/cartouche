@@ -31,6 +31,9 @@ export const MINIMUM_VSCODE_VERSION = (
   }
 ).engines.vscode.replace(/^\^/, '');
 
+/** The files the extension opens as a diagram, unless `cartouche.defaultView` says `text`. */
+const DIAGRAM = /\.(uml|er|c4|mindmap)\.yaml$/;
+
 const samples = fileURLToPath(new URL('../../../samples', import.meta.url));
 
 const SETTINGS = {
@@ -66,7 +69,8 @@ export interface VsCode {
  * A VS Code of its own, with the built extension, showing one file. `files` are written into the
  * workspace beside the samples, by name. With `vsix`, that file is installed into VS Code and the
  * extension runs as installed, not from this folder. Without a `version` it is the pinned VS Code, or
- * the one at `CARTOUCHE_VSCODE_PATH`; with one, that version is downloaded.
+ * the one at `CARTOUCHE_VSCODE_PATH`; with one, that version is downloaded. A start that fails ends
+ * what it started and leaves no folder.
  */
 export async function startVsCode(
   file: string,
@@ -82,67 +86,85 @@ export async function startVsCode(
       cachePath: join(extension, '.vscode-test'),
     }));
   const root = mkdtempSync(join(tmpdir(), 'cartouche-vscode-'));
-  const folder = join(root, 'workspace');
-  cpSync(samples, folder, { recursive: true });
-  for (const [name, text] of Object.entries(files)) writeFileSync(join(folder, name), text);
-  const user = join(root, 'user-data', 'User');
-  mkdirSync(user, { recursive: true });
-  writeFileSync(join(user, 'settings.json'), JSON.stringify({ ...SETTINGS, ...settings }));
-  const extensions = join(root, 'extensions');
-  const profile = [`--user-data-dir=${join(root, 'user-data')}`, `--extensions-dir=${extensions}`];
-  // VS Code leaves a folder for its sockets in the temp directory, so it gets one that is removed with the rest.
-  const env = { ...process.env, TMPDIR: root } as Record<string, string>;
-  delete env['ELECTRON_RUN_AS_NODE'];
-  if (vsix) install(executablePath, profile, vsix, env);
-
-  const application: ElectronApplication = await _electron.launch({
-    executablePath,
-    env,
-    // Without this, Playwright puts a directory into the temp directory and removes it only after it
-    // reported the app as closed, so the worker can end first and leave it there.
-    artifactsDir: join(root, 'artifacts'),
-    args: [
-      '--no-sandbox',
-      '--disable-gpu',
-      '--disable-updates',
-      '--skip-welcome',
-      '--skip-release-notes',
-      ...(vsix ? [] : ['--disable-extensions', `--extensionDevelopmentPath=${extension}`]),
-      ...profile,
-      folder,
-    ],
-  });
-  const window = await application.firstWindow();
-  const violations: string[] = [];
-  window.on('console', (message) => {
-    if (/content security policy/i.test(message.text())) violations.push(message.text());
-  });
-  // A file named on the command line opens before the extension is known, as plain text.
-  if (vsix) {
-    await offered(window, 'Cartouche: New Diagram…');
-  } else {
-    // This notice of VS Code comes once the extensions are known.
-    await window
-      .getByText('All installed extensions are temporarily disabled.', { exact: true })
-      .waitFor();
-  }
-  const entry = window.locator('.explorer-viewlet').getByRole('treeitem', { name: file });
-  await scrollTo(window, entry);
-  if (vsix) await openAsDiagram(window, entry);
-  else await entry.dblclick();
-  return {
-    version: await application.evaluate(({ app }) => app.getVersion()),
-    window,
-    application,
-    folder,
-    extensions,
-    violations,
-    close: async () => {
-      // Closing the window would ask about unsaved changes; this ends VS Code at once.
-      await end(application);
-      rmSync(root, { recursive: true, force: true });
-    },
+  let end: (() => Promise<void>) | undefined;
+  const close = async () => {
+    // Closing the window would ask about unsaved changes; this ends VS Code at once.
+    await end?.();
+    rmSync(root, { recursive: true, force: true });
   };
+  try {
+    const folder = join(root, 'workspace');
+    cpSync(samples, folder, { recursive: true });
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(folder, name), text);
+    const user = join(root, 'user-data', 'User');
+    mkdirSync(user, { recursive: true });
+    writeFileSync(join(user, 'settings.json'), JSON.stringify({ ...SETTINGS, ...settings }));
+    const extensions = join(root, 'extensions');
+    const profile = [
+      `--user-data-dir=${join(root, 'user-data')}`,
+      `--extensions-dir=${extensions}`,
+    ];
+    // VS Code leaves a folder for its sockets in the temp directory, so it gets one that is removed with the rest.
+    const env = { ...process.env, TMPDIR: root } as Record<string, string>;
+    delete env['ELECTRON_RUN_AS_NODE'];
+    if (vsix) install(executablePath, profile, vsix, env);
+
+    const application = await _electron.launch({
+      executablePath,
+      env,
+      // Without this, Playwright puts a directory into the temp directory and removes it only after it
+      // reported the app as closed, so the worker can end first and leave it there.
+      artifactsDir: join(root, 'artifacts'),
+      args: [
+        '--no-sandbox',
+        '--disable-gpu',
+        '--disable-updates',
+        '--skip-welcome',
+        '--skip-release-notes',
+        ...(vsix ? [] : ['--disable-extensions', `--extensionDevelopmentPath=${extension}`]),
+        ...profile,
+        folder,
+      ],
+    });
+    end = ending(application);
+    const window = await application.firstWindow();
+    const violations: string[] = [];
+    window.on('console', (message) => {
+      if (/content security policy/i.test(message.text())) violations.push(message.text());
+    });
+    // A file named on the command line opens before the extension is known, as plain text.
+    if (vsix) {
+      await offered(window, 'Cartouche: New Diagram…');
+    } else {
+      // This notice of VS Code comes once the extensions are known.
+      await window
+        .getByText('All installed extensions are temporarily disabled.', { exact: true })
+        .waitFor();
+    }
+    // Exact: the name of a fixture can be part of the name of a sample, as `launch.mindmap.yaml` is.
+    const entry = window
+      .locator('.explorer-viewlet')
+      .getByRole('treeitem', { name: file, exact: true });
+    await scrollTo(window, entry);
+    if (DIAGRAM.test(file) && settings['cartouche.defaultView'] !== 'text') {
+      await openAsDiagram(window, entry);
+    } else {
+      await entry.dblclick();
+    }
+    return {
+      version: await application.evaluate(({ app }) => app.getVersion()),
+      window,
+      application,
+      folder,
+      extensions,
+      violations,
+      close,
+    };
+  } catch (error) {
+    // The test fails with the error of the start, also when ending what it started fails too.
+    await close().catch((failure: unknown) => console.warn('VS Code was not cleaned up', failure));
+    throw error;
+  }
 }
 
 function install(
@@ -192,8 +214,8 @@ async function scrollTo(window: Page, entry: Locator): Promise<void> {
 }
 
 /**
- * Opens a diagram with an installed extension. VS Code can offer the commands of an extension before it
- * knows its editor, and the file then opens as plain text and stays so. It is closed and opened again.
+ * Opens a file as a diagram. VS Code can know an extension before it knows its editor, and the file
+ * then opens as plain text and stays so. It is closed and opened again.
  */
 async function openAsDiagram(window: Page, entry: Locator): Promise<void> {
   const webview = window.locator('iframe.webview');
@@ -210,11 +232,14 @@ async function openAsDiagram(window: Page, entry: Locator): Promise<void> {
 }
 
 /**
- * Ends VS Code. VS Code 1.100.0 sometimes does not count as closed after it was told to exit (CI,
- * 2026-12-26), as when a process of it stays behind or keeps its output open. Then everything it started
- * is killed and its output let go, so that the test ends.
+ * How to end this VS Code. To be asked right after the launch: once it has closed by itself, Playwright
+ * no longer names its process, and `close` does not come a second time.
+ *
+ * VS Code 1.100.0 sometimes does not count as closed after it was told to exit (CI, 2026-12-26), as
+ * when a process of it stays behind or keeps its output open. Then everything it started is killed and
+ * its output let go, so that the test ends.
  */
-async function end(application: ElectronApplication): Promise<void> {
+function ending(application: ElectronApplication): () => Promise<void> {
   const child = application.process();
   let closed = false;
   const gone = new Promise<void>((resolve) =>
@@ -223,24 +248,26 @@ async function end(application: ElectronApplication): Promise<void> {
       resolve();
     }),
   );
-  // Not awaited: a VS Code that hangs does not answer either.
-  void application.evaluate(({ app }) => app.exit(0)).catch(() => undefined);
-  let timer: NodeJS.Timeout | undefined;
-  await Promise.race([gone, new Promise((resolve) => (timer = setTimeout(resolve, 10_000)))]);
-  clearTimeout(timer);
-  if (closed) return;
-  console.warn(
-    `VS Code did not close (exit code ${child.exitCode}, signal ${child.signalCode}); it is killed`,
-  );
-  try {
-    // Playwright starts it as the leader of a process group, except on Windows.
-    if (process.platform === 'win32') child.kill('SIGKILL');
-    else process.kill(-child.pid!, 'SIGKILL');
-  } catch {
-    // Nothing of the group is left.
-  }
-  for (const stream of child.stdio) stream?.destroy();
-  await gone;
+  return async () => {
+    // Not awaited: a VS Code that hangs does not answer either.
+    void application.evaluate(({ app }) => app.exit(0)).catch(() => undefined);
+    let timer: NodeJS.Timeout | undefined;
+    await Promise.race([gone, new Promise((resolve) => (timer = setTimeout(resolve, 10_000)))]);
+    clearTimeout(timer);
+    if (closed) return;
+    console.warn(
+      `VS Code did not close (exit code ${child.exitCode}, signal ${child.signalCode}); it is killed`,
+    );
+    try {
+      // Playwright starts it as the leader of a process group, except on Windows.
+      if (process.platform === 'win32') child.kill('SIGKILL');
+      else process.kill(-child.pid!, 'SIGKILL');
+    } catch {
+      // Nothing of the group is left.
+    }
+    for (const stream of child.stdio) stream?.destroy();
+    await gone;
+  };
 }
 
 /** The page inside the webview of the editor that is shown. */
@@ -256,6 +283,21 @@ export async function command(window: Page, title: string): Promise<void> {
   const input = window.locator('.quick-input-widget input');
   await input.fill(`>${title}`);
   await window.locator('.quick-input-list .monaco-list-row', { hasText: title }).first().click();
+}
+
+/** Opens a file of the folder by its whole name, wherever the explorer is scrolled to. */
+export async function quickOpen(window: Page, file: string): Promise<void> {
+  // A picker that is still closing is the same element.
+  await expect(window.locator('.quick-input-widget')).toBeHidden();
+  await window.keyboard.press(process.platform === 'darwin' ? 'Meta+p' : 'Control+p');
+  await window.locator('.quick-input-widget input').fill(file);
+  // The whole name, as that of a file can be part of the name of another one.
+  const name = new RegExp(`^${file.replaceAll('.', '\\.')}$`);
+  await window
+    .locator('.quick-input-list .monaco-list-row')
+    .filter({ has: window.locator('.label-name', { hasText: name }) })
+    .first()
+    .click();
 }
 
 /** Picks an entry in the picker a command has opened over a diagram, which then has the focus again. */

@@ -1,3 +1,4 @@
+import { schemaLineOf } from '@gravionlabs/cartouche-format/schema-line';
 import type { DiagramEditorKind } from './editor-kind';
 
 /** A chunk did not arrive; trying again may work. */
@@ -31,7 +32,8 @@ export async function loadReader(editors: readonly DiagramEditorKind[]) {
   const read = (text: string) => {
     const { kind, model, notes } = openDocument(text, registry);
     const at = modules.findIndex((module) => module.kind === kind);
-    return { editor: editors[at]!, module: modules[at]!, model, notes };
+    const schemaLine = schemaLineOf(text);
+    return { editor: editors[at]!, module: modules[at]!, model, notes, schemaLine };
   };
   return Object.assign(read, { locate: locatePath });
 }

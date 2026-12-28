@@ -55,6 +55,8 @@ export function sidebarOf(readme: string) {
         { label: 'Component diagrams', link: '/specs/component-diagram-format/' },
         { label: 'Use case diagrams', link: '/specs/use-case-diagram-format/' },
         { label: 'Deployment diagrams', link: '/specs/deployment-diagram-format/' },
+        { label: 'C4 diagrams', link: '/specs/c4-diagram-format/' },
+        { label: 'Mind maps', link: '/specs/mindmap-format/' },
       ],
     },
   ];

@@ -22,6 +22,7 @@ import { Selection } from '../documents/view-state';
 import { ShortcutsDialog } from '../shortcuts/shortcuts-dialog';
 import { kindShortcuts, mayRun, SHORTCUTS, shortcutOf } from '../shortcuts/shortcuts';
 import { DiagramDetails } from './diagram-details';
+import { DocumentFiles } from './document-files';
 import { DocumentMessages } from './document-messages';
 import { Find } from './find';
 import { LazyPart } from './lazy-part';
@@ -81,6 +82,8 @@ const HOSTED = SHORTCUTS.filter(
 })
 export class SessionEditor {
   protected readonly sync = inject(SessionSync);
+  /** For what could not be done, such as copying a picture. */
+  protected readonly files = inject(DocumentFiles);
   protected readonly source = inject(SourcePanelState);
   protected readonly viewMode = inject(ViewMode);
   private readonly document = inject(DOCUMENT);
@@ -113,7 +116,9 @@ export class SessionEditor {
   constructor() {
     this.sync.typed = () => this.lazy()?.instance() as TypedText | undefined;
     effect(() => {
-      this.sync.document()?.store.model();
+      const store = this.sync.document()?.store;
+      store?.model();
+      store?.schemaLine();
       untracked(() => this.sync.changed());
     });
     void this.sync.start();
@@ -159,6 +164,11 @@ export class SessionEditor {
 
   protected showShortcuts(): void {
     this.dialog().open();
+  }
+
+  protected dismiss(): void {
+    this.sync.dismiss();
+    this.files.dismiss();
   }
 
   protected retry(): void {

@@ -1,5 +1,5 @@
 // The pictures of the guide, one test for each, named after its pictures. The diagrams are those of
-// `docs/examples`, and the shop of `samples/` for the entity-relationship diagrams.
+// `docs/examples`, and those of `samples/`.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -41,6 +41,8 @@ async function openClassDiagram(page: Page, appUrl: string, content?: string): P
   await openDiagram(page, 'order-domain.uml.yaml', content ?? sample('order-domain.uml.yaml'));
 }
 
+const inspectorOf = (page: Page) => page.getByRole('complementary', { name: 'Inspector' });
+
 /** The middle of an element, once it stays where it is. */
 async function middle(locator: Locator): Promise<{ x: number; y: number }> {
   await locator.click({ trial: true });
@@ -73,6 +75,9 @@ test.describe('the start page picture', () => {
       'library.uml.yaml',
       readFileSync(join(import.meta.dirname, 'library.uml.yaml'), 'utf8'),
     );
+    // Without sidebar and inspector: with them the diagram is too small to be read on the site.
+    await page.getByRole('button', { name: 'Diagrams', exact: true }).click();
+    await page.getByRole('button', { name: 'Inspector', exact: true }).click();
     await page.locator('.source-toggle').click();
     await page.locator('.cm-content').waitFor();
     // A panel narrower than it opens with: the toolbar then stays clear of the minimap.
@@ -100,6 +105,76 @@ test('start-page', async ({ page, appUrl }) => {
   await shots(page, 'start-page');
 });
 
+// The frame: toolbar, activity bar, sidebar, tabs, inspector with its rail and status bar.
+test('window', async ({ page, appUrl }) => {
+  await openClassDiagram(page, appUrl);
+  await classNamed(page, 'Order').click();
+  await expect(inspectorOf(page).locator('input').first()).toBeVisible();
+  await unhover(page);
+  await shots(page, 'window');
+});
+
+/** The files of the folder that the picture of the explorer shows, by their paths. */
+const FOLDER = {
+  'domain/order-domain.uml.yaml': sample('order-domain.uml.yaml'),
+  'domain/shop.er.yaml': shop,
+  'flows/place-order.uml.yaml': sample('place-order.uml.yaml'),
+  'ticketing-context.c4.yaml': readFileSync(
+    join(import.meta.dirname, '../../../samples/ticketing-context.c4.yaml'),
+    'utf8',
+  ),
+};
+
+test('explorer', async ({ page, appUrl }) => {
+  // A script cannot answer the folder picker: it gives a folder of the private file system of the
+  // origin, which the app reads like any other. The app offers folders only in a browser that also
+  // has the file pickers, which the captures otherwise take away.
+  await page.addInitScript((files) => {
+    for (const name of ['showOpenFilePicker', 'showSaveFilePicker']) {
+      Object.defineProperty(window, name, { configurable: true, value: async () => undefined });
+    }
+    Object.defineProperty(window, 'showDirectoryPicker', {
+      configurable: true,
+      value: async () => {
+        const root = await navigator.storage.getDirectory();
+        const chosen = await root.getDirectoryHandle('shop', { create: true });
+        for (const [path, content] of Object.entries(files)) {
+          const names = path.split('/');
+          const name = names.pop()!;
+          let folder = chosen;
+          for (const each of names) {
+            folder = await folder.getDirectoryHandle(each, { create: true });
+          }
+          const file = await folder.getFileHandle(name, { create: true });
+          const writable = await file.createWritable();
+          await writable.write(content);
+          await writable.close();
+        }
+        return chosen;
+      },
+    });
+  }, FOLDER);
+  await openApp(page, appUrl);
+  await page.getByRole('button', { name: 'Explorer', exact: true }).click();
+  const explorer = page.getByRole('navigation', { name: 'Explorer' });
+  await explorer.getByRole('button', { name: 'Open Folder…' }).click();
+  const item = (name: string) => explorer.getByRole('treeitem', { name });
+  await item('domain').click();
+  await item('order-domain.uml.yaml').click();
+  await page.locator('.f-node').first().waitFor();
+  await unhover(page);
+  await settle(page);
+  await shots(page, 'explorer');
+});
+
+test('command-palette', async ({ page, appUrl }) => {
+  await openClassDiagram(page, appUrl);
+  await page.getByRole('button', { name: /command palette/i }).click();
+  await expect(page.getByRole('combobox')).toBeFocused();
+  await unhover(page);
+  await shots(page, 'command-palette');
+});
+
 test('new-dialog', async ({ page, appUrl }) => {
   await openApp(page, appUrl);
   await page.locator('[data-file="new"]').first().click();
@@ -121,7 +196,7 @@ test('new-dialog', async ({ page, appUrl }) => {
 test('class-inspector', async ({ page, appUrl }) => {
   await openClassDiagram(page, appUrl);
   await classNamed(page, 'Order').click();
-  await expect(page.locator('aside.inspector input').first()).toBeVisible();
+  await expect(inspectorOf(page).locator('input').first()).toBeVisible();
   await unhover(page);
   await shots(page, 'class-inspector');
 });
@@ -230,7 +305,7 @@ test('shortcuts', async ({ page, appUrl }) => {
 test('er-inspector', async ({ page, appUrl }) => {
   await openShop(page, appUrl);
   await entityNamed(page, 'Order').click();
-  await expect(page.locator('aside.inspector input').first()).toBeVisible();
+  await expect(inspectorOf(page).locator('input').first()).toBeVisible();
   await unhover(page);
   await shots(page, 'er-inspector');
 });
@@ -263,7 +338,7 @@ test('er-relationship', async ({ page, appUrl }) => {
       return { x, y };
     });
   await page.mouse.click(point.x, point.y);
-  await expect(page.locator('aside.inspector select[name="from"]')).toBeVisible();
+  await expect(inspectorOf(page).locator('select[name="from"]')).toBeVisible();
   await unhover(page);
   await shots(page, 'er-relationship');
 });
@@ -276,12 +351,18 @@ test('er-export', async ({ page, appUrl }) => {
   await shots(page, 'er-export');
 });
 
-async function openSample(page: Page, appUrl: string, id: string): Promise<void> {
+async function openSample(
+  page: Page,
+  appUrl: string,
+  id: string,
+  ending: 'uml.yaml' | 'c4.yaml' | 'mindmap.yaml' = 'uml.yaml',
+): Promise<void> {
   await openApp(page, appUrl);
+  const file = `${id}.${ending}`;
   await openDiagram(
     page,
-    `${id}.uml.yaml`,
-    readFileSync(join(import.meta.dirname, `../../../samples/${id}.uml.yaml`), 'utf8'),
+    file,
+    readFileSync(join(import.meta.dirname, '../../../samples', file), 'utf8'),
   );
 }
 
@@ -291,7 +372,7 @@ test('state-inspector', async ({ page, appUrl }) => {
     .locator('cx-state-canvas .f-node')
     .filter({ has: page.locator('.name', { hasText: /^Paid$/ }) })
     .click();
-  await expect(page.locator('aside.inspector input').first()).toBeVisible();
+  await expect(inspectorOf(page).locator('input').first()).toBeVisible();
   await unhover(page);
   await shots(page, 'state-inspector');
 });
@@ -316,7 +397,7 @@ test('state-transition', async ({ page, appUrl }) => {
       return { x, y };
     });
   await page.mouse.click(point.x, point.y);
-  await expect(page.locator('aside.inspector input[name="line"]')).toBeVisible();
+  await expect(inspectorOf(page).locator('input[name="line"]')).toBeVisible();
   await unhover(page);
   await shots(page, 'state-transition');
 });
@@ -324,7 +405,7 @@ test('state-transition', async ({ page, appUrl }) => {
 test('activity-decision', async ({ page, appUrl }) => {
   await openSample(page, appUrl, 'sign-in-retry');
   await page.locator('cx-activity-canvas .activity-decision').first().click();
-  await expect(page.locator('aside.inspector input[name^="guard-"]').first()).toBeVisible();
+  await expect(inspectorOf(page).locator('input[name^="guard-"]').first()).toBeVisible();
   await unhover(page);
   await shots(page, 'activity-decision');
 });
@@ -350,7 +431,7 @@ test('component-inspector', async ({ page, appUrl }) => {
   await page
     .locator('cx-component-canvas .f-node[aria-label="Component Orders, «service»"]')
     .click();
-  await expect(page.locator('aside.inspector input[name="stereotype"]')).toHaveValue('service');
+  await expect(inspectorOf(page).locator('input[name="stereotype"]')).toHaveValue('service');
   await unhover(page);
   await shots(page, 'component-inspector');
 });
@@ -389,7 +470,7 @@ test('use-case-relations', async ({ page, appUrl }) => {
 test('use-case-inspector', async ({ page, appUrl }) => {
   await openSample(page, appUrl, 'web-shop-use-cases');
   await useCaseNamed(page, 'Use case Place an order').click();
-  await expect(page.locator('aside.inspector input[name="name"]')).toHaveValue('Place an order');
+  await expect(inspectorOf(page).locator('input[name="name"]')).toHaveValue('Place an order');
   await unhover(page);
   await shots(page, 'use-case-inspector');
 });
@@ -419,4 +500,83 @@ test('deployment-inspector', async ({ page, appUrl }) => {
   await expect(inspector.locator('input[name="stereotype"]')).toHaveValue('container');
   await unhover(page);
   await shots(page, 'deployment-inspector');
+});
+
+test('c4-context', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'ticketing-context', 'c4.yaml');
+  await expect(page.locator('cx-c4-canvas .f-node')).toHaveCount(5);
+  await unhover(page);
+  await shots(page, 'c4-context');
+});
+
+test('c4-containers', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'ticketing-containers', 'c4.yaml');
+  await expect(page.locator('cx-c4-canvas .f-group')).toHaveCount(1);
+  await unhover(page);
+  await shots(page, 'c4-containers');
+});
+
+test('c4-inspector', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'ticketing-containers', 'c4.yaml');
+  await page.locator('cx-c4-canvas .f-node .name', { hasText: /^Database$/ }).click();
+  const inspector = page.getByRole('complementary', { name: 'Inspector' });
+  await expect(inspector.locator('input[name="technology"]')).toHaveValue('PostgreSQL');
+  await unhover(page);
+  await shots(page, 'c4-inspector');
+});
+
+test('c4-export', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'ticketing-containers', 'c4.yaml');
+  await page.locator('[data-action="export"]').click();
+  await page.locator('[data-export="save"]').first().waitFor();
+  await unhover(page);
+  await shots(page, 'c4-export');
+});
+
+const topicNamed = (page: Page, text: string) =>
+  page
+    .locator('cx-mindmap-canvas .f-node')
+    .filter({ has: page.locator('.text', { hasText: new RegExp(`^${text}$`) }) });
+
+test('mindmap-typing', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'product-launch', 'mindmap.yaml');
+  await topicNamed(page, 'Pricing').click();
+  await page.keyboard.press('Enter');
+  await page.locator('cx-mindmap-canvas cx-rename-field textarea').fill('Payment methods');
+  await page.keyboard.press('Enter');
+  await expect(topicNamed(page, 'Payment methods')).toBeVisible();
+  await unhover(page);
+  await shots(page, 'mindmap-typing');
+});
+
+test('mindmap-dragging', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'product-launch', 'mindmap.yaml');
+  const start = await middle(topicNamed(page, 'Pricing'));
+  const end = await middle(topicNamed(page, 'Support'));
+  // Held near its top and moved to the lower edge of the other one, so it does not hide that.
+  await page.mouse.move(start.x, start.y - 12);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y + 12, { steps: 10 });
+  // The mark of where the branch would go; the button stays down for both themes.
+  await expect(page.locator('cx-mindmap-canvas .topic-card[class*="drop-"]')).toHaveCount(1);
+  await shots(page, 'mindmap-dragging');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+});
+
+test('mindmap-folding', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'product-launch', 'mindmap.yaml');
+  await page.getByRole('button', { name: 'Fold Product', exact: true }).click();
+  await page.getByRole('button', { name: 'Fold Support', exact: true }).click();
+  await expect(page.locator('cx-mindmap-canvas .fold.closed')).toHaveCount(2);
+  await unhover(page);
+  await shots(page, 'mindmap-folding');
+});
+
+test('mindmap-export', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'product-launch', 'mindmap.yaml');
+  await page.locator('[data-action="export"]').click();
+  await page.locator('[data-export="save"]').first().waitFor();
+  await unhover(page);
+  await shots(page, 'mindmap-export');
 });

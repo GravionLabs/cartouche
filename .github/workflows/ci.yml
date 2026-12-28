@@ -6,8 +6,13 @@ name: CI
 
 on:
   workflow_dispatch:
-  # release.yml runs the gate on main before it builds anything.
+  # release.yml runs the gate on main before it builds anything, with the whole set.
   workflow_call:
+    inputs:
+      whole:
+        description: The whole set of the tests (scripts/verify.sh --whole)
+        type: boolean
+        default: false
   pull_request:
     branches: [main, 'release/**']
   push:
@@ -19,14 +24,18 @@ permissions:
 concurrency:
   # In a called run `github.workflow` is the name of the caller, so it does not cancel a run of this workflow.
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A push to release/next lets the running run end; of the waiting ones GitHub keeps only the newest. The commits of
+  # a dropped run are covered by the newest one only as long as a push selects nothing and runs every part (SELECT
+  # below). A newer push to a pull request cancels the older run.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/release/next' }}
 
 jobs:
   gate:
     name: gate (${{ matrix.part }})
     runs-on: ubuntu-24.04
-    # The longest part, the browser tests, takes about 7 minutes (2026-12-26). The margin is for a slow runner and the
-    # tests of a new kind of diagram. verify.sh says how long each step took.
+    # The longest part took about 9 minutes (2026-12-28, before the tests in VS Code got a part of their own). The margin
+    # is for a slow runner, the whole set of a release and the tests of a new kind of diagram. verify.sh says how long
+    # each step took.
     timeout-minutes: 20
     strategy:
       # Every part reports, also when another one failed.
@@ -34,7 +43,7 @@ jobs:
       matrix:
         # The parts that verify.sh names. Each builds for itself: that is faster than a job that builds and passes the
         # result on as an artifact, which the others would have to wait for.
-        part: [static, unit, browser, budgets]
+        part: [static, unit, browser, vscode, budgets]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,7 +65,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.playwright }}
       - name: cache the VS Code of the extension tests
-        if: matrix.part == 'browser' && github.ref != 'refs/heads/main'
+        if: matrix.part == 'vscode' && github.ref != 'refs/heads/main'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] no cache on main, so none in a release
         with:
           path: apps/vscode/.vscode-test
@@ -65,11 +74,15 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           PART: ${{ matrix.part }}
-          # A push, a pull request into main, a manual run and the call from release.yml run everything.
+          # A push, a pull request into main, a manual run and the call from release.yml run everything. Only that call
+          # asks for the whole set; the input is empty in every other run.
+          WHOLE: ${{ inputs.whole }}
           SELECT: ${{ github.event_name == 'pull_request' && github.base_ref == 'release/next' }}
         run: |
           if [ "$SELECT" != true ]; then
-            exec scripts/verify.sh --part "$PART"
+            whole=()
+            [ "$WHOLE" != true ] || whole=(--whole)
+            exec scripts/verify.sh "${whole[@]}" --part "$PART"
           fi
           # The selection and its rules of the base commit: a change cannot narrow its own checks. A base without
           # them makes verify.sh run everything.

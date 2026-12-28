@@ -5,7 +5,13 @@ import { DraftStore } from '../documents/draft-store';
 import { type DiagramEditorKind, EDITOR_KINDS } from '../documents/editor-kind';
 import { FileWatch } from '../documents/file-watch';
 import { ChunkError, loadChunk, loadReader } from '../documents/load-reader';
-import { type FileRef, HostError, type OpenedFile, type RecentFile } from '../host/host';
+import {
+  type FileEntry,
+  type FileRef,
+  HostError,
+  type OpenedFile,
+  type RecentFile,
+} from '../host/host';
 import { HOST } from '../host/host-token';
 
 /** Something to tell the user about a file that belongs to no open document. */
@@ -128,6 +134,58 @@ export class DocumentFiles {
     await this.exclusively(document, (open) => this.writeAs(open));
   }
 
+  /**
+   * Gives a listed file another name. Its tab, if it has one, follows with its unsaved changes and
+   * saves to the new file from then on. Fails with the reason, and the tab then keeps its old file;
+   * also while the document is being saved, which is then not renamed.
+   */
+  async rename(file: FileEntry, name: string, patterns: readonly string[]): Promise<void> {
+    await this.changeListed(
+      file,
+      () => this.host.renameFile(file, name, patterns),
+      (document) => {
+        const ref = document.store.file()!;
+        return this.watch.rename(document, () => this.host.renameFile(file, name, patterns, ref));
+      },
+    );
+  }
+
+  /**
+   * Moves a listed file to the trash. Its tab, if it has one, stays with its model, marked as
+   * deleted, and saving it asks for a place. Fails with the reason, and file and tab then stay as
+   * they were; also while the document is being saved, which is then not deleted.
+   */
+  async delete(file: FileEntry): Promise<void> {
+    await this.changeListed(
+      file,
+      () => this.host.deleteFile(file),
+      (document) => this.watch.delete(document, () => this.host.deleteFile(file)),
+    );
+  }
+
+  /** `open` for a file that has a tab, `closed` for one that has none; then the recent files. */
+  private async changeListed(
+    file: FileEntry,
+    closed: () => Promise<unknown>,
+    open: (document: OpenDocument) => Promise<void>,
+  ): Promise<void> {
+    const document = this.registry.documents().find(({ store }) => store.file()?.key === file.key);
+    if (!document) await closed();
+    else {
+      if (this.saving.has(document.id)) {
+        throw new HostError('other', `"${file.name}" is being saved. Try again.`);
+      }
+      // No save while the file is not at a place that is certain.
+      this.saving.add(document.id);
+      try {
+        await open(document);
+      } finally {
+        this.saving.delete(document.id);
+      }
+    }
+    await this.recent.refresh();
+  }
+
   private async load(file: OpenedFile): Promise<void> {
     const { ref, content } = file;
     // The host has noted the file as used, whether it is shown or not.
@@ -147,7 +205,7 @@ export class DocumentFiles {
       );
       if (importing.length > 0) return await this.import(importing, file);
       const read = await loadReader(this.kinds);
-      const { editor, model, notes } = read(content);
+      const { editor, model, notes, schemaLine } = read(content);
       const module = await editor.load();
       // The file session may have opened it in the meantime.
       const restored = shown();
@@ -157,6 +215,7 @@ export class DocumentFiles {
         name: ref.name,
         file: ref,
         base: content,
+        schemaLine,
       });
       if (notes.length > 0) opened.store.setNotice(notes.join(' '));
     } catch (error) {
@@ -215,7 +274,7 @@ export class DocumentFiles {
     if (!overwrite && store.diverged()) return this.askToOverwrite(document, ref);
     try {
       const model = store.model();
-      const content = store.kind.serialize(model);
+      const content = store.fileText(model);
       const saved = await this.host.save(ref, content, { overwrite });
       store.markSaved(model, saved.name, saved, content);
     } catch (error) {
@@ -245,7 +304,7 @@ export class DocumentFiles {
     const { store } = document;
     try {
       const model = store.model();
-      const content = store.kind.serialize(model);
+      const content = store.fileText(model);
       const ref = await this.host.saveAs(suggestedName(document), content);
       if (ref) {
         store.markSaved(model, ref.name, ref, content);

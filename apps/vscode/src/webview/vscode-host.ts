@@ -11,6 +11,8 @@ import {
   type Question,
   type RecentFile,
   type SessionDocument,
+  takesPictures,
+  writePicture,
 } from '@gravionlabs/cartouche-editor';
 import {
   type EditorMessage,
@@ -37,11 +39,13 @@ interface Waiting {
 
 /**
  * The host inside a webview of VS Code. VS Code owns the document, with its undo, saving and unsaved
- * state, so the only ability is `document-session`; files are opened and saved by VS Code itself. All
- * else goes to the extension as messages of `@gravionlabs/cartouche-editor-protocol`.
+ * state, so its abilities are `document-session` and, where the clipboard of the webview takes
+ * pictures, `clipboard-image`; files are opened and saved by VS Code itself. The page writes a picture
+ * to the clipboard itself, as the API of VS Code takes text only. All else goes to the extension as
+ * messages of `@gravionlabs/cartouche-editor-protocol`.
  */
 export class VsCodeHost implements Host {
-  readonly abilities: ReadonlySet<HostAbility> = new Set<HostAbility>(['document-session']);
+  readonly abilities: ReadonlySet<HostAbility>;
   readonly session: DocumentSession;
 
   private readonly waiting = new Map<string, Waiting>();
@@ -53,7 +57,13 @@ export class VsCodeHost implements Host {
   constructor(
     private readonly api: VsCodeApi,
     messages: Pick<Window, 'addEventListener'>,
+    /** The window of the webview, for its clipboard. */
+    private readonly view?: unknown,
   ) {
+    this.abilities = new Set<HostAbility>([
+      'document-session',
+      ...(takesPictures(view) ? (['clipboard-image'] as const) : []),
+    ]);
     messages.addEventListener('message', (event) => this.receive(event.data));
     this.session = {
       read: async () => this.document(await this.ask({ type: 'read' })),
@@ -73,8 +83,13 @@ export class VsCodeHost implements Host {
   }
 
   async copy(content: ClipboardContent): Promise<void> {
-    if (content.image) throw new HostUnsupportedError('clipboard-image');
+    if (content.image) return this.copyPicture(content.image);
     await this.ask({ type: 'copy', text: content.text ?? '' });
+  }
+
+  private async copyPicture(image: Uint8Array | Promise<Uint8Array>): Promise<void> {
+    if (!takesPictures(this.view)) throw new HostUnsupportedError('clipboard-image');
+    await writePicture(this.view, image, refusedPicture);
   }
 
   extension<X>(_token: HostExtensionToken<X>): X | undefined {
@@ -133,6 +148,18 @@ export class VsCodeHost implements Host {
     throw new HostUnsupportedError('folders');
   }
 
+  async createFile(): Promise<never> {
+    throw new HostUnsupportedError('folders');
+  }
+
+  async renameFile(): Promise<never> {
+    throw new HostUnsupportedError('folder-edit');
+  }
+
+  async deleteFile(): Promise<never> {
+    throw new HostUnsupportedError('folder-edit');
+  }
+
   setCommands(): void {
     throw new HostUnsupportedError('native-menu');
   }
@@ -167,6 +194,17 @@ export class VsCodeHost implements Host {
     if (reply.type !== 'document') throw new HostError('other', `Unexpected ${reply.type}.`);
     return sessionDocument(reply);
   }
+}
+
+function refusedPicture(error: unknown): HostError {
+  const { name, message } = error as { name?: string; message?: string };
+  return name === 'NotAllowedError'
+    ? new HostError('denied', 'VS Code was not allowed to write to the clipboard.', {
+        cause: error,
+      })
+    : new HostError('other', message || 'The clipboard did not take the picture.', {
+        cause: error,
+      });
 }
 
 function sessionDocument({

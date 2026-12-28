@@ -5,6 +5,7 @@ import {
   componentDiagramEditor,
   deploymentDiagramEditor,
   erDiagramEditor,
+  mindMapEditor,
   stateDiagramEditor,
   useCaseDiagramEditor,
 } from '@gravionlabs/cartouche-editor';
@@ -21,4 +22,5 @@ export const kinds = [
   useCaseDiagramEditor,
   deploymentDiagramEditor,
   c4DiagramEditor,
+  mindMapEditor,
 ];

@@ -1,7 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { command, diagram, pick, startVsCode, type VsCode } from './vscode';
+import { command, diagram, pick, quickOpen, startVsCode, type VsCode } from './vscode';
+
+/** Set by `scripts/verify.sh --whole`: the whole flow for every kind, as before a release. */
+const WHOLE = process.env['CARTOUCHE_WHOLE_SET'] === '1';
 
 /** One sample of each kind, with what its canvas is and a text the sample writes. */
 const KINDS = [
@@ -14,6 +17,7 @@ const KINDS = [
   { kind: 'use case', file: 'use-case.uml.yaml', canvas: 'cx-use-case-canvas' },
   { kind: 'deployment', file: 'deployment.uml.yaml', canvas: 'cx-deployment-canvas' },
   { kind: 'C4', file: 'container.c4.yaml', canvas: 'cx-c4-canvas' },
+  { kind: 'mind map', file: 'launch.mindmap.yaml', canvas: 'cx-mindmap-canvas' },
 ];
 
 /** Beside `samples/`: the diagrams of the tests of the other kinds. */
@@ -42,18 +46,25 @@ const FILES = {
     new URL('../../../testdata/c4-diagram/container.c4.yaml', import.meta.url),
     'utf8',
   ),
+  'launch.mindmap.yaml': readFileSync(
+    new URL('../../../testdata/mindmap/launch.mindmap.yaml', import.meta.url),
+    'utf8',
+  ),
   'shop.er.yaml': readFileSync(
     new URL('../../../packages/er/src/testing/shop.er.yaml', import.meta.url),
     'utf8',
   ),
 };
 
-let code: VsCode;
+let code: VsCode | undefined;
 
 test.afterEach(async () => {
+  // Forgotten first: a test whose start fails must not close the VS Code of the one before.
+  const started = code;
+  code = undefined;
+  await started?.close();
   // Every diagram of every test runs under the content security policy.
-  expect(code.violations).toEqual([]);
-  await code.close();
+  expect(started?.violations ?? []).toEqual([]);
 });
 
 /** The key of VS Code for saving and undoing. */
@@ -70,9 +81,35 @@ async function rename(window: Page, name: string): Promise<void> {
 const closeByMouse = (window: Page) =>
   window.locator('.tabs-container .tab.active .tab-actions .action-label').click();
 
-const read = (file: string) => readFileSync(join(code.folder, file), 'utf8');
+const read = (file: string) => readFileSync(join(code!.folder, file), 'utf8');
 
-for (const { kind, file, canvas } of KINDS) {
+test('opens a file of every kind: its canvas shows, and no error', async () => {
+  // Ten diagrams in one test.
+  test.slow();
+  code = await startVsCode(KINDS[0]!.file, {}, FILES);
+  const { window } = code;
+
+  for (const { kind, file, canvas } of KINDS) {
+    await test.step(kind, async () => {
+      // One diagram at a time, so that what is checked is that of this file.
+      await command(window, 'View: Close All Editors');
+      await expect(window.locator('.tabs-container .tab')).toHaveCount(0);
+      await expect(window.locator('iframe.webview.ready:visible')).toHaveCount(0);
+      await quickOpen(window, file);
+      await expect(diagram(window).locator(canvas)).toBeVisible();
+      await expect(nameIn(window)).toHaveValue(/^name: (.*)$/m.exec(read(file))![1]!);
+      await expect(diagram(window).locator('.error, .messages, .unreadable')).toHaveCount(0);
+      // Here, to name the kind; after the test it would not be known.
+      expect(code!.violations).toEqual([]);
+    });
+  }
+});
+
+/**
+ * The flow of one kind stands for all: what goes between the editor and VS Code is the same for every
+ * kind. The whole set runs it for each.
+ */
+for (const { kind, file, canvas } of WHOLE ? KINDS : KINDS.slice(0, 1)) {
   test(`${kind}: opens a diagram, changes, saves, undoes and follows the text`, async () => {
     code = await startVsCode(file, {}, FILES);
     const { window } = code;
@@ -102,7 +139,7 @@ for (const { kind, file, canvas } of KINDS) {
     await expect(dirtyTabs(window)).toHaveCount(0);
 
     // As git or a formatter would: the file changes on disk.
-    writeFileSync(join(code.folder, file), original.replace(title, 'From disk'));
+    writeFileSync(join(code!.folder, file), original.replace(title, 'From disk'));
     await expect(nameIn(window)).toHaveValue('From disk');
 
     // And the text editor beside the diagram.
@@ -153,6 +190,32 @@ test('keeps a change when the tab is moved, closed and opened again', async () =
   await expect(nameIn(window)).toHaveValue('Moved');
 });
 
+/** Only a real webview shows whether its clipboard takes a picture. */
+test('copies the picture of a diagram to the clipboard as a PNG', async () => {
+  test.skip(process.platform !== 'linux', 'The other systems are tried by hand.');
+  code = await startVsCode(KINDS[0]!.file);
+  const { window, application } = code;
+  await expect(nameIn(window)).toBeVisible();
+  await application.evaluate(({ clipboard }) => clipboard.clear());
+
+  // The bottom left corner is free of cards and panels, so this is the menu of the canvas.
+  const flow = diagram(window).locator(`${KINDS[0]!.canvas} f-flow`);
+  const { height } = (await flow.boundingBox())!;
+  await flow.click({ button: 'right', position: { x: 20, y: height - 20 } });
+  await diagram(window).getByRole('menuitem', { name: 'Copy picture' }).click();
+
+  // What is on the clipboard of the system, as Electron reads it for another program.
+  await expect
+    .poll(() =>
+      application.evaluate(({ clipboard }) => ({
+        formats: clipboard.availableFormats(),
+        empty: clipboard.readImage().isEmpty(),
+      })),
+    )
+    .toEqual({ formats: expect.arrayContaining(['image/png']), empty: false });
+  await expect(diagram(window).locator('.messages')).toHaveCount(0);
+});
+
 test('renames a participant in place on the canvas of a sequence diagram', async () => {
   const file = KINDS[1]!.file;
   code = await startVsCode(file);
@@ -173,6 +236,32 @@ test('renames a participant in place on the canvas of a sequence diagram', async
   await expect(head('Typed name')).toBeVisible();
   await window.keyboard.press(`${MOD}+s`);
   await expect.poll(() => read(file)).toContain('name: Typed name');
+});
+
+test('adds topics to a mind map with Tab and Enter', async () => {
+  const file = 'launch.mindmap.yaml';
+  code = await startVsCode(file, {}, FILES);
+  const { window } = code;
+  const canvas = diagram(window).locator('cx-mindmap-canvas');
+  const field = canvas.getByRole('textbox', { name: 'Name' });
+
+  await canvas.locator('.f-node .text', { hasText: /^Support$/ }).click();
+  // Tab adds a child and opens the field of its name; VS Code must not take either key.
+  await window.keyboard.press('Tab');
+  await expect(field).toBeFocused();
+  await window.keyboard.type('Hotline');
+  await window.keyboard.press('Enter');
+  await expect(field).toHaveCount(0);
+  // Enter adds a sibling of the topic that is selected.
+  await window.keyboard.press('Enter');
+  await expect(field).toBeFocused();
+  await window.keyboard.type('Forum');
+  await window.keyboard.press('Enter');
+  await expect(field).toHaveCount(0);
+
+  await window.keyboard.press(`${MOD}+s`);
+  await expect.poll(() => read(file)).toContain('text: Forum');
+  expect(read(file)).toContain('text: Hotline');
 });
 
 /** Ways to make a change right before the tab is closed, from a tab without unsaved changes. */
@@ -262,9 +351,9 @@ test('shows what cannot be read, and the diagram again once it can', async () =>
   await expect(nameIn(window)).toBeVisible();
   const original = read(file);
 
-  writeFileSync(join(code.folder, file), `${original}  - [\n`);
+  writeFileSync(join(code!.folder, file), `${original}  - [\n`);
   await expect(diagram(window).locator('.unreadable')).toContainText('Line');
-  writeFileSync(join(code.folder, file), original);
+  writeFileSync(join(code!.folder, file), original);
   await expect(diagram(window).locator('cx-class-canvas')).toBeVisible();
   await expect(dirtyTabs(window)).toHaveCount(0);
 
@@ -338,14 +427,14 @@ async function drawsInColorsOfVsCode(window: Page): Promise<void> {
   // Only an empty diagram has a button of Helix on its canvas.
   const file = KINDS[0]!.file;
   const original = read(file);
-  writeFileSync(join(code.folder, file), 'kind: class-diagram\nversion: 1\nname: Empty\n');
+  writeFileSync(join(code!.folder, file), 'kind: class-diagram\nversion: 1\nname: Empty\n');
   const button = page
     .getByRole('button', { name: 'Add class', exact: true })
     .and(page.locator('.empty-diagram button'));
   await focusByKeyboard(button);
   await expect(button).toHaveCSS('outline-style', 'solid');
   await expect(button).toHaveCSS('outline-color', ring);
-  writeFileSync(join(code.folder, file), original);
+  writeFileSync(join(code!.folder, file), original);
   await expect(page.locator('cx-class-canvas .class-card').first()).toBeVisible();
 }
 

@@ -8,6 +8,7 @@ import {
   DocumentFiles,
   DocumentRegistry,
   EDITOR_KINDS,
+  FileWatch,
   HOST,
   HostError,
   MenuCommands,
@@ -649,6 +650,77 @@ describe('App', () => {
     });
   });
 
+  describe('the folders of the browser', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    /** The three pickers of the File System Access API; the tree of one folder with one file. */
+    function stubFileSystem(showDirectoryPicker: () => Promise<unknown>): void {
+      vi.stubGlobal('showOpenFilePicker', vi.fn());
+      vi.stubGlobal('showSaveFilePicker', vi.fn());
+      vi.stubGlobal('showDirectoryPicker', showDirectoryPicker);
+    }
+    const folder = {
+      kind: 'directory',
+      name: 'shop',
+      isSameEntry: async () => false,
+      values: async function* () {
+        yield { kind: 'file', name: 'orders.uml.yaml' };
+      },
+    };
+    const button = (element: HTMLElement) =>
+      element.querySelector<HTMLButtonElement>('cx-shell [data-open-folder]');
+
+    async function start(): Promise<HTMLElement> {
+      const element = await render();
+      await TestBed.inject(Router).navigateByUrl('/');
+      await vi.waitFor(() => expect(element.querySelector('cx-shell .empty')).not.toBeNull());
+      return element;
+    }
+
+    it('has no explorer and no Open Folder without showDirectoryPicker', async () => {
+      const element = await start();
+
+      expect(element.querySelector('hx-activity-bar button[aria-label="Explorer"]')).toBeNull();
+      expect(element.querySelector('[data-open-folder]')).toBeNull();
+    });
+
+    it('opens the folder that is picked, and keeps the start page on a cancel', async () => {
+      const picker = vi
+        .fn<() => Promise<unknown>>()
+        .mockRejectedValueOnce(new DOMException('', 'AbortError'))
+        .mockResolvedValue(folder);
+      stubFileSystem(picker);
+      const element = await start();
+
+      button(element)!.click();
+      await new Promise((resolve) => setTimeout(resolve));
+      await TestBed.inject(ApplicationRef).whenStable();
+      expect(element.querySelector('app-explorer-view')).toBeNull();
+
+      button(element)!.click();
+      await vi.waitFor(() =>
+        expect(element.querySelector('app-explorer-view [role=treeitem]')?.textContent).toContain(
+          'orders.uml.yaml',
+        ),
+      );
+    });
+
+    it('says that the permission for the folder was refused', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      stubFileSystem(async () => Promise.reject(new DOMException('', 'NotAllowedError')));
+      const element = await start();
+
+      button(element)!.click();
+
+      await vi.waitFor(() =>
+        expect(element.querySelector('app-explorer-view [role=alert]')?.textContent).toContain(
+          'The browser was not allowed to access the folder.',
+        ),
+      );
+      vi.restoreAllMocks();
+    });
+  });
+
   describe('explorer', () => {
     const model = (name: string) => `kind: class-diagram\nversion: 1\nname: ${name}\nclasses: []\n`;
     const files = {
@@ -1006,6 +1078,430 @@ describe('App', () => {
 
       await until(() => expect(selected()).toEqual(['new.uml.yaml']));
       expect(item('fresh').getAttribute('aria-expanded')).toBe('true');
+    });
+
+    describe('new and rename', () => {
+      const dialog = () => view().querySelector('dialog')!;
+      // The dialog of a new name is one of Helix, which is drawn in an overlay.
+      const renameDialog = () => document.querySelector<HTMLElement>('[role=dialog]');
+      const open = () => renameDialog() ?? view().querySelector('dialog');
+      const field = () => open()!.querySelector<HTMLInputElement>('input')!;
+      const alert = () => open()?.textContent;
+
+      function type(value: string): void {
+        field().value = value;
+        field().dispatchEvent(new Event('input'));
+      }
+
+      const enter = () =>
+        field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+      const contextMenu = (target: Element) =>
+        target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      const entries = () =>
+        [...document.querySelectorAll<HTMLElement>('[role=menuitem]')].map((entry) =>
+          entry.textContent!.trim(),
+        );
+      const pickEntry = (label: string) =>
+        [...document.querySelectorAll<HTMLElement>('[role=menuitem]')]
+          .find((entry) => entry.textContent!.trim() === label)!
+          .click();
+
+      async function newIn(target: Element): Promise<void> {
+        contextMenu(target);
+        await until(() => expect(entries()).toContain('New Diagram…'));
+        pickEntry('New Diagram…');
+        await until(() => expect(view().querySelector('input[data-new-name]')).not.toBeNull());
+      }
+
+      async function renaming(name: string): Promise<void> {
+        press(name, 'F2');
+        await until(() => expect(renameDialog()?.querySelector('input')).toBeTruthy());
+      }
+
+      const create = () =>
+        dialog().querySelector<HTMLButtonElement>('button[data-start=empty]')!.click();
+
+      it('makes a diagram of the kind in the folder of the context menu, and opens it', async () => {
+        configure({ files });
+        await start();
+        await openFolder();
+        await newIn(row('sales'));
+        expect(dialog().querySelector('[data-start=sample]')).toBeNull();
+
+        type('returns');
+        create();
+
+        await until(() => expect(registry().active()?.store.name()).toBe('returns.uml.yaml'));
+        expect(host.readFile('shop/sales/returns.uml.yaml')).toContain('kind: class-diagram');
+        expect(host.readFile('shop/sales/returns.uml.yaml')).toContain('name: returns');
+        expect(registry().active()!.store.dirty()).toBe(false);
+        expect(view().querySelector('dialog')).toBeNull();
+        await until(() => expect(selected()).toEqual(['returns.uml.yaml']));
+      });
+
+      it('makes it beside the file of the context menu, or in the chosen folder', async () => {
+        configure({ files });
+        await start();
+        await openFolder();
+        press('sales', 'ArrowRight');
+        await until(() => expect(names()).toContain('invoices.uml.yaml'));
+        await newIn(row('invoices.uml.yaml'));
+        type('beside');
+        enter();
+        await until(() => expect(host.readFile('shop/sales/beside.uml.yaml')).toBeDefined());
+
+        view().querySelector<HTMLButtonElement>('[data-new-file]')!.click();
+        await until(() => expect(view().querySelector('input[data-new-name]')).not.toBeNull());
+        type('top.uml.yaml');
+        enter();
+        await until(() => expect(host.readFile('shop/top.uml.yaml')).toBeDefined());
+      });
+
+      it.each([
+        ['orders', 'orders.uml.yaml exists already.'],
+        ['  ', 'Give the file a name.'],
+        ['a/b', 'A file name cannot hold'],
+        ['a\\b', 'A file name cannot hold'],
+        ['..', '".." is no file name.'],
+      ])('refuses the new name %j and writes nothing', async (name, message) => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        configure({ files });
+        await start();
+        await openFolder();
+        const made = vi.spyOn(host, 'createFile');
+        await newIn(row('orders.uml.yaml'));
+        type(name);
+        create();
+
+        await until(() => expect(alert()).toContain(message));
+        expect(host.readFile('shop/orders.uml.yaml')).toBe(files['shop/orders.uml.yaml']);
+        expect(made.mock.calls.length).toBe(name === 'orders' ? 1 : 0);
+        expect(registry().documents()).toEqual([]);
+
+        await renaming('stock.uml.yaml');
+        type(name);
+        enter();
+        await until(() => expect(renameDialog()?.textContent).toContain(message));
+        expect(host.readFile('shop/orders.uml.yaml')).toBe(files['shop/orders.uml.yaml']);
+        expect(host.readFile('shop/stock.uml.yaml')).toBe(files['shop/stock.uml.yaml']);
+      });
+
+      it('renames by F2 with the ending kept, and the tab saves to the new file', async () => {
+        configure({ files });
+        await start();
+        await openFolder();
+        row('orders.uml.yaml').click();
+        await until(() => expect(registry().active()?.store.name()).toBe('orders.uml.yaml'));
+        const tab = registry().active()!;
+        tab.store.apply((model) => ({ ...(model as object), name: 'Changed' }));
+
+        const keys = vi.fn<(event: Event) => void>();
+        document.addEventListener('keydown', keys);
+        await renaming('orders.uml.yaml');
+        // The key is the tree's alone, or the diagram would name its selected element too.
+        expect(keys).not.toHaveBeenCalled();
+        document.removeEventListener('keydown', keys);
+        expect(field().value).toBe('orders');
+        type('purchases');
+        enter();
+
+        await until(() => expect(names()).toContain('purchases.uml.yaml'));
+        await settled();
+        expect(names()).not.toContain('orders.uml.yaml');
+        expect(registry().documents()).toEqual([tab]);
+        expect(tab.store.name()).toBe('purchases.uml.yaml');
+        expect(tab.store.dirty()).toBe(true);
+        expect(tab.store.canUndo()).toBe(true);
+        expect(TestBed.inject(FileWatch).changes().size).toBe(0);
+        expect(TestBed.inject(FileWatch).deleted(tab.id)).toBe(false);
+
+        await TestBed.inject(DocumentFiles).save(tab);
+
+        expect(host.readFile('shop/purchases.uml.yaml')).toContain('name: Changed');
+        expect(host.readFile('shop/orders.uml.yaml')).toBeUndefined();
+        expect(host.questions).toEqual([]);
+        // The new name is watched.
+        await settled();
+        host.removeFile('shop/purchases.uml.yaml');
+        await until(() => expect(TestBed.inject(FileWatch).deleted(tab.id)).toBe(true));
+      });
+
+      it('renames a file without a tab by the context menu', async () => {
+        configure({ files });
+        await start();
+        await openFolder();
+        contextMenu(row('stock.uml.yaml'));
+        await until(() => expect(entries()).toContain('Rename…'));
+        pickEntry('Rename…');
+        await until(() => expect(renameDialog()?.querySelector('input')).toBeTruthy());
+        type('store');
+        document.querySelector<HTMLButtonElement>('[data-rename]')!.click();
+
+        await until(() => expect(names()).toContain('store.uml.yaml'));
+        expect(host.readFile('shop/store.uml.yaml')).toBe(files['shop/stock.uml.yaml']);
+        expect(host.readFile('shop/stock.uml.yaml')).toBeUndefined();
+        expect(renameDialog()).toBeNull();
+        expect(registry().documents()).toEqual([]);
+      });
+
+      it('keeps the tab and watches the old file when the rename fails', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        configure({ files });
+        await start();
+        await openFolder();
+        row('orders.uml.yaml').click();
+        await until(() => expect(registry().active()?.store.name()).toBe('orders.uml.yaml'));
+        const tab = registry().active()!;
+        const ref = tab.store.file();
+        host.failNextWrite('no-space');
+
+        await renaming('orders.uml.yaml');
+        type('purchases');
+        enter();
+
+        await until(() => expect(alert()).toContain('no-space'));
+        expect(tab.store.file()).toBe(ref);
+        expect(tab.store.name()).toBe('orders.uml.yaml');
+        host.removeFile('shop/orders.uml.yaml');
+        await until(() => expect(TestBed.inject(FileWatch).deleted(tab.id)).toBe(true));
+      });
+
+      it('does not rename a document while it is saved', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        configure({ files });
+        await start();
+        await openFolder();
+        row('orders.uml.yaml').click();
+        await until(() => expect(registry().active()?.store.name()).toBe('orders.uml.yaml'));
+        const save = host.save.bind(host);
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => (release = resolve));
+        vi.spyOn(host, 'save').mockImplementationOnce(async (...args) => {
+          await held;
+          return save(...args);
+        });
+        const saved = TestBed.inject(DocumentFiles).save(registry().active());
+
+        await renaming('orders.uml.yaml');
+        type('purchases');
+        enter();
+        await until(() => expect(alert()).toContain('is being saved'));
+        release();
+        await saved;
+
+        expect(host.readFile('shop/purchases.uml.yaml')).toBeUndefined();
+      });
+
+      it('offers no rename to a host that cannot, and closes on Escape', async () => {
+        configure({ files, abilities: ['files', 'folders', 'native-menu'] });
+        await start();
+        await openFolder();
+        press('orders.uml.yaml', 'F2');
+        contextMenu(row('orders.uml.yaml'));
+        await until(() => expect(entries()).toEqual(['New Diagram…']));
+        expect(view().querySelector('dialog')).toBeNull();
+
+        pickEntry('New Diagram…');
+        await until(() => expect(view().querySelector('dialog')).not.toBeNull());
+        dialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+        await until(() => expect(view().querySelector('dialog')).toBeNull());
+      });
+
+      const del = (name: string) => press(name, 'Delete');
+      const orders = 'shop/orders.uml.yaml';
+
+      async function openOrders() {
+        configure({ files });
+        await start();
+        await openFolder();
+        row('orders.uml.yaml').click();
+        await until(() => expect(registry().active()?.store.name()).toBe('orders.uml.yaml'));
+        return registry().active()!;
+      }
+
+      const change = (tab: ReturnType<typeof registry.prototype.active>) =>
+        tab!.store.apply((model: unknown) => ({ ...(model as object), name: 'Changed' }));
+
+      it('asks by name, with Cancel first, and moves the file to the trash', async () => {
+        configure({ files });
+        await start();
+        await openFolder();
+        host.answerNext('trash');
+
+        del('orders.uml.yaml');
+
+        await until(() => expect(names()).toEqual(['sales', 'stock.uml.yaml']));
+        expect(host.trashed).toEqual([orders]);
+        expect(host.questions[0]!.message).toBe('Move "orders.uml.yaml" to the trash?');
+        expect(host.questions[0]!.answers.map(({ id }) => id)).toEqual(['cancel', 'trash']);
+      });
+
+      it('asks once for a held or repeated Delete, and gives the focus back to the tree', async () => {
+        configure({ files });
+        await start();
+        await openFolder();
+        const tree = item('orders.uml.yaml');
+        tree.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Delete', repeat: true, bubbles: true }),
+        );
+        await settled();
+        expect(host.questions).toEqual([]);
+
+        tree.focus();
+        host.answerNext('trash');
+        del('orders.uml.yaml');
+        del('orders.uml.yaml');
+
+        await until(() => expect(names()).not.toContain('orders.uml.yaml'));
+        await until(() => expect(document.activeElement).toBe(items()[0]));
+        expect(host.questions).toHaveLength(1);
+      });
+
+      it.each(['cancel', 'escape'])('keeps the file after %s', async (how) => {
+        configure({ files });
+        await start();
+        await openFolder();
+        if (how === 'cancel') host.answerNext('cancel');
+        else host.cancelNextDialog();
+
+        del('orders.uml.yaml');
+        await until(() => expect(host.questions).toHaveLength(1));
+
+        expect(host.readFile(orders)).toBeDefined();
+        expect(host.trashed).toEqual([]);
+        expect(names()).toContain('orders.uml.yaml');
+      });
+
+      it('keeps the open tab, marked as deleted, and saving it asks for a place', async () => {
+        const tab = await openOrders();
+        change(tab);
+        host.answerNext('trash');
+
+        del('orders.uml.yaml');
+
+        await until(() => expect(host.trashed).toEqual([orders]));
+        expect(host.questions[0]!.message).toContain('It has unsaved changes');
+        await until(() =>
+          expect(item('orders.uml.yaml').querySelector('[data-mark=deleted]')).not.toBeNull(),
+        );
+        expect(registry().active()).toBe(tab);
+        expect(TestBed.inject(FileWatch).deleted(tab.id)).toBe(true);
+        expect(TestBed.inject(FileWatch).changes().get(tab.id)).toBe('deleted');
+
+        host.saveNextAs('shop/again.uml.yaml');
+        await TestBed.inject(DocumentFiles).save(tab);
+
+        expect(host.readFile(orders)).toBeUndefined();
+        expect(host.readFile('shop/again.uml.yaml')).toContain('name: Changed');
+      });
+
+      it('counts a saved tab as unsaved once its file is in the trash', async () => {
+        const tab = await openOrders();
+        host.answerNext('trash');
+
+        del('orders.uml.yaml');
+
+        await until(() => expect(tab.store.dirty()).toBe(true));
+        expect(host.questions[0]!.message).not.toContain('unsaved');
+      });
+
+      it('leaves file, tree and tab when the system refuses, and says why', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const tab = await openOrders();
+        const ref = tab.store.file();
+        const before = names();
+        host.failNextWrite('denied');
+        host.answerNext('trash');
+
+        del('orders.uml.yaml');
+
+        await until(() =>
+          expect(element.textContent).toContain(
+            '"orders.uml.yaml" could not be moved to the trash: The write failed: denied.',
+          ),
+        );
+        expect(host.readFile(orders)).toBeDefined();
+        expect(names()).toEqual(before);
+        expect(tab.store.file()).toBe(ref);
+        expect(tab.store.dirty()).toBe(false);
+        expect(TestBed.inject(FileWatch).deleted(tab.id)).toBe(false);
+      });
+
+      it('does not delete a document while it is saved', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const tab = await openOrders();
+        const save = host.save.bind(host);
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => (release = resolve));
+        vi.spyOn(host, 'save').mockImplementationOnce(async (...args) => {
+          await held;
+          return save(...args);
+        });
+        const saved = TestBed.inject(DocumentFiles).save(tab);
+        host.answerNext('trash');
+
+        del('orders.uml.yaml');
+
+        await until(() => expect(element.textContent).toContain('is being saved'));
+        release();
+        await saved;
+        expect(host.trashed).toEqual([]);
+      });
+
+      it('deletes by the context menu', async () => {
+        configure({ files });
+        await start();
+        await openFolder();
+        host.answerNext('trash');
+        contextMenu(row('stock.uml.yaml'));
+        await until(() => expect(entries()).toContain('Delete…'));
+
+        pickEntry('Delete…');
+
+        await until(() => expect(host.trashed).toEqual(['shop/stock.uml.yaml']));
+      });
+
+      it('keeps Delete on a row of the tree from the diagram, and only there', async () => {
+        configure({ files });
+        await start();
+        await openFolder();
+        const reached = vi.fn<(event: Event) => void>();
+        document.addEventListener('keydown', reached);
+        try {
+          del('sales');
+          host.answerNext('cancel');
+          del('orders.uml.yaml');
+          expect(reached).not.toHaveBeenCalled();
+          view().dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+          expect(reached).toHaveBeenCalledTimes(1);
+        } finally {
+          document.removeEventListener('keydown', reached);
+        }
+        await until(() => expect(host.questions).toHaveLength(1));
+      });
+
+      it('offers no delete to a host that cannot', async () => {
+        configure({ files, abilities: ['files', 'folders', 'native-menu'] });
+        await start();
+        await openFolder();
+
+        const reached = vi.fn<(event: Event) => void>();
+        document.addEventListener('keydown', reached);
+        try {
+          del('orders.uml.yaml');
+          del('sales');
+          press('orders.uml.yaml', 'F2');
+          // Not the diagram's keys either.
+          expect(reached).not.toHaveBeenCalled();
+        } finally {
+          document.removeEventListener('keydown', reached);
+        }
+        contextMenu(row('orders.uml.yaml'));
+
+        await until(() => expect(entries()).toEqual(['New Diagram…']));
+        expect(host.questions).toEqual([]);
+      });
     });
   });
 });

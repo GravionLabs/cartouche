@@ -50,6 +50,7 @@ export interface OpenContent<T> {
   readonly file?: FileRef;
   readonly draftId?: string;
   readonly base?: string;
+  readonly schemaLine?: string | null;
   readonly diverged?: boolean;
 }
 

@@ -1,0 +1,42 @@
+kind: c4-diagram
+version: 1
+name: Ticketing context
+description: Who uses a shop for event tickets, and which other systems it talks to.
+direction: left-right
+elements:
+  - id: visitor
+    type: person
+    name: Visitor
+    description: Buys tickets for events.
+  - id: organizer
+    type: person
+    name: Organizer
+    description: Publishes events and watches the sales.
+  - id: ticketing
+    name: Ticketing
+    description: Sells tickets for events.
+  - id: payments
+    name: Payment provider
+    external: true
+    description: Charges cards and refunds them.
+  - id: email
+    name: Email service
+    external: true
+    description: Delivers mail.
+relations:
+  - id: buys
+    from: visitor
+    to: ticketing
+    text: Buys tickets
+  - id: publishes
+    from: organizer
+    to: ticketing
+    text: Publishes events
+  - id: charges
+    from: ticketing
+    to: payments
+    text: Charges and refunds
+  - id: sends
+    from: ticketing
+    to: email
+    text: Sends tickets by mail

@@ -35,6 +35,11 @@ const SECTIONS = {
   // that the pages of Cartouche have.
   HxSettingsView: ['tree', 'list', 'field', 'input', 'select', 'switch', 'button'],
   HxSettingsRegistry: [],
+  // The dialog of a new name in the explorer, and the name field of a new file.
+  HxDialog: ['dialog', 'button'],
+  HxDialogFooter: [],
+  HxField: ['field'],
+  HxInput: ['input'],
 };
 
 /** Needed by whatever opens an overlay. */

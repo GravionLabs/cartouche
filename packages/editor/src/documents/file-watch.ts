@@ -1,4 +1,5 @@
 import { DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { schemaLineOf } from '@gravionlabs/cartouche-format/schema-line';
 import { type FileRef, HostError, type OpenedFile } from '../host/host';
 import { HOST } from '../host/host-token';
 import { DocumentRegistry, type OpenDocument } from './document-registry';
@@ -63,6 +64,53 @@ export class FileWatch {
   }
 
   /**
+   * Renames the file of a document through `rename`, which gives its new ref. The watch of the old
+   * ref stops before, so that the old name is not seen to be gone, and the document follows the new
+   * ref, with what was asked about the file still asked. When `rename` fails, the old ref is watched
+   * again.
+   */
+  async rename(document: OpenDocument, rename: () => Promise<FileRef | null>): Promise<void> {
+    const { id, store } = document;
+    const watched = this.watched.get(id);
+    watched?.stop();
+    // Another object, so that what is being read for the old ref is dropped.
+    const paused = watched && { ...watched, stop: () => {}, reports: 0 };
+    if (paused) this.watched.set(id, paused);
+    let renamed: FileRef | null = null;
+    try {
+      renamed = await rename();
+    } finally {
+      // Not when the document was closed meanwhile.
+      const open = this.registry.documents().includes(document);
+      if (paused && this.watched.get(id) === paused) {
+        this.watched.delete(id);
+        const ref = renamed ?? paused.ref;
+        if (open) this.start(document, ref, paused.gone);
+      }
+      if (open && renamed) store.rename(renamed);
+    }
+  }
+
+  /**
+   * Deletes the file of a document through `remove`. The document then stays, marked as one whose
+   * file is deleted, without waiting for the watch: a host need not report what it did itself. When
+   * `remove` fails, nothing changes.
+   */
+  async delete(document: OpenDocument, remove: () => Promise<void>): Promise<void> {
+    await remove();
+    // Closed meanwhile.
+    if (!this.registry.documents().includes(document)) return;
+    const watched = this.watched.get(document.id);
+    if (watched) {
+      // What is being read for a change reported before is dropped.
+      watched.reports++;
+      watched.gone = true;
+    }
+    document.store.markMissing();
+    this.settle(document.id, 'deleted');
+  }
+
+  /**
    * Replaces the model by that of the file, as one undo step. What is selected and still there stays
    * selected. A file that cannot be read changes nothing, and the question stays; so does a model
    * edited while the file was read. A change reported meanwhile is handled afterwards.
@@ -72,11 +120,18 @@ export class FileWatch {
     const watched = this.watched.get(id);
     if (!watched) return;
     const before = store.model();
+    const line = store.schemaLine();
     const reports = watched.reports;
     try {
       const { ref, content } = await this.host.read(watched.ref);
       // Saved or closed meanwhile, or edited: the user was not asked about losing that edit.
-      if (this.watched.get(id) !== watched || store.model() !== before) return;
+      if (
+        this.watched.get(id) !== watched ||
+        store.model() !== before ||
+        store.schemaLine() !== line
+      ) {
+        return;
+      }
       const { model, notes } = store.kind.parse(content);
       this.take(document, { ref, content }, model);
       store.setNotice(notes.length > 0 ? notes.join(' ') : null);
@@ -99,15 +154,19 @@ export class FileWatch {
     // Another ref: the document was saved or reloaded, which answers what was asked.
     this.end(id);
     if (!ref) return;
+    this.start(document, ref);
+    // A restored draft whose file others have changed: the ref is new, so no watch reports it.
+    if (document.store.diverged()) this.settle(id, 'changed');
+  }
+
+  private start(document: OpenDocument, ref: FileRef, gone = false): void {
     const watched: Watched = {
       ref,
       stop: this.host.watch(ref, () => void this.report(document, watched)),
       reports: 0,
-      gone: false,
+      gone,
     };
-    this.watched.set(id, watched);
-    // A restored draft whose file others have changed: the ref is new, so no watch reports it.
-    if (document.store.diverged()) this.settle(id, 'changed');
+    this.watched.set(document.id, watched);
   }
 
   private end(id: string): void {
@@ -119,7 +178,7 @@ export class FileWatch {
   private async report(document: OpenDocument, watched: Watched): Promise<void> {
     const { id, store } = document;
     const report = ++watched.reports;
-    const before = store.model();
+    const before = { model: store.model(), schemaLine: store.schemaLine() };
     let file: OpenedFile | null = null;
     let gone = false;
     try {
@@ -133,7 +192,7 @@ export class FileWatch {
     if (gone) {
       store.markMissing();
       this.settle(id, 'deleted');
-    } else if (file && file.content === store.kind.serialize(store.model())) {
+    } else if (file && file.content === store.fileText()) {
       // The file says what the document says: there is nothing to ask.
       store.markSaved(store.model(), file.ref.name, file.ref, file.content);
     } else if (!file || !this.takeUnasked(document, watched, file, before)) {
@@ -150,14 +209,15 @@ export class FileWatch {
     document: OpenDocument,
     watched: Watched,
     { ref, content }: OpenedFile,
-    before: unknown,
+    before: { readonly model: unknown; readonly schemaLine: string | null },
   ): boolean {
     const { id, injector, store } = document;
     const typing =
       injector.get(SourceDraft).waits(store.model()) ||
       // Only the editor of the active document has fields.
       (this.registry.activeId() === id && this.fields.waiting());
-    if (typing || store.dirty() || store.model() !== before || store.file() !== watched.ref) {
+    const edited = store.model() !== before.model || store.schemaLine() !== before.schemaLine;
+    if (typing || store.dirty() || edited || store.file() !== watched.ref) {
       return false;
     }
     try {
@@ -180,6 +240,7 @@ export class FileWatch {
     if (store.kind.serialize(model) !== store.kind.serialize(store.model())) {
       store.takeOver(model);
     }
+    store.takeOverSchemaLine(schemaLineOf(content));
     store.markSaved(store.model(), ref.name, ref, content);
     this.settle(id, null);
     this.keepSelected(document);

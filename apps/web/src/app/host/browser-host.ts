@@ -2,7 +2,10 @@ import { DOCUMENT, inject, Injectable, signal } from '@angular/core';
 import {
   type ClipboardContent,
   type DraftStorage,
+  type FileEntry,
   type FileRef,
+  type FolderListing,
+  type FolderRef,
   type Host,
   type HostAbility,
   HostError,
@@ -14,7 +17,11 @@ import {
   type Question,
   type SaveOptions,
   type StoredDraft,
+  type PictureWindow,
+  takesPictures,
+  writePicture,
 } from '@gravionlabs/cartouche-editor';
+import { BrowserFolders, type DirectoryPicker } from './browser-folders';
 import { draftClaims } from './draft-claims';
 
 interface Asked {
@@ -84,19 +91,22 @@ class BrowserFileRef implements FileRef {
 /**
  * The host of the web app. With the File System Access API it saves files in place and looks at an
  * open file when the window gets the focus; where that is missing, files are opened by upload and
- * saved by download. Files dropped on the page are asked to be opened. Drafts are kept in the local
+ * saved by download. With `showDirectoryPicker` it offers folders too, which it forgets when the
+ * page is left. Files dropped on the page are asked to be opened. Drafts are kept in the local
  * storage of the browser.
  */
 @Injectable({ providedIn: 'root' })
 export class BrowserHost implements Host {
   private readonly document = inject(DOCUMENT);
   private readonly fileSystem = fileSystemOf(this.document);
+  private readonly folders = foldersOf(this.fileSystem);
   readonly abilities: ReadonlySet<HostAbility> = new Set<HostAbility>([
     'files',
     'open-requests',
     'drafts',
     ...(this.fileSystem ? (['save-in-place', 'watch'] as const) : []),
-    ...(takesPictures(this.document) ? (['clipboard-image'] as const) : []),
+    ...(this.folders ? (['folders'] as const) : []),
+    ...(takesPictures(this.document.defaultView) ? (['clipboard-image'] as const) : []),
   ]);
 
   readonly drafts: DraftStorage = localDrafts(this.document);
@@ -264,36 +274,18 @@ export class BrowserHost implements Host {
     else if (text !== undefined) await navigator.clipboard.writeText(text);
   }
 
-  /**
-   * Writes before the first `await`: WebKit allows it only within the click, so the picture goes in
-   * as a promise.
-   */
   private async copyPicture(image: Uint8Array | Promise<Uint8Array>): Promise<void> {
     if (!this.abilities.has('clipboard-image')) {
       throw new HostUnsupportedError('clipboard-image');
     }
-    const view = this.document.defaultView!;
-    /** Why there is no picture; the browser would only say that the write failed. */
-    let failure: { readonly error: unknown } | undefined;
-    const png = Promise.resolve(image).then(
-      (content) => new Blob([content as BlobPart], { type: PNG_TYPE }),
-      (error: unknown) => {
-        failure = { error };
-        throw error;
-      },
-    );
-    // A browser that refuses the write does not wait for the picture.
-    png.catch(() => {});
-    try {
-      await view.navigator.clipboard.write([new view.ClipboardItem({ [PNG_TYPE]: png })]);
-    } catch (error) {
-      if (failure) throw failure.error;
+    // `abilities` has it only where the window takes pictures.
+    await writePicture(this.document.defaultView as PictureWindow, image, (error) => {
       const { name } = error as { name?: string };
-      if (name !== 'NotAllowedError') throw hostError(error);
-      throw new HostError('denied', 'The browser was not allowed to write to the clipboard.', {
+      if (name !== 'NotAllowedError') return hostError(error);
+      return new HostError('denied', 'The browser was not allowed to write to the clipboard.', {
         cause: error,
       });
-    }
+    });
   }
 
   /**
@@ -356,20 +348,53 @@ export class BrowserHost implements Host {
     throw new HostUnsupportedError('recent-files');
   }
 
-  openFolder(): never {
-    throw new HostUnsupportedError('folders');
+  openFolder(): Promise<FolderRef | null> {
+    return this.requireFolders().open();
   }
 
-  lastFolder(): never {
-    throw new HostUnsupportedError('folders');
+  /** The folder is not kept across a reload. */
+  lastFolder(): Promise<FolderRef | null> {
+    this.requireFolders();
+    return Promise.resolve(null);
   }
 
-  listFolder(): never {
-    throw new HostUnsupportedError('folders');
+  listFolder(folder: FolderRef, patterns: readonly string[]): Promise<FolderListing> {
+    return this.requireFolders().list(folder, patterns);
   }
 
-  openEntry(): never {
-    throw new HostUnsupportedError('folders');
+  async openEntry(entry: FileEntry): Promise<OpenedFile> {
+    const handle = this.requireFolders().file(entry);
+    try {
+      const content = await (await handle.getFile()).text();
+      await this.identify(handle, entry.key);
+      return { ref: new BrowserFileRef(handle.name, handle, content, entry.key), content };
+    } catch (error) {
+      throw hostError(error);
+    }
+  }
+
+  async createFile(
+    folder: FolderRef,
+    name: string,
+    content: string,
+    patterns: readonly string[],
+  ): Promise<OpenedFile> {
+    const { file, key } = await this.requireFolders().create(
+      folder,
+      name,
+      patterns,
+      (handle, key, beforeClose) => this.writeOwn(key, handle, content, beforeClose),
+    );
+    await this.identify(file, key);
+    return { ref: new BrowserFileRef(file.name, file, content, key), content };
+  }
+
+  renameFile(): never {
+    throw new HostUnsupportedError('folder-edit');
+  }
+
+  deleteFile(): never {
+    throw new HostUnsupportedError('folder-edit');
   }
 
   setCommands(): never {
@@ -405,7 +430,7 @@ export class BrowserHost implements Host {
 
   /** A handle that cannot be compared counts as another file: a wrong match would show the wrong one. */
   private keyOf(handle: FileHandle): Promise<string> {
-    const found = this.identifying.then(async () => {
+    return this.afterOthers(async () => {
       for (const known of this.known) {
         if (await known.handle.isSameEntry(handle).catch(() => false)) return known.key;
       }
@@ -413,8 +438,24 @@ export class BrowserHost implements Host {
       this.known.push({ handle, key });
       return key;
     });
-    this.identifying = found;
-    return found;
+  }
+
+  /** Remembers the key of a file of a folder, so that the open dialog gives it the same one. */
+  private identify(handle: FileHandle, key: string): Promise<void> {
+    return this.afterOthers(async () => {
+      if (!this.known.some((known) => known.key === key)) this.known.push({ handle, key });
+    });
+  }
+
+  private afterOthers<T>(work: () => Promise<T>): Promise<T> {
+    const done = this.identifying.then(work);
+    this.identifying = done;
+    return done;
+  }
+
+  private requireFolders(): BrowserFolders<FileHandle> {
+    if (!this.folders) throw new HostUnsupportedError('folders');
+    return this.folders;
   }
 
   private pickSave(
@@ -459,16 +500,6 @@ export class BrowserHost implements Host {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url));
   }
-}
-
-const PNG_TYPE = 'image/png';
-
-/** Not every browser can, and none outside a secure context. */
-function takesPictures({ defaultView }: Document): boolean {
-  return (
-    typeof defaultView?.ClipboardItem === 'function' &&
-    typeof defaultView.navigator.clipboard?.write === 'function'
-  );
 }
 
 /** A save picker throws for a longer ending, the dot included. */
@@ -532,6 +563,16 @@ function fileSystemOf(document: Document): FileSystemAccess | undefined {
   const view = document.defaultView as unknown as Partial<FileSystemAccess> | null;
   return view?.showOpenFilePicker && view.showSaveFilePicker
     ? (view as FileSystemAccess)
+    : undefined;
+}
+
+/** A file of a folder is saved in place, so there are no folders without the file system. */
+function foldersOf(
+  fileSystem: FileSystemAccess | undefined,
+): BrowserFolders<FileHandle> | undefined {
+  const picker = fileSystem as Partial<DirectoryPicker<FileHandle>> | undefined;
+  return picker?.showDirectoryPicker
+    ? new BrowserFolders(picker as DirectoryPicker<FileHandle>)
     : undefined;
 }
 

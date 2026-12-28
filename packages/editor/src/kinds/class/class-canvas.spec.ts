@@ -22,6 +22,7 @@ import { MemoryHost } from '../../host/memory-host';
 import { Shell } from '../../shell/shell';
 import { classDiagramEditor } from './class-diagram-editor';
 import { LEGEND_STORAGE_KEY } from '../relation-legend';
+import { MemoryStorage, provideMemoryStorage } from '../../testing/memory-storage';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -77,9 +78,12 @@ describe('class diagram editor', () => {
   let element: HTMLElement;
   let registry: DocumentRegistry;
 
+  let storage: MemoryStorage;
+
   beforeEach(async () => {
     TestBed.configureTestingModule({
       providers: [
+        provideMemoryStorage((storage = new MemoryStorage())),
         { provide: HOST, useValue: new MemoryHost() },
         provideEditorKinds(classDiagramEditor),
       ],
@@ -207,7 +211,6 @@ describe('class diagram editor', () => {
     };
 
     afterEach(() => {
-      localStorage.removeItem(LEGEND_STORAGE_KEY);
       vi.restoreAllMocks();
     });
 
@@ -224,7 +227,7 @@ describe('class diagram editor', () => {
 
       expect(shrinks).toHaveBeenCalledWith(element.querySelector('cx-relation-legend'));
       expect(details().open).toBe(false);
-      expect(localStorage.getItem(LEGEND_STORAGE_KEY)).toBeNull();
+      expect(storage.read(LEGEND_STORAGE_KEY)).toBeNull();
     });
 
     it('decides too when it comes with the first relation', async () => {
@@ -242,19 +245,19 @@ describe('class diagram editor', () => {
       await fold();
 
       expect(details().open).toBe(false);
-      expect(localStorage.getItem(LEGEND_STORAGE_KEY)).toBe('folded');
+      expect(storage.read(LEGEND_STORAGE_KEY)).toBe('folded');
 
       await fold();
 
       expect(details().open).toBe(true);
-      expect(localStorage.getItem(LEGEND_STORAGE_KEY)).toBe('open');
+      expect(storage.read(LEGEND_STORAGE_KEY)).toBe('open');
     });
 
     it.each([
       ['folded', false],
       ['open', true],
     ])('starts as the user left it: %s', async (choice, unfolded) => {
-      localStorage.setItem(LEGEND_STORAGE_KEY, choice);
+      storage.write(LEGEND_STORAGE_KEY, choice);
       vi.spyOn(Canvas.prototype, 'shrinks').mockReturnValue(unfolded);
 
       await open();

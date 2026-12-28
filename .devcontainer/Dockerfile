@@ -3,7 +3,7 @@
 FROM mcr.microsoft.com/devcontainers/javascript-node:5-26-trixie
 
 # A VS Code without a screen, for the tests of the extension: xvfb and the libraries of Electron.
-# The browser of the tests and its libraries come with post-create.sh, at the version of the lockfile.
+# The browsers of the tests and their libraries come with post-create.sh, at the version of the lockfile.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         xvfb xauth libasound2t64 libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libxkbfile1 \

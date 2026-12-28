@@ -19,14 +19,17 @@ const FILE = 'observer.uml.yaml';
 /** The dialogs of VS Code inside its window, where they can be driven. */
 const DIALOGS = { 'files.simpleDialog.enable': true };
 
-let code: VsCode;
+let code: VsCode | undefined;
 
 test.afterEach(async () => {
-  expect(code.violations).toEqual([]);
-  await code.close();
+  // Forgotten first: a test whose start fails must not close the VS Code of the one before.
+  const started = code;
+  code = undefined;
+  await started?.close();
+  expect(started?.violations ?? []).toEqual([]);
 });
 
-const read = (file: string) => readFileSync(join(code.folder, file), 'utf8');
+const read = (file: string) => readFileSync(join(code!.folder, file), 'utf8');
 const nameIn = (window: Page) => diagram(window).getByRole('textbox', { name: 'Diagram name' });
 const tabs = (window: Page) => window.locator('.tabs-container .tab');
 const textOf = (window: Page) => window.locator('.monaco-editor .view-lines');
@@ -64,9 +67,9 @@ test('lists what is wrong with the text, until it is fixed, closed or deleted', 
   // The list is not closed: the reader notices where the text ends.
   const broken = `${original}  - [\n`;
   const line = broken.split('\n').length;
-  writeFileSync(join(code.folder, FILE), broken);
+  writeFileSync(join(code!.folder, FILE), broken);
   await expect(problems(window).filter({ hasText: `[Ln ${line}` })).toHaveCount(1);
-  writeFileSync(join(code.folder, FILE), original);
+  writeFileSync(join(code!.folder, FILE), original);
   await expect(problems(window)).toHaveCount(0);
 
   // Typed, a finding of the kind: listed after a pause, without saving.
@@ -77,14 +80,14 @@ test('lists what is wrong with the text, until it is fixed, closed or deleted', 
   await command(window, 'File: Revert File');
   await expect(problems(window)).toHaveCount(0);
 
-  writeFileSync(join(code.folder, FILE), broken);
+  writeFileSync(join(code!.folder, FILE), broken);
   await expect(problems(window)).not.toHaveCount(0);
   await command(window, 'View: Close All Editors');
   await expect(problems(window)).toHaveCount(0);
 
   await open(window, FILE);
   await expect(problems(window)).not.toHaveCount(0);
-  unlinkSync(join(code.folder, FILE));
+  unlinkSync(join(code!.folder, FILE));
   await expect(problems(window)).toHaveCount(0);
 
   // A file outside the folder that is open, which the watcher of the workspace does not see.
@@ -117,7 +120,7 @@ test('clears the problems below a folder that is deleted or renamed', async () =
   // Inside the folder that is open, and outside, where the watcher of the workspace sees nothing.
   const outside = mkdtempSync(join(tmpdir(), 'cartouche-outside-'));
   try {
-    for (const root of [code.folder, outside]) {
+    for (const root of [code!.folder, outside]) {
       // The folder of the file and one further up.
       const parent = join(root, 'above', 'aaa');
       const file = join(parent, 'bad.uml.yaml');
@@ -213,7 +216,7 @@ test('acts on the file that is clicked in the Explorer, not on the active editor
   // Another file than the one of the active editor.
   await choose('shop.er.yaml', 'Export Diagram');
   await pick(window, 'SVG');
-  const target = join(code.folder, 'picture.svg');
+  const target = join(code!.folder, 'picture.svg');
   await enterPath(window, target);
   await expect.poll(() => existsSync(target)).toBe(true);
   expect(read('picture.svg')).toContain('Customer');
@@ -224,7 +227,7 @@ test('acts on the file that is clicked in the Explorer, not on the active editor
   await expect(nameIn(window)).toHaveValue('Blog');
 
   // Not on other files.
-  writeFileSync(join(code.folder, 'notes.yaml'), 'a: 1\n');
+  writeFileSync(join(code!.folder, 'notes.yaml'), 'a: 1\n');
   await rightClick('notes.yaml');
   await expect(entry('Copy Path').first()).toBeVisible();
   for (const name of ['Show as Diagram', 'Show as Text', 'Export Diagram']) {
@@ -240,49 +243,49 @@ test('creates a diagram of a kind and asks before it replaces one', async () => 
 
   await command(window, 'Cartouche: New Diagram');
   await pick(window, 'sequence diagram');
-  await enterPath(window, join(code.folder, 'checkout.uml.yaml'));
+  await enterPath(window, join(code!.folder, 'checkout.uml.yaml'));
   await expect(nameIn(window)).toHaveValue('checkout');
   await expect(diagram(window).locator('cx-sequence-canvas')).toBeVisible();
   expect(read('checkout.uml.yaml')).toContain('kind: sequence-diagram');
 
   await command(window, 'Cartouche: New Diagram');
   await pick(window, 'entity-relationship diagram');
-  await enterPath(window, join(code.folder, 'orders.er.yaml'));
+  await enterPath(window, join(code!.folder, 'orders.er.yaml'));
   await expect(nameIn(window)).toHaveValue('orders');
   await expect(diagram(window).locator('cx-er-canvas')).toBeVisible();
   expect(read('orders.er.yaml')).toContain('kind: er-diagram');
 
   await command(window, 'Cartouche: New Diagram');
   await pick(window, 'state diagram');
-  await enterPath(window, join(code.folder, 'door.uml.yaml'));
+  await enterPath(window, join(code!.folder, 'door.uml.yaml'));
   await expect(nameIn(window)).toHaveValue('door');
   await expect(diagram(window).locator('cx-state-canvas')).toBeVisible();
   expect(read('door.uml.yaml')).toContain('kind: state-diagram');
 
   await command(window, 'Cartouche: New Diagram');
   await pick(window, 'activity diagram');
-  await enterPath(window, join(code.folder, 'parcel.uml.yaml'));
+  await enterPath(window, join(code!.folder, 'parcel.uml.yaml'));
   await expect(nameIn(window)).toHaveValue('parcel');
   await expect(diagram(window).locator('cx-activity-canvas')).toBeVisible();
   expect(read('parcel.uml.yaml')).toContain('kind: activity-diagram');
 
   await command(window, 'Cartouche: New Diagram');
   await pick(window, 'component diagram');
-  await enterPath(window, join(code.folder, 'system.uml.yaml'));
+  await enterPath(window, join(code!.folder, 'system.uml.yaml'));
   await expect(nameIn(window)).toHaveValue('system');
   await expect(diagram(window).locator('cx-component-canvas')).toBeVisible();
   expect(read('system.uml.yaml')).toContain('kind: component-diagram');
 
   await command(window, 'Cartouche: New Diagram');
   await pick(window, 'use case diagram');
-  await enterPath(window, join(code.folder, 'actors.uml.yaml'));
+  await enterPath(window, join(code!.folder, 'actors.uml.yaml'));
   await expect(nameIn(window)).toHaveValue('actors');
   await expect(diagram(window).locator('cx-use-case-canvas')).toBeVisible();
   expect(read('actors.uml.yaml')).toContain('kind: use-case-diagram');
 
   await command(window, 'Cartouche: New Diagram');
   await pick(window, 'deployment diagram');
-  await enterPath(window, join(code.folder, 'servers.uml.yaml'));
+  await enterPath(window, join(code!.folder, 'servers.uml.yaml'));
   await expect(nameIn(window)).toHaveValue('servers');
   await expect(diagram(window).locator('cx-deployment-canvas')).toBeVisible();
   expect(read('servers.uml.yaml')).toContain('kind: deployment-diagram');
@@ -291,7 +294,7 @@ test('creates a diagram of a kind and asks before it replaces one', async () => 
   const original = read(FILE);
   await command(window, 'Cartouche: New Diagram');
   await pick(window, 'class diagram');
-  await enterPath(window, join(code.folder, 'observer'));
+  await enterPath(window, join(code!.folder, 'observer'));
   const question = window.locator('.monaco-dialog-box');
   await expect(question).toContainText('already exists');
   await question.getByRole('button', { name: 'Cancel' }).click();
@@ -305,27 +308,28 @@ test('exports the open diagram as SVG and PNG', async () => {
   await expect(nameIn(window)).toBeVisible();
 
   for (const format of ['SVG', 'PNG']) {
-    const target = join(code.folder, `picture.${format.toLowerCase()}`);
+    const target = join(code!.folder, `picture.${format.toLowerCase()}`);
     await command(window, 'Cartouche: Export Diagram');
     await pick(window, format);
     await enterPath(window, target);
     await expect.poll(() => existsSync(target)).toBe(true);
   }
   expect(read('picture.svg')).toMatch(/^<svg/);
-  const png = readFileSync(join(code.folder, 'picture.png'));
+  const png = readFileSync(join(code!.folder, 'picture.png'));
   expect(png.subarray(1, 4).toString()).toBe('PNG');
-  expect(readdirSync(code.folder).filter((name) => name.endsWith('.tmp'))).toEqual([]);
+  expect(readdirSync(code!.folder).filter((name) => name.endsWith('.tmp'))).toEqual([]);
 });
 
 test('has the schema it names', async () => {
   code = await startVsCode(FILE);
   const extension = fileURLToPath(new URL('..', import.meta.url));
   const { contributes } = JSON.parse(readFileSync(join(extension, 'package.json'), 'utf8'));
-  const [uml, er, c4] = contributes.yamlValidation;
-  expect([uml.fileMatch, er.fileMatch, c4.fileMatch]).toEqual([
+  const [uml, er, c4, mindmap] = contributes.yamlValidation;
+  expect([uml.fileMatch, er.fileMatch, c4.fileMatch, mindmap.fileMatch]).toEqual([
     '*.uml.yaml',
     '*.er.yaml',
     '*.c4.yaml',
+    '*.mindmap.yaml',
   ]);
   const schema = join(extension, uml.url);
   const { oneOf } = JSON.parse(readFileSync(schema, 'utf8'));
@@ -334,5 +338,5 @@ test('has the schema it names', async () => {
   for (const file of readdirSync(dirname(schema))) {
     expect(JSON.parse(readFileSync(join(dirname(schema), file), 'utf8'))).not.toHaveProperty('$id');
   }
-  for (const { url } of [er, c4]) expect(existsSync(join(extension, url))).toBe(true);
+  for (const { url } of [er, c4, mindmap]) expect(existsSync(join(extension, url))).toBe(true);
 });

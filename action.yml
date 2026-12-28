@@ -1,0 +1,106 @@
+# The action `uses: GravionLabs/cartouche@<ref>` (docs/guide/command-line.md, "In GitHub Actions"). The logic is
+# scripts/action.sh and scripts/action-diff.mjs; .github/workflows/action-test.yml tests them. Inputs reach the shell as
+# environment variables only.
+name: Cartouche
+description: Lints Cartouche diagrams, checks their committed exports and draws the changes of a pull request.
+
+inputs:
+  files:
+    description: Diagram files or globs, one per line.
+    required: true
+  version:
+    description: >-
+      The release whose command is installed, such as 0.3.0. Without it, the release whose tag the action is used with,
+      and otherwise the latest one.
+    required: false
+    default: ''
+  out-dir:
+    description: The folder of the committed exports. Without it the exports are not checked.
+    required: false
+    default: ''
+  to:
+    description: The target of the exports, as --to of `cartouche export`, except png.
+    required: false
+    default: svg
+  name:
+    description: The name pattern of the exports, as --name of `cartouche export`.
+    required: false
+    default: '{name}'
+  theme:
+    description: The theme of the exports and of the pictures of changes, light or dark; light without it.
+    required: false
+    default: ''
+  diff:
+    description: >-
+      Whether a run for a pull request draws the changed diagrams, true or false. It needs the history of the base
+      (fetch-depth: 0 of actions/checkout).
+    required: false
+    default: 'true'
+  artifact-name:
+    description: The name of the artifact with those pictures, unique within a run.
+    required: false
+    default: cartouche-diagrams
+
+outputs:
+  lint:
+    description: passed or failed; empty when the command could not be installed.
+    value: ${{ steps.check.outputs.lint }}
+  export:
+    description: passed, failed or skipped (no out-dir); empty when the command could not be installed.
+    value: ${{ steps.check.outputs.export }}
+  diff-report:
+    description: The file with the list of the changed diagrams; empty when none was looked for.
+    value: ${{ steps.check.outputs.report }}
+  artifact-url:
+    description: The link of the artifact with the pictures; empty without one.
+    value: ${{ steps.upload.outputs.artifact-url }}
+
+runs:
+  using: composite
+  steps:
+    # Before any other action: afterwards the context may name that one.
+    - id: ref
+      shell: bash
+      env:
+        ACTION_REF: ${{ github.action_ref }}
+      run: printf 'ref=%s\n' "$ACTION_REF" >> "$GITHUB_OUTPUT"
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '24'
+        package-manager-cache: false
+    - id: check
+      shell: bash
+      env:
+        ACTION_REF: ${{ steps.ref.outputs.ref }}
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_OUT_DIR: ${{ inputs.out-dir }}
+        INPUT_TO: ${{ inputs.to }}
+        INPUT_NAME: ${{ inputs.name }}
+        INPUT_THEME: ${{ inputs.theme }}
+        INPUT_DIFF: ${{ inputs.diff }}
+        # CARTOUCHE_EVENT_PATH names another event: for the tests of the action, because the runner writes the file of
+        # github.event_path again before each step.
+        EVENT_PATH: ${{ env.CARTOUCHE_EVENT_PATH || github.event_path }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/action.sh"
+    # Also after a failed check: the pictures do not depend on it.
+    - id: upload
+      if: ${{ !cancelled() && steps.check.outputs.pictures != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.check.outputs.pictures }}
+        if-no-files-found: error
+        # A job that runs again replaces its own; two uses of one run still need a name each.
+        overwrite: ${{ github.run_attempt > 1 }}
+    - if: ${{ !cancelled() && steps.check.outputs.report != '' }}
+      shell: bash
+      env:
+        REPORT: ${{ steps.check.outputs.report }}
+        ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+      run: |
+        {
+          printf '### Changed diagrams\n\n'
+          [ -z "$ARTIFACT_URL" ] || printf '[The pictures](%s)\n\n' "$ARTIFACT_URL"
+          cat "$REPORT"
+        } >> "$GITHUB_STEP_SUMMARY"

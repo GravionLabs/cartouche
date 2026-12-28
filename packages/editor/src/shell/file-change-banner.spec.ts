@@ -10,6 +10,7 @@ import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { DocumentFiles } from './document-files';
 import { Shell } from './shell';
+import { MemoryStorage, provideMemoryStorage } from '../testing/memory-storage';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -35,9 +36,15 @@ describe('a file changed by others', () => {
     await TestBed.inject(ApplicationRef).whenStable();
   };
   const setUp = async (abilities?: readonly HostAbility[]) => {
+    // Another spec file may have left the source panel open, which then says what waits.
+    const storage = new MemoryStorage();
     host = new MemoryHost({ abilities, files: { [FILE]: text('a', 'b') } });
     TestBed.configureTestingModule({
-      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(editor)],
+      providers: [
+        provideMemoryStorage(storage),
+        { provide: HOST, useValue: host },
+        provideEditorKinds(editor),
+      ],
     });
     registry = TestBed.inject(DocumentRegistry);
     files = TestBed.inject(DocumentFiles);
@@ -215,7 +222,8 @@ describe('a file changed by others', () => {
     await setUp();
     const document = await open();
     const draft = document.injector.get(SourceDraft);
-    if (elsewhere) draft.kept = { text: '', model: store().model(), invalid: true };
+    if (elsewhere)
+      draft.kept = { text: '', model: store().model(), schemaLine: null, invalid: true };
     else draft.unapplied = () => '';
 
     await writeFile(text('c'));

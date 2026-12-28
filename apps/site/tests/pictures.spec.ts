@@ -105,6 +105,16 @@ describe('the samples', () => {
     ]);
   });
 
+  it('include the context and the containers of one system as C4 diagrams', () => {
+    const c4 = samples.filter(({ kind }) => kind === 'c4-diagram');
+    expect(c4.map(({ id }) => id)).toEqual(['ticketing-containers', 'ticketing-context']);
+  });
+
+  it('include a product launch and a study plan as mind maps', () => {
+    const mindMaps = samples.filter(({ kind }) => kind === 'mindmap');
+    expect(mindMaps.map(({ id }) => id)).toEqual(['product-launch', 'study-plan']);
+  });
+
   it('may be of a deployment diagram', () => {
     const root = mkdtempSync(join(tmpdir(), 'site-deployment-'));
     mkdirSync(join(root, 'samples'));

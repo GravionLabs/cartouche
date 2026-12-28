@@ -7,6 +7,7 @@ import {
   FDraggableDirective,
   FFlowComponent,
   FMoveNodesEvent,
+  FNodeDirective,
   FSelectionChangeEvent,
   FZoomDirective,
 } from '@foblex/flow';
@@ -23,13 +24,17 @@ import {
 } from './canvas-menu';
 import {
   CanvasConnection,
+  CanvasDrag,
   CanvasGroup,
   CanvasLineText,
   CanvasLineTextClick,
+  CanvasMove,
   CanvasNode,
 } from './canvas-model';
 import { CanvasLineFieldTemplate, CanvasNodeTemplate } from './canvas-node-template';
+import { type GridSize, GridPreference } from './grid-preference';
 import { ViewMode } from './view-mode';
+import { provideMemoryStorage } from '../testing/memory-storage';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -69,6 +74,7 @@ const LAYOUT = {
       [connections]="connections()"
       [menu]="menu()"
       [editedText]="editedText()"
+      [unsnapped]="unsnapped()"
       (textDoubleClicked)="clickedTexts.push($event)"
     >
       <ng-template cxLineField><input class="line-field" /></ng-template>
@@ -84,6 +90,7 @@ class TestHost {
   readonly connections = signal<readonly CanvasConnection[]>([]);
   readonly menu = signal<CanvasMenuActions | undefined>(undefined);
   readonly editedText = signal<CanvasLineText | undefined>(undefined);
+  readonly unsnapped = signal(false);
   readonly clickedTexts: CanvasLineTextClick[] = [];
   readonly canvas = viewChild.required(Canvas);
 }
@@ -93,6 +100,7 @@ describe('Canvas', () => {
   let element: HTMLElement;
 
   beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: [provideMemoryStorage()] });
     fixture = TestBed.createComponent(TestHost);
     element = fixture.nativeElement;
     await fixture.whenStable();
@@ -298,6 +306,199 @@ describe('Canvas', () => {
     TestBed.inject(ViewMode).setReadOnly();
     move();
     expect(moved).toHaveBeenCalledOnce();
+  });
+
+  /** Presses `a` and drags it, without a release. Returns what the canvas says of drags and moves. */
+  async function startDrag() {
+    await showTwoBoxes();
+    const canvas = fixture.componentInstance.canvas();
+    const dragged = vi.fn<(drag: CanvasDrag | undefined) => void>();
+    const moved = vi.fn<(moves: readonly CanvasMove[]) => void>();
+    canvas.draggedOver.subscribe(dragged);
+    canvas.moved.subscribe(moved);
+    const pointer = (type: string, clientX: number) =>
+      new PointerEvent(type, { bubbles: true, clientX, clientY: 0 });
+    element.querySelector('.f-node[data-cx-id=a]')!.dispatchEvent(pointer('pointerdown', 0));
+    document.dispatchEvent(pointer('pointermove', 50));
+    return { canvas, dragged, moved };
+  }
+  const escape = () => {
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(event);
+    return event;
+  };
+
+  it('ends a drag at Escape without a move, and leaves the next Escape to others', async () => {
+    const { canvas, dragged, moved } = await startDrag();
+    expect(dragged).toHaveBeenLastCalledWith({ ids: ['a'], at: { x: 50, y: 0 } });
+    expect(canvas.dragging()).toBe(true);
+    const released = vi.fn<(at: number) => void>();
+    const onRelease = (event: MouseEvent) => released(event.clientX);
+    document.addEventListener('pointerup', onRelease);
+    onTestFinished(() => document.removeEventListener('pointerup', onRelease));
+
+    expect(escape().defaultPrevented).toBe(true);
+    inside(FDraggableDirective).fMoveNodes.emit(
+      new FMoveNodesEvent([{ id: 'a', position: { x: 50, y: 0 } }]),
+    );
+
+    // f-flow ends its drag only with a release, where the pointer is.
+    expect(released).toHaveBeenCalledExactlyOnceWith(50);
+    expect(dragged).toHaveBeenLastCalledWith(undefined);
+    expect(canvas.dragging()).toBe(false);
+    expect(moved).not.toHaveBeenCalled();
+    expect(escape().defaultPrevented).toBe(false);
+  });
+
+  it('hears nothing more once it is destroyed, also in the middle of a drag', async () => {
+    const { dragged } = await startDrag();
+    dragged.mockClear();
+
+    fixture.destroy();
+
+    expect(escape().defaultPrevented).toBe(false);
+    expect(dragged).not.toHaveBeenCalled();
+  });
+
+  describe('snapping to the grid', () => {
+    /** `a` is off the grid, `b` is 33 right and 17 below it. */
+    async function setUp(size: GridSize = 'normal', snap = true) {
+      const grid = TestBed.inject(GridPreference);
+      grid.setSize(size);
+      grid.setSnap(snap);
+      fixture.componentInstance.nodes.set([
+        { id: 'a', title: 'A', position: { x: 3, y: 4 } },
+        { id: 'b', title: 'B', position: { x: 36, y: 21 } },
+      ]);
+      await fixture.whenStable();
+      const canvas = fixture.componentInstance.canvas();
+      const moved = vi.fn<(moves: readonly CanvasMove[]) => void>();
+      canvas.moved.subscribe(moved);
+      const putBack = () =>
+        element.querySelector<HTMLElement>('.f-node[data-cx-id=a]')!.style.transform;
+      return { moved, putBack };
+    }
+
+    /** Drags `a`, and `b` with it, by `dx` and `dy`, as f-flow reports it. */
+    function drag(dx: number, dy: number, options: PointerEventInit = {}) {
+      const pointer = (type: string, x: number, y: number, more: PointerEventInit = {}) =>
+        new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, ...more });
+      const node = element.querySelector('.f-node[data-cx-id=a]')!;
+      node.dispatchEvent(pointer('pointerdown', 100, 100, { ctrlKey: true }));
+      document.dispatchEvent(pointer('pointermove', 150, 150));
+      document.dispatchEvent(pointer('pointerup', 150, 150, options));
+      inside(FDraggableDirective).fMoveNodes.emit(
+        new FMoveNodesEvent([
+          { id: 'b', position: { x: 36 + dx, y: 21 + dy } },
+          { id: 'a', position: { x: 3 + dx, y: 4 + dy } },
+        ]),
+      );
+    }
+
+    const positions = (moved: ReturnType<typeof vi.fn<(m: readonly CanvasMove[]) => void>>) =>
+      Object.fromEntries(moved.mock.calls[0]![0].map(({ id, position }) => [id, position]));
+
+    it.each([
+      ['dense', { x: 55, y: 65 }],
+      ['normal', { x: 50, y: 70 }],
+      ['wide', { x: 60, y: 60 }],
+    ] as const)(
+      'puts the pressed element on a dot of the %s grid and moves the others as far',
+      async (size, to) => {
+        const { moved } = await setUp(size);
+
+        drag(50.4, 61.2);
+
+        expect(positions(moved)).toEqual({ a: to, b: { x: to.x + 33, y: to.y + 17 } });
+      },
+    );
+
+    it('snaps while the grid is hidden', async () => {
+      const { moved } = await setUp();
+      TestBed.inject(GridPreference).setShown(false);
+
+      drag(50, 60);
+
+      expect(positions(moved)['a']).toEqual({ x: 50, y: 70 });
+    });
+
+    it('leaves the drag as it is when it is off', async () => {
+      const { moved } = await setUp('normal', false);
+
+      drag(50, 60);
+
+      expect(positions(moved)['a']).toEqual({ x: 53, y: 64 });
+    });
+
+    it.each([
+      [50, 60],
+      [2, 1],
+    ])('reports a drag by %d, %d as it is on an unsnapped canvas', async (dx, dy) => {
+      const { moved } = await setUp();
+      fixture.componentInstance.unsnapped.set(true);
+      await fixture.whenStable();
+
+      drag(dx, dy);
+
+      expect(positions(moved)).toEqual({
+        a: { x: 3 + dx, y: 4 + dy },
+        b: { x: 36 + dx, y: 21 + dy },
+      });
+    });
+
+    it('leaves the drag as it is when Alt is held at the release', async () => {
+      const { moved } = await setUp();
+
+      drag(50, 60, { altKey: true });
+
+      expect(positions(moved)['a']).toEqual({ x: 53, y: 64 });
+    });
+
+    it('says of no move and puts back a drag that ends where the element was', async () => {
+      const { moved, putBack } = await setUp();
+      const before = putBack();
+
+      drag(0, 0);
+      await fixture.whenStable();
+
+      expect(moved).not.toHaveBeenCalled();
+      expect(putBack()).toBe(before);
+    });
+
+    it('says of no move when it snaps back to where the element was', async () => {
+      const { moved } = await setUp();
+      fixture.componentInstance.nodes.set([{ id: 'a', title: 'A', position: { x: 10, y: 10 } }]);
+      await fixture.whenStable();
+      const node = element.querySelector<HTMLElement>('.f-node[data-cx-id=a]')!;
+      const before = node.style.transform;
+      const pointer = (type: string, x: number) =>
+        new PointerEvent(type, { bubbles: true, clientX: x, clientY: 100 });
+      node.dispatchEvent(pointer('pointerdown', 100));
+      document.dispatchEvent(pointer('pointermove', 106));
+      document.dispatchEvent(pointer('pointerup', 106));
+      // f-flow has placed the node there already.
+      const dragged = fixture.debugElement.query(By.css('.f-node[data-cx-id=a]'));
+      dragged.injector.get(FNodeDirective).applyPosition({ x: 16, y: 10 });
+      await vi.waitFor(() => expect(node.style.transform).not.toBe(before));
+
+      inside(FDraggableDirective).fMoveNodes.emit(
+        new FMoveNodesEvent([{ id: 'a', position: { x: 16, y: 10 } }]),
+      );
+      await fixture.whenStable();
+
+      expect(moved).not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(node.style.transform).toBe(before));
+    });
+
+    it('does not snap a move by keyboard', async () => {
+      const { moved } = await setUp();
+
+      inside(FDraggableDirective).fMoveNodes.emit(
+        new FMoveNodesEvent([{ id: 'a', position: { x: 13, y: 4 } }]),
+      );
+
+      expect(positions(moved)['a']).toEqual({ x: 13, y: 4 });
+    });
   });
 
   it('zooms in and out', () => {
@@ -863,20 +1064,6 @@ describe('Canvas', () => {
         drawFrames();
 
         expect(at()).toEqual({ x: -530, y: 160 });
-      });
-
-      it.each<[string, KeyboardEventInit]>([
-        ['a modifier', { key: 'Control', ctrlKey: true }],
-        ['a repeating modifier', { key: 'Shift', shiftKey: true, repeat: true }],
-        ['a repeating key', { key: 'x', repeat: true }],
-      ])('never moves for a click while %s is held', (_, held) => {
-        input('pointerdown');
-        input('keydown', held);
-        flowSelects('far');
-        TestBed.tick();
-        drawFrames();
-
-        expect(at()).toEqual({ x: 0, y: 0 });
       });
 
       it('never moves for a click', () => {

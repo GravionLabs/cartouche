@@ -1,6 +1,6 @@
 # Component diagrams
 
-The component diagram editor draws the parts of a system: its components, the interfaces between them and what depends on what. Each change is written into one `*.uml.yaml` file, which you can also edit by hand: see [the format of component diagrams](../specs/component-diagram-format.md). The web app, the desktop app and the [VS Code extension](vscode.md) edit these diagrams.
+The component diagram editor draws the parts of a system: its components, the interfaces between them and what depends on what. Each change is written into one `*.uml.yaml` file, which you can also edit by hand: see [the format of component diagrams](../specs/component-diagram-format.md). The web app, the desktop app and the [VS Code extension](vscode.md) edit these diagrams. To show a system among its users, or the applications and data stores it consists of, take a [C4 diagram](c4-diagrams.md).
 
 ## Start a diagram
 

@@ -21,6 +21,9 @@
     "allow-last-folder",
     "allow-list-folder",
     "allow-open-entry",
+    "allow-create-file",
+    "allow-rename-file",
+    "allow-delete-file",
     "allow-watch-menu",
     "allow-set-menu",
     "allow-set-title",
@@ -28,6 +31,7 @@
     "allow-read-session",
     "allow-write-session",
     "allow-open-session-file",
-    "allow-app-version"
+    "allow-app-version",
+    "allow-report-shown"
   ]
 }

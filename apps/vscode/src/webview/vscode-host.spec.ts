@@ -1,3 +1,4 @@
+import { HostUnsupportedError, type PictureWindow } from '@gravionlabs/cartouche-editor';
 import { describeHostContract } from '@gravionlabs/cartouche-editor/testing';
 import { type HostMessage, PROTOCOL_VERSION } from '@gravionlabs/cartouche-editor-protocol';
 import { EditorSession } from '../editor-session';
@@ -9,7 +10,7 @@ const v = PROTOCOL_VERSION;
  * The host connected to the session of the extension, with a document and a window of VS Code in
  * memory. Messages arrive later and as copies, as between the two processes.
  */
-function connected() {
+function connected(view?: PictureWindow) {
   const window = new EventTarget();
   const post = (message: unknown) => {
     const data = structuredClone(message);
@@ -57,8 +58,36 @@ function connected() {
       },
     },
     window as Window,
+    view,
   );
   return { host, state, change, post };
+}
+
+/**
+ * A clipboard in memory. As a browser: without a picture, or with `refusal`, it fails with an error
+ * of its own.
+ */
+function clipboard(refusal?: string) {
+  const pictures: Blob[] = [];
+  const view = {
+    ClipboardItem: class {
+      constructor(readonly items: Record<string, Promise<Blob>>) {}
+    },
+    navigator: {
+      clipboard: {
+        write: async (items: ClipboardItem[]) => {
+          if (refusal) throw new DOMException('Refused.', refusal);
+          const [item] = items as unknown as { items: Record<string, Promise<Blob>> }[];
+          pictures.push(
+            await item!.items['image/png']!.catch(() =>
+              Promise.reject(new DOMException('No data.', 'DataError')),
+            ),
+          );
+        },
+      },
+    },
+  };
+  return { view: view as unknown as PictureWindow, pictures };
 }
 
 /** What a host without files is never asked. */
@@ -66,8 +95,8 @@ const unused = () => {
   throw new Error('VS Code has no files of its own here');
 };
 
-describeHostContract('VsCodeHost', ['document-session'], () => {
-  const { host, state, change } = connected();
+describeHostContract('VsCodeHost', ['document-session', 'clipboard-image'], () => {
+  const { host, state, change } = connected(clipboard().view);
   return {
     host,
     writeFile: unused,
@@ -88,6 +117,39 @@ describe('VsCodeHost', () => {
     await host.copy({ text: 'x' });
 
     expect(state.clipboard).toBe('x');
+  });
+
+  it('writes a picture to the clipboard of the webview, not through the extension', async () => {
+    const { view, pictures } = clipboard();
+    const { host, state } = connected(view);
+
+    await host.copy({ image: new Uint8Array([137, 80]) });
+
+    expect(pictures.map(({ type, size }) => ({ type, size }))).toEqual([
+      { type: 'image/png', size: 2 },
+    ]);
+    expect(state.clipboard).toBe('');
+  });
+
+  it.each([
+    ['NotAllowedError', 'denied', 'VS Code was not allowed to write to the clipboard.'],
+    ['DataError', 'other', 'Refused.'],
+  ])('fails when the clipboard refuses the picture with %s', async (name, code, message) => {
+    const { host } = connected(clipboard(name).view);
+
+    await expect(host.copy({ image: new Uint8Array([1]) })).rejects.toMatchObject({
+      code,
+      message,
+    });
+  });
+
+  it('takes no pictures where the webview has no clipboard for them', async () => {
+    const { host } = connected();
+
+    expect(host.abilities.has('clipboard-image')).toBe(false);
+    await expect(host.copy({ image: new Uint8Array([1]) })).rejects.toBeInstanceOf(
+      HostUnsupportedError,
+    );
   });
 
   it('ignores answers nobody waits for and messages that are not of the protocol', async () => {

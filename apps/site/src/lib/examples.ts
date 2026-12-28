@@ -20,7 +20,10 @@ export interface Example {
   readonly text: string;
 }
 
-/** The fenced YAML and JSON blocks of a page. A fence inside another fence is text of that one. */
+/**
+ * The fenced YAML and JSON blocks of a page. A fence inside another fence is text of that one. A block
+ * marked as a workflow (```` ```yaml workflow ````) is one of GitHub Actions and holds no diagram.
+ */
 export function examplesOf(markdown: string): Example[] {
   const examples: Example[] = [];
   let open: {
@@ -34,7 +37,8 @@ export function examplesOf(markdown: string): Example[] {
     const [, indent = '', fence, info = ''] = /^([ \t]*)(`{3,}|~{3,})(.*)$/.exec(line) ?? [];
     if (!open) {
       if (fence) {
-        const language = info.trim().split(/\s/)[0]!.toLowerCase();
+        const [first = '', ...marks] = info.trim().split(/\s+/);
+        const language = marks.includes('workflow') ? '' : first.toLowerCase();
         open = { fence, indent: indent.length, language, line: index + 2, text: [] };
       }
     } else if (fence?.startsWith(open.fence) && info.trim() === '') {
@@ -63,7 +67,7 @@ function collect(repoRoot: string): Checked[] {
       const source = `docs/${page.replaceAll('\\', '/')}`;
       return examplesOf(read(source)).map((example) => ({ source, ...example }));
     });
-  const files = globSync(['docs/examples/*.{uml,er}.yaml', 'samples/*.{uml,er}.yaml'], {
+  const files = globSync(['docs/examples/*.{uml,er}.yaml', 'samples/*.{uml,er,c4,mindmap}.yaml'], {
     cwd: repoRoot,
   })
     .sort()

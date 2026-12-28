@@ -12,6 +12,8 @@
 | `SHA256SUMS`, attested, and the list of the dependencies, `sbom.spdx.json` | GitHub release |
 | the [web app as an image](self-hosting.md), for amd64 and arm64 | `ghcr.io/gravionlabs/cartouche` |
 
+[The action](guide/command-line.md#in-github-actions) (`action.yml`) downloads `cartouche.tgz` and `SHA256SUMS` by these names, so both stay.
+
 The version comes from the Conventional Commits since the last tag (`GitVersion.yml`), the notes from the same commits (`cliff.toml`). The first release is 0.1.0.
 
 ### See the notes
@@ -28,7 +30,7 @@ Each commit is one entry. Its type chooses the group, and the groups are in this
 
 ## How it runs
 
-1. The version is determined, the gate runs, and extension, command, installers and image are built and tested.
+1. The version is determined, the gate runs with the whole set of its tests (`scripts/verify.sh --whole`: the flow in VS Code for every kind of diagram, axe on every view in every theme), and extension, command, installers and image are built and tested, all of them, whatever changed.
 2. Only when all of that is green, the image is pushed.
 3. The GitHub release is written as a draft with all files and then published. That creates the tag `v<version>`.
 
@@ -49,9 +51,20 @@ pnpm --filter @gravionlabs/cartouche test releases
 
 Where the test says that a file is written differently, check that nothing of the file gets lost, and put the new text into `expected/`. Add a `README.md` like [that of 0.1.0](../testdata/v0.1.0/README.md).
 
-## Try it without a release
+## When what is built
 
-A pull request that changes how something is packed runs the same builds. For any branch, choose Actions → Release → "Run workflow". The files are artifacts of the run for seven days; nothing is published.
+An installer costs many runner minutes, and all repositories of the account share the runners. So outside of a release only what somebody needs is built, and nothing is published. The files are artifacts of the run for seven days.
+
+| When | What |
+| :-- | :-- |
+| a push to `main`, the merge of the release pull request | everything, published |
+| a pull request that changes how something is packed | the parts it concerns, on each of its pushes |
+| the label `build:installers` on a pull request | the four installers of the desktop app, once, for its present head |
+| Actions → Release → "Run workflow", for any branch | everything, or with "Only the installers" those |
+
+The files that say how something is packed are listed in [`scripts/release-parts.mjs`](../scripts/release-parts.mjs), with the parts each one concerns: `tauri.macos.conf.json` the two macOS installers, `Dockerfile` the image. The source of the desktop app is not among them; [`desktop.yml`](../.github/workflows/desktop.yml) builds and starts the app for it. `apps/desktop/linux/` is not either: no installer has these files yet (#49).
+
+**Set the label on the release pull request before you merge it.** It holds everything since the last release, so it builds nothing by itself, and a fault that only the packaging on macOS or Windows shows would otherwise be found by the release. The label starts `release.yml` on the branch, and its jobs show in the checks of the pull request. To build again after a push, remove the label and set it again. That takes the triage role. A branch in a fork cannot be built this way.
 
 ## Set up once
 

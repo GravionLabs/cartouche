@@ -64,6 +64,7 @@ export { OPEN_MODAL } from './shortcuts/shortcuts';
 export {
   GRID_SIZE_STORAGE_KEY,
   GRID_SIZES,
+  GRID_SNAP_STORAGE_KEY,
   GridPreference,
   type GridSize,
 } from './canvas/grid-preference';
@@ -73,6 +74,10 @@ export { SVG_TO_PNG, type Png, type SvgToPng } from './shell/png';
 export { ExportAction } from './shell/export-action';
 export { FOLDER_OPENER, type FolderOpener } from './shell/folder-opener';
 export { FileActions, NewDocuments } from './shell/file-actions';
+export { NEW_DIALOG } from './shell/new-dialog-loader';
+export type { NewChoice } from './shell/new-dialog';
+export { takesPictures, writePicture, type PictureWindow } from './host/clipboard-picture';
+export { fileEnding, fileNameProblem, withEnding } from './host/file-name';
 export { Icon, type IconName } from './shell/icon';
 export { InspectorPanel } from './shell/inspector-panel';
 export { LazyPart } from './shell/lazy-part';

@@ -18,7 +18,7 @@ To work on Cartouche itself, see [Contributing](../../CONTRIBUTING.md).
 
 ## Write a diagram
 
-One `*.uml.yaml` file holds one UML diagram; an [entity-relationship diagram](er-diagrams.md) is a `*.er.yaml` file. Save this as `shop.uml.yaml`:
+One `*.uml.yaml` file holds one UML diagram; an [entity-relationship diagram](er-diagrams.md) is a `*.er.yaml` file, a [C4 diagram](c4-diagrams.md) a `*.c4.yaml` file and a [mind map](mind-maps.md) a `*.mindmap.yaml` file. Save this as `shop.uml.yaml`:
 
 ```yaml
 kind: class-diagram
@@ -68,19 +68,68 @@ These pictures are drawn from the files in [docs/examples](../examples/) by the 
 
 ## Samples
 
-The **New…** dialog of the editor lists the kinds of diagram and offers samples of the chosen one, among them common design patterns, the life of an order, the review of a change, the services of a web shop, the use cases of a library, services on a cluster and the data models of a shop, a blog and a library. They are the files of [samples](../../samples/).
+The **New…** dialog of the editor lists the kinds of diagram and offers samples of the chosen one, among them common design patterns, the life of an order, the review of a change, the services of a web shop, the use cases of a library, services on a cluster, the data models of a shop, a blog and a library, the context and containers of a ticket shop, and mind maps of a product launch and a study plan. They are the files of [samples](../../samples/).
 
-While no diagram is open, the start page offers **New…**, **Open…**, **Open Folder…** and the recent files (both in the desktop app) and one sample of each kind of diagram. A sample opened there is an unsaved copy.
+While no diagram is open, the start page offers **New…**, **Open…**, **Open Folder…** (in the desktop app and in Chrome and Edge), the recent files (in the desktop app) and one sample of each kind of diagram. A sample opened there is an unsaved copy.
 
 ## The editor
 
 The editor runs [online](https://gravionlabs.github.io/cartouche/app/), in the [desktop app](install.md#desktop-app) and in your own [container](install.md#container-image).
 
-The bar at the left edge opens and closes the sidebar with the view **Diagrams**: the open diagrams, each with a dot while it has unsaved changes, and in the desktop app the recent files. Choose one to show it. Drag the edge of the sidebar, or focus it and use the arrow keys, Home and End, to change its width; width and open state are remembered. In a window narrower than 800 px the sidebar starts closed and lies over the diagram.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/window-dark.png">
+  <img src="../images/guide/window-light.png" alt="The window of the editor: the toolbar on top, the activity bar and the sidebar on the left, the tab and the canvas in the middle, the inspector and its rail on the right and the status bar at the bottom">
+</picture>
 
-The desktop app has a second view there, **Explorer**: the diagrams of a folder as a tree. **Open Folder…**, in the view, on the start page, in the command palette and in the menu, chooses the folder; the app offers the last one again at the next start. A click or Enter on a file opens it in a tab, or shows the tab it already has, and the diagram shown is the selected item. An open file with unsaved changes has a dot, one changed outside the editor `!`, and one deleted outside `×` with its name struck through; a deleted file stays in the tree while it is open. **Refresh**, or coming back to the window, reads the folder again and leaves the folders open or closed as they were. A very large folder is not listed completely, and the view says so.
+The parts of the window:
 
-The status bar at the bottom shows the zoom of the diagram, from 5 to 200 %: `−` and `+` change it, and a click on the percentage sets 100 %. The desktop app also shows its version there.
+- The **toolbar** on top: **New…**, **Open…**, **Save**, **Save as** and **Export**, and at its right end the theme and what belongs to the open diagram, such as **Source**.
+- The **activity bar** at the left edge: **Diagrams**, **Explorer** where there is one, and at its bottom **Settings** and the button of the [command palette](#command-palette).
+- The **sidebar** beside it shows the chosen view. The view **Diagrams** lists the open diagrams, each with a dot while it has unsaved changes, and in the desktop app the recent files. Choose one to show it. The button of the view shown closes the sidebar and opens it again.
+- The **tabs**, one for each open diagram, above the **canvas**, which has its own toolbar below.
+- The **inspector** on the right shows what is selected. The **rail** at the right edge opens and closes it.
+- The **status bar** at the bottom shows the zoom of the diagram, from 5 to 200 %: `−` and `+` change it, and a click on the percentage sets 100 %. The desktop app also shows its version there.
+
+Drag the edge of the sidebar or of the inspector, or focus it and use the arrow keys, Home and End, to change its width; width and open state are remembered. In a window narrower than 800 px the sidebar starts closed and lies over the diagram, and the inspector floats over the canvas, without a rail. A short message that needs no answer appears for a moment at the edge of the window; an error or a question stays until you answer it. The [settings](shortcuts.md#settings) open in a tab.
+
+### Browser and desktop app
+
+| | Web app | Desktop app |
+| :-- | :-- | :-- |
+| Explorer | in Chrome, Edge and other browsers that can give a page a folder; not in Firefox and Safari | yes |
+| Opened folder | forgotten when the page is reloaded or closed | offered again at the next start |
+| Rename and delete in the explorer | no | yes |
+| Recent files | no | in the sidebar, on the start page and in the command palette |
+| **Save** | overwrites the file in Chrome and Edge, downloads a copy in other browsers | writes the file |
+| Menu of the system | no | has the commands of the command palette, with the recent files |
+| Window | the tab of the browser | at least 720 by 480 |
+| Version in the status bar | no | yes |
+
+### Grid
+
+The **grid** menu of the toolbar shows or hides the grid, switches **Snap to grid** and sets the size of the grid: dense, normal or wide. The [settings](shortcuts.md#settings) have the same. These are settings of your browser, not of the diagram, and are remembered.
+
+**Snap to grid** is off at first. With it on, the element you drag lands with its top left corner on a dot of the grid when you release it, also while the grid is hidden. Elements dragged together move by the same distance, so their distances to each other stay. Hold `Alt` (`Option` on a Mac) when you release to place them freely for that one drag. Snapping applies to drags in class, entity-relationship, state, activity, component, deployment, use case and C4 diagrams; sequence diagrams and mind maps have no free positions. Moving with the keyboard, aligning and the automatic layout do not snap.
+
+### Explorer
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/explorer-dark.png">
+  <img src="../images/guide/explorer-light.png" alt="The explorer with the folder shop: the folders domain and flows and the diagrams, and the chosen class diagram open beside it">
+</picture>
+
+The desktop app, and the web app in Chrome, Edge and other browsers that can give a page a folder, have a second view in the sidebar, **Explorer**: the diagrams of a folder as a tree. **Open Folder…**, in the view, on the start page, in the command palette and, in the desktop app, in the menu, chooses the folder; the desktop app offers the last one again at the next start, while the browser forgets it when the page is reloaded or closed. Firefox and Safari have no Explorer. A click or Enter on a file opens it in a tab, or shows the tab it already has, and the diagram shown is the selected item. An open file with unsaved changes has a dot, one changed outside the editor `!`, and one deleted outside `×` with its name struck through; a deleted file stays in the tree while it is open. **Refresh**, or coming back to the window, reads the folder again and leaves the folders open or closed as they were. A very large folder is not listed completely, and the view says so.
+
+**New Diagram…**, in the view and in the context menu of the tree, asks for the kind and the name, adds the ending of the kind, writes the empty diagram and opens it. From the context menu it goes into the folder chosen there, or beside the file; with the button it goes into the folder that was opened. In the desktop app, **Rename…** in the context menu of a file, or `F2`, gives it another name and keeps its ending; an open tab follows with its unsaved changes and saves to the new file. **Delete…** there, or the `Delete` key, moves the file to the trash of the system after a question, which says when it has unsaved changes; Cancel is the default. An open tab stays, marked as deleted, and saving it asks where. There is no permanent delete: a file the system cannot put into the trash stays, and a message says why. The context menu opens by a right click, `Shift+F10` or the menu key. A name that is empty, starts with a dot, holds `/` or `\`, is `..` or is taken is refused, and no file is ever replaced. The web app renames and deletes no file. The browser asks to write into the folder at the first change; if that is refused, a message says so and nothing is written.
+
+### Command palette
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/command-palette-dark.png">
+  <img src="../images/guide/command-palette-light.png" alt="The command palette over the editor, with the commands of the groups File and View and their keys">
+</picture>
+
+The button at the bottom of the activity bar or `Ctrl+K` (`Cmd+K` on macOS) opens the command palette. It lists every command that can be done now, with its keys, and in the desktop app the recent files. Type to narrow the list, choose with the arrow keys and run the command with `Enter`; `Escape` closes it.
 
 ## When a file changes outside the editor
 

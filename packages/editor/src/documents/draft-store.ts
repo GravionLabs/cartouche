@@ -23,6 +23,8 @@ interface Tracked {
   /** The ref and the text of the file as the draft was last scheduled with them. */
   ref: FileRef | null;
   base: string | null;
+  /** The schema line the draft was last scheduled with. */
+  schemaLine: string | null;
   /** The token and the text of a draft that was reopened without its file. */
   unbound?: Pick<Draft, 'token' | 'base'>;
   /** The notice that it was reopened without its file, until it is saved. */
@@ -219,7 +221,7 @@ export class DraftStore {
     let count = 0;
     for (const [at, draft] of sorted.entries()) {
       try {
-        const { module, model } = read(draft.content);
+        const { module, model, schemaLine } = read(draft.content);
         // A file has one tab: one that is open already stays with that.
         const file = this.isOpen(files[at]?.ref) ? undefined : files[at];
         const { token, base } = draft;
@@ -231,6 +233,7 @@ export class DraftStore {
             unsaved: true,
             draftId: draft.id,
             base,
+            schemaLine,
             ...(file && { file: file.ref, diverged: file.content !== base }),
           },
           true,
@@ -244,6 +247,7 @@ export class DraftStore {
           file: draft.file,
           ref: file?.ref ?? null,
           base: base ?? null,
+          schemaLine,
           ...(!file && { unbound: { token, base } }),
           model,
           stored: true,
@@ -315,6 +319,7 @@ export class DraftStore {
     const pristine = store.pristine();
     const file = store.file();
     const base = store.base();
+    const schemaLine = store.schemaLine();
     store.name();
     untracked(() => {
       let tracked = this.tracked.get(document.id);
@@ -325,6 +330,7 @@ export class DraftStore {
           model: undefined,
           ref: null,
           base: null,
+          schemaLine: null,
           stored: false,
         };
         this.tracked.set(document.id, tracked);
@@ -340,7 +346,10 @@ export class DraftStore {
       if (!dirty) this.remove(tracked);
       else if (
         // Also after a save that left changes: the draft is then based on another text.
-        (tracked.model !== model || tracked.ref !== file || tracked.base !== base) &&
+        (tracked.model !== model ||
+          tracked.schemaLine !== schemaLine ||
+          tracked.ref !== file ||
+          tracked.base !== base) &&
         (tracked.stored || !pristine)
       ) {
         this.schedule(document, tracked);
@@ -369,6 +378,7 @@ export class DraftStore {
     tracked.model = document.store.model();
     tracked.ref = document.store.file();
     tracked.base = document.store.base();
+    tracked.schemaLine = document.store.schemaLine();
     tracked.stored = true;
     // Asked for now, so that a write when the page is left does not wait for the answer.
     if (tracked.ref && tracked.base !== null) void this.tokenOf(tracked.ref);
@@ -385,7 +395,7 @@ export class DraftStore {
       const base = store.base();
       let content: string;
       try {
-        content = store.kind.serialize(store.model());
+        content = store.fileText();
       } catch (error) {
         this.fail(tracked.draftId, `The draft of "${name}" could not be written`, error);
         return;

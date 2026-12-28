@@ -81,6 +81,26 @@ describe('a member line', () => {
     }
   });
 
+  // A pattern that starts again at each `<` takes seconds here.
+  it('reads a long name of "<" in the time of one pass', () => {
+    const name = '<'.repeat(100_000);
+    const start = Date.now();
+    const read = parseMemberLine(name);
+    expect(Date.now() - start).toBeLessThan(1000);
+    expect(read).toEqual({ attribute: { visibility: '+', name, type: '' } });
+  });
+
+  it.each(['map<K, List<V, W>>', 'a<b> c<d>', 'a>b<c'])(
+    'leaves out all from the first "<" to the last ">" of %j',
+    (name) => {
+      expect(parseMemberLine(name)).toEqual({ attribute: { visibility: '+', name, type: '' } });
+    },
+  );
+
+  it('does not leave out type parameters over more than one line', () => {
+    expect(parseMemberLine('map<K,\nV>')).toEqual({ error: expect.stringMatching(/no spaces/) });
+  });
+
   it('writes what it reads', () => {
     for (const line of ['+name: Type', '#id']) {
       const read = parseMemberLine(line);

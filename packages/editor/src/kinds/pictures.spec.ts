@@ -6,10 +6,12 @@ import { resolve } from 'node:path';
 import type { DiagramKind } from '@gravionlabs/cartouche-format';
 import type { SamplePicture } from '../documents/editor-kind';
 import { activityDiagramEditor } from './activity/activity-diagram-editor';
+import { c4DiagramEditor } from './c4/c4-diagram-editor';
 import { classDiagramEditor } from './class/class-diagram-editor';
 import { componentDiagramEditor } from './component/component-diagram-editor';
 import { deploymentDiagramEditor } from './deployment/deployment-diagram-editor';
 import { erDiagramEditor } from './er/er-diagram-editor';
+import { mindMapEditor } from './mindmap/mindmap-editor';
 import { sequenceEditor } from './sequence';
 import { stateDiagramEditor } from './state/state-diagram-editor';
 import { useCaseDiagramEditor } from './use-case/use-case-diagram-editor';
@@ -19,10 +21,12 @@ const samplesFolder = resolve(process.cwd(), '../../samples');
 const files = readdirSync(samplesFolder);
 const editors = [
   { folder: 'activity', editor: activityDiagramEditor },
+  { folder: 'c4', editor: c4DiagramEditor },
   { folder: 'class', editor: classDiagramEditor },
   { folder: 'component', editor: componentDiagramEditor },
   { folder: 'deployment', editor: deploymentDiagramEditor },
   { folder: 'er', editor: erDiagramEditor },
+  { folder: 'mindmap', editor: mindMapEditor },
   { folder: 'sequence', editor: sequenceEditor },
   { folder: 'state', editor: stateDiagramEditor },
   { folder: 'use-case', editor: useCaseDiagramEditor },

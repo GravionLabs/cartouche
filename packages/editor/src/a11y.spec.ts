@@ -1,7 +1,12 @@
 /**
  * The automatic accessibility checks, after Ariadne's `a11y.spec.ts` at commit 58d8016: axe on every
- * view of the editor in every theme, and the size of the targets. What only a person can check is in
+ * view of the editor, and the size of the targets. What only a person can check is in
  * `docs/specs/accessibility-checklist.md`.
+ *
+ * axe runs on every view under the light theme, and under the dark and the high contrast theme on the
+ * views whose elements or attributes differ by theme (`themed`): it runs here without colors, which
+ * `theme/theme-contrast.spec.ts` checks. The whole set (`scripts/verify.sh --whole`, before a
+ * release) runs every view under every theme.
  */
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -34,6 +39,7 @@ import { CODE_EDITOR_FACTORY } from './source/code-editor';
 import { axeFindings, smallTargets } from './testing/axe';
 import themeCss from './theme/theme.css' with { loader: 'text' };
 import { Theme, type ThemeName } from './theme/theme';
+import { provideMemoryStorage } from './testing/memory-storage';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -45,6 +51,11 @@ globalThis.ResizeObserver ??= class {
 const parse = async (text: string) => (await classDiagramEditor.load()).kind.parse(text).model;
 
 const THEMES: readonly ThemeName[] = ['light', 'dark', 'high-contrast'];
+/** Set by `scripts/verify.sh --whole`. Read from `globalThis`: the specs are built without Node's types. */
+const WHOLE =
+  (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env[
+    'CARTOUCHE_WHOLE_SET'
+  ] === '1';
 
 const SAMPLE = `kind: class-diagram
 version: 1
@@ -277,6 +288,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
   for (const draft of drafts) await host.drafts!.write(draft);
   TestBed.configureTestingModule({
     providers: [
+      provideMemoryStorage(),
       { provide: HOST, useValue: host },
       {
         provide: CODE_EDITOR_FACTORY,
@@ -435,6 +447,8 @@ type Editor = Awaited<ReturnType<typeof openEditor>>;
 interface View {
   readonly name: string;
   readonly shown: string;
+  /** Its elements or attributes differ by theme, so axe runs on it under each of them. */
+  readonly themed?: true;
   /** What an earlier session left behind. */
   readonly drafts?: readonly Draft[];
   readonly show: (editor: Editor) => Promise<unknown>;
@@ -493,11 +507,14 @@ const VIEWS: readonly View[] = [
   {
     name: 'the new diagram dialog',
     shown: 'cx-new-dialog dialog[open]',
+    // The pictures of the samples are drawn in the colors of the theme.
+    themed: true,
     show: (e) => e.click('[data-file=new]'),
   },
   {
     name: 'the new diagram dialog in a narrow window',
     shown: 'cx-new-dialog select',
+    themed: true,
     show: async (e) => {
       const matchMedia = globalThis.matchMedia;
       vi.stubGlobal('matchMedia', (query: string) =>
@@ -1425,14 +1442,15 @@ beforeAll(async () => {
   clear();
 }, 60_000);
 afterAll(() => style.remove());
-beforeEach(() => localStorage.clear());
 afterEach(() => {
   vi.unstubAllGlobals();
   clear();
 });
 
 describe.each(THEMES)('accessibility, %s theme', (theme) => {
-  it.each(VIEWS)('has no axe findings in $name', async ({ show, shown, drafts }) => {
+  const views = VIEWS.filter(({ themed }) => WHOLE || theme === 'light' || themed);
+
+  it.each(views)('has no axe findings in $name', async ({ show, shown, drafts }) => {
     const editor = await openEditor(drafts);
     TestBed.inject(Theme).choose(theme);
     await editor.settle();

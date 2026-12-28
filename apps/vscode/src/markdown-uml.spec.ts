@@ -166,6 +166,14 @@ describe('an image link', () => {
     expect(drawings(render('![m](a.c4.yaml)'))).toHaveLength(2);
   });
 
+  it('draws a mind map of a fence and of a linked file', () => {
+    const map = 'kind: mindmap\nversion: 1\nname: Plan\nroot:\n  id: a\n  text: Plan\n';
+    write(join(workspace, 'docs', 'a.mindmap.yaml'), map);
+
+    expect(drawings(render('```mindmap\n' + map + '```\n'))).toHaveLength(2);
+    expect(drawings(render('![m](a.mindmap.yaml)'))).toHaveLength(2);
+  });
+
   it.each(['a.uml.yaml', '/docs/a.uml.yaml'])(
     'whose src VS Code has rewritten is drawn: %s',
     (link) => {

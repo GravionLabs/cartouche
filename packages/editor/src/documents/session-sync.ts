@@ -2,6 +2,7 @@
 
 import { inject, Injectable, signal } from '@angular/core';
 import { DiagramFormatError } from '@gravionlabs/cartouche-format/errors';
+import { schemaLineOf, withSchemaLine } from '@gravionlabs/cartouche-format/schema-line';
 import { ViewMode } from '../canvas/view-mode';
 import { type DocumentSession, HostError, type SessionDocument } from '../host/host';
 import { HOST } from '../host/host-token';
@@ -74,8 +75,9 @@ export class SessionSync {
   private reader: Reader | undefined;
   /** The newest document of the host that is known. */
   private host: SessionDocument | undefined;
-  /** The model the host has, or is being sent. */
+  /** The model and the schema line the host has, or is being sent. */
   private base: unknown;
+  private baseLine: string | null = null;
   /** Counts the texts of the host that were taken over. */
   private epoch = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -159,7 +161,7 @@ export class SessionSync {
 
   private modelChanged(): void {
     const document = this.open();
-    if (!document || this.broken() || document.store.model() === this.base) return;
+    if (!document || this.broken() || this.atBase(document)) return;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.send(), SESSION_PAUSE);
   }
@@ -195,32 +197,34 @@ export class SessionSync {
     // What is typed in a field was typed over the older text.
     this.field = undefined;
     const unapplied = !!before && this.unapplied(before) !== undefined;
-    const changed = !!before && !this.broken() && before.store.model() !== this.base;
+    const changed = !!before && !this.broken() && !this.atBase(before);
     this.epoch++;
 
     let read: ReturnType<Reader>;
     try {
       read = reader(host.text);
     } catch (error) {
-      this.base = before?.store.model();
+      this.rebase(before);
       this.broken.set(locate(reader, host.text, error));
       if (changed || unapplied) this.tell(OUTSIDE);
       return;
     }
-    const { editor, module, model, notes } = read;
+    const { editor, module, model, notes, schemaLine } = read;
     // The same change on both sides is not lost.
     const lost =
       unapplied ||
       (changed &&
         (before.module !== module ||
-          write(before, before.store.model()) !== module.kind.serialize(model)));
+          write(before, before.store.model()) !==
+            withSchemaLine(schemaLine, module.kind.serialize(model))));
 
     let document = before;
     if (document && document.module.kind === module.kind) {
       document.store.takeOver(model);
+      document.store.takeOverSchemaLine(schemaLine);
     } else {
       if (document) this.registry.close(document.id);
-      document = this.registry.openLoaded(module, { model, name: editor.label });
+      document = this.registry.openLoaded(module, { model, name: editor.label, schemaLine });
     }
     const { injector, store } = document;
     if (host.readOnly && !this.locked.has(document)) {
@@ -228,9 +232,13 @@ export class SessionSync {
       this.viewMode.setReadOnly();
       store.lock();
     }
-    this.base = store.model();
+    this.rebase(document);
     // The source panel shows the text of the host, with what the model does not say.
-    injector.get(SourceDraft).kept = { text: lines(host.text), model: this.base };
+    injector.get(SourceDraft).kept = {
+      text: lines(host.text),
+      model: this.base,
+      schemaLine: this.baseLine,
+    };
     const selection = injector.get(Selection);
     // In a new document nothing is selected yet.
     if (selected && document === before) {
@@ -255,18 +263,18 @@ export class SessionSync {
     if (!document || !host || this.sending || this.broken() || this.closed) return;
     const { store } = document;
     const model = store.model();
-    if (model === this.base) return;
+    if (this.atBase(document)) return;
     let text: string;
     try {
-      text = store.kind.serialize(model);
+      text = store.fileText(model);
     } catch (error) {
       console.error(error);
       this.tell(`Your last change cannot be written: ${reason(error)}`);
       return;
     }
     // E.g. moved there and back.
-    const same = text === write(document, this.base);
-    this.base = model;
+    const same = text === write(document, this.base, this.baseLine);
+    this.rebase(document);
     if (same) return;
 
     const epoch = this.epoch;
@@ -293,7 +301,7 @@ export class SessionSync {
     const { store } = document;
     const field = this.field?.isConnected ? this.field : undefined;
     const source = this.unapplied(document);
-    if (!field && source === undefined && store.model() === this.base) return null;
+    if (!field && source === undefined && this.atBase(document)) return null;
     const current = write(document, store.model());
     let text = current;
     if (field) {
@@ -308,9 +316,9 @@ export class SessionSync {
       const model = store.preview(() => void (invalid = store.tryReplaceText(source) !== null));
       // No model says it, so the text itself is what must not be lost.
       if (invalid) return source;
-      text = write(document, model);
+      text = write(document, model, schemaLineOf(source));
     }
-    return text === undefined || text === write(document, this.base) ? null : text;
+    return text === undefined || text === write(document, this.base, this.baseLine) ? null : text;
   }
 
   /** The text of the source panel that the model does not say, also of one closed since. */
@@ -319,6 +327,16 @@ export class SessionSync {
     if (typed) return typed.unapplied();
     const { kept } = injector.get(SourceDraft);
     return kept?.invalid && kept.model === store.model() ? kept.text : undefined;
+  }
+
+  /** Whether the document holds what the host has, or is being sent. */
+  private atBase({ store }: OpenDocument): boolean {
+    return store.model() === this.base && store.schemaLine() === this.baseLine;
+  }
+
+  private rebase(document: OpenDocument | null): void {
+    this.base = document?.store.model();
+    this.baseLine = document?.store.schemaLine() ?? null;
   }
 
   private accept(result: SessionDocument, sent: string, epoch: number): void {
@@ -345,7 +363,7 @@ export class SessionSync {
     // Without a newer text and none taken over since, the model still has the refused change.
     // What was changed after a text taken over since is not part of it, and stays.
     if (newer || epoch === this.epoch) {
-      this.base = this.open()?.store.model();
+      this.rebase(this.open());
       this.show();
     }
     this.tell(
@@ -357,8 +375,8 @@ export class SessionSync {
 
   private says(text: string): string | undefined {
     try {
-      const { module, model } = this.reader!(text);
-      return module.kind.serialize(model);
+      const { module, model, schemaLine } = this.reader!(text);
+      return withSchemaLine(schemaLine, module.kind.serialize(model));
     } catch {
       return undefined;
     }
@@ -378,10 +396,14 @@ function commitField(field: HTMLInputElement | HTMLTextAreaElement): void {
   field.setSelectionRange(selectionStart, selectionEnd);
 }
 
-/** The text of a model; `undefined` when it cannot be written. */
-function write({ store }: OpenDocument, model: unknown): string | undefined {
+/** The text of a file with this model; `undefined` when it cannot be written. */
+function write(
+  { store }: OpenDocument,
+  model: unknown,
+  schemaLine: string | null = store.schemaLine(),
+): string | undefined {
   try {
-    return store.kind.serialize(model);
+    return store.fileText(model, schemaLine);
   } catch {
     return undefined;
   }

@@ -14,7 +14,8 @@
  * - `save-in-place`: `save`
  * - `watch`: `watch`, `read`
  * - `recent-files`: `recentFiles`, `openRecent`
- * - `folders`: `openFolder`, `lastFolder`, `listFolder`, `openEntry`
+ * - `folders`: `openFolder`, `lastFolder`, `listFolder`, `openEntry`, `createFile`
+ * - `folder-edit`: `renameFile`, `deleteFile`; offered only together with `folders`
  * - `drafts`: `drafts`
  * - `file-session`: `fileSession`; the host can open the files of an earlier run again
  * - `clipboard-image`: `copy` with an image (text can always be copied)
@@ -28,6 +29,7 @@ export const HOST_ABILITIES = [
   'watch',
   'recent-files',
   'folders',
+  'folder-edit',
   'drafts',
   'file-session',
   'clipboard-image',
@@ -335,6 +337,36 @@ export interface Host {
   listFolder(folder: FolderRef, patterns: readonly string[]): Promise<FolderListing>;
   /** Opens a listed file; it is a recent file like any other. */
   openEntry(file: FileEntry): Promise<OpenedFile>;
+  /**
+   * Makes the file `name` with `content` in the folder and opens it; it is a recent file like any
+   * other. `name` is a plain file name that does not start with a dot and ends as one of the
+   * `patterns` does, and no JSON file. No file is replaced: a name that is refused or taken is a
+   * {@link HostError} whose message says why.
+   */
+  createFile(
+    folder: FolderRef,
+    name: string,
+    content: string,
+    patterns: readonly string[],
+  ): Promise<OpenedFile>;
+  /**
+   * Gives a listed file another name, which keeps the ending and is checked as that of
+   * `createFile`; only the case of letters may differ. With `open`, the ref of its tab, resolves to
+   * the ref of the file under the new name, which remembers the state of the file that `open`
+   * remembered; else to `null`.
+   */
+  renameFile(
+    file: FileEntry,
+    name: string,
+    patterns: readonly string[],
+    open?: FileRef,
+  ): Promise<FileRef | null>;
+  /**
+   * Moves a listed file to the trash of the system; there is no permanent delete. It is no longer a
+   * recent file, and `watch` need not report it. One the system refuses to move stays, and the call
+   * fails with a {@link HostError} whose message says why.
+   */
+  deleteFile(file: FileEntry): Promise<void>;
   /** Present exactly with the ability `drafts`. */
   readonly drafts?: DraftStorage;
   /** Present exactly with the ability `file-session`. */

@@ -20,6 +20,7 @@ use tauri_plugin_dialog::{
 use crate::close::Unsaved;
 use crate::menu::{Item, MenuClicks};
 use crate::requests::Requests;
+use crate::start_check::StartCheck;
 
 /// The patterns of the diagrams of the app, fixed when it is built: a listing takes no other.
 pub struct Patterns(pub Vec<String>);
@@ -547,6 +548,84 @@ pub async fn open_entry(
     Ok(opened(id, &path, document))
 }
 
+/// An empty diagram in a folder of a listing; it is a recent file like any other. No file is
+/// replaced.
+#[tauri::command]
+pub async fn create_file(
+    grants: Granted<'_>,
+    recent: Recents<'_>,
+    allowed: State<'_, Patterns>,
+    id: Id,
+    name: String,
+    content: String,
+    patterns: Vec<String>,
+) -> Result<Opened, Failure> {
+    let (path, id) = {
+        let mut grants = grants.lock().unwrap();
+        let (folder, root) = grants.folder(id)?;
+        let (folder, root) = (folder.to_path_buf(), root.to_path_buf());
+        let path =
+            cartouche_files::create(&folder, &name, content.as_bytes(), &patterns, &allowed.0)?;
+        let id = grants.grant_listed(&root, vec![path.clone()])[0];
+        (path, id)
+    };
+    let document = cartouche_files::read(&path)?;
+    remember(&recent, &path);
+    Ok(opened(id, &path, document))
+}
+
+#[derive(Serialize)]
+pub struct Renamed {
+    id: Id,
+    name: String,
+    /// For display only; no command takes it.
+    location: String,
+}
+
+/// A new name for a listed file, which keeps its number. The numbers are held while it is renamed,
+/// so that no other command uses the old path meanwhile.
+#[tauri::command]
+pub async fn rename_file(
+    grants: Granted<'_>,
+    recent: Recents<'_>,
+    allowed: State<'_, Patterns>,
+    id: Id,
+    name: String,
+    patterns: Vec<String>,
+) -> Result<Renamed, Failure> {
+    let (old, new) = {
+        let mut grants = grants.lock().unwrap();
+        let old = grants.entry(id)?.to_path_buf();
+        let new = cartouche_files::rename(&old, &name, &patterns, &allowed.0)?;
+        grants.renamed(id, new.clone());
+        (old, new)
+    };
+    if let Err(error) = recent.lock().unwrap().rename(&old, &new) {
+        eprintln!("The list of recent files was not written: {error}");
+    }
+    Ok(Renamed {
+        id,
+        name: name_of(&new),
+        location: cartouche_files::location(&new),
+    })
+}
+
+/// Moves a listed file to the trash of the system; there is no permanent delete. The numbers are
+/// held meanwhile, as for a rename.
+#[tauri::command]
+pub async fn delete_file(grants: Granted<'_>, recent: Recents<'_>, id: Id) -> Result<(), Failure> {
+    let path = {
+        let grants = grants.lock().unwrap();
+        let path = grants.entry(id)?.to_path_buf();
+        cartouche_files::delete(&path, cartouche_files::to_trash)?;
+        path
+    };
+    if let Err(error) = recent.lock().unwrap().remove(&path) {
+        eprintln!("The list of recent files was not written: {error}");
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub fn watch_menu(clicks: State<MenuClicks>, listener: Channel<String>) {
     clicks.listen(listener);
@@ -590,4 +669,27 @@ fn name_of(path: &Path) -> String {
 #[tauri::command]
 pub fn app_version(app: AppHandle) -> String {
     app.package_info().version.to_string()
+}
+
+/// The canvas has drawn the elements of the file `id`. Does nothing without the check of the start;
+/// with it, for the diagram of the command line, writes the result file and ends the app.
+#[tauri::command]
+pub fn report_shown(
+    app: AppHandle,
+    grants: Granted<'_>,
+    check: State<'_, StartCheck>,
+    id: Id,
+) -> Result<(), Failure> {
+    let (Some(result), Some(given)) = (&check.result, &check.given) else {
+        return Ok(());
+    };
+    match cartouche_files::report_shown(result, given, &path_of(&grants, id)?) {
+        Ok(true) => app.exit(0),
+        Ok(false) => {}
+        Err(error) => {
+            eprintln!("The result of the start check was not written: {error}");
+            app.exit(1);
+        }
+    }
+    Ok(())
 }

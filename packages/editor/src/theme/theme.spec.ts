@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Theme, THEME_STORAGE_KEY } from './theme';
+import { MemoryStorage, provideMemoryStorage } from '../testing/memory-storage';
 
 /** A system whose settings the test changes. */
 function fakeSystem() {
@@ -29,9 +30,12 @@ const MORE = '(prefers-contrast: more)';
 describe('Theme', () => {
   let system: ReturnType<typeof fakeSystem>;
 
+  let storage: MemoryStorage;
+
   beforeEach(() => {
     system = fakeSystem();
-    localStorage.clear();
+    storage = new MemoryStorage();
+    TestBed.configureTestingModule({ providers: [provideMemoryStorage(storage)] });
     document.documentElement.className = '';
   });
 
@@ -79,23 +83,23 @@ describe('Theme', () => {
 
     expect(theme.name()).toBe('light');
     expect(classes()).toEqual([]);
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
+    expect(storage.read(THEME_STORAGE_KEY)).toBe('light');
   });
 
   it('starts with the remembered choice', () => {
-    localStorage.setItem(THEME_STORAGE_KEY, 'high-contrast');
+    storage.write(THEME_STORAGE_KEY, 'high-contrast');
 
     expect(create().name()).toBe('high-contrast');
   });
 
   it('follows the system again when the user chooses it', () => {
-    localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+    storage.write(THEME_STORAGE_KEY, 'dark');
     const theme = create();
 
     theme.choose('system');
 
     expect(theme.name()).toBe('light');
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('system');
+    expect(storage.read(THEME_STORAGE_KEY)).toBe('system');
   });
 
   it('takes the theme of a host over choice and system, without remembering it', () => {
@@ -105,24 +109,9 @@ describe('Theme', () => {
     theme.setHostTheme('high-contrast');
     expect(classes()).toEqual(['app-dark', 'app-high-contrast']);
     expect(theme.choice()).toBe('light');
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
+    expect(storage.read(THEME_STORAGE_KEY)).toBe('light');
 
     theme.setHostTheme(null);
     expect(theme.name()).toBe('light');
-  });
-
-  it('works without storage', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-    const theme = create();
-    expect(theme.choice()).toBe('system');
-
-    theme.choose('dark');
-
-    expect(theme.name()).toBe('dark');
   });
 });

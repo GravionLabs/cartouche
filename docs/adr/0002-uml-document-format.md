@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-22
 - Issues: #11, #2, #1
-- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Accepted): JSON as a second form for exchange; [ADR 0006](0006-entity-relationship-diagrams.md) (Accepted): the file name of entity-relationship diagrams; [ADR 0008](0008-additions-to-version-1.md) (Accepted): additions to version 1; [ADR 0009](0009-state-diagrams.md) (Accepted): a third UML kind, state diagrams; [ADR 0010](0010-activity-diagrams.md) (Accepted): a fourth UML kind, activity diagrams; [ADR 0011](0011-component-diagrams.md) (Accepted): a fifth UML kind, component diagrams; [ADR 0012](0012-use-case-diagrams.md) (Accepted): a sixth UML kind, use case diagrams; [ADR 0014](0014-changes-of-version-1-until-1-0.md) (Accepted): how version 1 changes from the first release until 1.0; [ADR 0015](0015-deployment-diagrams.md) (Accepted): a seventh UML kind, deployment diagrams; [ADR 0017](0017-c4-diagrams.md) (Accepted): the file name of C4 diagrams; [ADR 0018](0018-mind-maps.md) (Accepted): the file name of mind maps, a kind that is not flat
+- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Accepted): JSON as a second form for exchange; [ADR 0006](0006-entity-relationship-diagrams.md) (Accepted): the file name of entity-relationship diagrams; [ADR 0008](0008-additions-to-version-1.md) (Accepted): additions to version 1; [ADR 0009](0009-state-diagrams.md) (Accepted): a third UML kind, state diagrams; [ADR 0010](0010-activity-diagrams.md) (Accepted): a fourth UML kind, activity diagrams; [ADR 0011](0011-component-diagrams.md) (Accepted): a fifth UML kind, component diagrams; [ADR 0012](0012-use-case-diagrams.md) (Accepted): a sixth UML kind, use case diagrams; [ADR 0014](0014-changes-of-version-1-until-1-0.md) (Accepted): how version 1 changes from the first release until 1.0; [ADR 0015](0015-deployment-diagrams.md) (Accepted): a seventh UML kind, deployment diagrams; [ADR 0017](0017-c4-diagrams.md) (Accepted): the file name of C4 diagrams; [ADR 0018](0018-mind-maps.md) (Accepted): the file name of mind maps, a kind that is not flat; [ADR 0569](0569-keep-the-schema-line.md) (Accepted): the schema line at the top of a file is kept, which amends rules 9 and 11
 
 ## Context
 
@@ -44,7 +44,7 @@ The full lists of fields are written with the models (#21, #34).
 
 9. **Writing is deterministic.** Keys have a fixed order, elements keep the order of the model, unset and empty optional fields are left out, lines are not wrapped, the file ends with one line break. The same model gives the same bytes on every system.
 10. **A file written by Cartouche is unchanged after opening and saving.** A file written by hand is brought into this form with the first save.
-11. **Comments and YAML anchors are not kept**, because the file is written from the model. When a document with comments is opened, the editor says so before its first change is saved. Text that should stay belongs into `description` or `notes`.
+11. **Comments and YAML anchors are not kept**, because the file is written from the model. When a document with comments is opened, the editor says so before its first change is saved. Text that should stay belongs into `description` or `notes`. The one exception is the schema line at the top of a file ([ADR 0569](0569-keep-the-schema-line.md)).
 
 ### Reading
 

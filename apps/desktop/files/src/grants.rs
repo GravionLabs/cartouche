@@ -25,6 +25,9 @@ pub struct Grants {
     grants: Vec<Grant>,
     /// The files and folders known from a listing, by their path.
     listed: HashMap<(PathBuf, bool), Id>,
+    /// The files a listing held, with their path in it and the chosen folder: only these are
+    /// renamed.
+    entries: HashMap<Id, (PathBuf, PathBuf)>,
 }
 
 impl Grants {
@@ -67,11 +70,39 @@ impl Grants {
             .collect();
         files
             .into_iter()
-            .map(|path| match chosen.get(&path) {
-                Some(&id) => id,
-                None => self.know(path, false, Some(root.to_path_buf())),
+            .map(|path| {
+                let id = match chosen.get(&path) {
+                    Some(&id) => id,
+                    None => self.know(path.clone(), false, Some(root.to_path_buf())),
+                };
+                self.entries.insert(id, (path, root.to_path_buf()));
+                id
             })
             .collect()
+    }
+
+    /// The path of a file of a listing, which still is in its chosen folder, also for one the user
+    /// chose by itself.
+    pub fn entry(&self, id: Id) -> Result<&Path, Error> {
+        let (path, root) = self
+            .entries
+            .get(&id)
+            .ok_or_else(|| Error::new(Code::Denied, "This file was not listed in a folder."))?;
+        still_inside(root, path)?;
+        Ok(path)
+    }
+
+    /// The file of `id` has the path `path` now; it keeps its number.
+    pub fn renamed(&mut self, id: Id, path: PathBuf) {
+        let Some((old, _)) = self.entries.get_mut(&id) else {
+            return;
+        };
+        let old = std::mem::replace(old, path.clone());
+        if self.listed.get(&(old.clone(), false)) == Some(&id) {
+            self.listed.remove(&(old, false));
+        }
+        self.listed.insert((path.clone(), false), id);
+        self.grants[id as usize].path = path;
     }
 
     /// The number of a folder inside the chosen folder `root`, as a listing holds it.
@@ -242,6 +273,38 @@ mod tests {
         let chosen = grants.grant(file.clone());
 
         assert_eq!(grants.grant_listed(&root, vec![file]), [chosen]);
+    }
+
+    #[test]
+    fn keeps_the_number_of_a_renamed_file() {
+        let (_folder, root, file) = tree("renamed");
+        let mut grants = Grants::default();
+        let id = grants.grant_listed(&root, vec![file.clone()])[0];
+        let new = root.join("sub").join("b");
+        fs::rename(&file, &new).unwrap();
+
+        grants.renamed(id, new.clone());
+
+        assert_eq!(grants.path(id).unwrap(), new);
+        assert_eq!(grants.entry(id).unwrap(), new);
+        assert_eq!(grants.grant_listed(&root, vec![new]), [id]);
+        // The old name is another file now.
+        assert_ne!(grants.grant_listed(&root, vec![file])[0], id);
+    }
+
+    #[test]
+    fn renames_only_what_a_listing_held() {
+        let (_folder, root, file) = tree("unlisted");
+        let mut grants = Grants::default();
+        let chosen = grants.grant(file.clone());
+        let folder = grants.grant_folder(root.clone());
+
+        for id in [chosen, folder, 99] {
+            assert_eq!(grants.entry(id).unwrap_err().code, Code::Denied);
+        }
+        // Listed, it is one of the folder, under the number it has.
+        assert_eq!(grants.grant_listed(&root, vec![file.clone()]), [chosen]);
+        assert_eq!(grants.entry(chosen).unwrap(), file);
     }
 
     #[test]

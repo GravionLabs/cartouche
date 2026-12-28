@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkExamples, examplesOf } from '../src/lib/examples';
-import { guidePages } from '../src/lib/sidebar';
+import { isSitePage } from '../src/lib/pages';
+import { guidePages, sidebarOf } from '../src/lib/sidebar';
 
 const repo = fileURLToPath(new URL('../../..', import.meta.url));
 const example = (text: string) => [{ source: 'docs/guide/x.md', line: 10, text }];
@@ -27,6 +28,12 @@ describe('the examples of a page', () => {
     expect(examplesOf(page)).toEqual([
       { line: 3, text: 'kind: a\n' },
       { line: 9, text: '{\n  "kind": "b"\n}\n' },
+    ]);
+  });
+
+  it('are not a block that is marked as a workflow', () => {
+    expect(examplesOf('```yaml workflow\nname: a\n```\n```yaml\nkind: a\n```\n')).toEqual([
+      { line: 5, text: 'kind: a\n' },
     ]);
   });
 
@@ -74,6 +81,20 @@ describe('the check of the examples', () => {
   });
 });
 
+describe('the site', () => {
+  it('lists the format of C4 diagrams and links it in the sidebar', () => {
+    expect(isSitePage('docs/specs/c4-diagram-format.md')).toBe(true);
+    const links = sidebarOf('').flatMap(({ items }) => items.map(({ link }) => link));
+    expect(links).toContain('/specs/c4-diagram-format/');
+  });
+
+  it('lists the format of mind maps and links it in the sidebar', () => {
+    expect(isSitePage('docs/specs/mindmap-format.md')).toBe(true);
+    const links = sidebarOf('').flatMap(({ items }) => items.map(({ link }) => link));
+    expect(links).toContain('/specs/mindmap-format/');
+  });
+});
+
 describe('the guide', () => {
   const readme = readFileSync(join(repo, 'docs/guide/README.md'), 'utf8');
 
@@ -84,6 +105,8 @@ describe('the guide', () => {
           'class-diagrams',
           'sequence-diagrams',
           'er-diagrams',
+          'c4-diagrams',
+          'mind-maps',
           'command-line',
           'shortcuts',
           'accessibility',

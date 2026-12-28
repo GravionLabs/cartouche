@@ -1,0 +1,12 @@
+# A diagram with an error for the workflow that tests the action: the relation names a class that is not there.
+kind: class-diagram
+version: 1
+name: Broken
+classes:
+  - id: order
+    name: Order
+relations:
+  - id: places
+    kind: association
+    from: customer
+    to: order

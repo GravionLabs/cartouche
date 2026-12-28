@@ -5,7 +5,9 @@ The gate (`scripts/verify.sh`) checks the editor and the web app by itself:
 - `packages/editor/src/a11y.spec.ts` and `apps/web/src/app/a11y.spec.ts` run axe on the shell, the tabs, the dialogs,
   the menus, the source panel, the inspector and the class diagram canvas, in the light, dark and high contrast themes,
   and check that targets are at least 24 by 24 px. The spec of the editor also covers the canvases of the other kinds
-  of diagram in the editor and the walkthrough panel of a sequence diagram.
+  of diagram in the editor and the walkthrough panel of a sequence diagram. The spec of the editor runs axe on every view
+  in the light theme, and in the other two on the views that differ by theme; before a release
+  (`scripts/verify.sh --whole`) it runs every view in all three.
 - `packages/editor/src/theme/theme-contrast.spec.ts` checks the colors of the themes against WCAG AA.
 
 They run without a browser: there is no layout, no painting and no screen reader. One target is measured in Chromium:

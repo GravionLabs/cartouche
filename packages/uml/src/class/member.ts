@@ -80,10 +80,21 @@ function closing(text: string, open: number): number | undefined {
   return undefined;
 }
 
+/**
+ * The name without what stands from its first `<` to its last `>`, unless that holds a line break:
+ * type parameters may hold spaces, `map<K, V>`. Searched by position, so that the time grows linearly
+ * with the name; a pattern would start again at each `<`.
+ */
+function withoutTypeParameters(name: string): string {
+  const open = name.indexOf('<');
+  const close = name.lastIndexOf('>');
+  if (open < 0 || close < open || /[\n\r\u2028\u2029]/.test(name.slice(open, close))) return name;
+  return name.slice(0, open) + name.slice(close + 1);
+}
+
 function nameProblem(name: string): string | undefined {
   if (!name) return 'The name is missing.';
-  // Type parameters may hold spaces: `map<K, V>`.
-  const bare = name.replace(/<.*>/, '');
+  const bare = withoutTypeParameters(name);
   if (/\s/.test(bare)) return 'A name has no spaces; is a ":" or "(" missing?';
   if (bare.includes(')')) return 'The "(" of the parameters is missing.';
   return undefined;
