@@ -21,6 +21,8 @@ const script = readFileSync(join(root, 'scripts/verify.sh'), 'utf8');
 const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
 const parts = /^parts='([a-z ]+)'$/m.exec(script)[1].split(' ');
 
+const vscodeTests = 'pnpm --filter cartouche-vscode run e2e';
+
 const sandbox = mkdtempSync(join(tmpdir(), 'gate-parts-'));
 after(() => rmSync(sandbox, { recursive: true, force: true }));
 const program = (file, body = '') => {
@@ -28,6 +30,7 @@ const program = (file, body = '') => {
     join(sandbox, file),
     `#!/usr/bin/env bash
 printf '%s %s\\n' "\${0##*/}" "\${*//$'\\n'/ }" >>"$LOG"
+[ -z "\${CARTOUCHE_WHOLE_SET:-}" ] || printf '%s\\n' "\${0##*/} $*" >>"$LOG.whole"
 # Something left in the temp directory of the tests.
 if [ "\${LEAVE:-}" = "\${0##*/}" ] && [[ "\${TMPDIR:-}" == /tmp/cv.* ]]; then : >"$TMPDIR/left"; fi
 ${body}
@@ -45,10 +48,11 @@ program('bin/git', String.raw`printf 'a.svg\0'`);
 program('bin/node', `case "$*" in *select/main.mjs*) printf '%s' "$PLAN" ;; esac`);
 
 /** What one call of verify.sh did: its status, the calls of programs and the names of its steps. */
-function verify(args, { plan = '', leave = '', source = script } = {}) {
+function verify(args, { plan = '', leave = '', source = script, env = {} } = {}) {
   writeFileSync(join(sandbox, 'scripts/verify.sh'), source);
   const log = join(sandbox, 'log');
   writeFileSync(log, '');
+  writeFileSync(`${log}.whole`, '');
   const { status, stdout, stderr } = spawnSync('bash', ['scripts/verify.sh', ...args], {
     cwd: sandbox,
     encoding: 'utf8',
@@ -58,12 +62,15 @@ function verify(args, { plan = '', leave = '', source = script } = {}) {
       PLAN: plan,
       LEAVE: leave,
       CI: 'true',
+      ...env,
     },
   });
   return {
     status,
     output: stdout + stderr,
     calls: readFileSync(log, 'utf8').split('\n').filter(Boolean),
+    // The calls that were told to run the whole set.
+    whole: readFileSync(`${log}.whole`, 'utf8').split('\n').filter(Boolean),
     steps: [...stdout.matchAll(/^== (.*)$/gm)]
       .map((match) => match[1])
       .filter((name) => name !== 'time of each step'),
@@ -121,10 +128,19 @@ void test('every check of the whole gate is in exactly one part', () => {
   assert.ok(divided.unit.calls.includes('pnpm run test'));
   assert.ok(divided.budgets.calls.includes('pnpm run perf'));
   assert.ok(divided.browser.calls.some((call) => call.endsWith('run e2e')));
+  // The tests in VS Code are a part of their own, and browser does not run them.
+  assert.deepEqual(
+    parts.filter((part) => divided[part].calls.some((call) => call.includes(vscodeTests))),
+    ['vscode'],
+  );
+  assert.match(
+    divided.browser.calls.find((call) => call.endsWith('run e2e')),
+    /--filter !cartouche-vscode /,
+  );
   assert.ok(divided.static.calls.some((call) => call.startsWith('cargo test ')));
   assert.deepEqual(
     parts.filter((part) => built(divided[part])),
-    ['unit', 'browser', 'budgets'],
+    ['unit', 'browser', 'vscode', 'budgets'],
   );
   assert.deepEqual(
     parts.filter((part) => installsBrowser(divided[part])),
@@ -145,9 +161,58 @@ void test('every check of a selection is in exactly one part', () => {
   assertDivided(['--changed', 'base'], { plan: selection });
 });
 
+void test('a selected extension has its tests in VS Code in the part vscode, not in browser', () => {
+  const only = 'all=0\ne2e=cartouche-vscode\nrust=0\nend\n';
+  const divided = assertDivided(['--changed', 'base'], { plan: only });
+  assert.ok(divided.vscode.calls.includes(vscodeTests));
+  assert.ok(built(divided.vscode));
+  assert.equal(built(divided.browser), false);
+  assert.match(divided.browser.output, /left out/);
+
+  const both = assertDivided(['--changed', 'base'], {
+    plan: 'all=0\ne2e=a\ne2e=cartouche-vscode\nrust=0\nend\n',
+  });
+  assert.ok(
+    both.browser.calls.includes(
+      'pnpm -r --filter a --workspace-concurrency=1 --if-present run e2e',
+    ),
+  );
+  assert.ok(both.browser.calls.every((call) => !call.includes('cartouche-vscode')));
+});
+
+void test('only --whole asks the tests for the whole set', () => {
+  for (const args of [[], ['--part', 'unit'], ['--changed', 'base']]) {
+    // Also not when the environment of the caller has it already.
+    const result = verify(args, { plan: selection, env: { CARTOUCHE_WHOLE_SET: '1' } });
+    assert.equal(result.status, 0, result.output);
+    assert.deepEqual(result.whole, []);
+  }
+  for (const [args, run] of [
+    [['--whole'], 'pnpm run test'],
+    [['--whole', '--part', 'unit'], 'pnpm run test'],
+    [['--whole', '--part', 'vscode'], vscodeTests],
+  ]) {
+    const result = verify(args);
+    assert.equal(result.status, 0, result.output);
+    assert.ok(result.whole.includes(run), result.whole.join('\n'));
+  }
+});
+
+void test('the release asks the gate for the whole set, and no other run does', () => {
+  const release = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
+  const checks = release.slice(release.indexOf('\n  checks:\n'), release.indexOf('\n  vsix:\n'));
+  assert.match(checks, /\n {4}if: github\.ref == 'refs\/heads\/main'\n/);
+  assert.match(checks, /\n {4}with:\n {6}whole: true\n/);
+  // What publishes waits for it.
+  assert.match(release, /\n {2}image:\n[^\n]*\n {4}needs: \[[^\]]*\bchecks\b/);
+  assert.match(workflow, /\n {6}whole:\n[^\n]*\n {8}type: boolean\n {8}default: false\n/);
+  assert.match(workflow, /\n {10}WHOLE: \$\{\{ inputs\.whole \}\}\n/);
+  assert.match(workflow, /\[ "\$WHOLE" != true \] \|\| whole=\(--whole\)\n/);
+});
+
 void test('a part with nothing to run for a change passes and does not build for it', () => {
   const divided = assertDivided(['--changed', 'base'], { plan: 'all=0\nrust=0\nend\n' });
-  for (const part of ['browser', 'budgets']) {
+  for (const part of ['browser', 'vscode', 'budgets']) {
     assert.equal(built(divided[part]), false);
     assert.equal(installsBrowser(divided[part]), false);
     assert.match(divided[part].output, /left out/);
@@ -168,6 +233,7 @@ void test('each part fails when its tests leave something in their temp director
     ['static', 'cargo'],
     ['unit', 'pnpm'],
     ['browser', 'pnpm'],
+    ['vscode', 'pnpm'],
     ['budgets', 'pnpm'],
   ]) {
     const result = verify(['--part', part], { leave });

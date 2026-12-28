@@ -30,7 +30,7 @@ Each commit is one entry. Its type chooses the group, and the groups are in this
 
 ## How it runs
 
-1. The version is determined, the gate runs, and extension, command, installers and image are built and tested, all of them, whatever changed.
+1. The version is determined, the gate runs with the whole set of its tests (`scripts/verify.sh --whole`: the flow in VS Code for every kind of diagram, axe on every view in every theme), and extension, command, installers and image are built and tested, all of them, whatever changed.
 2. Only when all of that is green, the image is pushed.
 3. The GitHub release is written as a draft with all files and then published. That creates the tag `v<version>`.
 

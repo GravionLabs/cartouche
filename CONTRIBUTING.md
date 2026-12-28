@@ -78,18 +78,21 @@ Every change of code comes with tests. Before a commit, run the tests of what yo
 scripts/verify.sh --changed --local
 ```
 
-It runs what your change reaches and leaves the rest to CI (the head of [the script](scripts/verify.sh) describes the forms). Without arguments, `scripts/verify.sh` runs everything: it installs, checks the format and the size of `AGENTS.md`, parses the SVG files (with `python3`), lints, type-checks, builds, tests, drives the built web app in Chromium (its main path also in Firefox and WebKit) and checks the performance budgets. CI runs the same script, for a pull request into `release/next` with `--changed`, in four parts that run beside each other; the check `ci` is green only when all of them are. It says how long each step took and lists the times at the end, on GitHub also on the page of the run. A job of a part stops after 20 minutes. CI keeps the browsers and the VS Code it downloads in caches named by their versions. The browser tests need the Chromium, Firefox and WebKit of Playwright, once per machine and again after an update of Playwright: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium firefox webkit`; on Linux, `--with-deps` after `install` also installs the system libraries they need. On a machine where Firefox or WebKit cannot be started, the tests run without it and say so; in CI they fail. `pnpm format` fixes the format of all files except Markdown.
+It runs what your change reaches and leaves the rest to CI (the head of [the script](scripts/verify.sh) describes the forms). Without arguments, `scripts/verify.sh` runs everything: it installs, checks the format and the size of `AGENTS.md`, parses the SVG files (with `python3`), lints, type-checks, builds, tests, drives the built web app in Chromium (its main path also in Firefox and WebKit) and the extension in VS Code, and checks the performance budgets. CI runs the same script, for a pull request into `release/next` with `--changed`, in five parts that run beside each other; the check `ci` is green only when all of them are. It says how long each step took and lists the times at the end, on GitHub also on the page of the run. A job of a part stops after 20 minutes. CI keeps the browsers and the VS Code it downloads in caches named by their versions. The browser tests need the Chromium, Firefox and WebKit of Playwright, once per machine and again after an update of Playwright: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium firefox webkit`; on Linux, `--with-deps` after `install` also installs the system libraries they need. On a machine where Firefox or WebKit cannot be started, the tests run without it and say so; in CI they fail. `pnpm format` fixes the format of all files except Markdown.
 
 To run one part on a machine, for example the one that failed in CI:
 
 ```sh
 scripts/verify.sh --part static    # format, lint, ADR numbers, AGENTS.md size, SVG files, own scripts, type check, Rust
 scripts/verify.sh --part unit      # build and tests
-scripts/verify.sh --part browser   # build and browser tests
+scripts/verify.sh --part browser   # build and browser tests of the web app
+scripts/verify.sh --part vscode    # build and tests in a real VS Code
 scripts/verify.sh --part budgets   # build and performance budgets
 ```
 
 Each also takes `--changed` after it, as in `scripts/verify.sh --part unit --changed`.
+
+Two things run in full only before a release, in the gate that the [release workflow](docs/releasing.md) calls on `main`, and the release is published only when it is green: the whole flow in VS Code (open, change, save, undo, follow the text) for every kind of diagram, and axe on every view of the editor in every theme. Every other run, also that of the release pull request, takes the flow for one kind, opens a file of every other one, and runs axe on every view in the light theme and in the other two only on the views that differ by theme. To run the whole set by hand, put `--whole` first, as in `scripts/verify.sh --whole` or `scripts/verify.sh --whole --part vscode`.
 
 ## Issues, branches and pull requests
 
