@@ -30,7 +30,7 @@ An SVG has the name of the diagram as its title, a text alternative as its descr
 
 ## What is checked automatically
 
-The tests of every change run [axe-core](https://github.com/dequelabs/axe-core) on the shell, the tabs, the dialogs, the menus, the source panel, the inspector, the canvas of each kind of diagram in the editor and the walkthrough panel of a sequence diagram in all three themes, check that targets are at least 24 by 24 px, and check the colors of the themes against WCAG AA. They run without a browser, so they do not judge the painted page.
+The tests of every change run [axe-core](https://github.com/dequelabs/axe-core) on the shell, the tabs, the dialogs, the menus, the source panel, the inspector, the canvas of each kind of diagram in the editor and the walkthrough panel of a sequence diagram. In the web app they do so in all three themes; in the editor on every view in the light theme, and in the dark and the high contrast theme on the views whose elements or attributes differ by theme (before a release on every view in all three). They also check that targets are at least 24 by 24 px, and check the colors of the themes against WCAG AA. They run without a browser, so they do not judge the painted page.
 
 ## Known limitations
 
