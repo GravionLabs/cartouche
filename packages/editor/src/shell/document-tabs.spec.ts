@@ -15,7 +15,9 @@ describe('DocumentTabs', () => {
 
   beforeEach(async () => {
     host = new MemoryHost();
-    TestBed.configureTestingModule({ providers: [{ provide: HOST, useValue: host }] });
+    TestBed.configureTestingModule({
+      providers: [{ provide: HOST, useValue: host }],
+    });
     registry = TestBed.inject(DocumentRegistry);
     documents = [await registry.create(boxEditor), await registry.create(boxEditor)];
     const fixture = TestBed.createComponent(DocumentTabs);
@@ -162,7 +164,9 @@ describe('DocumentTabs', () => {
 
     const slot = tabs()[1]!.querySelector('.hx-tab-bar-slot')!;
     expect(dots()).toEqual([null, slot.querySelector('.hx-tab-bar-modified')]);
-    expect(slot.querySelector('.hx-tab-bar-close')).not.toBeNull();
+    // The close button lies in its own cell of the grid, beside the tab, not in the slot.
+    const closeCell = element.querySelectorAll<HTMLElement>('.hx-tab-bar-close-cell')[1];
+    expect(closeCell?.querySelector('.hx-tab-bar-close')).not.toBeNull();
     // The slot is there without changes too, so that a tab keeps its width.
     expect(tabs()[0]!.querySelector('.hx-tab-bar-slot')).not.toBeNull();
   });
