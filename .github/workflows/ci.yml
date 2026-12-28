@@ -30,8 +30,9 @@ jobs:
   gate:
     name: gate (${{ matrix.part }})
     runs-on: ubuntu-24.04
-    # The longest part takes about 10 minutes, the browser tests before VS Code got a part of its own (2026-12-28). The
-    # margin is for a slow runner, the whole set of a release and the tests of a new kind of diagram. verify.sh says how long each step took.
+    # The longest part took about 9 minutes (2026-12-28, before the tests in VS Code got a part of their own). The margin
+    # is for a slow runner, the whole set of a release and the tests of a new kind of diagram. verify.sh says how long
+    # each step took.
     timeout-minutes: 20
     strategy:
       # Every part reports, also when another one failed.
