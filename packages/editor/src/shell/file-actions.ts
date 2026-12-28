@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { HxButton } from '@gravionlabs/helix-ui';
+import { DeviceStorage } from '../documents/device-storage';
 import { DocumentRegistry } from '../documents/document-registry';
 import { type DiagramEditorKind, type DiagramSample, EDITOR_KINDS } from '../documents/editor-kind';
 import { fileNameProblem, withEnding } from '../host/file-name';
@@ -31,6 +32,7 @@ export class NewDocuments {
   private readonly registry = inject(DocumentRegistry);
   private readonly host = inject(HOST);
   private readonly files = inject(DocumentFiles);
+  private readonly storage = inject(DeviceStorage);
   private readonly failed = signal<{ readonly text: string; retry(): void } | null>(null);
   readonly failure = this.failed.asReadonly();
 
@@ -38,7 +40,7 @@ export class NewDocuments {
     this.failed.set(null);
     try {
       await this.registry.create(editor);
-      rememberKind(editor.id);
+      rememberKind(this.storage, editor.id);
     } catch (error) {
       this.fail(editor, error, () => void this.create(editor));
     }
@@ -58,7 +60,7 @@ export class NewDocuments {
       const { kind } = await editor.load();
       const { model } = kind.parse(await sample.load());
       await this.registry.open(editor, { model, name: sample.name, unsaved });
-      rememberKind(editor.id);
+      rememberKind(this.storage, editor.id);
     } catch (error) {
       this.fail(editor, error, () => void this.createSample(editor, sample, { unsaved }));
     }
@@ -89,7 +91,7 @@ export class NewDocuments {
       console.error(error);
       return error instanceof Error ? error.message : String(error);
     }
-    rememberKind(editor.id);
+    rememberKind(this.storage, editor.id);
     await this.files.receive(file);
     return null;
   }

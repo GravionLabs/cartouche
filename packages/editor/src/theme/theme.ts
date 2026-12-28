@@ -1,4 +1,5 @@
 import { computed, DestroyRef, DOCUMENT, effect, inject, Injectable, signal } from '@angular/core';
+import { DeviceStorage } from '../documents/device-storage';
 
 /** A theme that can be in effect. */
 export type ThemeName = 'light' | 'dark' | 'high-contrast';
@@ -26,6 +27,7 @@ export const THEME_STORAGE_KEY = 'cartouche-theme';
 @Injectable({ providedIn: 'root' })
 export class Theme {
   private readonly document = inject(DOCUMENT);
+  private readonly storage = inject(DeviceStorage);
   private readonly moreContrast = this.matches('(prefers-contrast: more)');
   private readonly dark = this.matches('(prefers-color-scheme: dark)');
   private readonly host = signal<ThemeName | null>(null);
@@ -55,11 +57,8 @@ export class Theme {
   /** The choice of the user. */
   choose(choice: ThemeChoice): void {
     this.chosen.set(choice);
-    try {
-      this.document.defaultView?.localStorage.setItem(THEME_STORAGE_KEY, choice);
-    } catch {
-      // Storage is blocked or full: the choice holds until the reload.
-    }
+    // Where nothing can be stored, the choice holds until the reload.
+    this.storage.write(THEME_STORAGE_KEY, choice);
   }
 
   /** The theme of the surroundings; `null` hands the decision back to the user and the system. */
@@ -68,12 +67,8 @@ export class Theme {
   }
 
   private remembered(): ThemeChoice {
-    try {
-      const value = this.document.defaultView?.localStorage.getItem(THEME_STORAGE_KEY);
-      return THEME_CHOICES.find((choice) => choice === value) ?? 'system';
-    } catch {
-      return 'system';
-    }
+    const value = this.storage.read(THEME_STORAGE_KEY);
+    return THEME_CHOICES.find((choice) => choice === value) ?? 'system';
   }
 
   /** A media query as a signal. */

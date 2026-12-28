@@ -20,6 +20,7 @@ import {
   EDITOR_KINDS,
   type SamplePicture,
 } from '../documents/editor-kind';
+import { DeviceStorage } from '../documents/device-storage';
 import { Theme } from '../theme/theme';
 import { lastKind } from './last-kind';
 import { samplePictureSrc } from './sample-picture-src';
@@ -382,9 +383,10 @@ export class NewDialog {
   protected readonly typed = signal('');
 
   protected readonly kinds = inject(EDITOR_KINDS);
+  private readonly storage = inject(DeviceStorage);
   /** The kind of the last new document, or the first one. */
   protected readonly chosenKind = signal(
-    this.kinds.find(({ id }) => id === lastKind()) ?? this.kinds[0],
+    this.kinds.find(({ id }) => id === lastKind(this.storage)) ?? this.kinds[0],
   );
   protected readonly narrow = signal(false);
 

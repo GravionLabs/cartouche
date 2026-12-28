@@ -21,6 +21,7 @@ import { useCaseDiagramEditor } from '../kinds/use-case/use-case-diagram-editor'
 import { PictureCopier } from './copy-picture';
 import { SVG_TO_PNG, svgToPng } from './png';
 import { TestingProgram } from './testing-program';
+import { provideMemoryStorage } from '../testing/memory-storage';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -87,6 +88,7 @@ describe('Shell menus', () => {
     drawing = undefined;
     TestBed.configureTestingModule({
       providers: [
+        provideMemoryStorage(),
         { provide: HOST, useValue: host },
         {
           provide: SVG_TO_PNG,
@@ -221,7 +223,6 @@ describe('Shell menus', () => {
   describe('the look of the menu buttons', () => {
     beforeEach(() => setUp());
     // The choice of the grid is stored, and the other spec files share the storage.
-    afterEach(() => localStorage.clear());
 
     const button = (id: string) => element.querySelector<HTMLElement>(`[data-action=${id}]`)!;
 

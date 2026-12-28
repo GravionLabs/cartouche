@@ -8,6 +8,7 @@ import { THEME_STORAGE_KEY } from '../theme/theme';
 import { NewDocuments } from './file-actions';
 import { LAST_KIND_STORAGE_KEY } from './last-kind';
 import { NARROW_QUERY, type NewChoice, NewDialog } from './new-dialog';
+import { MemoryStorage, provideMemoryStorage } from '../testing/memory-storage';
 
 const kindCalled = (id: string, samples: readonly string[] = []): DiagramEditorKind => ({
   ...boxEditor,
@@ -36,7 +37,11 @@ describe('NewDialog', () => {
 
   async function open(kinds: readonly DiagramEditorKind[] = KINDS): Promise<void> {
     TestBed.configureTestingModule({
-      providers: [{ provide: HOST, useValue: new MemoryHost() }, provideEditorKinds(...kinds)],
+      providers: [
+        provideMemoryStorage(storage),
+        { provide: HOST, useValue: new MemoryHost() },
+        provideEditorKinds(...kinds),
+      ],
     });
     const fixture = TestBed.createComponent(NewDialog);
     chosen = [];
@@ -57,7 +62,9 @@ describe('NewDialog', () => {
     await settle();
   };
 
-  beforeEach(() => localStorage.clear());
+  let storage: MemoryStorage;
+
+  beforeEach(() => (storage = new MemoryStorage()));
   afterEach(() => {
     vi.unstubAllGlobals();
     TestBed.resetTestingModule();
@@ -112,7 +119,7 @@ describe('NewDialog', () => {
     ['the remembered kind', 'second', 'second'],
     ['the first kind when the remembered one is not registered', 'gone', 'first'],
   ])('opens with %s and focuses it', async (_, remembered, expected) => {
-    localStorage.setItem(LAST_KIND_STORAGE_KEY, remembered);
+    storage.write(LAST_KIND_STORAGE_KEY, remembered);
 
     await open();
 
@@ -122,10 +129,14 @@ describe('NewDialog', () => {
 
   it('opens with the kind that a document was last created of', async () => {
     TestBed.configureTestingModule({
-      providers: [{ provide: HOST, useValue: new MemoryHost() }, provideEditorKinds(...KINDS)],
+      providers: [
+        provideMemoryStorage(storage),
+        { provide: HOST, useValue: new MemoryHost() },
+        provideEditorKinds(...KINDS),
+      ],
     });
     await TestBed.inject(NewDocuments).create(KINDS[2]!);
-    expect(localStorage.getItem(LAST_KIND_STORAGE_KEY)).toBe('third');
+    expect(storage.read(LAST_KIND_STORAGE_KEY)).toBe('third');
     await TestBed.inject(NewDocuments).createSample(KINDS[1]!, KINDS[1]!.samples![0]!);
     TestBed.resetTestingModule();
 
@@ -203,7 +214,7 @@ describe('NewDialog', () => {
       ['dark', picture.dark],
       ['high-contrast', '<svg fill="#ffd60a"/>'],
     ])('draws in the colors of the %s theme', async (theme, expected) => {
-      localStorage.setItem(THEME_STORAGE_KEY, theme);
+      storage.write(THEME_STORAGE_KEY, theme);
 
       await open([pictured('first')]);
 

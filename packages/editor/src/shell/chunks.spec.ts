@@ -20,6 +20,7 @@ import { NEW_DIALOG } from './new-dialog-loader';
 import { TestingProgram } from './testing-program';
 import { SOURCE_PANEL } from './source-panel-loader';
 import { ToolbarMenus } from './toolbar-menus';
+import { MemoryStorage, provideMemoryStorage } from '../testing/memory-storage';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -64,8 +65,10 @@ describe('chunks that are loaded later', () => {
     await settle();
   };
 
+  let storage: MemoryStorage;
+
   beforeEach(async () => {
-    localStorage.clear();
+    storage = new MemoryStorage();
     vi.spyOn(console, 'error').mockImplementation(() => {});
     load.mockReset().mockImplementation(boxes);
     panel.mockClear();
@@ -76,6 +79,7 @@ describe('chunks that are loaded later', () => {
     host = new MemoryHost({ files: { 'a.boxes': text('t') } });
     TestBed.configureTestingModule({
       providers: [
+        provideMemoryStorage(storage),
         { provide: HOST, useValue: host },
         provideEditorKinds(editor),
         { provide: SOURCE_PANEL, useValue: panel },
@@ -91,7 +95,6 @@ describe('chunks that are loaded later', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    localStorage.clear();
   });
 
   const settle = async () => {
@@ -198,7 +201,11 @@ describe('chunks that are loaded later', () => {
       savedAt: '2026-12-01T00:00:00Z',
     });
     TestBed.configureTestingModule({
-      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(editor)],
+      providers: [
+        provideMemoryStorage(storage),
+        { provide: HOST, useValue: host },
+        provideEditorKinds(editor),
+      ],
     });
     load.mockImplementationOnce(lost);
 

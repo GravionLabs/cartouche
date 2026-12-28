@@ -11,6 +11,7 @@ import { provideEditorKinds } from './editor-kind';
 import { FileSessionStore } from './file-session';
 import { addBox, boxEditor, boxKind, type Boxes } from './testing-kind';
 import { DocumentView, type Viewport } from './view-state';
+import { MemoryStorage, provideMemoryStorage } from '../testing/memory-storage';
 
 // The box format has no field `kind`, so the test kind reads its files as YAML of this form.
 const kind = {
@@ -34,8 +35,10 @@ describe('FileSessionStore with MemoryHost', () => {
   let files: DocumentFiles;
   let session: FileSessionStore;
 
+  let device: MemoryStorage;
+
   beforeEach(() => {
-    localStorage.clear();
+    device = new MemoryStorage();
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -54,7 +57,11 @@ describe('FileSessionStore with MemoryHost', () => {
     host = next;
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [{ provide: HOST, useValue: next }, provideEditorKinds(editor)],
+      providers: [
+        provideMemoryStorage(device),
+        { provide: HOST, useValue: next },
+        provideEditorKinds(editor),
+      ],
     });
     registry = TestBed.inject(DocumentRegistry);
     files = TestBed.inject(DocumentFiles);
