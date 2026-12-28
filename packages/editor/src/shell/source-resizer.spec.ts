@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { SourcePanelState } from './source-panel-state';
 import { SourceResizer } from './source-resizer';
+import { MemoryStorage, provideMemoryStorage } from '../testing/memory-storage';
 
 @Component({
   selector: 'cx-resizer-host',
@@ -24,8 +25,11 @@ describe('the divider of the source panel', () => {
   let total: number;
   let resized: () => void;
 
+  let storage: MemoryStorage;
+
   beforeEach(() => {
-    localStorage.clear();
+    storage = new MemoryStorage();
+    TestBed.configureTestingModule({ providers: [provideMemoryStorage(storage)] });
     total = 1200;
     vi.stubGlobal(
       'ResizeObserver',
@@ -45,11 +49,10 @@ describe('the divider of the source panel', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
-    localStorage.clear();
   });
 
   async function start(remembered?: number) {
-    if (remembered) localStorage.setItem('cartouche.source-width', String(remembered));
+    if (remembered) storage.write('cartouche.source-width', String(remembered));
     fixture = TestBed.createComponent(Host);
     element = fixture.nativeElement;
     await fixture.whenStable();

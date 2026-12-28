@@ -10,6 +10,7 @@ import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { DocumentFiles } from './document-files';
 import { Shell } from './shell';
+import { MemoryStorage, provideMemoryStorage } from '../testing/memory-storage';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -36,10 +37,14 @@ describe('a file changed by others', () => {
   };
   const setUp = async (abilities?: readonly HostAbility[]) => {
     // Another spec file may have left the source panel open, which then says what waits.
-    localStorage.clear();
+    const storage = new MemoryStorage();
     host = new MemoryHost({ abilities, files: { [FILE]: text('a', 'b') } });
     TestBed.configureTestingModule({
-      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(editor)],
+      providers: [
+        provideMemoryStorage(storage),
+        { provide: HOST, useValue: host },
+        provideEditorKinds(editor),
+      ],
     });
     registry = TestBed.inject(DocumentRegistry);
     files = TestBed.inject(DocumentFiles);

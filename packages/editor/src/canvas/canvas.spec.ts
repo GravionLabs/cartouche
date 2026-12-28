@@ -33,6 +33,7 @@ import {
 import { CanvasLineFieldTemplate, CanvasNodeTemplate } from './canvas-node-template';
 import { type GridSize, GridPreference } from './grid-preference';
 import { ViewMode } from './view-mode';
+import { provideMemoryStorage } from '../testing/memory-storage';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -98,6 +99,7 @@ describe('Canvas', () => {
   let element: HTMLElement;
 
   beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: [provideMemoryStorage()] });
     fixture = TestBed.createComponent(TestHost);
     element = fixture.nativeElement;
     await fixture.whenStable();
@@ -306,9 +308,6 @@ describe('Canvas', () => {
   });
 
   describe('snapping to the grid', () => {
-    beforeEach(() => localStorage.clear());
-    afterEach(() => localStorage.clear());
-
     /** `a` is off the grid, `b` is 33 right and 17 below it. */
     async function setUp(size: GridSize = 'normal', snap = true) {
       const grid = TestBed.inject(GridPreference);

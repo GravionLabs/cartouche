@@ -2,6 +2,7 @@ import { DOCUMENT, effect, inject, Injectable, untracked } from '@angular/core';
 import { ZOOM_LIMITS } from '../canvas/canvas-controls';
 import type { FileRef } from '../host/host';
 import { HOST } from '../host/host-token';
+import { DeviceStorage } from './device-storage';
 import { DocumentRegistry, type OpenDocument } from './document-registry';
 import { DocumentView, type Viewport } from './view-state';
 
@@ -18,6 +19,7 @@ export const VIEWPORT_LIMIT = 200;
 @Injectable({ providedIn: 'root' })
 export class ViewportStore {
   private readonly host = inject(HOST);
+  private readonly storage = inject(DeviceStorage);
   private readonly registry = inject(DocumentRegistry);
   /** The token of each file; `null` while it is asked for. */
   private readonly tokens = new WeakMap<FileRef, string | null>();
@@ -41,7 +43,7 @@ export class ViewportStore {
     draftId: string | undefined,
     token: string | undefined,
   ): void {
-    const stored = read();
+    const stored = read(this.storage);
     const viewport =
       viewportOf(stored.get(draftKey(draftId))) ?? viewportOf(stored.get(fileKey(token)));
     if (!viewport) return;
@@ -69,7 +71,7 @@ export class ViewportStore {
   }
 
   private save(documents: readonly OpenDocument[]): void {
-    const stored = read();
+    const stored = read(this.storage);
     for (const { injector, store } of documents) {
       const view = injector.get(DocumentView);
       const viewport = view.live?.() ?? view.viewport;
@@ -86,7 +88,7 @@ export class ViewportStore {
         if (viewport) stored.set(key, viewport);
       }
     }
-    write([...stored].slice(-VIEWPORT_LIMIT));
+    write(this.storage, [...stored].slice(-VIEWPORT_LIMIT));
   }
 }
 
@@ -108,19 +110,16 @@ function viewportOf(value: unknown): Viewport | undefined {
 }
 
 /** By key; empty when nothing is stored, it is damaged or the storage cannot be used. */
-function read(): Map<string, unknown> {
+function read(storage: DeviceStorage): Map<string, unknown> {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(VIEWPORTS_STORAGE_KEY) ?? '{}');
+    const stored: unknown = JSON.parse(storage.read(VIEWPORTS_STORAGE_KEY) ?? '{}');
     return new Map(Object.entries((stored ?? {}) as object));
   } catch {
     return new Map();
   }
 }
 
-function write(entries: readonly (readonly [string, unknown])[]): void {
-  try {
-    localStorage.setItem(VIEWPORTS_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)));
-  } catch {
-    // The views then hold until the page is closed.
-  }
+/** Where nothing can be stored, the views hold until the page is closed. */
+function write(storage: DeviceStorage, entries: readonly (readonly [string, unknown])[]): void {
+  storage.write(VIEWPORTS_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)));
 }

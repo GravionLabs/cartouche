@@ -8,10 +8,15 @@ import {
 } from '../../canvas/grid-preference';
 import { classDiagramEditor } from './class-diagram-editor';
 import { settle, shellWith } from '../../shell/menu-testing';
+import { MemoryStorage, provideMemoryStorage } from '../../testing/memory-storage';
 
 describe('GridMenu', () => {
-  beforeEach(() => localStorage.clear());
-  afterEach(() => localStorage.clear());
+  let storage: MemoryStorage;
+
+  beforeEach(() => {
+    storage = new MemoryStorage();
+    TestBed.configureTestingModule({ providers: [provideMemoryStorage(storage)] });
+  });
 
   const setUp = async () => {
     const shell = await shellWith(classDiagramEditor);
@@ -44,7 +49,7 @@ describe('GridMenu', () => {
     await click('[data-grid=shown]');
 
     expect(hidden()).toBe(true);
-    expect(localStorage.getItem(GRID_STORAGE_KEY)).toBe('hidden');
+    expect(storage.read(GRID_STORAGE_KEY)).toBe('hidden');
     expect(find('[data-action=grid]')!.getAttribute('aria-label')).toBe('Grid: hidden');
     await click('[data-grid=shown]');
     expect(hidden()).toBe(false);
@@ -64,7 +69,7 @@ describe('GridMenu', () => {
 
     expect(gap()).toBe(width);
     expect(find(`[data-size=${size}]`)!.getAttribute('aria-checked')).toBe('true');
-    expect(localStorage.getItem(GRID_SIZE_STORAGE_KEY)).toBe(size);
+    expect(storage.read(GRID_SIZE_STORAGE_KEY)).toBe(size);
     expect(store.canUndo()).toBe(false);
   });
 
@@ -78,15 +83,15 @@ describe('GridMenu', () => {
     await click('[data-grid=snap]');
 
     expect(snap().getAttribute('aria-checked')).toBe('true');
-    expect(localStorage.getItem(GRID_SNAP_STORAGE_KEY)).toBe('on');
+    expect(storage.read(GRID_SNAP_STORAGE_KEY)).toBe('on');
     await click('[data-grid=snap]');
     expect(snap().getAttribute('aria-checked')).toBe('false');
-    expect(localStorage.getItem(GRID_SNAP_STORAGE_KEY)).toBe('off');
+    expect(storage.read(GRID_SNAP_STORAGE_KEY)).toBe('off');
     expect(store.canUndo()).toBe(false);
   });
 
   it('starts with the snapping that was remembered', () => {
-    localStorage.setItem(GRID_SNAP_STORAGE_KEY, 'on');
+    storage.write(GRID_SNAP_STORAGE_KEY, 'on');
 
     expect(TestBed.inject(GridPreference).snap()).toBe(true);
   });
@@ -102,8 +107,8 @@ describe('GridMenu', () => {
   });
 
   it('starts from what was remembered on this device', () => {
-    localStorage.setItem(GRID_STORAGE_KEY, 'hidden');
-    localStorage.setItem(GRID_SIZE_STORAGE_KEY, 'wide');
+    storage.write(GRID_STORAGE_KEY, 'hidden');
+    storage.write(GRID_SIZE_STORAGE_KEY, 'wide');
 
     const grid = TestBed.inject(GridPreference);
 
@@ -111,7 +116,7 @@ describe('GridMenu', () => {
   });
 
   it('falls back to a shown grid of normal size', () => {
-    localStorage.setItem(GRID_SIZE_STORAGE_KEY, 'huge');
+    storage.write(GRID_SIZE_STORAGE_KEY, 'huge');
 
     const grid = TestBed.inject(GridPreference);
 
