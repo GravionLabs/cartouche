@@ -20,7 +20,7 @@ There are no automatic updates: to update, install a newer file over the old one
 
 The extension works in full in a folder that you have not trusted ([Restricted Mode](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)), and no setting is restricted there. It runs no code of the folder, starts no process and asks no network. It reads the files you open and the diagram files inside the workspace that a Markdown preview links to, and it writes only what you edit, create or export.
 
-In a [virtual workspace](https://code.visualstudio.com/docs/editing/workspaces/virtual-workspaces), whose files are not on a disk, as a repository opened from GitHub without a clone, the support is limited:
+In a [virtual workspace](https://code.visualstudio.com/api/extension-guides/virtual-workspaces), whose files are not on a disk, as a repository opened from GitHub without a clone, the support is limited:
 
 - **Works:** diagrams open and can be edited where VS Code can write the file, **New Diagram…**, **Export Diagram…**, and fenced diagrams in the Markdown preview.
 - **Does not work:** the Markdown preview draws no linked diagram file, and the [Problems](#problems) panel lists nothing for the files of the workspace.
