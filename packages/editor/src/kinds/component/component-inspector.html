@@ -1,21 +1,21 @@
-@for (id of key(); track id) {
-  @let now = shown();
+@for (id of nested.key(); track id) {
+  @let now = nested.shown();
   @switch (now.type) {
     @case ('element') {
       @let e = now.element;
       <cx-inspector-frame
-        [icon]="icons.element"
+        [icon]="nested.icons.element"
         [kind]="types[e.type]"
         [name]="elementName(e)"
         closable
         [deleteLabel]="'Delete ' + types[e.type].toLowerCase()"
-        (closed)="close()"
-        (deleted)="remove()"
+        (closed)="nested.close()"
+        (deleted)="nested.remove()"
       >
         <cx-inspector-section title="Details">
           <label class="field">
             <span>Name</span>
-            <input #name name="name" [value]="e.name" (change)="setName(e.id, name)" />
+            <input #name name="name" [value]="e.name" (change)="nested.setName(e.id, name)" />
           </label>
           @if (e.type === 'component') {
             <label class="field">
@@ -25,11 +25,11 @@
                 name="stereotype"
                 [attr.list]="stereotypeList"
                 [value]="e.stereotype ?? ''"
-                (change)="setText(e, 'stereotype', stereotype.value)"
+                (change)="nested.setText(e, 'stereotype', stereotype.value)"
               />
             </label>
             <datalist [id]="stereotypeList">
-              @for (used of stereotypes(); track used) {
+              @for (used of nested.stereotypes(); track used) {
                 <option [value]="used"></option>
               }
             </datalist>
@@ -41,14 +41,14 @@
               name="description"
               rows="3"
               [value]="e.description ?? ''"
-              (change)="setText(e, 'description', description.value)"
+              (change)="nested.setText(e, 'description', description.value)"
             ></textarea>
           </label>
           <label class="field">
             <span>Parent</span>
-            <select #parent name="parent" (change)="move(parent.value)">
+            <select #parent name="parent" (change)="nested.move(parent.value)">
               <option value="" [selected]="e.parent === undefined">None</option>
-              @for (option of parents(); track option.id) {
+              @for (option of nested.parents(); track option.id) {
                 <option
                   [value]="option.id"
                   [selected]="e.parent === option.id"
@@ -61,7 +61,10 @@
           </label>
           <div class="field">
             <span>Color</span>
-            <cx-color-swatches [value]="e.color" (chosen)="setElement(e.id, { color: $event })" />
+            <cx-color-swatches
+              [value]="e.color"
+              (chosen)="nested.setElement(e.id, { color: $event })"
+            />
           </div>
         </cx-inspector-section>
 
@@ -71,7 +74,7 @@
               <ul class="entries" [attr.aria-label]="list.title">
                 @for (entry of list.entries; track entry.id) {
                   <li>
-                    <button type="button" class="ghost" (click)="select(entry.id)">
+                    <button type="button" class="ghost" (click)="nested.select(entry.id)">
                       {{ entry.text }}
                     </button>
                   </li>
@@ -87,21 +90,21 @@
     @case ('relation') {
       @let r = now.relation;
       <cx-inspector-frame
-        [icon]="icons.relation"
-        [kind]="relationKind(r)"
-        [name]="nameOf(r.from) + ' → ' + nameOf(r.to)"
+        [icon]="nested.icons.relation"
+        [kind]="nested.relationKind(r)"
+        [name]="nested.nameOf(r.from) + ' → ' + nested.nameOf(r.to)"
         closable
         deleteLabel="Delete relation"
-        (closed)="close()"
-        (deleted)="remove()"
+        (closed)="nested.close()"
+        (deleted)="nested.remove()"
       >
         <cx-inspector-section title="Details">
           <div class="pair">
-            @for (side of ends; track side.end) {
+            @for (side of nested.ends; track side.end) {
               <label class="field">
                 <span>{{ side.text }}</span>
-                <select #end [name]="side.end" (change)="setEnd(r.id, side.end, end.value)">
-                  @for (option of endElements()[side.end]; track option.id) {
+                <select #end [name]="side.end" (change)="nested.setEnd(r.id, side.end, end.value)">
+                  @for (option of nested.endElements()[side.end]; track option.id) {
                     <option
                       [value]="option.id"
                       [selected]="r[side.end] === option.id"
@@ -116,8 +119,8 @@
           </div>
           <label class="field">
             <span>Kind</span>
-            <select #kind name="kind" (change)="setKind(r.id, kind.value)">
-              @for (option of kinds(); track option.id) {
+            <select #kind name="kind" (change)="nested.setKind(r.id, kind.value)">
+              @for (option of nested.kinds(); track option.id) {
                 <option [value]="option.id" [selected]="r.kind === option.id">
                   {{ option.text }}
                 </option>
@@ -130,7 +133,7 @@
               #label
               name="label"
               [value]="r.label ?? ''"
-              (change)="setLabel(r, label.value)"
+              (change)="nested.setLabel(r, label.value)"
             />
           </label>
         </cx-inspector-section>
@@ -138,26 +141,29 @@
     }
     @case ('several') {
       <cx-inspector-frame
-        [icon]="icons.several"
+        [icon]="nested.icons.several"
         kind="Selection"
         [name]="now.count + ' elements'"
         closable
         deleteLabel="Delete selection"
-        (closed)="close()"
-        (deleted)="remove()"
+        (closed)="nested.close()"
+        (deleted)="nested.remove()"
       >
-        <cx-several-color-section [color]="severalColor()" (chosen)="setColors($event)" />
+        <cx-several-color-section
+          [color]="nested.severalColor()"
+          (chosen)="nested.setColors($event)"
+        />
         <cx-nesting-section
-          [choice]="choice()"
+          [choice]="nested.choice()"
           none="No parent"
           mixed="Different parents"
-          (chosen)="move($event)"
+          (chosen)="nested.move($event)"
         />
       </cx-inspector-frame>
     }
     @case ('diagram') {
-      <cx-inspector-frame [icon]="icons.diagram" kind="Diagram" [name]="now.name" />
+      <cx-inspector-frame [icon]="nested.icons.diagram" kind="Diagram" [name]="now.name" />
     }
   }
 }
-<p class="announcement" role="status">{{ announcement() }}</p>
+<p class="announcement" role="status">{{ nested.announcement() }}</p>

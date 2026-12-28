@@ -21,6 +21,7 @@ import { MemoryHost, type MemoryHostOptions } from '../host/memory-host';
 import { CODE_EDITOR_FACTORY, type CodeEditorOptions } from '../source/code-editor';
 import { TestingProgram } from './testing-program';
 import { shortcut } from '../shortcuts/shortcuts';
+import { MemoryStorage, provideMemoryStorage } from '../testing/memory-storage';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -36,8 +37,10 @@ describe('Shell', () => {
   let host: MemoryHost;
   let typing: CodeEditorOptions | undefined;
 
+  let storage: MemoryStorage;
+
   beforeEach(async () => {
-    localStorage.clear();
+    storage = new MemoryStorage();
     host = new MemoryHost();
     typing = undefined;
     const codeEditor = async (_: HTMLElement, options: CodeEditorOptions) => {
@@ -54,6 +57,7 @@ describe('Shell', () => {
     };
     TestBed.configureTestingModule({
       providers: [
+        provideMemoryStorage(storage),
         { provide: HOST, useValue: host },
         { provide: CODE_EDITOR_FACTORY, useValue: codeEditor },
         provideEditorKinds(boxEditor),
@@ -202,7 +206,11 @@ describe('Shell', () => {
       load.mockClear();
       host = new MemoryHost(options);
       TestBed.configureTestingModule({
-        providers: [{ provide: HOST, useValue: host }, provideEditorKinds(without, withSamples)],
+        providers: [
+          provideMemoryStorage(storage),
+          { provide: HOST, useValue: host },
+          provideEditorKinds(without, withSamples),
+        ],
       });
       registry = TestBed.inject(DocumentRegistry);
       fixture = TestBed.createComponent(TestingProgram);
@@ -336,9 +344,7 @@ describe('Shell', () => {
     await settle();
     expect(on()).toEqual(['true', true]);
     // Nothing about it is kept for the next start.
-    expect(Object.values(localStorage).concat(Object.keys(localStorage)).join()).not.toContain(
-      'view-mode',
-    );
+    expect([...storage.values].join()).not.toContain('view-mode');
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }));
     await settle();
@@ -471,17 +477,15 @@ describe('Shell', () => {
 
     expect(toggle().getAttribute('aria-pressed')).toBe('true');
     expect(set()).toBe(width);
-    expect(localStorage.getItem('cartouche.source-width')).toBe(width.replace('px', ''));
+    expect(storage.read('cartouche.source-width')).toBe(width.replace('px', ''));
 
     panel()!.querySelector<HTMLButtonElement>('[aria-label="Close source"]')!.click();
     await settle();
     expect(panel()).toBeNull();
     expect(document.activeElement).toBe(toggle());
-    localStorage.clear();
   });
 
   it('saves what was just typed in the source panel', async () => {
-    localStorage.clear();
     await create();
     element.querySelector<HTMLButtonElement>('.source-toggle')!.click();
     await vi.waitFor(() => expect(typing).toBeDefined());
@@ -490,7 +494,6 @@ describe('Shell', () => {
     press('s', { ctrlKey: true });
 
     await vi.waitFor(() => expect(host.readFile('Untitled.boxes')).toBe('Typed\nz'));
-    localStorage.clear();
   });
 
   it('adds what the kind contributes, in the order of the groups', async () => {
@@ -676,7 +679,11 @@ describe('Shell', () => {
     host.breakDraft('broken');
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(boxEditor)],
+      providers: [
+        provideMemoryStorage(storage),
+        { provide: HOST, useValue: host },
+        provideEditorKinds(boxEditor),
+      ],
     });
     vi.spyOn(console, 'error').mockImplementation(() => {});
     fixture = TestBed.createComponent(TestingProgram);

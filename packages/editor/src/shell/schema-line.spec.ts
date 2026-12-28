@@ -14,6 +14,7 @@ import type { Draft } from '../host/host';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { DocumentFiles } from './document-files';
+import { MemoryStorage, provideMemoryStorage } from '../testing/memory-storage';
 
 const kind = {
   ...boxKind,
@@ -36,8 +37,10 @@ describe('the schema line of a file', () => {
   let registry: DocumentRegistry;
   let files: DocumentFiles;
 
+  let storage: MemoryStorage;
+
   beforeEach(() => {
-    localStorage.clear();
+    storage = new MemoryStorage();
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -52,7 +55,11 @@ describe('the schema line of a file', () => {
     host = next;
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [{ provide: HOST, useValue: next }, provideEditorKinds(editor)],
+      providers: [
+        provideMemoryStorage(storage),
+        { provide: HOST, useValue: next },
+        provideEditorKinds(editor),
+      ],
     });
     registry = TestBed.inject(DocumentRegistry);
     files = TestBed.inject(DocumentFiles);

@@ -352,12 +352,17 @@
         ]
       }
     },
-    // The editor, its kinds included, has no file access and no shell of its own (ADR 0003).
+    // The editor, its kinds included, has no file access and no shell of its own (ADR 0003). It stores on the device
+    // through DeviceStorage alone.
     {
       "files": ["packages/editor/**"],
       "rules": {
         "no-restricted-globals": [
           "error",
+          {
+            "name": "localStorage",
+            "message": "What is remembered on the device goes through DeviceStorage (documents/device-storage.ts)."
+          },
           {
             "name": "showOpenFilePicker",
             "message": "The editor reaches files and menus only through Host (ADR 0003)."
@@ -405,6 +410,10 @@
         ],
         "no-restricted-properties": [
           "error",
+          {
+            "property": "localStorage",
+            "message": "What is remembered on the device goes through DeviceStorage (documents/device-storage.ts)."
+          },
           {
             "property": "showOpenFilePicker",
             "message": "The editor reaches files and menus only through Host (ADR 0003)."

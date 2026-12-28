@@ -39,6 +39,7 @@ import { CODE_EDITOR_FACTORY } from './source/code-editor';
 import { axeFindings, smallTargets } from './testing/axe';
 import themeCss from './theme/theme.css' with { loader: 'text' };
 import { Theme, type ThemeName } from './theme/theme';
+import { provideMemoryStorage } from './testing/memory-storage';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -287,6 +288,7 @@ async function openEditor(drafts: readonly Draft[] = []) {
   for (const draft of drafts) await host.drafts!.write(draft);
   TestBed.configureTestingModule({
     providers: [
+      provideMemoryStorage(),
       { provide: HOST, useValue: host },
       {
         provide: CODE_EDITOR_FACTORY,
@@ -1440,7 +1442,6 @@ beforeAll(async () => {
   clear();
 }, 60_000);
 afterAll(() => style.remove());
-beforeEach(() => localStorage.clear());
 afterEach(() => {
   vi.unstubAllGlobals();
   clear();

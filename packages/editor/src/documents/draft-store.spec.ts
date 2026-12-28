@@ -12,6 +12,7 @@ import { FileWatch } from './file-watch';
 import { addBox, boxEditor, boxKind, type Boxes } from './testing-kind';
 import { DocumentView, type Viewport } from './view-state';
 import { VIEWPORT_LIMIT, VIEWPORTS_STORAGE_KEY } from './viewport-store';
+import { MemoryStorage, provideMemoryStorage } from '../testing/memory-storage';
 
 // The box format has no field `kind`, so the test kind reads its files as YAML of this form.
 const kind = {
@@ -40,14 +41,20 @@ describe('DraftStore with MemoryHost', () => {
   let registry: DocumentRegistry;
   let drafts: DraftStore;
 
+  let device: MemoryStorage;
+
   beforeEach(() => {
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    localStorage.clear();
+    device = new MemoryStorage();
     host = new MemoryHost();
     storage = host.drafts!;
     TestBed.configureTestingModule({
-      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(editor)],
+      providers: [
+        provideMemoryStorage(device),
+        { provide: HOST, useValue: host },
+        provideEditorKinds(editor),
+      ],
     });
   });
 
@@ -86,7 +93,11 @@ describe('DraftStore with MemoryHost', () => {
     const next = new MemoryHost({ windowOf: previous });
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [{ provide: HOST, useValue: next }, provideEditorKinds(editor)],
+      providers: [
+        provideMemoryStorage(device),
+        { provide: HOST, useValue: next },
+        provideEditorKinds(editor),
+      ],
     });
     await start();
     const opened = registry;
@@ -424,7 +435,7 @@ describe('DraftStore with MemoryHost', () => {
       viewOf(document).left!();
     };
     const storedViewports = () =>
-      JSON.parse(localStorage.getItem(VIEWPORTS_STORAGE_KEY) ?? '{}') as Record<string, unknown>;
+      JSON.parse(device.read(VIEWPORTS_STORAGE_KEY) ?? '{}') as Record<string, unknown>;
     const viewports = () => registry.documents().map((document) => viewOf(document).viewport);
 
     it('is written when a canvas is left and comes back, also for tabs not shown again', async () => {
@@ -467,7 +478,7 @@ describe('DraftStore with MemoryHost', () => {
       ['nothing', null],
     ])('is not taken from a stored value that is %s', async (_, value) => {
       await storage.write(earlier('one'));
-      localStorage.setItem(
+      device.write(
         VIEWPORTS_STORAGE_KEY,
         typeof value === 'string' ? value : JSON.stringify({ 'draft:one': value }),
       );
@@ -493,7 +504,7 @@ describe('DraftStore with MemoryHost', () => {
       const full = Object.fromEntries(
         Array.from({ length: VIEWPORT_LIMIT }, (_, n) => [`draft:${n}`, at(n)]),
       );
-      localStorage.setItem(VIEWPORTS_STORAGE_KEY, JSON.stringify(full));
+      device.write(VIEWPORTS_STORAGE_KEY, JSON.stringify(full));
       await start();
       const document = await create();
       await change(document, 'c');
@@ -546,7 +557,11 @@ describe('DraftStore with MemoryHost', () => {
       });
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
-        providers: [{ provide: HOST, useValue: next }, provideEditorKinds(editor)],
+        providers: [
+          provideMemoryStorage(device),
+          { provide: HOST, useValue: next },
+          provideEditorKinds(editor),
+        ],
       });
       before?.(next);
       const files = TestBed.inject(DocumentFiles);

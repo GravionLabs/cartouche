@@ -19,6 +19,10 @@ globalThis.showDirectoryPicker(); // forbidden
 URL.createObjectURL(new Blob()); // forbidden
 window.__TAURI__.invoke(); // forbidden
 new Blob(['text']); // allowed
+localStorage.getItem('key'); // forbidden
+window.localStorage.setItem('key', 'value'); // forbidden
+document.defaultView?.localStorage.clear(); // forbidden
+sessionStorage.getItem('key'); // allowed
 import '@gravionlabs/cartouche-viewer'; // forbidden
 import '@gravionlabs/cartouche-drawing'; // forbidden
 import '@gravionlabs/helix-app'; // forbidden

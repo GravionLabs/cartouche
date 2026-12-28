@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { Canvas } from '../canvas/canvas';
+import { DeviceStorage } from '../documents/device-storage';
 
 export const LEGEND_STORAGE_KEY = 'cartouche-relation-legend';
 
@@ -140,7 +141,8 @@ export class RelationLegend {
 
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly details = viewChild.required<ElementRef<HTMLDetailsElement>>('details');
-  private chosen = readChoice();
+  private readonly storage = inject(DeviceStorage);
+  private chosen = readChoice(this.storage);
   protected readonly open = signal(this.chosen ?? true);
 
   constructor() {
@@ -165,20 +167,13 @@ export class RelationLegend {
     event.preventDefault();
     this.chosen = !this.open();
     this.open.set(this.chosen);
-    try {
-      localStorage.setItem(LEGEND_STORAGE_KEY, this.chosen ? 'open' : 'folded');
-    } catch {
-      // The choice then holds until the diagram is closed.
-    }
+    // Where nothing can be stored, the choice holds until the diagram is closed.
+    this.storage.write(LEGEND_STORAGE_KEY, this.chosen ? 'open' : 'folded');
   }
 }
 
 /** Whether the user wants the legend unfolded; nothing when they have not said. */
-function readChoice(): boolean | undefined {
-  try {
-    const value = localStorage.getItem(LEGEND_STORAGE_KEY);
-    return value === 'open' ? true : value === 'folded' ? false : undefined;
-  } catch {
-    return undefined;
-  }
+function readChoice(storage: DeviceStorage): boolean | undefined {
+  const value = storage.read(LEGEND_STORAGE_KEY);
+  return value === 'open' ? true : value === 'folded' ? false : undefined;
 }

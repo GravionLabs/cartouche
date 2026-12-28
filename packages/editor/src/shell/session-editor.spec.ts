@@ -20,6 +20,7 @@ import { SOURCE_DEBOUNCE_MS } from '../source/source-sync';
 import { text, watched, yamlBoxes } from '../testing/session';
 import { SVG_TO_PNG } from './png';
 import { SessionEditor } from './session-editor';
+import { MemoryStorage, provideMemoryStorage } from '../testing/memory-storage';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -37,7 +38,9 @@ describe('SessionEditor', () => {
   let shownText: string;
 
   // Whether the source panel is open is remembered.
-  beforeEach(() => localStorage.clear());
+  let storage: MemoryStorage;
+
+  beforeEach(() => (storage = new MemoryStorage()));
 
   const settle = async (ms = 50) => {
     await new Promise((resolve) => setTimeout(resolve, ms));
@@ -68,6 +71,7 @@ describe('SessionEditor', () => {
     };
     TestBed.configureTestingModule({
       providers: [
+        provideMemoryStorage(storage),
         { provide: HOST, useValue: host },
         { provide: CODE_EDITOR_FACTORY, useValue: codeEditor },
         // jsdom draws no pictures.
