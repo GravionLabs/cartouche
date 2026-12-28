@@ -57,6 +57,32 @@ for (const [name, version] of [
   });
 }
 
+// Only an installed extension: VS Code never switches off one under development, so the tests that run
+// it from this folder would pass without `capabilities.untrustedWorkspaces`.
+test('the packed file opens and edits a diagram in a workspace that is not trusted', async () => {
+  const file = 'observer.uml.yaml';
+  const trust = {
+    'security.workspace.trust.enabled': true,
+    // No question about the folder, which then stays not trusted.
+    'security.workspace.trust.startupPrompt': 'never',
+  };
+  code = await startVsCode(file, trust, {}, join(out, `cartouche-vscode-${VERSION}.vsix`));
+  const { window, folder } = code;
+  await expect(window.locator('.part.statusbar')).toContainText('Restricted Mode');
+
+  const name = diagram(window).getByRole('textbox', { name: 'Diagram name' });
+  await expect(diagram(window).locator('cx-class-canvas')).toBeVisible();
+  await name.fill('Not trusted');
+  await name.press('Enter');
+  await expect(window.locator('.tabs-container .tab.dirty')).toHaveCount(1);
+  await window.keyboard.press(process.platform === 'darwin' ? 'Meta+s' : 'Control+s');
+  await expect
+    .poll(() => readFileSync(join(folder, file), 'utf8'))
+    .toContain('name: Not trusted\n');
+  await expect(window.locator('.part.statusbar')).toContainText('Restricted Mode');
+  expect(code.violations).toEqual([]);
+});
+
 async function installsAndOpens(version: string | undefined): Promise<void> {
   const vsix = join(out, `cartouche-vscode-${VERSION}.vsix`);
   code = await startVsCode('observer.uml.yaml', {}, {}, vsix, version);
