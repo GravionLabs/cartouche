@@ -29,6 +29,14 @@ test('a file that became shorter than its entry is stale until the entry is lowe
   assert.deepEqual(pruned(files, { 'apps/web/src/big.ts': 900 }), { 'apps/web/src/big.ts': 850 });
 });
 
+test('the update keeps the entry of a file that grew, so the check still fails after it', () => {
+  const files = [{ path: 'packages/editor/src/canvas/canvas.ts', lines: 1368 }];
+  const baseline = { 'packages/editor/src/canvas/canvas.ts': 1366 };
+  assert.deepEqual(pruned(files, baseline), { 'packages/editor/src/canvas/canvas.ts': 1366 });
+  const after = pruned(files, baseline);
+  assert.match(sizeProblems(files, after)[0], /grew from 1366 to 1368/);
+});
+
 test('a file at or below the limit with an entry is stale, and it is removed by the update', () => {
   const files = [{ path: 'apps/web/src/small.ts', lines: 800 }];
   const problems = sizeProblems(files, { 'apps/web/src/small.ts': 900 });

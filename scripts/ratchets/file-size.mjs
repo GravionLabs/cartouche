@@ -62,11 +62,12 @@ export function sizeProblems(files, baseline, limit = LIMIT) {
   return problems.sort();
 }
 
-// The baseline after --update: the entries of the files still above the limit, at their current length.
+// The baseline after --update: the entries of the files still above the limit, lowered to their current
+// length when they shrank. An entry never rises, so a file that grew keeps failing the check.
 export function pruned(files, baseline, limit = LIMIT) {
   const out = {};
   for (const { path, lines } of files) {
-    if (lines > limit && path in baseline) out[path] = lines;
+    if (lines > limit && path in baseline) out[path] = Math.min(lines, baseline[path]);
   }
   return sortObject(out);
 }
