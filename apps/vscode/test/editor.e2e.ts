@@ -187,6 +187,32 @@ test('keeps a change when the tab is moved, closed and opened again', async () =
   await expect(nameIn(window)).toHaveValue('Moved');
 });
 
+/** Only a real webview shows whether its clipboard takes a picture. */
+test('copies the picture of a diagram to the clipboard as a PNG', async () => {
+  test.skip(process.platform !== 'linux', 'The other systems are tried by hand.');
+  code = await startVsCode(KINDS[0]!.file);
+  const { window, application } = code;
+  await expect(nameIn(window)).toBeVisible();
+  await application.evaluate(({ clipboard }) => clipboard.clear());
+
+  // The bottom left corner is free of cards and panels, so this is the menu of the canvas.
+  const flow = diagram(window).locator(`${KINDS[0]!.canvas} f-flow`);
+  const { height } = (await flow.boundingBox())!;
+  await flow.click({ button: 'right', position: { x: 20, y: height - 20 } });
+  await diagram(window).getByRole('menuitem', { name: 'Copy picture' }).click();
+
+  // What is on the clipboard of the system, as Electron reads it for another program.
+  await expect
+    .poll(() =>
+      application.evaluate(({ clipboard }) => ({
+        formats: clipboard.availableFormats(),
+        empty: clipboard.readImage().isEmpty(),
+      })),
+    )
+    .toEqual({ formats: expect.arrayContaining(['image/png']), empty: false });
+  await expect(diagram(window).locator('.messages')).toHaveCount(0);
+});
+
 test('renames a participant in place on the canvas of a sequence diagram', async () => {
   const file = KINDS[1]!.file;
   code = await startVsCode(file);

@@ -76,6 +76,7 @@ export { FOLDER_OPENER, type FolderOpener } from './shell/folder-opener';
 export { FileActions, NewDocuments } from './shell/file-actions';
 export { NEW_DIALOG } from './shell/new-dialog-loader';
 export type { NewChoice } from './shell/new-dialog';
+export { takesPictures, writePicture, type PictureWindow } from './host/clipboard-picture';
 export { fileEnding, fileNameProblem, withEnding } from './host/file-name';
 export { Icon, type IconName } from './shell/icon';
 export { InspectorPanel } from './shell/inspector-panel';
