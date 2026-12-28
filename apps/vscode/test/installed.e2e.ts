@@ -22,8 +22,9 @@ test.beforeAll(() => {
 });
 
 test.afterEach(async () => {
-  await code?.close();
+  const started = code;
   code = undefined;
+  await started?.close();
 });
 
 test.afterAll(() => {

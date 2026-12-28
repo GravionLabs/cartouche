@@ -88,11 +88,14 @@ kind: nothing
 The end.
 `;
 
-let code: VsCode;
+let code: VsCode | undefined;
 
 test.afterEach(async () => {
-  expect(code.violations).toEqual([]);
-  await code.close();
+  // Forgotten first: a test whose start fails must not close the VS Code of the one before.
+  const started = code;
+  code = undefined;
+  await started?.close();
+  expect(started?.violations ?? []).toEqual([]);
 });
 
 test('draws diagrams in the Markdown preview and follows the saved file', async () => {

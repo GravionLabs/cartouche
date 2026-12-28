@@ -56,12 +56,15 @@ const FILES = {
   ),
 };
 
-let code: VsCode;
+let code: VsCode | undefined;
 
 test.afterEach(async () => {
+  // Forgotten first: a test whose start fails must not close the VS Code of the one before.
+  const started = code;
+  code = undefined;
+  await started?.close();
   // Every diagram of every test runs under the content security policy.
-  expect(code.violations).toEqual([]);
-  await code.close();
+  expect(started?.violations ?? []).toEqual([]);
 });
 
 /** The key of VS Code for saving and undoing. */
@@ -78,7 +81,7 @@ async function rename(window: Page, name: string): Promise<void> {
 const closeByMouse = (window: Page) =>
   window.locator('.tabs-container .tab.active .tab-actions .action-label').click();
 
-const read = (file: string) => readFileSync(join(code.folder, file), 'utf8');
+const read = (file: string) => readFileSync(join(code!.folder, file), 'utf8');
 
 test('opens a file of every kind: its canvas shows, and no error', async () => {
   // Ten diagrams in one test.
@@ -97,7 +100,7 @@ test('opens a file of every kind: its canvas shows, and no error', async () => {
       await expect(nameIn(window)).toHaveValue(/^name: (.*)$/m.exec(read(file))![1]!);
       await expect(diagram(window).locator('.error, .messages, .unreadable')).toHaveCount(0);
       // Here, to name the kind; after the test it would not be known.
-      expect(code.violations).toEqual([]);
+      expect(code!.violations).toEqual([]);
     });
   }
 });
@@ -136,7 +139,7 @@ for (const { kind, file, canvas } of WHOLE ? KINDS : KINDS.slice(0, 1)) {
     await expect(dirtyTabs(window)).toHaveCount(0);
 
     // As git or a formatter would: the file changes on disk.
-    writeFileSync(join(code.folder, file), original.replace(title, 'From disk'));
+    writeFileSync(join(code!.folder, file), original.replace(title, 'From disk'));
     await expect(nameIn(window)).toHaveValue('From disk');
 
     // And the text editor beside the diagram.
@@ -348,9 +351,9 @@ test('shows what cannot be read, and the diagram again once it can', async () =>
   await expect(nameIn(window)).toBeVisible();
   const original = read(file);
 
-  writeFileSync(join(code.folder, file), `${original}  - [\n`);
+  writeFileSync(join(code!.folder, file), `${original}  - [\n`);
   await expect(diagram(window).locator('.unreadable')).toContainText('Line');
-  writeFileSync(join(code.folder, file), original);
+  writeFileSync(join(code!.folder, file), original);
   await expect(diagram(window).locator('cx-class-canvas')).toBeVisible();
   await expect(dirtyTabs(window)).toHaveCount(0);
 
@@ -424,14 +427,14 @@ async function drawsInColorsOfVsCode(window: Page): Promise<void> {
   // Only an empty diagram has a button of Helix on its canvas.
   const file = KINDS[0]!.file;
   const original = read(file);
-  writeFileSync(join(code.folder, file), 'kind: class-diagram\nversion: 1\nname: Empty\n');
+  writeFileSync(join(code!.folder, file), 'kind: class-diagram\nversion: 1\nname: Empty\n');
   const button = page
     .getByRole('button', { name: 'Add class', exact: true })
     .and(page.locator('.empty-diagram button'));
   await focusByKeyboard(button);
   await expect(button).toHaveCSS('outline-style', 'solid');
   await expect(button).toHaveCSS('outline-color', ring);
-  writeFileSync(join(code.folder, file), original);
+  writeFileSync(join(code!.folder, file), original);
   await expect(page.locator('cx-class-canvas .class-card').first()).toBeVisible();
 }
 
