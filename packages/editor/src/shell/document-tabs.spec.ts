@@ -166,7 +166,8 @@ describe('DocumentTabs', () => {
     expect(dots()).toEqual([null, slot.querySelector('.hx-tab-bar-modified')]);
     // The close button lies in its own cell of the grid, beside the tab, not in the slot.
     const closeCell = element.querySelectorAll<HTMLElement>('.hx-tab-bar-close-cell')[1];
-    expect(closeCell?.querySelector('.hx-tab-bar-close')).not.toBeNull();
+    expect(closeCell).toBeInstanceOf(HTMLElement);
+    expect(closeCell!.querySelector('.hx-tab-bar-close')).toBeInstanceOf(HTMLElement);
     // The slot is there without changes too, so that a tab keeps its width.
     expect(tabs()[0]!.querySelector('.hx-tab-bar-slot')).not.toBeNull();
   });

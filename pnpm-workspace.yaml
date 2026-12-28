@@ -21,7 +21,7 @@ allowBuilds:
 minimumReleaseAge: 10080
 
 # Helix is our own design system. 23.22.0 carries the command palette fix (helix#1805, #718), published
-# 2026-12-28: these exact versions only, remove after 2026-12-31.
+# 2026-12-28: these exact versions only, remove after 2027-01-04 (published 2026-12-28T17:45Z plus 7 days).
 minimumReleaseAgeExclude:
   - '@gravionlabs/helix-app@23.22.0'
   - '@gravionlabs/helix-starlight@23.22.0'
