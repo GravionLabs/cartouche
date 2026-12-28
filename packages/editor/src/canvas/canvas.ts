@@ -80,20 +80,19 @@ import {
 import { alongRoute, ROUTED, routedBuilder, sideOf } from './connection-lines';
 import { fitAround, fitPadding, inTheWay } from './fit-padding';
 import { freeArea, nearestFree, shrinkToFree } from './free-area';
+import {
+  DOUBLE_CLICK_TIME,
+  Gesture,
+  GrabbedElements,
+  SelectingClick,
+  SettledClick,
+  WindowPoint,
+} from './gesture';
 import { GridPreference } from './grid-preference';
 import { ViewMode } from './view-mode';
 
 /** The radius of the corners of a line with a path. */
 const CORNER = 8;
-
-/** A press that ends farther from where it began, in px, is a drag and not a click. */
-const CLICK_SLOP = 4;
-
-/** Within this time, in ms, a second click makes a double click of the first. */
-const DOUBLE_CLICK_TIME = 500;
-
-/** Held with a click; they select nothing themselves. */
-const MODIFIERS = new Set(['Alt', 'AltGraph', 'Control', 'Meta', 'Shift']);
 
 /** A point of a node where a line ends: a connector of its own, so that lines do not share one. */
 interface Anchor extends CanvasPoint {
@@ -185,11 +184,6 @@ function holdOffSystemMenu(document: Document, key: string): () => void {
   host: {
     '[class.cx-no-grid]': '!grid.shown()',
     '[class.cx-view-mode]': 'viewMode.on()',
-    '(pointerdown)': 'onPointerDown($event)',
-    '(contextmenu)': 'onContextMenu($event)',
-    '(document:keydown)': 'onMenuKey($event)',
-    '(document:pointerup)': 'onPointerEnd($event)',
-    '(document:pointercancel)': 'onPointerEnd($event)',
   },
   // The styles reach the elements f-flow draws; every rule starts with `cx-canvas`.
   encapsulation: ViewEncapsulation.None,
@@ -419,27 +413,13 @@ export class Canvas implements OnDestroy {
   private selected: readonly string[] = [];
   /** The calls of `select` of f-flow that have not taken effect yet, see {@link queueSelection}. */
   private queued = 0;
-  /** Whether the last input on the canvas was a key, not a pointer. */
-  private byKeyboard = false;
-  /** The last press on the canvas: whether it still holds, and whether it has moved. */
-  private press = { x: 0, y: 0, down: false, dragged: false, alt: false };
-  /** The nodes and groups under the last press, which a drag takes along. */
-  private grabbed:
-    | {
-        readonly pressed: string;
-        readonly ids: readonly string[];
-        at: CanvasPoint;
-        givenUp?: boolean;
-      }
-    | undefined;
-  /** Whether the press is on a dot or on the handle of a line, and whether that was given up. */
-  private lineDrag: 'active' | 'givenUp' | undefined;
-  /** Whether the press before that one has moved. */
-  private draggedBefore = false;
-  /** The element a press has selected, until the press is over. */
-  private clicked: string | undefined;
-  /** The click whose second half may still come, see {@link uncoverClicked}. */
-  private awaited: AwaitedClick | undefined;
+  /** What the pointer and the keyboard are doing. */
+  private readonly gesture = new Gesture();
+  /** Where in the diagram the last drag of elements is or has ended. */
+  private draggedTo: CanvasPoint = { x: 0, y: 0 };
+  /** The panels that let a press at the point of the last click through, see {@link awaitSecond}. */
+  private readonly through: HTMLElement[] = [];
+  private secondClick: ReturnType<typeof setTimeout> | undefined;
   /** Not for the selection the canvas starts with: it keeps the view that was left. */
   private followSelection = false;
   /** The model f-flow has had the time to draw and measure. */
@@ -462,86 +442,84 @@ export class Canvas implements OnDestroy {
       const ids = this.selection?.ids();
       if (ids && this.rendered()) this.show(ids);
     });
-    // Before f-flow handles them, which says at once what a key has selected.
+    this.listen();
+  }
+
+  /** All listeners of the canvas but those of single elements in the template, until it is destroyed. */
+  private listen(): void {
     const element = this.element.nativeElement;
-    // A held key repeats while a pointer is down, and f-flow reports a click only when it is up.
-    const onKey = ({ key, repeat, target }: KeyboardEvent) => {
-      if (MODIFIERS.has(key)) return;
-      if (!repeat) this.byKeyboard = true;
-      if (!this.press.down) this.lineDrag = undefined;
-      // A move by key is none of the pointer.
-      if (!this.press.down) this.grabbed = undefined;
-      if (!isTextEntry(target)) this.applySelection();
-    };
-    element.addEventListener('keydown', onKey, true);
-    element.addEventListener('keydown', (event) => this.keepFromFlow(event), true);
-    element.addEventListener(
-      'pointerdown',
-      ({ clientX, clientY, button, target }) => {
-        this.byKeyboard = false;
-        // A right press opens the menu; it neither drags nor clicks.
-        if (button === 2) return;
-        this.draggedBefore = this.press.dragged;
-        this.press = { x: clientX, y: clientY, down: true, dragged: false, alt: false };
-        this.grabbed = undefined;
-        const onLine = (target as Element).closest('.cx-dot, .f-connection-drag-handle');
-        this.lineDrag = onLine ? 'active' : undefined;
-      },
-      true,
-    );
-    // On the document: the press or the movement may be on the panel over the canvas.
-    const onElsewhere = ({ clientX, clientY }: MouseEvent) => {
-      const at = this.awaited;
-      if (at && Math.hypot(clientX - at.x, clientY - at.y) > CLICK_SLOP) this.stopLettingThrough();
-    };
-    // A press that has been far from where it began stays a drag, also when it ends there again.
-    const onDrag = ({ clientX, clientY }: MouseEvent) => {
-      if (!this.press.down) return;
-      this.press.dragged ||= this.isDrag(clientX, clientY);
-      if (!this.press.dragged) return;
-      this.pointerDragging.set(true);
-      const grabbed = this.grabbed;
-      if (!grabbed || grabbed.givenUp) return;
-      grabbed.at = this.toCanvas(clientX, clientY);
-      this.draggedOver.emit({ ids: grabbed.ids, at: grabbed.at });
-    };
-    // Before f-flow and the panels, for which Escape means something else.
-    const onEscape = (event: KeyboardEvent) => {
-      const grabbed = this.grabbed;
-      if (event.key !== 'Escape' || !this.press.down || !this.press.dragged) return;
-      if (!grabbed && !this.lineDrag) return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (grabbed?.givenUp || this.lineDrag === 'givenUp') return;
-      // f-flow cannot cancel a drag by pointer, only end it; what it then reports is dropped. A line
-      // ends where it began, so that no target stays marked.
-      let at: CanvasPoint = this.press;
-      if (grabbed) {
-        grabbed.givenUp = true;
-        const { x, y } = this.toView(grabbed.at);
-        const view = this.element.nativeElement.getBoundingClientRect();
-        at = { x: view.left + x, y: view.top + y };
-      } else this.lineDrag = 'givenUp';
-      element.ownerDocument.dispatchEvent(
-        new MouseEvent('pointerup', { clientX: at.x, clientY: at.y }),
-      );
-      this.restores.update((n) => n + 1);
-    };
     const document = element.ownerDocument;
-    document.addEventListener('keydown', onEscape, true);
-    document.addEventListener('pointermove', onDrag, true);
-    document.addEventListener('pointermove', onElsewhere, true);
-    document.addEventListener('pointerdown', onElsewhere, true);
-    inject(DestroyRef).onDestroy(() => {
-      document.removeEventListener('keydown', onEscape, true);
-      document.removeEventListener('pointermove', onDrag, true);
-      document.removeEventListener('pointermove', onElsewhere, true);
-      document.removeEventListener('pointerdown', onElsewhere, true);
-      this.forgetAwaited();
+    const over = new AbortController();
+    const signal = over.signal;
+    // Before f-flow and the panels, for which these mean something else.
+    const first = { capture: true, signal };
+    document.addEventListener('keydown', (event) => this.onEscape(event), first);
+    document.addEventListener('pointermove', (event) => this.onDrag(event), first);
+    // On the document: the press or the movement may be on the panel over the canvas.
+    const onElsewhere = (event: MouseEvent) => {
+      if (this.gesture.leavesClick(pointOf(event))) this.stopLettingThrough();
+    };
+    document.addEventListener('pointermove', onElsewhere, first);
+    document.addEventListener('pointerdown', onElsewhere, first);
+    // Before f-flow, which says at once what a key has selected.
+    element.addEventListener('keydown', (event) => this.onKey(event), first);
+    element.addEventListener('pointerdown', (event) => this.onPress(event), first);
+
+    element.addEventListener('pointerdown', (event) => this.onPointerDown(event), { signal });
+    element.addEventListener('contextmenu', (event) => this.onContextMenu(event), { signal });
+    document.addEventListener('keydown', (event) => this.onMenuKey(event), { signal });
+    document.addEventListener('pointerup', (event) => this.onPointerEnd(event), { signal });
+    document.addEventListener('pointercancel', (event) => this.onPointerEnd(event), { signal });
+    this.destroyRef.onDestroy(() => {
+      over.abort();
+      clearTimeout(this.secondClick);
+      this.stopLettingThrough();
     });
   }
 
-  protected onContextMenu(event: MouseEvent): void {
+  private onKey(event: KeyboardEvent): void {
+    const counts = this.gesture.key(event.key, event.repeat);
+    if (counts && !isTextEntry(event.target)) this.applySelection();
+    this.keepFromFlow(event);
+  }
+
+  private onPress(event: PointerEvent): void {
+    const onLine = (event.target as Element).closest('.cx-dot, .f-connection-drag-handle');
+    this.gesture.press(pointOf(event), event.button, onLine !== null);
+  }
+
+  private onDrag(event: PointerEvent): void {
+    if (!this.gesture.move(pointOf(event))) return;
+    this.pointerDragging.set(true);
+    const elements = this.gesture.draggedElements;
+    if (!elements || elements.givenUp) return;
+    this.draggedTo = this.toCanvas(event.clientX, event.clientY);
+    this.draggedOver.emit({ ids: elements.ids, at: this.draggedTo });
+  }
+
+  private onEscape(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') return;
+    const givenUp = this.gesture.escape();
+    if (!givenUp) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (givenUp === 'nothing') return;
+    // f-flow cannot cancel a drag by pointer, only end it; what it then reports is dropped. A line
+    // ends where it began, so that no target stays marked.
+    let at = this.gesture.pressedAt;
+    const element = this.element.nativeElement;
+    if (givenUp === 'elements') {
+      const { x, y } = this.toView(this.draggedTo);
+      const view = element.getBoundingClientRect();
+      at = { x: view.left + x, y: view.top + y };
+    }
+    element.ownerDocument.dispatchEvent(
+      new MouseEvent('pointerup', { clientX: at.x, clientY: at.y }),
+    );
+    this.restores.update((n) => n + 1);
+  }
+
+  private onContextMenu(event: MouseEvent): void {
     const target = event.target as Element;
     if (!this.menu() || !this.store || !this.selection || isTextEntry(target)) return;
     event.preventDefault();
@@ -559,7 +537,7 @@ export class Canvas implements OnDestroy {
    * Shift+F10 and the menu key, in the diagram or nowhere in particular. The menu is of the selection,
    * and of the empty canvas without one.
    */
-  protected onMenuKey(event: KeyboardEvent): void {
+  private onMenuKey(event: KeyboardEvent): void {
     const { key, shiftKey, ctrlKey, metaKey, altKey, defaultPrevented } = event;
     const asked = key === 'ContextMenu' || (key === 'F10' && shiftKey);
     if (!asked || ctrlKey || metaKey || altKey || defaultPrevented) return;
@@ -665,11 +643,7 @@ export class Canvas implements OnDestroy {
    * also reports it for a click followed by a drag that ends on the element it began on.
    */
   doubleClicked(): boolean {
-    return !this.draggedBefore && !this.press.dragged;
-  }
-
-  private isDrag(clientX: number, clientY: number): boolean {
-    return Math.hypot(clientX - this.press.x, clientY - this.press.y) > CLICK_SLOP;
+    return this.gesture.doubleClicked;
   }
 
   zoomIn(): void {
@@ -1002,61 +976,45 @@ export class Canvas implements OnDestroy {
     // A queued selection is from before this one and would undo it, so this one follows it.
     if (this.queued > 0) this.queueSelection();
     const added = this.selected.filter((id) => !before.includes(id));
-    if (this.byKeyboard) this.revealOnly(added);
-    else if (added.length === 1) {
-      this.clicked = added[0];
-      this.uncoverClicked();
-    }
+    if (this.gesture.byKeyboard) this.revealOnly(added);
+    else if (added.length === 1) this.awaitSecond(this.gesture.select(added[0]!));
   }
 
   /**
-   * Once the press is over and what it opens is drawn, shows the clicked element if that covers it.
-   * Not after a drag, and not for an element too large to be shown beside the panels.
+   * Once what a click opens is drawn, shows the clicked element if that covers it. Not for an element
+   * too large to be shown beside the panels.
    *
    * A second click may make a double click of this one, so the view waits for it, and a panel that
    * has opened over the clicked point lets a press there through, until the pointer goes elsewhere.
    */
-  private uncoverClicked(): void {
-    if (this.clicked === undefined || this.press.down) return;
-    const id = this.clicked;
-    this.clicked = undefined;
-    if (this.press.dragged) return;
-    this.forgetAwaited();
-    const { x, y } = this.press;
-    const awaited: AwaitedClick = { id, x, y, through: [], over: false };
-    this.awaited = awaited;
-    awaited.timer = setTimeout(() => {
-      awaited.over = true;
-      this.endDoubleClickTime();
-    }, DOUBLE_CLICK_TIME);
+  private awaitSecond(click: SelectingClick | undefined): void {
+    if (!click) return;
+    clearTimeout(this.secondClick);
+    this.stopLettingThrough();
+    this.secondClick = setTimeout(
+      () => this.uncoverClicked(this.gesture.timeOver()),
+      DOUBLE_CLICK_TIME,
+    );
     whenDrawn(() => {
-      if (this.destroyed || this.awaited !== awaited) return;
-      for (const panel of this.controls?.openedAt(x, y) ?? []) {
+      if (this.destroyed || !this.gesture.awaits(click)) return;
+      for (const panel of this.controls?.openedAt(click.at.x, click.at.y) ?? []) {
         panel.style.pointerEvents = 'none';
-        awaited.through.push(panel);
+        this.through.push(panel);
       }
     });
   }
 
   /** Shows the clicked element, once no second click can come and no press holds. */
-  private endDoubleClickTime(): void {
-    const awaited = this.awaited;
-    if (!awaited?.over || this.press.down) return;
-    this.forgetAwaited();
-    // The second press has become a drag.
-    if (this.press.dragged || !this.store || !this.selection?.ids().includes(awaited.id)) return;
-    const rect = this.places().get(awaited.id);
+  private uncoverClicked(click: SettledClick | undefined): void {
+    if (!click) return;
+    this.stopLettingThrough();
+    if (click.dragged || !this.store || !this.selection?.ids().includes(click.id)) return;
+    const rect = this.places().get(click.id);
     if (rect && this.isCoveredBySelection(rect)) this.reveal(rect);
   }
 
   private stopLettingThrough(): void {
-    for (const panel of this.awaited?.through.splice(0) ?? []) panel.style.pointerEvents = '';
-  }
-
-  private forgetAwaited(): void {
-    clearTimeout(this.awaited?.timer);
-    this.stopLettingThrough();
-    this.awaited = undefined;
+    for (const panel of this.through.splice(0)) panel.style.pointerEvents = '';
   }
 
   private isCoveredBySelection(rect: Rect): boolean {
@@ -1091,11 +1049,7 @@ export class Canvas implements OnDestroy {
     if (event.button === 2) return;
     const along = this.selected.includes(id) || event.ctrlKey || event.metaKey || event.shiftKey;
     const moving = new Set(along ? [...this.selected, id] : [id]);
-    // Not from the dot, where a line begins.
-    if (!(event.target as Element).closest('.cx-dot')) {
-      const at = this.toCanvas(event.clientX, event.clientY);
-      this.grabbed = { pressed: id, ids: [...moving], at };
-    }
+    this.gesture.grab(id, [...moving]);
     const parents = new Map([...this.groups(), ...this.nodes()].map((e) => [e.id, e.parentId]));
     const carried = (element: string) => {
       for (let at = parents.get(element); at !== undefined; at = parents.get(at)) {
@@ -1120,7 +1074,7 @@ export class Canvas implements OnDestroy {
    * ends, f-flow finds the center where the pointer is. It reads it at `mousedown` or `touchstart`,
    * which follow at once.
    */
-  protected onPointerDown(event: PointerEvent): void {
+  private onPointerDown(event: PointerEvent): void {
     this.releaseHandle?.();
     for (const line of this.flowLines()) {
       if (!line.isSelected()) continue;
@@ -1141,27 +1095,25 @@ export class Canvas implements OnDestroy {
     }
   }
 
-  protected onPointerEnd(event: Event): void {
+  private onPointerEnd(event: PointerEvent): void {
     this.releaseHandle?.();
     this.pointerDragging.set(false);
-    if (this.press.down) {
-      const { clientX, clientY, altKey } = event as PointerEvent;
-      this.press.down = false;
-      this.press.alt = altKey;
-      this.press.dragged ||= this.isDrag(clientX, clientY);
-      if (this.press.dragged && this.grabbed) {
+    const release = this.gesture.release(pointOf(event), event.altKey);
+    if (release) {
+      const elements = this.gesture.draggedElements;
+      if (elements) {
         // f-flow reports the move right after this.
-        if (!this.grabbed.givenUp) this.grabbed.at = this.toCanvas(clientX, clientY);
+        if (!elements.givenUp) this.draggedTo = this.toCanvas(event.clientX, event.clientY);
         this.draggedOver.emit(undefined);
       }
-      this.uncoverClicked();
-      this.endDoubleClickTime();
+      this.awaitSecond(release.click);
+      this.uncoverClicked(release.settled);
     }
     if (this.detached().size > 0) this.detached.set(new Set());
   }
 
   protected onMove(event: FMoveNodesEvent): void {
-    const grabbed = this.press.dragged ? this.grabbed : undefined;
+    const grabbed = this.gesture.draggedElements;
     // A read-only document puts back what was dragged.
     if (grabbed?.givenUp || this.viewMode.readOnly()) {
       this.restores.update((n) => n + 1);
@@ -1171,13 +1123,13 @@ export class Canvas implements OnDestroy {
       this.moved.emit(event.nodes);
       return;
     }
-    const nodes = this.snapped(event.nodes, grabbed.pressed);
+    const nodes = this.snapped(event.nodes, grabbed);
     // f-flow has placed what was dragged; snapping may leave all of it where it was.
     if (!nodes) {
       this.restores.update((n) => n + 1);
       return;
     }
-    this.moved.emit(nodes.map((n) => ({ ...n, at: grabbed.at })));
+    this.moved.emit(nodes.map((n) => ({ ...n, at: this.draggedTo })));
   }
 
   /**
@@ -1187,9 +1139,9 @@ export class Canvas implements OnDestroy {
    */
   private snapped(
     moves: readonly CanvasMove[],
-    pressed: string,
+    { pressed, alt }: GrabbedElements,
   ): readonly CanvasMove[] | undefined {
-    if (!this.grid.snap() || this.unsnapped() || this.press.alt) return moves;
+    if (!this.grid.snap() || this.unsnapped() || alt) return moves;
     const held = moves.find(({ id }) => id === pressed)?.position;
     if (!held) return moves;
     const before = new Map([...this.nodes(), ...this.groups()].map((e) => [e.id, e.position]));
@@ -1220,7 +1172,7 @@ export class Canvas implements OnDestroy {
   }
 
   protected onCreateConnection({ sourceId, targetId }: FCreateConnectionEvent): void {
-    if (this.lineDrag === 'givenUp') return;
+    if (this.gesture.lineGivenUp) return;
     const source = this.nodeOf(sourceId);
     const target = this.nodeOf(targetId);
     if (source !== undefined && target !== undefined) {
@@ -1230,7 +1182,7 @@ export class Canvas implements OnDestroy {
 
   /** An end dropped on nothing stays where it was. */
   protected onReassign(event: FReassignConnectionEvent): void {
-    if (this.lineDrag === 'givenUp') return;
+    if (this.gesture.lineGivenUp) return;
     const connection = this.connections().find(({ id }) => id === event.connectionId);
     if (!connection) return;
     const source = this.nodeOf(event.nextSourceId) ?? connection.sourceId;
@@ -1336,15 +1288,7 @@ export class Canvas implements OnDestroy {
   }
 }
 
-/** A click that has selected an element, while a second one may follow. */
-interface AwaitedClick extends CanvasPoint {
-  readonly id: string;
-  /** The panels that let a press at the clicked point through. */
-  readonly through: HTMLElement[];
-  /** Whether the time for the second click has passed. */
-  over: boolean;
-  timer?: ReturnType<typeof setTimeout>;
-}
+const pointOf = ({ clientX, clientY }: MouseEvent): WindowPoint => ({ x: clientX, y: clientY });
 
 function overlaps(panel: Rect, from: CanvasPoint, to: CanvasPoint): boolean {
   const { x, y, width, height } = panel;
