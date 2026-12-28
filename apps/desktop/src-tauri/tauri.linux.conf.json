@@ -1,0 +1,16 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "bundle": {
+    "linux": {
+      "deb": {
+        "desktopTemplate": "../linux/cartouche.desktop",
+        "files": {
+          "/usr/share/mime/packages/cartouche-uml.xml": "../linux/cartouche-uml.xml",
+          "/usr/share/mime/packages/cartouche-er.xml": "../linux/cartouche-er.xml",
+          "/usr/share/mime/packages/cartouche-c4.xml": "../linux/cartouche-c4.xml",
+          "/usr/share/mime/packages/cartouche-mindmap.xml": "../linux/cartouche-mindmap.xml"
+        }
+      }
+    }
+  }
+}
