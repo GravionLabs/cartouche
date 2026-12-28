@@ -11,10 +11,16 @@ on:
 
 permissions: {}
 
+# A change to a pull request often sends several events at once: only the newest run counts, and it reports the required
+# check again.
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   pr-checks:
     permissions:
       contents: read
       issues: read
       pull-requests: read
-    uses: GravionLabs/ci/.github/workflows/pr-checks.yml@v1
+    uses: GravionLabs/ci/.github/workflows/pr-checks.yml@v1 # zizmor: ignore[unpinned-uses] the major tag on purpose, see renovate.json5

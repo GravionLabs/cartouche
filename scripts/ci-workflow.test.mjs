@@ -1,4 +1,4 @@
-// Which runs of .github/workflows/ci.yml cancel which.
+// Which runs of .github/workflows/ci.yml and pr-checks.yml cancel which, and the Renovate version of the config check.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -26,4 +26,24 @@ void test('only a pull request selects what the gate runs', () => {
     value(10, 'SELECT'),
     "${{ github.event_name == 'pull_request' && github.base_ref == 'release/next' }}",
   );
+});
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+
+void test('a pull request has one run of its checks: a newer one cancels the older', () => {
+  assert.match(
+    read('.github/workflows/pr-checks.yml'),
+    /^concurrency:\n {2}group: pr-checks-\$\{\{ github\.event\.pull_request\.number \}\}\n {2}cancel-in-progress: true$/m,
+  );
+});
+
+// Without a version `npx` takes the current one, and without a match Renovate never raises the pinned one.
+void test('Renovate finds the pinned version the config check runs', () => {
+  const found = /matchStrings: \['(renovate@[^']*)'\]/.exec(read('.github/renovate.json5'));
+  assert.ok(found, 'custom manager for renovate');
+  // As in JSON5, a doubled backslash of the string is one of the pattern.
+  const pattern = new RegExp(found[1].replaceAll('\\\\', '\\'), 'g');
+  const versions = [...read('.github/workflows/renovate-config.yml').matchAll(pattern)];
+  assert.equal(versions.length, 1);
+  assert.match(versions[0].groups.currentValue, /^\d+\.\d+\.\d+$/);
 });
