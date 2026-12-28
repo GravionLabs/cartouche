@@ -10,14 +10,17 @@
     <button hx-button type="button" variant="text" data-retry (click)="retry()">Try again</button>
   </p>
 }
-@if (sync.messages().length > 0) {
+@if (sync.messages().length > 0 || files.messages().length > 0) {
   <div class="messages">
     <div>
       @for (message of sync.messages(); track message) {
         <p role="alert">{{ message }}</p>
       }
+      @for (message of files.messages(); track $index) {
+        <p role="alert">{{ message.text }}</p>
+      }
     </div>
-    <button hx-button type="button" variant="text" severity="secondary" (click)="sync.dismiss()">
+    <button hx-button type="button" variant="text" severity="secondary" (click)="dismiss()">
       Dismiss
     </button>
   </div>

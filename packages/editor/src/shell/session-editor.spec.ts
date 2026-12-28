@@ -12,12 +12,18 @@ import { provideEditorKinds } from '../documents/editor-kind';
 import { SESSION_PAUSE } from '../documents/session-sync';
 import { SETTINGS_TAB } from '../documents/settings-tab';
 import { addBox, BoxCanvas, boxEditor, boxKind, type Boxes } from '../documents/testing-kind';
-import { type DocumentSession, HostError, type SessionDocument } from '../host/host';
+import {
+  type DocumentSession,
+  type HostAbility,
+  HostError,
+  type SessionDocument,
+} from '../host/host';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { Selection } from '../documents/view-state';
 import { CODE_EDITOR_FACTORY, type CodeEditorOptions } from '../source/code-editor';
 import { SOURCE_DEBOUNCE_MS } from '../source/source-sync';
+import { SVG_TO_PNG } from './png';
 import { SessionEditor } from './session-editor';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
@@ -103,8 +109,12 @@ describe('SessionEditor', () => {
   };
   const sent = () => settle(SESSION_PAUSE + 100);
 
-  async function start(document: string, readOnly = false) {
-    host = new MemoryHost({ abilities: ['document-session'], document });
+  async function start(
+    document: string,
+    readOnly = false,
+    abilities: HostAbility[] = ['document-session'],
+  ) {
+    host = new MemoryHost({ abilities, document });
     session = watched(host, readOnly);
     typing = undefined;
     const codeEditor = async (_: HTMLElement, options: CodeEditorOptions) => {
@@ -124,6 +134,8 @@ describe('SessionEditor', () => {
       providers: [
         { provide: HOST, useValue: host },
         { provide: CODE_EDITOR_FACTORY, useValue: codeEditor },
+        // jsdom draws no pictures.
+        { provide: SVG_TO_PNG, useValue: async () => ({ content: new Uint8Array([137]) }) },
         provideEditorKinds(yamlBoxes, classDiagramEditor, sequenceEditor),
       ],
     });
@@ -753,6 +765,29 @@ describe('SessionEditor', () => {
     await settle();
     expect(element.querySelector('.inspector cx-inspector-frame')).not.toBeNull();
   }
+
+  it('says that a picture was not copied when the clipboard refuses it', async () => {
+    await start(CLASSES, false, ['document-session', 'clipboard-image']);
+    vi.spyOn(host, 'copy').mockRejectedValue(new HostError('denied', 'Not allowed.'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    element
+      .querySelector('f-flow')!
+      .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    // The menu is a chunk of its own.
+    const entry = () =>
+      [...document.querySelectorAll<HTMLElement>('.hx-menu-item')].find(
+        (item) => item.textContent!.trim() === 'Copy picture',
+      );
+    await vi.waitFor(() => expect(entry()).toBeDefined(), { timeout: 4000 });
+    entry()!.click();
+    await settle();
+
+    expect(messages()).toContain('"class diagram.png" could not be copied: Not allowed.');
+    element.querySelector<HTMLButtonElement>('.messages button')!.click();
+    await settle();
+    expect(messages()).toBe('');
+  });
 
   it('shows a read-only document locked, in view mode and without the inspector', async () => {
     await start(text('T', 'a'), true);

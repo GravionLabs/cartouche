@@ -13,7 +13,7 @@ import { followVsCodeTheme } from './vscode-theme';
 
 declare function acquireVsCodeApi(): VsCodeApi;
 
-const host = new VsCodeHost(acquireVsCodeApi(), window);
+const host = new VsCodeHost(acquireVsCodeApi(), window, window);
 
 bootstrapApplication(App, {
   providers: [
