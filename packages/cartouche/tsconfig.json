@@ -8,5 +8,5 @@
   },
   "include": ["src/**/*.ts"],
   // The command and what only it uses, checked by tsconfig.node.json.
-  "exclude": ["src/cli.ts", "src/export.ts", "src/png.ts"]
+  "exclude": ["src/cli.ts", "src/command.ts", "src/export.ts", "src/png.ts"]
 }

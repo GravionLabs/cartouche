@@ -1,0 +1,407 @@
+// `lint`, the options of every command, and standard input, without a process.
+
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { call } from './command-run';
+
+// The renderer and its fonts are in the built package only; what is written is what these tests ask.
+vi.mock('../src/png', () => ({
+  renderPng: () => Promise.resolve({ content: new Uint8Array([0x89, 0x50, 0x4e, 0x47]) }),
+}));
+
+let project: string;
+
+const VALID = `kind: class-diagram
+version: 1
+name: Shop
+classes:
+  - id: order
+    name: Order
+`;
+
+/** An unknown class in line 9. */
+const BROKEN = `${VALID}relations:
+  - id: places
+    kind: association
+    from: customer
+    to: order
+`;
+
+/** The same unknown class, in line 13. */
+const BROKEN_JSON = `{
+  "kind": "class-diagram",
+  "version": 1,
+  "name": "Shop",
+  "classes": [
+    { "id": "order", "name": "Order" }
+  ],
+  "relations": [
+    {
+      "id": "places",
+      "kind": "association",
+      "to": "order",
+      "from": "customer"
+    }
+  ]
+}
+`;
+
+/** Only an info: an empty package. */
+const INFO = `${VALID}packages:
+  - id: empty
+    name: Empty
+`;
+
+beforeAll(() => {
+  project = mkdtempSync(join(tmpdir(), 'cartouche-'));
+
+  writeFileSync(join(project, 'valid.uml.yaml'), VALID);
+  writeFileSync(join(project, 'broken.uml.yaml'), BROKEN);
+  writeFileSync(join(project, 'info.uml.yaml'), INFO);
+  writeFileSync(join(project, 'broken.uml.json'), BROKEN_JSON);
+  writeFileSync(join(project, 'syntax.uml.json'), '{\n  "kind": "class-diagram",\n  "name" 1\n}\n');
+  writeFileSync(join(project, 'unknown.uml.yaml'), 'name: x\nkind: flow-chart\n');
+  writeFileSync(join(project, 'syntax.uml.yaml'), 'kind: class-diagram\nname: [\n');
+  mkdirSync(join(project, 'links'));
+  symlinkSync(join(project, 'nowhere'), join(project, 'links', 'dangling.uml.yaml'));
+});
+
+afterAll(() => {
+  if (project) rmSync(project, { recursive: true, force: true });
+});
+
+function cartouche(...args: string[]) {
+  return call(args, { cwd: project });
+}
+
+describe('cartouche lint', () => {
+  it('says nothing about a file without findings and exits 0', async () => {
+    expect(await cartouche('lint', 'valid.uml.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+  });
+
+  it('prints a finding with file and line and exits 1', async () => {
+    const { status, stdout } = await cartouche('lint', 'broken.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toBe(
+      'broken.uml.yaml:10:11: error unknown-class: The relation "places" refers to the unknown class "customer" in "from"\n',
+    );
+  });
+
+  it('checks JSON and places its findings', async () => {
+    const { status, stdout } = await cartouche('lint', 'broken.uml.json');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^broken\.uml\.json:13:15: error unknown-class: /);
+  });
+
+  it('places a syntax error of JSON', async () => {
+    const { status, stdout } = await cartouche('lint', 'syntax.uml.json');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^syntax\.uml\.json:3:10: error format: Not valid JSON: /);
+  });
+
+  it('exits 0 when the findings are no errors', async () => {
+    const { status, stdout } = await cartouche('lint', 'info.uml.yaml');
+
+    expect(status).toBe(0);
+    expect(stdout).toBe(
+      'info.uml.yaml:8:5: info empty-package: The package "Empty" has no classes\n',
+    );
+  });
+
+  it('prints JSON', async () => {
+    const { status, stdout } = await cartouche('lint', '--format', 'json', 'broken.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout)).toEqual({
+      findings: [
+        {
+          file: 'broken.uml.yaml',
+          line: 10,
+          column: 11,
+          severity: 'error',
+          code: 'unknown-class',
+          message: 'The relation "places" refers to the unknown class "customer" in "from"',
+          elementId: 'places',
+        },
+      ],
+    });
+  });
+
+  it('prints an empty list as JSON when there is nothing to say', async () => {
+    const { status, stdout } = await cartouche('lint', '--format=json', 'valid.uml.yaml');
+
+    expect(status).toBe(0);
+    expect(JSON.parse(stdout)).toEqual({ findings: [] });
+  });
+
+  it('prints an error as a workflow command of GitHub Actions and exits 1', async () => {
+    expect(await cartouche('lint', '--format', 'github', 'broken.uml.yaml')).toEqual({
+      status: 1,
+      stdout:
+        '::error file=broken.uml.yaml,line=10,col=11,title=unknown-class::The relation "places" refers to the unknown class "customer" in "from"\n',
+      stderr: '',
+    });
+  });
+
+  it('prints an info as a notice and a warning as a warning, and exits 0', async () => {
+    writeFileSync(
+      join(project, 'warning.uml.yaml'),
+      `${INFO}relations:
+  - id: parts
+    kind: dependency
+    from: order
+    to: order
+    navigable: to
+`,
+    );
+
+    const { status, stdout } = await cartouche('lint', '--format=github', 'warning.uml.yaml');
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(
+      /^::warning file=warning\.uml\.yaml,line=15,col=16,title=navigable-without-association::/m,
+    );
+    expect(stdout).toMatch(
+      /^::notice file=warning\.uml\.yaml,line=\d+,col=\d+,title=empty-package::/m,
+    );
+  });
+
+  it('escapes the file and the message of a workflow command', async () => {
+    // Not a ":" in the name, which Windows does not take.
+    const file = '100%,a.uml.yaml';
+    writeFileSync(
+      join(project, file),
+      `${VALID}packages:\n  - id: empty\n    name: "50%0A: a, b\\r\\nc"\n`,
+    );
+
+    const { stdout } = await cartouche('lint', '--format', 'github', file);
+
+    expect(stdout).toBe(
+      '::notice file=100%25%2Ca.uml.yaml,line=8,col=5,title=empty-package::The package "50%250A: a, b%0D%0Ac" has no classes\n',
+    );
+  });
+
+  it('prints nothing for GitHub Actions when there is nothing to say', async () => {
+    expect(await cartouche('lint', '--format', 'github', 'valid.uml.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+  });
+
+  it('exits 2 on wrong use also with --format github', async () => {
+    const { status, stdout, stderr } = await cartouche(
+      'lint',
+      '--format',
+      'github',
+      'missing.uml.yaml',
+    );
+
+    expect(status).toBe(2);
+    expect(stdout).toBe('');
+    expect(stderr).toContain('No file matches "missing.uml.yaml"');
+  });
+
+  it('reports a file of an unknown kind as an error that names it', async () => {
+    const { status, stdout } = await cartouche('lint', 'unknown.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^unknown\.uml\.yaml:2:7: error format: Unknown kind "flow-chart"\./);
+  });
+
+  it('reports a syntax error with its line', async () => {
+    const { status, stdout } = await cartouche('lint', 'syntax.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^syntax\.uml\.yaml:[23]:\d+: error format: /);
+  });
+
+  it('expands globs and checks a file once', async () => {
+    const { status, stdout } = await cartouche('lint', '*o*.uml.yaml', 'broken.uml.yaml');
+
+    expect(status).toBe(1);
+    expect(
+      stdout
+        .trimEnd()
+        .split('\n')
+        .map((line) => line.split(':')[0]),
+    ).toEqual(['broken.uml.yaml', 'info.uml.yaml', 'unknown.uml.yaml']);
+  });
+
+  it.each([
+    ['no command', []],
+    ['an unknown command', ['fix', 'valid.uml.yaml']],
+    ['no files', ['lint']],
+    ['an unknown option', ['lint', '--fix', 'valid.uml.yaml']],
+    ['an unknown format', ['lint', '--format', 'xml', 'valid.uml.yaml']],
+    ['a file that does not exist', ['lint', 'broken.uml.yaml', 'missing.uml.yaml']],
+    ['a glob that matches nothing', ['lint', '*.nothing']],
+    ['a directory', ['lint', '.']],
+  ])('exits 2 for %s', async (_, args) => {
+    const { status, stdout, stderr } = await cartouche(...args);
+
+    expect(status).toBe(2);
+    expect(stdout).toBe('');
+    expect(stderr).toContain('Usage: cartouche lint');
+  });
+
+  it.each([
+    ['by its path', 'links/dangling.uml.yaml'],
+    ['by a glob', 'links/*.yaml'],
+  ])('exits 2 for a broken symlink named %s', async (_, pattern) => {
+    const { status, stdout, stderr } = await cartouche('lint', 'broken.uml.yaml', pattern);
+
+    expect(status).toBe(2);
+    expect(stdout).toBe('');
+    expect(stderr).toContain('cartouche: Cannot read "links/dangling.uml.yaml": ENOENT');
+  });
+
+  it('prints the version of its package for --version', async () => {
+    expect(await cartouche('--version')).toEqual({
+      status: 0,
+      stdout: '0.0.0\n',
+      stderr: '',
+    });
+  });
+
+  it('prints its usage for --help', async () => {
+    const { status, stdout } = await cartouche('--help');
+
+    expect(status).toBe(0);
+    expect(stdout).toContain('Usage: cartouche lint');
+  });
+});
+
+describe('cartouche with standard input', () => {
+  const MERMAID = 'classDiagram\n  class Order\n';
+
+  function piped(input: string, ...args: string[]) {
+    return call(args, { cwd: project, input });
+  }
+
+  it('lint - names the text <stdin> in its findings', async () => {
+    expect(await piped(VALID, 'lint', '-')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+    expect(await piped(BROKEN, 'lint', '-')).toEqual({
+      status: 1,
+      stdout:
+        '<stdin>:10:11: error unknown-class: The relation "places" refers to the unknown class "customer" in "from"\n',
+      stderr: '',
+    });
+    expect(
+      JSON.parse((await piped(BROKEN_JSON, 'lint', '--format', 'json', '-')).stdout),
+    ).toMatchObject({
+      findings: [{ file: '<stdin>', line: 13, code: 'unknown-class' }],
+    });
+    expect((await piped(INFO, 'lint', '-')).status).toBe(0);
+  });
+
+  it('lint - reports an empty input and stands next to files, once', async () => {
+    expect(await piped('', 'lint', '-')).toMatchObject({
+      status: 1,
+      stdout: expect.stringMatching(/^<stdin>:1:1: error format: /),
+    });
+
+    const { status, stdout } = await piped(BROKEN, 'lint', 'info.uml.yaml', '-', '-');
+
+    expect(status).toBe(1);
+    expect(stdout.trimEnd().split('\n')).toEqual([
+      expect.stringMatching(/^info\.uml\.yaml:/),
+      expect.stringMatching(/^<stdin>:10:11: /),
+    ]);
+  });
+
+  it('lint reads a file named "-" by its path or a glob, not standard input', async () => {
+    const folder = mkdtempSync(join(project, 'dash-'));
+    writeFileSync(join(folder, '-'), BROKEN);
+    const name = folder.slice(project.length + 1);
+
+    for (const pattern of [`${name}/*`, `${name}/-`]) {
+      expect((await piped(VALID, 'lint', pattern)).stdout).toMatch(/error unknown-class/);
+    }
+    const { stdout } = await call(['lint', '*'], { cwd: folder, input: VALID });
+    expect(stdout).toMatch(/^\.\/-:10:11: error unknown-class/);
+  });
+
+  it.each(['svg', 'mermaid', 'json'])('export - --to %s writes what the file gives', async (to) => {
+    const fromFile = await cartouche('export', 'valid.uml.yaml', '--to', to);
+
+    expect(fromFile.status).toBe(0);
+    expect(await piped(VALID, 'export', '-', '--to', to)).toEqual(fromFile);
+  });
+
+  it('export - --to png writes a PNG', async () => {
+    const result = await piped(VALID, 'export', '-', '--to', 'png', '--out', 'piped.png');
+
+    expect(result).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(readFileSync(join(project, 'piped.png')).subarray(1, 4).toString()).toBe('PNG');
+  });
+
+  it('export - --to md names its picture after --out', async () => {
+    const result = await piped(VALID, 'export', '-', '--to', 'md', '--out', 'piped.md');
+
+    expect(result).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(readFileSync(join(project, 'piped.md'), 'utf8')).toContain('piped.svg');
+  });
+
+  it('export - --to md needs --out', async () => {
+    const { status, stdout, stderr } = await piped(VALID, 'export', '-', '--to', 'md');
+
+    expect({ status, stdout }).toEqual({ status: 2, stdout: '' });
+    expect(stderr).toContain('needs --out');
+  });
+
+  it('convert - writes both forms', async () => {
+    const json = await piped(VALID, 'convert', '-', '--to', 'json');
+
+    expect(json).toEqual(await cartouche('convert', 'valid.uml.yaml', '--to', 'json'));
+    expect(await piped(json.stdout, 'convert', '-', '--to', 'yaml')).toEqual({
+      status: 0,
+      stdout: VALID,
+      stderr: '',
+    });
+  });
+
+  it.each([
+    ['convert', 'yaml'],
+    ['convert', 'json'],
+    ['export', 'svg'],
+  ])('%s - --to %s does not read Mermaid', async (command, to) => {
+    const { status, stdout, stderr } = await piped(MERMAID, command, '-', '--to', to);
+
+    expect({ status, stdout }).toEqual({ status: 1, stdout: '' });
+    expect(stderr).toMatch(/^<stdin>:\d+:\d+: error format: /);
+  });
+
+  it('names standard input in the usage', async () => {
+    expect((await cartouche('--help')).stdout).toContain('reads the diagram from standard input');
+  });
+});
+
+describe('cartouche without the renderers', () => {
+  it('lints without loading them', async () => {
+    vi.resetModules();
+    const loaded: string[] = [];
+    vi.doMock('../src/export', () => (loaded.push('export'), {}));
+    vi.doMock('../src/png', () => (loaded.push('png'), {}));
+    const { call: fresh } = await import('./command-run');
+
+    const { status } = await fresh(['lint', 'valid.uml.yaml'], { cwd: project });
+
+    expect({ status, loaded }).toEqual({ status: 0, loaded: [] });
+    vi.doUnmock('../src/export');
+    vi.doUnmock('../src/png');
+  });
+});
