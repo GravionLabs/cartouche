@@ -14,6 +14,10 @@
     {
       "paths": ["scripts/select/", "scripts/changed-paths.json"],
       "why": "the selection and its rules"
+    },
+    {
+      "paths": ["scripts/ratchets/"],
+      "why": "the file-size check and its baseline, which the gate of every change runs"
     }
   ],
   "rules": [
