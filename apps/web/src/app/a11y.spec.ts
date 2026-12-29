@@ -52,6 +52,9 @@ const VIEWS = [
 ];
 
 const style = document.createElement('style');
+const width = window.innerWidth;
+const setWidth = (value: number) =>
+  Object.defineProperty(window, 'innerWidth', { value, configurable: true, writable: true });
 
 beforeAll(() => {
   style.textContent = themeCss;
@@ -65,6 +68,17 @@ afterEach(() => {
 });
 
 describe.each(THEMES)('accessibility of the web app, %s theme', (theme) => {
+  it('has no axe findings in the rail and the panel with the source', async () => {
+    setWidth(1280);
+    const { settle } = await open(false);
+    TestBed.inject(Theme).choose(theme);
+    document.querySelector<HTMLButtonElement>('[slot=activity-end] [data-id=source]')!.click();
+    await settle();
+    expect(document.querySelector('cx-docked-source-panel')).not.toBeNull();
+    expect(await axeFindings()).toEqual([]);
+    setWidth(width);
+  });
+
   it.each(VIEWS)('has no axe findings in $name', async ({ question, shown }) => {
     const { settle } = await open(question);
     TestBed.inject(Theme).choose(theme);

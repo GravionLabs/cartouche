@@ -25,7 +25,7 @@ The decisions about the frame are in [ADR 0016](adr/0016-application-frame.md).
 ## Cross-platform
 
 - A shortcut is an entry of the lists of `packages/editor/src/shortcuts/`, or of the kind it belongs to. Tooltips, the dialog of `?`, the native menu and the palette show it from there; [docs/guide/shortcuts.md](guide/shortcuts.md) says the same.
-- At 800 px and more the sidebar and the inspector are docked.
+- At 800 px and more the sidebar is docked, and the right panel holds the inspector or the source, chosen in its rail.
 - Below 800 px the sidebar starts closed and overlays or is left out, and the inspector floats over the canvas. There is no `hx-mobile-shell`.
 - The web app is usable at 320 px: nothing is cut off or covered for good.
 - In `cx-session-editor` the inspector floats at every width.

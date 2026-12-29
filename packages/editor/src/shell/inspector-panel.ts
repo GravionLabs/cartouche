@@ -45,7 +45,8 @@ export class InspectorPanel {
 
   /**
    * The inspector has come to show something that is followed rather than edited, such as a
-   * walkthrough (`data-reading`): a program that has the panel closed opens it.
+   * walkthrough (`data-reading`): a program that has the panel closed or showing something else
+   * shows it.
    */
   readonly reading = output<void>();
 

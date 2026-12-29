@@ -48,7 +48,7 @@ import { EditorToolbar } from './toolbar';
  * the program, see `SETTINGS_TAB`), its inspector floating over
  * the canvas unless it is docked elsewhere, the card with its name and
  * description and the toolbar over its canvas with the menus of the layout, the grid and the
- * problems and, when it is opened, the source panel. Only that editor is mounted,
+ * problems and, when it is opened and not docked elsewhere, the source panel. Only that editor is mounted,
  * with the injector of its document. It fills its parent and knows no kind of diagram. It listens
  * for the shortcuts of the file actions, of the command palette and `?`, which shows all of them, and opens what the host
  * asks it to, e.g. dropped files. The unsaved documents of an earlier session are open again at the
@@ -104,6 +104,9 @@ export class Shell {
 
   /** Leaves the floating inspector out: the program shows it in a `cx-inspector-panel`. */
   readonly dockedInspector = input(false);
+
+  /** Leaves the source panel out: the program shows it in a `cx-docked-source-panel`. */
+  readonly dockedSource = input(false);
 
   /** The address of the icon of the program, shown while no document is open. */
   readonly icon = input<string>();
@@ -219,6 +222,7 @@ export class Shell {
   private save(as: boolean): void {
     // What was just typed in the source panel is saved too.
     (this.lazy()?.instance() as { flush(): void } | undefined)?.flush();
+    this.source.flushDocked();
     if (as) void this.files.saveAs();
     else void this.files.save();
   }
