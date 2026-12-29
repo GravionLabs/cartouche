@@ -5,8 +5,8 @@ context and container diagrams and mind maps in YAML.
 
 A diagram file is `*.uml.yaml`, `*.er.yaml` for an entity-relationship diagram, `*.c4.yaml` for a C4 diagram or
 `*.mindmap.yaml` for a mind map. Every command also takes its JSON form, `*.uml.json`, `*.er.json`, `*.c4.json` or
-`*.mindmap.json`, for exchange with APIs and tools. `diff` compares class, sequence, state, activity, component, use case, deployment and
-entity-relationship diagrams, not C4 diagrams and mind maps.
+`*.mindmap.json`, for exchange with APIs and tools. `diff` compares class, sequence, state, activity, component, use case,
+deployment and entity-relationship diagrams and mind maps, not C4 diagrams.
 
 ```sh
 npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download/cartouche.tgz
@@ -93,13 +93,14 @@ Says what changed between two diagrams of one kind, one line per element. `-` re
 `git show main:shop.uml.yaml | cartouche diff - shop.uml.yaml`. Exit codes: `0` no difference, `1` a difference (`0`
 with `--exit-zero`), `2` wrong use, an unreadable diagram or two different kinds.
 
-It compares class, sequence, state, activity, component, use case, deployment and entity-relationship diagrams; C4
-diagrams and mind maps are not compared (`2`).
+It compares class, sequence, state, activity, component, use case, deployment and entity-relationship diagrams and
+mind maps; C4 diagrams are not compared (`2`).
 
 Elements are matched by id; the attributes and methods of a class and the attributes of an entity, which have none, by
 their name; fragments and notes of a sequence diagram by what they hold. The order of the participants, messages and
-fragments of a sequence diagram and of the lanes of an activity diagram counts; no other order does. Changed positions,
-and sizes of packages of a class diagram, are only counted, unless `--positions` is given.
+fragments of a sequence diagram, of the lanes of an activity diagram and of the topics of a mind map among their siblings
+counts; no other order does. A topic that moved to another parent is one change, whatever is below it. A mind map has no
+positions. Changed positions, and sizes of packages of a class diagram, are only counted, unless `--positions` is given.
 
 With `--to` it draws the new diagram with what was removed put back, and marks what was added (green, plus), removed
 (red, minus, dashed) and changed (amber, wave); the rest is muted and a legend names the signs. Without a difference
@@ -129,7 +130,7 @@ it is the picture of `export`. The exit codes are the same. `drawDocumentDiff` d
 | `kind` | the kind of both diagrams |
 | `changes[].change` | `added`, `removed` or `changed` |
 | `changes[].element` | what changed; [by kind](#elements-and-fields-by-kind) |
-| `changes[].name` | what a reader knows it by: a name, `Class.member`, the label or ends of a relation, the text of a message or note |
+| `changes[].name` | what a reader knows it by: a name, `Class.member`, the label or ends of a relation, the text of a message, note or topic |
 | `changes[].id` | the element id; of the class or entity for a member, of the old diagram for a removed element, none for `diagram`; a fragment or note has one made of its place, such as `@messages[2]` |
 | `changes[].fields` | for `changed`: `field`, `old` and `new`; `null` for a value that is not set |
 | `positionsChanged` | the number of elements whose position or size differs, listed or not |
@@ -173,11 +174,14 @@ package of a class diagram, are listed only with `--positions`.
 | `deployment-diagram` | `diagram` | `name`, `description`, `direction`, `spacing` |
 | | `node`, `artifact` | `type`, `name`, `stereotype`, `description`, `color`, `parent`, `position` |
 | | `relation` | `kind`, `from`, `to`, `label` |
+| `mindmap` | `diagram` | `name`, `description` |
+| | `topic` | `text`, `color`, `parent`, `order` |
 
 A field is one of the file, or `order` (for a lane that moved among the lanes, as `first` or `after <name>`; for a
 participant, message, reference or fragment that moved: what it follows among the participants, or in its list of
 messages, as `first` or `after <name>`, counting only those that did not move; `after another <name>` where old and new
-have the same words), `branches` (the new order of the branches of a fragment, as their old numbers from 1, the first
+have the same words; for a topic of a mind map that moved among the same siblings, in the same way), `parent` (the id of
+the topic it moved below; `null` for the central topic), `branches` (the new order of the branches of a fragment, as their old numbers from 1, the first
 branch included) or `within` (the fragment, and branch, that holds a message or fragment; where old and new have the
 same words, the new one starts with `another` or ends with `(another branch)`).
 
