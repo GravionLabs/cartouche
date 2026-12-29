@@ -91,6 +91,7 @@ export {
   parseDeploymentDiagram,
   renderDeploymentDiagramMarkdown,
   renderDeploymentDiagramMermaid,
+  renderDeploymentDiagramPlantUml,
   serializeDeploymentDiagram,
   validateDeploymentDiagram,
   type DeploymentDiagram,

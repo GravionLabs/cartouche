@@ -159,7 +159,7 @@ A JSON document has the keys, values and version of the YAML one. It is read wit
 
 ## Exports
 
-Besides [JSON](#json), a deployment diagram is exported as Mermaid (`*.mmd`) and as Markdown (`*.md`). There is no PlantUML export. Cartouche does not read Mermaid flowcharts.
+Besides [JSON](#json), a deployment diagram is exported as Mermaid (`*.mmd`), as PlantUML (`*.puml`) and as Markdown (`*.md`). Cartouche reads neither Mermaid flowcharts nor PlantUML.
 
 ### Mermaid
 
@@ -186,6 +186,31 @@ A flowchart cannot show the following. Each is written as a comment (`%%`) that 
 Left out without a comment are the ids of elements and relations, except in those comments, positions, spacing and colors, a `parent` that names no element or an artifact, the elements of a circle of parents as their parents, and line breaks within a name or text, which become spaces.
 
 Names and texts are written with Mermaid's entity codes, such as `#58;` for a colon, so that none is read as a part of the syntax. An empty name becomes a space that does not break.
+
+### PlantUML
+
+The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title:
+
+- An element is named `n0`, `n1`, … in the text and labelled with its `name`:
+
+| Element | In the text |
+| :-- | :-- |
+| node | `node "name" as n0 <<stereotype>>`, with `{` … `}` around what lies in it |
+| artifact | `artifact "name" as n1` |
+
+- `communication-path` is a plain line (`--`), `depends-on` a dashed one with an arrow (`..>`). Each has its `label`, if it has one. They follow all elements. A line between a node and something inside it, or from a node to itself, is written too; PlantUML may draw it poorly.
+- `direction` `top-bottom` is `top to bottom direction`, `left-right` is `left to right direction`.
+
+PlantUML cannot show the following. Each is written as a comment (`'`):
+
+- the `description` of the diagram and of an element
+- the directions `bottom-top` and `right-left`; the layout goes down or to the right instead
+- a `parent` that names no element or an artifact, or that leads in a circle back to the element itself; the element lies outside every node
+- a relation whose `from` or `to` names no element
+
+Left out without a comment are ids, except in those comments, positions, spacing and colors, and line breaks within a name or text, which become spaces.
+
+A character of a name or text that PlantUML would read as syntax is written as `<U+XXXX>`. A stereotype with such a character stands between `<<` and `>>` instead of «». An empty name becomes a space that does not break.
 
 ### Markdown
 

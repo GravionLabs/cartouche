@@ -149,7 +149,7 @@ describe('exportChoices', () => {
     );
 
     expect(made.flat().map(({ file }) => file.name)).toEqual(
-      ['svg', 'png', 'mmd', 'md', 'uml.json'].map((ending) => `shop.${ending}`),
+      ['svg', 'png', 'mmd', 'puml', 'md', 'uml.json'].map((ending) => `shop.${ending}`),
     );
   });
 

@@ -412,6 +412,7 @@ export { diffDeploymentDiagrams } from './deployment/diff';
 export { deploymentDiagramKind } from './deployment/kind';
 export { renderDeploymentDiagramMarkdown } from './deployment/markdown';
 export { renderDeploymentDiagramMermaid } from './deployment/mermaid';
+export { renderDeploymentDiagramPlantUml } from './deployment/plantuml';
 export {
   DEPLOYMENT_PADDING,
   layoutDeploymentDiagram,
