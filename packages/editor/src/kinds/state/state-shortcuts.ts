@@ -1,9 +1,16 @@
 // The shortcuts of state diagrams. The drawing area listens for them.
 import { ARROWS, shortcut } from '../../shortcuts/shortcuts';
 
-export const ADD_BESIDE = shortcut('add-beside', 'Edit', 'Add a state beside the selected one', [
+export const ADD_NEXT = shortcut('add-next', 'Edit', 'Add the next state with its transition', [
   'N',
 ]);
+
+export const CHOOSE_NEXT = shortcut(
+  'choose-next',
+  'Edit',
+  'Choose the next state and add it with its transition',
+  ['Shift+N'],
+);
 
 export const MOVE_SELECTION = shortcut(
   'move-selection',
@@ -24,7 +31,8 @@ export const EDIT_TRANSITION = shortcut(
 );
 
 export const STATE_SHORTCUTS = [
-  ADD_BESIDE,
+  ADD_NEXT,
+  CHOOSE_NEXT,
   EDIT_TRANSITION,
   // The drawing area listens for these, where it is `connectable`.
   shortcut('relate', 'Edit', 'Draw a transition from the selected state', ['C']),

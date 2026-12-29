@@ -46,17 +46,19 @@ import { DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
 import { LineTextInPlace } from '../line-text-in-place';
 import { moveSelection } from '../move-selection';
+import { lineAhead, toldNext } from '../next-element';
 import { type NextElement, NextElementMenu } from '../next-element-menu';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
-  addActionBeside,
   addNewNode,
   addNextNode,
+  addNodeAfter,
   addStartNode,
   changeGuard,
   dropElements,
   expectsGuard,
+  isEnd,
   markedLane,
   moveFlowEnd,
   type NextType,
@@ -66,7 +68,7 @@ import {
   renameNode,
 } from './activity-changes';
 import { copyText, duplicate, pasteText } from './activity-clipboard';
-import { ADD_BESIDE, DUPLICATE, EDIT_GUARD, MOVE_SELECTION } from './activity-shortcuts';
+import { ADD_NEXT, CHOOSE_NEXT, DUPLICATE, EDIT_GUARD, MOVE_SELECTION } from './activity-shortcuts';
 import { nodeLabel, nodeName, TYPE_TEXTS } from './activity-texts';
 
 interface ActivityCanvasNode extends CanvasNode {
@@ -180,12 +182,17 @@ export class ActivityCanvas {
 
   constructor() {
     onDiagramKeys(
-      [ADD_BESIDE, MOVE_SELECTION],
+      [ADD_NEXT, CHOOSE_NEXT, MOVE_SELECTION],
       () => this.canvas().connecting(),
       (shortcut, event) => {
         if (shortcut === MOVE_SELECTION) this.moveSelected(event.key);
+        else if (shortcut === CHOOSE_NEXT) this.chooseNext();
         else if (this.empty()) this.addStart();
-        else this.renaming.addBeside(addActionBeside);
+        else {
+          this.renaming.addBeside(addNodeAfter, (name, other, source) =>
+            toldNext(isEnd(this.store.model(), source))(name, other),
+          );
+        }
       },
     );
   }
@@ -386,9 +393,31 @@ export class ActivityCanvas {
     this.nextMenu().open(line, this.element.querySelector<HTMLElement>('f-flow')!);
   }
 
-  protected addNext({ sourceId, at }: CanvasOpenLine, type: NextType): void {
+  /** The line the menu was opened for by key. */
+  private keyed: CanvasOpenLine | undefined;
+
+  /** Shift+N: asks which node comes after the selected one. */
+  private chooseNext(): void {
+    const [id, ...more] = this.selection.ids();
+    if (id === undefined || more.length > 0 || !this.nodeOf(id) || this.unchangeable()) return;
+    const direction = this.store.model().direction ?? 'top-bottom';
+    const rect = this.layout().elements.get(id)!;
+    this.keyed = lineAhead(this.canvas(), this.element, id, rect, direction);
+    this.nextMenu().open(this.keyed, this.element.querySelector<HTMLElement>('f-flow')!);
+  }
+
+  protected addNext(line: CanvasOpenLine, type: NextType): void {
     // Also what has changed while the menu was open.
     if (this.unchangeable()) return;
+    const { sourceId, at } = line;
+    if (line === this.keyed) {
+      this.renaming.addFrom(
+        sourceId,
+        (model) => addNodeAfter(model, sourceId, type),
+        toldNext(isEnd(this.store.model(), sourceId)),
+      );
+      return;
+    }
     const gap = this.grid.snap() ? this.grid.gap() : undefined;
     let added: string | undefined;
     this.store.apply((model) => {

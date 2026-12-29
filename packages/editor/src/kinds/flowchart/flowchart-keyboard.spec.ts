@@ -128,7 +128,7 @@ describe('flowchart editor with the keyboard', () => {
 
   const nodeElement = (label: string) => element.querySelector(`[aria-label^="${label}"]`)!;
 
-  it('adds a process beside the selected node with N, named in one undo step', async () => {
+  it('adds the next process and its line with N, named in one undo step', async () => {
     const before = model();
     await select('pack');
 
@@ -137,7 +137,7 @@ describe('flowchart editor with the keyboard', () => {
 
     const added = model().nodes.at(-1)!;
     expect(added).toMatchObject({ text: 'Process', parent: 'ship' });
-    expect(model().lines).toEqual(before.lines);
+    expect(model().lines.at(-1)).toMatchObject({ from: 'pack', to: added.id });
     await type('Label');
 
     expect(of(added.id).text).toBe('Label');

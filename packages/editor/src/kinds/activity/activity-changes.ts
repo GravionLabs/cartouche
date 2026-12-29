@@ -194,34 +194,6 @@ export function addNewNode(
 /** The start of an empty diagram. */
 export const addStartNode = (diagram: ActivityDiagram) => addNewNode(diagram, 'initial');
 
-/**
- * A new action beside a node and in its lane: to the right, else below, left or above, where it
- * covers no node. Like a move, it first stores where everything is, so that nothing else is arranged
- * anew.
- */
-export function addActionBeside(
-  diagram: ActivityDiagram,
-  beside: string,
-): { diagram: ActivityDiagram; id?: string } {
-  const neighbor = diagram.nodes.find((n) => n.id === beside);
-  if (!neighbor) return { diagram };
-  const { elements } = layoutActivityDiagram(diagram);
-  const pinned = withNodes(
-    diagram,
-    placeElements(diagram.nodes, ({ id }) => elements.get(id)),
-  );
-  const { diagram: added, id } = addNewNode(pinned);
-  if (id === undefined) return { diagram };
-  const [place] = placesBeside(
-    elements.get(beside)!,
-    layoutActivityDiagram(added).elements.get(id)!,
-    diagram.nodes.map((n) => elements.get(n.id)!),
-  );
-  const nodes = placeElements(added.nodes, (node) => (node.id === id ? place : undefined));
-  // A lane the diagram does not have is left out by the edit.
-  return { diagram: changeActivityNode(withNodes(added, nodes), id, { lane: neighbor.lane }), id };
-}
-
 /** The types a flow can lead to in a new node, the most common one first. */
 export type NextType = Exclude<ActivityNodeType, 'initial'>;
 
@@ -257,27 +229,86 @@ export function addNextNode(
   const related = relate(changeActivityNode(added, id, { lane }), { sourceId, targetId: id });
   if (related.id === undefined) return { diagram };
 
+  const placed = placing(diagram, related.diagram, id, before);
+  const places = nextPlaces(placed.size, at, placed.others, laneRoom(diagram, lane), gap);
+  // In a lane too narrow for the node, the layout has to make room.
+  return { diagram: placed.at(places.find(placed.keepsAll) ?? places.at(-1)!), id };
+}
+
+/** Whether nothing leads out of the node. */
+export const isEnd = ({ nodes }: ActivityDiagram, id: string): boolean =>
+  nodes.some((n) => n.id === id && n.type === 'final');
+
+/**
+ * The next node after another one and in its lane, with the flow to it; from an end without one.
+ * While no node has a position, none is stored. Else it lies ahead in the direction of the diagram,
+ * or where else there is room, and nothing else moves.
+ */
+export function addNodeAfter(
+  diagram: ActivityDiagram,
+  sourceId: string,
+  type: NextType = 'action',
+): { diagram: ActivityDiagram; id?: string } {
+  const source = diagram.nodes.find((n) => n.id === sourceId);
+  if (!source) return { diagram };
+  const arranged = isArranged(diagram);
+  const before = LANES.rects(diagram);
+  const pinned = arranged
+    ? withNodes(
+        diagram,
+        placeElements(diagram.nodes, ({ id }) => before.get(id)),
+      )
+    : diagram;
+  const { diagram: added, id } = addNewNode(pinned, type);
+  if (id === undefined) return { diagram };
+  // A lane the diagram does not have is left out by the edit; a refused flow changes nothing.
+  const next = relate(changeActivityNode(added, id, { lane: source.lane }), {
+    sourceId,
+    targetId: id,
+  }).diagram;
+  if (!arranged) return { diagram: next, id };
+
+  const placed = placing(diagram, next, id, before);
+  const ahead = placesBeside(before.get(sourceId)!, placed.size, placed.others, {
+    direction: diagram.direction ?? 'top-bottom',
+  });
+  const first = ahead[0]!;
+  const middle = { x: first.x + first.width / 2, y: first.y + first.height / 2 };
+  const places = [
+    ...ahead,
+    ...nextPlaces(placed.size, middle, placed.others, laneRoom(diagram, source.lane), undefined),
+  ];
+  return { diagram: placed.at(places.find(placed.keepsAll) ?? places.at(-1)!), id };
+}
+
+/**
+ * What it takes to place the new node `id` of `next`, which is `diagram` with it: its size, the
+ * other nodes where they are `before`, and whether a place keeps all of them there.
+ */
+function placing(
+  diagram: ActivityDiagram,
+  next: ActivityDiagram,
+  id: string,
+  before: ReadonlyMap<string, Rect>,
+) {
   // The sizes with the flow, which can make the bar it comes from longer; the places from before, as
   // the new node, which has none yet, may have moved the lanes.
-  const { elements } = layoutActivityDiagram(related.diagram);
+  const { elements } = layoutActivityDiagram(next);
   const others = diagram.nodes.map((node): Rect => {
     const { x, y } = before.get(node.id)!;
     return { ...elements.get(node.id)!, x, y };
   });
-  const size = elements.get(id)!;
-  const placed = ({ x, y }: Point): ActivityDiagram =>
+  const at = ({ x, y }: Point): ActivityDiagram =>
     withNodes(
-      related.diagram,
-      placeElements(related.diagram.nodes, (node) => (node.id === id ? { x, y } : undefined)),
+      next,
+      placeElements(next.nodes, (node) => (node.id === id ? { x, y } : undefined)),
     );
-  const places = nextPlaces(size, at, others, laneRoom(diagram, lane), gap);
   const keepsAll = (place: Point) => {
-    const { elements: now } = layoutActivityDiagram(placed(place));
+    const { elements: now } = layoutActivityDiagram(at(place));
     const isAt = (of: string, { x, y }: Point) => now.get(of)!.x === x && now.get(of)!.y === y;
     return isAt(id, place) && diagram.nodes.every((node) => isAt(node.id, before.get(node.id)!));
   };
-  // In a lane too narrow for the node, the layout has to make room.
-  return { diagram: placed(places.find(keepsAll) ?? places.at(-1)!), id };
+  return { size: elements.get(id)!, others, at, keepsAll };
 }
 
 /** Unset without lanes. The nodes in no lane come after the last one. */

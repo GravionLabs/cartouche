@@ -189,4 +189,50 @@ describe('a transition let go on the empty canvas of a state diagram', () => {
       expect(said()).toBe('');
     },
   );
+
+  async function shiftN(selected: string): Promise<void> {
+    opened.injector.get(Selection).set([selected]);
+    await settle();
+    const event = { key: 'N', shiftKey: true, bubbles: true, cancelable: true };
+    element.querySelector('f-flow')!.dispatchEvent(new KeyboardEvent('keydown', event));
+    await settle();
+  }
+
+  it('asks for the type with Shift+N, and adds it after the selected one in one step', async () => {
+    const before = model();
+
+    await shiftN('check');
+    await choose('State');
+
+    const added = model().states.at(-1)!;
+    expect(added).toMatchObject({ type: 'state' });
+    expect(model().transitions.at(-1)).toMatchObject({ from: 'check', to: added.id });
+    expect(opened.injector.get(Selection).ids()).toEqual([added.id]);
+    expect(said()).toBe('State added after Check. Type its name, then press Enter.');
+    opened.store.undo();
+    expect(model()).toBe(before);
+    expect(opened.store.canUndo()).toBe(false);
+  });
+
+  it('adds the chosen type without a line after Shift+N on an end, and says so', async () => {
+    const before = model().transitions;
+
+    await shiftN('done');
+    await choose('State');
+
+    expect(model().states.at(-1)).toMatchObject({ type: 'state' });
+    expect(model().transitions).toEqual(before);
+    expect(said()).toBe(
+      'State added beside End, without a line: nothing leads out of an end. ' +
+        'Type its name, then press Enter.',
+    );
+  });
+
+  it('opens no menu with Shift+N while locked', async () => {
+    opened.store.lock();
+
+    await shiftN('check');
+
+    expect(entries()).toEqual([]);
+  });
 });

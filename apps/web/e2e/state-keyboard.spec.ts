@@ -25,11 +25,12 @@ test('draw a state diagram without the mouse', async ({ page }) => {
   await page.keyboard.type('Done');
   await page.keyboard.press('Enter');
   await expect(states).toHaveCount(2);
+  await expect(transitions).toHaveCount(1);
 
   // From Done to the only other state.
   await page.keyboard.press('c');
   await page.keyboard.press('Enter');
-  await expect(transitions).toHaveAttribute('aria-label', 'Transition from Done to Open');
+  await expect(canvas.locator('[aria-label="Transition from Done to Open"]')).toHaveCount(1);
   await expect(said).toHaveText(
     'Transition from Done to Open added. Type its text, then press Enter.',
   );
@@ -42,5 +43,5 @@ test('draw a state diagram without the mouse', async ({ page }) => {
   await page.keyboard.press('Control+d');
   await expect(said).toHaveText('Duplicated 2 states');
   await expect(states).toHaveCount(4);
-  await expect(transitions).toHaveCount(2);
+  await expect(transitions).toHaveCount(4);
 });

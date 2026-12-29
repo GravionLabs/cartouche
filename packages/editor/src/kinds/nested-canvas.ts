@@ -117,6 +117,10 @@ export interface NestedCanvasOptions<D, E extends NestedElement, C extends objec
   /** Removes elements and relations. */
   remove(diagram: D, ids: readonly string[]): D;
   addBeside(diagram: D, beside: string): Added<D>;
+  /** What is told of the element that was added so; without it, that it was added beside. */
+  told?(name: string, other: string, beside: string): string;
+  /** A second key that adds, which asks for the type. */
+  readonly choose?: { readonly shortcut: Shortcut; run(): void };
   /** What the key that adds does in an empty diagram, for a kind with a start. */
   addStart?(): void;
 }
@@ -197,12 +201,18 @@ export class NestedCanvas<D, E extends NestedElement, C extends object> {
     };
 
     onDiagramKeys(
-      [shortcuts.addBeside, shortcuts.moveSelection],
+      [shortcuts.addBeside, shortcuts.moveSelection, ...(of.choose ? [of.choose.shortcut] : [])],
       () => of.canvas().connecting(),
       (shortcut, event) => {
         if (shortcut === shortcuts.moveSelection) this.moveSelected(event.key);
+        else if (shortcut === of.choose?.shortcut) of.choose.run();
         else if (of.addStart && this.empty()) of.addStart();
-        else this.renaming.addBeside((diagram, beside) => of.addBeside(diagram, beside));
+        else {
+          this.renaming.addBeside(
+            (diagram, beside) => of.addBeside(diagram, beside),
+            of.told && ((name, other, beside) => of.told!(name, other, beside)),
+          );
+        }
       },
     );
   }

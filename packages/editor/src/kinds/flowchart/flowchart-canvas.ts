@@ -43,16 +43,18 @@ import { accentOf } from '../accent';
 import { onDiagramKeys } from '../diagram-keys';
 import { LineTextInPlace } from '../line-text-in-place';
 import { NestedCanvas } from '../nested-canvas';
+import { lineAhead, toldNext } from '../next-element';
 import { type NextElement, NextElementMenu } from '../next-element-menu';
 import { RenameField } from '../rename-field';
 import {
   addNewNode,
   addNextNode,
-  addNodeBeside,
+  addNodeAfter,
   addStartNode,
   changeLineText,
   connect,
   FLOWCHART_NESTING,
+  isEnd,
   moveLineEnd,
   nextNodeOffer,
   removeElements,
@@ -60,7 +62,8 @@ import {
 } from './flowchart-changes';
 import { FLOWCHART_CLIPBOARD } from './flowchart-clipboard';
 import {
-  ADD_BESIDE,
+  ADD_NEXT,
+  CHOOSE_NEXT,
   DUPLICATE,
   EDIT_TEXT,
   GROUP,
@@ -138,10 +141,12 @@ export class FlowchartCanvas {
     },
     rects: () => this.layout().elements,
     clipboard: FLOWCHART_CLIPBOARD,
-    shortcuts: { addBeside: ADD_BESIDE, moveSelection: MOVE_SELECTION, duplicate: DUPLICATE },
+    shortcuts: { addBeside: ADD_NEXT, moveSelection: MOVE_SELECTION, duplicate: DUPLICATE },
     rename: renameNode,
     remove: removeElements,
-    addBeside: addNodeBeside,
+    addBeside: addNodeAfter,
+    told: (name, other, source) => toldNext(isEnd(this.store.model(), source))(name, other),
+    choose: { shortcut: CHOOSE_NEXT, run: () => this.chooseNext() },
     addStart: () => this.addStart(),
   });
 
@@ -252,9 +257,32 @@ export class FlowchartCanvas {
     this.nextMenu().open(line, this.element.querySelector<HTMLElement>('f-flow')!);
   }
 
-  protected addNext({ sourceId, at }: CanvasOpenLine, shape: FlowchartShape): void {
+  /** The line the menu was opened for by key. */
+  private keyed: CanvasOpenLine | undefined;
+
+  /** Shift+N: asks which node comes after the selected one. */
+  private chooseNext(): void {
+    const [id, ...more] = this.selection.ids();
+    if (id === undefined || more.length > 0 || !this.nested.elementOf(id)) return;
+    if (this.unchangeable()) return;
+    const direction = this.store.model().direction ?? 'top-bottom';
+    const rect = this.layout().elements.get(id)!;
+    this.keyed = lineAhead(this.canvas(), this.element, id, rect, direction);
+    this.nextMenu().open(this.keyed, this.element.querySelector<HTMLElement>('f-flow')!);
+  }
+
+  protected addNext(line: CanvasOpenLine, shape: FlowchartShape): void {
     // Also what has changed while the menu was open.
     if (this.unchangeable()) return;
+    const { sourceId, at } = line;
+    if (line === this.keyed) {
+      this.nested.renaming.addFrom(
+        sourceId,
+        (model) => addNodeAfter(model, sourceId, shape),
+        toldNext(isEnd(this.store.model(), sourceId)),
+      );
+      return;
+    }
     const gap = this.grid.snap() ? this.grid.gap() : undefined;
     let added: string | undefined;
     this.store.apply((model) => {

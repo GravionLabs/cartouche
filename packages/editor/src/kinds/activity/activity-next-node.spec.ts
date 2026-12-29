@@ -200,4 +200,62 @@ describe('a flow let go on the empty canvas of an activity diagram', () => {
       expect(said()).toBe('');
     },
   );
+
+  async function shiftN(selected: string): Promise<void> {
+    opened.injector.get(Selection).set([selected]);
+    await settle();
+    const event = { key: 'N', shiftKey: true, bubbles: true, cancelable: true };
+    element.querySelector('f-flow')!.dispatchEvent(new KeyboardEvent('keydown', event));
+    await settle();
+  }
+
+  it('asks for the type with Shift+N, and adds it after the selected one in one step', async () => {
+    const before = model();
+
+    await shiftN('check');
+    await choose('Decision');
+
+    const added = model().nodes.at(-1)!;
+    expect(added).toMatchObject({ type: 'decision', lane: 'sales' });
+    expect(model().flows.at(-1)).toMatchObject({ from: 'check', to: added.id });
+    expect(opened.injector.get(Selection).ids()).toEqual([added.id]);
+    expect(said()).toBe('Decision added after Check order. Type its name, then press Enter.');
+    opened.store.undo();
+    expect(model()).toBe(before);
+    expect(opened.store.canUndo()).toBe(false);
+  });
+
+  it('adds the chosen type without a line after Shift+N on an end, and says so', async () => {
+    const before = model().flows;
+
+    await shiftN('done');
+    await choose('Decision');
+
+    expect(model().nodes.at(-1)).toMatchObject({ type: 'decision', lane: 'stock' });
+    expect(model().flows).toEqual(before);
+    expect(said()).toBe(
+      'Decision added beside End, without a line: nothing leads out of an end. ' +
+        'Type its name, then press Enter.',
+    );
+  });
+
+  it.each([
+    ['Fork', 'fork'],
+    ['End', 'final'],
+  ])('adds %s after Shift+N, and says so without asking for a name', async (label, type) => {
+    await shiftN('check');
+    await choose(label);
+
+    expect(model().nodes.at(-1)!.type).toBe(type);
+    expect(said()).toBe(`${label} added after Check order`);
+    expect(field()).toBeNull();
+  });
+
+  it('opens no menu with Shift+N while locked', async () => {
+    opened.store.lock();
+
+    await shiftN('check');
+
+    expect(entries()).toEqual([]);
+  });
 });

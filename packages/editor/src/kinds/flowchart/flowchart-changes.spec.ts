@@ -7,6 +7,8 @@ import {
   removeElements,
   renameNode,
   addNextNode,
+  addNodeAfter,
+  isEnd,
 } from './flowchart-changes';
 
 const flowchart: Flowchart = parseFlowchart(`kind: flowchart
@@ -102,5 +104,32 @@ nodes:
     const next = addNextNode(grouped, { sourceId, shape: 'process', at: { x: x + 1, y: y + 1 } });
 
     expect(next).toEqual({ diagram: grouped });
+  });
+});
+
+describe('the next node of a flowchart', () => {
+  const chart = parseFlowchart(`kind: flowchart
+version: 1
+name: Order
+nodes:
+  - { id: start, shape: terminator, text: Start }
+  - { id: end, shape: terminator, text: End }
+lines:
+  - { id: go, from: start, to: end }
+`);
+
+  it('takes a terminator that is only led into for an end, not a start', () => {
+    expect(isEnd(chart, 'end')).toBe(true);
+    expect(isEnd(chart, 'start')).toBe(false);
+  });
+
+  it('draws the line from a start, and none from an end', () => {
+    const next = addNodeAfter(chart, 'start');
+    const after = addNodeAfter(chart, 'end', 'decision');
+
+    expect(next.diagram.lines.at(-1)).toMatchObject({ from: 'start', to: next.id });
+    expect(next.diagram.nodes.filter((n) => n.position)).toEqual([]);
+    expect(after.diagram.lines).toEqual(chart.lines);
+    expect(after.diagram.nodes.at(-1)).toMatchObject({ id: after.id, shape: 'decision' });
   });
 });
