@@ -7,7 +7,8 @@ export type ErFindingCode =
   | 'entity-without-key'
   | 'entity-without-relationship'
   | 'optional-key'
-  | 'duplicate-entity-name';
+  | 'duplicate-entity-name'
+  | 'duplicate-relationship';
 
 export interface ErFinding extends Finding<ErFindingCode> {
   /** The id of the relationship or entity the finding is about; for an attribute, of its entity. */
@@ -25,6 +26,8 @@ export function validateErDiagram(diagram: ErDiagram): readonly ErFinding[] {
   const findings: ErFinding[] = [];
   /** The ids that a relationship names. */
   const related = new Set<string>();
+  /** The ends and labels of the relationships seen so far. */
+  const between = new Set<string>();
 
   diagram.relationships.forEach((relationship, i) => {
     for (const end of ['from', 'to'] as const) {
@@ -39,6 +42,19 @@ export function validateErDiagram(diagram: ErDiagram): readonly ErFinding[] {
         path: ['relationships', i, end],
       });
     }
+    // A relationship is a line without a direction, so its ends count in either order.
+    const ends = [relationship.from, relationship.to].sort();
+    const key = JSON.stringify([...ends, relationship.label ?? null]);
+    if (between.has(key)) {
+      findings.push({
+        severity: 'warning',
+        code: 'duplicate-relationship',
+        message: `The relationship "${relationship.id}" has the same ends and label as another one`,
+        elementId: relationship.id,
+        path: ['relationships', i],
+      });
+    }
+    between.add(key);
   });
 
   const names = new Set<string>();

@@ -204,6 +204,7 @@ A diagram that can be read may still have mistakes. They are findings: they name
 | a value appears twice in a class | warning | `duplicate-value` | `classes[i].values[j]` of each but the first |
 | a class has values and its stereotype is not `enumeration` or `enum` | warning | `values-without-enumeration` | `classes[i].values` |
 | a relation that is no association has `navigable` | warning | `navigable-without-association` | `relations[i].navigable` |
+| two relations have the same kind, ends and label; for `association` in either direction | warning | `duplicate-relation` | `relations[i]` of the later one |
 
 Classes without a `package` are not compared by name. Classes that are all tied into one another by inheritance give one finding, at the first of their relations.
 
