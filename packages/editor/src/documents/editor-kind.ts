@@ -150,6 +150,8 @@ export interface CommandContribution {
   readonly shortcut?: string;
   /** Always enabled when left out. */
   readonly enabled?: Signal<boolean>;
+  /** Why it is not enabled, in a few words; the toolbar and the context menu say it. */
+  readonly disabledReason?: Signal<string | undefined>;
   /** For a command of the group `bar` that switches something on and off: it is on. */
   readonly pressed?: Signal<boolean>;
   /**

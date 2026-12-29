@@ -22,6 +22,7 @@
         [rename]="labeling.field"
         [elementId]="edited.lineId"
         [name]="labeling.value()"
+        [caret]="labeling.value() === '[]' ? 1 : undefined"
       />
     }
   </ng-template>

@@ -1,5 +1,7 @@
-import { layoutStateDiagram, parseStateDiagram } from '@gravionlabs/cartouche-uml';
+import { layoutStateDiagram, parseStateDiagram, STATE_PADDING } from '@gravionlabs/cartouche-uml';
+import { searchableStateElements } from './state-search';
 import {
+  addHistory,
   addNewState,
   addStateBeside,
   alignStates,
@@ -7,6 +9,7 @@ import {
   distributeStates,
   dropElements,
   dropTarget,
+  historyRefusal,
   isArranged,
   moveElements,
   parentChangeText,
@@ -216,5 +219,43 @@ describe('a state put into another', () => {
     expect(parentChangeText(boxes, ['one', 'two'], 'box')).toBe('One and Two moved into Box');
     expect(parentChangeText(boxes, ['in'], undefined)).toBe('In moved out of Box');
     expect(parentChangeText(boxes, ['in'], 'box')).toBeUndefined();
+  });
+});
+
+describe('a history', () => {
+  const two = parseStateDiagram(`kind: state-diagram
+version: 1
+name: Histories
+states:
+  - id: a
+    name: A
+    position: { x: 100, y: 80 }
+  - id: b
+    name: B
+    position: { x: 500, y: 80 }
+`);
+
+  it('stands where the first state goes in a state that had a place and nothing inside', () => {
+    const { diagram: next, id } = addHistory(two, 'a');
+    const rects = layoutStateDiagram(next).elements;
+    expect(rects.get(id!)).toMatchObject({ x: rects.get('a')!.x + STATE_PADDING });
+    expect(next.states.find((s) => s.id === id)!.position!.y).toBeGreaterThan(80);
+  });
+
+  it('goes only into a state without one, and is never taken out of all', () => {
+    const one = addHistory(two, 'a').diagram;
+    const both = addHistory(one, 'b').diagram;
+
+    expect(possibleParents(one, ['history']).map((s) => s.id)).toEqual(['a', 'b']);
+    expect(possibleParents(both, ['history']).map((s) => s.id)).toEqual(['a']);
+    expect(possibleParents(both, ['history', 'history-2'])).toEqual([]);
+    expect(putInto(one, ['history'], undefined)).toBe(one);
+    expect(parentChangeText(one, ['history'], undefined)).toBeUndefined();
+    expect(historyRefusal(one, ['a'])).toBe('the state has a history already');
+  });
+
+  it('is found by what it is called', () => {
+    const found = searchableStateElements(addHistory(two, 'a').diagram);
+    expect(found).toContainEqual({ id: 'history', texts: ['History'] });
   });
 });

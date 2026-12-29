@@ -80,6 +80,8 @@ export class RenameField {
   readonly name = input.required<string>();
   /** What the field is called, where it holds another text than a name. */
   readonly label = input('Name');
+  /** Where typing starts; without it all is selected. */
+  readonly caret = input<number>();
   private readonly field = viewChild.required<ElementRef<HTMLTextAreaElement>>('field');
 
   constructor() {
@@ -88,7 +90,9 @@ export class RenameField {
       const field = this.field().nativeElement;
       // The canvas has brought it into view; the browser would scroll the drawing area instead.
       field.focus({ preventScroll: true });
-      field.select();
+      const caret = this.caret();
+      if (caret === undefined) field.select();
+      else field.setSelectionRange(caret, caret);
     });
   }
 }

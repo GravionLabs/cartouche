@@ -2,9 +2,11 @@
 import {
   addState,
   addTransition,
+  allowedStateParents,
   changeState,
   changeTransition,
   layoutStateDiagram,
+  mayHoldHistory,
   moveState,
   removeState,
   removeTransition,
@@ -58,6 +60,15 @@ export const STATE_NESTING: NestedKind<StateDiagram, State> = {
   rects: (diagram) => layoutStateDiagram(diagram).elements,
   spacing: ({ spacing }) => spacing,
   mayHold: ({ type }) => type === 'state',
+  // A history stays in a state, and each state has one at most.
+  allowedParents: (diagram, ids) => {
+    const [history, other] = diagram.states.filter(
+      (s) => s.type === 'history' && ids.includes(s.id),
+    );
+    if (!history) return diagram.states;
+    return other ? [] : allowedStateParents(diagram, history.id);
+  },
+  mayLeave: ({ type }) => type !== 'history',
   setParent: setStateParent,
   move: (diagram, id, by) => moveState(diagram, id, by),
   firstPlace: (state) => ({
@@ -130,7 +141,7 @@ export function moveTransitionEnd(
   return changeTransition(diagram, id, { from: sourceId, to: targetId });
 }
 
-/** A new state, with a name no state has, or a start or end. */
+/** A new state, with a name no state has, or a pseudostate. */
 export function addNewState(
   diagram: StateDiagram,
   type: StateType = 'state',
@@ -148,6 +159,39 @@ export function addNewState(
     ...(parent === undefined ? {} : { parent }),
   });
   return next === diagram ? { diagram } : { diagram: next, id: next.states.at(-1)?.id };
+}
+
+/** Why no history can be added into what is selected; `undefined` when one can. */
+export function historyRefusal(diagram: StateDiagram, ids: readonly string[]): string | undefined {
+  const [id, ...more] = ids;
+  if (id === undefined) return 'select a state first';
+  if (more.length > 0) return 'select one state only';
+  if (mayHoldHistory(diagram, id)) return undefined;
+  return diagram.states.some((s) => s.id === id && s.type === 'state')
+    ? 'the state has a history already'
+    : 'only a state can hold a history';
+}
+
+/**
+ * A new history in the state. One that had nothing inside and a given place keeps it: the history
+ * stands where the first state in it goes.
+ */
+export function addHistory(
+  diagram: StateDiagram,
+  parent: string,
+): { diagram: StateDiagram; id?: string } {
+  const added = addNewState(diagram, 'history', parent);
+  const holder = diagram.states.find((s) => s.id === parent);
+  if (added.id === undefined || !holder?.position || holdersOf(diagram).has(parent)) return added;
+  const first = STATE_NESTING.firstPlace(holder);
+  const to = { x: holder.position.x + first.x, y: holder.position.y + first.y };
+  const origin = new Map([[added.id, { x: 0, y: 0 }]]);
+  return { diagram: moveState(added.diagram, added.id, to, origin), id: added.id };
+}
+
+/** The text a transition starts to be typed as: a way out of a choice starts with its guard. */
+export function emptyLine({ states }: StateDiagram, { from }: Transition): string {
+  return states.some((s) => s.id === from && s.type === 'choice') ? '[]' : '';
 }
 
 /** A new state beside another one; see {@link addedBeside}. */
@@ -211,7 +255,10 @@ export const isArranged = ({ states }: StateDiagram): boolean => states.some((s)
 /** The transition whose line `trigger [guard] / action` is another than `line`. */
 function retyped(diagram: StateDiagram, id: string, line: string): Transition | undefined {
   const transition = diagram.transitions.find((t) => t.id === id);
-  return transition && line !== transitionText(transition) ? transition : undefined;
+  if (!transition || line === transitionText(transition)) return undefined;
+  // The start of a text that was left as it is says nothing.
+  const untouched = !transitionText(transition) && line === emptyLine(diagram, transition);
+  return untouched ? undefined : transition;
 }
 
 /** Why the line typed for a transition cannot be read; nothing for the line it has already. */

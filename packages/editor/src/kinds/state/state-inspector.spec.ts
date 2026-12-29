@@ -1,6 +1,12 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { changeState, parseStateDiagram, type StateDiagram } from '@gravionlabs/cartouche-uml';
+import {
+  addState,
+  addTransition,
+  changeState,
+  parseStateDiagram,
+  type StateDiagram,
+} from '@gravionlabs/cartouche-uml';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
 import { provideEditorKinds } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
@@ -158,6 +164,43 @@ describe('state diagram inspector', () => {
     await settle();
     await change('entry', '');
     expect(state('start').entry).toBeUndefined();
+  });
+
+  it('changes the type of a pseudostate as one undo step, and offers only what fits', async () => {
+    await select('done');
+    const refused = () =>
+      [...field('type').querySelectorAll('option')]
+        .filter((o) => o.disabled)
+        .map((o) => o.textContent!.trim());
+    // The diagram has a start already, and the end lies in no state.
+    expect(options('type')).toEqual(['Start', 'End', 'Choice', 'Fork', 'Join', 'History']);
+    expect(refused()).toEqual(['Start', 'History']);
+    const before = model();
+
+    await change('type', 'choice');
+    expect(state('done').type).toBe('choice');
+    document_.store.undo();
+    expect(model()).toBe(before);
+
+    await select('closed');
+    expect(inspector().querySelector('[name="type"]')).toBeNull();
+  });
+
+  it('starts the line of a way out of a choice with its guard', async () => {
+    document_.store.apply((m) =>
+      addTransition(addState(m as StateDiagram, { type: 'choice' }), {
+        from: 'choice',
+        to: 'closed',
+      }),
+    );
+    await select('choice-closed');
+    const before = model();
+    expect(field('line').value).toBe('[]');
+
+    await change('line', '[]');
+    expect(model()).toBe(before);
+    await change('line', '[paid]');
+    expect(model().transitions.at(-1)).toMatchObject({ guard: 'paid' });
   });
 
   it('edits both states of a transition and offers only those that can be', async () => {
