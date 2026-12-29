@@ -167,6 +167,9 @@ lines: []
 
     expect(marksOf(groupOf(svg, 'Inner'))).toEqual(['mark-removed']);
     expect(marksOf(groupOf(svg, 'Holder'))).toEqual(['mark-changed']);
+    const frame = groupOf(svg, 'Holder').querySelector('[class^="mark-"]')!;
+    // A card of its own size; with Inner inside it would have grown around it.
+    expect([frame.getAttribute('width'), frame.getAttribute('height')]).toEqual(['120', '38']);
   });
 
   it('is the picture of the export without a difference', () => {
