@@ -297,7 +297,7 @@ function laneRoom(diagram: ActivityDiagram, lane: string | undefined): LaneRoom 
 
 /**
  * Places for a node of this size around `at` that cover none of the others, the nearest first, on
- * the grid with a `gap`; the last one is the nearest inside the lane, or in its middle.
+ * the grid with a `gap`; the last one is that inside the lane, in the middle of one too narrow for it.
  */
 function nextPlaces(
   { width, height }: Rect,
