@@ -9,36 +9,40 @@
   (deleteRequested)="onDelete($event)"
 >
   <ng-template cxGroup [cxGroupOf]="scene().groups" let-group>
-    <div class="operator-line">
-      <span class="operator">{{ group.operator }}</span>
-      @if (renaming() === group.id) {
-        <textarea
-          #renameField
-          class="rename"
-          rows="1"
-          aria-label="Condition"
-          [value]="group.condition ?? ''"
-          (keydown)="onRenameKey($event, group.id)"
-          (blur)="rename(group.id, renameField.value)"
-          data-preview="cxpreview"
-          (cxpreview)="previewRename(group.id, renameField.value)"
-          (pointerdown)="$event.stopPropagation()"
-          (mousedown)="$event.stopPropagation()"
-          (touchstart)="$event.stopPropagation()"
-          (dblclick)="$event.stopPropagation()"
-        ></textarea>
-      } @else if (group.condition) {
-        <span class="condition" (dblclick)="renameAt($event, group.id)"
-          >[{{ group.condition }}]</span
-        >
-      }
-    </div>
-    @for (divider of group.dividers; track $index) {
-      <div class="divider" [style.top.px]="divider.y">
-        @if (divider.condition) {
-          <span class="condition">[{{ divider.condition }}]</span>
+    @if (group.type === 'participants') {
+      <div class="participants" [style.--accent]="group.accent">{{ group.name }}</div>
+    } @else {
+      <div class="operator-line">
+        <span class="operator">{{ group.operator }}</span>
+        @if (renaming() === group.id) {
+          <textarea
+            #renameField
+            class="rename"
+            rows="1"
+            aria-label="Condition"
+            [value]="group.condition ?? ''"
+            (keydown)="onRenameKey($event, group.id)"
+            (blur)="rename(group.id, renameField.value)"
+            data-preview="cxpreview"
+            (cxpreview)="previewRename(group.id, renameField.value)"
+            (pointerdown)="$event.stopPropagation()"
+            (mousedown)="$event.stopPropagation()"
+            (touchstart)="$event.stopPropagation()"
+            (dblclick)="$event.stopPropagation()"
+          ></textarea>
+        } @else if (group.condition) {
+          <span class="condition" (dblclick)="renameAt($event, group.id)"
+            >[{{ group.condition }}]</span
+          >
         }
       </div>
+      @for (divider of group.dividers; track $index) {
+        <div class="divider" [style.top.px]="divider.y">
+          @if (divider.condition) {
+            <span class="condition">[{{ divider.condition }}]</span>
+          }
+        </div>
+      }
     }
   </ng-template>
   <ng-template cxNode [cxNodeOf]="scene().nodes" let-node>

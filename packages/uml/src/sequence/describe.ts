@@ -2,7 +2,7 @@ import { count, sentence } from '@gravionlabs/cartouche-drawing';
 import { sequenceElements } from './elements';
 import { layoutSequenceDiagram } from './layout';
 import { allEntries } from './edits';
-import { isRef, type SequenceDiagram } from './model';
+import { covered, isRef, type SequenceDiagram } from './model';
 
 /**
  * What the picture of the diagram shows, in one sentence. As in the SVG, what has no place in the
@@ -31,4 +31,16 @@ export function describeSequenceDiagram(diagram: SequenceDiagram): string {
       count(inMessages.length - listed.length, 'fragment'),
     ) ?? 'An empty sequence diagram.'
   );
+}
+
+/**
+ * The text alternative of the picture: what `describeSequenceDiagram` says, and which participants
+ * are in each group. A group without known participants is not drawn, so it is not there.
+ */
+export function describeSequencePicture(diagram: SequenceDiagram): string {
+  const groups = (diagram.groups ?? []).flatMap(({ name, participants }) => {
+    const members = covered(diagram.participants, participants).map((p) => p.name);
+    return members.length > 0 ? [`In the group ${name}: ${members.join(', ')}.`] : [];
+  });
+  return [describeSequenceDiagram(diagram), ...groups].join(' ').replace(/\s+/g, ' ');
 }

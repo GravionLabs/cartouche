@@ -3,6 +3,7 @@ import { sequenceElements } from './elements';
 import {
   type InteractionRef,
   type Message,
+  type ParticipantGroup,
   type SequenceDiagram,
   type SequenceItem,
   isFragment,
@@ -12,6 +13,9 @@ import {
 export type SequenceFindingCode =
   | 'unknown-participant'
   | 'repeated-participant'
+  | 'participant-in-two-groups'
+  | 'group-apart'
+  | 'empty-group'
   | 'destroyed-participant'
   | 'created-participant-exists'
   | 'unknown-message'
@@ -20,7 +24,7 @@ export type SequenceFindingCode =
   | 'file-not-relative';
 
 export interface SequenceFinding extends Finding<SequenceFindingCode> {
-  /** The element id of the message, fragment or note the finding is about. */
+  /** The element id of the group, message, fragment or note the finding is about. */
   readonly elementId: string;
   /** The value in the document the finding is about. */
   readonly path: DocumentPath;
@@ -53,10 +57,10 @@ function add(state: State, other: State): void {
 
 /**
  * The mistakes of a sequence diagram that can be read; docs/specs/sequence-diagram-format.md lists
- * the rules. Messages and fragments come first, in the order of the file, then notes.
+ * the rules. Groups come first, then messages and fragments, in the order of the file, then notes.
  */
 export function validateSequenceDiagram(diagram: SequenceDiagram): readonly SequenceFinding[] {
-  const participants = new Set(diagram.participants.map(({ id }) => id));
+  const participants = new Map(diagram.participants.map(({ id }, i) => [id, i]));
   const elementIds = new Map(
     sequenceElements(diagram).map(({ elementId, path }) => [formatPath(path), elementId]),
   );
@@ -73,6 +77,41 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
     const elementId = elementIds.get(formatPath(element))!;
     findings.push({ severity, code, message, elementId, path });
   };
+
+  /** The group each participant is in, the first of several. */
+  const groupOf = new Map<string, string>();
+  const checkGroup = ({ id, participants: members }: ParticipantGroup, at: DocumentPath): void => {
+    if (members.length === 0) {
+      report('warning', 'empty-group', `The group "${id}" has no participants`, at);
+    }
+    members.forEach((member, i) => {
+      const path = [...at, 'participants', i];
+      const other = groupOf.get(member);
+      if (members.indexOf(member) < i) {
+        const message = `The group "${id}" names the participant "${member}" more than once`;
+        report('warning', 'repeated-participant', message, at, path);
+      } else if (!participants.has(member)) {
+        const message = `The group "${id}" refers to the unknown participant "${member}"`;
+        report('error', 'unknown-participant', message, at, path);
+      } else if (other !== undefined) {
+        const message = `The participant "${member}" is in the group "${other}" and in "${id}"`;
+        report('error', 'participant-in-two-groups', message, at, path);
+      } else {
+        groupOf.set(member, id);
+      }
+    });
+    const places = [...new Set(members)].flatMap((member) => participants.get(member) ?? []);
+    if (places.length > 0 && Math.max(...places) - Math.min(...places) >= places.length) {
+      report(
+        'error',
+        'group-apart',
+        `The participants of the group "${id}" do not stand beside each other`,
+        at,
+        [...at, 'participants'],
+      );
+    }
+  };
+  diagram.groups?.forEach((group, i) => checkGroup(group, ['groups', i]));
 
   const checkMessage = (message: Message, at: DocumentPath, state: State): void => {
     const { id, from, to, kind } = message;

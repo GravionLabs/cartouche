@@ -172,6 +172,29 @@
   box-shadow: 0 0 0 2px var(--h-focus-ring-color);
 }
 
+/* The box of a group of participants, as the SVG draws it: the layout knows its size and the line of
+   the name. */
+::ng-deep .f-flow .f-group.cx-seq-group {
+  border: 0;
+  background: none;
+}
+
+.participants {
+  box-sizing: border-box;
+  height: 100%;
+  padding-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  white-space: pre;
+  color: var(--h-text-color);
+  background: color-mix(in srgb, var(--h-text-muted-color) 6%, transparent);
+  border-radius: 6px;
+  /* The border as a ring takes no room. */
+  box-shadow: 0 0 0 1.5px var(--accent, var(--cx-card-border-color));
+}
+
 .operator-line,
 .divider .condition,
 .note-text {

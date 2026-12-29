@@ -12,6 +12,7 @@ import {
   type Message,
   type Note,
   type Participant,
+  type ParticipantGroup,
   type SequenceDiagram,
   type SequenceEntry,
   type SequenceItem,
@@ -64,7 +65,7 @@ export function changeParticipant(
 }
 
 /**
- * Removes the participant with its messages. A reference or note stays over its other participants,
+ * Removes the participant with its messages. A reference, note or group keeps its other participants,
  * if it has any.
  */
 export function removeParticipant(diagram: SequenceDiagram, id: string): SequenceDiagram {
@@ -85,10 +86,15 @@ export function removeParticipant(diagram: SequenceDiagram, id: string): Sequenc
     const on = note.on.filter((other) => other !== id);
     return on.length > 0 ? [{ ...note, on }] : [];
   });
-  return reanchored(diagram, { ...diagram, participants, messages }, notes);
+  const groups = diagram.groups?.flatMap((group): ParticipantGroup[] => {
+    if (!group.participants.includes(id)) return [group];
+    const left = group.participants.filter((other) => other !== id);
+    return left.length > 0 ? [{ ...group, participants: left }] : [];
+  });
+  return reanchored(diagram, withGroups({ ...diagram, participants, messages }, groups), notes);
 }
 
-/** Puts the participant at this position from the left. */
+/** Puts the participant at this position from the left; {@link orderParticipants} says in which group. */
 export function moveParticipant(
   diagram: SequenceDiagram,
   id: string,
@@ -96,12 +102,88 @@ export function moveParticipant(
 ): SequenceDiagram {
   const moved = diagram.participants.find((p) => p.id === id);
   if (!moved) return diagram;
-  const participants = insert(
-    diagram.participants.filter((p) => p !== moved),
-    moved,
-    index,
-  );
-  return same(participants, diagram.participants) ? diagram : { ...diagram, participants };
+  const others = diagram.participants.filter((p) => p !== moved);
+  const order = insert(others, moved, index).map((p) => p.id);
+  return orderParticipants(diagram, order, [id]);
+}
+
+/**
+ * Puts the participants in the order of these ids, which has to name each of them once. Those in
+ * `moved` were taken to another place, and that place says in which group they are now, so that the
+ * participants of a group always stand beside each other:
+ *
+ * - between two participants of a group that were not moved, in that group;
+ * - else in their own group, as long as they stand beside a participant of it, or all of it moved:
+ *   it is then where its first participant is;
+ * - else in none.
+ *
+ * A group that loses its last participant is removed.
+ */
+export function orderParticipants(
+  diagram: SequenceDiagram,
+  order: readonly string[],
+  moved: readonly string[],
+): SequenceDiagram {
+  const byId = new Map(diagram.participants.map((p) => [p.id, p]));
+  const participants = [...new Set(order)].flatMap((id) => byId.get(id) ?? []);
+  if (participants.length !== byId.size || same(participants, diagram.participants)) return diagram;
+  const next = { ...diagram, participants };
+  if (!diagram.groups) return next;
+
+  const ids = participants.map(({ id }) => id);
+  const groupOf = groupsAfterMove(diagram.groups, ids, new Set(moved));
+  const groups = diagram.groups.flatMap((group): ParticipantGroup[] => {
+    const { participants: before } = group;
+    const stay = before.filter((id) => !groupOf.has(id) || groupOf.get(id) === group.id);
+    const join = ids.filter((id) => groupOf.get(id) === group.id && !before.includes(id));
+    if (join.length === 0 && stay.length === before.length) return [group];
+    const after = [...stay, ...join];
+    return after.length > 0 ? [{ ...group, participants: after }] : [];
+  });
+  return withGroups(next, groups);
+}
+
+/** The id of the group each moved participant is in afterwards, `undefined` for none. */
+function groupsAfterMove(
+  groups: readonly ParticipantGroup[],
+  order: readonly string[],
+  moved: ReadonlySet<string>,
+): ReadonlyMap<string, string | undefined> {
+  const own = new Map<string, string>();
+  for (const { id, participants } of groups) {
+    for (const member of participants) if (!own.has(member)) own.set(member, id);
+  }
+  const settled = new Map<string, string | undefined>();
+  const stayed = order.filter((id) => !moved.has(id));
+  for (const id of stayed) settled.set(id, own.get(id));
+
+  let before = 0;
+  for (const id of order) {
+    if (!moved.has(id)) {
+      before += 1;
+      continue;
+    }
+    const [left, right] = [stayed[before - 1], stayed[before]];
+    const around = left === undefined ? undefined : own.get(left);
+    if (around !== undefined && right !== undefined && own.get(right) === around) {
+      settled.set(id, around);
+    }
+  }
+  const present = new Set(settled.values());
+  for (const id of order) {
+    const group = own.get(id);
+    if (settled.has(id) || group === undefined || present.has(group)) continue;
+    settled.set(id, group);
+    present.add(group);
+  }
+  for (const line of [order, [...order].reverse()]) {
+    line.forEach((id, i) => {
+      const group = own.get(id);
+      if (settled.has(id) || group === undefined || i === 0) return;
+      if (settled.get(line[i - 1]!) === group) settled.set(id, group);
+    });
+  }
+  return new Map([...moved].map((id) => [id, settled.get(id)]));
 }
 
 /** Both ends have to be participants of the diagram. */
@@ -435,6 +517,15 @@ export function rebuild(
   return same(items, result) ? items : result;
 }
 
+/** The diagram with these groups; absent rather than empty. */
+function withGroups(
+  diagram: SequenceDiagram,
+  groups: readonly ParticipantGroup[] | undefined,
+): SequenceDiagram {
+  const { groups: _, ...rest } = diagram;
+  return groups && groups.length > 0 ? { ...rest, groups } : rest;
+}
+
 /** The diagram with these notes; absent rather than empty. */
 export function withNotes(diagram: SequenceDiagram, notes: readonly Note[]): SequenceDiagram {
   const { notes: _, ...rest } = diagram;
@@ -569,13 +660,14 @@ const isAnchor = (diagram: SequenceDiagram, id: string | undefined): boolean =>
   !id || allEntries(diagram.messages).some((entry) => entry.id === id);
 
 /**
- * The ids of all participants and messages. Ids that are only referred to are taken too, so that a
+ * The ids of all participants, groups and messages. Ids that are only referred to are taken too, so that a
  * new element does not silently repair a dangling reference.
  */
 export function takenIds(diagram: SequenceDiagram): Set<string> {
   return new Set(
     [
       ...diagram.participants.map(({ id }) => id),
+      ...(diagram.groups ?? []).flatMap(({ id, participants }) => [id, ...participants]),
       ...allEntries(diagram.messages).flatMap((entry) => [entry.id, ...participantsOf(entry)]),
       ...(diagram.notes ?? []).flatMap(({ on, after }) => [...on, after]),
     ].filter((id) => id !== undefined),

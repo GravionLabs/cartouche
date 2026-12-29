@@ -1,5 +1,6 @@
 import type { DocumentPath } from '@gravionlabs/cartouche-format';
 import {
+  color,
   compact,
   element,
   fail,
@@ -23,6 +24,7 @@ import {
   type Note,
   PARTICIPANT_KINDS,
   type Participant,
+  type ParticipantGroup,
   SEQUENCE_DIAGRAM_KIND,
   SEQUENCE_DIAGRAM_VERSION,
   type SequenceDiagram,
@@ -43,7 +45,7 @@ export function parseSequenceDiagram(text: string): SequenceDiagram {
     'sequence diagram',
     FIELDS.diagram,
   );
-  // Participants and messages share one name space.
+  // Participants, groups and messages share one name space.
   const id = idReader();
 
   const item = (value: unknown, at: DocumentPath): SequenceItem => {
@@ -113,6 +115,15 @@ export function parseSequenceDiagram(text: string): SequenceDiagram {
       kind: member(record['kind'], PARTICIPANT_KINDS, [...at, 'kind']),
     };
   });
+  const groups = list(file['groups'], ['groups'], (value, at): ParticipantGroup => {
+    const record = element(value, FIELDS.group, at);
+    return compact<ParticipantGroup>({
+      id: id(record, at),
+      name: required(record['name'], [...at, 'name']),
+      color: color(record['color'], [...at, 'color']),
+      participants: list(record['participants'], [...at, 'participants'], required),
+    });
+  });
   const messages = list(file['messages'], ['messages'], item);
   const notes = list(file['notes'], ['notes'], (value, at): Note => {
     const record = element(value, FIELDS.note, at);
@@ -133,6 +144,7 @@ export function parseSequenceDiagram(text: string): SequenceDiagram {
     description,
     numbered,
     participants,
+    groups: groups.length > 0 ? groups : undefined,
     messages,
     notes: notes.length > 0 ? notes : undefined,
   });
