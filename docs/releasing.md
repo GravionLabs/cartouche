@@ -45,7 +45,7 @@ node scripts/release-testdata.mjs v<version>
 pnpm --filter @gravionlabs/cartouche test releases
 ```
 
-The script writes `files/` from the samples at the tag, `expected/` as a copy of them, and a `README.md`. It refuses a folder that exists and a tag that does not exist. If the kinds of the release are new, add them to `KINDS_ADDED` in [`releases.spec.ts`](../packages/cartouche/test/releases.spec.ts), under the first release that had them, even when that release has no sample of the kind.
+The script writes `files/` from the samples at the tag, `expected/` as a copy of them, and a `README.md`. It refuses a folder that exists and a tag that does not exist. The static part of the gate names each release tag `v<version>` that has no folder yet, with that command: as a warning annotation in GitHub Actions, as a hint elsewhere. It is a hint only: it never fails the gate, also without tags or when git fails. Releases do not wait for the folder. If the kinds of the release are new, add them to `KINDS_ADDED` in [`releases.spec.ts`](../packages/cartouche/test/releases.spec.ts), under the first release that had them, even when that release has no sample of the kind.
 
 A kind that the release had but that has no sample in its `samples/` folder is not covered by the script. Copy its files by hand from the tag into `files/` and `expected/` (`git show <tag>:<path>`), leave out a file that is invalid on purpose, and name their origin in the README of the folder, like [that of 0.3.0](../testdata/v0.3.0/README.md).
 
