@@ -146,6 +146,7 @@ export {
   addMessage,
   addNote,
   addParticipant,
+  setSequenceNumbered,
   changeBranch,
   changeFragment,
   changeMessage,
@@ -166,6 +167,7 @@ export {
   type Place,
   type SequenceChanges,
 } from './sequence/edits';
+export { messageNumbers, numberedText } from './sequence/numbers';
 export {
   walkSequenceDiagram,
   type Walk,

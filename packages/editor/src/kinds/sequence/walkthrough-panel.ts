@@ -13,7 +13,13 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { isRef, type SequenceDiagram, type WalkContext } from '@gravionlabs/cartouche-uml';
+import {
+  isRef,
+  messageNumbers,
+  numberedText,
+  type SequenceDiagram,
+  type WalkContext,
+} from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
@@ -184,7 +190,9 @@ export class WalkthroughPanel {
     const of = choice ? '' : ` of ${steps.length}`;
     return {
       count: `${isRef(entry) ? 'Reference' : 'Message'} ${number}${of}`,
-      text: (isRef(entry) ? entry.ref : entry.text) || 'no text',
+      text: isRef(entry)
+        ? entry.ref
+        : numberedText(entry.text || 'no text', messageNumbers(this.diagram()).get(entry.id)),
       way: isRef(entry)
         ? `reference over ${entry.over.map(name).join(', ')}`
         : `${MESSAGE_WORDS[entry.kind]} from ${name(entry.from)} to ${name(entry.to)}`,

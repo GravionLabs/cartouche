@@ -17,6 +17,7 @@ import {
   type Participant,
   PARTICIPANT_KINDS,
   removeBranch,
+  setSequenceNumbered,
   type SequenceChanges,
   type SequenceDiagram,
   type SequenceEntry,
@@ -30,9 +31,10 @@ import { entriesIn, fragmentsOf, notesOf, removeElements } from './edits';
 import { WalkthroughPanel } from './walkthrough-panel';
 import { WalkthroughStore } from './walkthrough-store';
 
-// Material Icons (Apache 2.0): "person", "trending_flat", "crop_square",
+// Material Icons (Apache 2.0): "account_tree", "person", "trending_flat", "crop_square",
 // "sticky_note_2", "select_all" and "open_in_new".
 const ICONS = {
+  diagram: 'M14 9v2h-3V9H8.5V7H11V1H4v6h2.5v2H4v6h2.5v2H4v6h7v-6H8.5v-2H11v-2h3v2h7V9z',
   participant:
     'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
   message: 'M22 12l-4-4v3H3v2h15v3z',
@@ -54,7 +56,7 @@ const MESSAGE_KIND_NAMES: Readonly<Record<(typeof MESSAGE_KINDS)[number], string
 };
 
 type Shown =
-  | { readonly type: 'none' }
+  | { readonly type: 'diagram'; readonly name: string; readonly numbered: boolean }
   | { readonly type: 'participant'; readonly id: string; readonly element: Participant }
   | { readonly type: 'message'; readonly id: string; readonly element: Message }
   | { readonly type: 'fragment'; readonly id: string; readonly element: Fragment }
@@ -63,7 +65,7 @@ type Shown =
   | { readonly type: 'several'; readonly count: number };
 
 /**
- * The fields of the selected participant, message, reference, fragment or note; nothing when nothing is. During a walkthrough its panel takes their place.
+ * The fields of the selected participant, message, reference, fragment or note, else those of the diagram. During a walkthrough its panel takes their place.
  */
 @Component({
   selector: 'cx-sequence-inspector',
@@ -106,7 +108,7 @@ export class SequenceInspector {
       return note ? [{ type: 'note', id, element: note.note }] : [];
     });
     if (found.length > 1) return { type: 'several', count: found.length };
-    return found[0] ?? { type: 'none' };
+    return found[0] ?? { type: 'diagram', name: diagram.name, numbered: diagram.numbered ?? false };
   });
 
   /** What is shown, as a list: another element gets fields of its own. */
@@ -150,6 +152,10 @@ export class SequenceInspector {
       .filter((id) => (id === end ? field.checked : ref.over.includes(id)));
     if (over.length === 0) field.checked = true;
     else this.store.apply((model) => changeInteractionRef(model, ref.id, { over }));
+  }
+
+  protected setNumbered(numbered: boolean): void {
+    this.store.apply((model) => setSequenceNumbered(model, numbered));
   }
 
   protected remove(): void {

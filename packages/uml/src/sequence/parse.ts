@@ -99,6 +99,7 @@ export function parseSequenceDiagram(text: string): SequenceDiagram {
 
   const name = required(file['name'], ['name']);
   const description = optional(file['description'], ['description']);
+  const numbered = flag(file['numbered'], ['numbered']);
   const participants = list(file['participants'], ['participants'], (value, at): Participant => {
     const record = element(value, FIELDS.participant, at);
     return {
@@ -122,6 +123,7 @@ export function parseSequenceDiagram(text: string): SequenceDiagram {
     version: SEQUENCE_DIAGRAM_VERSION,
     name,
     description,
+    numbered,
     participants,
     messages,
     notes: notes.length > 0 ? notes : undefined,

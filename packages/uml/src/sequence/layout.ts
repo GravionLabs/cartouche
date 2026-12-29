@@ -20,6 +20,7 @@ import {
   isFragment,
   isRef,
 } from './model';
+import { messageNumbers, numberedText } from './numbers';
 
 // All in whole pixels; nothing is measured, so the same diagram gives the same layout everywhere.
 /** Between the border of a head, note or frame label and its text. */
@@ -91,6 +92,8 @@ type Row =
       readonly top: number;
       readonly y: number;
       readonly text: Size;
+      /** Whether there is a text to draw: that of the message or its number. */
+      readonly labelled: boolean;
       /** Where the arrow starts and ends, relative to its lifelines. */
       readonly start: number;
       readonly end: number;
@@ -145,6 +148,7 @@ export function layoutSequenceDiagram(
   const nameOf = (path: DocumentPath) => names.get(formatPath(path))!;
 
   const messageIds = new Set<string>();
+  const numbers = messageNumbers(diagram, ghosts);
   const creating = creations(diagram.messages, participants, messageIds, ghosts);
   const notes = new Map<string | undefined, { note: Note; elementId: string }[]>();
   diagram.notes?.forEach((note, i) => {
@@ -202,7 +206,8 @@ export function layoutSequenceDiagram(
     const source = participants.get(from);
     const target = participants.get(to);
     if (source === undefined || target === undefined) return;
-    const text = textSize(message.text ?? '');
+    const label = numberedText(message.text ?? '', numbers.get(id));
+    const text = textSize(label);
     const textRoom = text.height + ARROW_GAP;
     const top = y;
     const self = from === to;
@@ -245,7 +250,8 @@ export function layoutSequenceDiagram(
       y = arrow + half;
     }
     y += ROW_GAP;
-    rows.push({ type: 'message', message, top, y: arrow, text, start, end, creates });
+    const labelled = label !== '';
+    rows.push({ type: 'message', message, top, y: arrow, text, labelled, start, end, creates });
   };
 
   const placeRef = ({ id, ref, over }: InteractionRef, rows: Row[]) => {
@@ -455,7 +461,7 @@ export function layoutSequenceDiagram(
       rect = {
         x,
         y: row.top,
-        width: out + (row.message.text ? PADDING + row.text.width : 0) - x,
+        width: out + (row.labelled ? PADDING + row.text.width : 0) - x,
         height: Math.max(LOOP_HEIGHT, row.text.height),
       };
     } else {

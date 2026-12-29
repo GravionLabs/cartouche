@@ -45,6 +45,7 @@ import {
   type SequenceDiagram,
   type SequenceItem,
 } from './model';
+import { messageNumbers, numberedText } from './numbers';
 
 /** The height of a line of text and the padding of a box, as the layout counts them. */
 const LINE = textSize('x').height;
@@ -120,6 +121,7 @@ export function drawSequenceDiagram(
   const theme = THEMES[options.theme ?? 'light'];
   const prefix = options.idPrefix ?? '';
   const layout = layoutSequenceDiagram(diagram, comparison?.ghosts);
+  const numbers = messageNumbers(diagram, comparison?.ghosts);
   const paint: Paint | undefined = comparison && {
     marks: comparison.marks,
     colors: MARK_COLORS[options.theme ?? 'light'],
@@ -149,7 +151,8 @@ export function drawSequenceDiagram(
     } else {
       const message = value as Message;
       const route = layout.routes.get(message.id)!;
-      messages.push(arrow(message, route, box, theme, prefix, paint));
+      const text = numberedText(message.text ?? '', numbers.get(message.id));
+      messages.push(arrow(message, text, route, box, theme, prefix, paint));
       if (message.kind === 'destroy') crosses.push(cross(message, route, layout, theme, paint));
     }
   }
@@ -251,13 +254,14 @@ function head(participant: Participant, box: Rect, theme: SvgTheme, paint?: Pain
 /** The line of a message with its text: above a straight arrow, to the right of a loop. */
 function arrow(
   message: Message,
+  text: string,
   route: readonly Point[],
   box: Rect,
   theme: SvgTheme,
   prefix: string,
   paint?: Paint,
 ): string {
-  const { from, to, text = '', kind } = message;
+  const { from, to, kind } = message;
   const { end, dashed } = SEQUENCE_MESSAGE_STYLES[kind];
   const mark = paint?.marks.get(message);
   const size = textSize(text);

@@ -38,6 +38,13 @@ export interface Place {
   readonly index?: number;
 }
 
+/** Switches the numbers of the messages on or off. */
+export function setSequenceNumbered(diagram: SequenceDiagram, numbered: boolean): SequenceDiagram {
+  if ((diagram.numbered ?? false) === numbered) return diagram;
+  const { numbered: _, ...rest } = diagram;
+  return numbered ? { ...rest, numbered } : rest;
+}
+
 export function addParticipant(diagram: SequenceDiagram, fields: NewParticipant): SequenceDiagram {
   const { name, kind } = fields;
   if (!name) return diagram;

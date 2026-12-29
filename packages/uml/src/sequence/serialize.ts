@@ -23,12 +23,13 @@ export function serializeSequenceDiagramJson(diagram: SequenceDiagram): string {
 }
 
 function documentEntry(diagram: SequenceDiagram): object {
-  const { kind, version, name, description } = diagram;
+  const { kind, version, name, description, numbered } = diagram;
   return omitUnset({
     kind,
     version,
     name,
     description,
+    numbered: numbered || undefined,
     participants: diagram.participants.map(participantEntry),
     messages: diagram.messages.map(itemEntry),
     notes: diagram.notes?.map(noteEntry),

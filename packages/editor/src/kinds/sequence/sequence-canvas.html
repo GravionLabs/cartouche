@@ -197,13 +197,13 @@
             (dblclick)="$event.stopPropagation()"
           ></textarea>
         } @else if (node.textLeft === undefined) {
-          <span class="text" (dblclick)="renameAt($event, node.id)">{{ node.text }}</span>
+          <span class="text" (dblclick)="renameAt($event, node.id)">{{ node.shown }}</span>
         } @else {
           <span
             class="text beside"
             [style.left.px]="node.textLeft"
             (dblclick)="renameAt($event, node.id)"
-            >{{ node.text }}</span
+            >{{ node.shown }}</span
           >
         }
       </div>

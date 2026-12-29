@@ -2,6 +2,8 @@
 import {
   isFragment,
   layoutSequenceDiagram,
+  messageNumbers,
+  numberedText,
   participantsOf,
   type Fragment,
   PARTICIPANT_ICONS,
@@ -44,6 +46,8 @@ export interface ParticipantNode extends CanvasNode {
 export interface MessageNode extends CanvasNode {
   readonly type: 'message';
   readonly text: string;
+  /** The text as it is shown, with the number of a numbered diagram at its start. */
+  readonly shown: string;
   /** Text to the right of the loop of a message to oneself; otherwise centered above the arrow. */
   readonly textLeft?: number;
   readonly width: number;
@@ -114,6 +118,7 @@ export interface Reached {
 export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
   const layout = layoutSequenceDiagram(diagram);
   const names = new Map(diagram.participants.map(({ id, name }) => [id, name]));
+  const numbers = messageNumbers(diagram);
   // What has no place, because it names something unknown, is not shown.
   const messages = messagesIn(diagram.messages).filter(({ id }) => layout.routes.has(id));
 
@@ -195,12 +200,13 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
     const start = route[0]!;
     const end = route.at(-1)!;
     const self = from === to;
+    const number = numbers.get(id);
     return {
       type: 'message',
       id,
       position: { x: box.x, y: box.y },
       label:
-        `Message ${index + 1} of ${messages.length}: ${text || 'no text'}, ${MESSAGE_WORDS[kind]} ` +
+        `Message ${index + 1} of ${messages.length}: ${numberedText(text || 'no text', number)}, ${MESSAGE_WORDS[kind]} ` +
         `from ${names.get(from)} to ${names.get(to)}`,
       className: marked(
         'cx-seq-message',
@@ -208,6 +214,7 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
       ),
       ...(reached && { draggable: false }),
       text,
+      shown: numberedText(text, number),
       textLeft: self ? Math.max(...route.map((point) => point.x)) + 8 - box.x : undefined,
       width: box.width,
       height: box.height + BELOW,
