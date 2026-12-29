@@ -17,7 +17,9 @@ import { RUNS, text as awkward } from '../testing-arbitraries';
 import { diagrams } from './arbitraries';
 
 const read = (...lines: string[]) =>
-  readStateDiagramMermaid(['stateDiagram-v2', ...lines].join('\n'), { name: 'order' }).model;
+  readStateDiagramMermaid(['stateDiagram-v2', ...lines].join('\n'), {
+    name: 'order',
+  }).model;
 /** The same, after Mermaid has taken the input as its own. */
 const readValid = async (...lines: string[]) => {
   await mermaid.parse(['stateDiagram-v2', ...lines].join('\n'));
@@ -138,7 +140,12 @@ describe('readStateDiagramMermaid', () => {
     ['a --> b :', {}],
   ])('splits the text of %j', (line, expected) => {
     const [transition] = read(line).transitions;
-    expect(transition).toStrictEqual({ id: 'a-b', from: 'a', to: 'b', ...expected });
+    expect(transition).toStrictEqual({
+      id: 'a-b',
+      from: 'a',
+      to: 'b',
+      ...expected,
+    });
   });
 
   it('gives a state the place of its block, also when it is mentioned before', async () => {
@@ -166,7 +173,10 @@ describe('readStateDiagramMermaid', () => {
       );
       expect(model.states.map((s) => s.id)).toEqual(['a', 'b', 'c', 'd', 'p']);
       expect(model.transitions).toHaveLength(1);
-      expect(model).toMatchObject({ direction: 'left-right', description: 'x' });
+      expect(model).toMatchObject({
+        direction: 'left-right',
+        description: 'x',
+      });
     }
   });
 
@@ -235,7 +245,6 @@ describe('readStateDiagramMermaid', () => {
     });
   });
 
-  const PSEUDOSTATES_NOTE = 'Choice, fork and join are left out, with their transitions.';
   const REGIONS_NOTE = 'Concurrent regions are left out; their states lie together in their state.';
   const NOTES_NOTE = 'Notes are left out.';
   const STYLES_NOTE = 'Styles are left out.';
@@ -257,24 +266,33 @@ describe('readStateDiagramMermaid', () => {
     };
   };
 
-  it.each(['<<choice>>', '<<fork>>', '<<join>>', '[[choice]]', '[[fork]]', '[[join]]', '<<Fork>>'])(
-    'leaves out a %s with its transitions, also those before it',
-    async (mark) => {
-      const read = await readWithNotes(
-        '  [*] --> a',
-        '  a --> p : go',
-        `  state p ${mark}`,
-        '  p --> b',
-        '  p --> [*]',
-        '  b --> a',
-      );
-      expect(read.states).toEqual(['start', 'a', 'b']);
-      expect(read.transitions).toEqual(['start>a', 'b>a']);
-      expect(read.notes).toEqual([PSEUDOSTATES_NOTE]);
-    },
-  );
+  it.each([
+    ['<<choice>>', 'choice'],
+    ['<<fork>>', 'fork'],
+    ['<<join>>', 'join'],
+    ['[[choice]]', 'choice'],
+    ['[[fork]]', 'fork'],
+    ['[[join]]', 'join'],
+    ['<<Fork>>', 'fork'],
+  ])('reads a %s as a state of its type, with its transitions', async (mark, type) => {
+    const read = await readWithNotes(
+      '  [*] --> a',
+      '  a --> p : go',
+      `  state p ${mark}`,
+      '  p --> b',
+      '  p --> [*]',
+      '  b --> a',
+    );
+    expect(read.states).toEqual(['start', 'a', 'p', 'b', 'end']);
+    expect(read.transitions).toEqual(['start>a', 'a>p', 'p>b', 'p>end', 'b>a']);
+    expect(read.model.states.find(({ id }) => id === 'p')).toStrictEqual({
+      id: 'p',
+      type,
+    });
+    expect(read.notes).toEqual([]);
+  });
 
-  it('leaves out a pseudostate in a block, and the start that led only to it', async () => {
+  it('reads a pseudostate in a block into it, and the start that leads to it', async () => {
     const read = await readWithNotes(
       'state s {',
       '  state f <<fork>>',
@@ -282,9 +300,14 @@ describe('readStateDiagramMermaid', () => {
       '  f --> a',
       '}',
     );
-    expect(read.states).toEqual(['s', 'a']);
-    expect(read.transitions).toEqual([]);
-    expect(read.model.states[1]).toMatchObject({ parent: 's' });
+    expect(read.states).toEqual(['s', 'f', 's-start', 'a']);
+    expect(read.transitions).toEqual(['s-start>f', 'f>a']);
+    expect(read.model.states[1]).toStrictEqual({
+      id: 'f',
+      type: 'fork',
+      parent: 's',
+    });
+    expect(read.notes).toEqual([]);
   });
 
   it.each([
@@ -400,7 +423,45 @@ describe('readStateDiagramMermaid', () => {
       'state f <<fork>>',
       'state j <<join>>',
     );
-    expect(read.notes).toEqual([PSEUDOSTATES_NOTE, REGIONS_NOTE, NOTES_NOTE, STYLES_NOTE]);
+    expect(read.notes).toEqual([REGIONS_NOTE, NOTES_NOTE, STYLES_NOTE]);
+  });
+
+  it('keeps the texts of a choice, fork and join, and gives one without a text no name', async () => {
+    const read = await readWithNotes(
+      'state "Paid?" as c',
+      'state c <<choice>>',
+      'state f <<fork>>',
+      'f : split',
+      'state j <<join>>',
+      '[*] --> c',
+      'c --> f',
+      'f --> j',
+      'j --> [*]',
+    );
+    expect(read.notes).toEqual([]);
+    const byId = (id: string) => read.model.states.find((state) => state.id === id);
+    expect(byId('c')).toStrictEqual({ id: 'c', type: 'choice', name: 'Paid?' });
+    expect(byId('f')).toStrictEqual({ id: 'f', type: 'fork', name: 'split' });
+    expect(byId('j')).toStrictEqual({ id: 'j', type: 'join' });
+  });
+
+  it('keeps accDescr whole when its sentence counts other things than the states', async () => {
+    const model = await readValid(
+      'accDescr: The order has 3 states.',
+      'state "Paid" as s1',
+      'state "Open" as s2',
+    );
+    expect(model.description).toBe('The order has 3 states.');
+  });
+
+  it('takes the sentence of the writer off accDescr, but not a counted transition in a state', async () => {
+    const model = await readValid(
+      'accDescr: Mine. 2 states. In p: 3 transitions.',
+      'state "p" as s1 {',
+      '  state "3 transitions" as s2',
+      '}',
+    );
+    expect(model.description).toBe('Mine.');
   });
 
   it('reads "linkStyle" before "-->" as the name of a state', async () => {
@@ -487,9 +548,10 @@ function comparable(diagram: StateDiagram, named: (id: string) => string) {
     }
     return parent;
   };
+  // A state, choice, fork and join is known by its own id; an initial or final state by its parent.
   const key = (state: State) => {
     const parent = parentOf(state);
-    return state.type === 'state'
+    return state.type !== 'initial' && state.type !== 'final'
       ? named(state.id)
       : `${state.type} of ${parent ? named(parent.id) : ''}`;
   };
@@ -504,8 +566,12 @@ function comparable(diagram: StateDiagram, named: (id: string) => string) {
   for (const state of diagram.states) {
     const parent = parentOf(state);
     const place = { type: state.type, parent: parent && named(parent.id) };
-    if (state.type !== 'state') {
+    if (state.type === 'initial' || state.type === 'final') {
       if (connected.has(key(state))) states.set(key(state), place);
+      continue;
+    }
+    if (state.type !== 'state') {
+      states.set(key(state), place);
       continue;
     }
     const texts = (['name', 'description', 'entry', 'do', 'exit'] as const).flatMap((field) => {
@@ -541,14 +607,11 @@ function expectReadBack(diagram: StateDiagram): void {
   expect(notes).toEqual([]);
 }
 
-// The reader leaves a choice, fork and join out, which the writer writes, and Mermaid has no history:
-// here each is a state.
+// The reader leaves a history out, which the writer writes, and Mermaid has no history: here each is a state.
 const readable = diagrams.map((diagram) => ({
   ...diagram,
   states: diagram.states.map((state): State =>
-    ['choice', 'fork', 'join', 'history'].includes(state.type)
-      ? { ...state, type: 'state', name: state.name ?? state.id }
-      : state,
+    state.type === 'history' ? { ...state, type: 'state', name: state.name ?? state.id } : state,
   ),
 }));
 
@@ -600,12 +663,24 @@ describe('Mermaid state diagrams, property-based', () => {
           description: v[6]!,
           states: [state('p'), state('a', 'p'), state('b', 'p'), { ...state('c'), entry: v[7]! }],
           transitions: [
-            { id: 't', from: 'a', to: 'b', trigger: v[5]!, guard: v[6]!, action: v[7]! },
+            {
+              id: 't',
+              from: 'a',
+              to: 'b',
+              trigger: v[5]!,
+              guard: v[6]!,
+              action: v[7]!,
+            },
           ],
         };
         expectReadBack(diagram);
         // Without activities a description still stays one.
-        const bare: State = { id: 'a', type: 'state', name: v[0]!, description: v[1]! };
+        const bare: State = {
+          id: 'a',
+          type: 'state',
+          name: v[0]!,
+          description: v[1]!,
+        };
         expectReadBack({ ...stateDiagramKind.create('A'), states: [bare] });
       }),
       RUNS,

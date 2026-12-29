@@ -162,7 +162,10 @@ describe('cartouche convert of a Mermaid entity-relationship diagram', () => {
 
     expect(status).toBe(0);
     expect(stderr).toBe('cartouche: Styles are left out.\n');
-    expect(JSON.parse(stdout)).toMatchObject({ name: 'crm', entities: [{}, {}] });
+    expect(JSON.parse(stdout)).toMatchObject({
+      name: 'crm',
+      entities: [{}, {}],
+    });
   });
 
   it('names line and column of a syntax error', async () => {
@@ -265,13 +268,10 @@ describe('cartouche convert of a Mermaid state diagram', () => {
     const { status, stdout, stderr } = await cartouche('convert', 'forked.mmd', '--to', 'json');
 
     expect(status).toBe(0);
-    expect(stderr).toBe(
-      'cartouche: Choice, fork and join are left out, with their transitions.\n' +
-        'cartouche: Styles are left out.\n',
-    );
+    expect(stderr).toBe('cartouche: Styles are left out.\n');
     expect(JSON.parse(stdout)).toMatchObject({
-      states: [{}, {}, {}, {}],
-      transitions: [{}, {}, {}],
+      states: [{}, {}, {}, {}, { type: 'fork' }],
+      transitions: [{}, {}, {}, { to: 'f' }],
     });
   });
 
