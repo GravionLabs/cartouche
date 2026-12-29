@@ -88,11 +88,26 @@
       groupName: null,
     },
     {
-      // Angular packages must move together: the framework, its compiler and CLI only work at one version.
+      // Angular packages must move together: the framework, its compiler and CLI only work at one version. NgRx
+      // signals peers on the Angular major (`@angular/core ^22.0.0` in 22.0.1), so it moves with them.
       matchUpdateTypes: ['major'],
-      matchPackageNames: ['@angular/**'],
+      matchPackageNames: ['@angular/**', '@ngrx/**'],
       groupName: 'angular major',
       groupSlug: 'angular-major',
+    },
+    {
+      // Tauri: the npm API and CLI and the crates tauri and tauri-build must have the same major, and so the plugins.
+      matchUpdateTypes: ['major'],
+      matchPackageNames: ['@tauri-apps/**', 'tauri', 'tauri-build', 'tauri-plugin-**'],
+      groupName: 'tauri major',
+      groupSlug: 'tauri-major',
+    },
+    {
+      // Astro: @astrojs/starlight and the other integrations peer on one Astro major.
+      matchUpdateTypes: ['major'],
+      matchPackageNames: ['astro', '@astrojs/**'],
+      groupName: 'astro major',
+      groupSlug: 'astro-major',
     },
     {
       // The artifact actions are one pair: an upload of one major is read only by the download of the same major.
