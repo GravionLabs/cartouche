@@ -12,6 +12,7 @@
     "version": { "const": 1 },
     "name": { "$ref": "#/$defs/requiredText" },
     "description": { "type": "string" },
+    "numbered": { "type": "boolean" },
     "participants": { "type": "array", "items": { "$ref": "#/$defs/participant" } },
     "messages": { "$ref": "#/$defs/messages" },
     "notes": { "type": "array", "items": { "$ref": "#/$defs/note" } }

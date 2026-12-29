@@ -51,7 +51,7 @@ const NOTES = {
   boxes: 'Boxes around participants are left out.',
   rects: 'Coloured backgrounds (rect) are left out.',
   links: 'Links and other details of participants are left out.',
-  autonumber: 'The numbering of messages (autonumber) is left out.',
+  autonumber: 'All messages are numbered from 1; a start, step or stop of autonumber is left out.',
   settings: 'Settings of Mermaid are left out.',
   wideNotes: 'Notes over several participants are left out.',
   sides: 'Notes left or right of a participant are read as notes on it.',
@@ -150,6 +150,7 @@ class Reader extends MermaidSource {
   /** The same as long as no block began or ended since: what `activate` belongs to. */
   private activatable: DraftMessage | undefined;
   private description = '';
+  private numbered = false;
 
   protected settings(): void {
     this.found.add('settings');
@@ -240,7 +241,7 @@ class Reader extends MermaidSource {
     } else if (word === 'note') {
       this.note(cursor);
     } else if (word === 'autonumber') {
-      this.found.add('autonumber');
+      this.autonumber(cursor.rest());
     } else if (spaced && ['link', 'links', 'properties', 'details'].includes(word)) {
       this.found.add('links');
     } else if (spaced && word === 'title') {
@@ -251,6 +252,18 @@ class Reader extends MermaidSource {
       cursor.at = start;
       this.message(cursor);
     }
+  }
+
+  /** `autonumber`, `autonumber <start> <step>` or `autonumber off`. */
+  private autonumber(rest: string): void {
+    const args = rest.replace(/%%.*/, '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (args[0] === 'off') {
+      if (this.numbered) this.found.add('autonumber');
+      return;
+    }
+    // Numbering that begins partway, or with another start or step, is not that of the diagram.
+    if (this.previous || args.some((arg) => Number(arg) !== 1)) this.found.add('autonumber');
+    this.numbered = true;
   }
 
   private current(): { list: DraftItem[]; depth: number } {
@@ -505,6 +518,7 @@ class Reader extends MermaidSource {
       kind: SEQUENCE_DIAGRAM_KIND,
       version: SEQUENCE_DIAGRAM_VERSION,
       name: this.title || fallback || 'Untitled',
+      ...(this.numbered && { numbered: true }),
       participants,
       messages,
       ...(notes.length > 0 && { notes }),

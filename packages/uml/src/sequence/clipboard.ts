@@ -67,6 +67,7 @@ export function copySequenceElements(
     kind: SEQUENCE_DIAGRAM_KIND,
     version: SEQUENCE_DIAGRAM_VERSION,
     name: diagram.name,
+    ...(diagram.numbered ? { numbered: true } : {}),
     participants,
     messages: items,
     ...(notes.length > 0 ? { notes } : {}),

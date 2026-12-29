@@ -25,7 +25,11 @@ import {
 
 /** The {@link DiagramKind.diff} of sequence diagrams, which have no positions. */
 export function diffSequenceDiagrams(from: SequenceDiagram, to: SequenceDiagram): DiagramDiff {
-  const header = ({ name, description }: SequenceDiagram) => ({ name, description });
+  const header = ({ name, description, numbered = false }: SequenceDiagram) => ({
+    name,
+    description,
+    numbered,
+  });
   return {
     changes: [
       ...changed('diagram', to.name, undefined, fieldChanges(header(from), header(to))),

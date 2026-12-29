@@ -41,6 +41,9 @@ const ARROWS: Record<MessageKind, string> = {
  * - `activate` of a `reply` of a participant to itself while an activation of it is open, and of a
  *   message that destroys its receiver or reaches one that is destroyed already
  *
+ * `numbered` is written as `autonumber`. A message that is written as a comment has no number there,
+ * so those after it are numbered one lower than in the diagram.
+ *
  * A note that follows an unknown message is written at the end. A reference over several participants
  * reaches from the first to the last of them. Left out without a comment are the ids. Line breaks
  * within a name or text become spaces.
@@ -168,5 +171,6 @@ export function renderSequenceDiagramPlantUml(diagram: SequenceDiagram): string 
   const head = [...participants.values()].map(
     ({ name, kind, alias }) => `${kind} "${text(name)}" as ${alias}`,
   );
-  return frame(diagram.name, [...description, ...head, ...body]);
+  const autonumber = diagram.numbered ? ['autonumber'] : [];
+  return frame(diagram.name, [...description, ...autonumber, ...head, ...body]);
 }

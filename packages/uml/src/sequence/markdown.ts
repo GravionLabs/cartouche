@@ -2,6 +2,7 @@ import { escape, heading, table } from '@gravionlabs/cartouche-drawing/markdown'
 import type { ExportOptions } from '@gravionlabs/cartouche-format';
 import { describeSequenceDiagram } from './describe';
 import { isFragment, isRef, type SequenceDiagram, type SequenceItem } from './model';
+import { messageNumbers } from './numbers';
 
 /**
  * A documentation page of the diagram: its name and description, the picture, a table of the messages
@@ -9,6 +10,9 @@ import { isFragment, isRef, type SequenceDiagram, type SequenceItem } from './mo
  *
  * The picture is referred to as `<baseName>.svg`, next to the page. This function and the Markdown
  * exporter do not write that file; whoever wants the picture has to draw it there.
+ *
+ * With `numbered` the column `#` holds the numbers of the messages, as the picture does: a reference
+ * has none, and a note that follows one names its text. Without it each row has its place.
  *
  * An unknown participant or message shows the id marked as unknown.
  */
@@ -23,17 +27,21 @@ export function renderSequenceDiagramMarkdown(
   };
 
   const rows: string[][] = [];
-  const numbers = new Map<string, number>();
+  /** What a note that follows an entry says of it. */
+  const places = new Map<string, string>();
+  const numbers = messageNumbers(diagram);
   const walk = (items: readonly SequenceItem[], within: readonly string[]): void => {
     for (const item of items) {
       if (!isFragment(item)) {
-        const number = rows.length + 1;
-        numbers.set(item.id, number);
+        const number = diagram.numbered
+          ? String(numbers.get(item.id) ?? '')
+          : String(rows.length + 1);
+        places.set(item.id, number || escape(isRef(item) ? item.ref : item.id));
         if (isRef(item)) {
           // Over its participants; it goes from nobody to nobody.
           const file = item.file === undefined ? '' : ` (${escape(item.file)})`;
           rows.push([
-            String(number),
+            number,
             item.over.map(named).join(', '),
             '',
             `${escape(item.ref)}${file}`,
@@ -43,7 +51,7 @@ export function renderSequenceDiagramMarkdown(
           continue;
         }
         rows.push([
-          String(number),
+          number,
           named(item.from),
           named(item.to),
           escape(item.text ?? ''),
@@ -65,8 +73,7 @@ export function renderSequenceDiagramMarkdown(
 
   const after = (id: string | undefined) => {
     if (id === undefined) return '';
-    const number = numbers.get(id);
-    return number === undefined ? `${escape(id)} (unknown)` : String(number);
+    return places.get(id) ?? `${escape(id)} (unknown)`;
   };
 
   return `${[

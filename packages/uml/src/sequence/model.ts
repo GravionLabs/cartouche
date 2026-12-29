@@ -27,6 +27,8 @@ export interface SequenceDiagram {
   readonly version: typeof SEQUENCE_DIAGRAM_VERSION;
   readonly name: string;
   readonly description?: string;
+  /** The messages are shown with numbers; absent rather than `false`. */
+  readonly numbered?: boolean;
   readonly participants: readonly Participant[];
   readonly messages: readonly SequenceItem[];
   /** Absent rather than empty. */
