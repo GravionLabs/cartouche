@@ -1,8 +1,13 @@
 // What `cartouche export` writes. It asks the kind of the document for its renderers and names no kind.
 
-import { type KindRegistry, openDocument, type SvgOptions } from '@gravionlabs/cartouche-format';
+import {
+  type KindRegistry,
+  openDocument,
+  PNG_SCALE,
+  type SvgOptions,
+} from '@gravionlabs/cartouche-format';
 import { kindRegistry } from './kinds';
-import { renderPng } from './png';
+import { renderPng, type Reduction } from './png';
 import { RenderError } from './render-error';
 import type { Form, Target } from './targets';
 
@@ -19,6 +24,8 @@ export interface ExportRequest {
   readonly to: Target | Extract<Form, 'yaml'>;
   /** For `svg` and `png`. */
   readonly theme?: SvgOptions['theme'];
+  /** For `png`: the pixels per unit of the SVG; `PNG_SCALE` when not given. */
+  readonly scale?: number;
   /** The name of the written file without extensions, which a Markdown page names its picture after. */
   readonly baseName: string;
 }
@@ -28,7 +35,7 @@ export interface Exported {
   readonly content: string | Uint8Array;
   /** What follows `baseName` in the name of the file, such as `.svg` or `.er.json`. */
   readonly ending: string;
-  readonly reducedTo?: number;
+  readonly reduced?: Reduction;
 }
 
 /**
@@ -39,14 +46,17 @@ export interface Exported {
  */
 export async function exportDocument(
   text: string,
-  { to, theme, baseName }: ExportRequest,
+  { to, theme, baseName, scale }: ExportRequest,
   registry: KindRegistry = kindRegistry,
 ): Promise<Exported> {
   const { kind, model } = openDocument(text, registry);
   // `yaml` is for `convert`, which names its file itself and has no use for the ending.
   if (to === 'yaml') return { content: kind.serialize(model), ending: '.yaml' };
   if (to === 'svg') return { content: kind.svg(model, { theme }), ending: '.svg' };
-  if (to === 'png') return { ...(await renderPng(kind.svg(model, { theme }))), ending: '.png' };
+  if (to === 'png') {
+    const drawn = await renderPng(kind.svg(model, { theme }), scale ?? PNG_SCALE);
+    return { ...drawn, ending: '.png' };
+  }
 
   const exporter = kind.exporters.find(({ id }) => id === EXPORTERS[to]);
   if (!exporter) throw new RenderError(`A ${kind.id} has no export to "${to}".`);

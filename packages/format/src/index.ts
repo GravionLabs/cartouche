@@ -69,4 +69,4 @@ export { YAML_LIMITS, readYaml } from './read';
 export { createKindRegistry, type KindRegistry } from './registry';
 export { schemaLineOf, withoutSchemaLine, withSchemaLine } from './schema-line';
 export { omitUnset, writeJson, writeYaml } from './write';
-export { PNG_MAX_SIDE, PNG_SCALE, pngScale } from './png-size';
+export { PNG_MAX_SCALE, PNG_MAX_SIDE, PNG_MIN_SCALE, PNG_SCALE, pngScale } from './png-size';

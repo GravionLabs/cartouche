@@ -12,14 +12,24 @@ const FONTS = ['400Regular', '400Regular_Italic', '600SemiBold', '700Bold', '700
 
 let ready: Promise<void> | undefined;
 
-export interface Png {
-  readonly content: Uint8Array;
-  /** The pixels per unit of the SVG, when the picture had to be reduced. */
-  readonly reducedTo?: number;
+/** A picture that had to be drawn smaller than asked for. */
+export interface Reduction {
+  /** The pixels per unit of the SVG that the picture has. */
+  readonly to: number;
+  /** The pixels per unit of the SVG that was asked for. */
+  readonly asked: number;
 }
 
-/** @throws RenderError when the picture cannot be drawn. */
-export async function renderPng(svg: string): Promise<Png> {
+export interface Png {
+  readonly content: Uint8Array;
+  readonly reduced?: Reduction;
+}
+
+/**
+ * @param scale the pixels per unit of the SVG, `PNG_SCALE` when not given.
+ * @throws RenderError when the picture cannot be drawn.
+ */
+export async function renderPng(svg: string, scale: number = PNG_SCALE): Promise<Png> {
   try {
     ready ??= initWasm(
       readFileSync(createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm')),
@@ -27,16 +37,16 @@ export async function renderPng(svg: string): Promise<Png> {
     await ready;
     // The size is that of the SVG as the renderer reads it; it needs no fonts.
     const { width, height } = new Resvg(svg);
-    const scale = pngScale(width, height);
+    const fitted = pngScale(width, height, scale);
     const fontBuffers = FONTS.map((font) =>
       readFileSync(new URL(`./fonts/Inter_${font}.ttf`, import.meta.url)),
     );
     const resvg = new Resvg(svg, {
       font: { fontBuffers, defaultFontFamily: 'Inter', sansSerifFamily: 'Inter' },
-      fitTo: { mode: 'zoom', value: scale },
+      fitTo: { mode: 'zoom', value: fitted },
     });
     const content = resvg.render().asPng();
-    return scale < PNG_SCALE ? { content, reducedTo: scale } : { content };
+    return fitted < scale ? { content, reduced: { to: fitted, asked: scale } } : { content };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     throw new RenderError(`The PNG could not be drawn: ${reason}`);

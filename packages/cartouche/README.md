@@ -25,13 +25,14 @@ Prints the findings with file and line. Exit codes: `0` no errors, `1` errors, `
 root of the repository, so that the paths of the files fit.
 
 ```sh
-cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]
+cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--scale <n>] [--force]
 ```
 
 Writes one diagram to `--out`, without it to standard output. An existing file is replaced only with `--force`. Exit
 codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
 
 - `svg` and `png` draw the picture; `--theme` chooses its colors, `light` when not set.
+- `--scale` sets the size of a `png` in pixels per unit of the SVG: a number from 0.5 to 8, `2` when not given. It needs `--to png`.
 - `png` needs no browser and has twice the size of the SVG. It is drawn with the font Inter that comes with the
   package (OFL-1.1), never with fonts of the system, so it is the same everywhere. A character that Inter lacks, such
   as a Chinese one, is missing in the picture. The longest side is at most 16384 px; a larger diagram is reduced,
@@ -43,7 +44,7 @@ codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
 - `json` is the JSON copy of the diagram, the same as `convert --to json`.
 
 ```sh
-cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>]
+cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>] [--scale <n>]
                  [--theme light|dark] [--force]
 ```
 

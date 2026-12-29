@@ -64,7 +64,7 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
 
 ### export
 
-`cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]`
+`cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--scale <n>] [--force]`
 
 - `plantuml` writes PlantUML text (`.puml`) for class, sequence, state, activity, component, use case,
   deployment, entity-relationship and C4 diagrams, mind maps and flowcharts. It has no positions, and only that of a mind map has colors; most of what else it cannot show is a `'` comment.
@@ -82,7 +82,8 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
   under that name too.
 - To look at a diagram yourself (if you can read images), export a PNG and open it:
   `cartouche export docs/order.uml.yaml --to png --out /tmp/order.png`.
-- A PNG has at most 16384 px per side. A larger diagram is reduced, with a line on standard error; use `svg` when
+- A PNG has twice the size of the SVG unless `--scale <n>` asks otherwise (a number from 0.5 to 8; it needs `--to png`).
+  It has at most 16384 px per side. A larger diagram is reduced, with a line on standard error; use `svg` when
   the text has to stay sharp.
 
 Exit codes: `0` written, `1` the diagram cannot be read or drawn, `2` wrong use. Export does not validate: lint first.
