@@ -217,7 +217,12 @@ export function unionOf(rects: readonly Rect[]): Rect | undefined {
 export interface KindClipboard<M> {
   /** The elements among `ids` as a diagram of their own; `undefined` for none. */
   readonly copy: (model: M, ids: readonly string[]) => M | undefined;
-  readonly add: (model: M, copy: M, middle?: Point) => { diagram: M; ids: readonly string[] };
+  /** `added` is the part of `copy` that was taken, where that is not all of it. */
+  readonly add: (
+    model: M,
+    copy: M,
+    middle?: Point,
+  ) => { diagram: M; ids: readonly string[]; added?: M };
   /** The ids of the copied elements that stand for themselves, not lines between them. */
   readonly idsOf: (copy: M) => readonly string[];
   /** E.g. `2 classes`. */
@@ -233,14 +238,16 @@ export function clipboardOf<M>(kind: KindClipboard<M>) {
   /** One undo step; `undefined` when nothing was added. */
   const paste = (store: DocumentStore<M>, copy: M, middle?: Point): Pasted | undefined => {
     let ids: readonly string[] = [];
+    let added = copy;
     store.apply((model) => {
       const result = kind.add(model, copy, middle);
       ids = result.ids;
+      added = result.added ?? copy;
       return result.diagram;
     });
     const elements = kind.layout(store.model());
     const area = unionOf(ids.flatMap((id) => elements.get(id) ?? []));
-    return area && { ids, area, what: kind.whatOf(copy) };
+    return area && { ids, area, what: kind.whatOf(added) };
   };
   return {
     /** The selection as text; `undefined` when there is nothing to copy. */

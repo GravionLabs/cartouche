@@ -38,6 +38,8 @@ export interface LineTextCanvas<M> {
   readonly shortcut: Shortcut;
   /** The text of the line; empty when it has none yet, undefined when the id is no such line. */
   textOf(model: M, id: string): string | undefined;
+  /** What the field of a line without a text starts with; else it is empty. */
+  startOf?(model: M, id: string): string;
   /** The line as the canvas draws it. */
   lineOf(id: string): CanvasConnection | undefined;
   /** Why a text cannot be read; nothing when it can. Without it every text is taken. */
@@ -89,7 +91,8 @@ export class LineTextInPlace<M> {
   /** What the field holds. */
   readonly value = computed(() => {
     const id = this.field.renaming();
-    return (id === undefined ? undefined : this.textIn(id)) ?? '';
+    if (id === undefined) return '';
+    return this.textIn(id) || (this.of.startOf?.(this.of.store.model(), id) ?? '');
   });
 
   /** For keys on the document. */

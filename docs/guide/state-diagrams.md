@@ -1,6 +1,6 @@
 # State diagrams
 
-The state diagram editor draws the states of one object and the transitions between them, with states inside others. Each change is written into one `*.uml.yaml` file, which you can also edit by hand: see [the format of state diagrams](../specs/state-diagram-format.md). The web app, the desktop app and the [VS Code extension](vscode.md) edit these diagrams. A file can also hold a choice (`type: choice`), drawn as a diamond: give each way out of it a guard, with `else` for the rest. A fork (`type: fork`) splits one way into several that are all taken, and a join (`type: join`) brings them together; both are drawn as a bar across the direction of the diagram. Give a fork one way in and two or more out, a join the other way round. A history (`type: history`) lies in a state and is drawn as a circle with an H: a transition into it enters the state again at the state that was left last (shallow history). Give it at most one way out, to where to go the first time. The editor shows choices, forks, joins and histories, but cannot add them yet; write them into the file. There are no orthogonal regions or deep history.
+The state diagram editor draws the states of one object and the transitions between them, with states inside others. Each change is written into one `*.uml.yaml` file, which you can also edit by hand: see [the format of state diagrams](../specs/state-diagram-format.md). The web app, the desktop app and the [VS Code extension](vscode.md) edit these diagrams. A file can also hold a choice (`type: choice`), drawn as a diamond: give each way out of it a guard, with `else` for the rest. A fork (`type: fork`) splits one way into several that are all taken, and a join (`type: join`) brings them together; both are drawn as a bar across the direction of the diagram. Give a fork one way in and two or more out, a join the other way round. A history (`type: history`) lies in a state and is drawn as a circle with an H: a transition into it enters the state again at the state that was left last (shallow history). Give it at most one way out, to where to go the first time. There are no orthogonal regions or deep history.
 
 ## Start a diagram
 
@@ -23,13 +23,13 @@ Comments are not kept, and no notice names them. The details are in [the format]
 
 ## Draw
 
-- **Add a state** with **Add state** in the toolbar below the canvas, or `N` for one beside the selected state. **Add start** and **Add end** add where the diagram begins and where it is over.
+- **Add a state** with **Add state** in the toolbar below the canvas, or `N` for one beside the selected state. **Add start** and **Add end** add where the diagram begins and where it is over, and **Add choice**, **Add fork** and **Add join** add these. **Add history** adds a history into the selected state; where it cannot be used, its tooltip says why.
 - **Rename** a state with a double click on its name, with `F2`, or in the inspector.
-- **Draw a transition** by dragging from the dot of a state to another one, or with `C` and the arrow keys. It may lead back to the state it comes from. Nothing leads into a start or out of an end.
+- **Draw a transition** by dragging from the dot of a state to another one, or with `C` and the arrow keys. It may lead back to the state it comes from. Nothing leads into a start or out of an end. The text of a way out of a choice starts with its guard: the field holds `[]`, with the cursor between.
 - **Move** a state by dragging it. Drag an end of a selected transition to another state to move that end. `Alt` with an arrow key moves the selected states, with the states inside them, by one step of the grid.
 - **Delete** the selection with `Delete`; the states inside a state and their transitions go with it. `Ctrl+Z` brings them back.
 
-In the inspector a state has a name, a description, a color and its activities: **Entry** is done on entering the state, **Do** while it lasts and **Exit** on leaving it. The card shows them as `entry / …`, `do / …` and `exit / …`.
+In the inspector a state has a name, a description, a color and its activities. A start, end, choice, fork, join or history also has a **Type**, which changes it into another of these where its transitions and its place allow that. A history stays in a state, one for each state. **Entry** is done on entering the state, **Do** while it lasts and **Exit** on leaving it. The card shows them as `entry / …`, `do / …` and `exit / …`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-inspector-dark.png">
