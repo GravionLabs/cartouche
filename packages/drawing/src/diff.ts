@@ -50,6 +50,48 @@ export function pair<T>(from: readonly T[], to: readonly T[], key: (value: T) =>
 }
 
 /**
+ * The `order` field of the fewest entries that have to move to get from the old order to the new
+ * one, by their index in `indexes`: pairs of old and new index. It names the entry that stayed which
+ * the moved one follows, in the old and in the new order. Places would not do: added and removed
+ * siblings shift them too, so a moved entry can have the same one twice.
+ */
+export function reordered(
+  indexes: readonly (readonly number[])[],
+  names: readonly string[],
+): Map<number, FieldChange[]> {
+  const byOld = indexes.map((_, i) => i).sort((a, b) => indexes[a]![0]! - indexes[b]![0]!);
+  // The longest run that keeps its order stays; the others moved.
+  const runs: number[][] = [];
+  byOld.forEach((i, at) => {
+    let best: number[] = [];
+    for (let j = 0; j < at; j++) {
+      const run = runs[j]!;
+      if (indexes[byOld[j]!]![1]! < indexes[i]![1]! && run.length > best.length) best = run;
+    }
+    runs.push([...best, i]);
+  });
+  const stay = new Set(runs.reduce((a, b) => (b.length > a.length ? b : a), []));
+  /** The last entry that stayed before this one, in the old (0) or the new (1) order. */
+  const follows = (i: number, side: 0 | 1) =>
+    [...stay]
+      .filter((other) => indexes[other]![side]! < indexes[i]![side]!)
+      .sort((a, b) => indexes[b]![side]! - indexes[a]![side]!)[0];
+  const words = (i: number | undefined) => (i === undefined ? 'first' : `after ${names[i]!}`);
+  return new Map(
+    byOld
+      .filter((i) => !stay.has(i))
+      .map((i) => {
+        // Never the same entry: else the moved one could have stayed between the same two.
+        const old = words(follows(i, 0));
+        const next = follows(i, 1);
+        // Another entry with the same name.
+        const now = words(next) === old ? `after another ${names[next!]!}` : words(next);
+        return [i, [{ field: 'order', old, new: now }]];
+      }),
+  );
+}
+
+/**
  * The new list with what was removed from the old one put back where it was: after the entry that
  * both have and that it followed. `kept` gives the entry of the new list that an old one is now,
  * `removed` the entry to put back; both are `undefined` for what is neither.

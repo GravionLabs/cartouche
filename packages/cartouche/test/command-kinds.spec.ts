@@ -709,14 +709,22 @@ describe('cartouche and a mind map', () => {
     ).toContain('or *.mindmap.yaml.');
   });
 
-  it('says that it cannot be compared', async () => {
-    const { status, stderr } = await cartouche(
+  it('says what changed between two of them and draws it', async () => {
+    save('renamed.mindmap.yaml', sample.replace('text: Website', 'text: Landing page'));
+
+    expect(await cartouche('diff', 'launch.mindmap.yaml', 'renamed.mindmap.yaml')).toEqual({
+      status: 1,
+      stdout: 'changed topic "Landing page": text "Website" → "Landing page"\n',
+      stderr: '',
+    });
+    const { status, stdout } = await cartouche(
       'diff',
       'launch.mindmap.yaml',
-      'launch.mindmap.yaml',
+      'renamed.mindmap.yaml',
+      '--to',
+      'svg',
     );
-
-    expect(status).toBe(2);
-    expect(stderr).toContain('Diagrams of the kind "mindmap" cannot be compared.');
+    expect(status).toBe(1);
+    expect(stdout).toContain('class="mark-changed"');
   });
 });

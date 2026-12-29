@@ -5,7 +5,16 @@
 
 export { alternativeText, count, sentence } from './alternative';
 export { textSize } from './text';
-export { changed, content, fieldChanges, merge, pair, type Fields, type Pairs } from './diff';
+export {
+  changed,
+  content,
+  fieldChanges,
+  merge,
+  pair,
+  reordered,
+  type Fields,
+  type Pairs,
+} from './diff';
 export {
   BADGE,
   badge,
