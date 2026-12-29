@@ -60,7 +60,7 @@ interface Content {
   /** The outline of the shape and the lines inside it; not of a frame. */
   readonly outline: string;
   readonly detail: string | undefined;
-  /** Room above the text, where the shape takes some. */
+  /** How far the shape moves the text down from the middle. */
   readonly inset: number;
 }
 
@@ -218,6 +218,9 @@ export class FlowchartCanvas {
 
   protected addProcess(): void {
     this.nested.addFirst((diagram) => addNewNode(diagram));
+    // The diagram was empty; it stays so when the document takes no change.
+    const [node] = this.store.model().nodes;
+    if (node) this.speech.announce(`${nodeName(node)} added`);
   }
 
   private nameOf(id: string): string {

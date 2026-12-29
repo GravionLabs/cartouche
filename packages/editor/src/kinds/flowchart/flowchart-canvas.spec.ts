@@ -185,6 +185,27 @@ describe('flowchart editor', () => {
     expect(model(document).nodes).toHaveLength(7);
   });
 
+  it('adds a process with the button of an empty flowchart and tells it', async () => {
+    const document = await open(flowchartKind.create('New'));
+
+    element.querySelector<HTMLElement>('.empty-diagram button')!.click();
+    await settle();
+
+    expect(model(document).nodes).toHaveLength(1);
+    expect(said()).toContain('Process added');
+    document.store.undo();
+    expect(model(document).nodes).toHaveLength(0);
+  });
+
+  it('moves the text of a database down as far as the SVG does', async () => {
+    await open();
+
+    const contents = [...element.querySelectorAll<HTMLElement>('.flow-node .content')];
+
+    // start, stock, store (the database), pack
+    expect(contents.map(({ style }) => style.top)).toEqual(['0px', '0px', '7.5px', '0px']);
+  });
+
   it('moves a node as one undo step', async () => {
     const document = await open();
     const before = model(document);

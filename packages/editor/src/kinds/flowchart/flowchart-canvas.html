@@ -46,7 +46,6 @@
       [style.width.px]="node.width"
       [style.height.px]="node.height"
       [style.line-height.px]="card.line"
-      [style.padding-top.px]="node.inset"
     >
       <svg aria-hidden="true" [attr.width]="node.width" [attr.height]="node.height">
         <path class="outline" [attr.d]="node.outline" />
@@ -54,7 +53,7 @@
           <path class="detail" [attr.d]="node.detail" />
         }
       </svg>
-      <div class="content">
+      <div class="content" [style.top.px]="node.inset">
         <ng-container *ngTemplateOutlet="name; context: { $implicit: node }" />
       </div>
     </div>
