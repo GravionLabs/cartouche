@@ -1,6 +1,6 @@
 # State diagrams
 
-The state diagram editor draws the states of one object and the transitions between them, with states inside others. Each change is written into one `*.uml.yaml` file, which you can also edit by hand: see [the format of state diagrams](../specs/state-diagram-format.md). The web app, the desktop app and the [VS Code extension](vscode.md) edit these diagrams. A file can also hold a choice (`type: choice`), drawn as a diamond: give each way out of it a guard, with `else` for the rest. A fork (`type: fork`) splits one way into several that are all taken, and a join (`type: join`) brings them together; both are drawn as a bar across the direction of the diagram. Give a fork one way in and two or more out, a join the other way round. The editor shows choices, forks and joins, but cannot add them yet; write them into the file. There are no orthogonal regions or history states.
+The state diagram editor draws the states of one object and the transitions between them, with states inside others. Each change is written into one `*.uml.yaml` file, which you can also edit by hand: see [the format of state diagrams](../specs/state-diagram-format.md). The web app, the desktop app and the [VS Code extension](vscode.md) edit these diagrams. A file can also hold a choice (`type: choice`), drawn as a diamond: give each way out of it a guard, with `else` for the rest. A fork (`type: fork`) splits one way into several that are all taken, and a join (`type: join`) brings them together; both are drawn as a bar across the direction of the diagram. Give a fork one way in and two or more out, a join the other way round. A history (`type: history`) lies in a state and is drawn as a circle with an H: a transition into it enters the state again at the state that was left last (shallow history). Give it at most one way out, to where to go the first time. The editor shows choices, forks, joins and histories, but cannot add them yet; write them into the file. There are no orthogonal regions or deep history.
 
 ## Start a diagram
 
@@ -90,6 +90,8 @@ The export writes each of these as a comment (`%%`) in the text instead of drawi
 - a transition from an end or into a start, or one that names no state;
 - the name, description and activities of a start or end;
 - a start or end without a transition that is shown.
+
+Mermaid has no history: the export writes a state named `H` instead, and says so in a comment.
 
 It leaves out positions, spacing and colors without a comment, and line breaks within a text become spaces. Mermaid draws all starts inside one state as one, and all ends as one. The description and activities of a state with others inside become a note next to it.
 

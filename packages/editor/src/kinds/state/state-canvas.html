@@ -105,6 +105,15 @@
         [style.width.px]="node.width"
         [style.height.px]="node.height"
       ></div>
+    } @else if (node.source.type === 'history') {
+      <div
+        class="state-history"
+        [style.--accent]="node.accent"
+        [style.width.px]="node.width"
+        [style.height.px]="node.height"
+      >
+        H
+      </div>
     } @else {
       <div
         class="state-dot"

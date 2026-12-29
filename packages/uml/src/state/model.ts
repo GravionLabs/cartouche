@@ -9,9 +9,18 @@ export const STATE_DIAGRAM_VERSION = 1;
 
 /**
  * A state, and the pseudostates: where a diagram or a state with others inside starts and ends, the
- * choice between ways by their guards, and the fork and join that split a way and bring it together.
+ * choice between ways by their guards, the fork and join that split a way and bring it together, and
+ * the shallow history that enters a state again where it was left.
  */
-export const STATE_TYPES = ['state', 'initial', 'final', 'choice', 'fork', 'join'] as const;
+export const STATE_TYPES = [
+  'state',
+  'initial',
+  'final',
+  'choice',
+  'fork',
+  'join',
+  'history',
+] as const;
 export type StateType = (typeof STATE_TYPES)[number];
 
 export interface StateDiagram {
