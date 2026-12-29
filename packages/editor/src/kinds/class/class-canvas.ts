@@ -22,7 +22,13 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
-import type { CanvasDrag, CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
+import type {
+  CanvasDrag,
+  CanvasLink,
+  CanvasMove,
+  CanvasOpenLine,
+  CanvasRelink,
+} from '../../canvas/canvas-model';
 import {
   CanvasGroupTemplate,
   CanvasLineFieldTemplate,
@@ -36,6 +42,7 @@ import { ViewMode } from '../../canvas/view-mode';
 import { mayRun, type Shortcut, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
 import { announcer, onDiagramKeys } from '../diagram-keys';
 import {
+  addClassAt,
   addClassBeside,
   addLine,
   addNewClass,
@@ -223,10 +230,10 @@ export class ClassCanvas {
     change: changeLabel,
   });
 
-  /** A line that was drawn and waits for its kind. */
-  protected readonly drawn = signal<(CanvasLink & { from: string; to: string }) | undefined>(
-    undefined,
-  );
+  /** A line that was drawn, or let go on the empty canvas, and waits for its kind. */
+  protected readonly drawn = signal<
+    ((CanvasLink | CanvasOpenLine) & { from: string; to: string }) | undefined
+  >(undefined);
 
   protected readonly empty = computed(() => {
     const { classes, packages } = this.store.model();
@@ -489,14 +496,17 @@ export class ClassCanvas {
       id = result.id;
       return result.diagram;
     });
-    if (id === undefined) return;
+    if (id !== undefined) this.nameAdded(id, `added beside ${beside.name}`);
+  }
+
+  /** Selects, shows and tells of a class that was just added, and names it in the same step. */
+  private nameAdded(id: string, told: string): void {
     this.added = this.store.model();
     this.selection.set([id]);
     this.canvas().revealWhenDrawn(this.layout().elements.get(id)!);
     // Only then the field: the flow sorts a new card among the others, which takes its focus.
     this.canvas().afterSorted(() => this.renaming.set(id));
-    const name = this.nameOf(id);
-    this.announce(`${name} added beside ${beside.name}. Type its name, then press Enter.`);
+    this.announce(`${this.nameOf(id)} ${told}. Type its name, then press Enter.`);
   }
 
   private nudge(id: string, key: string): void {
@@ -662,10 +672,26 @@ export class ClassCanvas {
     if (from !== undefined && to !== undefined) this.drawn.set({ ...link, from, to });
   }
 
+  /** A relation let go on the empty canvas: asks its kind, then adds a class there. */
+  protected onLineLetGo(line: CanvasOpenLine): void {
+    const from = this.store.model().classes.find((c) => c.id === line.sourceId)?.name;
+    if (from !== undefined && !this.unchangeable()) {
+      this.drawn.set({ ...line, from, to: 'the new class' });
+    }
+  }
+
+  private unchangeable(): boolean {
+    return this.viewMode.on() || this.store.locked();
+  }
+
   protected onKind(kind: RelationKind): void {
     const link = this.drawn();
     this.drawn.set(undefined);
     if (!link) return;
+    if ('at' in link) {
+      this.addAt(link, kind);
+      return;
+    }
     let added: string | undefined;
     this.store.apply((model) => {
       const result = relate(model, link, kind);
@@ -676,6 +702,19 @@ export class ClassCanvas {
     this.selection.set([added]);
     const relation = `${RELATION_KIND_TEXTS[kind].name} from ${link.from} to ${link.to}`;
     this.announce(`${relation} added`);
+  }
+
+  private addAt(line: CanvasOpenLine & { from: string }, kind: RelationKind): void {
+    // Also what has changed while the dialog was open.
+    if (this.unchangeable()) return;
+    const gap = this.grid.snap() ? this.grid.gap() : undefined;
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = addClassAt(model, { ...line, kind, gap });
+      added = result.id;
+      return result.diagram;
+    });
+    if (added !== undefined) this.nameAdded(added, `added after ${line.from}`);
   }
 
   protected onCancel(): void {

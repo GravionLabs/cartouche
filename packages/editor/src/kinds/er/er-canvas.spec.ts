@@ -281,6 +281,88 @@ describe('entity-relationship diagram editor', () => {
     });
   });
 
+  describe('a relationship let go on the empty canvas', () => {
+    const dialog = () => element.querySelector<HTMLElement>('cx-cardinality-choice dialog');
+    const letGo = async () => {
+      canvas().lineLetGo.emit({
+        sourceId: 'order',
+        at: { x: 900, y: 700 },
+        point: { x: 0, y: 0 },
+      });
+      await settle();
+    };
+    const said = () => element.querySelector('cx-er-canvas .announcement')!.textContent;
+
+    it('asks the cardinalities, adds an entity and names it in one undo step', async () => {
+      const document = await open();
+      const before = model(document);
+
+      await letGo();
+      expect(dialog()!.querySelector('h2')!.textContent).toBe(
+        'Relationship from Order to the new entity',
+      );
+      expect(model(document)).toBe(before);
+      await click('cx-cardinality-choice .add');
+
+      const added = model(document).entities.at(-1)!;
+      expect(added.name).toBe('Entity');
+      expect(model(document).relationships.at(-1)).toMatchObject({
+        from: 'order',
+        to: added.id,
+        cardinality: { from: 'one', to: 'zero-or-many' },
+      });
+      expect(document.injector.get(Selection).ids()).toEqual([added.id]);
+      expect(said()).toBe('Entity added after Order. Type its name, then press Enter.');
+
+      const field = () => element.querySelector<HTMLInputElement>('input.rename')!;
+      await until(() => expect(field()).not.toBeNull());
+      field().value = 'Invoice';
+      await press(field(), 'Enter');
+      expect(model(document).entities.at(-1)!.name).toBe('Invoice');
+      document.store.undo();
+      expect(model(document)).toBe(before);
+      expect(document.store.canUndo()).toBe(false);
+    });
+
+    it('adds neither when the dialog is cancelled', async () => {
+      const document = await open();
+      const before = model(document);
+
+      await letGo();
+      await click('cx-cardinality-choice .cancel');
+
+      expect(dialog()).toBeNull();
+      expect(model(document)).toBe(before);
+      expect(document.store.canUndo()).toBe(false);
+      expect(said()).toBe('No relationship added');
+    });
+
+    it.each(['view mode', 'a locked document'])('offers nothing in %s', async (mode) => {
+      const document = await open();
+      if (mode === 'view mode') TestBed.inject(ViewMode).toggle();
+      else document.store.lock();
+
+      await letGo();
+
+      expect(dialog()).toBeNull();
+    });
+
+    it.each(['view mode', 'locked'])(
+      'adds nothing when %s by the time of the choice',
+      async (state) => {
+        const document = await open();
+        const before = model(document);
+        await letGo();
+        if (state === 'view mode') TestBed.inject(ViewMode).toggle();
+        else document.store.lock();
+
+        await click('cx-cardinality-choice .add');
+
+        expect(model(document)).toBe(before);
+      },
+    );
+  });
+
   it('moves an end of a relationship to another entity', async () => {
     const document = await open();
 

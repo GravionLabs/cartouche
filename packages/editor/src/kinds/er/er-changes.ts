@@ -20,8 +20,14 @@ import {
   setDirection as storeDirection,
   setSpacing as storeSpacing,
 } from '@gravionlabs/cartouche-er';
-import { type Direction, placesBeside, type Spacing } from '@gravionlabs/cartouche-format';
+import {
+  type Direction,
+  type Point,
+  placesBeside,
+  type Spacing,
+} from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
+import { nextPlaces } from '../next-place';
 
 /**
  * Stores where entities were moved to. The automatic layout would arrange the rest anew around what
@@ -38,14 +44,19 @@ export function moveElements(diagram: ErDiagram, moves: readonly CanvasMove[]): 
     );
   });
   if (moved.length === 0) return diagram;
+  return moved.reduce(
+    (result, { id, position }) => moveEntity(result, id, position),
+    pinned(diagram, elements),
+  );
+}
 
-  let next = diagram;
-  for (const { id, position } of diagram.entities) {
-    if (position) continue;
+/** The diagram with the position each entity is drawn at. */
+function pinned(diagram: ErDiagram, elements: ReturnType<typeof layoutErDiagram>['elements']) {
+  return diagram.entities.reduce((next, { id, position }) => {
+    if (position) return next;
     const { x, y } = elements.get(id)!;
-    next = moveEntity(next, id, { x, y });
-  }
-  return moved.reduce((result, { id, position }) => moveEntity(result, id, position), next);
+    return moveEntity(next, id, { x, y });
+  }, diagram);
 }
 
 /** Removes the relationships, and the entities with their relationships. */
@@ -97,18 +108,46 @@ export function addEntityBeside(
 ): { diagram: ErDiagram; id?: string } {
   const { elements } = layoutErDiagram(diagram);
   if (!diagram.entities.some((e) => e.id === beside)) return { diagram };
-  const pinned = diagram.entities.reduce((next, { id, position }) => {
-    if (position) return next;
-    const { x, y } = elements.get(id)!;
-    return moveEntity(next, id, { x, y });
-  }, diagram);
-  const { diagram: added, id } = addNewEntity(pinned);
+  const { diagram: added, id } = addNewEntity(pinned(diagram, elements));
   const [place] = placesBeside(
     elements.get(beside)!,
     layoutErDiagram(added).elements.get(id!)!,
     diagram.entities.map((e) => elements.get(e.id)!),
   );
   return { diagram: moveEntity(added, id!, { x: place!.x, y: place!.y }), id };
+}
+
+/**
+ * A new entity where a line was let go, with a relationship of these cardinalities to it: its
+ * middle there, on the grid with a `gap`, and moved on from where it would cover another one. Like
+ * a move, it first stores where everything is. Nothing changes when the relationship cannot be made.
+ */
+export function addEntityAt(
+  diagram: ErDiagram,
+  {
+    sourceId,
+    at,
+    cardinality,
+    gap,
+  }: {
+    readonly sourceId: string;
+    readonly at: Point;
+    readonly cardinality: Cardinalities;
+    readonly gap?: number;
+  },
+): { diagram: ErDiagram; id?: string } {
+  const { elements } = layoutErDiagram(diagram);
+  const { diagram: added, id } = addNewEntity(pinned(diagram, elements));
+  const related = relate(added, { sourceId, targetId: id! }, cardinality);
+  if (related.id === undefined) return { diagram };
+  const [place] = nextPlaces(
+    layoutErDiagram(related.diagram).elements.get(id!)!,
+    at,
+    diagram.entities.map((e) => elements.get(e.id)!),
+    undefined,
+    gap,
+  );
+  return { diagram: moveEntity(related.diagram, id!, place!), id };
 }
 
 /** Nothing changes for an empty name. */

@@ -1,6 +1,8 @@
 import { layoutErDiagram, parseErDiagram } from '@gravionlabs/cartouche-er';
+import type { Rect } from '@gravionlabs/cartouche-format';
 import {
   addAttributeLine,
+  addEntityAt,
   addNewEntity,
   attributeLine,
   changeAttributeLine,
@@ -30,6 +32,54 @@ relationships:
 `);
 
 describe('changes of an entity-relationship diagram', () => {
+  const cardinality = { from: 'one', to: 'many' } as const;
+  const overlap = (a: Rect, b: Rect) =>
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+  it('adds an entity with its relationship where a line was let go', () => {
+    const at = { x: 900, y: 700 };
+    const { diagram: next, id } = addEntityAt(diagram, { sourceId: 'order', at, cardinality });
+
+    expect(next.entities.at(-1)).toMatchObject({ id, name: 'Entity' });
+    expect(next.relationships.at(-1)).toMatchObject({ from: 'order', to: id, cardinality });
+    const box = layoutErDiagram(next).elements.get(id!)!;
+    expect(Math.abs(box.x + box.width / 2 - at.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(box.y + box.height / 2 - at.y)).toBeLessThanOrEqual(1);
+  });
+
+  it('moves a new entity on from one it would cover, and moves no other one', () => {
+    const before = layoutErDiagram(diagram).elements;
+    const { x, y } = before.get('customer')!;
+
+    const { diagram: next, id } = addEntityAt(diagram, {
+      sourceId: 'order',
+      at: { x: x + 10, y: y + 10 },
+      cardinality,
+    });
+
+    const after = layoutErDiagram(next).elements;
+    for (const other of ['customer', 'order']) {
+      expect(after.get(other)).toEqual(before.get(other));
+      expect(overlap(after.get(id!)!, after.get(other)!)).toBe(false);
+    }
+  });
+
+  it('puts a new entity on the grid with a gap', () => {
+    const at = { x: 903, y: 707 };
+    const { diagram: next } = addEntityAt(diagram, { sourceId: 'order', at, cardinality, gap: 20 });
+    const { x, y } = next.entities.at(-1)!.position!;
+
+    expect([Math.abs(x % 20), Math.abs(y % 20)]).toEqual([10, 10]);
+  });
+
+  it('adds no entity without its relationship', () => {
+    const at = { x: 0, y: 0 };
+    const result = addEntityAt(diagram, { sourceId: 'gone', at, cardinality });
+
+    expect(result.diagram).toBe(diagram);
+    expect(result.id).toBeUndefined();
+  });
+
   it('stores every position with the first move, and only the moved one differs', () => {
     const before = layoutErDiagram(diagram).elements;
     const next = moveElements(diagram, [{ id: 'order', position: { x: 500, y: 300.4 } }]);
