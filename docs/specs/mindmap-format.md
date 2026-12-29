@@ -135,7 +135,7 @@ A [`mindmap`](https://mermaid.js.org/syntax/mindmap.html) with the root and all 
 A `mindmap` in a `*.mmd` or `*.mermaid` file is read into a new mind map, as Mermaid reads it:
 
 - The indentation of a node is the number of white space characters before it; a tab counts as one. A node is a branch of the last node before it that is indented less. The first node is the root; another node that is not indented more than it is an error. So is a tree of more than 49 levels of branches.
-- A node is its text, or a shape around it, with or without a name in front: `[…]`, `(…)`, `((…))`, `))…((`, `)…(`, `{{…}}`. The name in front of a shape is left out. A text in quotes may hold the characters of shapes; in a shape it may run over several lines, which stay lines of the node, as `<br>` does. Mermaid's entity codes, such as `#35;`, become their characters.
+- A node is its text, or a shape around it, with or without a name in front: `[…]`, `(…)`, `((…))`, `))…((`, `)…(`, `{{…}}`. The name in front of a shape is left out. `<br>` breaks a line, with a shape or without one; a node without a shape that is only `<br>` stays a node with a space that does not break. A text in quotes may hold the characters of shapes; in a shape it may run over several lines, which stay lines of the node. Mermaid's entity codes, such as `#35;`, become their characters.
 - A text of only spaces in quotes stays a node with a space that does not break.
 - Shapes, `::icon(…)`, `:::classes`, emphasis in Markdown strings and directives and settings are left out; each of these is named once in a notice. Of the frontmatter only the title is kept, as the name of the mind map; without one it is that of the file.
 

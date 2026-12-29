@@ -70,6 +70,17 @@ describe('readMindMapMermaid', () => {
     expect(flat(text!)).toBe(flat(other!));
   });
 
+  it.each([
+    ['On effectiveness<br/>and features', 'On effectiveness\nand features'],
+    ['one <BR> two<br />three', 'one\ntwo\nthree'],
+    ['<br>', '\u00a0'],
+  ])('breaks the lines of the node %j without a shape', (written, expected) => {
+    const { model, notes } = readMindMapMermaid(`mindmap\n  R\n    ${written}\n`);
+    expect(tree(model.root)).toEqual(['R', [expected]]);
+    expect(notes).toEqual([]);
+    expect(parseMindMap(serializeMindMap(model))).toStrictEqual(model);
+  });
+
   it('reads the shapes as their text and names them once', () => {
     const { model, notes } = readMindMapMermaid('mindmap\n  r((R))\n    a[A]\n    b{{B}}\n');
     expect(tree(model.root)).toEqual(['R', ['A'], ['B']]);

@@ -141,7 +141,8 @@ class Reader extends MermaidSource {
       ({ text, cursor: last } = this.shaped(cursor, shape));
     } else {
       if (name === undefined) cursor.fail('A node is expected here', start);
-      text = clean(name);
+      // A node of only line breaks still needs a text: a space that does not break.
+      text = lines(name) || '\u00a0';
     }
     this.end(last);
     this.add(text, indent, new Cursor(this.lines[line - 1]!, line), start);
