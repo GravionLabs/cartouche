@@ -124,8 +124,8 @@ page.
 
 `cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
 
-Compares two class, sequence, state, activity, component, use case, deployment, entity-relationship or C4 diagrams or
-mind maps of the same kind. Says which elements were added, removed or changed, one line each;
+Compares two class, sequence, state, activity, component, use case, deployment, entity-relationship or C4 diagrams,
+mind maps or flowcharts of the same kind. Says which elements were added, removed or changed, one line each;
 use it to tell the user what you changed, or to review a change of a diagram: `git show main:docs/order.uml.yaml |
 cartouche diff - docs/order.uml.yaml`. Changed positions are only counted unless `--positions` is given. Keep the ids of
 elements, as they are what is matched.
@@ -769,7 +769,7 @@ flow starts, forks or ends; use an activity diagram when UML rules matter.
 - A line has `id`, `from` and `to` (a node or a group), and may have `text`, `style` (`dotted`, `thick`) and `arrow`
   (`both`, `none`).
 - Leave positions out: the layout places the nodes. Give a `decision` at least two ways out.
-- `diff` does not compare flowcharts, and `convert` does not read Mermaid flowcharts.
+- `convert` does not read Mermaid flowcharts.
 
 ```yaml
 kind: flowchart

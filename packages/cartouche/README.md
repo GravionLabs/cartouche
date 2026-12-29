@@ -6,7 +6,7 @@ context and container diagrams, mind maps and flowcharts in YAML.
 A diagram file is `*.uml.yaml`, `*.er.yaml` for an entity-relationship diagram, `*.c4.yaml` for a C4 diagram,
 `*.mindmap.yaml` for a mind map or `*.flow.yaml` for a flowchart. Every command also takes its JSON form, `*.uml.json`, `*.er.json`, `*.c4.json`,
 `*.mindmap.json` or `*.flow.json`, for exchange with APIs and tools. `diff` compares class, sequence, state, activity, component, use case,
-deployment, entity-relationship and C4 diagrams and mind maps.
+deployment, entity-relationship and C4 diagrams, mind maps and flowcharts.
 
 ```sh
 npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download/cartouche.tgz
@@ -93,8 +93,8 @@ Says what changed between two diagrams of one kind, one line per element. `-` re
 `git show main:shop.uml.yaml | cartouche diff - shop.uml.yaml`. Exit codes: `0` no difference, `1` a difference (`0`
 with `--exit-zero`), `2` wrong use, an unreadable diagram or two different kinds.
 
-It compares class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams
-and mind maps.
+It compares class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams,
+mind maps and flowcharts.
 
 Elements are matched by id; the attributes and methods of a class and the attributes of an entity, which have none, by
 their name; fragments and notes of a sequence diagram by what they hold. The order of the participants, messages and
@@ -179,6 +179,9 @@ package of a class diagram, are listed only with `--positions`.
 | | `relation` | `from`, `to`, `text`, `technology` |
 | `mindmap` | `diagram` | `name`, `description` |
 | | `topic` | `text`, `color`, `parent`, `order` |
+| `flowchart` | `diagram` | `name`, `description`, `direction`, `spacing` |
+| | `node`, `group` | `type`, `shape`, `text`, `color`, `parent`, `position` |
+| | `line` | `from`, `to`, `text`, `style`, `arrow` |
 
 A field is one of the file, or `order` (for a lane that moved among the lanes, as `first` or `after <name>`; for a
 participant, message, reference or fragment that moved: what it follows among the participants, or in its list of
