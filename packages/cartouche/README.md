@@ -15,10 +15,10 @@ npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download
 Installs the command of the latest release; `cartouche --version` prints which one it is.
 
 ```sh
-cartouche lint [--format text|json|github] <files or globs>
+cartouche lint [--format text|json|github] [--max-warnings <n>] <files or globs>
 ```
 
-Prints the findings with file and line. Exit codes: `0` no errors, `1` errors, `2` wrong use.
+Prints the findings with file and line. Exit codes: `0` no errors, `1` errors, `2` wrong use. `--max-warnings <n>` also exits `1` when the files have more than `n` warnings in all (a whole number from `0`; infos do not count) and says how many on standard error.
 
 `--format github` prints one workflow command per finding, which GitHub Actions shows as an annotation at its line:
 `::error file=…,line=…,col=…,title=<code>::<message>`, with `warning` and `notice` (for an info) likewise. Run it in the
