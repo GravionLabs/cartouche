@@ -35,14 +35,45 @@ describe('insertState', () => {
     expect(next.states.at(-1)!.parent).toBeUndefined();
   });
 
-  it('places it in the shared parent without covering a state', () => {
-    const { diagram: next, id } = insertState(diagram(true), 'close', { type: 'state', at });
+  const middleOf = (r: { x: number; y: number; width: number; height: number }) => ({
+    x: r.x + r.width / 2,
+    y: r.y + r.height / 2,
+  });
+
+  it('places its middle on that of the line where that is free', () => {
+    const before = diagram(true);
+    const old = layoutStateDiagram(before).elements;
+    const middle = { x: middleOf(old.get('open')!).x, y: 220 };
+
+    const { diagram: next, id } = insertState(before, 'close', { type: 'state', at: middle });
 
     const now = layoutStateDiagram(next).elements;
-    for (const of of ['open', 'shut', 'away']) {
+    expect(middleOf(now.get(id!)!)).toEqual(middle);
+    for (const of of ['open', 'shut', 'away']) expect(now.get(of)).toEqual(old.get(of));
+    expect(next.states.at(-1)!.position).toBeDefined();
+  });
+
+  it('moves it off a state in the middle of the line, which stays', () => {
+    const plain = diagram(true);
+    const before = {
+      ...plain,
+      states: [
+        ...plain.states,
+        { ...plain.states[1]!, id: 'ajar', name: 'Ajar', position: { x: 40, y: 210 } },
+      ],
+    };
+    const old = layoutStateDiagram(before).elements;
+
+    const { diagram: next, id } = insertState(before, 'close', {
+      type: 'state',
+      at: middleOf(old.get('ajar')!),
+    });
+
+    const now = layoutStateDiagram(next).elements;
+    for (const of of ['open', 'shut', 'away', 'ajar']) {
+      expect(now.get(of)).toEqual(old.get(of));
       expect(overlaps(now.get(id!)!, now.get(of)!)).toBe(false);
     }
-    expect(next.states.at(-1)!.position).toBeDefined();
   });
 
   it('offers no end, and changes nothing for a transition that is not there', () => {

@@ -39,19 +39,45 @@ describe('insertNode of an activity diagram', () => {
     expect(next.nodes.at(-1)!.lane).toBeUndefined();
   });
 
-  it('places it where it covers nothing and moves nothing, where nodes have positions', () => {
+  const middleOf = (r: { x: number; y: number; width: number; height: number }) => ({
+    x: r.x + r.width / 2,
+    y: r.y + r.height / 2,
+  });
+
+  it('places its middle on that of the line where that is free, and moves nothing', () => {
     const before = diagram(['sales', 'sales'], true);
     const old = layoutActivityDiagram(before).elements;
-    const middle = { x: old.get('check')!.x + 20, y: 220 };
+    const middle = { x: middleOf(old.get('check')!).x, y: 220 };
 
     const { diagram: next, id } = insertNode(before, 'go', { type: 'action', at: middle });
+
+    const now = layoutActivityDiagram(next).elements;
+    expect(middleOf(now.get(id!)!)).toEqual(middle);
+    for (const node of before.nodes) expect(now.get(node.id)).toEqual(old.get(node.id));
+    expect(next.nodes.at(-1)!.position).toBeDefined();
+  });
+
+  it('moves it off a node in the middle of the line, which stays', () => {
+    const plain = diagram(['sales', 'sales'], true);
+    const before = {
+      ...plain,
+      nodes: [
+        ...plain.nodes,
+        { ...plain.nodes[0]!, id: 'audit', name: 'Audit', position: { x: 40, y: 210 } },
+      ],
+    };
+    const old = layoutActivityDiagram(before).elements;
+
+    const { diagram: next, id } = insertNode(before, 'go', {
+      type: 'action',
+      at: middleOf(old.get('audit')!),
+    });
 
     const now = layoutActivityDiagram(next).elements;
     for (const node of before.nodes) {
       expect(now.get(node.id)).toEqual(old.get(node.id));
       expect(overlaps(now.get(id!)!, now.get(node.id)!)).toBe(false);
     }
-    expect(next.nodes.at(-1)!.position).toBeDefined();
   });
 
   it('changes nothing for a flow that is not there', () => {
