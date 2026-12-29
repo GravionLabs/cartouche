@@ -17,7 +17,6 @@ import {
   OnDestroy,
   output,
   signal,
-  Type,
   viewChild,
   viewChildren,
   ViewContainerRef,
@@ -49,7 +48,6 @@ import {
 } from '@foblex/flow';
 import { type Rect, unionRects } from '@gravionlabs/cartouche-format';
 import { DocumentStore } from '../documents/document-store';
-import { loadChunk } from '../documents/load-reader';
 import { DocumentFindings } from '../documents/findings';
 import { DocumentView, SHOWN_ELEMENTS, Selection, Viewport } from '../documents/view-state';
 import { isTextEntry } from '../shortcuts/shortcuts';
@@ -69,7 +67,7 @@ import {
   CanvasPoint,
   CanvasRelink,
 } from './canvas-model';
-import { CanvasMenu, CanvasMenuActions, CONTEXT_MENU } from './canvas-menu';
+import { CanvasMenuActions, CONTEXT_MENU, LazyCanvasMenu } from './canvas-menu';
 import { CoversCanvas } from './covers-canvas';
 import {
   CanvasGroupTemplate,
@@ -313,10 +311,9 @@ export class Canvas implements OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly rendered = signal(false);
   private readonly menuSlot = viewChild.required('menuSlot', { read: ViewContainerRef });
-  private readonly loadMenu = inject(CONTEXT_MENU);
+  private readonly lazyMenu = new LazyCanvasMenu(inject(CONTEXT_MENU), () => this.menuSlot());
   /** Ends what {@link holdOffSystemMenu} has begun for the last menu key. */
   private releaseSystemMenu: (() => void) | undefined;
-  private menuPart: Promise<CanvasMenu> | undefined;
   /** What f-flow does not know to be in its group while a pointer is down on a node or group. */
   protected readonly detached = signal<ReadonlySet<string>>(new Set());
   /** Set while a pointer is down on a group, whose focus is then not a choice by keyboard. */
@@ -498,20 +495,13 @@ export class Canvas implements OnDestroy {
     const keeps = active instanceof HTMLElement && host.contains(active) && active.contains(target);
     const returnFocus = keeps ? active : flow;
     returnFocus.focus({ preventScroll: true });
-    this.menuPart ??= loadChunk(this.loadMenu).then(
-      (component: Type<CanvasMenu>) => this.menuSlot().createComponent(component).instance,
-    );
-    void this.menuPart.then(
-      (menu) =>
+    this.lazyMenu.open(
+      () =>
         this.destroyed
           ? undefined
-          : menu.open({ canvas: this, actions: this.menu()!, on, inGroup, point, returnFocus }),
-      (error: unknown) => {
-        console.error(error);
-        // The next time it is tried again.
-        this.menuPart = undefined;
-        this.store?.setNotice('The menu could not be loaded. Check your connection and try again.');
-      },
+          : { canvas: this, actions: this.menu()!, on, inGroup, point, returnFocus },
+      () =>
+        this.store?.setNotice('The menu could not be loaded. Check your connection and try again.'),
     );
   }
 

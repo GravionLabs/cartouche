@@ -1,5 +1,6 @@
 // What the context menu of the canvas needs, and how it is loaded.
-import { InjectionToken, type Type } from '@angular/core';
+import { InjectionToken, type Type, type ViewContainerRef } from '@angular/core';
+import { loadChunk } from '../documents/load-reader';
 import type { Canvas } from './canvas';
 import type { CanvasPoint } from './canvas-model';
 
@@ -53,6 +54,35 @@ export interface CanvasMenuRequest {
 
 export interface CanvasMenu {
   open(request: CanvasMenuRequest): Promise<void>;
+}
+
+/** The menu of one canvas, loaded and created in `slot` when it is first asked for. */
+export class LazyCanvasMenu {
+  private part: Promise<CanvasMenu> | undefined;
+
+  constructor(
+    private readonly load: () => Promise<Type<CanvasMenu>>,
+    private readonly slot: () => ViewContainerRef,
+  ) {}
+
+  /** `request` is asked once the menu is there: none where the canvas is gone by then. */
+  open(request: () => CanvasMenuRequest | undefined, failed: () => void): void {
+    this.part ??= loadChunk(this.load).then(
+      (component) => this.slot().createComponent(component).instance,
+    );
+    void this.part.then(
+      (menu) => {
+        const asked = request();
+        return asked && menu.open(asked);
+      },
+      (error: unknown) => {
+        console.error(error);
+        // The next time it is tried again.
+        this.part = undefined;
+        failed();
+      },
+    );
+  }
 }
 
 /** Loads the menu, a chunk of its own. A token, so that tests can let it fail. */
