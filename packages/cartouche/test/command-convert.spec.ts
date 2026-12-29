@@ -398,3 +398,22 @@ describe('cartouche convert', () => {
     expect(stderr).toContain('cartouche convert <file>');
   });
 });
+
+describe('cartouche convert of a Mermaid mind map', () => {
+  it('picks the reader of mind maps among those of *.mmd files', async () => {
+    writeFileSync(join(project, 'ideas.mmd'), 'mindmap\n  root((Ideas))\n    Travel\n');
+
+    const { status, stderr } = await cartouche(
+      'convert',
+      'ideas.mmd',
+      '--to',
+      'yaml',
+      '--out',
+      'ideas.mindmap.yaml',
+    );
+
+    expect(status).toBe(0);
+    expect(stderr).toContain('Shapes of nodes are left out');
+    expect((await cartouche('lint', 'ideas.mindmap.yaml')).status).toBe(0);
+  });
+});

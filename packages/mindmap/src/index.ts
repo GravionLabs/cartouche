@@ -15,6 +15,7 @@ export { mindMapKind } from './kind';
 export { layoutMindMap, type MindMapLayout } from './layout';
 export { renderMindMapMarkdown } from './markdown';
 export { renderMindMapMermaid } from './mermaid';
+export { mindMapMermaidImporter, readMindMapMermaid } from './mermaid-read';
 export {
   MAX_BRANCH_LEVELS,
   MIND_MAP_KIND,
@@ -27,3 +28,4 @@ export { serializeMindMap, serializeMindMapJson } from './serialize';
 export { NODE_CARD, nodeLines, nodeSize } from './size';
 export { renderMindMapSvg } from './svg';
 export { validateMindMap, type MindMapFinding, type MindMapFindingCode } from './validate';
+export { mindMapViewKind } from './view-kind';

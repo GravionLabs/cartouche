@@ -8,6 +8,19 @@ Choose **New…**, then **Empty** mind map or one of the samples: what has to be
 
 A mind map arranges itself. A node has no position of its own, only a parent and a place among its siblings, so there is no layout menu.
 
+## From Mermaid
+
+**Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `mindmap`. It becomes a new, unsaved mind map; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
+
+The indentation gives the tree, as in Mermaid: a node hangs below the last one before it that is indented less. A node in a shape becomes its text. What Cartouche has no place for is left out, and a notice names it once:
+
+- shapes of nodes, also the boxes of an exported mind map
+- icons (`::icon(…)`) and classes (`:::name`)
+- emphasis in a Markdown string
+- directives and settings, but for the title, which names the mind map (without one the file does)
+
+Comments are not kept, and no notice names them. A second root, or a tree deeper than a mind map can hold, is refused with its line and column. The details are in [the format](../specs/mindmap-format.md#reading-mermaid).
+
 ## Type a mind map
 
 Select a node. `Enter` adds a sibling after it (on the central topic: a child) and `Tab` adds a child. The new node is ready for its text: `Enter` keeps it, `Shift+Enter` breaks the line and `Esc` removes the new node again. The arrow keys move through the tree, `F2` or a double click renames a node, and `Delete` removes it with its branch. The central topic stays. With the mouse, the buttons **Child** and **Sibling** below the selected node do what `Tab` and `Enter` do. [Keyboard shortcuts](shortcuts.md#a-mind-map) lists all keys.
@@ -39,7 +52,7 @@ The button beside a node with children, or `.` for the selected one, folds its b
 
 ## Export
 
-**Export** makes SVG and PNG pictures, Mermaid `mindmap` text, a Markdown page with the tree as a nested list, and JSON. Folded branches are in all of them. There is no PlantUML export, and the Markdown page has no picture. What Mermaid and Markdown leave out is listed in [the format](../specs/mindmap-format.md#text-exports); Cartouche does not read them back.
+**Export** makes SVG and PNG pictures, Mermaid `mindmap` text, a Markdown page with the tree as a nested list, and JSON. Folded branches are in all of them. There is no PlantUML export, and the Markdown page has no picture. What Mermaid and Markdown leave out is listed in [the format](../specs/mindmap-format.md#text-exports); Cartouche reads the Mermaid text [back](#from-mermaid), the Markdown page not.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/mindmap-export-dark.png">

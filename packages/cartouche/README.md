@@ -74,9 +74,9 @@ Writes one diagram in the other form, to `--out` or to standard output, always i
 of the diagram is lost, but comments, anchors and `$schema` are not kept. An existing file is replaced only with
 `--force`; a `*.yaml` file never gets JSON and a `*.json` file never YAML. Exit codes: as for `export`.
 
-`convert` also reads four kinds of Mermaid diagrams: class (`classDiagram`), sequence (`sequenceDiagram`), state
-(`stateDiagram-v2` or `stateDiagram`) and entity-relationship diagrams (`erDiagram`), from a `*.mmd` or `*.mermaid`
-file or a `*.md` or `*.markdown` file with exactly one Mermaid block. What Cartouche has no place for is left out and
+`convert` also reads five kinds of Mermaid diagrams: class (`classDiagram`), sequence (`sequenceDiagram`), state
+(`stateDiagram-v2` or `stateDiagram`), entity-relationship diagrams (`erDiagram`) and mind maps (`mindmap`), from a
+`*.mmd` or `*.mermaid` file or a `*.md` or `*.markdown` file with exactly one Mermaid block. What Cartouche has no place for is left out and
 named on standard error.
 
 `lint`, `export` and `convert` read the diagram from standard input when the file is `-`, as in
