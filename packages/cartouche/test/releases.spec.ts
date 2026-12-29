@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDocument } from '@gravionlabs/cartouche-format';
@@ -11,16 +11,40 @@ import { kindRegistry } from '../src/kinds';
 const testdata = fileURLToPath(new URL('../../../testdata', import.meta.url));
 const releases = readdirSync(testdata).filter((name) => /^v\d+\.\d+\.\d+$/.test(name));
 
-/** The kinds of 0.1.0. Every later release has them too. */
-const KINDS = [
-  'activity-diagram',
-  'class-diagram',
-  'component-diagram',
-  'er-diagram',
-  'sequence-diagram',
-  'state-diagram',
-  'use-case-diagram',
-];
+/**
+ * The kinds each release introduced. A release has the kinds of every release up to it, so a release that adds no
+ * kind adds no entry. A kind added later than 0.1.0 is listed under the release that first had it.
+ */
+const KINDS_ADDED: Record<string, string[]> = {
+  'v0.1.0': [
+    'activity-diagram',
+    'class-diagram',
+    'component-diagram',
+    'er-diagram',
+    'sequence-diagram',
+    'state-diagram',
+    'use-case-diagram',
+  ],
+  'v0.3.0': ['deployment-diagram'],
+  'v0.4.0': ['c4-diagram', 'mindmap'],
+};
+
+/** `v1.2.3` as numbers, to compare releases in version order. */
+const version = (release: string) => release.slice(1).split('.').map(Number);
+
+/** The kinds a release had: those added by it and by every release before it. */
+const kindsOf = (release: string) =>
+  Object.entries(KINDS_ADDED)
+    .filter(([added]) => compare(version(added), version(release)) <= 0)
+    .flatMap(([, kinds]) => kinds);
+
+function compare(a: number[], b: number[]): number {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const difference = (a[i] ?? 0) - (b[i] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
 
 const read = (...path: string[]) => readFileSync(join(testdata, ...path), 'utf8');
 
@@ -32,12 +56,13 @@ it('has the files of release 0.1.0', () => {
 describe.each(releases)('the files of release %s', (release) => {
   const files = readdirSync(join(testdata, release, 'files')).sort();
 
-  it('have an expected text each, and cover every kind', () => {
+  it('have an expected text each, a README, and cover the kinds of the release', () => {
     expect(readdirSync(join(testdata, release, 'expected')).sort()).toEqual(files);
+    expect(existsSync(join(testdata, release, 'README.md'))).toBe(true);
     const kinds = files.map(
       (file) => openDocument(read(release, 'files', file), kindRegistry).kind.id,
     );
-    expect([...new Set(kinds)]).toEqual(expect.arrayContaining(KINDS));
+    expect([...new Set(kinds)]).toEqual(expect.arrayContaining(kindsOf(release)));
   });
 
   it.each(files)('%s is read without an error and written as expected', (file) => {

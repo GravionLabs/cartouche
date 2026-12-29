@@ -1,0 +1,62 @@
+kind: activity-diagram
+version: 1
+name: Sign-in with retry
+description: A wrong password leads back to the form, until the account is locked after the third attempt.
+nodes:
+  - id: start
+    type: initial
+  - id: enter
+    name: Enter name and password
+  - id: check
+    name: Check credentials
+  - id: valid
+    type: decision
+    name: Valid?
+  - id: attempts
+    type: decision
+    name: Attempts left?
+  - id: message
+    name: Show error message
+  - id: session
+    name: Open session
+  - id: lock
+    name: Lock account
+  - id: signed-in
+    type: final
+  - id: locked
+    type: final
+flows:
+  - id: begin
+    from: start
+    to: enter
+  - id: submit
+    from: enter
+    to: check
+  - id: checked
+    from: check
+    to: valid
+  - id: ok
+    from: valid
+    to: session
+    guard: yes
+  - id: wrong
+    from: valid
+    to: attempts
+    guard: no
+  - id: again
+    from: attempts
+    to: message
+    guard: yes
+  - id: retry
+    from: message
+    to: enter
+  - id: none
+    from: attempts
+    to: lock
+    guard: no
+  - id: done
+    from: session
+    to: signed-in
+  - id: blocked
+    from: lock
+    to: locked

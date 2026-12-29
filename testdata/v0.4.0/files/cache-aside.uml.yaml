@@ -1,0 +1,57 @@
+kind: sequence-diagram
+version: 1
+name: Cache-aside
+description: A service reads through its cache and fills it from the database after a miss.
+participants:
+  - id: client
+    name: Client
+    kind: participant
+  - id: service
+    name: ProductService
+    kind: control
+  - id: cache
+    name: Cache
+    kind: database
+  - id: db
+    name: Products
+    kind: database
+messages:
+  - id: get
+    from: client
+    to: service
+    text: getProduct(id)
+    kind: sync
+    activate: true
+  - id: lookup
+    from: service
+    to: cache
+    text: get(id)
+    kind: sync
+  - id: looked-up
+    from: cache
+    to: service
+    text: product or nothing
+    kind: reply
+  - fragment: opt
+    label: cache miss
+    messages:
+      - id: select
+        from: service
+        to: db
+        text: find(id)
+        kind: sync
+      - id: row
+        from: db
+        to: service
+        text: product
+        kind: reply
+      - id: fill
+        from: service
+        to: cache
+        text: put(id, product)
+        kind: async
+  - id: answer
+    from: service
+    to: client
+    text: product
+    kind: reply
