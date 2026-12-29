@@ -86,7 +86,7 @@ classes:
 ![sign in](sign-in.uml.yaml)
 ````
 
-A link that starts with `/` is seen from the workspace folder. Only files inside the workspace are read, and a changed file is drawn once it is saved.
+A link that starts with `/` is seen from the workspace folder. Only files inside the workspace are read, and a changed file is drawn once it is saved. A Starlight or VitePress site draws the same blocks and links with [a plugin](documentation-sites.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/vscode-markdown-preview-dark.png">

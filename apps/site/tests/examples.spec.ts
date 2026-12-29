@@ -37,6 +37,17 @@ describe('the examples of a page', () => {
     ]);
   });
 
+  it('are the blocks that the site draws, also with a word behind the language', () => {
+    const page = ['uml', 'er', 'c4', 'mindmap', 'flow workflow']
+      .map((language) => `\`\`\`${language}\nkind: a\n\`\`\`\n`)
+      .join('');
+    expect(examplesOf(page).map(({ line }) => line)).toEqual([2, 5, 8, 11, 14]);
+  });
+
+  it('are not a block in a language that is not drawn as it is written', () => {
+    expect(examplesOf('```UML\nkind: a\n```\n```mermaid\nflowchart\n```\n')).toEqual([]);
+  });
+
   it('are not the text of another block', () => {
     expect(examplesOf('````markdown\n```yaml\nkind: a\n```\n````\n')).toEqual([]);
   });

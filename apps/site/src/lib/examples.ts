@@ -1,18 +1,22 @@
-// Every example the site shows is checked with `cartouche lint` when the site is built: the YAML and
-// JSON blocks of its pages, and the diagrams of `docs/examples` and `samples`, which it draws.
+// Every example the site shows is checked with `cartouche lint` when the site is built: the YAML,
+// JSON and diagram blocks of its pages, and the diagrams of `docs/examples` and `samples`.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { fenceLanguages } from '@gravionlabs/cartouche-markdown';
 import type { AstroIntegration } from 'astro';
+import { kindRegistry } from './kinds';
 import { PAGE_PATTERN } from './pages';
 
 /** The command as it is built; `pnpm build` builds it before the site. */
 export const CLI = 'packages/cartouche/dist/cli.js';
 
-/** The languages of fenced blocks that hold a diagram. */
-const LANGUAGES = new Set(['yaml', 'yml', 'json']);
+/** The languages of fenced blocks that may show a diagram as text. */
+const TEXT_LANGUAGES = new Set(['yaml', 'yml', 'json']);
+/** Those that the remark plugin of the site draws. */
+const DRAWN_LANGUAGES = new Set(fenceLanguages(kindRegistry));
 
 export interface Example {
   /** The line of the first line of the text in its file, 1-based. */
@@ -21,8 +25,9 @@ export interface Example {
 }
 
 /**
- * The fenced YAML and JSON blocks of a page. A fence inside another fence is text of that one. A block
- * marked as a workflow (```` ```yaml workflow ````) is one of GitHub Actions and holds no diagram.
+ * The fenced blocks of a page that hold a diagram: YAML, JSON and those that are drawn, such as
+ * ```` ```uml ````. A fence inside another fence is text of that one. A YAML block marked as a workflow
+ * (```` ```yaml workflow ````) is one of GitHub Actions and holds no diagram.
  */
 export function examplesOf(markdown: string): Example[] {
   const examples: Example[] = [];
@@ -38,11 +43,16 @@ export function examplesOf(markdown: string): Example[] {
     if (!open) {
       if (fence) {
         const [first = '', ...marks] = info.trim().split(/\s+/);
-        const language = marks.includes('workflow') ? '' : first.toLowerCase();
+        const name = first.toLowerCase();
+        // The plugin takes the name as it is written, and draws a block whatever stands behind it.
+        const language =
+          DRAWN_LANGUAGES.has(first) || (TEXT_LANGUAGES.has(name) && !marks.includes('workflow'))
+            ? name
+            : '';
         open = { fence, indent: indent.length, language, line: index + 2, text: [] };
       }
     } else if (fence?.startsWith(open.fence) && info.trim() === '') {
-      if (LANGUAGES.has(open.language)) {
+      if (open.language) {
         examples.push({ line: open.line, text: `${open.text.join('\n')}\n` });
       }
       open = null;
