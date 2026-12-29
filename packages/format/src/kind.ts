@@ -14,8 +14,12 @@ export interface DiagramLayout {
 }
 
 export interface SvgOptions {
-  /** `light` when not set. A kind without a dark drawing draws its light one. */
-  readonly theme?: 'light' | 'dark';
+  /**
+   * `light` when not set. `auto` is one drawing with the colors of both, which is dark where
+   * `prefers-color-scheme` is and light everywhere else, also in a program that does not know it. A
+   * kind without a dark drawing draws its light one.
+   */
+  readonly theme?: 'light' | 'dark' | 'auto';
   /**
    * `none` leaves out the background behind the drawing, so that what the SVG lies on shows
    * through; without it the drawing has the background of its theme. What keeps lines from

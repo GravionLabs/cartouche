@@ -5,7 +5,12 @@ import { existsSync, globSync, mkdirSync, readFileSync, statSync, writeFileSync 
 import { basename, join, resolve } from 'node:path';
 import { text as readStream } from 'node:stream/consumers';
 import { parseArgs } from 'node:util';
-import { DiagramFormatError, PNG_MAX_SIDE, PNG_SCALE } from '@gravionlabs/cartouche-format';
+import {
+  DiagramFormatError,
+  PNG_MAX_SIDE,
+  PNG_SCALE,
+  type SvgOptions,
+} from '@gravionlabs/cartouche-format';
 import { diffDocuments, DiffError, type DiffInput, diffLines, drawDocumentDiff } from './diff';
 import { baseNameOf, FORMS, TARGETS } from './targets';
 import type { Exported } from './export';
@@ -13,17 +18,17 @@ import { lintDocument, type LocatedFinding } from './lint';
 import { RenderError } from './render-error';
 
 const USAGE = `Usage: cartouche lint [--format text|json|github] [--max-warnings <n>] <files or globs>
-       cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark]
+       cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark|auto]
                         [--background none] [--force]
        cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>]
-                        [--theme light|dark] [--background none] [--force]
-       cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark]
+                        [--theme light|dark|auto] [--background none] [--force]
+       cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark|auto]
                         [--background none]
        cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>]
-                        [--theme light|dark] [--background none]
+                        [--theme light|dark|auto] [--background none]
        cartouche convert <file> --to yaml|json [--out <path>] [--force]
        cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
-       cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force] [--exit-zero]
+       cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark|auto] [--force] [--exit-zero]
        cartouche --version
 
 A diagram file is YAML or JSON: a class, sequence, state, activity, component, use case or
@@ -42,6 +47,8 @@ warnings do not change the exit code. The option takes a whole number from 0.
 --format github prints each finding as a workflow command, which GitHub Actions shows as an annotation
 at its line; run it in the root of the repository, so that the paths of the files fit.
 export writes one diagram to --out, without it to standard output. --theme is for svg and png.
+--theme auto, for svg only, writes one picture with the colors of both themes: it is dark where the
+system of the reader asks for dark, and light everywhere else.
 --background none, also for svg and png only, leaves the background of the theme out, so that the
 picture is transparent; the theme still sets the colors of the drawing.
 plantuml is for class, sequence, state, activity, component, use case, deployment,
@@ -49,7 +56,7 @@ entity-relationship and C4 diagrams, mind maps and flowcharts.
 With --out-dir it writes each diagram of the files and globs directly into that folder, which it
 makes when it is missing; the folders of the inputs are not kept. A file is named after its diagram
 and ends as the target does. --name sets the name before the ending: {name} is the name of the
-diagram, {theme} is light or dark as --theme says; without it the pattern is {name}. Two diagrams
+diagram, {theme} is light, dark or auto as --theme says; without it the pattern is {name}. Two diagrams
 that would get the same file name, or a file that exists without --force, write nothing. A diagram
 that cannot be read or drawn is reported, the others are written, and the exit code is 1.
 With --check export writes nothing and compares each export with the file it would write, as text;
@@ -256,7 +263,7 @@ async function drawDiff(
   if (to !== 'svg' && to !== 'png') {
     throw new UsageError(`Unknown target "${to}"; it is one of svg, png.`);
   }
-  const theme = themeOf(values.theme);
+  const theme = themeOf(values.theme, to);
   checkOutput(to, out, force, io);
 
   const { svg, differs } = drawDocumentDiff(await before(), await after(), { theme });
@@ -281,9 +288,14 @@ function backgroundOf(background: string | undefined, to: string): 'none' | unde
   return background;
 }
 
-function themeOf(theme: string | undefined): 'light' | 'dark' | undefined {
-  if (theme !== undefined && theme !== 'light' && theme !== 'dark') {
-    throw new UsageError(`Unknown theme "${theme}"; it is "light" or "dark".`);
+function themeOf(theme: string | undefined, to: string): SvgOptions['theme'] {
+  if (theme !== undefined && theme !== 'light' && theme !== 'dark' && theme !== 'auto') {
+    throw new UsageError(`Unknown theme "${theme}"; it is "light", "dark" or "auto".`);
+  }
+  if (theme === 'auto' && to === 'png') {
+    throw new UsageError(
+      '"--theme auto" is not for png, whose colors cannot follow the reader; it is "light" or "dark".',
+    );
   }
   return theme;
 }
@@ -334,7 +346,7 @@ async function writeDocument(
     checkCheck(to, values);
     if (out === undefined) throw new UsageError('"--check" needs --out or --out-dir.');
   }
-  const checkedTheme = themeOf(theme);
+  const checkedTheme = themeOf(theme, to);
   const background = backgroundOf(values.background, to);
   // Not even with --force: the file that is kept does not change its form (ADR 0005).
   if (out !== undefined && to === 'json' && /\.ya?ml$/i.test(out)) {
@@ -404,7 +416,7 @@ async function exportInto(
   if (patterns.length === 0) throw new UsageError('No file.');
   checkTarget(to, TARGETS);
   if (check) checkCheck(to, values);
-  const theme = themeOf(values.theme);
+  const theme = themeOf(values.theme, to);
   const background = backgroundOf(values.background, to);
   checkPattern(pattern);
   if (patterns.includes(STDIN)) {

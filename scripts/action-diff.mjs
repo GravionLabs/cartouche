@@ -106,7 +106,8 @@ const reason = ({ stderr }) =>
 /** The words and the picture of one diagram. `old` and `new` are the names that messages of the command use. */
 function draw({ kind, path, before }, [base, head], work, picture) {
   const command = (...args) => run(process.execPath, [cli, ...args], { cwd: work });
-  const options = theme ? [`--theme=${theme}`] : [];
+  // The pictures are PNG, which `auto` is not for; without a theme they are light.
+  const options = theme && theme !== 'auto' ? [`--theme=${theme}`] : [];
   if (!blob(head, path, join(work, 'new'))) return { failed: ['The new file cannot be read.'] };
   let words = [];
   let drawn;

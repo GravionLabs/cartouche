@@ -25,13 +25,16 @@ Prints the findings with file and line. Exit codes: `0` no errors, `1` errors, `
 root of the repository, so that the paths of the files fit.
 
 ```sh
-cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--background none] [--force]
+cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark|auto] [--background none] [--force]
 ```
 
 Writes one diagram to `--out`, without it to standard output. An existing file is replaced only with `--force`. Exit
 codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
 
 - `svg` and `png` draw the picture; `--theme` chooses its colors, `light` when not set.
+- `--theme auto`, for `svg` only, writes one picture with the colors of both themes, which is dark where
+  `prefers-color-scheme` is, as in an `<img>` of a browser. A program that ignores it shows the light picture. It follows
+  the system of the reader, not a theme button of the page. With `png` it is wrong use.
 - `--background none` leaves the background of `svg` and `png` out, so that the picture is transparent. The colors of the
   drawing stay those of the theme: put a `light` one on a light page, a `dark` one on a dark page. Labels on lines keep
   the small area behind them. It takes no other value and no other target.
@@ -47,20 +50,20 @@ codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
 
 ```sh
 cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>]
-                 [--theme light|dark] [--background none] [--force]
+                 [--theme light|dark|auto] [--background none] [--force]
 ```
 
 Writes each diagram directly into the folder, which is made when it is missing; the folders of the inputs are not kept.
 A file is named after its diagram and ends as the target does (`.svg`, `.png`, `.mmd`, `.puml`, `.md`, `.uml.json`, `.er.json`,
-`.c4.json`, `.mindmap.json`, `.flow.json`). `--name` sets the name before the ending, from `{name}` and `{theme}` (`light` or `dark` as `--theme` says);
+`.c4.json`, `.mindmap.json`, `.flow.json`). `--name` sets the name before the ending, from `{name}` and `{theme}` (`light`, `dark` or `auto` as `--theme` says);
 `{name}-{theme}` keeps both themes in one folder. A Markdown page names its picture by the same rule. Two diagrams that
 would get one file name, or an existing file without `--force`, are wrong use (`2`) and nothing is written. A diagram
 that cannot be read or drawn is reported like by `lint`, the others are written, and the exit code is `1`.
 
 ```sh
-cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark] [--background none]
+cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark|auto] [--background none]
 cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>]
-                 [--theme light|dark] [--background none]
+                 [--theme light|dark|auto] [--background none]
 ```
 
 With `--check` nothing is written: each export is compared, as text, with the file that the same call without it would
@@ -89,7 +92,7 @@ one Mermaid block. What Cartouche has no place for is left out and named on stan
 
 ```sh
 cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
-cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force] [--exit-zero]
+cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark|auto] [--force] [--exit-zero]
 ```
 
 Says what changed between two diagrams of one kind, one line per element. `-` reads one of them from standard input:

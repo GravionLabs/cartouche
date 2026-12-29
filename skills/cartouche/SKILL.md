@@ -64,12 +64,15 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
 
 ### export
 
-`cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--background none] [--force]`
+`cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark|auto] [--background none] [--force]`
 
 - `plantuml` writes PlantUML text (`.puml`) for class, sequence, state, activity, component, use case,
   deployment, entity-relationship and C4 diagrams, mind maps and flowcharts. It has no positions, and only that of a mind map has colors; most of what else it cannot show is a `'` comment.
   A C4 diagram is written as plain PlantUML, without the C4 library.
 - Without `--out` the result goes to standard output.
+- `--theme auto` (`svg` only; exit `2` with `png`) writes one picture that is light or dark as the reader's system asks, for
+  a plain `<img>` or `![…](…)`. Where a program ignores `prefers-color-scheme`, it is the light picture; it does not
+  follow a theme button of the page.
 - `--background none` (`svg` and `png` only) makes the picture transparent; the colors stay those of `--theme`.
 - Several diagrams go into a folder with one call:
   `cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images`. Each file is named after its diagram, with the
@@ -131,7 +134,7 @@ use it to tell the user what you changed, or to review a change of a diagram: `g
 cartouche diff - docs/order.uml.yaml`. Changed positions are only counted unless `--positions` is given. Keep the ids of
 elements, as they are what is matched.
 
-`cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force]` draws both states in one
+`cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark|auto] [--force]` draws both states in one
 picture with added, removed and changed elements marked; use it to show the user a change. Same exit codes.
 
 Exit codes: `0` no difference, `1` a difference (`0` with `--exit-zero`), `2` error, such as two different kinds.
