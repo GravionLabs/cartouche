@@ -1,4 +1,6 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderMindMapDiffSvg } from './compare';
+import { diffMindMaps } from './diff';
 import { layoutMindMap, type MindMapLayout } from './layout';
 import { renderMindMapMarkdown } from './markdown';
 import { renderMindMapMermaid } from './mermaid';
@@ -30,6 +32,8 @@ export const mindMapViewKind: DiagramKind<MindMap, MindMapLayout> = {
   serialize: serializeMindMap,
   layout: (model) => layoutMindMap(model),
   svg: renderMindMapSvg,
+  diff: diffMindMaps,
+  diffSvg: renderMindMapDiffSvg,
   validate: validateMindMap,
 
   pathOf(model, elementId) {

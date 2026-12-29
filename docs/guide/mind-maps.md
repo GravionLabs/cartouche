@@ -64,7 +64,10 @@ The [command line](command-line.md) does the same:
 ```sh
 cartouche lint ideas.mindmap.yaml
 cartouche export ideas.mindmap.yaml --to svg --out ideas.svg
+cartouche diff old.mindmap.yaml ideas.mindmap.yaml
 ```
+
+[`diff`](command-line.md#compare) says which topics were added, removed or changed, which moved to another parent and which changed their order among their siblings; with `--to svg` or `--to png` it draws them.
 
 **Problems** and `lint` report an empty text and two children of one node with the same text; the rules are in [the format](../specs/mindmap-format.md#validation). **Source** and **Save** work as for [class diagrams](class-diagrams.md#the-text-saving-and-exporting).
 

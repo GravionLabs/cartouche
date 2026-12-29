@@ -5,6 +5,7 @@
 - Issues: #444, #441
 - Builds on: [ADR 0003](0003-diagram-kind-and-host.md), [ADR 0004](0004-desktop-shell.md), [ADR 0016](0016-application-frame.md)
 - Amends: [ADR 0003](0003-diagram-kind-and-host.md)
+- Amended: 2026-12-29 (#789): the web app has no explorer (the table of the abilities and section 7)
 
 ## Context
 
@@ -18,7 +19,7 @@ The owner accepted on 2026-12-26 what [issue #444](https://github.com/GravionLab
 
 | Ability | Methods | Who has it |
 | :-- | :-- | :-- |
-| `folders` | `openFolder`, `lastFolder`, `listFolder`, `openEntry`, `createFile` | desktop; a browser with `showDirectoryPicker` |
+| `folders` | `openFolder`, `lastFolder`, `listFolder`, `openEntry`, `createFile` | desktop |
 | `folder-edit` | `renameFile`, `deleteFile` | desktop |
 
 `folder-edit` is offered only together with `folders`.
@@ -96,9 +97,9 @@ The desktop host keeps the path of the last folder in the configuration folder o
 
 ### 7. Web
 
-With `showDirectoryPicker` the browser host has `folders`: open folder, tree with the same filter, skipped names, name rules and limits, open and new file. It has no `folder-edit`, as the browser has no atomic rename and no trash. `lastFolder` is always `null`: the folder is not remembered across a reload. The browser guards what a folder reaches; a refused permission is `denied`. The browser has no call that creates a file only if there is none, so `createFile` looks first and writes nothing into a file that has content.
+The web app has no explorer, in no browser: the browser host has neither `folders` nor `folder-edit`, also where there is `showDirectoryPicker`. It opens and saves single files. So the view is not shown, **Open Folder…** is not offered, and the chunk of the view is not loaded.
 
-Without `showDirectoryPicker` the host has no `folders`, and the explorer view is not shown.
+This replaces the first decision ([#789](https://github.com/GravionLabs/cartouche/issues/789)), which gave a browser with `showDirectoryPicker` the ability `folders`, as v0.4.0 has it. That was a second implementation of the abilities that worked in some browsers only; without it the web app is the same in every browser.
 
 ## Consequences
 
@@ -108,7 +109,6 @@ Without `showDirectoryPicker` the host has no `folders`, and the explorer view i
 - The check of a path and its use are two steps. A program on the same computer that may write into the folder can swap a link in between and so make the app touch a file outside. This is accepted: the program already runs on the computer of the user.
 - A file opened from the explorer is a recent file like any other, and opening it from that list follows links as today.
 - Diagrams that are symbolic links are not in the tree. They can still be opened by the open dialog.
-- In a browser a file opened by the open dialog and again from the explorer can get two tabs.
 - Each new command of the desktop app is granted in `capabilities/main.json` and listed in [the desktop app](../desktop.md#permissions).
 - `HOST_ABILITIES`, its documentation and the hosts gain the two abilities. Hosts without them, the VS Code one among them, do not change what they do.
 
@@ -119,4 +119,4 @@ Without `showDirectoryPicker` the host has no `folders`, and the explorer view i
 - **Following links that stay in the folder.** More diagrams in the tree, for checks of loops and of where each link ends.
 - **A recursive watcher.** Costly and different on each system, for a tree that changes seldom.
 - **A question by the Rust part before a delete.** A second question after the one of the app, which names the unsaved changes.
-- **Rename and delete in the browser.** A rename would be copy and remove, and a delete would be for good.
+- **An explorer in browsers with `showDirectoryPicker`.** Only some browsers have it, and it can neither rename nor delete safely.

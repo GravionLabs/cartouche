@@ -39,9 +39,8 @@ describe('readMindMapMermaid', () => {
       ['R', ['A'], ['B', ['C']], ['D']],
     ],
     ['tabs', 'mindmap\n\tR\n\t\t\tA\n\t\tB\n', ['R', ['A'], ['B']]],
-    ['a root on the line of the keyword', 'mindmap R\n  A\n', ['R', ['A']]],
+    ['a comment after the keyword', 'mindmap %% c\n  R\n    A\n', ['R', ['A']]],
     ['empty and comment lines', 'mindmap\n\n%% c\n  R\n\n      %% c\n    A\n\n', ['R', ['A']]],
-    ['other white space after the keyword', 'mindmap \u3000\n    R\n', ['R']],
     ['CRLF', 'mindmap\r\n  R\r\n    A\r\n', ['R', ['A']]],
   ] as const)('reads %s as Mermaid does', async (_, source, expected) => {
     expect(mine(source)).toEqual(expected);
@@ -127,6 +126,7 @@ describe('readMindMapMermaid', () => {
     ['', 'There is no "mindmap"', 1, 1],
     ['flowchart TD\n', 'A "mindmap" is expected here', 1, 1],
     ['mindmap\n', 'The mind map has no node', 2, 1],
+    ['mindmap R\n', 'Unexpected text', 1, 9],
     ['mindmap\n  R\n  S\n', 'A mind map has one root', 3, 3],
     ['mindmap\n    R\n  S\n', 'A mind map has one root', 3, 3],
     ['mindmap\n  R\nS\n', 'A mind map has one root', 3, 1],

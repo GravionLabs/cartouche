@@ -9,7 +9,7 @@ The column Diagram says where a shortcut works: in every kind of diagram, or onl
   <img src="../images/guide/shortcuts-light.png" alt="The dialog with the keyboard shortcuts of a class diagram">
 </picture>
 
-In the explorer of the desktop app `F2` renames the file of the tree that has the focus, `Delete` moves it to the trash after a question, and `Shift+F10` or the menu key open its context menu. The explorer of the web app renames and deletes nothing; there the context menu makes a new diagram.
+In the explorer of the desktop app `F2` renames the file of the tree that has the focus, `Delete` moves it to the trash after a question, and `Shift+F10` or the menu key open its context menu. The web app has no explorer.
 
 A field you type in keeps its own keys: only Open, Save, Save as and the command palette work there too. No shortcut acts while a dialog is open.
 

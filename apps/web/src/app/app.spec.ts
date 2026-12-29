@@ -1,3 +1,4 @@
+import { onTestFinished } from 'vitest';
 import { ApplicationRef, ErrorHandler } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -650,75 +651,21 @@ describe('App', () => {
     });
   });
 
-  describe('the folders of the browser', () => {
-    afterEach(() => vi.unstubAllGlobals());
-
-    /** The three pickers of the File System Access API; the tree of one folder with one file. */
-    function stubFileSystem(showDirectoryPicker: () => Promise<unknown>): void {
-      vi.stubGlobal('showOpenFilePicker', vi.fn());
-      vi.stubGlobal('showSaveFilePicker', vi.fn());
-      vi.stubGlobal('showDirectoryPicker', showDirectoryPicker);
+  it('has no explorer and no Open Folder, also in a browser with showDirectoryPicker', async () => {
+    onTestFinished(() => void vi.unstubAllGlobals());
+    for (const name of ['showOpenFilePicker', 'showSaveFilePicker', 'showDirectoryPicker']) {
+      vi.stubGlobal(name, vi.fn());
     }
-    const folder = {
-      kind: 'directory',
-      name: 'shop',
-      isSameEntry: async () => false,
-      values: async function* () {
-        yield { kind: 'file', name: 'orders.uml.yaml' };
-      },
-    };
-    const button = (element: HTMLElement) =>
-      element.querySelector<HTMLButtonElement>('cx-shell [data-open-folder]');
+    const element = await render();
+    await TestBed.inject(Router).navigateByUrl('/');
+    await vi.waitFor(() => expect(element.querySelector('cx-shell .empty')).not.toBeNull());
 
-    async function start(): Promise<HTMLElement> {
-      const element = await render();
-      await TestBed.inject(Router).navigateByUrl('/');
-      await vi.waitFor(() => expect(element.querySelector('cx-shell .empty')).not.toBeNull());
-      return element;
-    }
-
-    it('has no explorer and no Open Folder without showDirectoryPicker', async () => {
-      const element = await start();
-
-      expect(element.querySelector('hx-activity-bar button[aria-label="Explorer"]')).toBeNull();
-      expect(element.querySelector('[data-open-folder]')).toBeNull();
-    });
-
-    it('opens the folder that is picked, and keeps the start page on a cancel', async () => {
-      const picker = vi
-        .fn<() => Promise<unknown>>()
-        .mockRejectedValueOnce(new DOMException('', 'AbortError'))
-        .mockResolvedValue(folder);
-      stubFileSystem(picker);
-      const element = await start();
-
-      button(element)!.click();
-      await new Promise((resolve) => setTimeout(resolve));
-      await TestBed.inject(ApplicationRef).whenStable();
-      expect(element.querySelector('app-explorer-view')).toBeNull();
-
-      button(element)!.click();
-      await vi.waitFor(() =>
-        expect(element.querySelector('app-explorer-view [role=treeitem]')?.textContent).toContain(
-          'orders.uml.yaml',
-        ),
-      );
-    });
-
-    it('says that the permission for the folder was refused', async () => {
-      vi.spyOn(console, 'error').mockImplementation(() => {});
-      stubFileSystem(async () => Promise.reject(new DOMException('', 'NotAllowedError')));
-      const element = await start();
-
-      button(element)!.click();
-
-      await vi.waitFor(() =>
-        expect(element.querySelector('app-explorer-view [role=alert]')?.textContent).toContain(
-          'The browser was not allowed to access the folder.',
-        ),
-      );
-      vi.restoreAllMocks();
-    });
+    expect(element.querySelector('hx-activity-bar button[aria-label="Diagrams"]')).not.toBeNull();
+    expect(element.querySelector('hx-activity-bar button[aria-label="Explorer"]')).toBeNull();
+    expect(element.querySelector('[data-open-folder], app-explorer-view')).toBeNull();
+    const commands = TestBed.inject(MenuCommands).commands();
+    expect(commands.map(({ id }) => id)).toContain('open');
+    expect(commands.map(({ id }) => id)).not.toContain('open-folder');
   });
 
   describe('explorer', () => {
@@ -815,6 +762,20 @@ describe('App', () => {
       await until(() => expect(names()).toEqual(['sales', 'orders.uml.yaml', 'stock.uml.yaml']));
       expect(barButton('Explorer')!.getAttribute('aria-pressed')).toBe('true');
       expect(view().querySelector('h3')?.textContent).toBe('shop');
+    });
+
+    it('keeps the start page when the folder dialog of its button is cancelled', async () => {
+      configure({ files });
+      await start();
+      await until(() => expect(element.querySelector('cx-shell .empty')).not.toBeNull());
+      const picked = vi.spyOn(host, 'openFolder');
+
+      element.querySelector<HTMLButtonElement>('cx-shell [data-open-folder]')!.click();
+      await expect(picked.mock.results[0]!.value).resolves.toBeNull();
+      await settled();
+
+      expect(element.querySelector('cx-shell .empty')).not.toBeNull();
+      expect(element.querySelector('app-explorer-view')).toBeNull();
     });
 
     it('offers Open Folder in the view without a folder', async () => {

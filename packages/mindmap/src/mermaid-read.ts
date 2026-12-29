@@ -98,7 +98,7 @@ class Reader extends MermaidSource {
     return { model, notes };
   }
 
-  /** `mindmap`, after which the first node may stand on the same line. */
+  /** `mindmap`, alone on its line. */
   private header(): void {
     let cursor = this.line();
     if (cursor && cursor.text.trim() === '---') {
@@ -108,8 +108,7 @@ class Reader extends MermaidSource {
     if (!cursor) this.failAtEnd('There is no "mindmap"');
     const start = cursor.at;
     if (!cursor.keyword('mindmap')) cursor.fail('A "mindmap" is expected here', start);
-    if (SILENT.test(cursor.text.slice(cursor.at))) return;
-    this.statement(cursor, cursor.at - start - 'mindmap'.length);
+    this.end(cursor);
   }
 
   /** A node, or the icon or class of the node before. */
