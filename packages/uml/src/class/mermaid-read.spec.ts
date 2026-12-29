@@ -28,6 +28,17 @@ const readValid = async (...lines: string[]) => {
   return read(...lines);
 };
 
+/** The namespaces of Mermaid's own database, as their ids and the ids of their parents. */
+const mermaidNamespaces = async (...lines: string[]) => {
+  const text = ['classDiagram', ...lines].join('\n');
+  await mermaid.parse(text);
+  const { db } = await mermaid.mermaidAPI.getDiagramFromText(text);
+  const namespaces = db as unknown as {
+    getNamespaces: () => Map<string, { id: string; parent?: string }>;
+  };
+  return [...namespaces.getNamespaces().values()].map((n) => [n.id, n.parent ?? undefined]);
+};
+
 /** What the tests ask of the class diagram that Mermaid has read. */
 interface MermaidClasses {
   readonly getClasses: () => Map<string, unknown>;
@@ -449,18 +460,86 @@ describe('readClassDiagramMermaid', () => {
     const named = (name: string) => model.packages.find((p) => p.name === name);
     const outer = named('Outer');
     const inner = named('Inner');
-    const dotted = named('B.C');
+    const b = named('B');
+    const c = named('C');
     const top = named('Top');
     expect(outer?.parent).toBeUndefined();
     expect(inner).toMatchObject({ parent: outer?.id });
-    expect(dotted).toMatchObject({ parent: outer?.id });
+    // `B.C` in `Outer` is the packages B and C, as Mermaid makes them.
+    expect(b).toMatchObject({ parent: outer?.id });
+    expect(c).toMatchObject({ parent: b?.id });
     expect(top?.parent).toBeUndefined();
     const packageOf = (name: string) => model.classes.find((c) => c.name === name)?.package;
-    expect([packageOf('A'), packageOf('B'), packageOf('C')]).toEqual([
-      inner?.id,
-      dotted?.id,
-      top?.id,
+    expect([packageOf('A'), packageOf('B'), packageOf('C')]).toEqual([inner?.id, c?.id, top?.id]);
+  });
+
+  it.each([
+    [
+      'a top-level dotted name',
+      ['namespace A.B.C {', '  class X', '}'],
+      [
+        ['A', undefined],
+        ['A.B', 'A'],
+        ['A.B.C', 'A.B'],
+      ],
+    ],
+    [
+      'a dotted name again, nested in its first part',
+      [
+        'namespace A.B {',
+        '  class X',
+        '}',
+        'namespace A {',
+        '  namespace B {',
+        '    class Y',
+        '  }',
+        '}',
+      ],
+      [
+        ['A', undefined],
+        ['A.B', 'A'],
+      ],
+    ],
+    [
+      'a namespace after a dotted name of its first part',
+      ['namespace A.B {', '  class X', '}', 'namespace A {', '  class Y', '}'],
+      [
+        ['A', undefined],
+        ['A.B', 'A'],
+      ],
+    ],
+    [
+      'a dotted name in a namespace',
+      ['namespace Outer {', '  namespace B.C {', '    class X', '  }', '}'],
+      [
+        ['Outer', undefined],
+        ['Outer.B', 'Outer'],
+        ['Outer.B.C', 'Outer.B'],
+      ],
+    ],
+  ])('reads %s as the packages Mermaid makes', async (_, lines, expected) => {
+    const { model } = await readValid(...lines);
+    const ours = model.packages.map((p) => [p.id, p.parent]);
+    expect(ours).toEqual(expected);
+    expect(await mermaidNamespaces(...lines)).toEqual(expected);
+  });
+
+  it('reads a label of a dotted name as the name of its last part', async () => {
+    const { model } = await readValid('namespace A.B ["Bee"] {', '  class X', '}');
+    expect(model.packages.map((p) => [p.name, p.parent])).toEqual([
+      ['A', undefined],
+      ['Bee', model.packages[0]?.id],
     ]);
+  });
+
+  it.each([
+    ['a dotted name nested too deeply', `namespace ${Array(25).fill('x').join('.')} {`],
+    [
+      'a dotted name with a part that makes the names too long',
+      `namespace ${'a'.repeat(990)}.${'b'.repeat(10)} {`,
+    ],
+  ])('rejects %s', (_, line) => {
+    expect(() => read(line, 'class X', '}')).toThrow(DiagramFormatError);
   });
 
   it('reads repeated namespaces at different depths as different packages', async () => {

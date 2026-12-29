@@ -26,7 +26,7 @@ Classes, their members with the marks of static (`$`) and abstract (`*`) members
 - the second end of a two-way arrow. A solid line without triangle or diamond keeps its heads: `-->`, `<--` and `<-->` are associations that are [navigable](#draw) at the ends with a head
 - a dashed line without an arrow is read as a dependency, a dashed diamond as a solid one
 
-The default value of an attribute stays with its type, as in `int = 0`. The names of nested namespaces, with the names around them joined by dots, may have 1000 characters together.
+The default value of an attribute stays with its type, as in `int = 0`. The names of nested namespaces, with the names around them joined by dots, may have 1000 characters together. A dotted name such as `namespace A.B` is read as Mermaid reads it: each part is a package, so `namespace A.B` gives the package `A` and the package `B` inside it; a namespace that repeats a dotted name, or names the same parts, is the same package. A label such as `["Bee"]` names the last part only.
 
 ## Draw
 

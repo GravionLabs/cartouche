@@ -221,22 +221,31 @@ class Reader extends MermaidSource {
   private namespace(cursor: Cursor): void {
     const name = this.reference(cursor);
     cursor.space();
-    const label = this.label(cursor) || name.key + name.generic;
+    // A label names the last part of a dotted name; the short name of that part is the default.
+    const parts = name.key.split('.');
+    const label = this.label(cursor) || (parts.at(-1) ?? '') + name.generic;
     if (!cursor.take('{')) cursor.fail('A "{" is expected');
-    const parent = this.namespaces.at(-1);
-    if (parent) {
-      if (this.namespaces.length >= MAX_NESTING) cursor.fail('Namespaces are nested too deeply');
-      if (parent.key.length + name.key.length >= MAX_NESTED_NAME) {
+    // As Mermaid does, each part of a dotted name is a namespace of its own, in the one before it.
+    // Its key is the names up to it, joined with dots, so `A.B` and a nested `B` in `A` are one.
+    let parent = this.namespaces.at(-1);
+    let namespace: Namespace | undefined;
+    for (const [index, short] of parts.entries()) {
+      if (this.namespaces.length + index >= MAX_NESTING) {
+        cursor.fail('Namespaces are nested too deeply');
+      }
+      if (parent && parent.key.length + short.length >= MAX_NESTED_NAME) {
         cursor.fail('The names of nested namespaces are too long');
       }
+      const key = parent ? `${parent.key}.${short}` : short;
+      namespace = this.packages.get(key);
+      if (!namespace) {
+        const last = index === parts.length - 1;
+        namespace = { key, name: last ? label : short, ...(parent && { parent }) };
+        this.packages.set(key, namespace);
+      }
+      parent = namespace;
     }
-    const key = parent ? `${parent.key}.${name.key}` : name.key;
-    let namespace = this.packages.get(key);
-    if (!namespace) {
-      namespace = { key, name: label, ...(parent && { parent }) };
-      this.packages.set(key, namespace);
-    }
-    this.namespaces.push(namespace);
+    this.namespaces.push(namespace!);
     if (cursor.done()) return;
     // What Mermaid lets follow on the same line. `MAX_NESTING` ends the recursion.
     if (cursor.keyword('class')) this.classStatement(cursor);
