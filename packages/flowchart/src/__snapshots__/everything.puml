@@ -17,7 +17,8 @@ package "outer" as n7 {
     rectangle "deep <U+0022>step<U+0022>" as n9
   }
 }
-package "empty" as n10
+package "empty" as n10 {
+}
 ' parent of n11 not shown: process
 rectangle "astray" as n11
 ' parent of n12 not shown: gone

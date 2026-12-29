@@ -47,6 +47,7 @@ const DRAWING_DEPENDENTS = [
   'packages/cartouche',
   'packages/editor',
   'packages/er',
+  'packages/flowchart',
   'packages/mindmap',
   'packages/uml',
   'packages/viewer',
