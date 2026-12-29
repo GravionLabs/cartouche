@@ -60,7 +60,6 @@ const NOTES = {
   dashed: 'Dashed lines without an arrow are read as dependencies.',
   dotted: 'Dashed diamonds are read as solid aggregations and compositions.',
   lollipops: 'Lollipop interfaces are left out.',
-  nested: 'Nested namespaces are read as packages of their own.',
 } as const;
 type Note = keyof typeof NOTES;
 
@@ -74,7 +73,7 @@ const DIRECTIONS: Record<string, Direction> = {
 
 /** Deeper namespaces would make names that grow with the square of the input. */
 const MAX_NESTING = 20;
-/** Each nested namespace repeats the names around it, which has to end for the same reason. */
+/** Each nested namespace repeats the names around it in its key, which has to end for the same reason. */
 const MAX_NESTED_NAME = 1000;
 
 /** An entity code, such as `#60;` or `#lt;`; at the start of a member it is no visibility `#`. */
@@ -108,8 +107,12 @@ interface Draft {
 }
 
 interface Namespace {
+  /** Unique in the diagram: the names of the namespaces around it, joined with dots. */
   readonly key: string;
+  /** The short name, as written. */
   readonly name: string;
+  /** The namespace this one lies in. */
+  readonly parent?: Namespace;
 }
 
 interface Link {
@@ -222,20 +225,15 @@ class Reader extends MermaidSource {
     if (!cursor.take('{')) cursor.fail('A "{" is expected');
     const parent = this.namespaces.at(-1);
     if (parent) {
-      this.found.add('nested');
       if (this.namespaces.length >= MAX_NESTING) cursor.fail('Namespaces are nested too deeply');
-    }
-    if (
-      parent &&
-      Math.max(parent.key.length + name.key.length, parent.name.length + label.length) >=
-        MAX_NESTED_NAME
-    ) {
-      cursor.fail('The names of nested namespaces are too long');
+      if (parent.key.length + name.key.length >= MAX_NESTED_NAME) {
+        cursor.fail('The names of nested namespaces are too long');
+      }
     }
     const key = parent ? `${parent.key}.${name.key}` : name.key;
     let namespace = this.packages.get(key);
     if (!namespace) {
-      namespace = { key, name: parent ? `${parent.name}.${label}` : label };
+      namespace = { key, name: label, ...(parent && { parent }) };
       this.packages.set(key, namespace);
     }
     this.namespaces.push(namespace);
@@ -587,7 +585,12 @@ class Reader extends MermaidSource {
     const id = ids();
     const packageIds = new Map<Namespace, string>();
     const packages = [...this.packages.values()].map((namespace) => {
-      const result = { id: id(namespace.key), name: namespace.name };
+      // A namespace is made after the one it lies in, so that one has its id already.
+      const result = {
+        id: id(namespace.key),
+        name: namespace.name,
+        ...(namespace.parent && { parent: packageIds.get(namespace.parent)! }),
+      };
       packageIds.set(namespace, result.id);
       return result;
     });

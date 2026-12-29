@@ -17,7 +17,7 @@ With the keyboard: the arrow keys change the kind, `Tab` goes to the right side,
 
 **Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `classDiagram`. It becomes a new, unsaved class diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
-Classes, their members with the marks of static (`$`) and abstract (`*`) members, stereotypes and `abstract`, the values of an enumeration (members that are only a name, without a visibility and without `$`), namespaces as packages, notes on a class, the direction and the relations with labels and multiplicities are read. A notice says what was left out or read differently:
+Classes, their members with the marks of static (`$`) and abstract (`*`) members, stereotypes and `abstract`, the values of an enumeration (members that are only a name, without a visibility and without `$`), namespaces as packages, with a namespace in another one as a package inside it under its own short name, notes on a class, the direction and the relations with labels and multiplicities are read. A notice says what was left out or read differently:
 
 - styles, links, callbacks and notes that belong to no class
 - settings: `%%{init: …}%%` directives, `hide empty members box` and everything in the frontmatter but the title
@@ -25,9 +25,8 @@ Classes, their members with the marks of static (`$`) and abstract (`*`) members
 - lollipop interfaces
 - the second end of a two-way arrow. A solid line without triangle or diamond keeps its heads: `-->`, `<--` and `<-->` are associations that are [navigable](#draw) at the ends with a head
 - a dashed line without an arrow is read as a dependency, a dashed diamond as a solid one
-- nested namespaces become packages of their own
 
-The default value of an attribute stays with its type, as in `int = 0`. The names of nested namespaces may have 1000 characters together.
+The default value of an attribute stays with its type, as in `int = 0`. The names of nested namespaces, with the names around them joined by dots, may have 1000 characters together.
 
 ## Draw
 

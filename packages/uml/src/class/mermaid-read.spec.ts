@@ -420,14 +420,65 @@ describe('readClassDiagramMermaid', () => {
     [['namespace N{ class A { +x } }'], ['N'], 1],
     [['namespace N{ class A {', '+x', '} }'], ['N'], 1],
     [['namespace N{ class A {', '+x }', '}'], ['N'], 1],
-    [['namespace N{ namespace M { class A } }'], ['N', 'N.M'], 0],
+    [['namespace N{ namespace M { class A } }'], ['N', 'M'], 0],
   ])('reads the class statement after the brace in %j', async (lines, packages, members) => {
     const { model } = await readValid(...lines, 'class B');
     expect(model.packages.map((p) => p.name)).toEqual(packages);
+    const innermost = model.packages.at(-1)?.id;
     expect(model.classes.map((c) => [c.name, c.package, c.attributes.length])).toEqual([
-      ['A', packages.at(-1), members],
+      ['A', innermost, members],
       ['B', undefined, 0],
     ]);
+  });
+
+  it('reads namespaces in namespaces as packages with a parent and their own short name', async () => {
+    const { model, notes } = await readValid(
+      'namespace Outer {',
+      '  namespace Inner {',
+      '    class A',
+      '  }',
+      '  namespace B.C {',
+      '    class B',
+      '  }',
+      '}',
+      'namespace Top {',
+      '  class C',
+      '}',
+    );
+    expect(notes).toEqual([]);
+    const named = (name: string) => model.packages.find((p) => p.name === name);
+    const outer = named('Outer');
+    const inner = named('Inner');
+    const dotted = named('B.C');
+    const top = named('Top');
+    expect(outer?.parent).toBeUndefined();
+    expect(inner).toMatchObject({ parent: outer?.id });
+    expect(dotted).toMatchObject({ parent: outer?.id });
+    expect(top?.parent).toBeUndefined();
+    const packageOf = (name: string) => model.classes.find((c) => c.name === name)?.package;
+    expect([packageOf('A'), packageOf('B'), packageOf('C')]).toEqual([
+      inner?.id,
+      dotted?.id,
+      top?.id,
+    ]);
+  });
+
+  it('reads repeated namespaces at different depths as different packages', async () => {
+    const { model } = await readValid(
+      'namespace A {',
+      '  namespace X {',
+      '    class One',
+      '  }',
+      '}',
+      'namespace X {',
+      '  class Two',
+      '}',
+    );
+    const [outer, inner, top] = model.packages;
+    expect(model.packages.map((p) => p.name)).toEqual(['A', 'X', 'X']);
+    expect(inner).toMatchObject({ parent: outer?.id });
+    expect(top?.parent).toBeUndefined();
+    expect(model.classes.map((c) => c.package)).toEqual([inner?.id, top?.id]);
   });
 
   it.each([
@@ -594,6 +645,45 @@ const diagrams: fc.Arbitrary<ClassDiagram> = fc
   // An empty diagram is written with `direction TB` whether it says so or not.
   .filter((d) => d.classes.length > 0 || d.direction !== 'top-bottom');
 
+/** Packages in one another, each with a class of its own, so that none is left out as empty. */
+const nestedPackages: fc.Arbitrary<ClassDiagram> = fc
+  .array(fc.option(fc.nat(), { nil: undefined }), { minLength: 1, maxLength: 8 })
+  .map((parents) => {
+    const packages = parents.map((parent, i) => ({
+      id: `p${i}`,
+      name: `N${i}`,
+      ...(parent !== undefined && i > 0 && { parent: `p${parent % i}` }),
+    }));
+    const classes = packages.map((p, i) => ({
+      id: `c${i}`,
+      name: `C${i}`,
+      package: p.id,
+      attributes: [],
+      methods: [],
+    }));
+    return {
+      kind: CLASS_DIAGRAM_KIND,
+      version: CLASS_DIAGRAM_VERSION,
+      name: 'shop',
+      packages,
+      classes,
+      relations: [],
+    };
+  });
+
+/** Which package each package lies in and which package each class is in, by their names. */
+function placement({ packages, classes }: ClassDiagram) {
+  const nameOf = new Map(packages.map((p) => [p.id, p.name]));
+  return {
+    packages: packages
+      .map((p) => JSON.stringify([p.name, p.parent === undefined ? null : nameOf.get(p.parent)]))
+      .sort(),
+    classes: classes
+      .map((c) => JSON.stringify([c.name, c.package === undefined ? null : nameOf.get(c.package)]))
+      .sort(),
+  };
+}
+
 /** The model with ids that say only which element is meant: its place in its list. */
 function withoutIds({ packages, classes, relations, ...rest }: ClassDiagram) {
   const packageAt = new Map(packages.map((p, i) => [p.id, `${i}`]));
@@ -637,6 +727,17 @@ describe('Mermaid, property-based', () => {
         const { model, notes } = readClassDiagramMermaid(renderClassDiagramMermaid(diagram));
         expect(withoutIds(model)).toStrictEqual(withoutIds(diagram));
         expect(notes).toEqual([]);
+      }),
+      RUNS,
+    );
+  });
+
+  it('keeps the nesting of packages and the short names when the writer wrote them', () => {
+    fc.assert(
+      fc.property(nestedPackages, (diagram) => {
+        const { model, notes } = readClassDiagramMermaid(renderClassDiagramMermaid(diagram));
+        expect(notes).toEqual([]);
+        expect(placement(model)).toStrictEqual(placement(diagram));
       }),
       RUNS,
     );
