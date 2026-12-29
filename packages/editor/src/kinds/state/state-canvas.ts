@@ -59,6 +59,7 @@ import {
   addStateBeside,
   changeTransitionLine,
   emptyLine,
+  expectsText,
   holdersOf,
   moveTransitionEnd,
   relate,
@@ -379,6 +380,8 @@ export class StateCanvas {
   }
 
   protected onConnect(link: CanvasLink): void {
+    // What is being typed in another field is kept first.
+    this.element.querySelector<HTMLElement>('textarea.rename')?.blur();
     let added: string | undefined;
     this.store.apply((model) => {
       const result = relate(model, link);
@@ -392,7 +395,14 @@ export class StateCanvas {
       return;
     }
     this.selection.set([added]);
-    this.announce(`Transition ${ends} added`);
+    this.typeText(added, `Transition ${ends} added`);
+  }
+
+  /** Tells of what was added and opens the field for the text of the new transition where one belongs. */
+  private typeText(transitionId: string, told: string): void {
+    const opens =
+      expectsText(this.store.model(), transitionId) && this.labeling.typeAdded(transitionId);
+    this.announce(opens ? `${told}. Type its text, then press Enter.` : told);
   }
 
   protected readonly nextStates: readonly NextElement<NextType>[] = NEXT_TYPES.map((type) => ({
@@ -422,11 +432,12 @@ export class StateCanvas {
     this.selection.set([added]);
     this.canvas().revealWhenDrawn(this.layout().elements.get(added)!);
     const message = `${this.nameOf(added)} added after ${this.nameOf(sourceId)}`;
+    const transition = this.store.model().transitions.find((t) => t.to === added)!.id;
     if (!this.renaming.can(added)) {
-      this.announce(message);
+      this.typeText(transition, message);
       return;
     }
-    this.renaming.nameAdded(added);
+    this.renaming.nameAdded(added, () => this.typeText(transition, `Named ${this.nameOf(added!)}`));
     this.announce(`${message}. Type its name, then press Enter.`);
   }
 

@@ -56,6 +56,7 @@ import {
   addStartNode,
   changeGuard,
   dropElements,
+  expectsGuard,
   markedLane,
   moveFlowEnd,
   type NextType,
@@ -346,6 +347,8 @@ export class ActivityCanvas {
 
   protected onConnect(link: CanvasLink): void {
     if (this.store.locked()) return;
+    // What is being typed in another field is kept first.
+    this.element.querySelector<HTMLElement>('textarea.rename')?.blur();
     const ends = `from ${this.nameOf(link.sourceId)} to ${this.nameOf(link.targetId)}`;
     let added: string | undefined;
     this.store.apply((model) => {
@@ -358,7 +361,13 @@ export class ActivityCanvas {
       return;
     }
     this.selection.set([added]);
-    this.announce(`Flow ${ends} added`);
+    this.typeGuard(added, `Flow ${ends} added`);
+  }
+
+  /** Tells of what was added and opens the field for the guard of the new flow where one belongs. */
+  private typeGuard(flowId: string, told: string): void {
+    const opens = expectsGuard(this.store.model(), flowId) && this.labeling.typeAdded(flowId);
+    this.announce(opens ? `${told}. Type its guard, then press Enter.` : told);
   }
 
   protected readonly nextNodes: readonly NextElement<NextType>[] = NEXT_TYPES.map((type) => ({
@@ -391,11 +400,12 @@ export class ActivityCanvas {
     this.selection.set([added]);
     this.canvas().revealWhenDrawn(this.layout().elements.get(added)!);
     const message = `${this.nameOf(added)} added after ${this.nameOf(sourceId)}`;
+    const flow = this.store.model().flows.find((f) => f.to === added)!.id;
     if (!this.mayRename(added)) {
-      this.announce(message);
+      this.typeGuard(flow, message);
       return;
     }
-    this.renaming.nameAdded(added);
+    this.renaming.nameAdded(added, () => this.typeGuard(flow, `Named ${this.nameOf(added!)}`));
     this.announce(`${message}. Type its name, then press Enter.`);
   }
 

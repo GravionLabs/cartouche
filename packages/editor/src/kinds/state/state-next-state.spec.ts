@@ -133,8 +133,9 @@ describe('a transition let go on the empty canvas of a state diagram', () => {
     await choose(label);
 
     expect(model().states.at(-1)!.type).toBe(type);
-    expect(said()).toBe(`${label} added after Check`);
-    expect(field()).toBeNull();
+    // Out of the state it comes from, the transition is expected to have a text.
+    expect(said()).toBe(`${label} added after Check. Type its text, then press Enter.`);
+    await until(() => expect(field()?.getAttribute('aria-label')).toBe('Trigger [guard] / action'));
   });
 
   it('opens no menu for a transition from an end, and says why', async () => {
