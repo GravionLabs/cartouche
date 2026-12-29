@@ -158,7 +158,7 @@ class Reader extends MermaidSource {
     const start = cursor.at;
     if (!cursor.keyword('classDiagram') && !cursor.keyword('classDiagram-v2')) {
       cursor.fail(
-        'Only class, sequence, state and entity-relationship diagrams are read; "classDiagram", "sequenceDiagram", "stateDiagram-v2", "stateDiagram" or "erDiagram" is expected here',
+        'Only class, sequence, state and entity-relationship diagrams and mind maps are read; "classDiagram", "sequenceDiagram", "stateDiagram-v2", "stateDiagram", "erDiagram" or "mindmap" is expected here',
         start,
       );
     }
