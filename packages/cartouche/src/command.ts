@@ -13,12 +13,14 @@ import { lintDocument, type LocatedFinding } from './lint';
 import { RenderError } from './render-error';
 
 const USAGE = `Usage: cartouche lint [--format text|json|github] [--max-warnings <n>] <files or globs>
-       cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]
+       cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark]
+                        [--background none] [--force]
        cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>]
-                        [--theme light|dark] [--force]
+                        [--theme light|dark] [--background none] [--force]
        cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark]
+                        [--background none]
        cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>]
-                        [--theme light|dark]
+                        [--theme light|dark] [--background none]
        cartouche convert <file> --to yaml|json [--out <path>] [--force]
        cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
        cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force] [--exit-zero]
@@ -40,6 +42,8 @@ warnings do not change the exit code. The option takes a whole number from 0.
 --format github prints each finding as a workflow command, which GitHub Actions shows as an annotation
 at its line; run it in the root of the repository, so that the paths of the files fit.
 export writes one diagram to --out, without it to standard output. --theme is for svg and png.
+--background none, also for svg and png only, leaves the background of the theme out, so that the
+picture is transparent; the theme still sets the colors of the drawing.
 plantuml is for class, sequence, state, activity, component, use case, deployment,
 entity-relationship and C4 diagrams, mind maps and flowcharts.
 With --out-dir it writes each diagram of the files and globs directly into that folder, which it
@@ -69,7 +73,7 @@ Exit codes: 0 no difference, 1 a difference (0 with --exit-zero), 2 error.`;
 /** The options each command takes. */
 const OPTIONS = {
   lint: ['format', 'max-warnings'],
-  export: ['to', 'out', 'out-dir', 'name', 'theme', 'force', 'check'],
+  export: ['to', 'out', 'out-dir', 'name', 'theme', 'background', 'force', 'check'],
   convert: ['to', 'out', 'force'],
   diff: ['format', 'positions', 'exit-zero', 'to', 'out', 'theme', 'force'],
 } as const;
@@ -267,6 +271,16 @@ async function drawDiff(
   return differs && !exitZero ? 1 : 0;
 }
 
+/** `--background` of `export`, whose only value leaves it out of the pictures. */
+function backgroundOf(background: string | undefined, to: string): 'none' | undefined {
+  if (background === undefined) return undefined;
+  if (background !== 'none') {
+    throw new UsageError(`Unknown background "${background}"; it is "none".`);
+  }
+  if (to !== 'svg' && to !== 'png') throw new UsageError('"--background" is for svg and png.');
+  return background;
+}
+
 function themeOf(theme: string | undefined): 'light' | 'dark' | undefined {
   if (theme !== undefined && theme !== 'light' && theme !== 'dark') {
     throw new UsageError(`Unknown theme "${theme}"; it is "light" or "dark".`);
@@ -321,6 +335,7 @@ async function writeDocument(
     if (out === undefined) throw new UsageError('"--check" needs --out or --out-dir.');
   }
   const checkedTheme = themeOf(theme);
+  const background = backgroundOf(values.background, to);
   // Not even with --force: the file that is kept does not change its form (ADR 0005).
   if (out !== undefined && to === 'json' && /\.ya?ml$/i.test(out)) {
     throw new UsageError(
@@ -360,7 +375,12 @@ async function writeDocument(
   try {
     // Loaded here: `lint` has no use for the renderers of pictures.
     const { exportDocument } = await import('./export');
-    ({ content, reducedTo } = await exportDocument(text, { to, theme: checkedTheme, baseName }));
+    ({ content, reducedTo } = await exportDocument(text, {
+      to,
+      theme: checkedTheme,
+      background,
+      baseName,
+    }));
   } catch (error) {
     reportFailure(io, error, file, text);
     return 1;
@@ -385,6 +405,7 @@ async function exportInto(
   checkTarget(to, TARGETS);
   if (check) checkCheck(to, values);
   const theme = themeOf(values.theme);
+  const background = backgroundOf(values.background, to);
   checkPattern(pattern);
   if (patterns.includes(STDIN)) {
     throw new UsageError('Standard input has no name for a file of --out-dir.');
@@ -406,7 +427,7 @@ async function exportInto(
     );
     let exported: Exported;
     try {
-      exported = await exportDocument(text, { to, theme, baseName });
+      exported = await exportDocument(text, { to, theme, background, baseName });
     } catch (error) {
       reportFailure(io, error, file, text, true);
       failed = true;
@@ -570,6 +591,7 @@ function parse(args: string[]) {
         'out-dir': { type: 'string' },
         name: { type: 'string' },
         theme: { type: 'string' },
+        background: { type: 'string' },
         force: { type: 'boolean' },
         check: { type: 'boolean' },
         positions: { type: 'boolean' },

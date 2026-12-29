@@ -47,7 +47,7 @@ Each finding is one line, `file:line:column: severity code: message`; nothing is
 ## Export
 
 ```sh
-cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]
+cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--background none] [--force]
 cartouche export shop.uml.yaml --to svg --out shop.svg
 cartouche export shop.er.yaml --to mermaid
 cartouche export shop.uml.yaml --to plantuml --out shop.puml
@@ -55,6 +55,7 @@ cartouche export shop.uml.yaml --to plantuml --out shop.puml
 
 - Without `--out` the result goes to standard output. An existing file is replaced only with `--force`.
 - `--theme` sets the colors of `svg` and `png`; `light` when not set.
+- `--background none` leaves the background of `svg` and `png` out, so that the picture is transparent. The colors of the drawing stay those of the theme: put a `light` one on a light page, a `dark` one on a dark page. Labels on lines keep the small area behind them, so that no line runs through them. It takes no other value and no other target.
 - `png` has twice the size of the SVG, and at most 16384 px per side. It is drawn with the font Inter that comes with the command, so a character that Inter lacks is missing.
 - `plantuml` writes [PlantUML text](#plantuml-in-gitlab) for class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams, mind maps and flowcharts.
 - `md` is a page that shows the picture as `<name>.svg` next to it, where `<name>` is that of `--out`, or of the input. Export the SVG under the same name. The page of a C4 diagram has tables and sentences and no picture, that of a mind map a nested list and no picture.
@@ -65,7 +66,7 @@ cartouche export shop.uml.yaml --to plantuml --out shop.puml
 ### Several diagrams into a folder
 
 ```sh
-cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>] [--theme light|dark] [--force]
+cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>] [--theme light|dark] [--background none] [--force]
 cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images
 ```
 
@@ -87,8 +88,8 @@ cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images
 ### Check committed exports
 
 ```sh
-cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark]
-cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>] [--theme light|dark]
+cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark] [--background none]
+cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>] [--theme light|dark] [--background none]
 cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images --check
 ```
 

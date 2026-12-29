@@ -19,6 +19,8 @@ export interface ExportRequest {
   readonly to: Target | Extract<Form, 'yaml'>;
   /** For `svg` and `png`. */
   readonly theme?: SvgOptions['theme'];
+  /** For `svg` and `png`. */
+  readonly background?: SvgOptions['background'];
   /** The name of the written file without extensions, which a Markdown page names its picture after. */
   readonly baseName: string;
 }
@@ -39,14 +41,15 @@ export interface Exported {
  */
 export async function exportDocument(
   text: string,
-  { to, theme, baseName }: ExportRequest,
+  { to, theme, background, baseName }: ExportRequest,
   registry: KindRegistry = kindRegistry,
 ): Promise<Exported> {
   const { kind, model } = openDocument(text, registry);
   // `yaml` is for `convert`, which names its file itself and has no use for the ending.
   if (to === 'yaml') return { content: kind.serialize(model), ending: '.yaml' };
-  if (to === 'svg') return { content: kind.svg(model, { theme }), ending: '.svg' };
-  if (to === 'png') return { ...(await renderPng(kind.svg(model, { theme }))), ending: '.png' };
+  if (to === 'svg') return { content: kind.svg(model, { theme, background }), ending: '.svg' };
+  if (to === 'png')
+    return { ...(await renderPng(kind.svg(model, { theme, background }))), ending: '.png' };
 
   const exporter = kind.exporters.find(({ id }) => id === EXPORTERS[to]);
   if (!exporter) throw new RenderError(`A ${kind.id} has no export to "${to}".`);
