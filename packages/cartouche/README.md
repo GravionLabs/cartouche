@@ -25,13 +25,14 @@ Prints the findings with file and line. Exit codes: `0` no errors, `1` errors, `
 root of the repository, so that the paths of the files fit.
 
 ```sh
-cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--background none] [--force]
+cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--scale <n>] [--background none] [--force]
 ```
 
 Writes one diagram to `--out`, without it to standard output. An existing file is replaced only with `--force`. Exit
 codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
 
 - `svg` and `png` draw the picture; `--theme` chooses its colors, `light` when not set.
+- `--scale` sets the size of a `png` in pixels per unit of the SVG: a number from 0.5 to 8, `2` when not given. It needs `--to png`.
 - `--background none` leaves the background of `svg` and `png` out, so that the picture is transparent. The colors of the
   drawing stay those of the theme: put a `light` one on a light page, a `dark` one on a dark page. Labels on lines keep
   the small area behind them. It takes no other value and no other target.
@@ -46,7 +47,7 @@ codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
 - `json` is the JSON copy of the diagram, the same as `convert --to json`.
 
 ```sh
-cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>]
+cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>] [--scale <n>]
                  [--theme light|dark] [--background none] [--force]
 ```
 
