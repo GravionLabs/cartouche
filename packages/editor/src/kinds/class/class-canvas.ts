@@ -29,6 +29,7 @@ import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
 import type {
   CanvasConnection,
+  CanvasDrag,
   CanvasGroup,
   CanvasLink,
   CanvasMove,
@@ -56,9 +57,11 @@ import {
   changeLine,
   changeLabel,
   lineText,
+  markedPackage,
   moveElements,
   moveRelation,
   nudgeClass,
+  packageDropText,
   relate,
   removeElements,
   renameElement,
@@ -195,6 +198,9 @@ export class ClassCanvas {
     const [id, ...more] = this.selection.ids();
     return more.length > 0 || this.store.locked() || this.viewMode.on() ? undefined : id;
   });
+
+  /** The package that would take what is being dragged, which is marked. */
+  protected readonly target = signal<string | undefined>(undefined);
 
   /** What a screen reader is told; the canvas says itself what is selected and connected. */
   private readonly spoken = announcer();
@@ -736,8 +742,18 @@ export class ClassCanvas {
     return error;
   }
 
+  protected onDraggedOver(drag: CanvasDrag | undefined): void {
+    const locked = this.store.locked();
+    this.target.set(drag && !locked ? markedPackage(this.store.model(), drag) : undefined);
+  }
+
   protected onMoved(moves: readonly CanvasMove[]): void {
-    this.store.apply((model) => moveElements(model, moves));
+    let message: string | undefined;
+    this.store.apply((model) => {
+      message = packageDropText(model, moves);
+      return moveElements(model, moves);
+    });
+    if (message && !this.store.locked()) this.announce(message);
   }
 
   protected onDelete(ids: readonly string[]): void {

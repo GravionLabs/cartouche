@@ -42,6 +42,12 @@ export function changePackage(
   return update(diagram, 'packages', id, (p) => changed(p, changes));
 }
 
+/** The packages that `changePackage` accepts as the parent of the package, in their order. */
+export function allowedPackageParents(diagram: ClassDiagram, id: string): readonly Package[] {
+  const inside = packagesInside(diagram, id);
+  return diagram.packages.filter((p) => !inside.has(p.id));
+}
+
 /**
  * The classes and packages in the package stay: they go to the package it lies in, or to none when
  * it lies in none.

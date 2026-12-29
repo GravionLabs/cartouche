@@ -36,7 +36,7 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 - **Edit the label of a relation** with a double click on it, or with `Enter` or `F2` while only the relation is selected; so a relation without a label gets one. `Enter` or leaving the field keeps what you type, `Shift+Enter` starts a new line, `Escape` keeps the old label, and an empty field removes it. Each change is one step to undo. In view mode and while the document is locked nothing opens. The multiplicities at the ends are edited in the inspector.
 - **Add to a class** with the bar below the selected class: **Attribute**, **Method**, and under **More** a note, the stereotype when the class has none, and a value when it is an enumeration. An empty field opens at the end of that part of the card and shows the form, such as `+name: Type` or `+name(param: Type): Type`. `Enter` adds the line and opens the next field, so several are typed in a row; `Enter` on an empty field or `Esc` ends. Leaving the field adds what can be read. A line with parentheses typed as an attribute becomes a method, and the next field follows there. Each added line is one step to undo, and an empty field is not saved or exported. `A` adds an attribute and `M` a method with the keyboard. The bar is not shown with several elements selected, while dragging or while the document is locked.
 - **Edit a line on the card** with a double click on an attribute, a method, a note, the stereotype or a value of an enumeration. A member is edited as one line, such as `+total: Money` or `+pay(amount: Money): void`. `Enter` or leaving the field keeps what you type, `Escape` keeps the old text; in a note, `Shift+Enter` starts a new line. An attribute typed as a method moves to the methods, and the other way round. An empty text removes the line, and `Ctrl+Z` brings it back. When a member cannot be read, `Enter` leaves the field open and says why; leaving the field then keeps the old member. Nothing opens while the document is locked.
-- **Move** a class by dragging it, or with `Alt` and an arrow key. A class that is moved into or out of a package changes its package. A package takes everything in it along.
+- **Move** a class by dragging it, or with `Alt` and an arrow key. A class that is moved into or out of a package changes its package. A package takes everything in it along, and dragged over another package it goes into that one (see [Packages in packages](#packages-in-packages)).
 - **Relate** two classes by dragging from the dot of one to the other, or with `C` and the arrow keys. The editor then asks for the kind.
 - **Delete** the selection with `Delete`. What lies in a deleted package stays, in the package around it if there is one. `Ctrl+Z` brings it back.
 
@@ -51,7 +51,7 @@ An association can say which class knows the other: choose **Navigable** in the 
 
 ## Packages in packages
 
-A package can lie in another: write the `id` of the package around it as its `parent` in the [source](#the-text-saving-and-exporting).
+A package can lie in another. Drag it over the other one, which is marked, and let go; or choose the other one in the field **Parent** of its inspector. In the [source](#the-text-saving-and-exporting) it is the `id` of the package around it, as its `parent`.
 
 ```yaml
 kind: class-diagram
@@ -76,7 +76,7 @@ classes:
 
 This is the sample **Ordering packages**, which **New** offers.
 
-A package is drawn inside its parent, which is as large as what lies in it needs. A size set by hand is the smallest one then. Drag a package, or move it with the keyboard, and everything that lies in it moves along, as one step of undo. A package that is dragged out of its parent stays in it, and the parent grows. A class dropped where packages lie in each other goes into the innermost one.
+A package is drawn inside its parent, which is as large as what lies in it needs. A size set by hand is the smallest one then. Drag a package, or move it with the keyboard, and everything that lies in it moves along, as one step of undo. What counts is where the pointer lets go: a package dragged out of its parent lies in the package around that one, or in none. `Esc` while dragging changes nothing. Selected packages and classes dragged together all go into the package under the pointer. A package moved with the keyboard stays in its parent, which grows; to move it elsewhere with the keyboard, use **Parent** in the inspector. With several elements selected, a package among them, choose under **Inside** and press **Move**. The field offers no package that would give a circle, the change is announced, and `Ctrl+Z` takes it back as one step. A class dropped where packages lie in each other goes into the innermost one.
 
 The Mermaid and PlantUML files nest the packages, and the Markdown page says what each lies in. **Problems** lists a parent that does not exist and packages that lie in each other in a circle.
 
@@ -97,8 +97,8 @@ The inspector on the right shows what is selected. In a window of 800 px and mor
 
 - **Class:** name, stereotype, abstract, package, color, values, attributes, methods and notes. A new member is typed as one line, such as `+total: Money` or `-add(line: OrderLine): void`, then `Enter`. The words `static` and `abstract` after the visibility, in any order, make a member static (underlined) or a method abstract (italic), as in `+static create(): Order` or `#abstract validate()`; remove the word to remove the mark. An attribute cannot be abstract. In `+static: int` and `+abstract()` the word is the name. A class with the stereotype `enumeration` or `enum` also has its **Values**: type one and press `Enter`, change it in its field, and move or remove it with the buttons beside it.
 - **Relation:** kind, both ends, label and the multiplicity at each end. An association also has **Navigable**: not specified, to one of the two classes, or both ways. Another kind removes it.
-- **Package:** name, layer and description.
-- **Several classes:** the package and the color of all of them at once. Where they differ, the field says **Mixed**; each change is one step of undo.
+- **Package:** name, parent, layer and description.
+- **Several classes:** the package and the color of all of them at once. With packages among them, **Inside** moves them into a package. Where they differ, the field says **Mixed**; each change is one step of undo.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/class-inspector-dark.png">

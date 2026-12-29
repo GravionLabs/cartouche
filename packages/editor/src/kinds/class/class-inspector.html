@@ -295,6 +295,21 @@
             <input #name name="name" [value]="p.name" (change)="setPackageName(p.id, name)" />
           </label>
           <label class="field">
+            <span>Parent</span>
+            <select #parent name="parent" (change)="move(parent.value)">
+              <option value="" [selected]="!p.parent">None</option>
+              @for (option of parentsOf(p); track option.id) {
+                <option
+                  [value]="option.id"
+                  [selected]="p.parent === option.id"
+                  [disabled]="option.refused"
+                >
+                  {{ option.label }}
+                </option>
+              }
+            </select>
+          </label>
+          <label class="field">
             <span>Layer</span>
             <input
               #layer
@@ -328,7 +343,15 @@
         (deleted)="remove()"
       >
         @let within = severalPackage();
-        @if (within) {
+        @let into = nesting();
+        @if (into) {
+          <cx-nesting-section
+            [choice]="into"
+            none="No package"
+            mixed="Different packages"
+            (chosen)="move($event)"
+          />
+        } @else if (within) {
           <cx-inspector-section title="Package">
             <label class="field">
               <span>Package</span>
@@ -352,3 +375,4 @@
     }
   }
 }
+<p class="announcement" role="status">{{ announcement() }}</p>

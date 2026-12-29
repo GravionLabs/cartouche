@@ -10,6 +10,7 @@
   (connectRequested)="onConnect($event)"
   (relinked)="onRelinked($event)"
   (moved)="onMoved($event)"
+  (draggedOver)="onDraggedOver($event)"
   (deleteRequested)="onDelete($event)"
   [editedText]="labeling.edited()"
   (textDoubleClicked)="labeling.onDoubleClick($event)"
@@ -26,6 +27,7 @@
     }
   </ng-template>
   <ng-template cxGroup [cxGroupOf]="groups()" let-group>
+    <span class="drop-area" [class.drop-target]="target() === group.id"></span>
     <div class="package-head">
       @if (renaming() === group.id) {
         <input

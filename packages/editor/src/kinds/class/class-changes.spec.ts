@@ -6,6 +6,8 @@ import {
   moveElements,
   nudgeClass,
   removeElements,
+  markedPackage,
+  packageDropText,
 } from './class-changes';
 
 describe('class diagram changes', () => {
@@ -212,6 +214,55 @@ describe('class diagram changes', () => {
       const moved = moveElements(nested, [{ id, position: { x, y } }]);
 
       expect(moved.classes.find((c) => c.id === id)!.package).toBe(target);
+    });
+
+    /** As a drag with the pointer that lets go in the middle of the head of `over`, or far off. */
+    const drop = (ids: readonly string[], over: string | undefined) => {
+      const rect = rects(nested);
+      const at = over
+        ? { x: rect(over).x + rect(over).width / 2, y: rect(over).y + 5 }
+        : { x: 5000, y: 5000 };
+      return ids.map((id) => ({
+        id,
+        position: { x: rect(id).x + 2000, y: rect(id).y },
+        at,
+      }));
+    };
+    const parents = (diagram: ReturnType<typeof moveElements>) =>
+      Object.fromEntries([
+        ...diagram.packages.map((p) => [p.id, p.parent]),
+        ...diagram.classes.map((c) => [c.id, c.package]),
+      ]);
+    const was = parents(nested);
+
+    it.each([
+      ['into another package', ['deep'], 'outer', { deep: 'outer' }],
+      ['out, into the one around', ['deep'], 'outer', { deep: 'outer' }],
+      ['out of all', ['inner'], undefined, { inner: undefined }],
+      ['with a class into a package', ['deep', 'free'], 'inner', { deep: 'inner', free: 'inner' }],
+      ['with what lies in it', ['inner', 'k'], undefined, { inner: undefined }],
+      ['not into itself', ['inner'], 'inner', { inner: 'outer' }],
+      ['not into one inside it', ['inner'], 'deep', { inner: 'outer' }],
+    ])('drops a package %s', (_, ids, over, changed) => {
+      expect(parents(moveElements(nested, drop(ids, over)))).toEqual({ ...was, ...changed });
+    });
+
+    it('leaves a package where it is in when it is moved without a pointer', () => {
+      const moved = moveElements(nested, [{ id: 'deep', position: { x: 3000, y: 0 } }]);
+
+      expect(parents(moved)).toEqual(was);
+    });
+
+    it('marks only what would take a dragged package, and says where it goes', () => {
+      const at = drop(['deep'], 'outer')[0]!.at;
+
+      expect(markedPackage(nested, { ids: ['deep'], at })).toBe('outer');
+      expect(markedPackage(nested, { ids: ['k'], at })).toBeUndefined();
+      expect(markedPackage(nested, { ids: ['inner'], at })).toBeUndefined();
+      expect(packageDropText(nested, drop(['deep'], 'outer'))).toBe('Deep moved into Outer');
+      expect(packageDropText(nested, drop(['inner'], undefined))).toBe('Inner moved out of Outer');
+      expect(packageDropText(nested, drop(['inner'], 'deep'))).toBeUndefined();
+      expect(packageDropText(nested, drop(['free'], 'outer'))).toBeUndefined();
     });
 
     it('adds a class beside one in an inner package without covering what is beside the outer', () => {

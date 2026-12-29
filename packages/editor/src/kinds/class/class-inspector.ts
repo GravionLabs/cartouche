@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  ViewEncapsulation,
+} from '@angular/core';
 import type { NodeColor } from '@gravionlabs/cartouche-format';
 import {
   type Attribute,
@@ -34,7 +41,15 @@ import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
 import { SeveralColorSection } from '../../inspector/several-color-section';
 import { Icon } from '../../shell/icon';
-import { changeMember, removeElements } from './class-changes';
+import { announcer } from '../diagram-keys';
+import {
+  changingParentOf,
+  parentChangeTextOf,
+  parentChoiceOf,
+  parentOptionsOf,
+} from '../nested-changes';
+import { NestingSection } from '../nesting-section';
+import { changeMember, PACKAGE_NESTING, putIntoPackage, removeElements } from './class-changes';
 import { RELATION_KIND_TEXTS } from './relation-kinds';
 
 // Material Icons (Apache 2.0): "crop_square", "folder", "trending_flat", "select_all".
@@ -59,13 +74,35 @@ type Shown =
   | { readonly type: 'several'; readonly count: number };
 
 /**
- * The fields of the selected class, relation or package, of several classes their package and color;
- * nothing when nothing is selected.
+ * The fields of the selected class, relation or package, of several classes their package and color,
+ * of several with packages among them the package to move them into; nothing when nothing is
+ * selected.
  */
 @Component({
   selector: 'cx-class-inspector',
-  imports: [ColorSwatches, Icon, InspectorFrame, InspectorSection, SeveralColorSection],
+  imports: [
+    ColorSwatches,
+    Icon,
+    InspectorFrame,
+    InspectorSection,
+    NestingSection,
+    SeveralColorSection,
+  ],
   templateUrl: './class-inspector.html',
+  styles: `
+    /* Read by screen readers, not seen. */
+    cx-class-inspector .announcement {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  `,
+  // The styles reach the frame.
+  encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClassInspector {
@@ -126,6 +163,37 @@ export class ClassInspector {
     const ids = new Set(this.selection.ids());
     return this.diagram().classes.filter(({ id }) => ids.has(id));
   });
+
+  private readonly spoken = announcer();
+  protected readonly announcement = this.spoken.announcement;
+
+  /** Where several selected elements can be put; only when a package is among them. */
+  protected readonly nesting = computed(() => {
+    const ids = this.selection.ids();
+    return this.diagram().packages.some((p) => ids.includes(p.id))
+      ? parentChoiceOf(PACKAGE_NESTING, this.diagram(), ids)
+      : undefined;
+  });
+
+  /** What the field `Parent` of a package offers: none that would give a circle. */
+  protected parentsOf({ id, parent }: Package) {
+    const choice = parentChoiceOf(PACKAGE_NESTING, this.diagram(), [id]);
+    return parentOptionsOf(PACKAGE_NESTING, this.diagram(), choice, parent);
+  }
+
+  /** Puts the selected packages and classes into the package, `''` for none, as one undo step. */
+  protected move(to: string): void {
+    const ids = this.selection.ids();
+    const parent = to || undefined;
+    const model = this.diagram();
+    const message = parentChangeTextOf(PACKAGE_NESTING, model, ids, parent);
+    // An element of a circle of parents counts as in none; "None" still has to take its parent away.
+    const changing = ids.length === 1 ? ids : changingParentOf(PACKAGE_NESTING, model, ids, parent);
+    this.store.apply((diagram) =>
+      changing.reduce((next, id) => putIntoPackage(next, id, parent), diagram),
+    );
+    if (message && !this.store.locked()) this.spoken.announce(message);
+  }
 
   /** The color of several selected classes. */
   protected readonly severalColor = computed(() =>
