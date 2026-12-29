@@ -77,7 +77,7 @@ describe('a history', () => {
     });
     expect(text).toContain("' text of s1[H]: Where");
     expect(text).toContain("' history recall without a transition: not shown");
-    expect(text).not.toMatch(/-->/);
+    expect(text).not.toContain('-->');
   });
 
   it('is [H] without a state in PlantUML when it lies in none', () => {
