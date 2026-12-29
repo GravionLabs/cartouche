@@ -48,6 +48,7 @@
         "packages/er",
         "packages/c4",
         "packages/mindmap",
+        "packages/flowchart",
         "packages/cartouche"
       ],
       "why": "their tests compare the formats with the specs and the schemas"
