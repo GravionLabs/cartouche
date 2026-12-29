@@ -342,7 +342,8 @@ states:
       `.f-connection[aria-label^="Transition from Choice to ${name}"]`,
     );
     await expect(way).toHaveCount(1);
-    await page.keyboard.press('F2');
+    // The field opens by itself.
+    await expect(field).toBeFocused();
     await expect(field).toHaveValue('[]');
     // The cursor is between the brackets.
     await page.keyboard.type(guard);
@@ -372,6 +373,7 @@ states:
   );
   const off = state(page, 'Off');
   const menu = page.getByRole('menu', { name: 'Add the next state' });
+  const text = canvas(page).getByRole('textbox', { name: 'Trigger [guard] / action' });
 
   // Let go on the heading, the transition ends at the state.
   const heading = await middle(groups(page).locator('.state-heading'));
@@ -379,6 +381,8 @@ states:
   await drag(page, await middle(off.locator('.cx-dot')), heading);
   await expect(transitions(page)).toHaveAttribute('aria-label', 'Transition from Off to Active');
   await expect(menu).toHaveCount(0);
+  await expect(text).toBeFocused();
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Control+z');
   await expect(transitions(page)).toHaveCount(0);
 
@@ -392,6 +396,8 @@ states:
   });
   await expect(transitions(page)).toHaveAttribute('aria-label', 'Transition from Off to Active');
   await expect(menu).toHaveCount(0);
+  await expect(text).toBeFocused();
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Control+z');
   await expect(transitions(page)).toHaveCount(0);
 
@@ -404,5 +410,14 @@ states:
   const field = canvas(page).getByRole('textbox', { name: 'Name' });
   await expect(field).toBeFocused();
   await field.press('Enter');
-  await expect(transitions(page)).toHaveAttribute('aria-label', 'Transition from Off to State');
+  // Then the text of the transition, in the same step of undo.
+  await expect(text).toBeFocused();
+  await page.keyboard.type('start');
+  await page.keyboard.press('Enter');
+  await expect(transitions(page)).toHaveAttribute(
+    'aria-label',
+    'Transition from Off to State, start',
+  );
+  await page.keyboard.press('Control+z');
+  await expect(transitions(page)).toHaveCount(0);
 });
