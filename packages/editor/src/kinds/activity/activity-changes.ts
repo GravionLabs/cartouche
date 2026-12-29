@@ -183,6 +183,9 @@ export function addNewNode(
   return next === diagram ? { diagram } : { diagram: next, id: next.nodes.at(-1)?.id };
 }
 
+/** The start of an empty diagram. */
+export const addStartNode = (diagram: ActivityDiagram) => addNewNode(diagram, 'initial');
+
 /**
  * A new action beside a node and in its lane: to the right, else below, left or above, where it
  * covers no node. Like a move, it first stores where everything is, so that nothing else is arranged

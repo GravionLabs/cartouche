@@ -117,6 +117,8 @@ export interface NestedCanvasOptions<D, E extends NestedElement, C extends objec
   /** Removes elements and relations. */
   remove(diagram: D, ids: readonly string[]): D;
   addBeside(diagram: D, beside: string): Added<D>;
+  /** What the key that adds does in an empty diagram, for a kind with a start. */
+  addStart?(): void;
 }
 
 /**
@@ -199,6 +201,7 @@ export class NestedCanvas<D, E extends NestedElement, C extends object> {
       () => of.canvas().connecting(),
       (shortcut, event) => {
         if (shortcut === shortcuts.moveSelection) this.moveSelected(event.key);
+        else if (of.addStart && this.empty()) of.addStart();
         else this.renaming.addBeside((diagram, beside) => of.addBeside(diagram, beside));
       },
     );
@@ -256,7 +259,7 @@ export class NestedCanvas<D, E extends NestedElement, C extends object> {
     this.of.selection.clear();
   }
 
-  /** For the button of an empty diagram: adds an element, selects it and shows it. */
+  /** For a button or the key of an empty diagram: adds an element, selects it and shows it. */
   addFirst(add: (diagram: D) => Added<D>): void {
     let added: string | undefined;
     this.of.store.apply((diagram) => {

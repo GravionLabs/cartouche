@@ -106,6 +106,21 @@
     cx-flowchart-canvas
   )
   .empty-diagram
+  .actions {
+  display: flex;
+  gap: var(--h-space-3);
+}
+
+:is(
+    cx-state-canvas,
+    cx-component-canvas,
+    cx-activity-canvas,
+    cx-use-case-canvas,
+    cx-c4-canvas,
+    cx-deployment-canvas,
+    cx-flowchart-canvas
+  )
+  .empty-diagram
   p {
   margin: 0;
   color: var(--h-text-muted-color);

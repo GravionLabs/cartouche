@@ -44,7 +44,7 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 - `N` adds a state beside the selected one (to the right, or where there is room), in the same parent, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the state again.
 - `C` starts a transition from the selected state. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change.
 - With one transition selected, `Enter` or `F2` edits its text on the line as `trigger [guard] / action`; a transition without a text gets one. `Enter` keeps what you type, `Escape` keeps the old text, and an empty field removes it. A line that cannot be read stays in the field with what is wrong.
-- `Home` and `End` select the first and the last element, `Tab` reaches the states with others inside. The first state of an empty diagram, starts, ends, choices, forks, joins and histories are added with buttons, which `Tab` reaches; a history goes into the selected state; activities are edited in the inspector.
+- `Home` and `End` select the first and the last element, `Tab` reaches the states with others inside. An empty diagram offers **Add start** and **Add state**, and `N` there adds the start. These, further starts, ends, choices, forks, joins and histories are added with buttons, which `Tab` reaches; a history goes into the selected state; activities are edited in the inspector.
 
 ## Drawing an activity diagram
 
@@ -53,7 +53,7 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 - `N` adds an action beside the selected node (to the right, or where there is room) and starts renaming it. `Enter` confirms the name; one undo removes the action again.
 - `C` starts a flow from the selected node. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change.
 - With one flow selected, `Enter` or `F2` edits its guard on the line, without the square brackets; a flow without a guard gets one. `Enter` keeps what you type, `Escape` keeps the old guard, and an empty field removes it.
-- `Home` and `End` select the first and the last element. `F2` renames an action or a decision: `Enter` confirms the name, `Shift+Enter` breaks the line. The first node of an empty diagram, decisions, forks, starts and ends are added with buttons, which `Tab` reaches; descriptions are edited in the inspector.
+- `Home` and `End` select the first and the last element. `F2` renames an action or a decision: `Enter` confirms the name, `Shift+Enter` breaks the line. An empty diagram offers **Add start** and **Add action**, and `N` there adds the start. These, decisions, forks, further starts and ends are added with buttons, which `Tab` reaches; descriptions are edited in the inspector.
 
 ## Drawing a component diagram
 
@@ -111,7 +111,7 @@ A mind map can be built with the keyboard alone, and each step is announced to s
 
 A flowchart can be drawn with the keyboard alone, and each step is announced to screen readers. The buttons of the bottom toolbar, which `Tab` reaches, add a node of each shape. [Flowcharts](flowcharts.md) says more about drawing one.
 
-- `N` adds a process beside the selected node (to the right, or where there is room), in the same group, and starts renaming it. `Enter` confirms the text, `Shift+Enter` breaks the line; one undo removes the process again. No line is added with it.
+- `N` adds a process beside the selected node (to the right, or where there is room), in the same group, and starts renaming it. `Enter` confirms the text, `Shift+Enter` breaks the line; one undo removes the process again. No line is added with it. An empty flowchart offers **Add start** and **Add process**, which `Tab` reaches, and `N` there adds the start.
 - `C` starts a line from the selected node or group. The arrow keys choose the target, `Enter` adds it and `Esc` ends without a change.
 - With one line selected, `Enter`, `F2` or a double click edits its text on the line; a line without a text gets one. `Enter` keeps what you type, `Escape` keeps the old text, and an empty field removes it.
 - `F2` renames the selected node or group. `Delete` removes what is selected, also a line; what lies in a removed group stays. `Home` and `End` select the first and the last node or group, the arrow keys the nearest node or line, `Ctrl` with an arrow follows a line and `Tab` reaches the groups.

@@ -68,6 +68,12 @@ export function addNewNode(
   return next === flowchart ? { diagram: flowchart } : { diagram: next, id: next.nodes.at(-1)?.id };
 }
 
+/** The start of an empty flowchart. */
+export function addStartNode(flowchart: Flowchart): Added {
+  const next = addFlowchartNode(flowchart, { text: 'Start', shape: 'terminator' });
+  return next === flowchart ? { diagram: flowchart } : { diagram: next, id: next.nodes.at(-1)?.id };
+}
+
 /** A new process beside another node; see {@link addedBeside}. */
 export const addNodeBeside = (flowchart: Flowchart, beside: string): Added =>
   addedBeside(FLOWCHART_NESTING, flowchart, beside, (next, parent) =>

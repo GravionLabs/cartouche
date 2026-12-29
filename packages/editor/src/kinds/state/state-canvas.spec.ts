@@ -244,7 +244,7 @@ ${second}`),
   it('adds a state, a start and an end, and deletes them', async () => {
     const document = await open(stateDiagramKind.create('Empty'));
 
-    await click('.empty-diagram button');
+    await click('.empty-diagram button:last-of-type');
     await click('[data-action=add-start]');
     await click('[data-action=add-end]');
 

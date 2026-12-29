@@ -49,6 +49,7 @@ import { RenameInPlace } from '../rename-in-place';
 import {
   addActionBeside,
   addNewNode,
+  addStartNode,
   changeGuard,
   dropElements,
   markedLane,
@@ -114,6 +115,7 @@ export class ActivityCanvas {
   private readonly selection = inject(Selection);
   private readonly canvas = viewChild.required(Canvas);
   private readonly grid = inject(GridPreference);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly card = ACTIVITY_CARD;
 
@@ -138,7 +140,7 @@ export class ActivityCanvas {
 
   protected readonly clipboard = new DiagramClipboard({
     document: inject(DOCUMENT),
-    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    element: this.element,
     locked: () => this.store.locked(),
     busy: () => this.canvas().connecting(),
     copy: () => copyText(this.store.model(), this.selection.ids()),
@@ -170,6 +172,7 @@ export class ActivityCanvas {
       () => this.canvas().connecting(),
       (shortcut, event) => {
         if (shortcut === MOVE_SELECTION) this.moveSelected(event.key);
+        else if (this.empty()) this.addStart();
         else this.renaming.addBeside(addActionBeside);
       },
     );
@@ -365,15 +368,29 @@ export class ActivityCanvas {
     this.announce(`Flow now ${ends}`);
   }
 
+  protected addStart(): void {
+    this.addFirst(addStartNode);
+  }
+
   protected addAction(): void {
+    this.addFirst(addNewNode);
+  }
+
+  /** Adds an element to the empty diagram, selects, shows and tells it, and takes the focus. */
+  private addFirst(
+    add: (model: ActivityDiagram) => { diagram: ActivityDiagram; id?: string },
+  ): void {
     let added: string | undefined;
     this.store.apply((model) => {
-      const result = addNewNode(model);
+      const result = add(model);
       added = result.id;
       return result.diagram;
     });
     if (added === undefined) return;
     this.selection.set([added]);
     this.canvas().fitWhenDrawn();
+    this.announce(`${this.nameOf(added)} added`);
+    // The button that had the focus is gone.
+    this.element.querySelector<HTMLElement>('f-flow')?.focus();
   }
 }
