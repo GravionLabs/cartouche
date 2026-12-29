@@ -7,9 +7,10 @@ import type { State, StateType } from './model';
 export type PseudostateType = Exclude<StateType, 'state'>;
 
 export interface Pseudostate {
-  /** How the SVG draws it: a filled dot, a dot in a ring or a diamond. */
-  readonly shape: 'dot' | 'ring' | 'diamond';
-  readonly size: Size;
+  /** How the SVG draws it: a filled dot, a dot in a ring, a diamond or a bar. */
+  readonly shape: 'dot' | 'ring' | 'diamond' | 'bar';
+  /** A bar has none of its own: it follows from the direction and the ways, see `barSize`. */
+  readonly size?: Size;
   /** What it is, in a message or a comment. */
   readonly noun: string;
   /** The noun with its article, in a sentence. */
@@ -43,8 +44,24 @@ const PSEUDOSTATES: Readonly<Record<PseudostateType, Pseudostate>> = {
     plantUml: '<<choice>>',
     mermaid: '<<choice>>',
   },
+  fork: {
+    shape: 'bar',
+    noun: 'fork',
+    called: 'a fork',
+    plantUml: '<<fork>>',
+    mermaid: '<<fork>>',
+  },
+  join: {
+    shape: 'bar',
+    noun: 'join',
+    called: 'a join',
+    plantUml: '<<join>>',
+    mermaid: '<<join>>',
+  },
 };
 
 /** `undefined` for a state of the type `state`, which is none. */
 export const pseudostateOf = ({ type }: Pick<State, 'type'>): Pseudostate | undefined =>
   type === 'state' ? undefined : PSEUDOSTATES[type];
+
+export const isBar = (state: Pick<State, 'type'>): boolean => pseudostateOf(state)?.shape === 'bar';

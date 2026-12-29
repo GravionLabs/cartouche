@@ -6,6 +6,8 @@ export const TYPE_TEXTS: Readonly<Record<StateType, string>> = {
   initial: 'Start',
   final: 'End',
   choice: 'Choice',
+  fork: 'Fork',
+  join: 'Join',
 };
 
 /** A name on one line; a pseudostate without one goes by its type. */

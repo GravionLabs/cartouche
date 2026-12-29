@@ -16,8 +16,8 @@ const DIRECTIONS: Record<Direction, string> = {
 /**
  * The diagram as PlantUML text between `@startuml` and `@enduml`, with the name as title. States are
  * named `s0`, `s1`, … in the text and labelled with their names. A state that others lie in is a
- * block around them. Initial and final states and choices are states of their own with `<<start>>`,
- * `<<end>>` or `<<choice>>`, not `[*]`, so that a transition can lead to or from one across the border
+ * block around them. Pseudostates are states of their own with `<<start>>`, `<<end>>`,
+ * `<<choice>>`, `<<fork>>` or `<<join>>`, not `[*]`, so that a transition can lead to or from one across the border
  * of a block.
  *
  * PlantUML cannot show the following, which is written as a comment:

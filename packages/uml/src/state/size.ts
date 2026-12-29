@@ -1,4 +1,4 @@
-import { textSize } from '@gravionlabs/cartouche-drawing';
+import { barSize, textSize } from '@gravionlabs/cartouche-drawing';
 import type { Size } from '@gravionlabs/cartouche-format';
 import type { State } from './model';
 import { pseudostateOf } from './pseudostates';
@@ -26,11 +26,13 @@ export function activityTexts({ entry, do: during, exit }: State): readonly stri
 
 /**
  * The size of the card of a state. For one that others lie in (`holds`) it is the least it takes:
- * its height is that of its heading. A pseudostate without others inside is a small shape.
+ * its height is that of its heading. A pseudostate without others inside is a small shape; the bar
+ * of a fork or join lies across the direction of the diagram, upright when that is `sideways`, and is
+ * long enough for `ways`, the number of transitions that end on one of its sides.
  */
-export function stateSize(state: State, holds = false): Size {
+export function stateSize(state: State, holds = false, sideways = false, ways = 0): Size {
   const pseudostate = pseudostateOf(state);
-  if (!holds && pseudostate) return pseudostate.size;
+  if (!holds && pseudostate) return pseudostate.size ?? barSize(sideways, ways);
   const parts = [[state.name ?? ''], activityTexts(state)]
     .filter((texts) => texts.length > 0)
     .map((texts) => textSize(texts.join('\n')));

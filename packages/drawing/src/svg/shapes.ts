@@ -20,6 +20,11 @@ export function dot(box: Rect, fill: string, theme: SvgTheme, final: boolean): s
     : circle(radius, `fill="${fill}"`);
 }
 
+/** The bar of a fork or a join, which fills the box. */
+export function bar({ x, y, width, height }: Rect, fill: string): string {
+  return `<rect x="${num(x)}" y="${num(y)}" width="${num(width)}" height="${num(height)}" rx="2" fill="${fill}"/>`;
+}
+
 /** The label of a line: its rows, centered around `x`, on the background so that no line shows through. */
 export function lineLabel(
   text: string,

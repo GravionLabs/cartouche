@@ -272,6 +272,24 @@ ${second}`),
     expect(serializeStateDiagram(model(document))).toContain('type: choice');
   });
 
+  it('shows a fork and a join as bars, and saving keeps them', async () => {
+    const document = await open(
+      parseStateDiagram(
+        'kind: state-diagram\nversion: 1\nname: A\nstates:\n  - id: f\n    type: fork\n  - id: j\n    type: join\n',
+      ),
+    );
+
+    const bars = [...element.querySelectorAll<HTMLElement>('.state-bar')];
+    expect(bars.map(({ style }) => [style.width, style.height])).toEqual([
+      ['80px', '6px'],
+      ['80px', '6px'],
+    ]);
+    expect(element.querySelector('.state-dot')).toBeNull();
+    const saved = serializeStateDiagram(model(document));
+    expect(saved).toContain('type: fork');
+    expect(saved).toContain('type: join');
+  });
+
   it('moves the states inside with a state, as one undo step', async () => {
     const document = await open();
     const before = model(document);

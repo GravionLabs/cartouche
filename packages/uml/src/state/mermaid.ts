@@ -16,8 +16,8 @@ const DIRECTIONS: Record<Direction, string> = {
 
 /**
  * The diagram as a Mermaid `stateDiagram-v2`. States are named `s0`, `s1`, … in the text and labelled
- * with their names; initial and final states are `[*]`, a choice is a `<<choice>>`. docs/specs/state-diagram-format.md says
- * what Mermaid cannot show and what this text leaves out.
+ * with their names; initial and final states are `[*]`; a choice, fork and join have the stereotype of their name.
+ * docs/specs/state-diagram-format.md says what Mermaid cannot show and what this text leaves out.
  */
 export function renderStateDiagramMermaid(diagram: StateDiagram): string {
   const { states, transitions } = diagram;

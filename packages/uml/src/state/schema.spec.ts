@@ -59,6 +59,8 @@ describe('the JSON Schema of state diagrams', () => {
       { ...HEAD, states: [{ id: 'f', type: 'final', name: '' }] },
     ],
     ['a choice without name', { ...HEAD, states: [{ id: 'c', type: 'choice' }] }],
+    ['a fork without name', { ...HEAD, states: [{ id: 'f', type: 'fork' }] }],
+    ['a join without name', { ...HEAD, states: [{ id: 'j', type: 'join' }] }],
     ['the type state', withState({ type: 'state' })],
     ['fractional positions', withState({ position: { x: -1.5, y: 2 } })],
     ['a transition with empty texts', withTransition({ trigger: '', guard: '', action: '' })],
