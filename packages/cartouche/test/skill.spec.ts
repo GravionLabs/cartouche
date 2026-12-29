@@ -73,4 +73,7 @@ describe('the examples of the skill', () => {
 
     expect({ status, stdout, stderr }).toEqual({ status: 0, stdout: '', stderr: '' });
   });
+  it('points to the page of the lint rules', () => {
+    expect(skill).toContain('docs/guide/lint-rules.md');
+  });
 });

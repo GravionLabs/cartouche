@@ -1,13 +1,15 @@
-// The page of the lint rules is linked from the command line page, the format documents and the skill. Its rows are checked
-// against the tables of the validators by the tests of each package (`src/lint-rules.spec.ts`).
+// The page of the lint rules is linked from the guide, the command line page and the format documents, which the site builds.
+// Its rows are checked against the validators by the tests of each package (`src/lint-rules.spec.ts`).
 
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
+const repo = fileURLToPath(new URL('../../..', import.meta.url));
+const read = (path: string) => readFileSync(`${repo}/${path}`, 'utf8');
 
 describe('the lint rules page', () => {
-  it('is linked from the command line page, the format documents, the guide and the skill', () => {
+  it('is linked from the guide, the command line page and the format documents', () => {
     const links = [
       'docs/guide/README.md',
       'docs/guide/command-line.md',
@@ -22,8 +24,7 @@ describe('the lint rules page', () => {
       'docs/specs/c4-diagram-format.md',
       'docs/specs/mindmap-format.md',
       'docs/specs/flowchart-format.md',
-      'skills/cartouche/SKILL.md',
     ];
-    expect(links.filter((path) => !read(path).includes('lint-rules'))).toEqual([]);
+    expect(links.filter((path) => !read(path).includes('lint-rules.md'))).toEqual([]);
   });
 });
