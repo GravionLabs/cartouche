@@ -70,7 +70,7 @@ Positions, spacing and colors are left out: see [the format](../specs/deployment
 
 **PlantUML** text is a `.puml` file. It leaves out positions, spacing and colors, and writes what it cannot show, such as descriptions, as a comment (`'`). See [the format](../specs/deployment-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
-Cartouche reads neither Mermaid flowcharts nor PlantUML.
+Cartouche reads a Mermaid `flowchart` as a [flowchart](../specs/flowchart-format.md#reading-mermaid), also one that it wrote for a deployment diagram. It does not read PlantUML.
 
 ## Compare two states
 

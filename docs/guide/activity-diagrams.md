@@ -92,7 +92,7 @@ Mermaid has no activity diagram, so the export is a flowchart. It writes the des
 
 PlantUML text is a `.puml` file in PlantUML's legacy activity syntax. It leaves out positions, spacing and colors, and writes what it cannot show, such as the description of a node or a second start or end, as a comment (`'`): see [the format](../specs/activity-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
-Cartouche does not read Mermaid flowcharts.
+Cartouche reads a Mermaid `flowchart` as a [flowchart](../specs/flowchart-format.md#reading-mermaid), also one that it wrote for an activity diagram.
 
 ## Compare
 

@@ -10,6 +10,7 @@
     ".": "./src/index.ts",
     "./markdown": "./src/markdown.ts",
     "./mermaid": "./src/mermaid.ts",
+    "./mermaid-emphasis": "./src/mermaid-emphasis.ts",
     "./mermaid-source": "./src/mermaid-source.ts",
     "./plantuml": "./src/plantuml.ts",
     "./testing/benchmark": "./src/testing/benchmark.ts"

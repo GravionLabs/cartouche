@@ -227,6 +227,8 @@ The exporters were added later ([#830](https://github.com/GravionLabs/cartouche/
 | Markdown | 0.4 / **50** |
 | JSON | 0.4 / **50** |
 
+`packages/flowchart/src/mermaid-read.perf.ts` reads the Mermaid text of 200 and of 1600 nodes with `readFlowchartMermaid` ([#832](https://github.com/GravionLabs/cartouche/issues/832)). The larger text has a budget of 120 ms (37 ms seen on a developer machine, one run), and it may take at most 24 times as long as the smaller one. Texts that repeat one awkward part, such as open brackets or blank lines, are measured the same way without a budget.
+
 ### Layout of nodes inside nodes
 
 `layoutGraph` of `packages/format` alone, on 200 nodes at 3 levels with 260 edges between random nodes (`src/testing/nested.ts`). Set on 2026-12-23 ([#290](https://github.com/GravionLabs/cartouche/issues/290)) on a developer machine (load average 6 to 7).
