@@ -1,17 +1,26 @@
-import { type DocumentPath, type Finding, parentCyclesOf } from '@gravionlabs/cartouche-format';
+import {
+  type DocumentPath,
+  type Finding,
+  parentCyclesOf,
+  type Severity,
+} from '@gravionlabs/cartouche-format';
 import type { C4Diagram } from './model';
 import { holdsElements, mayBeRelated } from './rules';
 
-export type C4FindingCode =
-  | 'unknown-element'
-  | 'boundary-relation'
-  | 'unknown-parent'
-  | 'parent-not-boundary'
-  | 'parent-cycle'
-  | 'relation-without-text'
-  | 'element-without-relation'
-  | 'duplicate-element-name'
-  | 'empty-boundary';
+/** The severity of each code; docs/guide/lint-rules.md lists them. */
+export const C4_FINDING_SEVERITY = {
+  'unknown-element': 'error',
+  'boundary-relation': 'error',
+  'unknown-parent': 'error',
+  'parent-not-boundary': 'error',
+  'parent-cycle': 'error',
+  'relation-without-text': 'warning',
+  'element-without-relation': 'warning',
+  'duplicate-element-name': 'warning',
+  'empty-boundary': 'warning',
+} as const satisfies Record<string, Severity>;
+
+export type C4FindingCode = keyof typeof C4_FINDING_SEVERITY;
 
 export interface C4Finding extends Finding<C4FindingCode> {
   /** The id of the relation or element the finding is about. */
@@ -27,14 +36,8 @@ export interface C4Finding extends Finding<C4FindingCode> {
 export function validateC4Diagram(diagram: C4Diagram): readonly C4Finding[] {
   const elements = new Map(diagram.elements.map((e) => [e.id, e]));
   const findings: C4Finding[] = [];
-  const report = (
-    severity: 'error' | 'warning',
-    code: C4FindingCode,
-    message: string,
-    path: DocumentPath,
-    elementId: string,
-  ) => {
-    findings.push({ severity, code, message, path, elementId });
+  const report = (code: C4FindingCode, message: string, path: DocumentPath, elementId: string) => {
+    findings.push({ severity: C4_FINDING_SEVERITY[code], code, message, path, elementId });
   };
 
   diagram.relations.forEach((r, i) => {
@@ -42,7 +45,6 @@ export function validateC4Diagram(diagram: C4Diagram): readonly C4Finding[] {
       const element = elements.get(r[end]);
       if (!element) {
         report(
-          'error',
           'unknown-element',
           `The relation "${r.id}" refers to the unknown element "${r[end]}" in "${end}"`,
           ['relations', i, end],
@@ -50,7 +52,6 @@ export function validateC4Diagram(diagram: C4Diagram): readonly C4Finding[] {
         );
       } else if (!mayBeRelated(element.type)) {
         report(
-          'error',
           'boundary-relation',
           `The relation "${r.id}" has the boundary "${element.name}" in "${end}"`,
           ['relations', i, end],
@@ -59,13 +60,7 @@ export function validateC4Diagram(diagram: C4Diagram): readonly C4Finding[] {
       }
     }
     if (!r.text) {
-      report(
-        'warning',
-        'relation-without-text',
-        `The relation "${r.id}" has no text`,
-        ['relations', i],
-        r.id,
-      );
+      report('relation-without-text', `The relation "${r.id}" has no text`, ['relations', i], r.id);
     }
   });
 
@@ -78,7 +73,6 @@ export function validateC4Diagram(diagram: C4Diagram): readonly C4Finding[] {
       const parent = elements.get(e.parent);
       if (!parent) {
         report(
-          'error',
           'unknown-parent',
           `The ${e.type} "${e.name}" lies in the unknown element "${e.parent}"`,
           ['elements', i, 'parent'],
@@ -86,7 +80,6 @@ export function validateC4Diagram(diagram: C4Diagram): readonly C4Finding[] {
         );
       } else if (!holdsElements(parent.type)) {
         report(
-          'error',
           'parent-not-boundary',
           `The ${e.type} "${e.name}" lies in the ${parent.type} "${parent.name}", which is no boundary`,
           ['elements', i, 'parent'],
@@ -97,7 +90,6 @@ export function validateC4Diagram(diagram: C4Diagram): readonly C4Finding[] {
     const cycle = cycles.get(e.id);
     if (cycle) {
       report(
-        'error',
         'parent-cycle',
         `Elements lie in each other in a circle: ${cycle.join(' → ')}`,
         ['elements', i, 'parent'],
@@ -106,7 +98,6 @@ export function validateC4Diagram(diagram: C4Diagram): readonly C4Finding[] {
     }
     if (diagram.relations.length > 0 && mayBeRelated(e.type) && !related.has(e.id)) {
       report(
-        'warning',
         'element-without-relation',
         `The ${e.type} "${e.name}" has no relation`,
         ['elements', i],
@@ -115,7 +106,6 @@ export function validateC4Diagram(diagram: C4Diagram): readonly C4Finding[] {
     }
     if (names.has(e.name)) {
       report(
-        'warning',
         'duplicate-element-name',
         `More than one element is named "${e.name}"`,
         ['elements', i, 'name'],
@@ -124,13 +114,7 @@ export function validateC4Diagram(diagram: C4Diagram): readonly C4Finding[] {
     }
     names.add(e.name);
     if (holdsElements(e.type) && !holding.has(e.id)) {
-      report(
-        'warning',
-        'empty-boundary',
-        `The boundary "${e.name}" holds nothing`,
-        ['elements', i],
-        e.id,
-      );
+      report('empty-boundary', `The boundary "${e.name}" holds nothing`, ['elements', i], e.id);
     }
   });
 

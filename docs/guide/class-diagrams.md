@@ -137,6 +137,14 @@ The same **layout** menu brings selected classes into line. With two or more sel
 
 **PlantUML** text is a `.puml` file. It leaves out positions, sizes and colors, and writes what it cannot show, such as the description of the diagram or the layer of a package, as a comment (`'`). See [the format](../specs/class-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
+At the top of the menu you choose how SVG and PNG are drawn, for downloading and copying, also with **Selection only**:
+
+- **Theme**: light, dark or automatic. An automatic SVG is dark where the system or browser is set to dark, and light elsewhere. A PNG has one theme, so with automatic it is light, and the menu says so. The choice does not follow the theme of the editor.
+- **Background**: the color of the theme, or none, so that what the picture lies on shows through.
+- **PNG size**: 1, 2, 3 or 4 times the size of the SVG. A very large PNG is made smaller, to 16,384 px at most per side, and the editor says so.
+
+At first it is light, on a background, at twice the size. The choice is remembered on this device, for all diagrams, and **Copy picture** follows it too. The other files are not affected.
+
 With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected classes, the classes and packages inside a selected package, the packages around them and the relations between them, where they are in the diagram. It is named after the file with `-selection` added. The other files always have the whole diagram.
 
 **Copy** at the PNG puts the picture on the clipboard, to paste it into another program; with **Selection only** it is that of the selection. The desktop app and browsers that can write pictures to the clipboard offer it, in diagrams of every kind. In VS Code, which has no such menu, right-click the diagram and choose **Copy picture**. The desktop app also has **Copy Picture** in the Edit menu, which takes the selection when there is one.

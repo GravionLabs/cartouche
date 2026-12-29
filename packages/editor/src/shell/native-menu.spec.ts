@@ -12,7 +12,9 @@ import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { Selection } from '../documents/view-state';
 import { SAME_PRESS } from '../shortcuts/key-runs';
-import { SVG_TO_PNG } from './png';
+import { ExportPreference } from './export-preference';
+import { type PngOptions, SVG_TO_PNG } from './png';
+import { provideMemoryStorage } from '../testing/memory-storage';
 import { SourcePanelState } from './source-panel-state';
 import { DocumentFiles } from './document-files';
 import { Shell } from './shell';
@@ -54,18 +56,22 @@ describe('the native menu and the recent files', () => {
   let registry: DocumentRegistry;
   let files: DocumentFiles;
   let drawn: string[];
+  let pngOptions: (PngOptions | undefined)[];
   let reducedTo: number | undefined;
 
   const setUp = async (abilities?: readonly HostAbility[]) => {
     host = new MemoryHost({ abilities, files: { [A]: text, [B]: text } });
     drawn = [];
     reducedTo = undefined;
-    const toPng = async (svg: string) => {
+    pngOptions = [];
+    const toPng = async (svg: string, how?: PngOptions) => {
       drawn.push(svg);
+      pngOptions.push(how);
       return { content: new Uint8Array([137]), reducedTo };
     };
     TestBed.configureTestingModule({
       providers: [
+        provideMemoryStorage(),
         { provide: HOST, useValue: host },
         { provide: SVG_TO_PNG, useValue: toPng },
         provideEditorKinds(editor),
@@ -202,6 +208,25 @@ describe('the native menu and the recent files', () => {
     expect(files.messages().map(({ text }) => text)).toEqual([
       '"a-selection.png" could not be copied: No.',
     ]);
+  });
+
+  it('copies the picture with the choice of the export menu', async () => {
+    await setUp();
+    await open(A);
+    const preference = TestBed.inject(ExportPreference);
+    preference.setTheme('dark');
+    preference.setBackground('none');
+    preference.setScale(1);
+
+    const draws = vi.spyOn(kind, 'svg');
+
+    await click('copy-picture');
+
+    expect(draws.mock.calls.map((call) => call.slice(1))).toEqual([
+      [{ theme: 'dark', background: 'none' }],
+    ]);
+    draws.mockRestore();
+    expect(pngOptions).toEqual([{ scale: 1, onWhite: false }]);
   });
 
   it('has no command to copy the picture where the host takes none', async () => {

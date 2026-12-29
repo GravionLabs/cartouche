@@ -1,21 +1,25 @@
-import type { DocumentPath, Finding } from '@gravionlabs/cartouche-format';
+import type { DocumentPath, Finding, Severity } from '@gravionlabs/cartouche-format';
 import type { ActivityDiagram, ActivityFlow, ActivityNode } from './model';
 
-export type ActivityFindingCode =
-  | 'unknown-node'
-  | 'flow-into-initial'
-  | 'flow-out-of-final'
-  | 'unreachable-node'
-  | 'missing-initial-node'
-  | 'no-outgoing-flow'
-  | 'multiple-outgoing-flows'
-  | 'missing-guard'
-  | 'duplicate-guard'
-  | 'guard-after-fork'
-  | 'needless-node'
-  | 'duplicate-flow'
-  | 'unknown-lane'
-  | 'node-outside-lanes';
+/** The severity of each code; docs/guide/lint-rules.md lists them. */
+export const ACTIVITY_FINDING_SEVERITY = {
+  'unknown-node': 'error',
+  'flow-into-initial': 'error',
+  'flow-out-of-final': 'error',
+  'unreachable-node': 'warning',
+  'missing-initial-node': 'warning',
+  'no-outgoing-flow': 'warning',
+  'multiple-outgoing-flows': 'warning',
+  'missing-guard': 'warning',
+  'duplicate-guard': 'warning',
+  'guard-after-fork': 'warning',
+  'needless-node': 'warning',
+  'duplicate-flow': 'warning',
+  'unknown-lane': 'error',
+  'node-outside-lanes': 'warning',
+} as const satisfies Record<string, Severity>;
+
+export type ActivityFindingCode = keyof typeof ACTIVITY_FINDING_SEVERITY;
 
 export interface ActivityFinding extends Finding<ActivityFindingCode> {
   /** The value in the document the finding is about. */
@@ -30,13 +34,18 @@ export function validateActivityDiagram(diagram: ActivityDiagram): readonly Acti
   const nodes = new Map(diagram.nodes.map((n) => [n.id, n]));
   const findings: ActivityFinding[] = [];
   const report = (
-    severity: 'error' | 'warning',
     code: ActivityFindingCode,
     message: string,
     path: DocumentPath,
     elementId?: string,
   ) => {
-    findings.push({ severity, code, message, path, ...(elementId ? { elementId } : {}) });
+    findings.push({
+      severity: ACTIVITY_FINDING_SEVERITY[code],
+      code,
+      message,
+      path,
+      ...(elementId ? { elementId } : {}),
+    });
   };
 
   const leaving = new Map<string, ActivityFlow[]>();
@@ -56,7 +65,6 @@ export function validateActivityDiagram(diagram: ActivityDiagram): readonly Acti
     for (const end of ['from', 'to'] as const) {
       if (nodes.has(f[end])) continue;
       report(
-        'error',
         'unknown-node',
         `The flow "${f.id}" refers to the unknown node "${f[end]}" in "${end}"`,
         ['flows', i, end],
@@ -65,7 +73,6 @@ export function validateActivityDiagram(diagram: ActivityDiagram): readonly Acti
     }
     if (nodes.get(f.to)?.type === 'initial') {
       report(
-        'error',
         'flow-into-initial',
         `The flow "${f.id}" leads into an initial node`,
         ['flows', i, 'to'],
@@ -75,7 +82,6 @@ export function validateActivityDiagram(diagram: ActivityDiagram): readonly Acti
     const source = nodes.get(f.from)?.type;
     if (source === 'final') {
       report(
-        'error',
         'flow-out-of-final',
         `The flow "${f.id}" leaves a final node`,
         ['flows', i, 'from'],
@@ -85,7 +91,6 @@ export function validateActivityDiagram(diagram: ActivityDiagram): readonly Acti
     if (f.guard !== undefined) {
       if (source === 'fork') {
         report(
-          'warning',
           'guard-after-fork',
           `The flow "${f.id}" leaves a fork and has a guard`,
           ['flows', i, 'guard'],
@@ -95,7 +100,6 @@ export function validateActivityDiagram(diagram: ActivityDiagram): readonly Acti
         const key = JSON.stringify([f.from, f.guard]);
         if (guards.has(key)) {
           report(
-            'warning',
             'duplicate-guard',
             `The flow "${f.id}" has the same guard as another one out of the same decision`,
             ['flows', i, 'guard'],
@@ -108,7 +112,6 @@ export function validateActivityDiagram(diagram: ActivityDiagram): readonly Acti
     const key = JSON.stringify([f.from, f.to, f.guard ?? '']);
     if (between.has(key)) {
       report(
-        'warning',
         'duplicate-flow',
         `The flow "${f.id}" has the same nodes and guard as another one`,
         ['flows', i],
@@ -126,11 +129,10 @@ export function validateActivityDiagram(diagram: ActivityDiagram): readonly Acti
     const label = n.name ?? n.id;
     const out = leaving.get(n.id) ?? [];
     const warn = (code: ActivityFindingCode, message: string) =>
-      report('warning', code, message, ['nodes', i], n.id);
+      report(code, message, ['nodes', i], n.id);
 
     if (n.lane !== undefined && !lanes.has(n.lane)) {
       report(
-        'error',
         'unknown-lane',
         `The node "${label}" refers to the unknown lane "${n.lane}"`,
         ['nodes', i, 'lane'],
@@ -164,7 +166,7 @@ export function validateActivityDiagram(diagram: ActivityDiagram): readonly Acti
   });
 
   if (diagram.nodes.length > 0 && !hasInitial) {
-    report('warning', 'missing-initial-node', 'The diagram has no initial node', ['nodes']);
+    report('missing-initial-node', 'The diagram has no initial node', ['nodes']);
   }
 
   return findings;
