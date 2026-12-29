@@ -70,7 +70,7 @@ These pictures are drawn from the files in [docs/examples](../examples/) by the 
 
 The **New…** dialog of the editor lists the kinds of diagram and offers samples of the chosen one, among them common design patterns, the life of an order, the review of a change, the services of a web shop, the use cases of a library, services on a cluster, the data models of a shop, a blog and a library, the context and containers of a ticket shop, and mind maps of a product launch and a study plan. They are the files of [samples](../../samples/).
 
-While no diagram is open, the start page offers **New…**, **Open…**, **Open Folder…** (in the desktop app and in Chrome and Edge), the recent files (in the desktop app) and one sample of each kind of diagram. A sample opened there is an unsaved copy.
+While no diagram is open, the start page offers **New…**, **Open…**, **Open Folder…** (in the desktop app), the recent files (in the desktop app) and one sample of each kind of diagram. A sample opened there is an unsaved copy.
 
 ## The editor
 
@@ -84,7 +84,7 @@ The editor runs [online](https://gravionlabs.github.io/cartouche/app/), in the [
 The parts of the window:
 
 - The **toolbar** on top: **New…**, **Open…**, **Save**, **Save as** and **Export**, and at its right end the theme and what belongs to the open diagram, such as **Source**.
-- The **activity bar** at the left edge: **Diagrams**, **Explorer** where there is one, and at its bottom **Settings** and the button of the [command palette](#command-palette).
+- The **activity bar** at the left edge: **Diagrams**, in the desktop app **Explorer**, and at its bottom **Settings** and the button of the [command palette](#command-palette).
 - The **sidebar** beside it shows the chosen view. The view **Diagrams** lists the open diagrams, each with a dot while it has unsaved changes, and in the desktop app the recent files. Choose one to show it. The button of the view shown closes the sidebar and opens it again.
 - The **tabs**, one for each open diagram, above the **canvas**, which has its own toolbar below.
 - The **inspector** on the right shows what is selected. The **rail** at the right edge opens and closes it.
@@ -96,9 +96,7 @@ Drag the edge of the sidebar or of the inspector, or focus it and use the arrow 
 
 | | Web app | Desktop app |
 | :-- | :-- | :-- |
-| Explorer | in Chrome, Edge and other browsers that can give a page a folder; not in Firefox and Safari | yes |
-| Opened folder | forgotten when the page is reloaded or closed | offered again at the next start |
-| Rename and delete in the explorer | no | yes |
+| [Explorer](#explorer) of a folder | no | yes |
 | Recent files | no | in the sidebar, on the start page and in the command palette |
 | **Save** | overwrites the file in Chrome and Edge, downloads a copy in other browsers | writes the file |
 | Menu of the system | no | has the commands of the command palette, with the recent files |
@@ -118,9 +116,9 @@ The **grid** menu of the toolbar shows or hides the grid, switches **Snap to gri
   <img src="../images/guide/explorer-light.png" alt="The explorer with the folder shop: the folders domain and flows and the diagrams, and the chosen class diagram open beside it">
 </picture>
 
-The desktop app, and the web app in Chrome, Edge and other browsers that can give a page a folder, have a second view in the sidebar, **Explorer**: the diagrams of a folder as a tree. **Open Folder…**, in the view, on the start page, in the command palette and, in the desktop app, in the menu, chooses the folder; the desktop app offers the last one again at the next start, while the browser forgets it when the page is reloaded or closed. Firefox and Safari have no Explorer. A click or Enter on a file opens it in a tab, or shows the tab it already has, and the diagram shown is the selected item. An open file with unsaved changes has a dot, one changed outside the editor `!`, and one deleted outside `×` with its name struck through; a deleted file stays in the tree while it is open. **Refresh**, or coming back to the window, reads the folder again and leaves the folders open or closed as they were. A very large folder is not listed completely, and the view says so.
+The desktop app has a second view in the sidebar, **Explorer**: the diagrams of a folder as a tree. **Open Folder…**, in the view, on the start page, in the command palette and in the menu, chooses the folder; the app offers the last one again at the next start. The web app has no explorer, in any browser: it opens and saves single files. A click or Enter on a file opens it in a tab, or shows the tab it already has, and the diagram shown is the selected item. An open file with unsaved changes has a dot, one changed outside the editor `!`, and one deleted outside `×` with its name struck through; a deleted file stays in the tree while it is open. **Refresh**, or coming back to the window, reads the folder again and leaves the folders open or closed as they were. A very large folder is not listed completely, and the view says so.
 
-**New Diagram…**, in the view and in the context menu of the tree, asks for the kind and the name, adds the ending of the kind, writes the empty diagram and opens it. From the context menu it goes into the folder chosen there, or beside the file; with the button it goes into the folder that was opened. In the desktop app, **Rename…** in the context menu of a file, or `F2`, gives it another name and keeps its ending; an open tab follows with its unsaved changes and saves to the new file. **Delete…** there, or the `Delete` key, moves the file to the trash of the system after a question, which says when it has unsaved changes; Cancel is the default. An open tab stays, marked as deleted, and saving it asks where. There is no permanent delete: a file the system cannot put into the trash stays, and a message says why. The context menu opens by a right click, `Shift+F10` or the menu key. A name that is empty, starts with a dot, holds `/` or `\`, is `..` or is taken is refused, and no file is ever replaced. The web app renames and deletes no file. The browser asks to write into the folder at the first change; if that is refused, a message says so and nothing is written.
+**New Diagram…**, in the view and in the context menu of the tree, asks for the kind and the name, adds the ending of the kind, writes the empty diagram and opens it. From the context menu it goes into the folder chosen there, or beside the file; with the button it goes into the folder that was opened. **Rename…** in the context menu of a file, or `F2`, gives it another name and keeps its ending; an open tab follows with its unsaved changes and saves to the new file. **Delete…** there, or the `Delete` key, moves the file to the trash of the system after a question, which says when it has unsaved changes; Cancel is the default. An open tab stays, marked as deleted, and saving it asks where. There is no permanent delete: a file the system cannot put into the trash stays, and a message says why. The context menu opens by a right click, `Shift+F10` or the menu key. A name that is empty, starts with a dot, holds `/` or `\`, is `..` or is taken is refused, and no file is ever replaced.
 
 ### Command palette
 

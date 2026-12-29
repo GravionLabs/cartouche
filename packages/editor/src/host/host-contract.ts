@@ -42,8 +42,6 @@ export interface HostHarness {
   dispose?(): void | Promise<void>;
   /** Set when `saveAs` has no dialog that could be cancelled, as with a download. */
   readonly savesWithoutDialog?: boolean;
-  /** Set when the folder picked last is not kept, as in a browser. */
-  readonly forgetsFolder?: boolean;
 }
 
 const FILTERS = [{ description: 'Diagrams', patterns: ['*.uml.yaml'] }];
@@ -475,8 +473,7 @@ export function describeHostContract(
         await expect(never).rejects.toMatchObject({ name: 'HostError', code: 'denied' });
       });
 
-      it('keeps the folder picked last, also when the next dialog is cancelled', async (test) => {
-        test.skip(!!harness.forgetsFolder);
+      it('keeps the folder picked last, also when the next dialog is cancelled', async () => {
         await expect(host.lastFolder()).resolves.toBeNull();
         await files('p/a.uml.yaml');
         await pick('p');
