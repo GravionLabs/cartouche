@@ -48,6 +48,8 @@ export class RenameInPlace<M> {
   /** The model right after an element was added by key: its name then belongs to the same step. */
   private added: M | undefined;
   private addedId: string | undefined;
+  /** What follows when Enter has kept the name of the element that was added. */
+  private followUp: (() => void) | undefined;
 
   constructor(private readonly of: RenameCanvas<M>) {
     // An element that is deleted takes its field with it: undo brings back the element alone.
@@ -102,8 +104,12 @@ export class RenameInPlace<M> {
     this.of.announce(`${text}. Type its name, then press Enter.`);
   }
 
-  /** Shows the field of an element that was just added, so that naming it is part of adding it. */
-  nameAdded(id: string): void {
+  /**
+   * Shows the field of an element that was just added, so that naming it is part of adding it.
+   * `followUp` runs when Enter keeps what was typed, not when the field is left or given up.
+   */
+  nameAdded(id: string, followUp?: () => void): void {
+    this.followUp = followUp;
     this.added = this.of.store.model();
     this.addedId = id;
     // Only then the field: the flow sorts a new card among the others, which takes its focus.
@@ -147,6 +153,7 @@ export class RenameInPlace<M> {
   }
 
   private edit(id: string): void {
+    this.followUp = undefined;
     this.of.canvas().reveal(this.of.areaOf(id), false);
     this.show(id);
   }
@@ -177,9 +184,12 @@ export class RenameInPlace<M> {
       field.closest<HTMLElement>('.f-group') ??
       field.closest<HTMLElement>('f-flow') ??
       this.of.back?.();
+    // Before the commit, which forgets it.
+    const next = event.key === 'Enter' && this.editing() === id ? this.followUp : undefined;
     if (event.key === 'Escape') this.escape(id);
     else if (!this.commit(id, field.value)) return;
     back?.focus({ preventScroll: true });
+    next?.();
   }
 
   /** As {@link commit}, but the field stays. */
@@ -217,6 +227,7 @@ export class RenameInPlace<M> {
     this.refused.set(error);
     if (error !== undefined) return false;
     this.editing.set(undefined);
+    this.followUp = undefined;
     const change = (model: M) => this.of.rename(model, id, name);
     // Only while nothing else has happened since the element was added.
     if (this.added === this.of.store.model()) this.of.store.amend(change);

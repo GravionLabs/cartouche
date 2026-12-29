@@ -31,7 +31,12 @@ test('draw a state diagram without the mouse', async ({ page }) => {
   await page.keyboard.press('c');
   await page.keyboard.press('Enter');
   await expect(canvas.locator('[aria-label="Transition from Done to Open"]')).toHaveCount(1);
-  await expect(said).toHaveText('Transition from Done to Open added');
+  await expect(said).toHaveText(
+    'Transition from Done to Open added. Type its text, then press Enter.',
+  );
+  // The first Escape leaves the field and keeps the transition without a text.
+  await expect(canvas.getByRole('textbox', { name: 'Trigger [guard] / action' })).toBeFocused();
+  await page.keyboard.press('Escape');
 
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+a');

@@ -193,7 +193,12 @@ describe('state diagram editor with the keyboard', () => {
     const added = model().transitions.at(-1)!;
     expect(added.from).toBe('done');
     expect(selection().ids()).toEqual([added.id]);
-    expect(said()).toMatch(/^Transition from Done to .+ added$/);
+    expect(said()).toMatch(
+      /^Transition from Done to .+ added\. Type its text, then press Enter\.$/,
+    );
+    await vi.waitFor(() =>
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Trigger [guard] / action'),
+    );
   });
 
   it('draws a transition with C from what was just selected, before the canvas shows it', async () => {
@@ -264,7 +269,7 @@ describe('state diagram editor with the keyboard', () => {
     const added = model().transitions.at(-1)!;
     expect(added).toMatchObject({ from: 'done', to: 'choice' });
     expect(selection().ids()).toEqual([added.id]);
-    expect(said()).toBe('Transition from Done to Choice added');
+    expect(said()).toBe('Transition from Done to Choice added. Type its text, then press Enter.');
   });
 
   it('says why a history is not duplicated, and cuts and pastes it', async () => {

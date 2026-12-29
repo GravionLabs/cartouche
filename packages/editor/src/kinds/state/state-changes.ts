@@ -186,6 +186,15 @@ export function addNextState(
   });
 }
 
+/**
+ * Whether a new transition is expected to have a text: one out of a state or a choice. One out of a
+ * start or a bar is taken without a trigger or guard.
+ */
+export function expectsText({ states, transitions }: StateDiagram, id: string): boolean {
+  const from = transitions.find((t) => t.id === id)?.from;
+  return states.some((s) => s.id === from && (s.type === 'state' || s.type === 'choice'));
+}
+
 /** A transition whose end was dragged to another state. */
 export function moveTransitionEnd(
   diagram: StateDiagram,

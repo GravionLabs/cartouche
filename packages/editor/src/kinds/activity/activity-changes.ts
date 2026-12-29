@@ -153,6 +153,12 @@ export function refusal(
   return undefined;
 }
 
+/** Whether a new flow is expected to have a guard: one out of a decision. */
+export function expectsGuard({ flows, nodes }: ActivityDiagram, id: string): boolean {
+  const from = flows.find((f) => f.id === id)?.from;
+  return nodes.some((n) => n.id === from && n.type === 'decision');
+}
+
 /** A flow from the source to the target of a drawn line. */
 export function relate(
   diagram: ActivityDiagram,

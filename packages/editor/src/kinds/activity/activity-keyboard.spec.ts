@@ -205,6 +205,16 @@ describe('activity diagram editor with the keyboard', () => {
     expect(said()).toBe('Flow from Ship to Check added');
   });
 
+  it('takes the guard of a flow drawn with C out of a decision at once', async () => {
+    await select('paid');
+
+    await press('c');
+    await press('Enter');
+    await naming();
+
+    expect(field().getAttribute('aria-label')).toBe('Guard');
+  });
+
   it('copies nodes with the flows between them, and pastes them under new ids', async () => {
     await select('check', 'paid');
 

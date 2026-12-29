@@ -1,6 +1,7 @@
 // Editing the text of a line where it stands, for whatever kind has lines on its canvas: a double
 // click on the text, or Enter or F2 while only that line is selected. The field and the step of undo
-// are those of renaming, see `rename-in-place.ts`.
+// are those of renaming, see `rename-in-place.ts`. A canvas may also open the field for a
+// line that was just drawn.
 
 import { computed, DOCUMENT, inject } from '@angular/core';
 import type { Canvas } from '../canvas/canvas';
@@ -94,6 +95,17 @@ export class LineTextInPlace<M> {
     if (id === undefined) return '';
     return this.textIn(id) || (this.of.startOf?.(this.of.store.model(), id) ?? '');
   });
+
+  /**
+   * Shows the field of a line that was just drawn, so that its text is part of the step of undo that
+   * added it; false where no field opens: in view mode and in a locked document.
+   */
+  typeAdded(id: string): boolean {
+    if (this.viewMode.on() || this.of.store.locked() || this.textIn(id) === undefined) return false;
+    this.of.canvas().revealWhenDrawn(areaOf(this.of.lineOf(id)!, this.of.key));
+    this.field.nameAdded(id);
+    return true;
+  }
 
   /** For keys on the document. */
   onKey(event: KeyboardEvent): void {
