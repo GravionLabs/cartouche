@@ -118,8 +118,6 @@ describe('state diagram editor', () => {
       e.textContent?.trim(),
     );
 
-  const said = () => element.querySelector('cx-state-canvas .announcement')!.textContent;
-
   it('loads its components only when a document is made', async () => {
     const module = await stateDiagramEditor.load();
     const { id, label, filePatterns } = module.kind;
