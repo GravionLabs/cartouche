@@ -35,6 +35,7 @@ import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { RelationChoice, type RelationOption } from '../relation-choice';
 import { NestedCanvas } from '../nested-canvas';
+import { NextElementMenu } from '../next-element-menu';
 import { RelationLegend } from '../relation-legend';
 import { LineTextInPlace } from '../line-text-in-place';
 import { RenameField } from '../rename-field';
@@ -47,6 +48,7 @@ import {
   removeElements,
   renameElement,
   USE_CASE_NESTING,
+  USE_CASE_NEXT,
   changeLabel,
 } from './use-case-changes';
 import { USE_CASE_CLIPBOARD } from './use-case-clipboard';
@@ -80,6 +82,7 @@ interface Content {
     CanvasNodeTemplate,
     CoversCanvas,
     HxButton,
+    NextElementMenu,
     NgTemplateOutlet,
     RelationChoice,
     RelationLegend,
@@ -136,10 +139,23 @@ export class UseCaseCanvas {
     },
     rects: () => this.layout().elements,
     clipboard: USE_CASE_CLIPBOARD,
-    shortcuts: { addBeside: ADD_BESIDE, moveSelection: MOVE_SELECTION, duplicate: DUPLICATE },
+    shortcuts: {
+      addBeside: ADD_BESIDE,
+      moveSelection: MOVE_SELECTION,
+      duplicate: DUPLICATE,
+    },
     rename: renameElement,
     remove: removeElements,
     addBeside: addUseCaseBeside,
+  });
+
+  private readonly nextMenu =
+    viewChild.required<NextElementMenu<'use-case' | 'actor'>>(NextElementMenu);
+  protected readonly next = this.nested.nextOnLine({
+    rules: USE_CASE_NEXT,
+    menu: () => this.nextMenu(),
+    labelOf: (type) => TYPE_TEXTS[type],
+    option: relationOption,
   });
 
   protected onKey(event: KeyboardEvent): void {
@@ -170,7 +186,11 @@ export class UseCaseCanvas {
           .join(', '),
         texts: texts
           .filter((text) => text.relationId === id)
-          .map(({ text, x, y }) => ({ key: 'label', text, position: { x, y } })),
+          .map(({ text, x, y }) => ({
+            key: 'label',
+            text,
+            position: { x, y },
+          })),
       };
     });
   });
@@ -205,11 +225,7 @@ export class UseCaseCanvas {
       this.addRelation(from, to, kinds[0]!);
       return;
     }
-    const options = kinds.map((kind) => ({
-      kind,
-      name: RELATION_TEXTS[kind],
-      meaning: relationMeaning(kind, elementName(from), elementName(to)),
-    }));
+    const options = kinds.map((kind) => relationOption(kind, elementName(from), elementName(to)));
     this.drawn.set({ from, to, options });
   }
 
@@ -253,6 +269,19 @@ export class UseCaseCanvas {
   protected addUseCase(): void {
     this.nested.addFirst((diagram) => addNewElement(diagram));
   }
+}
+
+/** A kind of relation as the dialog shows it. */
+function relationOption(
+  kind: UseCaseRelationKind,
+  from: string,
+  to: string,
+): RelationOption<UseCaseRelationKind> {
+  return {
+    kind,
+    name: RELATION_TEXTS[kind],
+    meaning: relationMeaning(kind, from, to),
+  };
 }
 
 function contentOf(element: UseCaseElement): Content {

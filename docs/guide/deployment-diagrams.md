@@ -32,6 +32,8 @@ Draw a relation by dragging from the dot of an element to another one, or with `
 
 No other line can be drawn. A relation may have a **label**, such as the protocol of a communication path; the **Relations** legend at the top of the canvas shows which line is which. Edit the label where it stands on the line: with a double click on it, or with `Enter` or `F2` while only the relation is selected. That an artifact is deployed onto a node is not a relation: it lies in the node.
 
+**Add the next element** by letting go of a line on the empty canvas: a node adds a node with a communication path, an artifact an artifact that it depends on. There is only one type each time, so no menu opens. The element lies where you let go, outside all nodes, on the grid while **Snap to grid** is on and beside an element it would cover; no other element moves. Type its name right away. One undo takes back element, relation and name. On a node with elements inside nothing is added, nor in view mode or while the document is locked.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/deployment-relations-dark.png">
   <img src="../images/guide/deployment-relations-light.png" alt="A sensor and a phone connected to a cloud backend, with the legend of the two relations">

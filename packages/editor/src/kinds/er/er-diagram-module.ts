@@ -14,7 +14,7 @@ import { Selection } from '../../documents/view-state';
 import { diagramDetails } from '../diagram-details';
 import { ErCanvas } from './er-canvas';
 import {
-  addEntityAt,
+  addNewEntityAt,
   addNewEntity,
   isArranged,
   removeElements,
@@ -80,7 +80,7 @@ export const erDiagramModule: DiagramEditorModule<ErDiagram> = {
         run: (place) => {
           let added: string | undefined;
           store.apply((model) => {
-            const result = place ? addEntityAt(model, place) : addNewEntity(model);
+            const result = place ? addNewEntityAt(model, place) : addNewEntity(model);
             added = result.id;
             return result.diagram;
           });

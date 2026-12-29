@@ -265,3 +265,48 @@ relations:
   await page.keyboard.press('Control+z');
   await expect(group).toHaveCount(1);
 });
+
+test('a line let go on the empty canvas adds an element, then asks for its name and text', async ({
+  page,
+}) => {
+  const canvas = page.locator('cx-c4-canvas');
+  await openFile(
+    page,
+    'next.c4.yaml',
+    `kind: c4-diagram
+version: 1
+name: Next
+elements:
+  - { id: shop, name: Shop }
+`,
+  );
+  const shop = canvas.locator('.f-node[aria-label^="System Shop"]');
+  await middle(shop);
+  const box = (await shop.boundingBox())!;
+  await shop.hover();
+  const from = await middle(shop.locator('.cx-dot'));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x, box.y + box.height + 100, { steps: 10 });
+  await page.mouse.up();
+
+  const menu = page.getByRole('menu', { name: 'Add the next element' });
+  await expect(menu.getByRole('menuitem', { name: 'System' })).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  // The name first, then the text of the relation.
+  const name = canvas.getByRole('textbox', { name: 'Name' });
+  await expect(name).toBeFocused();
+  await page.keyboard.type('Bank');
+  await page.keyboard.press('Enter');
+  await expect(canvas.getByRole('textbox', { name: 'Text' })).toBeFocused();
+  await page.keyboard.type('pays with');
+  await page.keyboard.press('Enter');
+  const relation = canvas.locator('.f-connection[aria-label^="Relation"]');
+  await expect(relation).toHaveAttribute('aria-label', 'Relation from Shop to Bank, pays with');
+
+  // One step of undo.
+  await page.keyboard.press('Control+z');
+  await expect(canvas.locator('.f-node')).toHaveCount(1);
+  await expect(relation).toHaveCount(0);
+});

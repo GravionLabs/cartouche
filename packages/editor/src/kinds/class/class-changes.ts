@@ -5,6 +5,7 @@ import {
   overlaps,
   placesBeside,
 } from '@gravionlabs/cartouche-format';
+import { nextPlaces } from '../next-place';
 // What the gestures on the canvas do to a class diagram; each is one call of `DocumentStore.apply`.
 import type { Direction, Point, Rect, Spacing } from '@gravionlabs/cartouche-format';
 import {
@@ -28,6 +29,7 @@ import {
   layoutClassDiagram,
   type Method,
   moveClass,
+  type Package,
   PACKAGE_HEAD,
   PACKAGE_PADDING,
   parseMemberLine,
@@ -316,9 +318,8 @@ export function addNewClass(diagram: ClassDiagram): { diagram: ClassDiagram; id?
 
 /**
  * A new class beside another one and in its package: to the right, else below, left or above,
- * where it covers nothing and no package around it grows over anything else. A package with a given
- * size is only enlarged when no such place is left inside. Like a move, it first stores where
- * everything is, so that nothing else is arranged anew.
+ * placed as {@link seated} says. Like a move, it first stores where everything is, so that nothing
+ * else is arranged anew.
  */
 export function addClassBeside(
   diagram: ClassDiagram,
@@ -334,6 +335,74 @@ export function addClassBeside(
   });
   const id = added.classes.at(-1)!.id;
   const size = layoutClassDiagram(added).elements.get(id)!;
+
+  // Beside the class itself, else beside the nearest one of its package.
+  const from = elements.get(beside)!;
+  const distance = (r: Rect) => Math.hypot(r.x - from.x, r.y - from.y);
+  const anchors = diagram.classes
+    .filter((c) => c.id === beside || (within && c.package === within.id))
+    .map((c) => elements.get(c.id)!)
+    .sort((a, b) => distance(a) - distance(b));
+  const next = seated(diagram, elements, within, added, id, (others) =>
+    anchors.flatMap((anchor) => placesBeside(anchor, size, others)),
+  );
+  return { diagram: next, id };
+}
+
+/**
+ * A new class where a line was let go, with a relation of the kind to it: in the package at that
+ * place, its middle there or as near as {@link seated} allows, on the grid with a `gap`. Like a
+ * move, it first stores where everything is. Nothing changes when the relation cannot be made.
+ */
+export function addClassAt(
+  diagram: ClassDiagram,
+  {
+    sourceId,
+    at,
+    kind,
+    gap,
+  }: {
+    readonly sourceId: string;
+    readonly at: Point;
+    readonly kind: RelationKind;
+    readonly gap?: number;
+  },
+): { diagram: ClassDiagram; id?: string } {
+  const { elements } = layoutClassDiagram(diagram);
+  const free = addClass(pinned(diagram, elements), {
+    name: freeName('Class', diagram.classes),
+  });
+  const id = free.classes.at(-1)!.id;
+  // The packages as they are drawn now, without the new class.
+  const drawn = { ...PACKAGE_NESTING, rects: () => elements };
+  const target = dropTargetOf(drawn, free, [id], at);
+  const within = diagram.packages.find((p) => p.id === target);
+  const added = setClassPackage(free, id, target);
+  const related = relate(added, { sourceId, targetId: id }, kind);
+  if (related.id === undefined) return { diagram };
+  const size = layoutClassDiagram(related.diagram).elements.get(id)!;
+  const next = seated(diagram, elements, within, related.diagram, id, (others) => {
+    const places = nextPlaces(size, at, others, undefined, gap).map((p) => ({ ...size, ...p }));
+    // The last place is that under the pointer, whatever lies there; it only counts when alone.
+    const clear = places.filter((place) => !others.some((other) => overlaps(place, other)));
+    return clear.length > 0 ? clear : places;
+  });
+  return { diagram: next, id };
+}
+
+/**
+ * Puts the new class `id` of `added` at the first of the places where no package around it grows
+ * over anything else; `places` gets what is not to be covered, `diagram` and `elements` are as
+ * before. A package with a given size is only enlarged when no such place is left inside.
+ */
+function seated(
+  diagram: ClassDiagram,
+  elements: ReadonlyMap<string, Rect>,
+  within: Package | undefined,
+  added: ClassDiagram,
+  id: string,
+  places: (others: readonly Rect[]) => readonly Rect[],
+): ClassDiagram {
   const box = within && elements.get(within.id)!;
   const nesting = nestingOf(diagram.packages);
   const outer = within ? ancestorsOf(nesting, within.id) : [];
@@ -343,47 +412,35 @@ export function addClassBeside(
     .map((element) => elements.get(element.id)!);
   // What the package covers already is no reason to look further.
   const foreign = box ? others.filter((other) => !overlaps(box, other)) : [];
-
-  // Beside the class itself, else beside the nearest one of its package.
-  const from = elements.get(beside)!;
-  const distance = (r: Rect) => Math.hypot(r.x - from.x, r.y - from.y);
-  const anchors = diagram.classes
-    .filter((c) => c.id === beside || (within && c.package === within.id))
-    .map((c) => elements.get(c.id)!)
-    .sort((a, b) => distance(a) - distance(b));
-  const places = anchors
-    .flatMap((anchor) => placesBeside(anchor, size, others))
-    .map((rect) => ({
-      rect,
-      grown: box && (nested ? enclose(box, rect) : grow(box, rect, within!.size !== undefined)),
-    }));
+  const candidates = places(others).map((rect) => ({
+    rect,
+    grown: box && (nested ? enclose(box, rect) : grow(box, rect, within!.size !== undefined)),
+  }));
   /** Whether a package around the grown one would then cover something it was clear of. */
   const outerCovers = (grown: Rect): boolean => {
     let inside = grown;
-    return outer.some((id) => {
-      const old = elements.get(id)!;
+    return outer.some((outerId) => {
+      const old = elements.get(outerId)!;
       inside = enclose(old, inside);
       return others.some((other) => overlaps(inside, other) && !overlaps(old, other));
     });
   };
-  const free = places.filter(
+  const free = candidates.filter(
     ({ grown }) =>
       !grown || !(foreign.some((other) => overlaps(grown, other)) || outerCovers(grown)),
   );
   const { rect, grown } =
-    (within?.size && free.find((place) => place.grown === box)) || free[0] || places[0]!;
+    (within?.size && free.find((place) => place.grown === box)) || free[0] || candidates[0]!;
 
-  let next = moveClass(added, id, { x: rect.x, y: rect.y });
-  if (grown && grown !== box) {
-    const { x, y, width, height } = grown;
-    const moved = x !== box!.x || y !== box!.y;
-    next = changePackage(next, within!.id, {
-      ...(moved ? { position: { x, y } } : {}),
-      // A package without a size follows its classes by itself.
-      ...(within!.size ? { size: { width, height } } : {}),
-    });
-  }
-  return { diagram: next, id };
+  const next = moveClass(added, id, { x: rect.x, y: rect.y });
+  if (!grown || grown === box) return next;
+  const { x, y, width, height } = grown;
+  const moved = x !== box!.x || y !== box!.y;
+  return changePackage(next, within!.id, {
+    ...(moved ? { position: { x, y } } : {}),
+    // A package without a size follows its classes by itself.
+    ...(within!.size ? { size: { width, height } } : {}),
+  });
 }
 
 /**

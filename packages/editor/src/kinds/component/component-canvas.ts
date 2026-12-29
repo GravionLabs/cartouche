@@ -35,12 +35,14 @@ import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { RelationChoice } from '../relation-choice';
 import { NestedCanvas } from '../nested-canvas';
+import { NextElementMenu } from '../next-element-menu';
 import { RelationLegend } from '../relation-legend';
 import { LineTextInPlace } from '../line-text-in-place';
 import { RenameField } from '../rename-field';
 import {
   addComponentBeside,
   addNewElement,
+  COMPONENT_NEXT,
   drawnLine,
   moveRelationEnd,
   relate,
@@ -88,6 +90,7 @@ interface Content {
     CanvasNodeTemplate,
     CoversCanvas,
     HxButton,
+    NextElementMenu,
     NgTemplateOutlet,
     RelationChoice,
     RelationLegend,
@@ -142,10 +145,23 @@ export class ComponentCanvas {
     },
     rects: () => this.layout().elements,
     clipboard: COMPONENT_CLIPBOARD,
-    shortcuts: { addBeside: ADD_BESIDE, moveSelection: MOVE_SELECTION, duplicate: DUPLICATE },
+    shortcuts: {
+      addBeside: ADD_BESIDE,
+      moveSelection: MOVE_SELECTION,
+      duplicate: DUPLICATE,
+    },
     rename: renameElement,
     remove: removeElements,
     addBeside: addComponentBeside,
+  });
+
+  private readonly nextMenu =
+    viewChild.required<NextElementMenu<'component' | 'interface'>>(NextElementMenu);
+  protected readonly next = this.nested.nextOnLine({
+    rules: COMPONENT_NEXT,
+    menu: () => this.nextMenu(),
+    labelOf: (type) => TYPE_TEXTS[type],
+    option: relationOption,
   });
 
   protected onKey(event: KeyboardEvent): void {
@@ -211,7 +227,11 @@ export class ComponentCanvas {
           .join(', '),
         texts: texts
           .filter((text) => text.relationId === id)
-          .map(({ text, x, y }) => ({ key: 'label', text, position: { x, y } })),
+          .map(({ text, x, y }) => ({
+            key: 'label',
+            text,
+            position: { x, y },
+          })),
       };
     });
   });
@@ -246,11 +266,7 @@ export class ComponentCanvas {
       this.addRelation(from, to, kinds[0]!);
       return;
     }
-    const options = kinds.map((kind) => ({
-      kind,
-      name: RELATION_TEXTS[kind],
-      meaning: RELATION_MEANINGS[kind],
-    }));
+    const options = kinds.map(relationOption);
     this.drawn.set({ from, to, options });
   }
 
@@ -299,6 +315,13 @@ export class ComponentCanvas {
     this.nested.addFirst((diagram) => addNewElement(diagram));
   }
 }
+
+/** A kind of relation as the dialog shows it. */
+const relationOption = (kind: ComponentRelationKind) => ({
+  kind,
+  name: RELATION_TEXTS[kind],
+  meaning: RELATION_MEANINGS[kind],
+});
 
 /** The half of a circle that is open towards `side`, as `socket` of the SVG draws it. */
 function halfCircle(x: number, y: number, radius: number, side: Side): string {

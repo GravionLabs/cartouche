@@ -41,6 +41,7 @@ import {
   movedInDiagram,
   type NestedKind,
 } from '../nested-changes';
+import type { NextRules } from '../next-changes';
 import { elementName, TYPE_TEXTS } from './deployment-texts';
 
 /** How nodes hold elements. */
@@ -109,7 +110,10 @@ export function moveRelationEnd(
   diagram: DeploymentDiagram,
   { id, sourceId, targetId }: CanvasRelink,
 ): DeploymentDiagram {
-  return changeDeploymentRelation(diagram, id, { from: sourceId, to: targetId });
+  return changeDeploymentRelation(diagram, id, {
+    from: sourceId,
+    to: targetId,
+  });
 }
 
 /** Removes the relations, and the elements with those inside and all their relations. */
@@ -140,6 +144,25 @@ export function addNewElement(
   return next === diagram ? { diagram } : { diagram: next, id: next.elements.at(-1)?.id };
 }
 
+/** What may follow an element where a line was let go. */
+export const DEPLOYMENT_NEXT: NextRules<
+  DeploymentDiagram,
+  DeploymentElement,
+  DeploymentElementType,
+  DeploymentRelationKind
+> = {
+  nesting: DEPLOYMENT_NESTING,
+  types: ['node', 'artifact'],
+  typeOf: ({ type }) => type,
+  add: (diagram, type) => addNewElement(diagram, type),
+  ends: (diagram, link) => {
+    const line = drawnLine(diagram, link);
+    if (!line || 'refused' in line) return line;
+    return { from: line.from, to: line.to, kinds: [line.kind], asks: false };
+  },
+  relate,
+};
+
 /** A new element of the same type beside another one; see {@link addedBeside}. */
 export function addElementBeside(
   diagram: DeploymentDiagram,
@@ -158,7 +181,9 @@ export function renameElement(
   id: string,
   name: string,
 ): DeploymentDiagram {
-  return changeDeploymentElement(diagram, id, { name: name.trim() || undefined });
+  return changeDeploymentElement(diagram, id, {
+    name: name.trim() || undefined,
+  });
 }
 
 /** The selected elements that can be aligned and distributed; see {@link arrangeableIn}. */

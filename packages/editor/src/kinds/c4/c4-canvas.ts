@@ -54,6 +54,8 @@ import { DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
 import { LineTextInPlace } from '../line-text-in-place';
 import { moveSelection } from '../move-selection';
+import { NextElementMenu } from '../next-element-menu';
+import { NextOnLine } from '../next-on-line';
 import { droppedElements, markedTarget } from '../nested-changes';
 import { type LegendRow, RelationLegend } from '../relation-legend';
 import { RenameField } from '../rename-field';
@@ -62,6 +64,7 @@ import {
   addElementBeside,
   addNewElement,
   C4_NESTING,
+  C4_NEXT,
   moveElements,
   moveRelationEnd,
   relate,
@@ -127,6 +130,7 @@ const BLEED = 1;
     CanvasNodeTemplate,
     CoversCanvas,
     HxButton,
+    NextElementMenu,
     NgTemplateOutlet,
     RelationLegend,
     RenameField,
@@ -290,7 +294,10 @@ export class C4Canvas {
     return this.store
       .model()
       .elements.filter(({ id }) => nesting.childrenOf.has(id))
-      .map((element) => ({ element, depth: ancestorsOf(nesting, element.id).length }))
+      .map((element) => ({
+        element,
+        depth: ancestorsOf(nesting, element.id).length,
+      }))
       .sort((a, b) => a.depth - b.depth)
       .map(({ element }) => {
         const { x, y, width, height } = elements.get(element.id)!;
@@ -333,7 +340,11 @@ export class C4Canvas {
           label: told.replace(/\s*\n\s*/g, ' '),
           texts: labels
             .filter(({ linkId }) => linkId === id)
-            .map(({ text: rows, x, y }) => ({ key: 'label', text: rows, position: { x, y } })),
+            .map(({ text: rows, x, y }) => ({
+              key: 'label',
+              text: rows,
+              position: { x, y },
+            })),
         },
       ];
     });
@@ -378,6 +389,27 @@ export class C4Canvas {
     },
     lineOf: (id) => this.connections().find((connection) => connection.id === id),
     change: setRelationText,
+  });
+
+  private readonly nextMenu =
+    viewChild.required<NextElementMenu<'person' | 'system' | 'container'>>(NextElementMenu);
+  /** A line let go on the empty canvas: the text of the relation follows the name of the element. */
+  protected readonly next = new NextOnLine({
+    store: this.store,
+    selection: this.selection,
+    canvas: () => this.canvas(),
+    announce: (message) => this.spoken.announce(message),
+    rules: C4_NEXT,
+    menu: () => this.nextMenu(),
+    labelOf: (type) => TYPE_TEXTS[type],
+    name: (id, relationId, told) => {
+      this.renaming.nameAdded(id, () => {
+        const named = `Named ${elementName(this.elementOf(id)!)}`;
+        const opens = this.labeling.typeAdded(relationId);
+        this.spoken.announce(opens ? `${named}. Type its text, then press Enter.` : named);
+      });
+      this.spoken.announce(`${told}. Type its name, then press Enter.`);
+    },
   });
 
   protected readonly empty = computed(() => this.store.model().elements.length === 0);
@@ -481,7 +513,10 @@ function middleOf(route: readonly CanvasPoint[]): CanvasPoint {
     const [from, to] = [route[i]!, route[i + 1]!];
     if (length > 0 && rest <= length) {
       const part = rest / length;
-      return { x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part };
+      return {
+        x: from.x + (to.x - from.x) * part,
+        y: from.y + (to.y - from.y) * part,
+      };
     }
     rest -= length;
   }
