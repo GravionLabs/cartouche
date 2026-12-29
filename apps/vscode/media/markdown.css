@@ -1,28 +1,32 @@
 /* The diagrams of the Markdown preview: each has a picture for light and one for dark themes. */
-.cartouche-uml {
+.cartouche-diagram {
   display: block;
   margin: 1em 0;
   overflow: auto;
 }
 
-.cartouche-uml img {
+.cartouche-diagram img {
   max-width: 100%;
   height: auto;
   border-radius: 6px;
 }
 
-.cartouche-uml .cartouche-uml-dark,
-body.vscode-dark .cartouche-uml .cartouche-uml-light,
-body.vscode-high-contrast:not(.vscode-high-contrast-light) .cartouche-uml .cartouche-uml-light {
+.cartouche-diagram .cartouche-diagram-dark,
+body.vscode-dark .cartouche-diagram .cartouche-diagram-light,
+body.vscode-high-contrast:not(.vscode-high-contrast-light)
+  .cartouche-diagram
+  .cartouche-diagram-light {
   display: none;
 }
 
-body.vscode-dark .cartouche-uml .cartouche-uml-dark,
-body.vscode-high-contrast:not(.vscode-high-contrast-light) .cartouche-uml .cartouche-uml-dark {
+body.vscode-dark .cartouche-diagram .cartouche-diagram-dark,
+body.vscode-high-contrast:not(.vscode-high-contrast-light)
+  .cartouche-diagram
+  .cartouche-diagram-dark {
   display: inline;
 }
 
-.cartouche-uml-error {
+.cartouche-diagram-error {
   color: var(--vscode-errorForeground);
   white-space: pre-wrap;
 }

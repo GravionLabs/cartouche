@@ -108,8 +108,8 @@ describe('a fence', () => {
 
       expect(html).toContain('<p>Before</p>');
       expect(html).toContain('<p>After</p>');
-      expect(html).toContain('class="cartouche-uml-light"');
-      expect(html).toContain('class="cartouche-uml-dark"');
+      expect(html).toContain('class="cartouche-diagram-light"');
+      expect(html).toContain('class="cartouche-diagram-dark"');
       const [light, dark] = drawings(html);
       expect(light).toContain('<svg');
       expect(dark).toContain('<svg');
@@ -125,7 +125,7 @@ describe('a fence', () => {
     const html = render('```yaml\nkind: class-diagram\n```\n');
 
     expect(html).toContain('language-yaml');
-    expect(html).not.toContain('cartouche-uml');
+    expect(html).not.toContain('cartouche-diagram');
   });
 });
 
@@ -206,7 +206,7 @@ describe('an image link', () => {
 
     expect(html).toContain('src="a.png"');
     expect(html).toContain('src="https://example.com/b.uml.yaml"');
-    expect(html).not.toContain('cartouche-uml');
+    expect(html).not.toContain('cartouche-diagram');
   });
 
   it('shows the saved file anew', () => {
@@ -223,7 +223,7 @@ describe('an image link', () => {
 describe('only files of the workspace are read', () => {
   // Nothing but the message: no picture and nothing of the file.
   const REFUSED =
-    /^<p><span class="cartouche-uml cartouche-uml-error">Diagram: [^<]* cannot be read from the workspace\.<\/span><\/p>\n$/;
+    /^<p><span class="cartouche-diagram cartouche-diagram-error">Diagram: [^<]* cannot be read from the workspace\.<\/span><\/p>\n$/;
 
   beforeEach(() => write(join(outside, 'secret.uml.yaml'), CLASSES));
 
@@ -316,7 +316,7 @@ classes:
       .map(([tag]) => tag)
       .filter(
         (tag) =>
-          !/^<(\/?(div|span|p)\b[^<]*|img class="cartouche-uml-(light|dark)" src="data:image\/svg\+xml;base64,[\w+/=]*" alt="[^"<>]*")>$/.test(
+          !/^<(\/?(div|span|p)\b[^<]*|img class="cartouche-diagram-(light|dark)" src="data:image\/svg\+xml;base64,[\w+/=]*" alt="[^"<>]*")>$/.test(
             tag,
           ),
       );
@@ -342,7 +342,7 @@ classes:
   ])('is escaped in a message', (diagram) => {
     const html = render(fence(diagram));
 
-    expect(html).toContain('cartouche-uml-error');
+    expect(html).toContain('cartouche-diagram-error');
     expect(foreignElements(html)).toEqual([]);
   });
 
