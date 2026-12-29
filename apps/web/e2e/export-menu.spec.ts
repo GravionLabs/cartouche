@@ -18,6 +18,8 @@ test('download a dark PNG without a background, chosen with the keyboard', async
     page.getByRole('radiogroup', { name: group }).getByRole('radio', { name, exact: true });
 
   await exportButton.press('Enter');
+  // The menu opens once the exporters have made their files.
+  await expect(page.getByRole('dialog', { name: 'Export' })).toBeVisible();
   // Tab reaches each group at its checked radio; the arrows choose within it.
   await page.keyboard.press('Tab');
   await expect(radio('Theme', 'Light')).toBeFocused();
