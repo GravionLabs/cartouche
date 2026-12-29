@@ -2,7 +2,7 @@
   "name": "@gravionlabs/cartouche",
   "version": "0.0.0",
   "license": "MIT OR Apache-2.0",
-  "description": "UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams, C4 context and container diagrams, mind maps and flowcharts in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`, a read-only viewer for web pages and Angular apps, and a plugin of markdown-it for documentation sites.",
+  "description": "UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams, C4 context and container diagrams, mind maps and flowcharts in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`, a read-only viewer for web pages and Angular apps, and plugins of markdown-it and remark for documentation sites.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/GravionLabs/cartouche.git",
@@ -31,6 +31,10 @@
     "./markdown-it": {
       "types": "./dist/markdown-it.d.ts",
       "default": "./dist/markdown-it.js"
+    },
+    "./remark": {
+      "types": "./dist/remark.d.ts",
+      "default": "./dist/remark.js"
     },
     "./markdown.css": "./dist/markdown.css",
     "./uml.schema.json": "./dist/uml.schema.json",
@@ -85,10 +89,14 @@
     "@gravionlabs/cartouche-viewer": "workspace:*",
     "@types/node": "^26.6.0",
     "markdown-it": "^15.0.0",
+    "rehype-stringify": "^10.0.1",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
     "rxjs": "~7.8.2",
     "tsdown": "~0.23.10",
     "tslib": "^2.9.1",
     "typescript": "~6.0.3",
+    "unified": "^11.0.5",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
