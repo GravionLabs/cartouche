@@ -57,8 +57,8 @@ const diagram: SequenceDiagram = freeze({
     { id: 'five', from: 'b', to: 'a', kind: 'reply' },
   ],
   notes: [
-    { on: 'a', after: 'three', text: 'n' },
-    { on: 'c', text: 'gone with c' },
+    { on: ['a'], after: 'three', text: 'n' },
+    { on: ['c'], text: 'gone with c' },
   ],
 });
 
@@ -88,7 +88,7 @@ describe('edits of a sequence diagram', () => {
       { fragment: ALT, branch: 1, index: 0 },
     );
     next = addFragment(next, { fragment: 'opt', label: 'x' }, { fragment: LOOP });
-    next = addNote(next, { on: 'b', after: 'message-1', text: 't' });
+    next = addNote(next, { on: ['b'], after: 'message-1', text: 't' });
     expect(shape(next.messages)).toBe(
       'one alt(two loop(three opt())|message-2 four) five message-1',
     );
@@ -103,7 +103,7 @@ describe('edits of a sequence diagram', () => {
     next = changeBranch(next, ALT, 0, { label: undefined });
     next = changeNote(next, '@notes[0]', { after: undefined, text: 'm' });
     expect(next.participants[0]).toEqual({ id: 'a', name: 'X', kind: 'boundary' });
-    expect(next.notes![0]).toEqual({ on: 'a', text: 'm' });
+    expect(next.notes![0]).toEqual({ on: ['a'], text: 'm' });
     const alt = next.messages[1]!;
     expect(alt).toMatchObject({
       messages: [
@@ -119,8 +119,8 @@ describe('edits of a sequence diagram', () => {
     const next = removeParticipant(diagram, 'c');
     expect(shape(next.messages)).toBe('one alt(loop()|four) five');
     // The note behind a removed message follows the one before.
-    expect(next.notes).toEqual([{ on: 'a', after: 'one', text: 'n' }]);
-    expect(removeParticipant(diagram, 'a').notes).toEqual([{ on: 'c', text: 'gone with c' }]);
+    expect(next.notes).toEqual([{ on: ['a'], after: 'one', text: 'n' }]);
+    expect(removeParticipant(diagram, 'a').notes).toEqual([{ on: ['c'], text: 'gone with c' }]);
     readable(next);
   });
 
@@ -133,7 +133,7 @@ describe('edits of a sequence diagram', () => {
     expect(shape(branch.messages)).toBe('one alt(two loop(three)) five');
     expect('else' in branch.messages[1]!).toBe(false);
     const all = removeMessage(removeMessage(diagram, 'one'), 'two');
-    expect(removeMessage(all, 'three').notes![0]).toEqual({ on: 'a', text: 'n' });
+    expect(removeMessage(all, 'three').notes![0]).toEqual({ on: ['a'], text: 'n' });
     const none = removeNote(removeNote(diagram, '@notes[1]'), '@notes[0]');
     expect('notes' in none).toBe(false);
   });
@@ -192,8 +192,8 @@ describe('edits of a sequence diagram', () => {
     ['wrapping nothing', (d) => wrapInFragment(d, [], { fragment: 'opt' })],
     ['removing an unknown branch', (d) => removeBranch(d, ALT, 3)],
     ['changing an unknown branch', (d) => changeBranch(d, ALT, 3, { label: 'x' })],
-    ['a note on nobody', (d) => addNote(d, { on: 'x', text: 't' })],
-    ['a note after nothing', (d) => addNote(d, { on: 'a', after: 'x', text: 't' })],
+    ['a note on nobody', (d) => addNote(d, { on: ['x'], text: 't' })],
+    ['a note after nothing', (d) => addNote(d, { on: ['a'], after: 'x', text: 't' })],
     ['an empty note text', (d) => changeNote(d, '@notes[0]', { text: '' })],
     ['an unknown note', (d) => removeNote(d, '@notes[9]')],
   ])('returns the diagram it got for %s', (_, edit) => {

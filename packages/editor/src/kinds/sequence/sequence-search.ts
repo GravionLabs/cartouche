@@ -38,7 +38,7 @@ export function searchableSequenceElements(diagram: SequenceDiagram): readonly S
     ...diagram.participants.map(({ id, name }) => ({ id, texts: [name] })),
     ...walk(diagram.messages),
     ...notesOf(diagram).flatMap(({ note, elementId }) =>
-      participants.has(note.on) ? [{ id: elementId, texts: [note.text] }] : [],
+      note.on.some((id) => participants.has(id)) ? [{ id: elementId, texts: [note.text] }] : [],
     ),
   ];
 }

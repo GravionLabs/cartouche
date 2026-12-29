@@ -62,5 +62,5 @@ function branchEntry({ label, messages }: Branch): object {
 }
 
 function noteEntry({ on, after, text }: Note): object {
-  return omitUnset({ on, after, text });
+  return omitUnset({ on: on.length === 1 ? on[0] : on, after, text });
 }

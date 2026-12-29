@@ -179,7 +179,7 @@ export function largeSequenceDiagram(count: number, seed = 1): SequenceDiagram {
           ...(made % 3 === 0 ? { activate: true } : {}),
         });
       }
-      if (made % 10 === 0) notes.push({ on: to, after: id, text: `Note after ${id}` });
+      if (made % 10 === 0) notes.push({ on: [to], after: id, text: `Note after ${id}` });
     }
     return items;
   };

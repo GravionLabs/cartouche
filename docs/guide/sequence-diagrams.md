@@ -10,12 +10,12 @@ Choose **New…**, then **Empty** sequence diagram or one of the samples.
 
 **Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `sequenceDiagram`. It becomes a new, unsaved sequence diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
-Participants and actors with their aliases and kinds, all message arrows, `create` and `destroy`, activations (`activate` and `+`, `-`), notes over one participant and `alt`, `opt`, `loop`, `par`, `break` and `critical` with their branches are read. A participant that is only used in a message is added where it is used first. Blocks can be nested as deep as [the file](../specs/sequence-diagram-format.md) allows. A notice says what was left out or read differently:
+Participants and actors with their aliases and kinds, all message arrows, `create` and `destroy`, activations (`activate` and `+`, `-`), notes over one or more participants and `alt`, `opt`, `loop`, `par`, `break` and `critical` with their branches are read. A participant that is only used in a message is added where it is used first. Blocks can be nested as deep as [the file](../specs/sequence-diagram-format.md) allows. A notice says what was left out or read differently:
 
 - boxes, `rect`, links and details
 - a start, step or stop of `autonumber`: a diagram that uses it numbers all its messages from 1
 - settings: `%%{init: …}%%` directives and everything in the frontmatter but the title
-- notes over several participants; a note left or right of a participant is read as a note on it
+- a note left or right of a participant is read as a note on it
 - collections and queues are read as participants
 - arrows without a head, with a cross, with two ends or with half a head are drawn with one whole head; central connections are left out
 - activations and their ends that the format cannot say: in Cartouche a message activates its receiver, and the activation ends after the next reply of that participant, at its destruction or at the end
@@ -57,7 +57,7 @@ In the inspector it has a text, the participants it is over (at least one) and a
 
 Select messages that follow each other, then pick **alt**, **opt**, **loop**, **par**, **break** or **critical** after **Put into**. Select a fragment to change its operator or condition, to add further branches, or to **Dissolve fragment**, which keeps its messages. The first branch of a **critical** fragment is what has to happen; its further branches are its options.
 
-To add a note, select one participant or message, type the text and press **Add note**.
+To add a note, select one participant or message, type the text and press **Add note**. To put it over several participants, select the note and check them under **Over** in the inspector (at least one stays). It is then drawn across all lifelines from the first to the last of them. Deleting a participant takes a note with it only when that was its last one.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/sequence-fragment-dark.png">

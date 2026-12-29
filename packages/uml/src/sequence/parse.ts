@@ -52,12 +52,17 @@ export function parseSequenceDiagram(text: string): SequenceDiagram {
     return Object.hasOwn(record, 'ref') ? reference(value, at) : message(value, at);
   };
 
+  const named = (value: unknown, at: DocumentPath): string[] => {
+    const ids = list(value, at, required);
+    if (ids.length === 0) fail(at, 'must name at least one participant');
+    return ids;
+  };
+
   const reference = (value: unknown, at: DocumentPath): InteractionRef => {
     const record = element(value, FIELDS.reference, at);
     const own = id(record, at);
     const ref = required(record['ref'], [...at, 'ref']);
-    const over = list(record['over'], [...at, 'over'], required);
-    if (over.length === 0) fail([...at, 'over'], 'must name at least one participant');
+    const over = named(record['over'], [...at, 'over']);
     const file = optional(record['file'], [...at, 'file']);
     return compact<InteractionRef>({ id: own, ref, over, file });
   };
@@ -112,7 +117,10 @@ export function parseSequenceDiagram(text: string): SequenceDiagram {
   const notes = list(file['notes'], ['notes'], (value, at): Note => {
     const record = element(value, FIELDS.note, at);
     return compact<Note>({
-      on: required(record['on'], [...at, 'on']),
+      // One participant is written without a list.
+      on: Array.isArray(record['on'])
+        ? named(record['on'], [...at, 'on'])
+        : [required(record['on'], [...at, 'on'])],
       after: optional(record['after'], [...at, 'after']),
       text: required(record['text'], [...at, 'text']),
     });

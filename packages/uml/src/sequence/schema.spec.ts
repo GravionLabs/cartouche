@@ -97,6 +97,7 @@ describe('the JSON Schema of sequence diagrams', () => {
       withFragment({ fragment: 'critical', else: [{ label: 'timeout' }] }),
     ],
     ['a note', withNote({ after: '' })],
+    ['a note over several participants', withNote({ on: ['a', 'b'] })],
     ['a reference', withRef({})],
     ['a reference with a file', withRef({ file: '../sign-in.uml.yaml' })],
     ['a reference with an empty file', withRef({ file: '' })],
@@ -127,6 +128,8 @@ describe('the JSON Schema of sequence diagrams', () => {
     ['a reference over an empty id', withRef({ over: [''] })],
     ['a reference with a sender', withRef({ from: 'a' })],
     ['a note without text', withNote({ text: undefined })],
+    ['a note at nobody', withNote({ on: [] })],
+    ['a note at an empty id', withNote({ on: [''] })],
     ['an empty anchor of a note', withNote({ on: '' })],
   ])('and the reader both refuse %s', (_what, document) => {
     const json = JSON.stringify(document);

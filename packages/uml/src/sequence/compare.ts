@@ -211,7 +211,7 @@ function notes(
   const gone = removed.map((note) => {
     const next: Note = {
       ...note,
-      on: person(note.on),
+      on: note.on.map(person),
       ...(note.after !== undefined && { after: message(note.after) }),
     };
     marks.set(next, 'removed');

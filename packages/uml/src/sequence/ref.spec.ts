@@ -180,9 +180,9 @@ describe('the edits of a reference', () => {
     expect(moved.messages).toHaveLength(2);
     const removed = removeMessage(diagram, 'pay');
     expect(idsOf(removed.messages)).toEqual(['order', 'ship']);
-    expect(removed.notes).toEqual([{ on: 'a', after: 'order', text: 'paid' }]);
+    expect(removed.notes).toEqual([{ on: ['a'], after: 'order', text: 'paid' }]);
     expect(removeFragment(diagram, '@messages[2]').messages).toHaveLength(2);
-    expect(addNote(diagram, { on: 'b', after: 'ship', text: 'n' }).notes).toHaveLength(2);
+    expect(addNote(diagram, { on: ['b'], after: 'ship', text: 'n' }).notes).toHaveLength(2);
   });
 
   it('loses a removed participant, and goes with its last one', () => {

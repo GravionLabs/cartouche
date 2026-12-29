@@ -68,7 +68,7 @@ describe('renderSequenceDiagramMarkdown', () => {
             messages: [{ id: 'm', from: 'a', to: 'a', text: name, kind: 'sync' }],
           },
         ],
-        notes: [{ on: 'a', text: name }],
+        notes: [{ on: ['a'], text: name }],
       },
       { baseName: 'my order (v2)' },
     );
@@ -85,7 +85,7 @@ describe('renderSequenceDiagramMarkdown', () => {
       {
         ...sequenceDiagramKind.create('A'),
         messages: [{ id: 'm', from: 'no_one', to: 'gone', kind: 'reply' }],
-        notes: [{ on: 'gone', after: 'lost', text: 'n' }],
+        notes: [{ on: ['gone'], after: 'lost', text: 'n' }],
       },
       options,
     );

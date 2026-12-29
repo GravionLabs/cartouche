@@ -144,9 +144,40 @@ Mermaid has no `ref`: the export writes a note over the participants with the te
 
 | Field | Required | Value |
 | :-- | :-- | :-- |
-| `on` | yes | the `id` of a participant |
+| `on` | yes | the `id` of a participant, or a list of `id`s, at least one |
 | `after` | no | the `id` of the message or reference the note follows; without it the note stands before the first message |
 | `text` | yes | text |
+
+A note at one participant is drawn beside its lifeline. A note over several is drawn across all lifelines from the leftmost to the rightmost of them, as a reference is. One `id` is written without a list; a list with one `id` is read as that `id`.
+
+```yaml
+kind: sequence-diagram
+version: 1
+name: Order number
+participants:
+  - id: customer
+    name: Customer
+    kind: actor
+  - id: shop
+    name: Shop
+    kind: control
+messages:
+  - id: submit
+    from: customer
+    to: shop
+    text: submit order
+    kind: sync
+notes:
+  - on: shop
+    after: submit
+    text: Checks the stock.
+  - on:
+      - customer
+      - shop
+    text: Both see the order number.
+```
+
+Mermaid and PlantUML write `note over` with the first and the last participant. Reading Mermaid keeps the participants the note names. A Cartouche that only knows a single `id` refuses a file with a list.
 
 ## Element ids
 
@@ -178,7 +209,8 @@ A diagram that can be read may still have mistakes. They are findings: they name
 | Rule | Severity | Code | Path |
 | :-- | :-- | :-- | :-- |
 | `from` or `to` of a message is no participant | error | `unknown-participant` | path of the message, `.from` or `.to` |
-| `on` of a note is no participant | error | `unknown-participant` | `notes[i].on` |
+| `on` of a note, or an entry of it, is no participant | error | `unknown-participant` | `notes[i].on`, for a list `notes[i].on[j]` |
+| `on` of a note names a participant again | warning | `repeated-participant` | `notes[i].on[j]` |
 | an entry of `over` of a reference is no participant | error | `unknown-participant` | path of the reference, `.over[i]` |
 | the `file` of a reference is an absolute path or has a scheme, such as `https:` or a drive letter | warning | `file-not-relative` | path of the reference, `.file` |
 | a message goes to a participant after a `destroy` message to it | error | `destroyed-participant` | path of the message, `.to` |
@@ -229,8 +261,8 @@ PlantUML cannot show the following. Each is written as a comment (`'`):
 - the description of the diagram
 - the `file` of a reference
 - a reference over no known participant, and the unknown participants of any other reference
-- a message from or to an unknown participant, and a note on one
+- a message from or to an unknown participant, a note over no known participant, and the unknown participants of any other note
 - `create` for a participant that already took part, or that creates itself, and a second `destroy` of a participant; each is written as an ordinary message
 - `activate` of a `reply` of a participant to itself while an activation of it is open, and of a message that destroys its receiver or reaches one that is destroyed already
 
-A note that follows an unknown message is written at the end. A reference over several participants reaches from the first to the last of them. Left out without a comment are the ids, and line breaks within a name or text, which become spaces.
+A note that follows an unknown message is written at the end. A reference or note over several participants reaches from the first to the last of them. Left out without a comment are the ids, and line breaks within a name or text, which become spaces.

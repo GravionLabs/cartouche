@@ -10,6 +10,7 @@ import {
   type MessageKind,
   type Note,
   type Participant,
+  covered,
   messageIds,
   type ParticipantKind,
   type SequenceDiagram,
@@ -50,7 +51,8 @@ const BRANCHES: Partial<Record<FragmentKind, string>> = {
  *   its text; its file is left out
  * - further branches of `opt`, `loop` and `break`; each is written as a block of its own after the
  *   fragment
- * - a message from or to an unknown participant, and a note on one, which would otherwise invent one
+ * - a message from or to an unknown participant, which would otherwise invent one; so would a note on
+ *   one, which is left out, while a note over several is written over the known ones
  * - `create` for a participant that already took part, or that creates itself, and a second `destroy`
  *   of a participant; each is written as an ordinary message
  * - the place of a created participant among the others, which follows from where it is created
@@ -82,12 +84,16 @@ export function renderSequenceDiagramMermaid(diagram: SequenceDiagram): string {
     active.set(id, open - ended);
   };
 
-  const note = ({ on, text: value }: Note, indent: string) => {
-    const participant = participants.get(on);
-    if (!participant) return;
-    seen.add(on);
-    body.push(`${indent}note over ${participant.alias}: ${text(value)}`);
+  /** A note over the participants with these ids; nothing when none of them is known. */
+  const over = (ids: readonly string[], value: string, indent: string) => {
+    const at = covered(participants.values(), ids);
+    if (at.length === 0) return;
+    for (const p of at) seen.add(p.id);
+    const ends = at.length === 1 ? at : [at[0]!, at.at(-1)!];
+    body.push(`${indent}note over ${ends.map((p) => p.alias).join(',')}: ${text(value)}`);
   };
+
+  const note = ({ on, text: value }: Note, indent: string) => over(on, value, indent);
 
   const notes = diagram.notes ?? [];
   const notesAfter = (id: string | undefined, indent: string) => {
@@ -120,13 +126,8 @@ export function renderSequenceDiagramMermaid(diagram: SequenceDiagram): string {
     notesAfter(id, indent);
   };
 
-  const reference = ({ id, ref, over }: InteractionRef, indent: string) => {
-    const covered = [...participants.values()].filter((p) => over.includes(p.id));
-    if (covered.length > 0) {
-      for (const p of covered) seen.add(p.id);
-      const ends = covered.length === 1 ? [covered[0]!] : [covered[0]!, covered.at(-1)!];
-      body.push(`${indent}note over ${ends.map((p) => p.alias).join(',')}: ${text(ref)}`);
-    }
+  const reference = ({ id, ref, over: ids }: InteractionRef, indent: string) => {
+    over(ids, ref, indent);
     notesAfter(id, indent);
   };
 

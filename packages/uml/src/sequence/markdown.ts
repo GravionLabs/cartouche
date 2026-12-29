@@ -83,7 +83,11 @@ export function renderSequenceDiagramMarkdown(
     '## Notes',
     table(
       ['On', 'After message', 'Note'],
-      (diagram.notes ?? []).map((n) => [named(n.on), after(n.after), escape(n.text)]),
+      (diagram.notes ?? []).map((n) => [
+        n.on.map(named).join(', '),
+        after(n.after),
+        escape(n.text),
+      ]),
     ),
   ].join('\n\n')}\n`;
 }
