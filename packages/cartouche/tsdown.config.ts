@@ -17,7 +17,7 @@ const shared = {
 export default defineConfig([
   {
     ...shared,
-    entry: ['src/index.ts', 'src/cli.ts'],
+    entry: ['src/index.ts', 'src/cli.ts', 'src/markdown-it.ts'],
     platform: 'node',
     tsconfig: 'tsconfig.build.json',
   },
