@@ -37,6 +37,7 @@ const otherValues = [
   'parseMindMap',
   'renderMindMapMarkdown',
   'renderMindMapMermaid',
+  'renderMindMapPlantUml',
   'serializeMindMap',
   'validateMindMap',
   'DiagramFormatError',

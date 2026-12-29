@@ -67,8 +67,8 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
 `cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]`
 
 - `plantuml` writes PlantUML text (`.puml`) for class, sequence, state, activity, component, use case,
-  deployment, entity-relationship and C4 diagrams. It has no positions or colors; most of what else it cannot show is a `'` comment.
-  A C4 diagram is written as plain PlantUML, without the C4 library. A mind map has no PlantUML export (exit `1`).
+  deployment, entity-relationship and C4 diagrams and mind maps. It has no positions, and only that of a mind map has colors; most of what else it cannot show is a `'` comment.
+  A C4 diagram is written as plain PlantUML, without the C4 library.
 - Without `--out` the result goes to standard output.
 - Several diagrams go into a folder with one call:
   `cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images`. Each file is named after its diagram, with the
@@ -733,7 +733,7 @@ no lists beside the tree.
 - `color` is `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb`; a branch without one has
   that of its parent. Give colors only to set a branch apart.
 - At most 49 levels below the root.
-- Mermaid export is a `mindmap`; the Markdown page is a nested list and has no picture.
+- Mermaid export is a `mindmap` and PlantUML export a `@startmindmap` with all branches on one side; the Markdown page is a nested list and has no picture.
 
 ```yaml
 kind: mindmap

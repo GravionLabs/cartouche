@@ -37,7 +37,7 @@ codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
   as a Chinese one, is missing in the picture. The longest side is at most 16384 px; a larger diagram is reduced,
   which the command reports on standard error.
 - `plantuml` writes PlantUML text for class, sequence, state, activity, component, use case, deployment,
-  entity-relationship and C4 diagrams. A mind map has none: it is reported and the exit code is `1`.
+  entity-relationship and C4 diagrams and mind maps.
 - `md` is a page that shows the picture as `<name>.svg` next to it, `<name>` being that of `--out`, else of the input.
   Export the SVG under that name.
 - `json` is the JSON copy of the diagram, the same as `convert --to json`.
@@ -223,7 +223,8 @@ For deployment diagrams it exports `deploymentDiagramKind`, `parseDeploymentDiag
 `renderDeploymentDiagramPlantUml`, `renderDeploymentDiagramMarkdown` and the types of the model. Their JSON schema is
 `@gravionlabs/cartouche/deployment-diagram.schema.json`.
 For mind maps it exports `mindMapKind`, `parseMindMap`, `validateMindMap`, `layoutMindMap`, `serializeMindMap`,
-`renderMindMapMermaid`, `renderMindMapMarkdown` and the types of the model. Their JSON schema is
+`renderMindMapMermaid`, `renderMindMapPlantUml`,
+`renderMindMapMarkdown` and the types of the model. Their JSON schema is
 `@gravionlabs/cartouche/mindmap.schema.json`.
 
 The JSON schemas of class and sequence diagrams are `@gravionlabs/cartouche/class-diagram.schema.json` and

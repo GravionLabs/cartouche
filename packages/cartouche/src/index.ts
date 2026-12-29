@@ -210,6 +210,7 @@ export {
   parseMindMap,
   renderMindMapMarkdown,
   renderMindMapMermaid,
+  renderMindMapPlantUml,
   serializeMindMap,
   validateMindMap,
   type MindMap,

@@ -1,0 +1,12 @@
+@startmindmap
+title Every <U+005B>feature<U+005D>
+' description: What the writer knows.
+* Root <U+0022>v2<U+0022>
+**[#c76e67] Red
+***[#c76e67] inherits
+***[#aabbcc] own
+** none
+*** two lines
+*** <U+00A0>
+** <U+003C><U+003C>last<U+003E><U+003E>
+@endmindmap

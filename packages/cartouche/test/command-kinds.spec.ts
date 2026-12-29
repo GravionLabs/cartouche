@@ -678,6 +678,7 @@ describe('cartouche and a mind map', () => {
   it.each([
     ['svg', /^<svg /],
     ['mermaid', /^mindmap\n/],
+    ['plantuml', /^@startmindmap\n/],
     ['md', /^# Product launch\n/],
     ['json', /"kind": "mindmap"/],
   ])('exports %s', async (to, expected) => {
@@ -687,10 +688,23 @@ describe('cartouche and a mind map', () => {
     expect(stdout).toMatch(expected);
   });
 
+  it('checks the PlantUML in a folder and names it when it differs', async () => {
+    const args = ['export', 'launch.mindmap.yaml', '--to', 'plantuml', '--out-dir', 'maps-check'];
+
+    expect((await cartouche(...args)).status).toBe(0);
+    expect((await cartouche(...args, '--check')).status).toBe(0);
+
+    save('maps-check/launch.puml', '@startmindmap\n@endmindmap\n');
+    const stale = await cartouche(...args, '--check');
+    expect(stale.status).toBe(1);
+    expect(`${stale.stdout}${stale.stderr}`).toContain('launch.puml');
+  });
+
   it.each([
     ['svg', 'launch.svg'],
     ['png', 'launch.png'],
     ['mermaid', 'launch.mmd'],
+    ['plantuml', 'launch.puml'],
     ['md', 'launch.md'],
     ['json', 'launch.mindmap.json'],
   ])('writes %s into a folder as %s', async (to, name) => {

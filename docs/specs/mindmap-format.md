@@ -124,7 +124,7 @@ A node with children is folded and unfolded with the button beside it or with `.
 
 ## Text exports
 
-The kind has the exporters Mermaid (`<name>.mmd`), Markdown (`<name>.md`) and [JSON](#json) (`<name>.mindmap.json`). Mermaid is [read back](#reading-mermaid), Markdown is not. There is no PlantUML export. In both, the text of a node is on one line: line breaks and other runs of white space become one space, and characters that would be read as syntax are escaped. A text of only spaces stays a node with a space.
+The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json) (`<name>.mindmap.json`). Mermaid is [read back](#reading-mermaid), PlantUML and Markdown are not. In all three, the text of a node is on one line: line breaks and other runs of white space become one space, and characters that would be read as syntax are escaped. A text of only spaces stays a node with a space.
 
 ### Mermaid
 
@@ -141,6 +141,12 @@ A `mindmap` in a `*.mmd` or `*.mermaid` file is read into a new mind map, as Mer
 - Shapes, `::icon(…)`, `:::classes`, the marks of emphasis and directives and settings are left out; each of these is named once in a notice. Of the frontmatter only the title is kept, as the name of the mind map; without one it is that of the file.
 
 The nodes get the ids `n0`, `n1`, … in the order of the text. There are no colors and there is no description.
+
+### PlantUML
+
+A [mind map](https://plantuml.com/mindmap-diagram) between `@startmindmap` and `@endmindmap` with the name as title, and the root and all branches in their order, with one more `*` for each level. A color that the file sets on a node, or else on its nearest ancestor, is the background of its box; a named color is written as the `#rrggbb` that Cartouche draws it in. The description is a `'` comment.
+
+Left out without a comment are the ids, the colors that the picture gives a branch by its place under the root, and the sides: PlantUML draws all branches to the right of the root, where Cartouche puts a part of them to its left.
 
 ### Markdown
 

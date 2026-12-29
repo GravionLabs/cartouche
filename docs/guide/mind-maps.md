@@ -52,7 +52,7 @@ The button beside a node with children, or `.` for the selected one, folds its b
 
 ## Export
 
-**Export** makes SVG and PNG pictures, Mermaid `mindmap` text, a Markdown page with the tree as a nested list, and JSON. Folded branches are in all of them. There is no PlantUML export, and the Markdown page has no picture. What Mermaid and Markdown leave out is listed in [the format](../specs/mindmap-format.md#text-exports); Cartouche reads the Mermaid text [back](#from-mermaid), the Markdown page not.
+**Export** makes SVG and PNG pictures, Mermaid `mindmap` text, PlantUML mind map text, a Markdown page with the tree as a nested list, and JSON. Folded branches are in all of them. The Markdown page has no picture. What Mermaid, PlantUML and Markdown leave out is listed in [the format](../specs/mindmap-format.md#text-exports); Cartouche reads the Mermaid text [back](#from-mermaid), the PlantUML text and the Markdown page not.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/mindmap-export-dark.png">

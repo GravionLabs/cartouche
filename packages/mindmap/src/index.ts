@@ -26,6 +26,7 @@ export {
   type MindMapNode,
 } from './model';
 export { parseMindMap } from './parse';
+export { renderMindMapPlantUml } from './plantuml';
 export { serializeMindMap, serializeMindMapJson } from './serialize';
 export { NODE_CARD, nodeLines, nodeSize } from './size';
 export { renderMindMapSvg } from './svg';
