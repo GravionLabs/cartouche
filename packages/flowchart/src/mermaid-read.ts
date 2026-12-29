@@ -108,7 +108,8 @@ const REST = /(?:[^\n;"]|"[^"\n]*")*/y;
 const NAME_PART =
   /[0-9]+|(?:[A-Za-z0-9!#$%&'*+.`?\\_/]|=(?!=)|-(?![>.-]))+|:(?!::)|,|[^\p{ASCII}\s]+/uy;
 const AND = /[^\S\n]+&[^\S\n]+/y;
-const LINE_NAME = /([^\s"[\](){}|]+)@(?=[^{"])/y;
+/** Where the name of a line can stand: it ends at the last `@` in here that starts no data. */
+const LINE_NAME_RUN = /[^\s"[\](){}|]+/y;
 const DATA = /[^\S\n]*@\{/y;
 const DATA_PART = /[^}"]*/y;
 
@@ -131,6 +132,8 @@ class Reader extends MermaidSource {
   private readonly order: (NodeDraft | Subgraph)[] = [];
   private readonly links: LineDraft[] = [];
   private readonly lineNames = new Set<string>();
+  /** The run of signs last searched for the name of a line, and where the name ends in it. */
+  private nameRun = { start: 0, end: 0, at: -1 };
   private direction?: Direction;
   private description = '';
 
@@ -270,7 +273,7 @@ class Reader extends MermaidSource {
       const start = cursor.at;
       const blank = cursor.match(BLANK)![0];
       // Only the line itself may stand on the next line, not its name.
-      const name = blank.includes('\n') ? undefined : cursor.match(LINE_NAME)?.[1];
+      const name = blank.includes('\n') ? undefined : this.lineName(cursor);
       const link = readLink(cursor);
       if (!link) {
         if (name !== undefined) cursor.fail('A line is expected after its name');
@@ -286,6 +289,29 @@ class Reader extends MermaidSource {
       from = to;
     }
     this.separator(cursor);
+  }
+
+  /**
+   * The name of a line, `e1@`, at the cursor. Text without white space is one run with many nodes, so
+   * each run is searched only once.
+   */
+  private lineName(cursor: TextCursor): string | undefined {
+    const start = cursor.at;
+    if (start < this.nameRun.start || start >= this.nameRun.end) {
+      const run = cursor.match(LINE_NAME_RUN)?.[0];
+      if (run === undefined) return undefined;
+      const end = cursor.at;
+      cursor.at = start;
+      // Only the last sign of a run can have a bracket or a quote after it.
+      const next = cursor.text[end];
+      const data = next === undefined || next === '{' || next === '"';
+      const at = (data ? run.slice(0, -1) : run).lastIndexOf('@');
+      this.nameRun = { start, end, at: start + at };
+    }
+    const { at } = this.nameRun;
+    if (at <= start) return undefined;
+    cursor.at = at + 1;
+    return cursor.text.slice(start, at);
   }
 
   private connect(

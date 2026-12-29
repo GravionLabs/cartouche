@@ -139,6 +139,17 @@ describe('readFlowchartMermaid', () => {
     expect(model('a e1@--> b', 'e1@{ animate: true }').nodes).toHaveLength(2);
   });
 
+  it('finds the names of lines in text without white space', () => {
+    expect(model('a-->b-->c e1@-->d;e-->f e2@-->g').lines.map(({ id }) => id)).toEqual([
+      'a-b',
+      'b-c',
+      'e1',
+      'e-f',
+      'e2',
+    ]);
+    expect(model('a-->b-->c@{ shape: diam }').nodes.at(-1)).toMatchObject({ shape: 'decision' });
+  });
+
   it('reads subgraphs in subgraphs with their titles', () => {
     expect(
       model(
