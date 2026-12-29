@@ -64,6 +64,7 @@ export class DeploymentInspector {
     store: this.store,
     selection: inject(Selection),
     kind: DEPLOYMENT_NESTING,
+    relations: ({ relations }) => relations,
     relationKinds: DEPLOYMENT_RELATION_KINDS,
     relationTexts: RELATION_TEXTS,
     fitsEnd: (kind, _end, { type }) => fitsDeploymentRelationEnd(kind, type),

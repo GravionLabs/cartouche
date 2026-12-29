@@ -40,7 +40,8 @@ export interface Option<T extends string = string> {
 }
 
 export interface InspectedElement extends NestedElement {
-  readonly name: string;
+  /** A kind without names calls its elements by `NestedKind.nameOf`. */
+  readonly name?: string;
   readonly stereotype?: string;
   readonly description?: string;
   readonly color?: NodeColor;
@@ -48,7 +49,8 @@ export interface InspectedElement extends NestedElement {
 
 export interface InspectedRelation {
   readonly id: string;
-  readonly kind: string;
+  /** Absent where a kind has only one kind of relations. */
+  readonly kind?: string;
   readonly from: string;
   readonly to: string;
   readonly label?: string;
@@ -73,6 +75,9 @@ export interface RelationFields<K extends string> {
   readonly to?: string;
   readonly label?: string | undefined;
 }
+
+/** The kinds a relation of the type can be. */
+type KindOf<R extends InspectedRelation> = Extract<R['kind'], string>;
 
 export type Shown<E, R> =
   | { readonly type: 'diagram'; readonly name: string }
@@ -115,21 +120,23 @@ const oneLine = (text: string): string => text.replace(/[\r\n]/g, '');
 
 /** What a kind gives its inspector. */
 export interface NestedInspectorOptions<
-  D extends InspectedDiagram<E, R>,
+  D extends { readonly name: string },
   E extends InspectedElement,
   R extends InspectedRelation,
 > {
   readonly store: DocumentStore<D>;
   readonly selection: Selection;
   readonly kind: NestedKind<D, E>;
+  /** The relations of the diagram. */
+  relations(diagram: D): readonly R[];
   /** The kinds of relations, in the order they are offered, and what they are called. */
-  readonly relationKinds: readonly R['kind'][];
-  readonly relationTexts: Readonly<Record<R['kind'], string>>;
+  readonly relationKinds: readonly KindOf<R>[];
+  readonly relationTexts: Readonly<Record<KindOf<R>, string>>;
   /** Whether a relation of the kind may have the element at this end. */
-  fitsEnd(kind: R['kind'], end: End, element: E): boolean;
+  fitsEnd(kind: KindOf<R>, end: End, element: E): boolean;
   /** The diagram itself when the change is refused, as with every change here. */
   changeElement(diagram: D, id: string, fields: ElementFields): D;
-  changeRelation(diagram: D, id: string, fields: RelationFields<R['kind']>): D;
+  changeRelation(diagram: D, id: string, fields: RelationFields<KindOf<R>>): D;
   rename(diagram: D, id: string, name: string): D;
   /** Removes elements and relations. */
   remove(diagram: D, ids: readonly string[]): D;
@@ -137,7 +144,7 @@ export interface NestedInspectorOptions<
 
 /** Made in a field of the inspector component. */
 export class NestedInspector<
-  D extends InspectedDiagram<E, R>,
+  D extends { readonly name: string },
   E extends InspectedElement,
   R extends InspectedRelation,
 > {
@@ -149,7 +156,15 @@ export class NestedInspector<
 
   constructor(private readonly of: NestedInspectorOptions<D, E, R>) {}
 
-  readonly shown = computed(() => shownFor<E, R>(this.of.store.model(), this.of.selection.ids()));
+  readonly shown = computed(() => {
+    const model = this.of.store.model();
+    const diagram = {
+      name: model.name,
+      elements: this.of.kind.elements(model),
+      relations: this.of.relations(model),
+    };
+    return shownFor<E, R>(diagram, this.of.selection.ids());
+  });
 
   /** What is shown, as a list: another element gets fields of its own. */
   readonly key = computed(() => {
@@ -162,15 +177,15 @@ export class NestedInspector<
   readonly stereotypes = computed(() =>
     [
       ...new Set(
-        this.of.store
-          .model()
-          .elements.flatMap(({ stereotype }) => (stereotype ? [stereotype] : [])),
+        this.of.kind
+          .elements(this.of.store.model())
+          .flatMap(({ stereotype }) => (stereotype ? [stereotype] : [])),
       ),
     ].sort((a, b) => a.localeCompare(b)),
   );
 
   private readonly titles = computed(() =>
-    titlesOf(this.of.store.model().elements, this.of.kind.nameOf),
+    titlesOf(this.of.kind.elements(this.of.store.model()), this.of.kind.nameOf),
   );
 
   /** How the element is called in lists. */
@@ -179,7 +194,7 @@ export class NestedInspector<
   }
 
   relationKind({ kind }: R): string {
-    return this.of.relationTexts[kind as R['kind']];
+    return this.of.relationTexts[kind as KindOf<R>];
   }
 
   /** A relation in a list of the element at its other end. */
@@ -193,13 +208,13 @@ export class NestedInspector<
     const shown = this.shown();
     if (shown.type !== 'relation') return { from: [], to: [] };
     const { relation } = shown;
-    const { elements } = this.of.store.model();
+    const elements = this.of.kind.elements(this.of.store.model());
     const at = (end: End): readonly Option[] => {
       const chosen = relation[end];
       const options: Option[] = elements
         .filter((element) =>
           element.id === chosen
-            ? this.of.fitsEnd(relation.kind, end, element)
+            ? this.of.fitsEnd(relation.kind as KindOf<R>, end, element)
             : this.fits({ [end]: element.id }),
         )
         .map(({ id }) => ({ id, text: this.nameOf(id) }));
@@ -212,7 +227,7 @@ export class NestedInspector<
   });
 
   /** The kinds that fit both ends of the selected relation. */
-  readonly kinds = computed<readonly Option<R['kind']>[]>(() => {
+  readonly kinds = computed<readonly Option<KindOf<R>>[]>(() => {
     const shown = this.shown();
     if (shown.type !== 'relation') return [];
     return this.of.relationKinds
@@ -221,7 +236,7 @@ export class NestedInspector<
   });
 
   /** Whether the selected relation accepts the change. */
-  fits(fields: RelationFields<R['kind']>): boolean {
+  fits(fields: RelationFields<KindOf<R>>): boolean {
     const shown = this.shown();
     if (shown.type !== 'relation') return false;
     const model = this.of.store.model();
@@ -267,7 +282,7 @@ export class NestedInspector<
   /** A name that was emptied comes back. */
   setName(id: string, field: HTMLInputElement): void {
     const { store } = this.of;
-    const name = () => store.model().elements.find((e) => e.id === id)?.name ?? '';
+    const name = () => this.of.kind.elements(store.model()).find((e) => e.id === id)?.name ?? '';
     if (field.value === oneLine(name())) return;
     store.apply((model) => this.of.rename(model, id, field.value));
     field.value = oneLine(name());
@@ -283,7 +298,7 @@ export class NestedInspector<
     this.of.store.apply((model) => this.of.changeElement(model, id, fields));
   }
 
-  setRelation(id: string, fields: RelationFields<R['kind']>): void {
+  setRelation(id: string, fields: RelationFields<KindOf<R>>): void {
     this.of.store.apply((model) => this.of.changeRelation(model, id, fields));
   }
 
@@ -293,7 +308,7 @@ export class NestedInspector<
 
   /** `kind` is the value of one of {@link kinds}. */
   setKind(id: string, kind: string): void {
-    this.setRelation(id, { kind: kind as R['kind'] });
+    this.setRelation(id, { kind: kind as KindOf<R> });
   }
 
   setLabel(relation: R, value: string): void {
@@ -304,7 +319,7 @@ export class NestedInspector<
   /** The selected elements: what a change for several of them applies to. */
   private readonly selected = computed(() => {
     const ids = new Set(this.of.selection.ids());
-    return this.of.store.model().elements.filter(({ id }) => ids.has(id));
+    return this.of.kind.elements(this.of.store.model()).filter(({ id }) => ids.has(id));
   });
 
   /** The color of several selected elements. */

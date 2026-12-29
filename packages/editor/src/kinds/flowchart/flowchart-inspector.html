@@ -1,0 +1,191 @@
+<ng-template #nodeFields>
+  @if (nodeText(); as common) {
+    <label class="field">
+      <span>Text</span>
+      <textarea
+        #text
+        name="text"
+        rows="2"
+        [placeholder]="common.mixed ? 'Mixed' : ''"
+        [value]="common.value ?? ''"
+        (change)="setNodeText(common, text)"
+      ></textarea>
+    </label>
+  }
+  @if (shape(); as common) {
+    <label class="field">
+      <span>Shape</span>
+      <select #chosen name="shape" (change)="setShape(chosen.value)">
+        @if (common.mixed) {
+          <option value="" disabled selected>Mixed</option>
+        }
+        @for (option of shapes; track option.id) {
+          <option [value]="option.id" [selected]="common.value === option.id">
+            {{ option.text }}
+          </option>
+        }
+      </select>
+    </label>
+  }
+</ng-template>
+
+<ng-template #lineFields>
+  @if (lineText(); as common) {
+    <label class="field">
+      <span>Text</span>
+      <textarea
+        #text
+        name="line-text"
+        rows="2"
+        [placeholder]="common.mixed ? 'Mixed' : ''"
+        [value]="common.value ?? ''"
+        (change)="setLineText(common, text)"
+      ></textarea>
+    </label>
+  }
+  @if (lineStyle(); as common) {
+    <label class="field">
+      <span>Style</span>
+      <select #style name="style" (change)="setStyle(style.value)">
+        @if (common.mixed) {
+          <option value="" disabled selected>Mixed</option>
+        }
+        @for (option of styleOptions; track option.id) {
+          <option [value]="option.id" [selected]="common.value === option.id">
+            {{ option.text }}
+          </option>
+        }
+      </select>
+    </label>
+  }
+  @if (arrow(); as common) {
+    <label class="field">
+      <span>Arrow</span>
+      <select #chosen name="arrow" (change)="setArrow(chosen.value)">
+        @if (common.mixed) {
+          <option value="" disabled selected>Mixed</option>
+        }
+        @for (option of arrows; track option.id) {
+          <option [value]="option.id" [selected]="common.value === option.id">
+            {{ option.text }}
+          </option>
+        }
+      </select>
+    </label>
+  }
+</ng-template>
+
+@for (id of nested.key(); track id) {
+  @let now = nested.shown();
+  @switch (now.type) {
+    @case ('element') {
+      @let n = now.element;
+      @let kind = n.type === 'group' ? 'Group' : 'Node';
+      <cx-inspector-frame
+        [icon]="nested.icons.element"
+        [kind]="kind"
+        [name]="nodeName(n)"
+        closable
+        [deleteLabel]="'Delete ' + kind.toLowerCase()"
+        (closed)="nested.close()"
+        (deleted)="nested.remove()"
+      >
+        <cx-inspector-section title="Details">
+          <ng-container *ngTemplateOutlet="nodeFields" />
+          <label class="field">
+            <span>Group</span>
+            <select #parent name="parent" (change)="nested.move(parent.value)">
+              <option value="" [selected]="n.parent === undefined">None</option>
+              @for (option of nested.parents(); track option.id) {
+                <option
+                  [value]="option.id"
+                  [selected]="n.parent === option.id"
+                  [disabled]="option.refused"
+                >
+                  {{ option.label }}
+                </option>
+              }
+            </select>
+          </label>
+          <div class="field">
+            <span>Color</span>
+            <cx-color-swatches
+              [value]="n.color"
+              (chosen)="nested.setElement(n.id, { color: $event })"
+            />
+          </div>
+          @if (n.type === 'group') {
+            <button type="button" class="ghost" data-action="ungroup-selection" (click)="ungroup()">
+              Ungroup
+            </button>
+          }
+        </cx-inspector-section>
+      </cx-inspector-frame>
+    }
+    @case ('relation') {
+      @let line = now.relation;
+      <cx-inspector-frame
+        [icon]="nested.icons.relation"
+        kind="Line"
+        [name]="nested.nameOf(line.from) + ' → ' + nested.nameOf(line.to)"
+        closable
+        deleteLabel="Delete line"
+        (closed)="nested.close()"
+        (deleted)="nested.remove()"
+      >
+        <cx-inspector-section title="Details">
+          <ng-container *ngTemplateOutlet="lineFields" />
+        </cx-inspector-section>
+      </cx-inspector-frame>
+    }
+    @case ('several') {
+      <cx-inspector-frame
+        [icon]="nested.icons.several"
+        kind="Selection"
+        [name]="now.count + ' elements'"
+        closable
+        deleteLabel="Delete selection"
+        (closed)="nested.close()"
+        (deleted)="nested.remove()"
+      >
+        @if (nodes().length) {
+          <cx-inspector-section title="Nodes" [count]="nodes().length">
+            <ng-container *ngTemplateOutlet="nodeFields" />
+            <button type="button" class="ghost" data-action="group-selection" (click)="group()">
+              Group
+            </button>
+            @if (hasGroup()) {
+              <button
+                type="button"
+                class="ghost"
+                data-action="ungroup-selection"
+                (click)="ungroup()"
+              >
+                Ungroup
+              </button>
+            }
+          </cx-inspector-section>
+          <cx-several-color-section
+            [color]="nested.severalColor()"
+            (chosen)="nested.setColors($event)"
+          />
+          <cx-nesting-section
+            [choice]="nested.choice()"
+            none="No group"
+            mixed="Different groups"
+            (chosen)="nested.move($event)"
+          />
+        }
+        @if (lines().length) {
+          <cx-inspector-section title="Lines" [count]="lines().length">
+            <ng-container *ngTemplateOutlet="lineFields" />
+          </cx-inspector-section>
+        }
+      </cx-inspector-frame>
+    }
+    @case ('diagram') {
+      <cx-inspector-frame [icon]="nested.icons.diagram" kind="Diagram" [name]="now.name" />
+    }
+  }
+}
+<p class="announcement" role="status">{{ nested.announcement() }}</p>
