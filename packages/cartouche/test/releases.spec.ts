@@ -25,8 +25,7 @@ const KINDS_ADDED: Record<string, string[]> = {
     'state-diagram',
     'use-case-diagram',
   ],
-  'v0.3.0': ['deployment-diagram'],
-  'v0.4.0': ['c4-diagram', 'mindmap'],
+  'v0.3.0': ['c4-diagram', 'deployment-diagram', 'mindmap'],
 };
 
 /** `v1.2.3` as numbers, to compare releases in version order. */

@@ -45,7 +45,9 @@ node scripts/release-testdata.mjs v<version>
 pnpm --filter @gravionlabs/cartouche test releases
 ```
 
-The script writes `files/` from the samples at the tag, `expected/` as a copy of them, and a `README.md`. It refuses a folder that exists and a tag that does not exist. If the kinds of the release are new, add them to `KINDS_ADDED` in [`releases.spec.ts`](../packages/cartouche/test/releases.spec.ts).
+The script writes `files/` from the samples at the tag, `expected/` as a copy of them, and a `README.md`. It refuses a folder that exists and a tag that does not exist. If the kinds of the release are new, add them to `KINDS_ADDED` in [`releases.spec.ts`](../packages/cartouche/test/releases.spec.ts), under the first release that had them, even when that release has no sample of the kind.
+
+A kind that the release had but that has no sample in its `samples/` folder is not covered by the script. Copy its files by hand from the tag into `files/` and `expected/` (`git show <tag>:<path>`), leave out a file that is invalid on purpose, and name their origin in the README of the folder, like [that of 0.3.0](../testdata/v0.3.0/README.md).
 
 Where the test says that a file is written differently, check that nothing of the file gets lost, and put the new text into `expected/`. Then say why in the README of the folder, like [that of 0.2.0](../testdata/v0.2.0/README.md). A file that can no longer be read is not adapted: the test fails, and it is reported as a bug.
 
