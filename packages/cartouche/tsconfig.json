@@ -7,6 +7,6 @@
     "noEmit": true
   },
   "include": ["src/**/*.ts"],
-  // The command and what only it uses, checked by tsconfig.node.json.
-  "exclude": ["src/cli.ts", "src/command.ts", "src/export.ts", "src/png.ts"]
+  // The command, what only it uses and the plugin of markdown-it, checked by tsconfig.node.json.
+  "exclude": ["src/cli.ts", "src/command.ts", "src/export.ts", "src/markdown-it.ts", "src/png.ts"]
 }

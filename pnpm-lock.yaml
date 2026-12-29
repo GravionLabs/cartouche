@@ -564,6 +564,9 @@ importers:
       '@gravionlabs/cartouche-format':
         specifier: workspace:*
         version: link:../format
+      '@gravionlabs/cartouche-markdown':
+        specifier: workspace:*
+        version: link:../markdown
       '@gravionlabs/cartouche-mindmap':
         specifier: workspace:*
         version: link:../mindmap
@@ -576,6 +579,9 @@ importers:
       '@types/node':
         specifier: ^26.6.0
         version: 26.6.12
+      markdown-it:
+        specifier: ^15.0.0
+        version: 15.1.0
       rxjs:
         specifier: ~7.8.2
         version: 7.8.2
@@ -810,6 +816,9 @@ importers:
       '@types/node':
         specifier: ^26.6.0
         version: 26.6.12
+      jsdom:
+        specifier: ^31.3.0
+        version: 31.3.0
       markdown-it:
         specifier: ^15.0.0
         version: 15.1.0
