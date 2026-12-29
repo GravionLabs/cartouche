@@ -67,6 +67,7 @@ describe('NestedInspector', () => {
           store,
           selection,
           kind: BOX_NESTING,
+          relations: ({ relations }) => relations,
           relationKinds: ['tie', 'knot'],
           relationTexts: { tie: 'Tie', knot: 'Knot' },
           fitsEnd: (kind, _end, element) => fitsRope(kind, element),

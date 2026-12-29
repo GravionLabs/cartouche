@@ -122,6 +122,10 @@ export interface NestedKind<D, E extends NestedElement> {
   readonly spacing: (diagram: D) => Spacing | undefined;
   /** Whether the types allow `element` to lie in `parent`. */
   readonly mayHold: (parent: E, element: E) => boolean;
+  /**
+   * The elements that take all of these, where more than the types says so, such as their relations.
+   */
+  readonly allowedParents?: (diagram: D, ids: readonly string[]) => readonly NestedElement[];
   readonly setParent: (diagram: D, id: string, parent: string | undefined) => D;
   /** Moves the element, and those in it, by the offset. */
   readonly move: (diagram: D, id: string, by: Point) => D;
@@ -137,7 +141,7 @@ export interface NestedKind<D, E extends NestedElement> {
  */
 export type DropKind<D, E extends NestedElement> = Pick<
   NestedKind<D, E>,
-  'elements' | 'rects' | 'mayHold' | 'nameOf'
+  'elements' | 'rects' | 'mayHold' | 'nameOf' | 'allowedParents'
 >;
 
 /** Stores where elements were moved to, with those inside them; see {@link movedElements}. */
@@ -179,8 +183,11 @@ export function parentsFor<D, E extends NestedElement>(
   if (moved.size === 0) return [];
   const nesting = nestingOf(elements);
   const going = elements.filter(({ id }) => moved.has(id));
+  const allowed =
+    kind.allowedParents && new Set(kind.allowedParents(diagram, [...moved]).map(({ id }) => id));
   return elements.filter(
     (parent) =>
+      (allowed?.has(parent.id) ?? true) &&
       !moved.has(parent.id) &&
       !ancestorsOf(nesting, parent.id).some((at) => moved.has(at)) &&
       going.every((element) => kind.mayHold(parent, element)),

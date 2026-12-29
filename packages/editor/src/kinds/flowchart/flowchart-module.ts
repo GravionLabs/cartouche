@@ -17,6 +17,7 @@ import {
   alignNodes,
   arrangeable,
   distributeNodes,
+  groupsAmong,
   isArranged,
   removeElements,
   setDirection,
@@ -40,6 +41,12 @@ const ADD_ICONS: Readonly<Record<FlowchartShape, string>> = {
 };
 // Material Icons (Apache 2.0): "delete".
 const DELETE_ICON = 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z';
+
+// Material Icons (Apache 2.0): "library_add" and "layers_clear".
+const GROUP_ICON =
+  'M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z';
+const UNGROUP_ICON =
+  'M19.81 14.99l1.19-.92-1.43-1.43-1.19.92 1.43 1.43zm-.45-4.72L21 9l-9-7-2.91 2.27 7.87 7.88 2.4-1.88zM3.27 1L2 2.27l4.22 4.22L3 9l1.63 1.27L12 16l2.1-1.63 1.43 1.43L12 18.54l-7.37-5.73L3 14.07l9 7 4.95-3.85L20.73 21 22 19.73 3.27 1z';
 
 export const flowchartModule: DiagramEditorModule<Flowchart> = {
   kind: flowchartKind,
@@ -87,8 +94,33 @@ export const flowchartModule: DiagramEditorModule<Flowchart> = {
         if (rect) controls.canvas()?.revealWhenDrawn(rect);
       },
     });
+    const canGroup = computed(() => {
+      const ids = new Set(selection.ids());
+      return !store.locked() && store.model().nodes.some(({ id }) => ids.has(id));
+    });
+    const canUngroup = computed(
+      () => !store.locked() && groupsAmong(store.model(), selection.ids()).length > 0,
+    );
     return [
       ...FLOWCHART_SHAPES.map(add),
+      {
+        id: 'group',
+        label: 'Group',
+        icon: GROUP_ICON,
+        group: 'edit',
+        onSelection: true,
+        enabled: canGroup,
+        run: () => speech.group(selection.ids()),
+      },
+      {
+        id: 'ungroup',
+        label: 'Ungroup',
+        icon: UNGROUP_ICON,
+        group: 'edit',
+        onSelection: true,
+        enabled: canUngroup,
+        run: () => speech.ungroup(selection.ids()),
+      },
       {
         id: 'delete',
         label: 'Delete',

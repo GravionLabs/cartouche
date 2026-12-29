@@ -2,7 +2,7 @@
 
 Press `?` in the editor, or use the button with the keyboard in the bottom toolbar, to see this list. On macOS, Cmd replaces Ctrl and Option replaces Alt.
 
-The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state, activity, component, deployment, use case or C4 diagrams or in mind maps. The dialog lists those of the open diagram.
+The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state, activity, component, deployment, use case or C4 diagrams, in mind maps or in flowcharts. The dialog lists those of the open diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/shortcuts-dark.png">
@@ -106,6 +106,10 @@ A mind map can be built with the keyboard alone, and each step is announced to s
 - `Ctrl+C`, `Ctrl+X` and `Ctrl+D` take whole branches; the copies get new ids. `Ctrl+V` adds them below the selected node, or below the central topic with none selected. `Ctrl+D` puts a copy after each selected node. The central topic is neither cut nor duplicated.
 - `Tab` adds only while one node is selected. `Esc` ends the selection, and `Tab` then moves on out of the diagram; `Shift+Tab` always moves back.
 - The buttons **Child** and **Sibling** below the selected node are for the pointer; `Enter` and `Tab` do the same.
+
+## A flowchart
+
+`N` adds a process beside the selected node and `C` draws a line from it. `Ctrl+G` puts the selected nodes into a new group, `F2` names it, and `Ctrl+Shift+G` takes it apart; the context menu and the toolbar do the same. The inspector changes the text, shape, color and group of nodes and the text, style and arrow of lines, also of several at once. A node or group is also dragged into and out of a group.
 
 ## Moving with the keyboard
 
@@ -252,6 +256,17 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+X` | Cut the selected topics with their branches | Outside fields | Mind map |
 | `Ctrl+V` | Paste topics below the selected one | Outside fields | Mind map |
 | `Ctrl+D` | Duplicate the selected topics | Outside fields | Mind map |
+| `N` | Add a process beside the selected node | Outside fields | Flowchart |
+| `Enter` | Edit the text of the selected line | Outside fields | Flowchart |
+| `C` | Draw a line from the selected node | Outside fields | Flowchart |
+| `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a line | Outside fields | Flowchart |
+| `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected nodes by one grid step | Outside fields | Flowchart |
+| `Ctrl+G` | Group the selected nodes | Outside fields | Flowchart |
+| `Ctrl+Shift+G` | Take the selected groups apart | Outside fields | Flowchart |
+| `Ctrl+C` | Copy the selected nodes | Outside fields | Flowchart |
+| `Ctrl+X` | Cut the selected nodes | Outside fields | Flowchart |
+| `Ctrl+V` | Paste nodes | Outside fields | Flowchart |
+| `Ctrl+D` | Duplicate the selected nodes | Outside fields | Flowchart |
 
 ## View
 

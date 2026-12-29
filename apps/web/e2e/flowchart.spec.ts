@@ -1,4 +1,4 @@
-// A flowchart against real clicks and drags: make, add, connect, name, save.
+// A flowchart against real clicks and drags: make, add, connect, name, save, group.
 
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
@@ -84,4 +84,51 @@ test('a decision with two ways is drawn, saved and opened again', async ({ page 
   await openFile(page, 'again.flow.yaml', content);
   await expect(page.getByRole('tab')).toHaveCount(2);
   await expect(canvas(page).locator('.f-connection[aria-label^="Line from"]')).toHaveCount(2);
+});
+
+test('a node is dragged into a group and out of it, each undone in one step', async ({ page }) => {
+  await openFile(
+    page,
+    'group.flow.yaml',
+    `kind: flowchart
+version: 1
+name: Order
+nodes:
+  - id: pack
+    text: Pack
+    position: { x: 400, y: 0 }
+  - id: ship
+    type: group
+    text: Shipping
+  - id: label
+    text: Label
+    parent: ship
+    position: { x: 0, y: 0 }
+lines: []
+`,
+  );
+  await page.locator('[data-action="fit"]').click();
+  const frame = canvas(page).locator('.flow-frame', { hasText: 'Shipping' });
+  const inside = page.locator('cx-flowchart-inspector select[name="parent"]');
+
+  const drag = async (x: number, y: number) => {
+    const from = (await node(page, 'Pack').boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, y, { steps: 10 });
+    await page.mouse.up();
+  };
+
+  const into = (await node(page, 'Label').boundingBox())!;
+  // Below the node in the frame, still inside it.
+  const box = (await frame.boundingBox())!;
+  await drag(into.x + into.width / 2, box.y + box.height - 4);
+
+  await node(page, 'Pack').click();
+  await expect(inside).toHaveValue('ship');
+
+  await page.keyboard.press('Control+z');
+  await expect(inside).toHaveValue('');
+  await page.keyboard.press('Control+Shift+z');
+  await expect(inside).toHaveValue('ship');
 });

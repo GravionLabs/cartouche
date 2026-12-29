@@ -34,6 +34,7 @@ import {
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
+import { onDiagramKeys } from '../diagram-keys';
 import { LineTextInPlace } from '../line-text-in-place';
 import { NestedCanvas } from '../nested-canvas';
 import { RenameField } from '../rename-field';
@@ -48,7 +49,14 @@ import {
   renameNode,
 } from './flowchart-changes';
 import { FLOWCHART_CLIPBOARD } from './flowchart-clipboard';
-import { ADD_BESIDE, DUPLICATE, EDIT_TEXT, MOVE_SELECTION } from './flowchart-shortcuts';
+import {
+  ADD_BESIDE,
+  DUPLICATE,
+  EDIT_TEXT,
+  GROUP,
+  MOVE_SELECTION,
+  UNGROUP,
+} from './flowchart-shortcuts';
 import { FlowchartSpeech } from './flowchart-speech';
 import { nodeName, SHAPE_TEXTS } from './flowchart-texts';
 
@@ -171,6 +179,18 @@ export class FlowchartCanvas {
     lineOf: (id) => this.connections().find((connection) => connection.id === id),
     change: changeLineText,
   });
+
+  constructor() {
+    onDiagramKeys(
+      [GROUP, UNGROUP],
+      () => this.canvas().connecting(),
+      (shortcut) => {
+        const ids = this.selection.ids();
+        if (shortcut === GROUP) this.speech.group(ids);
+        else this.speech.ungroup(ids);
+      },
+    );
+  }
 
   protected onKey(event: KeyboardEvent): void {
     this.nested.onKey(event);

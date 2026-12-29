@@ -87,6 +87,7 @@ export class ComponentInspector {
     store: this.store,
     selection: inject(Selection),
     kind: COMPONENT_NESTING,
+    relations: ({ relations }) => relations,
     relationKinds: COMPONENT_RELATION_KINDS,
     relationTexts: RELATION_TEXTS,
     fitsEnd: (kind, end, { type }) => fitsRelationEnd(kind, end, type),

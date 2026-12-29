@@ -20,6 +20,12 @@ export const EDIT_TEXT = shortcut('edit-label', 'Edit', 'Edit the text of the se
   'Enter',
 ]);
 
+export const GROUP = shortcut('group', 'Edit', 'Group the selected nodes', ['Mod+G']);
+
+export const UNGROUP = shortcut('ungroup', 'Edit', 'Take the selected groups apart', [
+  'Mod+Shift+G',
+]);
+
 export const FLOWCHART_SHORTCUTS = [
   ADD_BESIDE,
   EDIT_TEXT,
@@ -33,6 +39,8 @@ export const FLOWCHART_SHORTCUTS = [
     { repeats: true },
   ),
   MOVE_SELECTION,
+  GROUP,
+  UNGROUP,
   // The canvas listens for the events of the clipboard, not for these keys.
   shortcut('copy', 'Edit', 'Copy the selected nodes', ['Mod+C']),
   shortcut('cut', 'Edit', 'Cut the selected nodes', ['Mod+X']),
