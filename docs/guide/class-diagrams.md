@@ -44,6 +44,8 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
   <img src="../images/guide/relation-choice-light.png" alt="The choice of the kind of a new relation from PlaceOrder to Order">
 </picture>
 
+- **Add the next class** by letting go of a relation on the empty canvas: the dialog asks for the kind, and the class is added there with the relation to it, in the package under the pointer, on the grid while **Snap to grid** is on and beside an element it would cover; no other class or package moves, though the package grows to hold it. Type its name right away. One undo takes back class, relation and name. **Cancel** or `Escape` in the dialog adds neither.
+
 The six kinds are association, dependency, inheritance, aggregation, composition and realization. The **Relations** legend at the top of the canvas shows which line is which. Drag an end of a selected relation to another class to move it.
 
 An association can say which class knows the other: choose **Navigable** in the inspector, and an open arrowhead stands at each navigable end. In the file it is the field `navigable`.

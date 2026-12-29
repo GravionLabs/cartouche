@@ -57,3 +57,43 @@ classes:
   await page.keyboard.press('Control+z');
   await expect(inDomain).toHaveCount(0);
 });
+
+test('a relation let go in a package adds a class there, in one step of undo', async ({ page }) => {
+  await openFile(
+    page,
+    'let-go.uml.yaml',
+    `kind: class-diagram
+version: 1
+name: Let go
+packages:
+  - { id: domain, name: Domain, position: { x: 0, y: 0 }, size: { width: 600, height: 400 } }
+classes:
+  - { id: order, name: Order, package: domain, position: { x: 24, y: 48 } }
+`,
+  );
+  const order = canvas(page).locator('.f-node[aria-label="Class Order, in package Domain"]');
+  const relations = canvas(page).locator('.f-connection[aria-label*=" from "]');
+  const into = await middle(group(page, 'Domain'));
+  await order.hover();
+  const from = await middle(order.locator('.cx-dot'));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(into.x, into.y, { steps: 10 });
+  await page.mouse.up();
+
+  const dialog = canvas(page).getByRole('dialog', { name: 'Relation from Order to the new class' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Enter');
+  const field = canvas(page).getByRole('textbox', { name: 'Name' });
+  await expect(field).toBeFocused();
+  await field.fill('Invoice');
+  await field.press('Enter');
+  await expect(
+    canvas(page).locator('.f-node[aria-label="Class Invoice, in package Domain"]'),
+  ).toHaveCount(1);
+  await expect(relations).toHaveAttribute('aria-label', 'Association from Order to Invoice');
+
+  await page.keyboard.press('Control+z');
+  await expect(canvas(page).locator('.f-node')).toHaveCount(1);
+  await expect(relations).toHaveCount(0);
+});

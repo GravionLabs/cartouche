@@ -1,6 +1,7 @@
 import type { Rect } from '@gravionlabs/cartouche-format';
 import { classDiagramKind } from '@gravionlabs/cartouche-uml';
 import {
+  addClassAt,
   addClassBeside,
   addNewClass,
   moveElements,
@@ -86,6 +87,143 @@ describe('class diagram changes', () => {
     expect(added.y).toBe(60);
     expect(box.width).toBe(added.x + added.width + 24);
     expect(box.height).toBe(120);
+  });
+
+  describe('a class added where a line was let go', () => {
+    // A package in a package, a class in each, and one outside of both.
+    const nested = {
+      ...empty,
+      packages: [
+        { id: 'a', name: 'A', position: { x: 0, y: 0 }, size: { width: 800, height: 600 } },
+        {
+          id: 'b',
+          name: 'B',
+          parent: 'a',
+          position: { x: 400, y: 100 },
+          size: { width: 360, height: 400 },
+        },
+      ],
+      classes: [aClass('one', 40, 60, 'a'), aClass('two', 440, 160, 'b'), aClass('out', 1000, 0)],
+    };
+    const rects = (diagram: Parameters<typeof classDiagramKind.layout>[0]) =>
+      classDiagramKind.layout(diagram).elements;
+    const add = (at: { x: number; y: number }, gap?: number) =>
+      addClassAt(nested, { sourceId: 'out', at, kind: 'dependency', ...(gap && { gap }) });
+
+    it.each([
+      ['the inner package', { x: 560, y: 380 }, 'b'],
+      ['the outer package', { x: 180, y: 380 }, 'a'],
+      ['no package', { x: 1100, y: 400 }, undefined],
+    ])('lies in %s under the pointer, its middle there', (_, at, within) => {
+      const { diagram, id } = add(at);
+
+      const added = diagram.classes.at(-1)!;
+      expect(added).toMatchObject({ id, name: 'Class' });
+      expect(added.package).toBe(within);
+      expect(diagram.relations).toMatchObject([{ kind: 'dependency', from: 'out', to: id }]);
+      const box = rects(diagram).get(id!)!;
+      expect(Math.abs(box.x + box.width / 2 - at.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.y + box.height / 2 - at.y)).toBeLessThanOrEqual(1);
+      expect(diagram.packages).toEqual(nested.packages);
+    });
+
+    it('moves on from a class it would cover, and moves no other one', () => {
+      const covered = rects(nested).get('two')!;
+      const { diagram, id } = add({ x: covered.x + 10, y: covered.y + 10 });
+
+      const after = rects(diagram);
+      for (const other of ['one', 'two', 'out']) {
+        expect(after.get(other)).toEqual(rects(nested).get(other));
+        expect(overlap(after.get(id!)!, after.get(other)!)).toBe(false);
+      }
+      expect(diagram.classes.at(-1)!.package).toBe('b');
+    });
+
+    it('covers no package beside the one it lies in', () => {
+      const beside = {
+        ...empty,
+        packages: [
+          { id: 'a', name: 'A', position: { x: 0, y: 0 }, size: { width: 300, height: 300 } },
+          { id: 'b', name: 'B', position: { x: 320, y: 0 }, size: { width: 300, height: 300 } },
+        ],
+        classes: [aClass('one', 40, 60, 'a')],
+      };
+      const at = { x: 296, y: 200 };
+
+      const { diagram, id } = addClassAt(beside, { sourceId: 'one', at, kind: 'association' });
+
+      const after = classDiagramKind.layout(diagram).elements;
+      expect(diagram.classes.at(-1)!.package).toBe('a');
+      expect(overlap(after.get(id!)!, after.get('b')!)).toBe(false);
+      expect(overlap(after.get('a')!, after.get('b')!)).toBe(false);
+    });
+
+    it('lies on the grid with a gap', () => {
+      const { x, y } = add({ x: 1103, y: 407 }, 20).diagram.classes.at(-1)!.position!;
+
+      expect([Math.abs(x % 20), Math.abs(y % 20)]).toEqual([10, 10]);
+    });
+
+    const snug = (width: number, height: number, attributes: number) => ({
+      ...empty,
+      packages: [{ id: 'a', name: 'A', position: { x: 0, y: 0 }, size: { width, height } }],
+      classes: [
+        {
+          ...aClass('one', 24, 48, 'a'),
+          attributes: Array.from({ length: attributes }, (_, i) => ({
+            visibility: '+' as const,
+            name: `value${i}`,
+            type: 'int',
+          })),
+        },
+        aClass('out', 1000, 0),
+      ],
+    });
+    const inner = {
+      ...snug(240, 130, 0),
+      packages: [
+        ...snug(400, 300, 0).packages,
+        {
+          id: 'b',
+          name: 'B',
+          parent: 'a',
+          position: { x: 24, y: 120 },
+          size: { width: 240, height: 130 },
+        },
+      ],
+    };
+
+    it.each([
+      ['a class of a snug package', snug(240, 130, 0), { x: 104, y: 98 }],
+      ['a tall class of a package', snug(240, 240, 4), { x: 80, y: 176 }],
+      ['a package inside', inner, { x: 200, y: 110 }],
+    ])('covers not %s', (_, diagram, at) => {
+      const before = rects(diagram);
+
+      const { diagram: next, id } = addClassAt(diagram, {
+        sourceId: 'out',
+        at,
+        kind: 'association',
+      });
+
+      const after = rects(next);
+      expect(next.classes.at(-1)!.package).toBe('a');
+      for (const other of [...diagram.classes, ...diagram.packages.slice(1)]) {
+        expect(after.get(other.id)).toEqual(before.get(other.id));
+        expect(overlap(after.get(id!)!, after.get(other.id)!)).toBe(false);
+      }
+    });
+
+    it('is not added without its relation', () => {
+      const result = addClassAt(nested, {
+        sourceId: 'gone',
+        at: { x: 1, y: 1 },
+        kind: 'association',
+      });
+
+      expect(result.diagram).toBe(nested);
+      expect(result.id).toBeUndefined();
+    });
   });
 
   it('returns the diagram it got for unknown elements', () => {
