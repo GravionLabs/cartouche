@@ -35,8 +35,7 @@ describe('renderFlowchartPlantUml', () => {
       '    rectangle "deep <U+0022>step<U+0022>" as n9',
       '  }',
       '}',
-      'package "empty" as n10 {',
-      '}',
+      'folder "empty" as n10',
       "' parent of n11 not shown: process",
       'rectangle "astray" as n11',
       "' parent of n12 not shown: gone",
@@ -56,6 +55,17 @@ describe('renderFlowchartPlantUml', () => {
       'n10 --> n10',
       "' line from circle to gone with away: unknown node",
     ]);
+  });
+
+  it('writes an empty group within a group as a folder', () => {
+    const written = renderFlowchartPlantUml({
+      ...flowchartKind.create('A'),
+      nodes: [
+        { id: 'a', type: 'group', text: 'outer' },
+        { id: 'b', type: 'group', text: 'hollow', parent: 'a' },
+      ],
+    });
+    expect(body(written)).toEqual(['package "outer" as n0 {', '  folder "hollow" as n1', '}']);
   });
 
   it('writes an empty flowchart', () => {

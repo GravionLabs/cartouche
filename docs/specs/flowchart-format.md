@@ -224,7 +224,7 @@ The text stands between `@startuml` and `@enduml`, with the name of the flowchar
 | `database` | `database` |
 | `subprocess` | `rectangle` and a comment on the shape |
 | `circle` | `circle` |
-| group | `package`, a block around what lies in it |
+| group | `package`, a block around what lies in it; `folder` when nothing lies in it |
 
 A solid line is `-->`, a dotted one `-[dotted]->` and a thick one `-[bold]->`; `arrow: both` adds `<` and `none` leaves out `>`. The text of a line is its label. `direction` is written for the diagram.
 

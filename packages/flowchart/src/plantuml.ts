@@ -56,11 +56,13 @@ export function renderFlowchartPlantUml(flowchart: Flowchart): string {
     if (node.shape && WITHOUT_ELEMENT.includes(node.shape)) {
       own.push(`${indent}${comment(`shape of ${alias} not shown: ${node.shape}`)}`);
     }
-    const keyword = node.type === 'group' ? 'package' : KEYWORDS[node.shape ?? 'process'];
-    const head = `${indent}${keyword} "${text(node.text)}" as ${alias}`;
     const children = nesting.childrenOf.get(node.id) ?? [];
-    // A package needs its block even when empty, else PlantUML shows the internal name as its title.
-    if (node.type !== 'group' && children.length === 0) return [...own, head];
+    // An empty package shows its internal name as its title once there are other nodes; a folder
+    // shows the text only.
+    const groupKeyword = children.length === 0 ? 'folder' : 'package';
+    const keyword = node.type === 'group' ? groupKeyword : KEYWORDS[node.shape ?? 'process'];
+    const head = `${indent}${keyword} "${text(node.text)}" as ${alias}`;
+    if (children.length === 0) return [...own, head];
     return [
       ...own,
       `${head} {`,
