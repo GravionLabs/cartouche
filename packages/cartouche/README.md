@@ -248,8 +248,15 @@ file binds itself to it with a first line such as
 
 ## Markdown
 
-`@gravionlabs/cartouche/markdown-it` is a plugin of [markdown-it](https://github.com/markdown-it/markdown-it), which
-VitePress and others read Markdown with. It draws the diagrams of a page when the site is built, for every kind:
+Two plugins draw the diagrams of a page when a documentation site is built. They take the same options and give the same
+pictures and messages:
+
+| Entry | Export | For |
+| :-- | :-- | :-- |
+| `@gravionlabs/cartouche/markdown-it` | `cartoucheMarkdownIt` | [markdown-it](https://github.com/markdown-it/markdown-it), which VitePress and others read Markdown with |
+| `@gravionlabs/cartouche/remark` | `remarkCartouche` | [remark](https://github.com/remarkjs/remark), for a site that takes `remarkPlugins`, also for MDX |
+
+They draw, for every kind:
 
 - a fence of the language `uml`, `er`, `c4`, `mindmap` or `flow` that holds the YAML of a diagram;
 - an image link to a file `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml` or `*.flow.yaml`, such as
@@ -263,13 +270,32 @@ const md = new MarkdownIt().use(cartoucheMarkdownIt, { root: 'docs', onError: 't
 const html = md.render(text, { path: '/work/docs/guide/page.md' });
 ```
 
+```js
+import { remarkCartouche } from '@gravionlabs/cartouche/remark';
+import rehypeStringify from 'rehype-stringify';
+import remarkParse from 'remark-parse';
+import remarkRehype from 'remark-rehype';
+import { unified } from 'unified';
+
+const processor = unified()
+  .use(remarkParse)
+  .use(remarkCartouche, { root: 'docs', onError: 'throw' })
+  .use(remarkRehype)
+  .use(rehypeStringify);
+const html = String(await processor.process({ path: '/work/docs/guide/page.md', value: text }));
+```
+
 | Option | Default | Is |
 | :-- | :-- | :-- |
 | `root` | the working directory | the folder of the site. Only files below it are read, also with `..`, an absolute path or a symbolic link |
 | `onError` | `'message'` | what a diagram that cannot be read does: `'message'` puts the reason, with the line in the diagram, in its place and draws the rest of the page; `'throw'` throws an error, which ends the build and names the page, the link or the number of the diagram fence on the page, the line in the diagram and the reason |
 
-A link that starts with `/` is seen from `root`, any other from the folder of the page. The file of the page is `path` in
-the second argument of `render`, which VitePress sets; without it, every link is seen from `root`.
+A link that starts with `/` is seen from `root`, any other from the folder of the page. The file of the page is `path`: with
+markdown-it in the second argument of `render`, which VitePress sets, with remark in the file (vfile) that is processed,
+which Astro sets. A relative `path` is seen from `root`; without one, every link is.
+
+An image by reference (`![Orders][orders]`) is drawn, too. The plugin of remark adds no raw HTML: its pictures need neither
+`rehype-raw` nor `allowDangerousHtml`.
 
 Each diagram is two pictures, a light and a dark one. The stylesheet `@gravionlabs/cartouche/markdown.css` shows the
 light one, and the dark one below an element with `data-theme="dark"` (Starlight, Docusaurus) or the class `dark`
@@ -291,6 +317,25 @@ import DefaultTheme from 'vitepress/theme';
 import '@gravionlabs/cartouche/markdown.css';
 
 export default DefaultTheme;
+```
+
+In Astro with Starlight, both go into `astro.config.mjs`:
+
+```js
+import { unified } from '@astrojs/markdown-remark';
+import starlight from '@astrojs/starlight';
+import { remarkCartouche } from '@gravionlabs/cartouche/remark';
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  // Astro 7 reads Markdown with remark only when it is told to; before, `remarkPlugins` stands in `markdown` itself.
+  markdown: {
+    processor: unified({ remarkPlugins: [[remarkCartouche, { onError: 'throw' }]] }),
+  },
+  integrations: [
+    starlight({ title: 'Docs', customCss: ['@gravionlabs/cartouche/markdown.css'] }),
+  ],
+});
 ```
 
 ## Viewer

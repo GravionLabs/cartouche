@@ -52,6 +52,19 @@ function alternative(svg: string): string {
   return [part('title'), part('desc')].filter(Boolean).join('. ');
 }
 
+const CHARACTERS: Readonly<Record<string, string>> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&apos;': "'",
+};
+
+/** The text that {@link Pictures.alternative} holds escaped, for a page that is not written as HTML. */
+export function plainText(escaped: string): string {
+  return escaped.replace(/&(?:amp|lt|gt|quot|apos);/g, (entity) => CHARACTERS[entity]!);
+}
+
 /** The first line of what is wrong, cut short, with the line of the diagram it is about. */
 function problem(text: string, error: unknown): Problem {
   if (!(error instanceof DiagramFormatError)) {
