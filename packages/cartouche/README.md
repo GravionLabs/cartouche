@@ -5,8 +5,8 @@ context and container diagrams and mind maps in YAML.
 
 A diagram file is `*.uml.yaml`, `*.er.yaml` for an entity-relationship diagram, `*.c4.yaml` for a C4 diagram or
 `*.mindmap.yaml` for a mind map. Every command also takes its JSON form, `*.uml.json`, `*.er.json`, `*.c4.json` or
-`*.mindmap.json`, for exchange with APIs and tools. `diff` compares class, sequence, state, activity, component, use case and entity-relationship diagrams,
-not deployment diagrams, C4 diagrams and mind maps.
+`*.mindmap.json`, for exchange with APIs and tools. `diff` compares class, sequence, state, activity, component, use case,
+deployment, entity-relationship and C4 diagrams and mind maps.
 
 ```sh
 npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download/cartouche.tgz
@@ -36,8 +36,8 @@ codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
   package (OFL-1.1), never with fonts of the system, so it is the same everywhere. A character that Inter lacks, such
   as a Chinese one, is missing in the picture. The longest side is at most 16384 px; a larger diagram is reduced,
   which the command reports on standard error.
-- `plantuml` writes PlantUML text for class, sequence, state, activity, component, use case and entity-relationship
-  diagrams. A deployment or C4 diagram or a mind map has none: it is reported and the exit code is `1`.
+- `plantuml` writes PlantUML text for class, sequence, state, activity, component, use case, deployment,
+  entity-relationship and C4 diagrams and mind maps.
 - `md` is a page that shows the picture as `<name>.svg` next to it, `<name>` being that of `--out`, else of the input.
   Export the SVG under that name.
 - `json` is the JSON copy of the diagram, the same as `convert --to json`.
@@ -74,9 +74,9 @@ Writes one diagram in the other form, to `--out` or to standard output, always i
 of the diagram is lost, but comments, anchors and `$schema` are not kept. An existing file is replaced only with
 `--force`; a `*.yaml` file never gets JSON and a `*.json` file never YAML. Exit codes: as for `export`.
 
-`convert` also reads four kinds of Mermaid diagrams: class (`classDiagram`), sequence (`sequenceDiagram`), state
-(`stateDiagram-v2` or `stateDiagram`) and entity-relationship diagrams (`erDiagram`), from a `*.mmd` or `*.mermaid`
-file or a `*.md` or `*.markdown` file with exactly one Mermaid block. What Cartouche has no place for is left out and
+`convert` also reads five kinds of Mermaid diagrams: class (`classDiagram`), sequence (`sequenceDiagram`), state
+(`stateDiagram-v2` or `stateDiagram`), entity-relationship diagrams (`erDiagram`) and mind maps (`mindmap`), from a
+`*.mmd` or `*.mermaid` file or a `*.md` or `*.markdown` file with exactly one Mermaid block. What Cartouche has no place for is left out and
 named on standard error.
 
 `lint`, `export` and `convert` read the diagram from standard input when the file is `-`, as in
@@ -93,13 +93,14 @@ Says what changed between two diagrams of one kind, one line per element. `-` re
 `git show main:shop.uml.yaml | cartouche diff - shop.uml.yaml`. Exit codes: `0` no difference, `1` a difference (`0`
 with `--exit-zero`), `2` wrong use, an unreadable diagram or two different kinds.
 
-It compares class, sequence, state, activity, component, use case and entity-relationship diagrams; deployment diagrams, C4 diagrams and mind maps
-are not compared (`2`).
+It compares class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams
+and mind maps.
 
 Elements are matched by id; the attributes and methods of a class and the attributes of an entity, which have none, by
 their name; fragments and notes of a sequence diagram by what they hold. The order of the participants, messages and
-fragments of a sequence diagram and of the lanes of an activity diagram counts; no other order does. Changed positions,
-and sizes of packages of a class diagram, are only counted, unless `--positions` is given.
+fragments of a sequence diagram, of the lanes of an activity diagram and of the topics of a mind map among their siblings
+counts; no other order does. A topic that moved to another parent is one change, whatever is below it. A mind map has no
+positions. Changed positions, and sizes of packages of a class diagram, are only counted, unless `--positions` is given.
 
 With `--to` it draws the new diagram with what was removed put back, and marks what was added (green, plus), removed
 (red, minus, dashed) and changed (amber, wave); the rest is muted and a legend names the signs. Without a difference
@@ -129,7 +130,7 @@ it is the picture of `export`. The exit codes are the same. `drawDocumentDiff` d
 | `kind` | the kind of both diagrams |
 | `changes[].change` | `added`, `removed` or `changed` |
 | `changes[].element` | what changed; [by kind](#elements-and-fields-by-kind) |
-| `changes[].name` | what a reader knows it by: a name, `Class.member`, the label or ends of a relation, the text of a message or note |
+| `changes[].name` | what a reader knows it by: a name, `Class.member`, the label or ends of a relation, the text of a message, note or topic |
 | `changes[].id` | the element id; of the class or entity for a member, of the old diagram for a removed element, none for `diagram`; a fragment or note has one made of its place, such as `@messages[2]` |
 | `changes[].fields` | for `changed`: `field`, `old` and `new`; `null` for a value that is not set |
 | `positionsChanged` | the number of elements whose position or size differs, listed or not |
@@ -170,11 +171,20 @@ package of a class diagram, are listed only with `--positions`.
 | | `entity` | `name`, `description`, `color`, `position` |
 | | `attribute` | `name`, `type`, `key`, `foreign`, `unique`, `optional` |
 | | `relationship` | `from`, `to`, `label`, `identifying`, `cardinality.from`, `cardinality.to` |
+| `deployment-diagram` | `diagram` | `name`, `description`, `direction`, `spacing` |
+| | `node`, `artifact` | `type`, `name`, `stereotype`, `description`, `color`, `parent`, `position` |
+| | `relation` | `kind`, `from`, `to`, `label` |
+| `c4-diagram` | `diagram` | `name`, `description`, `direction`, `spacing` |
+| | `person`, `system`, `container`, `boundary` | `type`, `name`, `external`, `technology`, `shape`, `description`, `color`, `parent`, `position` |
+| | `relation` | `from`, `to`, `text`, `technology` |
+| `mindmap` | `diagram` | `name`, `description` |
+| | `topic` | `text`, `color`, `parent`, `order` |
 
 A field is one of the file, or `order` (for a lane that moved among the lanes, as `first` or `after <name>`; for a
 participant, message, reference or fragment that moved: what it follows among the participants, or in its list of
 messages, as `first` or `after <name>`, counting only those that did not move; `after another <name>` where old and new
-have the same words), `branches` (the new order of the branches of a fragment, as their old numbers from 1, the first
+have the same words; for a topic of a mind map that moved among the same siblings, in the same way), `parent` (the id of
+the topic it moved below; `null` for the central topic), `branches` (the new order of the branches of a fragment, as their old numbers from 1, the first
 branch included) or `within` (the fragment, and branch, that holds a message or fragment; where old and new have the
 same words, the new one starts with `another` or ends with `(another branch)`).
 
@@ -205,14 +215,16 @@ For use case diagrams it exports `useCaseDiagramKind`, `parseUseCaseDiagram`, `v
 `renderUseCaseDiagramMarkdown`
 and the types of the model. Their JSON schema is `@gravionlabs/cartouche/use-case-diagram.schema.json`.
 For C4 context and container diagrams it exports `c4DiagramKind`, `parseC4Diagram`, `validateC4Diagram`,
-`layoutC4Diagram`, `serializeC4Diagram`, `renderC4DiagramMermaid`, `renderC4DiagramMarkdown` and the types of the model.
+`layoutC4Diagram`, `serializeC4Diagram`, `renderC4DiagramMermaid`, `renderC4DiagramPlantUml`,
+`renderC4DiagramMarkdown` and the types of the model.
 Their JSON schema is `@gravionlabs/cartouche/c4-diagram.schema.json`.
 For deployment diagrams it exports `deploymentDiagramKind`, `parseDeploymentDiagram`, `validateDeploymentDiagram`,
 `layoutDeploymentDiagram`, `serializeDeploymentDiagram`, `renderDeploymentDiagramMermaid`,
-`renderDeploymentDiagramMarkdown` and the types of the model. Their JSON schema is
+`renderDeploymentDiagramPlantUml`, `renderDeploymentDiagramMarkdown` and the types of the model. Their JSON schema is
 `@gravionlabs/cartouche/deployment-diagram.schema.json`.
 For mind maps it exports `mindMapKind`, `parseMindMap`, `validateMindMap`, `layoutMindMap`, `serializeMindMap`,
-`renderMindMapMermaid`, `renderMindMapMarkdown` and the types of the model. Their JSON schema is
+`renderMindMapMermaid`, `renderMindMapPlantUml`,
+`renderMindMapMarkdown` and the types of the model. Their JSON schema is
 `@gravionlabs/cartouche/mindmap.schema.json`.
 
 The JSON schemas of class and sequence diagrams are `@gravionlabs/cartouche/class-diagram.schema.json` and

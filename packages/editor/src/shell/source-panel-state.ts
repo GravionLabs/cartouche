@@ -18,8 +18,11 @@ export class SourcePanelState {
   private readonly room = signal(Infinity);
 
   private toggle?: HTMLElement;
+  private flush?: () => void;
 
   readonly open = this.opened.asReadonly();
+  /** As chosen, whatever room there is. */
+  readonly wantedWidth = this.wanted.asReadonly();
   /** Never narrower than {@link SOURCE_MIN_WIDTH}, even if the room is. */
   readonly maxWidth = computed(() => Math.max(SOURCE_MIN_WIDTH, this.room()));
   /** As wide as chosen, as far as there is room: a larger window gets the chosen width back. */
@@ -44,12 +47,26 @@ export class SourcePanelState {
     this.toggle?.focus();
   }
 
+  /** What reads the text of a source panel outside the shell; the result forgets it. */
+  registerFlush(flush: () => void): () => void {
+    this.flush = flush;
+    return () => {
+      if (this.flush === flush) this.flush = undefined;
+    };
+  }
+
+  /** Reads a text just typed in a source panel outside the shell. */
+  flushDocked(): void {
+    this.flush?.();
+  }
+
   limit(width: number): void {
     this.room.set(Math.floor(width));
   }
 
-  resize(width: number): void {
-    this.wanted.set(Math.round(Math.max(SOURCE_MIN_WIDTH, Math.min(width, this.maxWidth()))));
+  /** `max` is the room of a panel that is not beside the canvas of the shell. */
+  resize(width: number, max = this.maxWidth()): void {
+    this.wanted.set(Math.round(Math.max(SOURCE_MIN_WIDTH, Math.min(width, max))));
     this.storage.write(WIDTH, String(this.wanted()));
   }
 }

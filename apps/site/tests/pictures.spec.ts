@@ -22,6 +22,11 @@ describe('the pictures of the examples', () => {
     ]);
   });
 
+  // `cartouche export --check` on them passes (.github/workflows/diagrams.yml): no prefix on the ids.
+  it('have the ids of an export of the command', () => {
+    for (const svg of pictures.values()) expect(svg).toContain('<title id="title">');
+  });
+
   // The copies that GitHub shows. After a change of a renderer or an example: `vitest run -u`.
   it.each([...pictures])('are stored for GitHub as drawn: %s', async (name, svg) => {
     await expect(svg).toMatchFileSnapshot(join(repo, 'docs/images', name));

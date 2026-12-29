@@ -1,4 +1,6 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderDeploymentDiagramDiffSvg } from './compare';
+import { diffDeploymentDiagrams } from './diff';
 import { type DeploymentDiagramLayout, layoutDeploymentDiagram } from './layout';
 import { renderDeploymentDiagramMarkdown } from './markdown';
 import { renderDeploymentDiagramMermaid } from './mermaid';
@@ -9,6 +11,7 @@ import {
 } from './model';
 import { parseDeploymentDiagram } from './parse';
 import { deploymentDiagramPart } from './part';
+import { renderDeploymentDiagramPlantUml } from './plantuml';
 import { serializeDeploymentDiagram, serializeDeploymentDiagramJson } from './serialize';
 import { renderDeploymentDiagramSvg } from './svg';
 import { validateDeploymentDiagram } from './validate';
@@ -33,6 +36,8 @@ export const deploymentDiagramKind: DiagramKind<DeploymentDiagram, DeploymentDia
   validate: validateDeploymentDiagram,
   layout: layoutDeploymentDiagram,
   svg: renderDeploymentDiagramSvg,
+  diff: diffDeploymentDiagrams,
+  diffSvg: renderDeploymentDiagramDiffSvg,
   part: deploymentDiagramPart,
 
   pathOf(model, elementId): DocumentPath | undefined {
@@ -56,6 +61,17 @@ export const deploymentDiagramKind: DiagramKind<DeploymentDiagram, DeploymentDia
           name: `${baseName}.mmd`,
           mediaType: 'text/vnd.mermaid',
           content: renderDeploymentDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'plantuml',
+      label: 'PlantUML',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.puml`,
+          mediaType: 'text/x-plantuml',
+          content: renderDeploymentDiagramPlantUml(model),
         },
       ],
     },

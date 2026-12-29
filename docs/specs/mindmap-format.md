@@ -1,6 +1,6 @@
 # Format of mind maps, version 1
 
-The command [`cartouche`](../guide/command-line.md) checks, exports and converts mind maps (`lint`, `export`, `convert`; `diff` does not compare them) and the viewer shows them. The web app, the desktop app and the [VS Code extension](../guide/vscode.md) [open and edit them](#in-the-editor). Model, reader, writer, [findings](#validation), edits, [layout and drawing](#layout-and-drawing) and the [text exports](#text-exports) are in `packages/mindmap/`.
+The command [`cartouche`](../guide/command-line.md) checks, exports, converts and compares mind maps (`lint`, `export`, `convert`, `diff`) and the viewer shows them. The web app, the desktop app and the [VS Code extension](../guide/vscode.md) [open and edit them](#in-the-editor). Model, reader, writer, [findings](#validation), edits, [layout and drawing](#layout-and-drawing) and the [text exports](#text-exports) are in `packages/mindmap/`.
 
 A mind map is one YAML file named `*.mindmap.yaml`; for exchange it can also be [JSON](#json). It has one topic in the middle, the `root`, with branches that lie in one another as the file nests them ([ADR 0018](../adr/0018-mind-maps.md)). There are no positions, which follow from the tree, and no relations across branches. Which branches are folded belongs to the view and is not stored. The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [mindmap.schema.json](mindmap.schema.json) describes the same fields for editors.
 
@@ -124,11 +124,29 @@ A node with children is folded and unfolded with the button beside it or with `.
 
 ## Text exports
 
-The kind has the exporters Mermaid (`<name>.mmd`), Markdown (`<name>.md`) and [JSON](#json) (`<name>.mindmap.json`). Neither Mermaid nor Markdown is read back. There is no PlantUML export. In both, the text of a node is on one line: line breaks and other runs of white space become one space, and characters that would be read as syntax are escaped. A text of only spaces stays a node with a space.
+The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json) (`<name>.mindmap.json`). Mermaid is [read back](#reading-mermaid), PlantUML and Markdown are not. In all three, the text of a node is on one line: line breaks and other runs of white space become one space, and characters that would be read as syntax are escaped. A text of only spaces stays a node with a space.
 
 ### Mermaid
 
 A [`mindmap`](https://mermaid.js.org/syntax/mindmap.html) with the root and all branches in their order, indented by two spaces for each level. Nodes are named `n0`, `n1`, … and are boxes. The name of the mind map, its description, the ids and the colors are left out.
+
+### Reading Mermaid
+
+A `mindmap` in a `*.mmd` or `*.mermaid` file is read into a new mind map, as Mermaid reads it:
+
+- The indentation of a node is the number of white space characters before it; a tab counts as one. A node is a branch of the last node before it that is indented less. The first node is the root; another node that is not indented more than it is an error. So is a tree of more than 49 levels of branches.
+- A node is its text, or a shape around it, with or without a name in front: `[…]`, `(…)`, `((…))`, `))…((`, `)…(`, `{{…}}`. The name in front of a shape is left out. `<br>` breaks a line, with a shape or without one; a node without a shape that is only `<br>` stays a node with a space that does not break. A text in quotes may hold the characters of shapes; in a shape it may run over several lines, which stay lines of the node. Mermaid's entity codes, such as `#35;`, become their characters.
+- Mermaid draws every text as Markdown, not only one in ``"`…`"``. The marks of emphasis (`*`, `**`, `_`, `__`) are left out where CommonMark reads them as such; `snake_case`, `2 * 3`, an escaped `\*`, code in backticks and an entity code such as `#42;` keep their characters. Other Markdown stays as it is written.
+- A text of only spaces in quotes stays a node with a space that does not break.
+- Shapes, `::icon(…)`, `:::classes`, the marks of emphasis and directives and settings are left out; each of these is named once in a notice. Of the frontmatter only the title is kept, as the name of the mind map; without one it is that of the file.
+
+The nodes get the ids `n0`, `n1`, … in the order of the text. There are no colors and there is no description.
+
+### PlantUML
+
+A [mind map](https://plantuml.com/mindmap-diagram) between `@startmindmap` and `@endmindmap` with the name as title, and the root and all branches in their order, with one more `*` for each level. A color that the file sets on a node, or else on its nearest ancestor, is the background of its box; a named color is written as the `#rrggbb` that Cartouche draws it in. The description is a `'` comment.
+
+Left out without a comment are the ids, the colors that the picture gives a branch by its place under the root, and the sides: PlantUML draws all branches to the right of the root, where Cartouche puts a part of them to its left.
 
 ### Markdown
 

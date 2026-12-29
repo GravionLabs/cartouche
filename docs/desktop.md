@@ -12,7 +12,7 @@ pnpm --filter @gravionlabs/cartouche-desktop start   # runs the app with the dev
 pnpm --filter @gravionlabs/cartouche-desktop build   # builds apps/desktop/src-tauri/target/release/cartouche-desktop
 ```
 
-`pnpm build` of the workspace leaves the desktop app out, and the gate checks of its Rust only the format and the crate for files (the crate only when the change reaches it, with `--changed`). The app is compiled, linted and [started](#the-check-of-the-start) by the workflow [`desktop.yml`](../.github/workflows/desktop.yml) on Linux, on every pull request and every push to a release branch that changes `apps/desktop/`, the web host (`apps/web/src/app/host/`), `pnpm-lock.yaml` or the workflow. The [release workflow](releasing.md) builds it for all systems, on a pull request that changes `apps/desktop/` among others.
+`pnpm build` of the workspace leaves the desktop app out, and the gate checks of its Rust only the format and the crate for files (the crate only when the change reaches it, with `--changed`). The app is compiled, linted, tested (`cargo test --locked` in `apps/desktop/src-tauri/`) and [started](#the-check-of-the-start) by the workflow [`desktop.yml`](../.github/workflows/desktop.yml) on Linux, on every pull request and every push to a release branch that changes `apps/desktop/`, the web host (`apps/web/src/app/host/`), `pnpm-lock.yaml` or the workflow. The [release workflow](releasing.md) builds it for all systems, on a pull request that changes `apps/desktop/` among others.
 
 ## The check of the start
 
@@ -79,17 +79,18 @@ Drafts of unsaved documents are kept in the storage of the web view, as in a bro
 
 ## Opening from the file manager
 
-A file opened while the app runs gets a tab; one that is open already comes to the front. The installers do not register the app for diagrams yet, apart from macOS (#49). A diagram is a `*.uml.yaml` file (class, sequence, state, activity, component, use case and deployment diagrams), a `*.er.yaml` file (entity-relationship diagrams), a `*.c4.yaml` file (C4 diagrams) or a `*.mindmap.yaml` file (mind maps), and most systems know only the last part, `.yaml`. Cartouche does not make itself the program for every YAML file.
+A file opened while the app runs gets a tab; one that is open already comes to the front. The Linux `.deb` registers the app for diagrams and the macOS app for YAML files; the AppImage and the Windows installer register nothing. A diagram is a `*.uml.yaml` file (class, sequence, state, activity, component, use case and deployment diagrams), a `*.er.yaml` file (entity-relationship diagrams), a `*.c4.yaml` file (C4 diagrams) or a `*.mindmap.yaml` file (mind maps), and most systems know only the last part, `.yaml`. Cartouche does not make itself the program for every YAML file.
 
 - **macOS.** The app bundle offers itself for YAML files as an alternative, never as the default: [`tauri.macos.conf.json`](../apps/desktop/src-tauri/tauri.macos.conf.json). Build it with `pnpm --filter @gravionlabs/cartouche-desktop exec tauri build --bundles app` and move `Cartouche.app` from `src-tauri/target/release/bundle/macos/` to Applications. To open one diagram by a double click, select it in the Finder, choose File → Get Info, pick Cartouche under "Open with" and do **not** press "Change All…". Right click → Open With does it once.
-- **Linux.** The system can tell `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml` and `*.mindmap.yaml` from other YAML files. Declare the types and make Cartouche its program:
+- **Linux, `.deb`.** Nothing to do. The package declares a type of its own for each of `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml` and `*.mindmap.yaml` (the files of [`apps/desktop/linux/`](../apps/desktop/linux/)) and installs a desktop entry that names these four types and takes files, so "Open With" of the file manager offers Cartouche for them. It does not offer it for other YAML files. Where no other program claims these types, a double click opens the diagram in Cartouche; if one does, choose it once in the file manager's properties of such a file.
+- **Linux, AppImage.** It registers nothing by itself. Put it on the `PATH` as `cartouche-desktop` (`chmod +x`, then for example `ln -s "$PWD/Cartouche_<version>_amd64.AppImage" ~/.local/bin/cartouche-desktop`), and in a checkout of this repository declare the types and make Cartouche their program:
 
   ```sh
   xdg-mime install --mode user apps/desktop/linux/cartouche-uml.xml
   xdg-mime install --mode user apps/desktop/linux/cartouche-er.xml
   xdg-mime install --mode user apps/desktop/linux/cartouche-c4.xml
   xdg-mime install --mode user apps/desktop/linux/cartouche-mindmap.xml
-  cp apps/desktop/linux/cartouche.desktop ~/.local/share/applications/   # expects cartouche-desktop on the PATH
+  cp apps/desktop/linux/cartouche.desktop ~/.local/share/applications/
   xdg-mime default cartouche.desktop application/x-cartouche-uml+yaml application/x-cartouche-er+yaml application/x-cartouche-c4+yaml application/x-cartouche-mindmap+yaml
   ```
 
@@ -99,7 +100,7 @@ A file opened while the app runs gets a tab; one that is open already comes to t
 
 The title of the window is the name of the document shown, `<name> — Cartouche`, with `•` before it while the document is unsaved, and `Cartouche` without a document.
 
-The menu has the commands of the editor, with the keys of those that use `Ctrl` (`Cmd` on macOS); keys without it stay with the page, as a menu would take them from text fields. On macOS the menu of the app comes first; elsewhere "Quit" ends the menu "File". "Settings…" (`Ctrl+,`, `Cmd+,`) is in the menu of the app on macOS and in "File" elsewhere. "View" has "Command Palette", "Toggle Sidebar" and "Toggle Inspector", which do what the search button, the sidebar's button in the activity bar and the inspector's button at the right edge do. A window narrower than 800 pixels has no button for the inspector, which floats over the canvas, so "Toggle Inspector" is greyed out there. Cut, copy, paste and select all are the items of the system.
+The menu has the commands of the editor, with the keys of those that use `Ctrl` (`Cmd` on macOS); keys without it stay with the page, as a menu would take them from text fields. On macOS the menu of the app comes first; elsewhere "Quit" ends the menu "File". "Settings…" (`Ctrl+,`, `Cmd+,`) is in the menu of the app on macOS and in "File" elsewhere. "View" has "Command Palette", "Toggle Sidebar", "Toggle Inspector" and "Toggle Source", which do what the search button, the sidebar's button in the activity bar and the buttons for the inspector and the source at the right edge do. A window narrower than 800 pixels has no buttons at the right edge: the inspector floats over the canvas, so "Toggle Inspector" is greyed out there, while "Toggle Source" does what the "Source" button in the header does and is greyed out only without a document. Cut, copy, paste and select all are the items of the system.
 
 The window is at least 720 wide and 480 high. Its size and place are kept in the file `window` beside the recent files; a smaller size saved there is raised to these. A window whose top edge would be on no screen comes to the middle of the main one.
 

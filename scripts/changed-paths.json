@@ -104,7 +104,7 @@
     },
     {
       "paths": ["testdata/mindmap/"],
-      "tests": ["packages/cartouche", "apps/site", "apps/vscode"],
+      "tests": ["packages/cartouche", "packages/mindmap", "apps/site", "apps/vscode"],
       "why": "fixtures of their tests"
     },
     {

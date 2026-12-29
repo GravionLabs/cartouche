@@ -21,7 +21,9 @@ export {
   type NewC4Element,
   type NewC4Relation,
 } from './edits';
+export { renderC4DiagramDiffSvg } from './compare';
 export { describeC4Diagram } from './describe';
+export { diffC4Diagrams } from './diff';
 export { c4DiagramKind } from './kind';
 export { C4_PADDING, type C4DiagramLayout, layoutC4Diagram } from './layout';
 export { C4_LEGEND, type C4Legend, type C4LegendEntry } from './legend';
@@ -41,6 +43,7 @@ export {
   type C4Shape,
 } from './model';
 export { parseC4Diagram } from './parse';
+export { renderC4DiagramPlantUml } from './plantuml';
 export { serializeC4Diagram, serializeC4DiagramJson } from './serialize';
 export { c4PartPath, c4Shape, type C4ShapePart } from './shape';
 export {

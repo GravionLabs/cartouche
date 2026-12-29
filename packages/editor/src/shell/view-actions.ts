@@ -15,7 +15,8 @@ import { SourcePanelState } from './source-panel-state';
 
 /**
  * How a document is looked at, at the end of a bar: the commands its kind puts there, then
- * "Source", which opens the source panel. Nothing without a document.
+ * "Source", which opens the source panel, unless the program has another button for that. Nothing
+ * without a document.
  */
 @Component({
   selector: 'cx-view-actions',
@@ -38,20 +39,22 @@ import { SourcePanelState } from './source-panel-state';
           <span class="cx-label">{{ command.label }}</span>
         </button>
       }
-      <button
-        #sourceToggle
-        class="source-toggle"
-        hx-button
-        type="button"
-        variant="text"
-        severity="secondary"
-        [attr.aria-pressed]="source.open()"
-        hx-tooltip="Show the diagram as text"
-        (click)="source.setOpen(!source.open())"
-      >
-        <cx-icon name="code" />
-        <span class="cx-label">Source</span>
-      </button>
+      @if (sourceButton()) {
+        <button
+          #sourceToggle
+          class="source-toggle"
+          hx-button
+          type="button"
+          variant="text"
+          severity="secondary"
+          [attr.aria-pressed]="source.open()"
+          hx-tooltip="Show the diagram as text"
+          (click)="source.setOpen(!source.open())"
+        >
+          <cx-icon name="code" />
+          <span class="cx-label">Source</span>
+        </button>
+      }
     }
   `,
   styles: `
@@ -76,6 +79,7 @@ import { SourcePanelState } from './source-panel-state';
 })
 export class ViewActions {
   readonly document = input.required<OpenDocument | null>();
+  readonly sourceButton = input(true);
 
   protected readonly source = inject(SourcePanelState);
   private readonly toggle = viewChild<unknown, ElementRef<HTMLButtonElement>>('sourceToggle', {

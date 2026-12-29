@@ -80,6 +80,8 @@ export { takesPictures, writePicture, type PictureWindow } from './host/clipboar
 export { fileEnding, fileNameProblem, withEnding } from './host/file-name';
 export { Icon, type IconName } from './shell/icon';
 export { InspectorPanel } from './shell/inspector-panel';
+export { DockedSourcePanel } from './shell/docked-source-panel';
+export { SOURCE_MIN_WIDTH, SourcePanelState } from './shell/source-panel-state';
 export { LazyPart } from './shell/lazy-part';
 export { RecentFiles } from './shell/recent-files';
 export { SessionEditor } from './shell/session-editor';

@@ -693,3 +693,92 @@ pub fn report_shown(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use cartouche_files::Document;
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn a_dialog_filters_by_the_ending_of_a_pattern() {
+        let expected = if cfg!(target_os = "macos") {
+            "yaml"
+        } else {
+            "uml.yaml"
+        };
+
+        assert_eq!(extension("*.uml.yaml"), expected);
+        assert_eq!(extension(".uml.yaml"), expected);
+        assert_eq!(extension("*.svg"), "svg");
+    }
+
+    #[test]
+    fn the_name_of_a_path_is_its_last_part_or_else_all_of_it() {
+        assert_eq!(name_of(Path::new("/diagrams/shop.er.yaml")), "shop.er.yaml");
+        assert_eq!(name_of(Path::new("/")), "/");
+    }
+
+    #[test]
+    fn an_opened_document_reaches_the_web_part_with_its_number_and_location() {
+        let document = Document {
+            name: "shop.er.yaml".into(),
+            content: "entities: []".into(),
+            stamp: "1".into(),
+            read_only: true,
+        };
+        let id = Grants::default().grant("/diagrams/shop.er.yaml".into());
+
+        let opened = opened(id, Path::new("/diagrams/shop.er.yaml"), document);
+
+        assert_eq!(
+            serde_json::to_value(opened).unwrap(),
+            json!({
+                "id": id,
+                "name": "shop.er.yaml",
+                "content": "entities: []",
+                "stamp": "1",
+                "readOnly": true,
+                "location": "/diagrams/shop.er.yaml",
+            })
+        );
+    }
+
+    #[test]
+    fn an_error_reaches_the_web_part_with_its_code_and_message() {
+        let failure = Failure::from(Error::new(Code::NotFound, "gone".to_owned()));
+
+        assert_eq!(
+            serde_json::to_value(Requested::Failed(failure)).unwrap(),
+            json!({ "code": Code::NotFound.as_str(), "message": "gone" })
+        );
+    }
+
+    #[test]
+    fn a_listed_folder_keeps_its_entries() {
+        let mut grants = Grants::default();
+        let folder = grants.grant_folder("/diagrams".into());
+        let file = grants.grant("/diagrams/shop.er.yaml".into());
+        let listed = Listed::Folder {
+            id: folder,
+            name: "diagrams".into(),
+            entries: vec![Listed::File {
+                id: file,
+                name: "shop.er.yaml".into(),
+            }],
+            unreadable: false,
+        };
+
+        assert_eq!(
+            serde_json::to_value(Entry::from(listed)).unwrap(),
+            json!({
+                "kind": "folder",
+                "id": folder,
+                "name": "diagrams",
+                "entries": [{ "kind": "file", "id": file, "name": "shop.er.yaml" }],
+                "unreadable": false,
+            })
+        );
+    }
+}

@@ -19,7 +19,6 @@ const BAR = [
   '[data-file=save-as]',
   '[data-action=export]',
   'app-theme-menu > button',
-  '.source-toggle',
 ];
 
 const style = (locator: Locator, property: string, pseudo?: string) =>
@@ -72,7 +71,8 @@ test('the top bar and the tabs have their sizes', async ({ page }) => {
   expect(box.width).toBeLessThanOrEqual(240);
   expect(await style(tab, 'font-size')).toBe('13px');
   expect(await style(tab, 'box-shadow')).toContain('0px 2px 0px 0px inset');
-  const close = (await tab.locator('.hx-tab-bar-close').boundingBox())!;
+  // Helix 23.22 renders the close button in a cell beside the tab, so it is not inside the tab.
+  const close = (await page.locator('cx-document-tabs .hx-tab-bar-close').first().boundingBox())!;
   expect([close.width, close.height]).toEqual([24, 24]);
   expect((await page.locator('[data-action=export]').boundingBox())!.height).toBe(32);
 });
@@ -91,7 +91,7 @@ test('the dot of unsaved changes is amber and leaves the width of the tab', asyn
   expect((await tab.boundingBox())!.width).toBe(width);
   await tab.hover();
   await expect(dot).toBeHidden();
-  await expect(tab.locator('.hx-tab-bar-close')).toBeVisible();
+  await expect(page.locator('cx-document-tabs .hx-tab-bar-close').first()).toBeVisible();
   expect((await tab.boundingBox())!.width).toBe(width);
 });
 
@@ -104,7 +104,7 @@ test('the bar has the actions on the document from left to right, also by keyboa
     boxes.push((await page.locator(`hx-app-toolbar ${selector}`).boundingBox())!);
   }
   expect(boxes.map((box) => box.x)).toEqual(boxes.map((box) => box.x).sort((a, b) => a - b));
-  // "Source" is at the right end.
+  // The theme is at the right end; the rail has the source.
   expect(1280 - boxes.at(-1)!.x - boxes.at(-1)!.width).toBeLessThan(24);
 
   await page.locator(`hx-app-toolbar ${BAR[0]}`).focus();

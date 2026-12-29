@@ -22,9 +22,11 @@ import {
   textSize,
   THEMES,
   viewOf,
+  lineBadges,
+  marked,
+  textColor,
 } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
-import { lineBadges, marked, textColor } from '../nested/paint';
 import { describeUseCaseDiagram } from './describe';
 import { layoutUseCaseDiagram } from './layout';
 import { USE_CASE_MARKERS } from './markers';

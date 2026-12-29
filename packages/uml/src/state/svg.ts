@@ -22,6 +22,9 @@ import {
   type SvgTheme,
   THEMES,
   viewOf,
+  lineBadges,
+  marked,
+  textColor,
 } from '@gravionlabs/cartouche-drawing';
 import {
   type Point,
@@ -30,7 +33,6 @@ import {
   ancestorsOf,
   nestingOf,
 } from '@gravionlabs/cartouche-format';
-import { lineBadges, marked, textColor } from '../nested/paint';
 import { describeStateDiagram } from './describe';
 import { layoutStateDiagram } from './layout';
 import type { State, StateDiagram, Transition } from './model';

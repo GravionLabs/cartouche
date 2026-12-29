@@ -5,7 +5,16 @@
 
 export { alternativeText, count, sentence } from './alternative';
 export { textSize } from './text';
-export { changed, content, fieldChanges, merge, pair, type Fields, type Pairs } from './diff';
+export {
+  changed,
+  content,
+  fieldChanges,
+  merge,
+  pair,
+  reordered,
+  type Fields,
+  type Pairs,
+} from './diff';
 export {
   BADGE,
   badge,
@@ -63,3 +72,6 @@ export {
   type Placed,
   type RoutedLink,
 } from './nested/lines';
+export { diffNested, type NestedElement, type NestedLink, type NestedParts } from './nested/diff';
+export { type NestedDrawing, together } from './nested/compare';
+export { lineBadges, marked, textColor } from './nested/paint';

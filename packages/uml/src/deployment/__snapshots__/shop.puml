@@ -1,0 +1,27 @@
+@startuml
+title Shop
+' description: Where the parts of a web shop run.
+node "Client" as n0 <<device>> {
+  artifact "shop.js" as n1
+}
+node "Cluster" as n2 <<execution environment>> {
+  node "Worker" as n3 {
+    artifact "orders.yaml" as n4
+    artifact "orders.jar" as n5
+  }
+  node "Gateway" as n6 {
+    artifact "routes.conf" as n7
+  }
+}
+node "Database server" as n8 <<device>> {
+  artifact "schema.sql" as n9
+}
+node "Backup" as n10
+n0 -- n6 : HTTPS
+n6 -- n3 : HTTP
+n3 -- n8 : TCP
+n8 -- n10 : nightly
+n5 ..> n4
+n4 ..> n9 : tables
+n1 ..> n7 : REST
+@enduml

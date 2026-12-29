@@ -28,7 +28,7 @@ const jobs = {
 
 /**
  * The files that say how something is packed, with what each one concerns. `paths` of the workflow names the same ones.
- * The source is not here: ci.yml and desktop.yml check it. Neither is apps/desktop/linux/, which no installer has.
+ * The source is not here: ci.yml and desktop.yml check it.
  */
 export const files = {
   'rust-toolchain.toml': { desktop },
@@ -38,6 +38,8 @@ export const files = {
   'apps/desktop/src-tauri/tauri.windows.conf.json': { desktop: [windows] },
   'apps/desktop/src-tauri/tauri.linux.conf.json': { desktop: [linux] },
   'apps/desktop/src-tauri/icons/**': { desktop },
+  'apps/desktop/linux/**': { desktop: [linux] },
+  'apps/desktop/scripts/check-deb.mjs': { desktop: [linux] },
   'apps/vscode/package.json': { vsix: true },
   'apps/vscode/.vscodeignore': { vsix: true },
   'apps/vscode/build.mjs': { vsix: true },

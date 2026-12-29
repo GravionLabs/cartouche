@@ -1,7 +1,7 @@
 // What can be picked in a drawing, from `layout` and `pathOf` of its kind.
 
 import type { DiagramKind, DocumentPath, Point, Rect } from '@gravionlabs/cartouche-format';
-import { mindMapKind } from '@gravionlabs/cartouche-mindmap';
+import { mindMapViewKind } from '@gravionlabs/cartouche-mindmap';
 import {
   componentDiagramKind,
   deploymentDiagramKind,
@@ -94,7 +94,7 @@ function typeOf(
   { type, kind }: Record<string, unknown>,
 ): string | undefined {
   // The path of a node of a mind map ends in `children`, which is no word for one node.
-  if (diagramKind === mindMapKind.id) return list === 'root' ? 'root' : 'node';
+  if (diagramKind === mindMapViewKind.id) return list === 'root' ? 'root' : 'node';
   // `use-case` is read as two words.
   if (list === 'elements') return text(type).replaceAll('-', ' ') || undefined;
   const mixed = [componentDiagramKind.id, useCaseDiagramKind.id, deploymentDiagramKind.id].includes(

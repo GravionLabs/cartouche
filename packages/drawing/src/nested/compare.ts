@@ -9,7 +9,9 @@ import {
   nestingOf,
   type Rect,
 } from '@gravionlabs/cartouche-format';
-import { type Mark, merge, overlaps, pair } from '@gravionlabs/cartouche-drawing';
+import type { Mark } from '../comparison';
+import { merge, pair } from '../diff';
+import { overlaps } from '../route/rect-index';
 import type { NestedElement, NestedLink, NestedParts } from './diff';
 
 /** What laying out two states together needs beside what a comparison reads. */

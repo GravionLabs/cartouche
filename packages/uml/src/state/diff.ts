@@ -1,7 +1,7 @@
 // What differs between two state diagrams: states and transitions are matched by their id.
 
+import { diffNested, type NestedParts } from '@gravionlabs/cartouche-drawing';
 import type { DiagramDiff, DiffOptions } from '@gravionlabs/cartouche-format';
-import { diffNested, type NestedParts } from '../nested/diff';
 import type { State, StateDiagram, Transition } from './model';
 
 export const STATE_PARTS: NestedParts<StateDiagram, State, Transition> = {

@@ -15,6 +15,7 @@ import { classDiagramEditor } from '../kinds/class/class-diagram-editor';
 import { componentDiagramEditor } from '../kinds/component/component-diagram-editor';
 import { deploymentDiagramEditor } from '../kinds/deployment/deployment-diagram-editor';
 import { erDiagramEditor } from '../kinds/er/er-diagram-editor';
+import { mindMapEditor } from '../kinds/mindmap/mindmap-editor';
 import { sequenceEditor } from '../kinds/sequence';
 import { stateDiagramEditor } from '../kinds/state/state-diagram-editor';
 import { useCaseDiagramEditor } from '../kinds/use-case/use-case-diagram-editor';
@@ -307,8 +308,10 @@ describe('Shell menus', () => {
       ['activity', activityDiagramEditor, 'activity-diagram', 'nodes: []\nflows: []'],
       ['component', componentDiagramEditor, 'component-diagram', 'elements: []\nrelations: []'],
       ['use case', useCaseDiagramEditor, 'use-case-diagram', 'elements: []\nrelations: []'],
+      ['deployment', deploymentDiagramEditor, 'deployment-diagram', 'elements: []\nrelations: []'],
       ['entity-relationship', erDiagramEditor, 'er-diagram', 'entities: []\nrelationships: []'],
-    ])('offers PlantUML for a %s diagram', async (_, diagramEditor, kindName, lists) => {
+      ['mind map', mindMapEditor, 'mindmap', 'root: { id: r, text: R }'],
+    ])('offers PlantUML for a %s', async (_, diagramEditor, kindName, lists) => {
       await setUp();
       const module = await diagramEditor.load();
       const { model } = module.kind.parse(`kind: ${kindName}\nversion: 1\nname: a\n${lists}\n`);

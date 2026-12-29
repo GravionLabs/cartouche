@@ -75,13 +75,12 @@ test.describe('the start page picture', () => {
       'library.uml.yaml',
       readFileSync(join(import.meta.dirname, 'library.uml.yaml'), 'utf8'),
     );
-    // Without sidebar and inspector: with them the diagram is too small to be read on the site.
+    // Without the sidebar: with it the diagram is too small to be read on the site.
     await page.getByRole('button', { name: 'Diagrams', exact: true }).click();
-    await page.getByRole('button', { name: 'Inspector', exact: true }).click();
-    await page.locator('.source-toggle').click();
+    await page.getByRole('button', { name: 'Source', exact: true }).click();
     await page.locator('.cm-content').waitFor();
     // A panel narrower than it opens with: the toolbar then stays clear of the minimap.
-    const resizer = await middle(page.locator('[cxSourceResizer]'));
+    const resizer = await middle(page.getByRole('separator', { name: 'Resize source' }));
     await page.mouse.move(resizer.x, resizer.y);
     await page.mouse.down();
     await page.mouse.move(resizer.x + 60, resizer.y, { steps: 5 });
@@ -126,31 +125,56 @@ const FOLDER = {
 };
 
 test('explorer', async ({ page, appUrl }) => {
-  // A script cannot answer the folder picker: it gives a folder of the private file system of the
-  // origin, which the app reads like any other. The app offers folders only in a browser that also
-  // has the file pickers, which the captures otherwise take away.
-  await page.addInitScript((files) => {
-    for (const name of ['showOpenFilePicker', 'showSaveFilePicker']) {
-      Object.defineProperty(window, name, { configurable: true, value: async () => undefined });
-    }
-    Object.defineProperty(window, 'showDirectoryPicker', {
-      configurable: true,
-      value: async () => {
-        const root = await navigator.storage.getDirectory();
-        const chosen = await root.getDirectoryHandle('shop', { create: true });
-        for (const [path, content] of Object.entries(files)) {
-          const names = path.split('/');
-          const name = names.pop()!;
-          let folder = chosen;
-          for (const each of names) {
-            folder = await folder.getDirectoryHandle(each, { create: true });
-          }
-          const file = await folder.getFileHandle(name, { create: true });
-          const writable = await file.createWritable();
-          await writable.write(content);
-          await writable.close();
-        }
-        return chosen;
+  // Only the desktop app has an explorer: the app gets its host, over a bridge that answers the
+  // commands of the Rust part from the files of `FOLDER`.
+  await page.addInitScript((files: Record<string, string>) => {
+    const paths = Object.keys(files);
+    const contentOf = (id: number) => files[paths[id]!]!;
+    const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+    // A file has its place in `paths` as its number; a folder gets one behind them.
+    let folders = paths.length;
+    const entries = (prefix: string): object[] => {
+      const below = paths.filter((path) => path.startsWith(prefix));
+      const names = [...new Set(below.map((path) => path.slice(prefix.length).split('/')[0]!))];
+      return names.map((name) => {
+        const id = paths.indexOf(prefix + name);
+        return id < 0
+          ? {
+              kind: 'folder',
+              id: folders++,
+              name,
+              entries: entries(`${prefix}${name}/`),
+              unreadable: false,
+            }
+          : { kind: 'file', id, name };
+      });
+    };
+    const root = { id: folders++, name: 'shop' };
+    const commands: Record<string, (args: { id: number }) => unknown> = {
+      open_folder: () => root,
+      list_folder: () => ({
+        root: { kind: 'folder', ...root, entries: entries(''), unreadable: false },
+      }),
+      open_entry: ({ id }) => ({
+        id,
+        name: nameOf(paths[id]!),
+        content: contentOf(id),
+        stamp: 'kept',
+        readOnly: false,
+        location: `~/shop/${paths[id]}`,
+      }),
+      file_stamp: () => 'kept',
+      take_open_requests: () => [],
+      recent_files: () => [],
+      read_session: () => ({ files: [], active: null }),
+      session_token: ({ id }) => String(id),
+      app_version: () => '0.0.0',
+    };
+    Object.defineProperty(window, '__TAURI_INTERNALS__', {
+      value: {
+        transformCallback: () => 0,
+        unregisterCallback: () => undefined,
+        invoke: async (command: string, args: { id: number }) => commands[command]?.(args) ?? null,
       },
     });
   }, FOLDER);
@@ -216,7 +240,7 @@ test('sequence-fragment', async ({ page, appUrl }) => {
 
 test('source-panel', async ({ page, appUrl }) => {
   await openClassDiagram(page, appUrl);
-  await page.locator('.source-toggle').click();
+  await page.getByRole('button', { name: 'Source', exact: true }).click();
   await page.locator('.cm-content').waitFor();
   await unhover(page);
   await shots(page, 'source-panel');

@@ -1,12 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import {
-  type FileEntry,
-  type FolderEntry,
-  type FolderRef,
-  HostError,
-  HostUnsupportedError,
-  type OpenedFile,
-} from '@gravionlabs/cartouche-editor';
+import { HostError, HostUnsupportedError, type OpenedFile } from '@gravionlabs/cartouche-editor';
 import { describeHostContract, type HostHarness } from '@gravionlabs/cartouche-editor/testing';
 import { BrowserHost } from './browser-host';
 import { QuestionDialog } from './question-dialog';
@@ -61,55 +54,8 @@ function world(fileSystem: boolean) {
     },
   });
 
-  /** The errors of the next calls of a folder, by the call and the path. */
-  const folderFailures = new Map<string, string>();
-  const failFolder = (call: string, path: string) => {
-    const name = folderFailures.get(`${call} ${path}`);
-    folderFailures.delete(`${call} ${path}`);
-    if (name) throw failure(name);
-  };
-  /** A folder is there while the disk has a file below it. */
-  const directory = (path: string): object => ({
-    kind: 'directory' as const,
-    name: path.slice(path.lastIndexOf('/') + 1),
-    path,
-    isSameEntry: async (other: { path: string }) => other.path === path,
-    values: async function* () {
-      failFolder('list', path);
-      const below = [...disk.keys()].filter((file) => file.startsWith(`${path}/`));
-      if (below.length === 0) throw failure('NotFoundError');
-      const names = new Map<string, boolean>();
-      for (const file of below) {
-        const [name, ...rest] = file.slice(path.length + 1).split('/');
-        names.set(name!, rest.length > 0);
-      }
-      for (const [name, folder] of names) {
-        yield folder ? directory(`${path}/${name}`) : handle(`${path}/${name}`);
-      }
-    },
-    getFileHandle: async (name: string, options?: { create?: boolean }) => {
-      const file = `${path}/${name}`;
-      failFolder(options?.create ? 'create' : 'look', file);
-      if ([...disk.keys()].some((each) => each.startsWith(`${file}/`))) {
-        throw failure('TypeMismatchError');
-      }
-      if (!disk.has(file)) {
-        if (!options?.create) throw failure('NotFoundError');
-        disk.set(file, '');
-      }
-      return handle(file);
-    },
-    removeEntry: async (name: string) => void disk.delete(`${path}/${name}`),
-  });
-  let pickedFolder: string | undefined;
-
   const downloads = new Map<string, Blob>();
   if (fileSystem) {
-    stub(window, 'showDirectoryPicker', async () => {
-      takeFailure();
-      if (takeCancel() || pickedFolder === undefined) throw failure('AbortError');
-      return directory(pickedFolder);
-    });
     stub(window, 'showOpenFilePicker', async () => {
       if (takeCancel()) throw failure('AbortError');
       return picked.map(handle);
@@ -175,9 +121,6 @@ function world(fileSystem: boolean) {
     handle,
     fileOf,
     pick: (...names: string[]) => (picked = names),
-    pickFolder: (path: string) => (pickedFolder = path),
-    failFolder: (call: 'list' | 'look' | 'create', path: string, name: string) =>
-      void folderFailures.set(`${call} ${path}`, name),
     cancel: () => (cancel = true),
     fail: (name: string) => (writeFailure = name),
     dispose: () => undo.reverse().forEach((restore) => restore()),
@@ -206,13 +149,6 @@ function harness(fileSystem: boolean): HostHarness {
     },
     readFile: async (name) => (await fake.downloaded.get(name)?.text()) ?? fake.disk.get(name),
     pickNext: fake.pick,
-    pickNextFolder: fake.pickFolder,
-    removeFolder: (name) => {
-      for (const path of fake.disk.keys()) {
-        if (path.startsWith(`${name}/`)) fake.disk.delete(path);
-      }
-    },
-    forgetsFolder: true,
     cancelNextDialog: () => {
       fake.cancel();
       queueMicrotask(() => host.answer(null));
@@ -228,7 +164,7 @@ function harness(fileSystem: boolean): HostHarness {
 
 describeHostContract(
   'BrowserHost with the File System Access API',
-  ['files', 'save-in-place', 'watch', 'folders', 'open-requests', 'drafts', 'clipboard-image'],
+  ['files', 'save-in-place', 'watch', 'open-requests', 'drafts', 'clipboard-image'],
   () => harness(true),
 );
 describeHostContract(
@@ -640,6 +576,15 @@ describe('BrowserHost', () => {
     );
   });
 
+  it('offers no folders, also in a browser with showDirectoryPicker', () => {
+    fake = world(true);
+    fake.stub(window, 'showDirectoryPicker', async () => ({}));
+    const { abilities } = TestBed.inject(BrowserHost);
+
+    expect(abilities.has('folders')).toBe(false);
+    expect(abilities.has('folder-edit')).toBe(false);
+  });
+
   it('marks an uploaded file as not writable in place', async () => {
     const host = setUp(false);
 
@@ -697,214 +642,6 @@ describe('BrowserHost', () => {
     expect(failed.mock.lastCall?.[0].message).toBe('"folder" could not be opened: It is a folder.');
     expect(opened).toHaveBeenCalledOnce();
     stop();
-  });
-});
-
-describe('BrowserHost folders', () => {
-  const PATTERNS = ['*.uml.yaml'];
-  let fake: ReturnType<typeof world>;
-  let host: BrowserHost;
-
-  beforeEach(() => {
-    localStorage.clear();
-    fake = world(true);
-    host = TestBed.inject(BrowserHost);
-  });
-  afterEach(() => fake.dispose());
-
-  const pick = async (...paths: string[]) => {
-    for (const path of paths) fake.disk.set(path, path);
-    fake.pickFolder('p');
-    return (await host.openFolder())!;
-  };
-  const list = (folder: FolderRef) => host.listFolder(folder, PATTERNS);
-  const names = (folder: FolderEntry) => folder.entries.map(({ name }) => name);
-
-  it('offers no folders without showDirectoryPicker', () => {
-    fake.stub(window, 'showDirectoryPicker', undefined);
-    TestBed.resetTestingModule();
-
-    expect(TestBed.inject(BrowserHost).abilities.has('folders')).toBe(false);
-  });
-
-  it('keeps no folder across a reload', async () => {
-    await pick('p/a.uml.yaml');
-
-    await expect(host.lastFolder()).resolves.toBeNull();
-  });
-
-  it('says that a folder was not allowed to be opened', async () => {
-    fake.fail('SecurityError');
-
-    await expect(host.openFolder()).rejects.toMatchObject({
-      name: 'HostError',
-      code: 'denied',
-      message: 'The browser was not allowed to access the folder.',
-    });
-  });
-
-  it('marks a folder that cannot be read, and fails when the chosen one cannot', async () => {
-    const folder = await pick('p/locked/a.uml.yaml', 'p/b.uml.yaml');
-    fake.failFolder('list', 'p/locked', 'NotAllowedError');
-
-    const [locked] = (await list(folder)).root.entries as FolderEntry[];
-    expect(locked).toMatchObject({ name: 'locked', unreadable: true, entries: [] });
-
-    fake.failFolder('list', 'p', 'NotAllowedError');
-    await expect(list(folder)).rejects.toMatchObject({ code: 'denied' });
-  });
-
-  it('leaves out a folder that is removed while the listing runs', async () => {
-    const folder = await pick('p/gone/a.uml.yaml', 'p/b.uml.yaml');
-    fake.failFolder('list', 'p/gone', 'NotFoundError');
-
-    expect(names((await list(folder)).root)).toEqual(['b.uml.yaml']);
-  });
-
-  it('stops 8 levels below the chosen folder, also when a folder of the listing is listed', async () => {
-    const at = (levels: number) => `p/${'d/'.repeat(levels)}f${levels}.uml.yaml`;
-    const folder = await pick(at(8), at(9));
-    const deepest = (root: FolderEntry): FolderEntry =>
-      root.entries[0]!.kind === 'folder' ? deepest(root.entries[0]!) : root;
-
-    const { root, cut } = await list(folder);
-
-    expect(cut).toEqual({ depth: 8 });
-    expect(names(deepest(root))).toEqual(['f8.uml.yaml']);
-    const again = await list(root.entries[0] as FolderEntry);
-    expect(again.cut).toEqual({ depth: 8 });
-    expect(names(deepest(again.root))).toEqual(['f8.uml.yaml']);
-  });
-
-  it('lists at most 5,000 files and folders, the nearest first', async () => {
-    const paths = Array.from({ length: 5000 }, (_, n) => `p/sub/${n}.uml.yaml`);
-    const folder = await pick(...paths, 'p/a.uml.yaml');
-
-    const { root, cut } = await list(folder);
-
-    expect(cut).toEqual({ entries: 5000 });
-    expect(names(root)).toEqual(['sub', 'a.uml.yaml']);
-    expect((root.entries[0] as FolderEntry).entries).toHaveLength(4998);
-  });
-
-  it('looks at no more than 50,000 entries', async () => {
-    const folder = await pick(...Array.from({ length: 50_001 }, (_, n) => `p/${n}.md`));
-
-    expect((await list(folder)).cut).toEqual({ entries: 50_000 });
-  });
-
-  it('gives the files of a folder that is picked again the same keys, and the open dialog too', async () => {
-    const [first] = (await list(await pick('p/a.uml.yaml'))).root.entries as FileEntry[];
-    const [again] = (await list(await pick())).root.entries as FileEntry[];
-    expect(again!.key).toBe(first!.key);
-
-    const { ref } = await host.openEntry(first!);
-    fake.pick('p/a.uml.yaml');
-    const [byDialog] = (await host.open({ filters: [] }))!;
-    expect(byDialog!.ref.key).toBe(ref.key);
-  });
-
-  it('saves a file of a folder in place, and reports no change for it', async () => {
-    const [entry] = (await list(await pick('p/a.uml.yaml'))).root.entries as FileEntry[];
-    const { ref } = await host.openEntry(entry!);
-    const changed = vi.fn<() => void>();
-    const stop = host.watch(ref, changed);
-
-    await host.save(ref, 'saved');
-    window.dispatchEvent(new Event('focus'));
-    await new Promise((done) => setTimeout(done));
-
-    expect(fake.disk.get('p/a.uml.yaml')).toBe('saved');
-    expect(changed).not.toHaveBeenCalled();
-    stop();
-  });
-
-  it('says that a listed file is gone', async () => {
-    const [entry] = (await list(await pick('p/a.uml.yaml'))).root.entries as FileEntry[];
-    fake.disk.delete('p/a.uml.yaml');
-
-    await expect(host.openEntry(entry!)).rejects.toMatchObject({ code: 'not-found' });
-  });
-
-  const create = (folder: FolderRef, name: string, content = 'new') =>
-    host.createFile(folder, name, content, PATTERNS);
-
-  it.each(['.a.uml.yaml', '.uml.yaml', 'a.txt', 'x/a.uml.yaml', 'a\\b.uml.yaml'])(
-    'makes no file named %s',
-    async (name) => {
-      const folder = await pick('p/a.uml.yaml');
-
-      await expect(create(folder, name)).rejects.toMatchObject({ code: 'denied' });
-      expect([...fake.disk.keys()]).toEqual(['p/a.uml.yaml']);
-    },
-  );
-
-  it('makes no JSON file', async () => {
-    const folder = await pick('p/a.uml.yaml');
-
-    await expect(host.createFile(folder, 'b.json', '{}', ['*.json'])).rejects.toMatchObject({
-      message: 'b.json is a JSON file.',
-    });
-  });
-
-  it('takes the name of a folder for taken', async () => {
-    const folder = await pick('p/a.uml.yaml/b.uml.yaml');
-
-    await expect(create(folder, 'a.uml.yaml')).rejects.toMatchObject({
-      message: 'a.uml.yaml exists already.',
-    });
-  });
-
-  it('writes nothing into a file that appears with content', async () => {
-    const folder = await pick('p/a.uml.yaml');
-    fake.disk.set('p/b.uml.yaml', 'theirs');
-    fake.failFolder('look', 'p/b.uml.yaml', 'NotFoundError');
-
-    await expect(create(folder, 'b.uml.yaml')).rejects.toMatchObject({
-      message: 'b.uml.yaml exists already.',
-    });
-    expect(fake.disk.get('p/b.uml.yaml')).toBe('theirs');
-  });
-
-  it('makes one of two new files of a name', async () => {
-    const folder = await pick('p/a.uml.yaml');
-
-    const [first, second] = await Promise.allSettled([
-      create(folder, 'b.uml.yaml', 'one'),
-      create(folder, 'b.uml.yaml', 'two'),
-    ]);
-
-    expect([first.status, second.status]).toEqual(['fulfilled', 'rejected']);
-    expect(fake.disk.get('p/b.uml.yaml')).toBe('one');
-  });
-
-  it('leaves no empty file when writing fails, and the name stays free', async () => {
-    const folder = await pick('p/a.uml.yaml');
-    fake.fail('QuotaExceededError');
-
-    await expect(create(folder, 'b.uml.yaml')).rejects.toMatchObject({ code: 'no-space' });
-    expect(fake.disk.has('p/b.uml.yaml')).toBe(false);
-    await create(folder, 'b.uml.yaml');
-    expect(fake.disk.get('p/b.uml.yaml')).toBe('new');
-  });
-
-  it('says that it was not allowed to write into the folder', async () => {
-    const folder = await pick('p/a.uml.yaml');
-    fake.failFolder('create', 'p/b.uml.yaml', 'NotAllowedError');
-
-    await expect(create(folder, 'b.uml.yaml')).rejects.toMatchObject({
-      code: 'denied',
-      message: 'The browser was not allowed to access the folder.',
-    });
-  });
-
-  it('says that the browser takes a name for no file name', async () => {
-    const folder = await pick('p/a.uml.yaml');
-    fake.failFolder('look', 'p/b.uml.yaml', 'TypeError');
-
-    await expect(create(folder, 'b.uml.yaml')).rejects.toMatchObject({
-      message: '"b.uml.yaml" is no file name.',
-    });
   });
 });
 

@@ -1,9 +1,12 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderC4DiagramDiffSvg } from './compare';
+import { diffC4Diagrams } from './diff';
 import { type C4DiagramLayout, layoutC4Diagram } from './layout';
 import { renderC4DiagramMarkdown } from './markdown';
 import { renderC4DiagramMermaid } from './mermaid';
 import { C4_DIAGRAM_KIND, C4_DIAGRAM_VERSION, type C4Diagram } from './model';
 import { parseC4Diagram } from './parse';
+import { renderC4DiagramPlantUml } from './plantuml';
 import { serializeC4Diagram, serializeC4DiagramJson } from './serialize';
 import { renderC4DiagramSvg } from './svg';
 import { validateC4Diagram } from './validate';
@@ -28,6 +31,8 @@ export const c4DiagramKind: DiagramKind<C4Diagram, C4DiagramLayout> = {
   layout: layoutC4Diagram,
   svg: renderC4DiagramSvg,
   validate: validateC4Diagram,
+  diff: diffC4Diagrams,
+  diffSvg: renderC4DiagramDiffSvg,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
@@ -50,6 +55,17 @@ export const c4DiagramKind: DiagramKind<C4Diagram, C4DiagramLayout> = {
           name: `${baseName}.mmd`,
           mediaType: 'text/vnd.mermaid',
           content: renderC4DiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'plantuml',
+      label: 'PlantUML',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.puml`,
+          mediaType: 'text/x-plantuml',
+          content: renderC4DiagramPlantUml(model),
         },
       ],
     },

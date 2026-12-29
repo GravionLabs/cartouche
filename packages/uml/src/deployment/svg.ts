@@ -1,17 +1,28 @@
 import {
   accentColor,
   alternativeText,
+  type Comparison,
+  type Drawn,
+  FADED,
+  legend,
   lineLabel,
   markerAttribute,
   markerDefs,
+  MARK_COLORS,
+  MARKS,
   num,
   OPEN_ARROW,
+  type Paint,
+  REMOVED_DASH,
   roundedPath,
   svgDocument,
   textElement,
   type SvgTheme,
   THEMES,
   viewOf,
+  lineBadges,
+  marked,
+  textColor,
 } from '@gravionlabs/cartouche-drawing';
 import {
   ancestorsOf,
@@ -29,11 +40,6 @@ import { DEPLOYMENT_CARD, deploymentSize, deploymentTexts } from './size';
 const RADIUS = 6;
 const NAMESPACE = 'deployment';
 
-interface Drawn {
-  readonly svg: string;
-  readonly box: Rect;
-}
-
 /**
  * The diagram as a standalone SVG, from `layoutDeploymentDiagram`. The same diagram and options give
  * the same text. A relation from or to an element that does not exist is left out.
@@ -42,12 +48,29 @@ export function renderDeploymentDiagramSvg(
   diagram: DeploymentDiagram,
   options: SvgOptions = {},
 ): string {
+  return drawDeploymentDiagram(diagram, options);
+}
+
+/**
+ * {@link renderDeploymentDiagramSvg}, with a `comparison` for a diagram that holds two states: what it
+ * marks stands out, the rest is muted, and a legend says what the marks mean.
+ */
+export function drawDeploymentDiagram(
+  diagram: DeploymentDiagram,
+  options: SvgOptions,
+  comparison?: Comparison<DeploymentDiagram>,
+): string {
   const theme = THEMES[options.theme ?? 'light'];
   const prefix = options.idPrefix ?? '';
   const layout = layoutDeploymentDiagram(diagram);
   const rect = (id: string) => layout.elements.get(id)!;
   const nesting = nestingOf(diagram.elements);
   const { relations, texts } = drawDeploymentRelations(diagram, layout);
+
+  const paint: Paint | undefined = comparison && {
+    marks: comparison.marks,
+    colors: MARK_COLORS[options.theme ?? 'light'],
+  };
 
   // The outer elements first, so that what lies in them is on top.
   const holders = diagram.elements
@@ -56,37 +79,80 @@ export function renderDeploymentDiagramSvg(
     .sort((a, b) => a.depth - b.depth)
     .map(({ element }) => element);
   const drawn: Drawn[] = [
-    ...holders.map((element) => shape(element, rect(element.id), theme, true)),
-    ...relations.map(({ relation, points }) => relationLine(relation, points, theme, prefix)),
+    ...holders.map((element) => shape(element, rect(element.id), theme, true, paint)),
+    ...relations.map(({ relation, points }) =>
+      relationLine(relation, points, theme, prefix, paint),
+    ),
     ...diagram.elements
       .filter(({ id }) => !nesting.childrenOf.has(id))
-      .map((element) => shape(element, rect(element.id), theme, false)),
-    ...texts.map((text) => label(text, theme)),
+      .map((element) => shape(element, rect(element.id), theme, false, paint)),
+    ...texts.map((text) => {
+      const { relation } = relations.find((r) => r.relation.id === text.relationId)!;
+      return label(text, theme, relation, paint);
+    }),
+    ...(paint
+      ? lineBadges(
+          relations.map(({ relation, points }) => ({
+            link: relation,
+            points,
+            label: texts.find(({ relationId }) => relationId === relation.id)?.box,
+          })),
+          theme,
+          paint,
+        )
+      : []),
   ];
+  let view = viewOf(drawn.map(({ box }) => box));
+  if (paint) {
+    const key = legend(view, theme, paint.colors);
+    drawn.push(key);
+    view = viewOf([view, key.box]);
+  }
 
+  const alternative = alternativeText(
+    diagram,
+    describeDeploymentDiagram(comparison?.now ?? diagram),
+  );
+  const defs = (idPrefix: string, line: string) =>
+    markerDefs({ arrow: OPEN_ARROW }, idPrefix, { line, hollow: theme.card }, NAMESPACE);
   return svgDocument(
     {
       name: diagram.name,
-      alternative: alternativeText(diagram, describeDeploymentDiagram(diagram)),
+      alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
       idPrefix: prefix,
     },
-    viewOf(drawn.map(({ box }) => box)),
+    view,
     theme,
-    markerDefs({ arrow: OPEN_ARROW }, prefix, { line: theme.muted, hollow: theme.card }, NAMESPACE),
+    [
+      defs(prefix, theme.muted),
+      ...(paint ? MARKS.map((mark) => defs(`${prefix}${mark}-`, paint.colors[mark])) : []),
+    ].join('\n'),
     drawn.map(({ svg }) => svg),
   );
 }
 
-const stroke = ({ color }: DeploymentElement, theme: SvgTheme): string =>
-  color ? accentColor(color, theme) : theme.border;
+/** The color of an element; what a comparison does not mark has none. */
+const colorOf = (element: DeploymentElement, paint?: Paint): DeploymentElement['color'] =>
+  paint && !paint.marks.get(element) ? undefined : element.color;
+
+const stroke = (element: DeploymentElement, theme: SvgTheme, paint?: Paint): string => {
+  const color = colorOf(element, paint);
+  return color ? accentColor(color, theme) : theme.border;
+};
 
 /** A node as a box seen from above and from the right: its top, its right side and its front. */
-function solid(element: DeploymentElement, box: Rect, theme: SvgTheme, holds: boolean): string {
+function solid(
+  element: DeploymentElement,
+  box: Rect,
+  theme: SvgTheme,
+  holds: boolean,
+  paint?: Paint,
+): string {
   const { depth } = DEPLOYMENT_CARD;
   const { x, y, width, height } = box;
   const [left, front, top, side] = [num(x), num(y + depth), num(y), num(x + width)];
   const [back, edge, low] = [num(x + depth), num(x + width - depth), num(y + height)];
-  const look = `stroke="${stroke(element, theme)}" stroke-width="1.5" stroke-linejoin="round"`;
+  const look = `stroke="${stroke(element, theme, paint)}" stroke-width="1.5" stroke-linejoin="round"`;
   const face = holds ? `fill="${theme.muted}" fill-opacity="0.06"` : `fill="${theme.card}"`;
   const flank = `fill="${theme.muted}" fill-opacity="0.18"`;
   // The card below the flanks, so that no line or other box shows through them.
@@ -102,15 +168,22 @@ function solid(element: DeploymentElement, box: Rect, theme: SvgTheme, holds: bo
 }
 
 /** A card with the symbol of a document: a sheet with a folded corner. */
-function card(element: DeploymentElement, box: Rect, theme: SvgTheme, holds: boolean): string {
+function card(
+  element: DeploymentElement,
+  box: Rect,
+  theme: SvgTheme,
+  holds: boolean,
+  paint?: Paint,
+): string {
   const { paddingX, paddingY } = DEPLOYMENT_CARD;
   const { x, y, width, height } = box;
   const fill = holds ? `fill="${theme.muted}" fill-opacity="0.06"` : `fill="${theme.card}"`;
-  const color = element.color ? accentColor(element.color, theme) : theme.muted;
+  const own = colorOf(element, paint);
+  const color = own ? accentColor(own, theme) : theme.muted;
   const left = x + width - paddingX - 10;
   const top = y + paddingY;
   return (
-    `<rect x="${num(x)}" y="${num(y)}" width="${num(width)}" height="${num(height)}" rx="${RADIUS}" ${fill} stroke="${stroke(element, theme)}" stroke-width="1.5"/>` +
+    `<rect x="${num(x)}" y="${num(y)}" width="${num(width)}" height="${num(height)}" rx="${RADIUS}" ${fill} stroke="${stroke(element, theme, paint)}" stroke-width="1.5"/>` +
     `<path d="M${num(left)} ${num(top)}h6l4 4v9h-10zM${num(left + 6)} ${num(top)}v4h4" fill="${theme.card}" stroke="${color}"/>`
   );
 }
@@ -124,6 +197,7 @@ function heading(
   { x, y, width, height }: Rect,
   theme: SvgTheme,
   holds: boolean,
+  paint?: Paint,
 ): string[] {
   const { line, paddingX, paddingY, iconRoom, depth } = DEPLOYMENT_CARD;
   const texts = deploymentTexts(element);
@@ -139,42 +213,57 @@ function heading(
       size: isName ? 13 : 11,
       ...(isName ? { weight: 700 } : {}),
       ...(holds ? {} : { anchor: 'middle' as const }),
-      fill: isName ? theme.text : theme.muted,
+      fill: isName ? textColor(theme, element, paint) : theme.muted,
     });
   });
 }
 
-/** An element; one with others inside has a line below its heading. */
-function shape(element: DeploymentElement, box: Rect, theme: SvgTheme, holds: boolean): Drawn {
+/** An element, with the border of its mark; one with others inside has a line below its heading. */
+function shape(
+  element: DeploymentElement,
+  box: Rect,
+  theme: SvgTheme,
+  holds: boolean,
+  paint?: Paint,
+): Drawn {
   const node = element.type === 'node';
   const parts = [
-    node ? solid(element, box, theme, holds) : card(element, box, theme, holds),
-    ...heading(element, box, theme, holds),
+    node ? solid(element, box, theme, holds, paint) : card(element, box, theme, holds, paint),
+    ...heading(element, box, theme, holds, paint),
   ];
   if (holds) {
     const line = box.y + deploymentSize(element, true).height;
     const end = box.x + box.width - (node ? DEPLOYMENT_CARD.depth : 0);
     parts.push(
-      `<path d="M${num(box.x)} ${num(line)}H${num(end)}" stroke="${stroke(element, theme)}"/>`,
+      `<path d="M${num(box.x)} ${num(line)}H${num(end)}" stroke="${stroke(element, theme, paint)}"/>`,
     );
   }
-  return { svg: `<g>${parts.join('')}</g>`, box };
+  const mark = paint?.marks.get(element);
+  const sign = mark && marked(mark, box, RADIUS, theme, paint!);
+  return { svg: `<g>${parts.join('')}${sign?.svg ?? ''}</g>`, box: sign?.box ?? box };
 }
 
 function relationLine(
-  { kind }: DeploymentRelation,
+  relation: DeploymentRelation,
   points: readonly Point[],
   theme: SvgTheme,
   prefix: string,
+  paint?: Paint,
 ): Drawn {
   const xs = points.map(({ x }) => x);
   const ys = points.map(({ y }) => y);
-  const dependency =
-    kind === 'depends-on'
-      ? ` stroke-dasharray="6 4"${markerAttribute('end', 'arrow', prefix, NAMESPACE)}`
-      : '';
+  const mark = paint?.marks.get(relation);
+  const line = mark
+    ? `stroke="${paint!.colors[mark]}" stroke-width="2"`
+    : `stroke="${theme.muted}" stroke-width="1.5"${paint ? ` opacity="${FADED}"` : ''}`;
+  const depends = relation.kind === 'depends-on';
+  // What was removed has its own dashes, also a dependency.
+  const dashes = mark === 'removed' ? REMOVED_DASH : depends ? '6 4' : undefined;
+  const dash = dashes ? ` stroke-dasharray="${dashes}"` : '';
+  const markers = mark ? `${prefix}${mark}-` : prefix;
+  const arrow = depends ? markerAttribute('end', 'arrow', markers, NAMESPACE) : '';
   return {
-    svg: `<path d="${roundedPath(points, CORNER)}" fill="none" stroke="${theme.muted}" stroke-width="1.5"${dependency}/>`,
+    svg: `<path d="${roundedPath(points, CORNER)}" fill="none" ${line}${dash}${arrow}/>`,
     box: {
       x: Math.min(...xs),
       y: Math.min(...ys),
@@ -184,6 +273,12 @@ function relationLine(
   };
 }
 
-function label({ text, x, box }: DeploymentText, theme: SvgTheme): Drawn {
-  return { svg: lineLabel(text, x, box, DEPLOYMENT_CARD.line, theme), box };
+function label(
+  { text, x, box }: DeploymentText,
+  theme: SvgTheme,
+  relation: DeploymentRelation,
+  paint?: Paint,
+): Drawn {
+  const color = textColor(theme, relation, paint);
+  return { svg: lineLabel(text, x, box, DEPLOYMENT_CARD.line, theme, color), box };
 }

@@ -1,6 +1,6 @@
 # Format of C4 diagrams, version 1
 
-The command [`cartouche`](../guide/command-line.md) checks, draws and converts these diagrams and the viewer shows them; `diff` does not compare them. The web app, the desktop app and the [VS Code extension](../guide/vscode.md) open, draw and save them: persons, systems, containers and boundaries are added, moved, renamed and deleted there, and relations are drawn with their text, have their ends moved and are deleted. The technology of a relation, a later change of its text, what lies in a boundary and the other fields are written in the file. Model, reader, writer, [findings](#findings), edits, [layout and drawing](#drawing) and the [text exports](#text-exports) are in `packages/c4/`.
+The command [`cartouche`](../guide/command-line.md) checks, draws, converts and [compares](../guide/command-line.md#compare) these diagrams and the viewer shows them; `diff` matches elements and relations by their id. The web app, the desktop app and the [VS Code extension](../guide/vscode.md) open, draw and save them: persons, systems, containers and boundaries are added, moved, renamed and deleted there, and relations are drawn with their text, have their ends moved and are deleted. The technology of a relation, a later change of its text, what lies in a boundary and the other fields are written in the file. Model, reader, writer, [findings](#findings), edits, [layout and drawing](#drawing) and the [text exports](#text-exports) are in `packages/c4/`.
 
 A C4 diagram is one YAML file named `*.c4.yaml`; for exchange it can also be [JSON](#json). It shows a software system at one of the first two levels of the [C4 model](https://c4model.com): its context (who uses it and which other systems it talks to) or its containers (the applications and data stores it consists of) ([ADR 0017](../adr/0017-c4-diagrams.md)). No field says which level it is. The component level is left to [UML component diagrams](component-diagram-format.md). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [c4-diagram.schema.json](c4-diagram.schema.json) describes the same fields for editors.
 
@@ -181,7 +181,7 @@ A JSON document has the keys, values and version of the YAML one. It is read wit
 
 ## Text exports
 
-The kind has the exporters Mermaid (`<name>.mmd`), Markdown (`<name>.md`) and [JSON](#json). Mermaid is not read back. There is no PlantUML export.
+The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json). Neither Mermaid nor PlantUML is read back.
 
 ### Mermaid
 
@@ -192,6 +192,33 @@ A flowchart cannot show, or this text leaves out:
 - the ids of elements, positions, spacing and colors
 - that an element lies in one that is no boundary, in one that does not exist or in a circle: it is shown outside
 - a relation whose `from` or `to` names no element, one whose ends lie in one another and one from a boundary with elements to itself: each is a `%% not shown` comment
+
+### PlantUML
+
+The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title. It uses elements of plain PlantUML with a stereotype and includes no [C4 library](https://github.com/plantuml-stdlib/C4-PlantUML). Elements are named `n0`, `n1`, … and labelled with their names:
+
+| Element | In the text |
+| :-- | :-- |
+| person | `actor "name" as n0 <<person>>` |
+| system | `rectangle "name" as n0 <<system>>` |
+| container, application | `rectangle "name" as n0 <<container: technology>>` |
+| container, database | `database "name" as n0 <<container: technology>>` |
+| container, queue | `queue "name" as n0 <<container: technology>>` |
+| boundary | `rectangle "name" as n0 <<boundary>>`, a block around what lies in it |
+
+- The stereotype of an external element says so: `<<external system>>`.
+- A relation is an arrow (`-->`) from `from` to `to`, labelled with its `text` and below it its `technology` in brackets.
+- PlantUML would drop a `>` at the end of a stereotype that ends with a `<U+XXXX>` code, so a space follows the code. It also drops brackets around a whole label, so those of a technology without a text are written as codes.
+- `direction` is written for the diagram.
+
+PlantUML cannot show the following. Each is written as a comment (`'`):
+
+- the description of the diagram and of an element
+- the directions `bottom-top` and `right-left`; the layout goes down or to the right instead
+- a `parent` that names no element or one that is no boundary, or that leads in a circle back to the element itself; the element lies outside every block
+- a relation whose `from` or `to` names no element
+
+Left out without a comment are ids, positions, spacing and colors, and line breaks within a name or text, which become spaces. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written; a stereotype with such a character stands between `<<` and `>>` instead of «».
 
 ### Markdown
 

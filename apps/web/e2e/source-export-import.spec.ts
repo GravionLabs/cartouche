@@ -41,7 +41,7 @@ test('typing in the source panel changes the canvas, unless the text is invalid'
 }) => {
   await openFile(page, 'orders.uml.yaml', ORDERS);
   await expect(names(page)).toHaveText(['Order', 'Clock']);
-  await page.locator('.source-toggle').click();
+  await page.getByRole('button', { name: 'Source', exact: true }).click();
   const panel = page.locator('cx-source-panel');
   const status = panel.locator('.status');
   const line = panel.locator('.cm-line', { hasText: /name: Clock/ });

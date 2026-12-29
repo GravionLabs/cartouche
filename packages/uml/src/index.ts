@@ -82,6 +82,7 @@ export {
 export { validateClassDiagram, type ClassFinding, type ClassFindingCode } from './class/validate';
 export { textSize, THEMES, type SvgTheme } from '@gravionlabs/cartouche-drawing';
 export { sequenceDiagramKind } from './sequence/kind';
+export { sequenceDiagramViewKind } from './sequence/view-kind';
 export { renderSequenceDiagramDiffSvg } from './sequence/compare';
 export { diffSequenceDiagrams } from './sequence/diff';
 export { renderSequenceDiagramMarkdown } from './sequence/markdown';
@@ -406,9 +407,12 @@ export {
   type UseCaseRelationChanges,
 } from './use-case/edits';
 export { copyDeploymentElements, pasteDeploymentElements } from './deployment/clipboard';
+export { renderDeploymentDiagramDiffSvg } from './deployment/compare';
+export { diffDeploymentDiagrams } from './deployment/diff';
 export { deploymentDiagramKind } from './deployment/kind';
 export { renderDeploymentDiagramMarkdown } from './deployment/markdown';
 export { renderDeploymentDiagramMermaid } from './deployment/mermaid';
+export { renderDeploymentDiagramPlantUml } from './deployment/plantuml';
 export {
   DEPLOYMENT_PADDING,
   layoutDeploymentDiagram,

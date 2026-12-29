@@ -34,6 +34,8 @@ on:
       - 'apps/desktop/src-tauri/tauri.windows.conf.json'
       - 'apps/desktop/src-tauri/tauri.linux.conf.json'
       - 'apps/desktop/src-tauri/icons/**'
+      - 'apps/desktop/linux/**'
+      - 'apps/desktop/scripts/check-deb.mjs'
       - 'apps/vscode/package.json'
       - 'apps/vscode/.vscodeignore'
       - 'apps/vscode/build.mjs'
@@ -284,6 +286,10 @@ jobs:
             cp "apps/desktop/src-tauri/target/$TARGET/release/bundle/$bundle"/*."$ending" installers/
           done
           ls -l installers
+      # Lists the files of the package and fails without the MIME types and the one desktop entry.
+      - name: Check the files of the .deb
+        if: runner.os == 'Linux'
+        run: node apps/desktop/scripts/check-deb.mjs installers/*.deb
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-desktop-${{ matrix.target }}

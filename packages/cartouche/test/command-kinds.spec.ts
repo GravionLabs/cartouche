@@ -529,11 +529,29 @@ describe('cartouche and a C4 diagram', () => {
     ).toContain('YAML is named *.uml.yaml, *.er.yaml, *.c4.yaml or *.mindmap.yaml.');
   });
 
-  it('says that it cannot be compared', async () => {
-    const { status, stderr } = await cartouche('diff', 'shop.c4.yaml', 'shop.c4.yaml');
+  it('says and draws what changed', async () => {
+    save('new.c4.yaml', sample.replace('name: Database\n', 'name: Storage\n'));
+    const files = ['shop.c4.yaml', 'new.c4.yaml'] as const;
 
-    expect(status).toBe(2);
-    expect(stderr).toContain('Diagrams of the kind "c4-diagram" cannot be compared.');
+    const words = await cartouche('diff', ...files);
+    const data = await cartouche('diff', ...files, '--format', 'json');
+    const svg = await cartouche('diff', ...files, '--to', 'svg');
+    const png = await cartouche('diff', ...files, '--to', 'png', '--out', 'c4.png');
+
+    expect(words).toMatchObject({ status: 1, stderr: '' });
+    expect(words.stdout).toContain('name "Database" → "Storage"');
+    expect(JSON.parse(data.stdout)).toMatchObject({ kind: 'c4-diagram' });
+    expect(svg).toMatchObject({ status: 1, stderr: '' });
+    expect(svg.stdout).toContain('class="mark-changed"');
+    expect(png).toEqual({ status: 1, stdout: '', stderr: '' });
+  });
+
+  it('exits 0 without a difference', async () => {
+    expect(await cartouche('diff', 'shop.c4.yaml', 'shop.c4.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
   });
 });
 
@@ -605,16 +623,26 @@ describe('cartouche and a deployment diagram', () => {
     );
   });
 
-  it('says that it cannot be compared', async () => {
-    const { status, stderr } = await cartouche(
-      'diff',
-      'shop.deployment.uml.yaml',
-      'shop.deployment.uml.yaml',
-    );
+  it('says and draws what changed', async () => {
+    save('new.deployment.uml.yaml', sample.replace('name: Database', 'name: Storage'));
+    const files = ['shop.deployment.uml.yaml', 'new.deployment.uml.yaml'] as const;
 
-    expect(status).toBe(2);
-    expect(stderr).toBe(
-      'cartouche: Diagrams of the kind "deployment-diagram" cannot be compared.\n',
+    const words = await cartouche('diff', ...files);
+    const data = await cartouche('diff', ...files, '--format', 'json');
+    const svg = await cartouche('diff', ...files, '--to', 'svg');
+    const png = await cartouche('diff', ...files, '--to', 'png', '--out', 'deployment.png');
+
+    expect(words).toMatchObject({ status: 1, stderr: '' });
+    expect(words.stdout).toContain('name "Database server" → "Storage server"');
+    expect(JSON.parse(data.stdout)).toMatchObject({ kind: 'deployment-diagram' });
+    expect(svg).toMatchObject({ status: 1, stderr: '' });
+    expect(svg.stdout).toContain('class="mark-changed"');
+    expect(png).toEqual({ status: 1, stdout: '', stderr: '' });
+  });
+
+  it('exits 0 without a difference', async () => {
+    expect(await cartouche('diff', 'shop.deployment.uml.yaml', 'shop.deployment.uml.yaml')).toEqual(
+      { status: 0, stdout: '', stderr: '' },
     );
   });
 
@@ -650,6 +678,7 @@ describe('cartouche and a mind map', () => {
   it.each([
     ['svg', /^<svg /],
     ['mermaid', /^mindmap\n/],
+    ['plantuml', /^@startmindmap\n/],
     ['md', /^# Product launch\n/],
     ['json', /"kind": "mindmap"/],
   ])('exports %s', async (to, expected) => {
@@ -659,10 +688,23 @@ describe('cartouche and a mind map', () => {
     expect(stdout).toMatch(expected);
   });
 
+  it('checks the PlantUML in a folder and names it when it differs', async () => {
+    const args = ['export', 'launch.mindmap.yaml', '--to', 'plantuml', '--out-dir', 'maps-check'];
+
+    expect((await cartouche(...args)).status).toBe(0);
+    expect((await cartouche(...args, '--check')).status).toBe(0);
+
+    save('maps-check/launch.puml', '@startmindmap\n@endmindmap\n');
+    const stale = await cartouche(...args, '--check');
+    expect(stale.status).toBe(1);
+    expect(`${stale.stdout}${stale.stderr}`).toContain('launch.puml');
+  });
+
   it.each([
     ['svg', 'launch.svg'],
     ['png', 'launch.png'],
     ['mermaid', 'launch.mmd'],
+    ['plantuml', 'launch.puml'],
     ['md', 'launch.md'],
     ['json', 'launch.mindmap.json'],
   ])('writes %s into a folder as %s', async (to, name) => {
@@ -709,14 +751,22 @@ describe('cartouche and a mind map', () => {
     ).toContain('or *.mindmap.yaml.');
   });
 
-  it('says that it cannot be compared', async () => {
-    const { status, stderr } = await cartouche(
+  it('says what changed between two of them and draws it', async () => {
+    save('renamed.mindmap.yaml', sample.replace('text: Website', 'text: Landing page'));
+
+    expect(await cartouche('diff', 'launch.mindmap.yaml', 'renamed.mindmap.yaml')).toEqual({
+      status: 1,
+      stdout: 'changed topic "Landing page": text "Website" → "Landing page"\n',
+      stderr: '',
+    });
+    const { status, stdout } = await cartouche(
       'diff',
       'launch.mindmap.yaml',
-      'launch.mindmap.yaml',
+      'renamed.mindmap.yaml',
+      '--to',
+      'svg',
     );
-
-    expect(status).toBe(2);
-    expect(stderr).toContain('Diagrams of the kind "mindmap" cannot be compared.');
+    expect(status).toBe(1);
+    expect(stdout).toContain('class="mark-changed"');
   });
 });

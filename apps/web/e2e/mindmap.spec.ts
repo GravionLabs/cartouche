@@ -91,7 +91,7 @@ test('source panel, minimap, SVG export and drafts work for a mind map', async (
   await name(page, 'Docs');
   await expect(canvas(page).locator('f-minimap')).toBeVisible();
 
-  await page.locator('.source-toggle').click();
+  await page.getByRole('button', { name: 'Source', exact: true }).click();
   const source = page.locator('cx-source-panel');
   await expect(source.locator('.cm-content')).toContainText('text: Docs');
   await source.locator('.cm-line', { hasText: 'text: Docs' }).click();

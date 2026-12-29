@@ -66,9 +66,9 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
 
 `cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]`
 
-- `plantuml` writes PlantUML text (`.puml`) for class, sequence, state, activity, component, use case and
-  entity-relationship diagrams. It has no positions or colors; most of what else it cannot show is a `'` comment. A
-  deployment or C4 diagram or a mind map has no PlantUML export (exit `1`).
+- `plantuml` writes PlantUML text (`.puml`) for class, sequence, state, activity, component, use case,
+  deployment, entity-relationship and C4 diagrams and mind maps. It has no positions, and only that of a mind map has colors; most of what else it cannot show is a `'` comment.
+  A C4 diagram is written as plain PlantUML, without the C4 library.
 - Without `--out` the result goes to standard output.
 - Several diagrams go into a folder with one call:
   `cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images`. Each file is named after its diagram, with the
@@ -103,7 +103,7 @@ writes JSON into a `*.yaml` file or YAML into a `*.json` file. Comments of a YAM
 codes: as for `export`.
 
 `convert` also reads a Mermaid class (`classDiagram`), sequence (`sequenceDiagram`), state (`stateDiagram-v2`,
-`stateDiagram`) or entity-relationship diagram (`erDiagram`), from a `*.mmd` or `*.mermaid` file or a `*.md` file with
+`stateDiagram`), entity-relationship diagram (`erDiagram`) or mind map (`mindmap`), from a `*.mmd` or `*.mermaid` file or a `*.md` file with
 exactly one Mermaid block:
 
 ```sh
@@ -111,7 +111,7 @@ cartouche convert diagram.mmd --to yaml --out docs/diagram.uml.yaml
 ```
 
 What it leaves out is named on standard error; tell the user, then lint the result. An entity-relationship diagram
-belongs in `<name>.er.yaml`, the three others in `<name>.uml.yaml`. Other kinds of Mermaid diagrams are not read.
+belongs in `<name>.er.yaml`, a mind map in `<name>.mindmap.yaml`, the three others in `<name>.uml.yaml`. Other kinds of Mermaid diagrams are not read.
 
 ### Standard input
 
@@ -124,8 +124,8 @@ page.
 
 `cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
 
-Compares two class, sequence, state, activity, component, use case or entity-relationship diagrams of the same kind, not
-deployment or C4 diagrams or mind maps (exit `2`). Says which elements were added, removed or changed, one line each;
+Compares two class, sequence, state, activity, component, use case, deployment, entity-relationship or C4 diagrams or
+mind maps of the same kind. Says which elements were added, removed or changed, one line each;
 use it to tell the user what you changed, or to review a change of a diagram: `git show main:docs/order.uml.yaml |
 cartouche diff - docs/order.uml.yaml`. Changed positions are only counted unless `--positions` is given. Keep the ids of
 elements, as they are what is matched.
@@ -634,7 +634,7 @@ Where the parts of a system run: nodes, and the artifacts deployed onto them. Li
 - A relation has `id`, `kind`, `from`, `to`, and may have `label`.
 - `communication-path` connects two nodes, `depends-on` two artifacts.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
-- Mermaid export is a flowchart; what it cannot show is written as comments.
+- Mermaid export is a flowchart, PlantUML export has `node` and `artifact`; what either cannot show is written as comments.
 
 ```yaml
 kind: deployment-diagram
@@ -733,7 +733,7 @@ no lists beside the tree.
 - `color` is `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb`; a branch without one has
   that of its parent. Give colors only to set a branch apart.
 - At most 49 levels below the root.
-- Mermaid export is a `mindmap`; the Markdown page is a nested list and has no picture.
+- Mermaid export is a `mindmap` and PlantUML export a `@startmindmap` with all branches on one side; the Markdown page is a nested list and has no picture.
 
 ```yaml
 kind: mindmap

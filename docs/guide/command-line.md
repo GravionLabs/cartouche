@@ -2,7 +2,7 @@
 
 The command `cartouche` checks diagrams, draws, converts and compares them, without a browser. Use it in CI and in documentation builds.
 
-It handles class, sequence, [state](../specs/state-diagram-format.md), [activity](../specs/activity-diagram-format.md), [component](../specs/component-diagram-format.md), [use case](../specs/use-case-diagram-format.md) and [deployment diagrams](../specs/deployment-diagram-format.md) (`*.uml.yaml`), [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`), [C4 context and container diagrams](../specs/c4-diagram-format.md) (`*.c4.yaml`) and [mind maps](../specs/mindmap-format.md) (`*.mindmap.yaml`). `diff` compares class, sequence, state, activity, component, use case and entity-relationship diagrams, not deployment diagrams, C4 diagrams and mind maps. Every command also takes the JSON form, `*.uml.json`, `*.er.json`, `*.c4.json` or `*.mindmap.json`. A folder is not searched: name files or a glob.
+It handles class, sequence, [state](../specs/state-diagram-format.md), [activity](../specs/activity-diagram-format.md), [component](../specs/component-diagram-format.md), [use case](../specs/use-case-diagram-format.md) and [deployment diagrams](../specs/deployment-diagram-format.md) (`*.uml.yaml`), [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`), [C4 context and container diagrams](../specs/c4-diagram-format.md) (`*.c4.yaml`) and [mind maps](../specs/mindmap-format.md) (`*.mindmap.yaml`). `diff` compares class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams and mind maps. Every command also takes the JSON form, `*.uml.json`, `*.er.json`, `*.c4.json` or `*.mindmap.json`. A folder is not searched: name files or a glob.
 
 ## Standard input
 
@@ -56,7 +56,7 @@ cartouche export shop.uml.yaml --to plantuml --out shop.puml
 - Without `--out` the result goes to standard output. An existing file is replaced only with `--force`.
 - `--theme` sets the colors of `svg` and `png`; `light` when not set.
 - `png` has twice the size of the SVG, and at most 16384 px per side. It is drawn with the font Inter that comes with the command, so a character that Inter lacks is missing.
-- `plantuml` writes [PlantUML text](#plantuml-in-gitlab) for class, sequence, state, activity, component, use case and entity-relationship diagrams. A deployment or C4 diagram or a mind map has none: it is reported and the command ends with `1`.
+- `plantuml` writes [PlantUML text](#plantuml-in-gitlab) for class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams and mind maps.
 - `md` is a page that shows the picture as `<name>.svg` next to it, where `<name>` is that of `--out`, or of the input. Export the SVG under the same name. The page of a C4 diagram has tables and sentences and no picture, that of a mind map a nested list and no picture.
 - `<name>` is the file name without `.uml`, `.er`, `.c4` or `.mindmap` and the ending: `export shop.c4.yaml` names its files `shop.*`.
 
@@ -113,7 +113,7 @@ docs/images/bill.svg: missing
 
 ### PlantUML in GitLab
 
-`--to plantuml` writes text between `@startuml` and `@enduml`. What it shows and leaves out is described for [class](../specs/class-diagram-format.md#plantuml), [sequence](../specs/sequence-diagram-format.md#plantuml), [state](../specs/state-diagram-format.md#plantuml), [activity](../specs/activity-diagram-format.md#plantuml), [component](../specs/component-diagram-format.md#plantuml), [use case](../specs/use-case-diagram-format.md#plantuml) and [entity-relationship diagrams](../specs/er-diagram-format.md#plantuml).
+`--to plantuml` writes text between `@startuml` and `@enduml`, and a mind map between `@startmindmap` and `@endmindmap`. What it shows and leaves out is described for [class](../specs/class-diagram-format.md#plantuml), [sequence](../specs/sequence-diagram-format.md#plantuml), [state](../specs/state-diagram-format.md#plantuml), [activity](../specs/activity-diagram-format.md#plantuml), [component](../specs/component-diagram-format.md#plantuml), [use case](../specs/use-case-diagram-format.md#plantuml), [deployment](../specs/deployment-diagram-format.md#plantuml), [entity-relationship](../specs/er-diagram-format.md#plantuml), [C4 diagrams](../specs/c4-diagram-format.md#plantuml) and [mind maps](../specs/mindmap-format.md#plantuml).
 
 [GitLab renders PlantUML](https://docs.gitlab.com/administration/integration/plantuml/) in Markdown, in a fenced block with the language `plantuml`. GitLab.com does so without setup; on a self-managed instance an administrator enables it and connects a PlantUML server. Paste the text into such a block:
 
@@ -146,13 +146,13 @@ Between YAML and JSON nothing of the diagram is lost, but comments, anchors and 
 
 ### Mermaid
 
-`convert` also reads four kinds of Mermaid diagrams: class (`classDiagram`), sequence (`sequenceDiagram`), state (`stateDiagram-v2` or `stateDiagram`) and entity-relationship diagrams (`erDiagram`). It takes a `*.mmd` or `*.mermaid` file, or a `*.md` or `*.markdown` file with exactly one Mermaid block.
+`convert` also reads five kinds of Mermaid diagrams: class (`classDiagram`), sequence (`sequenceDiagram`), state (`stateDiagram-v2` or `stateDiagram`), entity-relationship diagrams (`erDiagram`) and mind maps (`mindmap`). It takes a `*.mmd` or `*.mermaid` file, or a `*.md` or `*.markdown` file with exactly one Mermaid block.
 
 ```sh
 cartouche convert diagram.mmd --to yaml --out diagram.uml.yaml
 ```
 
-What Cartouche has no place for is left out and named on standard error; the guides of [class diagrams](class-diagrams.md#from-mermaid), [sequence diagrams](sequence-diagrams.md#from-mermaid), [state diagrams](state-diagrams.md#from-mermaid) and [entity-relationship diagrams](er-diagrams.md#from-mermaid) list it. A syntax error is reported with its line and column and ends with `1`, as does a Markdown file with no or several Mermaid blocks.
+What Cartouche has no place for is left out and named on standard error; the guides of [class diagrams](class-diagrams.md#from-mermaid), [sequence diagrams](sequence-diagrams.md#from-mermaid), [state diagrams](state-diagrams.md#from-mermaid), [entity-relationship diagrams](er-diagrams.md#from-mermaid) and [mind maps](mind-maps.md#from-mermaid) list it. A syntax error is reported with its line and column and ends with `1`, as does a Markdown file with no or several Mermaid blocks.
 
 ## Compare
 
@@ -169,7 +169,7 @@ changed attribute "Order.total": type "number" → "Money"
 2 positions changed
 ```
 
-Elements are matched by their id, so a renamed class is one change, and a changed id is a removed and an added element; attributes and methods, which have no id, are matched by their name, and fragments and notes of a sequence diagram by what they hold. The order of participants, messages and fragments of a sequence diagram and of the lanes of an activity diagram counts; no other order does. `--positions` lists changed positions instead of counting them. Class, sequence, state, activity, component, use case and entity-relationship diagrams are compared; deployment diagrams, C4 diagrams and mind maps are not. The elements and fields of each kind and the data of `--format json` are described in the [README of the package](../../packages/cartouche/README.md).
+Elements are matched by their id, so a renamed class is one change, and a changed id is a removed and an added element; attributes and methods, which have no id, are matched by their name, and fragments and notes of a sequence diagram by what they hold. The order of participants, messages and fragments of a sequence diagram, of the lanes of an activity diagram and of the topics of a mind map among their siblings counts; no other order does. `--positions` lists changed positions instead of counting them. Class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams and mind maps are compared. A topic of a mind map that moved to another parent is one change, whatever is below it. The elements and fields of each kind and the data of `--format json` are described in the [README of the package](../../packages/cartouche/README.md).
 
 ### As a picture
 
@@ -186,7 +186,7 @@ Draws the new diagram with what was removed put back, so that both states are in
 | removed | red | minus | dashed |
 | changed | amber | wave | solid |
 
-The rest is muted, and a legend below the drawing names the signs. In a class card a changed attribute or method is marked by itself, in an entity card a changed attribute, in a sequence diagram a single message. A removed element stands where it was; without a position, or when something new stands there now, the layout places it. Where a card that shows its removed members would cover something, what is below it or to its right moves on to make room. A removed message has no effect on activations and lifelines. The text alternative of the picture lists the changes. Without a difference the picture is that of `export`. What only moved on the canvas is not marked.
+The rest is muted, and a legend below the drawing names the signs. In a class card a changed attribute or method is marked by itself, in an entity card a changed attribute, in a sequence diagram a single message. In a mind map, which has no positions, a removed topic goes back under the parent it had, a removed central topic under the new one. A removed element stands where it was; without a position, or when something new stands there now, the layout places it. Where a card that shows its removed members would cover something, what is below it or to its right moves on to make room. A removed message has no effect on activations and lifelines. The text alternative of the picture lists the changes. Without a difference the picture is that of `export`. What only moved on the canvas is not marked.
 
 `--out`, `--theme` and `--force` work as for `export`; `--format` and `--positions` belong to the words. The exit codes are the same as without `--to`: the picture is written also when the command ends with `1`.
 
@@ -198,31 +198,7 @@ The rest is muted, and a legend below the drawing names the signs. In a class ca
 
 ## In GitHub Actions
 
-The action of this repository lints the diagrams and checks their committed exports in one step, and in a pull request [draws the changed diagrams](#the-changed-diagrams-of-a-pull-request). This is a complete workflow file, for example `.github/workflows/diagrams.yml`; put the tag of a release for `<tag>`, the first one that has the action or a later one:
-
-```yaml workflow
-name: Diagrams
-
-on:
-  pull_request:
-
-permissions:
-  contents: read
-
-jobs:
-  diagrams:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0 # the history of the base, for the pictures of the changes
-      - uses: GravionLabs/cartouche@<tag>
-        with:
-          files: |
-            docs/**/*.uml.yaml
-          out-dir: docs/images
-```
+The action of this repository lints the diagrams and checks their committed exports in one step, and in a pull request [draws the changed diagrams](reviews.md#the-changed-diagrams-of-a-pull-request). [Reviews of diagrams](reviews.md#the-workflow) has the complete workflow file and what a reviewer gets to see. These are the inputs of the step `uses: GravionLabs/cartouche@<tag>`:
 
 | Input | Default | What |
 | :-- | :-- | :-- |
@@ -232,29 +208,14 @@ jobs:
 | `to` | `svg` | the target of the exports: `svg`, `mermaid`, `plantuml`, `md` or `json` |
 | `name` | `{name}` | the [name pattern](#several-diagrams-into-a-folder) of the exports |
 | `theme` | `light` | the theme of the exports and of the pictures of changes, `light` or `dark` |
-| `diff` | `true` | whether a pull request [gets its changed diagrams drawn](#the-changed-diagrams-of-a-pull-request), `true` or `false` |
+| `diff` | `true` | whether a pull request [gets its changed diagrams drawn](reviews.md#the-changed-diagrams-of-a-pull-request), `true` or `false` |
 | `artifact-name` | `cartouche-diagrams` | the name of the artifact with those pictures, unique within a run |
 
 - Without `version` it is the release whose tag the action is used with (`@v1.2.3`), and otherwise, as with a commit or a branch, the latest one. Another version of the command may draw differently: `version`, or the tag without it, has to be the one the exports were written with.
 - The action downloads `cartouche.tgz` of that release, compares it with the `SHA256SUMS` of the release and fails when it differs. The dependencies of the command come from npm within the ranges of the package; the checksum does not cover them.
-- It runs [`lint --format github`](#annotations) and, with `out-dir`, [`export --check`](#check-committed-exports) on the same files. Both run also when the first one fails; the step fails when one does, and its log and the job summary say which. Its outputs `lint` and `export` are `passed` or `failed`, `export` also `skipped`; [`diff-report` and `artifact-url`](#the-changed-diagrams-of-a-pull-request) are about the changes.
+- It runs [`lint --format github`](#annotations) and, with `out-dir`, [`export --check`](#check-committed-exports) on the same files. Both run also when the first one fails; the step fails when one does, and its log and the job summary say which. Its outputs `lint` and `export` are `passed` or `failed`, `export` also `skipped`; [`diff-report` and `artifact-url`](reviews.md#the-changed-diagrams-of-a-pull-request) are about the changes.
 - Light and dark pictures are two steps, each with its `theme` and `name: '{name}-{theme}'`. Give one of them `diff: 'false'`, or both an `artifact-name` of their own.
 - It needs no token and no secret. It is tested on Linux runners. It sets up Node 24, which the later steps of the job also get.
-
-### The changed diagrams of a pull request
-
-In a run for a pull request the action also draws what the pull request changes, so that a reviewer need not read the YAML diff. The workflow file above is all it takes; `fetch-depth: 0` is needed, because the diagrams are compared with the commit at which the branch left the base.
-
-- It takes the diagrams among `files` that the pull request adds, changes, renames or deletes.
-- A changed diagram is drawn as [`diff --to png`](#as-a-picture) of the old and the new file, a renamed one against its old name, a new one as [`export --to png`](#export) draws it. A deleted diagram, and one renamed to a name that `files` does not take, is only named.
-- The pictures of a run are one artifact. The job summary links it and lists each changed diagram with its picture's file name and the changes in words.
-- A diagram of a kind that `diff` does not compare (deployment, C4, mind map) or that cannot be read on one side is named there with the reason. Neither it nor a difference fails the step.
-- Without a changed diagram there is no artifact, and the summary says so. In a run that is not for a pull request this part is left out with a notice.
-- When the history of the base is missing in the checkout, the step fails and says to set `fetch-depth: 0`. `diff: 'false'` switches this part off.
-- No comment is written: `permissions: contents: read` is enough, also for a pull request from a fork.
-- Its output `diff-report` is the file with the list, `artifact-url` the link of the artifact.
-
-Use the action on `pull_request`, not on `pull_request_target`: it reads files of the branch, and `pull_request_target` runs with the rights and secrets of the base repository.
 
 ### Annotations
 
