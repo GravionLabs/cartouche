@@ -1,5 +1,7 @@
 export { copyMindMapBranches, pasteMindMapBranches } from './clipboard';
 export { branchColors } from './color';
+export { renderMindMapDiffSvg } from './compare';
+export { diffMindMaps } from './diff';
 export { dropPlaceOf, type DropPlace } from './drop';
 export {
   addChild,

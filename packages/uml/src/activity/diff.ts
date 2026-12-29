@@ -8,8 +8,8 @@ import {
   type Fields,
   pair,
   type Pairs,
+  reordered,
 } from '@gravionlabs/cartouche-drawing';
-import { reordered } from '../sequence/diff';
 import type { ActivityDiagram, ActivityFlow, ActivityLane, ActivityNode } from './model';
 
 /** The {@link DiagramKind.diff} of activity diagrams. */
