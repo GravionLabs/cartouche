@@ -25,6 +25,8 @@ export interface NestedParts<D, E extends NestedElement, L extends NestedLink> {
   readonly link: string;
   readonly elements: (diagram: D) => readonly E[];
   readonly links: (diagram: D) => readonly L[];
+  /** The name of an element in the changes; its `name`, or else its id, without it. */
+  readonly nameOf?: (element: E) => string;
   readonly diagramFields: (diagram: D) => Fields;
   /** With `parent`, without the position. */
   readonly elementFields: (element: E) => Fields;
@@ -48,7 +50,7 @@ export function diffNested<
     if (fields.length > 0) positionsChanged++;
     return positions ? fields : [];
   };
-  const elementName = ({ id, name }: E) => name ?? id;
+  const elementName = parts.nameOf ?? (({ id, name }: E) => name ?? id);
   const names = new Map(
     [...parts.elements(from), ...parts.elements(to)].map((e) => [e.id, elementName(e)]),
   );

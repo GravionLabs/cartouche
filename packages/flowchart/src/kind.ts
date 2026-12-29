@@ -1,4 +1,6 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderFlowchartDiffSvg } from './compare';
+import { diffFlowcharts } from './diff';
 import { type FlowchartLayout, layoutFlowchart } from './layout';
 import { renderFlowchartMarkdown } from './markdown';
 import { renderFlowchartMermaid } from './mermaid';
@@ -29,6 +31,8 @@ export const flowchartKind: DiagramKind<Flowchart, FlowchartLayout> = {
   validate: validateFlowchart,
   layout: layoutFlowchart,
   svg: renderFlowchartSvg,
+  diff: diffFlowcharts,
+  diffSvg: renderFlowchartDiffSvg,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
