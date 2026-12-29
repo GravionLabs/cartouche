@@ -93,7 +93,7 @@
       </cx-editor-toolbar>
       <cx-find #find [document]="document" />
     </div>
-    @if (source.open()) {
+    @if (source.open() && !dockedSource()) {
       <div cxSourceResizer class="resizer"></div>
       <cx-lazy
         #sourceLazy

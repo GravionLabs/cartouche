@@ -7,7 +7,7 @@ import {
   untracked,
 } from '@angular/core';
 import { DocumentRegistry, Shell } from '@gravionlabs/cartouche-editor';
-import { InspectorState } from '../inspector-state';
+import { RightPanelState } from '../right-panel-state';
 import { cardCount } from './cards';
 import { cardsEditor } from './cards-kind';
 
@@ -15,7 +15,8 @@ import { cardsEditor } from './cards-kind';
 @Component({
   selector: 'app-cards-page',
   imports: [Shell],
-  template: '<cx-shell icon="icon.svg" [dockedInspector]="inspector.docked()" />',
+  template:
+    '<cx-shell icon="icon.svg" [dockedInspector]="panel.docked()" [dockedSource]="panel.docked()" />',
   styles: ':host { display: block; height: 100%; }',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -23,7 +24,7 @@ export class CardsPage {
   /** The query parameter `count`. */
   readonly count = input<string>();
 
-  protected readonly inspector = inject(InspectorState);
+  protected readonly panel = inject(RightPanelState);
   private readonly registry = inject(DocumentRegistry);
 
   constructor() {

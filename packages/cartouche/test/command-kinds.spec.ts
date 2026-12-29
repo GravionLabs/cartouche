@@ -529,11 +529,29 @@ describe('cartouche and a C4 diagram', () => {
     ).toContain('YAML is named *.uml.yaml, *.er.yaml, *.c4.yaml or *.mindmap.yaml.');
   });
 
-  it('says that it cannot be compared', async () => {
-    const { status, stderr } = await cartouche('diff', 'shop.c4.yaml', 'shop.c4.yaml');
+  it('says and draws what changed', async () => {
+    save('new.c4.yaml', sample.replace('name: Database\n', 'name: Storage\n'));
+    const files = ['shop.c4.yaml', 'new.c4.yaml'] as const;
 
-    expect(status).toBe(2);
-    expect(stderr).toContain('Diagrams of the kind "c4-diagram" cannot be compared.');
+    const words = await cartouche('diff', ...files);
+    const data = await cartouche('diff', ...files, '--format', 'json');
+    const svg = await cartouche('diff', ...files, '--to', 'svg');
+    const png = await cartouche('diff', ...files, '--to', 'png', '--out', 'c4.png');
+
+    expect(words).toMatchObject({ status: 1, stderr: '' });
+    expect(words.stdout).toContain('name "Database" → "Storage"');
+    expect(JSON.parse(data.stdout)).toMatchObject({ kind: 'c4-diagram' });
+    expect(svg).toMatchObject({ status: 1, stderr: '' });
+    expect(svg.stdout).toContain('class="mark-changed"');
+    expect(png).toEqual({ status: 1, stdout: '', stderr: '' });
+  });
+
+  it('exits 0 without a difference', async () => {
+    expect(await cartouche('diff', 'shop.c4.yaml', 'shop.c4.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
   });
 });
 

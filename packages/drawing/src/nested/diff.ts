@@ -3,13 +3,7 @@
 // is changed in its field `parent`.
 
 import type { DiagramDiff, DiffOptions, ElementChange, Point } from '@gravionlabs/cartouche-format';
-import {
-  changed,
-  fieldChanges,
-  type Fields,
-  pair,
-  type Pairs,
-} from '@gravionlabs/cartouche-drawing';
+import { changed, fieldChanges, type Fields, pair, type Pairs } from '../diff';
 
 export interface NestedElement {
   readonly id: string;

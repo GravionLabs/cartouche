@@ -77,6 +77,13 @@ cartouche lint shop.c4.yaml
 cartouche export shop.c4.yaml --to svg --out shop.svg
 ```
 
+`cartouche diff` says in words what changed between two versions of a diagram, or draws it with the changes marked: see [Compare](command-line.md#compare).
+
+```sh
+cartouche diff old.c4.yaml shop.c4.yaml
+cartouche diff old.c4.yaml shop.c4.yaml --to svg --out changes.svg
+```
+
 The Mermaid text is a flowchart, not the experimental C4 syntax of Mermaid. What it cannot show is listed in [the format](../specs/c4-diagram-format.md#mermaid). Cartouche does not read it back.
 
 The PlantUML text needs no C4 library: it shows the elements as plain PlantUML boxes, actors, databases and queues with a stereotype. See [the format](../specs/c4-diagram-format.md#plantuml).

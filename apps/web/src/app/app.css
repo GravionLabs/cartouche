@@ -10,11 +10,11 @@ hx-app-shell {
   min-height: 0;
 }
 
-/* The card of the docked inspector; helix-app frames the panel around it. */
-.inspector-panel {
+/* The card of the right panel; helix-app frames the panel around it. */
+.right-panel {
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   width: 100%;
   height: 100%;
   min-height: 0;
@@ -22,8 +22,16 @@ hx-app-shell {
   background: var(--h-surface-card);
 }
 
-.inspector-panel cx-inspector-panel {
-  flex: 1;
+/*
+ * The inspector and the source lie on each other. The hidden one keeps its size, so that the editor
+ * of the source still scrolls to what is selected.
+ */
+.right-panel > * {
+  grid-area: 1 / 1;
+}
+
+.right-panel > .behind {
+  visibility: hidden;
 }
 
 /* The activity bar with the button of the command palette below it, framed as the bar alone is. */

@@ -1,7 +1,7 @@
 // What differs between two deployment diagrams: elements and relations are matched by their id.
 
+import { diffNested, type NestedParts } from '@gravionlabs/cartouche-drawing';
 import type { DiagramDiff, DiffOptions } from '@gravionlabs/cartouche-format';
-import { diffNested, type NestedParts } from '../nested/diff';
 import type { DeploymentDiagram, DeploymentElement, DeploymentRelation } from './model';
 
 export const DEPLOYMENT_PARTS: NestedParts<

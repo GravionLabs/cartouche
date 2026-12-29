@@ -4,6 +4,7 @@
 - Date: 2026-12-26
 - Issues: #443, #441
 - Builds on: [ADR 0001](0001-stack-workspace-and-packages.md), [ADR 0003](0003-diagram-kind-and-host.md), [ADR 0004](0004-desktop-shell.md)
+- Amended: 2026-12-29 ([#790](https://github.com/GravionLabs/cartouche/issues/790)), the source in the right panel
 
 ## Context
 
@@ -36,3 +37,10 @@ The owner accepted on 2026-12-26:
 - **`HxShortcutRegistry` for all keys.** Users could change them, but the lists also say where a key applies, feed the dialog of `?` and the guide, and hold in VS Code, which has no frame.
 - **The built-in page "Appearance".** It knows no high contrast and would keep a second copy of the theme that `theme-boot.js` does not read.
 - **`hx-mobile-shell` for narrow windows.** A second layout to build and test, while the editor is meant for a large screen.
+
+## Amendment: the source in the right panel (#790, 2026-12-29)
+
+From 800 px on the right panel holds the inspector or the source, one at a time, chosen in its rail; the choice of the open one closes it. Each keeps its own width, and what v0.4.0 stored is taken over. The toolbar on top then has no **Source** button. Below 800 px, where there is no rail, and in `cx-session-editor` nothing changes: the source opens beside the canvas and the inspector floats.
+
+`packages/editor` offers the source as `cx-docked-source-panel`, as it offers `cx-inspector-panel`, and the shell leaves its own column out (`dockedSource`). The one of the two that is not shown stays mounted, hidden from sight, keyboard and screen readers, so that typed text and a starting walkthrough are not lost. Both at once beside each other was left out: the activity bar of Helix marks one item as active.
+

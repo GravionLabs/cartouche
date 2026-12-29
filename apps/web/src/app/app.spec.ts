@@ -59,37 +59,6 @@ describe('App', () => {
     expect(element.querySelector('img.logo')?.getAttribute('src')).toBe('icon.svg');
   });
 
-  it('docks the inspector in the right panel, which its rail opens and closes', async () => {
-    setWidth(1280);
-    const element = await render();
-    const settled = () => TestBed.inject(ApplicationRef).whenStable();
-    const panel = () => element.querySelector<HTMLElement>('.hx-app-shell-panel')!;
-    const rail = () => element.querySelector<HTMLButtonElement>('[slot=activity-end] button')!;
-
-    expect(panel().querySelector('aside[aria-label=Inspector] cx-inspector-panel')).not.toBeNull();
-    expect(panel().textContent).toContain('Nothing is selected.');
-    expect(panel().hidden).toBe(false);
-
-    rail().click();
-    await settled();
-    expect(panel().hidden).toBe(true);
-    expect(rail().getAttribute('aria-pressed')).toBe('false');
-    expect(localStorage.getItem('cartouche.inspector-open')).toBe('0');
-
-    rail().click();
-    await settled();
-    expect(panel().hidden).toBe(false);
-  });
-
-  it('has neither panel nor rail in a narrow window', async () => {
-    const before = window.innerWidth;
-    setWidth(700);
-    const element = await render();
-
-    expect(element.querySelector('cx-inspector-panel, [slot=activity-end]')).toBeNull();
-    setWidth(before);
-  });
-
   it('has the palette, the sidebar and the inspector among the commands of the editor', async () => {
     const before = window.innerWidth;
     setWidth(1280);
@@ -121,11 +90,19 @@ describe('App', () => {
     expect(panel().hidden).toBe(true);
     expect(localStorage.getItem('cartouche.inspector-open')).toBe('0');
 
-    // A narrow window has no rail, so there is nothing to toggle.
+    expect(command('toggle-source').label).toBe('Toggle Source');
+    await run('toggle-source');
+    expect(panel().hidden).toBe(false);
+    expect(localStorage.getItem('cartouche.source-open')).toBe('1');
+    await run('toggle-source');
+    expect(panel().hidden).toBe(true);
+
+    // A narrow window has no rail, and without a document no source.
     setWidth(720);
     window.dispatchEvent(new Event('resize'));
     await settled();
     expect(command('toggle-inspector').enabled).toBe(false);
+    expect(command('toggle-source').enabled).toBe(false);
     // Last: the palette it opens is a modal, behind which no command acts.
     expect(command('palette')).toMatchObject({ label: 'Command Palette', shortcut: 'Mod+K' });
     const asked = commands.paletteAsked();
@@ -318,21 +295,23 @@ describe('App', () => {
   it('orders the bar of a class diagram, without a walkthrough', async () => {
     const element = await withDocument(classDiagramEditor);
 
-    expect(bar(element)).toEqual([
-      'New…',
-      'Open…',
-      'Save',
-      'Save as…',
-      'Export',
-      'System theme',
-      'Source',
-    ]);
+    expect(bar(element)).toEqual(['New…', 'Open…', 'Save', 'Save as…', 'Export', 'System theme']);
   });
 
-  it('adds Walkthrough to the bar of a sequence diagram, before Source', async () => {
+  it('adds Walkthrough to the bar of a sequence diagram', async () => {
+    const element = await withDocument(sequenceEditor);
+
+    expect(bar(element).slice(-2)).toEqual(['System theme', 'Walkthrough']);
+  });
+
+  it('has Source at the end of the bar in a narrow window, which has no rail', async () => {
+    const before = window.innerWidth;
+    setWidth(700);
+
     const element = await withDocument(sequenceEditor);
 
     expect(bar(element).slice(-3)).toEqual(['System theme', 'Walkthrough', 'Source']);
+    setWidth(before);
   });
 
   it('names the document shown in the title of the page', async () => {

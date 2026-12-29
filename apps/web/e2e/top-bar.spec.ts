@@ -19,7 +19,6 @@ const BAR = [
   '[data-file=save-as]',
   '[data-action=export]',
   'app-theme-menu > button',
-  '.source-toggle',
 ];
 
 const style = (locator: Locator, property: string, pseudo?: string) =>
@@ -105,7 +104,7 @@ test('the bar has the actions on the document from left to right, also by keyboa
     boxes.push((await page.locator(`hx-app-toolbar ${selector}`).boundingBox())!);
   }
   expect(boxes.map((box) => box.x)).toEqual(boxes.map((box) => box.x).sort((a, b) => a - b));
-  // "Source" is at the right end.
+  // The theme is at the right end; the rail has the source.
   expect(1280 - boxes.at(-1)!.x - boxes.at(-1)!.width).toBeLessThan(24);
 
   await page.locator(`hx-app-toolbar ${BAR[0]}`).focus();

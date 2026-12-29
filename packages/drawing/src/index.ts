@@ -72,3 +72,6 @@ export {
   type Placed,
   type RoutedLink,
 } from './nested/lines';
+export { diffNested, type NestedElement, type NestedLink, type NestedParts } from './nested/diff';
+export { type NestedDrawing, together } from './nested/compare';
+export { lineBadges, marked, textColor } from './nested/paint';

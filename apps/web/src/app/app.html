@@ -7,6 +7,7 @@
 <ng-template #explorerIcon><cx-icon [path]="explorerPath" /></ng-template>
 <ng-template #settingsIcon><cx-icon [path]="settingsPath" /></ng-template>
 <ng-template #inspectorIcon><cx-icon [path]="inspectorPath" /></ng-template>
+<ng-template #sourceIcon><cx-icon [path]="sourcePath" /></ng-template>
 <hx-app-shell
   #shell
   [activeId]="view()"
@@ -18,15 +19,15 @@
   [minWidth]="sidebarMinWidth"
   [maxWidth]="sidebar.maxWidth()"
   [style.--cx-sidebar-width.px]="sidebar.width()"
-  [panelResizable]="inspector.docked()"
-  [panelOpen]="inspector.open()"
-  (panelOpenChange)="inspector.setOpen($event)"
-  panelId="inspector"
-  [panelWidth]="inspector.width()"
-  (panelWidthChange)="inspector.setWidth($event)"
-  [minPanelWidth]="inspectorMinWidth"
-  [maxPanelWidth]="inspector.maxWidth()"
-  panelResizerLabel="Resize inspector"
+  [panelResizable]="rightPanel.docked()"
+  [panelOpen]="rightPanel.open()"
+  (panelOpenChange)="rightPanel.setOpen($event)"
+  [panelId]="rightPanel.panel()"
+  [panelWidth]="rightPanel.width()"
+  (panelWidthChange)="rightPanel.setWidth($event)"
+  [minPanelWidth]="rightPanel.minWidth()"
+  [maxPanelWidth]="rightPanel.maxWidth()"
+  [panelResizerLabel]="rightPanel.panel() === 'source' ? 'Resize source' : 'Resize inspector'"
 >
   <hx-app-toolbar class="cx-compact" slot="toolbar">
     <div class="start" slot="start">
@@ -44,7 +45,7 @@
       <cx-document-messages errorsOnly />
       <div class="view">
         <app-theme-menu />
-        <cx-view-actions [document]="active()" />
+        <cx-view-actions [document]="active()" [sourceButton]="!rightPanel.docked()" />
       </div>
     </div>
   </hx-app-toolbar>
@@ -78,22 +79,38 @@
     }
   </nav>
   <router-outlet />
-  @if (inspector.docked()) {
-    <aside class="inspector-panel" slot="panel" aria-label="Inspector">
-      <cx-inspector-panel (reading)="inspector.reveal()" />
+  @if (rightPanel.docked()) {
+    <aside
+      class="right-panel"
+      slot="panel"
+      [attr.aria-label]="rightPanel.panel() === 'source' ? 'Source' : 'Inspector'"
+    >
+      <!-- Both stay while the other is shown: the hidden one keeps what it has, out of reach. -->
+      <cx-inspector-panel
+        [class.behind]="rightPanel.panel() !== 'inspector'"
+        [attr.inert]="rightPanel.panel() === 'inspector' ? null : ''"
+        (reading)="rightPanel.reveal()"
+      />
+      @if (rightPanel.holdsSource()) {
+        <cx-docked-source-panel
+          [class.behind]="rightPanel.panel() !== 'source'"
+          [attr.inert]="rightPanel.panel() === 'source' ? null : ''"
+          (closed)="closeSource()"
+        />
+      }
     </aside>
   }
   <!-- A block of its own: a block with two elements is not projected into their slots. -->
-  @if (inspector.docked()) {
+  @if (rightPanel.docked()) {
     <hx-activity-bar
       slot="activity-end"
       side="right"
       size="small"
       label="Panels"
       [items]="panels()"
-      activeId="inspector"
-      [expanded]="inspector.open()"
-      (selected)="inspector.toggle()"
+      [activeId]="rightPanel.panel()"
+      [expanded]="rightPanel.open()"
+      (selected)="togglePanel($event)"
     />
   }
   <hx-status-bar slot="status">
