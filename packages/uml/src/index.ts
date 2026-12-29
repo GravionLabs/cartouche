@@ -139,6 +139,10 @@ export {
   type SequenceDiagramLayout,
 } from './sequence/layout';
 export {
+  addGroup,
+  changeGroup,
+  leaveGroup,
+  removeGroup,
   addBranch,
   addFragment,
   addInteractionRef,
@@ -166,6 +170,7 @@ export {
   wrapInFragment,
   type NewFragment,
   type NewMessage,
+  type NewGroup,
   type NewParticipant,
   type Place,
   type SequenceChanges,

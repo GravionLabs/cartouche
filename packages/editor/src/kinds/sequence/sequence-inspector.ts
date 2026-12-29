@@ -3,6 +3,7 @@ import {
   addBranch,
   changeBranch,
   changeFragment,
+  changeGroup,
   changeInteractionRef,
   changeMessage,
   changeNote,
@@ -16,14 +17,17 @@ import {
   type Note,
   type Participant,
   PARTICIPANT_KINDS,
+  type ParticipantGroup,
   removeBranch,
   setSequenceNumbered,
   type SequenceChanges,
   type SequenceDiagram,
   type SequenceEntry,
 } from '@gravionlabs/cartouche-uml';
+import type { NodeColor } from '@gravionlabs/cartouche-format';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
+import { ColorSwatches } from '../../inspector/color-swatches';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
 import { Icon } from '../../shell/icon';
@@ -31,9 +35,11 @@ import { entriesIn, fragmentsOf, notesOf, removeElements } from './edits';
 import { WalkthroughPanel } from './walkthrough-panel';
 import { WalkthroughStore } from './walkthrough-store';
 
-// Material Icons (Apache 2.0): "account_tree", "person", "trending_flat", "crop_square",
+// Material Icons (Apache 2.0): "workspaces", "account_tree", "person", "trending_flat", "crop_square",
 // "sticky_note_2", "select_all" and "open_in_new".
 const ICONS = {
+  group:
+    'M6 13c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4zm6-10C9.8 3 8 4.8 8 7s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4zm6 10c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4z',
   diagram: 'M14 9v2h-3V9H8.5V7H11V1H4v6h2.5v2H4v6h2.5v2H4v6h7v-6H8.5v-2H11v-2h3v2h7V9z',
   participant:
     'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
@@ -58,6 +64,7 @@ const MESSAGE_KIND_NAMES: Readonly<Record<(typeof MESSAGE_KINDS)[number], string
 type Shown =
   | { readonly type: 'diagram'; readonly name: string; readonly numbered: boolean }
   | { readonly type: 'participant'; readonly id: string; readonly element: Participant }
+  | { readonly type: 'group'; readonly id: string; readonly element: ParticipantGroup }
   | { readonly type: 'message'; readonly id: string; readonly element: Message }
   | { readonly type: 'fragment'; readonly id: string; readonly element: Fragment }
   | { readonly type: 'reference'; readonly id: string; readonly element: InteractionRef }
@@ -69,7 +76,7 @@ type Shown =
  */
 @Component({
   selector: 'cx-sequence-inspector',
-  imports: [Icon, InspectorFrame, InspectorSection, WalkthroughPanel],
+  imports: [ColorSwatches, Icon, InspectorFrame, InspectorSection, WalkthroughPanel],
   templateUrl: './sequence-inspector.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -96,6 +103,8 @@ export class SequenceInspector {
     const found = this.selection.ids().flatMap((id): Shown[] => {
       const participant = diagram.participants.find((p) => p.id === id);
       if (participant) return [{ type: 'participant', id, element: participant }];
+      const group = diagram.groups?.find((g) => g.id === id);
+      if (group) return [{ type: 'group', id, element: group }];
       const entry = this.entries().find((m) => m.id === id);
       if (entry) {
         return isRef(entry)
@@ -193,6 +202,15 @@ export class SequenceInspector {
   protected setParticipantName(id: string, field: HTMLInputElement): void {
     this.store.apply((model) => changeParticipant(model, id, { name: field.value.trim() }));
     field.value = this.nameOf(id);
+  }
+
+  protected setGroupName(id: string, field: HTMLInputElement): void {
+    this.store.apply((model) => changeGroup(model, id, { name: field.value.trim() }));
+    field.value = this.diagram().groups?.find((g) => g.id === id)?.name ?? '';
+  }
+
+  protected setGroupColor(id: string, color: NodeColor | undefined): void {
+    this.store.apply((model) => changeGroup(model, id, { color }));
   }
 
   protected setParticipantKind(id: string, value: string): void {

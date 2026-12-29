@@ -177,6 +177,25 @@
 ::ng-deep .f-flow .f-group.cx-seq-group {
   border: 0;
   background: none;
+  /* Only the name takes a press: the rest of the box is as the empty canvas. */
+  pointer-events: none;
+}
+
+.group-name,
+.participants .rename {
+  pointer-events: auto;
+}
+
+.group-name {
+  display: inline-block;
+  padding: 0 var(--h-space-2);
+  cursor: pointer;
+}
+
+/* Where a dragged participant would go. */
+.participants.drop {
+  outline: 2px dashed var(--h-primary-color);
+  outline-offset: 2px;
 }
 
 .participants {

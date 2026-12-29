@@ -8,7 +8,7 @@ A class diagram can be drawn with the keyboard alone: add classes with `N`, rela
 
 An entity-relationship diagram has `C` and `Ctrl` with the arrow keys for its relationships, `A` to add an attribute to the selected entity and `Enter` or `F2` to edit one on its card, and an **Add entity** button in the toolbar. A C4 diagram has `C` and `Ctrl` with the arrow keys for its relations and buttons in the toolbar that add a person, system, container or boundary.
 
-In every kind of diagram the arrow keys select the nearest element, `Space` picks it up, the arrows move it (`Shift` for larger steps) and `Space` drops it; that reorders participants and messages of a sequence diagram. A mind map is different: the arrow keys move through its tree, `Space` picks up nothing, `Alt` with an arrow moves a topic with its branch, and `Enter` and `Tab` [add nodes](shortcuts.md#a-mind-map). The **+** between two rows is a button reached with `Tab`, and so are the fields and buttons for fragments and notes.
+In every kind of diagram the arrow keys select the nearest element, `Space` picks it up, the arrows move it (`Shift` for larger steps) and `Space` drops it; that reorders participants and messages of a sequence diagram. A mind map is different: the arrow keys move through its tree, `Space` picks up nothing, `Alt` with an arrow moves a topic with its branch, and `Enter` and `Tab` [add nodes](shortcuts.md#a-mind-map). The **+** between two rows is a button reached with `Tab`, and so are the fields and buttons for fragments and notes. A group of participants is reached with `Tab`, which selects it.
 
 ## Themes and motion
 

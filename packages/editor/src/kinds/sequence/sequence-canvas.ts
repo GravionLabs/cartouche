@@ -25,13 +25,14 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
-import type { CanvasMove } from '../../canvas/canvas-model';
+import type { CanvasDrag, CanvasMove } from '../../canvas/canvas-model';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { CoversCanvas } from '../../canvas/covers-canvas';
 import { ViewMode } from '../../canvas/view-mode';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
+import { announcer, onDiagramKeys } from '../diagram-keys';
 import { DiagramClipboard } from '../diagram-clipboard';
 import {
   addNoteAt,
@@ -41,6 +42,8 @@ import {
   fragmentsOf,
   type Gap,
   gapsOf,
+  groupAnnouncement,
+  groupsAmong,
   lifelineAt,
   LIFELINE_REACH,
   messagesIn,
@@ -51,11 +54,13 @@ import {
   removeElements,
   renameElement,
   selectedItems,
+  selectedParticipants,
   wrapSelection,
 } from './edits';
 import { buildScene } from './scene';
 import { copyText, duplicate, pasteText } from './sequence-clipboard';
-import { DUPLICATE } from './sequence-shortcuts';
+import { SequenceGroupActions } from './sequence-group-actions';
+import { DUPLICATE, GROUP, UNGROUP } from './sequence-shortcuts';
 import { WalkthroughStore } from './walkthrough-store';
 
 /** A message that is being made: where it goes and the line that shows it. */
@@ -109,6 +114,14 @@ export class SequenceCanvas {
   private readonly document = inject(DOCUMENT);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly walkthrough = inject(WalkthroughStore);
+  protected readonly groups = inject(SequenceGroupActions);
+  private readonly spoken = announcer();
+  /** What was last done to the groups, for screen readers. */
+  protected readonly groupNews = this.spoken.announcement;
+  /** The group a dragged participant would be in if it were dropped now. */
+  protected readonly dropTarget = signal<string | undefined>(undefined);
+  /** Where the pointer was when a drag began, across. */
+  private dragFrom: number | undefined;
   protected readonly viewMode = inject(ViewMode);
   private readonly canvas = viewChild.required(Canvas);
   private readonly renameField = viewChild<ElementRef<HTMLTextAreaElement>>('renameField');
@@ -177,17 +190,13 @@ export class SequenceCanvas {
     const diagram = this.store.model();
     const ids = this.selection.ids();
     const offered = {
+      group: selectedParticipants(diagram, ids).length > 0,
+      ungroup: groupsAmong(diagram, ids).length > 0,
       wrap: selectedItems(diagram, ids).length > 0,
       dissolve: this.selectedFrames().length > 0,
       note: notePlace(diagram, ids) !== undefined,
     };
-    return offered.wrap || offered.dissolve || offered.note ? offered : undefined;
-  });
-
-  /** Why the last fragment was not made; gone with the next selection or change. */
-  protected readonly refusal = linkedSignal<unknown, string | undefined>({
-    source: () => [this.selection.ids(), this.store.model()],
-    computation: () => undefined,
+    return Object.values(offered).some(Boolean) ? offered : undefined;
   });
 
   private readonly selectedFrames = computed(() => {
@@ -198,6 +207,32 @@ export class SequenceCanvas {
   });
 
   constructor() {
+    onDiagramKeys(
+      [GROUP, UNGROUP],
+      () => false,
+      (shortcut) => {
+        if (this.walkthrough.active() || this.viewMode.on()) return;
+        if (shortcut === GROUP) this.groups.group();
+        else this.groups.ungroup();
+      },
+    );
+    // A new group is named at once.
+    effect(() => {
+      const id = this.groups.naming();
+      if (id === undefined) return;
+      untracked(() => {
+        this.groups.naming.set(undefined);
+        this.editText(id);
+      });
+    });
+    // Whatever changes the groups is announced, also an undo.
+    let shown = this.store.model();
+    effect(() => {
+      const model = this.store.model();
+      const news = groupAnnouncement(shown, model);
+      shown = model;
+      if (news) untracked(() => this.spoken.announce(news));
+    });
     effect(() => {
       const field = this.renameField()?.nativeElement;
       field?.focus({ preventScroll: true });
@@ -451,6 +486,7 @@ export class SequenceCanvas {
     if (!this.layout().elements.has(id)) return undefined;
     return (
       diagram.participants.find((p) => p.id === id)?.name ??
+      diagram.groups?.find((g) => g.id === id)?.name ??
       notesOf(diagram).find(({ elementId }) => elementId === id)?.note.text ??
       fragmentsOf(diagram)
         .filter(({ elementId }) => elementId === id)
@@ -501,7 +537,7 @@ export class SequenceCanvas {
   protected wrap(kind: FragmentKind): void {
     const result = wrapSelection(this.store.model(), this.selection.ids(), kind);
     if ('refusal' in result) {
-      this.refusal.set(result.refusal);
+      this.groups.refusal.set(result.refusal);
       return;
     }
     this.store.apply(() => result.diagram);
@@ -518,6 +554,30 @@ export class SequenceCanvas {
     event.preventDefault();
     this.store.apply((model) => addNoteAt(model, this.selection.ids(), input.value));
     input.value = '';
+  }
+
+  /**
+   * Marks the group that dragged participants would be in. Only the mark changes: new nodes would
+   * end the drag.
+   */
+  protected onDraggedOver(drag: CanvasDrag | undefined): void {
+    const diagram = this.store.model();
+    const ids = drag ? selectedParticipants(diagram, drag.ids) : [];
+    const [first] = ids;
+    if (!drag || first === undefined) {
+      this.dragFrom = undefined;
+      this.dropTarget.set(undefined);
+      return;
+    }
+    this.dragFrom ??= drag.at.x;
+    const by = drag.at.x - this.dragFrom;
+    const layout = this.layout();
+    const moves = ids.map((id) => {
+      const { x, y } = layout.elements.get(id)!;
+      return { id, position: { x: x + by, y } };
+    });
+    const after = dropNodes(diagram, moves);
+    this.dropTarget.set(after.groups?.find((g) => g.participants.includes(first))?.id);
   }
 
   protected onMoved(moves: readonly CanvasMove[]): void {

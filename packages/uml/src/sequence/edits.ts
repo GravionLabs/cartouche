@@ -16,6 +16,7 @@ import {
   type SequenceDiagram,
   type SequenceEntry,
   type SequenceItem,
+  covered,
   isFragment,
   isMessage,
   isRef,
@@ -28,6 +29,7 @@ export type NewParticipant = Omit<Participant, 'id'>;
 export type NewMessage = Omit<Message, 'id'>;
 export type NewInteractionRef = Omit<InteractionRef, 'id'>;
 export type NewFragment = Pick<Fragment, 'fragment' | 'label'>;
+export type NewGroup = Omit<ParticipantGroup, 'id'>;
 
 /** Where an entry goes in the lists of messages. */
 export interface Place {
@@ -92,6 +94,61 @@ export function removeParticipant(diagram: SequenceDiagram, id: string): Sequenc
     return left.length > 0 ? [{ ...group, participants: left }] : [];
   });
   return reanchored(diagram, withGroups({ ...diagram, participants, messages }, groups), notes);
+}
+
+/**
+ * Groups these participants. Nothing changes unless there is a name, all of them are participants
+ * that stand beside each other, and none is in a group already.
+ */
+export function addGroup(diagram: SequenceDiagram, fields: NewGroup): SequenceDiagram {
+  const { name, color } = fields;
+  const chosen = new Set(fields.participants);
+  const at = diagram.participants.flatMap(({ id }, i) => (chosen.has(id) ? [i] : []));
+  const beside =
+    at.length === chosen.size && at.length > 0 && at.at(-1)! - at[0]! === at.length - 1;
+  const grouped = diagram.groups?.some((g) => g.participants.some((id) => chosen.has(id)));
+  if (!name || !beside || grouped) return diagram;
+  const participants = at.map((i) => diagram.participants[i]!.id);
+  const added = { id: newId(diagram, 'group'), name, ...(color && { color }), participants };
+  return withGroups(diagram, [...(diagram.groups ?? []), added]);
+}
+
+/** A group keeps its name rather than getting an empty one. */
+export function changeGroup(
+  diagram: SequenceDiagram,
+  id: string,
+  changes: SequenceChanges<Omit<NewGroup, 'participants'>>,
+): SequenceDiagram {
+  const before = diagram.groups ?? [];
+  const groups = before.map((g) =>
+    g.id === id ? changed(g, changes, ['name', 'color'], ['name']) : g,
+  );
+  return same(groups, before) ? diagram : withGroups(diagram, groups);
+}
+
+/** Takes the group apart; its participants stay. */
+export function removeGroup(diagram: SequenceDiagram, id: string): SequenceDiagram {
+  const before = diagram.groups ?? [];
+  const groups = before.filter((g) => g.id !== id);
+  return groups.length === before.length ? diagram : withGroups(diagram, groups);
+}
+
+/**
+ * Takes a participant at the edge of its group out of it, so that the others still stand beside
+ * each other; one between others stays in. A group goes with its last participant.
+ */
+export function leaveGroup(diagram: SequenceDiagram, participantId: string): SequenceDiagram {
+  const group = diagram.groups?.find((g) => g.participants.includes(participantId));
+  if (!group) return diagram;
+  const members = covered(diagram.participants, group.participants).map(({ id }) => id);
+  if (members[0] !== participantId && members.at(-1) !== participantId) return diagram;
+  const left = group.participants.filter((id) => id !== participantId);
+  return withGroups(
+    diagram,
+    diagram.groups!.flatMap((g) =>
+      g !== group ? [g] : left.length > 0 ? [{ ...g, participants: left }] : [],
+    ),
+  );
 }
 
 /** Puts the participant at this position from the left; {@link orderParticipants} says in which group. */

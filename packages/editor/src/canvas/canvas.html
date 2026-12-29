@@ -191,6 +191,7 @@
         [attr.data-severity]="severityOf(node.id)"
         [fNodeId]="node.id"
         [attr.data-cx-id]="node.id"
+        (pointerdown)="onElementPointerDown(node.id, $event)"
         [fNodePosition]="positions().get(node.id)!"
         [fNodeDraggingDisabled]="node.draggable === false"
       >

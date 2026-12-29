@@ -18,6 +18,13 @@ participants:
   - id: api
     name: Resource server
     kind: participant
+groups:
+  - id: provider
+    name: Provider
+    color: teal
+    participants:
+      - auth
+      - api
 messages:
   - id: open
     from: user
