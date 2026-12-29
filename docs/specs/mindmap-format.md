@@ -85,6 +85,8 @@ A tree has at most **49 levels of branches** below the root: the children of the
 
 A mind map that can be read may still have mistakes. They are findings: they name the node by its `id` and the place in the document by its path, and they never stop a mind map from opening or being saved.
 
+Each code with its severity and one sentence is on [the lint rules page](../guide/lint-rules.md).
+
 | Rule | Severity | Code | Path |
 | :-- | :-- | :-- | :-- |
 | the `text` of a node is empty or only white space | warning | `empty-text` | `text` of the node, e.g. `root.children[0].text` |

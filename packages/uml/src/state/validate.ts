@@ -1,26 +1,30 @@
-import type { DocumentPath, Finding } from '@gravionlabs/cartouche-format';
+import type { DocumentPath, Finding, Severity } from '@gravionlabs/cartouche-format';
 import type { State, StateDiagram } from './model';
 import { pseudostateOf } from './pseudostates';
 
-export type StateFindingCode =
-  | 'unknown-state'
-  | 'unknown-parent'
-  | 'parent-cycle'
-  | 'pseudostate-parent'
-  | 'transition-into-initial'
-  | 'transition-out-of-final'
-  | 'duplicate-initial-state'
-  | 'unreachable-state'
-  | 'missing-initial-state'
-  | 'duplicate-state-name'
-  | 'duplicate-transition'
-  | 'unguarded-choice'
-  | 'incomplete-choice'
-  | 'unbalanced-fork'
-  | 'unbalanced-join'
-  | 'history-outside-state'
-  | 'duplicate-history'
-  | 'history-ways-out';
+/** The severity of each code; docs/guide/lint-rules.md lists them. */
+export const STATE_FINDING_SEVERITY = {
+  'unknown-state': 'error',
+  'unknown-parent': 'error',
+  'parent-cycle': 'error',
+  'pseudostate-parent': 'error',
+  'transition-into-initial': 'error',
+  'transition-out-of-final': 'error',
+  'duplicate-initial-state': 'error',
+  'unreachable-state': 'warning',
+  'missing-initial-state': 'warning',
+  'duplicate-state-name': 'warning',
+  'duplicate-transition': 'warning',
+  'unguarded-choice': 'warning',
+  'incomplete-choice': 'warning',
+  'unbalanced-fork': 'warning',
+  'unbalanced-join': 'warning',
+  'history-outside-state': 'error',
+  'duplicate-history': 'error',
+  'history-ways-out': 'warning',
+} as const satisfies Record<string, Severity>;
+
+export type StateFindingCode = keyof typeof STATE_FINDING_SEVERITY;
 
 export interface StateFinding extends Finding<StateFindingCode> {
   /** The value in the document the finding is about. */
@@ -35,13 +39,18 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
   const states = new Map(diagram.states.map((s) => [s.id, s]));
   const findings: StateFinding[] = [];
   const report = (
-    severity: 'error' | 'warning',
     code: StateFindingCode,
     message: string,
     path: DocumentPath,
     elementId?: string,
   ) => {
-    findings.push({ severity, code, message, path, ...(elementId ? { elementId } : {}) });
+    findings.push({
+      severity: STATE_FINDING_SEVERITY[code],
+      code,
+      message,
+      path,
+      ...(elementId ? { elementId } : {}),
+    });
   };
 
   /** The triggers and guards seen so far, by the state they leave. */
@@ -57,7 +66,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
     for (const end of ['from', 'to'] as const) {
       if (states.has(t[end])) continue;
       report(
-        'error',
         'unknown-state',
         `The transition "${t.id}" refers to the unknown state "${t[end]}" in "${end}"`,
         ['transitions', i, end],
@@ -66,7 +74,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
     }
     if (states.get(t.to)?.type === 'initial') {
       report(
-        'error',
         'transition-into-initial',
         `The transition "${t.id}" leads into an initial state`,
         ['transitions', i, 'to'],
@@ -75,7 +82,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
     }
     if (states.get(t.from)?.type === 'final') {
       report(
-        'error',
         'transition-out-of-final',
         `The transition "${t.id}" leaves a final state`,
         ['transitions', i, 'from'],
@@ -85,7 +91,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
     // `else` is a guard like any other.
     if (states.get(t.from)?.type === 'choice' && waysOut.get(t.from)! > 1 && !t.guard?.trim()) {
       report(
-        'warning',
         'unguarded-choice',
         `The transition "${t.id}" leaves a choice with several ways out and has no guard`,
         ['transitions', i],
@@ -97,7 +102,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
     const key = JSON.stringify([t.from, t.trigger ?? '', t.guard ?? '', to]);
     if (leaving.has(key)) {
       report(
-        'warning',
         'duplicate-transition',
         `The transition "${t.id}" has the same trigger and guard as another one from the same state`,
         ['transitions', i],
@@ -121,7 +125,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
       const parent = states.get(s.parent);
       if (!parent) {
         report(
-          'error',
           'unknown-parent',
           `The state "${label}" lies in the unknown state "${s.parent}"`,
           ['states', i, 'parent'],
@@ -129,7 +132,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
         );
       } else if (pseudostateOf(parent)) {
         report(
-          'error',
           'pseudostate-parent',
           `The state "${label}" lies in the ${pseudostateOf(parent)!.noun} "${parent.name ?? parent.id}"`,
           ['states', i, 'parent'],
@@ -140,7 +142,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
     const cycle = cycles.get(s.id);
     if (cycle) {
       report(
-        'error',
         'parent-cycle',
         `States lie in each other in a circle: ${cycle.join(' → ')}`,
         ['states', i, 'parent'],
@@ -150,7 +151,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
     if (s.type === 'initial') {
       if (initials.has(s.parent)) {
         report(
-          'error',
           'duplicate-initial-state',
           `The state "${label}" is a second initial state of the same parent`,
           ['states', i],
@@ -160,7 +160,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
       initials.add(s.parent);
     } else if (!reached.has(s.id)) {
       report(
-        'warning',
         'unreachable-state',
         `No transition reaches the state "${label}"`,
         ['states', i],
@@ -170,7 +169,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
     if (s.type === 'choice' && !(waysIn.has(s.id) && waysOut.has(s.id))) {
       const missing = [...(waysIn.has(s.id) ? [] : ['in']), ...(waysOut.has(s.id) ? [] : ['out'])];
       report(
-        'warning',
         'incomplete-choice',
         `The choice "${label}" has no way ${missing.join(' and no way ')}`,
         ['states', i],
@@ -193,7 +191,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
             ];
       if (problems.length > 0) {
         report(
-          'warning',
           `unbalanced-${s.type}`,
           `The ${s.type} "${label}" has ${problems.join(' and ')}`,
           ['states', i],
@@ -205,7 +202,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
       // A parent that is unknown or a pseudostate is reported above.
       if (s.parent === undefined) {
         report(
-          'error',
           'history-outside-state',
           `The history "${label}" does not lie in a state`,
           ['states', i],
@@ -213,7 +209,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
         );
       } else if (histories.has(s.parent)) {
         report(
-          'error',
           'duplicate-history',
           `The history "${label}" is a second history of the same state`,
           ['states', i],
@@ -224,7 +219,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
       }
       if ((waysOut.get(s.id) ?? 0) > 1) {
         report(
-          'warning',
           'history-ways-out',
           `The history "${label}" has more than one way out`,
           ['states', i],
@@ -236,7 +230,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
       const key = JSON.stringify([s.parent ?? null, s.name]);
       if (names.has(key)) {
         report(
-          'warning',
           'duplicate-state-name',
           `More than one state with the same parent is named "${s.name}"`,
           ['states', i, 'name'],
@@ -250,7 +243,6 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
   diagram.states.forEach((s, i) => {
     if (s.type !== 'state' || !parents.has(s.id) || initials.has(s.id)) return;
     report(
-      'warning',
       'missing-initial-state',
       `The state "${s.name ?? s.id}" has states inside but no initial state`,
       ['states', i],
@@ -258,7 +250,7 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
     );
   });
   if (diagram.states.length > 0 && !initials.has(undefined)) {
-    report('warning', 'missing-initial-state', 'The diagram has no initial state', ['states']);
+    report('missing-initial-state', 'The diagram has no initial state', ['states']);
   }
 
   return findings;

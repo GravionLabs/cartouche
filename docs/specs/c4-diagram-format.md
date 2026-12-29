@@ -147,6 +147,8 @@ There is one kind of relation; it leads from `from` to `to`.
 
 A diagram that can be read may still have mistakes. They are findings: they name an element or relation by its `id` and the place in the document by its path, and they never stop a diagram from opening or being saved.
 
+Each code with its severity and one sentence is on [the lint rules page](../guide/lint-rules.md).
+
 | Rule | Severity | Code | Path |
 | :-- | :-- | :-- | :-- |
 | `from` or `to` of a relation names no element | error | `unknown-element` | `relations[i].from` or `.to` |

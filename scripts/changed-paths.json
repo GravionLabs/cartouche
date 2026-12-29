@@ -22,6 +22,18 @@
   ],
   "rules": [
     {
+      "paths": ["docs/guide/lint-rules.md"],
+      "tests": [
+        "packages/uml",
+        "packages/er",
+        "packages/c4",
+        "packages/mindmap",
+        "packages/flowchart",
+        "packages/cartouche"
+      ],
+      "why": "their tests check the rows of the page of the lint rules against the codes and severities of their validators"
+    },
+    {
       "paths": ["samples/"],
       "changes": ["packages/editor"],
       "why": "the editor bundles the samples"
