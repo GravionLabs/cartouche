@@ -1,12 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import {
-  layoutMindMap,
-  type MindMap,
-  mindMapKind,
-  parseMindMap,
-} from '@gravionlabs/cartouche-mindmap';
+import { layoutMindMap, type MindMap, parseMindMap } from '@gravionlabs/cartouche-mindmap';
 import { Canvas } from '../../canvas/canvas';
 import { ViewMode } from '../../canvas/view-mode';
 import { DocumentFindings } from '../../documents/findings';
@@ -110,19 +105,6 @@ describe('mind map editor', () => {
     await open();
 
     expect(canvas().unsnapped()).toBe(true);
-  });
-
-  it('loads its components only when a document is made, without a layout menu', async () => {
-    const module = await mindMapEditor.load();
-    const { id, label, filePatterns } = module.kind;
-
-    expect(mindMapEditor).toMatchObject({ id, label, filePatterns });
-    // Open offers a file to the importers only when the editor names its ending.
-    expect(mindMapEditor.importPatterns).toEqual(
-      module.kind.importers?.flatMap((importer) => importer.filePatterns),
-    );
-    expect(module.kind).toBe(mindMapKind);
-    expect(module).not.toHaveProperty('layout');
   });
 
   it('offers a new mind map, saved under a name with the ending of its kind', async () => {

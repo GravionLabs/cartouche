@@ -30,7 +30,7 @@ import {
   layoutDeploymentDiagram,
   layoutStateDiagram,
   layoutUseCaseDiagram,
-  sequenceDiagramKind,
+  sequenceDiagramViewKind,
   type StateDiagram,
   stateDiagramViewKind,
   type UseCaseDiagram,
@@ -39,7 +39,7 @@ import {
 
 export const kindRegistry: KindRegistry = createKindRegistry([
   classDiagramKind,
-  sequenceDiagramKind,
+  sequenceDiagramViewKind,
   stateDiagramViewKind,
   activityDiagramKind,
   componentDiagramKind,

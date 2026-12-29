@@ -82,6 +82,7 @@ export {
 export { validateClassDiagram, type ClassFinding, type ClassFindingCode } from './class/validate';
 export { textSize, THEMES, type SvgTheme } from '@gravionlabs/cartouche-drawing';
 export { sequenceDiagramKind } from './sequence/kind';
+export { sequenceDiagramViewKind } from './sequence/view-kind';
 export { renderSequenceDiagramDiffSvg } from './sequence/compare';
 export { diffSequenceDiagrams } from './sequence/diff';
 export { renderSequenceDiagramMarkdown } from './sequence/markdown';
