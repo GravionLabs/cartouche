@@ -1,6 +1,6 @@
 # Format of flowcharts, version 1
 
-No program opens flowcharts yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader, writer and the [exporters](#export) are in `packages/flowchart/`; it has no layout or drawing yet.
+No program opens flowcharts yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader, writer, [exporters](#export), layout and drawing are in `packages/flowchart/`.
 
 A flowchart is one YAML file named `*.flow.yaml`; for exchange it can also be [JSON](#json). It shows the steps of a flow as boxes of a few shapes, joined by lines, and groups around them ([ADR 0827](../adr/0827-flowcharts.md)). It has no rules about where a flow starts, forks or ends; [activity diagrams](activity-diagram-format.md) have those of UML. The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [flowchart.schema.json](flowchart.schema.json) describes the same fields for editors.
 
@@ -135,6 +135,14 @@ A group that others lie in has no `position` of its own, because its place and s
 
 A line may start or end at a group, may cross its border and may lead back to the node it comes from. A line between a group and something inside it is an [error](#findings).
 
+## Drawing
+
+A node without a `position` is placed automatically, in layers, in the `direction` and `spacing` of the diagram; a given `position` is kept. A node is as large as its text needs in its shape; a text is not wrapped, only broken where it has a line break. A group, and a node that others lie in (a [finding](#findings)), is a frame with its text at the top left around what lies in it.
+
+Lines run at right angles from the outline of a shape, or from the border of a group. A line that would run through a node, as one that leads back up, goes around beside it. A line from a node to itself is a loop; one that names no node is not drawn.
+
+A `dotted` or `thick` line is drawn as such, and an arrow is drawn where `arrow` says. The picture is a light or a dark SVG with the `name` as its title, and as its text alternative the `description`, how much there is, what lies in each group and a sentence for each line.
+
 ## Reading
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `nodes[2].position`.
@@ -240,4 +248,4 @@ Left out without a comment are ids, positions, spacing and colors, and line brea
 
 ### Markdown
 
-The name, the description, the picture `<name of the file>.svg` next to the page, a table of the nodes and groups (text, shape, the group it lies in) and a table of the lines (from, to, text, style, arrow). A `from`, `to` or `parent` that names nothing shows the id marked as unknown, and a `parent` that is no group is marked so. Ids, positions, direction, spacing and colors are left out. As there is no drawing of flowcharts yet, no export writes the picture.
+The name, the description, the picture `<name of the file>.svg` next to the page, a table of the nodes and groups (text, shape, the group it lies in) and a table of the lines (from, to, text, style, arrow). A `from`, `to` or `parent` that names nothing shows the id marked as unknown, and a `parent` that is no group is marked so. Ids, positions, direction, spacing and colors are left out. No export writes the picture itself.

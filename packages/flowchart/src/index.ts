@@ -1,4 +1,8 @@
 export { flowchartKind } from './kind';
+export { FLOWCHART_PADDING, type FlowchartLayout, layoutFlowchart } from './layout';
+export { renderFlowchartSvg } from './svg';
+export { describeFlowchart } from './describe';
+export { FLOWCHART_CARD, flowchartLabel, flowchartSize } from './size';
 export {
   FLOWCHART_ARROWS,
   FLOWCHART_KIND,
@@ -18,7 +22,6 @@ export { parseFlowchart } from './parse';
 export { renderFlowchartMarkdown } from './markdown';
 export { renderFlowchartMermaid } from './mermaid';
 export { renderFlowchartPlantUml } from './plantuml';
-export { describeFlowchart } from './describe';
 export { serializeFlowchart, serializeFlowchartJson } from './serialize';
 export { copyFlowchartNodes, pasteFlowchartNodes } from './clipboard';
 export {

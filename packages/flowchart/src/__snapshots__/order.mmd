@@ -1,6 +1,6 @@
 flowchart TB
   accTitle: Order
-  accDescr: 5 nodes and 4 lines in 2 groups. From Order received to In stock?. From In stock? to Pack the goods#58; in stock. From In stock? to Reorder#58; sold out. From Pack the goods and, both ways, Stock.
+  accDescr: 1 process, 1 decision, 1 terminator, 1 database, 1 subprocess and 4 lines in 2 groups. In Warehouse#58; Shelf and Stock. In Shelf#58; Pack the goods. Order received leads to In stock? In stock? leads to Pack the goods#58; in stock. In stock? leads to Reorder#58; sold out. Pack the goods and Stock lead to each other.
   n0(["Order received"])
   n1{"In stock?"}
   subgraph n2["Warehouse"]
