@@ -1,13 +1,24 @@
 import {
   accentColor,
   alternativeText,
+  type Comparison,
+  type Drawn,
+  FADED,
+  legend,
+  lineBadges,
   lineLabel,
   markerAttribute,
   markerDefs,
+  MARK_COLORS,
+  marked,
+  MARKS,
   num,
+  type Paint,
+  REMOVED_DASH,
   roundedPath,
   svgDocument,
   type SvgTheme,
+  textColor,
   textElement,
   THEMES,
   viewOf,
@@ -35,11 +46,27 @@ const CORNER = 8;
  * the same text. A line from or to a node that does not exist is left out.
  */
 export function renderFlowchartSvg(flowchart: Flowchart, options: SvgOptions = {}): string {
+  return drawFlowchart(flowchart, options);
+}
+
+/**
+ * {@link renderFlowchartSvg}, with a `comparison` for a flowchart that holds two states: what it
+ * marks stands out, the rest is muted, and a legend says what the marks mean.
+ */
+export function drawFlowchart(
+  flowchart: Flowchart,
+  options: SvgOptions,
+  comparison?: Comparison<Flowchart>,
+): string {
   const theme = THEMES[options.theme ?? 'light'];
   const prefix = options.idPrefix ?? '';
   const layout = layoutFlowchart(flowchart);
   const nesting = nestingOf(flowchart.nodes);
   const rect = (id: string) => layout.elements.get(id)!;
+  const paint: Paint | undefined = comparison && {
+    marks: comparison.marks,
+    colors: MARK_COLORS[options.theme ?? 'light'],
+  };
 
   // The outer frames first, so that what lies in them is on top.
   const frames = flowchart.nodes
@@ -47,44 +74,108 @@ export function renderFlowchartSvg(flowchart: Flowchart, options: SvgOptions = {
     .map((node) => ({ node, depth: ancestorsOf(nesting, node.id).length }))
     .sort((a, b) => a.depth - b.depth);
   const lines = new Map(flowchart.lines.map((line) => [line.id, line]));
+  const routes = [...layout.routes].map(([id, points]) => ({ link: lines.get(id)!, points }));
 
-  const parts = [
-    ...frames.map(({ node }) => frame(node, rect(node.id), theme)),
-    ...[...layout.routes].map(([id, points]) => connector(lines.get(id)!, points, theme, prefix)),
+  const drawn: Drawn[] = [
+    ...frames.map(({ node }) =>
+      withMark(node, rect(node.id), frame(node, rect(node.id), theme, paint), theme, paint),
+    ),
+    ...routes.map(({ link, points }) => ({
+      svg: connector(link, points, theme, prefix, paint),
+      box: rect(link.id),
+    })),
     ...flowchart.nodes
       .filter(({ id }) => !layout.frames.has(id))
-      .map((node) => card(node, rect(node.id), theme)),
-    ...layout.labels.map(({ text, x, box }) => lineLabel(text, x, box, FLOWCHART_CARD.line, theme)),
+      .map((node) =>
+        withMark(node, rect(node.id), card(node, rect(node.id), theme, paint), theme, paint),
+      ),
+    ...layout.labels.map(({ linkId, text, x, box }) => {
+      const color = textColor(theme, lines.get(linkId)!, paint);
+      return { svg: lineLabel(text, x, box, FLOWCHART_CARD.line, theme, color), box };
+    }),
+    ...(paint
+      ? lineBadges(
+          routes.map(({ link, points }) => ({
+            link,
+            points,
+            label: layout.labels.find(({ linkId }) => linkId === link.id)?.box,
+          })),
+          theme,
+          paint,
+        )
+      : []),
   ];
+  // The bounds of the layout hold all of it but the signs of a comparison.
+  let view = viewOf(
+    flowchart.nodes.length > 0
+      ? [layout.bounds, ...(paint ? drawn.map(({ box }) => box) : [])]
+      : [],
+  );
+  if (paint) {
+    const key = legend(view, theme, paint.colors);
+    drawn.push(key);
+    view = viewOf([view, key.box]);
+  }
 
+  const alternative = alternativeText(flowchart, describeFlowchart(comparison?.now ?? flowchart));
+  const defs = (idPrefix: string, line: string) =>
+    markerDefs(FLOWCHART_MARKERS, idPrefix, { line, hollow: theme.card }, NAMESPACE);
   return svgDocument(
     {
       name: flowchart.name,
-      alternative: alternativeText(flowchart, describeFlowchart(flowchart)),
+      alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
       idPrefix: prefix,
     },
-    viewOf(flowchart.nodes.length > 0 ? [layout.bounds] : []),
+    view,
     theme,
-    markerDefs(FLOWCHART_MARKERS, prefix, { line: theme.muted, hollow: theme.card }, NAMESPACE),
-    parts,
+    [
+      defs(prefix, theme.muted),
+      ...(paint ? MARKS.map((mark) => defs(`${prefix}${mark}-`, paint.colors[mark])) : []),
+    ].join('\n'),
+    drawn.map(({ svg }) => svg),
   );
 }
 
+/** A node, with the border of its mark around it. */
+function withMark(
+  node: FlowchartNode,
+  box: Rect,
+  parts: string,
+  theme: SvgTheme,
+  paint?: Paint,
+): Drawn {
+  const mark = paint?.marks.get(node);
+  const sign = mark && marked(mark, box, FLOWCHART_CARD.radius, theme, paint!);
+  return { svg: `<g>${parts}${sign?.svg ?? ''}</g>`, box: sign?.box ?? box };
+}
+
+/** The color of a node; what a comparison does not mark has none. */
+const colorOf = (node: FlowchartNode, paint?: Paint): FlowchartNode['color'] =>
+  paint && !paint.marks.get(node) ? undefined : node.color;
+
 /** The line with its arrows; dotted and thick as its style says. */
 function connector(
-  { style, arrow }: FlowchartLine,
+  line: FlowchartLine,
   points: readonly Point[],
   theme: SvgTheme,
   prefix: string,
+  paint?: Paint,
 ): string {
-  const width = style === 'thick' ? 3.5 : 1.5;
-  const dash = style === 'dotted' ? ' stroke-dasharray="2 4"' : '';
+  const { style, arrow } = line;
+  const mark = paint?.marks.get(line);
+  const width = style === 'thick' ? 3.5 : mark ? 2 : 1.5;
+  // What was removed has its own dashes, also a dotted line.
+  const dashes = mark === 'removed' ? REMOVED_DASH : style === 'dotted' ? '2 4' : undefined;
+  const dash = dashes ? ` stroke-dasharray="${dashes}"` : '';
+  const faded = paint && !mark ? ` opacity="${FADED}"` : '';
+  const markers = mark ? `${prefix}${mark}-` : prefix;
   const marker = (place: 'start' | 'end', name: string | undefined) =>
-    markerAttribute(place, name, prefix, NAMESPACE);
+    markerAttribute(place, name, markers, NAMESPACE);
   const ends =
     marker('start', arrow === 'both' ? 'arrow-start' : undefined) +
     marker('end', arrow === 'none' ? undefined : 'arrow');
-  return `<path d="${roundedPath(points, CORNER)}" fill="none" stroke="${theme.muted}" stroke-width="${width}"${dash}${ends}/>`;
+  const color = mark ? paint!.colors[mark] : theme.muted;
+  return `<path d="${roundedPath(points, CORNER)}" fill="none" stroke="${color}" stroke-width="${width}"${faded}${dash}${ends}/>`;
 }
 
 const rectangle = ({ x, y, width, height }: Rect, radius: number, attributes: string): string =>
@@ -125,8 +216,10 @@ const rows = (
     .join('');
 
 /** A node: its shape with its text in the middle. */
-function card(node: FlowchartNode, box: Rect, theme: SvgTheme): string {
-  const stroke = node.color ? accentColor(node.color, theme) : theme.primary;
+function card(node: FlowchartNode, box: Rect, theme: SvgTheme, paint?: Paint): string {
+  const own = colorOf(node, paint);
+  const plain = paint && !paint.marks.get(node) ? theme.border : theme.primary;
+  const stroke = own ? accentColor(own, theme) : plain;
   const { line, lid } = FLOWCHART_CARD;
   // The text of a database is below its upper end.
   const inset = shapeOf(node) === 'database' ? (2 * lid - lid / 2) / 2 : 0;
@@ -142,14 +235,15 @@ function card(node: FlowchartNode, box: Rect, theme: SvgTheme): string {
     size: 13,
     weight: 700,
     anchor: 'middle',
-    fill: theme.text,
+    fill: textColor(theme, node, paint),
   });
-  return `<g>${shape}${text}</g>`;
+  return `${shape}${text}`;
 }
 
 /** A group, and what holds others: a frame with its text at the top left. */
-function frame(node: FlowchartNode, box: Rect, theme: SvgTheme): string {
-  const stroke = node.color ? accentColor(node.color, theme) : theme.border;
+function frame(node: FlowchartNode, box: Rect, theme: SvgTheme, paint?: Paint): string {
+  const own = colorOf(node, paint);
+  const stroke = own ? accentColor(own, theme) : theme.border;
   const { line, paddingX, paddingY, radius } = FLOWCHART_CARD;
   const shape = rectangle(
     box,
@@ -159,7 +253,7 @@ function frame(node: FlowchartNode, box: Rect, theme: SvgTheme): string {
   const text = rows(
     node.text,
     (i) => ({ x: box.x + paddingX, y: box.y + paddingY + (i + 0.5) * line }),
-    { size: 13, weight: 700, fill: theme.text },
+    { size: 13, weight: 700, fill: textColor(theme, node, paint) },
   );
-  return `<g>${shape}${text}</g>`;
+  return `${shape}${text}`;
 }

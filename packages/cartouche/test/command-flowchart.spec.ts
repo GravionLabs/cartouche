@@ -75,4 +75,23 @@ describe('cartouche and a flowchart', () => {
   it('names its endings in the help', async () => {
     expect((await cartouche('--help')).stdout).toContain('(*.flow.yaml, *.flow.json)');
   });
+
+  it('says what changed between two of them and draws it', async () => {
+    save('renamed.flow.yaml', sample.replace('text: Read the order', 'text: Read it'));
+
+    expect(await cartouche('diff', 'order.flow.yaml', 'renamed.flow.yaml')).toEqual({
+      status: 1,
+      stdout: 'changed node "Read it": text "Read the order" → "Read it"\n',
+      stderr: '',
+    });
+    const { status, stdout } = await cartouche(
+      'diff',
+      'order.flow.yaml',
+      'renamed.flow.yaml',
+      '--to',
+      'svg',
+    );
+    expect(status).toBe(1);
+    expect(stdout).toContain('class="mark-changed"');
+  });
 });
