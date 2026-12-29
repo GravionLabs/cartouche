@@ -67,6 +67,7 @@ import {
   CanvasMarker,
   CanvasMove,
   CanvasNode,
+  CanvasOpenLine,
   CanvasPoint,
   CanvasRelink,
 } from './canvas-model';
@@ -88,7 +89,8 @@ import {
   SettledClick,
   WindowPoint,
 } from './gesture';
-import { GridPreference } from './grid-preference';
+import { GridPreference, onDot } from './grid-preference';
+import { holdOffSystemMenu } from './system-menu';
 import { ViewMode } from './view-mode';
 
 /** The radius of the corners of a line with a path. */
@@ -105,46 +107,6 @@ interface Anchor extends CanvasPoint {
  * listens for those of the list of shortcuts, and both would zoom twice.
  */
 const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [] } };
-
-/**
- * On Windows, Chromium asks for its menu when the menu key is released, also after a cancelled
- * keydown, and of whatever has the focus by then: an entry of the menu, or the diagram while the menu
- * loads. This cancels the release and takes that one `contextmenu` before anything hears of it. A
- * press of the pointer or of another key ends it, and so does the release. Returns how to end it.
- */
-function holdOffSystemMenu(document: Document, key: string): () => void {
-  const over = new AbortController();
-  const options = { capture: true, signal: over.signal };
-  const release = () => over.abort();
-  document.addEventListener(
-    'contextmenu',
-    (event) => {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      release();
-    },
-    options,
-  );
-  document.addEventListener(
-    'keyup',
-    (event) => {
-      if (event.key !== key) return;
-      event.preventDefault();
-      // The browser's menu, if it still comes, does so before the next task.
-      setTimeout(release);
-    },
-    options,
-  );
-  document.addEventListener('pointerdown', release, options);
-  document.addEventListener(
-    'keydown',
-    (event) => {
-      if (!event.repeat) release();
-    },
-    options,
-  );
-  return release;
-}
 
 /**
  * The drawing area: a grid that pans (drag) and zooms (wheel, pinch, toolbar), with the nodes and
@@ -174,7 +136,8 @@ function holdOffSystemMenu(document: Document, key: string): () => void {
  * The canvas changes nothing itself; it says what was moved and what is to be removed. The same
  * with lines: on a `connectable` canvas, one drawn from the dot of a node to another node (or with
  * the key `c`), or an end of a selected one dragged elsewhere, is only reported. Only there do Ctrl
- * or Cmd with an arrow follow a line; an arrow with Alt is never a step of the canvas.
+ * or Cmd with an arrow follow a line; an arrow with Alt is never a step of the canvas. A line that is
+ * let go where nothing is, is reported too, with the place.
  */
 @Component({
   selector: 'cx-canvas',
@@ -240,6 +203,8 @@ export class Canvas implements OnDestroy {
   readonly draggedOver = output<CanvasDrag | undefined>();
   /** A line was drawn from a node to a node. */
   readonly connectRequested = output<CanvasLink>();
+  /** A line was drawn from a node and let go on the canvas, over no node and no panel. */
+  readonly lineLetGo = output<CanvasOpenLine>();
   /** An end of a connection was dragged to another node. */
   readonly relinked = output<CanvasRelink>();
   /** The delete key was pressed; the ids of the selected elements. */
@@ -1150,10 +1115,8 @@ export class Canvas implements OnDestroy {
       return !!from && Math.round(x) === Math.round(from.x) && Math.round(y) === Math.round(from.y);
     };
     if (stays(pressed, held)) return undefined;
-    // The dots are in the middle of the cells of the grid, see the pattern of the background.
     const gap = this.grid.gap();
-    const onDot = (value: number) => Math.round((value - gap / 2) / gap) * gap + gap / 2;
-    const shift = { x: onDot(held.x) - held.x, y: onDot(held.y) - held.y };
+    const shift = { x: onDot(held.x, gap) - held.x, y: onDot(held.y, gap) - held.y };
     const snapped = moves.map((move) => ({
       ...move,
       position: { x: move.position.x + shift.x, y: move.position.y + shift.y },
@@ -1171,13 +1134,26 @@ export class Canvas implements OnDestroy {
     this.revealElement(id);
   }
 
-  protected onCreateConnection({ sourceId, targetId }: FCreateConnectionEvent): void {
+  protected onCreateConnection(event: FCreateConnectionEvent): void {
     if (this.gesture.lineGivenUp) return;
-    const source = this.nodeOf(sourceId);
-    const target = this.nodeOf(targetId);
-    if (source !== undefined && target !== undefined) {
+    const source = this.nodeOf(event.sourceId);
+    if (source === undefined) return;
+    const target = this.nodeOf(event.targetId);
+    if (target !== undefined) {
       this.connectRequested.emit({ sourceId: source, targetId: target });
+      return;
     }
+    // f-flow gives the place in the window.
+    const { x, y } = event.dropPosition;
+    if (!this.gesture.lineLetGo || !this.isFreeAt(x, y)) return;
+    this.lineLetGo.emit({ sourceId: source, at: this.toCanvas(x, y), point: { x, y } });
+  }
+
+  /** Whether the canvas itself is at this point of the window: no node and no panel over it. */
+  private isFreeAt(x: number, y: number): boolean {
+    const element = this.element.nativeElement;
+    const hit = element.ownerDocument.elementFromPoint(x, y);
+    return !!hit && element.contains(hit) && !hit.closest('.f-node, .cx-minimap');
   }
 
   /** An end dropped on nothing stays where it was. */
