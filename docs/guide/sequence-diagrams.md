@@ -33,6 +33,19 @@ The name and description of the diagram are in the card at the top left of the c
 Participants that stand beside each other can be grouped under a name, such as the parts of one system. The group is drawn as a named box behind them, also in exports. Groups are written in the file, or come with a `box` of a Mermaid file; the editor shows them and keeps them on saving:
 
 ```yaml
+kind: sequence-diagram
+version: 1
+name: Order
+participants:
+  - id: customer
+    kind: actor
+    name: Customer
+  - id: shop
+    kind: participant
+    name: Shop
+  - id: orders
+    kind: participant
+    name: Orders
 groups:
   - id: system
     name: Our system
@@ -40,6 +53,17 @@ groups:
     participants:
       - shop
       - orders
+messages:
+  - id: place
+    from: customer
+    to: shop
+    text: place an order
+    kind: sync
+  - id: save
+    from: shop
+    to: orders
+    text: save the order
+    kind: sync
 ```
 
 When you drag a participant, its new place says in which group it is: between two participants of a group it joins that group, and away from its own group it leaves it. Drag the participants of a group together to move the group. A group goes away with its last participant, and a copied participant brings its group along.
