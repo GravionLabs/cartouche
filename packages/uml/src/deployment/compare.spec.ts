@@ -31,6 +31,11 @@ const groupOf = (svg: string, name: string) =>
   )!;
 const marksOf = (element: Element) =>
   [...element.querySelectorAll('[class^="mark-"]')].map((rect) => rect.getAttribute('class'));
+/** The size of the element that names it, as its mark frames it. */
+const markSize = (svg: string, name: string) => {
+  const rect = groupOf(svg, name).querySelector('[class^="mark-"]')!;
+  return [rect.getAttribute('width'), rect.getAttribute('height')];
+};
 /** The teal of the light theme, which only the unchanged Database has. */
 const teal = accentColor('teal', THEMES.light);
 const textOf = (svg: string, content: string) =>
@@ -106,6 +111,8 @@ relations: []
 
     expect(marksOf(groupOf(retyped, 'Inner'))).toEqual(['mark-removed']);
     expect(marksOf(groupOf(retyped, 'Holder'))).toEqual(['mark-changed']);
+    // An artifact of its own size; with Inner inside it would have grown around it.
+    expect(markSize(retyped, 'Holder')).toEqual(['126', '52']);
   });
 
   it('says the changes in the text alternative', () => {
