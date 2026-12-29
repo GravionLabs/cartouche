@@ -8,6 +8,8 @@ The activity diagram editor draws a flow of work: its actions, the decisions on 
 - A [state diagram](state-diagrams.md) fits better when one object waits for events: an order that stays **Paid** until the parcel is handed over.
 - A [sequence diagram](sequence-diagrams.md) fits better when the point is who sends which message to whom.
 
+- A [flowchart](flowcharts.md) fits better for a loose flow that does not need the rules of UML, such as one with a database or a box for input.
+
 There are no object nodes, signals or activities inside others.
 
 ## Start a diagram

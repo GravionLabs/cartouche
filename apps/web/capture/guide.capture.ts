@@ -379,7 +379,7 @@ async function openSample(
   page: Page,
   appUrl: string,
   id: string,
-  ending: 'uml.yaml' | 'c4.yaml' | 'mindmap.yaml' = 'uml.yaml',
+  ending: 'uml.yaml' | 'c4.yaml' | 'mindmap.yaml' | 'flow.yaml' = 'uml.yaml',
 ): Promise<void> {
   await openApp(page, appUrl);
   const file = `${id}.${ending}`;
@@ -603,4 +603,47 @@ test('mindmap-export', async ({ page, appUrl }) => {
   await page.locator('[data-export="save"]').first().waitFor();
   await unhover(page);
   await shots(page, 'mindmap-export');
+});
+
+test('flowchart-drawing', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'bug-triage', 'flow.yaml');
+  await page.locator('cx-flowchart-canvas .f-node', { hasText: 'Reproduced?' }).click();
+  await expect(inspectorOf(page).locator('select[name="shape"]')).toHaveValue('decision');
+  await unhover(page);
+  await shots(page, 'flowchart-drawing');
+});
+
+test('flowchart-groups', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'expense-claim', 'flow.yaml');
+  await expect(page.locator('cx-flowchart-canvas .flow-frame')).toHaveCount(3);
+  await unhover(page);
+  await shots(page, 'flowchart-groups');
+});
+
+test('flowchart-mermaid', async ({ page, appUrl }) => {
+  await openApp(page, appUrl);
+  await openDiagram(
+    page,
+    'release.mmd',
+    [
+      'flowchart LR',
+      '  start([Tag pushed]) --> build[Build]',
+      '  build --> green{Tests green?}',
+      '  green -->|yes| publish[[Publish]]',
+      '  green -->|no| fix[Fix the failure]',
+      '  fix -.-> build',
+      '  style publish fill:#dfd',
+      '',
+    ].join('\n'),
+  );
+  await expect(page.locator('cx-flowchart-canvas .f-node')).toHaveCount(5);
+  await shots(page, 'flowchart-mermaid');
+});
+
+test('flowchart-export', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'expense-claim', 'flow.yaml');
+  await page.locator('[data-action="export"]').click();
+  await page.locator('[data-export="save"]').first().waitFor();
+  await unhover(page);
+  await shots(page, 'flowchart-export');
 });

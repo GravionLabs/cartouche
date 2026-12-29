@@ -1,0 +1,62 @@
+kind: flowchart
+version: 1
+name: Expense claim
+description: How an expense claim goes from an employee to the payment.
+nodes:
+  - id: employee
+    type: group
+    text: Employee
+    color: blue
+  - id: spend
+    shape: terminator
+    text: Money spent
+    parent: employee
+  - id: submit
+    shape: input-output
+    text: Send claim and receipt
+    parent: employee
+  - id: manager
+    type: group
+    text: Manager
+    color: teal
+  - id: approve
+    shape: decision
+    text: Approved?
+    parent: manager
+  - id: finance
+    type: group
+    text: Finance
+    color: purple
+  - id: check
+    shape: subprocess
+    text: Check the receipt
+    parent: finance
+  - id: pay
+    text: Pay the money
+    parent: finance
+  - id: paid
+    shape: terminator
+    text: Claim paid
+    parent: finance
+lines:
+  - id: collected
+    from: spend
+    to: submit
+  - id: sent
+    from: submit
+    to: approve
+  - id: rejected
+    from: approve
+    to: submit
+    text: no
+    style: dotted
+  - id: accepted
+    from: approve
+    to: check
+    text: yes
+  - id: checked
+    from: check
+    to: pay
+  - id: settled
+    from: pay
+    to: paid

@@ -120,6 +120,12 @@ describe('the samples', () => {
     expect(mindMaps.map(({ id }) => id)).toEqual(['product-launch', 'study-plan']);
   });
 
+  it('include a bug triage and an expense claim as flowcharts', () => {
+    const flowcharts = samples.filter(({ kind }) => kind === 'flowchart');
+    expect(flowcharts.map(({ id }) => id)).toEqual(['bug-triage', 'expense-claim']);
+    expect(flowcharts.filter(({ text }) => text.includes('type: group'))).toHaveLength(1);
+  });
+
   it('may be of a deployment diagram', () => {
     const root = mkdtempSync(join(tmpdir(), 'site-deployment-'));
     mkdirSync(join(root, 'samples'));

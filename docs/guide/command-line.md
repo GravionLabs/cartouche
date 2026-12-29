@@ -152,7 +152,7 @@ Between YAML and JSON nothing of the diagram is lost, but comments, anchors and 
 cartouche convert diagram.mmd --to yaml --out diagram.uml.yaml
 ```
 
-What Cartouche has no place for is left out and named on standard error; the guides of [class diagrams](class-diagrams.md#from-mermaid), [sequence diagrams](sequence-diagrams.md#from-mermaid), [state diagrams](state-diagrams.md#from-mermaid), [entity-relationship diagrams](er-diagrams.md#from-mermaid) and [mind maps](mind-maps.md#from-mermaid) and the [format of flowcharts](../specs/flowchart-format.md#reading-mermaid) list it. A syntax error is reported with its line and column and ends with `1`, as does a Markdown file with no or several Mermaid blocks.
+What Cartouche has no place for is left out and named on standard error; the guides of [class diagrams](class-diagrams.md#from-mermaid), [sequence diagrams](sequence-diagrams.md#from-mermaid), [state diagrams](state-diagrams.md#from-mermaid), [entity-relationship diagrams](er-diagrams.md#from-mermaid) and [mind maps](mind-maps.md#from-mermaid) and [flowcharts](flowcharts.md#from-mermaid) list it. A syntax error is reported with its line and column and ends with `1`, as does a Markdown file with no or several Mermaid blocks.
 
 ## Compare
 

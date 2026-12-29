@@ -95,6 +95,14 @@ describe('the site', () => {
   });
 });
 
+describe('the site and flowcharts', () => {
+  it('lists the format of flowcharts and links it in the sidebar', () => {
+    expect(isSitePage('docs/specs/flowchart-format.md')).toBe(true);
+    const links = sidebarOf('').flatMap(({ items }) => items.map(({ link }) => link));
+    expect(links).toContain('/specs/flowchart-format/');
+  });
+});
+
 describe('the guide', () => {
   const readme = readFileSync(join(repo, 'docs/guide/README.md'), 'utf8');
 
@@ -107,6 +115,7 @@ describe('the guide', () => {
           'er-diagrams',
           'c4-diagrams',
           'mind-maps',
+          'flowcharts',
           'command-line',
           'shortcuts',
           'accessibility',

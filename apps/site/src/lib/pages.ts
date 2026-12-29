@@ -18,6 +18,7 @@ export const PAGE_PATTERN = [
   'specs/deployment-diagram-format.md',
   'specs/c4-diagram-format.md',
   'specs/mindmap-format.md',
+  'specs/flowchart-format.md',
 ];
 
 /** Whether the file at this path of the repository is a page of the site. */

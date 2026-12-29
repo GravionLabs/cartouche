@@ -7,6 +7,7 @@ import { classDiagramEditor } from './class/class-diagram-editor';
 import { componentDiagramEditor } from './component/component-diagram-editor';
 import { deploymentDiagramEditor } from './deployment/deployment-diagram-editor';
 import { erDiagramEditor } from './er/er-diagram-editor';
+import { flowchartEditor } from './flowchart/flowchart-editor';
 import { mindMapEditor } from './mindmap/mindmap-editor';
 import { sequenceEditor } from './sequence';
 import { stateDiagramEditor } from './state/state-diagram-editor';
@@ -14,7 +15,7 @@ import { useCaseDiagramEditor } from './use-case/use-case-diagram-editor';
 
 // The tests run in the folder of the package.
 const folder = resolve(process.cwd(), '../../samples');
-const names = readdirSync(folder).filter((name) => /\.(uml|er|c4|mindmap)\.yaml$/.test(name));
+const names = readdirSync(folder).filter((name) => /\.(uml|er|c4|mindmap|flow)\.yaml$/.test(name));
 const read = (name: string) => readFileSync(resolve(folder, name), 'utf8');
 const files = names.map(read);
 const editors = [
@@ -28,6 +29,7 @@ const editors = [
   deploymentDiagramEditor,
   c4DiagramEditor,
   mindMapEditor,
+  flowchartEditor,
 ];
 
 describe('the samples the new dialog lists', () => {
@@ -44,7 +46,7 @@ describe('the samples the new dialog lists', () => {
     const samples = editors.flatMap((editor) => editor.samples!);
 
     expect(samples.map(({ id }) => id).sort()).toEqual(
-      names.map((name) => name.replace(/\.(uml|er|c4|mindmap)\.yaml$/, '')).sort(),
+      names.map((name) => name.replace(/\.(uml|er|c4|mindmap|flow)\.yaml$/, '')).sort(),
     );
     for (const sample of samples) {
       expect(await sample.load()).toBe(read(names.find((n) => n.split('.')[0] === sample.id)!));
