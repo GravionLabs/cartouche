@@ -580,6 +580,7 @@ export function describeHostContract(
         ['folder-edit', 'deleteFile', () => host.deleteFile({ kind: 'file', name: A, key: '0' })],
         ['clipboard-image', 'copy of an image', () => host.copy({ image: new Uint8Array() })],
         ['native-menu', 'setCommands', () => host.setCommands([])],
+        ['print', 'print', () => host.print({ svg: '<svg/>', css: '' })],
       ];
 
       for (const [ability, label, call] of refused) {

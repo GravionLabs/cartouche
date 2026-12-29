@@ -73,6 +73,7 @@ export { DocumentTabs } from './shell/document-tabs';
 export { type FrameCommand, MenuCommands } from './shell/menu-commands';
 export { SVG_TO_PNG, type Png, type SvgToPng } from './shell/png';
 export { ExportAction } from './shell/export-action';
+export { printInDocument } from './host/print-view';
 export { FOLDER_OPENER, type FolderOpener } from './shell/folder-opener';
 export { FileActions, NewDocuments } from './shell/file-actions';
 export { NEW_DIALOG } from './shell/new-dialog-loader';
@@ -113,6 +114,7 @@ export {
   type OpenOptions,
   type OpenedFile,
   type OutputFile,
+  type PrintPage,
   type Question,
   type RecentFile,
   type SaveOptions,

@@ -123,7 +123,7 @@ Changed with #110: the editor part holds no `DiagramKind` itself, so that readin
 ```ts
 type HostAbility =
   | 'files' | 'save-in-place' | 'watch' | 'recent-files' | 'drafts'
-  | 'clipboard-image' | 'native-menu' | 'open-requests' | 'document-session' | 'file-session';
+  | 'clipboard-image' | 'native-menu' | 'print' | 'open-requests' | 'document-session' | 'file-session';
 
 interface Host {
   readonly abilities: ReadonlySet<HostAbility>;
@@ -143,6 +143,7 @@ interface Host {
 
   confirm(question: Question): Promise<string | null>;          // the id of the chosen answer
   copy(content: ClipboardContent): Promise<void>;
+  print(page: PrintPage): Promise<void>;                        // with `print`: its dialog, for the page alone
   setCommands(commands: readonly MenuCommand[]): void;
 
   readonly session?: DocumentSession;

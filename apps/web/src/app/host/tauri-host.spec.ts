@@ -212,6 +212,7 @@ function fakeCommands() {
     copyImage: async () => {},
     setUnsaved,
     setTitle,
+    print: async () => {},
     appVersion: async () => '1.2.3',
     reportShown,
   };
@@ -282,6 +283,7 @@ describeHostContract(
     'file-session',
     'folders',
     'folder-edit',
+    'print',
     'native-menu',
   ],
   harness,
@@ -331,6 +333,23 @@ describe('TauriHost', () => {
     await host.copy({ image: Promise.resolve(new Uint8Array([137, 80])) });
 
     expect(copyImage).toHaveBeenCalledExactlyOnceWith([137, 80]);
+  });
+
+  it('has the page in the window when the Rust part shows the print dialog', async () => {
+    const { fake, host } = create();
+    let seen: string | null | undefined;
+    const print = vi.spyOn(fake.commands, 'print').mockImplementation(async () => {
+      seen = document.querySelector('#cx-print-page title')?.textContent;
+    });
+
+    await host.print({
+      svg: '<svg xmlns="http://www.w3.org/2000/svg"><title>a</title></svg>',
+      css: '',
+    });
+
+    expect(print).toHaveBeenCalledOnce();
+    expect(seen).toBe('a');
+    window.dispatchEvent(new Event('afterprint'));
   });
 
   it('does not report its own saving as a change, but a later change by others', async () => {

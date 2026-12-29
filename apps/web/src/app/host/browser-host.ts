@@ -11,6 +11,8 @@ import {
   type OpenedFile,
   type OpenOptions,
   type OutputFile,
+  type PrintPage,
+  printInDocument,
   type Question,
   type SaveOptions,
   type StoredDraft,
@@ -98,6 +100,7 @@ export class BrowserHost implements Host {
     'files',
     'open-requests',
     'drafts',
+    'print',
     ...(this.fileSystem ? (['save-in-place', 'watch'] as const) : []),
     ...(takesPictures(this.document.defaultView) ? (['clipboard-image'] as const) : []),
   ]);
@@ -260,6 +263,14 @@ export class BrowserHost implements Host {
     if (!first) return;
     this.queue.set(rest);
     first.answer(id);
+  }
+
+  async print(page: PrintPage): Promise<void> {
+    try {
+      await printInDocument(this.document, page, () => this.document.defaultView!.print());
+    } catch (error) {
+      throw hostError(error);
+    }
   }
 
   async copy({ text, image }: ClipboardContent): Promise<void> {

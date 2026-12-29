@@ -647,6 +647,13 @@ pub fn copy_image(window: WebviewWindow, png: Vec<u8>) -> Result<(), Failure> {
     window.clipboard().write_image(&image).map_err(other)
 }
 
+/// The print dialog of the system, for what the window shows in print. `window.print()` of the page
+/// does nothing in the web view of macOS.
+#[tauri::command]
+pub fn print_window(window: WebviewWindow) -> Result<(), Failure> {
+    window.print().map_err(other)
+}
+
 /// The document shown, in the title of the window.
 #[tauri::command]
 pub fn set_title(window: WebviewWindow, title: String) -> Result<(), Failure> {

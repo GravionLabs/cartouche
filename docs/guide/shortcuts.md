@@ -11,7 +11,7 @@ The column Diagram says where a shortcut works: in every kind of diagram, or onl
 
 In the explorer of the desktop app `F2` renames the file of the tree that has the focus, `Delete` moves it to the trash after a question, and `Shift+F10` or the menu key open its context menu. The web app has no explorer.
 
-A field you type in keeps its own keys: only Open, Save, Save as and the command palette work there too. No shortcut acts while a dialog is open.
+A field you type in keeps its own keys: only Open, Save, Save as, Print and the command palette work there too. No shortcut acts while a dialog is open.
 
 The command palette of the web and desktop apps lists every command that can be done now, with its keys, and the recent files; typing narrows the list and `Enter` runs a command. The button at the bottom of the activity bar opens it too.
 
@@ -154,6 +154,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+O` | Open a diagram | Everywhere | All |
 | `Ctrl+S` | Save | Everywhere | All |
 | `Ctrl+Shift+S` | Save as | Everywhere | All |
+| `Ctrl+P` | Print the diagram | Everywhere | All |
 
 ## Documents
 
