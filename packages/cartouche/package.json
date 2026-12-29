@@ -2,14 +2,16 @@
   "name": "@gravionlabs/cartouche",
   "version": "0.0.0",
   "license": "MIT OR Apache-2.0",
-  "description": "UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams, C4 context and container diagrams, mind maps and flowcharts in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`, and a read-only viewer for web pages and Angular apps.",
+  "description": "UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams, C4 context and container diagrams, mind maps and flowcharts in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`, a read-only viewer for web pages and Angular apps, and a plugin of markdown-it for documentation sites.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/GravionLabs/cartouche.git",
     "directory": "packages/cartouche"
   },
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/markdown.css"
+  ],
   "bin": {
     "cartouche": "./dist/cli.js"
   },
@@ -26,6 +28,11 @@
       "types": "./dist/viewer/angular/index.d.ts",
       "default": "./dist/viewer/angular/index.js"
     },
+    "./markdown-it": {
+      "types": "./dist/markdown-it.d.ts",
+      "default": "./dist/markdown-it.js"
+    },
+    "./markdown.css": "./dist/markdown.css",
     "./uml.schema.json": "./dist/uml.schema.json",
     "./class-diagram.schema.json": "./dist/class-diagram.schema.json",
     "./sequence-diagram.schema.json": "./dist/sequence-diagram.schema.json",
@@ -72,10 +79,12 @@
     "@gravionlabs/cartouche-er": "workspace:*",
     "@gravionlabs/cartouche-flowchart": "workspace:*",
     "@gravionlabs/cartouche-format": "workspace:*",
+    "@gravionlabs/cartouche-markdown": "workspace:*",
     "@gravionlabs/cartouche-mindmap": "workspace:*",
     "@gravionlabs/cartouche-uml": "workspace:*",
     "@gravionlabs/cartouche-viewer": "workspace:*",
     "@types/node": "^26.6.0",
+    "markdown-it": "^15.0.0",
     "rxjs": "~7.8.2",
     "tsdown": "~0.23.10",
     "tslib": "^2.9.1",

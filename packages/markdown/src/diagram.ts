@@ -25,6 +25,8 @@ export interface Problem {
   readonly message: string;
   /** The line of the diagram it is about. */
   readonly line?: number;
+  /** What was thrown, when the message does not say it. */
+  readonly cause?: unknown;
 }
 
 /** Draws the YAML text of a diagram, whose `kind` says which one of the registry it is. */
@@ -52,7 +54,9 @@ function alternative(svg: string): string {
 
 /** The first line of what is wrong, cut short, with the line of the diagram it is about. */
 function problem(text: string, error: unknown): Problem {
-  if (!(error instanceof DiagramFormatError)) return { message: 'it could not be drawn.' };
+  if (!(error instanceof DiagramFormatError)) {
+    return { message: 'it could not be drawn.', cause: error };
+  }
   const line = error.range?.line ?? locatePath(text, error.path)?.line;
   // A syntax error names its place itself; it is said once, in front.
   const message = error.message.split('\n')[0]!.replace(/ at line \d+, column \d+$/, '');

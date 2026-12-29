@@ -246,6 +246,53 @@ The JSON schemas of class and sequence diagrams are `@gravionlabs/cartouche/clas
 file binds itself to it with a first line such as
 `# yaml-language-server: $schema=https://gravionlabs.github.io/cartouche/schemas/uml.schema.json`.
 
+## Markdown
+
+`@gravionlabs/cartouche/markdown-it` is a plugin of [markdown-it](https://github.com/markdown-it/markdown-it), which
+VitePress and others read Markdown with. It draws the diagrams of a page when the site is built, for every kind:
+
+- a fence of the language `uml`, `er`, `c4`, `mindmap` or `flow` that holds the YAML of a diagram;
+- an image link to a file `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml` or `*.flow.yaml`, such as
+  `![Orders](models/orders.uml.yaml)`.
+
+```js
+import { cartoucheMarkdownIt } from '@gravionlabs/cartouche/markdown-it';
+import MarkdownIt from 'markdown-it';
+
+const md = new MarkdownIt().use(cartoucheMarkdownIt, { root: 'docs', onError: 'throw' });
+const html = md.render(text, { path: '/work/docs/guide/page.md' });
+```
+
+| Option | Default | Is |
+| :-- | :-- | :-- |
+| `root` | the working directory | the folder of the site. Only files below it are read, also with `..`, an absolute path or a symbolic link |
+| `onError` | `'message'` | what a diagram that cannot be read does: `'message'` puts the reason, with the line in the diagram, in its place and draws the rest of the page; `'throw'` throws an error, which ends the build and names the page, the link or the number of the diagram fence on the page, the line in the diagram and the reason |
+
+A link that starts with `/` is seen from `root`, any other from the folder of the page. The file of the page is `path` in
+the second argument of `render`, which VitePress sets; without it, every link is seen from `root`.
+
+Each diagram is two pictures, a light and a dark one. The stylesheet `@gravionlabs/cartouche/markdown.css` shows the
+light one, and the dark one below an element with `data-theme="dark"` (Starlight, Docusaurus) or the class `dark`
+(VitePress). Without the stylesheet both are seen.
+
+In VitePress, the plugin goes into `.vitepress/config.mts` and the stylesheet into `.vitepress/theme/index.ts`:
+
+```ts
+import { cartoucheMarkdownIt } from '@gravionlabs/cartouche/markdown-it';
+import { defineConfig } from 'vitepress';
+
+export default defineConfig({
+  markdown: { config: (md) => void md.use(cartoucheMarkdownIt, { onError: 'throw' }) },
+});
+```
+
+```ts
+import DefaultTheme from 'vitepress/theme';
+import '@gravionlabs/cartouche/markdown.css';
+
+export default DefaultTheme;
+```
+
 ## Viewer
 
 `@gravionlabs/cartouche/viewer` shows a diagram read-only, with zoom, pan and selection, as the custom element
