@@ -3,7 +3,11 @@
 // Groups of participants, through every part of the kind.
 
 import {
+  addGroup,
   addParticipant,
+  changeGroup,
+  leaveGroup,
+  removeGroup,
   copySequenceElements,
   cutSequenceElements,
   layoutSequenceDiagram,
@@ -466,5 +470,55 @@ describe('groups in PlantUML', () => {
       "' unknown participants of the group x: q\n' p0 is also in the group y\n' group without known participants: e\n",
     );
     expect(text).toContain('box "x"\n  participant "A" as p0\nend box\nbox "y"\n');
+  });
+});
+
+describe('the edits of groups', () => {
+  const names = (at: SequenceDiagram) => (at.groups ?? []).map((g) => g.participants.join(''));
+
+  it('group participants that stand beside each other, from left to right', () => {
+    const next = addGroup(diagram, { name: 'Back', participants: ['d'] });
+    expect(next.groups?.at(-1)).toEqual({ id: 'group-1', name: 'Back', participants: ['d'] });
+    const all = addGroup(parseSequenceDiagram(file('abc', '')), {
+      name: 'All',
+      participants: ['c', 'a', 'b'],
+    });
+    expect(names(all)).toEqual(['abc']);
+  });
+
+  it.each<[string, string, string[]]>([
+    ['apart', 'G', ['a', 'd']],
+    ['in a group already', 'G', ['c', 'd']],
+    ['unknown', 'G', ['d', 'x']],
+    ['none', 'G', []],
+    ['without a name', '', ['d']],
+  ])('make no group of participants that are %s', (_, name, participants) => {
+    expect(addGroup(diagram, { name, participants })).toBe(diagram);
+  });
+
+  it('rename and color a group, which keeps its name rather than none', () => {
+    const next = changeGroup(diagram, 'shop', { name: 'Store', color: 'red' });
+    expect(next.groups).toEqual([
+      { id: 'shop', name: 'Store', color: 'red', participants: ['b', 'c'] },
+    ]);
+    expect(changeGroup(next, 'shop', { color: undefined }).groups![0]).not.toHaveProperty('color');
+    expect(changeGroup(diagram, 'shop', { name: '' })).toBe(diagram);
+    expect(changeGroup(diagram, 'nobody', { name: 'X' })).toBe(diagram);
+  });
+
+  it('take a group apart without its participants', () => {
+    const next = removeGroup(diagram, 'shop');
+    expect(next).not.toHaveProperty('groups');
+    expect(next.participants).toBe(diagram.participants);
+    expect(removeGroup(diagram, 'b')).toBe(diagram);
+  });
+
+  it('let a participant at the edge leave its group, and none from between others', () => {
+    const three = grouped('abcd', { shop: 'abc' });
+    expect(names(leaveGroup(three, 'c'))).toEqual(['ab']);
+    expect(names(leaveGroup(three, 'a'))).toEqual(['bc']);
+    expect(leaveGroup(three, 'b')).toBe(three);
+    expect(leaveGroup(three, 'd')).toBe(three);
+    expect(leaveGroup(grouped('ab', { one: 'a' }), 'a')).not.toHaveProperty('groups');
   });
 });

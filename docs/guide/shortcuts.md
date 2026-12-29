@@ -202,6 +202,8 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+X` | Cut the selected messages, fragments and participants | Outside fields | Sequence |
 | `Ctrl+V` | Paste messages, fragments and participants | Outside fields | Sequence |
 | `Ctrl+D` | Duplicate the selected messages, fragments and participants | Outside fields | Sequence |
+| `Ctrl+G` | Group the selected participants | Outside fields | Sequence |
+| `Ctrl+Shift+G` | Take the selected groups apart | Outside fields | Sequence |
 | `N` | Add a state beside the selected one | Outside fields | State |
 | `Enter` | Edit the text of the selected transition | Outside fields | State |
 | `C` | Draw a transition from the selected state | Outside fields | State |

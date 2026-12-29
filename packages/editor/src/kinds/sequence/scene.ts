@@ -83,7 +83,7 @@ export interface FrameGroup extends CanvasGroup {
   readonly dividers: readonly { readonly y: number; readonly condition?: string }[];
 }
 
-/** The box of a group of participants, behind everything else; it is only drawn. */
+/** The box of a group of participants, behind everything else; it is selected by its name. */
 export interface ParticipantBox extends CanvasGroup {
   readonly type: 'participants';
   readonly name: string;
@@ -177,7 +177,7 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
         size: { width: box.width, height: box.height },
         label: `Group ${group.name}: ${members.join(', ')}`,
         className: 'cx-seq-group',
-        inert: true,
+        draggable: false,
         name: group.name,
         accent: group.color && accentOf(group.color),
       },

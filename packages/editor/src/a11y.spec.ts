@@ -1267,7 +1267,7 @@ const VIEWS: readonly View[] = [
   },
   {
     name: 'a selected message of a sequence diagram, with the actions on it',
-    shown: 'cx-sequence-canvas [aria-label="Fragments and notes"]',
+    shown: 'cx-sequence-canvas [aria-label="Groups, fragments and notes"]',
     show: sequenceSelected('first'),
   },
   {

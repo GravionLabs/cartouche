@@ -6,11 +6,36 @@
   [nodes]="scene().nodes"
   [connections]="scene().connections"
   (moved)="onMoved($event)"
+  (draggedOver)="onDraggedOver($event)"
   (deleteRequested)="onDelete($event)"
 >
   <ng-template cxGroup [cxGroupOf]="scene().groups" let-group>
     @if (group.type === 'participants') {
-      <div class="participants" [style.--accent]="group.accent">{{ group.name }}</div>
+      <div
+        class="participants"
+        [class.drop]="dropTarget() === group.id"
+        [style.--accent]="group.accent"
+      >
+        @if (renaming() === group.id) {
+          <textarea
+            #renameField
+            class="rename"
+            rows="1"
+            aria-label="Group name"
+            [value]="group.name"
+            (keydown)="onRenameKey($event, group.id)"
+            (blur)="rename(group.id, renameField.value)"
+            data-preview="cxpreview"
+            (cxpreview)="previewRename(group.id, renameField.value)"
+            (pointerdown)="$event.stopPropagation()"
+            (mousedown)="$event.stopPropagation()"
+            (touchstart)="$event.stopPropagation()"
+            (dblclick)="$event.stopPropagation()"
+          ></textarea>
+        } @else {
+          <span class="group-name" (dblclick)="renameAt($event, group.id)">{{ group.name }}</span>
+        }
+      </div>
     } @else {
       <div class="operator-line">
         <span class="operator">{{ group.operator }}</span>
@@ -215,6 +240,7 @@
   </ng-template>
 </cx-canvas>
 <p class="announcement" role="status">{{ announcement() }}</p>
+<p class="announcement" role="status">{{ groupNews() }}</p>
 @if (scene().nodes.length === 0) {
   <p class="empty">This sequence diagram has no participants yet.</p>
 }
@@ -263,7 +289,17 @@
     <button hx-button size="small" type="button" data-cancel (click)="cancel()">Cancel</button>
   </form>
 } @else if (actions(); as offered) {
-  <div class="actions" cxCoversCanvas role="toolbar" aria-label="Fragments and notes">
+  <div class="actions" cxCoversCanvas role="toolbar" aria-label="Groups, fragments and notes">
+    @if (offered.group) {
+      <button hx-button size="small" type="button" data-group (click)="groups.group()">
+        Group participants
+      </button>
+    }
+    @if (offered.ungroup) {
+      <button hx-button size="small" type="button" data-ungroup (click)="groups.ungroup()">
+        Take group apart
+      </button>
+    }
     @if (offered.wrap) {
       <span class="caption">Put into</span>
       @for (kind of fragmentKinds; track kind) {
@@ -289,7 +325,7 @@
         <button hx-button size="small" type="submit">Add note</button>
       </form>
     }
-    @if (refusal(); as reason) {
+    @if (groups.refusal(); as reason) {
       <p class="refusal" role="alert">{{ reason }}</p>
     }
   </div>

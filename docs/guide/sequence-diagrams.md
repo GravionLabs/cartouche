@@ -30,7 +30,18 @@ The name and description of the diagram are in the card at the top left of the c
 
 ## Groups
 
-Participants that stand beside each other can be grouped under a name, such as the parts of one system. The group is drawn as a named box behind them, also in exports. Groups are written in the file, or come with a `box` of a Mermaid file; the editor shows them and keeps them on saving:
+Participants that stand beside each other can be grouped under a name, such as the parts of one system. The group is drawn as a named box behind them, also in exports. Groups are made in the editor, written in the file, or come with a `box` of a Mermaid file.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/sequence-groups-dark.png">
+  <img src="../images/guide/sequence-groups-light.png" alt="A sequence diagram with a group of two participants, selected, and its name and color in the inspector">
+</picture>
+
+- Select participants that stand beside each other and press `Ctrl+G`, **Group participants** in the bar at the bottom of the canvas or **Group** in the toolbar or the context menu. The field for the name of the new group opens. When they cannot be grouped, the bar says why.
+- Select a group by its name, or with `Tab`. Rename it with a double click on the name or with `F2`, and choose its name and color in the inspector.
+- **Take group apart**, `Ctrl+Shift+G` or `Delete` removes the group; its participants stay.
+
+Each of these is one step of undo and is announced to screen readers. In the file a group looks like this:
 
 ```yaml
 kind: sequence-diagram
@@ -66,7 +77,7 @@ messages:
     kind: sync
 ```
 
-When you drag a participant, its new place says in which group it is: between two participants of a group it joins that group, and away from its own group it leaves it. Drag the participants of a group together to move the group. A group goes away with its last participant, and a copied participant brings its group along.
+When you drag a participant, its new place says in which group it is: between two participants of a group it joins that group, and away from its own group, also beyond the border of the box, it leaves it. While you drag, the group it would be in has a dashed outline. Drag the participants of a group together to move the group. A group goes away with its last participant, and a copied participant brings its group along.
 
 ## Messages
 

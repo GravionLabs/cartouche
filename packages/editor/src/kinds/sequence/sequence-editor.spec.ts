@@ -697,15 +697,15 @@ describe('sequence diagram editor', () => {
     const toggle = () => element.querySelector<HTMLElement>('[data-action="view-mode"]')!.click();
     open.injector.get(Selection).set(['first']);
     await fixture.whenStable();
-    expect(all('[aria-label="Fragments and notes"]')).toHaveLength(1);
+    expect(all('[aria-label="Groups, fragments and notes"]')).toHaveLength(1);
 
     toggle();
     await fixture.whenStable();
-    expect(all('.plus, [aria-label="Fragments and notes"]')).toEqual([]);
+    expect(all('.plus, [aria-label="Groups, fragments and notes"]')).toEqual([]);
 
     toggle();
     await fixture.whenStable();
-    expect(all('[aria-label="Fragments and notes"]')).toHaveLength(1);
+    expect(all('[aria-label="Groups, fragments and notes"]')).toHaveLength(1);
     all('.plus')[1]!.click();
     await fixture.whenStable();
     toggle();

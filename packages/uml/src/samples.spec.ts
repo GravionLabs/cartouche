@@ -142,9 +142,11 @@ describe('the sequence diagram samples', () => {
   const read = (text: string) => sequenceDiagramKind.parse(text).model as SequenceDiagram;
 
   it.each(sequences)('$name has no element over another', ({ text }) => {
-    const { elements } = layoutSequenceDiagram(read(text));
-    // A fragment is a frame around what it holds; everything else stands on its own.
-    const boxes = [...elements].filter(([id]) => !id.startsWith('@messages'));
+    const diagram = read(text);
+    const { elements } = layoutSequenceDiagram(diagram);
+    // A fragment and a group are frames around what they hold; everything else stands on its own.
+    const frames = new Set(diagram.groups?.map(({ id }) => id));
+    const boxes = [...elements].filter(([id]) => !id.startsWith('@messages') && !frames.has(id));
 
     expect(over(boxes)).toEqual([]);
   });
