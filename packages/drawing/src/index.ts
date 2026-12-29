@@ -47,8 +47,18 @@ export {
 export { FONT, THEMES, type SvgTheme } from './svg/theme';
 export { accentColor } from './svg/accent';
 export { cut, viewOf } from './svg/frame';
-export { ACTOR_FIGURE, cylinder, diamond, dot, lineLabel, type Side, socket } from './svg/shapes';
+export {
+  ACTOR_FIGURE,
+  bar,
+  cylinder,
+  diamond,
+  dot,
+  lineLabel,
+  type Side,
+  socket,
+} from './svg/shapes';
 export { leaving, type Outline } from './route/outline';
+export { barAnchors, barSize, busiestSide, type BarAnchor, type BarEnd } from './route/bar';
 export {
   freeOf,
   LABEL_REACH,

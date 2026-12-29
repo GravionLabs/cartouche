@@ -1,5 +1,6 @@
 // Where the lines and labels of the links between elements go, which may lie in others.
 
+import { barAnchors, type BarEnd } from '../route/bar';
 import { labelPlace, segmentIndex } from '../route/labels';
 import { type Ends, orthogonal } from '../route/orthogonal';
 import { RectIndex } from '../route/rect-index';
@@ -28,6 +29,11 @@ export interface NestedLines<E extends Nestable, L extends Link> {
   readonly routes: ReadonlyMap<string, readonly Point[]>;
   /** Whether an element is drawn as a circle that fills its box, unless others lie in it. */
   readonly isDot: (element: E) => boolean;
+  /**
+   * Which elements are drawn as bars, unless others lie in them; the ends of their lines are spread
+   * along them. `sideways` when the bars stand upright.
+   */
+  readonly bars?: { readonly isBar: (element: E) => boolean; readonly sideways: boolean };
   /** The height of the heading of an element with others inside. */
   readonly headingOf: (element: E) => number;
   /** The label of a link; empty for none. */
@@ -90,18 +96,27 @@ export function drawNestedLines<E extends Nestable, L extends Link>(
   const holdersOf = ({ from, to }: Link) =>
     new Set([...ancestorsOf(placed.nesting, from), ...ancestorsOf(placed.nesting, to)]);
 
+  /** Whether a line runs between an element and one that holds it, or from one to itself. */
+  const isInward = ({ from, to }: Link) =>
+    from === to ||
+    ancestorsOf(placed.nesting, from).includes(to) ||
+    ancestorsOf(placed.nesting, to).includes(from);
+  const anchors = barPoints(
+    diagram,
+    known.filter((link) => !isInward(link)),
+    placed.nesting,
+  );
+
   let lines: readonly RoutedLink<L>[] = known.map((link) => {
     const { from, to } = link;
     const route = routes.get(link.id)!;
-    const above = [ancestorsOf(placed.nesting, from), ancestorsOf(placed.nesting, to)] as const;
     // The loop and the line between an element and one that holds it already run at right angles.
-    if (from === to || above[0].includes(to) || above[1].includes(from)) {
-      return { link, points: route };
-    }
+    if (isInward(link)) return { link, points: route };
     const pair = pairs.get(pairOf(link))!;
     const points = orthogonal(
-      onDot(route[0]!, elements.get(from)!, placed, rect(from)),
-      onDot(route[route.length - 1]!, elements.get(to)!, placed, rect(to)),
+      anchors.get(`from ${link.id}`) ?? onDot(route[0]!, elements.get(from)!, placed, rect(from)),
+      anchors.get(`to ${link.id}`) ??
+        onDot(route[route.length - 1]!, elements.get(to)!, placed, rect(to)),
       rect(from),
       rect(to),
       obstaclesFor(holdersOf(link)),
@@ -119,6 +134,30 @@ export function drawNestedLines<E extends Nestable, L extends Link>(
     lines = lines.map(({ link }, index) => ({ link, points: apart[index]! }));
   }
   return { lines, labels: linkLabels(lines, diagram.labelOf, placed) };
+}
+
+/** Where the ends of the links on bars are, by `from <id>` and `to <id>`. */
+function barPoints<E extends Nestable, L extends Link>(
+  { elements, rects, bars }: NestedLines<E, L>,
+  links: readonly L[],
+  nesting: Nesting<E>,
+): ReadonlyMap<string, Point> {
+  const points = new Map<string, Point>();
+  if (!bars) return points;
+  const ends = new Map<string, BarEnd[]>(
+    elements
+      .filter((e) => !nesting.childrenOf.has(e.id) && bars.isBar(e))
+      .map(({ id }) => [id, []]),
+  );
+  for (const { id, from, to } of links) {
+    ends.get(from)?.push({ key: `from ${id}`, out: true, other: to });
+    ends.get(to)?.push({ key: `to ${id}`, out: false, other: from });
+  }
+  for (const [id, own] of ends) {
+    const anchors = barAnchors(rects.get(id)!, own, bars.sideways, (other) => rects.get(other)!);
+    for (const [key, { point }] of anchors) points.set(key, point);
+  }
+  return points;
 }
 
 /** A line ends on the middle of a side of the box of a dot: elsewhere it would miss the circle. */

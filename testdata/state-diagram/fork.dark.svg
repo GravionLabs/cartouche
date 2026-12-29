@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="368" height="378" viewBox="-24 -24 368 378" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Fulfillment</title>
+<desc id="desc">2 states, 1 fork, 1 join and 6 transitions.</desc>
+<defs>
+<marker id="state-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#98989f" stroke-width="1.5"/></marker>
+</defs>
+<rect x="-24" y="-24" width="368" height="378" fill="#1b1b1f"/>
+<path d="M160 20 L160 80" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M176 86 L176 108 Q176 116 184 116 L231 116 Q239 116 239 124 L239 146" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M144 86 L144 108 Q144 116 136 116 L89 116 Q81 116 81 124 L81 146" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M239 180 L239 202 Q239 210 231 210 L184 210 Q176 210 176 218 L176 240" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M81 180 L81 202 Q81 210 89 210 L136 210 Q144 210 144 218 L144 240" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M160 246 L160 306" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<g><circle cx="160" cy="10" r="10" fill="#dfdfd6"/></g>
+<g><rect x="112" y="80" width="96" height="6" rx="2" fill="#dfdfd6"/></g>
+<g><rect x="200" y="146" width="120" height="34" rx="12" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/><text x="260" y="163" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Packing</text></g>
+<g><rect x="0" y="146" width="120" height="34" rx="12" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/><text x="60" y="163" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Billing</text></g>
+<g><rect x="112" y="240" width="96" height="6" rx="2" fill="#dfdfd6"/></g>
+<g><circle cx="160" cy="318" r="11" fill="#202127" stroke="#dfdfd6" stroke-width="2"/><circle cx="160" cy="318" r="6" fill="#dfdfd6"/></g>
+</svg>

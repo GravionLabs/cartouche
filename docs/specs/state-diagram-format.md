@@ -91,7 +91,7 @@ The fields are written in the order of these tables. An unknown field is an erro
 | Field | Required | Value |
 | :-- | :-- | :-- |
 | `id` | yes | text |
-| `type` | no | `state`, `initial`, `final` or `choice`; `state` is the default and is not written |
+| `type` | no | `state`, `initial`, `final`, `choice`, `fork` or `join`; `state` is the default and is not written |
 | `name` | for `state` | text |
 | `description` | no | text |
 | `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
@@ -101,7 +101,7 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `do` | no | text, what is done while in the state |
 | `exit` | no | text, what is done on leaving |
 
-`initial` is where a diagram, or a state with others inside, starts; `final` is where it ends. A `choice` is where one of several ways is taken by their guards; a guard `else` is the way taken when no other holds. Like `initial` and `final`, a choice needs no `name`, it is drawn as a small shape (a diamond) without name and activities, its `color` colors that shape, and no state can lie in it.
+`initial` is where a diagram, or a state with others inside, starts; `final` is where it ends. A `choice` is where one of several ways is taken by their guards; a guard `else` is the way taken when no other holds. Like `initial` and `final`, a choice needs no `name`, it is drawn as a small shape (a diamond) without name and activities, its `color` colors that shape, and no state can lie in it. A `fork` splits one way into several that are all taken, and a `join` brings several together into one. Both are like a choice, but drawn as a bar across the direction of the diagram, long enough for the transitions on one side; its `color` fills it.
 
 ### States in states
 
@@ -143,16 +143,18 @@ A diagram that can be read may still have mistakes. They are findings: they name
 | `from` or `to` names no state | error | `unknown-state` | `transitions[i].from` or `.to` |
 | `parent` names no state | error | `unknown-parent` | `states[i].parent` |
 | states lie in each other in a circle, or a state in itself; once per circle, at its first state | error | `parent-cycle` | `states[i].parent` |
-| `parent` is an initial or final state or a choice | error | `pseudostate-parent` | `states[i].parent` |
+| `parent` is a pseudostate (`initial`, `final`, `choice`, `fork`, `join`) | error | `pseudostate-parent` | `states[i].parent` |
 | a transition leads into an initial state | error | `transition-into-initial` | `transitions[i].to` |
 | a transition leaves a final state | error | `transition-out-of-final` | `transitions[i].from` |
 | a second initial state with the same parent, or a second one of the diagram | error | `duplicate-initial-state` | `states[i]` |
 | no transition reaches a state, see below; not for initial states | warning | `unreachable-state` | `states[i]` |
 | a state with states inside, or a diagram with states, has no initial state among them | warning | `missing-initial-state` | `states[i]`, or `states` without an element |
 | two states of the type `state` with the same parent have the same name | warning | `duplicate-state-name` | `states[i].name` |
-| two transitions from one state have the same `trigger` and `guard`, also if both have none | warning | `duplicate-transition` | `transitions[i]` |
+| two transitions from one state have the same `trigger` and `guard`, also if both have none; from a fork, only two to the same state | warning | `duplicate-transition` | `transitions[i]` |
 | a transition without a `guard` leaves a choice that more than one transition leaves; `else` is a guard | warning | `unguarded-choice` | `transitions[i]` |
 | no transition leads to a choice, or none leaves it | warning | `incomplete-choice` | `states[i]` |
+| more than one transition leads to a fork, or fewer than two leave it | warning | `unbalanced-fork` | `states[i]` |
+| fewer than two transitions lead to a join, or more than one leaves it | warning | `unbalanced-join` | `states[i]` |
 
 Which states are reached follows from a walk that starts at the initial states of the diagram:
 
@@ -189,7 +191,7 @@ The text is a `stateDiagram-v2`:
 
 - A state is named `s0`, `s1`, … and labelled with its `name`. A state that others lie in is written as a block around them.
 - `initial` and `final` states are `[*]`, in the block of their `parent`. Mermaid draws all initial states of one block as one start, and all final states as one end.
-- A choice is `state s2 <<choice>>`, in the block of its `parent`.
+- A choice, fork or join is `state s2 <<choice>>`, `<<fork>>` or `<<join>>`, in the block of its `parent`.
 - `direction` is written for the diagram.
 - A transition has the label `trigger [guard] / action`, with the parts that are set. It is written in the block that both of its states lie in. A `/` of a trigger is written as `#47;`, so that it is not read as the start of the action.
 - The `description` and then `entry / …`, `do / …` and `exit / …` are lines of the state. A description that itself starts like one of these has its first letter written as a code. Mermaid allows no such lines on a state with others inside, so there they are a note next to it.
@@ -200,7 +202,7 @@ Mermaid cannot show the following. Each is written as a comment (`%%`) that name
 - a transition between states that lie in different states, also between a state and one inside it
 - a transition from a final state or to an initial state
 - a transition whose `from` or `to` names no state
-- the `name`, `description` and activities of an initial or final state or of a choice
+- the `name`, `description` and activities of a pseudostate
 - an initial or final state without a transition that is shown
 
 Left out without a comment are the ids of states, except in those comments, positions, spacing and colors, and line breaks within a name or text, which become spaces. A `parent` that names no state of the type `state`, or that leads in a circle back to the state itself, leaves the state outside every block.
@@ -238,7 +240,7 @@ A text that is no state diagram is an error with line and column, and nothing is
 The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title:
 
 - A state is named `s0`, `s1`, … and labelled with its `name`. A state that others lie in is written as a block around them.
-- `initial` and `final` states and choices are states of their own with `<<start>>`, `<<end>>` and `<<choice>>`, in the block of their `parent`, so a transition can also lead to or from one across the border of a block.
+- Pseudostates are states of their own with `<<start>>`, `<<end>>`, `<<choice>>`, `<<fork>>` and `<<join>>`, in the block of their `parent`, so a transition can also lead to or from one across the border of a block.
 - `direction` is written for the diagram.
 - A transition has the label `trigger [guard] / action`, with the parts that are set.
 - The `description` and then `entry / …`, `do / …` and `exit / …` are lines of the state, also of one with others inside.
@@ -247,7 +249,7 @@ PlantUML cannot show the following. Each is written as a comment (`'`):
 
 - the description of the diagram
 - the directions `bottom-top` and `right-left`; the layout goes down or to the right instead
-- the `name`, `description` and activities of an initial or final state or of a choice
+- the `name`, `description` and activities of a pseudostate
 - a `parent` that names no state of the type `state`, or that leads in a circle back to the state itself; the state lies outside every block
 - a transition whose `from` or `to` names no state
 

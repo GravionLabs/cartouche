@@ -1,6 +1,7 @@
+import { busiestSide } from '@gravionlabs/cartouche-drawing';
 import { isHorizontal, type Point, type Rect } from '@gravionlabs/cartouche-format';
 import type { LaneSpans } from './lanes';
-import { type ActivityDiagramLayout, busiestSide, layoutActivityDiagram } from './layout';
+import { type ActivityDiagramLayout, layoutActivityDiagram } from './layout';
 import type { ActivityDiagram, ActivityLane, ActivityNode } from './model';
 import { activitySize } from './size';
 

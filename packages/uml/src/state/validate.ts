@@ -15,7 +15,9 @@ export type StateFindingCode =
   | 'duplicate-state-name'
   | 'duplicate-transition'
   | 'unguarded-choice'
-  | 'incomplete-choice';
+  | 'incomplete-choice'
+  | 'unbalanced-fork'
+  | 'unbalanced-join';
 
 export interface StateFinding extends Finding<StateFindingCode> {
   /** The value in the document the finding is about. */
@@ -87,7 +89,9 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
         t.id,
       );
     }
-    const key = JSON.stringify([t.from, t.trigger ?? '', t.guard ?? '']);
+    // The ways out of a fork are all taken, so they differ by where they lead.
+    const to = states.get(t.from)?.type === 'fork' ? t.to : '';
+    const key = JSON.stringify([t.from, t.trigger ?? '', t.guard ?? '', to]);
     if (leaving.has(key)) {
       report(
         'warning',
@@ -167,6 +171,30 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
         ['states', i],
         s.id,
       );
+    }
+    if (s.type === 'fork' || s.type === 'join') {
+      const into = waysIn.get(s.id) ?? 0;
+      const out = waysOut.get(s.id) ?? 0;
+      // A fork splits one way into several, a join brings several together into one.
+      const problems =
+        s.type === 'fork'
+          ? [
+              ...(into > 1 ? ['more than one way in'] : []),
+              ...(out < 2 ? ['fewer than two ways out'] : []),
+            ]
+          : [
+              ...(into < 2 ? ['fewer than two ways in'] : []),
+              ...(out > 1 ? ['more than one way out'] : []),
+            ];
+      if (problems.length > 0) {
+        report(
+          'warning',
+          `unbalanced-${s.type}`,
+          `The ${s.type} "${label}" has ${problems.join(' and ')}`,
+          ['states', i],
+          s.id,
+        );
+      }
     }
     if (s.type === 'state' && s.name !== undefined) {
       const key = JSON.stringify([s.parent ?? null, s.name]);

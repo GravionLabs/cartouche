@@ -1,5 +1,6 @@
 import {
   accentColor,
+  bar,
   alternativeText,
   BADGE,
   badge,
@@ -202,7 +203,7 @@ function nodeShape(node: ActivityNode, box: Rect, theme: SvgTheme, paint?: Paint
       case 'final':
         return dot(box, fill, theme, type === 'final');
       case 'fork':
-        return rect(2, `fill="${fill}"`);
+        return bar(box, fill);
       case 'decision':
         return `<path d="${diamond(box)}" ${card}/>`;
       case 'action':

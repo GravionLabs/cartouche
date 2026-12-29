@@ -98,6 +98,13 @@
           <path [attr.d]="diamond(node.width, node.height)" />
         </svg>
       </div>
+    } @else if (node.source.type === 'fork' || node.source.type === 'join') {
+      <div
+        class="state-bar"
+        [style.--accent]="node.accent"
+        [style.width.px]="node.width"
+        [style.height.px]="node.height"
+      ></div>
     } @else {
       <div
         class="state-dot"

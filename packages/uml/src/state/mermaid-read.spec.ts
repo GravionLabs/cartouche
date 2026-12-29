@@ -541,11 +541,13 @@ function expectReadBack(diagram: StateDiagram): void {
   expect(notes).toEqual([]);
 }
 
-// The reader leaves a choice out, which the writer writes: here each is a state.
+// The reader leaves a choice, fork and join out, which the writer writes: here each is a state.
 const readable = diagrams.map((diagram) => ({
   ...diagram,
   states: diagram.states.map((state): State =>
-    state.type === 'choice' ? { ...state, type: 'state', name: state.name ?? state.id } : state,
+    ['choice', 'fork', 'join'].includes(state.type)
+      ? { ...state, type: 'state', name: state.name ?? state.id }
+      : state,
   ),
 }));
 
