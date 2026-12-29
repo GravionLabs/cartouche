@@ -110,6 +110,16 @@
       groupSlug: 'astro-major',
     },
     {
+      // Starlight 0.x ships its breaking releases as minors (0.43 peers on Astro 5, 0.44 on another major), so the
+      // minors below 1.0 of @astrojs/starlight go into the astro major group too. The slug keeps the `major-` prefix
+      // of the preset group, so the pull request is named like the one of a major.
+      matchUpdateTypes: ['minor'],
+      matchPackageNames: ['@astrojs/starlight'],
+      matchCurrentVersion: '/^\\D*0\\./',
+      groupName: 'astro major',
+      groupSlug: 'major-astro-major',
+    },
+    {
       // The artifact actions are one pair: an upload of one major is read only by the download of the same major.
       matchUpdateTypes: ['major'],
       matchPackageNames: ['actions/upload-artifact', 'actions/download-artifact'],
