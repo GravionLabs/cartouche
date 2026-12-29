@@ -1,0 +1,26 @@
+@startuml
+title Every <U+0022>feature<U+0022>
+' description: What the writer knows.
+' direction: right-left
+left to right direction
+' description of n0: Three replicas.
+node "Cluster" as n0 <<execution environment>> {
+  node "Worker <U+0022>v2<U+0022>" as n1 << <U+0028>x) <U+003C>y<U+003E>>> {
+    artifact "orders<U+003C>T<U+003E>.jar" as n2
+    artifact "orders.yaml" as n3
+  }
+}
+node "Database" as n4 <<device>>
+' parent of n5 not shown: gone
+node "Lost" as n5
+' parent of n6 not shown: jar
+node "Under" as n6
+' parent of n7 not shown: self
+node "Self" as n7
+n1 -- n4 : TCP <U+0022>5432<U+0022>
+n2 ..> n3 : reads
+n4 -- n5
+n1 -- n0
+' depends-on from jar to nowhere with x: unknown element
+' communication-path from nothing to db: unknown element
+@enduml

@@ -36,8 +36,8 @@ lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
 --format github prints each finding as a workflow command, which GitHub Actions shows as an annotation
 at its line; run it in the root of the repository, so that the paths of the files fit.
 export writes one diagram to --out, without it to standard output. --theme is for svg and png.
-plantuml is for class, sequence, state, activity, component, use case, entity-relationship and C4
-diagrams; another one is reported and the exit code is 1.
+plantuml is for class, sequence, state, activity, component, use case, deployment,
+entity-relationship and C4 diagrams; another one is reported and the exit code is 1.
 With --out-dir it writes each diagram of the files and globs directly into that folder, which it
 makes when it is missing; the folders of the inputs are not kept. A file is named after its diagram
 and ends as the target does. --name sets the name before the ending: {name} is the name of the
