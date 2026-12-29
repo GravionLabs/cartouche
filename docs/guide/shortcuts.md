@@ -52,6 +52,7 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 - `N` adds an action beside the selected node (to the right, or where there is room) and starts renaming it. `Enter` confirms the name; one undo removes the action again.
 - `C` starts a flow from the selected node. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change.
+- A flow dragged from the dot of a node and let go on the empty canvas opens a menu of the nodes to add there: Action is chosen already, the arrow keys choose another one, `Enter` or a click adds it with the flow, `Esc` or a click elsewhere adds nothing. The name of an action or a decision can be typed right away. `Esc` while dragging gives the flow up.
 - With one flow selected, `Enter` or `F2` edits its guard on the line, without the square brackets; a flow without a guard gets one. `Enter` keeps what you type, `Escape` keeps the old guard, and an empty field removes it.
 - `Home` and `End` select the first and the last element. `F2` renames an action or a decision: `Enter` confirms the name, `Shift+Enter` breaks the line. An empty diagram offers **Add start** and **Add action**, and `N` there adds the start. These, decisions, forks, further starts and ends are added with buttons, which `Tab` reaches; descriptions are edited in the inspector.
 

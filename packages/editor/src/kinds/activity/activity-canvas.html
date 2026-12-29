@@ -8,6 +8,7 @@
   [markers]="markers"
   connectable
   (connectRequested)="onConnect($event)"
+  (lineLetGo)="onLineLetGo($event)"
   (relinked)="onRelinked($event)"
   (moved)="onMoved($event)"
   (draggedOver)="onDraggedOver($event)"
@@ -122,6 +123,11 @@
     }
   </ng-template>
 </cx-canvas>
+<cx-next-element-menu
+  label="Add the next node"
+  [elements]="nextNodes"
+  (chosen)="addNext($event.line, $event.type)"
+/>
 <p class="announcement" role="status">{{ announcement() }}</p>
 @if (empty()) {
   <div class="empty-diagram">

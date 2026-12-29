@@ -118,3 +118,59 @@ test('drags a node into another lane, and not when Escape ends the drag', async 
   const content = await readFile(await (await download).path(), 'utf8');
   expect(content.match(/lane: stock/g)).toHaveLength(2);
 });
+
+test('adds the next node where a flow is let go, at another zoom', async ({ page }) => {
+  await openFile(
+    page,
+    'next.uml.yaml',
+    `kind: activity-diagram
+version: 1
+name: Order
+nodes:
+  - { id: take, name: Take order, position: { x: 0, y: 0 } }
+  - { id: done, type: final, position: { x: 48, y: 200 } }
+`,
+  );
+  await middle(node(page, 'Action Take order'));
+  await page.locator('[data-action="zoom-out"]').click();
+  await page.locator('[data-action="zoom-out"]').click();
+  const take = node(page, 'Action Take order');
+  const before = await middle(take);
+  const menu = page.getByRole('menu', { name: 'Add the next node' });
+  const at = { x: before.x + 220, y: before.y + 30 };
+
+  // Let go, then given up: the click that follows the release does not close the menu.
+  await take.hover();
+  await drag(page, await middle(take.locator('.cx-dot')), at);
+  await expect(menu.getByRole('menuitem', { name: 'Action' })).toBeFocused();
+  const box = (await menu.boundingBox())!;
+  const window = page.viewportSize()!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(window.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(window.height);
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(nodes(page)).toHaveCount(2);
+
+  await take.hover();
+  await drag(page, await middle(take.locator('.cx-dot')), at);
+  await expect(menu.getByRole('menuitem', { name: 'Action' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  const field = canvas(page).getByRole('textbox', { name: 'Name' });
+  await expect(field).toBeFocused();
+  await field.fill('Paid?');
+  await field.press('Enter');
+
+  const added = node(page, 'Decision Paid?');
+  await expect(flows(page)).toHaveAttribute('aria-label', 'Flow from Take order to Paid?');
+  const [from, to] = [await middle(take), await middle(added)];
+  // Measured from the other node, as the view may have moved to show the new one.
+  expect(Math.abs(to.x - from.x - 220)).toBeLessThan(2);
+  expect(Math.abs(to.y - from.y - 30)).toBeLessThan(2);
+
+  await page.keyboard.press('Control+z');
+  await expect(nodes(page)).toHaveCount(2);
+  await expect(flows(page)).toHaveCount(0);
+});

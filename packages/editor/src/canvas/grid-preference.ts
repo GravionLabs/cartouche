@@ -10,6 +10,13 @@ export type GridSize = (typeof GRID_SIZES)[number];
 /** The gap between two dots in canvas units. */
 export const GRID_GAPS: Readonly<Record<GridSize, number>> = { dense: 10, normal: 20, wide: 40 };
 
+/**
+ * The dot of the grid for a coordinate: the nearest one, or with `round` the one before or after.
+ * The dots are in the middle of the cells, see the pattern of the background of the canvas.
+ */
+export const onDot = (value: number, gap: number, round = Math.round): number =>
+  round((value - gap / 2) / gap) * gap + gap / 2;
+
 export const GRID_STORAGE_KEY = 'cartouche-grid';
 export const GRID_SIZE_STORAGE_KEY = 'cartouche-grid-size';
 export const GRID_SNAP_STORAGE_KEY = 'cartouche-grid-snap';

@@ -86,6 +86,14 @@ export class Gesture {
     return this.line === 'givenUp';
   }
 
+  /**
+   * Whether the last press has drawn a line, or moved the end of one, and was let go. Not for one
+   * given up, nor for one that ends without a release, as when the browser takes the pointer away.
+   */
+  get lineLetGo(): boolean {
+    return this.line === 'active' && this.last.dragged && !this.last.down;
+  }
+
   /** Whether neither of the last two presses was a drag. */
   get doubleClicked(): boolean {
     return !this.draggedBefore && !this.last.dragged;
