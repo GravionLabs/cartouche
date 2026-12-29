@@ -26,6 +26,8 @@ export interface ExportRequest {
   readonly theme?: SvgOptions['theme'];
   /** For `png`: the pixels per unit of the SVG; `PNG_SCALE` when not given. */
   readonly scale?: number;
+  /** For `svg` and `png`. */
+  readonly background?: SvgOptions['background'];
   /** The name of the written file without extensions, which a Markdown page names its picture after. */
   readonly baseName: string;
 }
@@ -46,15 +48,15 @@ export interface Exported {
  */
 export async function exportDocument(
   text: string,
-  { to, theme, baseName, scale }: ExportRequest,
+  { to, theme, background, baseName, scale }: ExportRequest,
   registry: KindRegistry = kindRegistry,
 ): Promise<Exported> {
   const { kind, model } = openDocument(text, registry);
   // `yaml` is for `convert`, which names its file itself and has no use for the ending.
   if (to === 'yaml') return { content: kind.serialize(model), ending: '.yaml' };
-  if (to === 'svg') return { content: kind.svg(model, { theme }), ending: '.svg' };
+  if (to === 'svg') return { content: kind.svg(model, { theme, background }), ending: '.svg' };
   if (to === 'png') {
-    const drawn = await renderPng(kind.svg(model, { theme }), scale ?? PNG_SCALE);
+    const drawn = await renderPng(kind.svg(model, { theme, background }), scale ?? PNG_SCALE);
     return { ...drawn, ending: '.png' };
   }
 

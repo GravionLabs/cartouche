@@ -16,6 +16,12 @@ export interface DiagramLayout {
 export interface SvgOptions {
   /** `light` when not set. A kind without a dark drawing draws its light one. */
   readonly theme?: 'light' | 'dark';
+  /**
+   * `none` leaves out the background behind the drawing, so that what the SVG lies on shows
+   * through; without it the drawing has the background of its theme. What keeps lines from
+   * running through a text or a marker stays in both.
+   */
+  readonly background?: 'none';
   /** Put before every `id` in the SVG, so that several drawings on one page do not clash. */
   readonly idPrefix?: string;
 }

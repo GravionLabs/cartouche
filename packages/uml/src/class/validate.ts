@@ -10,7 +10,8 @@ export type ClassFindingCode =
   | 'empty-package'
   | 'duplicate-value'
   | 'values-without-enumeration'
-  | 'navigable-without-association';
+  | 'navigable-without-association'
+  | 'duplicate-relation';
 
 export interface ClassFinding extends Finding<ClassFindingCode> {
   /** The id of the relation, class or package the finding is about. */
@@ -28,6 +29,8 @@ export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFindi
   const packages = new Map(diagram.packages.map((p) => [p.id, p]));
   const findings: ClassFinding[] = [];
 
+  /** The kinds, ends and labels of the relations seen so far. */
+  const between = new Set<string>();
   diagram.relations.forEach((relation, i) => {
     for (const end of ['from', 'to'] as const) {
       const id = relation[end];
@@ -40,6 +43,22 @@ export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFindi
         path: ['relations', i, end],
       });
     }
+    // An association has no direction, so its ends count in either order.
+    const ends =
+      relation.kind === 'association' && relation.to < relation.from
+        ? [relation.to, relation.from]
+        : [relation.from, relation.to];
+    const key = JSON.stringify([relation.kind, ...ends, relation.label ?? null]);
+    if (between.has(key)) {
+      findings.push({
+        severity: 'warning',
+        code: 'duplicate-relation',
+        message: `The relation "${relation.id}" has the same kind, ends and label as another one`,
+        elementId: relation.id,
+        path: ['relations', i],
+      });
+    }
+    between.add(key);
     if (relation.navigable && relation.kind !== 'association') {
       findings.push({
         severity: 'warning',

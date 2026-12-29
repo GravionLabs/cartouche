@@ -64,12 +64,13 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
 
 ### export
 
-`cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--scale <n>] [--force]`
+`cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--scale <n>] [--background none] [--force]`
 
 - `plantuml` writes PlantUML text (`.puml`) for class, sequence, state, activity, component, use case,
   deployment, entity-relationship and C4 diagrams, mind maps and flowcharts. It has no positions, and only that of a mind map has colors; most of what else it cannot show is a `'` comment.
   A C4 diagram is written as plain PlantUML, without the C4 library.
 - Without `--out` the result goes to standard output.
+- `--background none` (`svg` and `png` only) makes the picture transparent; the colors stay those of `--theme`.
 - Several diagrams go into a folder with one call:
   `cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images`. Each file is named after its diagram, with the
   ending of the target, directly in the folder. `--name "{name}-{theme}"` sets the name before the ending (only these two

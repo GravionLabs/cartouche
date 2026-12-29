@@ -1,6 +1,6 @@
 // The frame around the drawing of every kind of diagram.
 
-import type { Rect } from '@gravionlabs/cartouche-format';
+import type { Rect, SvgOptions } from '@gravionlabs/cartouche-format';
 import { escapeXml, num } from './markup';
 import { FONT, type SvgTheme } from './theme';
 
@@ -12,14 +12,17 @@ export interface SvgHead {
   readonly alternative: string;
   /** In front of the ids of the title and the description. */
   readonly idPrefix: string;
+  /** As {@link SvgOptions.background}. */
+  readonly background?: SvgOptions['background'];
 }
 
 /**
  * A standalone SVG with the name as its title, the text alternative as its description, the
- * definitions and the parts on a background. `view` is what the parts take; the margin comes on top.
+ * definitions and the parts on a background, unless the head asks for none. `view` is what the parts
+ * take; the margin comes on top.
  */
 export function svgDocument(
-  { name, alternative, idPrefix }: SvgHead,
+  { name, alternative, idPrefix, background }: SvgHead,
   view: Rect,
   theme: SvgTheme,
   defs: string,
@@ -38,7 +41,11 @@ export function svgDocument(
     '<defs>',
     defs,
     '</defs>',
-    `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${theme.background}"/>`,
+    ...(background === 'none'
+      ? []
+      : [
+          `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${theme.background}"/>`,
+        ]),
     ...parts,
     '</svg>',
     '',

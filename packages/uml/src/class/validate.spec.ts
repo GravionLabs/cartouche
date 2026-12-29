@@ -195,6 +195,67 @@ describe('validateClassDiagram', () => {
   });
 });
 
+describe('duplicate relations', () => {
+  const classes = [cls('a'), cls('b'), cls('c')];
+  const labeled = (
+    from: string,
+    to: string,
+    label: string,
+    kind: RelationKind = 'association',
+  ) => ({
+    ...rel(from, to, kind),
+    label,
+  });
+
+  it('warns of a relation with the kind, ends and label of an earlier one', () => {
+    expect(
+      found({
+        classes,
+        relations: [labeled('a', 'b', 'owns'), labeled('a', 'b', 'owns')],
+      }),
+    ).toEqual([
+      { severity: 'warning', code: 'duplicate-relation', elementId: 'a-b', path: 'relations[1]' },
+    ]);
+  });
+
+  it('accepts the same ends with another label, as a billing and a shipping address', () => {
+    expect(
+      found({
+        classes,
+        relations: [labeled('a', 'b', 'billing'), labeled('a', 'b', 'shipping')],
+      }),
+    ).toEqual([]);
+  });
+
+  it('accepts an unlabeled relation next to a labeled one', () => {
+    expect(found({ classes, relations: [rel('a', 'b'), labeled('a', 'b', 'x')] })).toEqual([]);
+  });
+
+  it('accepts another kind between the same ends', () => {
+    expect(
+      found({
+        classes,
+        relations: [rel('a', 'b', 'association'), rel('a', 'b', 'dependency')],
+      }),
+    ).toEqual([]);
+  });
+
+  it('accepts a directed relation in the other direction', () => {
+    expect(
+      found({
+        classes,
+        relations: [rel('a', 'b', 'dependency'), rel('b', 'a', 'dependency')],
+      }),
+    ).toEqual([]);
+  });
+
+  it('warns of an association in the other direction', () => {
+    expect(found({ classes, relations: [rel('a', 'b'), rel('b', 'a')] })).toEqual([
+      { severity: 'warning', code: 'duplicate-relation', elementId: 'b-a', path: 'relations[1]' },
+    ]);
+  });
+});
+
 describe('navigable', () => {
   const classes = [cls('a'), cls('b')];
 

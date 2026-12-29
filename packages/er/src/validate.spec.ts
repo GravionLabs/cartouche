@@ -121,6 +121,48 @@ describe('validation of entity-relationship diagrams', () => {
     ]);
   });
 
+  it('warns of a relationship with the ends and label of an earlier one, in either direction', () => {
+    const labeled = (from: string, to: string, label: string): Relationship => ({
+      ...rel(from, to),
+      label,
+    });
+    expect(
+      found({
+        entities: [entity('a'), entity('b')],
+        relationships: [
+          labeled('a', 'b', 'places'),
+          labeled('b', 'a', 'places'),
+          labeled('a', 'b', 'places'),
+        ],
+      }),
+    ).toEqual([
+      {
+        severity: 'warning',
+        code: 'duplicate-relationship',
+        elementId: 'b-a',
+        path: 'relationships[1]',
+      },
+      {
+        severity: 'warning',
+        code: 'duplicate-relationship',
+        elementId: 'a-b',
+        path: 'relationships[2]',
+      },
+    ]);
+  });
+
+  it('accepts relationships with other labels between the same entities', () => {
+    expect(
+      found({
+        entities: [entity('a'), entity('b')],
+        relationships: [
+          { ...rel('a', 'b'), label: 'billing' },
+          { ...rel('a', 'b'), label: 'shipping' },
+        ],
+      }),
+    ).toEqual([]);
+  });
+
   it('is what the kind offers', () => {
     const model = diagram({ entities: [entity('a', { attributes: [] })] });
     expect(erDiagramKind.validate(model)).toEqual(validateErDiagram(model));

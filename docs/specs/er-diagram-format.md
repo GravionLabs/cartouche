@@ -130,6 +130,7 @@ A diagram that can be read may still have mistakes. They are findings: they name
 | an entity is in no relationship, while the diagram has relationships | warning | `entity-without-relationship` | `entities[i]` |
 | an attribute is `key` and `optional` | warning | `optional-key` | `entities[i].attributes[j]` |
 | two entities have the same name | warning | `duplicate-entity-name` | `entities[i].name` of each but the first |
+| two relationships have the same ends and label, in either direction | warning | `duplicate-relationship` | `relationships[i]` of the later one |
 
 Names are compared exactly, so `id` and `Id` are two names. The findings of relationships come first, then those of the entities.
 

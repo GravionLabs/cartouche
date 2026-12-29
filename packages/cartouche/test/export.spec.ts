@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { inflateSync } from 'node:zlib';
 import { openDocument } from '@gravionlabs/cartouche-format';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -53,6 +54,18 @@ const written = (name: string) => readFileSync(join(out, name));
 /** Width and height, from the header of a PNG. */
 const pngSize = (png: Buffer) => [png.readUInt32BE(16), png.readUInt32BE(20)];
 
+/** The alpha of the first pixel of an RGBA PNG, which no filter of its row changes. */
+function cornerAlpha(png: Buffer): number {
+  expect([...png.subarray(24, 26)]).toEqual([8, 6]);
+  const data: Buffer[] = [];
+  for (let at = 8; at < png.length; at += png.readUInt32BE(at) + 12) {
+    if (png.toString('latin1', at + 4, at + 8) === 'IDAT') {
+      data.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)));
+    }
+  }
+  return inflateSync(Buffer.concat(data))[4]!;
+}
+
 beforeAll(() => {
   out = mkdtempSync(join(tmpdir(), 'cartouche-export-'));
 });
@@ -75,6 +88,27 @@ describe.each(samples)('cartouche export of $name', ({ name, json, file, kind, m
 
     expect(result).toMatchObject({ status: 0, stderr: '' });
     expect(written(target).toString()).toBe(kind.svg(model, { theme }));
+  });
+
+  it.each(['light', 'dark'] as const)('leaves only the background out, %s', (theme) => {
+    // Also of the picture of a comparison, here with everything of the sample added.
+    const drawings = [
+      (background?: 'none') => kind.svg(model, { theme, background }),
+      (background?: 'none') => kind.diffSvg!(kind.create(name), model, { theme, background }),
+    ];
+    for (const draw of drawings) {
+      const whole = draw();
+      const [, x, y, width, height] = /viewBox="(\S+) (\S+) (\S+) (\S+)"/.exec(whole)!;
+      const canvas = new RegExp(
+        `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#\\w+"/>\n`,
+      );
+
+      expect(whole).toMatch(canvas);
+      expect(draw('none')).toBe(whole.replace(canvas, ''));
+    }
+
+    const args = [file, '--to', 'svg', '--theme', theme, '--background', 'none'];
+    expect(cartouche('export', ...args).stdout.toString()).toBe(drawings[0]!('none'));
   });
 
   it('writes a PNG of twice the size of the SVG, with its text, the same each time', () => {
@@ -288,6 +322,17 @@ describe('cartouche export', () => {
     cartouche('export', file, '--to', 'md', '--out', 'page.md');
 
     expect(written('page.md').toString()).toContain('page.svg');
+  });
+
+  it('writes a PNG with a transparent corner with --background none', () => {
+    const alphaOfCorner = (...args: string[]) => {
+      const { status, stdout } = cartouche('export', file, '--to', 'png', ...args);
+      expect(status).toBe(0);
+      return cornerAlpha(stdout);
+    };
+
+    expect(alphaOfCorner('--background', 'none')).toBe(0);
+    expect(alphaOfCorner()).toBe(255);
   });
 
   it('replaces an existing file only with --force', () => {

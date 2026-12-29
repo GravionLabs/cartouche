@@ -120,6 +120,7 @@ export function drawDeploymentDiagram(
       name: diagram.name,
       alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
       idPrefix: prefix,
+      background: options.background,
     },
     view,
     theme,
