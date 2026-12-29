@@ -47,6 +47,7 @@ export {
   addAttribute,
   addValue,
   addClass,
+  allowedPackageParents,
   addMethod,
   addPackage,
   addRelation,

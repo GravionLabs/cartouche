@@ -381,7 +381,7 @@ export interface ParentChoice {
 }
 
 export function parentChoiceOf<D, E extends NestedElement>(
-  kind: NestedKind<D, E>,
+  kind: DropKind<D, E>,
   diagram: D,
   ids: readonly string[],
 ): ParentChoice {
@@ -414,7 +414,7 @@ export interface SingleParentOption extends ParentOption {
  * parent also where the element may not have it.
  */
 export function parentOptionsOf<D, E extends NestedElement>(
-  kind: NestedKind<D, E>,
+  kind: DropKind<D, E>,
   diagram: D,
   { parents }: ParentChoice,
   parent: string | undefined,

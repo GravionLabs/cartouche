@@ -14,27 +14,15 @@ import {
 } from '@angular/core';
 import {
   CLASS_MARKERS,
-  classRelationStyle,
   ENUMERATION_STEREOTYPES,
   type Class,
-  type Relation,
   type ClassDiagram,
-  drawClassRelations,
   layoutClassDiagram,
-  nestingOf,
-  outerPackagesFirst,
   type RelationKind,
 } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
-import type {
-  CanvasConnection,
-  CanvasGroup,
-  CanvasLink,
-  CanvasMove,
-  CanvasNode,
-  CanvasRelink,
-} from '../../canvas/canvas-model';
+import type { CanvasDrag, CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
 import {
   CanvasGroupTemplate,
   CanvasLineFieldTemplate,
@@ -42,7 +30,6 @@ import {
 } from '../../canvas/canvas-node-template';
 import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
-import { accentOf } from '../accent';
 import { Selection } from '../../documents/view-state';
 import { GridPreference } from '../../canvas/grid-preference';
 import { ViewMode } from '../../canvas/view-mode';
@@ -56,9 +43,11 @@ import {
   changeLine,
   changeLabel,
   lineText,
+  markedPackage,
   moveElements,
   moveRelation,
   nudgeClass,
+  packageDropText,
   relate,
   removeElements,
   renameElement,
@@ -78,19 +67,8 @@ import { RenameField } from '../rename-field';
 import { MemberBar } from './member-bar';
 import { RelationChoice } from '../relation-choice';
 import { RelationLegend } from '../relation-legend';
+import { classNodes, packageGroups, relationConnections } from './class-canvas-items';
 import { RELATION_KIND_TEXTS, RELATION_LEGEND_ROWS, RELATION_OPTIONS } from './relation-kinds';
-
-interface ClassNode extends CanvasNode {
-  readonly source: Class;
-  readonly width: number;
-  readonly accent: string;
-}
-
-interface PackageGroup extends CanvasGroup {
-  readonly name: string;
-  /** Empty when it says nothing the name does not. */
-  readonly layer: string;
-}
 
 const RENAME = shortcutById('rename')!;
 
@@ -119,16 +97,6 @@ interface Adding {
 }
 
 let canvases = 0;
-
-/** What the label of a relation says about its direction; nothing without an arrowhead. */
-function navigationText(
-  { kind, from, to, navigable }: Relation,
-  names: ReadonlyMap<string, string>,
-): string | undefined {
-  if (kind !== 'association' || !navigable) return undefined;
-  if (navigable === 'both') return 'navigable both ways';
-  return `navigable to ${names.get(navigable === 'to' ? to : from)}`;
-}
 
 /** The canvas of a class diagram: packages with their classes as cards, and their relations. */
 @Component({
@@ -196,6 +164,9 @@ export class ClassCanvas {
     return more.length > 0 || this.store.locked() || this.viewMode.on() ? undefined : id;
   });
 
+  /** The package that would take what is being dragged, which is marked. */
+  protected readonly target = signal<string | undefined>(undefined);
+
   /** What a screen reader is told; the canvas says itself what is selected and connected. */
   private readonly spoken = announcer();
   protected readonly announcement = this.spoken.announcement;
@@ -225,86 +196,15 @@ export class ClassCanvas {
 
   private readonly layout = computed(() => layoutClassDiagram(this.store.model()));
 
-  protected readonly groups = computed<readonly PackageGroup[]>(() => {
-    const { elements } = this.layout();
-    const diagram = this.store.model();
-    const { parentOf } = nestingOf(diagram.packages);
-    const names = new Map(diagram.packages.map((p) => [p.id, p.name]));
-    return outerPackagesFirst(diagram).map((p) => {
-      const { x, y, width, height } = elements.get(p.id)!;
-      const parentId = parentOf.get(p.id);
-      return {
-        id: p.id,
-        position: { x, y },
-        size: { width, height },
-        parentId,
-        label: `Package ${p.name}${parentId === undefined ? '' : `, in package ${names.get(parentId)}`}`,
-        name: p.name,
-        layer: p.layer && p.layer.toLowerCase() !== p.name.toLowerCase() ? p.layer : '',
-      };
-    });
-  });
-
-  protected readonly nodes = computed<readonly ClassNode[]>(() => {
-    const { elements } = this.layout();
-    const { classes, packages } = this.store.model();
-    const names = new Map(packages.map((p) => [p.id, p.name]));
-    return classes.map((c) => {
-      const { x, y, width } = elements.get(c.id)!;
-      const within = c.package === undefined ? undefined : names.get(c.package);
-      return {
-        id: c.id,
-        position: { x, y },
-        parentId: within === undefined ? undefined : c.package,
-        label: [
-          `${c.abstract ? 'Abstract class' : 'Class'} ${c.name}`,
-          c.stereotype,
-          within === undefined ? undefined : `in package ${within}`,
-        ]
-          .filter(Boolean)
-          .join(', '),
-        source: c,
-        width,
-        accent: accentOf(c.color),
-      };
-    });
-  });
+  protected readonly groups = computed(() => packageGroups(this.store.model(), this.layout()));
+  protected readonly nodes = computed(() => classNodes(this.store.model(), this.layout()));
+  protected readonly connections = computed(() =>
+    relationConnections(this.store.model(), this.layout()),
+  );
 
   protected readonly markers = CLASS_MARKERS;
   protected readonly relationOptions = RELATION_OPTIONS;
   protected readonly legendRows = RELATION_LEGEND_ROWS;
-
-  /** The relations as the SVG draws them: the same lines, texts in the same places. */
-  protected readonly connections = computed<readonly CanvasConnection[]>(() => {
-    const diagram = this.store.model();
-    const { relations, texts } = drawClassRelations(diagram, this.layout());
-    const names = new Map(diagram.classes.map((c) => [c.id, c.name]));
-    return relations.map(({ relation, points }) => {
-      const { id, kind, from, to } = relation;
-      const own = texts.filter((text) => text.relationId === id);
-      const { start, end, dashed } = classRelationStyle(relation);
-      const direction = navigationText(relation, names);
-      return {
-        id,
-        sourceId: from,
-        targetId: to,
-        path: points,
-        dashed,
-        startMarker: start,
-        endMarker: end,
-        label: [
-          `${RELATION_KIND_TEXTS[kind].name} from ${names.get(from)} to ${names.get(to)}`,
-          ...(direction ? [direction] : []),
-          ...own.map((t) => (t.role === 'label' ? t.text : `${t.role} ${t.text}`)),
-        ].join(', '),
-        texts: own.map(({ role, text, box }) => ({
-          key: role,
-          text,
-          position: { x: box.x + box.width / 2, y: box.y + box.height / 2 },
-        })),
-      };
-    });
-  });
 
   /** The label of a relation, edited on its line. */
   protected readonly labeling = new LineTextInPlace<ClassDiagram>({
@@ -736,8 +636,18 @@ export class ClassCanvas {
     return error;
   }
 
+  protected onDraggedOver(drag: CanvasDrag | undefined): void {
+    const locked = this.store.locked();
+    this.target.set(drag && !locked ? markedPackage(this.store.model(), drag) : undefined);
+  }
+
   protected onMoved(moves: readonly CanvasMove[]): void {
-    this.store.apply((model) => moveElements(model, moves));
+    let message: string | undefined;
+    this.store.apply((model) => {
+      message = packageDropText(model, moves);
+      return moveElements(model, moves);
+    });
+    if (message && !this.store.locked()) this.announce(message);
   }
 
   protected onDelete(ids: readonly string[]): void {

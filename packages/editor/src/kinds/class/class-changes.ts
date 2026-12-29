@@ -14,6 +14,7 @@ import {
   addPackage,
   addRelation,
   addValue,
+  allowedPackageParents,
   type Attribute,
   changeAttribute,
   changeClass,
@@ -39,12 +40,136 @@ import {
   setClassPackage,
   type RelationKind,
 } from '@gravionlabs/cartouche-uml';
-import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
+import type { CanvasDrag, CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
+import {
+  changingParentOf,
+  dropTargetOf,
+  markedTarget,
+  type NestedKind,
+  parentChangeTextOf,
+} from '../nested-changes';
+
+/** A package or a class, with the package it lies in as its parent. */
+export interface PackageMember {
+  readonly id: string;
+  readonly name: string;
+  readonly parent?: string | undefined;
+  readonly isPackage: boolean;
+  readonly position?: Point;
+}
+
+const membersOf = ({ packages, classes }: ClassDiagram): readonly PackageMember[] => [
+  ...packages.map(({ id, name, parent, position }) => ({
+    id,
+    name,
+    parent,
+    isPackage: true,
+    ...(position && { position }),
+  })),
+  ...classes.map(({ id, name, package: parent, position }) => ({
+    id,
+    name,
+    parent,
+    isPackage: false,
+    ...(position && { position }),
+  })),
+];
+
+/** The diagram with the positions the members have; the diagram itself when it has them already. */
+function withPlaces(diagram: ClassDiagram, members: readonly PackageMember[]): ClassDiagram {
+  const before = new Map(membersOf(diagram).map(({ id, position }) => [id, position]));
+  return members.reduce((next, { id, isPackage, position }) => {
+    const had = before.get(id);
+    if (!position || (had?.x === position.x && had.y === position.y)) return next;
+    return isPackage ? changePackage(next, id, { position }) : moveClass(next, id, position);
+  }, diagram);
+}
+
+/** Moves a package or a class, with all that lies in it, by the offset. */
+function shifted(diagram: ClassDiagram, id: string, by: Point): ClassDiagram {
+  const members = membersOf(diagram);
+  const nesting = nestingOf(members);
+  return withPlaces(
+    diagram,
+    members.map((member) => {
+      const { position } = member;
+      const goes = member.id === id || ancestorsOf(nesting, member.id).includes(id);
+      return goes && position
+        ? { ...member, position: { x: position.x + by.x, y: position.y + by.y } }
+        : member;
+    }),
+  );
+}
+
+/** What the shared rules of elements inside others need to know about packages and classes. */
+export const PACKAGE_NESTING: NestedKind<ClassDiagram, PackageMember> = {
+  elements: membersOf,
+  withElements: withPlaces,
+  rects: (diagram) => layoutClassDiagram(diagram).elements,
+  spacing: ({ spacing }) => spacing,
+  setParent: (diagram, id, parent) => putIntoPackage(diagram, id, parent),
+  move: shifted,
+  firstPlace: () => ({ x: PACKAGE_PADDING, y: PACKAGE_HEAD }),
+  mayHold: (parent) => parent.isPackage,
+  // No package goes into itself or into one that lies in it, also where a file has a circle.
+  allowedParents: (diagram, ids) => {
+    const packages = ids.filter((id) => diagram.packages.some((p) => p.id === id));
+    const allowed = packages.map(
+      (id) => new Set(allowedPackageParents(diagram, id).map((p) => p.id)),
+    );
+    return membersOf(diagram).filter((m) => m.isPackage && allowed.every((set) => set.has(m.id)));
+  },
+  nameOf: (member) => member.name,
+};
 
 /**
- * Stores where classes and packages were moved to. A class belongs afterwards to the package its
- * middle lies in, the innermost of them, or to none. What lies in a moved package, however deep,
- * stays in it, and a moved package in the one around it, which grows with it.
+ * Where the pointer let go of a drag that takes a package along: all that is dragged goes into the
+ * package there, or into none. `undefined` for a drag of classes only, which go by their middle, and
+ * for a move without a pointer.
+ */
+function packageDrop(
+  diagram: ClassDiagram,
+  moves: readonly CanvasMove[],
+): { readonly ids: readonly string[]; readonly parent: string | undefined } | undefined {
+  const at = moves.find((move) => move.at)?.at;
+  const ids = moves.map(({ id }) => id);
+  if (!at || !diagram.packages.some((p) => ids.includes(p.id))) return undefined;
+  return { ids, parent: dropTargetOf(PACKAGE_NESTING, diagram, ids, at) };
+}
+
+/** The package to mark while these are dragged: the one that would take them as a new parent. */
+export function markedPackage(diagram: ClassDiagram, drag: CanvasDrag): string | undefined {
+  return diagram.packages.some((p) => drag.ids.includes(p.id))
+    ? markedTarget(PACKAGE_NESTING, diagram, drag)
+    : undefined;
+}
+
+/** What a screen reader is told about a drag that changes the package of packages. */
+export function packageDropText(
+  diagram: ClassDiagram,
+  moves: readonly CanvasMove[],
+): string | undefined {
+  const drop = packageDrop(diagram, moves);
+  return drop && parentChangeTextOf(PACKAGE_NESTING, diagram, drop.ids, drop.parent);
+}
+
+/** Puts a package or a class into the package, or with `undefined` into none. */
+export function putIntoPackage(
+  diagram: ClassDiagram,
+  id: string,
+  parent: string | undefined,
+): ClassDiagram {
+  return diagram.packages.some((p) => p.id === id)
+    ? changePackage(diagram, id, { parent })
+    : setClassPackage(diagram, id, parent);
+}
+
+/**
+ * Stores where classes and packages were moved to. After a drag of classes, each belongs to the
+ * package its middle lies in, the innermost of them, or to none. A drag that takes a package along
+ * puts all that is dragged into the package under the pointer, or into none. What lies in a moved
+ * package, however deep, stays in it. A move without a pointer leaves a package where it is in, which
+ * grows with it.
  *
  * The automatic layout would arrange the rest anew around what has a position, so the first move
  * also stores where everything else is.
@@ -60,6 +185,7 @@ export function moveElements(diagram: ClassDiagram, moves: readonly CanvasMove[]
   );
   if (moved.length === 0) return diagram;
   const movedIds = new Set(moved.map(({ id }) => id));
+  const drop = packageDrop(diagram, moves);
 
   let next = pinned(diagram, elements);
   for (const { id, position } of moved) {
@@ -75,6 +201,7 @@ export function moveElements(diagram: ClassDiagram, moves: readonly CanvasMove[]
     const c = diagram.classes.find((candidate) => candidate.id === id);
     if (!c) continue;
     next = moveClass(next, id, position);
+    if (drop) continue;
     if (packagesAround(nesting, c.package).some((around) => movedIds.has(around))) continue;
     const { width, height } = elements.get(id)!;
     const middle = { x: position.x + width / 2, y: position.y + height / 2 };
@@ -91,6 +218,11 @@ export function moveElements(diagram: ClassDiagram, moves: readonly CanvasMove[]
     if (target === c.package) continue;
     // A reference to a package that does not exist is only replaced, never silently removed.
     if (target !== undefined || known) next = setClassPackage(next, id, target);
+  }
+  if (drop) {
+    for (const id of changingParentOf(PACKAGE_NESTING, diagram, drop.ids, drop.parent)) {
+      next = putIntoPackage(next, id, drop.parent);
+    }
   }
   return next;
 }
