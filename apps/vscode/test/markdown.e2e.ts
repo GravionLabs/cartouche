@@ -124,16 +124,16 @@ test('draws diagrams in the Markdown preview and follows the saved files', async
   const preview = diagram(window);
 
   // One picture of each diagram is shown: the one for the theme.
-  const shown = preview.locator('.cartouche-uml img:visible');
+  const shown = preview.locator('.cartouche-diagram img:visible');
   await expect(shown).toHaveCount(12);
   const dark = await preview.locator('body.vscode-dark').count();
   for (const picture of await shown.all()) {
-    await expect(picture).toHaveClass(`cartouche-uml-${dark ? 'dark' : 'light'}`);
+    await expect(picture).toHaveClass(`cartouche-diagram-${dark ? 'dark' : 'light'}`);
     await expect
       .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth))
       .toBeGreaterThan(0);
   }
-  await expect(preview.locator('.cartouche-uml-error')).toContainText(
+  await expect(preview.locator('.cartouche-diagram-error')).toContainText(
     'Diagram, line 1: Unknown kind "nothing"',
   );
   await expect(preview.getByText('The end.')).toBeVisible();

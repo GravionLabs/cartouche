@@ -64,7 +64,7 @@
           {
             "patterns": [
               {
-                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-er|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-er|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-markdown|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
@@ -72,7 +72,7 @@
                 "message": "This package has no framework and no shell (ADR 0001)."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -88,7 +88,7 @@
           {
             "patterns": [
               {
-                "regex": "^(@gravionlabs/cartouche-uml|@gravionlabs/cartouche-er|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "regex": "^(@gravionlabs/cartouche-uml|@gravionlabs/cartouche-er|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-markdown|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
@@ -96,7 +96,7 @@
                 "message": "This package has no framework and no shell (ADR 0001)."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -112,7 +112,7 @@
           {
             "patterns": [
               {
-                "regex": "^(@gravionlabs/cartouche-er|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "regex": "^(@gravionlabs/cartouche-er|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-markdown|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
@@ -120,7 +120,7 @@
                 "message": "This package has no framework and no shell (ADR 0001)."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -136,7 +136,7 @@
           {
             "patterns": [
               {
-                "regex": "^(@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "regex": "^(@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-markdown|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
@@ -144,7 +144,7 @@
                 "message": "This package has no framework and no shell (ADR 0001)."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -160,7 +160,7 @@
           {
             "patterns": [
               {
-                "regex": "^(@gravionlabs/cartouche-er|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "regex": "^(@gravionlabs/cartouche-er|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-markdown|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
@@ -168,7 +168,7 @@
                 "message": "This package has no framework and no shell (ADR 0001)."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -184,7 +184,7 @@
           {
             "patterns": [
               {
-                "regex": "^(@gravionlabs/cartouche-er|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "regex": "^(@gravionlabs/cartouche-er|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-markdown|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
@@ -192,7 +192,7 @@
                 "message": "This package has no framework and no shell (ADR 0001)."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -208,7 +208,7 @@
           {
             "patterns": [
               {
-                "regex": "^(@gravionlabs/cartouche-er|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "regex": "^(@gravionlabs/cartouche-er|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-markdown|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
@@ -216,7 +216,31 @@
                 "message": "This package has no framework and no shell (ADR 0001)."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "message": "Import another package by its name, not by a path (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/markdown/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-er|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^(@angular|@foblex|@ngrx|@tauri-apps)/|^vscode$",
+                "message": "This package has no framework and no shell (ADR 0001)."
+              },
+              {
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -232,7 +256,7 @@
           {
             "patterns": [
               {
-                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-format|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-er|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-editor|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-format|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-er|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-markdown|@gravionlabs/cartouche-editor|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
@@ -240,7 +264,7 @@
                 "message": "This package has no framework and no shell (ADR 0001)."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -264,7 +288,7 @@
                 "message": "This package has no framework and no shell (ADR 0001)."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -280,7 +304,7 @@
           {
             "patterns": [
               {
-                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche)(/|$)",
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-markdown|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
@@ -288,7 +312,7 @@
                 "message": "The viewer has no framework and no shell (ADR 0005)."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -305,7 +329,7 @@
           {
             "patterns": [
               {
-                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche)(/|$)",
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-markdown|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
@@ -313,7 +337,7 @@
                 "message": "The viewer needs no part of the editor and no shell (ADR 0005)."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -329,7 +353,7 @@
           {
             "patterns": [
               {
-                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-er|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-er|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-markdown|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
@@ -341,7 +365,7 @@
                 "message": "The frame is composed in apps/web (ADR 0016)."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -357,7 +381,7 @@
           {
             "patterns": [
               {
-                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-markdown|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
@@ -369,7 +393,7 @@
                 "message": "The frame is composed in apps/web (ADR 0016)."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -482,11 +506,11 @@
           {
             "patterns": [
               {
-                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-markdown|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -510,7 +534,7 @@
                 "message": "The extension host runs without a browser; Angular is for the webview (ADR 0001)."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -526,7 +550,7 @@
           {
             "patterns": [
               {
-                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-markdown|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
@@ -534,7 +558,7 @@
                 "message": "The webview has no VS Code API but its messages (ADR 0001)."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -550,11 +574,11 @@
           {
             "patterns": [
               {
-                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-format|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-er|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-format|@gravionlabs/cartouche-uml|@gravionlabs/cartouche-er|@gravionlabs/cartouche-c4|@gravionlabs/cartouche-mindmap|@gravionlabs/cartouche-flowchart|@gravionlabs/cartouche-markdown|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]
@@ -574,7 +598,7 @@
                 "message": "Not allowed by the import directions of ADR 0001."
               },
               {
-                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
+                "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",
                 "message": "Import another package by its name, not by a path (ADR 0001)."
               }
             ]

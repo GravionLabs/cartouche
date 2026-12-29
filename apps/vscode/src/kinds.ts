@@ -30,15 +30,6 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   flowchartKind,
 ]);
 
-/** The languages of the fences of Markdown that hold a diagram; here, as one is the id of a kind. */
-export const FENCES: readonly string[] = ['uml', 'er', 'c4', 'mindmap', 'flow'];
-
-/**
- * The diagram files a fence language names, `*.<language>.yaml`: a saved one shows in the Markdown
- * preview. A kind that is added to `FENCES` is watched with it.
- */
-export const DIAGRAM_FILE_GLOB = `**/*.{${FENCES.join(',')}}.yaml`;
-
 /**
  * The ending of a diagram file that the name has, as `.uml.yaml` or `.er.json`: the files that are
  * checked for Problems. `package.json` names the same endings.

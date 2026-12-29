@@ -138,7 +138,7 @@ for (const theme of ['light', 'dark'] as const) {
   test(`markdown-preview ${theme}`, async () => {
     const window = await start(theme, 'orders.md', { 'orders.md': PAGE });
     await command(window, 'Markdown: Open Preview to the Side');
-    const pictures = diagram(window).locator('.cartouche-uml img:visible');
+    const pictures = diagram(window).locator('.cartouche-diagram img:visible');
     await expect(pictures).toHaveCount(2);
     for (const picture of await pictures.all()) {
       await expect

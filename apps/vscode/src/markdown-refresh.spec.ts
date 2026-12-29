@@ -1,6 +1,8 @@
+import { matchesGlob } from 'node:path/posix';
+import { fenceLanguages } from '@gravionlabs/cartouche-markdown';
 import * as vscode from 'vscode';
-import { DIAGRAM_FILE_GLOB } from './kinds';
-import { refreshPreviewOnChange } from './markdown-refresh';
+import { kindRegistry } from './kinds';
+import { DIAGRAM_FILE_GLOB, refreshPreviewOnChange } from './markdown-refresh';
 
 const listeners = vi.hoisted(() => new Map<string, () => void>());
 
@@ -25,6 +27,30 @@ vi.mock('vscode', () => {
       }),
     },
   };
+});
+
+describe('DIAGRAM_FILE_GLOB', () => {
+  it.each(fenceLanguages(kindRegistry))(
+    'names the %s files, at the root and in folders',
+    (fence) => {
+      expect(matchesGlob(`a.${fence}.yaml`, DIAGRAM_FILE_GLOB)).toBe(true);
+      expect(matchesGlob(`w/docs/a.${fence}.yaml`, DIAGRAM_FILE_GLOB)).toBe(true);
+    },
+  );
+
+  it('names the YAML files of every kind', () => {
+    for (const { filePatterns } of kindRegistry.all()) {
+      const name = filePatterns[0]!.replace(/^\*/, 'a');
+      expect({ name, watched: matchesGlob(name, DIAGRAM_FILE_GLOB) }).toEqual({
+        name,
+        watched: true,
+      });
+    }
+  });
+
+  it.each(['a.yaml', 'a.flow.json', 'a.flow.yaml.bak', 'flow.yaml'])('does not name %s', (name) => {
+    expect(matchesGlob(name, DIAGRAM_FILE_GLOB)).toBe(false);
+  });
 });
 
 describe('refreshPreviewOnChange', () => {

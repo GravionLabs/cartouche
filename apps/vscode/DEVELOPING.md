@@ -12,7 +12,7 @@ files inside the workspace and draws a changed file once it is saved.
 | :-- | :-- |
 | Extension host | `src/*.ts`, bundled by `build.mjs` into `dist/extension.js` |
 | Webview | `src/webview/`: the editor of `packages/editor` with `VsCodeHost`, built by `ng build` into `dist/webview` |
-| Markdown preview | `src/markdown-uml.ts`, a plugin of markdown-it; `media/markdown.css` picks the light or dark picture |
+| Markdown preview | [`packages/markdown`](../../packages/markdown/src/markdown-it.ts), a plugin of markdown-it, which `src/markdown-uml.ts` sets up for VS Code; `media/markdown.css` picks the light or dark picture |
 | Messages between them | [`packages/editor-protocol`](../../packages/editor-protocol/src/index.ts) |
 
 ## Problems, schema and commands
