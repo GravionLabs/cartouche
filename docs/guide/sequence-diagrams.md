@@ -37,7 +37,7 @@ Participants that stand beside each other can be grouped under a name, such as t
   <img src="../images/guide/sequence-groups-light.png" alt="A sequence diagram with a group of two participants, selected, and its name and color in the inspector">
 </picture>
 
-- Select participants that stand beside each other and press `Ctrl+G`, **Group participants** in the bar at the bottom of the canvas or **Group** in the toolbar or the context menu. The field for the name of the new group opens. When they cannot be grouped, the bar says why.
+- Select participants that stand beside each other and press `Ctrl+G`, **Group participants** in the bar at the top of the canvas or **Group** in the toolbar or the context menu. The field for the name of the new group opens. When they cannot be grouped, the bar says why.
 - Select a group by its name, or with `Tab`. Rename it with a double click on the name or with `F2`, and choose its name and color in the inspector.
 - **Take group apart**, `Ctrl+Shift+G` or `Delete` removes the group; its participants stay.
 

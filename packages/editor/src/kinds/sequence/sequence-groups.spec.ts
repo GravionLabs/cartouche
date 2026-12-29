@@ -189,6 +189,19 @@ describe('making groups in the editor', () => {
     expect(store.model().groups).toBeUndefined();
   });
 
+  it('says why Mod+G does nothing without a selection', async () => {
+    await press({ key: 'g', ctrlKey: true });
+
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      'Select the participants of the group first.',
+    );
+    expect(store.model().groups).toBeUndefined();
+
+    selection.set(['a']);
+    await settle();
+    expect(element.querySelector('.refusal')).toBeNull();
+  });
+
   it('marks the group a dragged participant would be in', async () => {
     selection.set(['b', 'c']);
     await press({ key: 'g', ctrlKey: true });

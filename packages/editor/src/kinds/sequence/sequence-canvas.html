@@ -329,4 +329,9 @@
       <p class="refusal" role="alert">{{ reason }}</p>
     }
   </div>
+} @else if (groups.refusal(); as reason) {
+  <!-- With nothing selected the bar offers nothing, and still says why. -->
+  <div class="actions" cxCoversCanvas>
+    <p class="refusal" role="alert">{{ reason }}</p>
+  </div>
 }
