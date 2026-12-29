@@ -70,7 +70,11 @@ Positions, spacing and colors are left out: see [the format](../specs/deployment
 
 **PlantUML** text is a `.puml` file. It leaves out positions, spacing and colors, and writes what it cannot show, such as descriptions, as a comment (`'`). See [the format](../specs/deployment-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
-Cartouche reads neither Mermaid flowcharts nor PlantUML, and `cartouche diff` does not compare deployment diagrams.
+Cartouche reads neither Mermaid flowcharts nor PlantUML.
+
+## Compare two states
+
+[`cartouche diff`](command-line.md#compare) says what changed between two deployment diagrams, and draws it with `--to svg` or `--to png`. Nodes, artifacts and relations are matched by their id: an element that moved into or out of a node is one change of its `parent`, and changed positions are only counted unless `--positions` lists them.
 
 ## Write it by hand
 

@@ -67,7 +67,7 @@ With `text`, a diagram that you open with "Open With" while the file is not open
 
 To paste a picture of the diagram into another program, right-click the canvas or an element and choose **Copy picture**. It puts a PNG in the light colors on the clipboard, that of the selection when there is one. When the clipboard refuses it, the editor says that it was not copied.
 
-**Cartouche: Export Diagram…** asks for the format (SVG, PNG, Mermaid, PlantUML, Markdown or JSON; C4 diagrams and mind maps have no PlantUML) and then where to save the file. It exports the document as it is in VS Code, also with unsaved changes; SVG and PNG use the light colors. The Markdown page shows the picture as `<name>.svg` next to it, so export the SVG under the same name; that of a mind map is a nested list without a picture.
+**Cartouche: Export Diagram…** asks for the format (SVG, PNG, Mermaid, PlantUML, Markdown or JSON; mind maps have no PlantUML) and then where to save the file. It exports the document as it is in VS Code, also with unsaved changes; SVG and PNG use the light colors. The Markdown page shows the picture as `<name>.svg` next to it, so export the SVG under the same name; that of a mind map is a nested list without a picture.
 
 ## Markdown preview
 

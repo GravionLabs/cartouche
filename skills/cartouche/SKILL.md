@@ -67,8 +67,8 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
 `cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]`
 
 - `plantuml` writes PlantUML text (`.puml`) for class, sequence, state, activity, component, use case,
-  deployment and entity-relationship diagrams. It has no positions or colors; most of what else it cannot show is a `'` comment. A
-  C4 diagram or a mind map has no PlantUML export (exit `1`).
+  deployment, entity-relationship and C4 diagrams. It has no positions or colors; most of what else it cannot show is a `'` comment.
+  A C4 diagram is written as plain PlantUML, without the C4 library. A mind map has no PlantUML export (exit `1`).
 - Without `--out` the result goes to standard output.
 - Several diagrams go into a folder with one call:
   `cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images`. Each file is named after its diagram, with the
@@ -124,8 +124,8 @@ page.
 
 `cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
 
-Compares two class, sequence, state, activity, component, use case or entity-relationship diagrams or mind maps of the
-same kind, not deployment or C4 diagrams (exit `2`). Says which elements were added, removed or changed, one line each;
+Compares two class, sequence, state, activity, component, use case, deployment or entity-relationship diagrams or mind
+maps of the same kind, not C4 diagrams (exit `2`). Says which elements were added, removed or changed, one line each;
 use it to tell the user what you changed, or to review a change of a diagram: `git show main:docs/order.uml.yaml |
 cartouche diff - docs/order.uml.yaml`. Changed positions are only counted unless `--positions` is given. Keep the ids of
 elements, as they are what is matched.

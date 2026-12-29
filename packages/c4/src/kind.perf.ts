@@ -9,4 +9,5 @@ benchmark(c4DiagramKind, '200 elements', largeC4Diagram(200), {
   serialize: 50,
   layout: 150,
   svg: 150,
+  plantuml: 50,
 });

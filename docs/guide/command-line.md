@@ -2,7 +2,7 @@
 
 The command `cartouche` checks diagrams, draws, converts and compares them, without a browser. Use it in CI and in documentation builds.
 
-It handles class, sequence, [state](../specs/state-diagram-format.md), [activity](../specs/activity-diagram-format.md), [component](../specs/component-diagram-format.md), [use case](../specs/use-case-diagram-format.md) and [deployment diagrams](../specs/deployment-diagram-format.md) (`*.uml.yaml`), [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`), [C4 context and container diagrams](../specs/c4-diagram-format.md) (`*.c4.yaml`) and [mind maps](../specs/mindmap-format.md) (`*.mindmap.yaml`). `diff` compares class, sequence, state, activity, component, use case and entity-relationship diagrams and mind maps, not deployment diagrams and C4 diagrams. Every command also takes the JSON form, `*.uml.json`, `*.er.json`, `*.c4.json` or `*.mindmap.json`. A folder is not searched: name files or a glob.
+It handles class, sequence, [state](../specs/state-diagram-format.md), [activity](../specs/activity-diagram-format.md), [component](../specs/component-diagram-format.md), [use case](../specs/use-case-diagram-format.md) and [deployment diagrams](../specs/deployment-diagram-format.md) (`*.uml.yaml`), [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`), [C4 context and container diagrams](../specs/c4-diagram-format.md) (`*.c4.yaml`) and [mind maps](../specs/mindmap-format.md) (`*.mindmap.yaml`). `diff` compares class, sequence, state, activity, component, use case, deployment and entity-relationship diagrams and mind maps, not C4 diagrams. Every command also takes the JSON form, `*.uml.json`, `*.er.json`, `*.c4.json` or `*.mindmap.json`. A folder is not searched: name files or a glob.
 
 ## Standard input
 
@@ -56,7 +56,7 @@ cartouche export shop.uml.yaml --to plantuml --out shop.puml
 - Without `--out` the result goes to standard output. An existing file is replaced only with `--force`.
 - `--theme` sets the colors of `svg` and `png`; `light` when not set.
 - `png` has twice the size of the SVG, and at most 16384 px per side. It is drawn with the font Inter that comes with the command, so a character that Inter lacks is missing.
-- `plantuml` writes [PlantUML text](#plantuml-in-gitlab) for class, sequence, state, activity, component, use case, deployment and entity-relationship diagrams. A C4 diagram or a mind map has none: it is reported and the command ends with `1`.
+- `plantuml` writes [PlantUML text](#plantuml-in-gitlab) for class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams. A mind map has none: it is reported and the command ends with `1`.
 - `md` is a page that shows the picture as `<name>.svg` next to it, where `<name>` is that of `--out`, or of the input. Export the SVG under the same name. The page of a C4 diagram has tables and sentences and no picture, that of a mind map a nested list and no picture.
 - `<name>` is the file name without `.uml`, `.er`, `.c4` or `.mindmap` and the ending: `export shop.c4.yaml` names its files `shop.*`.
 
@@ -113,7 +113,7 @@ docs/images/bill.svg: missing
 
 ### PlantUML in GitLab
 
-`--to plantuml` writes text between `@startuml` and `@enduml`. What it shows and leaves out is described for [class](../specs/class-diagram-format.md#plantuml), [sequence](../specs/sequence-diagram-format.md#plantuml), [state](../specs/state-diagram-format.md#plantuml), [activity](../specs/activity-diagram-format.md#plantuml), [component](../specs/component-diagram-format.md#plantuml), [use case](../specs/use-case-diagram-format.md#plantuml), [deployment](../specs/deployment-diagram-format.md#plantuml) and [entity-relationship diagrams](../specs/er-diagram-format.md#plantuml).
+`--to plantuml` writes text between `@startuml` and `@enduml`. What it shows and leaves out is described for [class](../specs/class-diagram-format.md#plantuml), [sequence](../specs/sequence-diagram-format.md#plantuml), [state](../specs/state-diagram-format.md#plantuml), [activity](../specs/activity-diagram-format.md#plantuml), [component](../specs/component-diagram-format.md#plantuml), [use case](../specs/use-case-diagram-format.md#plantuml), [deployment](../specs/deployment-diagram-format.md#plantuml), [entity-relationship](../specs/er-diagram-format.md#plantuml) and [C4 diagrams](../specs/c4-diagram-format.md#plantuml).
 
 [GitLab renders PlantUML](https://docs.gitlab.com/administration/integration/plantuml/) in Markdown, in a fenced block with the language `plantuml`. GitLab.com does so without setup; on a self-managed instance an administrator enables it and connects a PlantUML server. Paste the text into such a block:
 
@@ -169,7 +169,7 @@ changed attribute "Order.total": type "number" → "Money"
 2 positions changed
 ```
 
-Elements are matched by their id, so a renamed class is one change, and a changed id is a removed and an added element; attributes and methods, which have no id, are matched by their name, and fragments and notes of a sequence diagram by what they hold. The order of participants, messages and fragments of a sequence diagram of the lanes of an activity diagram and of the topics of a mind map among their siblings counts; no other order does. `--positions` lists changed positions instead of counting them. Class, sequence, state, activity, component, use case and entity-relationship diagrams and mind maps are compared; deployment diagrams and C4 diagrams are not. A topic of a mind map that moved to another parent is one change, whatever is below it. The elements and fields of each kind and the data of `--format json` are described in the [README of the package](../../packages/cartouche/README.md).
+Elements are matched by their id, so a renamed class is one change, and a changed id is a removed and an added element; attributes and methods, which have no id, are matched by their name, and fragments and notes of a sequence diagram by what they hold. The order of participants, messages and fragments of a sequence diagram, of the lanes of an activity diagram and of the topics of a mind map among their siblings counts; no other order does. `--positions` lists changed positions instead of counting them. Class, sequence, state, activity, component, use case, deployment and entity-relationship diagrams and mind maps are compared; C4 diagrams are not. A topic of a mind map that moved to another parent is one change, whatever is below it. The elements and fields of each kind and the data of `--format json` are described in the [README of the package](../../packages/cartouche/README.md).
 
 ### As a picture
 
