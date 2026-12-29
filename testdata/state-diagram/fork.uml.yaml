@@ -1,0 +1,35 @@
+kind: state-diagram
+version: 1
+name: Fulfillment
+states:
+  - id: start
+    type: initial
+  - id: split
+    type: fork
+  - id: packing
+    name: Packing
+  - id: billing
+    name: Billing
+  - id: merge
+    type: join
+  - id: done
+    type: final
+transitions:
+  - id: begin
+    from: start
+    to: split
+  - id: pack
+    from: split
+    to: packing
+  - id: bill
+    from: split
+    to: billing
+  - id: packed
+    from: packing
+    to: merge
+  - id: paid
+    from: billing
+    to: merge
+  - id: end
+    from: merge
+    to: done

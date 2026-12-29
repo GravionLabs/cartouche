@@ -1,11 +1,11 @@
 // Where the lines and labels of the transitions go, once: the SVG and the canvas draw the same.
 
 import { type Ends, OPEN_ARROW, drawNestedLines } from '@gravionlabs/cartouche-drawing';
-import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import { isHorizontal, type Point, type Rect } from '@gravionlabs/cartouche-format';
 import { transitionText } from './labels';
 import type { StateDiagramLayout } from './layout';
 import type { StateDiagram, Transition } from './model';
-import { pseudostateOf } from './pseudostates';
+import { isBar, pseudostateOf } from './pseudostates';
 import { stateSize } from './size';
 
 /** The radius of the corners of a line. */
@@ -42,6 +42,8 @@ export function drawStateTransitions(
     routes: layout.routes,
     // A diamond too: its corners are the middles of the sides of its box.
     isDot: (state) => pseudostateOf(state) !== undefined,
+    // The ends on a bar are spread along it instead.
+    bars: { isBar, sideways: isHorizontal(diagram.direction ?? 'top-bottom') },
     headingOf: (state) => stateSize(state, true).height,
     labelOf: transitionText,
     ends: ENDS,

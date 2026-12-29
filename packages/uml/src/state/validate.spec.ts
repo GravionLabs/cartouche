@@ -81,6 +81,51 @@ describe('validateStateDiagram', () => {
     ]);
   });
 
+  const bar = (id: string, type: 'fork' | 'join'): State => ({ id, type });
+  const unbalanced = (states: State[], transitions: Transition[]) =>
+    validateStateDiagram(diagram(states, transitions))
+      .filter((f) => f.code.startsWith('unbalanced-'))
+      .map((f) => [f.severity, f.code, f.message, formatPath(f.path)]);
+  const around = [state('a'), state('b'), state('c')];
+
+  it('finds nothing wrong with a fork and a join, also not equal ways out of the fork', () => {
+    expect(
+      found(
+        [initial('s'), bar('f', 'fork'), state('a'), state('b'), bar('j', 'join'), final('e')],
+        [go('s', 'f'), go('f', 'a'), go('f', 'b'), go('a', 'j'), go('b', 'j'), go('j', 'e')],
+      ),
+    ).toEqual([]);
+  });
+
+  it('finds two equal ways from a fork to the same state', () => {
+    expect(
+      found(
+        [initial('s'), bar('f', 'fork'), state('a')],
+        [go('s', 'f'), go('f', 'a'), go('f', 'a', { id: 'again' })],
+      ),
+    ).toEqual(['warning duplicate-transition again transitions[2]']);
+  });
+
+  it.each<[string, Transition[]]>([
+    ['more than one way in', [go('a', 'x'), go('b', 'x'), go('x', 'a'), go('x', 'c')]],
+    ['fewer than two ways out', [go('a', 'x'), go('x', 'b')]],
+    ['more than one way in and fewer than two ways out', [go('a', 'x'), go('b', 'x')]],
+  ])('finds a fork with %s', (problem, transitions) => {
+    expect(unbalanced([bar('x', 'fork'), ...around], transitions)).toEqual([
+      ['warning', 'unbalanced-fork', `The fork "x" has ${problem}`, 'states[0]'],
+    ]);
+  });
+
+  it.each<[string, Transition[]]>([
+    ['fewer than two ways in', [go('a', 'x'), go('x', 'b')]],
+    ['more than one way out', [go('a', 'x'), go('b', 'x'), go('x', 'a'), go('x', 'c')]],
+    ['fewer than two ways in and more than one way out', [go('x', 'a'), go('x', 'b')]],
+  ])('finds a join with %s', (problem, transitions) => {
+    expect(unbalanced([bar('x', 'join'), ...around], transitions)).toEqual([
+      ['warning', 'unbalanced-join', `The join "x" has ${problem}`, 'states[0]'],
+    ]);
+  });
+
   it('finds a state that lies in a choice', () => {
     expect(
       found([initial('s'), choice('c'), state('a', { parent: 'c' })], [go('s', 'c'), go('c', 'a')]),

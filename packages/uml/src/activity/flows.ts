@@ -1,6 +1,8 @@
 // Where the lines and texts of an activity diagram go, once: the SVG and the canvas draw the same.
 
 import {
+  barAnchors,
+  type BarEnd,
   byPair,
   type Ends,
   freeOf,
@@ -154,14 +156,6 @@ const NORMALS: Readonly<Record<Side, Point>> = {
 };
 const SIDES = Object.keys(NORMALS) as Side[];
 
-interface End {
-  /** `from` or `to` and the id of the flow. */
-  readonly key: string;
-  readonly out: boolean;
-  /** The id of the node at the other end. */
-  readonly other: string;
-}
-
 /**
  * Where the ends of all flows are, by `from <id>` and `to <id>`. A card, a diamond and a dot take
  * them in the middle of a side, which is on the shape; the flows that arrive and those that leave
@@ -175,7 +169,7 @@ function anchorsOf(
   rect: (id: string) => Rect,
 ): Map<string, Anchor> {
   const sideways = isHorizontal(direction);
-  const ends = new Map<string, End[]>(nodes.map(({ id }) => [id, []]));
+  const ends = new Map<string, BarEnd[]>(nodes.map(({ id }) => [id, []]));
   for (const { id, from, to } of flows) {
     if (from === to) continue;
     ends.get(from)!.push({ key: `from ${id}`, out: true, other: to });
@@ -186,53 +180,19 @@ function anchorsOf(
   for (const node of nodes) {
     const box = rect(node.id);
     const own = ends.get(node.id)!;
-    if (node.type === 'fork') spread(box, own, sideways, rect, anchors);
-    else choose(node, box, own, direction, rect, anchors);
+    if (node.type === 'fork') {
+      for (const [key, anchor] of barAnchors(box, own, sideways, rect)) anchors.set(key, anchor);
+    } else choose(node, box, own, direction, rect, anchors);
   }
   shiftParallel(nodes, flows, rect, anchors);
   return anchors;
-}
-
-/** The anchors along a bar: on the side that faces the other node. */
-function spread(
-  box: Rect,
-  ends: readonly End[],
-  sideways: boolean,
-  rect: (id: string) => Rect,
-  anchors: Map<string, Anchor>,
-): void {
-  const along = (r: Rect) => (sideways ? center(r).x : center(r).y);
-  const across = (r: Rect) => (sideways ? center(r).y : center(r).x);
-  const sides: readonly [Side, Side] = sideways ? ['left', 'right'] : ['top', 'bottom'];
-  const bySide = new Map<Side, End[]>(sides.map((side) => [side, []]));
-  for (const end of ends) {
-    const difference = along(rect(end.other)) - along(box);
-    const behind = difference < 0 || (difference === 0 && !end.out);
-    bySide.get(sides[behind ? 0 : 1])!.push(end);
-  }
-  for (const [side, members] of bySide) {
-    members.sort((a, b) => across(rect(a.other)) - across(rect(b.other)));
-    members.forEach((end, index) => {
-      const share = (index + 1) / (members.length + 1);
-      const point = sideways
-        ? {
-            x: side === 'left' ? box.x : box.x + box.width,
-            y: Math.round(box.y + share * box.height),
-          }
-        : {
-            x: Math.round(box.x + share * box.width),
-            y: side === 'top' ? box.y : box.y + box.height,
-          };
-      anchors.set(end.key, { side, point });
-    });
-  }
 }
 
 /** The side of each end of a card, diamond or dot: the ends that point most clearly first. */
 function choose(
   node: ActivityNode,
   box: Rect,
-  ends: readonly End[],
+  ends: readonly BarEnd[],
   diagram: Direction,
   rect: (id: string) => Rect,
   anchors: Map<string, Anchor>,

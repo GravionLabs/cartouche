@@ -4,7 +4,6 @@ import {
   layoutStateDiagram,
   type StateDiagram,
   stateDiagramKind,
-  type StateType,
 } from '@gravionlabs/cartouche-uml';
 import { CanvasControls } from '../../canvas/canvas-controls';
 import { DocumentStore } from '../../documents/document-store';
@@ -27,7 +26,7 @@ import { searchableStateElements } from './state-search';
 import { STATE_SHORTCUTS } from './state-shortcuts';
 
 // Material Icons (Apache 2.0): "add_box", "lens", "radio_button_checked" and "delete".
-const ADD_ICONS: Readonly<Record<Exclude<StateType, 'choice'>, string>> = {
+const ADD_ICONS: Readonly<Record<(typeof ADDABLE)[number]['type'], string>> = {
   state:
     'M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z',
   initial: 'M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2z',

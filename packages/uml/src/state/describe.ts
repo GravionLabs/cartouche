@@ -10,17 +10,19 @@ const listed = (names: readonly string[]): string =>
 
 /**
  * What the picture of the diagram shows, in one sentence, and then one for each state with others
- * inside that says what lies in it. Choices are counted; the pseudostates where it starts and ends are not. As in
+ * inside that says what lies in it. Choices, forks and joins are counted; the pseudostates where it starts and ends are not. As in
  * the SVG, a transition from or to a state that does not exist is not there.
  */
 export function describeStateDiagram({ states, transitions }: StateDiagram): string {
   const ids = new Set(states.map(({ id }) => id));
   const drawn = transitions.filter(({ from, to }) => ids.has(from) && ids.has(to));
   const real = states.filter(({ type }) => type === 'state');
-  const choices = states.filter(({ type }) => type === 'choice');
+  const ofType = (wanted: State['type']) => states.filter(({ type }) => type === wanted).length;
   const counted = [
     count(real.length, 'state'),
-    count(choices.length, 'choice'),
+    count(ofType('choice'), 'choice'),
+    count(ofType('fork'), 'fork'),
+    count(ofType('join'), 'join'),
     count(drawn.length, 'transition'),
   ].filter(Boolean);
   const summary =

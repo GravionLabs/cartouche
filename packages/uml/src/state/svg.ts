@@ -1,6 +1,7 @@
 import {
   accentColor,
   alternativeText,
+  bar,
   type Comparison,
   diamond,
   dot,
@@ -195,7 +196,7 @@ function holderBox(state: State, box: Rect, theme: SvgTheme, paint?: Paint): Dra
 
 /**
  * A card, or the shape of a pseudostate: a dot, filled for the initial one and in a ring for a final
- * one, or the diamond of a choice.
+ * one, the diamond of a choice, or the bar of a fork or join.
  */
 function stateShape(state: State, box: Rect, theme: SvgTheme, paint?: Paint): Drawn {
   const mark = paint?.marks.get(state);
@@ -211,16 +212,15 @@ function stateShape(state: State, box: Rect, theme: SvgTheme, paint?: Paint): Dr
   const sign = mark && marked(mark, around, card ? RADIUS : MARK_GAP, theme, paint!);
   const color = colorOf(state, paint);
   const outlined = `fill="${theme.card}" stroke="${stroke(state, theme, paint)}" stroke-width="1.5"`;
+  /** Of a dot and a bar. */
+  const filled = color ? accentColor(color, theme) : textColor(theme, state, paint);
   const shape = !pseudostate
     ? outline(box, outlined) + content(state, box, theme, paint).join('')
     : pseudostate.shape === 'diamond'
       ? `<path d="${diamond(box)}" ${outlined}/>`
-      : dot(
-          box,
-          color ? accentColor(color, theme) : textColor(theme, state, paint),
-          theme,
-          pseudostate.shape === 'ring',
-        );
+      : pseudostate.shape === 'bar'
+        ? bar(box, filled)
+        : dot(box, filled, theme, pseudostate.shape === 'ring');
   return { svg: `<g>${shape}${sign?.svg ?? ''}</g>`, box: sign?.box ?? box };
 }
 

@@ -1,6 +1,6 @@
 # State diagrams
 
-The state diagram editor draws the states of one object and the transitions between them, with states inside others. Each change is written into one `*.uml.yaml` file, which you can also edit by hand: see [the format of state diagrams](../specs/state-diagram-format.md). The web app, the desktop app and the [VS Code extension](vscode.md) edit these diagrams. A file can also hold a choice (`type: choice`), drawn as a diamond: give each way out of it a guard, with `else` for the rest. The editor shows it, but cannot add one yet; write it into the file. There are no orthogonal regions, history states, forks or joins.
+The state diagram editor draws the states of one object and the transitions between them, with states inside others. Each change is written into one `*.uml.yaml` file, which you can also edit by hand: see [the format of state diagrams](../specs/state-diagram-format.md). The web app, the desktop app and the [VS Code extension](vscode.md) edit these diagrams. A file can also hold a choice (`type: choice`), drawn as a diamond: give each way out of it a guard, with `else` for the rest. A fork (`type: fork`) splits one way into several that are all taken, and a join (`type: join`) brings them together; both are drawn as a bar across the direction of the diagram. Give a fork one way in and two or more out, a join the other way round. The editor shows choices, forks and joins, but cannot add them yet; write them into the file. There are no orthogonal regions or history states.
 
 ## Start a diagram
 
