@@ -141,6 +141,15 @@ export interface CanvasLink {
   readonly targetId: string;
 }
 
+/** A line was drawn from a node and let go where nothing is. */
+export interface CanvasOpenLine {
+  readonly sourceId: string;
+  /** Where the pointer let go, of the diagram. */
+  readonly at: CanvasPoint;
+  /** The same place in the window. */
+  readonly point: CanvasPoint;
+}
+
 /** An end of a connection was dragged to another node. */
 export interface CanvasRelink extends CanvasLink {
   readonly id: string;

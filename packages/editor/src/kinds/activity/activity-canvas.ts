@@ -23,6 +23,7 @@ import type { Rect } from '@gravionlabs/cartouche-format';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
 import { GridPreference } from '../../canvas/grid-preference';
+import { ViewMode } from '../../canvas/view-mode';
 import type {
   CanvasConnection,
   CanvasDrag,
@@ -30,6 +31,7 @@ import type {
   CanvasLink,
   CanvasMove,
   CanvasNode,
+  CanvasOpenLine,
   CanvasRelink,
 } from '../../canvas/canvas-model';
 import {
@@ -44,15 +46,18 @@ import { DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
 import { LineTextInPlace } from '../line-text-in-place';
 import { moveSelection } from '../move-selection';
+import { type NextElement, NextElementMenu } from '../next-element-menu';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
   addActionBeside,
   addNewNode,
+  addNextNode,
   changeGuard,
   dropElements,
   markedLane,
   moveFlowEnd,
+  type NextType,
   refusal,
   relate,
   removeElements,
@@ -60,7 +65,7 @@ import {
 } from './activity-changes';
 import { copyText, duplicate, pasteText } from './activity-clipboard';
 import { ADD_BESIDE, DUPLICATE, EDIT_GUARD, MOVE_SELECTION } from './activity-shortcuts';
-import { nodeLabel, nodeName } from './activity-texts';
+import { nodeLabel, nodeName, TYPE_TEXTS } from './activity-texts';
 
 interface ActivityCanvasNode extends CanvasNode {
   readonly source: ActivityNode;
@@ -86,6 +91,9 @@ interface ActivityCanvasLane extends CanvasGroup {
 /** The least width of the field for the name of a decision. */
 const NAME_FIELD = 96;
 
+/** What can be added at the end of a flow, the most common one first. */
+const NEXT_TYPES: readonly NextType[] = ['action', 'decision', 'fork', 'final'];
+
 /** The canvas of an activity diagram. */
 @Component({
   selector: 'cx-activity-canvas',
@@ -95,6 +103,7 @@ const NAME_FIELD = 96;
     CanvasLineFieldTemplate,
     CanvasNodeTemplate,
     HxButton,
+    NextElementMenu,
     RenameField,
   ],
   templateUrl: './activity-canvas.html',
@@ -113,7 +122,10 @@ export class ActivityCanvas {
   private readonly store = inject<DocumentStore<ActivityDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
   private readonly canvas = viewChild.required(Canvas);
+  private readonly nextMenu = viewChild.required<NextElementMenu<NextType>>(NextElementMenu);
   private readonly grid = inject(GridPreference);
+  private readonly viewMode = inject(ViewMode);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly card = ACTIVITY_CARD;
 
@@ -138,7 +150,7 @@ export class ActivityCanvas {
 
   protected readonly clipboard = new DiagramClipboard({
     document: inject(DOCUMENT),
-    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    element: this.element,
     locked: () => this.store.locked(),
     busy: () => this.canvas().connecting(),
     copy: () => copyText(this.store.model(), this.selection.ids()),
@@ -345,6 +357,48 @@ export class ActivityCanvas {
     }
     this.selection.set([added]);
     this.announce(`Flow ${ends} added`);
+  }
+
+  protected readonly nextNodes: readonly NextElement<NextType>[] = NEXT_TYPES.map((type) => ({
+    type,
+    label: TYPE_TEXTS[type],
+  }));
+
+  /** A flow let go on the empty canvas: asks which node to add there. */
+  protected onLineLetGo(line: CanvasOpenLine): void {
+    if (this.unchangeable()) return;
+    const reason = refusal(this.store.model(), line);
+    if (reason) {
+      this.announce(`No flow from ${this.nameOf(line.sourceId)}: ${reason}`);
+      return;
+    }
+    this.nextMenu().open(line, this.element.querySelector<HTMLElement>('f-flow')!);
+  }
+
+  protected addNext({ sourceId, at }: CanvasOpenLine, type: NextType): void {
+    // Also what has changed while the menu was open.
+    if (this.unchangeable()) return;
+    const gap = this.grid.snap() ? this.grid.gap() : undefined;
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = addNextNode(model, { sourceId, type, at, gap });
+      added = result.id;
+      return result.diagram;
+    });
+    if (added === undefined) return;
+    this.selection.set([added]);
+    this.canvas().revealWhenDrawn(this.layout().elements.get(added)!);
+    const message = `${this.nameOf(added)} added after ${this.nameOf(sourceId)}`;
+    if (!this.mayRename(added)) {
+      this.announce(message);
+      return;
+    }
+    this.renaming.nameAdded(added);
+    this.announce(`${message}. Type its name, then press Enter.`);
+  }
+
+  private unchangeable(): boolean {
+    return this.viewMode.on() || this.store.locked();
   }
 
   protected onRelinked(change: CanvasRelink): void {

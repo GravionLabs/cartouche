@@ -198,6 +198,35 @@ describe('Gesture', () => {
     });
   });
 
+  describe('a line', () => {
+    it('is let go at the release of a drag, until the next press', () => {
+      pressLine();
+      gesture.move(FAR);
+      expect(gesture.lineLetGo).toBe(false);
+
+      gesture.release(FAR, false);
+      expect(gesture.lineLetGo).toBe(true);
+      pressLine();
+      expect(gesture.lineLetGo).toBe(false);
+    });
+
+    it('is none after a click on the dot, when given up, or for the drag of an element', () => {
+      pressLine();
+      gesture.release(NEAR, false);
+      expect(gesture.lineLetGo).toBe(false);
+
+      pressLine();
+      gesture.move(FAR);
+      gesture.escape();
+      gesture.release(FAR, false);
+      expect(gesture.lineLetGo).toBe(false);
+
+      pressElement();
+      gesture.release(FAR, false);
+      expect(gesture.lineLetGo).toBe(false);
+    });
+  });
+
   describe('a right press', () => {
     it('neither drags nor clicks, but is no key', () => {
       gesture.key('x', false);
