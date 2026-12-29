@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Packages that lie in others, in everything but the layout. Mermaid needs a document to read labels.
+// Packages that lie in others; their layout has its own tests. Mermaid needs a document to read labels.
 import { formatPath } from '@gravionlabs/cartouche-format';
 import {
   addPackage,
@@ -8,7 +8,6 @@ import {
   type ClassDiagram,
   copyClassElements,
   diffClassDiagrams,
-  layoutClassDiagram,
   parseClassDiagram,
   pasteClassElements,
   removePackage,
@@ -91,12 +90,6 @@ describe('the parent of a package in the file', () => {
     const read = parseClassDiagram(TEXT.replace('parent: domain', 'parent: ""'));
 
     expect(read.packages[0]).toEqual({ id: 'orders', name: 'Orders', layer: 'core' });
-  });
-
-  it('does not move a package in the layout', () => {
-    const flat = parseClassDiagram(TEXT.replace(/ +parent: .*\n/g, ''));
-
-    expect(layoutClassDiagram(shop)).toEqual(layoutClassDiagram(flat));
   });
 });
 

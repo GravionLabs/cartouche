@@ -36,7 +36,7 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 - **Edit the label of a relation** with a double click on it, or with `Enter` or `F2` while only the relation is selected; so a relation without a label gets one. `Enter` or leaving the field keeps what you type, `Shift+Enter` starts a new line, `Escape` keeps the old label, and an empty field removes it. Each change is one step to undo. In view mode and while the document is locked nothing opens. The multiplicities at the ends are edited in the inspector.
 - **Add to a class** with the bar below the selected class: **Attribute**, **Method**, and under **More** a note, the stereotype when the class has none, and a value when it is an enumeration. An empty field opens at the end of that part of the card and shows the form, such as `+name: Type` or `+name(param: Type): Type`. `Enter` adds the line and opens the next field, so several are typed in a row; `Enter` on an empty field or `Esc` ends. Leaving the field adds what can be read. A line with parentheses typed as an attribute becomes a method, and the next field follows there. Each added line is one step to undo, and an empty field is not saved or exported. `A` adds an attribute and `M` a method with the keyboard. The bar is not shown with several elements selected, while dragging or while the document is locked.
 - **Edit a line on the card** with a double click on an attribute, a method, a note, the stereotype or a value of an enumeration. A member is edited as one line, such as `+total: Money` or `+pay(amount: Money): void`. `Enter` or leaving the field keeps what you type, `Escape` keeps the old text; in a note, `Shift+Enter` starts a new line. An attribute typed as a method moves to the methods, and the other way round. An empty text removes the line, and `Ctrl+Z` brings it back. When a member cannot be read, `Enter` leaves the field open and says why; leaving the field then keeps the old member. Nothing opens while the document is locked.
-- **Move** a class by dragging it, or with `Alt` and an arrow key. A class that is moved into or out of a package changes its package.
+- **Move** a class by dragging it, or with `Alt` and an arrow key. A class that is moved into or out of a package changes its package. A package takes everything in it along.
 - **Relate** two classes by dragging from the dot of one to the other, or with `C` and the arrow keys. The editor then asks for the kind.
 - **Delete** the selection with `Delete`. What lies in a deleted package stays, in the package around it if there is one. `Ctrl+Z` brings it back.
 
@@ -69,7 +69,16 @@ classes:
     package: orders
 ```
 
-The picture draws every package beside the others, and saving keeps the field. The Mermaid and PlantUML files nest the packages, and the Markdown page says what each lies in. **Problems** lists a parent that does not exist and packages that lie in each other in a circle.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/class-packages-dark.svg">
+  <img src="../images/guide/class-packages-light.svg" alt="Ordering packages: the package Core holds Application and Domain, and Domain holds Orders and Customers; Adapters lies outside">
+</picture>
+
+This is the sample **Ordering packages**, which **New** offers.
+
+A package is drawn inside its parent, which is as large as what lies in it needs. A size set by hand is the smallest one then. Drag a package, or move it with the keyboard, and everything that lies in it moves along, as one step of undo. A package that is dragged out of its parent stays in it, and the parent grows. A class dropped where packages lie in each other goes into the innermost one.
+
+The Mermaid and PlantUML files nest the packages, and the Markdown page says what each lies in. **Problems** lists a parent that does not exist and packages that lie in each other in a circle.
 
 ## Copy and paste
 
@@ -77,7 +86,7 @@ The picture draws every package beside the others, and saving keeps the field. T
 
 - A selected package takes its classes and the packages inside it with it. Relations come along when both of their classes are copied.
 - The copies keep names, members, notes and colors and get new ids. They are selected, and one undo removes them.
-- They stand beside the originals, else in the middle of the view. A copy also joins the package of its original, unless that package has a given size without room for it. Where the automatic layout places classes of the diagram, it places the copies too.
+- They stand beside the originals, else in the middle of the view. A copy also joins the package of its original, unless that package has a given size without room for it and does not grow, as one in or around another does. Where the automatic layout places classes of the diagram, it places the copies too.
 - The clipboard holds a class diagram in YAML with only the selection, which you can also paste into a file. A whole class diagram copied from a file is pasted the same way. Other text is ignored; a Cartouche file that cannot be pasted says why.
 
 A field you type in and the source panel keep these keys for their text.

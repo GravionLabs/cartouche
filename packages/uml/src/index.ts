@@ -75,6 +75,7 @@ export {
 } from './class/edits';
 export {
   layoutClassDiagram,
+  outerPackagesFirst,
   PACKAGE_HEAD,
   PACKAGE_PADDING,
   type ClassDiagramLayout,

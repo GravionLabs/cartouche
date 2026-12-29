@@ -29,7 +29,7 @@ import {
 } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
 import { describeClassDiagram } from './describe';
-import { layoutClassDiagram } from './layout';
+import { layoutClassDiagram, outerPackagesFirst } from './layout';
 import { classMarkerDefs, classRelationStyle } from './markers';
 import type { Class, ClassDiagram, Package, Relation } from './model';
 import {
@@ -80,7 +80,7 @@ export function drawClassDiagram(
   const badges = paint ? relationBadges(relations, texts, theme, paint) : [];
 
   const drawn = [
-    ...diagram.packages.map((p) => packageBox(p, rect(p.id), theme, paint)),
+    ...outerPackagesFirst(diagram).map((p) => packageBox(p, rect(p.id), theme, paint)),
     ...lines,
     ...diagram.classes.map((c) => classCard(c, rect(c.id), theme, paint)),
     ...labels,

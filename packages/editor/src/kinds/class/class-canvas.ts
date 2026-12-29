@@ -21,6 +21,8 @@ import {
   type ClassDiagram,
   drawClassRelations,
   layoutClassDiagram,
+  nestingOf,
+  outerPackagesFirst,
   type RelationKind,
 } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
@@ -225,13 +227,18 @@ export class ClassCanvas {
 
   protected readonly groups = computed<readonly PackageGroup[]>(() => {
     const { elements } = this.layout();
-    return this.store.model().packages.map((p) => {
+    const diagram = this.store.model();
+    const { parentOf } = nestingOf(diagram.packages);
+    const names = new Map(diagram.packages.map((p) => [p.id, p.name]));
+    return outerPackagesFirst(diagram).map((p) => {
       const { x, y, width, height } = elements.get(p.id)!;
+      const parentId = parentOf.get(p.id);
       return {
         id: p.id,
         position: { x, y },
         size: { width, height },
-        label: `Package ${p.name}`,
+        parentId,
+        label: `Package ${p.name}${parentId === undefined ? '' : `, in package ${names.get(parentId)}`}`,
         name: p.name,
         layer: p.layer && p.layer.toLowerCase() !== p.name.toLowerCase() ? p.layer : '',
       };

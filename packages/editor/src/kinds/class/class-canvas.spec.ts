@@ -501,6 +501,72 @@ describe('class diagram editor', () => {
     expect(classOf(document, 'order').package).toBe('domain');
   });
 
+  describe('with packages in packages', () => {
+    const NESTED = `kind: class-diagram
+version: 1
+name: Shop
+packages:
+  - { id: orders, name: Orders, parent: domain }
+  - { id: domain, name: Domain }
+classes:
+  - { id: order, name: Order, package: orders }
+  - { id: item, name: Item, package: domain }
+  - { id: clock, name: Clock }
+`;
+    const group = (name: string) =>
+      [...element.querySelectorAll<HTMLElement>('.f-group')].find((g) =>
+        g.getAttribute('aria-label')!.startsWith(`Package ${name}`),
+      )!;
+
+    it('draws the outer one first and says where the inner one lies', async () => {
+      const document = await open(parseClassDiagram(NESTED));
+
+      expect(
+        [...element.querySelectorAll('.f-group')].map((g) => g.getAttribute('aria-label')),
+      ).toEqual(['Package Domain', 'Package Orders, in package Domain']);
+      const [outer, inner] = [rect(document, 'domain'), rect(document, 'orders')];
+      expect(inner.x).toBeGreaterThan(outer.x);
+      expect(inner.x + inner.width).toBeLessThan(outer.x + outer.width);
+    });
+
+    it.each(['drag', 'keyboard'])(
+      'moves all that lies in the outer one as one step of undo, by %s, and saves it',
+      async (by) => {
+        const document = await open(parseClassDiagram(NESTED));
+        const before = model(document);
+        const ids = ['domain', 'orders', 'order', 'item'];
+        const places = ids.map((id) => rect(document, id));
+        const clock = rect(document, 'clock');
+
+        if (by === 'drag') {
+          await drag(group('Domain').querySelector('.package-head')!, { x: 0, y: 400 });
+        } else {
+          group('Domain').focus();
+          await settle();
+          await press(' ');
+          await press('ArrowDown');
+          element.querySelector('f-flow')!.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
+          await settle();
+        }
+
+        const down = rect(document, 'domain').y - places[0]!.y;
+        expect(down).toBeGreaterThan(0);
+        expect(ids.map((id) => rect(document, id))).toEqual(
+          places.map((place) => ({ ...place, y: place.y + down })),
+        );
+        expect(rect(document, 'clock')).toEqual(clock);
+        const saved = classDiagramKind.parse(classDiagramKind.serialize(model(document))).model;
+        expect(saved.packages.map(({ parent }) => parent)).toEqual(['domain', undefined]);
+        expect(classDiagramKind.layout(saved).elements).toEqual(
+          classDiagramKind.layout(model(document)).elements,
+        );
+
+        document.store.undo();
+        expect(model(document)).toEqual(before);
+      },
+    );
+  });
+
   it('moves the classes of a package that is moved with the keyboard', async () => {
     const document = await open();
     const domain = rect(document, 'domain');

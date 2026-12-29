@@ -1,7 +1,7 @@
 // Budgets in milliseconds: docs/specs/performance-budgets.md, which says how to set one.
 
 import { benchmark } from '@gravionlabs/cartouche-drawing/testing/benchmark';
-import { largeClassDiagram } from '../testing/large';
+import { largeClassDiagram, largeNestedClassDiagram } from '../testing/large';
 import { classDiagramKind } from './kind';
 
 benchmark(classDiagramKind, '50 classes', largeClassDiagram(50), {
@@ -27,4 +27,10 @@ benchmark(classDiagramKind, '500 classes', largeClassDiagram(500), {
   mermaid: 50,
   plantuml: 50,
   markdown: 50,
+});
+benchmark(classDiagramKind, '500 classes in nested packages', largeNestedClassDiagram(500), {
+  parse: 660,
+  serialize: 360,
+  layout: 140,
+  svg: 330,
 });

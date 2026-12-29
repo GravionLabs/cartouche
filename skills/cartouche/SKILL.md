@@ -152,8 +152,8 @@ Lists: `packages`, `classes` and `relations`, all optional.
 
 - A package has `id` and `name`, and may have `parent`, `layer` and `description`. A package inside another names it in
   `parent`; the list is flat, and a class names only the package it lies in directly. `lint` reports an unknown parent
-  and packages that lie in each other in a circle. The picture draws every package beside the others; Mermaid and
-  PlantUML export nest them.
+  and packages that lie in each other in a circle. The picture draws a package inside its parent, which grows
+  to hold it; Mermaid and PlantUML export nest them too.
 - A class has `id` and `name`, and may have `package`, `stereotype` (without guillemets), `abstract`, `values`,
   `attributes`, `methods`, `notes` (list of texts) and `color`.
 - An enumeration has the stereotype `enumeration` and lists its `values` (texts, no visibility): `values: [OPEN, PAID]`.
