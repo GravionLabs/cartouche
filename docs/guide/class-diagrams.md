@@ -95,7 +95,7 @@ The same **layout** menu brings selected classes into line. With two or more sel
 
 ## The text, saving and exporting
 
-**Source**, at the right end of the top bar (in VS Code above the diagram), shows the YAML beside the diagram. Edit either side: a mistake in the text is reported with its line and column, and the diagram keeps its last valid state.
+**Source**, in the rail at the right edge, shows the YAML beside the diagram, in place of the inspector. In a window narrower than 800 px it is at the right end of the top bar, and in VS Code above the diagram. Edit either side: a mistake in the text is reported with its line and column, and the diagram keeps its last valid state.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/source-panel-dark.png">

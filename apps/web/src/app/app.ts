@@ -18,6 +18,7 @@ import { Title } from '@angular/platform-browser';
 import { RouterOutlet } from '@angular/router';
 import {
   CanvasControls,
+  DockedSourcePanel,
   DocumentMessages,
   DocumentRegistry,
   ErrorBanner,
@@ -51,8 +52,8 @@ import { Explorer } from './explorer/explorer';
 import { APP_VERSION } from './host/app-version';
 import { BrowserHost } from './host/browser-host';
 import { QUESTION_DIALOG } from './host/question-dialog-loader';
-import { INSPECTOR_MIN_WIDTH, InspectorState } from './inspector-state';
 import { NoticeToasts } from './notice-toasts';
+import { type RightPanel, RightPanelState } from './right-panel-state';
 import { SIDEBAR_MIN_WIDTH, SidebarState } from './sidebar-state';
 import { ThemeMenu } from './theme-menu';
 import { windowTitle } from './window-title';
@@ -63,6 +64,10 @@ const SEARCH_ICON =
 
 /** A side panel, from Material Icons (Apache 2.0): "view_sidebar". */
 const INSPECTOR_ICON = 'M16 20h6v-7h-6v7zm0-16v7h6V4h-6zM2 20h12V4H2v16z';
+
+/** Angle brackets, from Material Icons (Apache 2.0): "code". */
+const SOURCE_ICON =
+  'M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z';
 
 /** A folder of diagrams, from Material Icons (Apache 2.0). */
 const DIAGRAMS_ICON =
@@ -79,6 +84,7 @@ const SETTINGS_ICON =
   selector: 'app-root',
   imports: [
     DiagramsView,
+    DockedSourcePanel,
     DocumentMessages,
     ErrorBanner,
     ExportAction,
@@ -102,7 +108,7 @@ const SETTINGS_ICON =
   templateUrl: './app.html',
   styleUrl: './app.css',
   host: {
-    '(window:resize)': 'sidebar.measure(); inspector.measure()',
+    '(window:resize)': 'sidebar.measure(); rightPanel.measure()',
     '(window:focus)': 'explorer.refresh()',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -163,13 +169,28 @@ export class App {
   private readonly settingsIcon = viewChild.required<TemplateRef<unknown>>('settingsIcon');
   protected readonly settingsPath = SETTINGS_ICON;
 
-  protected readonly inspector = inject(InspectorState);
-  protected readonly inspectorMinWidth = INSPECTOR_MIN_WIDTH;
+  protected readonly rightPanel = inject(RightPanelState);
   private readonly inspectorIcon = viewChild.required<TemplateRef<unknown>>('inspectorIcon');
   protected readonly panels = computed<readonly HxActivityBarItem[]>(() => [
     { id: 'inspector', label: 'Inspector', icon: this.inspectorIcon(), position: 'top' },
+    { id: 'source', label: 'Source', icon: this.sourceIcon(), position: 'top' },
   ]);
+  private readonly sourceIcon = viewChild.required<TemplateRef<unknown>>('sourceIcon');
   protected readonly inspectorPath = INSPECTOR_ICON;
+  protected readonly sourcePath = SOURCE_ICON;
+
+  /** The rail selects the id of one of its items. */
+  protected togglePanel(id: string): void {
+    this.rightPanel.toggle(id as RightPanel);
+  }
+
+  /** The button in the source panel: the panel closes, and its button of the rail has the focus. */
+  protected closeSource(): void {
+    this.rightPanel.show(null);
+    this.element.nativeElement
+      .querySelector<HTMLElement>('hx-activity-bar button[data-id="source"]')
+      ?.focus();
+  }
 
   /** What was chosen in the activity bar; `false` for a view, which is the shell's to show. */
   protected openedSettings(id: string): boolean {
@@ -222,8 +243,15 @@ export class App {
         id: 'toggle-inspector',
         label: 'Toggle Inspector',
         // A narrow window has no rail: the inspector floats over the canvas.
-        enabled: this.inspector.docked(),
-        run: () => this.inspector.toggle(),
+        enabled: this.rightPanel.docked(),
+        run: () => this.rightPanel.toggle('inspector'),
+      },
+      {
+        id: 'toggle-source',
+        label: 'Toggle Source',
+        // Beside the canvas of a narrow window there is only a source with a document.
+        enabled: this.rightPanel.docked() || !!this.active(),
+        run: () => this.rightPanel.toggle('source'),
       },
     ]);
     inject(DestroyRef).onDestroy(remove);

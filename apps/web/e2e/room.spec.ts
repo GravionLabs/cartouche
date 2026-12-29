@@ -26,15 +26,15 @@ test('a width of a larger window leaves the canvas 320 px', async ({ page }) => 
   // The inspector comes with a selection.
   await page.locator('cx-class-canvas .class-card').first().click();
   await expect(page.locator('cx-inspector-frame')).toBeVisible();
-  await page.locator('.source-toggle').click();
+  await page.getByRole('button', { name: 'Source', exact: true }).click();
   await expect(page.locator('cx-source-panel')).toBeVisible();
 
   const visible = async () => {
-    // The inspector is docked beside the editor, so the whole canvas is free of it.
+    // The source is docked beside the editor, so the whole canvas is free of it.
     return (await page.locator('.editor .canvas').boundingBox())!.width;
   };
   await expect.poll(visible).toBeGreaterThanOrEqual(320);
-  const divider = page.getByRole('separator', { name: 'Resize the source panel' });
+  const divider = page.getByRole('separator', { name: 'Resize source' });
   await expect(divider).toHaveAttribute(
     'aria-valuemax',
     (await divider.getAttribute('aria-valuenow'))!,

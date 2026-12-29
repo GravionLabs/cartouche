@@ -81,6 +81,50 @@ describe('App', () => {
     expect(panel().hidden).toBe(false);
   });
 
+  it('has one of inspector and source in the right panel, and keeps unapplied text', async () => {
+    const before = window.innerWidth;
+    setWidth(1280);
+    const fixture = TestBed.createComponent(App);
+    const element: HTMLElement = fixture.nativeElement;
+    document.body.append(element);
+    const settled = () => fixture.whenStable();
+    await settled();
+    const rail = (name: string) =>
+      element.querySelector<HTMLButtonElement>(`[slot=activity-end] button[aria-label=${name}]`)!;
+    const inspector = () => element.querySelector<HTMLElement>('cx-inspector-panel')!;
+    const source = () => element.querySelector<HTMLElement>('cx-docked-source-panel');
+    const aside = () => element.querySelector('aside.right-panel')!.getAttribute('aria-label');
+    const pressed = () =>
+      ['Inspector', 'Source'].map((name) => rail(name).getAttribute('aria-pressed'));
+
+    expect(pressed()).toEqual(['true', 'false']);
+    expect(source()).toBeNull();
+    expect(element.querySelector('.source-toggle')).toBeNull();
+
+    rail('Source').click();
+    await settled();
+    expect(pressed()).toEqual(['false', 'true']);
+    expect(aside()).toBe('Source');
+    expect(source()!.hasAttribute('inert')).toBe(false);
+    expect(inspector().hasAttribute('inert')).toBe(true);
+
+    const shown = source();
+    rail('Inspector').click();
+    await settled();
+    expect(pressed()).toEqual(['true', 'false']);
+    expect(source()).toBe(shown);
+    expect(source()!.hasAttribute('inert')).toBe(true);
+    expect(source()!.classList).toContain('behind');
+
+    rail('Inspector').click();
+    await settled();
+    expect(pressed()).toEqual(['false', 'false']);
+    expect(element.querySelector<HTMLElement>('.hx-app-shell-panel')!.hidden).toBe(true);
+    element.remove();
+    setWidth(before);
+    fixture.destroy();
+  });
+
   it('has neither panel nor rail in a narrow window', async () => {
     const before = window.innerWidth;
     setWidth(700);
@@ -121,11 +165,19 @@ describe('App', () => {
     expect(panel().hidden).toBe(true);
     expect(localStorage.getItem('cartouche.inspector-open')).toBe('0');
 
-    // A narrow window has no rail, so there is nothing to toggle.
+    expect(command('toggle-source').label).toBe('Toggle Source');
+    await run('toggle-source');
+    expect(panel().hidden).toBe(false);
+    expect(localStorage.getItem('cartouche.source-open')).toBe('1');
+    await run('toggle-source');
+    expect(panel().hidden).toBe(true);
+
+    // A narrow window has no rail, and without a document no source.
     setWidth(720);
     window.dispatchEvent(new Event('resize'));
     await settled();
     expect(command('toggle-inspector').enabled).toBe(false);
+    expect(command('toggle-source').enabled).toBe(false);
     // Last: the palette it opens is a modal, behind which no command acts.
     expect(command('palette')).toMatchObject({ label: 'Command Palette', shortcut: 'Mod+K' });
     const asked = commands.paletteAsked();
@@ -318,21 +370,23 @@ describe('App', () => {
   it('orders the bar of a class diagram, without a walkthrough', async () => {
     const element = await withDocument(classDiagramEditor);
 
-    expect(bar(element)).toEqual([
-      'New…',
-      'Open…',
-      'Save',
-      'Save as…',
-      'Export',
-      'System theme',
-      'Source',
-    ]);
+    expect(bar(element)).toEqual(['New…', 'Open…', 'Save', 'Save as…', 'Export', 'System theme']);
   });
 
-  it('adds Walkthrough to the bar of a sequence diagram, before Source', async () => {
+  it('adds Walkthrough to the bar of a sequence diagram', async () => {
+    const element = await withDocument(sequenceEditor);
+
+    expect(bar(element).slice(-2)).toEqual(['System theme', 'Walkthrough']);
+  });
+
+  it('has Source at the end of the bar in a narrow window, which has no rail', async () => {
+    const before = window.innerWidth;
+    setWidth(700);
+
     const element = await withDocument(sequenceEditor);
 
     expect(bar(element).slice(-3)).toEqual(['System theme', 'Walkthrough', 'Source']);
+    setWidth(before);
   });
 
   it('names the document shown in the title of the page', async () => {

@@ -78,19 +78,19 @@ The editor runs [online](https://gravionlabs.github.io/cartouche/app/), in the [
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/window-dark.png">
-  <img src="../images/guide/window-light.png" alt="The window of the editor: the toolbar on top, the activity bar and the sidebar on the left, the tab and the canvas in the middle, the inspector and its rail on the right and the status bar at the bottom">
+  <img src="../images/guide/window-light.png" alt="The window of the editor: the toolbar on top, the activity bar and the sidebar on the left, the tab and the canvas in the middle, the inspector and the rail with Inspector and Source on the right and the status bar at the bottom">
 </picture>
 
 The parts of the window:
 
-- The **toolbar** on top: **New…**, **Open…**, **Save**, **Save as** and **Export**, and at its right end the theme and what belongs to the open diagram, such as **Source**.
+- The **toolbar** on top: **New…**, **Open…**, **Save**, **Save as** and **Export**, and at its right end the theme and what belongs to the open diagram, such as **Walkthrough** of a sequence diagram.
 - The **activity bar** at the left edge: **Diagrams**, in the desktop app **Explorer**, and at its bottom **Settings** and the button of the [command palette](#command-palette).
 - The **sidebar** beside it shows the chosen view. The view **Diagrams** lists the open diagrams, each with a dot while it has unsaved changes, and in the desktop app the recent files. Choose one to show it. The button of the view shown closes the sidebar and opens it again.
 - The **tabs**, one for each open diagram, above the **canvas**, which has its own toolbar below.
-- The **inspector** on the right shows what is selected. The **rail** at the right edge opens and closes it.
+- The **panel** on the right shows one of two things, chosen in the **rail** at the right edge: the **Inspector**, which shows what is selected, or the **Source**, the diagram as text ([The text, saving and exporting](class-diagrams.md#the-text-saving-and-exporting)). Choose the other button to switch, or the pressed one to close the panel; the command palette and the menu of the desktop app have **Toggle Inspector** and **Toggle Source**. Text in the source that is not part of the diagram yet stays while you look at the inspector. A walkthrough switches to the inspector.
 - The **status bar** at the bottom shows the zoom of the diagram, from 5 to 200 %: `−` and `+` change it, and a click on the percentage sets 100 %. The desktop app also shows its version there.
 
-Drag the edge of the sidebar or of the inspector, or focus it and use the arrow keys, Home and End, to change its width; width and open state are remembered. In a window narrower than 800 px the sidebar starts closed and lies over the diagram, and the inspector floats over the canvas, without a rail. A short message that needs no answer appears for a moment at the edge of the window; an error or a question stays until you answer it. The [settings](shortcuts.md#settings) open in a tab.
+Drag the edge of the sidebar or of the panel, or focus it and use the arrow keys, Home and End, to change its width; widths, the open state and which of the two the panel shows are remembered, and the inspector and the source each have a width of their own. In a window narrower than 800 px the sidebar starts closed and lies over the diagram, and the inspector floats over the canvas, without a rail, and **Source** at the right end of the top bar opens the source beside the canvas. A short message that needs no answer appears for a moment at the edge of the window; an error or a question stays until you answer it. The [settings](shortcuts.md#settings) open in a tab.
 
 ### Browser and desktop app
 

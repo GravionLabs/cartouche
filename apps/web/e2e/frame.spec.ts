@@ -1,5 +1,5 @@
 // The frame around the editor, which jsdom cannot lay out: the activity bar, the sidebar, the
-// docked inspector with its rail and the status bar.
+// right panel with its rail and the status bar.
 
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -247,12 +247,58 @@ test('a walkthrough opens the closed inspector', async ({ page }) => {
   const sequence = join(import.meta.dirname, '../../../samples/sign-in.uml.yaml');
   const panel = page.locator('.hx-app-shell-panel');
   await openFile(page, 'sign-in.uml.yaml', await readFile(sequence, 'utf8'));
-  await page.locator('[slot=activity-end] button').click();
+  await page.getByRole('button', { name: 'Inspector', exact: true }).click();
   await expect(panel).toBeHidden();
 
   await page.locator('[data-action="walkthrough"]').click();
 
   await expect(panel.locator('cx-walkthrough-panel')).toBeVisible();
+});
+
+test('a walkthrough switches from the source to the inspector', async ({ page }) => {
+  const sequence = join(import.meta.dirname, '../../../samples/sign-in.uml.yaml');
+  const panel = page.locator('.hx-app-shell-panel');
+  await openFile(page, 'sign-in.uml.yaml', await readFile(sequence, 'utf8'));
+  await page.getByRole('button', { name: 'Source', exact: true }).click();
+  await expect(panel.locator('.cm-content')).toBeVisible();
+
+  await page.locator('[data-action="walkthrough"]').click();
+
+  await expect(panel.locator('cx-walkthrough-panel')).toBeVisible();
+  await expect(panel.locator('cx-source-panel')).toBeHidden();
+});
+
+test('the rail switches by keyboard, and unapplied text of the source stays', async ({ page }) => {
+  await openFile(page, 'orders.uml.yaml', await readFile(SAMPLE, 'utf8'));
+  const inspector = page.getByRole('button', { name: 'Inspector', exact: true });
+  const source = page.getByRole('button', { name: 'Source', exact: true });
+  const text = page.locator('cx-source-panel .cm-content');
+  const status = page.locator('cx-source-panel .status');
+
+  await inspector.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(source).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(source).toHaveAttribute('aria-pressed', 'true');
+  await expect(inspector).toHaveAttribute('aria-pressed', 'false');
+
+  const line = text.locator('.cm-line', { hasText: /^name:/ });
+  await line.click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(': not YAML');
+  await expect(status).toHaveAttribute('data-kind', 'error');
+
+  await inspector.click();
+  await expect(text).toBeHidden();
+  await expect(page.locator('cx-inspector-panel')).toBeVisible();
+  await source.click();
+
+  await expect(line).toContainText(': not YAML');
+  await expect(status).toHaveAttribute('data-kind', 'error');
+
+  // The other one, then the same: the panel closes.
+  await source.click();
+  await expect(page.locator('.hx-app-shell-panel')).toBeHidden();
 });
 
 test('the settings tab changes the theme and the grid at once, and a reload keeps them', async ({

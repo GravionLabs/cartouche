@@ -75,13 +75,12 @@ test.describe('the start page picture', () => {
       'library.uml.yaml',
       readFileSync(join(import.meta.dirname, 'library.uml.yaml'), 'utf8'),
     );
-    // Without sidebar and inspector: with them the diagram is too small to be read on the site.
+    // Without the sidebar: with it the diagram is too small to be read on the site.
     await page.getByRole('button', { name: 'Diagrams', exact: true }).click();
-    await page.getByRole('button', { name: 'Inspector', exact: true }).click();
-    await page.locator('.source-toggle').click();
+    await page.getByRole('button', { name: 'Source', exact: true }).click();
     await page.locator('.cm-content').waitFor();
     // A panel narrower than it opens with: the toolbar then stays clear of the minimap.
-    const resizer = await middle(page.locator('[cxSourceResizer]'));
+    const resizer = await middle(page.getByRole('separator', { name: 'Resize source' }));
     await page.mouse.move(resizer.x, resizer.y);
     await page.mouse.down();
     await page.mouse.move(resizer.x + 60, resizer.y, { steps: 5 });
@@ -241,7 +240,7 @@ test('sequence-fragment', async ({ page, appUrl }) => {
 
 test('source-panel', async ({ page, appUrl }) => {
   await openClassDiagram(page, appUrl);
-  await page.locator('.source-toggle').click();
+  await page.getByRole('button', { name: 'Source', exact: true }).click();
   await page.locator('.cm-content').waitFor();
   await unhover(page);
   await shots(page, 'source-panel');

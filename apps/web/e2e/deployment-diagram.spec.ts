@@ -85,7 +85,7 @@ test('open, move a node with what is inside, delete a relation and undo', async 
   await page.keyboard.press('Control+z');
   await expect(relation).toHaveCount(1);
 
-  await page.locator('.source-toggle').click();
+  await page.getByRole('button', { name: 'Source', exact: true }).click();
   await expect(page.locator('cx-source-panel .cm-content')).toContainText('deployment-diagram');
 });
 
