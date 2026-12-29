@@ -405,3 +405,112 @@ describe('cartouche without the renderers', () => {
     vi.doUnmock('../src/png');
   });
 });
+
+describe('cartouche lint --max-warnings', () => {
+  /** One warning and no error: a dependency that is navigable without an association. */
+  const WARNING = `${VALID}relations:
+  - id: parts
+    kind: dependency
+    from: order
+    to: order
+    navigable: to
+`;
+
+  beforeAll(() => {
+    writeFileSync(join(project, 'warn-a.uml.yaml'), WARNING);
+    writeFileSync(join(project, 'warn-b.uml.yaml'), WARNING);
+  });
+
+  it('exits 0 with warnings when the option is not given', async () => {
+    expect(await cartouche('lint', 'warn-a.uml.yaml')).toMatchObject({ status: 0, stderr: '' });
+  });
+
+  it('exits 0 when the warnings are at the limit', async () => {
+    expect(await cartouche('lint', '--max-warnings', '1', 'warn-a.uml.yaml')).toMatchObject({
+      status: 0,
+      stderr: '',
+    });
+  });
+
+  it('exits 1 and says how many there are and how many are allowed when over the limit', async () => {
+    const { status, stdout, stderr } = await cartouche(
+      'lint',
+      '--max-warnings=0',
+      'warn-a.uml.yaml',
+    );
+
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^warn-a\.uml\.yaml:\d+:\d+: warning navigable-without-association: /m);
+    expect(stderr).toBe('cartouche: 1 warning, 0 allowed.\n');
+  });
+
+  it('counts the warnings of all files together', async () => {
+    const { status, stderr } = await cartouche(
+      'lint',
+      '--max-warnings',
+      '1',
+      'warn-a.uml.yaml',
+      'warn-b.uml.yaml',
+    );
+
+    expect(status).toBe(1);
+    expect(stderr).toBe('cartouche: 2 warnings, 1 allowed.\n');
+  });
+
+  it('does not count infos', async () => {
+    expect(await cartouche('lint', '--max-warnings', '0', 'info.uml.yaml')).toEqual({
+      status: 0,
+      stdout: 'info.uml.yaml:8:5: info empty-package: The package "Empty" has no classes\n',
+      stderr: '',
+    });
+  });
+
+  it('keeps the exit code 1 of an error and prints the same findings as before', async () => {
+    const plain = await cartouche('lint', '--format', 'json', 'broken.uml.yaml');
+    const limited = await cartouche(
+      'lint',
+      '--format',
+      'json',
+      '--max-warnings',
+      '0',
+      'broken.uml.yaml',
+    );
+
+    expect(limited.status).toBe(1);
+    expect(limited.stdout).toBe(plain.stdout);
+  });
+
+  it('prints the same JSON findings when the limit is what failed', async () => {
+    const plain = await cartouche('lint', '--format', 'json', 'warn-a.uml.yaml');
+    const limited = await cartouche(
+      'lint',
+      '--format',
+      'json',
+      '--max-warnings',
+      '0',
+      'warn-a.uml.yaml',
+    );
+
+    expect(limited.status).toBe(1);
+    expect(limited.stdout).toBe(plain.stdout);
+  });
+
+  it.each(['-1', 'x', '1.5', '+1', '01', '', ' 1'])(
+    'is wrong use for the value "%s"',
+    async (value) => {
+      const { status, stdout, stderr } = await cartouche(
+        'lint',
+        `--max-warnings=${value}`,
+        'warn-a.uml.yaml',
+      );
+
+      expect(status).toBe(2);
+      expect(stdout).toBe('');
+      expect(stderr).toContain(`"--max-warnings" is a whole number from 0, not "${value}".`);
+    },
+  );
+
+  it('is wrong use without a value', async () => {
+    expect((await cartouche('lint', '--max-warnings')).status).toBe(2);
+  });
+});

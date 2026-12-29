@@ -43,7 +43,7 @@ Do all four steps every time you write or change a diagram.
    cartouche lint docs/order.uml.yaml
    ```
 
-3. **Fix** what it reports and lint again, until there is no error. Fix warnings too, or tell the user why one stays.
+3. **Fix** what it reports and lint again, until there is no error. Fix warnings too, or tell the user why one stays. A team that wants CI to fail on warnings uses `--max-warnings <n>`: it exits `1` when there are more than `n` warnings in all.
 4. **Export** it:
 
    ```sh
@@ -52,7 +52,7 @@ Do all four steps every time you write or change a diagram.
 
 ### lint
 
-`cartouche lint [--format text|json|github] <files or globs>` prints one finding per line,
+`cartouche lint [--format text|json|github] [--max-warnings <n>] <files or globs>` prints one finding per line,
 `file:line:column: severity code: message`, and nothing when all is well. Severities are `error` (fix it), `warning`
 (probably a mistake) and `info` (a hint). A file that cannot be read as a diagram, e.g. with an unknown field, has one
 finding with the code `format`; fix it and lint again, because the other checks have not run yet.

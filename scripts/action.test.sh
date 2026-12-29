@@ -52,7 +52,7 @@ run() {
   status=0
   out=$(cd "$work/repo" && env PATH="$work/bin:$PATH" STUB="$work" RUNNER_TEMP="$work/runner" \
     GITHUB_STEP_SUMMARY="$work/summary" GITHUB_OUTPUT="$work/output" ACTION_REF= INPUT_FILES=a.uml.yaml \
-    INPUT_VERSION= INPUT_OUT_DIR= INPUT_TO=svg INPUT_NAME='{name}' INPUT_THEME= INPUT_DIFF= "$@" \
+    INPUT_VERSION= INPUT_MAX_WARNINGS= INPUT_OUT_DIR= INPUT_TO=svg INPUT_NAME='{name}' INPUT_THEME= INPUT_DIFF= "$@" \
     bash "$scripts/action.sh" 2>&1) || status=$?
 }
 urls() { cat "$work/urls"; }
@@ -83,6 +83,14 @@ contains "$(cat "$work/installed")" "$work/runner/cartouche."
 [ "$(cat "$work/lint.args")" = $'lint\n--format\ngithub\n--\na.uml.yaml' ] || fail "lint: $(cat "$work/lint.args")"
 [ ! -e "$work/export.args" ] || fail "exports were checked without a folder"
 [ "$(cat "$work/output")" = $'lint=passed\nexport=skipped' ] || fail "outputs: $(cat "$work/output")"
+
+# The option reaches the command only when it is set.
+run INPUT_MAX_WARNINGS=0
+[ "$(cat "$work/lint.args")" = $'lint\n--format\ngithub\n--max-warnings=0\n--\na.uml.yaml' ] || fail "lint: $(cat "$work/lint.args")"
+run INPUT_MAX_WARNINGS=3 INPUT_FILES=$'a.uml.yaml\nb.uml.yaml'
+[ "$(cat "$work/lint.args")" = $'lint\n--format\ngithub\n--max-warnings=3\n--\na.uml.yaml\nb.uml.yaml' ] || fail "lint: $(cat "$work/lint.args")"
+run INPUT_MAX_WARNINGS=
+[ "$(cat "$work/lint.args")" = $'lint\n--format\ngithub\n--\na.uml.yaml' ] || fail "an empty option was passed: $(cat "$work/lint.args")"
 
 # Values are arguments, never parts of a script; a glob reaches the command as it is, without empty lines.
 run INPUT_FILES=$'  docs/*.uml.yaml  \r\n\n$(touch pwned).uml.yaml\n-x y.er.yaml' INPUT_OUT_DIR='$(touch pwned)' \

@@ -14,6 +14,12 @@ inputs:
       and otherwise the latest one.
     required: false
     default: ''
+  max-warnings:
+    description: >-
+      The most warnings of the lint that do not fail it, a whole number from 0, as --max-warnings of `cartouche lint`.
+      Without it warnings do not fail the lint. An older release than the one of `version` may not know the option.
+    required: false
+    default: ''
   out-dir:
     description: The folder of the committed exports. Without it the exports are not checked.
     required: false
@@ -74,6 +80,7 @@ runs:
         ACTION_REF: ${{ steps.ref.outputs.ref }}
         INPUT_FILES: ${{ inputs.files }}
         INPUT_VERSION: ${{ inputs.version }}
+        INPUT_MAX_WARNINGS: ${{ inputs.max-warnings }}
         INPUT_OUT_DIR: ${{ inputs.out-dir }}
         INPUT_TO: ${{ inputs.to }}
         INPUT_NAME: ${{ inputs.name }}

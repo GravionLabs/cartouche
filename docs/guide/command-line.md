@@ -32,11 +32,11 @@ npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download
 ## Check
 
 ```sh
-cartouche lint [--format text|json|github] <files or globs>
+cartouche lint [--format text|json|github] [--max-warnings <n>] <files or globs>
 cartouche lint "docs/**/*.uml.yaml" "docs/**/*.er.yaml" "docs/**/*.c4.yaml" "docs/**/*.mindmap.yaml" "docs/**/*.flow.yaml"
 ```
 
-Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--format json` gives `{ "findings": [...] }` for other tools, and `--format github` the annotations of [GitHub Actions](#in-github-actions). A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation), [sequence](../specs/sequence-diagram-format.md#validation), [state](../specs/state-diagram-format.md#validation), [activity](../specs/activity-diagram-format.md#findings), [component](../specs/component-diagram-format.md#findings), [use case](../specs/use-case-diagram-format.md#findings), [deployment](../specs/deployment-diagram-format.md#findings), [entity-relationship](../specs/er-diagram-format.md#validation), [C4 diagrams](../specs/c4-diagram-format.md#findings), [mind maps](../specs/mindmap-format.md#validation) and [flowcharts](../specs/flowchart-format.md#findings).
+Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--max-warnings <n>` also exits with `1` when the files have more than `n` warnings in all, a whole number from `0`; infos do not count, and a line on standard error says how many there are and how many are allowed. Without it warnings do not change the exit code. A value that is no such number is wrong use (`2`). `--format json` gives `{ "findings": [...] }` for other tools, and `--format github` the annotations of [GitHub Actions](#in-github-actions). A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation), [sequence](../specs/sequence-diagram-format.md#validation), [state](../specs/state-diagram-format.md#validation), [activity](../specs/activity-diagram-format.md#findings), [component](../specs/component-diagram-format.md#findings), [use case](../specs/use-case-diagram-format.md#findings), [deployment](../specs/deployment-diagram-format.md#findings), [entity-relationship](../specs/er-diagram-format.md#validation), [C4 diagrams](../specs/c4-diagram-format.md#findings), [mind maps](../specs/mindmap-format.md#validation) and [flowcharts](../specs/flowchart-format.md#findings).
 
 | Exit code | Meaning |
 | :-- | :-- |
@@ -204,6 +204,7 @@ The action of this repository lints the diagrams and checks their committed expo
 | :-- | :-- | :-- |
 | `files` | required | diagram files or globs, one per line, as for [`lint`](#check) |
 | `version` | see below | the release whose command is installed, such as `0.3.0` |
+| `max-warnings` | none | the most warnings the lint allows, a whole number from `0`; without it warnings do not fail the lint. Passed to `lint` only when set, so an older `version` that does not know it still works |
 | `out-dir` | none | the folder of the committed exports; without it the exports are not checked |
 | `to` | `svg` | the target of the exports: `svg`, `mermaid`, `plantuml`, `md` or `json` |
 | `name` | `{name}` | the [name pattern](#several-diagrams-into-a-folder) of the exports |
