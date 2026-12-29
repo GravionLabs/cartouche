@@ -18,12 +18,14 @@ import {
 } from '@gravionlabs/cartouche-drawing/mermaid-source';
 import { MERMAID_FILE_PATTERNS } from '../class/mermaid-read';
 import { describeSequenceDiagram } from './describe';
+import { type MermaidBox, readMermaidBox } from './mermaid-box';
 import {
   type Branch,
   type FragmentKind,
   type Message,
   type MessageKind,
   type Note,
+  type ParticipantGroup,
   PARTICIPANT_KINDS,
   type ParticipantKind,
   SEQUENCE_DIAGRAM_KIND,
@@ -48,7 +50,9 @@ export const sequenceDiagramMermaidImporter: Importer<SequenceDiagram> = {
 
 /** What is left out or read as something else, in the order the notes are given. */
 const NOTES = {
-  boxes: 'Boxes around participants are left out.',
+  boxes: 'Boxes without participants are left out.',
+  unnamed: 'Boxes without a name are called "Group".',
+  colors: 'Colors of boxes that are not a name or rgb are left out.',
   rects: 'Coloured backgrounds (rect) are left out.',
   links: 'Links and other details of participants are left out.',
   autonumber: 'All messages are numbered from 1; a start, step or stop of autonumber is left out.',
@@ -89,10 +93,17 @@ interface DraftFragment {
 
 type DraftItem = DraftMessage | DraftFragment;
 
+interface DraftBox extends Omit<MermaidBox, 'lost'> {
+  /** The names messages use, in the order they are in the box. */
+  readonly members: string[];
+}
+
 interface Open {
   readonly type: Kind;
   /** Only of a fragment. */
   readonly draft?: DraftFragment;
+  /** Only of a box. */
+  readonly box?: DraftBox;
   /** Where messages go, and how many collections of the file are around that list, itself counted. */
   readonly list: DraftItem[];
   readonly depth: number;
@@ -136,6 +147,9 @@ const say = (raw: string): string => multiline(raw.trim().replace(/^(?:no)?wrap:
 
 class Reader extends MermaidSource {
   private readonly participants = new Map<string, Draft>();
+  private readonly boxes: DraftBox[] = [];
+  /** The box each participant is in, by the name messages use. */
+  private readonly boxed = new Map<string, DraftBox>();
   private readonly messages: DraftItem[] = [];
   private readonly open: Open[] = [];
   private readonly noted: { on: string[]; after: DraftMessage | undefined; text: string }[] = [];
@@ -215,9 +229,10 @@ class Reader extends MermaidSource {
       this.activatable = undefined;
       this.end(cursor);
     } else if (word === 'box' || word === 'rect') {
-      this.found.add(word === 'box' ? 'boxes' : 'rects');
       const { list, depth } = this.current();
-      this.open.push({ type: word, list, depth, outer: depth });
+      const box = word === 'box' ? this.box(cursor.rest()) : undefined;
+      if (!box) this.found.add('rects');
+      this.open.push({ type: word, ...(box && { box }), list, depth, outer: depth });
     } else if (word === 'participant' || word === 'actor') {
       this.declaration(word, cursor);
     } else if (word === 'create') {
@@ -322,6 +337,15 @@ class Reader extends MermaidSource {
     return draft;
   }
 
+  /** What follows `box`. */
+  private box(rest: string): DraftBox {
+    const { name, color, lost } = readMermaidBox(rest);
+    if (lost) this.found.add('colors');
+    const box: DraftBox = { name: say(name), ...(color && { color }), members: [] };
+    this.boxes.push(box);
+    return box;
+  }
+
   /** What follows `participant` or `actor`; gives the name that messages use. */
   private declaration(word: 'participant' | 'actor', cursor: Cursor): string {
     const start = cursor.at;
@@ -344,6 +368,11 @@ class Reader extends MermaidSource {
     }
     const key = this.name(rest, cursor, start);
     const draft = this.declare(key);
+    const box = this.open.at(-1)?.box;
+    if (box && !this.boxed.has(key)) {
+      this.boxed.set(key, box);
+      box.members.push(key);
+    }
     let type: string = word;
     for (const [, field, value = ''] of config.matchAll(
       /(?:^|,)\s*"?(type|alias)"?\s*:\s*("[^"]*"|[^,"]*)/g,
@@ -474,10 +503,23 @@ class Reader extends MermaidSource {
     else if (activation === '-') this.deactivate(left);
   }
 
+  /**
+   * The participants in the order they are first named. One that was named before its box follows the
+   * others of the box, as those of a group stand beside each other.
+   */
+  private ordered(): (readonly [string, Draft])[] {
+    return [...this.participants].flatMap(([key, draft]) => {
+      const members = this.boxed.get(key)?.members;
+      if (!members) return [[key, draft] as const];
+      if (members[0] !== key) return [];
+      return members.map((member) => [member, this.participants.get(member)!] as const);
+    });
+  }
+
   private model(fallback: string): SequenceDiagram {
     const id = ids();
     const participantIds = new Map<string, string>();
-    const participants = [...this.participants].map(([key, { name, kind }]) => {
+    const participants = this.ordered().map(([key, { name, kind }]) => {
       const own = id(key);
       participantIds.set(key, own);
       return { id: own, name, kind };
@@ -504,6 +546,21 @@ class Reader extends MermaidSource {
         };
       });
     const messages = items(this.messages);
+    const groups = this.boxes.flatMap(({ name, color, members }): ParticipantGroup[] => {
+      if (members.length === 0) {
+        this.found.add('boxes');
+        return [];
+      }
+      if (!name) this.found.add('unnamed');
+      return [
+        {
+          id: id(name || 'Group'),
+          name: name || 'Group',
+          ...(color && { color }),
+          participants: members.map((member) => participantIds.get(member)!),
+        },
+      ];
+    });
     const notes: Note[] = this.noted.map(({ on, after, text }) => ({
       on: on.map((name) => participantIds.get(name)!),
       ...(after && { after: after.id }),
@@ -515,6 +572,7 @@ class Reader extends MermaidSource {
       name: this.title || fallback || 'Untitled',
       ...(this.numbered && { numbered: true }),
       participants,
+      ...(groups.length > 0 && { groups }),
       messages,
       ...(notes.length > 0 && { notes }),
     };

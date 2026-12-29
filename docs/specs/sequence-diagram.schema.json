@@ -14,6 +14,7 @@
     "description": { "type": "string" },
     "numbered": { "type": "boolean" },
     "participants": { "type": "array", "items": { "$ref": "#/$defs/participant" } },
+    "groups": { "type": "array", "items": { "$ref": "#/$defs/group" } },
     "messages": { "$ref": "#/$defs/messages" },
     "notes": { "type": "array", "items": { "$ref": "#/$defs/note" } }
   },
@@ -39,6 +40,22 @@
         "kind": {
           "enum": ["actor", "participant", "boundary", "control", "entity", "database"]
         }
+      }
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "name": { "$ref": "#/$defs/requiredText" },
+        "color": {
+          "anyOf": [
+            { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
+            { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+          ]
+        },
+        "participants": { "type": "array", "items": { "$ref": "#/$defs/requiredText" } }
       }
     },
     "message": {

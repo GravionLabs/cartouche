@@ -35,6 +35,11 @@ const PARTICIPANT_GAP = 40;
 const ROW_GAP = 16;
 /** Between a message text and its arrow. */
 const ARROW_GAP = 4;
+/** How far the box of a group reaches beyond the heads of its participants, and the next one from it. */
+const GROUP_PADDING = 12;
+const GROUP_GAP = 16;
+/** How much further the box of a group reaches than one that it crosses. */
+const GROUP_STEP = 4;
 /** How far a message to oneself reaches out, and how high its loop is. */
 const LOOP_WIDTH = 32;
 const LOOP_HEIGHT = 24;
@@ -63,8 +68,8 @@ export interface Activation {
 
 /**
  * The places by element id (`sequence/elements.ts`): the head of each participant, each message with
- * its text, the frame of each reference and fragment and each note. What names something unknown has
- * none; a reference has one over those of its participants that there are.
+ * its text, the frame of each reference and fragment, each note and the box of each group. What names something unknown has
+ * none; a reference or group has one over those of its participants that there are.
  */
 export interface SequenceDiagramLayout extends DiagramLayout {
   /** By participant id. */
@@ -144,7 +149,9 @@ export function layoutSequenceDiagram(
 ): SequenceDiagramLayout {
   const participants = new Map(diagram.participants.map((p, i) => [p.id, i]));
   const heads = diagram.participants.map(headSize);
-  const headHeight = Math.max(0, ...heads.map(({ height }) => height));
+  const { boxes, height: groupHeight } = groupBoxes(diagram, participants);
+  /** The lower border of the heads, which stand below the names of the groups. */
+  const headBottom = groupHeight + Math.max(0, ...heads.map(({ height }) => height));
 
   // Participants and messages are named by their id, fragments and notes by their path.
   const names = new Map(
@@ -171,6 +178,24 @@ export function layoutSequenceDiagram(
       ? []
       : [{ from: i - 1, by: (heads[i - 1]!.width + heads[i]!.width) / 2 + PARTICIPANT_GAP }],
   );
+  /** How far a participant reaches from its lifeline, with the box of a group that ends there. */
+  const reach = (index: number, side: 'left' | 'right') =>
+    Math.max(
+      heads[index]!.width / 2,
+      ...boxes.filter((box) => box[side] === index).map((box) => reachOf(box, heads, side)),
+    );
+  if (boxes.length > 0) {
+    apart.forEach((constraints, i) => {
+      if (i === 0) return;
+      const by = reach(i - 1, 'right') + GROUP_GAP + reach(i, 'left');
+      constraints.push({ from: i - 1, by });
+    });
+    for (const box of boxes) {
+      const { left, right, width } = box;
+      const by = width - reachOf(box, heads, 'left') - reachOf(box, heads, 'right');
+      if (left < right) apart[right]!.push({ from: left, by });
+    }
+  }
   /** Room to the right of a lifeline, up to the next one. */
   const roomRight = (index: number, width: number) =>
     apart[index + 1]?.push({ from: index, by: width + PADDING });
@@ -178,7 +203,7 @@ export function layoutSequenceDiagram(
   const bars: Bar[] = [];
   const stacks = new Map<string, readonly Bar[]>(diagram.participants.map((p) => [p.id, []]));
   const destroyed = new Map<string, number>();
-  let y = headHeight + ROW_GAP;
+  let y = headBottom + ROW_GAP;
 
   const open = (participant: string, start: number) => {
     const stack = stacks.get(participant)!;
@@ -416,7 +441,7 @@ export function layoutSequenceDiagram(
   const dividers = new Map<string, readonly number[]>();
   /** The head of each participant; a `create` message moves it down to its arrow. */
   const headTops = new Map(
-    diagram.participants.map((p, i) => [p.id, headHeight - heads[i]!.height]),
+    diagram.participants.map((p, i) => [p.id, headBottom - heads[i]!.height]),
   );
   const head = (id: string): Rect => {
     const size = heads[participants.get(id)!]!;
@@ -515,6 +540,12 @@ export function layoutSequenceDiagram(
       return [id, { x: xOf(id), top, bottom: Math.max(top, destroyed.get(id) ?? bottomLine) }];
     }),
   );
+  for (const box of boxes) {
+    const x = xs[box.left]! - reachOf(box, heads, 'left');
+    const right = xs[box.right]! + reachOf(box, heads, 'right');
+    const bottom = bottomLine + PADDING + box.level * GROUP_STEP;
+    elements.set(box.id, { x, y: box.top, width: right - x, height: bottom - box.top });
+  }
   const activations = bars.map(({ participant, depth, start, end }) => ({
     participant,
     rect: {
@@ -552,6 +583,60 @@ export function layoutSequenceDiagram(
     activations: activations.map(({ participant, rect }) => ({ participant, rect: move(rect) })),
     dividers,
   };
+}
+
+/** The box of a group before its place across is known. */
+interface GroupBox {
+  readonly id: string;
+  /** The places of its first and last participant. */
+  readonly left: number;
+  readonly right: number;
+  /** The least width, for its name. */
+  readonly width: number;
+  /** How many boxes that it crosses are inside of it. */
+  readonly level: number;
+  readonly top: number;
+}
+
+/**
+ * The boxes of the groups that have a known participant, and the height their names take above the
+ * heads. Boxes cross only where the groups have a mistake, or in a comparison: each then lies around
+ * the earlier ones, so that every name can be read.
+ */
+function groupBoxes(
+  { participants, groups = [] }: SequenceDiagram,
+  places: ReadonlyMap<string, number>,
+): { boxes: readonly GroupBox[]; height: number } {
+  const spans: (Omit<GroupBox, 'top'> & { readonly height: number })[] = [];
+  for (const { id, name, participants: members } of groups) {
+    const at = covered(participants, members);
+    if (at.length === 0) continue;
+    const [left, right] = [places.get(at[0]!.id)!, places.get(at.at(-1)!.id)!];
+    const crossed = spans.filter((other) => left <= other.right && other.left <= right);
+    const level = Math.max(-1, ...crossed.map((other) => other.level)) + 1;
+    const text = textSize(name);
+    const width = text.width + 2 * PADDING;
+    spans.push({ id, left, right, width, level, height: text.height + PADDING });
+  }
+  if (spans.length === 0) return { boxes: [], height: 0 };
+  // One row of names for each level, the outermost at the top.
+  const tops: number[] = [];
+  let height = 0;
+  for (let level = Math.max(...spans.map((span) => span.level)); level >= 0; level--) {
+    tops[level] = height;
+    height += Math.max(...spans.filter((s) => s.level === level).map((s) => s.height));
+  }
+  return {
+    boxes: spans.map((span) => ({ ...span, top: tops[span.level]! })),
+    height: height + PADDING / 2,
+  };
+}
+
+/** How far the box of a group reaches beyond the lifeline of its first or last participant. */
+function reachOf(box: GroupBox, heads: readonly Size[], side: 'left' | 'right'): number {
+  const beyond = heads[box[side]]!.width / 2 + GROUP_PADDING + box.level * GROUP_STEP;
+  // Over one participant, the name alone may need more.
+  return box.left === box.right ? Math.max(beyond, box.width / 2) : beyond;
 }
 
 /**

@@ -3,6 +3,7 @@ import {
   type Branch,
   type Note,
   type Participant,
+  type ParticipantGroup,
   type SequenceDiagram,
   type SequenceItem,
   isFragment,
@@ -31,6 +32,7 @@ function documentEntry(diagram: SequenceDiagram): object {
     description,
     numbered: numbered || undefined,
     participants: diagram.participants.map(participantEntry),
+    groups: diagram.groups?.map(groupEntry),
     messages: diagram.messages.map(itemEntry),
     notes: diagram.notes?.map(noteEntry),
   });
@@ -38,6 +40,10 @@ function documentEntry(diagram: SequenceDiagram): object {
 
 function participantEntry({ id, name, kind }: Participant): object {
   return { id, name, kind };
+}
+
+function groupEntry({ id, name, color, participants }: ParticipantGroup): object {
+  return omitUnset({ id, name, color, participants });
 }
 
 function itemEntry(item: SequenceItem): object {

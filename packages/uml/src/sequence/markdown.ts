@@ -6,7 +6,7 @@ import { messageNumbers } from './numbers';
 
 /**
  * A documentation page of the diagram: its name and description, the picture, a table of the messages
- * in their order and one of the notes.
+ * in their order and one of the notes. A diagram with groups of participants has a table of them first.
  *
  * The picture is referred to as `<baseName>.svg`, next to the page. This function and the Markdown
  * exporter do not write that file; whoever wants the picture has to draw it there.
@@ -76,8 +76,23 @@ export function renderSequenceDiagramMarkdown(
     return places.get(id) ?? `${escape(id)} (unknown)`;
   };
 
+  // Only for a diagram with groups, so that the page of one without stays as it was.
+  const groups = diagram.groups?.length
+    ? [
+        '## Groups',
+        table(
+          ['Group', 'Participants'],
+          diagram.groups.map(({ name, participants }) => [
+            escape(name),
+            participants.map(named).join(', '),
+          ]),
+        ),
+      ]
+    : [];
+
   return `${[
     ...heading(diagram, baseName, describeSequenceDiagram(diagram)),
+    ...groups,
     '## Messages',
     table(['#', 'From', 'To', 'Message', 'Kind', 'Fragment'], rows),
     '## Notes',

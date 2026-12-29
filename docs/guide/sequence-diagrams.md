@@ -10,9 +10,10 @@ Choose **New…**, then **Empty** sequence diagram or one of the samples.
 
 **Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `sequenceDiagram`. It becomes a new, unsaved sequence diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
-Participants and actors with their aliases and kinds, all message arrows, `create` and `destroy`, activations (`activate` and `+`, `-`), notes over one or more participants and `alt`, `opt`, `loop`, `par`, `break` and `critical` with their branches are read. A participant that is only used in a message is added where it is used first. Blocks can be nested as deep as [the file](../specs/sequence-diagram-format.md) allows. A notice says what was left out or read differently:
+Participants and actors with their aliases and kinds, all message arrows, `create` and `destroy`, activations (`activate` and `+`, `-`), notes over one or more participants, a `box` around participants with its name and color, and `alt`, `opt`, `loop`, `par`, `break` and `critical` with their branches are read. A participant that is only used in a message is added where it is used first. Blocks can be nested as deep as [the file](../specs/sequence-diagram-format.md) allows. A notice says what was left out or read differently:
 
-- boxes, `rect`, links and details
+- `rect`, links and details
+- a `box` without participants, and a color of a box that is not a name, `rgb` or `rgba`; a `box` without a name is called `Group`
 - a start, step or stop of `autonumber`: a diagram that uses it numbers all its messages from 1
 - settings: `%%{init: …}%%` directives and everything in the frontmatter but the title
 - a note left or right of a participant is read as a note on it
@@ -26,6 +27,46 @@ Participants and actors with their aliases and kinds, all message arrows, `creat
 The name and description of the diagram are in the card at the top left of the canvas. The inspector on the right shows what is selected: [beside the diagram or over it](class-diagrams.md), as the window allows.
 
 **Add participant** in the toolbar below the canvas adds one. Rename it with a double click on its name or with `F2`, choose its kind (actor, participant, boundary, control, entity or database) in the inspector, and drag it to another place from left to right.
+
+## Groups
+
+Participants that stand beside each other can be grouped under a name, such as the parts of one system. The group is drawn as a named box behind them, also in exports. Groups are written in the file, or come with a `box` of a Mermaid file; the editor shows them and keeps them on saving:
+
+```yaml
+kind: sequence-diagram
+version: 1
+name: Order
+participants:
+  - id: customer
+    kind: actor
+    name: Customer
+  - id: shop
+    kind: participant
+    name: Shop
+  - id: orders
+    kind: participant
+    name: Orders
+groups:
+  - id: system
+    name: Our system
+    color: teal
+    participants:
+      - shop
+      - orders
+messages:
+  - id: place
+    from: customer
+    to: shop
+    text: place an order
+    kind: sync
+  - id: save
+    from: shop
+    to: orders
+    text: save the order
+    kind: sync
+```
+
+When you drag a participant, its new place says in which group it is: between two participants of a group it joins that group, and away from its own group it leaves it. Drag the participants of a group together to move the group. A group goes away with its last participant, and a copied participant brings its group along.
 
 ## Messages
 
@@ -76,7 +117,7 @@ In another diagram a participant of a copied message is the one with the same id
 
 **PlantUML** text is a `.puml` file. What it cannot show, such as the description of the diagram or the file of a reference, is written as a comment (`'`). See [the format](../specs/sequence-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
-**Selection only** in the export menu draws the selected messages and fragments, with the notes on their messages and the participants that take part; a selected participant is drawn too.
+**Selection only** in the export menu draws the selected messages and fragments, with the notes on their messages, the participants that take part and the groups around these; a selected participant is drawn too.
 
 ## Write it by hand
 

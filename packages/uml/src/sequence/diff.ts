@@ -1,4 +1,4 @@
-// What differs between two sequence diagrams. Participants and messages are matched by their id.
+// What differs between two sequence diagrams. Participants, their groups and messages are matched by their id.
 // Fragments and notes have none: they are matched by what they hold. The order of participants,
 // messages and fragments is part of the diagram.
 
@@ -19,6 +19,7 @@ import {
   isRef,
   messageIds,
   type Note,
+  type ParticipantGroup,
   type SequenceDiagram,
   type SequenceItem,
 } from './model';
@@ -34,6 +35,7 @@ export function diffSequenceDiagrams(from: SequenceDiagram, to: SequenceDiagram)
     changes: [
       ...changed('diagram', to.name, undefined, fieldChanges(header(from), header(to))),
       ...participants(from, to),
+      ...groups(from, to),
       ...items(from, to),
       ...notes(from, to),
     ],
@@ -55,6 +57,27 @@ function participants(from: SequenceDiagram, to: SequenceDiagram): ElementChange
         ...fieldChanges({ name: old.name, kind: old.kind }, { name: now.name, kind: now.kind }),
         ...(order.get(i) ?? []),
       ]),
+    ),
+  ];
+}
+
+/** The groups of both, by their id. */
+export const matchGroups = (from: SequenceDiagram, to: SequenceDiagram): Pairs<ParticipantGroup> =>
+  pair(from.groups ?? [], to.groups ?? [], ({ id }) => id);
+
+/** The order of the groups is not part of the diagram: their participants say where they are. */
+function groups(from: SequenceDiagram, to: SequenceDiagram): ElementChange[] {
+  const { removed, added, kept } = matchGroups(from, to);
+  const fields = ({ name, color, participants: ids }: ParticipantGroup) => ({
+    name,
+    color,
+    participants: ids,
+  });
+  return [
+    ...removed.map(({ id, name }) => entry('removed', 'group', name, id)),
+    ...added.map(({ id, name }) => entry('added', 'group', name, id)),
+    ...kept.flatMap(([old, now]) =>
+      changed('group', now.name, now.id, fieldChanges(fields(old), fields(now))),
     ),
   ];
 }

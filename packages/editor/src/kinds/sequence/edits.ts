@@ -16,7 +16,7 @@ import {
   isRef,
   layoutSequenceDiagram,
   moveMessage,
-  moveParticipant,
+  orderParticipants,
   participantsOf,
   removeMessage,
   removeNote,
@@ -117,7 +117,8 @@ export function addNoteAt(
 
 /**
  * The diagram after nodes of the canvas were dropped: participants take the order of their places
- * across, a message the place among the messages that its height says.
+ * across, which also says in which group the dropped ones are, a message the place among the messages
+ * that its height says.
  */
 export function dropNodes(diagram: SequenceDiagram, moves: readonly CanvasMove[]): SequenceDiagram {
   const layout = layoutSequenceDiagram(diagram);
@@ -136,9 +137,12 @@ function reorderParticipants(
     const box = layout.elements.get(id)!;
     return { id, x: left === undefined ? box.x + box.width / 2 : left + box.width / 2 };
   });
-  return centers
-    .sort((a, b) => a.x - b.x)
-    .reduce((next, { id }, index) => moveParticipant(next, id, index), diagram);
+  const order = centers.sort((a, b) => a.x - b.x).map(({ id }) => id);
+  return orderParticipants(
+    diagram,
+    order,
+    order.filter((id) => moved.has(id)),
+  );
 }
 
 /**

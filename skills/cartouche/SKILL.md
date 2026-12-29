@@ -223,10 +223,15 @@ All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/class
 
 ## Sequence diagrams
 
-Lists: `participants` (left to right), `messages` (top to bottom) and `notes`. There are no coordinates: the order is
+Lists: `participants` (left to right), `groups` (optional), `messages` (top to bottom) and `notes`. There are no coordinates: the order is
 the layout.
 
 - A participant has `id`, `name` and `kind`: `actor`, `participant`, `boundary`, `control`, `entity`, `database`.
+- A group draws a named box behind participants that stand beside each other: `id`, `name`, `participants` (their ids)
+  and may have `color` (a palette name or `#rrggbb`). A participant is in one group at most, and groups do not nest.
+  `lint` reports an unknown participant, one in two groups and a group whose participants do not follow each other in
+  `participants`, and warns about an empty group. Mermaid and PlantUML export write a `box`, and reading a Mermaid `box`
+  makes a group.
 - A message has `id`, `from`, `to`, `kind` and may have `text` and `activate`. Kinds: `sync`, `async`, `reply`,
   `create`, `destroy`. A `reply` answers an earlier `sync` in the other direction.
 - A reference to another interaction (UML `ref`) stands in the list of messages: `id`, `ref` (its text), `over`
@@ -254,6 +259,12 @@ participants:
   - id: orders
     name: Orders
     kind: database
+groups:
+  - id: system
+    name: Our system
+    participants:
+      - shop
+      - orders
 messages:
   - id: submit
     from: customer

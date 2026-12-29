@@ -1,5 +1,6 @@
 // What the canvas shows of a sequence diagram: every place comes from the layout of the core.
 import {
+  covered,
   isFragment,
   layoutSequenceDiagram,
   messageNumbers,
@@ -15,6 +16,7 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import type { Rect } from '@gravionlabs/cartouche-format';
 import type { CanvasConnection, CanvasGroup, CanvasNode } from '../../canvas/canvas-model';
+import { accentOf } from '../accent';
 import { entriesIn, fragmentsOf, messagesIn, notesOf, refsIn } from './edits';
 
 /** Room below the arrow of a message, so that the line lies inside its node. */
@@ -73,6 +75,7 @@ export type SequenceNode = ParticipantNode | MessageNode | ReferenceNode | NoteN
 
 /** The frame of a fragment; it lies behind the lifelines, a nested one above the one around it. */
 export interface FrameGroup extends CanvasGroup {
+  readonly type: 'fragment';
   readonly operator: string;
   /** The condition of the first branch. */
   readonly condition?: string;
@@ -80,8 +83,16 @@ export interface FrameGroup extends CanvasGroup {
   readonly dividers: readonly { readonly y: number; readonly condition?: string }[];
 }
 
+/** The box of a group of participants, behind everything else; it is only drawn. */
+export interface ParticipantBox extends CanvasGroup {
+  readonly type: 'participants';
+  readonly name: string;
+  /** The color of its border as a CSS value; absent for the usual one. */
+  readonly accent?: string;
+}
+
 export interface Scene {
-  readonly groups: readonly FrameGroup[];
+  readonly groups: readonly (ParticipantBox | FrameGroup)[];
   readonly nodes: readonly SequenceNode[];
   readonly connections: readonly CanvasConnection[];
 }
@@ -128,11 +139,12 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
   const later = (id: string) => !!reached && !reached.seen.has(id);
   const marked = (name: string, mark: string | false) => (mark ? `${name} ${mark}` : name);
   const frames = fragmentsOf(diagram);
-  const groups = frames.map(({ fragment, elementId }): FrameGroup => {
+  const fragments = frames.map(({ fragment, elementId }): FrameGroup => {
     const box = layout.elements.get(elementId)!;
     const branches = fragment.else ?? [];
     const conditions = [fragment, ...branches].flatMap(({ label }) => label ?? []);
     return {
+      type: 'fragment',
       id: elementId,
       // The innermost of those before it that hold it.
       parentId: frames.filter((other) => holds(other.fragment, fragment)).at(-1)?.elementId,
@@ -153,9 +165,27 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
       })),
     };
   });
+  const boxes = (diagram.groups ?? []).flatMap((group): ParticipantBox[] => {
+    const box = layout.elements.get(group.id);
+    if (!box) return [];
+    const members = covered(diagram.participants, group.participants).map(({ name }) => name);
+    return [
+      {
+        type: 'participants',
+        id: group.id,
+        position: { x: box.x, y: box.y },
+        size: { width: box.width, height: box.height },
+        label: `Group ${group.name}: ${members.join(', ')}`,
+        className: 'cx-seq-group',
+        inert: true,
+        name: group.name,
+        accent: group.color && accentOf(group.color),
+      },
+    ];
+  });
   // Lifelines and activations are hidden behind the labels of frames and behind references.
   const labelBoxes = [
-    ...groups.flatMap(labelsOf),
+    ...fragments.flatMap(labelsOf),
     ...refs.map(({ id }) => layout.elements.get(id)!),
   ];
 
@@ -301,7 +331,11 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
     ];
   });
 
-  return { groups, nodes: [...participants, ...references, ...nodes, ...notes], connections };
+  return {
+    groups: [...boxes, ...fragments],
+    nodes: [...participants, ...references, ...nodes, ...notes],
+    connections,
+  };
 }
 
 /** Whether a fragment holds another one, however deep. */
