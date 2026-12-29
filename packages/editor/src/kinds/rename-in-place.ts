@@ -60,13 +60,29 @@ export class RenameInPlace<M> {
   }
 
   /**
-   * For N: adds an element beside the one that is selected, if it is the only one, and names it.
-   * `add` adds it, as `DocumentStore.apply` takes a change; it gives no id when nothing can be added
-   * there. The selected element may be one without a name.
+   * For N: adds an element beside the one that is selected, if it is the only one, and names it; see
+   * {@link addFrom}.
    */
-  addBeside(add: (model: M, beside: string) => { diagram: M; id?: string }): void {
+  addBeside(
+    add: (model: M, beside: string) => { diagram: M; id?: string },
+    told?: (name: string, other: string, beside: string) => string,
+  ): void {
     const [beside, ...more] = this.of.selection.ids();
     if (beside === undefined || more.length > 0) return;
+    this.addFrom(beside, add, told);
+  }
+
+  /**
+   * Adds an element from the one `beside`, selects it, and names it where it has a name. `add` adds
+   * it, as `DocumentStore.apply` takes a change; it gives no id when nothing can be added there. The
+   * element `beside` may be one without a name. `told` says what was added.
+   */
+  addFrom(
+    beside: string,
+    add: (model: M, beside: string) => { diagram: M; id?: string },
+    told: (name: string, other: string, beside: string) => string = (name, other) =>
+      `${name} added beside ${other}.`,
+  ): void {
     let id: string | undefined;
     this.of.store.apply((model) => {
       const result = add(model, beside);
@@ -76,9 +92,13 @@ export class RenameInPlace<M> {
     if (id === undefined) return;
     this.of.selection.set([id]);
     this.of.canvas().revealWhenDrawn(this.of.areaOf(id));
+    const text = told(this.of.nameOf(id), this.of.nameOf(beside), beside);
+    if (!this.of.has(id)) {
+      this.of.announce(text);
+      return;
+    }
     this.nameAdded(id);
-    const [name, other] = [this.of.nameOf(id), this.of.nameOf(beside)];
-    this.of.announce(`${name} added beside ${other}. Type its name, then press Enter.`);
+    this.of.announce(`${text} Type its name, then press Enter.`);
   }
 
   /** Shows the field of an element that was just added, so that naming it is part of adding it. */

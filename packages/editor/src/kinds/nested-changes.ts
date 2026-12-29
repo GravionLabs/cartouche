@@ -1,5 +1,6 @@
 // What the gestures on a canvas do to elements that lie in others, for whatever kind has them.
 import {
+  type Direction,
   placesBeside,
   type Point,
   type Rect,
@@ -335,19 +336,24 @@ export function chosenParent<D, E extends NestedElement>(
  * A new element beside another one, in the same parent: to the right, else below, left or above,
  * where it covers nothing. Like a move, it first stores where everything is, so that nothing else
  * is arranged anew. `add` adds the element, as the last one.
+ *
+ * With `flow`, the direction of the diagram, the element draws the flow on: it goes ahead first, and
+ * while no element has a position none is stored, so that the automatic layout places the new one.
  */
 export function addedBeside<D, E extends NestedElement>(
   kind: NestedKind<D, E>,
   diagram: D,
   beside: string,
   add: (diagram: D, parent: string | undefined) => { diagram: D; id?: string },
+  flow?: Direction,
 ): { diagram: D; id?: string } {
   const before = kind.elements(diagram);
   if (!before.some((e) => e.id === beside)) return { diagram };
+  const nesting = nestingOf(before);
+  if (flow && !before.some((e) => e.position)) return add(diagram, nesting.parentOf.get(beside));
   const rects = kind.rects(diagram);
   const holders = holdersOf(before);
   const pinned = placed(kind, diagram, ({ id }) => (holders.has(id) ? undefined : rects.get(id)));
-  const nesting = nestingOf(before);
   const { diagram: added, id } = add(pinned, nesting.parentOf.get(beside));
   if (id === undefined) return { diagram };
   const above = new Set(ancestorsOf(nesting, beside));
@@ -355,6 +361,7 @@ export function addedBeside<D, E extends NestedElement>(
     rects.get(beside)!,
     kind.rects(added).get(id)!,
     before.filter((e) => !above.has(e.id)).map((e) => rects.get(e.id)!),
+    { direction: flow },
   );
   const candidates = places.map(({ x, y }) =>
     placed(kind, added, (element) => (element.id === id ? { x, y } : undefined)),

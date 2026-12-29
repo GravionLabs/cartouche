@@ -115,7 +115,7 @@ describe('activity diagram editor with the keyboard', () => {
     await press(key, {}, field());
   };
 
-  it('adds an action beside the selected node with N, named in the same undo step', async () => {
+  it('adds the next action and its flow with N, named in the same undo step', async () => {
     const before = model();
     await select('ship');
 
@@ -124,9 +124,9 @@ describe('activity diagram editor with the keyboard', () => {
 
     const added = model().nodes.at(-1)!;
     expect(added).toMatchObject({ type: 'action', name: 'Action' });
-    expect(rect(added.id).y).toBe(rect('ship').y);
-    expect(rect(added.id).x).toBeGreaterThanOrEqual(rect('ship').x + rect('ship').width);
-    expect(said()).toBe('Action added beside Ship. Type its name, then press Enter.');
+    expect(rect(added.id).y).toBeGreaterThanOrEqual(rect('ship').y + rect('ship').height);
+    expect(model().flows.at(-1)).toMatchObject({ from: 'ship', to: added.id });
+    expect(said()).toBe('Action added after Ship. Type its name, then press Enter.');
 
     await type('Close');
 
@@ -137,6 +137,24 @@ describe('activity diagram editor with the keyboard', () => {
     document_.store.undo();
     expect(model()).toBe(before);
     expect(document_.store.canUndo()).toBe(false);
+  });
+
+  it('adds a node without a line with N on an end, and says so', async () => {
+    document_.store.apply((current) => {
+      const diagram = current as ActivityDiagram;
+      return { ...diagram, nodes: [...diagram.nodes, { id: 'done', type: 'final' }] };
+    });
+    await select('done');
+
+    await press('n');
+    await naming();
+
+    expect(model().nodes.at(-1)).toMatchObject({ type: 'action' });
+    expect(model().flows).toHaveLength(3);
+    expect(said()).toBe(
+      'Action added beside End, without a line: nothing leads out of an end. ' +
+        'Type its name, then press Enter.',
+    );
   });
 
   it('adds beside a node without a name, and covers no node', async () => {

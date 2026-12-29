@@ -4,7 +4,7 @@ import {
   layoutActivityDiagram,
   parseActivityDiagram,
 } from '@gravionlabs/cartouche-uml';
-import { addNextNode, type NextNode } from './activity-changes';
+import { addNextNode, addNodeAfter, type NextNode } from './activity-changes';
 
 const PLAIN = parseActivityDiagram(`kind: activity-diagram
 version: 1
@@ -165,5 +165,75 @@ describe('addNextNode', () => {
       expect(others).toEqual(before);
       expect(covers).toEqual([]);
     });
+  });
+});
+
+describe('the next node of an activity diagram', () => {
+  it('stores no position while no node has one, and keeps the lane', () => {
+    const free = parseActivityDiagram(`kind: activity-diagram
+version: 1
+name: Order
+lanes:
+  - { id: sales, name: Sales }
+  - { id: stock, name: Stock }
+nodes:
+  - { id: take, name: Take, lane: stock }
+`);
+
+    const { diagram, id } = addNodeAfter(free, 'take');
+
+    expect(diagram.nodes.filter((n) => n.position)).toEqual([]);
+    expect(diagram.nodes.at(-1)).toMatchObject({ id, type: 'action', lane: 'stock' });
+    expect(diagram.flows).toMatchObject([{ from: 'take', to: id }]);
+  });
+
+  it.each(['top-bottom', 'bottom-top', 'left-right', 'right-left'])(
+    'lies ahead in its lane of a diagram that runs %s, and nothing else moves',
+    (direction) => {
+      const laid = laned(direction);
+      const before = rects(laid);
+      // With a position of its own the diagram is arranged.
+      const arranged = {
+        ...laid,
+        nodes: laid.nodes.map((n) => ({
+          ...n,
+          position: { x: before.get(n.id)!.x, y: before.get(n.id)!.y },
+        })),
+      };
+
+      const { diagram, id } = addNodeAfter(arranged, 'take');
+
+      expect(diagram.nodes.at(-1)!.lane).toBe('sales');
+      const now = rects(diagram);
+      for (const node of arranged.nodes) {
+        expect(now.get(node.id)).toMatchObject(node.position);
+      }
+      const [from, to] = [now.get('take')!, now.get(id!)!];
+      const ahead = {
+        'top-bottom': to.y - (from.y + from.height),
+        'bottom-top': from.y - (to.y + to.height),
+        'left-right': to.x - (from.x + from.width),
+        'right-left': from.x - (to.x + to.width),
+      }[direction]!;
+      expect(ahead).toBeGreaterThan(0);
+    },
+  );
+
+  it('goes where there is room when something is ahead', () => {
+    const { diagram, id } = addNodeAfter(PLAIN, 'check');
+
+    const now = rects(diagram);
+    for (const node of PLAIN.nodes) {
+      expect(overlaps(now.get(node.id)!, now.get(id!)!)).toBe(false);
+    }
+    expect(now.get('ship')).toEqual(rects(PLAIN).get('ship'));
+  });
+
+  it('draws no flow from an end, and adds nothing after no node', () => {
+    const { diagram, id } = addNodeAfter(PLAIN, 'done', 'decision');
+
+    expect(diagram.nodes.find((n) => n.id === id)!.type).toBe('decision');
+    expect(diagram.flows).toEqual(PLAIN.flows);
+    expect(addNodeAfter(PLAIN, 'gone')).toEqual({ diagram: PLAIN });
   });
 });

@@ -130,7 +130,7 @@ describe('state diagram editor with the keyboard', () => {
     await press(key, {}, field());
   };
 
-  it('adds a state beside the selected one with N, named in the same undo step', async () => {
+  it('adds the next state and its transition with N, named in the same undo step', async () => {
     const before = model();
     await select('done');
 
@@ -140,9 +140,9 @@ describe('state diagram editor with the keyboard', () => {
     const added = model().states.at(-1)!;
     expect(added.name).toBe('State');
     expect(added.parent).toBeUndefined();
-    expect(rect(added.id).y).toBe(rect('done').y);
-    expect(rect(added.id).x).toBeGreaterThanOrEqual(rect('done').x + rect('done').width);
-    expect(said()).toBe('State added beside Done. Type its name, then press Enter.');
+    expect(rect(added.id).y).toBeGreaterThanOrEqual(rect('done').y + rect('done').height);
+    expect(model().transitions.at(-1)).toMatchObject({ from: 'done', to: added.id });
+    expect(said()).toBe('State added after Done. Type its name, then press Enter.');
 
     await type('Closed');
 

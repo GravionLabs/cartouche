@@ -3,7 +3,7 @@ import { searchableStateElements } from './state-search';
 import {
   addHistory,
   addNewState,
-  addStateBeside,
+  addStateAfter,
   alignStates,
   arrangeable,
   distributeStates,
@@ -75,8 +75,8 @@ describe('changes of a state diagram', () => {
     expect(at.get('a')!.x - at.get('outer')!.x).toBe(before.get('a')!.x - before.get('outer')!.x);
   });
 
-  it('adds a state beside another in the same parent, over nothing', () => {
-    const { diagram: next, id } = addStateBeside(diagram, 'a');
+  it('adds the next state in the same parent, over nothing', () => {
+    const { diagram: next, id } = addStateAfter(diagram, 'a');
 
     const added = next.states.find((s) => s.id === id)!;
     expect(added).toMatchObject({ name: 'State2', parent: 'inner' });
@@ -88,7 +88,8 @@ describe('changes of a state diagram', () => {
         outer.y + outer.height <= other.y ||
         outer.y >= other.y + other.height,
     ).toBe(true);
-    expect(at.get('b')).toEqual(layoutStateDiagram(diagram).elements.get('b'));
+    // No state had a position, and none has one now.
+    expect(next.states.filter((s) => s.position)).toEqual([]);
   });
 
   it('takes a choice that holds already as no change', () => {
@@ -337,5 +338,50 @@ states:
 
     expect(nextStateOffer(nested, { sourceId: 'check', at })).toEqual({ menu: false });
     expect(addNextState(nested, { sourceId: 'check', type: 'state', at }).diagram).toBe(nested);
+  });
+});
+
+describe('the next state', () => {
+  const chain = (extra = '') =>
+    parseStateDiagram(`kind: state-diagram
+version: 1
+name: Chain
+${extra}states:
+  - { id: a, name: A }
+  - { id: done, type: final }
+`);
+
+  it('stores no position while no state has one, and draws the transition', () => {
+    const { diagram: next, id } = addStateAfter(chain(), 'a');
+
+    expect(next.states.filter((s) => s.position)).toEqual([]);
+    expect(next.transitions).toMatchObject([{ from: 'a', to: id }]);
+  });
+
+  it('lies ahead in the direction of the diagram, and the others stay', () => {
+    const placed = parseStateDiagram(`kind: state-diagram
+version: 1
+name: Chain
+direction: left-right
+states:
+  - { id: a, name: A, position: { x: 0, y: 0 } }
+`);
+    const a = layoutStateDiagram(placed).elements.get('a')!;
+
+    const { diagram: next, id } = addStateAfter(placed, 'a');
+
+    const at = layoutStateDiagram(next).elements;
+    expect(at.get(id!)!.y).toBe(a.y);
+    expect(at.get(id!)!.x).toBeGreaterThan(a.x + a.width);
+    expect(at.get('a')).toEqual(a);
+  });
+
+  it('adds the asked type without a transition from an end, and nothing for no state', () => {
+    const diagram = chain();
+    const { diagram: next, id } = addStateAfter(diagram, 'done', 'choice');
+
+    expect(next.states.find((s) => s.id === id)!.type).toBe('choice');
+    expect(next.transitions).toEqual([]);
+    expect(addStateAfter(diagram, 'gone')).toEqual({ diagram });
   });
 });

@@ -19,8 +19,9 @@ export interface NextElement<T extends string> {
 }
 
 /**
- * The menu that opens where a line was let go on the empty canvas, for whatever kind: it asks which
- * element to add there. The first one is chosen already. It adds nothing itself.
+ * The menu that opens where a line was let go on the empty canvas, or ahead of the selected element
+ * for Shift+N, for whatever kind: it asks which element to add. The first one is chosen already. It
+ * adds nothing itself.
  */
 @Component({
   selector: 'cx-next-element-menu',

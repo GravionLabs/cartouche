@@ -28,7 +28,9 @@ nodes:
   - { id: team, type: group, text: Team }
   - { id: ship, text: Ship, parent: team, position: { x: 300, y: 80 } }
   - { id: spare, type: group, text: Spare, position: { x: 0, y: 300 } }
+  - { id: end, shape: terminator, text: Over, position: { x: 600, y: 0 } }
 lines:
+  - { id: over, from: ship, to: end }
   - { id: go, from: check, to: ship }
 `;
 
@@ -184,4 +186,50 @@ describe('a line let go on the empty canvas of a flowchart', () => {
       expect(said()).toBe('');
     },
   );
+
+  async function shiftN(selected: string): Promise<void> {
+    opened.injector.get(Selection).set([selected]);
+    await settle();
+    const event = { key: 'N', shiftKey: true, bubbles: true, cancelable: true };
+    element.querySelector('f-flow')!.dispatchEvent(new KeyboardEvent('keydown', event));
+    await settle();
+  }
+
+  it('asks for the type with Shift+N, and adds it after the selected one in one step', async () => {
+    const before = model();
+
+    await shiftN('check');
+    await choose('Decision');
+
+    const added = model().nodes.at(-1)!;
+    expect(added).toMatchObject({ shape: 'decision' });
+    expect(model().lines.at(-1)).toMatchObject({ from: 'check', to: added.id });
+    expect(opened.injector.get(Selection).ids()).toEqual([added.id]);
+    expect(said()).toBe('Decision added after Check. Type its name, then press Enter.');
+    opened.store.undo();
+    expect(model()).toBe(before);
+    expect(opened.store.canUndo()).toBe(false);
+  });
+
+  it('adds the chosen type without a line after Shift+N on an end, and says so', async () => {
+    const before = model().lines;
+
+    await shiftN('end');
+    await choose('Decision');
+
+    expect(model().nodes.at(-1)).toMatchObject({ shape: 'decision' });
+    expect(model().lines).toEqual(before);
+    expect(said()).toBe(
+      'Decision added beside Over, without a line: nothing leads out of an end. ' +
+        'Type its name, then press Enter.',
+    );
+  });
+
+  it('opens no menu with Shift+N while locked', async () => {
+    opened.store.lock();
+
+    await shiftN('check');
+
+    expect(entries()).toEqual([]);
+  });
 });

@@ -19,6 +19,15 @@ describe('arranging boxes', () => {
     expect(placesBeside(box(0, 0), box(0, 0), [box(0, 0), box(140, 0)])[0]).toEqual(box(280, 0));
   });
 
+  it.each([
+    ['top-bottom', [box(0, 90), box(140, 0), box(-140, 0), box(0, -90)]],
+    ['bottom-top', [box(0, -90), box(140, 0), box(-140, 0), box(0, 90)]],
+    ['left-right', [box(140, 0), box(0, 90), box(0, -90), box(-140, 0)]],
+    ['right-left', [box(-140, 0), box(0, 90), box(0, -90), box(140, 0)]],
+  ] as const)('places beside in the order of a flow that runs %s', (direction, places) => {
+    expect(placesBeside(box(0, 0), box(0, 0), [box(0, 0)], { direction })).toEqual(places);
+  });
+
   it('places around the middle, and beside originals only where it fits', () => {
     expect(placesFor(box(0, 0), [], undefined, { x: 300, y: 100 })[0]).toEqual(box(250, 75));
     expect(placesFor(box(0, 0), [box(0, 0)], box(0, 0), undefined, (r) => r.y > 0)).toEqual([

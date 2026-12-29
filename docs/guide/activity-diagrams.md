@@ -20,7 +20,7 @@ Choose **New…**, then **Empty** activity diagram or one of the samples: an ord
 
 An empty diagram offers **Add start** in its middle, and **Add action** beside it; `N` there adds the start.
 
-- **Add an action** with **Add action** in the toolbar below the canvas, or `N` for one beside the selected node.
+- **Add an action** with **Add action** in the toolbar below the canvas, or `N` for the next one after the selected node, with the flow to it; `Shift+N` asks which node comes next. From an end `N` and `Shift+N` add the node without a flow.
 - **Add a start** and an **end** with **Add start** and **Add end**: where the flow begins and where it is over.
 - **Rename** an action or a decision with a double click, with `F2`, or in the inspector.
 - **Draw a flow** by dragging from the dot of a node to another one, or with `C` and the arrow keys. It may lead back to an earlier node. Nothing leads into a start or out of an end.
@@ -66,7 +66,7 @@ A **lane** (swimlane) says who does what: a role, a team or a system. Each node 
 - With several nodes selected the inspector also colors them all at once; where their colors differ, it says **Mixed**, and one undo takes the change back.
 - Drag a node into another lane and it belongs to that lane; the lane that takes it is marked while you drag. Dropped beside the lanes, also in the strip for nodes without one, or beyond their ends, it has no lane. Several selected nodes go together. One undo takes back place and lane; Escape while dragging changes nothing.
 - A node moved with the keyboard gets the lane its middle is moved to, and a screen reader is told.
-- An action added beside a node (`N`) is in the same lane.
+- A node added after another one (`N`, `Shift+N`) is in the same lane.
 - A node added by letting go of a flow is in the lane under the pointer. It can be moved sideways within the lane, so that the other lanes stay where they are; only a lane too narrow for the node gets wider and pushes the lanes after it.
 
 In a diagram with lanes, give every node one: **Problems** warns about a node without a lane and reports a lane that does not exist. In the text the diagram lists its `lanes`, in their order, and a node names its lane in `lane`: see [the format](../specs/activity-diagram-format.md#lane).

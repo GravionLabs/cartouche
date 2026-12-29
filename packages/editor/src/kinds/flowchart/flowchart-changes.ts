@@ -19,6 +19,7 @@ import {
   moveFlowchartNode,
   removeFlowchartLine,
   removeFlowchartNode,
+  shapeOf,
   setFlowchartDirection,
   setFlowchartParent,
   setFlowchartSpacing,
@@ -81,10 +82,32 @@ export function addStartNode(flowchart: Flowchart): Added {
   return next === flowchart ? { diagram: flowchart } : { diagram: next, id: next.nodes.at(-1)?.id };
 }
 
-/** A new process beside another node; see {@link addedBeside}. */
-export const addNodeBeside = (flowchart: Flowchart, beside: string): Added =>
-  addedBeside(FLOWCHART_NESTING, flowchart, beside, (next, parent) =>
-    addNewNode(next, 'process', parent),
+/** A terminator that the flow leads into and not out of. A start has no line into it. */
+export const isEnd = ({ nodes, lines }: Flowchart, id: string): boolean =>
+  nodes.some((n) => n.id === id && n.type !== 'group' && shapeOf(n) === 'terminator') &&
+  lines.some((line) => line.to === id) &&
+  !lines.some((line) => line.from === id);
+
+/**
+ * The next node after another one, in the same group, with the line to it; from an end without one.
+ * See {@link addedBeside}.
+ */
+export const addNodeAfter = (
+  flowchart: Flowchart,
+  sourceId: string,
+  shape: FlowchartShape = 'process',
+): Added =>
+  addedBeside(
+    FLOWCHART_NESTING,
+    flowchart,
+    sourceId,
+    (next, parent) => {
+      const { diagram: added, id } = addNewNode(next, shape, parent);
+      if (id === undefined) return { diagram: next };
+      if (isEnd(flowchart, sourceId)) return { diagram: added, id };
+      return { diagram: connect(added, { sourceId, targetId: id }).diagram, id };
+    },
+    flowchart.direction ?? 'top-bottom',
   );
 
 /** Nothing changes for an empty text. */

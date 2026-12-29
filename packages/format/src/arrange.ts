@@ -1,6 +1,6 @@
 // Arranging and placing boxes, as every kind of diagram with movable boxes needs it.
 
-import type { Alignment, Axis } from './direction';
+import type { Alignment, Axis, Direction } from './direction';
 import type { Point, Rect } from './point';
 
 /** The room left between what was there and what is added or pasted beside it. */
@@ -61,14 +61,24 @@ export function distributedPlaces(rects: readonly Rect[], axis: Axis): readonly 
   return rects.map((r) => ({ x: r.x, y: r.y, [at]: places.get(r)! }));
 }
 
+/** Of the places right, below, left and above: the one the flow runs to first, the one back last. */
+const FLOW_ORDER: Readonly<Record<Direction, readonly number[]>> = {
+  'top-bottom': [1, 0, 2, 3],
+  'bottom-top': [3, 0, 2, 1],
+  'left-right': [0, 1, 3, 2],
+  'right-left': [2, 1, 3, 0],
+};
+
 /**
  * The first free place to the right of a rectangle, below it, left of it and above it, each past
- * whatever is in the way there.
+ * whatever is in the way there. With a `direction` they come in the order of a flow that runs there:
+ * ahead first, then to the sides, then back.
  */
 export function placesBeside(
   from: Rect,
   { width, height }: Rect,
   others: readonly Rect[],
+  { direction }: { readonly direction?: Direction } = {},
 ): readonly Rect[] {
   const slide = (start: Point, past: (other: Rect) => Partial<Point>): Rect => {
     let rect = { ...start, width, height };
@@ -79,12 +89,13 @@ export function placesBeside(
     }
   };
   const { x, y } = from;
-  return [
+  const places = [
     slide({ x: x + from.width + PASTE_GAP, y }, (o) => ({ x: o.x + o.width + PASTE_GAP })),
     slide({ x, y: y + from.height + PASTE_GAP }, (o) => ({ y: o.y + o.height + PASTE_GAP })),
     slide({ x: x - PASTE_GAP - width, y }, (o) => ({ x: o.x - PASTE_GAP - width })),
     slide({ x, y: y - PASTE_GAP - height }, (o) => ({ y: o.y - PASTE_GAP - height })),
   ];
+  return direction ? FLOW_ORDER[direction].map((i) => places[i]!) : places;
 }
 
 /**

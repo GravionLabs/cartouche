@@ -49,6 +49,7 @@ import { announcer, onDiagramKeys } from '../diagram-keys';
 import { LineTextInPlace } from '../line-text-in-place';
 import { droppedElements, markedTarget } from '../nested-changes';
 import { moveSelection } from '../move-selection';
+import { lineAhead, toldNext } from '../next-element';
 import { type NextElement, NextElementMenu } from '../next-element-menu';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
@@ -56,10 +57,11 @@ import {
   addNewState,
   addNextState,
   addStartState,
-  addStateBeside,
+  addStateAfter,
   changeTransitionLine,
   emptyLine,
   holdersOf,
+  isEnd,
   moveTransitionEnd,
   relate,
   removeElements,
@@ -72,7 +74,13 @@ import {
   transitionLineError,
 } from './state-changes';
 import { copyText, duplicate, holdsHistory, pasteText } from './state-clipboard';
-import { ADD_BESIDE, DUPLICATE, EDIT_TRANSITION, MOVE_SELECTION } from './state-shortcuts';
+import {
+  ADD_NEXT,
+  CHOOSE_NEXT,
+  DUPLICATE,
+  EDIT_TRANSITION,
+  MOVE_SELECTION,
+} from './state-shortcuts';
 import { stateName, TYPE_TEXTS } from './state-texts';
 
 /** What a card and the frame of a state with others inside show. */
@@ -157,12 +165,17 @@ export class StateCanvas {
 
   constructor() {
     onDiagramKeys(
-      [ADD_BESIDE, MOVE_SELECTION],
+      [ADD_NEXT, CHOOSE_NEXT, MOVE_SELECTION],
       () => this.canvas().connecting(),
       (shortcut, event) => {
         if (shortcut === MOVE_SELECTION) this.moveSelected(event.key);
+        else if (shortcut === CHOOSE_NEXT) this.chooseNext();
         else if (this.empty()) this.addStart();
-        else this.renaming.addBeside(addStateBeside);
+        else {
+          this.renaming.addBeside(addStateAfter, (name, other, source) =>
+            toldNext(isEnd(this.store.model(), source))(name, other),
+          );
+        }
       },
     );
   }
@@ -408,9 +421,31 @@ export class StateCanvas {
     if (menu) this.nextMenu().open(line, this.element.querySelector<HTMLElement>('f-flow')!);
   }
 
-  protected addNext({ sourceId, at }: CanvasOpenLine, type: NextType): void {
+  /** The line the menu was opened for by key. */
+  private keyed: CanvasOpenLine | undefined;
+
+  /** Shift+N: asks which state comes after the selected one. */
+  private chooseNext(): void {
+    const [id, ...more] = this.selection.ids();
+    if (id === undefined || more.length > 0 || !this.stateOf(id) || this.unchangeable()) return;
+    const direction = this.store.model().direction ?? 'top-bottom';
+    const rect = this.layout().elements.get(id)!;
+    this.keyed = lineAhead(this.canvas(), this.element, id, rect, direction);
+    this.nextMenu().open(this.keyed, this.element.querySelector<HTMLElement>('f-flow')!);
+  }
+
+  protected addNext(line: CanvasOpenLine, type: NextType): void {
     // Also what has changed while the menu was open.
     if (this.unchangeable()) return;
+    const { sourceId, at } = line;
+    if (line === this.keyed) {
+      this.renaming.addFrom(
+        sourceId,
+        (model) => addStateAfter(model, sourceId, type),
+        toldNext(isEnd(this.store.model(), sourceId)),
+      );
+      return;
+    }
     const gap = this.grid.snap() ? this.grid.gap() : undefined;
     let added: string | undefined;
     this.store.apply((model) => {

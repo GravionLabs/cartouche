@@ -250,12 +250,31 @@ export function emptyLine({ states }: StateDiagram, { from }: Transition): strin
   return states.some((s) => s.id === from && s.type === 'choice') ? '[]' : '';
 }
 
-/** A new state beside another one; see {@link addedBeside}. */
-export const addStateBeside = (
+/** Whether nothing leads out of the state. */
+export const isEnd = ({ states }: StateDiagram, id: string): boolean =>
+  states.some((s) => s.id === id && s.type === 'final');
+
+/**
+ * The next state after another one, in the same parent, with the transition to it; from an end
+ * without one. See {@link addedBeside}.
+ */
+export const addStateAfter = (
   diagram: StateDiagram,
-  beside: string,
+  sourceId: string,
+  type: NextType = 'state',
 ): { diagram: StateDiagram; id?: string } =>
-  addedBeside(STATE_NESTING, diagram, beside, (next, parent) => addNewState(next, 'state', parent));
+  addedBeside(
+    STATE_NESTING,
+    diagram,
+    sourceId,
+    (next, parent) => {
+      const { diagram: added, id } = addNewState(next, type, parent);
+      if (id === undefined) return { diagram: next };
+      // Refused from an end, which leaves the diagram as it is.
+      return { diagram: relate(added, { sourceId, targetId: id }).diagram, id };
+    },
+    diagram.direction ?? 'top-bottom',
+  );
 
 /** Nothing changes for an empty name of a state; a start or end may lose its name. */
 export function renameState(diagram: StateDiagram, id: string, name: string): StateDiagram {
