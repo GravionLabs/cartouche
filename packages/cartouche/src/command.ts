@@ -26,7 +26,8 @@ const USAGE = `Usage: cartouche lint [--format text|json|github] <files or globs
 
 A diagram file is YAML or JSON: a class, sequence, state, activity, component, use case or
 deployment diagram (*.uml.yaml, *.uml.json), an entity-relationship diagram (*.er.yaml, *.er.json), a C4
-context or container diagram (*.c4.yaml, *.c4.json) or a mind map (*.mindmap.yaml, *.mindmap.json).
+context or container diagram (*.c4.yaml, *.c4.json), a mind map (*.mindmap.yaml, *.mindmap.json) or a
+flowchart (*.flow.yaml, *.flow.json).
 "-" as the file of lint, export or convert reads the diagram from standard input, as YAML or JSON only; a
 Mermaid text needs a file name. Findings name it <stdin>. "export - --to md" needs --out, which names
 the picture of the page. A file that is named "-" is given as ./-.
@@ -37,7 +38,7 @@ lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
 at its line; run it in the root of the repository, so that the paths of the files fit.
 export writes one diagram to --out, without it to standard output. --theme is for svg and png.
 plantuml is for class, sequence, state, activity, component, use case, deployment,
-entity-relationship and C4 diagrams and mind maps.
+entity-relationship and C4 diagrams, mind maps and flowcharts.
 With --out-dir it writes each diagram of the files and globs directly into that folder, which it
 makes when it is missing; the folders of the inputs are not kept. A file is named after its diagram
 and ends as the target does. --name sets the name before the ending: {name} is the name of the
@@ -300,12 +301,12 @@ async function writeDocument(
   // Not even with --force: the file that is kept does not change its form (ADR 0005).
   if (out !== undefined && to === 'json' && /\.ya?ml$/i.test(out)) {
     throw new UsageError(
-      `"${out}" is a name for YAML; JSON is named *.uml.json, *.er.json, *.c4.json or *.mindmap.json.`,
+      `"${out}" is a name for YAML; JSON is named *.uml.json, *.er.json, *.c4.json, *.mindmap.json or *.flow.json.`,
     );
   }
   if (out !== undefined && to === 'yaml' && /\.json$/i.test(out)) {
     throw new UsageError(
-      `"${out}" is a name for JSON; YAML is named *.uml.yaml, *.er.yaml, *.c4.yaml or *.mindmap.yaml.`,
+      `"${out}" is a name for JSON; YAML is named *.uml.yaml, *.er.yaml, *.c4.yaml, *.mindmap.yaml or *.flow.yaml.`,
     );
   }
   // There is no name of an input to take it from.

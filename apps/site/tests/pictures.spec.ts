@@ -168,6 +168,22 @@ describe('the samples', () => {
     rmSync(root, { recursive: true });
   });
 
+  it('may be a flowchart', () => {
+    const root = mkdtempSync(join(tmpdir(), 'site-flowchart-'));
+    mkdirSync(join(root, 'samples'));
+    copyFileSync(
+      join(repo, 'testdata/flowchart/shapes.flow.yaml'),
+      join(root, 'samples/shapes.flow.yaml'),
+    );
+
+    expect(readSamples(root)).toMatchObject([{ id: 'shapes', kind: 'flowchart' }]);
+    expect([...drawSamples(root).keys()]).toEqual([
+      'samples/shapes-light.svg',
+      'samples/shapes-dark.svg',
+    ]);
+    rmSync(root, { recursive: true });
+  });
+
   it('are drawn in light and dark', () => {
     expect([...drawSamples(repo).keys()]).toEqual(
       samples.flatMap(({ id }) => [`samples/${id}-light.svg`, `samples/${id}-dark.svg`]),

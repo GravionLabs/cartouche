@@ -204,6 +204,16 @@ void test('patterns as the command reads them: theme, lines, plain paths, a fold
   assert.match(below.report, /^a\.uml\.yaml: changed/m);
 });
 
+void test('the name of a picture leaves the ending of the kind out', () => {
+  const repo = repository({}, ({ write }) => {
+    write('docs/a.flow.yaml', 'F');
+    write('docs/b.flow.json', 'F');
+    write('docs/c.mindmap.yaml', 'M');
+  });
+  const { pictures } = run(repo, { files: 'docs/*' });
+  assert.deepEqual(pictures, ['001-docs-a.png', '002-docs-b.png', '003-docs-c.png']);
+});
+
 void test('a rename out of the files is only named', () => {
   const repo = repository({ 'docs/a.uml.yaml': long('A') }, ({ folder }) =>
     renameSync(join(folder, 'docs/a.uml.yaml'), join(folder, 'docs/a.txt')),

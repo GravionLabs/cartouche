@@ -9,6 +9,7 @@ import {
   componentDiagramKind,
   deploymentDiagramKind,
   erDiagramKind,
+  flowchartKind,
   mindMapKind,
   sequenceDiagramKind,
   stateDiagramKind,
@@ -16,7 +17,7 @@ import {
 } from './kinds';
 
 export interface Sample {
-  /** The name of the file without `.uml.yaml`, `.er.yaml`, `.c4.yaml` or `.mindmap.yaml`. */
+  /** The name of the file without `.uml.yaml`, `.er.yaml`, `.c4.yaml`, `.mindmap.yaml` or `.flow.yaml`. */
   readonly id: string;
   /** The name of the file. */
   readonly file: string;
@@ -38,10 +39,11 @@ const KINDS = [
   erDiagramKind,
   c4DiagramKind,
   mindMapKind,
+  flowchartKind,
 ];
 
 /** The ending of a diagram file in YAML. */
-export const DIAGRAM_FILE = /\.(uml|er|c4|mindmap)\.yaml$/;
+export const DIAGRAM_FILE = /\.(uml|er|c4|mindmap|flow)\.yaml$/;
 
 export function readSamples(repoRoot: string): readonly Sample[] {
   const folder = resolve(repoRoot, 'samples');
@@ -76,4 +78,5 @@ export const SAMPLE_GROUPS = [
   { kind: erDiagramKind.id, heading: 'Entity-relationship diagrams' },
   { kind: c4DiagramKind.id, heading: 'C4 diagrams' },
   { kind: mindMapKind.id, heading: 'Mind maps' },
+  { kind: flowchartKind.id, heading: 'Flowcharts' },
 ] as const;

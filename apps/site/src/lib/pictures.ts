@@ -9,6 +9,7 @@ import {
   componentDiagramKind,
   deploymentDiagramKind,
   erDiagramKind,
+  flowchartKind,
   mindMapKind,
   EXAMPLES,
   sequenceDiagramKind,
@@ -30,6 +31,7 @@ const KINDS = [
   erDiagramKind,
   c4DiagramKind,
   mindMapKind,
+  flowchartKind,
 ];
 
 type Kind = (typeof KINDS)[number];
