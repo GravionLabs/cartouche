@@ -9,4 +9,5 @@ benchmark(deploymentDiagramKind, '200 elements', largeDeploymentDiagram(200), {
   serialize: 50,
   layout: 70,
   svg: 130,
+  plantuml: 50,
 });

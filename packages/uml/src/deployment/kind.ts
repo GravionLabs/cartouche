@@ -9,6 +9,7 @@ import {
 } from './model';
 import { parseDeploymentDiagram } from './parse';
 import { deploymentDiagramPart } from './part';
+import { renderDeploymentDiagramPlantUml } from './plantuml';
 import { serializeDeploymentDiagram, serializeDeploymentDiagramJson } from './serialize';
 import { renderDeploymentDiagramSvg } from './svg';
 import { validateDeploymentDiagram } from './validate';
@@ -56,6 +57,17 @@ export const deploymentDiagramKind: DiagramKind<DeploymentDiagram, DeploymentDia
           name: `${baseName}.mmd`,
           mediaType: 'text/vnd.mermaid',
           content: renderDeploymentDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'plantuml',
+      label: 'PlantUML',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.puml`,
+          mediaType: 'text/x-plantuml',
+          content: renderDeploymentDiagramPlantUml(model),
         },
       ],
     },

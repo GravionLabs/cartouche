@@ -66,9 +66,9 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
 
 `cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]`
 
-- `plantuml` writes PlantUML text (`.puml`) for class, sequence, state, activity, component, use case and
-  entity-relationship diagrams. It has no positions or colors; most of what else it cannot show is a `'` comment. A
-  deployment or C4 diagram or a mind map has no PlantUML export (exit `1`).
+- `plantuml` writes PlantUML text (`.puml`) for class, sequence, state, activity, component, use case,
+  deployment and entity-relationship diagrams. It has no positions or colors; most of what else it cannot show is a `'` comment. A
+  C4 diagram or a mind map has no PlantUML export (exit `1`).
 - Without `--out` the result goes to standard output.
 - Several diagrams go into a folder with one call:
   `cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images`. Each file is named after its diagram, with the
@@ -634,7 +634,7 @@ Where the parts of a system run: nodes, and the artifacts deployed onto them. Li
 - A relation has `id`, `kind`, `from`, `to`, and may have `label`.
 - `communication-path` connects two nodes, `depends-on` two artifacts.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
-- Mermaid export is a flowchart; what it cannot show is written as comments.
+- Mermaid export is a flowchart, PlantUML export has `node` and `artifact`; what either cannot show is written as comments.
 
 ```yaml
 kind: deployment-diagram

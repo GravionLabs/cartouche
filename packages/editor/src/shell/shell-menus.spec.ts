@@ -307,6 +307,7 @@ describe('Shell menus', () => {
       ['activity', activityDiagramEditor, 'activity-diagram', 'nodes: []\nflows: []'],
       ['component', componentDiagramEditor, 'component-diagram', 'elements: []\nrelations: []'],
       ['use case', useCaseDiagramEditor, 'use-case-diagram', 'elements: []\nrelations: []'],
+      ['deployment', deploymentDiagramEditor, 'deployment-diagram', 'elements: []\nrelations: []'],
       ['entity-relationship', erDiagramEditor, 'er-diagram', 'entities: []\nrelationships: []'],
     ])('offers PlantUML for a %s diagram', async (_, diagramEditor, kindName, lists) => {
       await setUp();
