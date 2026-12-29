@@ -158,6 +158,8 @@ A `dotted` or `thick` line is drawn as such, and an arrow is drawn where `arrow`
 
 A file that can be read may still have mistakes. They are reported as findings with the path of the value; nothing stops the file from being opened, edited or written.
 
+Each code with its severity and one sentence is on [the lint rules page](../guide/lint-rules.md).
+
 | Rule | Severity | Code | Path |
 | :-- | :-- | :-- | :-- |
 | `from` or `to` of a line names no node or group | error | `unknown-node` | `lines[i].from`, `lines[i].to` |

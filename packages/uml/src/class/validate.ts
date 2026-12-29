@@ -1,19 +1,28 @@
-import { type DocumentPath, type Finding, parentCyclesOf } from '@gravionlabs/cartouche-format';
+import {
+  type DocumentPath,
+  type Finding,
+  parentCyclesOf,
+  type Severity,
+} from '@gravionlabs/cartouche-format';
 import { type ClassDiagram, ENUMERATION_STEREOTYPES, type Relation } from './model';
 
-export type ClassFindingCode =
-  | 'unknown-class'
-  | 'unknown-package'
-  | 'unknown-parent'
-  | 'parent-cycle'
-  | 'inheritance-cycle'
-  | 'duplicate-class-name'
-  | 'realization-of-non-interface'
-  | 'empty-package'
-  | 'duplicate-value'
-  | 'values-without-enumeration'
-  | 'navigable-without-association'
-  | 'duplicate-relation';
+/** The severity of each code; docs/guide/lint-rules.md lists them. */
+export const CLASS_FINDING_SEVERITY = {
+  'unknown-class': 'error',
+  'unknown-package': 'error',
+  'unknown-parent': 'error',
+  'parent-cycle': 'error',
+  'inheritance-cycle': 'error',
+  'duplicate-class-name': 'warning',
+  'realization-of-non-interface': 'warning',
+  'empty-package': 'info',
+  'duplicate-value': 'warning',
+  'values-without-enumeration': 'warning',
+  'navigable-without-association': 'warning',
+  'duplicate-relation': 'warning',
+} as const satisfies Record<string, Severity>;
+
+export type ClassFindingCode = keyof typeof CLASS_FINDING_SEVERITY;
 
 export interface ClassFinding extends Finding<ClassFindingCode> {
   /** The id of the relation, class or package the finding is about. */
@@ -38,7 +47,7 @@ export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFindi
       const id = relation[end];
       if (classes.has(id)) continue;
       findings.push({
-        severity: 'error',
+        severity: CLASS_FINDING_SEVERITY['unknown-class'],
         code: 'unknown-class',
         message: `The relation "${relation.id}" refers to the unknown class "${id}" in "${end}"`,
         elementId: relation.id,
@@ -53,7 +62,7 @@ export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFindi
     const key = JSON.stringify([relation.kind, ...ends, relation.label ?? null]);
     if (between.has(key)) {
       findings.push({
-        severity: 'warning',
+        severity: CLASS_FINDING_SEVERITY['duplicate-relation'],
         code: 'duplicate-relation',
         message: `The relation "${relation.id}" has the same kind, ends and label as another one`,
         elementId: relation.id,
@@ -63,7 +72,7 @@ export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFindi
     between.add(key);
     if (relation.navigable && relation.kind !== 'association') {
       findings.push({
-        severity: 'warning',
+        severity: CLASS_FINDING_SEVERITY['navigable-without-association'],
         code: 'navigable-without-association',
         message: `The relation "${relation.id}" has "navigable", which only an association shows`,
         elementId: relation.id,
@@ -73,7 +82,7 @@ export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFindi
     const target = classes.get(relation.to);
     if (relation.kind === 'realization' && target && target.stereotype !== 'interface') {
       findings.push({
-        severity: 'warning',
+        severity: CLASS_FINDING_SEVERITY['realization-of-non-interface'],
         code: 'realization-of-non-interface',
         message: `The relation "${relation.id}" realizes "${target.name}", which does not have the stereotype "interface"`,
         elementId: relation.id,
@@ -92,7 +101,7 @@ export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFindi
     const pkg = packages.get(c.package);
     if (!pkg) {
       findings.push({
-        severity: 'error',
+        severity: CLASS_FINDING_SEVERITY['unknown-package'],
         code: 'unknown-package',
         message: `The class "${c.name}" is in the unknown package "${c.package}"`,
         elementId: c.id,
@@ -104,7 +113,7 @@ export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFindi
     names.set(pkg.id, seen);
     if (seen.has(c.name)) {
       findings.push({
-        severity: 'warning',
+        severity: CLASS_FINDING_SEVERITY['duplicate-class-name'],
         code: 'duplicate-class-name',
         message: `The package "${pkg.name}" has more than one class named "${c.name}"`,
         elementId: c.id,
@@ -119,7 +128,7 @@ export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFindi
   diagram.packages.forEach((pkg, i) => {
     if (pkg.parent !== undefined && !packages.has(pkg.parent)) {
       findings.push({
-        severity: 'error',
+        severity: CLASS_FINDING_SEVERITY['unknown-parent'],
         code: 'unknown-parent',
         message: `The package "${pkg.name}" lies in the unknown package "${pkg.parent}"`,
         elementId: pkg.id,
@@ -129,7 +138,7 @@ export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFindi
     const cycle = cycles.get(pkg.id);
     if (cycle) {
       findings.push({
-        severity: 'error',
+        severity: CLASS_FINDING_SEVERITY['parent-cycle'],
         code: 'parent-cycle',
         message: `Packages lie in each other in a circle: ${cycle.join(' → ')}`,
         elementId: pkg.id,
@@ -138,7 +147,7 @@ export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFindi
     }
     if (names.has(pkg.id) || parents.has(pkg.id)) return;
     findings.push({
-      severity: 'info',
+      severity: CLASS_FINDING_SEVERITY['empty-package'],
       code: 'empty-package',
       message: `The package "${pkg.name}" has no classes`,
       elementId: pkg.id,
@@ -156,7 +165,7 @@ function valueProblems({ classes }: ClassDiagram): ClassFinding[] {
     const findings: ClassFinding[] = [];
     if (!ENUMERATION_STEREOTYPES.includes(c.stereotype ?? '')) {
       findings.push({
-        severity: 'warning',
+        severity: CLASS_FINDING_SEVERITY['values-without-enumeration'],
         code: 'values-without-enumeration',
         message: `The class "${c.name}" has values but not the stereotype "enumeration" or "enum"`,
         elementId: c.id,
@@ -167,7 +176,7 @@ function valueProblems({ classes }: ClassDiagram): ClassFinding[] {
     c.values.forEach((value, j) => {
       if (seen.has(value)) {
         findings.push({
-          severity: 'warning',
+          severity: CLASS_FINDING_SEVERITY['duplicate-value'],
           code: 'duplicate-value',
           message: `The class "${c.name}" has the value "${value}" more than once`,
           elementId: c.id,
@@ -228,7 +237,7 @@ function inheritanceCycles({ classes, relations }: ClassDiagram): ClassFinding[]
     }
     const cycle = [from, ...back].map((step) => names.get(step));
     findings.push({
-      severity: 'error',
+      severity: CLASS_FINDING_SEVERITY['inheritance-cycle'],
       code: 'inheritance-cycle',
       message: `Inheritance forms a cycle: ${cycle.join(' → ')}`,
       elementId: id,

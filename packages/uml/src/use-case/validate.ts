@@ -1,23 +1,27 @@
-import type { DocumentPath, Finding } from '@gravionlabs/cartouche-format';
+import type { DocumentPath, Finding, Severity } from '@gravionlabs/cartouche-format';
 import type { UseCaseDiagram, UseCaseElement } from './model';
 import { fitsEnd, fitsPair, isAcyclic, mayLieIn, successors, wayBetween } from './rules';
 
-export type UseCaseFindingCode =
-  | 'unknown-element'
-  | 'unknown-parent'
-  | 'parent-not-system'
-  | 'only-use-case-in-system'
-  | 'self-relation'
-  | 'system-relation'
-  | 'association-not-actor-and-use-case'
-  | 'not-between-use-cases'
-  | 'generalization-of-different-types'
-  | 'generalization-cycle'
-  | 'include-cycle'
-  | 'unused-use-case'
-  | 'unused-actor'
-  | 'duplicate-element-name'
-  | 'duplicate-relation';
+/** The severity of each code; docs/guide/lint-rules.md lists them. */
+export const USE_CASE_FINDING_SEVERITY = {
+  'unknown-element': 'error',
+  'unknown-parent': 'error',
+  'parent-not-system': 'error',
+  'only-use-case-in-system': 'error',
+  'self-relation': 'error',
+  'system-relation': 'error',
+  'association-not-actor-and-use-case': 'error',
+  'not-between-use-cases': 'error',
+  'generalization-of-different-types': 'error',
+  'generalization-cycle': 'error',
+  'include-cycle': 'error',
+  'unused-use-case': 'warning',
+  'unused-actor': 'warning',
+  'duplicate-element-name': 'warning',
+  'duplicate-relation': 'warning',
+} as const satisfies Record<string, Severity>;
+
+export type UseCaseFindingCode = keyof typeof USE_CASE_FINDING_SEVERITY;
 
 export interface UseCaseFinding extends Finding<UseCaseFindingCode> {
   /** The value in the document the finding is about. */
@@ -33,13 +37,12 @@ export function validateUseCaseDiagram(diagram: UseCaseDiagram): readonly UseCas
   const elements = new Map(diagram.elements.map((e) => [e.id, e]));
   const findings: UseCaseFinding[] = [];
   const report = (
-    severity: 'error' | 'warning',
     code: UseCaseFindingCode,
     message: string,
     path: DocumentPath,
     elementId: string,
   ) => {
-    findings.push({ severity, code, message, path, elementId });
+    findings.push({ severity: USE_CASE_FINDING_SEVERITY[code], code, message, path, elementId });
   };
 
   const known = diagram.relations.filter((r) => elements.has(r.from) && elements.has(r.to));
@@ -54,7 +57,7 @@ export function validateUseCaseDiagram(diagram: UseCaseDiagram): readonly UseCas
 
   diagram.relations.forEach((r, i) => {
     const relationError = (code: UseCaseFindingCode, message: string, path: DocumentPath) =>
-      report('error', code, `The relation "${r.id}" ${message}`, path, r.id);
+      report(code, `The relation "${r.id}" ${message}`, path, r.id);
     const source = elements.get(r.from);
     const target = elements.get(r.to);
     for (const [end, element] of [
@@ -108,7 +111,6 @@ export function validateUseCaseDiagram(diagram: UseCaseDiagram): readonly UseCas
       if (back) {
         const names = [r.from, ...back].map((id) => elements.get(id)!.name);
         report(
-          'error',
           `${r.kind}-cycle`,
           `Relations of the kind ${r.kind} run in a circle: ${names.join(' → ')}`,
           ['relations', i],
@@ -130,7 +132,6 @@ export function validateUseCaseDiagram(diagram: UseCaseDiagram): readonly UseCas
     const key = JSON.stringify([r.kind, ...ends]);
     if (between.has(key)) {
       report(
-        'warning',
         'duplicate-relation',
         `The relation "${r.id}" has the same kind and elements as another one`,
         ['relations', i],
@@ -146,7 +147,6 @@ export function validateUseCaseDiagram(diagram: UseCaseDiagram): readonly UseCas
     if (e.parent !== undefined) checkParent(e, e.parent, i);
     if (e.type !== 'system' && !related.has(e.id)) {
       report(
-        'warning',
         `unused-${e.type}`,
         `The ${words(e)} "${e.name}" has no relation`,
         ['elements', i],
@@ -156,7 +156,6 @@ export function validateUseCaseDiagram(diagram: UseCaseDiagram): readonly UseCas
     const key = JSON.stringify([e.parent ?? null, e.type, e.name]);
     if (names.has(key)) {
       report(
-        'warning',
         'duplicate-element-name',
         `More than one ${words(e)} with the same parent is named "${e.name}"`,
         ['elements', i, 'name'],
@@ -171,21 +170,15 @@ export function validateUseCaseDiagram(diagram: UseCaseDiagram): readonly UseCas
     const at: DocumentPath = ['elements', i, 'parent'];
     const subject = `The ${words(e)} "${e.name}" lies in`;
     if (!parent) {
-      report('error', 'unknown-parent', `${subject} the unknown element "${id}"`, at, e.id);
+      report('unknown-parent', `${subject} the unknown element "${id}"`, at, e.id);
       return;
     }
     const where = `${subject} the ${words(parent)} "${parent.name}"`;
     if (parent.type !== 'system') {
-      report('error', 'parent-not-system', `${where}, which is no system`, at, e.id);
+      report('parent-not-system', `${where}, which is no system`, at, e.id);
     }
     if (!mayLieIn(e.type, 'system')) {
-      report(
-        'error',
-        'only-use-case-in-system',
-        `${where}; only a use case has a parent`,
-        at,
-        e.id,
-      );
+      report('only-use-case-in-system', `${where}; only a use case has a parent`, at, e.id);
     }
   }
 

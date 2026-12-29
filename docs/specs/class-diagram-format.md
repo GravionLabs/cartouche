@@ -212,6 +212,8 @@ relations:
 
 A diagram that can be read may still have mistakes. They are findings: they name the element by its `id` and the place in the document by its path, and they never stop a diagram from opening or being saved.
 
+Each code with its severity and one sentence is on [the lint rules page](../guide/lint-rules.md).
+
 | Rule | Severity | Code | Path |
 | :-- | :-- | :-- | :-- |
 | `from` or `to` of a relation is no class | error | `unknown-class` | `relations[i].from` or `.to` |

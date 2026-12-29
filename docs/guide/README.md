@@ -16,10 +16,11 @@ Cartouche keeps UML class, sequence, state, activity, component, use case and de
 12. [Mind maps](mind-maps.md): topics and branches, typing, dragging, folding and exports.
 13. [Flowcharts](flowcharts.md): steps, decisions and groups, Mermaid, exports, and when to take an activity diagram.
 14. [Command line](command-line.md): check, export and convert diagrams.
-15. [Reviews of diagrams](reviews.md): lint, check exports and see the changes of a pull request as pictures.
-16. [VS Code](vscode.md): edit diagrams beside their text.
-17. [Keyboard shortcuts](shortcuts.md): the keys of the editor.
-18. [Accessibility](accessibility.md): what is checked and what does not work yet.
-19. [Coding agents](agents.md): let an agent write the diagrams.
+15. [Lint rules](lint-rules.md): every code of the checks with its severity and one sentence.
+16. [Reviews of diagrams](reviews.md): lint, check exports and see the changes of a pull request as pictures.
+17. [VS Code](vscode.md): edit diagrams beside their text.
+18. [Keyboard shortcuts](shortcuts.md): the keys of the editor.
+19. [Accessibility](accessibility.md): what is checked and what does not work yet.
+20. [Coding agents](agents.md): let an agent write the diagrams.
 
 The fields of the files are described in the formats of [class diagrams](../specs/class-diagram-format.md), [sequence diagrams](../specs/sequence-diagram-format.md), [state diagrams](../specs/state-diagram-format.md), [activity diagrams](../specs/activity-diagram-format.md), [component diagrams](../specs/component-diagram-format.md), [use case diagrams](../specs/use-case-diagram-format.md), [deployment diagrams](../specs/deployment-diagram-format.md), [entity-relationship diagrams](../specs/er-diagram-format.md), [C4 diagrams](../specs/c4-diagram-format.md), [mind maps](../specs/mindmap-format.md) and [flowcharts](../specs/flowchart-format.md). For APIs and tools a diagram can also be JSON; the editor opens it and saves YAML.

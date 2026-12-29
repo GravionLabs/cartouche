@@ -1,7 +1,13 @@
-import type { DocumentPath, Finding } from '@gravionlabs/cartouche-format';
+import type { DocumentPath, Finding, Severity } from '@gravionlabs/cartouche-format';
 import type { MindMap, MindMapNode } from './model';
 
-export type MindMapFindingCode = 'empty-text' | 'duplicate-sibling-text';
+/** The severity of each code; docs/guide/lint-rules.md lists them. */
+export const MINDMAP_FINDING_SEVERITY = {
+  'empty-text': 'warning',
+  'duplicate-sibling-text': 'warning',
+} as const satisfies Record<string, Severity>;
+
+export type MindMapFindingCode = keyof typeof MINDMAP_FINDING_SEVERITY;
 
 export interface MindMapFinding extends Finding<MindMapFindingCode> {
   /** The id of the node the finding is about. */
@@ -18,7 +24,7 @@ export function validateMindMap(mindMap: MindMap): readonly MindMapFinding[] {
   const findings: MindMapFinding[] = [];
   const report = (code: MindMapFindingCode, message: string, id: string, at: DocumentPath) => {
     findings.push({
-      severity: 'warning',
+      severity: MINDMAP_FINDING_SEVERITY[code],
       code,
       message,
       elementId: id,
