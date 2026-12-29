@@ -1,6 +1,6 @@
 import { configDefaults, defineConfig } from 'vitest/config';
 
-const PROPERTY = 'src/**/property.spec.ts';
+const PROPERTY = 'src/**/*property.spec.ts';
 
 export default defineConfig({
   test: {
