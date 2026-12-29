@@ -9,4 +9,5 @@ benchmark(mindMapKind, '500 nodes', largeMindMap(500), {
   serialize: 50,
   layout: 50,
   svg: 50,
+  plantuml: 50,
 });

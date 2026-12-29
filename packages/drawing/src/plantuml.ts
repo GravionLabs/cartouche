@@ -49,9 +49,12 @@ export function stereotype(value: string): string {
   return `<<${written.startsWith('<') ? ' ' : ''}${written}>>`;
 }
 
-/** The text of a diagram: the title, which is its name, and the lines between the two marks. */
-export function frame(name: string, body: readonly string[]): string {
-  return `${['@startuml', `title ${title(name)}`, ...body, '@enduml'].join('\n')}\n`;
+/**
+ * The text of a diagram: the title, which is its name, and the lines between the two marks. `type`
+ * is what follows `@start` and `@end` in them.
+ */
+export function frame(name: string, body: readonly string[], type = 'uml'): string {
+  return `${[`@start${type}`, `title ${title(name)}`, ...body, `@end${type}`].join('\n')}\n`;
 }
 
 /**

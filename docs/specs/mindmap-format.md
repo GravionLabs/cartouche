@@ -124,11 +124,17 @@ A node with children is folded and unfolded with the button beside it or with `.
 
 ## Text exports
 
-The kind has the exporters Mermaid (`<name>.mmd`), Markdown (`<name>.md`) and [JSON](#json) (`<name>.mindmap.json`). Neither Mermaid nor Markdown is read back. There is no PlantUML export. In both, the text of a node is on one line: line breaks and other runs of white space become one space, and characters that would be read as syntax are escaped. A text of only spaces stays a node with a space.
+The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json) (`<name>.mindmap.json`). Neither Mermaid, PlantUML nor Markdown is read back. In all three, the text of a node is on one line: line breaks and other runs of white space become one space, and characters that would be read as syntax are escaped. A text of only spaces stays a node with a space.
 
 ### Mermaid
 
 A [`mindmap`](https://mermaid.js.org/syntax/mindmap.html) with the root and all branches in their order, indented by two spaces for each level. Nodes are named `n0`, `n1`, … and are boxes. The name of the mind map, its description, the ids and the colors are left out.
+
+### PlantUML
+
+A [mind map](https://plantuml.com/mindmap-diagram) between `@startmindmap` and `@endmindmap` with the name as title, and the root and all branches in their order, with one more `*` for each level. A color that the file sets on a node, or else on its nearest ancestor, is the background of its box; a named color is written as the `#rrggbb` that Cartouche draws it in. The description is a `'` comment.
+
+Left out without a comment are the ids, the colors that the picture gives a branch by its place under the root, and the sides: PlantUML draws all branches to the right of the root, where Cartouche puts a part of them to its left.
 
 ### Markdown
 

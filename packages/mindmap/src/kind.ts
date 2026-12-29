@@ -6,6 +6,7 @@ import { renderMindMapMarkdown } from './markdown';
 import { renderMindMapMermaid } from './mermaid';
 import { MIND_MAP_KIND, MIND_MAP_VERSION, type MindMap, type MindMapNode } from './model';
 import { parseMindMap } from './parse';
+import { renderMindMapPlantUml } from './plantuml';
 import { serializeMindMap, serializeMindMapJson } from './serialize';
 import { renderMindMapSvg } from './svg';
 import { validateMindMap } from './validate';
@@ -63,6 +64,17 @@ export const mindMapKind: DiagramKind<MindMap, MindMapLayout> = {
           name: `${baseName}.mmd`,
           mediaType: 'text/vnd.mermaid',
           content: renderMindMapMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'plantuml',
+      label: 'PlantUML',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.puml`,
+          mediaType: 'text/x-plantuml',
+          content: renderMindMapPlantUml(model),
         },
       ],
     },

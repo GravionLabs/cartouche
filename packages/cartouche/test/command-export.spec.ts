@@ -440,6 +440,7 @@ describe('cartouche export --to plantuml', () => {
     ['deployment', 'testdata/deployment-diagram/shop.uml.yaml'],
     ['entity-relationship', 'samples/shop.er.yaml'],
     ['C4', 'testdata/c4-diagram/container.c4.yaml'],
+    ['mindmap', 'testdata/mindmap/launch.mindmap.yaml'],
   ])('writes the PlantUML of a %s diagram', async (_, path) => {
     const { status, stdout, stderr } = await cartouche(
       'export',
@@ -449,29 +450,8 @@ describe('cartouche export --to plantuml', () => {
     );
 
     expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
-    expect(stdout).toMatch(/^@startuml\b[\s\S]*\n@enduml\n$/);
+    expect(stdout).toMatch(/^@start(uml|mindmap)\n[\s\S]*\n@end\1\n$/);
   });
-
-  it.each([['mindmap', 'testdata/mindmap/launch.mindmap.yaml']])(
-    'says that a %s has none, exits 1 and writes nothing',
-    async (kind, path) => {
-      const result = await cartouche(
-        'export',
-        repository(path),
-        '--to',
-        'plantuml',
-        '--out',
-        'no.puml',
-      );
-
-      expect(result).toEqual({
-        status: 1,
-        stdout: '',
-        stderr: `cartouche: A ${kind} has no export to "plantuml".\n`,
-      });
-      expect(existsSync(join(project, 'no.puml'))).toBe(false);
-    },
-  );
 
   it('writes a deployment diagram with --out-dir and checks it', async () => {
     const path = repository('testdata/deployment-diagram/shop.uml.yaml');
@@ -486,24 +466,6 @@ describe('cartouche export --to plantuml', () => {
     const stale = await cartouche(...args, '--check');
     expect(stale.status).toBe(1);
     expect(`${stale.stdout}${stale.stderr}`).toContain('shop.puml');
-  });
-
-  it('writes the other diagrams into the folder when one has none', async () => {
-    const none = repository('testdata/mindmap/launch.mindmap.yaml');
-
-    const { status, stderr } = await cartouche(
-      'export',
-      'valid.uml.yaml',
-      none,
-      '--to',
-      'plantuml',
-      '--out-dir',
-      'some-plantuml',
-    );
-
-    expect(status).toBe(1);
-    expect(stderr).toBe(`cartouche: ${none}: A mindmap has no export to "plantuml".\n`);
-    expect(readdirSync(join(project, 'some-plantuml'))).toEqual(['valid.puml']);
   });
 
   it('is named in the help', async () => {
