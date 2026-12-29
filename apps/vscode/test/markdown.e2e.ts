@@ -95,6 +95,16 @@ kind: nothing
 \`\`\`
 
 The end.
+
+![order](order.flow.yaml)
+`;
+
+const FLOW = `kind: flowchart
+version: 1
+name: Linked
+nodes:
+  - id: start
+    text: Start
 `;
 
 let code: VsCode | undefined;
@@ -107,15 +117,15 @@ test.afterEach(async () => {
   expect(started?.violations ?? []).toEqual([]);
 });
 
-test('draws diagrams in the Markdown preview and follows the saved file', async () => {
-  code = await startVsCode('models.md', {}, { 'models.md': PAGE });
+test('draws diagrams in the Markdown preview and follows the saved files', async () => {
+  code = await startVsCode('models.md', {}, { 'models.md': PAGE, 'order.flow.yaml': FLOW });
   const { window, folder } = code;
   await command(window, 'Markdown: Open Preview');
   const preview = diagram(window);
 
   // One picture of each diagram is shown: the one for the theme.
   const shown = preview.locator('.cartouche-diagram img:visible');
-  await expect(shown).toHaveCount(11);
+  await expect(shown).toHaveCount(12);
   const dark = await preview.locator('body.vscode-dark').count();
   for (const picture of await shown.all()) {
     await expect(picture).toHaveClass(`cartouche-diagram-${dark ? 'dark' : 'light'}`);
@@ -131,4 +141,8 @@ test('draws diagrams in the Markdown preview and follows the saved file', async 
   const file = join(folder, 'observer.uml.yaml');
   writeFileSync(file, readFileSync(file, 'utf8').replace(/^name: .*$/m, 'name: Changed'));
   await expect(shown.first()).toHaveAttribute('alt', /^Changed\. /);
+
+  // After the first picture has come, so that no refresh of that save is still to come.
+  writeFileSync(join(folder, 'order.flow.yaml'), FLOW.replace('name: Linked', 'name: Saved'));
+  await expect(shown.last()).toHaveAttribute('alt', /^Saved\. /);
 });
