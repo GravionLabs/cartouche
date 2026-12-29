@@ -49,7 +49,8 @@ import { announcer, onDiagramKeys } from '../diagram-keys';
 import { LineTextInPlace } from '../line-text-in-place';
 import { droppedElements, markedTarget } from '../nested-changes';
 import { moveSelection } from '../move-selection';
-import { lineAhead, toldNext } from '../next-element';
+import { lineAhead, nextFrom, toldNext } from '../next-element';
+import { NextElementButton } from '../next-element-button';
 import { type NextElement, NextElementMenu } from '../next-element-menu';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
@@ -114,6 +115,7 @@ interface StateGroup extends CanvasGroup, Content {
     CanvasLineFieldTemplate,
     CanvasNodeTemplate,
     HxButton,
+    NextElementButton,
     NextElementMenu,
     RenameField,
   ],
@@ -133,6 +135,7 @@ export class StateCanvas {
   private readonly store = inject<DocumentStore<StateDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
   private readonly canvas = viewChild.required(Canvas);
+  protected readonly chooseShortcut = CHOOSE_NEXT;
   private readonly nextMenu = viewChild.required<NextElementMenu<NextType>>(NextElementMenu);
   private readonly grid = inject(GridPreference);
   private readonly viewMode = inject(ViewMode);
@@ -181,7 +184,7 @@ export class StateCanvas {
     );
   }
 
-  private readonly layout = computed(() => layoutStateDiagram(this.store.model()));
+  protected readonly layout = computed(() => layoutStateDiagram(this.store.model()));
   private readonly nesting = computed(() => nestingOf(this.store.model().states));
   private readonly holders = computed(() => holdersOf(this.store.model()));
 
@@ -431,11 +434,22 @@ export class StateCanvas {
     if (menu) this.nextMenu().open(line, this.element.querySelector<HTMLElement>('f-flow')!);
   }
 
-  /** The line the menu was opened for by key. */
+  /** The state the "+" adds after: nothing follows an end. */
+  protected readonly followed = computed(() => {
+    const model = this.store.model();
+    return nextFrom(
+      this.selection.ids(),
+      model.direction,
+      (id) => (this.stateOf(id) && !isEnd(model, id) ? this.nameOf(id) : undefined),
+      'state',
+    );
+  });
+
+  /** The line the menu was opened for by key or with the "+". */
   private keyed: CanvasOpenLine | undefined;
 
-  /** Shift+N: asks which state comes after the selected one. */
-  private chooseNext(): void {
+  /** Shift+N and the "+": asks which state comes after the selected one. */
+  protected chooseNext(): void {
     const [id, ...more] = this.selection.ids();
     if (id === undefined || more.length > 0 || !this.stateOf(id) || this.unchangeable()) return;
     const direction = this.store.model().direction ?? 'top-bottom';
