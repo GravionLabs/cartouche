@@ -1,7 +1,6 @@
 // What the canvases of the kinds with elements inside others have in common: the clipboard, renaming,
-// the keys, moving the selection, dragging into another element, adding where a line is let go, and the
-// boxes to draw. A kind says
-// what only it knows, and makes the object with it.
+// the keys, moving the selection, dragging into another element, adding where a line is let go, and
+// the boxes to draw. A kind says what only it knows, and makes the object with it.
 import { computed, DOCUMENT, ElementRef, inject, type Signal, signal } from '@angular/core';
 import type { Rect } from '@gravionlabs/cartouche-format';
 import { ancestorsOf, nestingOf } from '@gravionlabs/cartouche-uml';
