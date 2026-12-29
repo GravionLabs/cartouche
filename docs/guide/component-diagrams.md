@@ -33,6 +33,8 @@ Draw a relation by dragging from the dot of an element to another one, or with `
 
 Between a component and an interface the editor asks which of the two you mean. A relation may have a **label**, and the **Relations** legend at the top of the canvas shows which line is which.
 
+**Add the next element** by letting go of a line on the empty canvas. A menu offers what the element it starts at may be related to, with its type first and chosen already: **Component** and **Interface** from a component. A package or an interface can only be followed by a component, so there is no menu. Packages are not offered. Where the ends allow several relations, the dialog asks which one, and **Cancel** adds nothing. The element lies where you let go, outside all packages and components with parts, on the grid while **Snap to grid** is on and beside an element it would cover; no other element moves. Type its name right away. One undo takes back element, relation and name. `Escape` or a click elsewhere closes the menu and adds nothing, and on an element with others inside no menu opens. In view mode and while the document is locked nothing is added.
+
 The label is edited where it stands on the line: with a double click on it, or with `Enter` or `F2` while only the relation is selected; so a relation without a label gets one. `Enter` or leaving the field keeps what you type, `Shift+Enter` starts a new line, `Escape` keeps the old label, and an empty field removes it. Each change is one step to undo. In view mode and while the document is locked nothing opens.
 
 ## Interfaces of a component with parts
