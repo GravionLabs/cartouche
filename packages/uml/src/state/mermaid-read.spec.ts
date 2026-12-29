@@ -426,6 +426,44 @@ describe('readStateDiagramMermaid', () => {
     expect(read.notes).toEqual([REGIONS_NOTE, NOTES_NOTE, STYLES_NOTE]);
   });
 
+  it('keeps the texts of a choice, fork and join, and gives one without a text no name', async () => {
+    const read = await readWithNotes(
+      'state "Paid?" as c',
+      'state c <<choice>>',
+      'state f <<fork>>',
+      'f : split',
+      'state j <<join>>',
+      '[*] --> c',
+      'c --> f',
+      'f --> j',
+      'j --> [*]',
+    );
+    expect(read.notes).toEqual([]);
+    const byId = (id: string) => read.model.states.find((state) => state.id === id);
+    expect(byId('c')).toStrictEqual({ id: 'c', type: 'choice', name: 'Paid?' });
+    expect(byId('f')).toStrictEqual({ id: 'f', type: 'fork', name: 'split' });
+    expect(byId('j')).toStrictEqual({ id: 'j', type: 'join' });
+  });
+
+  it('keeps accDescr whole when its sentence counts other things than the states', async () => {
+    const model = await readValid(
+      'accDescr: The order has 3 states.',
+      'state "Paid" as s1',
+      'state "Open" as s2',
+    );
+    expect(model.description).toBe('The order has 3 states.');
+  });
+
+  it('takes the sentence of the writer off accDescr, but not a counted transition in a state', async () => {
+    const model = await readValid(
+      'accDescr: Mine. 2 states. In p: 3 transitions.',
+      'state "p" as s1 {',
+      '  state "3 transitions" as s2',
+      '}',
+    );
+    expect(model.description).toBe('Mine.');
+  });
+
   it('reads "linkStyle" before "-->" as the name of a state', async () => {
     const read = await readWithNotes('linkStyle --> b');
     expect(read.transitions).toEqual(['linkStyle>b']);
@@ -510,9 +548,10 @@ function comparable(diagram: StateDiagram, named: (id: string) => string) {
     }
     return parent;
   };
+  // A state, choice, fork and join is known by its own id; an initial or final state by its parent.
   const key = (state: State) => {
     const parent = parentOf(state);
-    return state.type === 'state'
+    return state.type !== 'initial' && state.type !== 'final'
       ? named(state.id)
       : `${state.type} of ${parent ? named(parent.id) : ''}`;
   };
@@ -527,8 +566,12 @@ function comparable(diagram: StateDiagram, named: (id: string) => string) {
   for (const state of diagram.states) {
     const parent = parentOf(state);
     const place = { type: state.type, parent: parent && named(parent.id) };
-    if (state.type !== 'state') {
+    if (state.type === 'initial' || state.type === 'final') {
       if (connected.has(key(state))) states.set(key(state), place);
+      continue;
+    }
+    if (state.type !== 'state') {
+      states.set(key(state), place);
       continue;
     }
     const texts = (['name', 'description', 'entry', 'do', 'exit'] as const).flatMap((field) => {

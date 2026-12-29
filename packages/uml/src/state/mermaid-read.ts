@@ -542,7 +542,9 @@ class Reader extends MermaidSource {
     const states = drafts.map((draft): State => {
       const own = stateIds.get(draft)!;
       const parent = draft.parent && { parent: stateIds.get(draft.parent)! };
-      if (draft.type !== 'state') return { id: own, type: draft.type, ...parent };
+      if (draft.type === 'initial' || draft.type === 'final') {
+        return { id: own, type: draft.type, ...parent };
+      }
       return { id: own, type: draft.type, ...texts(draft), ...parent };
     });
     const transitions = this.links.map(({ from, to, label }): Transition => {
@@ -557,7 +559,7 @@ class Reader extends MermaidSource {
       states,
       transitions,
     };
-    const description = this.ownDescription();
+    const description = this.ownDescription(drafts);
     if (!description) return diagram;
     const { kind, version, name, ...rest } = diagram;
     return { kind, version, name, description, ...rest };
@@ -565,21 +567,37 @@ class Reader extends MermaidSource {
 
   /**
    * `accDescr` without the sentences on what is drawn, which the writer ends it with. They count
-   * what Mermaid cannot show too, so they are known by their shape and the number of states, and
-   * only in a text that names its states as the writer does.
+   * what Mermaid cannot show too, so they are known by their shape and the number of states,
+   * choices, forks and joins, the transitions left open; and only in a text that names its states
+   * as the writer does.
    */
-  private ownDescription(): string {
+  private ownDescription(drafts: readonly Draft[]): string {
     const all = [...this.states.values()];
     const written = all.every(
       ({ key, type, texts }) =>
         /^s\d+$/.test(key) && (type !== 'state' || texts.some(({ from }) => from === 'as')),
     );
     if (!written) return this.description;
-    // Each kind is counted, as in `describeStateDiagram`: states, choices, forks, joins, transitions.
-    const head =
-      '(?:An empty state diagram|\\d+ (?:states?|choices?|forks?|joins?|transitions?)(?:, \\d+ [a-z]+)*(?: and \\d+ [a-z]+)?)';
+    // As in `describeStateDiagram`: the kinds that are there, in this order, then the transitions.
+    const kinds: readonly [State['type'], string, string][] = [
+      ['state', 'state', 'states'],
+      ['choice', 'choice', 'choices'],
+      ['fork', 'fork', 'forks'],
+      ['join', 'join', 'joins'],
+    ];
+    const items = kinds.flatMap(([type, one, many]) => {
+      const n = drafts.filter((draft) => draft.type === type).length;
+      return n === 0 ? [] : [`${n} ${n === 1 ? one : many}`];
+    });
+    const transitions = '\\d+ transitions?';
+    const listed = (parts: readonly string[]) =>
+      parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+    const heads =
+      items.length === 0
+        ? [transitions, 'An empty state diagram']
+        : [listed([...items, transitions]), listed(items)];
     const found = [
-      ...this.description.matchAll(new RegExp(`(?<=^| )${head}\\.(?= In |$)`, 'g')),
+      ...this.description.matchAll(new RegExp(`(?<=^| )(?:${heads.join('|')})\\.(?= In |$)`, 'g')),
     ].at(-1);
     return found ? this.description.slice(0, found.index).trim() : this.description;
   }
@@ -595,7 +613,7 @@ class Reader extends MermaidSource {
  * The name, description and activities of a state. As Mermaid shows it, the first text that is no
  * activity is the name, and without one the name of the text is.
  */
-function texts({ key, texts }: Draft): Partial<State> & { name: string } {
+function texts({ key, type, texts }: Draft): Partial<State> {
   let name: string | undefined;
   const description: string[] = [];
   const activities: Record<'entry' | 'do' | 'exit', string[]> = {
@@ -619,7 +637,8 @@ function texts({ key, texts }: Draft): Partial<State> & { name: string } {
   }
   const joined = (values: readonly string[]) => values.join('\n');
   return {
-    name: name ?? key,
+    // A state without a text is named by its key; a choice, fork or join without one has no name.
+    ...((name !== undefined || type === 'state') && { name: name ?? key }),
     ...(description.length > 0 && { description: joined(description) }),
     ...(activities.entry.length > 0 && { entry: joined(activities.entry) }),
     ...(activities.do.length > 0 && { do: joined(activities.do) }),

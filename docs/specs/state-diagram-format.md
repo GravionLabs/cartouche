@@ -219,7 +219,7 @@ A file `*.mmd` or `*.mermaid` that starts with `stateDiagram` or `stateDiagram-v
 - A line `entry / …`, `do / …` or `exit / …` is that activity.
 - A state lies in the state in whose block it stands. A block says so before a `state` statement does, and that before a transition does.
 - `[*]` at the start of a transition is the initial state of its block, at the end the final state. There is one of each per block. A `[*]` with no other transition is left out.
-- A choice, fork or join (`state f <<choice>>`, `<<fork>>`, `<<join>>`, also with `[[…]]`) is a state of that type, in the block it stands in, with its transitions.
+- A choice, fork or join (`state f <<choice>>`, `<<fork>>`, `<<join>>`, also with `[[…]]`) is a state of that type, in the block it stands in, with its texts and its transitions.
 - The text of a transition is split into `trigger [guard] / action`. A text that is not written that way is the trigger as a whole.
 - A note `note right of` right after the `}` of its state gives lines of that state, as the writer writes it. It gives no notice.
 - Comments (`%%`, `#`) are not kept, neither are positions, spacing and colors, which the text does not have.
