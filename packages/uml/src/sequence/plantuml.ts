@@ -1,4 +1,5 @@
 import { comment, frame, text } from '@gravionlabs/cartouche-drawing/plantuml';
+import { BOX_TINT, channels, groupRuns } from './boxes';
 import {
   covered,
   type InteractionRef,
@@ -8,6 +9,7 @@ import {
   type MessageKind,
   messageIds,
   type Note,
+  type ParticipantGroup,
   type SequenceDiagram,
   type SequenceItem,
 } from './model';
@@ -31,10 +33,15 @@ const ARROWS: Record<MessageKind, string> = {
  * itself that has `activate` leaves an open activation of it as it is, as PlantUML refuses to end one
  * and start the next on the same message; its `activate` is written as a comment.
  *
+ * A group is written as a `box` around its participants, with a light tint of its color. One whose
+ * participants stand apart is written as several boxes.
+ *
  * PlantUML cannot show the following, which is written as a comment:
  *
  * - the description of the diagram
  * - the file of a reference to another interaction
+ * - a group without known participants, the unknown participants of any other group, and a participant
+ *   in a second group
  * - a reference over no known participant, and the unknown participants of any other reference
  * - a message from or to an unknown participant, which would otherwise invent one; so would a note on
  *   one, while a note over several is written over the known ones and names the others
@@ -178,9 +185,35 @@ export function renderSequenceDiagramPlantUml(diagram: SequenceDiagram): string 
   for (const id of active.keys()) deactivate(id, '', Infinity);
 
   const description = diagram.description ? [comment(`description: ${diagram.description}`)] : [];
-  const head = [...participants.values()].map(
-    ({ name, kind, alias }) => `${kind} "${text(name)}" as ${alias}`,
+  const head = groupRuns(participants.values(), diagram.groups).flatMap(
+    ({ group, participants: inside }) => {
+      const lines = inside.map(({ name, kind, alias }) => `${kind} "${text(name)}" as ${alias}`);
+      return group ? [box(group), ...lines.map((line) => `  ${line}`), 'end box'] : lines;
+    },
   );
+  const written = new Set<string>();
+  const lost = (diagram.groups ?? []).flatMap(({ name, participants: members }) => {
+    const known = members.filter((id) => participants.has(id));
+    if (known.length === 0) return [comment(`group without known participants: ${name}`)];
+    const unknown = members.filter((id) => !participants.has(id));
+    const second = [...new Set(known)].filter((id) => written.has(id));
+    for (const id of known) written.add(id);
+    return [
+      ...(unknown.length > 0
+        ? [comment(`unknown participants of the group ${name}: ${unknown.join(', ')}`)]
+        : []),
+      ...second.map((id) => comment(`${participants.get(id)!.alias} is also in the group ${name}`)),
+    ];
+  });
   const autonumber = diagram.numbered ? ['autonumber'] : [];
-  return frame(diagram.name, [...description, ...autonumber, ...head, ...body]);
+  return frame(diagram.name, [...description, ...autonumber, ...lost, ...head, ...body]);
+}
+
+/** PlantUML fills the box with the color as it is, so it is mixed with white. */
+function box({ name, color }: ParticipantGroup): string {
+  const tint = (channel: number) =>
+    Math.round(255 - (255 - channel) * BOX_TINT)
+      .toString(16)
+      .padStart(2, '0');
+  return `box "${text(name)}"${color ? ` #${channels(color).map(tint).join('')}` : ''}`;
 }

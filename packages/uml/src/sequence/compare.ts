@@ -8,6 +8,7 @@ import {
   matchBranches,
   matchEntries,
   matchFragments,
+  matchGroups,
   matchNotes,
   type Placed,
   placed,
@@ -20,6 +21,7 @@ import {
   messageIds,
   type Note,
   type Participant,
+  type ParticipantGroup,
   type SequenceDiagram,
   type SequenceItem,
 } from './model';
@@ -56,7 +58,10 @@ function together(
     );
 
   // An id of something removed may name something else in the new diagram.
-  const taken = new Set([...to.participants.map(({ id }) => id), ...messageIds(to.messages)]);
+  const taken = new Set([
+    ...[...to.participants, ...(to.groups ?? [])].map(({ id }) => id),
+    ...messageIds(to.messages),
+  ]);
   const free = (id: string) => {
     let next = id;
     while (taken.has(next)) next += '~';
@@ -87,6 +92,26 @@ function together(
       return ghost;
     },
   );
+
+  const grouped = matchGroups(from, to);
+  const changedGroups = changedIds('group');
+  const groups = [
+    ...(to.groups ?? []).map((group) => {
+      const next: ParticipantGroup = { ...group };
+      if (grouped.added.includes(group)) marks.set(next, 'added');
+      else if (changedGroups.has(group.id)) marks.set(next, 'changed');
+      return next;
+    }),
+    ...grouped.removed.map((group) => {
+      const ghost: ParticipantGroup = {
+        ...group,
+        id: free(group.id),
+        participants: group.participants.map(person),
+      };
+      marks.set(ghost, 'removed');
+      return ghost;
+    }),
+  ];
 
   // Messages and fragments: which old one each new one is.
   const before = placed(from);
@@ -186,6 +211,7 @@ function together(
   const diagram: SequenceDiagram = {
     ...to,
     participants,
+    ...(groups.length > 0 && { groups }),
     messages: list,
     ...notes(from, to, marks, person, (id) => removedMessages.get(id) ?? id),
   };

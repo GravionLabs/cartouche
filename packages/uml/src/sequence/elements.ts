@@ -9,9 +9,9 @@ export interface SequenceElement {
 }
 
 /**
- * Participants and messages are named by their id. Fragments and notes have none: each is named `@`
+ * Participants, their groups and messages are named by their id. Fragments and notes have none: each is named `@`
  * and its path, e.g. `@messages[2]` or `@notes[0]`, with a further `@` in front for as long as that
- * is the id of a participant or message.
+ * is the id of a participant, group or message.
  */
 export function sequenceElements(diagram: SequenceDiagram): readonly SequenceElement[] {
   const ids = new Set(diagram.participants.map(({ id }) => id));
@@ -19,6 +19,11 @@ export function sequenceElements(diagram: SequenceDiagram): readonly SequenceEle
     id,
     path: ['participants', i],
   }));
+
+  diagram.groups?.forEach(({ id }, i) => {
+    ids.add(id);
+    found.push({ id, path: ['groups', i] });
+  });
 
   const walk = (items: readonly SequenceItem[], at: DocumentPath): void => {
     items.forEach((item, i) => {

@@ -33,6 +33,27 @@ describe('dropNodes', () => {
     expect(next.messages).toBe(diagram.messages);
   });
 
+  it('keeps the participants of a group beside each other', () => {
+    const grouped = {
+      ...diagram,
+      groups: [{ id: 'g', name: 'G', participants: ['a', 'b'] }],
+    };
+    const groupsAfter = (...drops: Parameters<typeof dropNodes>[1]) =>
+      dropNodes(grouped, drops).groups?.map(({ participants }) => participants);
+    const { elements } = layoutSequenceDiagram(grouped);
+    const past = (id: string, other: string) => {
+      const [box, target] = [elements.get(id)!, elements.get(other)!];
+      const x = target.x + target.width / 2 - box.width / 2 + 5;
+      return { id, position: { x, y: box.y } };
+    };
+
+    // `b` passes `c`; dragging `a` past both does not pull `c` in.
+    expect(groupsAfter(past('b', 'c'))).toEqual([['a']]);
+    expect(groupsAfter(past('a', 'c'))).toEqual([['b']]);
+    expect(groupsAfter(past('c', 'a'))).toEqual([['a', 'b', 'c']]);
+    expect(groupsAfter(past('a', 'c'), past('b', 'c'))).toEqual([['a', 'b']]);
+  });
+
   it('keeps the diagram when nothing passes anything', () => {
     expect(dropNodes(diagram, [drop('a', 20, 300)])).toBe(diagram);
     expect(dropNodes(diagram, [drop('first', 80, 2)])).toBe(diagram);

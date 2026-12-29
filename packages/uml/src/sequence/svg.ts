@@ -1,4 +1,5 @@
 import {
+  accentColor,
   ACTOR_FIGURE,
   textSize,
   alternativeText,
@@ -28,7 +29,7 @@ import {
   REMOVED_DASH,
 } from '@gravionlabs/cartouche-drawing';
 import type { DocumentPath, Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
-import { describeSequenceDiagram } from './describe';
+import { describeSequencePicture } from './describe';
 import { sequenceElements } from './elements';
 import { layoutSequenceDiagram, REF_TAB, type SequenceDiagramLayout } from './layout';
 import {
@@ -41,6 +42,7 @@ import {
   type MessageKind,
   type Note,
   type Participant,
+  type ParticipantGroup,
   type ParticipantKind,
   type SequenceDiagram,
   type SequenceItem,
@@ -128,6 +130,7 @@ export function drawSequenceDiagram(
   };
 
   // From back to front.
+  const groups: string[] = [];
   const frames: string[] = [];
   const messages: string[] = [];
   const references: string[] = [];
@@ -141,6 +144,8 @@ export function drawSequenceDiagram(
     const value = valueAt(diagram, path);
     if (path[0] === 'participants') {
       heads.push(head(value as Participant, box, theme, paint));
+    } else if (path[0] === 'groups') {
+      groups.push(group(value as ParticipantGroup, box, theme, paint));
     } else if (path[0] === 'notes') {
       notes.push(note(value as Note, box, theme, paint));
     } else if (isFragment(value as SequenceItem)) {
@@ -158,6 +163,7 @@ export function drawSequenceDiagram(
   }
 
   const parts = [
+    ...groups,
     ...lifelines(diagram, layout, theme, paint),
     ...activations(layout, theme),
     ...frames,
@@ -174,7 +180,7 @@ export function drawSequenceDiagram(
     view = viewOf([view, key.box]);
   }
 
-  const alternative = alternativeText(diagram, describeSequenceDiagram(comparison?.now ?? diagram));
+  const alternative = alternativeText(diagram, describeSequencePicture(comparison?.now ?? diagram));
   return svgDocument(
     {
       name: diagram.name,
@@ -218,6 +224,30 @@ function lifelines(
         : `stroke="${theme.muted}" stroke-dasharray="4 4"${paint ? ` opacity="${FADED}"` : ''}`;
     return `<path d="M${num(x)} ${num(top)}V${num(bottom)}" ${stroke}/>`;
   });
+}
+
+/** The box of a group with its name at the top, behind the heads and lifelines. */
+function group(value: ParticipantGroup, box: Rect, theme: SvgTheme, paint?: Paint): string {
+  const { name, color } = value;
+  const mark = paint?.marks.get(value);
+  const muted = paint !== undefined && !mark;
+  const stroke = color && !muted ? accentColor(color, theme) : theme.border;
+  return (
+    '<g>' +
+    rectElement(
+      box,
+      ` rx="${RADIUS}" fill="${theme.muted}" fill-opacity="0.06" stroke="${stroke}" stroke-width="1.5"`,
+    ) +
+    (mark ? outline(mark, box, RADIUS, paint!.colors) : '') +
+    textLines(name, box.x + box.width / 2, box.y + PADDING / 2, LINE, {
+      size: 13,
+      weight: 700,
+      fill: muted ? theme.muted : theme.text,
+      anchor: 'middle',
+    }) +
+    (mark ? badge(mark, box.x, box.y, paint!.colors, theme) : '') +
+    '</g>'
+  );
 }
 
 const activations = (layout: SequenceDiagramLayout, theme: SvgTheme): string[] =>

@@ -95,6 +95,18 @@ const diagrams: fc.Arbitrary<SequenceDiagram> = fc
       const id = uniquely();
       ids.forEach(id);
       const messages = withUniqueIds(list, id);
+      const group = record(
+        {
+          id: nonEmpty,
+          name: nonEmpty,
+          color: fc.constantFrom('red' as const, '#12abEF' as const),
+          participants: fc.array(reference(ids), { maxLength: 3 }),
+        },
+        ['id', 'name', 'participants'],
+      );
+      const groups = fc
+        .array(group, { minLength: 1, maxLength: 2 })
+        .map((given) => given.map((g) => ({ ...g, id: id(g.id) })));
       const note = record(
         {
           on: fc.array(reference(ids), { minLength: 1, maxLength: 3 }),
@@ -110,6 +122,7 @@ const diagrams: fc.Arbitrary<SequenceDiagram> = fc
           name: nonEmpty,
           description: nonEmpty,
           participants: fc.constant(participants),
+          groups,
           messages: fc.constant(messages),
           notes: fc.array(note, { minLength: 1, maxLength: 3 }),
         },

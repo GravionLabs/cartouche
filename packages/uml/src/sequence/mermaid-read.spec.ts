@@ -240,6 +240,9 @@ describe('readSequenceDiagramMermaid', () => {
       'note right of B: right',
       'note over A: over',
     );
+    expect(model.groups).toEqual([
+      { id: 'Shop', name: 'Shop', color: '#000000', participants: ['A', 'B'] },
+    ]);
     expect(model.messages).toHaveLength(1);
     expect(model.notes).toEqual([
       { on: ['A', 'B'], after: 'm1', text: 'both' },
@@ -248,7 +251,6 @@ describe('readSequenceDiagramMermaid', () => {
       { on: ['A'], after: 'm1', text: 'over' },
     ]);
     expect(notes).toEqual([
-      'Boxes around participants are left out.',
       'Coloured backgrounds (rect) are left out.',
       'Links and other details of participants are left out.',
       'Notes left or right of a participant are read as notes on it.',
