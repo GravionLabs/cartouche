@@ -1,0 +1,45 @@
+kind: state-diagram
+version: 1
+name: Player
+direction: left-right
+states:
+  - id: start
+    type: initial
+  - id: playing
+    name: Playing
+  - id: playing-start
+    type: initial
+    parent: playing
+  - id: intro
+    name: Intro
+    parent: playing
+  - id: song
+    name: Song
+    parent: playing
+  - id: recall
+    type: history
+    parent: playing
+  - id: paused
+    name: Paused
+transitions:
+  - id: begin
+    from: start
+    to: playing
+  - id: first
+    from: playing-start
+    to: intro
+  - id: skip
+    from: intro
+    to: song
+    trigger: skip
+  - id: otherwise
+    from: recall
+    to: intro
+  - id: pause
+    from: playing
+    to: paused
+    trigger: pause
+  - id: resume
+    from: paused
+    to: recall
+    trigger: play

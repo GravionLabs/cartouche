@@ -17,7 +17,10 @@ export type StateFindingCode =
   | 'unguarded-choice'
   | 'incomplete-choice'
   | 'unbalanced-fork'
-  | 'unbalanced-join';
+  | 'unbalanced-join'
+  | 'history-outside-state'
+  | 'duplicate-history'
+  | 'history-ways-out';
 
 export interface StateFinding extends Finding<StateFindingCode> {
   /** The value in the document the finding is about. */
@@ -108,6 +111,8 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
   const cycles = firstOfCycles(diagram.states, states);
   const reached = reachedStates(diagram, states);
   const initials = new Set<string | undefined>();
+  /** The states that have a history. */
+  const histories = new Set<string>();
   const names = new Set<string>();
 
   diagram.states.forEach((s, i) => {
@@ -196,6 +201,37 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
         );
       }
     }
+    if (s.type === 'history') {
+      // A parent that is unknown or a pseudostate is reported above.
+      if (s.parent === undefined) {
+        report(
+          'error',
+          'history-outside-state',
+          `The history "${label}" does not lie in a state`,
+          ['states', i],
+          s.id,
+        );
+      } else if (histories.has(s.parent)) {
+        report(
+          'error',
+          'duplicate-history',
+          `The history "${label}" is a second history of the same state`,
+          ['states', i],
+          s.id,
+        );
+      } else {
+        histories.add(s.parent);
+      }
+      if ((waysOut.get(s.id) ?? 0) > 1) {
+        report(
+          'warning',
+          'history-ways-out',
+          `The history "${label}" has more than one way out`,
+          ['states', i],
+          s.id,
+        );
+      }
+    }
     if (s.type === 'state' && s.name !== undefined) {
       const key = JSON.stringify([s.parent ?? null, s.name]);
       if (names.has(key)) {
@@ -263,7 +299,9 @@ function firstOfCycles(
 /**
  * The states the diagram can be in, walked from its initial states. Entering a state enters it at
  * the initial states inside. Being in a state is also being in the states it lies in, so their
- * transitions can be taken too. Without an initial state of the diagram the start is unknown, and
+ * transitions can be taken too. A way into a history is a way into the state it lies in, and into
+ * each state and final state directly inside, as any of them may have been left last. Without an
+ * initial state of the diagram the start is unknown, and
  * every state that a transition from another one leads to counts as entered.
  */
 function reachedStates(
@@ -280,6 +318,14 @@ function reachedStates(
   for (const s of list) {
     if (s.type !== 'initial' || s.parent === undefined) continue;
     initialsIn.set(s.parent, [...(initialsIn.get(s.parent) ?? []), s.id]);
+  }
+  /** What a history can lead back to, by the state they lie in. */
+  const leftIn = new Map<string, string[]>();
+  for (const s of list) {
+    if (s.parent === undefined || (s.type !== 'state' && s.type !== 'final')) continue;
+    const known = leftIn.get(s.parent);
+    if (known) known.push(s.id);
+    else leftIn.set(s.parent, [s.id]);
   }
   const targets = new Map<string, string[]>();
   for (const { from, to } of transitions) {
@@ -303,6 +349,9 @@ function reachedStates(
   for (const id of entered) {
     activate(id);
     for (const initial of initialsIn.get(id) ?? []) entered.add(initial);
+    const { type, parent } = states.get(id)!;
+    if (type !== 'history' || parent === undefined || !states.has(parent)) continue;
+    for (const again of [parent, ...(leftIn.get(parent) ?? [])]) entered.add(again);
   }
   return active;
 }
