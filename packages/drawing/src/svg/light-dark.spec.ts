@@ -39,6 +39,16 @@ describe('followColorScheme', () => {
     expect(followColorScheme(text, '')).toContain(text);
   });
 
+  it('takes linear time on a tag with many such colors that does not end', () => {
+    const open = `<${'"light-dark('.repeat(40_000)}`;
+    const started = Date.now();
+
+    const svg = followColorScheme(open, '');
+
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(svg.endsWith(open)).toBe(true);
+  });
+
   it.each([
     ['d1-', 'd1-'],
     ['1-', '_31_-'],

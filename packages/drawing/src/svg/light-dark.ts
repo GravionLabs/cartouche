@@ -17,8 +17,11 @@ export const lightDarkOf = <T extends { readonly [name in keyof T]: string }>(
     ]),
   ) as T;
 
-/** A start tag with such a color. A text of the document cannot match: its brackets are escaped. */
-const TAG = /<[^<>]*"light-dark\([^<>]*>/g;
+/**
+ * A tag. A text of the document cannot match: its brackets are escaped. It does not ask for a color:
+ * a pattern that does takes quadratic time on a long tag with many of them that does not end.
+ */
+const TAG = /<[^<>]*>/g;
 const PAINT = /(fill|stroke)="light-dark\(#(\w+), #(\w+)\)"/g;
 
 /** The prefix with everything but letters, digits and inner hyphens as its code, to be part of a class. */
@@ -34,6 +37,7 @@ export function followColorScheme(markup: string, idPrefix: string): string {
   const prefix = classPrefix(idPrefix);
   const rules = new Map<string, string>();
   const body = markup.replace(TAG, (tag) => {
+    if (!tag.includes('"light-dark(')) return tag;
     const names: string[] = [];
     const light = tag.replace(PAINT, (_, property: string, day: string, night: string) => {
       const name = `${prefix}${property}-${day}-${night}`;
