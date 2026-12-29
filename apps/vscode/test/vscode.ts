@@ -203,7 +203,7 @@ async function offered(window: Page, title: string): Promise<void> {
  * Scrolls the explorer down to a file. It only has the rows in view, and the samples are more than it
  * shows.
  */
-async function scrollTo(window: Page, entry: Locator): Promise<void> {
+export async function scrollTo(window: Page, entry: Locator): Promise<void> {
   const tree = window.locator('.explorer-viewlet').getByRole('tree');
   await tree.getByRole('treeitem').first().waitFor();
   await tree.hover();

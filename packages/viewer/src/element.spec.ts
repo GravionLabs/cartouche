@@ -340,6 +340,26 @@ describe('selection', () => {
     expect(selected.map((s) => s?.id ?? null)).toEqual(['order', 'item', null, 'has', null]);
   });
 
+  it('picks a package that lies in another, and what lies in that', async () => {
+    const source = classes.replace(
+      '  - { id: sales, name: Sales }',
+      '  - { id: sales, name: Sales, parent: shop }\n  - { id: shop, name: Shop }',
+    );
+    const element = await loaded({ source });
+
+    // From back to front: the later one takes the click.
+    const ids = [...element.shadowRoot!.querySelectorAll('[data-element-id]')].map((e) =>
+      e.getAttribute('data-element-id'),
+    );
+    expect(ids.filter((id) => ['shop', 'sales', 'order'].includes(id!))).toEqual([
+      'shop',
+      'sales',
+      'order',
+    ]);
+    click(hit(element, 'sales').firstElementChild!);
+    expect(element.selection).toBe('sales');
+  });
+
   it('can be set from outside without an event', async () => {
     const element = await loaded({ source: sequence });
     const listener = vi.fn<(event: Event) => void>();
