@@ -2,6 +2,7 @@
 
 import { c4DiagramKind } from '@gravionlabs/cartouche-c4';
 import { erDiagramKind } from '@gravionlabs/cartouche-er';
+import { flowchartKind } from '@gravionlabs/cartouche-flowchart';
 import { mindMapKind } from '@gravionlabs/cartouche-mindmap';
 import {
   activityDiagramKind,
@@ -20,6 +21,7 @@ export {
   componentDiagramKind,
   deploymentDiagramKind,
   erDiagramKind,
+  flowchartKind,
   mindMapKind,
   sequenceDiagramKind,
   stateDiagramKind,

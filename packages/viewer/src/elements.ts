@@ -38,7 +38,10 @@ export function pickableElements(
   const nameOf = (id: unknown): string => {
     if (typeof id !== 'string') return '';
     const path = kind.pathOf(model, id);
-    return path ? text((valueAt(path) as Record<string, unknown> | undefined)?.['name']) || id : id;
+    if (!path) return id;
+    const value = valueAt(path) as Record<string, unknown> | undefined;
+    // What has no name, such as a node of a flowchart, is known by its text.
+    return text(value?.['name']) || text(value?.['text']) || id;
   };
 
   const found = [...kind.layout(model).elements].flatMap(([id, rect]): PickableElement[] => {

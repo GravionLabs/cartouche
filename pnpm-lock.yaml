@@ -220,6 +220,9 @@ importers:
       '@gravionlabs/cartouche-er':
         specifier: workspace:*
         version: link:../../packages/er
+      '@gravionlabs/cartouche-flowchart':
+        specifier: workspace:*
+        version: link:../../packages/flowchart
       '@gravionlabs/cartouche-mindmap':
         specifier: workspace:*
         version: link:../../packages/mindmap
@@ -537,6 +540,9 @@ importers:
       '@gravionlabs/cartouche-er':
         specifier: workspace:*
         version: link:../er
+      '@gravionlabs/cartouche-flowchart':
+        specifier: workspace:*
+        version: link:../flowchart
       '@gravionlabs/cartouche-format':
         specifier: workspace:*
         version: link:../format
@@ -844,6 +850,9 @@ importers:
       '@gravionlabs/cartouche-er':
         specifier: workspace:*
         version: link:../er
+      '@gravionlabs/cartouche-flowchart':
+        specifier: workspace:*
+        version: link:../flowchart
       '@gravionlabs/cartouche-format':
         specifier: workspace:*
         version: link:../format

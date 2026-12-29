@@ -143,7 +143,7 @@ const escape = (text) =>
 /** A file name that an artifact takes. */
 const pictureName = (index, path) =>
   `${String(index + 1).padStart(3, '0')}-${path
-    .replace(/(\.(uml|er|c4|mindmap))?\.(ya?ml|json)$/i, '')
+    .replace(/(\.(uml|er|c4|mindmap|flow))?\.(ya?ml|json)$/i, '')
     .replace(/[^A-Za-z0-9._-]+/g, '-')
     .slice(-80)}.png`;
 

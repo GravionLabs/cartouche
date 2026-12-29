@@ -27,9 +27,10 @@ const samples = [
   fileURLToPath(new URL('../../../testdata/deployment-diagram/placed.uml.yaml', import.meta.url)),
   fileURLToPath(new URL('../../../testdata/c4-diagram/container.c4.yaml', import.meta.url)),
   fileURLToPath(new URL('../../../testdata/mindmap/launch.mindmap.yaml', import.meta.url)),
+  fileURLToPath(new URL('../../../testdata/flowchart/shapes.flow.yaml', import.meta.url)),
 ].map((file) => {
   const { kind, model } = openDocument(readFileSync(file, 'utf8'), kindRegistry);
-  const [name, ending] = basename(file).split(/\.(?=(?:uml|er|c4|mindmap)\.yaml$)/) as [
+  const [name, ending] = basename(file).split(/\.(?=(?:uml|er|c4|mindmap|flow)\.yaml$)/) as [
     string,
     string,
   ];
@@ -274,6 +275,8 @@ describe('cartouche export', () => {
     ['shop.c4.json', 'shop'],
     ['shop.mindmap.yaml', 'shop'],
     ['shop.mindmap.json', 'shop'],
+    ['shop.flow.yaml', 'shop'],
+    ['shop.flow.json', 'shop'],
     ['shop.uml.yaml', 'shop'],
     ['shop.er.json', 'shop'],
     ['shop.v2.svg', 'shop.v2'],

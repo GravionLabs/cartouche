@@ -11,7 +11,7 @@ import { validateFlowchart } from './validate';
 
 const LISTS = ['nodes', 'lines'] as const;
 
-/** Flowcharts, as a kind of diagram. No program registers it yet. */
+/** Flowcharts, as a kind of diagram. */
 export const flowchartKind: DiagramKind<Flowchart, FlowchartLayout> = {
   id: FLOWCHART_KIND,
   label: 'Flowchart',

@@ -115,8 +115,8 @@
     },
     {
       "paths": ["testdata/flowchart/"],
-      "tests": ["packages/flowchart"],
-      "why": "fixtures of its tests"
+      "tests": ["packages/flowchart", "packages/cartouche", "apps/site"],
+      "why": "fixtures of their tests"
     },
     {
       "paths": ["testdata/saga-kind/"],
