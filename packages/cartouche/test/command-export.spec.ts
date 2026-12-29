@@ -437,6 +437,7 @@ describe('cartouche export --to plantuml', () => {
     ['activity', 'testdata/activity-diagram/order.uml.yaml'],
     ['component', 'testdata/component-diagram/shop.uml.yaml'],
     ['use case', 'testdata/use-case-diagram/shop.uml.yaml'],
+    ['deployment', 'testdata/deployment-diagram/shop.uml.yaml'],
     ['entity-relationship', 'samples/shop.er.yaml'],
     ['C4', 'testdata/c4-diagram/container.c4.yaml'],
   ])('writes the PlantUML of a %s diagram', async (_, path) => {
@@ -451,25 +452,40 @@ describe('cartouche export --to plantuml', () => {
     expect(stdout).toMatch(/^@startuml\b[\s\S]*\n@enduml\n$/);
   });
 
-  it.each([
-    ['deployment-diagram', 'testdata/deployment-diagram/shop.uml.yaml'],
-    ['mindmap', 'testdata/mindmap/launch.mindmap.yaml'],
-  ])('says that a %s has none, exits 1 and writes nothing', async (kind, path) => {
-    const result = await cartouche(
-      'export',
-      repository(path),
-      '--to',
-      'plantuml',
-      '--out',
-      'no.puml',
-    );
+  it.each([['mindmap', 'testdata/mindmap/launch.mindmap.yaml']])(
+    'says that a %s has none, exits 1 and writes nothing',
+    async (kind, path) => {
+      const result = await cartouche(
+        'export',
+        repository(path),
+        '--to',
+        'plantuml',
+        '--out',
+        'no.puml',
+      );
 
-    expect(result).toEqual({
-      status: 1,
-      stdout: '',
-      stderr: `cartouche: A ${kind} has no export to "plantuml".\n`,
-    });
-    expect(existsSync(join(project, 'no.puml'))).toBe(false);
+      expect(result).toEqual({
+        status: 1,
+        stdout: '',
+        stderr: `cartouche: A ${kind} has no export to "plantuml".\n`,
+      });
+      expect(existsSync(join(project, 'no.puml'))).toBe(false);
+    },
+  );
+
+  it('writes a deployment diagram with --out-dir and checks it', async () => {
+    const path = repository('testdata/deployment-diagram/shop.uml.yaml');
+    const args = ['export', path, '--to', 'plantuml', '--out-dir', 'deployment-plantuml'];
+    const file = join(project, 'deployment-plantuml', 'shop.puml');
+
+    expect((await cartouche(...args)).status).toBe(0);
+    expect(readFileSync(file, 'utf8')).toContain('node "Database server" as ');
+    expect((await cartouche(...args, '--check')).status).toBe(0);
+
+    writeFileSync(file, '@startuml\n@enduml\n');
+    const stale = await cartouche(...args, '--check');
+    expect(stale.status).toBe(1);
+    expect(`${stale.stdout}${stale.stderr}`).toContain('shop.puml');
   });
 
   it('writes the other diagrams into the folder when one has none', async () => {

@@ -61,6 +61,7 @@ const otherValues = [
   'renderErDiagramPlantUml',
   'renderUseCaseDiagramPlantUml',
   'renderComponentDiagramPlantUml',
+  'renderDeploymentDiagramPlantUml',
   'renderSequenceDiagramDiffSvg',
   'renderSequenceDiagramPlantUml',
   'renderStateDiagramPlantUml',
