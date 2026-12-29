@@ -40,7 +40,7 @@ The owner accepted on 2026-12-26:
 
 ## Amendment: the source in the right panel (#790, 2026-12-29)
 
-From 800 px on the right panel holds the inspector or the source, one at a time, chosen in its rail; the choice of the open one closes it. Each keeps its own width, and what v0.4.0 stored is taken over. The toolbar on top then has no **Source** button. Below 800 px, where there is no rail, and in `cx-session-editor` nothing changes: the source opens beside the canvas and the inspector floats.
+From 800 px on the right panel holds the inspector or the source, one at a time, chosen in its rail; the choice of the open one closes it. The panel has one width, whichever of the two it shows: 320 px at first, at least 280 px and at most what the sidebar and the editor leave. A stored inspector width is taken over, else a stored source width, within those limits. The source beside the canvas below 800 px keeps its own width. The toolbar on top then has no **Source** button. Below 800 px, where there is no rail, and in `cx-session-editor` nothing changes: the source opens beside the canvas and the inspector floats.
 
 `packages/editor` offers the source as `cx-docked-source-panel`, as it offers `cx-inspector-panel`, and the shell leaves its own column out (`dockedSource`). The one of the two that is not shown stays mounted, hidden from sight, keyboard and screen readers, so that typed text and a starting walkthrough are not lost. Both at once beside each other was left out: the activity bar of Helix marks one item as active.
 

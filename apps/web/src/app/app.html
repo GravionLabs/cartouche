@@ -25,7 +25,7 @@
   [panelId]="rightPanel.panel()"
   [panelWidth]="rightPanel.width()"
   (panelWidthChange)="rightPanel.setWidth($event)"
-  [minPanelWidth]="rightPanel.minWidth()"
+  [minPanelWidth]="rightPanel.minWidth"
   [maxPanelWidth]="rightPanel.maxWidth()"
   [panelResizerLabel]="rightPanel.panel() === 'source' ? 'Resize source' : 'Resize inspector'"
 >
