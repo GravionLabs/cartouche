@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { diagramEnding, kindRegistry, yamlEnding } from './kinds';
+import { matchesGlob } from 'node:path/posix';
+import { DIAGRAM_FILE_GLOB, diagramEnding, FENCES, kindRegistry, yamlEnding } from './kinds';
 
 describe('diagramEnding', () => {
   it.each([
@@ -80,5 +81,26 @@ describe('yamlEnding', () => {
     for (const condition of conditions) {
       for (const name of names) expect(name).toMatch(new RegExp(condition));
     }
+  });
+});
+
+describe('DIAGRAM_FILE_GLOB', () => {
+  it.each(FENCES)('names the %s files, at the root and in folders', (fence) => {
+    expect(matchesGlob(`a.${fence}.yaml`, DIAGRAM_FILE_GLOB)).toBe(true);
+    expect(matchesGlob(`w/docs/a.${fence}.yaml`, DIAGRAM_FILE_GLOB)).toBe(true);
+  });
+
+  it('names the YAML files of every kind', () => {
+    for (const { filePatterns } of kindRegistry.all()) {
+      const name = filePatterns[0]!.replace(/^\*/, 'a');
+      expect({ name, watched: matchesGlob(name, DIAGRAM_FILE_GLOB) }).toEqual({
+        name,
+        watched: true,
+      });
+    }
+  });
+
+  it.each(['a.yaml', 'a.flow.json', 'a.flow.yaml.bak', 'flow.yaml'])('does not name %s', (name) => {
+    expect(matchesGlob(name, DIAGRAM_FILE_GLOB)).toBe(false);
   });
 });
