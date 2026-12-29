@@ -27,6 +27,7 @@
     "allow-watch-menu",
     "allow-set-menu",
     "allow-set-title",
+    "allow-print-window",
     "allow-session-token",
     "allow-read-session",
     "allow-write-session",

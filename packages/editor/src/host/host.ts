@@ -20,6 +20,7 @@
  * - `file-session`: `fileSession`; the host can open the files of an earlier run again
  * - `clipboard-image`: `copy` with an image (text can always be copied)
  * - `native-menu`: `setCommands`
+ * - `print`: `print`
  * - `open-requests`: `onOpenRequest`
  * - `document-session`: `session`; the host owns the document
  */
@@ -34,6 +35,7 @@ export const HOST_ABILITIES = [
   'file-session',
   'clipboard-image',
   'native-menu',
+  'print',
   'open-requests',
   'document-session',
 ] as const;
@@ -241,6 +243,17 @@ export interface ClipboardContent {
   readonly image?: Uint8Array | Promise<Uint8Array>;
 }
 
+/** The id of the element that `Host.print` puts into the document; `PrintPage.css` names it. */
+export const PRINT_PAGE_ID = 'cx-print-page';
+
+/** A drawing and how it lies on paper, as `Host.print` takes it. */
+export interface PrintPage {
+  /** A standalone SVG. */
+  readonly svg: string;
+  /** The style sheet of the page, for print only. */
+  readonly css: string;
+}
+
 /** The part of the menu a command belongs to; `Recent` are the files to open again. */
 export type MenuGroup = 'File' | 'Recent' | 'Edit' | 'View' | 'Documents' | 'Help';
 
@@ -375,6 +388,11 @@ export interface Host {
   /** Resolves to the id of the chosen answer, or `null` when cancelled. */
   confirm(question: Question): Promise<string | null>;
   copy(content: ClipboardContent): Promise<void>;
+  /**
+   * Opens the print dialog of the surroundings for the page alone; needs the ability `print`.
+   * Resolves once the dialog is asked for, which says nothing about what the user did in it.
+   */
+  print(page: PrintPage): Promise<void>;
   setCommands(commands: readonly MenuCommand[]): void;
 
   /** Present exactly with the ability `document-session`. */

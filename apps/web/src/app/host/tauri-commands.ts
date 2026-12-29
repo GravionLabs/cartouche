@@ -146,6 +146,8 @@ export interface DesktopCommands {
   /** Calls `clicked` with the id of a command chosen in the menu; registered once. */
   watchMenu(clicked: (id: string) => void): Promise<void>;
   setMenu(items: readonly DesktopMenuItem[]): Promise<void>;
+  /** Shows the print dialog of the system for the window as it looks in print. */
+  print(): Promise<void>;
   /** The title of the window. */
   setTitle(title: string): Promise<void>;
   /** The version of the desktop app. */
@@ -191,6 +193,7 @@ export function tauriCommands(): DesktopCommands {
       return invoke('watch_menu', { listener });
     },
     setMenu: (items) => invoke('set_menu', { items }),
+    print: () => invoke('print_window'),
     setTitle: (title) => invoke('set_title', { title }),
     appVersion: () => invoke('app_version'),
     reportShown: (id) => invoke('report_shown', { id }),

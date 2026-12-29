@@ -19,6 +19,7 @@ import {
   type OpenedFile,
   type OpenOptions,
   type OutputFile,
+  type PrintPage,
   type Question,
   type RecentFile,
   type SaveOptions,
@@ -479,6 +480,14 @@ export class MemoryHost implements Host {
     const answer = this.answer;
     this.answer = undefined;
     return this.takeCancel() ? null : (answer ?? null);
+  }
+
+  /** Each page printed, the newest last. */
+  readonly printed: PrintPage[] = [];
+
+  async print(page: PrintPage): Promise<void> {
+    this.require('print');
+    this.printed.push(page);
   }
 
   async copy(content: ClipboardContent): Promise<void> {

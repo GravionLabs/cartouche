@@ -133,7 +133,7 @@ The same **layout** menu brings selected classes into line. With two or more sel
   <img src="../images/guide/source-panel-light.png" alt="A class diagram next to its YAML in the source panel">
 </picture>
 
-**Save** writes the file. In Chrome and Edge it overwrites the file you opened; other browsers download a copy. Unsaved diagrams are kept in the browser and are [open again at the next start](getting-started.md#unsaved-diagrams). **Export**, after **Save as** in the top bar, opens a menu that makes SVG, PNG, Mermaid, PlantUML, Markdown and JSON files. The theme is chosen at the right of the top bar.
+**Save** writes the file. In Chrome and Edge it overwrites the file you opened; other browsers download a copy. Unsaved diagrams are kept in the browser and are [open again at the next start](getting-started.md#unsaved-diagrams). **Export**, after **Save as** in the top bar, opens a menu that makes SVG, PNG, Mermaid, PlantUML, Markdown and JSON files, and **Print…** in it [prints the diagram](getting-started.md#print). The theme is chosen at the right of the top bar.
 
 **PlantUML** text is a `.puml` file. It leaves out positions, sizes and colors, and writes what it cannot show, such as the description of the diagram or the layer of a package, as a comment (`'`). See [the format](../specs/class-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
