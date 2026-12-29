@@ -33,6 +33,7 @@ import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { LineTextInPlace } from '../line-text-in-place';
 import { NestedCanvas } from '../nested-canvas';
+import { NextElementMenu } from '../next-element-menu';
 import { RelationLegend } from '../relation-legend';
 import { RenameField } from '../rename-field';
 import {
@@ -40,6 +41,7 @@ import {
   addNewElement,
   changeLabel,
   DEPLOYMENT_NESTING,
+  DEPLOYMENT_NEXT,
   drawnLine,
   moveRelationEnd,
   relate,
@@ -80,6 +82,7 @@ interface Content {
     CanvasNodeTemplate,
     CoversCanvas,
     HxButton,
+    NextElementMenu,
     NgTemplateOutlet,
     RelationLegend,
     RenameField,
@@ -118,10 +121,22 @@ export class DeploymentCanvas {
     },
     rects: () => this.layout().elements,
     clipboard: DEPLOYMENT_CLIPBOARD,
-    shortcuts: { addBeside: ADD_BESIDE, moveSelection: MOVE_SELECTION, duplicate: DUPLICATE },
+    shortcuts: {
+      addBeside: ADD_BESIDE,
+      moveSelection: MOVE_SELECTION,
+      duplicate: DUPLICATE,
+    },
     rename: renameElement,
     remove: removeElements,
     addBeside: addElementBeside,
+  });
+
+  private readonly nextMenu =
+    viewChild.required<NextElementMenu<'node' | 'artifact'>>(NextElementMenu);
+  protected readonly next = this.nested.nextOnLine({
+    rules: DEPLOYMENT_NEXT,
+    menu: () => this.nextMenu(),
+    labelOf: (type) => TYPE_TEXTS[type],
   });
 
   protected onKey(event: KeyboardEvent): void {
@@ -153,7 +168,11 @@ export class DeploymentCanvas {
           .join(', '),
         texts: texts
           .filter((text) => text.relationId === id)
-          .map(({ text, x, y }) => ({ key: 'label', text, position: { x, y } })),
+          .map(({ text, x, y }) => ({
+            key: 'label',
+            text,
+            position: { x, y },
+          })),
       };
     });
   });

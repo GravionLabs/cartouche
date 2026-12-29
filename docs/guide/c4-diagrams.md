@@ -53,6 +53,8 @@ Add them with the buttons of the toolbar below the canvas, or `N` for one of the
 
 There is one kind of **relation**, an arrow from one element to another with a text that says what happens, such as "Buys tickets", and a technology that says how, such as `HTTPS`. Draw it by dragging from the dot of an element to another one, or with `C` and the arrow keys; no relation leads from or to a boundary. [Keyboard shortcuts](shortcuts.md#a-c4-diagram) lists all keys.
 
+**Add the next element** by letting go of a line on the empty canvas. A menu offers **Person**, **System** and **Container**, with the type of the element the line starts at first and chosen already. The element lies where you let go, outside all boundaries, on the grid while **Snap to grid** is on and beside an element it would cover; no other element moves. Type its name; after `Enter` the field for the text of the new relation follows. `Escape` in the name, or a click elsewhere, ends both. One undo takes back element, relation, name and text. `Escape` or a click elsewhere closes the menu and adds nothing, and on a boundary with elements inside no menu opens. In view mode and while the document is locked nothing is added.
+
 ## The legend
 
 A C4 diagram explains itself. The **Legend** on the canvas, and below the diagram in the SVG and PNG pictures, shows the types and shapes that the diagram has, and the style of external elements if there is one. You do not write it.

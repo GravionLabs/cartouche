@@ -40,6 +40,7 @@ import {
   movedInDiagram,
   type NestedKind,
 } from '../nested-changes';
+import type { NextRules } from '../next-changes';
 import { elementName, TYPE_TEXTS } from './component-texts';
 
 /** How components and packages hold elements. */
@@ -147,6 +148,24 @@ export function addNewElement(
   return next === diagram ? { diagram } : { diagram: next, id: next.elements.at(-1)?.id };
 }
 
+/** What may follow an element where a line was let go: a package is only there to hold others. */
+export const COMPONENT_NEXT: NextRules<
+  ComponentDiagram,
+  ComponentElement,
+  Exclude<ComponentElementType, 'package'>,
+  ComponentRelationKind
+> = {
+  nesting: COMPONENT_NESTING,
+  types: ['component', 'interface'],
+  typeOf: ({ type }) => type,
+  add: (diagram, type) => addNewElement(diagram, type),
+  ends: (diagram, link) => {
+    const line = drawnLine(diagram, link);
+    return line && 'kinds' in line ? { ...line, asks: line.kinds.length > 1 } : line;
+  },
+  relate,
+};
+
 /** A new component beside another element; see {@link addedBeside}. */
 export const addComponentBeside = (
   diagram: ComponentDiagram,
@@ -162,7 +181,9 @@ export function renameElement(
   id: string,
   name: string,
 ): ComponentDiagram {
-  return changeComponentElement(diagram, id, { name: name.trim() || undefined });
+  return changeComponentElement(diagram, id, {
+    name: name.trim() || undefined,
+  });
 }
 
 /** The selected elements that can be aligned and distributed; see {@link arrangeableIn}. */

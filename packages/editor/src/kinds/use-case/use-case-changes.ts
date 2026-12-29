@@ -40,6 +40,7 @@ import {
   movedInDiagram,
   type NestedKind,
 } from '../nested-changes';
+import type { NextRules } from '../next-changes';
 import { elementName, TYPE_TEXTS } from './use-case-texts';
 
 /**
@@ -110,7 +111,12 @@ export function drawnLine(
     (kind) => relate(diagram, { kind, from: from.id, to: to.id }).id !== undefined,
   );
   if (kinds.length > 0) {
-    return { from, to, kinds, asks: from.type === 'use-case' && to.type === 'use-case' };
+    return {
+      from,
+      to,
+      kinds,
+      asks: from.type === 'use-case' && to.type === 'use-case',
+    };
   }
   const ends = `${elementName(source)} and ${elementName(target)}`;
   const why =
@@ -163,6 +169,26 @@ export function addNewElement(
   });
   return next === diagram ? { diagram } : { diagram: next, id: next.elements.at(-1)?.id };
 }
+
+/**
+ * What may follow an element where a line was let go: a system is only there to hold use cases, and
+ * has no relations.
+ */
+export const USE_CASE_NEXT: NextRules<
+  UseCaseDiagram,
+  UseCaseElement,
+  Exclude<UseCaseElementType, 'system'>,
+  UseCaseRelationKind
+> = {
+  nesting: USE_CASE_NESTING,
+  types: ['use-case', 'actor'],
+  typeOf: ({ type }) => type,
+  add: (diagram, type) => addNewElement(diagram, type),
+  ends: drawnLine,
+  relate,
+  isGroup: ({ type }) => type === 'system',
+  refusal: ({ type }) => (type === 'system' ? 'a system has no relations' : undefined),
+};
 
 /** A new use case beside another element; see {@link addedBeside}. */
 export const addUseCaseBeside = (

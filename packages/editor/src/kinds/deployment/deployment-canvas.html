@@ -8,6 +8,7 @@
   [markers]="markers"
   connectable
   (connectRequested)="onConnect($event)"
+  (lineLetGo)="next.letGo($event)"
   (relinked)="onRelinked($event)"
   (showing)="legend()?.arrange()"
   (moved)="nested.onMoved($event)"
@@ -95,6 +96,11 @@
   </div>
 </ng-template>
 <p class="announcement" role="status">{{ nested.announcement() }}</p>
+<cx-next-element-menu
+  label="Add the next element"
+  [elements]="next.elements()"
+  (chosen)="next.chosen($event.line, $event.type)"
+/>
 @if (connections().length) {
   <cx-relation-legend cxCoversCanvas [canvas]="canvas" [rows]="legendRows" />
 }
