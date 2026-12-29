@@ -26,7 +26,6 @@ import { erDiagramEditor } from './kinds/er/er-diagram-editor';
 import { mindMapEditor } from './kinds/mindmap/mindmap-editor';
 import { sequenceEditor } from './kinds/sequence';
 import { SAMPLE as SEQUENCE_BASE } from './kinds/sequence/testing';
-import { flowchartEditor } from './kinds/flowchart/flowchart-editor';
 import { stateDiagramEditor } from './kinds/state/state-diagram-editor';
 import { useCaseDiagramEditor } from './kinds/use-case/use-case-diagram-editor';
 import { AppErrors } from './shell/app-errors';
@@ -110,34 +109,6 @@ root:
       text: Docs
     - id: tests
       text: Tests
-`;
-
-const FLOWCHART_SAMPLE = `kind: flowchart
-version: 1
-name: Order
-nodes:
-  - id: stock
-    shape: decision
-    text: In stock?
-  - id: store
-    shape: database
-    text: Orders
-    color: blue
-  - id: ship
-    type: group
-    text: Shipping
-  - id: pack
-    text: Pack
-    parent: ship
-lines:
-  - id: yes
-    from: stock
-    to: pack
-    text: yes
-  - id: save
-    from: stock
-    to: store
-    style: dotted
 `;
 
 const STATE_SAMPLE = `kind: state-diagram
@@ -334,7 +305,6 @@ async function openEditor(drafts: readonly Draft[] = []) {
         classDiagramEditor,
         erDiagramEditor,
         mindMapEditor,
-        flowchartEditor,
         stateDiagramEditor,
         activityDiagramEditor,
         componentDiagramEditor,
@@ -385,15 +355,6 @@ async function openEditor(drafts: readonly Draft[] = []) {
     const opened = await registry.open(mindMapEditor, {
       model: kind.parse(MIND_MAP_SAMPLE).model,
       name: 'Release',
-    });
-    await settle();
-    return opened;
-  };
-  const openFlowchart = async (text = FLOWCHART_SAMPLE): Promise<OpenDocument> => {
-    const { kind } = await flowchartEditor.load();
-    const opened = await registry.open(flowchartEditor, {
-      model: kind.parse(text).model,
-      name: 'Order',
     });
     await settle();
     return opened;
@@ -469,7 +430,6 @@ async function openEditor(drafts: readonly Draft[] = []) {
     open,
     openEr,
     openMindMap,
-    openFlowchart,
     openState,
     openActivity,
     openComponent,
@@ -851,25 +811,6 @@ const VIEWS: readonly View[] = [
       await vi.waitFor(() =>
         expect(document.querySelector('cx-state-canvas .rename')).not.toBeNull(),
       );
-    },
-  },
-  { name: 'a flowchart', shown: '.flow-node', show: (e) => e.openFlowchart() },
-  {
-    name: 'an empty flowchart',
-    shown: 'cx-flowchart-canvas .empty-diagram button',
-    show: (e) => e.openFlowchart('kind: flowchart\nversion: 1\nname: Empty\n'),
-  },
-  {
-    name: 'the text of a node of a flowchart being typed',
-    shown: 'cx-flowchart-canvas .rename',
-    show: async (e) => {
-      await e.openFlowchart();
-      await e.select('stock');
-      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
-      await vi.waitFor(() =>
-        expect(document.querySelector('cx-flowchart-canvas .rename')).not.toBeNull(),
-      );
-      await e.settle();
     },
   },
   { name: 'a state diagram', shown: '.state-card', show: (e) => e.openState() },

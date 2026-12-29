@@ -9,7 +9,7 @@
   connectable
   (connectRequested)="onConnect($event)"
   (relinked)="onRelinked($event)"
-  (moved)="nested.onMoved($event)"
+  (moved)="onMoved($event)"
   (draggedOver)="nested.onDraggedOver($event)"
   (deleteRequested)="speech.remove($event)"
   [editedText]="labeling.edited()"

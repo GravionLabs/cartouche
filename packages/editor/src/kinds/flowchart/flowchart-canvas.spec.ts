@@ -194,6 +194,7 @@ describe('flowchart editor', () => {
     await settle();
 
     expect(layoutFlowchart(model(document)).elements.get('store')).toMatchObject({ x: x + 200, y });
+    expect(said()).toContain('Orders moved');
     document.store.undo();
     expect(model(document)).toBe(before);
   });

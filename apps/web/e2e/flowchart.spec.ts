@@ -51,6 +51,9 @@ test('a decision with two ways is drawn, saved and opened again', async ({ page 
     await expect(canvas(page).locator('.cx-line-text', { hasText: way })).toBeVisible();
   }
 
+  await page.getByRole('button', { name: 'Source', exact: true }).click();
+  await expect(page.locator('cx-source-panel .cm-content')).toContainText('text: In stock?');
+
   const download = page.waitForEvent('download');
   await page.keyboard.press('Control+s');
   const file = await download;

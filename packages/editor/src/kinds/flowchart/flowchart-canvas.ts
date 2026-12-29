@@ -20,7 +20,12 @@ import {
 import type { Rect } from '@gravionlabs/cartouche-format';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
-import type { CanvasConnection, CanvasLink, CanvasRelink } from '../../canvas/canvas-model';
+import type {
+  CanvasConnection,
+  CanvasLink,
+  CanvasMove,
+  CanvasRelink,
+} from '../../canvas/canvas-model';
 import {
   CanvasGroupTemplate,
   CanvasLineFieldTemplate,
@@ -170,6 +175,18 @@ export class FlowchartCanvas {
   protected onKey(event: KeyboardEvent): void {
     this.nested.onKey(event);
     this.labeling.onKey(event);
+  }
+
+  /** A move into or out of a group is told by the shared canvas, any other one here. */
+  protected onMoved(moves: readonly CanvasMove[]): void {
+    const before = this.store.model().nodes;
+    this.nested.onMoved(moves);
+    const after = this.store.model().nodes;
+    if (after === before || after.some((node, i) => node.parent !== before[i]?.parent)) return;
+    const [first, ...more] = moves;
+    this.speech.announce(
+      more.length > 0 ? `${moves.length} nodes moved` : `${this.nameOf(first!.id)} moved`,
+    );
   }
 
   protected onConnect(link: CanvasLink): void {
