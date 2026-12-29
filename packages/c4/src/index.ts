@@ -41,6 +41,7 @@ export {
   type C4Shape,
 } from './model';
 export { parseC4Diagram } from './parse';
+export { renderC4DiagramPlantUml } from './plantuml';
 export { serializeC4Diagram, serializeC4DiagramJson } from './serialize';
 export { c4PartPath, c4Shape, type C4ShapePart } from './shape';
 export {

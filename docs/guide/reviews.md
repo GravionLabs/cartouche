@@ -45,7 +45,7 @@ In a run for a pull request the action also draws what the pull request changes,
 - It takes the diagrams among `files` that the pull request adds, changes, renames or deletes.
 - A changed diagram is drawn as [`diff --to png`](command-line.md#as-a-picture) of the old and the new file, a renamed one against its old name, a new one as [`export --to png`](command-line.md#export) draws it. A deleted diagram, and one renamed to a name that `files` does not take, is only named.
 - The pictures of a run are one artifact. The job summary links it and lists each changed diagram with its picture's file name and the changes in words.
-- A diagram of a kind that `diff` does not compare (deployment, C4) or that cannot be read on one side is named there with the reason. Neither it nor a difference fails the step.
+- A diagram of a kind that `diff` does not compare (C4) or that cannot be read on one side is named there with the reason. Neither it nor a difference fails the step.
 - Without a changed diagram there is no artifact, and the summary says so. In a run that is not for a pull request this part is left out with a notice.
 - When the history of the base is missing in the checkout, the step fails and says to set `fetch-depth: 0`. `diff: 'false'` switches this part off.
 - No comment is written: `permissions: contents: read` is enough, also for a pull request from a fork.
