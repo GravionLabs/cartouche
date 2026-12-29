@@ -32,6 +32,7 @@ import type {
   CanvasLink,
   CanvasMove,
   CanvasNode,
+  CanvasOpenLine,
   CanvasRelink,
 } from '../../canvas/canvas-model';
 import {
@@ -40,6 +41,7 @@ import {
   CanvasNodeTemplate,
 } from '../../canvas/canvas-node-template';
 import { DocumentStore } from '../../documents/document-store';
+import { ViewMode } from '../../canvas/view-mode';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { DiagramClipboard } from '../diagram-clipboard';
@@ -47,10 +49,12 @@ import { announcer, onDiagramKeys } from '../diagram-keys';
 import { LineTextInPlace } from '../line-text-in-place';
 import { droppedElements, markedTarget } from '../nested-changes';
 import { moveSelection } from '../move-selection';
+import { type NextElement, NextElementMenu } from '../next-element-menu';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
   addNewState,
+  addNextState,
   addStartState,
   addStateBeside,
   changeTransitionLine,
@@ -62,11 +66,14 @@ import {
   renameState,
   STATE_NESTING,
   moveElements,
+  NEXT_TYPES,
+  type NextType,
+  nextStateOffer,
   transitionLineError,
 } from './state-changes';
 import { copyText, duplicate, holdsHistory, pasteText } from './state-clipboard';
 import { ADD_BESIDE, DUPLICATE, EDIT_TRANSITION, MOVE_SELECTION } from './state-shortcuts';
-import { stateName } from './state-texts';
+import { stateName, TYPE_TEXTS } from './state-texts';
 
 /** What a card and the frame of a state with others inside show. */
 interface Content {
@@ -98,6 +105,7 @@ interface StateGroup extends CanvasGroup, Content {
     CanvasLineFieldTemplate,
     CanvasNodeTemplate,
     HxButton,
+    NextElementMenu,
     RenameField,
   ],
   templateUrl: './state-canvas.html',
@@ -116,7 +124,9 @@ export class StateCanvas {
   private readonly store = inject<DocumentStore<StateDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
   private readonly canvas = viewChild.required(Canvas);
+  private readonly nextMenu = viewChild.required<NextElementMenu<NextType>>(NextElementMenu);
   private readonly grid = inject(GridPreference);
+  private readonly viewMode = inject(ViewMode);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly card = STATE_CARD;
@@ -383,6 +393,45 @@ export class StateCanvas {
     }
     this.selection.set([added]);
     this.announce(`Transition ${ends} added`);
+  }
+
+  protected readonly nextStates: readonly NextElement<NextType>[] = NEXT_TYPES.map((type) => ({
+    type,
+    label: TYPE_TEXTS[type],
+  }));
+
+  /** A transition let go on the empty canvas: asks which state to add there. */
+  protected onLineLetGo(line: CanvasOpenLine): void {
+    if (this.unchangeable()) return;
+    const { menu, reason } = nextStateOffer(this.store.model(), line);
+    if (reason) this.announce(`No transition from ${this.nameOf(line.sourceId)}: ${reason}`);
+    if (menu) this.nextMenu().open(line, this.element.querySelector<HTMLElement>('f-flow')!);
+  }
+
+  protected addNext({ sourceId, at }: CanvasOpenLine, type: NextType): void {
+    // Also what has changed while the menu was open.
+    if (this.unchangeable()) return;
+    const gap = this.grid.snap() ? this.grid.gap() : undefined;
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = addNextState(model, { sourceId, type, at, gap });
+      added = result.id;
+      return result.diagram;
+    });
+    if (added === undefined) return;
+    this.selection.set([added]);
+    this.canvas().revealWhenDrawn(this.layout().elements.get(added)!);
+    const message = `${this.nameOf(added)} added after ${this.nameOf(sourceId)}`;
+    if (!this.renaming.can(added)) {
+      this.announce(message);
+      return;
+    }
+    this.renaming.nameAdded(added);
+    this.announce(`${message}. Type its name, then press Enter.`);
+  }
+
+  private unchangeable(): boolean {
+    return this.viewMode.on() || this.store.locked();
   }
 
   protected onRelinked(change: CanvasRelink): void {

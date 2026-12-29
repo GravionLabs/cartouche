@@ -7,7 +7,8 @@ import {
   SPACING_GAPS,
 } from '@gravionlabs/cartouche-format';
 import { ancestorsOf, coversElements, nestingOf } from '@gravionlabs/cartouche-uml';
-import type { CanvasDrag, CanvasMove } from '../canvas/canvas-model';
+import type { CanvasDrag, CanvasMove, CanvasOpenLine } from '../canvas/canvas-model';
+import { nextPlaces } from './next-place';
 
 export interface NestedElement {
   readonly id: string;
@@ -363,6 +364,62 @@ export function addedBeside<D, E extends NestedElement>(
     (next) => !coversElements(before, kind.elements(next), rects, kind.rects(next)),
   );
   return { diagram: clear ?? candidates[0]!, id };
+}
+
+/** What a line let go on the canvas gets: the menu of what to add there, or nothing. */
+export interface NextOffer {
+  readonly menu: boolean;
+  /** Why there is no menu, where that is to be told. */
+  readonly reason?: string;
+}
+
+/**
+ * No menu on a group, where a line ends at the group or nowhere, nor without the element it comes
+ * from. `refusal` says why no line may leave that element.
+ */
+export function nextOfferOf<D, E extends NestedElement>(
+  kind: NestedKind<D, E>,
+  diagram: D,
+  { sourceId, at }: Pick<CanvasOpenLine, 'sourceId' | 'at'>,
+  isGroup: (element: E) => boolean,
+  refusal?: string,
+): NextOffer {
+  const elements = kind.elements(diagram);
+  const rects = kind.rects(diagram);
+  const onGroup = elements.some((element) => {
+    if (!isGroup(element)) return false;
+    const { x, y, width, height } = rects.get(element.id)!;
+    return at.x >= x && at.y >= y && at.x <= x + width && at.y <= y + height;
+  });
+  if (onGroup || !elements.some(({ id }) => id === sourceId)) return { menu: false };
+  return refusal === undefined ? { menu: true } : { menu: false, reason: refusal };
+}
+
+/**
+ * A new element outside of all others, with its middle where a line was let go: on the grid with a
+ * `gap`, and moved on from where it would cover another one. Like a move, it first stores where
+ * everything is. `add` adds the element and the line to it, the element as the last one.
+ */
+export function addedAt<D, E extends NestedElement>(
+  kind: NestedKind<D, E>,
+  diagram: D,
+  { at, gap }: { readonly at: Point; readonly gap?: number },
+  add: (diagram: D) => { diagram: D; id?: string },
+): { diagram: D; id?: string } {
+  const before = kind.elements(diagram);
+  const rects = kind.rects(diagram);
+  const holders = holdersOf(before);
+  const pinned = placed(kind, diagram, ({ id }) => (holders.has(id) ? undefined : rects.get(id)));
+  const { diagram: added, id } = add(pinned);
+  if (id === undefined) return { diagram };
+  // The sizes with the line, which can make the bar it comes from longer.
+  const sizes = kind.rects(added);
+  const others = before.map((element): Rect => {
+    const { x, y } = rects.get(element.id)!;
+    return { ...sizes.get(element.id)!, x, y };
+  });
+  const [place] = nextPlaces(sizes.get(id)!, at, others, undefined, gap);
+  return { diagram: placed(kind, added, (element) => (element.id === id ? place : undefined)), id };
 }
 
 export interface ParentOption {
