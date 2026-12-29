@@ -6,14 +6,15 @@ import {
   type NestedPasting,
   pasteNested,
 } from '@gravionlabs/cartouche-format';
-import { addState, addTransition, setStateParent } from './edits';
+import { addTransition, appendState, moveState, removeState, setStateParent } from './edits';
 import { layoutStateDiagram } from './layout';
 import { STATE_DIAGRAM_KIND, STATE_DIAGRAM_VERSION, type State, type StateDiagram } from './model';
 
 /**
  * The selected states as a diagram of their own, or `undefined` when there are none: the states
  * inside a selected one come with it, and so do the transitions whose two ends are copied; see
- * {@link copyNested}.
+ * {@link copyNested}. A history whose state is not copied still names it, so that pasting can put
+ * it back there.
  */
 export function copyStateElements(
   diagram: StateDiagram,
@@ -26,7 +27,11 @@ export function copyStateElements(
     kind: STATE_DIAGRAM_KIND,
     version: STATE_DIAGRAM_VERSION,
     name: diagram.name,
-    states,
+    states: states.map((state) => {
+      if (state.type !== 'history' || state.parent !== undefined) return state;
+      const parent = diagram.states.find((s) => s.id === state.id)?.parent;
+      return parent === undefined ? state : { ...state, parent };
+    }),
     transitions: diagram.transitions.filter((t) => copied.has(t.from) && copied.has(t.to)),
   };
 }
@@ -36,7 +41,7 @@ const PASTING: NestedPasting<StateDiagram, State> = {
   rects: (diagram) => layoutStateDiagram(diagram).elements,
   isOriginal: (state, { name, type }) => state.name === name && state.type === type,
   // The edit gives an id of its own.
-  add: addState,
+  add: appendState,
   setParent: setStateParent,
   addLines: (diagram, copy, idOf) => {
     let next = diagram;
@@ -55,12 +60,37 @@ const PASTING: NestedPasting<StateDiagram, State> = {
 
 /**
  * The elements of `copy` added to the diagram under new ids; see {@link pasteNested}. A state is
- * taken for the original of a copied one when it has its id, name and type.
+ * taken for the original of a copied one when it has its id, name and type. A history goes back into
+ * the state it was copied from if nothing else took it in; where that state is gone or has a
+ * history, the history and its transitions are left out.
  */
 export function pasteStateElements(
   diagram: StateDiagram,
   copy: StateDiagram,
   middle?: Point,
-): { diagram: StateDiagram; ids: readonly string[] } {
-  return pasteNested(PASTING, diagram, copy, middle);
+): { diagram: StateDiagram; ids: readonly string[]; added?: StateDiagram } {
+  const pasted = pasteNested(PASTING, diagram, copy, middle);
+  // The added states come in the order of the copied ones, before the transitions.
+  const originals = new Map(copy.states.map((state, i) => [pasted.ids[i]!, state]));
+  let next = pasted.diagram;
+  for (const [id, original] of originals) {
+    const added = next.states.find((s) => s.id === id);
+    if (added?.type !== 'history' || added.parent !== undefined) continue;
+    const back = original.parent === undefined ? next : setStateParent(next, id, original.parent);
+    if (back === next) {
+      next = removeState(next, id);
+    } else {
+      // Where it was in that state, not where the others of the copy went. A text that was not
+      // copied here may give no place.
+      const to = original.position;
+      const from = added.position;
+      next = to && from ? moveState(back, id, { x: to.x - from.x, y: to.y - from.y }) : back;
+    }
+  }
+  const left = new Set([...next.states, ...next.transitions].map(({ id }) => id));
+  const ids = pasted.ids.filter((id) => left.has(id));
+  // Nothing added is no change.
+  if (ids.length === 0) return { diagram, ids };
+  const kept = new Set([...originals].flatMap(([id, state]) => (left.has(id) ? [state] : [])));
+  return { diagram: next, ids, added: { ...copy, states: copy.states.filter((s) => kept.has(s)) } };
 }

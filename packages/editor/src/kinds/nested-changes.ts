@@ -126,6 +126,8 @@ export interface NestedKind<D, E extends NestedElement> {
    * The elements that take all of these, where more than the types says so, such as their relations.
    */
   readonly allowedParents?: (diagram: D, ids: readonly string[]) => readonly NestedElement[];
+  /** Whether `element` may be taken out of all others; without it, it may. */
+  readonly mayLeave?: (element: E) => boolean;
   readonly setParent: (diagram: D, id: string, parent: string | undefined) => D;
   /** Moves the element, and those in it, by the offset. */
   readonly move: (diagram: D, id: string, by: Point) => D;
@@ -141,7 +143,7 @@ export interface NestedKind<D, E extends NestedElement> {
  */
 export type DropKind<D, E extends NestedElement> = Pick<
   NestedKind<D, E>,
-  'elements' | 'rects' | 'mayHold' | 'nameOf' | 'allowedParents'
+  'elements' | 'rects' | 'mayHold' | 'nameOf' | 'allowedParents' | 'mayLeave'
 >;
 
 /** Stores where elements were moved to, with those inside them; see {@link movedElements}. */
@@ -225,7 +227,12 @@ export function changingParentOf<D, E extends NestedElement>(
   }
   const elements = kind.elements(diagram);
   const { parentOf } = nestingOf(elements);
-  return outermostOf(elements, ids).filter((id) => parentOf.get(id) !== parent);
+  const stays = new Set(
+    parent === undefined && kind.mayLeave
+      ? elements.filter((element) => !kind.mayLeave!(element)).map(({ id }) => id)
+      : [],
+  );
+  return outermostOf(elements, ids).filter((id) => parentOf.get(id) !== parent && !stays.has(id));
 }
 
 /** The element to mark while these are dragged: the one that would take them as a new parent. */

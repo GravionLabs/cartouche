@@ -828,6 +828,19 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the pseudostates of a state diagram, with the inspector of one',
+    shown: 'cx-state-inspector [name=type]',
+    show: async (e) => {
+      await e.openState(
+        'kind: state-diagram\nversion: 1\nname: Ways\nstates:\n' +
+          '  - { id: pick, type: choice }\n  - { id: split, type: fork }\n' +
+          '  - { id: meet, type: join }\n  - { id: on, name: On }\n' +
+          '  - { id: again, type: history, parent: on }\n',
+      );
+      await e.select('again');
+    },
+  },
+  {
     name: 'the inspector of several states, to put them into another',
     shown: 'cx-state-inspector [name=parent]',
     show: async (e) => {

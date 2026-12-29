@@ -117,7 +117,10 @@ export class ContextMenu implements CanvasMenu {
   }
 
   private command(command: CommandContribution): HxMenuItem {
-    return this.entry(command.label, () => command.run(), command.enabled?.() ?? true);
+    const enabled = command.enabled?.() ?? true;
+    const reason = enabled ? undefined : command.disabledReason?.();
+    const label = reason === undefined ? command.label : `${command.label} (${reason})`;
+    return this.entry(label, () => command.run(), enabled);
   }
 
   private copyPicture(): HxMenuItem {

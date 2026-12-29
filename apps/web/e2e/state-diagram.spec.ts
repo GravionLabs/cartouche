@@ -310,3 +310,45 @@ states:
     await expectBare();
   }
 });
+
+test('draw a choice with two guarded ways', async ({ page }) => {
+  await openFile(
+    page,
+    'choice.uml.yaml',
+    `kind: state-diagram
+version: 1
+name: Payment
+states:
+  - id: paid
+    name: Paid
+  - id: void
+    name: Void
+`,
+  );
+  await page.locator('[data-action="add-choice"]').click();
+  const choice = canvas(page).locator('.f-node[aria-label="Choice"]');
+  const close = () => page.getByRole('button', { name: 'Close', exact: true }).click();
+  const field = canvas(page).getByRole('textbox', { name: 'Trigger [guard] / action' });
+
+  for (const [name, guard] of [
+    ['Paid', 'covered'],
+    ['Void', 'else'],
+  ] as const) {
+    await close();
+    await choice.hover();
+    await drag(page, await middle(choice.locator('.cx-dot')), await middle(state(page, name)));
+    const way = canvas(page).locator(
+      `.f-connection[aria-label^="Transition from Choice to ${name}"]`,
+    );
+    await expect(way).toHaveCount(1);
+    await page.keyboard.press('F2');
+    await expect(field).toHaveValue('[]');
+    // The cursor is between the brackets.
+    await page.keyboard.type(guard);
+    await page.keyboard.press('Enter');
+    await expect(way).toHaveAttribute(
+      'aria-label',
+      `Transition from Choice to ${name}, [${guard}]`,
+    );
+  }
+});

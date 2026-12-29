@@ -9,12 +9,15 @@ import {
 import type { NodeColor } from '@gravionlabs/cartouche-format';
 import {
   allowedStateParents,
+  allowedStateTypes,
   changeState,
   changeTransition,
   parseTransitionLine,
   type State,
   type StateChanges,
   type StateDiagram,
+  STATE_TYPES,
+  type StateType,
   type Transition,
   type TransitionChanges,
   transitionText,
@@ -29,7 +32,7 @@ import { SeveralColorSection } from '../../inspector/several-color-section';
 import { announcer } from '../diagram-keys';
 import { chosenParent, parentChoiceOf } from '../nested-changes';
 import { NestingSection } from '../nesting-section';
-import { removeElements, renameState, STATE_NESTING } from './state-changes';
+import { emptyLine, removeElements, renameState, STATE_NESTING } from './state-changes';
 import { stateName, TYPE_TEXTS } from './state-texts';
 
 // Material Icons (Apache 2.0): "schema", "crop_square", "trending_flat" and "select_all".
@@ -111,7 +114,30 @@ export class StateInspector {
   protected readonly activities = ACTIVITIES;
   protected readonly ends = ENDS;
   protected readonly events = EVENTS;
-  protected readonly lineOf = transitionText;
+  /** What the field of the line holds. */
+  protected lineOf(transition: Transition): string {
+    return transitionText(transition) || emptyLine(this.store.model(), transition);
+  }
+
+  /** A field that holds the empty guard is typed into between its brackets. */
+  protected atGuard(field: HTMLInputElement): void {
+    if (field.value === '[]') field.setSelectionRange(1, 1);
+  }
+
+  /** The pseudostates the selected one can be, those refused shown but not to be chosen. */
+  protected readonly typeOptions = computed(() => {
+    const shown = this.shown();
+    if (shown.type !== 'state' || shown.element.type === 'state') return [];
+    const allowed = new Set(allowedStateTypes(this.store.model(), shown.element.id));
+    return STATE_TYPES.filter((type) => type !== 'state').map((type) => ({
+      type,
+      refused: !allowed.has(type),
+    }));
+  });
+
+  protected setType(id: string, type: string): void {
+    this.setState(id, { type: type as StateType });
+  }
 
   protected readonly shown = computed<Shown>(() => {
     const { name, states, transitions } = this.store.model();
@@ -275,7 +301,7 @@ export class StateInspector {
 
   /** Sets all three parts from the line; a line that cannot be read stays and shows why. */
   protected setLine(t: Transition, field: HTMLInputElement): void {
-    if (field.value === oneLine(transitionText(t))) return;
+    if (field.value === oneLine(this.lineOf(t))) return;
     const read = parseTransitionLine(field.value);
     if ('error' in read) {
       this.error.set(read.error);
@@ -284,6 +310,6 @@ export class StateInspector {
     this.setTransition(t.id, read.parts);
     this.error.set(undefined);
     const next = this.store.model().transitions.find(({ id }) => id === t.id);
-    field.value = next ? oneLine(transitionText(next)) : '';
+    field.value = next ? oneLine(this.lineOf(next)) : '';
   }
 }

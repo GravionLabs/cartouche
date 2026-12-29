@@ -70,7 +70,7 @@ const KINDS: readonly (readonly [
   [classDiagramEditor, CLASS_SAMPLES[0]!, '.f-node', []],
   [erDiagramEditor, ER_SAMPLES[0]!, '.f-node', []],
   [sequenceEditor, SEQUENCE_SAMPLES[0]!, '.f-node[data-cx-id]', ['Add reference']],
-  [stateDiagramEditor, STATE_SAMPLES[0]!, '[data-cx-id="new"]', []],
+  [stateDiagramEditor, STATE_SAMPLES[0]!, '[data-cx-id="new"]', ['Add history']],
   [activityDiagramEditor, ACTIVITY_SAMPLES[0]!, '[data-cx-id="receive"]', []],
   [componentDiagramEditor, COMPONENT_SAMPLES[0]!, '.f-node[data-cx-id]', []],
   [useCaseDiagramEditor, USE_CASE_SAMPLES[0]!, '.f-node', []],

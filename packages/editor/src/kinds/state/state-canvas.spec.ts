@@ -258,6 +258,90 @@ ${second}`),
     expect(model(document).states).toHaveLength(2);
   });
 
+  it('adds a choice, a fork, a join and a history into the selected state', async () => {
+    const document = await open();
+    const before = model(document).states.length;
+
+    for (const type of ['choice', 'fork', 'join']) {
+      await click(`[data-action=add-${type}]`);
+      expect(model(document).states.at(-1)).toMatchObject({ type });
+    }
+    await select(document, 'ready');
+    await click('[data-action=add-history]');
+
+    expect(model(document).states.at(-1)).toMatchObject({ type: 'history', parent: 'ready' });
+    expect(model(document).states).toHaveLength(before + 4);
+    document.store.undo();
+    expect(model(document).states).toHaveLength(before + 3);
+  });
+
+  it('says why no history can be added', async () => {
+    const document = await open();
+    const button = () => element.querySelector<HTMLElement>('[data-action=add-history]')!;
+    const before = model(document);
+
+    for (const [ids, reason] of [
+      [[], 'select a state first'],
+      [['open', 'ready'], 'select one state only'],
+      [['start'], 'only a state can hold a history'],
+    ] as const) {
+      await select(document, ...ids);
+      expect(button().getAttribute('aria-disabled')).toBe('true');
+      expect(button().getAttribute('aria-description')).toBe(reason);
+      await click('[data-action=add-history]');
+    }
+    expect(model(document)).toBe(before);
+
+    await select(document, 'open');
+    expect(button().hasAttribute('aria-disabled')).toBe(false);
+    await click('[data-action=add-history]');
+    await select(document, 'open');
+    expect(button().getAttribute('aria-description')).toBe('the state has a history already');
+  });
+
+  it('starts the text of a way out of a choice with its guard', async () => {
+    const document = await open(
+      parseStateDiagram(`kind: state-diagram
+version: 1
+name: Choice
+states:
+  - id: pick
+    type: choice
+  - id: done
+    name: Done
+transitions:
+  - id: yes
+    from: pick
+    to: done
+`),
+    );
+    await select(document, 'yes');
+    await press(globalThis.document.body, 'Enter');
+    const field = () =>
+      element.querySelector<HTMLTextAreaElement>(
+        'textarea[aria-label="Trigger [guard] / action"]',
+      )!;
+
+    await until(() => expect(field().value).toBe('[]'));
+    expect([field().selectionStart, field().selectionEnd]).toEqual([1, 1]);
+    const before = model(document);
+    await press(field(), 'Enter');
+    expect(model(document)).toBe(before);
+  });
+
+  it('keeps a history in its state when it is dragged out, and says nothing', async () => {
+    const document = await open();
+    await select(document, 'ready');
+    await click('[data-action=add-history]');
+    const id = model(document).states.at(-1)!.id;
+
+    canvas().moved.emit([{ id, position: { x: 900, y: 900 }, at: { x: 900, y: 900 } }]);
+    await settle();
+
+    expect(state(document, id)!.parent).toBe('ready');
+    expect(element.querySelector('cx-state-canvas [role=status]')!.textContent).toBe('');
+  });
+
   it('shows a choice as a diamond, and saving keeps it', async () => {
     const document = await open(
       parseStateDiagram(

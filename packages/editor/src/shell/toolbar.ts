@@ -41,7 +41,15 @@ interface Action {
   /** From the list of shortcuts, by the id of the action. */
   readonly shortcut?: Shortcut;
   readonly enabled: boolean;
+  /** Why it is not enabled. */
+  readonly reason?: string;
   run(): void;
+}
+
+/** What a button that cannot be used says about why. */
+function reasonOf(command: CommandContribution): Pick<Action, 'reason' | 'tooltip'> {
+  const reason = (command.enabled?.() ?? true) ? undefined : command.disabledReason?.();
+  return reason === undefined ? {} : { reason, tooltip: `${command.label}: ${reason}` };
 }
 
 /** The shortcuts of a document that are no button. */
@@ -89,6 +97,7 @@ const UNSEEN = ['select-all', 'clear-selection'];
           [attr.aria-label]="action.label"
           [attr.aria-disabled]="action.enabled ? null : true"
           [attr.aria-keyshortcuts]="aria(action)"
+          [attr.aria-description]="action.reason ?? null"
           [hx-tooltip]="action.tooltip ?? action.label"
           [hxTooltipShortcut]="caps(action)"
           hxTooltipPosition="top"
@@ -170,6 +179,7 @@ export class EditorToolbar {
           label: command.label,
           path: command.icon,
           enabled: command.enabled?.() ?? true,
+          ...reasonOf(command),
           run: () => command.run(),
         }));
     const full = this.fullScreen();

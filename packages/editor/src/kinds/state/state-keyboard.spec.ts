@@ -2,6 +2,7 @@ import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import {
+  addState,
   layoutStateDiagram,
   parseStateDiagram,
   type StateDiagram,
@@ -234,6 +235,28 @@ describe('state diagram editor with the keyboard', () => {
     expect(said()).toBe('Pasted 3 states');
     document_.store.undo();
     expect(ids()).toEqual(['open', 'draft', 'ready', 'done']);
+  });
+
+  it('draws to a choice with C, and says why a history is not duplicated', async () => {
+    document_.store.apply((m) =>
+      addState(addState(m as StateDiagram, { type: 'choice' }), {
+        type: 'history',
+        parent: 'done',
+      }),
+    );
+    await select('history');
+    const before = model();
+
+    await press('d', { ctrlKey: true, code: 'KeyD' });
+
+    expect(model()).toBe(before);
+    expect(said()).toBe('No history added: its state is gone or has a history already');
+
+    await select('history');
+    const data = await clipboard('cut');
+    expect(ids()).not.toContain('history');
+    await clipboard('paste', data);
+    expect(model().states.filter((s) => s.type === 'history')).toMatchObject([{ parent: 'done' }]);
   });
 
   it('cuts and duplicates states', async () => {

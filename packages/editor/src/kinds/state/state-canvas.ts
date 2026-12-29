@@ -53,6 +53,7 @@ import {
   addNewState,
   addStateBeside,
   changeTransitionLine,
+  emptyLine,
   holdersOf,
   moveTransitionEnd,
   relate,
@@ -62,7 +63,7 @@ import {
   moveElements,
   transitionLineError,
 } from './state-changes';
-import { copyText, duplicate, pasteText } from './state-clipboard';
+import { copyText, duplicate, holdsHistory, pasteText } from './state-clipboard';
 import { ADD_BESIDE, DUPLICATE, EDIT_TRANSITION, MOVE_SELECTION } from './state-shortcuts';
 import { stateName } from './state-texts';
 
@@ -255,6 +256,10 @@ export class StateCanvas {
       const transition = model.transitions.find((t) => t.id === id);
       return transition && transitionText(transition);
     },
+    startOf: (model, id) => {
+      const transition = model.transitions.find((t) => t.id === id);
+      return transition ? emptyLine(model, transition) : '';
+    },
     lineOf: (id) => this.connections().find((connection) => connection.id === id),
     refusal: transitionLineError,
     change: changeTransitionLine,
@@ -272,10 +277,13 @@ export class StateCanvas {
       this.store.apply((model) => removeElements(model, ids));
       this.selection.clear();
     },
-    paste: (text) => pasteText(this.store, text, this.canvas().viewMiddle()),
+    paste: (text) =>
+      this.orNoPlace(text, () => pasteText(this.store, text, this.canvas().viewMiddle())),
     duplicate: () => {
       this.renaming.forgetAdded();
-      return duplicate(this.store, this.selection.ids());
+      const ids = this.selection.ids();
+      const text = copyText(this.store.model(), ids)?.text ?? '';
+      return this.orNoPlace(text, () => duplicate(this.store, ids));
     },
     show: ({ ids, area }) => {
       this.selection.set(ids);
@@ -289,6 +297,16 @@ export class StateCanvas {
     canRename: (id: string) => this.renaming.can(id),
     rename: (id: string) => this.renaming.start(id),
   };
+
+  /** Says why nothing came of a copy whose history has no state to go into. */
+  private orNoPlace<T>(text: string, paste: () => T | undefined): T | undefined {
+    const before = this.store.model();
+    const pasted = paste();
+    if (pasted === undefined && this.store.model() === before && holdsHistory(text)) {
+      this.announce('No history added: its state is gone or has a history already');
+    }
+    return pasted;
+  }
 
   /** Alt with an arrow. */
   private moveSelected(key: string): void {
