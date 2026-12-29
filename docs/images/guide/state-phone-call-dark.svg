@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="378" height="748" viewBox="-14 -24 378 748" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Phone call</title>
+<desc id="desc">A call that is put on hold and resumed returns to the part of the call, talking or muted, that was left last. 5 states, 1 history and 9 transitions. In In call: the initial state, Talking, Muted and a history.</desc>
+<defs>
+<marker id="state-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#98989f" stroke-width="1.5"/></marker>
+</defs>
+<rect x="-14" y="-24" width="378" height="748" fill="#1b1b1f"/>
+<g><rect x="34" y="210" width="292" height="344" rx="12" fill="#98989f" fill-opacity="0.06" stroke="#2e2e32" stroke-width="1.5"/><text x="46" y="227" font-size="13" font-weight="700" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">In call</text><path d="M34 244H326" stroke="#2e2e32"/></g>
+<path d="M180 20 L180 98" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M180 132 L180 210" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M231 306 L231 329 Q231 337 223 337 L198 337 Q190 337 190 345 L190 368" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M172 402 L172 480" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M188 480 L188 402" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M142 554 L142 585 Q142 593 134 593 L133 593 Q125 593 125 601 L125 632" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M119 632 L119 333 Q119 328 124 328 L124 328 Q129 328 129 323 L129 308" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M129 308 L129 330 Q129 338 137 338 L162 338 Q170 338 170 346 L170 368" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M270 554 L270 596 Q270 604 278 604 L320 604 Q328 604 328 612 L328 654" fill="none" stroke="#98989f" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<g><circle cx="180" cy="10" r="10" fill="#dfdfd6"/></g>
+<g><rect x="120" y="98" width="120" height="34" rx="12" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/><text x="180" y="115" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Ringing</text></g>
+<g><circle cx="231" cy="296" r="10" fill="#dfdfd6"/></g>
+<g><rect x="120" y="368" width="120" height="34" rx="12" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/><text x="180" y="385" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Talking</text></g>
+<g><rect x="120" y="480" width="120" height="34" rx="12" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/><text x="180" y="497" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">Muted</text></g>
+<g><circle cx="129" cy="296" r="12" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/><text x="129" y="296" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">H</text></g>
+<g><rect x="10" y="632" width="216" height="68" rx="12" fill="#202127" stroke="#2e2e32" stroke-width="1.5"/><text x="118" y="649" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">On hold</text><path d="M10 666H226" stroke="#2e2e32"/><text x="22" y="683" font-size="12" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">do / play the hold music</text></g>
+<g><circle cx="328" cy="666" r="11" fill="#202127" stroke="#dfdfd6" stroke-width="2"/><circle cx="328" cy="666" r="6" fill="#dfdfd6"/></g>
+<g><rect x="128" y="50" width="104" height="18" rx="4" fill="#1b1b1f"/><text x="180" y="59" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">call received</text></g>
+<g><rect x="148" y="162" width="64" height="18" rx="4" fill="#1b1b1f"/><text x="180" y="171" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">answered</text></g>
+<g><rect x="124" y="432" width="96" height="18" rx="4" fill="#1b1b1f"/><text x="172" y="441" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">mute pressed</text></g>
+<g><rect x="192" y="451.5" width="96" height="18" rx="4" fill="#1b1b1f"/><text x="240" y="460.5" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">mute pressed</text></g>
+<g><rect x="85.5" y="584" width="96" height="18" rx="4" fill="#1b1b1f"/><text x="133.5" y="593" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">hold pressed</text></g>
+<g><rect x="63" y="456" width="112" height="18" rx="4" fill="#1b1b1f"/><text x="119" y="465" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">resume pressed</text></g>
+<g><rect x="271" y="595" width="56" height="18" rx="4" fill="#1b1b1f"/><text x="299" y="604" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#dfdfd6">hung up</text></g>
+</svg>

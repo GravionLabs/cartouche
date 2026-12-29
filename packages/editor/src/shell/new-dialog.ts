@@ -328,6 +328,12 @@ export const NARROW_QUERY = '(width < 600px)';
     :host-context(.app-high-contrast) .picture {
       background: #000000;
     }
+    /* In a low window the drawings are shorter, so that the samples of a kind fit without scrolling. */
+    @media (max-height: 50rem) {
+      .picture {
+        height: 6rem;
+      }
+    }
     .picture img {
       width: 100%;
       height: 100%;

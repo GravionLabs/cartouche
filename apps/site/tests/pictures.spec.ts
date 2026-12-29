@@ -68,9 +68,15 @@ describe('the samples', () => {
     expect(er.map(({ id }) => id)).toEqual(['blog', 'library', 'shop']);
   });
 
-  it('include an order, a door and a player of state diagrams', () => {
+  it('include an order, a door, a player, a dispatch and a call of state diagrams', () => {
     const state = samples.filter(({ kind }) => kind === 'state-diagram');
-    expect(state.map(({ id }) => id)).toEqual(['door-lock', 'media-player', 'order-lifecycle']);
+    expect(state.map(({ id }) => id)).toEqual([
+      'door-lock',
+      'media-player',
+      'order-dispatch',
+      'order-lifecycle',
+      'phone-call',
+    ]);
   });
 
   it('include an order, a return, a sign-in and a review of activity diagrams', () => {
