@@ -1,8 +1,7 @@
-// Two states of a use case diagram in one drawing: see `../nested/compare`.
+// Two states of a use case diagram in one drawing: see `together` of `@gravionlabs/cartouche-drawing`.
 
 import type { SvgOptions } from '@gravionlabs/cartouche-format';
-import { changeSummary } from '@gravionlabs/cartouche-drawing';
-import { together } from '../nested/compare';
+import { changeSummary, together } from '@gravionlabs/cartouche-drawing';
 import { diffUseCaseDiagrams, USE_CASE_PARTS } from './diff';
 import { layoutUseCaseDiagram, SYSTEM_PADDING } from './layout';
 import type { UseCaseDiagram } from './model';

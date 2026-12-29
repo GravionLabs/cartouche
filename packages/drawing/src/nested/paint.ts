@@ -1,17 +1,9 @@
 // How the drawing of two states of a diagram with nested elements shows its marks: on the border of
 // an element, and beside the line of a link.
 
-import {
-  BADGE,
-  badge,
-  type Drawn,
-  type Mark,
-  middle,
-  outline,
-  type Paint,
-  type SvgTheme,
-} from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import { BADGE, badge, type Drawn, type Mark, middle, outline, type Paint } from '../comparison';
+import type { SvgTheme } from '../svg/theme';
 
 /** Muted for what a comparison does not mark. */
 export const textColor = (theme: SvgTheme, element: object, paint?: Paint): string =>

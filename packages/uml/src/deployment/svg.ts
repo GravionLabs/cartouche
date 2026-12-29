@@ -20,6 +20,9 @@ import {
   type SvgTheme,
   THEMES,
   viewOf,
+  lineBadges,
+  marked,
+  textColor,
 } from '@gravionlabs/cartouche-drawing';
 import {
   ancestorsOf,
@@ -28,7 +31,6 @@ import {
   type Rect,
   type SvgOptions,
 } from '@gravionlabs/cartouche-format';
-import { lineBadges, marked, textColor } from '../nested/paint';
 import { describeDeploymentDiagram } from './describe';
 import { layoutDeploymentDiagram } from './layout';
 import type { DeploymentDiagram, DeploymentElement, DeploymentRelation } from './model';

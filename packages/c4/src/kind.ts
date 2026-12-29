@@ -1,4 +1,6 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderC4DiagramDiffSvg } from './compare';
+import { diffC4Diagrams } from './diff';
 import { type C4DiagramLayout, layoutC4Diagram } from './layout';
 import { renderC4DiagramMarkdown } from './markdown';
 import { renderC4DiagramMermaid } from './mermaid';
@@ -29,6 +31,8 @@ export const c4DiagramKind: DiagramKind<C4Diagram, C4DiagramLayout> = {
   layout: layoutC4Diagram,
   svg: renderC4DiagramSvg,
   validate: validateC4Diagram,
+  diff: diffC4Diagrams,
+  diffSvg: renderC4DiagramDiffSvg,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
