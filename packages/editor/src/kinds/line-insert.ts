@@ -62,6 +62,7 @@ export class LineInsert<M, T extends string> {
     const line = this.of.lines().find(({ id }) => id === lineId);
     if (!line?.path || this.unchangeable()) return;
     const at = pointAlong(line.path, 0.5);
+    // The menu hands back what it was opened for: here the line stands where the source would.
     const flow = this.element.querySelector<HTMLElement>('f-flow')!;
     this.of.menu().open({ sourceId: lineId, at, point }, flow);
   }

@@ -123,6 +123,8 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
  * A drag of nodes and groups is reported while it goes on, and Escape ends it without a move. Escape
  * also gives up a line that is being drawn or an end that is being moved with the pointer.
  *
+ * The line `insertable` names has a "+" beside its texts, and a press on it is reported.
+ *
  * A double click on a text of a line is reported, and `editedText` puts the field of the `cxLineField`
  * template in the place of one.
  *
