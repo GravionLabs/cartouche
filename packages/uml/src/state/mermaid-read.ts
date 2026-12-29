@@ -25,6 +25,7 @@ import {
   type StateDiagram,
   type Transition,
 } from './model';
+import type { PseudostateType } from './pseudostates';
 import { parseTransitionLine } from './transition-line';
 
 /** Mermaid state diagrams as an importer of the kind. It reads the first of the files it gets. */
@@ -56,7 +57,6 @@ const MAX_PARENT_IN_ID = 100;
 
 /** What is left out, in the order the notes are given. */
 const NOTES = {
-  pseudostates: 'Choice, fork and join are left out, with their transitions.',
   regions: 'Concurrent regions are left out; their states lie together in their state.',
   notes: 'Notes are left out.',
   styles: 'Styles are left out.',
@@ -89,7 +89,14 @@ const DECLARED_ID = /[^\s:{}<>;"[\]]+/y;
  * What makes a `state` statement a choice, fork or join. Mermaid looks for each in the whole rest of
  * the line, also in a comment, in quotes and after a `{`, in this order.
  */
-const PSEUDOSTATES = ['<<fork>>', '<<join>>', '<<choice>>', '[[fork]]', '[[join]]', '[[choice]]'];
+const PSEUDOSTATES: Readonly<Record<string, PseudostateType>> = {
+  '<<fork>>': 'fork',
+  '<<join>>': 'join',
+  '<<choice>>': 'choice',
+  '[[fork]]': 'fork',
+  '[[join]]': 'join',
+  '[[choice]]': 'choice',
+};
 const PSEUDOSTATE = /<<(?:fork|join|choice)>>|\[\[(?:fork|join|choice)\]\]/gi;
 const WORD = /[A-Za-z]+/y;
 const QUOTED = /"([^"]*)"/y;
@@ -124,15 +131,14 @@ interface StateText {
 
 interface Draft {
   readonly key: string;
-  readonly type: State['type'];
+  /** `state` for a state; a choice, fork or join once a mark says so. */
+  type: State['type'];
   readonly texts: StateText[];
   parent?: Draft;
   /** How sure the parent is: a block of its own, a `state` statement, a mere mention. */
   rank: number;
   /** How many states it lies in, itself counted, once it has a block. */
   depth: number;
-  /** It is a choice, fork or join. */
-  omitted?: boolean;
 }
 
 interface Link {
@@ -155,7 +161,10 @@ class Reader extends MermaidSource {
   private closed?: Draft;
   private readonly noted = new Set<Draft>();
   /** Where each mark of a pseudostate stands last in a line; a search for each would add up. */
-  private marked?: { readonly text: string; readonly last: ReadonlyMap<string, number> };
+  private marked?: {
+    readonly text: string;
+    readonly last: ReadonlyMap<string, number>;
+  };
   private readonly found = new Set<Note>();
   private direction?: Direction;
   private description = '';
@@ -271,7 +280,13 @@ class Reader extends MermaidSource {
   }
 
   /** The mark of a pseudostate that makes the rest of the line up to it the name of one. */
-  private mark(cursor: Cursor): { readonly from: number; readonly to: number } | undefined {
+  private mark(cursor: Cursor):
+    | {
+        readonly from: number;
+        readonly to: number;
+        readonly type: PseudostateType;
+      }
+    | undefined {
     if (this.marked?.text !== cursor.text) {
       const last = new Map<string, number>();
       for (const found of cursor.text.matchAll(PSEUDOSTATE)) {
@@ -279,9 +294,11 @@ class Reader extends MermaidSource {
       }
       this.marked = { text: cursor.text, last };
     }
-    for (const mark of PSEUDOSTATES) {
+    for (const mark of Object.keys(PSEUDOSTATES)) {
       const from = this.marked.last.get(mark);
-      if (from !== undefined && from >= cursor.at) return { from, to: from + mark.length };
+      if (from !== undefined && from >= cursor.at) {
+        return { from, to: from + mark.length, type: PSEUDOSTATES[mark]! };
+      }
     }
     return undefined;
   }
@@ -291,12 +308,15 @@ class Reader extends MermaidSource {
     const mark = this.mark(cursor);
     if (mark) {
       const key = cursor.text.slice(cursor.at, mark.from).trim();
-      if (key) {
-        const state = this.state(key);
+      // As for a state, `%%` ends the name.
+      const comment = key.indexOf('%%');
+      const name = (comment < 0 ? key : key.slice(0, comment)).trim();
+      if (name) {
+        const state = this.state(name);
         if (state.rank === 2) cursor.fail(BLOCK_OF_PSEUDOSTATE, mark.from);
-        state.omitted = true;
+        state.type = mark.type;
+        this.place(state, 1);
       }
-      this.found.add('pseudostates');
       // Mermaid reads what follows as the next statement.
       cursor.at = mark.to;
       return;
@@ -329,7 +349,10 @@ class Reader extends MermaidSource {
     if (name !== undefined && cursor.take(':')) {
       const colon = cursor.text.indexOf('{', cursor.at);
       const end = colon < 0 ? cursor.text.length : colon;
-      state.texts.push({ from: 'colon', raw: cursor.text.slice(cursor.at, end).trim() });
+      state.texts.push({
+        from: 'colon',
+        raw: cursor.text.slice(cursor.at, end).trim(),
+      });
       cursor.at = end;
     }
     if (cursor.take('{')) this.enter(state, cursor, at);
@@ -341,7 +364,7 @@ class Reader extends MermaidSource {
 
   /** The block of a state opens. */
   private enter(state: Draft, cursor: Cursor, at: number): void {
-    if (state.omitted) cursor.fail(BLOCK_OF_PSEUDOSTATE, at);
+    if (state.type !== 'state') cursor.fail(BLOCK_OF_PSEUDOSTATE, at);
     // Only the first block says where the state lies, so no circle can come of it.
     if (state.rank < 2) {
       state.parent = this.open.at(-1);
@@ -499,19 +522,18 @@ class Reader extends MermaidSource {
 
   private model(fallback: string): StateDiagram {
     const id = ids();
-    const links = this.links.filter(({ from, to }) => !from.omitted && !to.omitted);
-    const connected = new Set(links.flatMap(({ from, to }) => [from, to]));
+    const connected = new Set(this.links.flatMap(({ from, to }) => [from, to]));
     // An initial or final state is only there for its transitions.
-    const drafts = this.drafts.filter((draft) =>
-      draft.type === 'state' ? !draft.omitted : connected.has(draft),
+    const drafts = this.drafts.filter(
+      (draft) => (draft.type !== 'initial' && draft.type !== 'final') || connected.has(draft),
     );
     const stateIds = new Map<Draft, string>();
-    // The states keep their names of the text; the pseudostates take what is left.
+    // The states keep their names of the text; the initial and final states take what is left.
     for (const draft of drafts) {
-      if (draft.type === 'state') stateIds.set(draft, id(draft.key));
+      if (draft.type !== 'initial' && draft.type !== 'final') stateIds.set(draft, id(draft.key));
     }
     for (const draft of drafts) {
-      if (draft.type === 'state') continue;
+      if (draft.type !== 'initial' && draft.type !== 'final') continue;
       const word = draft.type === 'initial' ? 'start' : 'end';
       const parent = draft.parent && stateIds.get(draft.parent)!;
       const short = parent !== undefined && parent.length <= MAX_PARENT_IN_ID;
@@ -523,7 +545,7 @@ class Reader extends MermaidSource {
       if (draft.type !== 'state') return { id: own, type: draft.type, ...parent };
       return { id: own, type: draft.type, ...texts(draft), ...parent };
     });
-    const transitions = links.map(({ from, to, label }): Transition => {
+    const transitions = this.links.map(({ from, to, label }): Transition => {
       const ends = { from: stateIds.get(from)!, to: stateIds.get(to)! };
       return { id: id(`${ends.from}-${ends.to}`), ...ends, ...events(label) };
     });
@@ -549,14 +571,13 @@ class Reader extends MermaidSource {
   private ownDescription(): string {
     const all = [...this.states.values()];
     const written = all.every(
-      ({ key, texts }) => /^s\d+$/.test(key) && texts.some(({ from }) => from === 'as'),
+      ({ key, type, texts }) =>
+        /^s\d+$/.test(key) && (type !== 'state' || texts.some(({ from }) => from === 'as')),
     );
     if (!written) return this.description;
-    const count = all.length;
+    // Each kind is counted, as in `describeStateDiagram`: states, choices, forks, joins, transitions.
     const head =
-      count === 0
-        ? '(?:An empty state diagram|\\d+ transitions?)'
-        : `${count} state${count === 1 ? '' : 's'}(?: and \\d+ transitions?)?`;
+      '(?:An empty state diagram|\\d+ (?:states?|choices?|forks?|joins?|transitions?)(?:, \\d+ [a-z]+)*(?: and \\d+ [a-z]+)?)';
     const found = [
       ...this.description.matchAll(new RegExp(`(?<=^| )${head}\\.(?= In |$)`, 'g')),
     ].at(-1);
@@ -577,7 +598,11 @@ class Reader extends MermaidSource {
 function texts({ key, texts }: Draft): Partial<State> & { name: string } {
   let name: string | undefined;
   const description: string[] = [];
-  const activities: Record<'entry' | 'do' | 'exit', string[]> = { entry: [], do: [], exit: [] };
+  const activities: Record<'entry' | 'do' | 'exit', string[]> = {
+    entry: [],
+    do: [],
+    exit: [],
+  };
   for (const { from, raw } of texts) {
     const line = broken(raw);
     const activity = from === 'as' ? null : ACTIVITY.exec(line);
