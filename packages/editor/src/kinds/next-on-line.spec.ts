@@ -225,6 +225,8 @@ describe('a line let go on the empty canvas of a component diagram', () => {
     const rect = layoutComponentDiagram(model()).elements.get(added.id)!;
     expect(Math.abs(rect.x + rect.width / 2 - FREE.x)).toBeLessThanOrEqual(20);
     expect(Math.abs(rect.y + rect.height / 2 - FREE.y)).toBeLessThanOrEqual(20);
+    const { x, y } = added.position!;
+    expect([Math.abs(x % 20), Math.abs(y % 20)]).toEqual([10, 10]);
   });
 
   it('adds nothing on an element that holds others', async () => {
