@@ -38,7 +38,7 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 - **Edit a line on the card** with a double click on an attribute, a method, a note, the stereotype or a value of an enumeration. A member is edited as one line, such as `+total: Money` or `+pay(amount: Money): void`. `Enter` or leaving the field keeps what you type, `Escape` keeps the old text; in a note, `Shift+Enter` starts a new line. An attribute typed as a method moves to the methods, and the other way round. An empty text removes the line, and `Ctrl+Z` brings it back. When a member cannot be read, `Enter` leaves the field open and says why; leaving the field then keeps the old member. Nothing opens while the document is locked.
 - **Move** a class by dragging it, or with `Alt` and an arrow key. A class that is moved into or out of a package changes its package.
 - **Relate** two classes by dragging from the dot of one to the other, or with `C` and the arrow keys. The editor then asks for the kind.
-- **Delete** the selection with `Delete`. `Ctrl+Z` brings it back.
+- **Delete** the selection with `Delete`. What lies in a deleted package stays, in the package around it if there is one. `Ctrl+Z` brings it back.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/relation-choice-dark.png">
@@ -49,11 +49,26 @@ The six kinds are association, dependency, inheritance, aggregation, composition
 
 An association can say which class knows the other: choose **Navigable** in the inspector, and an open arrowhead stands at each navigable end. In the file it is the field `navigable`.
 
+## Packages in packages
+
+A package can lie in another: write the `id` of the package around it as its `parent` in the [source](#the-text-saving-and-exporting).
+
+```yaml
+packages:
+  - id: domain
+    name: Domain
+  - id: orders
+    name: Orders
+    parent: domain
+```
+
+The picture draws every package beside the others, and saving keeps the field. The Mermaid and PlantUML files nest the packages, and the Markdown page says what each lies in. **Problems** lists a parent that does not exist and packages that lie in each other in a circle.
+
 ## Copy and paste
 
 `Ctrl+C`, `Ctrl+X` and `Ctrl+V` copy, cut and paste the selected classes and packages, within a diagram, between tabs and between windows. `Ctrl+D` duplicates the selection and leaves the clipboard alone. On macOS, Cmd replaces Ctrl.
 
-- A selected package takes its classes with it. Relations come along when both of their classes are copied.
+- A selected package takes its classes and the packages inside it with it. Relations come along when both of their classes are copied.
 - The copies keep names, members, notes and colors and get new ids. They are selected, and one undo removes them.
 - They stand beside the originals, else in the middle of the view. A copy also joins the package of its original, unless that package has a given size without room for it. Where the automatic layout places classes of the diagram, it places the copies too.
 - The clipboard holds a class diagram in YAML with only the selection, which you can also paste into a file. A whole class diagram copied from a file is pasted the same way. Other text is ignored; a Cartouche file that cannot be pasted says why.
@@ -106,7 +121,7 @@ The same **layout** menu brings selected classes into line. With two or more sel
 
 **PlantUML** text is a `.puml` file. It leaves out positions, sizes and colors, and writes what it cannot show, such as the description of the diagram or the layer of a package, as a comment (`'`). See [the format](../specs/class-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
-With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected classes, those of a selected package, the packages around them and the relations between them, where they are in the diagram. It is named after the file with `-selection` added. The other files always have the whole diagram.
+With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected classes, the classes and packages inside a selected package, the packages around them and the relations between them, where they are in the diagram. It is named after the file with `-selection` added. The other files always have the whole diagram.
 
 **Copy** at the PNG puts the picture on the clipboard, to paste it into another program; with **Selection only** it is that of the selection. The desktop app and browsers that can write pictures to the clipboard offer it, in diagrams of every kind. In VS Code, which has no such menu, right-click the diagram and choose **Copy picture**. The desktop app also has **Copy Picture** in the Edit menu, which takes the selection when there is one.
 

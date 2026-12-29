@@ -94,8 +94,8 @@ function carried(
 }
 
 /**
- * Removes the relations, the classes with their relations, and the packages; classes of a removed
- * package stay.
+ * Removes the relations, the classes with their relations, and the packages; what lies in a removed
+ * package stays, in the package around it.
  */
 export function removeElements(diagram: ClassDiagram, ids: readonly string[]): ClassDiagram {
   return ids.reduce(
