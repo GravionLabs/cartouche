@@ -2,8 +2,8 @@
 # What the action of action.yml does: installs the command of a release, checks its checksum, lints the diagrams and,
 # with a folder of exports, checks them, and in a run for a pull request draws the changed diagrams
 # (scripts/action-diff.mjs). It runs in the folder of the diagrams.
-# It reads ACTION_REF (the ref the action is used with) and the inputs INPUT_FILES, INPUT_VERSION, INPUT_OUT_DIR,
-# INPUT_TO, INPUT_NAME, INPUT_THEME and INPUT_DIFF, and passes EVENT_PATH on; it writes GITHUB_OUTPUT and
+# It reads ACTION_REF (the ref the action is used with) and the inputs INPUT_FILES, INPUT_VERSION,
+# INPUT_MAX_WARNINGS, INPUT_OUT_DIR, INPUT_TO, INPUT_NAME, INPUT_THEME and INPUT_DIFF, and passes EVENT_PATH on; it writes GITHUB_OUTPUT and
 # GITHUB_STEP_SUMMARY when they are set.
 set -euo pipefail
 scripts=$(cd "$(dirname "$0")" && pwd)
@@ -80,8 +80,11 @@ quoted() {
 # Both checks run, also when the first one fails. "--" keeps a file from being read as an option.
 lint=passed
 status=0
+# Passed only when set: a release that does not know the option fails with it otherwise.
+lint_options=()
+[ -z "${INPUT_MAX_WARNINGS:-}" ] || lint_options+=(--max-warnings="$INPUT_MAX_WARNINGS")
 # The annotations on standard output are commands, escaped by the command; its messages on standard error are not.
-node "$cli" lint --format github -- "${files[@]}" </dev/null 2>"$work/lint.err" || status=$?
+node "$cli" lint --format github ${lint_options[@]+"${lint_options[@]}"} -- "${files[@]}" </dev/null 2>"$work/lint.err" || status=$?
 [ ! -s "$work/lint.err" ] || quoted cat "$work/lint.err"
 [ "$status" -eq 0 ] || lint=failed
 export=skipped
