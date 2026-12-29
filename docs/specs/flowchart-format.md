@@ -1,6 +1,6 @@
 # Format of flowcharts, version 1
 
-The command [`cartouche`](../../packages/cartouche/README.md) checks, exports, converts and [compares](../guide/command-line.md#compare) flowcharts, and the [viewer](../../packages/cartouche/README.md#viewer) shows them; the web app and the desktop app open, draw and save them; the VS Code extension does not open them. `diff` matches nodes, groups and lines by their id. Model, reader, writer, [exporters](#export), layout and drawing are in `packages/flowchart/`.
+The command [`cartouche`](../../packages/cartouche/README.md) checks, exports, converts and [compares](../guide/command-line.md#compare) flowcharts, and the [viewer](../../packages/cartouche/README.md#viewer) shows them; the web app, the desktop app and the [VS Code extension](../guide/vscode.md) open, draw and save them. `diff` matches nodes, groups and lines by their id. Model, reader, writer, [exporters](#export), layout and drawing are in `packages/flowchart/`.
 
 A flowchart is one YAML file named `*.flow.yaml`; for exchange it can also be [JSON](#json). It shows the steps of a flow as boxes of a few shapes, joined by lines, and groups around them ([ADR 0827](../adr/0827-flowcharts.md)). It has no rules about where a flow starts, forks or ends; [activity diagrams](activity-diagram-format.md) have those of UML. The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [flowchart.schema.json](flowchart.schema.json) describes the same fields for editors.
 

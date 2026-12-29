@@ -29,7 +29,7 @@
     "publisher": "GravionLabs",
     "homepage": "https://gravionlabs.github.io/cartouche/",
     "license": "MIT OR Apache-2.0",
-    "shortDescription": "Editor of class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams and mind maps",
+    "shortDescription": "Editor of class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams, mind maps and flowcharts",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.png", "icons/icon.ico"]
   }
 }

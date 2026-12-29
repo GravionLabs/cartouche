@@ -296,6 +296,9 @@ importers:
       '@gravionlabs/cartouche-er':
         specifier: workspace:*
         version: link:../../packages/er
+      '@gravionlabs/cartouche-flowchart':
+        specifier: workspace:*
+        version: link:../../packages/flowchart
       '@gravionlabs/cartouche-format':
         specifier: workspace:*
         version: link:../../packages/format

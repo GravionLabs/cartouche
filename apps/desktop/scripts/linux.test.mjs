@@ -21,6 +21,7 @@ void test('the desktop entry opens the declared types, one for each pattern', ()
   assert.deepEqual(declared.map(({ pattern }) => pattern).sort(), [
     '*.c4.yaml',
     '*.er.yaml',
+    '*.flow.yaml',
     '*.mindmap.yaml',
     '*.uml.yaml',
   ]);

@@ -46,6 +46,19 @@ describe('diagramPath', () => {
     expect(diagramPath(chosen, '.mindmap.yaml')).toBe(path);
   });
 
+  it.each([
+    ['/w/a', '/w/a.flow.yaml'],
+    ['/w/a.flow', '/w/a.flow.yaml'],
+    ['/w/a.flow.yaml', '/w/a.flow.yaml'],
+    ['/w/a.c4.yaml', '/w/a.flow.yaml'],
+  ])('turns %s of a flowchart into %s', (chosen, path) => {
+    expect(diagramPath(chosen, '.flow.yaml')).toBe(path);
+  });
+
+  it('replaces the ending of a flowchart', () => {
+    expect(diagramPath('/w/a.flow.yaml', '.uml.yaml')).toBe('/w/a.uml.yaml');
+  });
+
   it('replaces the ending of a mind map', () => {
     expect(diagramPath('/w/a.mindmap.yaml', '.uml.yaml')).toBe('/w/a.uml.yaml');
   });

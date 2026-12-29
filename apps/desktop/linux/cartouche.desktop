@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=Cartouche
-Comment=Edit class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams and mind maps
+Comment=Edit class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams, mind maps and flowcharts
 Exec=cartouche-desktop %F
 Icon=cartouche-desktop
 StartupWMClass=cartouche-desktop
 Terminal=false
-MimeType=application/x-cartouche-uml+yaml;application/x-cartouche-er+yaml;application/x-cartouche-c4+yaml;application/x-cartouche-mindmap+yaml;
+MimeType=application/x-cartouche-uml+yaml;application/x-cartouche-er+yaml;application/x-cartouche-c4+yaml;application/x-cartouche-mindmap+yaml;application/x-cartouche-flowchart+yaml;
 Categories=Development;

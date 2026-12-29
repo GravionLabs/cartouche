@@ -70,6 +70,7 @@ const drawnWith = [
   'packages/er',
   'packages/c4',
   'packages/mindmap',
+  'packages/flowchart',
 ];
 execFileSync(
   process.execPath,

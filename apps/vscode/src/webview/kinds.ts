@@ -5,6 +5,7 @@ import {
   componentDiagramEditor,
   deploymentDiagramEditor,
   erDiagramEditor,
+  flowchartEditor,
   mindMapEditor,
   stateDiagramEditor,
   useCaseDiagramEditor,
@@ -23,4 +24,5 @@ export const kinds = [
   deploymentDiagramEditor,
   c4DiagramEditor,
   mindMapEditor,
+  flowchartEditor,
 ];
