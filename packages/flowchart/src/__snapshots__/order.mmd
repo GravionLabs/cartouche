@@ -1,0 +1,16 @@
+flowchart TB
+  accTitle: Order
+  accDescr: 5 nodes and 4 lines in 2 groups. From Order received to In stock?. From In stock? to Pack the goods#58; in stock. From In stock? to Reorder#58; sold out. From Pack the goods and, both ways, Stock.
+  n0(["Order received"])
+  n1{"In stock?"}
+  subgraph n2["Warehouse"]
+    subgraph n3["Shelf"]
+      n4["Pack the goods"]
+    end
+    n5[("Stock")]
+  end
+  n6[["Reorder"]]
+  n0 --> n1
+  n1 -->|"in stock"| n4
+  n1 -->|"sold out"| n6
+  n4 <-.-> n5

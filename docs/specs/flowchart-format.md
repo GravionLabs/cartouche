@@ -1,6 +1,6 @@
 # Format of flowcharts, version 1
 
-No program opens flowcharts yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader and writer are in `packages/flowchart/`; it has no layout or drawing yet.
+No program opens flowcharts yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader, writer and the [exporters](#export) are in `packages/flowchart/`; it has no layout or drawing yet.
 
 A flowchart is one YAML file named `*.flow.yaml`; for exchange it can also be [JSON](#json). It shows the steps of a flow as boxes of a few shapes, joined by lines, and groups around them ([ADR 0827](../adr/0827-flowcharts.md)). It has no rules about where a flow starts, forks or ends; [activity diagrams](activity-diagram-format.md) have those of UML. The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [flowchart.schema.json](flowchart.schema.json) describes the same fields for editors.
 
@@ -179,3 +179,65 @@ A flowchart can also be passed as JSON, for exchange between APIs and tools ([AD
 ```
 
 A JSON document has the keys, values and version of the YAML one. It is read with the same checks and written in the fixed form of [the JSON of class diagrams](class-diagram-format.md#json).
+
+## Export
+
+A flowchart is exported as Mermaid, PlantUML, Markdown and [JSON](#json).
+
+### Mermaid
+
+A [`flowchart`](https://mermaid.js.org/syntax/flowchart.html) in the direction of the flowchart, `TB` without one. The name is the `accTitle`; the description and sentences on what is shown are the `accDescr`. Nodes are named `n0`, `n1`, … and labelled with their text. A group is a subgraph; an empty one stays.
+
+| Shape | In the text |
+| :-- | :-- |
+| `process` | `n0["text"]` |
+| `decision` | `n0{"text"}` |
+| `terminator` | `n0(["text"])` |
+| `input-output` | `n0[/"text"/]` |
+| `database` | `n0[("text")]` |
+| `subprocess` | `n0[["text"]]` |
+| `circle` | `n0(("text"))` |
+
+| `style` | `arrow` at `to` | `both` | `none` |
+| :-- | :-- | :-- | :-- |
+| solid | `-->` | `<-->` | `---` |
+| `dotted` | `-.->` | `<-.->` | `-.-` |
+| `thick` | `==>` | `<==>` | `===` |
+
+The text of a line stands on its link. Mermaid cannot show the following. Each is written as a `%% not shown` comment:
+
+- a `parent` that names no node or one that is no group, or that leads in a circle back to the node itself; the node lies outside every subgraph
+- a line whose `from` or `to` names no node, one whose ends lie in one another and one from a group with something inside to itself
+
+Left out without a comment are ids, positions, spacing and colors, and line breaks within a name or text, which become spaces.
+
+### PlantUML
+
+The text stands between `@startuml` and `@enduml`, with the name of the flowchart as its title, and uses plain elements. Nodes are named `n0`, `n1`, … and labelled with their text:
+
+| Node | In the text |
+| :-- | :-- |
+| `process` | `rectangle` |
+| `decision` | `hexagon`, as PlantUML has no diamond |
+| `terminator` | `usecase`, an ellipse |
+| `input-output` | `rectangle` and a comment on the shape |
+| `database` | `database` |
+| `subprocess` | `rectangle` and a comment on the shape |
+| `circle` | `circle` |
+| group | `package`, a block around what lies in it |
+
+A solid line is `-->`, a dotted one `-[dotted]->` and a thick one `-[bold]->`; `arrow: both` adds `<` and `none` leaves out `>`. The text of a line is its label. `direction` is written for the diagram.
+
+PlantUML cannot show the following. Each is written as a comment (`'`):
+
+- the description of the flowchart
+- the shapes `input-output` and `subprocess`
+- the directions `bottom-top` and `right-left`; the layout goes down or to the right instead
+- a `parent` that names no node or one that is no group, or that leads in a circle back to the node itself; the node lies outside every block
+- a line whose `from` or `to` names no node
+
+Left out without a comment are ids, positions, spacing and colors, and line breaks within a name or text, which become spaces. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written.
+
+### Markdown
+
+The name, the description, the picture `<name of the file>.svg` next to the page, a table of the nodes and groups (text, shape, the group it lies in) and a table of the lines (from, to, text, style, arrow). A `from`, `to` or `parent` that names nothing shows the id marked as unknown, and a `parent` that is no group is marked so. Ids, positions, direction, spacing and colors are left out. As there is no drawing of flowcharts yet, no export writes the picture.
