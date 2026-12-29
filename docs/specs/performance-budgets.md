@@ -201,6 +201,9 @@ Set with the layout and drawing ([#500](https://github.com/GravionLabs/cartouche
 | serialize | 4.7 / **50** |
 | layout | 1.4 / **50** |
 | svg | 3.2 / **50** |
+| PlantUML | 0.1 / **50** |
+
+The PlantUML exporter was added later ([#796](https://github.com/GravionLabs/cartouche/issues/796)), on a developer machine (12 cores, load average 3 to 6, one run).
 
 ### Layout of nodes inside nodes
 

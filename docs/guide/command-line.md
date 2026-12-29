@@ -113,7 +113,7 @@ docs/images/bill.svg: missing
 
 ### PlantUML in GitLab
 
-`--to plantuml` writes text between `@startuml` and `@enduml`. What it shows and leaves out is described for [class](../specs/class-diagram-format.md#plantuml), [sequence](../specs/sequence-diagram-format.md#plantuml), [state](../specs/state-diagram-format.md#plantuml), [activity](../specs/activity-diagram-format.md#plantuml), [component](../specs/component-diagram-format.md#plantuml), [use case](../specs/use-case-diagram-format.md#plantuml), [deployment](../specs/deployment-diagram-format.md#plantuml), [entity-relationship](../specs/er-diagram-format.md#plantuml) and [C4 diagrams](../specs/c4-diagram-format.md#plantuml).
+`--to plantuml` writes text between `@startuml` and `@enduml`, and a mind map between `@startmindmap` and `@endmindmap`. What it shows and leaves out is described for [class](../specs/class-diagram-format.md#plantuml), [sequence](../specs/sequence-diagram-format.md#plantuml), [state](../specs/state-diagram-format.md#plantuml), [activity](../specs/activity-diagram-format.md#plantuml), [component](../specs/component-diagram-format.md#plantuml), [use case](../specs/use-case-diagram-format.md#plantuml), [deployment](../specs/deployment-diagram-format.md#plantuml), [entity-relationship](../specs/er-diagram-format.md#plantuml), [C4 diagrams](../specs/c4-diagram-format.md#plantuml) and [mind maps](../specs/mindmap-format.md#plantuml).
 
 [GitLab renders PlantUML](https://docs.gitlab.com/administration/integration/plantuml/) in Markdown, in a fenced block with the language `plantuml`. GitLab.com does so without setup; on a self-managed instance an administrator enables it and connects a PlantUML server. Paste the text into such a block:
 
