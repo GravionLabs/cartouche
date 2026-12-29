@@ -142,6 +142,7 @@ The capability [`main.json`](../apps/desktop/src-tauri/capabilities/main.json) g
 | `allow-watch-menu` | hear which command of the menu was chosen |
 | `allow-set-menu` | say which commands the menu shows |
 | `allow-set-title` | set the title of its window |
+| `allow-print-window` | show the print dialog of the system for the window, which prints the [diagram alone](guide/getting-started.md#print) |
 | `allow-session-token` | get the token of a file the user chose |
 | `allow-read-session` | list the file tabs of the last session, by token and name |
 | `allow-write-session` | store the file tabs |

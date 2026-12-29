@@ -129,6 +129,10 @@ The desktop app has a second view in the sidebar, **Explorer**: the diagrams of 
 
 The button at the bottom of the activity bar or `Ctrl+K` (`Cmd+K` on macOS) opens the command palette. It lists every command that can be done now, with its keys, and in the desktop app the recent files. Type to narrow the list, choose with the arrow keys and run the command with `Enter`; `Escape` closes it.
 
+### Print
+
+**Print…** in the export menu, in the command palette and in the menu of the desktop app, or `Ctrl+P` (`Cmd+P` on macOS), prints the open diagram alone on one page; the print dialog of the system also saves it as PDF. The page shows the whole diagram in its light colors without background, as large as the paper takes it, whatever you chose for an export. A wide diagram asks for the paper across and a tall one for upright; not every browser follows that, so check the orientation in the dialog. A diagram much larger than the paper, such as a long sequence diagram, is scaled down to fit and is still one page. Without an open diagram there is nothing to print, and `Ctrl+P` does what your browser does with it. The [VS Code extension](vscode.md) does not print: export an SVG or a PNG there.
+
 ## When a file changes outside the editor
 
 The desktop app tells you when another program, such as git, changes or deletes a file that is open. The web app does so when its window gets the focus again, in browsers that save files in place, such as Chrome and Edge. In the other browsers it does not look at a file again after opening it. It also says nothing while the browser no longer allows it to read the file; saving then says so.

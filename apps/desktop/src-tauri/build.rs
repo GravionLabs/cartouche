@@ -24,6 +24,7 @@ const COMMANDS: &[&str] = &[
     "watch_menu",
     "set_menu",
     "set_title",
+    "print_window",
     "session_token",
     "read_session",
     "write_session",

@@ -16,6 +16,8 @@ import {
   type OpenedFile,
   type OpenOptions,
   type OutputFile,
+  type PrintPage,
+  printInDocument,
   type Question,
   type RecentFile,
   type SaveOptions,
@@ -95,6 +97,7 @@ export class TauriHost implements Host {
     'folders',
     'folder-edit',
     'native-menu',
+    'print',
   ]);
   readonly drafts: DraftStorage;
   /** Kept by the Rust part, which alone knows the paths. */
@@ -128,6 +131,7 @@ export class TauriHost implements Host {
     private readonly commands: DesktopCommands,
     private readonly web: Pick<BrowserHost, 'drafts' | 'confirm'>,
     private readonly pause = WATCH_PAUSE,
+    private readonly page: Document = document,
   ) {
     this.drafts = web.drafts;
   }
@@ -280,6 +284,11 @@ export class TauriHost implements Host {
 
   async deleteFile({ key }: FileEntry): Promise<void> {
     await this.call(this.commands.deleteFile(Number(key)));
+  }
+
+  /** The dialog is shown by the Rust part: the web view of macOS has no `window.print()`. */
+  async print(page: PrintPage): Promise<void> {
+    await printInDocument(this.page, page, () => this.call(this.commands.print()));
   }
 
   setCommands(commands: readonly MenuCommand[]): void {

@@ -20,6 +20,7 @@ import { Selection } from '../documents/view-state';
 import type { OutputFile } from '../host/host';
 import { HOST } from '../host/host-token';
 import { baseNameOfDocument, PictureCopier, reducedNotice } from './copy-picture';
+import { DiagramPrinter } from './diagram-printer';
 import { DocumentFiles } from './document-files';
 import { ExportOptions } from './export-options';
 import { ExportPreference } from './export-preference';
@@ -52,7 +53,7 @@ interface Offer {
 /**
  * The "Export" menu: the drawing as SVG and PNG, of the whole diagram or of the selection, and each
  * file of the exporters of the kind, saved or, when it is text or a PNG and the host takes pictures,
- * copied. SVG and PNG are drawn as the choices of `ExportPreference` say, when they are saved or
+ * copied, and "Print…" where the host can print. SVG and PNG are drawn as the choices of `ExportPreference` say, when they are saved or
  * copied. It knows the kind only through its contract.
  */
 @Component({
@@ -132,6 +133,18 @@ interface Offer {
             </li>
           }
         </ul>
+        @if (canPrint) {
+          <button
+            hx-button
+            type="button"
+            variant="text"
+            severity="secondary"
+            data-action="print"
+            (click)="print()"
+          >
+            Print…
+          </button>
+        }
         <span class="announce" role="status">
           @if (copied(); as name) {
             {{ name }} was copied to the clipboard.
@@ -151,12 +164,14 @@ export class ExportMenu {
   private readonly toPng = inject(SVG_TO_PNG);
   private readonly pictureCopier = inject(PictureCopier);
   private readonly preference = inject(ExportPreference);
+  private readonly printer = inject(DiagramPrinter);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly toggle = viewChild.required<unknown, ElementRef<HTMLButtonElement>>('toggle', {
     read: ElementRef,
   });
 
   protected readonly canSave = this.host.abilities.has('files');
+  protected readonly canPrint = this.printer.available;
   /** `null` while the menu is closed. */
   private readonly offer = signal<Offer | null>(null);
   protected readonly onlySelection = signal(false);
@@ -281,6 +296,11 @@ export class ExportMenu {
     } catch (error) {
       this.failed(`"${chosen.name}" could not be saved`, error);
     }
+  }
+
+  protected print(): void {
+    this.done();
+    void this.printer.print(this.document());
   }
 
   protected canCopy({ text, svg }: Entry): boolean {

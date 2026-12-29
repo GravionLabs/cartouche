@@ -10,8 +10,8 @@ export type ShortcutGroup = (typeof SHORTCUT_GROUPS)[number];
 
 /**
  * Where a shortcut applies. A field the user types in keeps its own keys; only the shortcuts of the
- * files and of the command palette also work there, so that the browser's own Open and Save never
- * show instead.
+ * files and of the command palette also work there, so that the browser's own Open, Save and Print
+ * never show instead.
  */
 export type ShortcutScope = 'everywhere' | 'outside-fields';
 
@@ -57,6 +57,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   shortcut('open', 'File', 'Open a diagram', ['Mod+O'], { ...FILE, withoutDocument: true }),
   shortcut('save', 'File', 'Save', ['Mod+S'], FILE),
   shortcut('save-as', 'File', 'Save as', ['Mod+Shift+S'], FILE),
+  // Only where the host can print, and only with a diagram: else the key stays the browser's.
+  shortcut('print', 'File', 'Print the diagram', ['Mod+P'], FILE),
   shortcut(
     'tab-number',
     'Documents',
