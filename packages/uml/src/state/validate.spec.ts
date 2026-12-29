@@ -53,6 +53,40 @@ describe('validateStateDiagram', () => {
     ).toEqual([]);
   });
 
+  const choice = (id: string): State => ({ id, type: 'choice' });
+
+  it('finds the ways out of a choice without a guard, when there are several', () => {
+    const states = [initial('s'), choice('c'), state('a'), state('b')];
+    expect(
+      found(states, [
+        go('s', 'c'),
+        go('c', 'a', { guard: 'else' }),
+        go('c', 'b', { trigger: 'x', guard: '  ' }),
+      ]),
+    ).toEqual(['warning unguarded-choice c-b transitions[2]']);
+    // The only way out needs none.
+    expect(found(states.slice(0, 3), [go('s', 'c'), go('c', 'a')])).toEqual([]);
+  });
+
+  it.each<[string, Transition[]]>([
+    ['no way in', [go('c', 'a')]],
+    ['no way out', [go('a', 'c')]],
+    ['no way in and no way out', []],
+  ])('finds a choice with %s', (missing, transitions) => {
+    const findings = validateStateDiagram(diagram([choice('c'), state('a')], transitions)).filter(
+      (f) => f.code === 'incomplete-choice',
+    );
+    expect(findings.map((f) => [f.severity, f.message, formatPath(f.path)])).toEqual([
+      ['warning', `The choice "c" has ${missing}`, 'states[0]'],
+    ]);
+  });
+
+  it('finds a state that lies in a choice', () => {
+    expect(
+      found([initial('s'), choice('c'), state('a', { parent: 'c' })], [go('s', 'c'), go('c', 'a')]),
+    ).toContain('error pseudostate-parent a states[2].parent');
+  });
+
   it('is what the kind reports', () => {
     const wrong = diagram([state('a')]);
     expect(stateDiagramKind.validate(wrong)).toEqual(validateStateDiagram(wrong));

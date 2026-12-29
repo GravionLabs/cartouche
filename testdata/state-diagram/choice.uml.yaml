@@ -1,0 +1,31 @@
+kind: state-diagram
+version: 1
+name: Payment
+states:
+  - id: start
+    type: initial
+  - id: waiting
+    name: Waiting
+  - id: check
+    type: choice
+  - id: paid
+    name: Paid
+  - id: rejected
+    name: Rejected
+    color: red
+transitions:
+  - id: begin
+    from: start
+    to: waiting
+  - id: pay
+    from: waiting
+    to: check
+    trigger: payment received
+  - id: accept
+    from: check
+    to: paid
+    guard: amount is complete
+  - id: reject
+    from: check
+    to: rejected
+    guard: else

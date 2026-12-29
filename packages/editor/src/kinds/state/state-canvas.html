@@ -82,6 +82,22 @@
           ></div>
         }
       </div>
+    } @else if (node.source.type === 'choice') {
+      <div
+        class="state-choice"
+        [style.--accent]="node.accent"
+        [style.width.px]="node.width"
+        [style.height.px]="node.height"
+      >
+        <svg
+          [attr.width]="node.width"
+          [attr.height]="node.height"
+          [attr.viewBox]="'0 0 ' + node.width + ' ' + node.height"
+          aria-hidden="true"
+        >
+          <path [attr.d]="diamond(node.width, node.height)" />
+        </svg>
+      </div>
     } @else {
       <div
         class="state-dot"

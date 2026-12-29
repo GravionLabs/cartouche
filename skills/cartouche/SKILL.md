@@ -295,10 +295,12 @@ All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/seque
 ## State diagrams
 
 The states of one object and the transitions between them. Lists: `states` and `transitions`. There are no
-orthogonal regions, history states, choices, forks or joins.
+orthogonal regions, history states, forks or joins.
 
 - A state has `id` and `name`, and may have `type`, `description`, `color`, `parent`, `entry`, `do` and `exit`.
-- `type` is `state` (the default, leave it out), `initial` or `final`; the last two need no `name`.
+- `type` is `state` (the default, leave it out), `initial`, `final` or `choice`; the last three need no `name`.
+- A `choice` is a diamond where one of several ways is taken. It needs a transition in and one out; with several
+  out, give each a `guard`, and `else` to the way for the rest. No state can lie in it.
 - A state inside another names it in `parent`; the list is flat. Give each state with others inside, and the
   diagram, one `initial` state.
 - A transition has `id`, `from`, `to`, and may have `trigger` (the event), `guard` (the condition, without square

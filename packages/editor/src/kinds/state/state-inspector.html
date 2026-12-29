@@ -48,7 +48,7 @@
           </div>
         </cx-inspector-section>
 
-        <!-- A start or end has no activities; those of a file can still be removed. -->
+        <!-- A pseudostate has no activities; those of a file can still be removed. -->
         @if (s.type === 'state' || s.entry || s.do || s.exit) {
           <cx-inspector-section title="Activities">
             @for (option of activities; track option.activity) {

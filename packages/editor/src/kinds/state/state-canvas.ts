@@ -118,6 +118,11 @@ export class StateCanvas {
 
   protected readonly card = STATE_CARD;
 
+  /** The path of a choice, as the SVG draws it: the corners in the middle of the sides. */
+  protected diamond(width: number, height: number): string {
+    return `M${width / 2} 0L${width} ${height / 2}L${width / 2} ${height}L0 ${height / 2}Z`;
+  }
+
   /** The state that would take what is being dragged, which is marked. */
   protected readonly target = signal<string | undefined>(undefined);
 

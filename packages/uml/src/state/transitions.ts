@@ -5,6 +5,7 @@ import type { Point, Rect } from '@gravionlabs/cartouche-format';
 import { transitionText } from './labels';
 import type { StateDiagramLayout } from './layout';
 import type { StateDiagram, Transition } from './model';
+import { pseudostateOf } from './pseudostates';
 import { stateSize } from './size';
 
 /** The radius of the corners of a line. */
@@ -39,7 +40,8 @@ export function drawStateTransitions(
     links: diagram.transitions,
     rects: layout.elements,
     routes: layout.routes,
-    isDot: ({ type }) => type !== 'state',
+    // A diamond too: its corners are the middles of the sides of its box.
+    isDot: (state) => pseudostateOf(state) !== undefined,
     headingOf: (state) => stateSize(state, true).height,
     labelOf: transitionText,
     ends: ENDS,

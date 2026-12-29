@@ -7,8 +7,11 @@ export const STATE_DIAGRAM_KIND = 'state-diagram';
 /** The version of the format that is written (ADR 0002, rule 3). */
 export const STATE_DIAGRAM_VERSION = 1;
 
-/** A state, and the pseudostates where a diagram or a state with others inside starts and ends. */
-export const STATE_TYPES = ['state', 'initial', 'final'] as const;
+/**
+ * A state, and the pseudostates: where a diagram or a state with others inside starts and ends, and
+ * the choice between ways by their guards.
+ */
+export const STATE_TYPES = ['state', 'initial', 'final', 'choice'] as const;
 export type StateType = (typeof STATE_TYPES)[number];
 
 export interface StateDiagram {

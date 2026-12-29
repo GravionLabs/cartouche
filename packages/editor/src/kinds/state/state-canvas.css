@@ -60,13 +60,26 @@ cx-state-canvas .state-dot.final {
   border: 2px solid var(--accent, var(--h-text-color));
 }
 
-cx-state-canvas .f-node:hover :is(.state-card, .state-dot),
+cx-state-canvas .state-choice svg {
+  display: block;
+  overflow: visible;
+}
+
+cx-state-canvas .state-choice path {
+  fill: var(--h-surface-card);
+  stroke: var(--accent, var(--cx-card-border-color));
+  stroke-width: 1.5;
+}
+
+cx-state-canvas .f-node:hover :is(.state-card, .state-dot, .state-choice svg),
 cx-state-canvas .f-group:hover > .state-frame {
   outline: 1px solid var(--h-text-muted-color);
   outline-offset: 1.5px;
 }
 
-cx-state-canvas .f-node:is(.f-selected, :focus-visible) :is(.state-card, .state-dot),
+cx-state-canvas
+  .f-node:is(.f-selected, :focus-visible)
+  :is(.state-card, .state-dot, .state-choice svg),
 cx-state-canvas .f-group:is(.f-selected, :focus-visible) > .state-frame {
   outline: 2px solid var(--cx-card-focus-color, var(--h-primary-color));
   outline-offset: 2px;
