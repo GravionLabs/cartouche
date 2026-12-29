@@ -382,7 +382,7 @@ states:
   await page.keyboard.press('Control+z');
   await expect(transitions(page)).toHaveCount(0);
 
-  // Inside it, where no state is, nothing happens.
+  // So it does anywhere else inside it, where no state is.
   await middle(off);
   const inside = (await groups(page).boundingBox())!;
   await off.hover();
@@ -390,7 +390,9 @@ states:
     x: inside.x + 20,
     y: inside.y + inside.height - 10,
   });
+  await expect(transitions(page)).toHaveAttribute('aria-label', 'Transition from Off to Active');
   await expect(menu).toHaveCount(0);
+  await page.keyboard.press('Control+z');
   await expect(transitions(page)).toHaveCount(0);
 
   // On the empty canvas below, the next state is added.
