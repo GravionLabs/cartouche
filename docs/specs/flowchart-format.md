@@ -1,6 +1,6 @@
 # Format of flowcharts, version 1
 
-No program opens flowcharts yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader and writer are in `packages/flowchart/`; there are no findings, layout or drawing yet.
+No program opens flowcharts yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader and writer are in `packages/flowchart/`; it has no layout or drawing yet.
 
 A flowchart is one YAML file named `*.flow.yaml`; for exchange it can also be [JSON](#json). It shows the steps of a flow as boxes of a few shapes, joined by lines, and groups around them ([ADR 0827](../adr/0827-flowcharts.md)). It has no rules about where a flow starts, forks or ends; [activity diagrams](activity-diagram-format.md) have those of UML. The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [flowchart.schema.json](flowchart.schema.json) describes the same fields for editors.
 
@@ -133,7 +133,7 @@ A group that others lie in has no `position` of its own, because its place and s
 | `style` | no | `dotted` or `thick`; without it the line is solid |
 | `arrow` | no | `both` for an arrow at each end, `none` for no arrow; without it there is one, at `to` |
 
-A line may start or end at a group, may cross its border and may lead back to the node it comes from. It is not meant to join a group with something inside that group.
+A line may start or end at a group, may cross its border and may lead back to the node it comes from. A line between a group and something inside it is an [error](#findings).
 
 ## Reading
 
@@ -141,10 +141,26 @@ A line may start or end at a group, may cross its border and may lead back to th
 - The `id` of a node, group or line is unique in the whole document. The JSON Schema cannot say this.
 - A `shape` of a group is an error, also `process`.
 - A `position` of a group that others lie in is an error. The JSON Schema cannot say this.
-- What `parent`, `from` and `to` name is not checked while reading: neither that it exists, nor that a parent is a group, nor that groups do not lie in each other in a circle, nor that a line does not lead into its own group. Such a diagram opens.
+- What `parent`, `from` and `to` name is not checked while reading: neither that it exists, nor that a parent is a group, nor that groups do not lie in each other in a circle, nor that a line does not lead into its own group. Such a diagram opens and has [findings](#findings).
 - An optional text that is empty is the same as an absent one. A required text must not be empty.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
+
+## Findings
+
+A file that can be read may still have mistakes. They are reported as findings with the path of the value; nothing stops the file from being opened, edited or written.
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| `from` or `to` of a line names no node or group | error | `unknown-node` | `lines[i].from`, `lines[i].to` |
+| a line joins a group with something inside it, however deep, in either direction | error | `line-into-own-group` | `lines[i]` |
+| `parent` names nothing | error | `unknown-parent` | `nodes[i].parent` |
+| `parent` names a node that is no group | error | `parent-not-group` | `nodes[i].parent` |
+| groups or nodes lie in each other in a circle; one finding per circle | error | `parent-cycle` | `nodes[i].parent` of the first |
+| a line has the same `from`, `to` and `text` as an earlier one, also if both have no text; two lines whose `arrow` is `both`, or `none`, also the other way round. `style` does not count | warning | `duplicate-line` | `lines[i]` of the later one |
+| the `text` of a node or group is white space only | warning | `node-without-text` | `nodes[i].text` |
+| nothing lies in a group | warning | `empty-group` | `nodes[i]` |
+| fewer than two lines lead away from a `decision`: those from it, and those to it with an `arrow` of `both` | warning | `decision-without-choice` | `nodes[i]` |
 
 ## Writing
 

@@ -16,3 +16,29 @@ export {
 } from './model';
 export { parseFlowchart } from './parse';
 export { serializeFlowchart, serializeFlowchartJson } from './serialize';
+export { copyFlowchartNodes, pasteFlowchartNodes } from './clipboard';
+export {
+  addFlowchartLine,
+  addFlowchartNode,
+  alignFlowchartNodes,
+  allowedFlowchartParents,
+  changeFlowchartLine,
+  changeFlowchartNode,
+  clearFlowchartPositions,
+  distributeFlowchartNodes,
+  type FlowchartLineChanges,
+  type FlowchartNodeChanges,
+  type FlowchartRects,
+  groupFlowchartNodes,
+  moveFlowchartLine,
+  moveFlowchartNode,
+  type NewFlowchartLine,
+  type NewFlowchartNode,
+  removeFlowchartLine,
+  removeFlowchartNode,
+  setFlowchartDirection,
+  setFlowchartParent,
+  setFlowchartSpacing,
+  ungroupFlowchartNodes,
+} from './edits';
+export { type FlowchartFinding, type FlowchartFindingCode, validateFlowchart } from './validate';
