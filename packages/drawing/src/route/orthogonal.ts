@@ -86,14 +86,14 @@ export function orthogonal(
     Number(distance(way[way.length - 2]!, way[way.length - 1]!) < straight.end);
 
   let best = ways[0]!;
-  let fewest = crossed(best, obstacles);
+  let fewest = crossedBy(best, obstacles).size;
   let shortest = short(best);
   for (const way of ways.slice(1)) {
     // A way that turns back on itself at an end would hide the marker there.
     if (!squareAtEnds(way, start, end, out(start, from, leaves, 1), out(end, to, enters, 1))) {
       continue;
     }
-    const count = crossed(way, obstacles);
+    const count = crossedBy(way, obstacles).size;
     const tooShort = short(way);
     if (count < fewest || (count === fewest && tooShort < shortest)) {
       [best, fewest, shortest] = [way, count, tooShort];
@@ -115,8 +115,8 @@ function squareAtEnds(
   return runs(start, way[1]!, outOfStart) && runs(end, way[way.length - 2]!, outOfEnd);
 }
 
-/** How many rectangles a line of right angles runs through; along a border is not through. */
-function crossed(way: readonly Point[], rects: RectIndex): number {
+/** The rectangles that a line of right angles runs through; along a border is not through. */
+export function crossedBy(way: readonly Point[], rects: RectIndex): Set<Rect> {
   const through = new Set<Rect>();
   for (let i = 1; i < way.length; i++) {
     const a = way[i - 1]!;
@@ -132,7 +132,7 @@ function crossed(way: readonly Point[], rects: RectIndex): number {
       through,
     );
   }
-  return through.size;
+  return through;
 }
 
 /** Without doubled points and without points in the middle of a straight piece. */

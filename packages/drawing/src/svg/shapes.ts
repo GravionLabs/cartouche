@@ -54,3 +54,27 @@ export function socket(center: Point, radius: number, side: Side, stroke: string
 
 /** The stick figure of an actor, around its center, 16 wide and 24 high; for a `<path>` without fill. */
 export const ACTOR_FIGURE = 'M-4 -8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M0 -4V4M-8 -1H8M-7 12L0 4L7 12';
+
+/** The `d` of a diamond that fills the box, its corners in the middle of the sides. */
+export function diamond({ x, y, width, height }: Rect): string {
+  const [cx, cy] = [num(x + width / 2), num(y + height / 2)];
+  return `M${cx} ${num(y)}L${num(x + width)} ${cy}L${cx} ${num(y + height)}L${num(x)} ${cy}Z`;
+}
+
+/**
+ * An upright cylinder that fills the box, its ends `lid` high above and below their middle: the
+ * `body` to fill and the `rim`, the front half of the upper end.
+ */
+export function cylinder(
+  { x, y, width, height }: Rect,
+  lid: number,
+): { readonly body: string; readonly rim: string } {
+  const right = x + width;
+  const bottom = y + height;
+  const half = `${num(width / 2)} ${num(lid)}`;
+  const top = `M${num(x)} ${num(y + lid)}A${half} 0 0`;
+  return {
+    body: `${top} 1 ${num(right)} ${num(y + lid)}V${num(bottom - lid)}A${half} 0 0 1 ${num(x)} ${num(bottom - lid)}Z`,
+    rim: `${top} 0 ${num(right)} ${num(y + lid)}`,
+  };
+}

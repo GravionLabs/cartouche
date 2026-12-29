@@ -47,7 +47,7 @@ export {
 export { FONT, THEMES, type SvgTheme } from './svg/theme';
 export { accentColor } from './svg/accent';
 export { cut, viewOf } from './svg/frame';
-export { ACTOR_FIGURE, dot, lineLabel, type Side, socket } from './svg/shapes';
+export { ACTOR_FIGURE, cylinder, diamond, dot, lineLabel, type Side, socket } from './svg/shapes';
 export { leaving, type Outline } from './route/outline';
 export {
   freeOf,
@@ -58,7 +58,7 @@ export {
   segmentIndex,
   type Place,
 } from './route/labels';
-export { orthogonal, type Ends } from './route/orthogonal';
+export { crossedBy, orthogonal, type Ends } from './route/orthogonal';
 export { overlaps, RectIndex } from './route/rect-index';
 export { byPair, LOOP, PARALLEL_GAP, pairOf, straightRoutes, type Link } from './route/straight';
 export { moveApart, type MovableLine } from './nested/apart';

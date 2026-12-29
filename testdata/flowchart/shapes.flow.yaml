@@ -1,0 +1,25 @@
+kind: flowchart
+version: 1
+name: Shapes
+description: Every shape, line style and arrow, with loops back and groups.
+nodes:
+  - { id: start, shape: terminator, text: Start }
+  - { id: read, shape: input-output, text: Read the order }
+  - { id: check, shape: decision, text: In stock? }
+  - { id: warehouse, type: group, text: Warehouse, color: teal }
+  - { id: pack, text: "Pack the goods\ninto a box", parent: warehouse }
+  - { id: stock, shape: database, text: Stock, parent: warehouse }
+  - { id: reorder, shape: subprocess, text: Reorder, color: orange }
+  - { id: next, shape: circle, text: A }
+  - { id: done, shape: terminator, text: Done }
+lines:
+  - { id: l1, from: start, to: read }
+  - { id: l2, from: read, to: check }
+  - { id: l3, from: check, to: pack, text: 'yes' }
+  - { id: l4, from: check, to: reorder, text: 'no', style: thick }
+  - { id: l5, from: pack, to: stock, style: dotted, arrow: both }
+  - { id: l6, from: reorder, to: read, text: try again }
+  - { id: l7, from: reorder, to: warehouse, arrow: none }
+  - { id: l8, from: warehouse, to: next }
+  - { id: l9, from: next, to: done }
+  - { id: l10, from: check, to: check, text: ask again }
