@@ -10,6 +10,7 @@ import type {
   Axis,
   DiagramKind,
   Direction,
+  Point,
   Spacing,
 } from '@gravionlabs/cartouche-format';
 import type { Shortcut } from '../shortcuts/shortcuts';
@@ -159,7 +160,18 @@ export interface CommandContribution {
    * element. The others of the group, but `delete`, are offered on the empty canvas.
    */
   readonly onSelection?: boolean;
-  run(): void;
+  /** Only the context menu gives a place; a command that adds nothing to a place leaves it aside. */
+  run(place?: AddPlace): void;
+}
+
+/** Where the context menu wants what a command adds. */
+export interface AddPlace {
+  /** A point of the diagram, for the middle of the element. */
+  readonly at: Point;
+  /** The gap of the grid the element goes on; unset without snapping. */
+  readonly gap?: number;
+  /** To be called with the element that was added there, which is then named. */
+  added(id: string): void;
 }
 
 /** The kinds the editor offers; empty unless a program registers some. */

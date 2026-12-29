@@ -12,7 +12,9 @@ import type { CommandContribution, DiagramEditorModule } from '../../documents/e
 import { Selection } from '../../documents/view-state';
 import { diagramDetails } from '../diagram-details';
 import { UseCaseCanvas } from './use-case-canvas';
+import { addedUnder } from '../nested-changes';
 import {
+  USE_CASE_NESTING,
   addNewElement,
   alignElements,
   arrangeable,
@@ -87,15 +89,17 @@ export const useCaseDiagramModule: DiagramEditorModule<UseCaseDiagram> = {
       label,
       icon: ADD_ICONS[type],
       group: 'edit',
-      run: () => {
+      run: (place) => {
         let added: string | undefined;
         store.apply((model) => {
-          const result = addNewElement(model, type);
+          const change = (on: typeof model) => addNewElement(on, type);
+          const result = place ? addedUnder(USE_CASE_NESTING, model, place, change) : change(model);
           added = result.id;
           return result.diagram;
         });
         if (added === undefined) return;
         selection.set([added]);
+        place?.added(added);
         const rect = layoutUseCaseDiagram(store.model()).elements.get(added);
         if (rect) controls.canvas()?.revealWhenDrawn(rect);
       },

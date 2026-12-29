@@ -13,6 +13,7 @@ import { Selection } from '../../documents/view-state';
 import { diagramDetails } from '../diagram-details';
 import { ActivityCanvas } from './activity-canvas';
 import {
+  addNodeAt,
   addNewNode,
   alignNodes,
   arrangeable,
@@ -89,15 +90,16 @@ export const activityDiagramModule: DiagramEditorModule<ActivityDiagram> = {
       label,
       icon: ADD_ICONS[type],
       group: 'edit',
-      run: () => {
+      run: (place) => {
         let added: string | undefined;
         store.apply((model) => {
-          const result = addNewNode(model, type);
+          const result = place ? addNodeAt(model, type, place) : addNewNode(model, type);
           added = result.id;
           return result.diagram;
         });
         if (added === undefined) return;
         selection.set([added]);
+        place?.added(added);
         const rect = layoutActivityDiagram(store.model()).elements.get(added);
         if (rect) controls.canvas()?.revealWhenDrawn(rect);
       },

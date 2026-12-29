@@ -13,7 +13,14 @@ import type { DiagramEditorModule } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
 import { diagramDetails } from '../diagram-details';
 import { ErCanvas } from './er-canvas';
-import { addNewEntity, isArranged, removeElements, setDirection, setSpacing } from './er-changes';
+import {
+  addEntityAt,
+  addNewEntity,
+  isArranged,
+  removeElements,
+  setDirection,
+  setSpacing,
+} from './er-changes';
 import { ErInspector } from './er-inspector';
 import { searchableErElements } from './er-search';
 import { ER_SHORTCUTS } from './er-shortcuts';
@@ -70,15 +77,16 @@ export const erDiagramModule: DiagramEditorModule<ErDiagram> = {
         label: 'Add entity',
         icon: ADD_ENTITY_ICON,
         group: 'edit',
-        run: () => {
+        run: (place) => {
           let added: string | undefined;
           store.apply((model) => {
-            const result = addNewEntity(model);
+            const result = place ? addEntityAt(model, place) : addNewEntity(model);
             added = result.id;
             return result.diagram;
           });
           if (added === undefined) return;
           selection.set([added]);
+          place?.added(added);
           const rect = layoutErDiagram(store.model()).elements.get(added);
           if (rect) controls.canvas()?.revealWhenDrawn(rect);
         },

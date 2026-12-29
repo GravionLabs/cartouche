@@ -209,15 +209,31 @@ export interface NextNode {
 }
 
 /**
- * A new node where a flow was let go, in the lane there, with the flow to it. Like a move, it first
- * stores where everything is. The node is moved on from where it would cover another one, and into
- * its lane where the layout would else move others to make room.
+ * A new node where a flow was let go, in the lane there, with the flow to it; see {@link addNodeAt}.
  */
 export function addNextNode(
   diagram: ActivityDiagram,
   { sourceId, type, at, gap }: NextNode,
 ): { diagram: ActivityDiagram; id?: string } {
   if (refusal(diagram, { sourceId })) return { diagram };
+  return addNodeAt(diagram, type, { at, gap }, (added, id) => {
+    const related = relate(added, { sourceId, targetId: id });
+    return related.id === undefined ? undefined : related.diagram;
+  });
+}
+
+/**
+ * A new node with its middle at a point, in the lane there. Like a move, it first stores where
+ * everything is. The node is moved on from where it would cover another one, and into its lane where
+ * the layout would else move others to make room. `join` adds what comes with it; `undefined` when
+ * that is refused.
+ */
+export function addNodeAt(
+  diagram: ActivityDiagram,
+  type: ActivityNodeType,
+  { at, gap }: { readonly at: Point; readonly gap?: number },
+  join: (added: ActivityDiagram, id: string) => ActivityDiagram | undefined = (added) => added,
+): { diagram: ActivityDiagram; id?: string } {
   const before = LANES.rects(diagram);
   const pinned = withNodes(
     diagram,
@@ -226,10 +242,10 @@ export function addNextNode(
   const { diagram: added, id } = addNewNode(pinned, type);
   if (id === undefined) return { diagram };
   const lane = dropTargetOf({ ...LANES, rects: () => before }, added, [id], at);
-  const related = relate(changeActivityNode(added, id, { lane }), { sourceId, targetId: id });
-  if (related.id === undefined) return { diagram };
+  const joined = join(changeActivityNode(added, id, { lane }), id);
+  if (!joined) return { diagram };
 
-  const placed = placing(diagram, related.diagram, id, before);
+  const placed = placing(diagram, joined, id, before);
   const places = nextPlaces(placed.size, at, placed.others, laneRoom(diagram, lane), gap);
   // In a lane too narrow for the node, the layout has to make room.
   return { diagram: placed.at(places.find(placed.keepsAll) ?? places.at(-1)!), id };

@@ -438,13 +438,16 @@ export class Canvas implements OnDestroy {
     if (!this.menu() || !this.store || !this.selection || isTextEntry(target)) return;
     event.preventDefault();
     if (this.connecting() || this.dragging()) return;
-    const id = target.closest<HTMLElement>('[data-cx-id]')?.dataset['cxId'];
+    const element = target.closest<HTMLElement>('[data-cx-id]');
+    const id = element?.dataset['cxId'];
     if (id === undefined) this.selection.clear();
     else if (!this.selection.ids().includes(id)) this.selection.set([id]);
-    this.openMenu(id === undefined ? 'canvas' : 'element', target, {
-      x: event.clientX,
-      y: event.clientY,
-    });
+    this.openMenu(
+      id === undefined ? 'canvas' : 'element',
+      target,
+      { x: event.clientX, y: event.clientY },
+      element?.classList.contains('f-group'),
+    );
   }
 
   /**
@@ -480,7 +483,12 @@ export class Canvas implements OnDestroy {
     });
   }
 
-  private openMenu(on: 'element' | 'canvas', target: Element, point: CanvasPoint): void {
+  private openMenu(
+    on: 'element' | 'canvas',
+    target: Element,
+    point: CanvasPoint,
+    inGroup = false,
+  ): void {
     // The release of the press that asked for the menu may go to the menu.
     this.pointerOnGroup = false;
     const host = this.element.nativeElement;
@@ -497,7 +505,7 @@ export class Canvas implements OnDestroy {
       (menu) =>
         this.destroyed
           ? undefined
-          : menu.open({ canvas: this, actions: this.menu()!, on, point, returnFocus }),
+          : menu.open({ canvas: this, actions: this.menu()!, on, inGroup, point, returnFocus }),
       (error: unknown) => {
         console.error(error);
         // The next time it is tried again.

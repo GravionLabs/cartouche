@@ -10,7 +10,9 @@ import type { CommandContribution, DiagramEditorModule } from '../../documents/e
 import { Selection } from '../../documents/view-state';
 import { diagramDetails } from '../diagram-details';
 import { DeploymentCanvas } from './deployment-canvas';
+import { addedUnder } from '../nested-changes';
 import {
+  DEPLOYMENT_NESTING,
   addNewElement,
   alignElements,
   arrangeable,
@@ -86,15 +88,19 @@ export const deploymentDiagramModule: DiagramEditorModule<DeploymentDiagram> = {
       label,
       icon,
       group: 'edit',
-      run: () => {
+      run: (place) => {
         let added: string | undefined;
         store.apply((model) => {
-          const result = addNewElement(model, type);
+          const change = (on: typeof model) => addNewElement(on, type);
+          const result = place
+            ? addedUnder(DEPLOYMENT_NESTING, model, place, change)
+            : change(model);
           added = result.id;
           return result.diagram;
         });
         if (added === undefined) return;
         selection.set([added]);
+        place?.added(added);
         const rect = layoutDeploymentDiagram(store.model()).elements.get(added);
         if (rect) controls.canvas()?.revealWhenDrawn(rect);
       },

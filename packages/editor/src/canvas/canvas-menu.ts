@@ -27,6 +27,12 @@ export interface CanvasMenuActions {
   /** Whether the element with this id has a name or text that can be edited on the canvas. */
   canRename(id: string): boolean;
   rename(id: string): void;
+  /**
+   * Names an element that a command has just added at the menu, as part of adding it; nothing for
+   * one without a name. Given by the kinds whose elements have free positions: the menu of a group
+   * then has the entries that add, too.
+   */
+  readonly nameAdded?: (id: string) => void;
   /** The entries of the kind for the selected elements, left out where nothing may be changed. */
   readonly entries?: (ids: readonly string[]) => readonly CanvasMenuEntry[];
 }
@@ -37,6 +43,8 @@ export interface CanvasMenuRequest {
   readonly actions: CanvasMenuActions;
   /** For an element, which is selected by now, or for the empty canvas. */
   readonly on: 'element' | 'canvas';
+  /** The element is a group, and the pointer is on it: what is added there goes inside. */
+  readonly inGroup?: boolean;
   /** In the window. */
   readonly point: CanvasPoint;
   /** Gets the focus back when the menu closes. */

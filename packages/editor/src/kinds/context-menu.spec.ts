@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { DocumentRegistry } from '../documents/document-registry';
 import { type DiagramEditorKind, provideEditorKinds } from '../documents/editor-kind';
 import { Selection } from '../documents/view-state';
+import { CanvasControls } from '../canvas/canvas-controls';
 import { ViewMode } from '../canvas/view-mode';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
@@ -127,6 +128,92 @@ describe.each(KINDS)('context menu of $id', (editor, sample, node, forSelection)
 
     entry('Rename').click();
     await until(() => expect(document.activeElement?.matches('input, textarea')).toBe(true));
+  });
+});
+
+describe.each(KINDS.filter(([{ id }]) => id !== 'sequence-diagram'))(
+  'adding from the context menu of $id',
+  (editor, sample) => {
+    it('names the new element where the menu was opened, as one step of undo', async () => {
+      TestBed.configureTestingModule({
+        providers: [{ provide: HOST, useValue: new MemoryHost() }, provideEditorKinds(editor)],
+      });
+      const element = create(Shell);
+      const { kind } = await editor.load();
+      const opened = await TestBed.inject(DocumentRegistry).open(editor, {
+        model: kind.parse(await sample.load()).model,
+        name: 'Sample',
+      });
+      await TestBed.inject(ApplicationRef).whenStable();
+      const before = opened.store.model();
+      const first = opened.commands.find((c) => c.group === 'edit')!.label;
+
+      await rightClick(() => element.querySelector('f-flow'));
+      entry(first).click();
+      const field = () => document.activeElement as HTMLTextAreaElement;
+      await until(() => expect(field().matches('input, textarea')).toBe(true));
+      field().value = 'Typed';
+      field().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+
+      expect(JSON.stringify(opened.store.model())).toContain('Typed');
+      opened.store.undo();
+      expect(opened.store.model()).toBe(before);
+    });
+  },
+);
+
+describe('context menu of a group', () => {
+  async function openPackages() {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: HOST, useValue: new MemoryHost() },
+        provideEditorKinds(classDiagramEditor),
+      ],
+    });
+    const element = create(Shell);
+    const { kind } = await classDiagramEditor.load();
+    const text =
+      'kind: class-diagram\nversion: 1\nname: a\npackages:\n  - { id: p, name: P }\n' +
+      'classes:\n  - { id: c, name: C, package: p }\n';
+    const opened = await TestBed.inject(DocumentRegistry).open(classDiagramEditor, {
+      model: kind.parse(text).model,
+      name: 'Sample',
+    });
+    return { element, opened };
+  }
+
+  it('also has the entries that add, which add inside', async () => {
+    const { element, opened } = await openPackages();
+
+    await rightClick(() => element.querySelector('.f-group[data-cx-id="p"]'));
+    expect(labels()).toContain('Rename');
+    entry('Add class').click();
+
+    await until(() => {
+      const { classes } = opened.store.model() as { classes: { package?: string }[] };
+      expect(classes.map((c) => c.package)).toEqual(['p', 'p']);
+    });
+  });
+
+  it('adds in the middle of the view when the canvas menu is opened with the keyboard', async () => {
+    const { element, opened } = await openPackages();
+    await until(() => expect(element.querySelector('.f-node')).not.toBeNull());
+    const canvas = opened.injector.get(CanvasControls).canvas()!;
+    const run = vi.spyOn(
+      opened.commands.find((c) => c.id === 'add-class')!,
+      'run' as never,
+    ) as unknown as ReturnType<typeof vi.fn>;
+
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true }),
+    );
+    await until(() => expect(labels()).toContain('Add class'));
+    entry('Add class').click();
+
+    await until(() => expect(run).toHaveBeenCalled());
+    expect(run.mock.calls[0]![0].at).toEqual(canvas.viewMiddle());
   });
 });
 

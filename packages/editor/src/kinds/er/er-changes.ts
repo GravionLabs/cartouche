@@ -1,5 +1,6 @@
 // What the gestures on the canvas do to an entity-relationship diagram; each is one call of
 // `DocumentStore.apply`.
+import { nextPlaces } from '../next-place';
 import {
   addAttribute,
   addEntity,
@@ -20,7 +21,13 @@ import {
   setDirection as storeDirection,
   setSpacing as storeSpacing,
 } from '@gravionlabs/cartouche-er';
-import { type Direction, placesBeside, type Spacing } from '@gravionlabs/cartouche-format';
+import {
+  type Direction,
+  placesBeside,
+  type Point,
+  type Rect,
+  type Spacing,
+} from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
 
 /**
@@ -97,12 +104,7 @@ export function addEntityBeside(
 ): { diagram: ErDiagram; id?: string } {
   const { elements } = layoutErDiagram(diagram);
   if (!diagram.entities.some((e) => e.id === beside)) return { diagram };
-  const pinned = diagram.entities.reduce((next, { id, position }) => {
-    if (position) return next;
-    const { x, y } = elements.get(id)!;
-    return moveEntity(next, id, { x, y });
-  }, diagram);
-  const { diagram: added, id } = addNewEntity(pinned);
+  const { diagram: added, id } = addNewEntity(pinnedAt(diagram, elements));
   const [place] = placesBeside(
     elements.get(beside)!,
     layoutErDiagram(added).elements.get(id!)!,
@@ -110,6 +112,34 @@ export function addEntityBeside(
   );
   return { diagram: moveEntity(added, id!, { x: place!.x, y: place!.y }), id };
 }
+
+/**
+ * A new entity with its middle at a point: on the grid with a `gap`, and moved on from where it
+ * would cover another one. Like a move, it first stores where everything is.
+ */
+export function addEntityAt(
+  diagram: ErDiagram,
+  { at, gap }: { readonly at: Point; readonly gap?: number },
+): { diagram: ErDiagram; id?: string } {
+  const { elements } = layoutErDiagram(diagram);
+  const { diagram: added, id } = addNewEntity(pinnedAt(diagram, elements));
+  const [place] = nextPlaces(
+    layoutErDiagram(added).elements.get(id!)!,
+    at,
+    diagram.entities.map((e) => elements.get(e.id)!),
+    undefined,
+    gap,
+  );
+  return { diagram: moveEntity(added, id!, place!), id };
+}
+
+/** Every entity without a position stored where it is drawn. */
+const pinnedAt = (diagram: ErDiagram, elements: ReadonlyMap<string, Rect>): ErDiagram =>
+  diagram.entities.reduce((next, { id, position }) => {
+    if (position) return next;
+    const { x, y } = elements.get(id)!;
+    return moveEntity(next, id, { x, y });
+  }, diagram);
 
 /** Nothing changes for an empty name. */
 export function renameEntity(diagram: ErDiagram, id: string, name: string): ErDiagram {

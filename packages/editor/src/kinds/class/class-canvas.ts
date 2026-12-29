@@ -264,6 +264,7 @@ export class ClassCanvas {
     rename: (id: string) => {
       if (!this.store.locked()) this.editName(id);
     },
+    nameAdded: (id: string) => this.nameAdded(id),
   };
 
   protected onKey(event: KeyboardEvent): void {
@@ -490,11 +491,9 @@ export class ClassCanvas {
       return result.diagram;
     });
     if (id === undefined) return;
-    this.added = this.store.model();
     this.selection.set([id]);
     this.canvas().revealWhenDrawn(this.layout().elements.get(id)!);
-    // Only then the field: the flow sorts a new card among the others, which takes its focus.
-    this.canvas().afterSorted(() => this.renaming.set(id));
+    this.nameAdded(id);
     const name = this.nameOf(id);
     this.announce(`${name} added beside ${beside.name}. Type its name, then press Enter.`);
   }
@@ -515,6 +514,13 @@ export class ClassCanvas {
     const moved = `${this.nameOf(id)} moved ${direction}`;
     if (after === before) this.announce(moved);
     else this.announce(`${moved}, ${within ? `into package ${within}` : 'out of its package'}`);
+  }
+
+  /** Shows the field of an element that was just added, so that naming it is part of adding it. */
+  private nameAdded(id: string): void {
+    this.added = this.store.model();
+    // Only then the field: the flow sorts a new card among the others, which takes its focus.
+    this.canvas().afterSorted(() => this.renaming.set(id));
   }
 
   private nameOf(id: string): string {

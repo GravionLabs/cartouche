@@ -3,13 +3,16 @@ import type { Flowchart, FlowchartShape } from '@gravionlabs/cartouche-flowchart
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { announcer } from '../diagram-keys';
+import { addedUnder } from '../nested-changes';
 import {
+  FLOWCHART_NESTING,
   addNewNode,
   groupNodes,
   groupsAmong,
   removeElements,
   ungroupNodes,
 } from './flowchart-changes';
+import type { AddPlace } from '../../documents/editor-kind';
 import { nodeName } from './flowchart-texts';
 
 /**
@@ -29,10 +32,11 @@ export class FlowchartSpeech {
   }
 
   /** Adds a node and selects it; its id, or nothing when the document takes no change. */
-  add(shape: FlowchartShape): string | undefined {
+  add(shape: FlowchartShape, place?: AddPlace): string | undefined {
     let added: string | undefined;
     this.store.apply((model) => {
-      const result = addNewNode(model, shape);
+      const change = (on: typeof model) => addNewNode(on, shape);
+      const result = place ? addedUnder(FLOWCHART_NESTING, model, place, change) : change(model);
       added = result.id;
       return result.diagram;
     });
