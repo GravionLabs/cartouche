@@ -9,6 +9,8 @@
 }
 
 .cartouche-diagram img {
+  /* A page that spaces neighbouring elements would set the dark picture lower than the light one. */
+  margin: 0;
   max-width: 100%;
   height: auto;
   border-radius: 6px;

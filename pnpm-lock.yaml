@@ -223,6 +223,12 @@ importers:
       '@gravionlabs/cartouche-flowchart':
         specifier: workspace:*
         version: link:../../packages/flowchart
+      '@gravionlabs/cartouche-format':
+        specifier: workspace:*
+        version: link:../../packages/format
+      '@gravionlabs/cartouche-markdown':
+        specifier: workspace:*
+        version: link:../../packages/markdown
       '@gravionlabs/cartouche-mindmap':
         specifier: workspace:*
         version: link:../../packages/mindmap

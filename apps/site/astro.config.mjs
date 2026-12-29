@@ -9,7 +9,7 @@ import { defineConfig } from 'astro/config';
 import starlightLinksValidator from 'starlight-links-validator';
 import { siteAssets } from './src/lib/assets';
 import { lintedExamples } from './src/lib/examples';
-import { remarkSite } from './src/lib/remark-site';
+import { remarkPlugins } from './src/lib/remark-plugins';
 import { isSchema, REPO_URL } from './src/lib/repo-links';
 import { baseOf, isApp, NAV, sidebarOf } from './src/lib/sidebar';
 
@@ -29,7 +29,7 @@ export default defineConfig({
   markdown: {
     // Astro 7 defaults to Sätteri; remark plugins need the unified processor. Quotes and dashes stay
     // as written.
-    processor: unified({ remarkPlugins: [[remarkSite, { repoRoot, base }]], smartypants: false }),
+    processor: unified({ remarkPlugins: remarkPlugins({ repoRoot, base }), smartypants: false }),
   },
   integrations: [
     starlight({
@@ -44,6 +44,8 @@ export default defineConfig({
       ],
       social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
       // Resolved against the path of a page from this folder (`../../docs/…`).
+      // Shows the light or the dark picture of a diagram of a page.
+      customCss: ['@gravionlabs/cartouche-markdown/diagram.css'],
       editLink: { baseUrl: `${REPO_URL}/edit/main/apps/site/` },
       sidebar: sidebarOf(readme),
       components: { Hero: './src/components/Hero.astro' },

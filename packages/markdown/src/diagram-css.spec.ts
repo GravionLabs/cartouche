@@ -16,7 +16,10 @@ declare const document: {
   readonly body: Element;
   querySelectorAll(selector: string): Iterable<Element>;
 };
-declare function getComputedStyle(element: Element): { readonly display: string };
+declare function getComputedStyle(element: Element): {
+  readonly display: string;
+  readonly marginTop: string;
+};
 
 const css = readFileSync(join(import.meta.dirname, 'diagram.css'), 'utf8');
 
@@ -40,5 +43,15 @@ describe('the stylesheet', () => {
       (image) => getComputedStyle(image).display !== 'none',
     );
     expect(visible.map(({ id }) => id)).toEqual([shown]);
+  });
+
+  it('keeps the dark picture level with the light one on a page that spaces neighbours', () => {
+    // As Starlight does between elements of its content.
+    document.head.innerHTML = `<style>img + img { margin-top: 16px }</style><style>${css}</style>`;
+    document.body.innerHTML =
+      '<span class="cartouche-diagram"><img class="cartouche-diagram-light"><img class="cartouche-diagram-dark"></span>';
+
+    const margins = [...document.querySelectorAll('img')].map((i) => getComputedStyle(i).marginTop);
+    expect(margins).toEqual(['0px', '0px']);
   });
 });

@@ -22,5 +22,6 @@ Cartouche keeps UML class, sequence, state, activity, component, use case and de
 18. [Keyboard shortcuts](shortcuts.md): the keys of the editor.
 19. [Accessibility](accessibility.md): what is checked and what does not work yet.
 20. [Coding agents](agents.md): let an agent write the diagrams.
+21. [Documentation sites](documentation-sites.md): draw diagrams on the pages of a Starlight or VitePress site.
 
 The fields of the files are described in the formats of [class diagrams](../specs/class-diagram-format.md), [sequence diagrams](../specs/sequence-diagram-format.md), [state diagrams](../specs/state-diagram-format.md), [activity diagrams](../specs/activity-diagram-format.md), [component diagrams](../specs/component-diagram-format.md), [use case diagrams](../specs/use-case-diagram-format.md), [deployment diagrams](../specs/deployment-diagram-format.md), [entity-relationship diagrams](../specs/er-diagram-format.md), [C4 diagrams](../specs/c4-diagram-format.md), [mind maps](../specs/mindmap-format.md) and [flowcharts](../specs/flowchart-format.md). For APIs and tools a diagram can also be JSON; the editor opens it and saves YAML.
