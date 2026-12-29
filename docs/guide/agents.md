@@ -1,6 +1,6 @@
 # Coding agents
 
-An AI coding agent can write class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams and mind maps for you: it writes the YAML file, checks it with the `cartouche` command, fixes what is reported and exports the picture. Cartouche gives it a **skill**, [`skills/cartouche`](../../skills/cartouche/SKILL.md), that explains these formats and the command.
+An AI coding agent can write class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams, mind maps and flowcharts for you: it writes the YAML file, checks it with the `cartouche` command, fixes what is reported and exports the picture. Cartouche gives it a **skill**, [`skills/cartouche`](../../skills/cartouche/SKILL.md), that explains these formats and the command.
 
 ## Install
 
@@ -27,6 +27,7 @@ An AI coding agent can write class, sequence, state, activity, component, use ca
 - "Draw the data model of the shop." The same with an entity-relationship diagram, in a `*.er.yaml` file.
 - "Show the containers of the shop and what they talk to." The same with a C4 diagram, in a `*.c4.yaml` file.
 - "Make a mind map of the open points of this release." The same with a mind map, in a `*.mindmap.yaml` file.
-- "Check the diagrams in `docs/`." It runs `cartouche lint "docs/**/*.{uml,er,c4,mindmap}.yaml"` and explains the findings.
+- "Draw how a refund is decided as a flowchart." The same with a flowchart, in a `*.flow.yaml` file.
+- "Check the diagrams in `docs/`." It runs `cartouche lint "docs/**/*.{uml,er,c4,mindmap,flow}.yaml"` and explains the findings.
 
 The agent runs the command on your machine, with the permissions you give it. Cartouche does not read source code by itself: the diagram is as good as what the agent read, so look at the picture.

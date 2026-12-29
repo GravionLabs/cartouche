@@ -109,7 +109,7 @@ A mind map can be built with the keyboard alone, and each step is announced to s
 
 ## A flowchart
 
-A flowchart can be drawn with the keyboard alone, and each step is announced to screen readers. The buttons of the bottom toolbar, which `Tab` reaches, add a node of each shape.
+A flowchart can be drawn with the keyboard alone, and each step is announced to screen readers. The buttons of the bottom toolbar, which `Tab` reaches, add a node of each shape. [Flowcharts](flowcharts.md) says more about drawing one.
 
 - `N` adds a process beside the selected node (to the right, or where there is room), in the same group, and starts renaming it. `Enter` confirms the text, `Shift+Enter` breaks the line; one undo removes the process again. No line is added with it.
 - `C` starts a line from the selected node or group. The arrow keys choose the target, `Enter` adds it and `Esc` ends without a change.

@@ -6,8 +6,8 @@ head:
     content: Cartouche
 vpHero:
   name: Cartouche
-  text: UML, ER and C4 diagrams and mind maps that live in git
-  tagline: Class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams and mind maps as small YAML files, next to the code they describe.
+  text: UML, ER and C4 diagrams, mind maps and flowcharts that live in git
+  tagline: Class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams, mind maps and flowcharts as small YAML files, next to the code they describe.
 hero:
   actions:
     - text: Try the editor
@@ -53,6 +53,9 @@ features:
   - title: Mind maps
     details: A topic in the middle with branches that arrange themselves, built with the mouse or the keyboard.
     link: /guide/mind-maps/
+  - title: Flowcharts
+    details: Steps, decisions and groups joined by lines, drawn with the mouse or the keyboard, also read from Mermaid.
+    link: /guide/flowcharts/
   - title: Plain files
     details: One YAML file per diagram that diffs and reviews like code.
     link: /guide/getting-started/#write-a-diagram

@@ -1,5 +1,6 @@
 import type { Flowchart } from '@gravionlabs/cartouche-flowchart';
 import type { DiagramEditorKind } from '../../documents/editor-kind';
+import { FLOWCHART_SAMPLES } from './samples';
 
 /**
  * The editor of flowcharts. Its components and the functions of the kind are a chunk that is loaded
@@ -12,4 +13,5 @@ export const flowchartEditor: DiagramEditorKind<Flowchart> = {
   importPatterns: ['*.mmd', '*.mermaid'],
   load: () => import('./flowchart-module').then((m) => m.flowchartModule),
   description: 'Steps, decisions and the ways between them.',
+  samples: FLOWCHART_SAMPLES,
 };
