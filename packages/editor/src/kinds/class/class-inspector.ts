@@ -42,14 +42,9 @@ import { InspectorSection } from '../../inspector/inspector-section';
 import { SeveralColorSection } from '../../inspector/several-color-section';
 import { Icon } from '../../shell/icon';
 import { announcer } from '../diagram-keys';
-import {
-  changingParentOf,
-  parentChangeTextOf,
-  parentChoiceOf,
-  parentOptionsOf,
-} from '../nested-changes';
+import { chosenParent, parentChoiceOf, parentOptionsOf } from '../nested-changes';
 import { NestingSection } from '../nesting-section';
-import { changeMember, PACKAGE_NESTING, putIntoPackage, removeElements } from './class-changes';
+import { changeMember, PACKAGE_NESTING, removeElements } from './class-changes';
 import { RELATION_KIND_TEXTS } from './relation-kinds';
 
 // Material Icons (Apache 2.0): "crop_square", "folder", "trending_flat", "select_all".
@@ -184,14 +179,8 @@ export class ClassInspector {
   /** Puts the selected packages and classes into the package, `''` for none, as one undo step. */
   protected move(to: string): void {
     const ids = this.selection.ids();
-    const parent = to || undefined;
-    const model = this.diagram();
-    const message = parentChangeTextOf(PACKAGE_NESTING, model, ids, parent);
-    // An element of a circle of parents counts as in none; "None" still has to take its parent away.
-    const changing = ids.length === 1 ? ids : changingParentOf(PACKAGE_NESTING, model, ids, parent);
-    this.store.apply((diagram) =>
-      changing.reduce((next, id) => putIntoPackage(next, id, parent), diagram),
-    );
+    const { message } = chosenParent(PACKAGE_NESTING, this.diagram(), ids, to);
+    this.store.apply((model) => chosenParent(PACKAGE_NESTING, model, ids, to).diagram);
     if (message && !this.store.locked()) this.spoken.announce(message);
   }
 

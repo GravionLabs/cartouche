@@ -1,6 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import type { Rect } from '@gravionlabs/cartouche-format';
 import { classDiagramKind, parseClassDiagram, type ClassDiagram } from '@gravionlabs/cartouche-uml';
 import { Canvas } from '../../canvas/canvas';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
@@ -53,9 +54,9 @@ describe('class diagram editor with packages in packages', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     await TestBed.inject(ApplicationRef).whenStable();
   };
-  async function open(): Promise<OpenDocument> {
+  async function open(source = NESTED): Promise<OpenDocument> {
     const document = await TestBed.inject(DocumentRegistry).open(classDiagramEditor, {
-      model: parseClassDiagram(NESTED),
+      model: parseClassDiagram(source),
       name: 'Shop',
     });
     await settle();
@@ -175,6 +176,88 @@ describe('class diagram editor with packages in packages', () => {
     expect(spoken('cx-class-inspector')).toBe('Clock moved into Domain');
     document.store.undo();
     expect(model(document)).toBe(before);
+  });
+
+  // Three placed packages in a row, 208 by 120 each, and a class beside them.
+  const ROW = `kind: class-diagram
+version: 1
+name: Row
+packages:
+  - { id: a, name: A, position: { x: 0, y: 0 } }
+  - { id: m, name: M, position: { x: 450, y: 0 } }
+  - { id: b, name: B, position: { x: 900, y: 0 } }
+classes:
+  - { id: in-a, name: InA, package: a, position: { x: 24, y: 32 } }
+  - { id: in-m, name: InM, package: m, position: { x: 474, y: 32 } }
+  - { id: in-b, name: InB, package: b, position: { x: 924, y: 32 } }
+  - { id: free, name: Free, position: { x: 1300, y: 0 } }
+`;
+  const covers = (document: OpenDocument, one: string, other: string) => {
+    const [a, b] = [rect(document, one), rect(document, other)];
+    return (
+      a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+    );
+  };
+  const places = (document: OpenDocument, ...ids: string[]) => ids.map((id) => rect(document, id));
+  const choose = async (value: string) => {
+    field().value = value;
+    const move = inspector().querySelector<HTMLButtonElement>('[data-action="move-into"]');
+    if (move) move.click();
+    else field().dispatchEvent(new Event('change'));
+    await settle();
+  };
+
+  it('sets a package down in free room of the chosen parent and moves nothing else', async () => {
+    const document = await open(ROW);
+    const others = places(document, 'in-a', 'm', 'in-m', 'free');
+
+    await select(document, 'b');
+    await choose('a');
+
+    expect(places(document, 'in-a', 'm', 'in-m', 'free')).toEqual(others);
+    expect(covers(document, 'b', 'in-a')).toBe(false);
+    expect(covers(document, 'a', 'm')).toBe(false);
+    const [outer, inner] = places(document, 'a', 'b') as [Rect, Rect];
+    expect(inner.x).toBeGreaterThan(outer.x);
+    expect(inner.x + inner.width).toBeLessThan(outer.x + outer.width);
+    expect(inner.y + inner.height).toBeLessThan(outer.y + outer.height);
+  });
+
+  it('sets a package taken out of its parent down clear of it', async () => {
+    const document = await open(
+      ROW.replace(
+        'name: B, position: { x: 900, y: 0 }',
+        'name: B, parent: a, position: { x: 20, y: 200 }',
+      ).replace('x: 924, y: 32', 'x: 44, y: 232'),
+    );
+    const others = places(document, 'in-a', 'm', 'free');
+
+    await select(document, 'b');
+    await choose('');
+
+    expect(places(document, 'in-a', 'm', 'free')).toEqual(others);
+    expect(covers(document, 'b', 'a')).toBe(false);
+    expect(covers(document, 'b', 'm')).toBe(false);
+  });
+
+  it('sets several down beside each other in the chosen parent', async () => {
+    const document = await open(ROW);
+    const others = places(document, 'in-a', 'm', 'in-m');
+
+    await select(document, 'b', 'free');
+    await choose('a');
+
+    expect(places(document, 'in-a', 'm', 'in-m')).toEqual(others);
+    for (const [one, other] of [
+      ['b', 'in-a'],
+      ['free', 'in-a'],
+      ['b', 'free'],
+      ['b', 'm'],
+      ['free', 'm'],
+    ] as const) {
+      expect(covers(document, one, other), `${one} and ${other}`).toBe(false);
+    }
+    expect(covers(document, 'a', 'b') && covers(document, 'a', 'free')).toBe(true);
   });
 
   it('keeps what lay in a package that is deleted in the inspector', async () => {

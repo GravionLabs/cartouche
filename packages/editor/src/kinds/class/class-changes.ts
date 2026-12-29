@@ -43,9 +43,9 @@ import {
 import type { CanvasDrag, CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
 import {
   changingParentOf,
-  type DropKind,
   dropTargetOf,
   markedTarget,
+  type NestedKind,
   parentChangeTextOf,
 } from '../nested-changes';
 
@@ -55,17 +55,61 @@ export interface PackageMember {
   readonly name: string;
   readonly parent?: string | undefined;
   readonly isPackage: boolean;
+  readonly position?: Point;
 }
 
 const membersOf = ({ packages, classes }: ClassDiagram): readonly PackageMember[] => [
-  ...packages.map(({ id, name, parent }) => ({ id, name, parent, isPackage: true })),
-  ...classes.map((c) => ({ id: c.id, name: c.name, parent: c.package, isPackage: false })),
+  ...packages.map(({ id, name, parent, position }) => ({
+    id,
+    name,
+    parent,
+    isPackage: true,
+    ...(position && { position }),
+  })),
+  ...classes.map(({ id, name, package: parent, position }) => ({
+    id,
+    name,
+    parent,
+    isPackage: false,
+    ...(position && { position }),
+  })),
 ];
 
+/** The diagram with the positions the members have; the diagram itself when it has them already. */
+function withPlaces(diagram: ClassDiagram, members: readonly PackageMember[]): ClassDiagram {
+  const before = new Map(membersOf(diagram).map(({ id, position }) => [id, position]));
+  return members.reduce((next, { id, isPackage, position }) => {
+    const had = before.get(id);
+    if (!position || (had?.x === position.x && had.y === position.y)) return next;
+    return isPackage ? changePackage(next, id, { position }) : moveClass(next, id, position);
+  }, diagram);
+}
+
+/** Moves a package or a class, with all that lies in it, by the offset. */
+function shifted(diagram: ClassDiagram, id: string, by: Point): ClassDiagram {
+  const members = membersOf(diagram);
+  const nesting = nestingOf(members);
+  return withPlaces(
+    diagram,
+    members.map((member) => {
+      const { position } = member;
+      const goes = member.id === id || ancestorsOf(nesting, member.id).includes(id);
+      return goes && position
+        ? { ...member, position: { x: position.x + by.x, y: position.y + by.y } }
+        : member;
+    }),
+  );
+}
+
 /** What the shared rules of elements inside others need to know about packages and classes. */
-export const PACKAGE_NESTING: DropKind<ClassDiagram, PackageMember> = {
+export const PACKAGE_NESTING: NestedKind<ClassDiagram, PackageMember> = {
   elements: membersOf,
+  withElements: withPlaces,
   rects: (diagram) => layoutClassDiagram(diagram).elements,
+  spacing: ({ spacing }) => spacing,
+  setParent: (diagram, id, parent) => putIntoPackage(diagram, id, parent),
+  move: shifted,
+  firstPlace: () => ({ x: PACKAGE_PADDING, y: PACKAGE_HEAD }),
   mayHold: (parent) => parent.isPackage,
   // No package goes into itself or into one that lies in it, also where a file has a circle.
   allowedParents: (diagram, ids) => {
