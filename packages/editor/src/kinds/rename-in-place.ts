@@ -75,13 +75,14 @@ export class RenameInPlace<M> {
   /**
    * Adds an element from the one `beside`, selects it, and names it where it has a name. `add` adds
    * it, as `DocumentStore.apply` takes a change; it gives no id when nothing can be added there. The
-   * element `beside` may be one without a name. `told` says what was added.
+   * element `beside` may be one without a name. `told` says what was added, without a final
+   * period.
    */
   addFrom(
     beside: string,
     add: (model: M, beside: string) => { diagram: M; id?: string },
     told: (name: string, other: string, beside: string) => string = (name, other) =>
-      `${name} added beside ${other}.`,
+      `${name} added beside ${other}`,
   ): void {
     let id: string | undefined;
     this.of.store.apply((model) => {
@@ -98,7 +99,7 @@ export class RenameInPlace<M> {
       return;
     }
     this.nameAdded(id);
-    this.of.announce(`${text} Type its name, then press Enter.`);
+    this.of.announce(`${text}. Type its name, then press Enter.`);
   }
 
   /** Shows the field of an element that was just added, so that naming it is part of adding it. */

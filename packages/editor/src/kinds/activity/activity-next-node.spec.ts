@@ -239,6 +239,18 @@ describe('a flow let go on the empty canvas of an activity diagram', () => {
     );
   });
 
+  it.each([
+    ['Fork', 'fork'],
+    ['End', 'final'],
+  ])('adds %s after Shift+N, and says so without asking for a name', async (label, type) => {
+    await shiftN('check');
+    await choose(label);
+
+    expect(model().nodes.at(-1)!.type).toBe(type);
+    expect(said()).toBe(`${label} added after Check order`);
+    expect(field()).toBeNull();
+  });
+
   it('opens no menu with Shift+N while locked', async () => {
     opened.store.lock();
 

@@ -3,13 +3,16 @@ import { type Direction, PASTE_GAP, type Rect } from '@gravionlabs/cartouche-for
 import type { Canvas } from '../canvas/canvas';
 import type { CanvasOpenLine } from '../canvas/canvas-model';
 
-/** What is told of the next element; `ends` is whether nothing leads out of the one before it. */
+/**
+ * What is told of the next element; `ends` is whether nothing leads out of the one before it. Without
+ * a final period: an element without a name is told so.
+ */
 export const toldNext =
   (ends: boolean) =>
   (name: string, before: string): string =>
     ends
-      ? `${name} added beside ${before}, without a line: nothing leads out of an end.`
-      : `${name} added after ${before}.`;
+      ? `${name} added beside ${before}, without a line: nothing leads out of an end`
+      : `${name} added after ${before}`;
 
 /**
  * As a line that was let go ahead of the element drawn at `rect`, for the menu of what to add there.
