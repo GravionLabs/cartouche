@@ -406,6 +406,8 @@ export {
   type UseCaseRelationChanges,
 } from './use-case/edits';
 export { copyDeploymentElements, pasteDeploymentElements } from './deployment/clipboard';
+export { renderDeploymentDiagramDiffSvg } from './deployment/compare';
+export { diffDeploymentDiagrams } from './deployment/diff';
 export { deploymentDiagramKind } from './deployment/kind';
 export { renderDeploymentDiagramMarkdown } from './deployment/markdown';
 export { renderDeploymentDiagramMermaid } from './deployment/mermaid';
