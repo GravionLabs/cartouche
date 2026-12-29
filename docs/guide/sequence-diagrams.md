@@ -126,6 +126,8 @@ In another diagram a participant of a copied message is the one with the same id
 
 **Problems**, **Source**, **Save** and **Export** work as for [class diagrams](class-diagrams.md#check). A sequence diagram has no layout menu.
 
+[**Print…**](getting-started.md#print) puts the whole diagram on one page, also one much longer than a page: it is then scaled down, and its texts with it. To print a long sequence readably, split it with [references](#references).
+
 **PlantUML** text is a `.puml` file. What it cannot show, such as the description of the diagram or the file of a reference, is written as a comment (`'`). See [the format](../specs/sequence-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
 **Selection only** in the export menu draws the selected messages and fragments, with the notes on their messages, the participants that take part and the groups around these; a selected participant is drawn too.

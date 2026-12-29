@@ -65,6 +65,7 @@ fn main() {
             commands::watch_menu,
             commands::set_menu,
             commands::set_title,
+            commands::print_window,
             commands::session_token,
             commands::read_session,
             commands::write_session,
