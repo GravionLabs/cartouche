@@ -23,6 +23,8 @@ Comments are not kept, and no notice names them. The details are in [the format]
 
 ## Draw
 
+An empty diagram offers **Add start** in its middle, and **Add state** beside it; `N` there adds the start.
+
 - **Add a state** with **Add state** in the toolbar below the canvas, or `N` for one beside the selected state. **Add start** and **Add end** add where the diagram begins and where it is over, and **Add choice**, **Add fork** and **Add join** add these. **Add history** adds a history into the selected state; where it cannot be used, its tooltip says why.
 - **Rename** a state with a double click on its name, with `F2`, or in the inspector.
 - **Draw a transition** by dragging from the dot of a state to another one, or with `C` and the arrow keys. It may lead back to the state it comes from. Nothing leads into a start or out of an end. The text of a way out of a choice starts with its guard: the field holds `[]`, with the cursor between.

@@ -161,6 +161,9 @@ export function addNewState(
   return next === diagram ? { diagram } : { diagram: next, id: next.states.at(-1)?.id };
 }
 
+/** The start of an empty diagram. */
+export const addStartState = (diagram: StateDiagram) => addNewState(diagram, 'initial');
+
 /** Why no history can be added into what is selected; `undefined` when one can. */
 export function historyRefusal(diagram: StateDiagram, ids: readonly string[]): string | undefined {
   const [id, ...more] = ids;

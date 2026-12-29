@@ -76,6 +76,9 @@
 @if (nested.empty()) {
   <div class="empty-diagram">
     <p>This flowchart is empty.</p>
-    <button hx-button type="button" (click)="addProcess()">Add process</button>
+    <div class="actions">
+      <button hx-button type="button" (click)="addStart()">Add start</button>
+      <button hx-button type="button" variant="outlined" (click)="addProcess()">Add process</button>
+    </div>
   </div>
 }
