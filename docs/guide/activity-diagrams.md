@@ -21,6 +21,7 @@ Choose **New…**, then **Empty** activity diagram or one of the samples: an ord
 An empty diagram offers **Add start** in its middle, and **Add action** beside it; `N` there adds the start.
 
 - **Add an action** with **Add action** in the toolbar below the canvas, or `N` for the next one after the selected node, with the flow to it; `Shift+N` asks which node comes next. From an end `N` and `Shift+N` add the node without a flow.
+- **Add the next node with +**: with one node selected a **+** stands beside it in the direction of the flow. A click, or `Tab` to it and `Enter`, opens the menu of `Shift+N`, and the chosen node is added as with that key. An end has none. It is gone while something is dragged, in view mode and in a locked document, and no export or print shows it.
 - **Add a start** and an **end** with **Add start** and **Add end**: where the flow begins and where it is over.
 - **Rename** an action or a decision with a double click, with `F2`, or in the inspector.
 - **Draw a flow** by dragging from the dot of a node to another one, or with `C` and the arrow keys. It may lead back to an earlier node. Nothing leads into a start or out of an end. A new flow out of a decision opens the field for its [guard](#decisions-and-guards) at once: `Enter` or a click elsewhere keeps the guard, `Escape` or an empty field leaves the flow without one, and one undo takes back flow and guard. View mode and a locked document open no field.

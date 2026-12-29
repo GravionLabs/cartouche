@@ -127,6 +127,14 @@
     }
   </ng-template>
 </cx-canvas>
+<cx-next-element-button
+  [canvas]="canvas"
+  [from]="followed()"
+  [elements]="layout().elements"
+  [lines]="connections()"
+  [shortcut]="chooseShortcut"
+  (pressed)="chooseNext()"
+/>
 <cx-next-element-menu
   label="Add the next state"
   [elements]="nextStates"
