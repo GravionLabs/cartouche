@@ -1,10 +1,12 @@
-// Renovate keeps the npm packages of the workspace and the GitHub Actions current: at most two grouped pull requests
-// against release/next (all non-major, all major), gated by CI, merged by a person (no automerge).
+// Renovate keeps the npm packages of the workspace and the GitHub Actions current: pull requests against release/next,
+// one for all non-major updates and one per major update (packages that move together stay in one), gated by CI,
+// merged by a person (no automerge).
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   // github>GravionLabs/ci: 7 days minimum release age (security fixes exempt), actions pinned to commit SHAs.
   // github>GravionLabs/ci:release-next: pull requests against release/next, one group for all non-major updates and one
-  // for all major ones; no groupName here, a later rule would split them again.
+  // group for all major ones. The major group is split again below: one pull request per major update, so that one
+  // update that needs work does not hold back the others (#800). The rules below that split it come after the preset.
   extends: [
     'config:recommended',
     ':semanticCommits',
@@ -24,6 +26,9 @@
   // Raise the range in package.json to the new version instead of leaving it as it was.
   rangeStrategy: 'bump',
   automerge: false,
+  // At most two open pull requests of Renovate at a time, the limit of the preset, now counting each major update too:
+  // the runners are not filled by a round of updates.
+  prConcurrentLimit: 2,
   ignorePaths: ['**/node_modules/**', '.agents/skills/**'],
   postUpdateOptions: ['pnpmDedupe'],
   // A known vulnerability gets a pull request at once, outside the schedule. pnpm's own 7 days still apply on install:
@@ -75,6 +80,51 @@
       // Majors are labelled, and a person decides.
       matchUpdateTypes: ['major'],
       addLabels: ['major'],
+    },
+    {
+      // One pull request per major update: `null` takes away the group of the preset, so each major is its own branch
+      // and can be merged or dropped alone. The rules after it put back the packages that must move together.
+      matchUpdateTypes: ['major'],
+      groupName: null,
+    },
+    {
+      // Angular packages must move together: the framework, its compiler and CLI only work at one version. NgRx
+      // signals peers on the Angular major (`@angular/core ^22.0.0` in 22.0.1), so it moves with them.
+      matchUpdateTypes: ['major'],
+      matchPackageNames: ['@angular/**', '@ngrx/**'],
+      groupName: 'angular major',
+      groupSlug: 'angular-major',
+    },
+    {
+      // Tauri: the npm API and CLI and the crates tauri and tauri-build must have the same major, and so the plugins.
+      matchUpdateTypes: ['major'],
+      matchPackageNames: ['@tauri-apps/**', 'tauri', 'tauri-build', 'tauri-plugin-**'],
+      groupName: 'tauri major',
+      groupSlug: 'tauri-major',
+    },
+    {
+      // Astro: @astrojs/starlight and the other integrations peer on one Astro major.
+      matchUpdateTypes: ['major'],
+      matchPackageNames: ['astro', '@astrojs/**'],
+      groupName: 'astro major',
+      groupSlug: 'astro-major',
+    },
+    {
+      // Starlight 0.x ships its breaking releases as minors (0.43 peers on Astro 5, 0.44 on another major), so the
+      // minors below 1.0 of @astrojs/starlight go into the astro major group too. The slug keeps the `major-` prefix
+      // of the preset group, so the pull request is named like the one of a major.
+      matchUpdateTypes: ['minor'],
+      matchPackageNames: ['@astrojs/starlight'],
+      matchCurrentVersion: '/^\\D*0\\./',
+      groupName: 'astro major',
+      groupSlug: 'major-astro-major',
+    },
+    {
+      // The artifact actions are one pair: an upload of one major is read only by the download of the same major.
+      matchUpdateTypes: ['major'],
+      matchPackageNames: ['actions/upload-artifact', 'actions/download-artifact'],
+      groupName: 'artifact actions major',
+      groupSlug: 'artifact-actions-major',
     },
   ],
 }
