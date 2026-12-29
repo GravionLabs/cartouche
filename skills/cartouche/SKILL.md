@@ -56,7 +56,7 @@ Do all four steps every time you write or change a diagram.
 `file:line:column: severity code: message`, and nothing when all is well. Severities are `error` (fix it), `warning`
 (probably a mistake) and `info` (a hint). A file that cannot be read as a diagram, e.g. with an unknown field, has one
 finding with the code `format`; fix it and lint again, because the other checks have not run yet.
-Every code of the checks with its severity and one sentence is listed in `docs/guide/lint-rules.md` of the repository; read it before you explain a finding.
+Every code of the checks with its severity and one sentence is listed on <https://github.com/GravionLabs/cartouche/blob/main/docs/guide/lint-rules.md>; read it before you explain a finding.
 `--format json` gives `{ "findings": [{ file, line, column, severity, code, message, elementId }] }`.
 `--format github` is for a step of GitHub Actions: each finding becomes an annotation at its line (`error`, `warning`,
 `notice` for an info). Run it in the root of the repository, so that the paths of the files fit.
