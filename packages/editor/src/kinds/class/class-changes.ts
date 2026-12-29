@@ -381,9 +381,12 @@ export function addClassAt(
   const related = relate(added, { sourceId, targetId: id }, kind);
   if (related.id === undefined) return { diagram };
   const size = layoutClassDiagram(related.diagram).elements.get(id)!;
-  const next = seated(diagram, elements, within, related.diagram, id, (others) =>
-    nextPlaces(size, at, others, undefined, gap).map((place) => ({ ...size, ...place })),
-  );
+  const next = seated(diagram, elements, within, related.diagram, id, (others) => {
+    const places = nextPlaces(size, at, others, undefined, gap).map((p) => ({ ...size, ...p }));
+    // The last place is that under the pointer, whatever lies there; it only counts when alone.
+    const clear = places.filter((place) => !others.some((other) => overlaps(place, other)));
+    return clear.length > 0 ? clear : places;
+  });
   return { diagram: next, id };
 }
 

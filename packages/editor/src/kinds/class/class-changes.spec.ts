@@ -164,6 +164,56 @@ describe('class diagram changes', () => {
       expect([Math.abs(x % 20), Math.abs(y % 20)]).toEqual([10, 10]);
     });
 
+    const snug = (width: number, height: number, attributes: number) => ({
+      ...empty,
+      packages: [{ id: 'a', name: 'A', position: { x: 0, y: 0 }, size: { width, height } }],
+      classes: [
+        {
+          ...aClass('one', 24, 48, 'a'),
+          attributes: Array.from({ length: attributes }, (_, i) => ({
+            visibility: '+' as const,
+            name: `value${i}`,
+            type: 'int',
+          })),
+        },
+        aClass('out', 1000, 0),
+      ],
+    });
+    const inner = {
+      ...snug(240, 130, 0),
+      packages: [
+        ...snug(400, 300, 0).packages,
+        {
+          id: 'b',
+          name: 'B',
+          parent: 'a',
+          position: { x: 24, y: 120 },
+          size: { width: 240, height: 130 },
+        },
+      ],
+    };
+
+    it.each([
+      ['a class of a snug package', snug(240, 130, 0), { x: 104, y: 98 }],
+      ['a tall class of a package', snug(240, 240, 4), { x: 80, y: 176 }],
+      ['a package inside', inner, { x: 200, y: 110 }],
+    ])('covers not %s', (_, diagram, at) => {
+      const before = rects(diagram);
+
+      const { diagram: next, id } = addClassAt(diagram, {
+        sourceId: 'out',
+        at,
+        kind: 'association',
+      });
+
+      const after = rects(next);
+      expect(next.classes.at(-1)!.package).toBe('a');
+      for (const other of [...diagram.classes, ...diagram.packages.slice(1)]) {
+        expect(after.get(other.id)).toEqual(before.get(other.id));
+        expect(overlap(after.get(id!)!, after.get(other.id)!)).toBe(false);
+      }
+    });
+
     it('is not added without its relation', () => {
       const result = addClassAt(nested, {
         sourceId: 'gone',
