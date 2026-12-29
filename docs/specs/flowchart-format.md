@@ -1,0 +1,165 @@
+# Format of flowcharts, version 1
+
+No program opens flowcharts yet: the command `cartouche`, the viewer, the web app, the desktop app and the VS Code extension do not know the kind. Model, reader and writer are in `packages/flowchart/`; there are no findings, layout or drawing yet.
+
+A flowchart is one YAML file named `*.flow.yaml`; for exchange it can also be [JSON](#json). It shows the steps of a flow as boxes of a few shapes, joined by lines, and groups around them ([ADR 0827](../adr/0827-flowcharts.md)). It has no rules about where a flow starts, forks or ends; [activity diagrams](activity-diagram-format.md) have those of UML. The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [flowchart.schema.json](flowchart.schema.json) describes the same fields for editors.
+
+```yaml
+kind: flowchart
+version: 1
+name: Order
+nodes:
+  - id: start
+    shape: terminator
+    text: Order received
+    position:
+      x: 0
+      y: 0
+  - id: check
+    shape: decision
+    text: In stock?
+    position:
+      x: 0
+      y: 120
+  - id: warehouse
+    type: group
+    text: Warehouse
+    color: teal
+  - id: pack
+    text: Pack the goods
+    position:
+      x: 0
+      y: 280
+    parent: warehouse
+  - id: stock
+    shape: database
+    text: Stock
+    position:
+      x: 240
+      y: 280
+    parent: warehouse
+  - id: reorder
+    shape: subprocess
+    text: Reorder
+    position:
+      x: 240
+      y: 120
+lines:
+  - id: received
+    from: start
+    to: check
+  - id: available
+    from: check
+    to: pack
+    text: in stock
+  - id: missing
+    from: check
+    to: reorder
+    text: sold out
+  - id: books
+    from: pack
+    to: stock
+    style: dotted
+    arrow: both
+  - id: delivered
+    from: reorder
+    to: warehouse
+    style: thick
+```
+
+## Schema for editors
+
+An editor that runs the [YAML language server](https://github.com/redhat-developer/yaml-language-server) completes and checks a file that binds itself to [the schema of its format](flowchart.schema.json) with this comment as its first line:
+
+```text
+# yaml-language-server: $schema=https://gravionlabs.github.io/cartouche/schemas/flowchart.schema.json
+```
+
+## Fields
+
+The fields are written in the order of these tables. An unknown field is an error; only a top-level `$schema` is accepted, ignored and not written.
+
+### Diagram
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `kind` | yes | `flowchart` |
+| `version` | yes | `1` |
+| `name` | yes | text |
+| `description` | no | text |
+| `direction` | no | `top-bottom`, `bottom-top`, `left-right`, `right-left` |
+| `spacing` | no | `compact`, `normal`, `spacious` |
+| `nodes` | no | list of nodes and groups |
+| `lines` | no | list of lines |
+
+### Node
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | no | `node` or `group`; `node` is the default and is not written |
+| `shape` | no | one of the [shapes](#shapes); `process` is the default and is not written; not of a group |
+| `text` | yes | text |
+| `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
+| `position` | no | `x` and `y`, the top-left corner; not for a group that others lie in |
+| `parent` | no | the `id` of the group this one lies in |
+
+### Shapes
+
+| Shape | For |
+| :-- | :-- |
+| `process` | a step |
+| `decision` | a question whose answers lead on |
+| `terminator` | a start or an end |
+| `input-output` | what comes in or goes out |
+| `database` | stored data |
+| `subprocess` | a step that is a flow of its own |
+| `circle` | a connector |
+
+### Groups
+
+A group is a node of the `type` `group`, a frame with a `text` around others. The list of nodes is flat: a node or group that lies in a group names it in `parent`, and groups can lie in one another over several levels.
+
+A group that others lie in has no `position` of its own, because its place and size follow from what lies in it. A group without anything inside may have one. A `position` is always one of the whole diagram, not relative to the parent, so moving a node into or out of a group leaves its position as it is. A group has no direction of its own.
+
+### Line
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `from` | yes | the `id` of a node or a group |
+| `to` | yes | the `id` of a node or a group |
+| `text` | no | text |
+| `style` | no | `dotted` or `thick`; without it the line is solid |
+| `arrow` | no | `both` for an arrow at each end, `none` for no arrow; without it there is one, at `to` |
+
+A line may start or end at a group, may cross its border and may lead back to the node it comes from. It is not meant to join a group with something inside that group.
+
+## Reading
+
+- A document is read completely or not at all. An error names the path of the value, e.g. `nodes[2].position`.
+- The `id` of a node, group or line is unique in the whole document. The JSON Schema cannot say this.
+- A `shape` of a group is an error, also `process`.
+- A `position` of a group that others lie in is an error. The JSON Schema cannot say this.
+- What `parent`, `from` and `to` name is not checked while reading: neither that it exists, nor that a parent is a group, nor that groups do not lie in each other in a circle, nor that a line does not lead into its own group. Such a diagram opens.
+- An optional text that is empty is the same as an absent one. A required text must not be empty.
+- A newer `version` is refused with a request to update Cartouche.
+- Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
+
+## Writing
+
+The same flowchart always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out, and so are the type `node`, the shape `process`, the shape of a group and the position of a group that others lie in. Positions are whole numbers. Comments, anchors and `$schema` are not kept.
+
+## JSON
+
+A flowchart can also be passed as JSON, for exchange between APIs and tools ([ADR 0005](../adr/0005-embeddable-viewer-and-json.md)). The file that is kept stays `*.flow.yaml`; a tool that writes a JSON copy names it `*.flow.json`.
+
+```json
+{
+  "kind": "flowchart",
+  "version": 1,
+  "name": "Order"
+}
+```
+
+A JSON document has the keys, values and version of the YAML one. It is read with the same checks and written in the fixed form of [the JSON of class diagrams](class-diagram-format.md#json).

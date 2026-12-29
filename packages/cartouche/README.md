@@ -226,6 +226,8 @@ For mind maps it exports `mindMapKind`, `parseMindMap`, `validateMindMap`, `layo
 `renderMindMapMermaid`, `renderMindMapPlantUml`,
 `renderMindMapMarkdown` and the types of the model. Their JSON schema is
 `@gravionlabs/cartouche/mindmap.schema.json`.
+Flowcharts have a JSON schema, `@gravionlabs/cartouche/flowchart.schema.json`; the package and the command do not open
+them yet.
 
 The JSON schemas of class and sequence diagrams are `@gravionlabs/cartouche/class-diagram.schema.json` and
 `@gravionlabs/cartouche/sequence-diagram.schema.json`, and `@gravionlabs/cartouche/uml.schema.json` covers every

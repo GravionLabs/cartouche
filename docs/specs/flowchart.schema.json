@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gravionlabs.github.io/cartouche/schemas/flowchart.schema.json",
+  "title": "Cartouche flowchart, version 1",
+  "description": "A *.flow.yaml file, or its JSON copy *.flow.json. See flowchart-format.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "version", "name"],
+  "properties": {
+    "$schema": {},
+    "kind": { "const": "flowchart" },
+    "version": { "const": 1 },
+    "name": { "$ref": "#/$defs/requiredText" },
+    "description": { "type": "string" },
+    "direction": { "enum": ["top-bottom", "bottom-top", "left-right", "right-left"] },
+    "spacing": { "enum": ["compact", "normal", "spacious"] },
+    "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+    "lines": { "type": "array", "items": { "$ref": "#/$defs/line" } }
+  },
+  "$defs": {
+    "requiredText": { "type": "string", "minLength": 1 },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "type": { "enum": ["node", "group"] },
+        "shape": {
+          "enum": [
+            "process",
+            "decision",
+            "terminator",
+            "input-output",
+            "database",
+            "subprocess",
+            "circle"
+          ]
+        },
+        "text": { "$ref": "#/$defs/requiredText" },
+        "color": {
+          "anyOf": [
+            { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
+            { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+          ]
+        },
+        "position": { "$ref": "#/$defs/point" },
+        "parent": { "type": "string" }
+      },
+      "if": {
+        "required": ["type"],
+        "properties": { "type": { "const": "group" } }
+      },
+      "then": { "properties": { "shape": false } }
+    },
+    "line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "from", "to"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "from": { "$ref": "#/$defs/requiredText" },
+        "to": { "$ref": "#/$defs/requiredText" },
+        "text": { "type": "string" },
+        "style": { "enum": ["dotted", "thick"] },
+        "arrow": { "enum": ["both", "none"] }
+      }
+    }
+  }
+}
