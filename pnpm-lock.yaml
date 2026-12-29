@@ -442,6 +442,18 @@ importers:
       '@angular/compiler-cli':
         specifier: ^22.3.0
         version: 22.3.3(@angular/compiler@22.3.3)(typescript@6.0.3)
+      '@gravionlabs/cartouche-c4':
+        specifier: workspace:*
+        version: link:../../packages/c4
+      '@gravionlabs/cartouche-er':
+        specifier: workspace:*
+        version: link:../../packages/er
+      '@gravionlabs/cartouche-flowchart':
+        specifier: workspace:*
+        version: link:../../packages/flowchart
+      '@gravionlabs/cartouche-mindmap':
+        specifier: workspace:*
+        version: link:../../packages/mindmap
       '@playwright/test':
         specifier: ~1.66.0
         version: 1.66.0

@@ -66,6 +66,35 @@ function cornerAlpha(png: Buffer): number {
   return inflateSync(Buffer.concat(data))[4]!;
 }
 
+type Theme = 'light' | 'dark' | 'auto';
+
+/** An SVG of the theme `auto` with the colors its style gives it, without the style and its classes. */
+function shownIn(scheme: 'light' | 'dark', svg: string): string {
+  const [style, rules] = /<style>@media \(prefers-color-scheme:dark\)\{(.*)\}<\/style>\n/.exec(
+    svg,
+  )!;
+  const dark = new Map(
+    Array.from(rules!.matchAll(/\.([\w-]+)\{(\w+):(#\w+)\}/g), ([, name, property, color]) => [
+      name!,
+      { property: property!, color: color! },
+    ]),
+  );
+  return svg.replace(style!, '').replace(/<[^<>]* class="[^<>]*>/g, (tag) => {
+    const names = / class="([^"]*)"/.exec(tag)![1]!.split(' ');
+    const own = names.filter((name) => !dark.has(name)).join(' ');
+    const plain = tag.replace(/ class="[^"]*"/, own && ` class="${own}"`);
+    return names.reduce((result, name) => {
+      const rule = scheme === 'dark' && dark.get(name);
+      return rule
+        ? result.replace(
+            new RegExp(` ${rule.property}="[^"]*"`),
+            ` ${rule.property}="${rule.color}"`,
+          )
+        : result;
+    }, plain);
+  });
+}
+
 beforeAll(() => {
   out = mkdtempSync(join(tmpdir(), 'cartouche-export-'));
 });
@@ -88,6 +117,22 @@ describe.each(samples)('cartouche export of $name', ({ name, json, file, kind, m
 
     expect(result).toMatchObject({ status: 0, stderr: '' });
     expect(written(target).toString()).toBe(kind.svg(model, { theme }));
+  });
+
+  it('writes one SVG with the colors of both themes with --theme auto', () => {
+    // Also of the picture of a comparison, here with everything of the sample added.
+    const drawings = [
+      (theme: Theme) => kind.svg(model, { theme }),
+      (theme: Theme) => kind.diffSvg!(kind.create(name), model, { theme }),
+    ];
+    for (const draw of drawings) {
+      expect(shownIn('light', draw('auto'))).toBe(draw('light'));
+      expect(shownIn('dark', draw('auto'))).toBe(draw('dark'));
+    }
+
+    const result = cartouche('export', file, '--to', 'svg', '--theme', 'auto');
+    expect(result).toMatchObject({ status: 0, stderr: '' });
+    expect(result.stdout.toString()).toBe(drawings[0]!('auto'));
   });
 
   it.each(['light', 'dark'] as const)('leaves only the background out, %s', (theme) => {
@@ -322,6 +367,17 @@ describe('cartouche export', () => {
     cartouche('export', file, '--to', 'md', '--out', 'page.md');
 
     expect(written('page.md').toString()).toContain('page.svg');
+  });
+
+  it('is the light picture with --theme auto where a program does not know the media query', async () => {
+    await initWasm(
+      readFileSync(createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm')),
+    ).catch(() => undefined); // Another test has started it; it starts once.
+    const pixels = (theme: Theme) =>
+      Buffer.from(new Resvg(sample!.kind.svg(sample!.model, { theme })).render().pixels);
+
+    expect(pixels('auto').equals(pixels('light'))).toBe(true);
+    expect(pixels('auto').equals(pixels('dark'))).toBe(false);
   });
 
   it('writes a PNG with a transparent corner with --background none', () => {

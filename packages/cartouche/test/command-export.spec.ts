@@ -221,6 +221,30 @@ describe('cartouche export into a folder', () => {
     );
   });
 
+  it('names the one picture for both themes "auto", also for --check', async () => {
+    const args = ['a/shop.uml.yaml', '--theme', 'auto', '--name', '{name}-{theme}'];
+    const svg = [...args, '--to', 'svg', '--out-dir', 'both'];
+
+    expect(await run(...svg)).toEqual(quiet);
+    expect(await run(...args, '--to', 'md', '--out-dir', 'both')).toEqual(quiet);
+
+    expect(listed('both')).toEqual(['shop-auto.md', 'shop-auto.svg']);
+    expect(read('both/shop-auto.md')).toContain('(shop-auto.svg)');
+    expect(read('both/shop-auto.svg')).toContain('prefers-color-scheme');
+    expect(await run(...svg, '--check')).toEqual(quiet);
+  });
+
+  it('exits 2 for --theme auto with png, with --out and --out-dir', async () => {
+    for (const where of ['--out', '--out-dir']) {
+      const args = ['--to', 'png', '--theme', 'auto', where, 'wrong-theme'];
+      const { status, stdout, stderr } = await run('a/shop.uml.yaml', ...args);
+
+      expect({ status, stdout }).toEqual({ status: 2, stdout: '' });
+      expect(stderr).toContain('"--theme auto" is not for png, whose colors cannot follow');
+      expect(existsSync(join(cwd, 'wrong-theme'))).toBe(false);
+    }
+  });
+
   it.each([
     ['of two kinds', ['b/shop.uml.yaml', 'b/shop.er.yaml']],
     ['of two folders', ['a/shop.uml.yaml', 'b/shop.uml.yaml']],

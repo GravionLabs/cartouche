@@ -10,6 +10,7 @@ import type {
   SvgOptions,
 } from '@gravionlabs/cartouche-format';
 import { escapeXml, num, textElement } from './svg/markup';
+import { lightDarkOf } from './svg/light-dark';
 import type { SvgTheme } from './svg/theme';
 import { textSize } from './text';
 
@@ -17,12 +18,16 @@ export type Mark = ElementChange['change'];
 
 export const MARKS: readonly Mark[] = ['added', 'removed', 'changed'];
 
+type MarkColors = Readonly<Record<Mark, string>>;
+
+const LIGHT_MARKS: MarkColors = { added: '#1a7f37', removed: '#c62828', changed: '#9a6700' };
+const DARK_MARKS: MarkColors = { added: '#56c271', removed: '#f07470', changed: '#e0a93c' };
+
 /** Green, red and amber, each readable on the background of its theme. */
-export const MARK_COLORS: Readonly<
-  Record<NonNullable<SvgOptions['theme']>, Readonly<Record<Mark, string>>>
-> = {
-  light: { added: '#1a7f37', removed: '#c62828', changed: '#9a6700' },
-  dark: { added: '#56c271', removed: '#f07470', changed: '#e0a93c' },
+export const MARK_COLORS: Readonly<Record<NonNullable<SvgOptions['theme']>, MarkColors>> = {
+  light: LIGHT_MARKS,
+  dark: DARK_MARKS,
+  auto: lightDarkOf(LIGHT_MARKS, DARK_MARKS),
 };
 
 /** What a drawing needs to know of a diagram that holds two states. */
