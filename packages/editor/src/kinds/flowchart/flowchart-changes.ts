@@ -24,9 +24,16 @@ import {
   setFlowchartSpacing,
   ungroupFlowchartNodes,
 } from '@gravionlabs/cartouche-flowchart';
-import type { Alignment, Axis, Direction, Spacing } from '@gravionlabs/cartouche-format';
+import type { Alignment, Axis, Direction, Point, Spacing } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasRelink } from '../../canvas/canvas-model';
-import { addedBeside, arrangeableIn, type NestedKind } from '../nested-changes';
+import {
+  addedAt,
+  addedBeside,
+  arrangeableIn,
+  type NestedKind,
+  type NextOffer,
+  nextOfferOf,
+} from '../nested-changes';
 import { nodeName, SHAPE_TEXTS } from './flowchart-texts';
 
 const rects = (flowchart: Flowchart) => layoutFlowchart(flowchart).elements;
@@ -125,6 +132,34 @@ export const changeLines = (
 export function connect(flowchart: Flowchart, { sourceId, targetId }: CanvasLink): Added {
   const next = addFlowchartLine(flowchart, { from: sourceId, to: targetId });
   return next === flowchart ? { diagram: flowchart } : { diagram: next, id: next.lines.at(-1)?.id };
+}
+
+/** The node to add at the end of a line that was let go where nothing is. */
+export interface NextNode {
+  /** Where the line begins. */
+  readonly sourceId: string;
+  readonly shape: FlowchartShape;
+  /** Where the pointer let go: the middle of the node. */
+  readonly at: Point;
+  /** The gap of the grid the node goes on; unset without snapping. */
+  readonly gap?: number;
+}
+
+/** Whether a line let go there gets the menu; see {@link nextOfferOf}. */
+export const nextNodeOffer = (
+  flowchart: Flowchart,
+  line: Pick<NextNode, 'sourceId' | 'at'>,
+): NextOffer => nextOfferOf(FLOWCHART_NESTING, flowchart, line, ({ type }) => type === 'group');
+
+/** A new node where a line was let go, with the line to it; see {@link addedAt}. */
+export function addNextNode(flowchart: Flowchart, next: NextNode): Added {
+  if (!nextNodeOffer(flowchart, next).menu) return { diagram: flowchart };
+  return addedAt(FLOWCHART_NESTING, flowchart, next, (pinned) => {
+    const { diagram: added, id } = addNewNode(pinned, next.shape);
+    if (id === undefined) return { diagram: pinned };
+    const joined = connect(added, { sourceId: next.sourceId, targetId: id });
+    return joined.id === undefined ? { diagram: pinned } : { diagram: joined.diagram, id };
+  });
 }
 
 /** A line whose end was dragged to another node. */

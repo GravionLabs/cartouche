@@ -34,6 +34,7 @@ import {
 } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
 import {
+  addedAt,
   addedBeside,
   arrangeableIn,
   arrangingMoves,
@@ -43,6 +44,8 @@ import {
   holdersOf as holdersIn,
   movedInDiagram,
   type NestedKind,
+  type NextOffer,
+  nextOfferOf,
   outermostOf,
   parentChangeTextOf,
   parentsFor,
@@ -131,6 +134,56 @@ export function relate(
 ): { diagram: StateDiagram; id?: string } {
   const next = addTransition(diagram, { from: sourceId, to: targetId });
   return next === diagram ? { diagram } : { diagram: next, id: next.transitions.at(-1)?.id };
+}
+
+/** The types a transition can lead to in a new state, the most common one first. */
+export const NEXT_TYPES = [
+  'state',
+  'choice',
+  'fork',
+  'final',
+] as const satisfies readonly StateType[];
+export type NextType = (typeof NEXT_TYPES)[number];
+
+/** The state to add at the end of a transition that was let go where nothing is. */
+export interface NextState {
+  /** Where the transition begins. */
+  readonly sourceId: string;
+  readonly type: NextType;
+  /** Where the pointer let go: the middle of the state. */
+  readonly at: Point;
+  /** The gap of the grid the state goes on; unset without snapping. */
+  readonly gap?: number;
+}
+
+/** Whether a transition let go there gets the menu; see {@link nextOfferOf}. */
+export function nextStateOffer(
+  diagram: StateDiagram,
+  line: Pick<NextState, 'sourceId' | 'at'>,
+): NextOffer {
+  const holders = holdersOf(diagram);
+  const source = diagram.states.find((s) => s.id === line.sourceId);
+  return nextOfferOf(
+    STATE_NESTING,
+    diagram,
+    line,
+    ({ id }) => holders.has(id),
+    source?.type === 'final' ? 'nothing leads out of an end' : undefined,
+  );
+}
+
+/** A new state where a transition was let go, with the transition to it; see {@link addedAt}. */
+export function addNextState(
+  diagram: StateDiagram,
+  next: NextState,
+): { diagram: StateDiagram; id?: string } {
+  if (!nextStateOffer(diagram, next).menu) return { diagram };
+  return addedAt(STATE_NESTING, diagram, next, (pinned) => {
+    const { diagram: added, id } = addNewState(pinned, next.type);
+    if (id === undefined) return { diagram: pinned };
+    const related = relate(added, { sourceId: next.sourceId, targetId: id });
+    return related.id === undefined ? { diagram: pinned } : { diagram: related.diagram, id };
+  });
 }
 
 /** A transition whose end was dragged to another state. */

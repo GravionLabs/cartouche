@@ -16,6 +16,7 @@ Choose **New…**, then **Empty** flowchart or one of the samples: the triage of
 - **Add a node** with the buttons of the toolbar below the canvas, one for each shape: process, decision, terminator, input or output, database, subprocess and circle. `N` adds a process beside the selected node. An empty flowchart offers **Add start** in its middle, a terminator with the text "Start", and **Add process** beside it; `N` there adds the start.
 - **Rename** a node or a group with a double click, with `F2`, or in the inspector.
 - **Draw a line** by dragging from the dot of a node or group to another one, or with `C` and the arrow keys.
+- **Add the next node** by letting go of a line on the empty canvas: a menu offers the shapes, with **Process** chosen. The node is added there with the line to it, outside all groups, on the grid while **Snap to grid** is on and beside a node it would cover; no other node moves. Type its text right away. One undo takes back node, line and text. `Escape` or a click elsewhere closes the menu and adds nothing, and on a group no menu opens.
 - **Label a line** with a double click on it, or with `Enter` when only it is selected. Drag an end of a selected line to move that end.
 - **Move** a node by dragging it, or with `Alt` and an arrow key. A node without a position is placed by the layout; the layout menu sets the direction and the spacing, aligns and distributes the selected nodes and lays the diagram out anew.
 - **Delete** the selection with `Delete`. `Ctrl+Z` brings it back.

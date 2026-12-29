@@ -43,6 +43,7 @@ It is drawn with the keyboard like a class diagram, and each step is announced t
 
 - `N` adds a state beside the selected one (to the right, or where there is room), in the same parent, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the state again.
 - `C` starts a transition from the selected state. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change.
+- A transition dragged from the dot of a state and let go on the empty canvas opens a menu of the states to add there: State is chosen already, the arrow keys choose **Choice**, **Fork** or **End**, `Enter` or a click adds it with the transition, `Esc` or a click elsewhere adds nothing. The name of a state can be typed right away. `Esc` while dragging gives the transition up.
 - With one transition selected, `Enter` or `F2` edits its text on the line as `trigger [guard] / action`; a transition without a text gets one. `Enter` keeps what you type, `Escape` keeps the old text, and an empty field removes it. A line that cannot be read stays in the field with what is wrong.
 - `Home` and `End` select the first and the last element, `Tab` reaches the states with others inside. An empty diagram offers **Add start** and **Add state**, and `N` there adds the start. These, further starts, ends, choices, forks, joins and histories are added with buttons, which `Tab` reaches; a history goes into the selected state; activities are edited in the inspector.
 
@@ -114,6 +115,7 @@ A flowchart can be drawn with the keyboard alone, and each step is announced to 
 
 - `N` adds a process beside the selected node (to the right, or where there is room), in the same group, and starts renaming it. `Enter` confirms the text, `Shift+Enter` breaks the line; one undo removes the process again. No line is added with it. An empty flowchart offers **Add start** and **Add process**, which `Tab` reaches, and `N` there adds the start.
 - `C` starts a line from the selected node or group. The arrow keys choose the target, `Enter` adds it and `Esc` ends without a change.
+- A line dragged from the dot of a node and let go on the empty canvas opens a menu of the shapes to add there: Process is chosen already, the arrow keys choose another one, `Enter` or a click adds it with the line, `Esc` or a click elsewhere adds nothing. The text can be typed right away. `Esc` while dragging gives the line up.
 - With one line selected, `Enter`, `F2` or a double click edits its text on the line; a line without a text gets one. `Enter` keeps what you type, `Escape` keeps the old text, and an empty field removes it.
 - `F2` renames the selected node or group. `Delete` removes what is selected, also a line; what lies in a removed group stays. `Home` and `End` select the first and the last node or group, the arrow keys the nearest node or line, `Ctrl` with an arrow follows a line and `Tab` reaches the groups.
 - `Ctrl+G` puts the selected nodes into a new group and `Ctrl+Shift+G` takes it apart; the context menu and the toolbar do the same.

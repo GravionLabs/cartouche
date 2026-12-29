@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
   viewChild,
   ViewEncapsulation,
@@ -11,8 +12,10 @@ import {
   type Flowchart,
   FLOWCHART_CARD,
   FLOWCHART_MARKERS,
+  FLOWCHART_SHAPES,
   type FlowchartNode,
   flowchartOutline,
+  type FlowchartShape,
   flowchartSize,
   layoutFlowchart,
   shapeOf,
@@ -24,6 +27,7 @@ import type {
   CanvasConnection,
   CanvasLink,
   CanvasMove,
+  CanvasOpenLine,
   CanvasRelink,
 } from '../../canvas/canvas-model';
 import {
@@ -31,21 +35,26 @@ import {
   CanvasLineFieldTemplate,
   CanvasNodeTemplate,
 } from '../../canvas/canvas-node-template';
+import { GridPreference } from '../../canvas/grid-preference';
+import { ViewMode } from '../../canvas/view-mode';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { onDiagramKeys } from '../diagram-keys';
 import { LineTextInPlace } from '../line-text-in-place';
 import { NestedCanvas } from '../nested-canvas';
+import { type NextElement, NextElementMenu } from '../next-element-menu';
 import { RenameField } from '../rename-field';
 import {
   addNewNode,
+  addNextNode,
   addNodeBeside,
   addStartNode,
   changeLineText,
   connect,
   FLOWCHART_NESTING,
   moveLineEnd,
+  nextNodeOffer,
   removeElements,
   renameNode,
 } from './flowchart-changes';
@@ -85,6 +94,7 @@ interface Content {
     CanvasLineFieldTemplate,
     CanvasNodeTemplate,
     HxButton,
+    NextElementMenu,
     NgTemplateOutlet,
     RenameField,
   ],
@@ -104,6 +114,10 @@ export class FlowchartCanvas {
   private readonly store = inject<DocumentStore<Flowchart>>(DocumentStore);
   private readonly selection = inject(Selection);
   private readonly canvas = viewChild.required(Canvas);
+  private readonly nextMenu = viewChild.required<NextElementMenu<FlowchartShape>>(NextElementMenu);
+  private readonly grid = inject(GridPreference);
+  private readonly viewMode = inject(ViewMode);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   protected readonly speech = inject(FlowchartSpeech);
 
   protected readonly card = FLOWCHART_CARD;
@@ -226,6 +240,38 @@ export class FlowchartCanvas {
     }
     this.selection.set([added]);
     this.speech.announce(`Line ${ends} added`);
+  }
+
+  protected readonly nextNodes: readonly NextElement<FlowchartShape>[] = FLOWCHART_SHAPES.map(
+    (type) => ({ type, label: SHAPE_TEXTS[type] }),
+  );
+
+  /** A line let go on the empty canvas: asks which node to add there. */
+  protected onLineLetGo(line: CanvasOpenLine): void {
+    if (this.unchangeable() || !nextNodeOffer(this.store.model(), line).menu) return;
+    this.nextMenu().open(line, this.element.querySelector<HTMLElement>('f-flow')!);
+  }
+
+  protected addNext({ sourceId, at }: CanvasOpenLine, shape: FlowchartShape): void {
+    // Also what has changed while the menu was open.
+    if (this.unchangeable()) return;
+    const gap = this.grid.snap() ? this.grid.gap() : undefined;
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = addNextNode(model, { sourceId, shape, at, gap });
+      added = result.id;
+      return result.diagram;
+    });
+    if (added === undefined) return;
+    this.selection.set([added]);
+    this.canvas().revealWhenDrawn(this.layout().elements.get(added)!);
+    this.nested.renaming.nameAdded(added);
+    const message = `${this.nameOf(added)} added after ${this.nameOf(sourceId)}`;
+    this.nested.announce(`${message}. Type its name, then press Enter.`);
+  }
+
+  private unchangeable(): boolean {
+    return this.viewMode.on() || this.store.locked();
   }
 
   protected onRelinked(change: CanvasRelink): void {

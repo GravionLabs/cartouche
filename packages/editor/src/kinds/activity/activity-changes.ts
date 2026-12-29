@@ -21,14 +21,11 @@ import {
   type Direction,
   distributedPlaces,
   isHorizontal,
-  overlaps,
   placesBeside,
-  placesFor,
   type Point,
   type Rect,
   type Spacing,
 } from '@gravionlabs/cartouche-format';
-import { onDot } from '../../canvas/grid-preference';
 import type { CanvasDrag, CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
 import {
   arrangeableIn,
@@ -40,6 +37,7 @@ import {
   parentChangeTextOf,
   placeElements,
 } from '../nested-changes';
+import { nextPlaces, type Room } from '../next-place';
 import { laneName, nodeName, TYPE_TEXTS } from './activity-texts';
 
 const withNodes = (diagram: ActivityDiagram, nodes: readonly ActivityNode[]): ActivityDiagram =>
@@ -276,19 +274,8 @@ export function addNextNode(
   return { diagram: placed(places.find(keepsAll) ?? places.at(-1)!), id };
 }
 
-/** From where to where a new node of this lane, `undefined` for none, may reach across the flow. */
-interface LaneRoom {
-  readonly axis: 'x' | 'y';
-  readonly start: number;
-  readonly end: number;
-}
-
-/** How far apart, and how many at most, the places tried in a lane are. */
-const LANE_STEP = 10;
-const LANE_STEPS = 24;
-
 /** Unset without lanes. The nodes in no lane come after the last one. */
-function laneRoom(diagram: ActivityDiagram, lane: string | undefined): LaneRoom | undefined {
+function laneRoom(diagram: ActivityDiagram, lane: string | undefined): Room | undefined {
   const { lanes, outside } = layoutActivityDiagram(diagram);
   if (!lanes?.length) return undefined;
   const axis = isHorizontal(diagram.direction ?? 'top-bottom') ? 'y' : 'x';
@@ -296,54 +283,6 @@ function laneRoom(diagram: ActivityDiagram, lane: string | undefined): LaneRoom 
   const band = lanes.find(({ id }) => id === lane);
   if (band) return { axis, start: band[axis], end: endOf(band) };
   return { axis, start: outside?.[axis] ?? endOf(lanes.at(-1)!), end: Infinity };
-}
-
-/**
- * Places for a node of this size around `at` that cover none of the others, the nearest first, on
- * the grid with a `gap`; the last one is that inside the lane, in the middle of one too narrow for it.
- */
-function nextPlaces(
-  { width, height }: Rect,
-  at: Point,
-  others: readonly Rect[],
-  room: LaneRoom | undefined,
-  gap: number | undefined,
-): readonly Point[] {
-  const snap = (value: number, round = Math.round) =>
-    gap === undefined ? Math.round(value) : onDot(value, gap, round);
-  const free = ({ x, y }: Point) => !others.some((o) => overlaps({ x, y, width, height }, o));
-  const around = (start: Point): Point[] =>
-    placesFor({ ...start, width, height }, others, undefined, {
-      x: start.x + width / 2,
-      y: start.y + height / 2,
-    })
-      .map(({ x, y }) => ({ x: snap(x), y: snap(y) }))
-      .filter(free);
-  const wanted = { x: at.x - width / 2, y: at.y - height / 2 };
-  const start = { x: snap(wanted.x), y: snap(wanted.y) };
-  const distance = ({ x, y }: Point) => Math.hypot(x - start.x, y - start.y);
-  const nearestFirst = (places: readonly Point[]) =>
-    [...new Map(places.map((place) => [`${place.x} ${place.y}`, place])).values()].sort(
-      (a, b) => distance(a) - distance(b),
-    );
-  if (!room) return [...nearestFirst(around(start)), start];
-
-  const { axis } = room;
-  const last = room.end - (axis === 'x' ? width : height);
-  const inside =
-    last < room.start
-      ? (room.start + last) / 2
-      : Math.min(Math.max(wanted[axis], room.start), last);
-  // A node farther into an empty lane can push the lanes after it, so also those nearer its start.
-  const back = Math.max(inside - room.start, 0);
-  const step = Math.max(gap ?? LANE_STEP, back / LANE_STEPS);
-  const tried = Array.from({ length: Math.floor(back / step) + 1 }, (_, i) => inside - i * step);
-  const across = new Set(
-    [...tried, room.start].flatMap((value) => [snap(value, Math.ceil), snap(value, Math.floor)]),
-  );
-  const inLane = [...across].flatMap((value) => around({ ...start, [axis]: value }));
-  const [middle] = around({ ...start, [axis]: snap(inside) });
-  return [...nearestFirst([...around(start), ...inLane]), middle ?? start];
 }
 
 /** Nothing changes for an empty name of an action; a decision loses its name. */

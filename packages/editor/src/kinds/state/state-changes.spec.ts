@@ -17,6 +17,8 @@ import {
   putInto,
   setDirection,
   setSpacing,
+  addNextState,
+  nextStateOffer,
 } from './state-changes';
 
 const diagram = parseStateDiagram(`kind: state-diagram
@@ -257,5 +259,83 @@ states:
   it('is found by what it is called', () => {
     const found = searchableStateElements(addHistory(two, 'a').diagram);
     expect(found).toContainEqual({ id: 'history', texts: ['History'] });
+  });
+});
+
+describe('the state added where a transition was let go', () => {
+  const nested = parseStateDiagram(`kind: state-diagram
+version: 1
+name: Next
+states:
+  - { id: check, name: State, position: { x: 0, y: 0 } }
+  - { id: active, name: Active }
+  - { id: idle, name: Idle, parent: active, position: { x: 300, y: 80 } }
+  - { id: done, type: final, position: { x: 48, y: 300 } }
+`);
+  const places = (of: typeof nested) =>
+    nested.states.map(({ id }) => {
+      const { x, y } = layoutStateDiagram(of).elements.get(id)!;
+      return [id, x, y];
+    });
+
+  it('has its middle there, a name of its own, and moves no other state', () => {
+    const { diagram: next, id } = addNextState(nested, {
+      sourceId: 'check',
+      type: 'state',
+      at: { x: 700, y: 500 },
+    });
+    const { x, y, width, height } = layoutStateDiagram(next).elements.get(id!)!;
+
+    expect([Math.round(x + width / 2), Math.round(y + height / 2)]).toEqual([700, 500]);
+    expect(next.states.at(-1)).toMatchObject({ id, name: 'State2' });
+    expect(next.transitions).toMatchObject([{ from: 'check', to: id }]);
+    expect(places(next)).toEqual(places(nested));
+  });
+
+  it('lies on the grid with a gap, and covers no state', () => {
+    const covered = layoutStateDiagram(nested).elements.get('check')!;
+    const { diagram: next, id } = addNextState(nested, {
+      sourceId: 'check',
+      type: 'choice',
+      at: { x: covered.x + 4, y: covered.y + 4 },
+      gap: 20,
+    });
+    const { elements } = layoutStateDiagram(next);
+    const added = elements.get(id!)!;
+
+    expect([Math.abs(added.x % 20), Math.abs(added.y % 20)]).toEqual([10, 10]);
+    expect(
+      nested.states.filter((s) => {
+        const other = elements.get(s.id)!;
+        return (
+          added.x < other.x + other.width &&
+          other.x < added.x + added.width &&
+          added.y < other.y + other.height &&
+          other.y < added.y + added.height
+        );
+      }),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ['done', { menu: false, reason: 'nothing leads out of an end' }],
+    ['gone', { menu: false }],
+    ['active', { menu: true }],
+  ])('offers for a transition from %s', (sourceId, offer) => {
+    expect(nextStateOffer(nested, { sourceId, at: { x: 700, y: 500 } })).toEqual(offer);
+  });
+
+  it.each(['done', 'gone'])('adds nothing for a transition from %s', (sourceId) => {
+    const next = addNextState(nested, { sourceId, type: 'state', at: { x: 700, y: 500 } });
+
+    expect(next).toEqual({ diagram: nested });
+  });
+
+  it('adds nothing on a state with others inside', () => {
+    const { x, y } = layoutStateDiagram(nested).elements.get('active')!;
+    const at = { x: x + 1, y: y + 1 };
+
+    expect(nextStateOffer(nested, { sourceId: 'check', at })).toEqual({ menu: false });
+    expect(addNextState(nested, { sourceId: 'check', type: 'state', at }).diagram).toBe(nested);
   });
 });
