@@ -39,6 +39,17 @@ const mermaidNamespaces = async (...lines: string[]) => {
   return [...namespaces.getNamespaces().values()].map((n) => [n.id, n.parent ?? undefined]);
 };
 
+/** The namespaces of Mermaid's own database, as their ids and their labels. */
+const mermaidLabels = async (...lines: string[]) => {
+  const text = ['classDiagram', ...lines].join('\n');
+  await mermaid.parse(text);
+  const { db } = await mermaid.mermaidAPI.getDiagramFromText(text);
+  const namespaces = db as unknown as {
+    getNamespaces: () => Map<string, { id: string; label?: string }>;
+  };
+  return [...namespaces.getNamespaces().values()].map((n) => [n.id, n.label]);
+};
+
 /** What the tests ask of the class diagram that Mermaid has read. */
 interface MermaidClasses {
   readonly getClasses: () => Map<string, unknown>;
@@ -540,6 +551,43 @@ describe('readClassDiagramMermaid', () => {
     ],
   ])('rejects %s', (_, line) => {
     expect(() => read(line, 'class X', '}')).toThrow(DiagramFormatError);
+  });
+
+  it.each([
+    [
+      'a label of a namespace that a dotted name made',
+      ['namespace A.B {', '  class X', '}', 'namespace A ["Layer A"] {', '  class Y', '}'],
+      [
+        ['A', 'Layer A'],
+        ['A.B', 'B'],
+      ],
+    ],
+    [
+      'a label of a nested namespace that a dotted name made',
+      [
+        'namespace A.B {',
+        '  class X',
+        '}',
+        'namespace A {',
+        '  namespace B ["Bee"] {',
+        '    class Y',
+        '  }',
+        '}',
+      ],
+      [
+        ['A', 'A'],
+        ['A.B', 'Bee'],
+      ],
+    ],
+    [
+      'a namespace without a label after a labelled one, which keeps the label',
+      ['namespace A ["Layer A"] {', '  class X', '}', 'namespace A {', '  class Y', '}'],
+      [['A', 'Layer A']],
+    ],
+  ])('names the packages as Mermaid does for %s', async (_, lines, expected) => {
+    const { model } = await readValid(...lines);
+    expect(model.packages.map((p) => [p.id, p.name])).toEqual(expected);
+    expect(await mermaidLabels(...lines)).toEqual(expected);
   });
 
   it('reads repeated namespaces at different depths as different packages', async () => {

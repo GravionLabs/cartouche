@@ -109,8 +109,8 @@ interface Draft {
 interface Namespace {
   /** Unique in the diagram: the names of the namespaces around it, joined with dots. */
   readonly key: string;
-  /** The short name, as written. */
-  readonly name: string;
+  /** The short name, as written; a later statement with a label of its own sets it. */
+  name: string;
   /** The namespace this one lies in. */
   readonly parent?: Namespace;
 }
@@ -223,7 +223,8 @@ class Reader extends MermaidSource {
     cursor.space();
     // A label names the last part of a dotted name; the short name of that part is the default.
     const parts = name.key.split('.');
-    const label = this.label(cursor) || (parts.at(-1) ?? '') + name.generic;
+    const written = this.label(cursor);
+    const label = written || (parts.at(-1) ?? '') + name.generic;
     if (!cursor.take('{')) cursor.fail('A "{" is expected');
     // As Mermaid does, each part of a dotted name is a namespace of its own, in the one before it.
     // Its key is the names up to it, joined with dots, so `A.B` and a nested `B` in `A` are one.
@@ -237,11 +238,14 @@ class Reader extends MermaidSource {
         cursor.fail('The names of nested namespaces are too long');
       }
       const key = parent ? `${parent.key}.${short}` : short;
+      const last = index === parts.length - 1;
       namespace = this.packages.get(key);
       if (!namespace) {
-        const last = index === parts.length - 1;
         namespace = { key, name: last ? label : short, ...(parent && { parent }) };
         this.packages.set(key, namespace);
+      } else if (last && written) {
+        // As Mermaid's `addNamespace`: a later label of an existing namespace replaces its name.
+        namespace.name = written;
       }
       parent = namespace;
     }
