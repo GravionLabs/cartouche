@@ -54,12 +54,19 @@ An association can say which class knows the other: choose **Navigable** in the 
 A package can lie in another: write the `id` of the package around it as its `parent` in the [source](#the-text-saving-and-exporting).
 
 ```yaml
+kind: class-diagram
+version: 1
+name: Shop
 packages:
   - id: domain
     name: Domain
   - id: orders
     name: Orders
     parent: domain
+classes:
+  - id: order
+    name: Order
+    package: orders
 ```
 
 The picture draws every package beside the others, and saving keeps the field. The Mermaid and PlantUML files nest the packages, and the Markdown page says what each lies in. **Problems** lists a parent that does not exist and packages that lie in each other in a circle.
