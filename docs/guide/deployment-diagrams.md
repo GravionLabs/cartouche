@@ -48,11 +48,12 @@ Elements without a position are placed by the automatic layout; the **layout** m
 
 ## Export
 
-**Export** makes SVG and PNG pictures, a Mermaid `flowchart`, a Markdown page with tables of the elements and relations, and JSON. There is no PlantUML export. The [command line](command-line.md) does the same:
+**Export** makes SVG and PNG pictures, a Mermaid `flowchart`, PlantUML text, a Markdown page with tables of the elements and relations, and JSON. The [command line](command-line.md) does the same:
 
 ```sh
 cartouche lint shop.uml.yaml
 cartouche export shop.uml.yaml --to mermaid --out shop.mmd
+cartouche export shop.uml.yaml --to plantuml --out shop.puml
 ```
 
 With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected elements and those inside them, the nodes around them and the relations between the selected ones. They are where they are in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
@@ -67,7 +68,9 @@ Mermaid has no deployment diagram, so the export is a flowchart. A node with ele
 
 Positions, spacing and colors are left out: see [the format](../specs/deployment-diagram-format.md#mermaid).
 
-Cartouche does not read Mermaid flowcharts.
+**PlantUML** text is a `.puml` file. It leaves out positions, spacing and colors, and writes what it cannot show, such as descriptions, as a comment (`'`). See [the format](../specs/deployment-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
+
+Cartouche reads neither Mermaid flowcharts nor PlantUML.
 
 ## Compare two states
 

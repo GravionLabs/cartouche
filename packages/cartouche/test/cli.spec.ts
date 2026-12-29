@@ -288,6 +288,7 @@ export const line: number | undefined = lintDocument('')[0]?.line;
     expect(api.layoutDeploymentDiagram(model).elements.size).toBeGreaterThan(0);
     expect(api.serializeDeploymentDiagram(model)).toMatch(/^kind: deployment-diagram\n/);
     expect(api.renderDeploymentDiagramMermaid(model)).toMatch(/flowchart /);
+    expect(api.renderDeploymentDiagramPlantUml(model)).toMatch(/^@startuml\n/);
     expect(api.renderDeploymentDiagramMarkdown(model, { baseName: 'shop' })).toMatch(/shop\.svg/);
   });
 });
