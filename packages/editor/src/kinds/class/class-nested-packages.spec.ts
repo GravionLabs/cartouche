@@ -224,11 +224,12 @@ classes:
   });
 
   it('sets a package taken out of its parent down clear of it', async () => {
+    // B lies where A, 120 high without it, still covers its head.
     const document = await open(
       ROW.replace(
         'name: B, position: { x: 900, y: 0 }',
-        'name: B, parent: a, position: { x: 20, y: 200 }',
-      ).replace('x: 924, y: 32', 'x: 44, y: 232'),
+        'name: B, parent: a, position: { x: 20, y: 100 }',
+      ).replace('x: 924, y: 32', 'x: 44, y: 132'),
     );
     const others = places(document, 'in-a', 'm', 'free');
 
@@ -241,7 +242,10 @@ classes:
   });
 
   it('sets several down beside each other in the chosen parent', async () => {
-    const document = await open(ROW);
+    // M lies between A and the two, with room for both in A before it.
+    const document = await open(
+      ROW.replace('x: 450, y: 0', 'x: 650, y: 0').replace('x: 474', 'x: 674'),
+    );
     const others = places(document, 'in-a', 'm', 'in-m');
 
     await select(document, 'b', 'free');
@@ -252,8 +256,8 @@ classes:
       ['b', 'in-a'],
       ['free', 'in-a'],
       ['b', 'free'],
-      ['b', 'm'],
-      ['free', 'm'],
+      // Left where they were, they would stretch A over M.
+      ['a', 'm'],
     ] as const) {
       expect(covers(document, one, other), `${one} and ${other}`).toBe(false);
     }
