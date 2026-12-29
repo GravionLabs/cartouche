@@ -4,7 +4,7 @@ The state diagram editor draws the states of one object and the transitions betw
 
 ## Start a diagram
 
-Choose **New…**, then **Empty** state diagram or one of the samples: the life of an order, a door with a lock or a media player. **Open…** opens a file, and so does dropping it on the page.
+Choose **New…**, then **Empty** state diagram or one of the samples: the life of an order, a door with a lock, a media player, the dispatch of an order or a phone call. **Open…** opens a file, and so does dropping it on the page.
 
 ## From Mermaid
 
@@ -34,6 +34,22 @@ In the inspector a state has a name, a description, a color and its activities. 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-inspector-dark.png">
   <img src="../images/guide/state-inspector-light.png" alt="The life of an order with the state Paid selected and its activities in the inspector">
+</picture>
+
+## Choices, forks, joins and histories
+
+The dispatch of an order has a choice, a fork and a join. The choice takes its way by the guards, here whether the items are in stock, and `else` is the way for the rest. The fork starts packing and invoicing side by side, and the join waits for both before the order is dispatched.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-order-dispatch-dark.svg">
+  <img src="../images/guide/state-order-dispatch-light.svg" alt="Order dispatch: a choice on stock, a fork into packing and invoicing, and a join before dispatch">
+</picture>
+
+A history brings a state back to where it was left. In the phone call, **On hold** resumes into the call at **Talking** or **Muted**, whichever was left last; the way out of the history says where the call goes the first time, to **Talking**.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-phone-call-dark.svg">
+  <img src="../images/guide/state-phone-call-light.svg" alt="Phone call: the state In call holds a history, which resumes Talking or Muted after On hold">
 </picture>
 
 ## Triggers, guards and actions

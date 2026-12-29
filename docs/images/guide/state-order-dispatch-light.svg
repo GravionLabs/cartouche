@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="632" height="842" viewBox="-24 -24 632 842" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Order dispatch</title>
+<desc id="desc">A received order waits for stock, then its packing and invoice run side by side and it is dispatched when both are done. 5 states, 1 choice, 1 fork, 1 join and 11 transitions.</desc>
+<defs>
+<marker id="state-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#67676c" stroke-width="1.5"/></marker>
+</defs>
+<rect x="-24" y="-24" width="632" height="842" fill="#ffffff"/>
+<path d="M182 20 L182 80" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M182 114 L182 192" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M198 208 L360 208 Q368 208 368 216 L368 333" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M166 208 L136 208 Q128 208 128 216 L128 302" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M145 302 L145 279 Q145 271 153 271 L174 271 Q182 271 182 263 L182 224" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M384 339 L384 377 Q384 385 392 385 L457 385 Q465 385 465 393 L465 430" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M352 339 L352 377 Q352 385 344 385 L279 385 Q271 385 271 393 L271 430" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M454 498 L454 520 Q454 528 446 528 L392 528 Q384 528 384 536 L384 558" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M282 498 L282 520 Q282 528 290 528 L344 528 Q352 528 352 536 L352 558" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M368 564 L368 624" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<path d="M368 692 L368 770" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#state-arrow)"/>
+<g><circle cx="182" cy="10" r="10" fill="#3c3c43"/></g>
+<g><rect x="122" y="80" width="120" height="34" rx="12" fill="#ffffff" stroke="#e2e2e3" stroke-width="1.5"/><text x="182" y="97" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Received</text></g>
+<g><path d="M182 192L198 208L182 224L166 208Z" fill="#ffffff" stroke="#e2e2e3" stroke-width="1.5"/></g>
+<g><rect x="0" y="302" width="240" height="68" rx="12" fill="#ffffff" stroke="#e2e2e3" stroke-width="1.5"/><text x="120" y="319" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Backordered</text><path d="M0 336H240" stroke="#e2e2e3"/><text x="12" y="353" font-size="12" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">entry / notify the customer</text></g>
+<g><rect x="320" y="333" width="96" height="6" rx="2" fill="#3c3c43"/></g>
+<g><rect x="416" y="430" width="168" height="68" rx="12" fill="#ffffff" stroke="#e2e2e3" stroke-width="1.5"/><text x="500" y="447" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Packing</text><path d="M416 464H584" stroke="#e2e2e3"/><text x="428" y="481" font-size="12" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">do / pick and pack</text></g>
+<g><rect x="136" y="430" width="200" height="68" rx="12" fill="#ffffff" stroke="#e2e2e3" stroke-width="1.5"/><text x="236" y="447" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Invoicing</text><path d="M136 464H336" stroke="#e2e2e3"/><text x="148" y="481" font-size="12" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">do / issue the invoice</text></g>
+<g><rect x="320" y="558" width="96" height="6" rx="2" fill="#3c3c43"/></g>
+<g><rect x="228" y="624" width="280" height="68" rx="12" fill="#ffffff" stroke="#e2e2e3" stroke-width="1.5"/><text x="368" y="641" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Dispatched</text><path d="M228 658H508" stroke="#e2e2e3"/><text x="240" y="675" font-size="12" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">entry / hand over to the carrier</text></g>
+<g><circle cx="368" cy="782" r="11" fill="#ffffff" stroke="#3c3c43" stroke-width="2"/><circle cx="368" cy="782" r="6" fill="#3c3c43"/></g>
+<g><rect x="130" y="144" width="104" height="18" rx="4" fill="#ffffff"/><text x="182" y="153" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">order checked</text></g>
+<g><rect x="265.5" y="199" width="160" height="18" rx="4" fill="#ffffff"/><text x="345.5" y="208" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">[items are in stock]</text></g>
+<g><rect x="104" y="227" width="48" height="18" rx="4" fill="#ffffff"/><text x="128" y="236" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">[else]</text></g>
+<g><rect x="119.5" y="262" width="104" height="18" rx="4" fill="#ffffff"/><text x="171.5" y="271" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">stock arrives</text></g>
+<g><rect x="276" y="722" width="184" height="18" rx="4" fill="#ffffff"/><text x="368" y="731" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">carrier confirms pickup</text></g>
+</svg>
