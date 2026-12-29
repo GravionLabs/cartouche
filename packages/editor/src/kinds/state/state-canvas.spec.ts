@@ -5,6 +5,7 @@ import {
   drawStateTransitions,
   layoutStateDiagram,
   parseStateDiagram,
+  serializeStateDiagram,
   type StateDiagram,
   stateDiagramKind,
 } from '@gravionlabs/cartouche-uml';
@@ -255,6 +256,20 @@ ${second}`),
     expect(element.querySelector('.empty-diagram')).toBeNull();
     await click('[data-action=delete]');
     expect(model(document).states).toHaveLength(2);
+  });
+
+  it('shows a choice as a diamond, and saving keeps it', async () => {
+    const document = await open(
+      parseStateDiagram(
+        'kind: state-diagram\nversion: 1\nname: A\nstates:\n  - id: c\n    type: choice\n',
+      ),
+    );
+
+    expect(element.querySelector('.state-choice path')!.getAttribute('d')).toBe(
+      'M16 0L32 16L16 32L0 16Z',
+    );
+    expect(element.querySelector('.state-dot')).toBeNull();
+    expect(serializeStateDiagram(model(document))).toContain('type: choice');
   });
 
   it('moves the states inside with a state, as one undo step', async () => {

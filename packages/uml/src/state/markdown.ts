@@ -55,7 +55,7 @@ export function renderStateDiagramMarkdown(
   return `${blocks.join('\n\n')}\n`;
 }
 
-/** The name; an initial or final state is marked as such, and needs none. */
+/** The name; a pseudostate is marked with its type, and needs none. */
 function label({ type, name }: State): string {
   if (type === 'state') return escape(name ?? '');
   return name ? `${escape(name)} (${type})` : `(${type})`;

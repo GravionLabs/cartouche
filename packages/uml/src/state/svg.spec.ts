@@ -12,6 +12,7 @@ import {
   textSize,
 } from '@gravionlabs/cartouche-uml';
 import { describe, expect, it } from 'vitest';
+import choice from '../../../../testdata/state-diagram/choice.uml.yaml?raw';
 import order from '../../../../testdata/state-diagram/order.uml.yaml?raw';
 import placed from '../../../../testdata/state-diagram/placed.uml.yaml?raw';
 import player from '../../../../testdata/state-diagram/player.uml.yaml?raw';
@@ -60,7 +61,7 @@ const overlap = (a: Box, b: Box) =>
 const inside = (a: Box, b: Box) =>
   a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height;
 
-const samples = Object.entries({ order, placed, player });
+const samples = Object.entries({ order, placed, player, choice });
 
 describe.each(samples)('the sample %s', (name, text) => {
   const diagram = parseStateDiagram(text);

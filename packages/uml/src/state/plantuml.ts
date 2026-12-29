@@ -1,8 +1,9 @@
 import { comment, frame, text } from '@gravionlabs/cartouche-drawing/plantuml';
 import type { Direction } from '@gravionlabs/cartouche-format';
 import { stateTexts, transitionLabel } from './labels';
-import type { State, StateDiagram, StateType } from './model';
+import type { State, StateDiagram } from './model';
 import { parentsShown } from './nesting';
+import { pseudostateOf } from './pseudostates';
 
 /** PlantUML lays out downwards or to the right only. */
 const DIRECTIONS: Record<Direction, string> = {
@@ -12,23 +13,18 @@ const DIRECTIONS: Record<Direction, string> = {
   'right-left': 'left to right direction',
 };
 
-/** The stereotype that makes a state a pseudostate. */
-const PSEUDOSTATES: Record<Exclude<StateType, 'state'>, string> = {
-  initial: '<<start>>',
-  final: '<<end>>',
-};
-
 /**
  * The diagram as PlantUML text between `@startuml` and `@enduml`, with the name as title. States are
  * named `s0`, `s1`, … in the text and labelled with their names. A state that others lie in is a
- * block around them. Initial and final states are states of their own with `<<start>>` or `<<end>>`,
- * not `[*]`, so that a transition can lead to or from one across the border of a block.
+ * block around them. Initial and final states and choices are states of their own with `<<start>>`,
+ * `<<end>>` or `<<choice>>`, not `[*]`, so that a transition can lead to or from one across the border
+ * of a block.
  *
  * PlantUML cannot show the following, which is written as a comment:
  *
  * - the description of the diagram
  * - the directions `bottom-top` and `right-left`; the layout goes down or to the right instead
- * - the name, description and activities of an initial or final state
+ * - the name, description and activities of a pseudostate
  * - a `parent` that names no state of the type `state`, or that leads in a circle back to the state
  *   itself; the state lies outside every block
  * - a transition whose `from` or `to` names no state, which would otherwise invent one
@@ -63,12 +59,13 @@ export function renderStateDiagramPlantUml(diagram: StateDiagram): string {
         own.push(`${indent}${comment(`parent of ${alias} not shown: ${state.parent}`)}`);
       }
       const texts = stateTexts(state);
-      if (state.type !== 'state') {
+      const pseudostate = pseudostateOf(state);
+      if (pseudostate) {
         const hidden = [...(state.name ? [state.name] : []), ...texts];
         if (hidden.length > 0) {
           own.push(`${indent}${comment(`text of ${alias}: ${hidden.join('; ')}`)}`);
         }
-        return [...own, `${indent}state ${alias} ${PSEUDOSTATES[state.type]}`];
+        return [...own, `${indent}state ${alias} ${pseudostate.plantUml}`];
       }
       const head = `${indent}state "${text(state.name ?? state.id)}" as ${alias}`;
       const inside = block(state.id, `${indent}  `);

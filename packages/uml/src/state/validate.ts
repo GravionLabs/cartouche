@@ -1,5 +1,6 @@
 import type { DocumentPath, Finding } from '@gravionlabs/cartouche-format';
 import type { State, StateDiagram } from './model';
+import { pseudostateOf } from './pseudostates';
 
 export type StateFindingCode =
   | 'unknown-state'
@@ -12,7 +13,9 @@ export type StateFindingCode =
   | 'unreachable-state'
   | 'missing-initial-state'
   | 'duplicate-state-name'
-  | 'duplicate-transition';
+  | 'duplicate-transition'
+  | 'unguarded-choice'
+  | 'incomplete-choice';
 
 export interface StateFinding extends Finding<StateFindingCode> {
   /** The value in the document the finding is about. */
@@ -38,6 +41,13 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
 
   /** The triggers and guards seen so far, by the state they leave. */
   const leaving = new Set<string>();
+  /** How many transitions lead to and from each state. */
+  const waysIn = new Map<string, number>();
+  const waysOut = new Map<string, number>();
+  for (const { from, to } of diagram.transitions) {
+    waysOut.set(from, (waysOut.get(from) ?? 0) + 1);
+    waysIn.set(to, (waysIn.get(to) ?? 0) + 1);
+  }
   diagram.transitions.forEach((t, i) => {
     for (const end of ['from', 'to'] as const) {
       if (states.has(t[end])) continue;
@@ -64,6 +74,16 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
         'transition-out-of-final',
         `The transition "${t.id}" leaves a final state`,
         ['transitions', i, 'from'],
+        t.id,
+      );
+    }
+    // `else` is a guard like any other.
+    if (states.get(t.from)?.type === 'choice' && waysOut.get(t.from)! > 1 && !t.guard?.trim()) {
+      report(
+        'warning',
+        'unguarded-choice',
+        `The transition "${t.id}" leaves a choice with several ways out and has no guard`,
+        ['transitions', i],
         t.id,
       );
     }
@@ -98,11 +118,11 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
           ['states', i, 'parent'],
           s.id,
         );
-      } else if (parent.type !== 'state') {
+      } else if (pseudostateOf(parent)) {
         report(
           'error',
           'pseudostate-parent',
-          `The state "${label}" lies in the ${parent.type} state "${parent.name ?? parent.id}"`,
+          `The state "${label}" lies in the ${pseudostateOf(parent)!.noun} "${parent.name ?? parent.id}"`,
           ['states', i, 'parent'],
           s.id,
         );
@@ -134,6 +154,16 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
         'warning',
         'unreachable-state',
         `No transition reaches the state "${label}"`,
+        ['states', i],
+        s.id,
+      );
+    }
+    if (s.type === 'choice' && !(waysIn.has(s.id) && waysOut.has(s.id))) {
+      const missing = [...(waysIn.has(s.id) ? [] : ['in']), ...(waysOut.has(s.id) ? [] : ['out'])];
+      report(
+        'warning',
+        'incomplete-choice',
+        `The choice "${label}" has no way ${missing.join(' and no way ')}`,
         ['states', i],
         s.id,
       );

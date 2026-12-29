@@ -31,7 +31,7 @@
       "required": ["id"],
       "properties": {
         "id": { "$ref": "#/$defs/requiredText" },
-        "type": { "enum": ["state", "initial", "final"] },
+        "type": { "enum": ["state", "initial", "final", "choice"] },
         "name": { "type": "string" },
         "description": { "type": "string" },
         "color": {
@@ -48,7 +48,7 @@
       },
       "if": {
         "required": ["type"],
-        "properties": { "type": { "enum": ["initial", "final"] } }
+        "properties": { "type": { "enum": ["initial", "final", "choice"] } }
       },
       "else": {
         "required": ["name"],
