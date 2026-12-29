@@ -47,6 +47,7 @@ export { classDiagramEditor } from './kinds/class/class-diagram-editor';
 export { componentDiagramEditor } from './kinds/component/component-diagram-editor';
 export { deploymentDiagramEditor } from './kinds/deployment/deployment-diagram-editor';
 export { erDiagramEditor } from './kinds/er/er-diagram-editor';
+export { flowchartEditor } from './kinds/flowchart/flowchart-editor';
 export { mindMapEditor } from './kinds/mindmap/mindmap-editor';
 export { stateDiagramEditor } from './kinds/state/state-diagram-editor';
 export { useCaseDiagramEditor } from './kinds/use-case/use-case-diagram-editor';

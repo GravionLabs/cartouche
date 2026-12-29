@@ -6,6 +6,7 @@ import {
   deploymentDiagramEditor,
   type DiagramEditorKind,
   erDiagramEditor,
+  flowchartEditor,
   mindMapEditor,
   stateDiagramEditor,
   useCaseDiagramEditor,
@@ -34,4 +35,5 @@ export const kinds = [
   withCanvasStyles(deploymentDiagramEditor),
   withCanvasStyles(c4DiagramEditor),
   withCanvasStyles(mindMapEditor),
+  withCanvasStyles(flowchartEditor),
 ];

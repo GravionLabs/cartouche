@@ -49,6 +49,15 @@ cx-canvas .f-flow f-connection.f-connection.cx-routed.f-selected marker .cx-mark
   fill: var(--h-primary-color);
 }
 
+/* Dotted and thick lines, as the SVG of a flowchart draws them; thick ones stay so in every state. */
+cx-canvas .f-flow f-connection.f-connection.cx-routed.cx-dotted .f-connection-path {
+  stroke-dasharray: 2 4;
+}
+
+cx-canvas .f-flow f-connection.f-connection.cx-routed.cx-thick.cx-thick .f-connection-path {
+  stroke-width: 3.5px;
+}
+
 /* f-flow moves what it places away from the ends of a line; a point without a size stays put. */
 cx-canvas .f-flow .f-connection .cx-line-place.f-connection-content {
   width: 0;

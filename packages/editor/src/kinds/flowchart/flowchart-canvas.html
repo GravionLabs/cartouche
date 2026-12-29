@@ -1,0 +1,82 @@
+<cx-canvas
+  [menu]="nested.menu"
+  #canvas
+  label="Flowchart"
+  [nodes]="nested.nodes()"
+  [groups]="nested.groups()"
+  [connections]="connections()"
+  [markers]="markers"
+  connectable
+  (connectRequested)="onConnect($event)"
+  (relinked)="onRelinked($event)"
+  (moved)="nested.onMoved($event)"
+  (draggedOver)="nested.onDraggedOver($event)"
+  (deleteRequested)="speech.remove($event)"
+  [editedText]="labeling.edited()"
+  (textDoubleClicked)="labeling.onDoubleClick($event)"
+>
+  <ng-template cxLineField>
+    @if (labeling.edited(); as edited) {
+      <cx-rename-field
+        label="Text"
+        [rename]="labeling.field"
+        [elementId]="edited.lineId"
+        [name]="labeling.value()"
+      />
+    }
+  </ng-template>
+  <ng-template cxGroup [cxGroupOf]="nested.groups()" let-group>
+    <div
+      class="flow-frame"
+      [class.drop-target]="nested.target() === group.id"
+      [style.--accent]="group.accent"
+      [style.width.px]="group.width"
+      [style.height.px]="group.height"
+      [style.line-height.px]="card.line"
+      [style.padding]="card.paddingY + 'px ' + card.paddingX + 'px'"
+    >
+      <ng-container *ngTemplateOutlet="name; context: { $implicit: group }" />
+    </div>
+  </ng-template>
+  <ng-template cxNode [cxNodeOf]="nested.nodes()" let-node>
+    <div
+      class="flow-node"
+      [class.drop-target]="nested.target() === node.id"
+      [style.--accent]="node.accent"
+      [style.width.px]="node.width"
+      [style.height.px]="node.height"
+      [style.line-height.px]="card.line"
+      [style.padding-top.px]="node.inset"
+    >
+      <svg aria-hidden="true" [attr.width]="node.width" [attr.height]="node.height">
+        <path class="outline" [attr.d]="node.outline" />
+        @if (node.detail) {
+          <path class="detail" [attr.d]="node.detail" />
+        }
+      </svg>
+      <div class="content">
+        <ng-container *ngTemplateOutlet="name; context: { $implicit: node }" />
+      </div>
+    </div>
+  </ng-template>
+</cx-canvas>
+<ng-template #name let-item>
+  @if (nested.renaming.renaming() === item.id) {
+    <cx-rename-field
+      label="Text"
+      [rename]="nested.renaming"
+      [elementId]="item.id"
+      [name]="item.text"
+    />
+  } @else {
+    <strong class="name" (dblclick)="nested.renaming.at($event, item.id)">{{ item.text }}</strong>
+  }
+</ng-template>
+<p class="announcement" role="status">{{ speech.announcement() }}</p>
+<p class="announcement" role="status">{{ nested.announcement() }}</p>
+@if (nested.empty()) {
+  <div class="empty-diagram">
+    <p>This flowchart is empty.</p>
+    <button hx-button type="button" (click)="addProcess()">Add process</button>
+  </div>
+}

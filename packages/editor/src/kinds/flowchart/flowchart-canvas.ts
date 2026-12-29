@@ -1,0 +1,227 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  viewChild,
+  ViewEncapsulation,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  type Flowchart,
+  FLOWCHART_CARD,
+  FLOWCHART_MARKERS,
+  type FlowchartNode,
+  flowchartOutline,
+  flowchartSize,
+  layoutFlowchart,
+  shapeOf,
+} from '@gravionlabs/cartouche-flowchart';
+import type { Rect } from '@gravionlabs/cartouche-format';
+import { HxButton } from '@gravionlabs/helix-ui';
+import { Canvas } from '../../canvas/canvas';
+import type { CanvasConnection, CanvasLink, CanvasRelink } from '../../canvas/canvas-model';
+import {
+  CanvasGroupTemplate,
+  CanvasLineFieldTemplate,
+  CanvasNodeTemplate,
+} from '../../canvas/canvas-node-template';
+import { DocumentStore } from '../../documents/document-store';
+import { Selection } from '../../documents/view-state';
+import { accentOf } from '../accent';
+import { LineTextInPlace } from '../line-text-in-place';
+import { NestedCanvas } from '../nested-canvas';
+import { RenameField } from '../rename-field';
+import {
+  addNewNode,
+  addNodeBeside,
+  changeLineText,
+  connect,
+  FLOWCHART_NESTING,
+  moveLineEnd,
+  removeElements,
+  renameNode,
+} from './flowchart-changes';
+import { FLOWCHART_CLIPBOARD } from './flowchart-clipboard';
+import { ADD_BESIDE, DUPLICATE, EDIT_TEXT, MOVE_SELECTION } from './flowchart-shortcuts';
+import { FlowchartSpeech } from './flowchart-speech';
+import { nodeName, SHAPE_TEXTS } from './flowchart-texts';
+
+/** What a node and a frame around others show. */
+interface Content {
+  readonly text: string;
+  /** Only for one with a color of its own. */
+  readonly accent: string | undefined;
+  /** The outline of the shape and the lines inside it; not of a frame. */
+  readonly outline: string;
+  readonly detail: string | undefined;
+  /** Room above the text, where the shape takes some. */
+  readonly inset: number;
+}
+
+/**
+ * The canvas of a flowchart: nodes in their shapes, groups as frames, and lines that are drawn
+ * from one to another.
+ */
+@Component({
+  selector: 'cx-flowchart-canvas',
+  imports: [
+    Canvas,
+    CanvasGroupTemplate,
+    CanvasLineFieldTemplate,
+    CanvasNodeTemplate,
+    HxButton,
+    NgTemplateOutlet,
+    RenameField,
+  ],
+  templateUrl: './flowchart-canvas.html',
+  styleUrls: ['../nested-canvas.css', './flowchart-canvas.css'],
+  // The styles reach the elements f-flow draws.
+  encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown)': 'onKey($event)',
+    '(document:copy)': 'nested.clipboard.onCopy($event)',
+    '(document:cut)': 'nested.clipboard.onCut($event)',
+    '(document:paste)': 'nested.clipboard.onPaste($event)',
+  },
+})
+export class FlowchartCanvas {
+  private readonly store = inject<DocumentStore<Flowchart>>(DocumentStore);
+  private readonly selection = inject(Selection);
+  private readonly canvas = viewChild.required(Canvas);
+  protected readonly speech = inject(FlowchartSpeech);
+
+  protected readonly card = FLOWCHART_CARD;
+
+  private readonly layout = computed(() => layoutFlowchart(this.store.model()));
+
+  protected readonly nested = new NestedCanvas<Flowchart, FlowchartNode, Content>({
+    store: this.store,
+    selection: this.selection,
+    canvas: () => this.canvas(),
+    kind: FLOWCHART_NESTING,
+    drawing: {
+      content: (node, _holds, rect) => content(node, rect),
+      labelOf,
+      headHeight: (node) => flowchartSize(node, true).height,
+      isGroup: (node) => this.layout().frames.has(node.id),
+      inside: 'nodes',
+    },
+    rects: () => this.layout().elements,
+    clipboard: FLOWCHART_CLIPBOARD,
+    shortcuts: { addBeside: ADD_BESIDE, moveSelection: MOVE_SELECTION, duplicate: DUPLICATE },
+    rename: renameNode,
+    remove: removeElements,
+    addBeside: addNodeBeside,
+  });
+
+  protected readonly markers = FLOWCHART_MARKERS;
+
+  /** The lines as the SVG draws them: the same ways and texts in the same places. */
+  protected readonly connections = computed<readonly CanvasConnection[]>(() => {
+    const { routes, labels } = this.layout();
+    const { nodes, lines } = this.store.model();
+    const names = new Map(nodes.map((n) => [n.id, nodeName(n)]));
+    return lines.flatMap(({ id, from, to, text, style, arrow }) => {
+      const path = routes.get(id);
+      if (!path) return [];
+      const joined = arrow === 'none' ? 'between' : arrow === 'both' ? 'both ways between' : 'from';
+      const ends = `${names.get(from)} ${joined === 'from' ? 'to' : 'and'} ${names.get(to)}`;
+      return {
+        id,
+        sourceId: from,
+        targetId: to,
+        path,
+        ...(style ? { stroke: style } : {}),
+        ...(arrow === 'both' ? { startMarker: 'arrow-start' } : {}),
+        ...(arrow === 'none' ? {} : { endMarker: 'arrow' }),
+        label: [`Line ${joined} ${ends}`, text?.replace(/\s*\n\s*/g, ' ')]
+          .filter(Boolean)
+          .join(', '),
+        texts: labels
+          .filter((label) => label.linkId === id)
+          .map((label) => ({
+            key: 'label',
+            text: label.text,
+            position: { x: label.x, y: label.y },
+          })),
+      };
+    });
+  });
+
+  /** The text of a line, typed on it. */
+  protected readonly labeling = new LineTextInPlace<Flowchart>({
+    store: this.store,
+    selection: this.selection,
+    canvas: () => this.canvas(),
+    announce: (message) => this.speech.announce(message),
+    key: 'label',
+    name: 'Text',
+    shortcut: EDIT_TEXT,
+    textOf: (model, id) => {
+      const line = model.lines.find((l) => l.id === id);
+      return line && (line.text ?? '');
+    },
+    lineOf: (id) => this.connections().find((connection) => connection.id === id),
+    change: changeLineText,
+  });
+
+  protected onKey(event: KeyboardEvent): void {
+    this.nested.onKey(event);
+    this.labeling.onKey(event);
+  }
+
+  protected onConnect(link: CanvasLink): void {
+    if (this.store.locked()) return;
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = connect(model, link);
+      added = result.id;
+      return result.diagram;
+    });
+    const ends = `from ${this.nameOf(link.sourceId)} to ${this.nameOf(link.targetId)}`;
+    if (added === undefined) {
+      this.speech.announce(`No line ${ends}`);
+      return;
+    }
+    this.selection.set([added]);
+    this.speech.announce(`Line ${ends} added`);
+  }
+
+  protected onRelinked(change: CanvasRelink): void {
+    if (this.store.locked()) return;
+    const before = this.store.model();
+    this.store.apply((model) => moveLineEnd(model, change));
+    const ends = `from ${this.nameOf(change.sourceId)} to ${this.nameOf(change.targetId)}`;
+    this.speech.announce(
+      this.store.model() === before ? `No line ${ends}` : `Line now leads ${ends}`,
+    );
+  }
+
+  protected addProcess(): void {
+    this.nested.addFirst((diagram) => addNewNode(diagram));
+  }
+
+  private nameOf(id: string): string {
+    const node = this.nested.elementOf(id);
+    return node ? nodeName(node) : id;
+  }
+}
+
+function content(node: FlowchartNode, { width, height }: Rect): Content {
+  const shape = shapeOf(node);
+  const { outline, detail } = flowchartOutline(shape, { x: 0, y: 0, width, height });
+  return {
+    text: node.text,
+    accent: node.color === undefined ? undefined : accentOf(node.color),
+    outline,
+    detail,
+    // The text of a database is below its upper end.
+    inset: shape === 'database' ? (2 * FLOWCHART_CARD.lid - FLOWCHART_CARD.lid / 2) / 2 : 0,
+  };
+}
+
+/** The name of a node for screen readers, with its shape. */
+const labelOf = (node: FlowchartNode): string =>
+  `${node.type === 'group' ? 'Group' : SHAPE_TEXTS[shapeOf(node)]} ${nodeName(node)}`;

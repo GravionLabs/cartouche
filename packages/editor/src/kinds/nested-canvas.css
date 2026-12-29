@@ -1,12 +1,13 @@
 /* What the canvases of state, component, activity, use case, C4 and
-   deployment diagrams share. */
+   deployment diagrams and of flowcharts share. */
 :is(
   cx-state-canvas,
   cx-component-canvas,
   cx-activity-canvas,
   cx-use-case-canvas,
   cx-c4-canvas,
-  cx-deployment-canvas
+  cx-deployment-canvas,
+  cx-flowchart-canvas
 ) {
   position: relative;
   display: block;
@@ -21,7 +22,8 @@
     cx-activity-canvas,
     cx-use-case-canvas,
     cx-c4-canvas,
-    cx-deployment-canvas
+    cx-deployment-canvas,
+    cx-flowchart-canvas
   )
   .f-flow
   :is(.f-node, .f-group) {
@@ -38,7 +40,8 @@
     cx-activity-canvas,
     cx-use-case-canvas,
     cx-c4-canvas,
-    cx-deployment-canvas
+    cx-deployment-canvas,
+    cx-flowchart-canvas
   )
   .f-flow
   :is(.f-node, .f-group):is(.f-selected, .f-dragging) {
@@ -51,7 +54,8 @@
     cx-activity-canvas,
     cx-use-case-canvas,
     cx-c4-canvas,
-    cx-deployment-canvas
+    cx-deployment-canvas,
+    cx-flowchart-canvas
   )
   .f-node,
 :is(
@@ -60,7 +64,8 @@
     cx-activity-canvas,
     cx-use-case-canvas,
     cx-c4-canvas,
-    cx-deployment-canvas
+    cx-deployment-canvas,
+    cx-flowchart-canvas
   )
   .f-group {
   outline: none;
@@ -72,7 +77,8 @@
     cx-activity-canvas,
     cx-use-case-canvas,
     cx-c4-canvas,
-    cx-deployment-canvas
+    cx-deployment-canvas,
+    cx-flowchart-canvas
   )
   .empty-diagram {
   position: absolute;
@@ -96,7 +102,8 @@
     cx-activity-canvas,
     cx-use-case-canvas,
     cx-c4-canvas,
-    cx-deployment-canvas
+    cx-deployment-canvas,
+    cx-flowchart-canvas
   )
   .empty-diagram
   p {
@@ -111,7 +118,8 @@
     cx-activity-canvas,
     cx-use-case-canvas,
     cx-c4-canvas,
-    cx-deployment-canvas
+    cx-deployment-canvas,
+    cx-flowchart-canvas
   )
   .announcement {
   position: absolute;
@@ -131,7 +139,8 @@
     cx-activity-canvas,
     cx-use-case-canvas,
     cx-c4-canvas,
-    cx-deployment-canvas
+    cx-deployment-canvas,
+    cx-flowchart-canvas
   )
   .f-flow
   :is(.f-node, .f-group)

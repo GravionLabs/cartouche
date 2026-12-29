@@ -1,8 +1,6 @@
 import {
   accentColor,
   alternativeText,
-  cylinder,
-  diamond,
   lineLabel,
   markerAttribute,
   markerDefs,
@@ -25,6 +23,7 @@ import { describeFlowchart } from './describe';
 import { layoutFlowchart } from './layout';
 import { FLOWCHART_MARKERS } from './markers';
 import type { Flowchart, FlowchartLine, FlowchartNode } from './model';
+import { flowchartOutline } from './shape';
 import { FLOWCHART_CARD, shapeOf } from './size';
 
 const NAMESPACE = 'flowchart';
@@ -96,30 +95,21 @@ function outline(node: FlowchartNode, box: Rect, attributes: string, stroke: str
   const { x, y, width, height } = box;
   const path = (d: string, paint = attributes) => `<path d="${d}" ${paint}/>`;
   const line = `fill="none" stroke="${stroke}" stroke-width="1.5"`;
-  const { radius, slant, lid, bar } = FLOWCHART_CARD;
-  switch (shapeOf(node)) {
+  const { radius } = FLOWCHART_CARD;
+  const shape = shapeOf(node);
+  const { outline: d, detail } = flowchartOutline(shape, box);
+  const inner = detail === undefined ? '' : path(detail, line);
+  switch (shape) {
     case 'process':
       return rectangle(box, radius, attributes);
-    case 'decision':
-      return path(diamond(box));
     case 'terminator':
       return rectangle(box, height / 2, attributes);
-    case 'input-output':
-      return path(
-        `M${num(x + slant)} ${num(y)}H${num(x + width)}L${num(x + width - slant)} ${num(y + height)}H${num(x)}Z`,
-      );
-    case 'database': {
-      const { body, rim } = cylinder(box, lid);
-      return path(body) + path(rim, line);
-    }
-    case 'subprocess': {
-      const sides = [x + bar, x + width - bar]
-        .map((at) => `M${num(at)} ${num(y)}V${num(y + height)}`)
-        .join('');
-      return rectangle(box, radius, attributes) + path(sides, line);
-    }
+    case 'subprocess':
+      return rectangle(box, radius, attributes) + inner;
     case 'circle':
       return `<circle cx="${num(x + width / 2)}" cy="${num(y + height / 2)}" r="${num(width / 2)}" ${attributes}/>`;
+    default:
+      return path(d) + inner;
   }
 }
 

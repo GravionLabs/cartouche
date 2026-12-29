@@ -2,7 +2,9 @@ export { flowchartKind } from './kind';
 export { FLOWCHART_PADDING, type FlowchartLayout, layoutFlowchart } from './layout';
 export { renderFlowchartSvg } from './svg';
 export { describeFlowchart } from './describe';
-export { FLOWCHART_CARD, flowchartLabel, flowchartSize } from './size';
+export { FLOWCHART_CARD, flowchartLabel, flowchartSize, shapeOf } from './size';
+export { type FlowchartOutline, flowchartOutline } from './shape';
+export { FLOWCHART_MARKERS } from './markers';
 export {
   FLOWCHART_ARROWS,
   FLOWCHART_KIND,
