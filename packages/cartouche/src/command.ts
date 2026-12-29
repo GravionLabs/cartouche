@@ -55,6 +55,8 @@ reported on standard error. An existing file is replaced only with --force, a YA
 JSON and a JSON file never by YAML.
 Exit codes: 0 written, 1 unreadable diagram or failed drawing, 2 wrong use.
 diff says what changed between two diagrams of one kind; "-" reads one of them from standard input.
+It compares class, sequence, state, activity, component, use case and entity-relationship diagrams
+and mind maps; another one is reported and the exit code is 2.
 Changed positions are counted, with --positions listed.
 With --to it draws the new diagram with what was added, removed and changed marked; --out, --theme
 and --force are as for export.
