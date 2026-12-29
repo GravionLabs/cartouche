@@ -24,6 +24,7 @@ import {
   type Direction,
   type Point,
   placesBeside,
+  type Rect,
   type Spacing,
 } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
@@ -118,6 +119,20 @@ export function addEntityBeside(
 }
 
 /**
+ * A new entity with its middle at a point: on the grid with a `gap`, and moved on from where it
+ * would cover another one. Like a move, it first stores where everything is.
+ */
+export function addNewEntityAt(
+  diagram: ErDiagram,
+  { at, gap }: { readonly at: Point; readonly gap?: number },
+): { diagram: ErDiagram; id?: string } {
+  const { elements } = layoutErDiagram(diagram);
+  const others = diagram.entities.map((e) => elements.get(e.id)!);
+  const { diagram: added, id } = addNewEntity(pinned(diagram, elements));
+  return { diagram: centeredAt(added, id!, { at, gap, others }), id };
+}
+
+/**
  * A new entity where a line was let go, with a relationship of these cardinalities to it: its
  * middle there, on the grid with a `gap`, and moved on from where it would cover another one. Like
  * a move, it first stores where everything is. Nothing changes when the relationship cannot be made.
@@ -137,17 +152,36 @@ export function addEntityAt(
   },
 ): { diagram: ErDiagram; id?: string } {
   const { elements } = layoutErDiagram(diagram);
+  const others = diagram.entities.map((e) => elements.get(e.id)!);
   const { diagram: added, id } = addNewEntity(pinned(diagram, elements));
   const related = relate(added, { sourceId, targetId: id! }, cardinality);
   if (related.id === undefined) return { diagram };
-  const [place] = nextPlaces(
-    layoutErDiagram(related.diagram).elements.get(id!)!,
+  return { diagram: centeredAt(related.diagram, id!, { at, gap, others }), id };
+}
+
+/** Moves the new entity to have its middle at the point, clear of the others, see `nextPlaces`. */
+function centeredAt(
+  diagram: ErDiagram,
+  id: string,
+  {
     at,
-    diagram.entities.map((e) => elements.get(e.id)!),
+    gap,
+    others,
+  }: {
+    readonly at: Point;
+    readonly gap?: number;
+    /** Where the other entities are drawn. */
+    readonly others: readonly Rect[];
+  },
+): ErDiagram {
+  const [place] = nextPlaces(
+    layoutErDiagram(diagram).elements.get(id)!,
+    at,
+    others,
     undefined,
     gap,
   );
-  return { diagram: moveEntity(related.diagram, id!, place!), id };
+  return moveEntity(diagram, id, place!);
 }
 
 /** Nothing changes for an empty name. */

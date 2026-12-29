@@ -12,7 +12,9 @@ import type { CommandContribution, DiagramEditorModule } from '../../documents/e
 import { Selection } from '../../documents/view-state';
 import { diagramDetails } from '../diagram-details';
 import { C4Canvas } from './c4-canvas';
+import { addedUnder } from '../nested-changes';
 import {
+  C4_NESTING,
   addNewElement,
   alignElements,
   arrangeable,
@@ -90,15 +92,17 @@ export const c4DiagramModule: DiagramEditorModule<C4Diagram> = {
       label,
       icon: ADD_ICONS[type],
       group: 'edit',
-      run: () => {
+      run: (place) => {
         let added: string | undefined;
         store.apply((model) => {
-          const result = addNewElement(model, type);
+          const change = (on: typeof model) => addNewElement(on, type);
+          const result = place ? addedUnder(C4_NESTING, model, place, change) : change(model);
           added = result.id;
           return result.diagram;
         });
         if (added === undefined) return;
         selection.set([added]);
+        place?.added(added);
         const rect = layoutC4Diagram(store.model()).elements.get(added);
         if (rect) controls.canvas()?.revealWhenDrawn(rect);
       },

@@ -208,6 +208,7 @@ export class C4Canvas {
     clipboard: this.clipboard,
     canRename: (id: string) => this.renaming.can(id),
     rename: (id: string) => this.renaming.start(id),
+    nameAdded: (id: string) => this.renaming.nameIfNamed(id),
   };
 
   constructor() {

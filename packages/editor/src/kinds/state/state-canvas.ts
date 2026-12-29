@@ -350,6 +350,7 @@ export class StateCanvas {
     clipboard: this.clipboard,
     canRename: (id: string) => this.renaming.can(id),
     rename: (id: string) => this.renaming.start(id),
+    nameAdded: (id: string) => this.renaming.nameIfNamed(id),
   };
 
   /** Says why nothing came of a copy whose history has no state to go into. */

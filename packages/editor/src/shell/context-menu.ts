@@ -11,10 +11,11 @@ import {
 } from '@angular/core';
 import { HxMenu, type HxMenuItem } from '@gravionlabs/helix-ui';
 import type { CanvasMenu, CanvasMenuActions, CanvasMenuRequest } from '../canvas/canvas-menu';
+import { GridPreference } from '../canvas/grid-preference';
 import { ViewMode } from '../canvas/view-mode';
 import { DocumentRegistry } from '../documents/document-registry';
 import { DocumentStore } from '../documents/document-store';
-import type { CommandContribution } from '../documents/editor-kind';
+import type { AddPlace, CommandContribution } from '../documents/editor-kind';
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { PictureCopier } from './copy-picture';
@@ -46,6 +47,7 @@ export class ContextMenu implements CanvasMenu {
   private readonly viewMode = inject(ViewMode);
   private readonly registry = inject(DocumentRegistry);
   private readonly pictures = inject(PictureCopier);
+  private readonly grid = inject(GridPreference);
   private readonly host = inject(HOST);
   private readonly document = inject(DOCUMENT);
   private readonly changes = inject(ChangeDetectorRef);
@@ -116,11 +118,11 @@ export class ContextMenu implements CanvasMenu {
     return open?.commands.filter(({ group }) => group === 'edit') ?? [];
   }
 
-  private command(command: CommandContribution): HxMenuItem {
+  private command(command: CommandContribution, place?: AddPlace): HxMenuItem {
     const enabled = command.enabled?.() ?? true;
     const reason = enabled ? undefined : command.disabledReason?.();
     const label = reason === undefined ? command.label : `${command.label} (${reason})`;
-    return this.entry(label, () => command.run(), enabled);
+    return this.entry(label, () => command.run(place), enabled);
   }
 
   private copyPicture(): HxMenuItem {
@@ -134,7 +136,21 @@ export class ContextMenu implements CanvasMenu {
 
   private readonly write = (text: string) => this.host.copy({ text });
 
-  private ofElement({ canvas, actions, point }: CanvasMenuRequest): HxMenuItem[] {
+  /** The entries that add, which put the element where the menu was opened. */
+  private adding({ canvas, actions, point }: CanvasMenuRequest): HxMenuItem[] {
+    // Now: the view may move while the menu is open.
+    const place: AddPlace = {
+      at: canvas.toCanvas(point.x, point.y),
+      ...(this.grid.snap() ? { gap: this.grid.gap() } : {}),
+      added: (id) => actions.nameAdded?.(id),
+    };
+    return this.commands()
+      .filter((command) => command.id !== 'delete' && !command.onSelection)
+      .map((command) => this.command(command, place));
+  }
+
+  private ofElement(request: CanvasMenuRequest): HxMenuItem[] {
+    const { canvas, actions, point, inGroup } = request;
     const { clipboard } = actions;
     const [id, ...more] = this.selection.ids();
     const copies = clipboard?.canCopy() ?? false;
@@ -148,12 +164,14 @@ export class ContextMenu implements CanvasMenu {
     const commands = this.commands();
     const remove = commands.find((command) => command.id === 'delete');
     const renames = id !== undefined && more.length === 0 && actions.canRename(id);
+    const into = inGroup && actions.nameAdded ? this.adding(request) : [];
     return [
       this.entry('Rename', () => actions.rename(id!), renames),
       ...(actions.entries?.(this.selection.ids()) ?? []).map((own) =>
         this.entry(own.label, () => own.run(point)),
       ),
       ...commands.filter((command) => command.onSelection).map((command) => this.command(command)),
+      ...(into.length > 0 ? [SEPARATOR, ...into] : []),
       SEPARATOR,
       ...(clipboard
         ? [
@@ -169,13 +187,10 @@ export class ContextMenu implements CanvasMenu {
     ];
   }
 
-  private ofCanvas({ canvas, actions }: CanvasMenuRequest, paste: boolean | null): HxMenuItem[] {
+  private ofCanvas(request: CanvasMenuRequest, paste: boolean | null): HxMenuItem[] {
+    const { canvas, actions } = request;
     const ids = [...canvas.places().keys()];
-    const add = this.unchangeable()
-      ? []
-      : this.commands()
-          .filter((command) => command.id !== 'delete' && !command.onSelection)
-          .map((command) => this.command(command));
+    const add = this.unchangeable() ? [] : this.adding(request);
     return [
       ...add,
       ...(add.length > 0 ? [SEPARATOR] : []),

@@ -116,6 +116,11 @@ export class RenameInPlace<M> {
     this.of.canvas().afterSorted(() => this.show(id));
   }
 
+  /** As {@link nameAdded}, for an element that may be one without a name. */
+  nameIfNamed(id: string): void {
+    if (this.of.has(id)) this.nameAdded(id);
+  }
+
   /** What is named next was not just added. */
   forgetAdded(): void {
     this.added = undefined;

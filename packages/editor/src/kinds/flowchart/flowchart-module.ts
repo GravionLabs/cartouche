@@ -92,9 +92,10 @@ export const flowchartModule: DiagramEditorModule<Flowchart> = {
       label: `Add ${SHAPE_TEXTS[shape].toLowerCase()}`,
       icon: ADD_ICONS[shape],
       group: 'edit',
-      run: () => {
-        const added = speech.add(shape);
+      run: (place) => {
+        const added = speech.add(shape, place);
         if (added === undefined) return;
+        place?.added(added);
         const rect = layoutFlowchart(store.model()).elements.get(added);
         if (rect) controls.canvas()?.revealWhenDrawn(rect);
       },

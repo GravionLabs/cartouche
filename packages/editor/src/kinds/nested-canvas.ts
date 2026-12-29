@@ -152,6 +152,7 @@ export class NestedCanvas<D, E extends NestedElement, C extends object> {
     readonly clipboard: DiagramClipboard;
     readonly canRename: (id: string) => boolean;
     readonly rename: (id: string) => void;
+    readonly nameAdded: (id: string) => void;
   };
 
   private readonly boxes = computed(() =>
@@ -202,6 +203,7 @@ export class NestedCanvas<D, E extends NestedElement, C extends object> {
       clipboard: this.clipboard,
       canRename: (id) => this.renaming.can(id),
       rename: (id) => this.renaming.start(id),
+      nameAdded: (id) => this.renaming.nameIfNamed(id),
     };
 
     onDiagramKeys(

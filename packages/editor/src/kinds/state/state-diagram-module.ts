@@ -11,7 +11,9 @@ import type { CommandContribution, DiagramEditorModule } from '../../documents/e
 import { Selection } from '../../documents/view-state';
 import { diagramDetails } from '../diagram-details';
 import { StateCanvas } from './state-canvas';
+import { addedUnder } from '../nested-changes';
 import {
+  STATE_NESTING,
   addHistory,
   addNewState,
   alignStates,
@@ -107,17 +109,23 @@ export const stateDiagramModule: DiagramEditorModule<StateDiagram> = {
             disabledReason: refusal,
           }
         : {}),
-      run: () => {
+      run: (place) => {
         let added: string | undefined;
         const [selected] = selection.ids();
         store.apply((model) => {
+          const change = (on: typeof model) => addNewState(on, type);
           const result =
-            type === 'history' ? addHistory(model, selected!) : addNewState(model, type);
+            type === 'history'
+              ? addHistory(model, selected!)
+              : place
+                ? addedUnder(STATE_NESTING, model, place, change)
+                : change(model);
           added = result.id;
           return result.diagram;
         });
         if (added === undefined) return;
         selection.set([added]);
+        place?.added(added);
         const rect = layoutStateDiagram(store.model()).elements.get(added);
         if (rect) controls.canvas()?.revealWhenDrawn(rect);
       },
