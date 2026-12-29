@@ -1,9 +1,11 @@
 import { inject, Injectable } from '@angular/core';
-import { PNG_MAX_SIDE, PNG_SCALE } from '@gravionlabs/cartouche-format/png-size';
+import type { SvgOptions } from '@gravionlabs/cartouche-format';
+import { PNG_MAX_SIDE } from '@gravionlabs/cartouche-format/png-size';
 import type { OpenDocument } from '../documents/document-registry';
 import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { DocumentFiles } from './document-files';
+import { ExportPreference } from './export-preference';
 import { SVG_TO_PNG } from './png';
 
 /**
@@ -15,24 +17,30 @@ export class PictureCopier {
   private readonly host = inject(HOST);
   private readonly files = inject(DocumentFiles);
   private readonly toPng = inject(SVG_TO_PNG);
+  private readonly preference = inject(ExportPreference);
 
   /** Whether the host takes pictures on its clipboard. */
   readonly available = this.host.abilities.has('clipboard-image');
 
   /**
-   * Copies the PNG of `svg`, named `name` in the messages, and says so in the document when it had
-   * to be reduced. Resolves to whether it was copied; a failure is reported.
+   * Copies the PNG of what `svg` draws with the chosen theme and background, at the chosen scale.
+   * It is named `name` in the messages, and the document says so when it had to be reduced. Resolves to whether it was copied; a failure is reported.
    */
-  async copy({ store }: OpenDocument, name: string, svg: () => string): Promise<boolean> {
+  async copy(
+    { store }: OpenDocument,
+    name: string,
+    svg: (options: SvgOptions) => string,
+  ): Promise<boolean> {
     this.files.dismiss();
     try {
-      const png = this.toPng(svg());
+      const wanted = this.preference.scale();
+      const png = this.toPng(svg(this.preference.pictureOptions()), this.preference.pngOptions());
       const image = png.then(({ content }) => content);
       // A host that fails before it takes the picture leaves its failure unheard.
       image.catch(() => {});
       await this.host.copy({ image });
       const { reducedTo } = await png;
-      if (reducedTo !== undefined) store.setNotice(reducedNotice(name, reducedTo));
+      if (reducedTo !== undefined) store.setNotice(reducedNotice(name, reducedTo, wanted));
       return true;
     } catch (error) {
       console.error(error);
@@ -57,15 +65,15 @@ export class PictureCopier {
       return;
     }
     const suffix = part === undefined ? '' : '-selection';
-    await this.copy(document, `${baseNameOfDocument(document)}${suffix}.png`, () =>
-      kind.svg(part ?? model, { theme: 'light' }),
+    await this.copy(document, `${baseNameOfDocument(document)}${suffix}.png`, (options) =>
+      kind.svg(part ?? model, options),
     );
   }
 }
 
 /** What to say about a PNG that is smaller than it should be. */
-export function reducedNotice(name: string, reducedTo: number): string {
-  return `"${name}" is reduced to ${reducedTo.toFixed(2)} times the size of the SVG instead of ${PNG_SCALE}, to stay within ${PNG_MAX_SIDE} px per side.`;
+export function reducedNotice(name: string, reducedTo: number, wanted: number): string {
+  return `"${name}" is reduced to ${reducedTo.toFixed(2)} times the size of the SVG instead of ${wanted}, to stay within ${PNG_MAX_SIDE} px per side.`;
 }
 
 /**
