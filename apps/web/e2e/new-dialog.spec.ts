@@ -87,9 +87,9 @@ test('the dialog of New uses the height of the window', async ({ page, appUrl })
 
   expect((await dialog.boundingBox())!.height).toBeCloseTo(800 - 32, 0);
   await dialog.getByRole('tab', { name: 'State diagram' }).click();
-  // "Empty" and three samples, in two rows.
+  // "Empty" and five samples, all in view without scrolling.
   const tiles = panel.getByRole('button');
-  await expect(tiles).toHaveCount(4);
+  await expect(tiles).toHaveCount(6);
   for (const tile of await tiles.all()) await expect(tile).toBeInViewport({ ratio: 1 });
   expect(await panel.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0);
 });
