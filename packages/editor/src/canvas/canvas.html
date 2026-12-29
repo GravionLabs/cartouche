@@ -119,6 +119,14 @@
             }
           </span>
         }
+        @if (connection.insert; as insert) {
+          <span class="cx-line-place" fConnectionContent [position]="insert.position">
+            <cx-line-insert-button
+              [style.transform]="insert.transform"
+              (pressed)="insertRequested.emit({ lineId: connection.id, point: $event })"
+            />
+          </span>
+        }
       </f-connection>
     }
     @for (group of groups(); track group.id) {

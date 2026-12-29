@@ -38,6 +38,7 @@ import {
   addedBeside,
   arrangeableIn,
   arrangingMoves,
+  insertedAt,
   changingParentOf,
   droppedElements,
   dropTargetOf,
@@ -183,6 +184,42 @@ export function addNextState(
     if (id === undefined) return { diagram: pinned };
     const related = relate(added, { sourceId: next.sourceId, targetId: id });
     return related.id === undefined ? { diagram: pinned } : { diagram: related.diagram, id };
+  });
+}
+
+/** The types a state inserted into a transition can have: an end has nothing after it. */
+export const INSERT_TYPES = NEXT_TYPES.filter((type) => type !== 'final');
+export type InsertType = Exclude<NextType, 'final'>;
+
+/** The state to insert into a transition. */
+export interface InsertedState {
+  readonly type: InsertType;
+  /** The middle of the line. */
+  readonly at: Point;
+  /** The gap of the grid the state goes on; unset without snapping. */
+  readonly gap?: number;
+}
+
+/**
+ * A new state in a transition, in the parent both ends lie in: the transition leads to it, keeping
+ * all else, and a new one leads from it to the old target. See {@link insertedAt}.
+ */
+export function insertState(
+  diagram: StateDiagram,
+  transitionId: string,
+  { type, at, gap }: InsertedState,
+): { diagram: StateDiagram; id?: string } {
+  const transition = diagram.transitions.find((t) => t.id === transitionId);
+  if (!transition) return { diagram };
+  const place = { ends: [transition.from, transition.to] as const, at, gap };
+  return insertedAt(STATE_NESTING, diagram, place, (next, parent) => {
+    const { diagram: added, id } = addNewState(next, type, parent);
+    if (id === undefined) return { diagram: next };
+    const led = changeTransition(added, transitionId, { to: id });
+    const joined = relate(led, { sourceId: id, targetId: transition.to });
+    return led === added || joined.id === undefined
+      ? { diagram: next }
+      : { diagram: joined.diagram, id };
   });
 }
 

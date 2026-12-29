@@ -1,5 +1,5 @@
 <cx-canvas
-  [menu]="nested.menu"
+  [menu]="menu"
   #canvas
   label="Flowchart"
   [nodes]="nested.nodes()"
@@ -7,6 +7,8 @@
   [connections]="connections()"
   [markers]="markers"
   connectable
+  [insertable]="inserting.line()"
+  (insertRequested)="inserting.open($event.lineId, $event.point)"
   (connectRequested)="onConnect($event)"
   (lineLetGo)="onLineLetGo($event)"
   (relinked)="onRelinked($event)"
@@ -84,6 +86,12 @@
   label="Add the next node"
   [elements]="nextNodes"
   (chosen)="addNext($event.line, $event.type)"
+/>
+<cx-next-element-menu
+  #insertMenu
+  label="Insert a node"
+  [elements]="nextNodes"
+  (chosen)="inserting.add($event.line, $event.type)"
 />
 <p class="announcement" role="status">{{ speech.announcement() }}</p>
 <p class="announcement" role="status">{{ nested.announcement() }}</p>

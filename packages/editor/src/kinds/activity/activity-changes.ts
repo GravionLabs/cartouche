@@ -235,6 +235,52 @@ export function addNextNode(
   return { diagram: placed.at(places.find(placed.keepsAll) ?? places.at(-1)!), id };
 }
 
+/** The types a node inserted into a flow can have: an end has nothing after it. */
+export type InsertType = Exclude<NextType, 'final'>;
+
+/** The node to insert into a flow. */
+export interface InsertedNode {
+  readonly type: InsertType;
+  /** The middle of the line. */
+  readonly at: Point;
+  /** The gap of the grid the node goes on; unset without snapping. */
+  readonly gap?: number;
+}
+
+/**
+ * A new node in a flow, in the lane both ends are in: the flow leads to it, keeping all else, and a
+ * new one leads from it to the old target. While no node has a position, none is stored. Else it
+ * lies in the middle of the line, moved on from where it would cover another one.
+ */
+export function insertNode(
+  diagram: ActivityDiagram,
+  flowId: string,
+  { type, at, gap }: InsertedNode,
+): { diagram: ActivityDiagram; id?: string } {
+  const flow = diagram.flows.find((f) => f.id === flowId);
+  if (!flow) return { diagram };
+  const laneOf = (id: string) => diagram.nodes.find((n) => n.id === id)?.lane;
+  const lane = laneOf(flow.from) === laneOf(flow.to) ? laneOf(flow.from) : undefined;
+  const arranged = isArranged(diagram);
+  const before = LANES.rects(diagram);
+  const pinned = arranged
+    ? withNodes(
+        diagram,
+        placeElements(diagram.nodes, ({ id }) => before.get(id)),
+      )
+    : diagram;
+  const { diagram: added, id } = addNewNode(pinned, type);
+  if (id === undefined) return { diagram };
+  const led = changeActivityFlow(changeActivityNode(added, id, { lane }), flowId, { to: id });
+  const joined = relate(led, { sourceId: id, targetId: flow.to });
+  if (led.flows === diagram.flows || joined.id === undefined) return { diagram };
+  if (!arranged) return { diagram: joined.diagram, id };
+
+  const placed = placing(diagram, joined.diagram, id, before);
+  const places = nextPlaces(placed.size, at, placed.others, laneRoom(diagram, lane), gap);
+  return { diagram: placed.at(places.find(placed.keepsAll) ?? places.at(-1)!), id };
+}
+
 /** Whether nothing leads out of the node. */
 export const isEnd = ({ nodes }: ActivityDiagram, id: string): boolean =>
   nodes.some((n) => n.id === id && n.type === 'final');

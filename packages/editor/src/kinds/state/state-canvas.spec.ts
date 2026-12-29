@@ -176,8 +176,8 @@ describe('state diagram editor', () => {
       endMarker: 'arrow',
       label: 'Transition from Draft to Ready, check [valid]',
     });
-    expect(connections.flatMap((c) => c.texts!.map((t) => t.text))).toEqual(
-      svg.texts.map((t) => t.text),
+    expect(connections.flatMap((c) => c.texts!.map((t) => [t.text, t.size]))).toEqual(
+      svg.texts.map((t) => [t.text, t.box]),
     );
     // Ends on the group, so that it can be drawn from and to it.
     expect(element.querySelector('.f-group .cx-dot')).not.toBeNull();

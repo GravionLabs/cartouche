@@ -429,6 +429,53 @@ export function addedAt<D, E extends NestedElement>(
   return { diagram: placed(kind, added, (element) => (element.id === id ? place : undefined)), id };
 }
 
+/**
+ * A new element in the middle of the line between the two `ends`, in the innermost element both lie
+ * in. While no element has a position, none is stored. Else it is moved on from where it would cover
+ * another one, and like a move, it first stores where everything is. `add` adds the element and
+ * changes the lines, the element as the last one.
+ */
+export function insertedAt<D, E extends NestedElement>(
+  kind: NestedKind<D, E>,
+  diagram: D,
+  {
+    ends: [from, to],
+    at,
+    gap,
+  }: { readonly ends: readonly [string, string]; readonly at: Point; readonly gap?: number },
+  add: (diagram: D, parent: string | undefined) => { diagram: D; id?: string },
+): { diagram: D; id?: string } {
+  const before = kind.elements(diagram);
+  const nesting = nestingOf(before);
+  const around = new Set(ancestorsOf(nesting, to));
+  const parent = ancestorsOf(nesting, from).find((id) => around.has(id));
+  if (!before.some((e) => e.position)) {
+    const result = add(diagram, parent);
+    return result.id === undefined ? { diagram } : result;
+  }
+  const rects = kind.rects(diagram);
+  const holders = holdersOf(before);
+  const pinned = placed(kind, diagram, ({ id }) => (holders.has(id) ? undefined : rects.get(id)));
+  const { diagram: added, id } = add(pinned, parent);
+  if (id === undefined) return { diagram };
+  const sizes = kind.rects(added);
+  const above = new Set(parent === undefined ? [] : [parent, ...ancestorsOf(nesting, parent)]);
+  const others = before
+    .filter((element) => !above.has(element.id))
+    .map((element): Rect => {
+      const { x, y } = rects.get(element.id)!;
+      return { ...sizes.get(element.id)!, x, y };
+    });
+  const candidates = nextPlaces(sizes.get(id)!, at, others, undefined, gap).map((place) =>
+    placed(kind, added, (element) => (element.id === id ? place : undefined)),
+  );
+  // The elements around the new one grow, and must not grow over others.
+  const clear = candidates.find(
+    (next) => !coversElements(before, kind.elements(next), rects, kind.rects(next)),
+  );
+  return { diagram: clear ?? candidates[0]!, id };
+}
+
 export interface ParentOption {
   readonly id: string;
   /** The name, with the id where two have the same. */

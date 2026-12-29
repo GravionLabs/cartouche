@@ -134,7 +134,7 @@ export class ContextMenu implements CanvasMenu {
 
   private readonly write = (text: string) => this.host.copy({ text });
 
-  private ofElement({ canvas, actions }: CanvasMenuRequest): HxMenuItem[] {
+  private ofElement({ canvas, actions, point }: CanvasMenuRequest): HxMenuItem[] {
     const { clipboard } = actions;
     const [id, ...more] = this.selection.ids();
     const copies = clipboard?.canCopy() ?? false;
@@ -150,6 +150,9 @@ export class ContextMenu implements CanvasMenu {
     const renames = id !== undefined && more.length === 0 && actions.canRename(id);
     return [
       this.entry('Rename', () => actions.rename(id!), renames),
+      ...(actions.entries?.(this.selection.ids()) ?? []).map((own) =>
+        this.entry(own.label, () => own.run(point)),
+      ),
       ...commands.filter((command) => command.onSelection).map((command) => this.command(command)),
       SEPARATOR,
       ...(clipboard

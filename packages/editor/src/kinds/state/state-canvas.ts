@@ -46,6 +46,7 @@ import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
+import { LineInsert } from '../line-insert';
 import { LineTextInPlace } from '../line-text-in-place';
 import { droppedElements, markedTarget } from '../nested-changes';
 import { moveSelection } from '../move-selection';
@@ -63,6 +64,9 @@ import {
   emptyLine,
   expectsText,
   holdersOf,
+  INSERT_TYPES,
+  insertState,
+  type InsertType,
   isEnd,
   moveTransitionEnd,
   relate,
@@ -268,7 +272,7 @@ export class StateCanvas {
           .join(', '),
         texts: texts
           .filter((text) => text.transitionId === id)
-          .map(({ text, x, y }) => ({ key: 'label', text, position: { x, y } })),
+          .map(({ text, x, y, box }) => ({ key: 'label', text, position: { x, y }, size: box })),
       };
     });
   });
@@ -322,7 +326,27 @@ export class StateCanvas {
     announce: (message) => this.announce(message),
   });
 
+  private readonly insertMenu = viewChild.required<NextElementMenu<InsertType>>('insertMenu');
+
+  protected readonly inserting = new LineInsert<StateDiagram, InsertType>({
+    store: this.store,
+    selection: this.selection,
+    renaming: this.renaming,
+    canvas: () => this.canvas(),
+    menu: () => this.insertMenu(),
+    lines: () => this.connections(),
+    insert: (model, id, what) => insertState(model, id, what),
+  });
+
+  protected readonly insertStates: readonly NextElement<InsertType>[] = INSERT_TYPES.map(
+    (type) => ({
+      type,
+      label: TYPE_TEXTS[type],
+    }),
+  );
+
   protected readonly menu = {
+    entries: (ids: readonly string[]) => this.inserting.entries(ids),
     clipboard: this.clipboard,
     canRename: (id: string) => this.renaming.can(id),
     rename: (id: string) => this.renaming.start(id),

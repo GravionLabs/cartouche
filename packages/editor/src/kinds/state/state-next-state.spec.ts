@@ -235,4 +235,23 @@ describe('a transition let go on the empty canvas of a state diagram', () => {
 
     expect(entries()).toEqual([]);
   });
+
+  it('offers no end for inserting, and names the node put into the line', async () => {
+    opened.injector.get(Selection).set(['go']);
+    await settle();
+    await until(() => expect(element.querySelector('button.cx-line-insert')).not.toBeNull());
+
+    element.querySelector<HTMLButtonElement>('button.cx-line-insert')!.click();
+    await until(() => expect(entries()).not.toEqual([]));
+    expect(entries().map((entry) => entry.textContent!.trim())).toEqual([
+      'State',
+      'Choice',
+      'Fork',
+    ]);
+    await choose('State');
+
+    const added = model().states.at(-1)!;
+    expect(opened.injector.get(Selection).ids()).toEqual([added.id]);
+    await until(() => expect(document.activeElement).toBe(field() ?? 'field'));
+  });
 });
