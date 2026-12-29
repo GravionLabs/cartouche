@@ -150,6 +150,13 @@ export interface CanvasOpenLine {
   readonly point: CanvasPoint;
 }
 
+/** The "+" of a line was pressed. */
+export interface CanvasLineInsert {
+  readonly lineId: string;
+  /** Where the button is, in the window. */
+  readonly point: CanvasPoint;
+}
+
 /** An end of a connection was dragged to another node. */
 export interface CanvasRelink extends CanvasLink {
   readonly id: string;

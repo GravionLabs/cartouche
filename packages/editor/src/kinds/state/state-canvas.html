@@ -7,6 +7,8 @@
   [connections]="connections()"
   [markers]="markers"
   connectable
+  [insertable]="inserting.line()"
+  (insertRequested)="inserting.open($event.lineId, $event.point)"
   (connectRequested)="onConnect($event)"
   (lineLetGo)="onLineLetGo($event)"
   (relinked)="onRelinked($event)"
@@ -131,6 +133,12 @@
   label="Add the next state"
   [elements]="nextStates"
   (chosen)="addNext($event.line, $event.type)"
+/>
+<cx-next-element-menu
+  #insertMenu
+  label="Insert a state"
+  [elements]="insertStates"
+  (chosen)="inserting.add($event.line, $event.type)"
 />
 <p class="announcement" role="status">{{ announcement() }}</p>
 @if (empty()) {

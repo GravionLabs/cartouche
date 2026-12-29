@@ -24,9 +24,6 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import {
-  EFConnectionBehavior,
-  EFConnectionConnectableSide,
-  EFConnectionType,
   EFMarkerType,
   F_A11Y_CONFIG,
   F_CONNECTION_BUILDERS,
@@ -63,6 +60,7 @@ import {
   CanvasGroup,
   CanvasLineText,
   CanvasLineTextClick,
+  CanvasLineInsert,
   CanvasLink,
   CanvasMarker,
   CanvasMove,
@@ -78,7 +76,8 @@ import {
   CanvasLineFieldTemplate,
   CanvasNodeTemplate,
 } from './canvas-node-template';
-import { alongRoute, ROUTED, routedBuilder, sideOf } from './connection-lines';
+import { anchorId, CORNER, drawnLines } from './canvas-lines';
+import { ROUTED, routedBuilder } from './connection-lines';
 import { fitAround, fitPadding, inTheWay } from './fit-padding';
 import { freeArea, nearestFree, shrinkToFree } from './free-area';
 import {
@@ -92,9 +91,6 @@ import {
 import { GridPreference, onDot } from './grid-preference';
 import { holdOffSystemMenu } from './system-menu';
 import { ViewMode } from './view-mode';
-
-/** The radius of the corners of a line with a path. */
-const CORNER = 8;
 
 /** A point of a node where a line ends: a connector of its own, so that lines do not share one. */
 interface Anchor extends CanvasPoint {
@@ -196,7 +192,11 @@ export class Canvas implements OnDestroy {
    * middle of the line when the line has no text of that key.
    */
   readonly editedText = input<CanvasLineText>();
+  /** The id of the line with a "+" on it, to insert an element into it. */
+  readonly insertable = input<string>();
 
+  /** The "+" of the line was pressed. */
+  readonly insertRequested = output<CanvasLineInsert>();
   /** Nodes and groups were dragged or moved with the keyboard, all of one gesture at once. */
   readonly moved = output<readonly CanvasMove[]>();
   /** Nodes or groups are being dragged with the pointer; `undefined` once that is over. */
@@ -239,61 +239,7 @@ export class Canvas implements OnDestroy {
   /** The connections with what the template needs of them. */
   protected readonly lines = computed(() => {
     this.restores();
-    const edited = this.editedText();
-    return this.connections().map((connection) => {
-      const { id, sourceId, targetId, path, route, sides } = connection;
-      const markers = this.markers();
-      const end = (name: string | undefined) =>
-        name !== undefined && markers[name] ? { name, ...markers[name] } : undefined;
-      // Without a path there is nothing to measure along: the texts sit in the middle.
-      const editedKey = edited?.lineId === id ? edited.key : undefined;
-      const place = (position: number, dx: number, dy: number) => ({
-        position,
-        transform: `translate(${dx}px, ${dy}px) translate(-50%, -50%)`,
-      });
-      const texts = (connection.texts ?? []).map((text) => {
-        const { position, dx, dy } = path
-          ? alongRoute(path, text.position)
-          : { position: 0.5, dx: 0, dy: 0 };
-        return { ...text, ...place(position, dx, dy), edited: text.key === editedKey };
-      });
-      // A line without that text gets the field in its middle.
-      if (editedKey !== undefined && !texts.some((text) => text.edited)) {
-        texts.push({ key: editedKey, text: '', ...place(0.5, 0, 0), edited: true });
-      }
-      const common = {
-        ...connection,
-        texts,
-        start: end(connection.startMarker),
-        finish: end(connection.endMarker),
-      };
-      if (!path) {
-        return {
-          ...common,
-          source: sourceId,
-          target: targetId,
-          type: route === 'segment' ? EFConnectionType.SEGMENT : EFConnectionType.STRAIGHT,
-          behavior: route ? EFConnectionBehavior.FIXED_CENTER : EFConnectionBehavior.FLOATING,
-          sourceSide: sides?.source ?? EFConnectionConnectableSide.DEFAULT,
-          targetSide: sides?.target ?? EFConnectionConnectableSide.DEFAULT,
-          radius: 6,
-          unselectable: !!route || !!connection.unselectable,
-          waypoints: undefined,
-        };
-      }
-      return {
-        ...common,
-        source: anchorId(id, 'source', sourceId),
-        target: anchorId(id, 'target', targetId),
-        type: ROUTED,
-        behavior: EFConnectionBehavior.FIXED_CENTER,
-        sourceSide: sideOf(path[0]!, path[1]!),
-        targetSide: sideOf(path[path.length - 1]!, path[path.length - 2]!),
-        radius: CORNER,
-        unselectable: !!connection.unselectable,
-        waypoints: path.map(({ x, y }) => ({ x, y })),
-      };
-    });
+    return drawnLines(this.connections(), this.markers(), this.editedText(), this.insertable());
   });
 
   /** What lines can end at. */
@@ -770,6 +716,12 @@ export class Canvas implements OnDestroy {
       x: position.x + scaledPosition.x + x * scale,
       y: position.y + scaledPosition.y + y * scale,
     };
+  }
+
+  /** Told with the middle of the button, as a press by key has no place of its own. */
+  protected onInsert(event: Event, lineId: string): void {
+    const { left, top, width, height } = (event.currentTarget as Element).getBoundingClientRect();
+    this.insertRequested.emit({ lineId, point: { x: left + width / 2, y: top + height / 2 } });
   }
 
   protected onViewChange(): void {
@@ -1272,9 +1224,6 @@ function overlaps(panel: Rect, from: CanvasPoint, to: CanvasPoint): boolean {
 }
 
 const dotId = (nodeId: string): string => `${nodeId}~dot`;
-/** With the node, as the anchor at a new node is made before that at the old one is gone. */
-const anchorId = (connectionId: string, type: Anchor['type'], nodeId: string): string =>
-  `${connectionId}~${type}~${nodeId}`;
 
 /** Two frames on, when f-flow has drawn and measured what changed. */
 function whenDrawn(then: () => void): void {

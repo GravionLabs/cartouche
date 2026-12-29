@@ -5,12 +5,8 @@
 
 import { computed, DOCUMENT, inject } from '@angular/core';
 import type { Canvas } from '../canvas/canvas';
-import type {
-  CanvasConnection,
-  CanvasLineText,
-  CanvasLineTextClick,
-  CanvasPoint,
-} from '../canvas/canvas-model';
+import type { CanvasConnection, CanvasLineText, CanvasLineTextClick } from '../canvas/canvas-model';
+import { pointAlong } from '../canvas/canvas-lines';
 import { ViewMode } from '../canvas/view-mode';
 import type { DocumentStore } from '../documents/document-store';
 import type { Selection } from '../documents/view-state';
@@ -140,20 +136,6 @@ export class LineTextInPlace<M> {
 
 /** Where the text of a line is, or comes to be: in the middle of the line. */
 function areaOf({ texts, path }: CanvasConnection, key: string) {
-  const at = texts?.find((text) => text.key === key)?.position ?? middleOf(path ?? []);
+  const at = texts?.find((text) => text.key === key)?.position ?? pointAlong(path ?? [], 0.5);
   return { x: at.x - AREA.width / 2, y: at.y - AREA.height / 2, ...AREA };
-}
-
-/** The point halfway along a line. */
-function middleOf(path: readonly CanvasPoint[]): CanvasPoint {
-  const lengths = path.slice(1).map((to, i) => Math.hypot(to.x - path[i]!.x, to.y - path[i]!.y));
-  let left = lengths.reduce((sum, length) => sum + length, 0) / 2;
-  for (const [i, length] of lengths.entries()) {
-    if (length > 0 && left <= length) {
-      const [from, to, at] = [path[i]!, path[i + 1]!, left / length];
-      return { x: from.x + (to.x - from.x) * at, y: from.y + (to.y - from.y) * at };
-    }
-    left -= length;
-  }
-  return path[0] ?? { x: 0, y: 0 };
 }

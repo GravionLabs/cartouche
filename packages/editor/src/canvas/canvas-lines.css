@@ -72,6 +72,30 @@ cx-canvas .cx-line-text {
   border-radius: var(--h-border-radius-sm);
 }
 
+/* The "+" on the selected line, which inserts an element into it. */
+cx-canvas .cx-line-insert {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--h-primary-color);
+  background: var(--h-surface-card);
+  border: 2px solid var(--h-primary-color);
+  border-radius: 50%;
+}
+
+cx-canvas .cx-line-insert:focus-visible {
+  outline: 2px solid var(--h-primary-color);
+  outline-offset: 2px;
+}
+
 /* The field in the place of a text of a line. */
 cx-canvas .cx-line-field {
   position: absolute;

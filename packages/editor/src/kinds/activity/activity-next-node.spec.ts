@@ -258,4 +258,23 @@ describe('a flow let go on the empty canvas of an activity diagram', () => {
 
     expect(entries()).toEqual([]);
   });
+
+  it('offers no end for inserting, and names the node put into the line', async () => {
+    opened.injector.get(Selection).set(['go']);
+    await settle();
+    await until(() => expect(element.querySelector('button.cx-line-insert')).not.toBeNull());
+
+    element.querySelector<HTMLButtonElement>('button.cx-line-insert')!.click();
+    await until(() => expect(entries()).not.toEqual([]));
+    expect(entries().map((entry) => entry.textContent!.trim())).toEqual([
+      'Action',
+      'Decision',
+      'Fork',
+    ]);
+    await choose('Action');
+
+    const added = model().nodes.at(-1)!;
+    expect(opened.injector.get(Selection).ids()).toEqual([added.id]);
+    await until(() => expect(document.activeElement).toBe(field() ?? 'field'));
+  });
 });

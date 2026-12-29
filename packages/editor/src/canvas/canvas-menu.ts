@@ -13,6 +13,13 @@ export interface MenuClipboard {
   pasteFrom(text: string): void;
 }
 
+/** An entry of the context menu that only the kind knows. */
+export interface CanvasMenuEntry {
+  readonly label: string;
+  /** `point` is where the menu was opened, in the window. */
+  run(point: CanvasPoint): void;
+}
+
 /** What the canvas of a kind gives the context menu. */
 export interface CanvasMenuActions {
   /** Left out by a kind that copies nothing: the menu has no entries of the clipboard then. */
@@ -20,6 +27,8 @@ export interface CanvasMenuActions {
   /** Whether the element with this id has a name or text that can be edited on the canvas. */
   canRename(id: string): boolean;
   rename(id: string): void;
+  /** The entries of the kind for the selected elements, left out where nothing may be changed. */
+  readonly entries?: (ids: readonly string[]) => readonly CanvasMenuEntry[];
 }
 
 /** One opening of the menu. */

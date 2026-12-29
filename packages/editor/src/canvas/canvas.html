@@ -119,6 +119,25 @@
             }
           </span>
         }
+        @if (connection.insert; as insert) {
+          <span class="cx-line-place" fConnectionContent [position]="insert.position">
+            <!-- A press is for the button, not for the line or the view. -->
+            <button
+              type="button"
+              class="cx-line-insert"
+              aria-label="Insert into the line"
+              title="Insert into the line"
+              [style.transform]="insert.transform"
+              (pointerdown)="$event.stopPropagation()"
+              (mousedown)="$event.stopPropagation()"
+              (click)="onInsert($event, connection.id)"
+              (keydown.enter)="$event.stopPropagation()"
+              (keydown.space)="$event.stopPropagation()"
+            >
+              +
+            </button>
+          </span>
+        }
       </f-connection>
     }
     @for (group of groups(); track group.id) {

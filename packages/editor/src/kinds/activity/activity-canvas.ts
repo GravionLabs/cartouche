@@ -44,6 +44,7 @@ import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
+import { LineInsert } from '../line-insert';
 import { LineTextInPlace } from '../line-text-in-place';
 import { moveSelection } from '../move-selection';
 import { lineAhead, toldNext } from '../next-element';
@@ -58,6 +59,8 @@ import {
   changeGuard,
   dropElements,
   expectsGuard,
+  insertNode,
+  type InsertType,
   isEnd,
   markedLane,
   moveFlowEnd,
@@ -174,7 +177,20 @@ export class ActivityCanvas {
     announce: (message) => this.announce(message),
   });
 
+  private readonly insertMenu = viewChild.required<NextElementMenu<InsertType>>('insertMenu');
+
+  protected readonly inserting = new LineInsert<ActivityDiagram, InsertType>({
+    store: this.store,
+    selection: this.selection,
+    renaming: this.renaming,
+    canvas: () => this.canvas(),
+    menu: () => this.insertMenu(),
+    lines: () => this.connections(),
+    insert: (model, id, what) => insertNode(model, id, what),
+  });
+
   protected readonly menu = {
+    entries: (ids: readonly string[]) => this.inserting.entries(ids),
     clipboard: this.clipboard,
     canRename: (id: string) => this.renaming.can(id),
     rename: (id: string) => this.renaming.start(id),
@@ -381,6 +397,11 @@ export class ActivityCanvas {
     type,
     label: TYPE_TEXTS[type],
   }));
+
+  /** An end is not offered: nothing may follow it. */
+  protected readonly insertNodes = this.nextNodes.filter(
+    (node): node is NextElement<InsertType> => node.type !== 'final',
+  );
 
   /** A flow let go on the empty canvas: asks which node to add there. */
   protected onLineLetGo(line: CanvasOpenLine): void {

@@ -31,6 +31,7 @@ import {
   addedAt,
   addedBeside,
   arrangeableIn,
+  insertedAt,
   type NestedKind,
   type NextOffer,
   nextOfferOf,
@@ -182,6 +183,38 @@ export function addNextNode(flowchart: Flowchart, next: NextNode): Added {
     if (id === undefined) return { diagram: pinned };
     const joined = connect(added, { sourceId: next.sourceId, targetId: id });
     return joined.id === undefined ? { diagram: pinned } : { diagram: joined.diagram, id };
+  });
+}
+
+/** The node to insert into a line. */
+export interface InsertedNode {
+  readonly shape: FlowchartShape;
+  /** The middle of the line. */
+  readonly at: Point;
+  /** The gap of the grid the node goes on; unset without snapping. */
+  readonly gap?: number;
+}
+
+/**
+ * A new node in a line, in the group both ends lie in: the line leads to it, keeping all else, and a
+ * new one leads from it to the old target. See {@link insertedAt}.
+ */
+export function insertNode(
+  flowchart: Flowchart,
+  lineId: string,
+  { shape, at, gap }: InsertedNode,
+): Added {
+  const line = flowchart.lines.find((l) => l.id === lineId);
+  if (!line) return { diagram: flowchart };
+  const place = { ends: [line.from, line.to] as const, at, gap };
+  return insertedAt(FLOWCHART_NESTING, flowchart, place, (next, parent) => {
+    const { diagram: added, id } = addNewNode(next, shape, parent);
+    if (id === undefined) return { diagram: next };
+    const led = changeFlowchartLine(added, lineId, { to: id });
+    const joined = connect(led, { sourceId: id, targetId: line.to });
+    return led === added || joined.id === undefined
+      ? { diagram: next }
+      : { diagram: joined.diagram, id };
   });
 }
 

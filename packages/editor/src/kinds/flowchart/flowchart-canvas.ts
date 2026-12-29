@@ -41,6 +41,7 @@ import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { onDiagramKeys } from '../diagram-keys';
+import { LineInsert } from '../line-insert';
 import { LineTextInPlace } from '../line-text-in-place';
 import { NestedCanvas } from '../nested-canvas';
 import { lineAhead, toldNext } from '../next-element';
@@ -54,6 +55,7 @@ import {
   changeLineText,
   connect,
   FLOWCHART_NESTING,
+  insertNode,
   isEnd,
   moveLineEnd,
   nextNodeOffer,
@@ -200,6 +202,20 @@ export class FlowchartCanvas {
     lineOf: (id) => this.connections().find((connection) => connection.id === id),
     change: changeLineText,
   });
+
+  private readonly insertMenu = viewChild.required<NextElementMenu<FlowchartShape>>('insertMenu');
+
+  protected readonly inserting = new LineInsert<Flowchart, FlowchartShape>({
+    store: this.store,
+    selection: this.selection,
+    renaming: this.nested.renaming,
+    canvas: () => this.canvas(),
+    menu: () => this.insertMenu(),
+    lines: () => this.connections(),
+    insert: (model, id, { type, ...place }) => insertNode(model, id, { shape: type, ...place }),
+  });
+
+  protected readonly menu = { ...this.nested.menu, entries: this.inserting.entries };
 
   constructor() {
     onDiagramKeys(

@@ -174,3 +174,47 @@ nodes:
   await expect(nodes(page)).toHaveCount(2);
   await expect(flows(page)).toHaveCount(0);
 });
+
+test('inserts an action into a flow and takes it back', async ({ page }) => {
+  await openFile(
+    page,
+    'insert.uml.yaml',
+    `kind: activity-diagram
+version: 1
+name: Order
+nodes:
+  - { id: take, name: Take order, position: { x: 0, y: 0 } }
+  - { id: ship, name: Ship, position: { x: 0, y: 300 } }
+flows:
+  - { id: go, from: take, to: ship, guard: paid }
+`,
+  );
+  await middle(node(page, 'Action Take order'));
+  const flow = flows(page);
+  // The line runs straight down: a press below its guard selects it.
+  const from = await middle(node(page, 'Action Take order'));
+  const to = await middle(node(page, 'Action Ship'));
+  await page.mouse.click(from.x, from.y + (to.y - from.y) * 0.75);
+  const plus = canvas(page).getByRole('button', { name: 'Insert into the line' });
+  const guard = canvas(page).locator('.cx-line-text');
+  const [button, text] = [(await plus.boundingBox())!, (await guard.boundingBox())!];
+  expect(
+    button.y >= text.y + text.height ||
+      button.y + button.height <= text.y ||
+      button.x >= text.x + text.width ||
+      button.x + button.width <= text.x,
+  ).toBe(true);
+
+  await plus.click();
+  await page.getByRole('menuitem', { name: 'Action' }).click();
+  const field = canvas(page).getByRole('textbox', { name: 'Name' });
+  await expect(field).toBeFocused();
+  await field.fill('Pack');
+  await field.press('Enter');
+
+  await expect(node(page, 'Action Pack')).toHaveCount(1);
+  await expect(flow).toHaveCount(2);
+  await page.keyboard.press('Control+z');
+  await expect(nodes(page)).toHaveCount(2);
+  await expect(flow).toHaveAttribute('aria-label', 'Flow from Take order to Ship, paid');
+});
