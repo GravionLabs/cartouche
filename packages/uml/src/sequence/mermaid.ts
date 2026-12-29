@@ -56,6 +56,9 @@ const BRANCHES: Partial<Record<FragmentKind, string>> = {
  * - the place of a created participant among the others, which follows from where it is created
  * - line breaks within a name or text, which become spaces
  *
+ * `numbered` is written as `autonumber`. A message that is left out has no number there, so those
+ * after it are numbered one lower than in the diagram.
+ *
  * A note that follows an unknown message is written at the end.
  */
 export function renderSequenceDiagramMermaid(diagram: SequenceDiagram): string {
@@ -159,7 +162,9 @@ export function renderSequenceDiagramMermaid(diagram: SequenceDiagram): string {
     .filter(({ id }) => !created.has(id))
     .map((p) => `  ${declaration(p, p.alias)}`);
   const alternative = alternativeText(diagram, describeSequenceDiagram(diagram));
-  const lines = ['sequenceDiagram', ...accessibility(diagram.name, alternative), ...head, ...body];
+  const lines = ['sequenceDiagram', ...accessibility(diagram.name, alternative)];
+  if (diagram.numbered) lines.push('  autonumber');
+  lines.push(...head, ...body);
   return `${lines.join('\n')}\n`;
 }
 

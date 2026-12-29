@@ -12,7 +12,8 @@ Choose **New…**, then **Empty** sequence diagram or one of the samples.
 
 Participants and actors with their aliases and kinds, all message arrows, `create` and `destroy`, activations (`activate` and `+`, `-`), notes over one participant and `alt`, `opt`, `loop`, `par`, `break` and `critical` with their branches are read. A participant that is only used in a message is added where it is used first. Blocks can be nested as deep as [the file](../specs/sequence-diagram-format.md) allows. A notice says what was left out or read differently:
 
-- boxes, `rect`, links, details and `autonumber`
+- boxes, `rect`, links and details
+- a start, step or stop of `autonumber`: a diagram that uses it numbers all its messages from 1
 - settings: `%%{init: …}%%` directives and everything in the frontmatter but the title
 - notes over several participants; a note left or right of a participant is read as a note on it
 - collections and queues are read as participants
@@ -41,6 +42,10 @@ Choose sender and receiver, type the text and press `Enter`. `Esc` adds nothing.
 In the inspector a message has a kind (synchronous, asynchronous, reply, create or destroy) and **Activates the receiver**. Drag a message up or down to change the order.
 
 A double click on the text of a message, on the condition of a fragment or on the name of a participant edits it in place, as `F2` does for the selection, with the text selected. `Enter` keeps what you type and `Escape` keeps the old text; a participant keeps its name when the field is left empty. During a walkthrough and in a locked document a double click does nothing.
+
+## Numbers
+
+With nothing selected, the inspector shows the diagram: **Number the messages** gives each message a number at the start of its text, from 1 in their order, also inside fragments. A reference has none. The numbers follow the order when you change it, and are also in exports and the walkthrough. In the file it is `numbered: true`.
 
 ## References
 

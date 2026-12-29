@@ -235,6 +235,9 @@ the layout.
 - A fragment stands in the list of messages and has no `id`: `fragment` (`alt`, `opt`, `loop`, `par`, `break`, `critical`),
   `label`, `messages`, and for further branches `else` (each with `label` and `messages`). The options of a `critical` are its `else` branches. Fragments nest.
 - A note has `on` (a participant), `text`, and may have `after` (a message).
+- `numbered: true` on the diagram (after `description`) shows a number on every message, from 1 in their order, also
+  inside fragments; a reference has none. Do not write numbers into the texts. Mermaid and PlantUML export write
+  `autonumber`, and reading a Mermaid `autonumber` sets the field.
 
 ```yaml
 kind: sequence-diagram

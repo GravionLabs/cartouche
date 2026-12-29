@@ -92,6 +92,16 @@ describe('loading', () => {
     }
   });
 
+  it('draws the numbers of the messages of a numbered sequence diagram', async () => {
+    const element = create();
+    element.source = sequence.replace('participants:', 'numbered: true\nparticipants:');
+    await next(element, 'load');
+
+    const drawn = find(element, '.stage').textContent;
+    expect(drawn).toContain('1. place order');
+    expect(drawn).toContain('2. confirmed');
+  });
+
   it('fetches src, and source wins over it', async () => {
     const fetched = vi.fn<(url: string) => Promise<Response>>(async () => new Response(classes));
     vi.stubGlobal('fetch', fetched);

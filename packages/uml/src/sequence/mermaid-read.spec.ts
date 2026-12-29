@@ -226,7 +226,6 @@ describe('readSequenceDiagramMermaid', () => {
 
   it('names what has no place, once per kind of thing, and keeps the content', async () => {
     const { model, notes } = await readValid(
-      'autonumber',
       'box rgb(0,0,0) Shop',
       'participant A',
       'participant B',
@@ -251,7 +250,6 @@ describe('readSequenceDiagramMermaid', () => {
       'Boxes around participants are left out.',
       'Coloured backgrounds (rect) are left out.',
       'Links and other details of participants are left out.',
-      'The numbering of messages (autonumber) is left out.',
       'Notes over several participants are left out.',
       'Notes left or right of a participant are read as notes on it.',
     ]);

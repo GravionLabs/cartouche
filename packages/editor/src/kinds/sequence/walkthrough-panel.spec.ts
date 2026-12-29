@@ -76,6 +76,14 @@ describe('walkthrough of a sequence diagram', () => {
     expect(store.model()).toBe(before);
   });
 
+  it('shows the number of the message at the start of its text', async () => {
+    store.apply((model) => ({ ...model, numbered: true }));
+    await start();
+    await click('[data-walk="next"]');
+
+    expect(find('cx-walkthrough-panel .step .text').textContent).toBe('2. think');
+  });
+
   it('shows in the bar that it runs, and ends with that button', async () => {
     const button = () => find('cx-view-actions [data-action="walkthrough"]');
     expect(element.querySelector('cx-editor-toolbar [data-action="walkthrough"]')).toBeNull();

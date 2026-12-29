@@ -68,9 +68,12 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `version` | yes | `1` |
 | `name` | yes | text |
 | `description` | no | text |
+| `numbered` | no | `true` or `false`; `false` is not written |
 | `participants` | no | list of participants, from left to right |
 | `messages` | no | list of messages, references and fragments, from top to bottom |
 | `notes` | no | list of notes |
+
+With `numbered: true` every message is shown with a number: from 1, in the order of the file, also inside fragments. A reference has none. The numbers are not in the file.
 
 ### Participant
 
@@ -218,6 +221,8 @@ The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Mar
 ### PlantUML
 
 The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written.
+
+`numbered` is written as `autonumber`, in PlantUML as in Mermaid. A message that is left out or written as a comment has no number there, so those after it are numbered one lower than in the diagram.
 
 PlantUML cannot show the following. Each is written as a comment (`'`):
 

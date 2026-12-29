@@ -62,8 +62,8 @@ describe('sequence inspector', () => {
   };
   const fragment = () => model().messages[2];
 
-  it('has no panel while nothing is selected, and the card names the diagram', async () => {
-    expect(inspector()).toBeNull();
+  it('shows the diagram while nothing is selected, and the card names it', async () => {
+    expect(head()).toEqual(['Diagram', 'Sample']);
     expect(element.querySelector<HTMLInputElement>('cx-diagram-details .name')!.value).toBe(
       'Sample',
     );
@@ -71,9 +71,27 @@ describe('sequence inspector', () => {
     expect(element.querySelector('cx-diagram-details textarea')).not.toBeNull();
 
     await select('a');
-    expect(inspector()).not.toBeNull();
+    expect(head()).toEqual(['Participant', 'Alice']);
     await click('cx-inspector-frame .close');
-    expect(inspector()).toBeNull();
+    expect(head()).toEqual(['Diagram', 'Sample']);
+  });
+
+  it('switches the numbers of the messages, each switch one step of undo', async () => {
+    const texts = () =>
+      [...element.querySelectorAll('.cx-seq-message .text')].map((e) => e.textContent!.trim());
+
+    fields('numbered')[0]!.click();
+    await settle();
+
+    expect(model().numbered).toBe(true);
+    expect(texts()).toEqual(['1. hello', '2. think', '3. ok', '4. store', '5. gone']);
+
+    open.store.undo();
+    await settle();
+
+    expect(model()).not.toHaveProperty('numbered');
+    expect(fields('numbered')[0]!.checked).toBe(false);
+    expect(texts()).toEqual(['hello', 'think', 'ok', 'store', 'gone']);
   });
 
   it('edits the name and kind of a participant', async () => {
