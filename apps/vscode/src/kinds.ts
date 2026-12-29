@@ -3,6 +3,7 @@
 
 import { c4DiagramKind } from '@gravionlabs/cartouche-c4';
 import { erDiagramKind } from '@gravionlabs/cartouche-er';
+import { flowchartKind } from '@gravionlabs/cartouche-flowchart';
 import { createKindRegistry, type KindRegistry } from '@gravionlabs/cartouche-format';
 import { mindMapKind } from '@gravionlabs/cartouche-mindmap';
 import {
@@ -26,10 +27,11 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   deploymentDiagramKind,
   c4DiagramKind,
   mindMapKind,
+  flowchartKind,
 ]);
 
 /** The languages of the fences of Markdown that hold a diagram; here, as one is the id of a kind. */
-export const FENCES: readonly string[] = ['uml', 'er', 'c4', 'mindmap'];
+export const FENCES: readonly string[] = ['uml', 'er', 'c4', 'mindmap', 'flow'];
 
 /**
  * The ending of a diagram file that the name has, as `.uml.yaml` or `.er.json`: the files that are

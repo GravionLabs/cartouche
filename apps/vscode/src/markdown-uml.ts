@@ -31,9 +31,10 @@ const CACHE_SIZE = 200;
 const MAX_MESSAGE = 200;
 
 /**
- * Draws diagrams in Markdown: a fence ` ```uml `, ` ```er `, ` ```c4 ` or ` ```mindmap ` holds the YAML
- * (its `kind` says which diagram it is), an image link to a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml` or
- * `*.mindmap.yaml` file shows that file. A diagram that cannot be read is a short message in its place.
+ * Draws diagrams in Markdown: a fence ` ```uml `, ` ```er `, ` ```c4 `, ` ```mindmap ` or ` ```flow `
+ * holds the YAML (its `kind` says which diagram it is), an image link to a `*.uml.yaml`, `*.er.yaml`,
+ * `*.c4.yaml`, `*.mindmap.yaml` or `*.flow.yaml` file shows that file. A diagram that cannot be read is
+ * a short message in its place.
  *
  * The picture is an `<img>` with a `data:` URI: nothing in it can run or load anything, and its ids
  * and styles cannot reach the page. There is one for light and one for dark themes;

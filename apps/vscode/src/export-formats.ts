@@ -21,7 +21,7 @@ export interface ExportChoice {
 /** `dir/order.uml.yaml`, `dir/order.er.yaml`, `dir/order.mindmap.yaml` and the like → `order`. */
 export function baseName(path: string): string {
   const name = path.slice(path.lastIndexOf('/') + 1);
-  return name.replace(/(?<=.)\.(uml|er|c4|mindmap)\.yaml$/i, '');
+  return name.replace(/(?<=.)\.(uml|er|c4|mindmap|flow)\.yaml$/i, '');
 }
 
 /**

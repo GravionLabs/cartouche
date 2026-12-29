@@ -12,7 +12,7 @@ const sandbox = mkdtempSync(join(tmpdir(), 'check-deb-test-'));
 after(() => rmSync(sandbox, { recursive: true, force: true }));
 
 const types =
-  'application/x-cartouche-uml+yaml;application/x-cartouche-er+yaml;application/x-cartouche-c4+yaml;application/x-cartouche-mindmap+yaml;';
+  'application/x-cartouche-uml+yaml;application/x-cartouche-er+yaml;application/x-cartouche-c4+yaml;application/x-cartouche-mindmap+yaml;application/x-cartouche-flowchart+yaml;';
 const entry = `[Desktop Entry]\nExec=cartouche-desktop %F\nIcon=cartouche-desktop\nMimeType=${types}\n`;
 const good = {
   'usr/bin/cartouche-desktop': '',
@@ -22,6 +22,7 @@ const good = {
   'usr/share/mime/packages/cartouche-er.xml': '',
   'usr/share/mime/packages/cartouche-c4.xml': '',
   'usr/share/mime/packages/cartouche-mindmap.xml': '',
+  'usr/share/mime/packages/cartouche-flowchart.xml': '',
 };
 
 /** A tree with the files of `good`, changed by `changes`; `undefined` leaves a file out. */
@@ -38,7 +39,7 @@ function tree(changes = {}) {
 const desktop = 'usr/share/applications/Cartouche.desktop';
 const withEntry = (from, to) => problems(tree({ [desktop]: entry.replace(from, to) }));
 
-void test('a package with the four types and its entry is fine', () => {
+void test('a package with the five types and its entry is fine', () => {
   assert.deepEqual(problems(tree()), []);
 });
 
@@ -60,8 +61,8 @@ void test('no entry and a second entry are refused', () => {
 void test('an entry for plain YAML, or without the types, is refused', () => {
   const yaml = withEntry('MimeType=', 'MimeType=application/yaml;');
   assert.equal(yaml.length, 1);
-  assert.match(yaml[0], /^MimeType of .* not the four types$/);
-  assert.match(withEntry(`MimeType=${types}\n`, '')[0], /is "", not the four types$/);
+  assert.match(yaml[0], /^MimeType of .* not the five types$/);
+  assert.match(withEntry(`MimeType=${types}\n`, '')[0], /is "", not the five types$/);
 });
 
 void test('an entry that takes no file, or names what is not packed, is refused', () => {

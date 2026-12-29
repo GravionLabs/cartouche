@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { diagramEnding, yamlEnding } from './kinds';
+import { diagramEnding, kindRegistry, yamlEnding } from './kinds';
 
 describe('diagramEnding', () => {
   it.each([
@@ -8,6 +8,7 @@ describe('diagramEnding', () => {
     ['/w/a.ER.JSON', '.er.json'],
     ['/w/a.c4.json', '.c4.json'],
     ['/w/a.mindmap.json', '.mindmap.json'],
+    ['/w/a.flow.json', '.flow.json'],
     ['/w/a.json', undefined],
     ['/w/package.json', undefined],
     ['/w/a.uml.json.bak', undefined],
@@ -39,6 +40,7 @@ describe('yamlEnding', () => {
     ['/w/a.ER.YAML', '.er.yaml'],
     ['/w/a.C4.yaml', '.c4.yaml'],
     ['/w/a.MindMap.yaml', '.mindmap.yaml'],
+    ['/w/a.Flow.yaml', '.flow.yaml'],
     ['/w/a.er.json', undefined],
     ['/w/a.yaml', undefined],
   ])('of %s is %s', (name, ending) => {
@@ -49,7 +51,11 @@ describe('yamlEnding', () => {
     const { contributes } = JSON.parse(
       readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
     );
-    const patterns = ['*.uml.yaml', '*.er.yaml', '*.c4.yaml', '*.mindmap.yaml'];
+    const patterns = ['*.uml.yaml', '*.er.yaml', '*.c4.yaml', '*.mindmap.yaml', '*.flow.yaml'];
+    // No kind of the registry is left out; the first pattern of a kind is that of its YAML files.
+    expect(new Set(kindRegistry.all().map(({ filePatterns }) => filePatterns[0]))).toEqual(
+      new Set(patterns),
+    );
     for (const pattern of patterns) expect(yamlEnding(pattern)).toBe(pattern.slice(1));
     expect(contributes.customEditors[0].selector).toEqual(
       patterns.map((filenamePattern) => ({ filenamePattern })),
@@ -63,7 +69,7 @@ describe('yamlEnding', () => {
     const { contributes, activationEvents } = JSON.parse(
       readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
     );
-    const names = ['a.uml.yaml', 'a.er.yaml', 'a.c4.yaml', 'a.mindmap.yaml'];
+    const names = ['a.uml.yaml', 'a.er.yaml', 'a.c4.yaml', 'a.mindmap.yaml', 'a.flow.yaml'];
     for (const name of names) {
       expect(activationEvents).toContain(`workspaceContains:**/*${name.slice(1)}`);
     }
