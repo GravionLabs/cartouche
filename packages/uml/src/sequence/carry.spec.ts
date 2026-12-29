@@ -65,6 +65,16 @@ describe('carry of a sequence diagram', () => {
     expect(carry(diagram, next, fragment, first, second)).toEqual(['@messages[0]', first, second]);
   });
 
+  it('follows a note of which only the participants changed', () => {
+    const two: SequenceDiagram = {
+      ...diagram,
+      participants: [...diagram.participants!, { id: 'b', name: 'B', kind: 'actor' }],
+    };
+    const next = changeNote(two, first, { on: ['a', 'b'] });
+
+    expect(carry(two, next, first)).toEqual([first]);
+  });
+
   it('does not give the selection of a dissolved fragment to the one inside', () => {
     const nested: SequenceDiagram = {
       ...diagram,

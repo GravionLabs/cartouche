@@ -97,6 +97,7 @@ describe('the JSON Schema of sequence diagrams', () => {
       withFragment({ fragment: 'critical', else: [{ label: 'timeout' }] }),
     ],
     ['a note', withNote({ after: '' })],
+    ['a note over several participants', withNote({ on: ['a', 'b'] })],
     ['a reference', withRef({})],
     ['a reference with a file', withRef({ file: '../sign-in.uml.yaml' })],
     ['a reference with an empty file', withRef({ file: '' })],
