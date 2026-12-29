@@ -89,6 +89,7 @@ import {
   WindowPoint,
 } from './gesture';
 import { GridPreference, onDot } from './grid-preference';
+import { LineInsertButton } from './line-insert-button';
 import { holdOffSystemMenu } from './system-menu';
 import { ViewMode } from './view-mode';
 
@@ -139,7 +140,7 @@ const A11Y = { coarseMoveStep: 50, keys: { zoomIn: [], zoomOut: [], zoomReset: [
  */
 @Component({
   selector: 'cx-canvas',
-  imports: [CoversCanvas, FFlowModule, NgTemplateOutlet],
+  imports: [CoversCanvas, FFlowModule, LineInsertButton, NgTemplateOutlet],
   templateUrl: './canvas.html',
   styleUrls: ['./canvas.css', './canvas-lines.css'],
   host: {
@@ -718,12 +719,6 @@ export class Canvas implements OnDestroy {
       x: position.x + scaledPosition.x + x * scale,
       y: position.y + scaledPosition.y + y * scale,
     };
-  }
-
-  /** Told with the middle of the button, as a press by key has no place of its own. */
-  protected onInsert(event: Event, lineId: string): void {
-    const { left, top, width, height } = (event.currentTarget as Element).getBoundingClientRect();
-    this.insertRequested.emit({ lineId, point: { x: left + width / 2, y: top + height / 2 } });
   }
 
   protected onViewChange(): void {

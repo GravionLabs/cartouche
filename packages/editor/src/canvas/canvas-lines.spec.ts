@@ -6,6 +6,13 @@ const PATH = [
   { x: 100, y: 100 },
 ];
 
+const guard = (text: string, x: number, y: number, width: number) => ({
+  key: 'guard',
+  text,
+  position: { x, y },
+  size: { width, height: 18 },
+});
+
 describe('the "+" of a line', () => {
   it('stands in the middle of a line without a text', () => {
     expect(insertPoint(PATH)).toEqual({ x: 0, y: 100 });
@@ -13,7 +20,7 @@ describe('the "+" of a line', () => {
   });
 
   it('moves along the line off its text', () => {
-    const point = insertPoint(PATH, [{ key: 'guard', text: '[ok]', position: { x: 0, y: 100 } }]);
+    const point = insertPoint(PATH, [guard('[ok]', 0, 100, 32)]);
 
     expect(point.x).toBe(0);
     expect(point.y).toBeLessThanOrEqual(100 - 10 - INSERT_SIZE / 2);
@@ -24,7 +31,7 @@ describe('the "+" of a line', () => {
       { x: 0, y: 0 },
       { x: 0, y: 30 },
     ];
-    const point = insertPoint(short, [{ key: 'guard', text: 'paid', position: { x: 0, y: 15 } }]);
+    const point = insertPoint(short, [guard('paid', 0, 15, 32)]);
 
     // Four characters of 8 and the padding of 12, half of it, and half the button.
     expect(point).toEqual({ x: 34, y: 15 });

@@ -22,11 +22,9 @@ export const INSERT_SIZE = 24;
 /** The shares of the length where the "+" is tried, the middle first. */
 const INSERT_SHARES = [0.5, 0.35, 0.65, 0.25, 0.75, 0.15, 0.85];
 
-/** Where a text of a line is drawn, a little more rather than less. */
-function textBox({ text, position }: CanvasText) {
-  const rows = text.split('\n');
-  const width = Math.max(...rows.map((row) => row.length)) * 8 + 12;
-  const height = rows.length * 18 + 2;
+/** Where a text of a line is drawn, with its padding and border, a little more rather than less. */
+function textBox({ position, size }: CanvasText) {
+  const [width, height] = [(size?.width ?? 0) + 12, (size?.height ?? 0) + 2];
   return { x: position.x - width / 2, y: position.y - height / 2, width, height };
 }
 

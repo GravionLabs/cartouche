@@ -287,7 +287,7 @@ export class ActivityCanvas {
           .join(', '),
         texts: guards
           .filter((text) => text.elementId === id)
-          .map(({ text, x, y }) => ({ key: 'guard', text, position: { x, y } })),
+          .map(({ text, x, y, box }) => ({ key: 'guard', text, position: { x, y }, size: box })),
       };
     });
   });

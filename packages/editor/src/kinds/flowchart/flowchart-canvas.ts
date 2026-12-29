@@ -184,6 +184,7 @@ export class FlowchartCanvas {
             key: 'label',
             text: label.text,
             position: { x: label.x, y: label.y },
+            size: label.box,
           })),
       };
     });

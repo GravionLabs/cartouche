@@ -139,7 +139,11 @@ describe('flowchart editor', () => {
     ).toEqual(['start', 'stock', 'store', 'pack']);
     expect(canvas().connections()).toMatchObject([
       { id: 'check', stroke: 'thick', endMarker: 'arrow', path: routes.get('check') },
-      { id: 'yes', stroke: 'dotted', texts: [{ text: 'yes', position: { x: labels[0]!.x } }] },
+      {
+        id: 'yes',
+        stroke: 'dotted',
+        texts: [{ text: 'yes', position: { x: labels[0]!.x }, size: labels[0]!.box }],
+      },
       { id: 'save', startMarker: 'arrow-start', endMarker: 'arrow' },
       { id: 'near', label: 'Line between Orders and Shipping' },
     ]);

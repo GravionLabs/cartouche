@@ -272,7 +272,7 @@ export class StateCanvas {
           .join(', '),
         texts: texts
           .filter((text) => text.transitionId === id)
-          .map(({ text, x, y }) => ({ key: 'label', text, position: { x, y } })),
+          .map(({ text, x, y, box }) => ({ key: 'label', text, position: { x, y }, size: box })),
       };
     });
   });

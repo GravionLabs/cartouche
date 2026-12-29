@@ -111,6 +111,8 @@ export interface CanvasText {
   readonly key: string;
   readonly text: string;
   readonly position: CanvasPoint;
+  /** The room the layout gives it. An `insertable` line needs it, so that its "+" keeps off the text. */
+  readonly size?: { readonly width: number; readonly height: number };
 }
 
 /** One text of a line: the line and the `key` of the text. */

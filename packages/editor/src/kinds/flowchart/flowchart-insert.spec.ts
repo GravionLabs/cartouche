@@ -135,6 +135,16 @@ describe('inserting into a line on the canvas of a flowchart', () => {
     expect(plus()).toBeNull();
   });
 
+  it('names the "+" in a tooltip while it has the focus', async () => {
+    await select('go');
+    await until(() => expect(plus()).not.toBeNull());
+    const tooltip = () => document.querySelector('[role="tooltip"]')?.textContent?.trim();
+
+    plus()!.focus();
+    await until(() => expect(tooltip()).toBe('Insert into the line'));
+    expect(plus()!.getAttribute('aria-label')).toBe('Insert into the line');
+  });
+
   it.each(['view mode', 'a locked document'])('has none in %s', async (mode) => {
     await select('go');
     await until(() => expect(plus()).not.toBeNull());

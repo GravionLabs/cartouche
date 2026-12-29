@@ -4,10 +4,12 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import {
   type ActivityDiagram,
+  drawActivityFlows,
   layoutActivityDiagram,
   parseActivityDiagram,
 } from '@gravionlabs/cartouche-uml';
 import { Canvas } from '../../canvas/canvas';
+import { INSERT_SIZE, insertPoint } from '../../canvas/canvas-lines';
 import { GridPreference } from '../../canvas/grid-preference';
 import { ViewMode } from '../../canvas/view-mode';
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
@@ -257,6 +259,34 @@ describe('a flow let go on the empty canvas of an activity diagram', () => {
     await shiftN('check');
 
     expect(entries()).toEqual([]);
+  });
+
+  it('keeps the "+" of a flow off a guard with wide characters', async () => {
+    const wide = parseActivityDiagram(`kind: activity-diagram
+version: 1
+name: Order
+direction: left-right
+nodes:
+  - { id: a, name: A, position: { x: 0, y: 0 } }
+  - { id: b, name: B, position: { x: 500, y: 0 } }
+flows:
+  - { id: go, from: a, to: b, guard: 承認された注文をすべて確認する場合 }
+`);
+    opened.store.apply(() => wide);
+    await settle();
+    const { box } = drawActivityFlows(wide, layoutActivityDiagram(wide)).guards[0]!;
+    const { path, texts } = canvas().connections()[0]!;
+
+    const { x, y } = insertPoint(path!, texts);
+
+    const half = INSERT_SIZE / 2;
+    // Beside the guard, or above or below it.
+    expect(
+      x + half <= box.x ||
+        x - half >= box.x + box.width ||
+        y + half <= box.y ||
+        y - half >= box.y + box.height,
+    ).toBe(true);
   });
 
   it('offers no end for inserting, and names the node put into the line', async () => {
