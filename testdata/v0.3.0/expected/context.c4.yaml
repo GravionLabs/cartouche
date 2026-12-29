@@ -1,0 +1,51 @@
+kind: c4-diagram
+version: 1
+name: Shop context
+description: Who uses the shop and what it talks to.
+elements:
+  - id: customer
+    type: person
+    name: Customer
+    description: Orders goods.
+  - id: clerk
+    type: person
+    name: Warehouse clerk
+    description: Packs and sends the orders.
+  - id: shop
+    name: Shop
+    description: Takes orders and keeps track of them until they are delivered.
+  - id: payments
+    name: Payment provider
+    external: true
+    description: Charges cards.
+  - id: mail
+    name: Mail service
+    external: true
+relations:
+  - id: orders
+    from: customer
+    to: shop
+    text: Orders goods
+    technology: HTTPS
+  - id: packs
+    from: clerk
+    to: shop
+    text: Reads open orders
+  - id: pays
+    from: shop
+    to: payments
+    text: Charges
+    technology: JSON over HTTPS
+  - id: sends
+    from: shop
+    to: mail
+    text: Sends confirmations
+    technology: SMTP
+  - id: tells
+    from: mail
+    to: customer
+    text: Delivers mails
+  - id: retries
+    from: shop
+    to: shop
+    text: Retries failed payments
