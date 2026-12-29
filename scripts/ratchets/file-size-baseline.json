@@ -1,6 +1,5 @@
 {
-  "apps/web/src/app/app.spec.ts": 1507,
-  "apps/web/src/app/host/browser-host.spec.ts": 946,
+  "apps/web/src/app/app.spec.ts": 1468,
   "packages/editor/src/a11y.spec.ts": 1529,
   "packages/editor/src/canvas/canvas.spec.ts": 1334,
   "packages/editor/src/canvas/canvas.ts": 1310,
