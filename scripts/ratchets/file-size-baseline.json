@@ -4,6 +4,6 @@
   "packages/editor/src/canvas/canvas.spec.ts": 1334,
   "packages/editor/src/canvas/canvas.ts": 1310,
   "packages/editor/src/kinds/class/class-canvas.spec.ts": 1609,
-  "packages/editor/src/kinds/mindmap/mindmap-canvas.spec.ts": 914,
+  "packages/editor/src/kinds/mindmap/mindmap-canvas.spec.ts": 900,
   "packages/editor/src/kinds/sequence/sequence-editor.spec.ts": 907
 }

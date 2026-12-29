@@ -8,7 +8,7 @@ import {
   layoutErDiagram,
 } from '@gravionlabs/cartouche-er';
 import { createKindRegistry, type KindRegistry, type Point } from '@gravionlabs/cartouche-format';
-import { mindMapKind } from '@gravionlabs/cartouche-mindmap';
+import { mindMapViewKind } from '@gravionlabs/cartouche-mindmap';
 import {
   type ActivityDiagram,
   activityDiagramKind,
@@ -30,7 +30,7 @@ import {
   layoutDeploymentDiagram,
   layoutStateDiagram,
   layoutUseCaseDiagram,
-  sequenceDiagramKind,
+  sequenceDiagramViewKind,
   type StateDiagram,
   stateDiagramViewKind,
   type UseCaseDiagram,
@@ -39,7 +39,7 @@ import {
 
 export const kindRegistry: KindRegistry = createKindRegistry([
   classDiagramKind,
-  sequenceDiagramKind,
+  sequenceDiagramViewKind,
   stateDiagramViewKind,
   activityDiagramKind,
   componentDiagramKind,
@@ -47,7 +47,7 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   deploymentDiagramKind,
   erDiagramViewKind,
   c4DiagramKind,
-  mindMapKind,
+  mindMapViewKind,
 ]);
 
 /**

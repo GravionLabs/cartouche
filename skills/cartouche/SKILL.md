@@ -103,7 +103,7 @@ writes JSON into a `*.yaml` file or YAML into a `*.json` file. Comments of a YAM
 codes: as for `export`.
 
 `convert` also reads a Mermaid class (`classDiagram`), sequence (`sequenceDiagram`), state (`stateDiagram-v2`,
-`stateDiagram`) or entity-relationship diagram (`erDiagram`), from a `*.mmd` or `*.mermaid` file or a `*.md` file with
+`stateDiagram`), entity-relationship diagram (`erDiagram`) or mind map (`mindmap`), from a `*.mmd` or `*.mermaid` file or a `*.md` file with
 exactly one Mermaid block:
 
 ```sh
@@ -111,7 +111,7 @@ cartouche convert diagram.mmd --to yaml --out docs/diagram.uml.yaml
 ```
 
 What it leaves out is named on standard error; tell the user, then lint the result. An entity-relationship diagram
-belongs in `<name>.er.yaml`, the three others in `<name>.uml.yaml`. Other kinds of Mermaid diagrams are not read.
+belongs in `<name>.er.yaml`, a mind map in `<name>.mindmap.yaml`, the three others in `<name>.uml.yaml`. Other kinds of Mermaid diagrams are not read.
 
 ### Standard input
 
