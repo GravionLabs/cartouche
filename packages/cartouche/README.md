@@ -25,7 +25,7 @@ Prints the findings with file and line. Exit codes: `0` no errors, `1` errors, `
 root of the repository, so that the paths of the files fit.
 
 ```sh
-cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark|auto] [--background none] [--force]
+cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark|auto] [--scale <n>] [--background none] [--force]
 ```
 
 Writes one diagram to `--out`, without it to standard output. An existing file is replaced only with `--force`. Exit
@@ -35,6 +35,7 @@ codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
 - `--theme auto`, for `svg` only, writes one picture with the colors of both themes, which is dark where
   `prefers-color-scheme` is, as in an `<img>` of a browser. A program that ignores it shows the light picture. It follows
   the system of the reader, not a theme button of the page. With `png` it is wrong use.
+- `--scale` sets the size of a `png` in pixels per unit of the SVG: a number from 0.5 to 8, `2` when not given. It needs `--to png`.
 - `--background none` leaves the background of `svg` and `png` out, so that the picture is transparent. The colors of the
   drawing stay those of the theme: put a `light` one on a light page, a `dark` one on a dark page. Labels on lines keep
   the small area behind them. It takes no other value and no other target.
@@ -49,7 +50,7 @@ codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
 - `json` is the JSON copy of the diagram, the same as `convert --to json`.
 
 ```sh
-cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>]
+cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>] [--scale <n>]
                  [--theme light|dark|auto] [--background none] [--force]
 ```
 
@@ -149,7 +150,7 @@ package of a class diagram, are listed only with `--positions`.
 | `kind` | `element` | `fields[].field` |
 | :-- | :-- | :-- |
 | `class-diagram` | `diagram` | `name`, `description`, `direction`, `spacing` |
-| | `package` | `name`, `layer`, `description`, `position`, `size` |
+| | `package` | `name`, `parent`, `layer`, `description`, `position`, `size` |
 | | `class` | `name`, `package`, `stereotype`, `abstract`, `values`, `notes`, `color`, `position` |
 | | `attribute` | `visibility`, `static`, `name`, `type` |
 | | `method` | `visibility`, `static`, `abstract`, `name`, `params`, `returns` |

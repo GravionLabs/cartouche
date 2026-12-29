@@ -6,16 +6,23 @@ import {
   NAVIGABILITIES,
   RELATION_KINDS,
   VISIBILITIES,
+  addPackage,
+  changePackage,
   classDiagramKind,
+  copyClassElements,
+  pasteClassElements,
+  removePackage,
+  validateClassDiagram,
 } from '@gravionlabs/cartouche-uml';
 import * as fc from 'fast-check';
-import { describe } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   itRefusesBadInput,
   itRoundTrips,
   nonEmpty,
   record,
   reference,
+  RUNS,
   text,
   uniquely,
 } from '../testing-arbitraries';
@@ -101,32 +108,39 @@ const withIds = <T extends { id: string }>(items: T[], id: (id: string) => strin
   items.map((item) => ({ ...item, id: id(item.id) }));
 
 /** Any class diagram in the normal form of the reader. */
-const diagrams: fc.Arbitrary<ClassDiagram> = list(packageValue).chain((generated) => {
-  const packages = withIds(generated, uniquely());
-  return list(classValue(packages.map((p) => p.id))).chain((unnamed) => {
-    const id = uniquely();
-    packages.forEach((p) => id(p.id));
-    const classes = withIds(unnamed, id);
-    return list(relation(classes.map((c) => c.id))).chain((relations) => {
-      const next = uniquely();
-      [...packages, ...classes].forEach((element) => next(element.id));
-      return record(
-        {
-          kind: fc.constant(CLASS_DIAGRAM_KIND),
-          version: fc.constant(CLASS_DIAGRAM_VERSION),
-          name: nonEmpty,
-          description: nonEmpty,
-          direction: fc.constantFrom(...DIRECTIONS),
-          spacing: fc.constantFrom(...SPACINGS),
-          packages: fc.constant(packages),
-          classes: fc.constant(classes),
-          relations: fc.constant(withIds(relations, next)),
-        },
-        ['kind', 'version', 'name', 'packages', 'classes', 'relations'],
-      );
+const diagrams: fc.Arbitrary<ClassDiagram> = list(packageValue)
+  .chain((generated) => {
+    const flat = withIds(generated, uniquely());
+    const parent = fc.option(reference(flat.map((p) => p.id)), { nil: undefined });
+    return fc
+      .tuple(...flat.map(() => parent))
+      .map((parents) => flat.map((p, i) => (parents[i] ? { ...p, parent: parents[i] } : p)));
+  })
+  .chain((packages) => {
+    return list(classValue(packages.map((p) => p.id))).chain((unnamed) => {
+      const id = uniquely();
+      packages.forEach((p) => id(p.id));
+      const classes = withIds(unnamed, id);
+      return list(relation(classes.map((c) => c.id))).chain((relations) => {
+        const next = uniquely();
+        [...packages, ...classes].forEach((element) => next(element.id));
+        return record(
+          {
+            kind: fc.constant(CLASS_DIAGRAM_KIND),
+            version: fc.constant(CLASS_DIAGRAM_VERSION),
+            name: nonEmpty,
+            description: nonEmpty,
+            direction: fc.constantFrom(...DIRECTIONS),
+            spacing: fc.constantFrom(...SPACINGS),
+            packages: fc.constant(packages),
+            classes: fc.constant(classes),
+            relations: fc.constant(withIds(relations, next)),
+          },
+          ['kind', 'version', 'name', 'packages', 'classes', 'relations'],
+        );
+      });
     });
   });
-});
 
 const parse = (input: string) => classDiagramKind.parse(input).model;
 const serialize = (model: ClassDiagram) => classDiagramKind.serialize(model);
@@ -140,4 +154,53 @@ describe('class diagram file, property-based', () => {
     { kind: CLASS_DIAGRAM_KIND, version: CLASS_DIAGRAM_VERSION, name: 'A' },
     [...new Set(Object.values(FIELDS).flat())],
   );
+});
+
+/** An edit of packages with ids of the diagram, or ones it does not have. */
+const edit = fc.record({
+  kind: fc.constantFrom('add', 'put', 'remove', 'duplicate'),
+  a: fc.nat(5),
+  b: fc.nat(5),
+});
+
+function apply(
+  d: ClassDiagram,
+  { kind, a, b }: typeof edit extends fc.Arbitrary<infer E> ? E : never,
+): ClassDiagram {
+  const first = d.packages[a]?.id ?? 'unknown';
+  const second = d.packages[b]?.id;
+  switch (kind) {
+    case 'add':
+      return addPackage(d, { name: 'New', ...(second ? { parent: second } : {}) });
+    case 'put':
+      return changePackage(d, first, { parent: second });
+    case 'remove':
+      return removePackage(d, first);
+    default: {
+      const copy = copyClassElements(d, [first]);
+      return copy ? pasteClassElements(d, copy).diagram : d;
+    }
+  }
+}
+
+const mistakes = (d: ClassDiagram) =>
+  validateClassDiagram(d).filter(({ code }) =>
+    ['unknown-parent', 'unknown-package', 'parent-cycle'].includes(code),
+  ).length;
+
+describe('edits of packages, property-based', () => {
+  it('make no unknown parent and no circle', () => {
+    fc.assert(
+      fc.property(diagrams, fc.array(edit, { maxLength: 6 }), (diagram, edits) => {
+        let current = diagram;
+        for (const next of edits) {
+          const result = apply(current, next);
+          expect(parse(serialize(result))).toStrictEqual(result);
+          expect(mistakes(result)).toBeLessThanOrEqual(mistakes(current));
+          current = result;
+        }
+      }),
+      RUNS,
+    );
+  });
 });

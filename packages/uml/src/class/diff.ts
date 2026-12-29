@@ -156,7 +156,12 @@ const diagramFields = ({ name, description, direction, spacing }: ClassDiagram) 
   spacing,
 });
 
-const packageFields = ({ name, layer, description }: Package) => ({ name, layer, description });
+const packageFields = ({ name, parent, layer, description }: Package) => ({
+  name,
+  parent,
+  layer,
+  description,
+});
 
 const classFields = (c: Class) => ({
   name: c.name,

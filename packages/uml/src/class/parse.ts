@@ -59,6 +59,7 @@ export function parseClassDiagram(text: string): ClassDiagram {
       return compact<Package>({
         id: id(record, at),
         name: required(record['name'], [...at, 'name']),
+        parent: optional(record['parent'], [...at, 'parent']),
         layer: optional(record['layer'], [...at, 'layer']),
         description: optional(record['description'], [...at, 'description']),
         position: point(record['position'], [...at, 'position']),

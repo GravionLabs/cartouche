@@ -1,9 +1,11 @@
-import type { DocumentPath, Finding } from '@gravionlabs/cartouche-format';
+import { type DocumentPath, type Finding, parentCyclesOf } from '@gravionlabs/cartouche-format';
 import { type ClassDiagram, ENUMERATION_STEREOTYPES, type Relation } from './model';
 
 export type ClassFindingCode =
   | 'unknown-class'
   | 'unknown-package'
+  | 'unknown-parent'
+  | 'parent-cycle'
   | 'inheritance-cycle'
   | 'duplicate-class-name'
   | 'realization-of-non-interface'
@@ -112,8 +114,29 @@ export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFindi
     seen.add(c.name);
   });
 
+  const parents = new Set(diagram.packages.map(({ parent }) => parent));
+  const cycles = parentCyclesOf(diagram.packages);
   diagram.packages.forEach((pkg, i) => {
-    if (names.has(pkg.id)) return;
+    if (pkg.parent !== undefined && !packages.has(pkg.parent)) {
+      findings.push({
+        severity: 'error',
+        code: 'unknown-parent',
+        message: `The package "${pkg.name}" lies in the unknown package "${pkg.parent}"`,
+        elementId: pkg.id,
+        path: ['packages', i, 'parent'],
+      });
+    }
+    const cycle = cycles.get(pkg.id);
+    if (cycle) {
+      findings.push({
+        severity: 'error',
+        code: 'parent-cycle',
+        message: `Packages lie in each other in a circle: ${cycle.join(' → ')}`,
+        elementId: pkg.id,
+        path: ['packages', i, 'parent'],
+      });
+    }
+    if (names.has(pkg.id) || parents.has(pkg.id)) return;
     findings.push({
       severity: 'info',
       code: 'empty-package',

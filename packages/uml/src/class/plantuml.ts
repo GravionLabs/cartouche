@@ -1,11 +1,12 @@
 import { comment, frame, stereotype, text } from '@gravionlabs/cartouche-drawing/plantuml';
-import type { Direction } from '@gravionlabs/cartouche-format';
+import { type Direction, nestingOf } from '@gravionlabs/cartouche-format';
 import type {
   Attribute,
   Class,
   ClassDiagram,
   Method,
   Navigability,
+  Package,
   Relation,
   RelationKind,
 } from './model';
@@ -33,7 +34,8 @@ const DIRECTIONS: Record<Direction, string> = {
 
 /**
  * The diagram as PlantUML text between `@startuml` and `@enduml`, with the name as title. Classes are
- * named `c0`, `c1`, … and packages `p0`, `p1`, … in the text and labelled with their names.
+ * named `c0`, `c1`, … and packages `p0`, `p1`, … in the text and labelled with their names. A
+ * package stands within the one it lies in.
  *
  * PlantUML cannot show the following, which is written as a comment:
  *
@@ -42,6 +44,8 @@ const DIRECTIONS: Record<Direction, string> = {
  * - the layer and description of a package
  * - `navigable` on another kind than `association`
  * - a `package` that names no package; the class lies outside every package
+ * - a `parent` that names no package, or that leads in a circle back to the package itself; the
+ *   package lies outside every other
  * - a relation whose `from` or `to` names no class, which would otherwise invent one
  *
  * Left out without a comment are what only Cartouche uses: ids, positions, sizes and spacing, and the
@@ -57,17 +61,28 @@ export function renderClassDiagramPlantUml(diagram: ClassDiagram): string {
   if (direction) lines.push(DIRECTIONS[direction]);
 
   const aliases = new Map(diagram.classes.map(({ id }, i) => [id, `c${i}`]));
-  const packages = new Set(diagram.packages.map(({ id }) => id));
+  const packages = new Map(diagram.packages.map(({ id }, i) => [id, `p${i}`]));
+  const nesting = nestingOf(diagram.packages);
 
-  diagram.packages.forEach((p, i) => {
-    if (p.layer) lines.push(comment(`layer of p${i}: ${p.layer}`));
-    if (p.description) lines.push(comment(`description of p${i}: ${p.description}`));
-    lines.push(`package "${text(p.name)}" as p${i} {`);
-    for (const c of diagram.classes) {
-      if (c.package === p.id) lines.push(...classLines(c, aliases.get(c.id)!, '  '));
+  const block = (p: Package, indent: string): string[] => {
+    const alias = packages.get(p.id)!;
+    const notes: string[] = [];
+    if (p.parent !== undefined && !nesting.parentOf.has(p.id)) {
+      notes.push(`parent of ${alias} not shown: ${p.parent}`);
     }
-    lines.push('}');
-  });
+    if (p.layer) notes.push(`layer of ${alias}: ${p.layer}`);
+    if (p.description) notes.push(`description of ${alias}: ${p.description}`);
+    return [
+      ...notes.map((note) => `${indent}${comment(note)}`),
+      `${indent}package "${text(p.name)}" as ${alias} {`,
+      ...(nesting.childrenOf.get(p.id) ?? []).flatMap((inner) => block(inner, `${indent}  `)),
+      ...diagram.classes
+        .filter((c) => c.package === p.id)
+        .flatMap((c) => classLines(c, aliases.get(c.id)!, `${indent}  `)),
+      `${indent}}`,
+    ];
+  };
+  for (const p of nesting.roots) lines.push(...block(p, ''));
   for (const c of diagram.classes) {
     if (c.package !== undefined && packages.has(c.package)) continue;
     if (c.package !== undefined) {

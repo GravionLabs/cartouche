@@ -64,7 +64,7 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
 
 ### export
 
-`cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark|auto] [--background none] [--force]`
+`cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark|auto] [--scale <n>] [--background none] [--force]`
 
 - `plantuml` writes PlantUML text (`.puml`) for class, sequence, state, activity, component, use case,
   deployment, entity-relationship and C4 diagrams, mind maps and flowcharts. It has no positions, and only that of a mind map has colors; most of what else it cannot show is a `'` comment.
@@ -86,7 +86,8 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
   under that name too.
 - To look at a diagram yourself (if you can read images), export a PNG and open it:
   `cartouche export docs/order.uml.yaml --to png --out /tmp/order.png`.
-- A PNG has at most 16384 px per side. A larger diagram is reduced, with a line on standard error; use `svg` when
+- A PNG has twice the size of the SVG unless `--scale <n>` asks otherwise (a number from 0.5 to 8; it needs `--to png`).
+  It has at most 16384 px per side. A larger diagram is reduced, with a line on standard error; use `svg` when
   the text has to stay sharp.
 
 Exit codes: `0` written, `1` the diagram cannot be read or drawn, `2` wrong use. Export does not validate: lint first.
@@ -142,7 +143,7 @@ Exit codes: `0` no difference, `1` a difference (`0` with `--exit-zero`), `2` er
 ## Rules for all formats
 
 - `kind`, `version: 1` and `name` are required. An unknown field is an error.
-- Ids are unique in the whole file. References (`from`, `to`, `package`, `on`, `after`) name ids, not names. Attributes and methods have no id.
+- Ids are unique in the whole file. References (`from`, `to`, `package`, `parent`, `on`, `after`) name ids, not names. Attributes and methods have no id.
 - Quote values that YAML would read as something else: the visibilities `"-"`, `"#"` and `"~"`, a multiplicity that is
   a number (`"1"`), and any text with `: ` in it.
 - The Cartouche editor keeps no comment of a file it saves, except a `# yaml-language-server: $schema=…` first line. Put
@@ -150,8 +151,12 @@ Exit codes: `0` no difference, `1` a difference (`0` with `--exit-zero`), `2` er
 
 ## Class diagrams
 
-Lists: `packages` (`id`, `name`), `classes` and `relations`, all optional.
+Lists: `packages`, `classes` and `relations`, all optional.
 
+- A package has `id` and `name`, and may have `parent`, `layer` and `description`. A package inside another names it in
+  `parent`; the list is flat, and a class names only the package it lies in directly. `lint` reports an unknown parent
+  and packages that lie in each other in a circle. The picture draws every package beside the others; Mermaid and
+  PlantUML export nest them.
 - A class has `id` and `name`, and may have `package`, `stereotype` (without guillemets), `abstract`, `values`,
   `attributes`, `methods`, `notes` (list of texts) and `color`.
 - An enumeration has the stereotype `enumeration` and lists its `values` (texts, no visibility): `values: [OPEN, PAID]`.

@@ -7,21 +7,23 @@ import { text as readStream } from 'node:stream/consumers';
 import { parseArgs } from 'node:util';
 import {
   DiagramFormatError,
+  PNG_MAX_SCALE,
   PNG_MAX_SIDE,
-  PNG_SCALE,
+  PNG_MIN_SCALE,
   type SvgOptions,
 } from '@gravionlabs/cartouche-format';
 import { diffDocuments, DiffError, type DiffInput, diffLines, drawDocumentDiff } from './diff';
 import { baseNameOf, FORMS, TARGETS } from './targets';
 import type { Exported } from './export';
 import { lintDocument, type LocatedFinding } from './lint';
+import type { Reduction } from './png';
 import { RenderError } from './render-error';
 
 const USAGE = `Usage: cartouche lint [--format text|json|github] [--max-warnings <n>] <files or globs>
        cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark|auto]
-                        [--background none] [--force]
+                        [--scale <n>] [--background none] [--force]
        cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>]
-                        [--theme light|dark|auto] [--background none] [--force]
+                        [--theme light|dark|auto] [--scale <n>] [--background none] [--force]
        cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark|auto]
                         [--background none]
        cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>]
@@ -65,9 +67,9 @@ CRLF and LF count as the same. It names each file that is missing or differs. It
 every system. Files of the folder that no diagram gives are not looked at.
 Exit codes: 0 up to date, 1 a missing or differing file or an unreadable diagram, 2 wrong use.
 convert writes one diagram in the other form; comments of a YAML file are not kept.
-A PNG has twice the size of the SVG, but at most ${PNG_MAX_SIDE} px per side; a reduced one is
-reported on standard error. An existing file is replaced only with --force, a YAML file never by
-JSON and a JSON file never by YAML.
+A PNG has twice the size of the SVG, or the size that --scale asks for (a number from ${PNG_MIN_SCALE}
+to ${PNG_MAX_SCALE}), but at most ${PNG_MAX_SIDE} px per side; a reduced one is reported on standard error.
+An existing file is replaced only with --force, a YAML file never by JSON and a JSON file never by YAML.
 Exit codes: 0 written, 1 unreadable diagram or failed drawing, 2 wrong use.
 diff says what changed between two diagrams of one kind; "-" reads one of them from standard input.
 It compares class, sequence, state, activity, component, use case, deployment, entity-relationship and
@@ -80,7 +82,7 @@ Exit codes: 0 no difference, 1 a difference (0 with --exit-zero), 2 error.`;
 /** The options each command takes. */
 const OPTIONS = {
   lint: ['format', 'max-warnings'],
-  export: ['to', 'out', 'out-dir', 'name', 'theme', 'background', 'force', 'check'],
+  export: ['to', 'out', 'out-dir', 'name', 'theme', 'scale', 'background', 'force', 'check'],
   convert: ['to', 'out', 'force'],
   diff: ['format', 'positions', 'exit-zero', 'to', 'out', 'theme', 'force'],
 } as const;
@@ -268,13 +270,13 @@ async function drawDiff(
 
   const { svg, differs } = drawDocumentDiff(await before(), await after(), { theme });
   let content: string | Uint8Array = svg;
-  let reducedTo: number | undefined;
+  let reduced: Reduction | undefined;
   if (to === 'png') {
     // Loaded here: only a PNG has a use for the renderer.
     const { renderPng } = await import('./png');
-    ({ content, reducedTo } = await renderPng(svg));
+    ({ content, reduced } = await renderPng(svg));
   }
-  emit(content, out, force, reducedTo, io);
+  emit(content, out, force, reduced, io);
   return differs && !exitZero ? 1 : 0;
 }
 
@@ -312,19 +314,32 @@ function emit(
   content: string | Uint8Array,
   out: string | undefined,
   force: boolean,
-  reducedTo: number | undefined,
+  reduced: Reduction | undefined,
   io: CommandIO,
 ): void {
   if (out === undefined) io.stdout.write(content);
   else write(out, content, force);
-  if (reducedTo !== undefined) reportReduced(reducedTo, 'The PNG', io);
+  if (reduced !== undefined) reportReduced(reduced, 'The PNG', io);
 }
 
 /** Not on standard output, which may carry the picture. */
-function reportReduced(reducedTo: number, what: string, io: CommandIO): void {
+function reportReduced({ to, asked }: Reduction, what: string, io: CommandIO): void {
   io.stderr.print(
-    `cartouche: ${what} is reduced to ${reducedTo.toFixed(2)} times the size of the SVG instead of ${PNG_SCALE}, to stay within ${PNG_MAX_SIDE} px per side.`,
+    `cartouche: ${what} is reduced to ${to.toFixed(2)} times the size of the SVG instead of ${asked}, to stay within ${PNG_MAX_SIDE} px per side.`,
   );
+}
+
+/** The `--scale` of a PNG, or `undefined` when it is not given. */
+function scaleOf(scale: string | undefined, to: string): number | undefined {
+  if (scale === undefined) return undefined;
+  if (to !== 'png') throw new UsageError(`"--scale" does not go with --to ${to}; it is for png.`);
+  const value = Number(scale);
+  if (scale.trim() === '' || !(value >= PNG_MIN_SCALE && value <= PNG_MAX_SCALE)) {
+    throw new UsageError(
+      `"--scale ${scale}" is not a number from ${PNG_MIN_SCALE} to ${PNG_MAX_SCALE}.`,
+    );
+  }
+  return value;
 }
 
 /** `export` and `convert` without `--out-dir`: one file in, one output. */
@@ -342,6 +357,7 @@ async function writeDocument(
     throw new UsageError(`"${command}" takes one file.${hint}`);
   }
   checkTarget(to, command === 'convert' ? FORMS : TARGETS);
+  const scale = scaleOf(values.scale, to);
   if (check) {
     checkCheck(to, values);
     if (out === undefined) throw new UsageError('"--check" needs --out or --out-dir.');
@@ -369,7 +385,7 @@ async function writeDocument(
   let text = await readInput(file, io);
   const baseName = baseNameOf(basename(out ?? file));
   let content: string | Uint8Array;
-  let reducedTo: number | undefined;
+  let reduced: Reduction | undefined;
   if (command === 'convert') {
     const { importDocument, importProblem, isImported } = await import('./import');
     if (isImported(file)) {
@@ -387,11 +403,12 @@ async function writeDocument(
   try {
     // Loaded here: `lint` has no use for the renderers of pictures.
     const { exportDocument } = await import('./export');
-    ({ content, reducedTo } = await exportDocument(text, {
+    ({ content, reduced } = await exportDocument(text, {
       to,
       theme: checkedTheme,
       background,
       baseName,
+      scale,
     }));
   } catch (error) {
     reportFailure(io, error, file, text);
@@ -399,7 +416,7 @@ async function writeDocument(
   }
 
   if (check && out !== undefined) return compare([{ path: out, content }], io) ? 0 : 1;
-  emit(content, out, force, reducedTo, io);
+  emit(content, out, force, reduced, io);
   return 0;
 }
 
@@ -415,6 +432,7 @@ async function exportInto(
   if (folder === '') throw new UsageError('--out-dir names no folder.');
   if (patterns.length === 0) throw new UsageError('No file.');
   checkTarget(to, TARGETS);
+  const scale = scaleOf(values.scale, to);
   if (check) checkCheck(to, values);
   const theme = themeOf(values.theme, to);
   const background = backgroundOf(values.background, to);
@@ -439,7 +457,7 @@ async function exportInto(
     );
     let exported: Exported;
     try {
-      exported = await exportDocument(text, { to, theme, background, baseName });
+      exported = await exportDocument(text, { to, theme, background, baseName, scale });
     } catch (error) {
       reportFailure(io, error, file, text, true);
       failed = true;
@@ -466,9 +484,9 @@ async function exportInto(
       throw new UsageError(`Cannot write "${folder}": ${(error as Error).message}`);
     }
   }
-  for (const { content, reducedTo, path } of outputs.values()) {
+  for (const { content, reduced, path } of outputs.values()) {
     write(path, content, force);
-    if (reducedTo !== undefined) reportReduced(reducedTo, `"${path}"`, io);
+    if (reduced !== undefined) reportReduced(reduced, `"${path}"`, io);
   }
   return failed ? 1 : 0;
 }
@@ -603,6 +621,7 @@ function parse(args: string[]) {
         'out-dir': { type: 'string' },
         name: { type: 'string' },
         theme: { type: 'string' },
+        scale: { type: 'string' },
         background: { type: 'string' },
         force: { type: 'boolean' },
         check: { type: 'boolean' },
