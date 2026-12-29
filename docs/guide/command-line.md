@@ -47,16 +47,16 @@ Each finding is one line, `file:line:column: severity code: message`; nothing is
 ## Export
 
 ```sh
-cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--scale <n>] [--background none] [--force]
+cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark|auto] [--scale <n>] [--background none] [--force]
 cartouche export shop.uml.yaml --to svg --out shop.svg
 cartouche export shop.er.yaml --to mermaid
 cartouche export shop.uml.yaml --to plantuml --out shop.puml
 ```
 
 - Without `--out` the result goes to standard output. An existing file is replaced only with `--force`.
-- `--theme` sets the colors of `svg` and `png`; `light` when not set.
+- `--theme` sets the colors of `svg` and `png`; `light` when not set. `auto`, for `svg` only, is [one picture for light and dark](#one-picture-for-light-and-dark).
 - `--scale` sets the size of a `png`: the pixels per unit of the SVG, a number from 0.5 to 8. Without it the scale is 2, twice the size of the SVG. It needs `--to png`.
-- `--background none` leaves the background of `svg` and `png` out, so that the picture is transparent. The colors of the drawing stay those of the theme: put a `light` one on a light page, a `dark` one on a dark page. Labels on lines keep the small area behind them, so that no line runs through them. It takes no other value and no other target.
+- `--background none` leaves the background of `svg` and `png` out, so that the picture is transparent. The colors of the drawing stay those of the theme: put a `light` one on a light page, a `dark` one on a dark page; one of `auto` needs a page that follows the system too. Labels on lines keep the small area behind them, so that no line runs through them. It takes no other value and no other target.
 - `png` has at most 16384 px per side. A larger one is drawn smaller, and the command reports the scale it reached and the scale asked for on standard error. It is drawn with the font Inter that comes with the command, so a character that Inter lacks is missing.
 - `plantuml` writes [PlantUML text](#plantuml-in-gitlab) for class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams, mind maps and flowcharts.
 - `md` is a page that shows the picture as `<name>.svg` next to it, where `<name>` is that of `--out`, or of the input. Export the SVG under the same name. The page of a C4 diagram has tables and sentences and no picture, that of a mind map a nested list and no picture.
@@ -67,13 +67,13 @@ cartouche export shop.uml.yaml --to plantuml --out shop.puml
 ### Several diagrams into a folder
 
 ```sh
-cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>] [--theme light|dark] [--scale <n>] [--background none] [--force]
+cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>] [--theme light|dark|auto] [--scale <n>] [--background none] [--force]
 cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images
 ```
 
 - Each diagram gets one file directly in the folder; the folders of the inputs are not kept. The folder is made when it is missing. Globs are read as `lint` reads them; a glob without a match is wrong use. Standard input has no name, so `-` is not taken.
 - A file is named after its diagram, with the ending of the target: `.svg`, `.png`, `.mmd`, `.puml`, `.md`, or `.uml.json`, `.er.json`, `.c4.json`, `.mindmap.json` and `.flow.json`.
-- `--name <pattern>` sets the name before the ending. `{name}` is the name of the diagram, `{theme}` is `light` or `dark` as `--theme` says (`light` when not set); the default is `{name}`. Another placeholder or a path separator is wrong use.
+- `--name <pattern>` sets the name before the ending. `{name}` is the name of the diagram, `{theme}` is `light`, `dark` or `auto` as `--theme` says (`light` when not set); the default is `{name}`. Another placeholder or a path separator is wrong use.
 - A Markdown page names its picture by the same rule, so `--to svg` and `--to md` with the same options into one folder fit together.
 - Light and dark pictures in one folder:
 
@@ -86,11 +86,25 @@ cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images
 - A diagram that cannot be read as one or drawn is reported like by `lint`, on standard error; the others are written and the command ends with `1`. A file that cannot be opened ends with `2` before anything is written.
 - `--out` names one file and is for one diagram.
 
+### One picture for light and dark
+
+```sh
+cartouche export shop.uml.yaml --to svg --theme auto --out shop.svg
+```
+
+The SVG holds the colors of both themes and is dark where the browser reports `prefers-color-scheme: dark`, so a page needs one file and a plain `<img src="shop.svg">` or `![Shop](shop.svg)`, no `<picture>` element.
+
+- It works where a browser shows the SVG: in an `<img>`, inline in the page or opened by itself.
+- A program that ignores the media query, such as many converters and image viewers, shows the light picture.
+- It follows the system or browser setting, not a theme button of the page. An SVG inline in the page never notices such a button. In an `<img>`, Chrome and Edge take the CSS property `color-scheme` of the page into account where it is set, Safari does not. If the page has its own switch, export `light` and `dark` and let the page choose.
+- Colors that elements have in the file are the same in both, as in the pictures of the two themes.
+- `png` cannot follow, so `--to png --theme auto` is wrong use. The targets that are not pictures ignore the theme.
+
 ### Check committed exports
 
 ```sh
-cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark] [--background none]
-cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>] [--theme light|dark] [--background none]
+cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark|auto] [--background none]
+cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>] [--theme light|dark|auto] [--background none]
 cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images --check
 ```
 
@@ -176,7 +190,7 @@ Elements are matched by their id, so a renamed class is one change, and a change
 ### As a picture
 
 ```sh
-cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force] [--exit-zero]
+cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark|auto] [--force] [--exit-zero]
 git show main:shop.uml.yaml | cartouche diff - shop.uml.yaml --to svg --out changes.svg
 ```
 
@@ -190,7 +204,7 @@ Draws the new diagram with what was removed put back, so that both states are in
 
 The rest is muted, and a legend below the drawing names the signs. In a class card a changed attribute or method is marked by itself, in an entity card a changed attribute, in a sequence diagram a single message. In a mind map, which has no positions, a removed topic goes back under the parent it had, a removed central topic under the new one. A removed element stands where it was; without a position, or when something new stands there now, the layout places it. Where a card that shows its removed members would cover something, what is below it or to its right moves on to make room. A removed message has no effect on activations and lifelines. The text alternative of the picture lists the changes. Without a difference the picture is that of `export`. What only moved on the canvas is not marked.
 
-`--out`, `--theme` and `--force` work as for `export`; `--format` and `--positions` belong to the words. The exit codes are the same as without `--to`: the picture is written also when the command ends with `1`.
+`--out`, `--theme` and `--force` work as for `export`, `--theme auto` for `svg` only too; `--format` and `--positions` belong to the words. The exit codes are the same as without `--to`: the picture is written also when the command ends with `1`.
 
 | Exit code | Meaning |
 | :-- | :-- |
@@ -210,7 +224,7 @@ The action of this repository lints the diagrams and checks their committed expo
 | `out-dir` | none | the folder of the committed exports; without it the exports are not checked |
 | `to` | `svg` | the target of the exports: `svg`, `mermaid`, `plantuml`, `md` or `json` |
 | `name` | `{name}` | the [name pattern](#several-diagrams-into-a-folder) of the exports |
-| `theme` | `light` | the theme of the exports and of the pictures of changes, `light` or `dark` |
+| `theme` | `light` | the theme of the exports and of the pictures of changes, `light` or `dark`; with `auto`, for exports to `svg`, the pictures of changes are light |
 | `diff` | `true` | whether a pull request [gets its changed diagrams drawn](reviews.md#the-changed-diagrams-of-a-pull-request), `true` or `false` |
 | `artifact-name` | `cartouche-diagrams` | the name of the artifact with those pictures, unique within a run |
 

@@ -33,7 +33,9 @@ inputs:
     required: false
     default: '{name}'
   theme:
-    description: The theme of the exports and of the pictures of changes, light or dark; light without it.
+    description: >-
+      The theme of the exports and of the pictures of changes, light or dark; light without it. With auto the exports
+      follow the reader and the pictures of changes, which are PNG, are light.
     required: false
     default: ''
   diff:
