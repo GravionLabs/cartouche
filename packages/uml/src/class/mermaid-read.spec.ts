@@ -7,6 +7,7 @@ import {
   parseClassDiagram,
   readClassDiagramMermaid,
   renderClassDiagramMermaid,
+  serializeClassDiagram,
 } from '@gravionlabs/cartouche-uml';
 import mermaid from 'mermaid';
 import { describe, expect, it } from 'vitest';
@@ -554,6 +555,80 @@ describe('readClassDiagramMermaid', () => {
   ])('rejects %s', (_, line) => {
     expect(() => read(line, 'class X', '}')).toThrow(DiagramFormatError);
   });
+
+  /** Statements in one another, each with a dotted name of so many parts. */
+  const nestedDotted = (...counts: number[]) => [
+    ...counts.map((parts) => `namespace ${Array(parts).fill('x').join('.')} {`),
+    'class X',
+    ...counts.map(() => '}'),
+  ];
+
+  it('counts every part of dotted names in one another as a level', async () => {
+    const { model } = await readValid(...nestedDotted(...Array<number>(10).fill(2)));
+    expect(model.packages).toHaveLength(20);
+    expect(readClassDiagramMermaid(renderClassDiagramMermaid(model)).model.packages).toHaveLength(
+      20,
+    );
+  });
+
+  it.each([
+    ['one level too many', [...Array<number>(10).fill(2), 1], 12],
+    ['a dotted name that goes over the limit', [19, 2], 3],
+    ['many long dotted names', Array.from({ length: 20 }, (_, i) => 20 - i), 3],
+  ])('rejects dotted names in one another with %s', (_, counts, line) => {
+    const error = thrownBy(['classDiagram', ...nestedDotted(...counts)].join('\n'));
+    expect(error).toBeInstanceOf(DiagramFormatError);
+    expect(error).toMatchObject({
+      message: expect.stringContaining('nested too deeply'),
+      range: { line },
+    });
+  });
+
+  it.each([
+    [
+      'A..B',
+      [
+        ['A', 'A', undefined],
+        ['A.', '.', 'A'],
+        ['A..B', 'B', 'A.'],
+      ],
+    ],
+    [
+      'A.',
+      [
+        ['A', 'A', undefined],
+        ['A.', '.', 'A'],
+      ],
+    ],
+    [
+      '.A',
+      [
+        ['.', '.', undefined],
+        ['.A', 'A', '.'],
+      ],
+    ],
+    [
+      '.',
+      [
+        ['.', '.', undefined],
+        ['.-2', '.', '.'],
+      ],
+    ],
+    [
+      'A. ',
+      [
+        ['A', 'A', undefined],
+        ['A. ', '.', 'A'],
+      ],
+    ],
+  ])(
+    'names the empty parts of the namespace `%s`, so that it can be saved',
+    async (name, expected) => {
+      const { model } = await readValid(`namespace \`${name}\` {`, 'class X', '}');
+      expect(model.packages.map((p) => [p.id, p.name, p.parent])).toEqual(expected);
+      expect(parseClassDiagram(serializeClassDiagram(model))).toStrictEqual(model);
+    },
+  );
 
   it.each([
     [
