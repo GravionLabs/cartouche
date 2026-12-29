@@ -5,8 +5,8 @@ context and container diagrams and mind maps in YAML.
 
 A diagram file is `*.uml.yaml`, `*.er.yaml` for an entity-relationship diagram, `*.c4.yaml` for a C4 diagram or
 `*.mindmap.yaml` for a mind map. Every command also takes its JSON form, `*.uml.json`, `*.er.json`, `*.c4.json` or
-`*.mindmap.json`, for exchange with APIs and tools. `diff` compares class, sequence, state, activity, component, use case and entity-relationship diagrams and mind
-maps, not deployment diagrams and C4 diagrams.
+`*.mindmap.json`, for exchange with APIs and tools. `diff` compares class, sequence, state, activity, component, use case,
+deployment and entity-relationship diagrams and mind maps, not C4 diagrams.
 
 ```sh
 npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download/cartouche.tgz
@@ -36,8 +36,8 @@ codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
   package (OFL-1.1), never with fonts of the system, so it is the same everywhere. A character that Inter lacks, such
   as a Chinese one, is missing in the picture. The longest side is at most 16384 px; a larger diagram is reduced,
   which the command reports on standard error.
-- `plantuml` writes PlantUML text for class, sequence, state, activity, component, use case and entity-relationship
-  diagrams. A deployment or C4 diagram or a mind map has none: it is reported and the exit code is `1`.
+- `plantuml` writes PlantUML text for class, sequence, state, activity, component, use case, entity-relationship and C4
+  diagrams. A deployment diagram or a mind map has none: it is reported and the exit code is `1`.
 - `md` is a page that shows the picture as `<name>.svg` next to it, `<name>` being that of `--out`, else of the input.
   Export the SVG under that name.
 - `json` is the JSON copy of the diagram, the same as `convert --to json`.
@@ -93,8 +93,8 @@ Says what changed between two diagrams of one kind, one line per element. `-` re
 `git show main:shop.uml.yaml | cartouche diff - shop.uml.yaml`. Exit codes: `0` no difference, `1` a difference (`0`
 with `--exit-zero`), `2` wrong use, an unreadable diagram or two different kinds.
 
-It compares class, sequence, state, activity, component, use case and entity-relationship diagrams and mind maps;
-deployment diagrams and C4 diagrams are not compared (`2`).
+It compares class, sequence, state, activity, component, use case, deployment and entity-relationship diagrams and
+mind maps; C4 diagrams are not compared (`2`).
 
 Elements are matched by id; the attributes and methods of a class and the attributes of an entity, which have none, by
 their name; fragments and notes of a sequence diagram by what they hold. The order of the participants, messages and
@@ -171,6 +171,9 @@ package of a class diagram, are listed only with `--positions`.
 | | `entity` | `name`, `description`, `color`, `position` |
 | | `attribute` | `name`, `type`, `key`, `foreign`, `unique`, `optional` |
 | | `relationship` | `from`, `to`, `label`, `identifying`, `cardinality.from`, `cardinality.to` |
+| `deployment-diagram` | `diagram` | `name`, `description`, `direction`, `spacing` |
+| | `node`, `artifact` | `type`, `name`, `stereotype`, `description`, `color`, `parent`, `position` |
+| | `relation` | `kind`, `from`, `to`, `label` |
 | `mindmap` | `diagram` | `name`, `description` |
 | | `topic` | `text`, `color`, `parent`, `order` |
 
@@ -209,7 +212,8 @@ For use case diagrams it exports `useCaseDiagramKind`, `parseUseCaseDiagram`, `v
 `renderUseCaseDiagramMarkdown`
 and the types of the model. Their JSON schema is `@gravionlabs/cartouche/use-case-diagram.schema.json`.
 For C4 context and container diagrams it exports `c4DiagramKind`, `parseC4Diagram`, `validateC4Diagram`,
-`layoutC4Diagram`, `serializeC4Diagram`, `renderC4DiagramMermaid`, `renderC4DiagramMarkdown` and the types of the model.
+`layoutC4Diagram`, `serializeC4Diagram`, `renderC4DiagramMermaid`, `renderC4DiagramPlantUml`,
+`renderC4DiagramMarkdown` and the types of the model.
 Their JSON schema is `@gravionlabs/cartouche/c4-diagram.schema.json`.
 For deployment diagrams it exports `deploymentDiagramKind`, `parseDeploymentDiagram`, `validateDeploymentDiagram`,
 `layoutDeploymentDiagram`, `serializeDeploymentDiagram`, `renderDeploymentDiagramMermaid`,

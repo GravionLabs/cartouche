@@ -438,6 +438,7 @@ describe('cartouche export --to plantuml', () => {
     ['component', 'testdata/component-diagram/shop.uml.yaml'],
     ['use case', 'testdata/use-case-diagram/shop.uml.yaml'],
     ['entity-relationship', 'samples/shop.er.yaml'],
+    ['C4', 'testdata/c4-diagram/container.c4.yaml'],
   ])('writes the PlantUML of a %s diagram', async (_, path) => {
     const { status, stdout, stderr } = await cartouche(
       'export',
@@ -452,7 +453,6 @@ describe('cartouche export --to plantuml', () => {
 
   it.each([
     ['deployment-diagram', 'testdata/deployment-diagram/shop.uml.yaml'],
-    ['c4-diagram', 'testdata/c4-diagram/container.c4.yaml'],
     ['mindmap', 'testdata/mindmap/launch.mindmap.yaml'],
   ])('says that a %s has none, exits 1 and writes nothing', async (kind, path) => {
     const result = await cartouche(
