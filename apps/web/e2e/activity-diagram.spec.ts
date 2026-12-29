@@ -216,7 +216,7 @@ flows:
   await expect(flow).toHaveCount(2);
   await page.keyboard.press('Control+z');
   await expect(nodes(page)).toHaveCount(2);
-  await expect(flow).toHaveAttribute('aria-label', 'Flow from Take order to Ship, paid');
+  await expect(flow).toHaveAttribute('aria-label', 'Flow from Take order to Ship, [paid]');
 });
 
 test('the "+" stays beside the selected node at another zoom and adds the next one', async ({
