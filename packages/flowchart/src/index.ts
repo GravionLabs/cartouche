@@ -19,6 +19,9 @@ export {
   type FlowchartShape,
 } from './model';
 export { parseFlowchart } from './parse';
+export { renderFlowchartMarkdown } from './markdown';
+export { renderFlowchartMermaid } from './mermaid';
+export { renderFlowchartPlantUml } from './plantuml';
 export { serializeFlowchart, serializeFlowchartJson } from './serialize';
 export { copyFlowchartNodes, pasteFlowchartNodes } from './clipboard';
 export {

@@ -1,0 +1,35 @@
+flowchart RL
+  accTitle: Every #91;feature#93;
+  accDescr: What the writers know. 4 processes, 1 decision, 1 terminator, 1 input or output, 1 database, 1 subprocess, 1 connector and 13 lines in 3 groups. In process#58; astray. In outer#58; inner. In inner#58; deep #34;step#34;. process leads to decision#58; solid end. process and decision lead to each other#58; solid both. process is joined with decision#58; solid none. process leads to decision#58; dotted end. process and decision lead to each other#58; dotted both. process is joined with decision#58; dotted none. process leads to decision#58; thick end. process and decision lead to each other#58; thick both. process is joined with decision#58; thick none. circle leads to outer. outer leads to deep #34;step#34;#58; in. outer leads to outer. empty leads to empty.
+  n0["process"]
+  n1{"decision"}
+  n2(["terminator"])
+  n3[/"input-output"/]
+  n4[("database")]
+  n5[["subprocess"]]
+  n6(("circle"))
+  subgraph n7["outer"]
+    subgraph n8["inner"]
+      n9["deep #34;step#34;"]
+    end
+  end
+  subgraph n10["empty"]
+  end
+  n11["astray"]
+  n12["lost"]
+  n0 -->|"solid end"| n1
+  n0 <-->|"solid both"| n1
+  n0 ---|"solid none"| n1
+  n0 -.->|"dotted end"| n1
+  n0 <-.->|"dotted both"| n1
+  n0 -.-|"dotted none"| n1
+  n0 ==>|"thick end"| n1
+  n0 <==>|"thick both"| n1
+  n0 ===|"thick none"| n1
+  n6 --> n7
+  n10 --> n10
+  %% not shown: astray lies in process
+  %% not shown: lost lies in gone (unknown)
+  %% not shown: line own from outer to deep #34;step#34; with in, one of its ends lies in the other
+  %% not shown: line self from outer to outer, it leads from a group to itself
+  %% not shown: line unknown from circle to gone (unknown) with away, a node it names does not exist

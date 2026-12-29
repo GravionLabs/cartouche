@@ -3,6 +3,13 @@ import { nestingOf } from '@gravionlabs/cartouche-format';
 import type { Flowchart, FlowchartLine, FlowchartShape } from './model';
 import { shapeOf } from './size';
 
+/** In one sentence how much is there. */
+export function summarizeFlowchart(nodes: Flowchart['nodes'], lines: number): string {
+  const groups = nodes.filter(({ type }) => type === 'group').length;
+  const parts = [count(nodes.length - groups, 'node'), count(lines, 'line')];
+  return sentence(parts, count(groups, 'group')) ?? 'An empty flowchart.';
+}
+
 const listed = (names: readonly string[]): string =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 

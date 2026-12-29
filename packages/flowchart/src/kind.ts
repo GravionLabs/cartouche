@@ -1,7 +1,10 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
 import { type FlowchartLayout, layoutFlowchart } from './layout';
+import { renderFlowchartMarkdown } from './markdown';
+import { renderFlowchartMermaid } from './mermaid';
 import { FLOWCHART_KIND, FLOWCHART_VERSION, type Flowchart } from './model';
 import { parseFlowchart } from './parse';
+import { renderFlowchartPlantUml } from './plantuml';
 import { serializeFlowchart, serializeFlowchartJson } from './serialize';
 import { renderFlowchartSvg } from './svg';
 import { validateFlowchart } from './validate';
@@ -40,6 +43,39 @@ export const flowchartKind: DiagramKind<Flowchart, FlowchartLayout> = {
   },
 
   exporters: [
+    {
+      id: 'mermaid',
+      label: 'Mermaid',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.mmd`,
+          mediaType: 'text/vnd.mermaid',
+          content: renderFlowchartMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'plantuml',
+      label: 'PlantUML',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.puml`,
+          mediaType: 'text/x-plantuml',
+          content: renderFlowchartPlantUml(model),
+        },
+      ],
+    },
+    {
+      id: 'markdown',
+      label: 'Markdown',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.md`,
+          mediaType: 'text/markdown',
+          content: renderFlowchartMarkdown(model, baseName),
+        },
+      ],
+    },
     {
       id: 'json',
       label: 'JSON',
