@@ -80,7 +80,7 @@ Mermaid has no component diagram, so the export is a flowchart. An interface is 
 
 Positions, spacing and colors are left out: see [the format](../specs/component-diagram-format.md#mermaid).
 
-Cartouche does not read Mermaid flowcharts.
+Cartouche reads a Mermaid `flowchart` as a [flowchart](../specs/flowchart-format.md#reading-mermaid), also one that it wrote for a component diagram.
 
 ## Write it by hand
 

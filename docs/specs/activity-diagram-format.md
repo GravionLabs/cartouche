@@ -233,7 +233,7 @@ A JSON document has the keys, values and version of the YAML one. It is read wit
 
 ## Exports
 
-Besides [JSON](#json), an activity diagram is exported as Mermaid (`*.mmd`), as PlantUML (`*.puml`) and as Markdown (`*.md`). Cartouche does not read Mermaid flowcharts.
+Besides [JSON](#json), an activity diagram is exported as Mermaid (`*.mmd`), as PlantUML (`*.puml`) and as Markdown (`*.md`). Cartouche reads a Mermaid `flowchart` as a [flowchart](flowchart-format.md#reading-mermaid), not as an activity diagram.
 
 ### Mermaid
 

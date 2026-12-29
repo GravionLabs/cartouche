@@ -190,7 +190,7 @@ A JSON document has the keys, values and version of the YAML one. It is read wit
 
 ## Export
 
-A flowchart is exported as Mermaid, PlantUML, Markdown and [JSON](#json).
+A flowchart is exported as Mermaid, PlantUML, Markdown and [JSON](#json). Mermaid is [read back](#reading-mermaid), PlantUML and Markdown are not.
 
 ### Mermaid
 
@@ -218,6 +218,43 @@ The text of a line stands on its link. Mermaid cannot show the following. Each i
 - a line whose `from` or `to` names no node, one whose ends lie in one another and one from a group with something inside to itself
 
 Left out without a comment are ids, positions, spacing and colors, and line breaks within a name or text, which become spaces.
+
+### Reading Mermaid
+
+A `flowchart` or `graph` in a `*.mmd` or `*.mermaid` file is read into a new flowchart, as Mermaid reads it: by `cartouche convert`, also from the one Mermaid block of a Markdown page, and by Open in the editor. So is the `flowchart` that Cartouche writes for an activity, component, use case, deployment or C4 diagram: it becomes a flowchart, not the diagram it was written from.
+
+- **Name and description:** `accTitle` or the title of the frontmatter, else the name of the file; `accDescr`, without the sentences on what is shown that the writer adds.
+- **Direction:** `TB`, `TD`, `BT`, `LR` or `RL` after `flowchart`. From top to bottom is the default and is not written.
+- **Nodes:** the name of a node is its id, and its text when it has no other. A text in quotes may hold any character; `<br>`, `\n` and a line break break a line, and entity codes such as `#35;` become their characters. A text of only spaces is a space that does not break.
+- **Subgraphs** are groups. A node lies in the first subgraph that ends after it was mentioned inside; a second subgraph of the same name adds to the first. A name with a space, without a title in brackets, is only the title, and the id is `subGraph0`, `subGraph1`, …
+- **Lines:** each part of a chain (`a --> b --> c`) and each pair of nodes joined with `&` is one line. A line with a name (`a e1@--> b`) has it as its id, another one gets the ids of its ends.
+
+| Shape | Read from | Nearest shape of |
+| :-- | :-- | :-- |
+| `process` | `[text]` | `(text)`, `>text]` and every name that is not listed here |
+| `decision` | `{text}` | `{{text}}` |
+| `terminator` | `([text])` | `(-text-)`, `delay` |
+| `input-output` | `[/text/]` | `[\text\]`, `[/text\]`, `[\text/]`, documents, manual input, display, paper tape |
+| `database` | `[(text)]` | data stores, disks, internal and stored data |
+| `subprocess` | `[[text]]` | lined, divided and stacked processes |
+| `circle` | `((text))` | `(((text)))`, start, stop, junction and summary |
+
+The names of `@{ shape: … }` are read too, with `label`.
+
+Each of these is left out or changed, and named once in a notice:
+
+- a shape that becomes the nearest one
+- icons and images; a node with only an icon shows its name
+- the marks of emphasis in a Markdown text (``"`…`"`` or a `label`)
+- `style` and `linkStyle`, `classDef`, `class` and `:::name`, and `click`
+- a `direction` statement
+- how long a line is
+- a cross or circle at an end of a line, which becomes an arrow
+- an invisible line (`~~~`)
+- a line between a subgraph and something inside it; every other line to or from a subgraph is kept
+- directives, other settings of the frontmatter and other data in `@{ … }`
+
+Comments are left out without a notice. A text that is no flowchart is refused with its line and column, as is one with more than 10,000 lines between nodes or with subgraphs more than 100 levels deep.
 
 ### PlantUML
 

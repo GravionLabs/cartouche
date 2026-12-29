@@ -84,7 +84,7 @@ cartouche diff old.c4.yaml shop.c4.yaml
 cartouche diff old.c4.yaml shop.c4.yaml --to svg --out changes.svg
 ```
 
-The Mermaid text is a flowchart, not the experimental C4 syntax of Mermaid. What it cannot show is listed in [the format](../specs/c4-diagram-format.md#mermaid). Cartouche does not read it back.
+The Mermaid text is a flowchart, not the experimental C4 syntax of Mermaid. What it cannot show is listed in [the format](../specs/c4-diagram-format.md#mermaid). Cartouche reads it as a [flowchart](../specs/flowchart-format.md#reading-mermaid), not as a C4 diagram.
 
 The PlantUML text needs no C4 library: it shows the elements as plain PlantUML boxes, actors, databases and queues with a stereotype. See [the format](../specs/c4-diagram-format.md#plantuml).
 

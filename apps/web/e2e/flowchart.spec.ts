@@ -21,6 +21,24 @@ async function connect(page: Page, from: string, to: string): Promise<void> {
   await page.mouse.up();
 }
 
+test('a Mermaid flowchart opens as a new, unsaved flowchart with its notice', async ({ page }) => {
+  await openFile(
+    page,
+    'steps.mmd',
+    'flowchart LR\n  a([Start]) -->|go| b{Ready?}\n  style a fill:#fff\n',
+  );
+
+  await expect(node(page, 'Start')).toHaveCount(1);
+  await expect(node(page, 'Ready?')).toHaveCount(1);
+  await expect(canvas(page).locator('.cx-line-text', { hasText: 'go' })).toBeVisible();
+  await expect(page.locator('app-notice-toasts .hx-toast-detail')).toHaveText(
+    'Styles are left out.',
+  );
+  const tab = page.locator('cx-document-tabs [role=tab]');
+  await expect(tab).toHaveText(/steps/);
+  await expect(tab.locator('.hx-tab-bar-modified')).toBeVisible();
+});
+
 test('a decision with two ways is drawn, saved and opened again', async ({ page }) => {
   await newDiagram(page, 'Flowchart');
   for (const shape of ['decision', 'process', 'database']) {
