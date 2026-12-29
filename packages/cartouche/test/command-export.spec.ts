@@ -136,6 +136,47 @@ describe('cartouche export into a folder', () => {
     expect(read(`same/${to}/shop${ending}`)).toBe(await single('a/shop.uml.yaml', '--to', to));
   });
 
+  it('leaves the background out with --background none, also for --check', async () => {
+    const args = ['a/shop.uml.yaml', '--to', 'svg', '--background', 'none'];
+
+    expect(await run(...args, '--out-dir', 'clear')).toEqual(quiet);
+    expect(read('clear/shop.svg')).toBe((await run(...args)).stdout);
+    expect(read('clear/shop.svg')).not.toBe(await single('a/shop.uml.yaml', '--to', 'svg'));
+
+    expect(await run(...args, '--out-dir', 'clear', '--check')).toEqual(quiet);
+    expect(await run(...args, '--out', 'clear/shop.svg', '--check')).toEqual(quiet);
+    expect(
+      await run('a/shop.uml.yaml', '--to', 'svg', '--out-dir', 'clear', '--check'),
+    ).toMatchObject({ status: 1 });
+  });
+
+  it.each<[string, string[], string]>([
+    ['another value', ['--to', 'svg', '--background', 'white'], 'Unknown background "white"'],
+    ...['mermaid', 'plantuml', 'md', 'json'].map((to): [string, string[], string] => [
+      `--to ${to}`,
+      ['--to', to, '--background', 'none'],
+      '"--background" is for svg and png.',
+    ]),
+  ])('exits 2 for --background with %s, with --out and --out-dir', async (_, args, message) => {
+    for (const where of [
+      ['--out', 'wrong.out'],
+      ['--out-dir', 'wrong'],
+    ]) {
+      const { status, stdout, stderr } = await run('a/shop.uml.yaml', ...args, ...where);
+
+      expect({ status, stdout }).toEqual({ status: 2, stdout: '' });
+      expect(stderr).toContain(message);
+      expect(existsSync(join(cwd, where[1]!))).toBe(false);
+    }
+  });
+
+  it.each(['lint', 'convert', 'diff'])('has no --background for %s', async (command) => {
+    const { status, stderr } = await cartouche(command, 'x', '--background', 'none');
+
+    expect(status).toBe(2);
+    expect(stderr).toContain(`"${command}" has no option "--background".`);
+  });
+
   it('names the picture of a Markdown page after its diagram', async () => {
     expect(await run('a/shop.uml.yaml', '--to', 'md', '--out-dir', 'page')).toEqual(quiet);
     expect(read('page/shop.md')).toContain('(shop.svg)');

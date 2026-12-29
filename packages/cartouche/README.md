@@ -25,13 +25,16 @@ Prints the findings with file and line. Exit codes: `0` no errors, `1` errors, `
 root of the repository, so that the paths of the files fit.
 
 ```sh
-cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]
+cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--background none] [--force]
 ```
 
 Writes one diagram to `--out`, without it to standard output. An existing file is replaced only with `--force`. Exit
 codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
 
 - `svg` and `png` draw the picture; `--theme` chooses its colors, `light` when not set.
+- `--background none` leaves the background of `svg` and `png` out, so that the picture is transparent. The colors of the
+  drawing stay those of the theme: put a `light` one on a light page, a `dark` one on a dark page. Labels on lines keep
+  the small area behind them. It takes no other value and no other target.
 - `png` needs no browser and has twice the size of the SVG. It is drawn with the font Inter that comes with the
   package (OFL-1.1), never with fonts of the system, so it is the same everywhere. A character that Inter lacks, such
   as a Chinese one, is missing in the picture. The longest side is at most 16384 px; a larger diagram is reduced,
@@ -44,7 +47,7 @@ codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
 
 ```sh
 cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>]
-                 [--theme light|dark] [--force]
+                 [--theme light|dark] [--background none] [--force]
 ```
 
 Writes each diagram directly into the folder, which is made when it is missing; the folders of the inputs are not kept.
@@ -55,9 +58,9 @@ would get one file name, or an existing file without `--force`, are wrong use (`
 that cannot be read or drawn is reported like by `lint`, the others are written, and the exit code is `1`.
 
 ```sh
-cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark]
+cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark] [--background none]
 cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>]
-                 [--theme light|dark]
+                 [--theme light|dark] [--background none]
 ```
 
 With `--check` nothing is written: each export is compared, as text, with the file that the same call without it would

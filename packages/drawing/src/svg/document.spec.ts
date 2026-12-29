@@ -16,4 +16,19 @@ describe('svgDocument', () => {
     expect(svg).toContain('<desc id="x-desc">&lt;two&gt;</desc>');
     expect(svg.endsWith('<g/>\n</svg>\n')).toBe(true);
   });
+
+  it('leaves only the background out when the head asks for none', () => {
+    const draw = (background?: 'none') =>
+      svgDocument(
+        { name: 'n', alternative: 'a', idPrefix: '', background },
+        { x: 0, y: 0, width: 10, height: 20 },
+        THEMES.dark,
+        '',
+        ['<g/>'],
+      );
+    const canvas = `<rect x="${-MARGIN}" y="${-MARGIN}" width="58" height="68" fill="${THEMES.dark.background}"/>\n`;
+
+    expect(draw()).toContain(canvas);
+    expect(draw('none')).toBe(draw().replace(canvas, ''));
+  });
 });

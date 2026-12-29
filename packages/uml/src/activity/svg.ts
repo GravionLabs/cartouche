@@ -107,6 +107,7 @@ export function drawActivityDiagram(
       name: diagram.name,
       alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
       idPrefix: prefix,
+      background: options.background,
     },
     view,
     theme,
