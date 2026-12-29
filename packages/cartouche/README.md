@@ -1,12 +1,12 @@
 # @gravionlabs/cartouche
 
 UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams, C4
-context and container diagrams and mind maps in YAML.
+context and container diagrams, mind maps and flowcharts in YAML.
 
-A diagram file is `*.uml.yaml`, `*.er.yaml` for an entity-relationship diagram, `*.c4.yaml` for a C4 diagram or
-`*.mindmap.yaml` for a mind map. Every command also takes its JSON form, `*.uml.json`, `*.er.json`, `*.c4.json` or
-`*.mindmap.json`, for exchange with APIs and tools. `diff` compares class, sequence, state, activity, component, use case,
-deployment, entity-relationship and C4 diagrams and mind maps.
+A diagram file is `*.uml.yaml`, `*.er.yaml` for an entity-relationship diagram, `*.c4.yaml` for a C4 diagram,
+`*.mindmap.yaml` for a mind map or `*.flow.yaml` for a flowchart. Every command also takes its JSON form, `*.uml.json`, `*.er.json`, `*.c4.json`,
+`*.mindmap.json` or `*.flow.json`, for exchange with APIs and tools. `diff` compares class, sequence, state, activity, component, use case,
+deployment, entity-relationship and C4 diagrams, mind maps and flowcharts.
 
 ```sh
 npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download/cartouche.tgz
@@ -37,7 +37,7 @@ codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
   as a Chinese one, is missing in the picture. The longest side is at most 16384 px; a larger diagram is reduced,
   which the command reports on standard error.
 - `plantuml` writes PlantUML text for class, sequence, state, activity, component, use case, deployment,
-  entity-relationship and C4 diagrams and mind maps.
+  entity-relationship and C4 diagrams, mind maps and flowcharts.
 - `md` is a page that shows the picture as `<name>.svg` next to it, `<name>` being that of `--out`, else of the input.
   Export the SVG under that name.
 - `json` is the JSON copy of the diagram, the same as `convert --to json`.
@@ -49,7 +49,7 @@ cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-di
 
 Writes each diagram directly into the folder, which is made when it is missing; the folders of the inputs are not kept.
 A file is named after its diagram and ends as the target does (`.svg`, `.png`, `.mmd`, `.puml`, `.md`, `.uml.json`, `.er.json`,
-`.c4.json`, `.mindmap.json`). `--name` sets the name before the ending, from `{name}` and `{theme}` (`light` or `dark` as `--theme` says);
+`.c4.json`, `.mindmap.json`, `.flow.json`). `--name` sets the name before the ending, from `{name}` and `{theme}` (`light` or `dark` as `--theme` says);
 `{name}-{theme}` keeps both themes in one folder. A Markdown page names its picture by the same rule. Two diagrams that
 would get one file name, or an existing file without `--force`, are wrong use (`2`) and nothing is written. A diagram
 that cannot be read or drawn is reported like by `lint`, the others are written, and the exit code is `1`.
@@ -74,10 +74,10 @@ Writes one diagram in the other form, to `--out` or to standard output, always i
 of the diagram is lost, but comments, anchors and `$schema` are not kept. An existing file is replaced only with
 `--force`; a `*.yaml` file never gets JSON and a `*.json` file never YAML. Exit codes: as for `export`.
 
-`convert` also reads five kinds of Mermaid diagrams: class (`classDiagram`), sequence (`sequenceDiagram`), state
-(`stateDiagram-v2` or `stateDiagram`), entity-relationship diagrams (`erDiagram`) and mind maps (`mindmap`), from a
-`*.mmd` or `*.mermaid` file or a `*.md` or `*.markdown` file with exactly one Mermaid block. What Cartouche has no place for is left out and
-named on standard error.
+`convert` also reads six kinds of Mermaid diagrams: class (`classDiagram`), sequence (`sequenceDiagram`), state
+(`stateDiagram-v2` or `stateDiagram`), entity-relationship diagrams (`erDiagram`), mind maps (`mindmap`) and
+flowcharts (`flowchart` or `graph`), from a `*.mmd` or `*.mermaid` file or a `*.md` or `*.markdown` file with exactly
+one Mermaid block. What Cartouche has no place for is left out and named on standard error.
 
 `lint`, `export` and `convert` read the diagram from standard input when the file is `-`, as in
 `cartouche export - --to svg < shop.uml.yaml`: YAML or JSON only, a Mermaid text needs a file name. A finding names it
@@ -93,8 +93,8 @@ Says what changed between two diagrams of one kind, one line per element. `-` re
 `git show main:shop.uml.yaml | cartouche diff - shop.uml.yaml`. Exit codes: `0` no difference, `1` a difference (`0`
 with `--exit-zero`), `2` wrong use, an unreadable diagram or two different kinds.
 
-It compares class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams
-and mind maps.
+It compares class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams,
+mind maps and flowcharts.
 
 Elements are matched by id; the attributes and methods of a class and the attributes of an entity, which have none, by
 their name; fragments and notes of a sequence diagram by what they hold. The order of the participants, messages and
@@ -179,6 +179,9 @@ package of a class diagram, are listed only with `--positions`.
 | | `relation` | `from`, `to`, `text`, `technology` |
 | `mindmap` | `diagram` | `name`, `description` |
 | | `topic` | `text`, `color`, `parent`, `order` |
+| `flowchart` | `diagram` | `name`, `description`, `direction`, `spacing` |
+| | `node`, `group` | `type`, `shape`, `text`, `color`, `parent`, `position` |
+| | `line` | `from`, `to`, `text`, `style`, `arrow` |
 
 A field is one of the file, or `order` (for a lane that moved among the lanes, as `first` or `after <name>`; for a
 participant, message, reference or fragment that moved: what it follows among the participants, or in its list of
@@ -226,6 +229,9 @@ For mind maps it exports `mindMapKind`, `parseMindMap`, `validateMindMap`, `layo
 `renderMindMapMermaid`, `renderMindMapPlantUml`,
 `renderMindMapMarkdown` and the types of the model. Their JSON schema is
 `@gravionlabs/cartouche/mindmap.schema.json`.
+For flowcharts it exports `flowchartKind`, `parseFlowchart`, `validateFlowchart`, `layoutFlowchart`,
+`serializeFlowchart`, `renderFlowchartMermaid`, `renderFlowchartPlantUml`, `renderFlowchartMarkdown` and the types of the
+model. Their JSON schema is `@gravionlabs/cartouche/flowchart.schema.json`.
 
 The JSON schemas of class and sequence diagrams are `@gravionlabs/cartouche/class-diagram.schema.json` and
 `@gravionlabs/cartouche/sequence-diagram.schema.json`, and `@gravionlabs/cartouche/uml.schema.json` covers every

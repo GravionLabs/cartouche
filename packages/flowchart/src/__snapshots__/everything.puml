@@ -1,0 +1,39 @@
+@startuml
+title Every <U+005B>feature<U+005D>
+' description: What the writers know.
+' direction: right-left
+left to right direction
+rectangle "process" as n0
+hexagon "decision" as n1
+usecase "terminator" as n2
+' shape of n3 not shown: input-output
+rectangle "input-output" as n3
+database "database" as n4
+' shape of n5 not shown: subprocess
+rectangle "subprocess" as n5
+circle "circle" as n6
+package "outer" as n7 {
+  package "inner" as n8 {
+    rectangle "deep <U+0022>step<U+0022>" as n9
+  }
+}
+folder "empty" as n10
+' parent of n11 not shown: process
+rectangle "astray" as n11
+' parent of n12 not shown: gone
+rectangle "lost" as n12
+n0 --> n1 : solid end
+n0 <--> n1 : solid both
+n0 -- n1 : solid none
+n0 -[dotted]-> n1 : dotted end
+n0 <-[dotted]-> n1 : dotted both
+n0 -[dotted]- n1 : dotted none
+n0 -[bold]-> n1 : thick end
+n0 <-[bold]-> n1 : thick both
+n0 -[bold]- n1 : thick none
+n6 --> n7
+n7 --> n9 : in
+n7 --> n7
+n10 --> n10
+' line from circle to gone with away: unknown node
+@enduml

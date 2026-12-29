@@ -1,0 +1,72 @@
+kind: c4-diagram
+version: 1
+name: Shop containers
+direction: left-right
+elements:
+  - id: customer
+    type: person
+    name: Customer
+    external: true
+  - id: shop
+    type: boundary
+    name: Shop
+  - id: web
+    type: container
+    name: Web app
+    technology: Angular
+    description: Where customers order.
+    parent: shop
+  - id: api
+    type: container
+    name: Order service
+    technology: ASP.NET Core
+    parent: shop
+  - id: database
+    type: container
+    name: Database
+    technology: PostgreSQL
+    shape: database
+    parent: shop
+  - id: events
+    type: container
+    name: Order events
+    technology: RabbitMQ
+    shape: queue
+    parent: shop
+  - id: mailer
+    type: container
+    name: Mailer
+    color: teal
+    parent: shop
+  - id: payments
+    name: Payment provider
+    external: true
+relations:
+  - id: orders
+    from: customer
+    to: web
+    text: Orders goods
+    technology: HTTPS
+  - id: calls
+    from: web
+    to: api
+    text: Calls
+    technology: JSON over HTTPS
+  - id: stores
+    from: api
+    to: database
+    text: Reads and writes orders
+    technology: SQL
+  - id: publishes
+    from: api
+    to: events
+    text: Publishes
+    technology: AMQP
+  - id: consumes
+    from: events
+    to: mailer
+    text: Delivers events
+  - id: pays
+    from: api
+    to: payments
+    text: Charges

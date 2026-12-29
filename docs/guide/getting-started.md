@@ -18,7 +18,7 @@ To work on Cartouche itself, see [Contributing](../../CONTRIBUTING.md).
 
 ## Write a diagram
 
-One `*.uml.yaml` file holds one UML diagram; an [entity-relationship diagram](er-diagrams.md) is a `*.er.yaml` file, a [C4 diagram](c4-diagrams.md) a `*.c4.yaml` file and a [mind map](mind-maps.md) a `*.mindmap.yaml` file. Save this as `shop.uml.yaml`:
+One `*.uml.yaml` file holds one UML diagram; an [entity-relationship diagram](er-diagrams.md) is a `*.er.yaml` file, a [C4 diagram](c4-diagrams.md) a `*.c4.yaml` file, a [mind map](mind-maps.md) a `*.mindmap.yaml` file and a [flowchart](flowcharts.md) a `*.flow.yaml` file. Save this as `shop.uml.yaml`:
 
 ```yaml
 kind: class-diagram
@@ -90,7 +90,7 @@ The parts of the window:
 - The **panel** on the right shows one of two things, chosen in the **rail** at the right edge: the **Inspector**, which shows what is selected, or the **Source**, the diagram as text ([The text, saving and exporting](class-diagrams.md#the-text-saving-and-exporting)). Choose the other button to switch, or the pressed one to close the panel; the command palette and the menu of the desktop app have **Toggle Inspector** and **Toggle Source**. Text in the source that is not part of the diagram yet stays while you look at the inspector. A walkthrough switches to the inspector.
 - The **status bar** at the bottom shows the zoom of the diagram, from 5 to 200 %: `−` and `+` change it, and a click on the percentage sets 100 %. The desktop app also shows its version there.
 
-Drag the edge of the sidebar or of the panel, or focus it and use the arrow keys, Home and End, to change its width; widths, the open state and which of the two the panel shows are remembered, and the inspector and the source each have a width of their own. In a window narrower than 800 px the sidebar starts closed and lies over the diagram, and the inspector floats over the canvas, without a rail, and **Source** at the right end of the top bar opens the source beside the canvas. A short message that needs no answer appears for a moment at the edge of the window; an error or a question stays until you answer it. The [settings](shortcuts.md#settings) open in a tab.
+Drag the edge of the sidebar or of the panel, or focus it and use the arrow keys, Home and End, to change its width; widths, the open state and which of the two the panel shows are remembered, and the panel has one width whichever of the two it shows. In a window narrower than 800 px the sidebar starts closed and lies over the diagram, and the inspector floats over the canvas, without a rail, and **Source** at the right end of the top bar opens the source beside the canvas. A short message that needs no answer appears for a moment at the edge of the window; an error or a question stays until you answer it. The [settings](shortcuts.md#settings) open in a tab.
 
 ### Browser and desktop app
 
@@ -107,7 +107,7 @@ Drag the edge of the sidebar or of the panel, or focus it and use the arrow keys
 
 The **grid** menu of the toolbar shows or hides the grid, switches **Snap to grid** and sets the size of the grid: dense, normal or wide. The [settings](shortcuts.md#settings) have the same. These are settings of your browser, not of the diagram, and are remembered.
 
-**Snap to grid** is off at first. With it on, the element you drag lands with its top left corner on a dot of the grid when you release it, also while the grid is hidden. Elements dragged together move by the same distance, so their distances to each other stay. Hold `Alt` (`Option` on a Mac) when you release to place them freely for that one drag. Snapping applies to drags in class, entity-relationship, state, activity, component, deployment, use case and C4 diagrams; sequence diagrams and mind maps have no free positions. Moving with the keyboard, aligning and the automatic layout do not snap.
+**Snap to grid** is off at first. With it on, the element you drag lands with its top left corner on a dot of the grid when you release it, also while the grid is hidden. Elements dragged together move by the same distance, so their distances to each other stay. Hold `Alt` (`Option` on a Mac) when you release to place them freely for that one drag. Snapping applies to drags in class, entity-relationship, state, activity, component, deployment, use case and C4 diagrams and in flowcharts; sequence diagrams and mind maps have no free positions. Moving with the keyboard, aligning and the automatic layout do not snap.
 
 ### Explorer
 

@@ -2,7 +2,7 @@
 
 Press `?` in the editor, or use the button with the keyboard in the bottom toolbar, to see this list. On macOS, Cmd replaces Ctrl and Option replaces Alt.
 
-The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state, activity, component, deployment, use case or C4 diagrams or in mind maps. The dialog lists those of the open diagram.
+The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state, activity, component, deployment, use case or C4 diagrams, in mind maps or in flowcharts. The dialog lists those of the open diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/shortcuts-dark.png">
@@ -107,9 +107,21 @@ A mind map can be built with the keyboard alone, and each step is announced to s
 - `Tab` adds only while one node is selected. `Esc` ends the selection, and `Tab` then moves on out of the diagram; `Shift+Tab` always moves back.
 - The buttons **Child** and **Sibling** below the selected node are for the pointer; `Enter` and `Tab` do the same.
 
+## A flowchart
+
+A flowchart can be drawn with the keyboard alone, and each step is announced to screen readers. The buttons of the bottom toolbar, which `Tab` reaches, add a node of each shape. [Flowcharts](flowcharts.md) says more about drawing one.
+
+- `N` adds a process beside the selected node (to the right, or where there is room), in the same group, and starts renaming it. `Enter` confirms the text, `Shift+Enter` breaks the line; one undo removes the process again. No line is added with it.
+- `C` starts a line from the selected node or group. The arrow keys choose the target, `Enter` adds it and `Esc` ends without a change.
+- With one line selected, `Enter`, `F2` or a double click edits its text on the line; a line without a text gets one. `Enter` keeps what you type, `Escape` keeps the old text, and an empty field removes it.
+- `F2` renames the selected node or group. `Delete` removes what is selected, also a line; what lies in a removed group stays. `Home` and `End` select the first and the last node or group, the arrow keys the nearest node or line, `Ctrl` with an arrow follows a line and `Tab` reaches the groups.
+- `Ctrl+G` puts the selected nodes into a new group and `Ctrl+Shift+G` takes it apart; the context menu and the toolbar do the same.
+- `Ctrl+C`, `Ctrl+X`, `Ctrl+V` and `Ctrl+D` copy, cut, paste and duplicate the selected nodes with what lies in them and the lines among them, also between tabs and windows. The copies get new ids.
+- The inspector changes the text, shape, color and group of nodes and the text, style and arrow of lines, also of several at once. A node or group is also dragged into and out of a group.
+
 ## Moving with the keyboard
 
-In every kind of diagram but a mind map `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. In class diagrams `Alt` and an arrow key move the selected class by one step of the grid; in entity-relationship, state, activity, component, deployment, use case and C4 diagrams they move all selected elements, with what lies inside them. Each key press is its own step of undo. While you type a new message, `Enter` adds it and `Esc` ends without one.
+In every kind of diagram but a mind map `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. In class diagrams `Alt` and an arrow key move the selected class by one step of the grid; in entity-relationship, state, activity, component, deployment, use case and C4 diagrams and in flowcharts they move all selected elements, with what lies inside them. Each key press is its own step of undo. While you type a new message, `Enter` adds it and `Esc` ends without one.
 
 ## View mode
 
@@ -133,7 +145,7 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 
 ## Finding an element
 
-`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes by their name, stereotype, notes and values, their attributes by name and type and their methods by name, parameters and return type, packages by their name and description and relations by their label; in an entity-relationship diagram entities by their name and description and the names and types of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name, description and activities and transitions by their label; in an activity diagram nodes by their name, description and the name of their lane and flows by their guard; in a component diagram elements by their name, stereotype and description and relations by their label; in a deployment diagram nodes and artifacts by their name, stereotype and description and relations by their label; in a use case diagram actors, use cases and systems by their name, stereotype and description and relations by their label; in a C4 diagram elements by their name, technology and description and relations by their text and technology; in a mind map nodes by their text, also those in folded branches, which the search unfolds. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. A view zoomed out further than 75 % is zoomed in to 75 %; a larger zoom stays, and of an element too large for the view the top left corner is shown. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
+`Ctrl+F` or the magnifier in the bottom toolbar opens a search field over the diagram. It finds, regardless of case, classes by their name, stereotype, notes and values, their attributes by name and type and their methods by name, parameters and return type, packages by their name and description and relations by their label; in an entity-relationship diagram entities by their name and description and the names and types of their attributes and relationships by their label; in a sequence diagram participants, messages, fragments and notes by their text; in a state diagram states by their name, description and activities and transitions by their label; in an activity diagram nodes by their name, description and the name of their lane and flows by their guard; in a component diagram elements by their name, stereotype and description and relations by their label; in a deployment diagram nodes and artifacts by their name, stereotype and description and relations by their label; in a use case diagram actors, use cases and systems by their name, stereotype and description and relations by their label; in a C4 diagram elements by their name, technology and description and relations by their text and technology; in a mind map nodes by their text, also those in folded branches, which the search unfolds; in a flowchart nodes, groups and lines by their text. It says how many elements were found. `Enter` goes to the next one and `Shift+Enter` to the previous one: it is selected, and the view moves only if it is not visible. A view zoomed out further than 75 % is zoomed in to 75 %; a larger zoom stays, and of an element too large for the view the top left corner is shown. `Esc` closes the field and keeps the selection. In the source panel `Ctrl+F` stays the search of the text.
 
 ## File
 
@@ -252,6 +264,17 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `Ctrl+X` | Cut the selected topics with their branches | Outside fields | Mind map |
 | `Ctrl+V` | Paste topics below the selected one | Outside fields | Mind map |
 | `Ctrl+D` | Duplicate the selected topics | Outside fields | Mind map |
+| `N` | Add a process beside the selected node | Outside fields | Flowchart |
+| `Enter` | Edit the text of the selected line | Outside fields | Flowchart |
+| `C` | Draw a line from the selected node | Outside fields | Flowchart |
+| `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a line | Outside fields | Flowchart |
+| `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected nodes by one grid step | Outside fields | Flowchart |
+| `Ctrl+G` | Group the selected nodes | Outside fields | Flowchart |
+| `Ctrl+Shift+G` | Take the selected groups apart | Outside fields | Flowchart |
+| `Ctrl+C` | Copy the selected nodes | Outside fields | Flowchart |
+| `Ctrl+X` | Cut the selected nodes | Outside fields | Flowchart |
+| `Ctrl+V` | Paste nodes | Outside fields | Flowchart |
+| `Ctrl+D` | Duplicate the selected nodes | Outside fields | Flowchart |
 
 ## View
 

@@ -174,6 +174,14 @@ describe('an image link', () => {
     expect(drawings(render('![m](a.mindmap.yaml)'))).toHaveLength(2);
   });
 
+  it('draws a flowchart of a fence and of a linked file', () => {
+    const flow = 'kind: flowchart\nversion: 1\nname: Plan\nnodes:\n  - { id: a, text: Start }\n';
+    write(join(workspace, 'docs', 'a.flow.yaml'), flow);
+
+    expect(drawings(render('```flow\n' + flow + '```\n'))).toHaveLength(2);
+    expect(drawings(render('![f](a.flow.yaml)'))).toHaveLength(2);
+  });
+
   it.each(['a.uml.yaml', '/docs/a.uml.yaml'])(
     'whose src VS Code has rewritten is drawn: %s',
     (link) => {

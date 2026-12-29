@@ -3,6 +3,7 @@
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
+  copyFileSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -210,6 +211,25 @@ describe('the package', () => {
     expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
     expect(readFileSync(join(project, 'v.png')).subarray(1, 4).toString()).toBe('PNG');
     expect(readFileSync(join(installed, 'dist', 'fonts', 'LICENSE'), 'utf8')).not.toBe('');
+  });
+
+  it('draws a PNG of a flowchart', () => {
+    copyFileSync(
+      fileURLToPath(new URL('../../../testdata/flowchart/shapes.flow.yaml', import.meta.url)),
+      join(project, 'shapes.flow.yaml'),
+    );
+
+    const { status, stderr } = cartouche(
+      'export',
+      'shapes.flow.yaml',
+      '--to',
+      'png',
+      '--out',
+      'f.png',
+    );
+
+    expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
+    expect(readFileSync(join(project, 'f.png')).subarray(1, 4).toString()).toBe('PNG');
   });
 
   it('offers its functions to other programs', () => {

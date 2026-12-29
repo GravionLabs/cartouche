@@ -270,7 +270,7 @@ describe('readSequenceDiagramMermaid', () => {
   });
 
   it.each([
-    ['flowchart TD', 1, 1],
+    ['gantt', 1, 1],
     ['', 1, 1],
     ['sequenceDiagram\n  A->B', 2, 7],
     ['sequenceDiagram\n  nonsense', 2, 3],

@@ -2,6 +2,7 @@
 
 import { c4DiagramKind } from '@gravionlabs/cartouche-c4';
 import { erDiagramKind } from '@gravionlabs/cartouche-er';
+import { flowchartKind } from '@gravionlabs/cartouche-flowchart';
 import { createKindRegistry, type KindRegistry } from '@gravionlabs/cartouche-format';
 import { mindMapKind } from '@gravionlabs/cartouche-mindmap';
 import {
@@ -26,4 +27,5 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   erDiagramKind,
   c4DiagramKind,
   mindMapKind,
+  flowchartKind,
 ]);

@@ -450,7 +450,7 @@ describe('readStateDiagramMermaid', () => {
   });
 
   it('refuses another kind of diagram', () => {
-    expect(thrownBy('flowchart TD')).toMatchObject({ range: { line: 1, column: 1 } });
+    expect(thrownBy('gantt')).toMatchObject({ range: { line: 1, column: 1 } });
     expect(thrownBy('')).toBeInstanceOf(DiagramFormatError);
   });
 

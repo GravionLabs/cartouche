@@ -41,15 +41,15 @@ When something fails, use "Re-run failed jobs": before step 3 there is no releas
 Each release adds its folder `testdata/v<version>/`, with which the gate checks that the release's files stay readable ([ADR 0014](adr/0014-changes-of-version-1-until-1-0.md)). The files of a folder are never edited. After the release, in a pull request into `release/next`, with its tag fetched:
 
 ```sh
-v=v<version>
-mkdir -p "testdata/$v/files" "testdata/$v/expected"
-git ls-tree --name-only "$v" samples/ | grep '\.yaml$' |
-  while read -r file; do git show "$v:$file" > "testdata/$v/files/${file##*/}"; done
-cp "testdata/$v/files/"*.yaml "testdata/$v/expected/"
+node scripts/release-testdata.mjs v<version>
 pnpm --filter @gravionlabs/cartouche test releases
 ```
 
-Where the test says that a file is written differently, check that nothing of the file gets lost, and put the new text into `expected/`. Add a `README.md` like [that of 0.1.0](../testdata/v0.1.0/README.md).
+The script writes `files/` from the samples at the tag, `expected/` as a copy of them, and a `README.md`. It refuses a folder that exists and a tag that does not exist. The static part of the gate names each release tag `v<version>` that has no folder yet, with that command: as a warning annotation in GitHub Actions, as a hint elsewhere. It is a hint only: it never fails the gate, also without tags or when git fails. Releases do not wait for the folder. If the kinds of the release are new, add them to `KINDS_ADDED` in [`releases.spec.ts`](../packages/cartouche/test/releases.spec.ts), under the first release that had them, even when that release has no sample of the kind.
+
+A kind that the release had but that has no sample in its `samples/` folder is not covered by the script. Copy its files by hand from the tag into `files/` and `expected/` (`git show <tag>:<path>`), leave out a file that is invalid on purpose, and name their origin in the README of the folder, like [that of 0.3.0](../testdata/v0.3.0/README.md).
+
+Where the test says that a file is written differently, check that nothing of the file gets lost, and put the new text into `expected/`. Then say why in the README of the folder, like [that of 0.2.0](../testdata/v0.2.0/README.md). A file that can no longer be read is not adapted: the test fails, and it is reported as a bug.
 
 ## When what is built
 

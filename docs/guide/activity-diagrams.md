@@ -8,6 +8,8 @@ The activity diagram editor draws a flow of work: its actions, the decisions on 
 - A [state diagram](state-diagrams.md) fits better when one object waits for events: an order that stays **Paid** until the parcel is handed over.
 - A [sequence diagram](sequence-diagrams.md) fits better when the point is who sends which message to whom.
 
+- A [flowchart](flowcharts.md) fits better for a loose flow that does not need the rules of UML, such as one with a database or a box for input.
+
 There are no object nodes, signals or activities inside others.
 
 ## Start a diagram
@@ -92,7 +94,7 @@ Mermaid has no activity diagram, so the export is a flowchart. It writes the des
 
 PlantUML text is a `.puml` file in PlantUML's legacy activity syntax. It leaves out positions, spacing and colors, and writes what it cannot show, such as the description of a node or a second start or end, as a comment (`'`): see [the format](../specs/activity-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
-Cartouche does not read Mermaid flowcharts.
+Cartouche reads a Mermaid `flowchart` as a [flowchart](../specs/flowchart-format.md#reading-mermaid), also one that it wrote for an activity diagram.
 
 ## Compare
 

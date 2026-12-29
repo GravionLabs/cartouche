@@ -82,6 +82,8 @@ export interface CanvasConnection {
   /** An arrow head at the target. */
   readonly arrow?: 'open' | 'filled';
   readonly dashed?: boolean;
+  /** A line with a `path` drawn in dots, or thicker than the others. */
+  readonly stroke?: 'dotted' | 'thick';
   /** A line that only shows how nodes belong together: it is not selected. */
   readonly unselectable?: boolean;
   /** The color of a line with a `path`, as a CSS value; the muted color of text without. */

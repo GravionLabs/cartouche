@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="471" viewBox="-156 -24 780 471" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Placed</title>
+<desc id="desc">1 process, 1 decision, 1 terminator, 1 database, 1 subprocess and 5 lines in 2 groups. In Warehouse: Pack the goods and Stock. Order received leads to In stock? In stock? leads to Pack the goods: in stock. In stock? leads to Reorder: sold out. Pack the goods and Stock lead to each other. Reorder leads to Warehouse.</desc>
+<defs>
+<marker id="flowchart-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#67676c" stroke-width="1.5"/></marker>
+<marker id="flowchart-arrow-start" viewBox="0 0 12 12" refX="1" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M11 1 L1 6 L11 11" fill="none" stroke="#67676c" stroke-width="1.5"/></marker>
+</defs>
+<rect x="-156" y="-24" width="780" height="471" fill="#ffffff"/>
+<g><rect x="-40" y="242" width="440" height="181" rx="4" fill="#67676c" fill-opacity="0.06" stroke="#6eaea3" stroke-width="1.5"/><text x="-28" y="261" font-size="13" font-weight="700" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Warehouse</text></g>
+<g><rect x="480" y="0" width="120" height="76" rx="4" fill="#67676c" fill-opacity="0.06" stroke="#e2e2e3" stroke-width="1.5"/><text x="492" y="19" font-size="13" font-weight="700" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Later</text></g>
+<path d="M88 38 L88 76 Q88 79 91 79 L91 79 Q94 79 94 82 L94 120.8" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#flowchart-arrow)"/>
+<path d="M0 158 L-56 158 Q-64 158 -64 166 L-64 331 Q-64 339 -56 339 L0 339" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#flowchart-arrow)"/>
+<path d="M192 158 L235.5 158 Q236 158 236 158.5 L236 158.5 Q236 159 236.5 159 L280 159" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#flowchart-arrow)"/>
+<path d="M136 343 L185.5 343 Q188 343 188 345.5 L188 345.5 Q188 348 190.5 348 L240 348" fill="none" stroke="#67676c" stroke-width="1.5" stroke-dasharray="2 4" marker-start="url(#flowchart-arrow-start)" marker-end="url(#flowchart-arrow)"/>
+<path d="M322 178 L322 202 Q322 210 314 210 L271 210 Q263 210 263 218 L263 242" fill="none" stroke="#67676c" stroke-width="3.5" marker-end="url(#flowchart-arrow)"/>
+<g><rect x="0" y="0" width="174" height="38" rx="19" fill="#ffffff" stroke="#555dad" stroke-width="1.5"/><text x="87" y="19" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Order received</text></g>
+<g><path d="M96 120L192 158L96 196L0 158Z" fill="#ffffff" stroke="#555dad" stroke-width="1.5"/><text x="96" y="158" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">In stock?</text></g>
+<g><rect x="0" y="320" width="136" height="38" rx="4" fill="#ffffff" stroke="#555dad" stroke-width="1.5"/><text x="68" y="339" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Pack the goods</text></g>
+<g><path d="M240 330A60 10 0 0 1 360 330V373A60 10 0 0 1 240 373Z" fill="#ffffff" stroke="#555dad" stroke-width="1.5"/><path d="M240 330A60 10 0 0 0 360 330" fill="none" stroke="#555dad" stroke-width="1.5"/><text x="300" y="359" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Stock</text></g>
+<g><rect x="280" y="140" width="120" height="38" rx="4" fill="#ffffff" stroke="#555dad" stroke-width="1.5"/><path d="M290 140V178M390 140V178" fill="none" stroke="#555dad" stroke-width="1.5"/><text x="340" y="159" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Reorder</text></g>
+<g><rect x="-132" y="239.5" width="64" height="18" rx="4" fill="#ffffff"/><text x="-100" y="248.5" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">in stock</text></g>
+<g><rect x="204" y="149.5" width="64" height="18" rx="4" fill="#ffffff"/><text x="236" y="158.5" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">sold out</text></g>
+</svg>

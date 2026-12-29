@@ -1,10 +1,10 @@
 # Developing the VS Code extension
 
-A custom text editor for `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml` and `*.mindmap.yaml`. The file stays a text document of VS Code, which owns undo, redo, saving and
+A custom text editor for `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml` and `*.flow.yaml`. The file stays a text document of VS Code, which owns undo, redo, saving and
 the unsaved state.
 
-The Markdown preview of VS Code draws a ```` ```uml ````, ```` ```er ````, ```` ```c4 ```` or ```` ```mindmap ```` fence and an image link to a `*.uml.yaml`,
-`*.er.yaml`, `*.c4.yaml` or `*.mindmap.yaml` file
+The Markdown preview of VS Code draws a ```` ```uml ````, ```` ```er ````, ```` ```c4 ````, ```` ```mindmap ```` or ```` ```flow ```` fence and an image link to a `*.uml.yaml`,
+`*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml` or `*.flow.yaml` file
 (`![orders](../models/orders.uml.yaml)`; a link that starts with `/` is seen from the workspace folder). It reads only
 files inside the workspace and draws a changed file once it is saved.
 
@@ -20,7 +20,7 @@ files inside the workspace and draws a changed file once it is saved.
 | What | Where |
 | :-- | :-- |
 | Problems panel: the findings of the open files, YAML and JSON form, as `cartouche lint` has them | `src/yaml-diagnostics.ts`, `src/yaml-problems.ts` |
-| Schemas for `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml` and `*.mindmap.yaml` (`yamlValidation`) and `*.uml.json`, `*.er.json`, `*.c4.json` and `*.mindmap.json` (`jsonValidation`), copied from `docs/specs/` by `build.mjs` without their `$id`, so that the `$ref`s stay between these files | `dist/schema/` |
+| Schemas for `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml` and `*.flow.yaml` (`yamlValidation`) and `*.uml.json`, `*.er.json`, `*.c4.json`, `*.mindmap.json` and `*.flow.json` (`jsonValidation`), copied from `docs/specs/` by `build.mjs` without their `$id`, so that the `$ref`s stay between these files | `dist/schema/` |
 | New Diagram… | `src/new-diagram.ts` |
 | Show as Text or Diagram, open one beside the other, `cartouche.defaultView` | `src/views.ts` |
 | Export Diagram…: SVG, PNG and what the kind offers; a file is written whole or not at all | `src/export-*.ts`, `src/png.ts`, `src/write-file.ts` |

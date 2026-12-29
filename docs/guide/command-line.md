@@ -2,7 +2,7 @@
 
 The command `cartouche` checks diagrams, draws, converts and compares them, without a browser. Use it in CI and in documentation builds.
 
-It handles class, sequence, [state](../specs/state-diagram-format.md), [activity](../specs/activity-diagram-format.md), [component](../specs/component-diagram-format.md), [use case](../specs/use-case-diagram-format.md) and [deployment diagrams](../specs/deployment-diagram-format.md) (`*.uml.yaml`), [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`), [C4 context and container diagrams](../specs/c4-diagram-format.md) (`*.c4.yaml`) and [mind maps](../specs/mindmap-format.md) (`*.mindmap.yaml`). `diff` compares class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams and mind maps. Every command also takes the JSON form, `*.uml.json`, `*.er.json`, `*.c4.json` or `*.mindmap.json`. A folder is not searched: name files or a glob.
+It handles class, sequence, [state](../specs/state-diagram-format.md), [activity](../specs/activity-diagram-format.md), [component](../specs/component-diagram-format.md), [use case](../specs/use-case-diagram-format.md) and [deployment diagrams](../specs/deployment-diagram-format.md) (`*.uml.yaml`), [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`), [C4 context and container diagrams](../specs/c4-diagram-format.md) (`*.c4.yaml`), [mind maps](../specs/mindmap-format.md) (`*.mindmap.yaml`) and [flowcharts](../specs/flowchart-format.md) (`*.flow.yaml`). `diff` compares class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams and mind maps. Every command also takes the JSON form, `*.uml.json`, `*.er.json`, `*.c4.json`, `*.mindmap.json` or `*.flow.json`. A folder is not searched: name files or a glob.
 
 ## Standard input
 
@@ -33,10 +33,10 @@ npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download
 
 ```sh
 cartouche lint [--format text|json|github] <files or globs>
-cartouche lint "docs/**/*.uml.yaml" "docs/**/*.er.yaml" "docs/**/*.c4.yaml" "docs/**/*.mindmap.yaml"
+cartouche lint "docs/**/*.uml.yaml" "docs/**/*.er.yaml" "docs/**/*.c4.yaml" "docs/**/*.mindmap.yaml" "docs/**/*.flow.yaml"
 ```
 
-Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--format json` gives `{ "findings": [...] }` for other tools, and `--format github` the annotations of [GitHub Actions](#in-github-actions). A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation), [sequence](../specs/sequence-diagram-format.md#validation), [state](../specs/state-diagram-format.md#validation), [activity](../specs/activity-diagram-format.md#findings), [component](../specs/component-diagram-format.md#findings), [use case](../specs/use-case-diagram-format.md#findings), [deployment](../specs/deployment-diagram-format.md#findings), [entity-relationship](../specs/er-diagram-format.md#validation), [C4 diagrams](../specs/c4-diagram-format.md#findings) and [mind maps](../specs/mindmap-format.md#validation).
+Each finding is one line, `file:line:column: severity code: message`; nothing is printed when all is well. `--format json` gives `{ "findings": [...] }` for other tools, and `--format github` the annotations of [GitHub Actions](#in-github-actions). A file that cannot be read as a diagram has one finding with the code `format`. The findings are those of the **Problems** list of the editor; they are listed in the formats of [class](../specs/class-diagram-format.md#validation), [sequence](../specs/sequence-diagram-format.md#validation), [state](../specs/state-diagram-format.md#validation), [activity](../specs/activity-diagram-format.md#findings), [component](../specs/component-diagram-format.md#findings), [use case](../specs/use-case-diagram-format.md#findings), [deployment](../specs/deployment-diagram-format.md#findings), [entity-relationship](../specs/er-diagram-format.md#validation), [C4 diagrams](../specs/c4-diagram-format.md#findings), [mind maps](../specs/mindmap-format.md#validation) and [flowcharts](../specs/flowchart-format.md#findings).
 
 | Exit code | Meaning |
 | :-- | :-- |
@@ -56,9 +56,9 @@ cartouche export shop.uml.yaml --to plantuml --out shop.puml
 - Without `--out` the result goes to standard output. An existing file is replaced only with `--force`.
 - `--theme` sets the colors of `svg` and `png`; `light` when not set.
 - `png` has twice the size of the SVG, and at most 16384 px per side. It is drawn with the font Inter that comes with the command, so a character that Inter lacks is missing.
-- `plantuml` writes [PlantUML text](#plantuml-in-gitlab) for class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams and mind maps.
+- `plantuml` writes [PlantUML text](#plantuml-in-gitlab) for class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams, mind maps and flowcharts.
 - `md` is a page that shows the picture as `<name>.svg` next to it, where `<name>` is that of `--out`, or of the input. Export the SVG under the same name. The page of a C4 diagram has tables and sentences and no picture, that of a mind map a nested list and no picture.
-- `<name>` is the file name without `.uml`, `.er`, `.c4` or `.mindmap` and the ending: `export shop.c4.yaml` names its files `shop.*`.
+- `<name>` is the file name without `.uml`, `.er`, `.c4`, `.mindmap` or `.flow` and the ending: `export shop.c4.yaml` names its files `shop.*`.
 
 `export` does not validate; run `lint` first. It ends with `0` when the file was written, `1` when the diagram cannot be read or drawn, `2` on wrong use.
 
@@ -70,7 +70,7 @@ cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images
 ```
 
 - Each diagram gets one file directly in the folder; the folders of the inputs are not kept. The folder is made when it is missing. Globs are read as `lint` reads them; a glob without a match is wrong use. Standard input has no name, so `-` is not taken.
-- A file is named after its diagram, with the ending of the target: `.svg`, `.png`, `.mmd`, `.puml`, `.md`, or `.uml.json`, `.er.json`, `.c4.json` and `.mindmap.json`.
+- A file is named after its diagram, with the ending of the target: `.svg`, `.png`, `.mmd`, `.puml`, `.md`, or `.uml.json`, `.er.json`, `.c4.json`, `.mindmap.json` and `.flow.json`.
 - `--name <pattern>` sets the name before the ending. `{name}` is the name of the diagram, `{theme}` is `light` or `dark` as `--theme` says (`light` when not set); the default is `{name}`. Another placeholder or a path separator is wrong use.
 - A Markdown page names its picture by the same rule, so `--to svg` and `--to md` with the same options into one folder fit together.
 - Light and dark pictures in one folder:
@@ -113,7 +113,7 @@ docs/images/bill.svg: missing
 
 ### PlantUML in GitLab
 
-`--to plantuml` writes text between `@startuml` and `@enduml`, and a mind map between `@startmindmap` and `@endmindmap`. What it shows and leaves out is described for [class](../specs/class-diagram-format.md#plantuml), [sequence](../specs/sequence-diagram-format.md#plantuml), [state](../specs/state-diagram-format.md#plantuml), [activity](../specs/activity-diagram-format.md#plantuml), [component](../specs/component-diagram-format.md#plantuml), [use case](../specs/use-case-diagram-format.md#plantuml), [deployment](../specs/deployment-diagram-format.md#plantuml), [entity-relationship](../specs/er-diagram-format.md#plantuml), [C4 diagrams](../specs/c4-diagram-format.md#plantuml) and [mind maps](../specs/mindmap-format.md#plantuml).
+`--to plantuml` writes text between `@startuml` and `@enduml`, and a mind map between `@startmindmap` and `@endmindmap`. What it shows and leaves out is described for [class](../specs/class-diagram-format.md#plantuml), [sequence](../specs/sequence-diagram-format.md#plantuml), [state](../specs/state-diagram-format.md#plantuml), [activity](../specs/activity-diagram-format.md#plantuml), [component](../specs/component-diagram-format.md#plantuml), [use case](../specs/use-case-diagram-format.md#plantuml), [deployment](../specs/deployment-diagram-format.md#plantuml), [entity-relationship](../specs/er-diagram-format.md#plantuml), [C4 diagrams](../specs/c4-diagram-format.md#plantuml), [mind maps](../specs/mindmap-format.md#plantuml) and [flowcharts](../specs/flowchart-format.md#plantuml).
 
 [GitLab renders PlantUML](https://docs.gitlab.com/administration/integration/plantuml/) in Markdown, in a fenced block with the language `plantuml`. GitLab.com does so without setup; on a self-managed instance an administrator enables it and connects a PlantUML server. Paste the text into such a block:
 
@@ -146,13 +146,13 @@ Between YAML and JSON nothing of the diagram is lost, but comments, anchors and 
 
 ### Mermaid
 
-`convert` also reads five kinds of Mermaid diagrams: class (`classDiagram`), sequence (`sequenceDiagram`), state (`stateDiagram-v2` or `stateDiagram`), entity-relationship diagrams (`erDiagram`) and mind maps (`mindmap`). It takes a `*.mmd` or `*.mermaid` file, or a `*.md` or `*.markdown` file with exactly one Mermaid block.
+`convert` also reads six kinds of Mermaid diagrams: class (`classDiagram`), sequence (`sequenceDiagram`), state (`stateDiagram-v2` or `stateDiagram`), entity-relationship diagrams (`erDiagram`), mind maps (`mindmap`) and flowcharts (`flowchart` or `graph`). It takes a `*.mmd` or `*.mermaid` file, or a `*.md` or `*.markdown` file with exactly one Mermaid block.
 
 ```sh
 cartouche convert diagram.mmd --to yaml --out diagram.uml.yaml
 ```
 
-What Cartouche has no place for is left out and named on standard error; the guides of [class diagrams](class-diagrams.md#from-mermaid), [sequence diagrams](sequence-diagrams.md#from-mermaid), [state diagrams](state-diagrams.md#from-mermaid), [entity-relationship diagrams](er-diagrams.md#from-mermaid) and [mind maps](mind-maps.md#from-mermaid) list it. A syntax error is reported with its line and column and ends with `1`, as does a Markdown file with no or several Mermaid blocks.
+What Cartouche has no place for is left out and named on standard error; the guides of [class diagrams](class-diagrams.md#from-mermaid), [sequence diagrams](sequence-diagrams.md#from-mermaid), [state diagrams](state-diagrams.md#from-mermaid), [entity-relationship diagrams](er-diagrams.md#from-mermaid) and [mind maps](mind-maps.md#from-mermaid) and [flowcharts](flowcharts.md#from-mermaid) list it. A syntax error is reported with its line and column and ends with `1`, as does a Markdown file with no or several Mermaid blocks.
 
 ## Compare
 
@@ -169,7 +169,7 @@ changed attribute "Order.total": type "number" → "Money"
 2 positions changed
 ```
 
-Elements are matched by their id, so a renamed class is one change, and a changed id is a removed and an added element; attributes and methods, which have no id, are matched by their name, and fragments and notes of a sequence diagram by what they hold. The order of participants, messages and fragments of a sequence diagram, of the lanes of an activity diagram and of the topics of a mind map among their siblings counts; no other order does. `--positions` lists changed positions instead of counting them. Class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams and mind maps are compared. A topic of a mind map that moved to another parent is one change, whatever is below it. The elements and fields of each kind and the data of `--format json` are described in the [README of the package](../../packages/cartouche/README.md).
+Elements are matched by their id, so a renamed class is one change, and a changed id is a removed and an added element; attributes and methods, which have no id, are matched by their name, and fragments and notes of a sequence diagram by what they hold. The order of participants, messages and fragments of a sequence diagram, of the lanes of an activity diagram and of the topics of a mind map among their siblings counts; no other order does. `--positions` lists changed positions instead of counting them. Class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams, mind maps and flowcharts are compared. A node of a flowchart that moved into or out of a group is one change of its `parent`. A topic of a mind map that moved to another parent is one change, whatever is below it. The elements and fields of each kind and the data of `--format json` are described in the [README of the package](../../packages/cartouche/README.md).
 
 ### As a picture
 

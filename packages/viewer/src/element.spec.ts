@@ -13,6 +13,7 @@ import {
   classes,
   deployment,
   entities,
+  flowchart,
   mindMap,
   sequence,
   states,
@@ -81,6 +82,7 @@ describe('loading', () => {
       [useCases, 'use-case-diagram', 'use case diagram: Shop'],
       [c4, 'c4-diagram', 'C4 diagram: Shop'],
       [mindMap, 'mindmap', 'Mind map: Product launch'],
+      [flowchart, 'flowchart', 'Flowchart: Order'],
     ] as const) {
       const element = create({ source });
       expect(await next(element, 'load')).toEqual({ kind });
@@ -572,6 +574,18 @@ describe('a C4 diagram', () => {
     click(hit(element, 'orders').firstElementChild!);
     expect((await selected).selection).toMatchObject({ id: 'orders', path: ['relations', 0] });
     expect(hit(element, 'orders').getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('a flowchart', () => {
+  it('has nodes and lines that can be picked, and names a line by the texts of its ends', async () => {
+    const element = await loaded({ source: flowchart });
+
+    expect(hit(element, 'pack').querySelector('rect')).not.toBeNull();
+    expect(hit(element, 'available').querySelector('path')!.getAttribute('d')).toMatch(/^M/);
+    expect(hit(element, 'available').getAttribute('aria-label')).toBe(
+      'line in stock from In stock? to Pack the goods',
+    );
   });
 });
 

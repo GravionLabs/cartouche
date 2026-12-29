@@ -11,6 +11,7 @@ import { classDiagramEditor } from './class/class-diagram-editor';
 import { componentDiagramEditor } from './component/component-diagram-editor';
 import { deploymentDiagramEditor } from './deployment/deployment-diagram-editor';
 import { erDiagramEditor } from './er/er-diagram-editor';
+import { flowchartEditor } from './flowchart/flowchart-editor';
 import { mindMapEditor } from './mindmap/mindmap-editor';
 import { sequenceEditor } from './sequence';
 import { stateDiagramEditor } from './state/state-diagram-editor';
@@ -26,6 +27,7 @@ const editors = [
   { folder: 'component', editor: componentDiagramEditor },
   { folder: 'deployment', editor: deploymentDiagramEditor },
   { folder: 'er', editor: erDiagramEditor },
+  { folder: 'flowchart', editor: flowchartEditor },
   { folder: 'mindmap', editor: mindMapEditor },
   { folder: 'sequence', editor: sequenceEditor },
   { folder: 'state', editor: stateDiagramEditor },

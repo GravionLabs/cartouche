@@ -27,3 +27,7 @@ declare module '*.er.yaml' {
   const text: string;
   export default text;
 }
+declare module '*.flow.yaml' {
+  const text: string;
+  export default text;
+}

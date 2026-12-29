@@ -3,6 +3,8 @@
   "*.c4.yaml",
   "*.er.json",
   "*.er.yaml",
+  "*.flow.json",
+  "*.flow.yaml",
   "*.mindmap.json",
   "*.mindmap.yaml",
   "*.uml.json",

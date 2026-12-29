@@ -1,6 +1,6 @@
 # The desktop app
 
-`apps/desktop` is a [Tauri 2](https://tauri.app) app around the build of the web app ([ADR 0004](adr/0004-desktop-shell.md)). It edits class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 context and container diagrams and mind maps, opens and saves their files directly, has a native menu, keeps the recent files and the open file tabs and the size and place of its window. Its status bar shows the version.
+`apps/desktop` is a [Tauri 2](https://tauri.app) app around the build of the web app ([ADR 0004](adr/0004-desktop-shell.md)). It edits class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 context and container diagrams, mind maps and flowcharts, opens and saves their files directly, has a native menu, keeps the recent files and the open file tabs and the size and place of its window. Its status bar shows the version.
 
 ## Build and run
 
@@ -79,10 +79,10 @@ Drafts of unsaved documents are kept in the storage of the web view, as in a bro
 
 ## Opening from the file manager
 
-A file opened while the app runs gets a tab; one that is open already comes to the front. The Linux `.deb` registers the app for diagrams and the macOS app for YAML files; the AppImage and the Windows installer register nothing. A diagram is a `*.uml.yaml` file (class, sequence, state, activity, component, use case and deployment diagrams), a `*.er.yaml` file (entity-relationship diagrams), a `*.c4.yaml` file (C4 diagrams) or a `*.mindmap.yaml` file (mind maps), and most systems know only the last part, `.yaml`. Cartouche does not make itself the program for every YAML file.
+A file opened while the app runs gets a tab; one that is open already comes to the front. The Linux `.deb` registers the app for diagrams and the macOS app for YAML files; the AppImage and the Windows installer register nothing. A diagram is a `*.uml.yaml` file (class, sequence, state, activity, component, use case and deployment diagrams), a `*.er.yaml` file (entity-relationship diagrams), a `*.c4.yaml` file (C4 diagrams), a `*.mindmap.yaml` file (mind maps) or a `*.flow.yaml` file (flowcharts), and most systems know only the last part, `.yaml`. Cartouche does not make itself the program for every YAML file.
 
 - **macOS.** The app bundle offers itself for YAML files as an alternative, never as the default: [`tauri.macos.conf.json`](../apps/desktop/src-tauri/tauri.macos.conf.json). Build it with `pnpm --filter @gravionlabs/cartouche-desktop exec tauri build --bundles app` and move `Cartouche.app` from `src-tauri/target/release/bundle/macos/` to Applications. To open one diagram by a double click, select it in the Finder, choose File → Get Info, pick Cartouche under "Open with" and do **not** press "Change All…". Right click → Open With does it once.
-- **Linux, `.deb`.** Nothing to do. The package declares a type of its own for each of `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml` and `*.mindmap.yaml` (the files of [`apps/desktop/linux/`](../apps/desktop/linux/)) and installs a desktop entry that names these four types and takes files, so "Open With" of the file manager offers Cartouche for them. It does not offer it for other YAML files. Where no other program claims these types, a double click opens the diagram in Cartouche; if one does, choose it once in the file manager's properties of such a file.
+- **Linux, `.deb`.** Nothing to do. The package declares a type of its own for each of `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml` and `*.flow.yaml` (the files of [`apps/desktop/linux/`](../apps/desktop/linux/)) and installs a desktop entry that names these five types and takes files, so "Open With" of the file manager offers Cartouche for them. It does not offer it for other YAML files. Where no other program claims these types, a double click opens the diagram in Cartouche; if one does, choose it once in the file manager's properties of such a file.
 - **Linux, AppImage.** It registers nothing by itself. Put it on the `PATH` as `cartouche-desktop` (`chmod +x`, then for example `ln -s "$PWD/Cartouche_<version>_amd64.AppImage" ~/.local/bin/cartouche-desktop`), and in a checkout of this repository declare the types and make Cartouche their program:
 
   ```sh
@@ -90,8 +90,9 @@ A file opened while the app runs gets a tab; one that is open already comes to t
   xdg-mime install --mode user apps/desktop/linux/cartouche-er.xml
   xdg-mime install --mode user apps/desktop/linux/cartouche-c4.xml
   xdg-mime install --mode user apps/desktop/linux/cartouche-mindmap.xml
+  xdg-mime install --mode user apps/desktop/linux/cartouche-flowchart.xml
   cp apps/desktop/linux/cartouche.desktop ~/.local/share/applications/
-  xdg-mime default cartouche.desktop application/x-cartouche-uml+yaml application/x-cartouche-er+yaml application/x-cartouche-c4+yaml application/x-cartouche-mindmap+yaml
+  xdg-mime default cartouche.desktop application/x-cartouche-uml+yaml application/x-cartouche-er+yaml application/x-cartouche-c4+yaml application/x-cartouche-mindmap+yaml application/x-cartouche-flowchart+yaml
   ```
 
 - **Windows.** It knows only the last part. Choose right click → Open with → Choose another app → `cartouche-desktop.exe` and "Just once", or drop the file on the window.

@@ -152,3 +152,14 @@ root:
     - id: support
       text: Support
 `;
+
+export const flowchart = `kind: flowchart
+version: 1
+name: Order
+nodes:
+  - { id: check, shape: decision, text: In stock? }
+  - { id: warehouse, type: group, text: Warehouse }
+  - { id: pack, text: Pack the goods, parent: warehouse }
+lines:
+  - { id: available, from: check, to: pack, text: in stock }
+`;

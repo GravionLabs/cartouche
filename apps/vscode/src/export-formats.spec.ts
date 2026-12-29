@@ -18,6 +18,7 @@ describe('baseName', () => {
     expect(baseName('/a/shop.er.yaml')).toBe('shop');
     expect(baseName('/a/shop.c4.yaml')).toBe('shop');
     expect(baseName('/a/shop.mindmap.yaml')).toBe('shop');
+    expect(baseName('/a/shop.flow.yaml')).toBe('shop');
   });
 });
 
@@ -80,6 +81,20 @@ describe('exportChoices', () => {
 
     expect(made.flat().map(({ file }) => file.name)).toEqual(
       ['svg', 'png', 'mmd', 'puml', 'md', 'mindmap.json'].map((ending) => `shop.${ending}`),
+    );
+  });
+
+  it('offers those of a flowchart', async () => {
+    const text = readFileSync(
+      new URL('../../../testdata/flowchart/shapes.flow.yaml', import.meta.url),
+      'utf8',
+    );
+    const made = await Promise.all(
+      exportChoices(text, 'shop', kindRegistry, rasterise).map((choice) => choice.make()),
+    );
+
+    expect(made.flat().map(({ file }) => file.name)).toEqual(
+      ['svg', 'png', 'mmd', 'puml', 'md', 'flow.json'].map((ending) => `shop.${ending}`),
     );
   });
 

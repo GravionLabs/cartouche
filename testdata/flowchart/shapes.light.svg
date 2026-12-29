@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="430.5" height="1007" viewBox="-34 -24 430.5 1007" font-family="&apos;Inter Variable&apos;, Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Shapes</title>
+<desc id="desc">Every shape, line style and arrow, with loops back and groups. 1 process, 1 decision, 2 terminators, 1 input or output, 1 database, 1 subprocess, 1 connector and 10 lines in 1 group. In Warehouse: Pack the goods into a box and Stock. Start leads to Read the order. Read the order leads to In stock? In stock? leads to Pack the goods into a box: yes. In stock? leads to Reorder: no. Pack the goods into a box and Stock lead to each other. Reorder leads to Read the order: try again. Reorder is joined with Warehouse. Warehouse leads to A. A leads to Done. In stock? leads to In stock?: ask again.</desc>
+<defs>
+<marker id="flowchart-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#67676c" stroke-width="1.5"/></marker>
+<marker id="flowchart-arrow-start" viewBox="0 0 12 12" refX="1" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M11 1 L1 6 L11 11" fill="none" stroke="#67676c" stroke-width="1.5"/></marker>
+</defs>
+<rect x="-34" y="-24" width="430.5" height="1007" fill="#ffffff"/>
+<g><rect x="29" y="448" width="216" height="297" rx="4" fill="#67676c" fill-opacity="0.06" stroke="#6eaea3" stroke-width="1.5"/><text x="41" y="467" font-size="13" font-weight="700" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Warehouse</text></g>
+<path d="M137 38 L137 98" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#flowchart-arrow)"/>
+<path d="M152 136 L152 158 Q152 166 160 166 L190 166 Q198 166 198 174 L198 207.9" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#flowchart-arrow)"/>
+<path d="M324 234 L340 234 Q348 234 348 242 L348 546 Q348 554 340 554 L205 554" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#flowchart-arrow)"/>
+<path d="M181 253.4 L181 303 Q181 311 173 311 L92 311 Q84 311 84 319 L84 350" fill="none" stroke="#67676c" stroke-width="3.5" marker-end="url(#flowchart-arrow)"/>
+<path d="M137 582 L137 642" fill="none" stroke="#67676c" stroke-width="1.5" stroke-dasharray="2 4" marker-start="url(#flowchart-arrow-start)" marker-end="url(#flowchart-arrow)"/>
+<path d="M66 350 L66 251 Q66 243 74 243 L123 243 Q131 243 131 235 L131 136" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#flowchart-arrow)"/>
+<path d="M66 388 L66 410 Q66 418 74 418 L79 418 Q87 418 87 426 L87 448" fill="none" stroke="#67676c" stroke-width="1.5"/>
+<path d="M137 745 L137 805" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#flowchart-arrow)"/>
+<path d="M137 861 L137 921" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#flowchart-arrow)"/>
+<path d="M291.2 221 L348 221 Q356 221 356 213 L356 172 Q356 164 348 164 L268 164 Q260 164 260 172 L260 208.7" fill="none" stroke="#67676c" stroke-width="1.5" marker-end="url(#flowchart-arrow)"/>
+<g><rect x="77" y="0" width="120" height="38" rx="19" fill="#ffffff" stroke="#555dad" stroke-width="1.5"/><text x="137" y="19" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Start</text></g>
+<g><path d="M69 98H221L205 136H53Z" fill="#ffffff" stroke="#555dad" stroke-width="1.5"/><text x="137" y="117" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Read the order</text></g>
+<g><path d="M228 196L324 234L228 272L132 234Z" fill="#ffffff" stroke="#555dad" stroke-width="1.5"/><text x="228" y="234" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">In stock?</text></g>
+<g><rect x="69" y="526" width="136" height="56" rx="4" fill="#ffffff" stroke="#555dad" stroke-width="1.5"/><text x="137" y="545" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Pack the goods</text><text x="137" y="563" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">into a box</text></g>
+<g><path d="M77 652A60 10 0 0 1 197 652V695A60 10 0 0 1 77 695Z" fill="#ffffff" stroke="#555dad" stroke-width="1.5"/><path d="M77 652A60 10 0 0 0 197 652" fill="none" stroke="#555dad" stroke-width="1.5"/><text x="137" y="681" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Stock</text></g>
+<g><rect x="0" y="350" width="120" height="38" rx="4" fill="#ffffff" stroke="#d48c67" stroke-width="1.5"/><path d="M10 350V388M110 350V388" fill="none" stroke="#d48c67" stroke-width="1.5"/><text x="60" y="369" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Reorder</text></g>
+<g><circle cx="137" cy="833" r="28" fill="#ffffff" stroke="#555dad" stroke-width="1.5"/><text x="137" y="833" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">A</text></g>
+<g><rect x="77" y="921" width="120" height="38" rx="19" fill="#ffffff" stroke="#555dad" stroke-width="1.5"/><text x="137" y="940" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">Done</text></g>
+<g><rect x="336" y="444.5" width="24" height="18" rx="4" fill="#ffffff"/><text x="348" y="453.5" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">yes</text></g>
+<g><rect x="124.5" y="302" width="16" height="18" rx="4" fill="#ffffff"/><text x="132.5" y="311" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">no</text></g>
+<g><rect x="-10" y="271.3" width="72" height="18" rx="4" fill="#ffffff"/><text x="26" y="280.3" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">try again</text></g>
+<g><rect x="300.5" y="155" width="72" height="18" rx="4" fill="#ffffff"/><text x="336.5" y="164" font-size="12" text-anchor="middle" dominant-baseline="central" xml:space="preserve" fill="#3c3c43">ask again</text></g>
+</svg>

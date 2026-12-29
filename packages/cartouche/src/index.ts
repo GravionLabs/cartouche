@@ -220,6 +220,26 @@ export {
   type MindMapNode,
 } from '@gravionlabs/cartouche-mindmap';
 export {
+  flowchartKind,
+  layoutFlowchart,
+  parseFlowchart,
+  renderFlowchartMarkdown,
+  renderFlowchartMermaid,
+  renderFlowchartPlantUml,
+  serializeFlowchart,
+  validateFlowchart,
+  type Flowchart,
+  type FlowchartArrow,
+  type FlowchartFinding,
+  type FlowchartFindingCode,
+  type FlowchartLayout,
+  type FlowchartLine,
+  type FlowchartLineStyle,
+  type FlowchartNode,
+  type FlowchartNodeType,
+  type FlowchartShape,
+} from '@gravionlabs/cartouche-flowchart';
+export {
   diffDocuments,
   DiffError,
   drawDocumentDiff,

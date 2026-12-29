@@ -32,6 +32,14 @@ const kindNames = KINDS.flatMap((kind) => {
 });
 
 const otherValues = [
+  'flowchartKind',
+  'layoutFlowchart',
+  'parseFlowchart',
+  'renderFlowchartMarkdown',
+  'renderFlowchartMermaid',
+  'renderFlowchartPlantUml',
+  'serializeFlowchart',
+  'validateFlowchart',
   'layoutMindMap',
   'mindMapKind',
   'parseMindMap',
@@ -99,6 +107,9 @@ const types = `
   C4Shape
 
   MindMap MindMapFinding MindMapFindingCode MindMapLayout MindMapNode
+
+  Flowchart FlowchartArrow FlowchartFinding FlowchartFindingCode FlowchartLayout FlowchartLine FlowchartLineStyle
+  FlowchartNode FlowchartNodeType FlowchartShape
 `
   .trim()
   .split(/\s+/);

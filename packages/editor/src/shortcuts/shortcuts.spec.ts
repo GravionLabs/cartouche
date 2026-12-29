@@ -16,6 +16,7 @@ import { DEPLOYMENT_SHORTCUTS } from '../kinds/deployment/deployment-shortcuts';
 import { USE_CASE_SHORTCUTS } from '../kinds/use-case/use-case-shortcuts';
 import { CLASS_SHORTCUTS } from '../kinds/class/class-shortcuts';
 import { ER_SHORTCUTS } from '../kinds/er/er-shortcuts';
+import { FLOWCHART_SHORTCUTS } from '../kinds/flowchart/flowchart-shortcuts';
 import { MINDMAP_SHORTCUTS } from '../kinds/mindmap/mindmap-shortcuts';
 import { STATE_SHORTCUTS } from '../kinds/state/state-shortcuts';
 import { SEQUENCE_SHORTCUTS, WALKTHROUGH_SHORTCUTS } from '../kinds/sequence/sequence-shortcuts';
@@ -203,6 +204,7 @@ describe('the list of shortcuts', () => {
       ['Use case', USE_CASE_SHORTCUTS],
       ['C4', C4_SHORTCUTS],
       ['Mind map', MINDMAP_SHORTCUTS],
+      ['Flowchart', FLOWCHART_SHORTCUTS],
     ] as const;
     expect(rows).toEqual(
       SHORTCUT_GROUPS.flatMap((title) =>

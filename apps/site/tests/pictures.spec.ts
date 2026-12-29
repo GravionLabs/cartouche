@@ -120,6 +120,12 @@ describe('the samples', () => {
     expect(mindMaps.map(({ id }) => id)).toEqual(['product-launch', 'study-plan']);
   });
 
+  it('include a bug triage and an expense claim as flowcharts', () => {
+    const flowcharts = samples.filter(({ kind }) => kind === 'flowchart');
+    expect(flowcharts.map(({ id }) => id)).toEqual(['bug-triage', 'expense-claim']);
+    expect(flowcharts.filter(({ text }) => text.includes('type: group'))).toHaveLength(1);
+  });
+
   it('may be of a deployment diagram', () => {
     const root = mkdtempSync(join(tmpdir(), 'site-deployment-'));
     mkdirSync(join(root, 'samples'));
@@ -164,6 +170,22 @@ describe('the samples', () => {
     expect([...drawSamples(root).keys()]).toEqual([
       'samples/launch-light.svg',
       'samples/launch-dark.svg',
+    ]);
+    rmSync(root, { recursive: true });
+  });
+
+  it('may be a flowchart', () => {
+    const root = mkdtempSync(join(tmpdir(), 'site-flowchart-'));
+    mkdirSync(join(root, 'samples'));
+    copyFileSync(
+      join(repo, 'testdata/flowchart/shapes.flow.yaml'),
+      join(root, 'samples/shapes.flow.yaml'),
+    );
+
+    expect(readSamples(root)).toMatchObject([{ id: 'shapes', kind: 'flowchart' }]);
+    expect([...drawSamples(root).keys()]).toEqual([
+      'samples/shapes-light.svg',
+      'samples/shapes-dark.svg',
     ]);
     rmSync(root, { recursive: true });
   });

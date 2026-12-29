@@ -3,7 +3,7 @@
   "displayName": "Cartouche",
   "version": "0.0.0",
   "private": true,
-  "description": "Edit class, sequence, state, activity, component, use case, deployment (*.uml.yaml), entity-relationship (*.er.yaml), C4 diagrams (*.c4.yaml) and mind maps (*.mindmap.yaml) as diagrams, next to the text.",
+  "description": "Edit class, sequence, state, activity, component, use case, deployment (*.uml.yaml), entity-relationship (*.er.yaml), C4 diagrams (*.c4.yaml), mind maps (*.mindmap.yaml) and flowcharts (*.flow.yaml) as diagrams, next to the text.",
   "publisher": "gravionlabs",
   "license": "MIT OR Apache-2.0",
   "repository": {
@@ -45,6 +45,9 @@
           },
           {
             "filenamePattern": "*.mindmap.yaml"
+          },
+          {
+            "filenamePattern": "*.flow.yaml"
           }
         ],
         "priority": "default"
@@ -99,15 +102,15 @@
         },
         {
           "command": "cartouche.showDiagram",
-          "when": "resourceFilename =~ /\\.(uml|er|c4|mindmap)\\.yaml$/ && activeCustomEditorId != cartouche.diagram"
+          "when": "resourceFilename =~ /\\.(uml|er|c4|mindmap|flow)\\.yaml$/ && activeCustomEditorId != cartouche.diagram"
         },
         {
           "command": "cartouche.openDiagramToSide",
-          "when": "resourceFilename =~ /\\.(uml|er|c4|mindmap)\\.yaml$/ && activeCustomEditorId != cartouche.diagram"
+          "when": "resourceFilename =~ /\\.(uml|er|c4|mindmap|flow)\\.yaml$/ && activeCustomEditorId != cartouche.diagram"
         },
         {
           "command": "cartouche.export",
-          "when": "activeCustomEditorId == cartouche.diagram || resourceFilename =~ /\\.(uml|er|c4|mindmap)\\.yaml$/"
+          "when": "activeCustomEditorId == cartouche.diagram || resourceFilename =~ /\\.(uml|er|c4|mindmap|flow)\\.yaml$/"
         }
       ],
       "editor/title": [
@@ -123,17 +126,17 @@
         },
         {
           "command": "cartouche.showDiagram",
-          "when": "resourceFilename =~ /\\.(uml|er|c4|mindmap)\\.yaml$/ && activeCustomEditorId != cartouche.diagram",
+          "when": "resourceFilename =~ /\\.(uml|er|c4|mindmap|flow)\\.yaml$/ && activeCustomEditorId != cartouche.diagram",
           "group": "navigation"
         },
         {
           "command": "cartouche.openDiagramToSide",
-          "when": "resourceFilename =~ /\\.(uml|er|c4|mindmap)\\.yaml$/ && activeCustomEditorId != cartouche.diagram",
+          "when": "resourceFilename =~ /\\.(uml|er|c4|mindmap|flow)\\.yaml$/ && activeCustomEditorId != cartouche.diagram",
           "group": "navigation"
         },
         {
           "command": "cartouche.export",
-          "when": "activeCustomEditorId == cartouche.diagram || resourceFilename =~ /\\.(uml|er|c4|mindmap)\\.yaml$/",
+          "when": "activeCustomEditorId == cartouche.diagram || resourceFilename =~ /\\.(uml|er|c4|mindmap|flow)\\.yaml$/",
           "group": "navigation"
         }
       ],
@@ -145,17 +148,17 @@
         },
         {
           "command": "cartouche.showDiagram",
-          "when": "!explorerResourceIsFolder && resourceFilename =~ /\\.(uml|er|c4|mindmap)\\.yaml$/",
+          "when": "!explorerResourceIsFolder && resourceFilename =~ /\\.(uml|er|c4|mindmap|flow)\\.yaml$/",
           "group": "navigation@101"
         },
         {
           "command": "cartouche.showText",
-          "when": "!explorerResourceIsFolder && resourceFilename =~ /\\.(uml|er|c4|mindmap)\\.yaml$/",
+          "when": "!explorerResourceIsFolder && resourceFilename =~ /\\.(uml|er|c4|mindmap|flow)\\.yaml$/",
           "group": "navigation@102"
         },
         {
           "command": "cartouche.export",
-          "when": "!explorerResourceIsFolder && resourceFilename =~ /\\.(uml|er|c4|mindmap)\\.yaml$/",
+          "when": "!explorerResourceIsFolder && resourceFilename =~ /\\.(uml|er|c4|mindmap|flow)\\.yaml$/",
           "group": "navigation@103"
         }
       ]
@@ -175,7 +178,7 @@
           ],
           "default": "diagram",
           "scope": "resource",
-          "description": "What a *.uml.yaml, *.er.yaml, *.c4.yaml or *.mindmap.yaml file opens as."
+          "description": "What a *.uml.yaml, *.er.yaml, *.c4.yaml, *.mindmap.yaml or *.flow.yaml file opens as."
         }
       }
     },
@@ -195,6 +198,10 @@
       {
         "fileMatch": "*.mindmap.yaml",
         "url": "./dist/schema/mindmap.schema.json"
+      },
+      {
+        "fileMatch": "*.flow.yaml",
+        "url": "./dist/schema/flowchart.schema.json"
       }
     ],
     "jsonValidation": [
@@ -213,6 +220,10 @@
       {
         "fileMatch": "*.mindmap.json",
         "url": "./dist/schema/mindmap.schema.json"
+      },
+      {
+        "fileMatch": "*.flow.json",
+        "url": "./dist/schema/flowchart.schema.json"
       }
     ],
     "markdown.markdownItPlugins": true,
@@ -240,6 +251,7 @@
     "@gravionlabs/cartouche-editor": "workspace:*",
     "@gravionlabs/cartouche-editor-protocol": "workspace:*",
     "@gravionlabs/cartouche-er": "workspace:*",
+    "@gravionlabs/cartouche-flowchart": "workspace:*",
     "@gravionlabs/cartouche-format": "workspace:*",
     "@gravionlabs/cartouche-mindmap": "workspace:*",
     "@gravionlabs/cartouche-uml": "workspace:*",
@@ -275,6 +287,7 @@
     "workspaceContains:**/*.uml.yaml",
     "workspaceContains:**/*.er.yaml",
     "workspaceContains:**/*.c4.yaml",
-    "workspaceContains:**/*.mindmap.yaml"
+    "workspaceContains:**/*.mindmap.yaml",
+    "workspaceContains:**/*.flow.yaml"
   ]
 }

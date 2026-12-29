@@ -1,4 +1,4 @@
-// What the built `.deb` installs for the file manager: the four MIME types and one desktop entry that names them.
+// What the built `.deb` installs for the file manager: the five MIME types and one desktop entry that names them.
 //
 //   node apps/desktop/scripts/check-deb.mjs <file.deb>
 //
@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// The files of linux/ say what the package declares; linux.test.mjs holds them to the four patterns.
+// The files of linux/ say what the package declares; linux.test.mjs holds them to the five patterns.
 const linux = new URL('../linux/', import.meta.url);
 const declared = readdirSync(linux)
   .filter((name) => name.endsWith('.xml'))
@@ -51,7 +51,7 @@ export function problems(root) {
     .toSorted((a, b) => a.localeCompare(b));
   const expected = declared.map(({ type }) => type).toSorted((a, b) => a.localeCompare(b));
   if (types.join() !== expected.join()) {
-    found.push(`MimeType of ${entries[0]} is "${types.join(';')}", not the four types`);
+    found.push(`MimeType of ${entries[0]} is "${types.join(';')}", not the five types`);
   }
   const [program, argument] = value('Exec').split(' ');
   if (!/^%[FU]$/.test(argument ?? '')) found.push(`Exec of ${entries[0]} takes no files`);

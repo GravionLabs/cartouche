@@ -48,6 +48,7 @@
         "packages/er",
         "packages/c4",
         "packages/mindmap",
+        "packages/flowchart",
         "packages/cartouche"
       ],
       "why": "their tests compare the formats with the specs and the schemas"
@@ -105,6 +106,16 @@
     {
       "paths": ["testdata/mindmap/"],
       "tests": ["packages/cartouche", "packages/mindmap", "apps/site", "apps/vscode"],
+      "why": "fixtures of their tests"
+    },
+    {
+      "paths": ["testdata/v0.1.0/", "testdata/v0.2.0/", "testdata/v0.3.0/", "testdata/v0.4.0/"],
+      "tests": ["packages/cartouche"],
+      "why": "the files of the releases that the spec reads"
+    },
+    {
+      "paths": ["testdata/flowchart/"],
+      "tests": ["packages/flowchart", "packages/cartouche", "apps/site", "apps/vscode"],
       "why": "fixtures of their tests"
     },
     {

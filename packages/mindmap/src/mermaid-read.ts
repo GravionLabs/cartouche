@@ -5,13 +5,13 @@
 // space characters in front, and a node hangs below the last one before it that is indented less.
 
 import { DiagramFormatError, type Imported, type Importer } from '@gravionlabs/cartouche-format';
+import { withoutEmphasis } from '@gravionlabs/cartouche-drawing/mermaid-emphasis';
 import {
   clean,
   Cursor,
   MermaidSource,
   mermaidKeyword,
 } from '@gravionlabs/cartouche-drawing/mermaid-source';
-import { withoutEmphasis } from './mermaid-emphasis';
 import {
   MAX_BRANCH_LEVELS,
   MIND_MAP_KIND,

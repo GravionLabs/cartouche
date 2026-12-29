@@ -8,7 +8,8 @@
           "/usr/share/mime/packages/cartouche-uml.xml": "../linux/cartouche-uml.xml",
           "/usr/share/mime/packages/cartouche-er.xml": "../linux/cartouche-er.xml",
           "/usr/share/mime/packages/cartouche-c4.xml": "../linux/cartouche-c4.xml",
-          "/usr/share/mime/packages/cartouche-mindmap.xml": "../linux/cartouche-mindmap.xml"
+          "/usr/share/mime/packages/cartouche-mindmap.xml": "../linux/cartouche-mindmap.xml",
+          "/usr/share/mime/packages/cartouche-flowchart.xml": "../linux/cartouche-flowchart.xml"
         }
       }
     }

@@ -222,14 +222,15 @@ describe('cartouche convert of a Mermaid sequence diagram', () => {
   });
 
   it('says that other kinds of Mermaid diagrams are not read', async () => {
-    save('flow.mmd', 'flowchart TD\n');
+    save('plan.mmd', 'gantt\n');
 
-    const { status, stderr } = await cartouche('convert', 'flow.mmd', '--to', 'yaml');
+    const { status, stderr } = await cartouche('convert', 'plan.mmd', '--to', 'yaml');
 
     expect(status).toBe(1);
     expect(stderr).toContain(
-      'Only class, sequence, state and entity-relationship diagrams and mind maps are read; "classDiagram", ' +
-        '"sequenceDiagram", "stateDiagram-v2", "stateDiagram", "erDiagram" or "mindmap" is expected here',
+      'Only class, sequence, state and entity-relationship diagrams, mind maps and flowcharts are read; ' +
+        '"classDiagram", "sequenceDiagram", "stateDiagram-v2", "stateDiagram", "erDiagram", "mindmap", ' +
+        '"flowchart" or "graph" is expected here',
     );
   });
 });

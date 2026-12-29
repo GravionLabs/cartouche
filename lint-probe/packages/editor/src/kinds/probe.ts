@@ -3,6 +3,7 @@ import '@gravionlabs/cartouche-uml';
 import '@gravionlabs/cartouche-er';
 import '@gravionlabs/cartouche-c4';
 import '@gravionlabs/cartouche-mindmap';
+import '@gravionlabs/cartouche-flowchart';
 import '@gravionlabs/cartouche-editor';
 import '@gravionlabs/cartouche-editor-protocol'; // forbidden
 import '@gravionlabs/cartouche'; // forbidden

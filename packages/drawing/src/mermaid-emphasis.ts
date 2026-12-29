@@ -1,4 +1,4 @@
-// The marks of emphasis in the texts of Mermaid's mind maps, which Mermaid draws as Markdown. They
+// The marks of emphasis in the texts that Mermaid draws as Markdown. They
 // are paired as CommonMark says (https://spec.commonmark.org/0.31.2/#emphasis-and-strong-emphasis),
 // so that `snake_case`, `2 * 3` and `a*.ts b*.js` keep their characters.
 

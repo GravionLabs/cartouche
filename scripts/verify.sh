@@ -127,13 +127,16 @@ if in_part static; then
   node scripts/check-agents-md.mjs
   step "file size"
   node scripts/ratchets/file-size.mjs
+  step "release folders"
+  # A hint only: it names the releases whose folder of testdata/ is missing, and never fails the gate.
+  node scripts/release-folders-hint.mjs
   step "SVG files parse"
   git ls-files -z '*.svg' | xargs -0 -n1 python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])'
   step "lint"
   pnpm run lint
   step "tests of the selection"
   node --test scripts/select/select.test.mjs scripts/select/parts.test.mjs scripts/check-agents-md.test.mjs \
-    scripts/release-parts.test.mjs scripts/ci-workflow.test.mjs scripts/ratchets/file-size.test.mjs
+    scripts/release-parts.test.mjs scripts/release-testdata.test.mjs scripts/release-folders-hint.test.mjs scripts/ci-workflow.test.mjs scripts/ratchets/file-size.test.mjs
   step "typecheck"
   # `pnpm -r` without a filter would run all packages, so a step with an empty selection is left out here.
   if [ -n "$all" ]; then

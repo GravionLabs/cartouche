@@ -1,0 +1,68 @@
+/* The elements of the SVG of the flowchart, with its measures. */
+
+cx-flowchart-canvas :is(.flow-node, .flow-frame) {
+  position: relative;
+  box-sizing: border-box;
+  font-size: var(--h-font-size-xs);
+  color: var(--h-text-color);
+}
+
+cx-flowchart-canvas .flow-node {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+cx-flowchart-canvas .flow-node svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+cx-flowchart-canvas .flow-node path {
+  stroke: var(--accent, var(--h-primary-color));
+  stroke-width: 1.5px;
+}
+
+cx-flowchart-canvas .flow-node .outline {
+  fill: var(--h-surface-card);
+}
+
+cx-flowchart-canvas .flow-node .detail {
+  fill: none;
+}
+
+cx-flowchart-canvas .flow-node .content {
+  position: relative;
+}
+
+cx-flowchart-canvas .flow-frame {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--h-text-muted-color) 6%, transparent);
+  box-shadow: 0 0 0 1.5px var(--accent, var(--cx-card-border-color));
+}
+
+cx-flowchart-canvas .name {
+  display: block;
+  min-height: 1lh;
+  font-size: 13px;
+  white-space: pre;
+}
+
+/* A shape may be narrower than a text can be typed in. */
+cx-flowchart-canvas .flow-node cx-rename-field {
+  width: max(100%, 8rem);
+}
+
+cx-flowchart-canvas .f-node:hover .flow-node,
+cx-flowchart-canvas .f-group:hover > .flow-frame {
+  outline: 1px solid var(--h-text-muted-color);
+  outline-offset: 1.5px;
+}
+
+cx-flowchart-canvas .f-node:is(.f-selected, :focus-visible) .flow-node,
+cx-flowchart-canvas .f-group:is(.f-selected, :focus-visible) > .flow-frame {
+  outline: 2px solid var(--cx-card-focus-color, var(--h-primary-color));
+  outline-offset: 2px;
+}

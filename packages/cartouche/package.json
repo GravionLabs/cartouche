@@ -2,7 +2,7 @@
   "name": "@gravionlabs/cartouche",
   "version": "0.0.0",
   "license": "MIT OR Apache-2.0",
-  "description": "UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams, C4 context and container diagrams and mind maps in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`, and a read-only viewer for web pages and Angular apps.",
+  "description": "UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams, C4 context and container diagrams, mind maps and flowcharts in YAML: the functions to open, check, lay out, write and draw them, and the command `cartouche`, and a read-only viewer for web pages and Angular apps.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/GravionLabs/cartouche.git",
@@ -36,7 +36,8 @@
     "./use-case-diagram.schema.json": "./dist/use-case-diagram.schema.json",
     "./deployment-diagram.schema.json": "./dist/deployment-diagram.schema.json",
     "./c4-diagram.schema.json": "./dist/c4-diagram.schema.json",
-    "./mindmap.schema.json": "./dist/mindmap.schema.json"
+    "./mindmap.schema.json": "./dist/mindmap.schema.json",
+    "./flowchart.schema.json": "./dist/flowchart.schema.json"
   },
   "files": [
     "dist",
@@ -69,6 +70,7 @@
     "@expo-google-fonts/inter": "~0.4.3",
     "@gravionlabs/cartouche-c4": "workspace:*",
     "@gravionlabs/cartouche-er": "workspace:*",
+    "@gravionlabs/cartouche-flowchart": "workspace:*",
     "@gravionlabs/cartouche-format": "workspace:*",
     "@gravionlabs/cartouche-mindmap": "workspace:*",
     "@gravionlabs/cartouche-uml": "workspace:*",

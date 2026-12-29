@@ -1,0 +1,18 @@
+kind: flowchart
+version: 1
+name: Placed
+nodes:
+  - { id: start, shape: terminator, text: Order received, position: { x: 0, y: 0 } }
+  - { id: check, shape: decision, text: In stock?, position: { x: 0, y: 120 } }
+  - { id: warehouse, type: group, text: Warehouse, color: teal }
+  - { id: pack, text: Pack the goods, position: { x: 0, y: 320 }, parent: warehouse }
+  - { id: stock, shape: database, text: Stock, position: { x: 240, y: 320 }, parent: warehouse }
+  - { id: reorder, shape: subprocess, text: Reorder, position: { x: 280, y: 140 } }
+  - { id: later, type: group, text: Later }
+lines:
+  - { id: received, from: start, to: check }
+  - { id: available, from: check, to: pack, text: in stock }
+  - { id: missing, from: check, to: reorder, text: sold out }
+  - { id: books, from: pack, to: stock, style: dotted, arrow: both }
+  - { id: delivered, from: reorder, to: warehouse, style: thick }
+  - { id: lost, from: reorder, to: nowhere }

@@ -57,6 +57,7 @@ export function sidebarOf(readme: string) {
         { label: 'Deployment diagrams', link: '/specs/deployment-diagram-format/' },
         { label: 'C4 diagrams', link: '/specs/c4-diagram-format/' },
         { label: 'Mind maps', link: '/specs/mindmap-format/' },
+        { label: 'Flowcharts', link: '/specs/flowchart-format/' },
       ],
     },
   ];

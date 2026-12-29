@@ -1,0 +1,17 @@
+@startuml
+title Order
+usecase "Order received" as n0
+hexagon "In stock?" as n1
+package "Warehouse" as n2 {
+  package "Shelf" as n3 {
+    rectangle "Pack the goods" as n4
+  }
+  database "Stock" as n5
+}
+' shape of n6 not shown: subprocess
+rectangle "Reorder" as n6
+n0 --> n1
+n1 --> n4 : in stock
+n1 --> n6 : sold out
+n4 <-[dotted]-> n5
+@enduml

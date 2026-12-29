@@ -18,6 +18,7 @@ const KINDS = [
   { kind: 'deployment', file: 'deployment.uml.yaml', canvas: 'cx-deployment-canvas' },
   { kind: 'C4', file: 'container.c4.yaml', canvas: 'cx-c4-canvas' },
   { kind: 'mind map', file: 'launch.mindmap.yaml', canvas: 'cx-mindmap-canvas' },
+  { kind: 'flow chart', file: 'shapes.flow.yaml', canvas: 'cx-flowchart-canvas' },
 ];
 
 /** Beside `samples/`: the diagrams of the tests of the other kinds. */
@@ -48,6 +49,10 @@ const FILES = {
   ),
   'launch.mindmap.yaml': readFileSync(
     new URL('../../../testdata/mindmap/launch.mindmap.yaml', import.meta.url),
+    'utf8',
+  ),
+  'shapes.flow.yaml': readFileSync(
+    new URL('../../../testdata/flowchart/shapes.flow.yaml', import.meta.url),
     'utf8',
   ),
   'shop.er.yaml': readFileSync(
@@ -84,7 +89,7 @@ const closeByMouse = (window: Page) =>
 const read = (file: string) => readFileSync(join(code!.folder, file), 'utf8');
 
 test('opens a file of every kind: its canvas shows, and no error', async () => {
-  // Ten diagrams in one test.
+  // Eleven diagrams in one test.
   test.slow();
   code = await startVsCode(KINDS[0]!.file, {}, FILES);
   const { window } = code;

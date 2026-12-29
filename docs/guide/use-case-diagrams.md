@@ -75,7 +75,7 @@ Mermaid has no use case diagram, so the export is a flowchart. An actor is a cir
 
 Positions, spacing and colors are left out: see [the format](../specs/use-case-diagram-format.md#mermaid).
 
-Cartouche does not read Mermaid flowcharts.
+Cartouche reads a Mermaid `flowchart` as a [flowchart](../specs/flowchart-format.md#reading-mermaid), also one that it wrote for a use case diagram.
 
 ## Write it by hand
 

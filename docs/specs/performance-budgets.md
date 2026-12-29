@@ -4,9 +4,9 @@ How fast the core functions of Cartouche must stay on large diagrams, and how th
 
 ## Core functions
 
-`pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh` and its part `budgets`, so CI runs it too, in a job of its own, for a pull request into `release/next` only for the packages the change reaches. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`. These are `packages/format`, `packages/uml`, `packages/er`, `packages/c4`, `packages/mindmap` and `packages/editor`. The last one runs its benchmarks with the Angular builder (the target `perf` of its `angular.json`), one file after the other like the others.
+`pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh` and its part `budgets`, so CI runs it too, in a job of its own, for a pull request into `release/next` only for the packages the change reaches. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`. These are `packages/format`, `packages/uml`, `packages/er`, `packages/c4`, `packages/mindmap`, `packages/flowchart` and `packages/editor`. The last one runs its benchmarks with the Angular builder (the target `perf` of its `angular.json`), one file after the other like the others.
 
-`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid, PlantUML and Markdown exporters at 500. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML and Markdown exporters of `erDiagramKind` are measured at 200 entities. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML and Markdown exporters of `stateDiagramKind` are measured at 200 states. The same functions are measured of `activityDiagramKind` at 200 nodes and of `componentDiagramKind` and `useCaseDiagramKind` at 200 elements; `parse`, `serialize`, `layout` and `svg` of `deploymentDiagramKind` and `c4DiagramKind` at 200 elements, and the PlantUML exporters of both too. `parse`, `serialize`, `layout`, `svg` and the PlantUML exporter of `mindMapKind` are measured at 500 nodes. The diagrams come from `packages/uml/src/testing/large.ts`, `packages/er/src/testing/large.ts`, `packages/c4/src/testing/large.ts` and `packages/mindmap/src/testing/large.ts`, the same on every run:
+`parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid, PlantUML and Markdown exporters at 500. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML and Markdown exporters of `erDiagramKind` are measured at 200 entities. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML and Markdown exporters of `stateDiagramKind` are measured at 200 states. The same functions are measured of `activityDiagramKind` at 200 nodes and of `componentDiagramKind` and `useCaseDiagramKind` at 200 elements; `parse`, `serialize`, `layout` and `svg` of `deploymentDiagramKind` and `c4DiagramKind` at 200 elements, and the PlantUML exporters of both too. `parse`, `serialize`, `layout`, `svg` and the PlantUML exporter of `mindMapKind` are measured at 500 nodes. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML, Markdown and JSON exporters of `flowchartKind` are measured at 200 nodes. The diagrams come from `packages/uml/src/testing/large.ts`, `packages/er/src/testing/large.ts`, `packages/c4/src/testing/large.ts`, `packages/mindmap/src/testing/large.ts` and `packages/flowchart/src/testing/large.ts`, the same on every run:
 
 - **Class diagrams:** packages of ten classes, 7 members per class (4 attributes, 3 methods), 1.3 relations per class of all six kinds between random classes, no positions.
 - **Sequence diagrams:** 12 participants, calls with their replies, `alt`, `loop`, `opt` and `par` fragments nested three deep, a note after every tenth message.
@@ -18,6 +18,7 @@ How fast the core functions of Cartouche must stay on large diagrams, and how th
 - **Use case diagrams:** blocks of ten elements with a system of six use cases, a use case outside of it and two actors, 1.3 relations per element, two of three of them associations of an actor with a use case, the others between use cases, every fourth with a label, no positions.
 - **C4 diagrams:** blocks of ten elements with a boundary of six containers (applications, a database and a queue), two systems, one of them external, and a person, 1.3 relations per element between random elements, every other one with a text and a technology, no positions.
 - **Mind maps:** eight branches below the root, then five below each node, filled level by level, every fifth text long enough to be broken into lines and every seventh of two lines.
+- **Flowcharts:** blocks of ten nodes with a group of six and three nodes outside, of all shapes, 1.3 lines per node to a node close by, some of them back, every other one with a text, no positions.
 
 Each measurement is the median of 5 runs after 2 warm-up runs and prints one `perf:` line with its number. Above its budget it fails; above 70 % of it it passes with a warning (`::warning`, shown on the CI run).
 
@@ -204,6 +205,29 @@ Set with the layout and drawing ([#500](https://github.com/GravionLabs/cartouche
 | PlantUML | 0.1 / **50** |
 
 The PlantUML exporter was added later ([#796](https://github.com/GravionLabs/cartouche/issues/796)), on a developer machine (12 cores, load average 3 to 6, one run).
+
+### Flowcharts
+
+Set with the layout and drawing ([#829](https://github.com/GravionLabs/cartouche/issues/829)) on a developer machine (16 cores, load average 5 to 9, the highest of three runs).
+
+| Function | 200: seen / budget |
+| :-- | --: |
+| parse | 19 / **60** |
+| serialize | 9.7 / **50** |
+| validate | 0.8 / **50** |
+| layout | 30 / **90** |
+| svg | 25 / **80** |
+
+The exporters were added later ([#830](https://github.com/GravionLabs/cartouche/issues/830)), on a developer machine (one run).
+
+| Function | 200: seen / budget |
+| :-- | --: |
+| Mermaid | 0.9 / **50** |
+| PlantUML | 0.3 / **50** |
+| Markdown | 0.4 / **50** |
+| JSON | 0.4 / **50** |
+
+`packages/flowchart/src/mermaid-read.perf.ts` reads the Mermaid text of 200 and of 1600 nodes with `readFlowchartMermaid` ([#832](https://github.com/GravionLabs/cartouche/issues/832)). The larger text has a budget of 120 ms (37 ms seen on a developer machine, one run), and it may take at most 24 times as long as the smaller one. Texts that repeat one awkward part, such as open brackets or blank lines, are measured the same way without a budget.
 
 ### Layout of nodes inside nodes
 

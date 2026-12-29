@@ -140,6 +140,15 @@ cx-canvas .cx-dashed .f-connection-path {
   stroke-dasharray: 6 4;
 }
 
+/* As the SVG of a flowchart draws them; thick lines stay so in every state. */
+cx-canvas .cx-dotted .f-connection-path {
+  stroke-dasharray: 2 4;
+}
+
+cx-canvas .cx-thick .f-connection-path {
+  stroke-width: 3.5px !important;
+}
+
 /* As specific as the theme's rules for markers, which would fill every arrow head. */
 cx-canvas marker .f-marker path.cx-arrow-open {
   fill: none;
