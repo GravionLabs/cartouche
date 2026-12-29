@@ -66,17 +66,24 @@ describe('RightPanelState', () => {
     expect(reload().shown()).toBe(panel);
   });
 
-  it('remembers one width for each', () => {
+  it('has one width whichever of the two it shows, and keeps the source width of the window', () => {
     state().setWidth(400);
     state().show('source');
-    expect(state().width()).toBe(440);
+    expect(state().width()).toBe(400);
     state().setWidth(500);
 
-    expect(localStorage.getItem(INSPECTOR_WIDTH_KEY)).toBe('400');
-    expect(localStorage.getItem(SOURCE_WIDTH_KEY)).toBe('500');
+    expect(localStorage.getItem(INSPECTOR_WIDTH_KEY)).toBe('500');
+    expect(localStorage.getItem(SOURCE_WIDTH_KEY)).toBeNull();
     expect(reload().width()).toBe(500);
     state().show('inspector');
-    expect(state().width()).toBe(400);
+    expect(state().width()).toBe(500);
+  });
+
+  it('keeps the width of the source beside the canvas when the panel is resized', () => {
+    localStorage.setItem(SOURCE_WIDTH_KEY, '470');
+    state().setWidth(600);
+
+    expect(localStorage.getItem(SOURCE_WIDTH_KEY)).toBe('470');
   });
 
   it.each([
@@ -90,32 +97,37 @@ describe('RightPanelState', () => {
     expect(state().shown()).toBe(panel);
   });
 
-  it('takes over the widths of v0.4.0', () => {
+  it('takes over the stored inspector width, else the stored source width, within the limits', () => {
     localStorage.setItem(INSPECTOR_WIDTH_KEY, '380');
     localStorage.setItem(SOURCE_WIDTH_KEY, '470');
-
     expect(state().width()).toBe(380);
     state().show('source');
-    expect(state().width()).toBe(470);
+    expect(state().width()).toBe(380);
+
+    localStorage.removeItem(INSPECTOR_WIDTH_KEY);
+    expect(reload().width()).toBe(470);
+    localStorage.setItem(INSPECTOR_WIDTH_KEY, '100');
+    expect(reload().width()).toBe(280);
   });
 
   it('takes no more than the sidebar and the editor leave, and gives the width back', () => {
     state().setWidth(500);
 
     resize(900);
-    // 900 less the frame, the open sidebar of 260 px and 320 px of the editor.
-    expect(state().width()).toBe(240);
+    // 900 less the frame, the open sidebar of 260 px and 320 px of the editor leave less than 280 px.
+    expect(state().width()).toBe(280);
     TestBed.inject(SidebarState).setOpen(false);
     expect(state().width()).toBe(468);
     resize(1600);
     expect(state().width()).toBe(500);
   });
 
-  it('lets the source be wider than the inspector and never narrower than 280 px', () => {
-    state().show('source');
+  it('has no limit of 640 px and never goes narrower than 280 px', () => {
     resize(1600);
     state().setWidth(900);
     expect(state().width()).toBe(900);
+    state().setWidth(100);
+    expect(state().width()).toBe(280);
 
     resize(800);
     expect(state().width()).toBe(280);

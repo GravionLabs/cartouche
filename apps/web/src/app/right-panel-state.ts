@@ -5,8 +5,6 @@ import { SidebarState } from './sidebar-state';
 /** What the right panel of the frame can show. */
 export type RightPanel = 'inspector' | 'source';
 
-export const INSPECTOR_MIN_WIDTH = 240;
-const INSPECTOR_MAX_WIDTH = 640;
 const DEFAULT_WIDTH = 320;
 /** From this width of the window on the panel is docked, below it the inspector floats (ADR 0016). */
 const DOCKED_FROM = 800;
@@ -16,12 +14,12 @@ const FRAME = 112;
 const EDITOR_MIN_WIDTH = 320;
 export const INSPECTOR_OPEN_KEY = 'cartouche.inspector-open';
 export const INSPECTOR_WIDTH_KEY = 'cartouche.inspector-width';
+const SOURCE_WIDTH_KEY = 'cartouche.source-width';
 
 /**
- * Which of the inspector and the source the right panel shows, whether it is open and how wide each
- * is, all remembered. That the source is shown, and its width, are those of `SourcePanelState`,
- * which the narrow window shares: so the two layouts agree, and what was stored before the source
- * was in this panel holds.
+ * Which of the inspector and the source the right panel shows, whether it is open, and its one
+ * width, all remembered. The width does not change with what the panel shows. Whether the source
+ * is shown is that of `SourcePanelState`, which the narrow window shares; its own width stays there.
  */
 @Injectable({ providedIn: 'root' })
 export class RightPanelState {
@@ -33,11 +31,11 @@ export class RightPanelState {
   private readonly inspectorOpen = signal(recall(INSPECTOR_OPEN_KEY) !== '0');
   /** The inspector, for what is read in it, until the rail is used again; not remembered. */
   private readonly revealed = signal(false);
-  private readonly inspectorWidth = signal(
+  private readonly panelWidth = signal(
     clamp(
-      Number(recall(INSPECTOR_WIDTH_KEY)) || DEFAULT_WIDTH,
-      INSPECTOR_MIN_WIDTH,
-      INSPECTOR_MAX_WIDTH,
+      Number(recall(INSPECTOR_WIDTH_KEY)) || Number(recall(SOURCE_WIDTH_KEY)) || DEFAULT_WIDTH,
+      SOURCE_MIN_WIDTH,
+      Infinity,
     ),
   );
 
@@ -60,20 +58,14 @@ export class RightPanelState {
     computation: (shown, before) =>
       shown === 'source' || (shown !== null && (before?.value ?? false)),
   });
-  readonly minWidth = computed(() =>
-    this.panel() === 'source' ? SOURCE_MIN_WIDTH : INSPECTOR_MIN_WIDTH,
-  );
+  readonly minWidth = SOURCE_MIN_WIDTH;
   readonly maxWidth = computed(() => {
     const sidebar = this.sidebar.open() ? this.sidebar.width() : 0;
     const room = this.windowWidth() - FRAME - sidebar - EDITOR_MIN_WIDTH;
-    const most = this.panel() === 'source' ? Infinity : INSPECTOR_MAX_WIDTH;
-    return clamp(room, this.minWidth(), most);
+    return clamp(room, this.minWidth, Infinity);
   });
   /** As wide as chosen, as far as there is room. */
-  readonly width = computed(() => {
-    const wanted = this.panel() === 'source' ? this.source.wantedWidth() : this.inspectorWidth();
-    return Math.min(wanted, this.maxWidth());
-  });
+  readonly width = computed(() => Math.min(this.panelWidth(), this.maxWidth()));
 
   /**
    * Shows one of the two, or closes the panel with `null`. A field of the inspector commits first:
@@ -111,12 +103,8 @@ export class RightPanelState {
   }
 
   setWidth(width: number): void {
-    if (this.panel() === 'source') {
-      this.source.resize(width, this.maxWidth());
-      return;
-    }
-    this.inspectorWidth.set(clamp(width, INSPECTOR_MIN_WIDTH, this.maxWidth()));
-    remember(INSPECTOR_WIDTH_KEY, String(this.inspectorWidth()));
+    this.panelWidth.set(clamp(width, this.minWidth, this.maxWidth()));
+    remember(INSPECTOR_WIDTH_KEY, String(this.panelWidth()));
   }
 
   /**

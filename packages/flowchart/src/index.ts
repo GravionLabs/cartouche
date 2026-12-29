@@ -1,4 +1,5 @@
 export { flowchartKind } from './kind';
+export { flowchartViewKind } from './view-kind';
 export { FLOWCHART_PADDING, type FlowchartLayout, layoutFlowchart } from './layout';
 export { renderFlowchartSvg } from './svg';
 export { describeFlowchart } from './describe';
@@ -23,6 +24,7 @@ export {
 export { parseFlowchart } from './parse';
 export { renderFlowchartMarkdown } from './markdown';
 export { renderFlowchartMermaid } from './mermaid';
+export { flowchartMermaidImporter, readFlowchartMermaid } from './mermaid-read';
 export { renderFlowchartPlantUml } from './plantuml';
 export { serializeFlowchart, serializeFlowchartJson } from './serialize';
 export { copyFlowchartNodes, pasteFlowchartNodes } from './clipboard';

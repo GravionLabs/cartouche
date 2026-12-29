@@ -7,7 +7,11 @@ import {
   erDiagramViewKind,
   layoutErDiagram,
 } from '@gravionlabs/cartouche-er';
-import { type Flowchart, flowchartKind, layoutFlowchart } from '@gravionlabs/cartouche-flowchart';
+import {
+  type Flowchart,
+  flowchartViewKind,
+  layoutFlowchart,
+} from '@gravionlabs/cartouche-flowchart';
 import { createKindRegistry, type KindRegistry, type Point } from '@gravionlabs/cartouche-format';
 import { mindMapViewKind } from '@gravionlabs/cartouche-mindmap';
 import {
@@ -49,7 +53,7 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   erDiagramViewKind,
   c4DiagramKind,
   mindMapViewKind,
-  flowchartKind,
+  flowchartViewKind,
 ]);
 
 /**
@@ -96,7 +100,7 @@ export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, re
     // The layout has the lines already.
     return layoutC4Diagram(model as C4Diagram).routes;
   }
-  if (kind === flowchartKind.id) {
+  if (kind === flowchartViewKind.id) {
     return layoutFlowchart(model as Flowchart).routes;
   }
   return new Map();

@@ -451,7 +451,7 @@ describe('readClassDiagramMermaid', () => {
   });
 
   it.each([
-    ['flowchart TD', 1, 1],
+    ['gantt', 1, 1],
     ['', 1, 1],
     ['classDiagram\n  class A {\n  +a', 3, 5],
     ['classDiagram\n  A -> B', 2, 3],
