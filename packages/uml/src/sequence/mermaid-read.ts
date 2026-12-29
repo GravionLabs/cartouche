@@ -135,9 +135,36 @@ const ACC_DESCR = /accDescr\s*:/iy;
 const ACC_DESCR_BLOCK = /accDescr\s*\{/iy;
 const ENTITY = /#\w+;/y;
 const SIDE = /(left\s+of|right\s+of|over)(?![\w])/iy;
-// The longer arrows come first.
-const ARROW =
-  /<<-->>|<<->>|-->>|->>|--\|\\|--\|\/|--\\\\|--\/\/|\/\|--|\\\|--|\/\/--|\\\\--|-\|\\|-\|\/|-\\\\|-\/\/|\/\|-|\\\|-|\/\/-|\\\\-|-->|->|--x|-x|--\)|-\)/y;
+/** The arrows of messages. One that begins with another one comes before it. */
+const ARROWS = [
+  '<<-->>',
+  '<<->>',
+  '-->>',
+  '->>',
+  // Half arrowheads, at the end and at the start.
+  '--|\\',
+  '--|/',
+  '--\\\\',
+  '--//',
+  '/|--',
+  '\\|--',
+  '//--',
+  '\\\\--',
+  '-|\\',
+  '-|/',
+  '-\\\\',
+  '-//',
+  '/|-',
+  '\\|-',
+  '//-',
+  '\\\\-',
+  '-->',
+  '->',
+  '--x',
+  '-x',
+  '--)',
+  '-)',
+];
 
 /** A text in which `<br>` breaks the line, as Mermaid draws it. */
 const multiline = (raw: string): string => decode(raw.replace(/<br\s?\/?>/gi, '\n').trim());
@@ -434,8 +461,7 @@ class Reader extends MermaidSource {
     let at = start;
     for (const stop = colon < 0 ? text.length : colon; at < stop; at++) {
       if (!'-<\\/'.includes(text[at]!)) continue;
-      ARROW.lastIndex = at;
-      arrow = ARROW.exec(text)?.[0] ?? '';
+      arrow = ARROWS.find((one) => text.startsWith(one, at)) ?? '';
       if (arrow) break;
     }
     if (!arrow) cursor.fail('This is no statement of a sequence diagram', start);
