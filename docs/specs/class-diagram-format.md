@@ -78,7 +78,9 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `position` | no | `x` and `y`, the top-left corner |
 | `size` | no | `width` and `height`, not negative |
 
-The list of packages is flat: a package that lies in another names it in `parent` ([ADR 0812](../adr/0812-packages-in-packages.md)). This can go on over several levels. A class names only the package it lies in directly. A `position` is always one of the whole diagram, not relative to the parent. The picture draws every package beside the others, also one with a `parent`.
+The list of packages is flat: a package that lies in another names it in `parent` ([ADR 0812](../adr/0812-packages-in-packages.md)). This can go on over several levels. A class names only the package it lies in directly. A `position` is always one of the whole diagram, not relative to the parent.
+
+The picture draws a package inside its parent. A package that holds others or lies in one is as large as what lies in it needs: its `size` is then only the smallest one, and it also grows beyond its `position`. Any other package keeps a given `size`. A package with an unknown parent, or in a circle, is drawn beside the others.
 
 ```yaml
 kind: class-diagram

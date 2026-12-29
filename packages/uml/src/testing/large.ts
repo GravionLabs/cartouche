@@ -139,6 +139,24 @@ export function largeClassDiagram(count: number, seed = 1): ClassDiagram {
 }
 
 /**
+ * {@link largeClassDiagram} with its packages in others, three levels deep: every five of them lie in
+ * a package, and every two of those in another.
+ */
+export function largeNestedClassDiagram(count: number, seed = 1): ClassDiagram {
+  const diagram = largeClassDiagram(count, seed);
+  const around = (inner: readonly Package[], per: number, prefix: string) => ({
+    inside: inner.map((p, i) => ({ ...p, parent: `${prefix}-${Math.floor(i / per) + 1}` })),
+    outer: Array.from({ length: Math.ceil(inner.length / per) }, (_, i): Package => ({
+      id: `${prefix}-${i + 1}`,
+      name: `${prefix}${i + 1}`,
+    })),
+  });
+  const modules = around(diagram.packages, 5, 'module');
+  const systems = around(modules.outer, 2, 'system');
+  return { ...diagram, packages: [...systems.outer, ...systems.inside, ...modules.inside] };
+}
+
+/**
  * A sequence diagram of `count` messages between 12 participants. Calls and their replies come in
  * turn; in every 20 messages there is an `alt` with a `loop` around an `opt`, and a `par`, and
  * there is a note after every 10th message.

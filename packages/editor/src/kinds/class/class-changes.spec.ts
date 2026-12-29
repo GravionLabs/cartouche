@@ -140,6 +140,94 @@ describe('class diagram changes', () => {
     ]);
   });
 
+  describe('with packages in packages', () => {
+    const at = (x: number, y: number) => ({ position: { x, y } });
+    // Outer holds inner and `loose`, inner holds deep, deep holds `k`; `free` is in none.
+    const nested = {
+      ...empty,
+      packages: [
+        { id: 'deep', name: 'Deep', parent: 'inner', ...at(48, 64) },
+        { id: 'inner', name: 'Inner', parent: 'outer', ...at(24, 32) },
+        { id: 'outer', name: 'Outer', ...at(0, 0) },
+      ],
+      classes: [
+        aClass('k', 72, 96, 'deep'),
+        aClass('loose', 400, 32, 'outer'),
+        aClass('free', 1000, 0),
+      ],
+    };
+    const rects = (diagram: typeof nested | ReturnType<typeof moveElements>) => {
+      const { elements } = classDiagramKind.layout(diagram);
+      return (id: string) => elements.get(id)!;
+    };
+
+    it('moves everything that lies in a moved package, and nothing else', () => {
+      const before = rects(nested);
+
+      const moved = moveElements(nested, [{ id: 'inner', position: { x: 24, y: 332 } }]);
+
+      const after = rects(moved);
+      for (const id of ['inner', 'deep', 'k']) {
+        expect(after(id)).toEqual({ ...before(id), y: before(id).y + 300 });
+      }
+      expect(after('loose')).toEqual(before('loose'));
+      expect(moved.packages.map((p) => p.parent)).toEqual(['inner', 'outer', undefined]);
+      expect(moved.classes.map((c) => c.package)).toEqual(['deep', 'outer', undefined]);
+    });
+
+    it('moves by the same distance what is reported and what is not', () => {
+      const before = rects(nested);
+
+      const moved = moveElements(nested, [
+        { id: 'outer', position: { x: 500, y: 0 } },
+        { id: 'deep', position: { x: 548, y: 64 } },
+      ]);
+
+      for (const id of ['outer', 'inner', 'deep', 'k', 'loose']) {
+        expect(rects(moved)(id)).toEqual({ ...before(id), x: before(id).x + 500 });
+      }
+    });
+
+    it('keeps the shape of a package that is drawn beyond its own corner', () => {
+      const wide = {
+        ...nested,
+        packages: nested.packages.map((p) =>
+          p.id === 'outer' ? { ...p, ...at(100, 100), size: { width: 700, height: 500 } } : p,
+        ),
+      };
+      const before = rects(wide)('outer');
+      expect(before).toEqual({ x: 0, y: 0, width: 800, height: 600 });
+
+      const moved = moveElements(wide, [{ id: 'outer', position: { x: 50, y: 0 } }]);
+
+      expect(rects(moved)('outer')).toEqual({ ...before, x: 50 });
+    });
+
+    it.each([
+      ['free', 80, 100, 'deep'],
+      ['loose', 80, 100, 'deep'],
+      ['k', 400, 150, 'outer'],
+      ['k', 1000, 300, undefined],
+    ])('puts %s, dropped at %i, %i, into the innermost package there: %s', (id, x, y, target) => {
+      const moved = moveElements(nested, [{ id, position: { x, y } }]);
+
+      expect(moved.classes.find((c) => c.id === id)!.package).toBe(target);
+    });
+
+    it('adds a class beside one in an inner package without covering what is beside the outer', () => {
+      const crowded = { ...nested, classes: [nested.classes[0]!, aClass('free', 330, 60)] };
+      const before = rects(crowded);
+
+      const { diagram, id } = addClassBeside(crowded, 'k');
+
+      const after = rects(diagram);
+      expect(diagram.classes.at(-1)!.package).toBe('deep');
+      expect(after(id!).y).toBeGreaterThan(before('k').y);
+      expect(after('free')).toEqual(before('free'));
+      expect(overlap(after('outer'), after('free'))).toBe(false);
+    });
+  });
+
   it('keeps a reference to an unknown package unless the class is dropped into one', () => {
     const diagram = {
       ...empty,
