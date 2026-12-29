@@ -55,6 +55,7 @@ const otherValues = [
   'openDocument',
   'readDocumentKind',
   'renderActivityDiagramPlantUml',
+  'renderC4DiagramPlantUml',
   'renderClassDiagramDiffSvg',
   'renderClassDiagramPlantUml',
   'renderErDiagramPlantUml',

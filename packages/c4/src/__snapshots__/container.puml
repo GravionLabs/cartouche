@@ -1,0 +1,20 @@
+@startuml
+title Shop containers
+left to right direction
+actor "Customer" as n0 <<external person>>
+rectangle "Shop" as n1 <<boundary>> {
+  ' description of n2: Where customers order.
+  rectangle "Web app" as n2 <<container: Angular>>
+  rectangle "Order service" as n3 <<container: ASP.NET Core>>
+  database "Database" as n4 <<container: PostgreSQL>>
+  queue "Order events" as n5 <<container: RabbitMQ>>
+  rectangle "Mailer" as n6 <<container>>
+}
+rectangle "Payment provider" as n7 <<external system>>
+n0 --> n2 : Orders goods\n[HTTPS]
+n2 --> n3 : Calls\n[JSON over HTTPS]
+n3 --> n4 : Reads and writes orders\n[SQL]
+n3 --> n5 : Publishes\n[AMQP]
+n5 --> n6 : Delivers events
+n3 --> n7 : Charges
+@enduml
