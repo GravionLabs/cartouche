@@ -44,7 +44,8 @@ import { onDiagramKeys } from '../diagram-keys';
 import { LineInsert } from '../line-insert';
 import { LineTextInPlace } from '../line-text-in-place';
 import { NestedCanvas } from '../nested-canvas';
-import { lineAhead, toldNext } from '../next-element';
+import { lineAhead, nextFrom, toldNext } from '../next-element';
+import { NextElementButton } from '../next-element-button';
 import { type NextElement, NextElementMenu } from '../next-element-menu';
 import { RenameField } from '../rename-field';
 import {
@@ -99,6 +100,7 @@ interface Content {
     CanvasLineFieldTemplate,
     CanvasNodeTemplate,
     HxButton,
+    NextElementButton,
     NextElementMenu,
     NgTemplateOutlet,
     RenameField,
@@ -119,6 +121,7 @@ export class FlowchartCanvas {
   private readonly store = inject<DocumentStore<Flowchart>>(DocumentStore);
   private readonly selection = inject(Selection);
   private readonly canvas = viewChild.required(Canvas);
+  protected readonly chooseShortcut = CHOOSE_NEXT;
   private readonly nextMenu = viewChild.required<NextElementMenu<FlowchartShape>>(NextElementMenu);
   private readonly grid = inject(GridPreference);
   private readonly viewMode = inject(ViewMode);
@@ -127,7 +130,7 @@ export class FlowchartCanvas {
 
   protected readonly card = FLOWCHART_CARD;
 
-  private readonly layout = computed(() => layoutFlowchart(this.store.model()));
+  protected readonly layout = computed(() => layoutFlowchart(this.store.model()));
 
   protected readonly nested = new NestedCanvas<Flowchart, FlowchartNode, Content>({
     store: this.store,
@@ -273,11 +276,21 @@ export class FlowchartCanvas {
     this.nextMenu().open(line, this.element.querySelector<HTMLElement>('f-flow')!);
   }
 
-  /** The line the menu was opened for by key. */
+  /** The node the "+" adds after; a flowchart has no end nothing may follow. */
+  protected readonly followed = computed(() =>
+    nextFrom(
+      this.selection.ids(),
+      this.store.model().direction,
+      (id) => (this.nested.elementOf(id) ? this.nameOf(id) : undefined),
+      'node',
+    ),
+  );
+
+  /** The line the menu was opened for by key or with the "+". */
   private keyed: CanvasOpenLine | undefined;
 
-  /** Shift+N: asks which node comes after the selected one. */
-  private chooseNext(): void {
+  /** Shift+N and the "+": asks which node comes after the selected one. */
+  protected chooseNext(): void {
     const [id, ...more] = this.selection.ids();
     if (id === undefined || more.length > 0 || !this.nested.elementOf(id)) return;
     if (this.unchangeable()) return;

@@ -2,6 +2,7 @@
 import { type Direction, PASTE_GAP, type Rect } from '@gravionlabs/cartouche-format';
 import type { Canvas } from '../canvas/canvas';
 import type { CanvasOpenLine } from '../canvas/canvas-model';
+import type { NextFrom } from './next-element-button';
 
 /**
  * What is told of the next element; `ends` is whether nothing leads out of the one before it. Without
@@ -13,6 +14,24 @@ export const toldNext =
     ends
       ? `${name} added beside ${before}, without a line: nothing leads out of an end`
       : `${name} added after ${before}`;
+
+/**
+ * What the "+" is of: the one selected element, unless `followed` has no name for it because nothing
+ * may follow it.
+ */
+export function nextFrom(
+  selected: readonly string[],
+  direction: Direction = 'top-bottom',
+  followed: (id: string) => string | undefined,
+  what: string,
+): NextFrom | undefined {
+  const [id, ...more] = selected;
+  if (id === undefined || more.length > 0) return undefined;
+  const name = followed(id);
+  if (name === undefined) return undefined;
+  const after = name.replace(/\s*\n\s*/g, ' ');
+  return { id, direction, label: `Add the next ${what} after ${after}` };
+}
 
 /**
  * As a line that was let go ahead of the element drawn at `rect`, for the menu of what to add there.

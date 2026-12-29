@@ -21,6 +21,7 @@ Choose **New…**, then **Empty** activity diagram or one of the samples: an ord
 An empty diagram offers **Add start** in its middle, and **Add action** beside it; `N` there adds the start.
 
 - **Add an action** with **Add action** in the toolbar below the canvas, or `N` for the next one after the selected node, with the flow to it; `Shift+N` asks which node comes next. From an end `N` and `Shift+N` add the node without a flow.
+- **Add the next node with +**: with one node selected a **+** stands beside it in the direction of the flow. A click, or `Tab` to it and `Enter`, opens the menu of `Shift+N`, and the chosen node is added as with that key. An end has none. It is gone while something is dragged, in view mode and in a locked document, and no export or print shows it.
 - **Insert a node into a flow** with the **+** on the selected flow, or **Insert** in its context menu: an action, decision or fork. The flow then leads to the new node and keeps its guard, and a new flow leads from it on. The node gets the lane both ends are in, else none. It lies in the middle of the line, moved on where it would cover another one; while no node has a position of its own, the automatic layout places it.
 - **Add a start** and an **end** with **Add start** and **Add end**: where the flow begins and where it is over.
 - **Rename** an action or a decision with a double click, with `F2`, or in the inspector.

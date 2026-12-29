@@ -14,6 +14,7 @@ Choose **New…**, then **Empty** flowchart or one of the samples: the triage of
 ## Draw
 
 - **Add a node** with the buttons of the toolbar below the canvas, one for each shape: process, decision, terminator, input or output, database, subprocess and circle. `N` adds the next process after the selected node, with the line to it, and `Shift+N` asks for its shape. From an end, a terminator that a line leads into and none out of, the node is added without a line. An empty flowchart offers **Add start** in its middle, a terminator with the text "Start", and **Add process** beside it; `N` there adds the start.
+- **Add the next node with +**: with one node selected a **+** stands beside it in the direction of the flow. A click, or `Tab` to it and `Enter`, opens the menu of `Shift+N`, and the chosen node is added as with that key. It is gone while something is dragged, in view mode and in a locked document, and no export or print shows it.
 - **Insert a node into a line** with the **+** on the selected line, or **Insert** in its context menu, in any shape. The line then leads to the new node and keeps its text and look, and a new line leads from it on. The node gets the group both ends lie in, else none. It lies in the middle of the line, moved on where it would cover another one; while no node has a position of its own, the automatic layout places it.
 - **Rename** a node or a group with a double click, with `F2`, or in the inspector.
 - **Draw a line** by dragging from the dot of a node or group to another one, or with `C` and the arrow keys.

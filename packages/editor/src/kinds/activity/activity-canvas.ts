@@ -47,7 +47,8 @@ import { announcer, onDiagramKeys } from '../diagram-keys';
 import { LineInsert } from '../line-insert';
 import { LineTextInPlace } from '../line-text-in-place';
 import { moveSelection } from '../move-selection';
-import { lineAhead, toldNext } from '../next-element';
+import { lineAhead, nextFrom, toldNext } from '../next-element';
+import { NextElementButton } from '../next-element-button';
 import { type NextElement, NextElementMenu } from '../next-element-menu';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
@@ -110,6 +111,7 @@ const NEXT_TYPES: readonly NextType[] = ['action', 'decision', 'fork', 'final'];
     CanvasLineFieldTemplate,
     CanvasNodeTemplate,
     HxButton,
+    NextElementButton,
     NextElementMenu,
     RenameField,
   ],
@@ -129,6 +131,7 @@ export class ActivityCanvas {
   private readonly store = inject<DocumentStore<ActivityDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
   private readonly canvas = viewChild.required(Canvas);
+  protected readonly chooseShortcut = CHOOSE_NEXT;
   private readonly nextMenu = viewChild.required<NextElementMenu<NextType>>(NextElementMenu);
   private readonly grid = inject(GridPreference);
   private readonly viewMode = inject(ViewMode);
@@ -213,7 +216,7 @@ export class ActivityCanvas {
     );
   }
 
-  private readonly layout = computed(() => layoutActivityDiagram(this.store.model()));
+  protected readonly layout = computed(() => layoutActivityDiagram(this.store.model()));
   private readonly drawing = computed(() => drawActivityFlows(this.store.model(), this.layout()));
 
   protected readonly nodes = computed<readonly ActivityCanvasNode[]>(() => {
@@ -414,11 +417,22 @@ export class ActivityCanvas {
     this.nextMenu().open(line, this.element.querySelector<HTMLElement>('f-flow')!);
   }
 
-  /** The line the menu was opened for by key. */
+  /** The node the "+" adds after: nothing follows an end. */
+  protected readonly followed = computed(() => {
+    const model = this.store.model();
+    return nextFrom(
+      this.selection.ids(),
+      model.direction,
+      (id) => (this.nodeOf(id) && !isEnd(model, id) ? this.nameOf(id) : undefined),
+      'node',
+    );
+  });
+
+  /** The line the menu was opened for by key or with the "+". */
   private keyed: CanvasOpenLine | undefined;
 
-  /** Shift+N: asks which node comes after the selected one. */
-  private chooseNext(): void {
+  /** Shift+N and the "+": asks which node comes after the selected one. */
+  protected chooseNext(): void {
     const [id, ...more] = this.selection.ids();
     if (id === undefined || more.length > 0 || !this.nodeOf(id) || this.unchangeable()) return;
     const direction = this.store.model().direction ?? 'top-bottom';

@@ -218,3 +218,50 @@ flows:
   await expect(nodes(page)).toHaveCount(2);
   await expect(flow).toHaveAttribute('aria-label', 'Flow from Take order to Ship, paid');
 });
+
+test('the "+" stays beside the selected node at another zoom and adds the next one', async ({
+  page,
+}) => {
+  await openFile(
+    page,
+    'plus.uml.yaml',
+    `kind: activity-diagram
+version: 1
+name: Order
+nodes:
+  - { id: take, name: Take order, position: { x: 0, y: 0 } }
+`,
+  );
+  const take = node(page, 'Action Take order');
+  await middle(take);
+  await take.click();
+  const plus = canvas(page).getByRole('button', { name: 'Add the next node after Take order' });
+  /** How far below the node the "+" is, and how far from its middle. */
+  const beside = async () => {
+    // Not `middle`: its trial click hovers, and the tooltip of the button would lie over it.
+    const [of, at] = [(await take.boundingBox())!, (await plus.boundingBox())!];
+    return {
+      below: at.y + at.height / 2 - (of.y + of.height),
+      aside: Math.abs(at.x + at.width / 2 - (of.x + of.width / 2)),
+    };
+  };
+  for (const step of ['zoom-out', 'zoom-out']) {
+    await page.locator(`[data-action="${step}"]`).click();
+    await expect.poll(async () => (await beside()).below).toBeLessThan(30);
+    expect((await beside()).below).toBeGreaterThan(0);
+    expect((await beside()).aside).toBeLessThan(2);
+  }
+
+  await canvas(page).locator('f-flow').focus();
+  for (let presses = 0; presses < 10; presses++) {
+    await page.keyboard.press('Tab');
+    if (await plus.evaluate((button) => button === document.activeElement)) break;
+  }
+  await expect(plus).toBeFocused();
+  await page.keyboard.press('Enter');
+  const menu = page.getByRole('menu', { name: 'Add the next node' });
+  await expect(menu.getByRole('menuitem', { name: 'Action' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(nodes(page)).toHaveCount(2);
+  await expect(flows(page)).toHaveCount(1);
+});
