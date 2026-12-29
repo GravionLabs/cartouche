@@ -127,6 +127,8 @@ describe('the JSON Schema of sequence diagrams', () => {
     ['a reference over an empty id', withRef({ over: [''] })],
     ['a reference with a sender', withRef({ from: 'a' })],
     ['a note without text', withNote({ text: undefined })],
+    ['a note at nobody', withNote({ on: [] })],
+    ['a note at an empty id', withNote({ on: [''] })],
     ['an empty anchor of a note', withNote({ on: '' })],
   ])('and the reader both refuse %s', (_what, document) => {
     const json = JSON.stringify(document);

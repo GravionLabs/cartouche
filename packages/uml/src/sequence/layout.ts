@@ -17,6 +17,7 @@ import {
   type Participant,
   type SequenceDiagram,
   type SequenceItem,
+  covered,
   isFragment,
   isRef,
 } from './model';
@@ -38,8 +39,8 @@ const ARROW_GAP = 4;
 const LOOP_WIDTH = 32;
 const LOOP_HEIGHT = 24;
 const BAR = 10;
-/** How far the frame of a reference reaches beyond the outer lifelines it is over. */
-const REF_OVERHANG = 24;
+/** How far a reference or note reaches beyond the outer lifelines it is over. */
+const OVERHANG = 24;
 /** The least width of a reference over one participant. */
 const MIN_REF_WIDTH = 80;
 /** The height of the tab with `ref` in the corner of a reference. */
@@ -113,9 +114,13 @@ type Row =
   | {
       readonly type: 'note';
       readonly elementId: string;
-      readonly on: string;
+      /** The participants at the left and right end; the same one for a note at one. */
+      readonly left: string;
+      readonly right: string;
       readonly top: number;
+      /** Over several participants, the width is the least one. */
       readonly size: Size;
+      /** From the lifeline, for a note at one participant. */
       readonly offset: number;
     }
   | {
@@ -152,7 +157,7 @@ export function layoutSequenceDiagram(
   const creating = creations(diagram.messages, participants, messageIds, ghosts);
   const notes = new Map<string | undefined, { note: Note; elementId: string }[]>();
   diagram.notes?.forEach((note, i) => {
-    if (!participants.has(note.on)) return;
+    if (!note.on.some((id) => participants.has(id))) return;
     if (note.after !== undefined && !messageIds.has(note.after)) return;
     const entry = { note, elementId: nameOf(['notes', i]) };
     const list = notes.get(note.after);
@@ -190,13 +195,24 @@ export function layoutSequenceDiagram(
     return depth === 0 ? 0 : ((depth - 1) * BAR) / 2 + (side * BAR) / 2;
   };
 
+  /** Room for a box over the lifelines from `left` to `right`, when these are two. */
+  const roomAcross = (left: number, right: number, width: number) =>
+    apart[right]!.push({ from: left, by: width - 2 * OVERHANG });
+
   const placeNotes = (after: string | undefined, rows: Row[]) => {
     for (const { note, elementId } of notes.get(after) ?? []) {
       const text = textSize(note.text);
       const size = { width: text.width + 2 * PADDING, height: text.height + 2 * PADDING };
-      const offset = border(note.on, 1) + PADDING;
-      roomRight(participants.get(note.on)!, offset + size.width);
-      rows.push({ type: 'note', elementId, on: note.on, top: y, size, offset });
+      const at = covered(diagram.participants, note.on);
+      const [left, right] = [at[0]!.id, at.at(-1)!.id];
+      let offset = 0;
+      if (left === right) {
+        offset = border(left, 1) + PADDING;
+        roomRight(participants.get(left)!, offset + size.width);
+      } else {
+        roomAcross(participants.get(left)!, participants.get(right)!, size.width);
+      }
+      rows.push({ type: 'note', elementId, left, right, top: y, size, offset });
       y += size.height + ROW_GAP;
     }
   };
@@ -255,10 +271,10 @@ export function layoutSequenceDiagram(
   };
 
   const placeRef = ({ id, ref, over }: InteractionRef, rows: Row[]) => {
-    const covered = diagram.participants.filter((p) => over.includes(p.id));
-    const [first] = covered;
+    const at = covered(diagram.participants, over);
+    const [first] = at;
     if (!first) return;
-    const last = covered.at(-1)!;
+    const last = at.at(-1)!;
     const text = textSize(ref);
     const width = Math.max(MIN_REF_WIDTH, text.width + 2 * PADDING);
     const height = REF_TAB + text.height + PADDING;
@@ -268,7 +284,7 @@ export function layoutSequenceDiagram(
       if (left > 0) apart[left]!.push({ from: left - 1, by: width / 2 + PADDING });
       roomRight(left, width / 2);
     } else {
-      apart[right]!.push({ from: left, by: width - 2 * REF_OVERHANG });
+      roomAcross(left, right, width);
     }
     rows.push({ type: 'ref', id, left: first.id, right: last.id, top: y, height, width });
     y += height + ROW_GAP;
@@ -407,19 +423,27 @@ export function layoutSequenceDiagram(
     return { x: xOf(id) - size.width / 2, y: headTops.get(id)!, ...size };
   };
 
+  /** A box centered over its lifelines, at least `width` wide. */
+  const across = (from: string, to: string, width: number) => {
+    const [left, right] = [xOf(from), xOf(to)];
+    const span = right - left + (from === to ? 0 : 2 * OVERHANG);
+    const taken = Math.max(span, width);
+    return { x: (left + right - taken) / 2, width: taken };
+  };
+
   /** Draws a row and returns the room it takes, for the frame around it. */
   const settle = (row: Row): Rect => {
     if (row.type === 'note') {
-      const rect = { x: xOf(row.on) + row.offset, y: row.top, ...row.size };
+      const at =
+        row.left === row.right
+          ? { x: xOf(row.left) + row.offset, width: row.size.width }
+          : across(row.left, row.right, row.size.width);
+      const rect = { ...at, y: row.top, height: row.size.height };
       elements.set(row.elementId, rect);
       return rect;
     }
     if (row.type === 'ref') {
-      const [left, right] = [xOf(row.left), xOf(row.right)];
-      const span = right - left + (row.left === row.right ? 0 : 2 * REF_OVERHANG);
-      const width = Math.max(span, row.width);
-      const x = (left + right - width) / 2;
-      const rect = { x, y: row.top, width, height: row.height };
+      const rect = { ...across(row.left, row.right, row.width), y: row.top, height: row.height };
       elements.set(row.id, rect);
       return rect;
     }

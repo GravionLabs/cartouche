@@ -286,7 +286,7 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
         type: 'note',
         id: elementId,
         position: { x: box.x, y: box.y },
-        label: `Note at ${names.get(note.on)}: ${note.text}`,
+        label: `Note ${noteAt(note.on.flatMap((id) => names.get(id) ?? []))}: ${note.text}`,
         className: marked(
           'cx-seq-note',
           note.after !== undefined && later(note.after) && 'cx-walk-later',
@@ -354,3 +354,7 @@ function maskAround(line: Rect, labels: readonly Rect[]): string | undefined {
   });
   return `linear-gradient(to bottom, ${stops.join(', ')})`;
 }
+
+/** `at A` for one participant, `over A, B` for several. */
+const noteAt = (names: readonly string[]): string =>
+  `${names.length > 1 ? 'over' : 'at'} ${names.join(', ')}`;

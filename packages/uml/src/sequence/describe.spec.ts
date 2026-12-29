@@ -20,7 +20,7 @@ describe('describeSequenceDiagram', () => {
           else: [{ messages: [message('4')] }],
         },
       ],
-      notes: [{ on: 'a', text: 'not counted' }],
+      notes: [{ on: ['a'], text: 'not counted' }],
     });
     expect(describeSequenceDiagram(diagram)).toBe('2 participants and 4 messages in 2 fragments.');
   });

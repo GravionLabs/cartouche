@@ -93,7 +93,12 @@
       "additionalProperties": false,
       "required": ["on", "text"],
       "properties": {
-        "on": { "$ref": "#/$defs/requiredText" },
+        "on": {
+          "anyOf": [
+            { "$ref": "#/$defs/requiredText" },
+            { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/requiredText" } }
+          ]
+        },
         "after": { "type": "string" },
         "text": { "$ref": "#/$defs/requiredText" }
       }

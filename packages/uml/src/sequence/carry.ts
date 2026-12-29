@@ -20,6 +20,7 @@ export function carrySequenceElements(
     ...match(before.notes, after.notes, [
       ({ on, text }) => JSON.stringify([on, text]),
       ({ on, after }) => JSON.stringify([on, after]),
+      ({ after, text }) => JSON.stringify([after, text]),
     ]),
     ...match(before.fragments, after.fragments, [
       // The messages it holds that both models have; an empty one is told by its content alone.

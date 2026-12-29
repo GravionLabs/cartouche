@@ -87,11 +87,25 @@ export interface Branch {
 }
 
 export interface Note {
-  /** The id of a participant. */
-  readonly on: string;
+  /**
+   * The ids of the participants it stands at; at least one. Over several it reaches from the first
+   * to the last of them. The file writes a single one without a list.
+   */
+  readonly on: readonly string[];
   /** The id of the message the note follows; absent for a note before the first message. */
   readonly after?: string;
   readonly text: string;
+}
+
+/**
+ * The participants with these ids, from left to right. A reference, and a note over several, reaches
+ * from the first to the last of them.
+ */
+export function covered<T extends { readonly id: string }>(
+  participants: Iterable<T>,
+  ids: readonly string[],
+): T[] {
+  return [...participants].filter(({ id }) => ids.includes(id));
 }
 
 export function isFragment(item: SequenceItem): item is Fragment {

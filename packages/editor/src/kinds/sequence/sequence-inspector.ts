@@ -125,10 +125,12 @@ export class SequenceInspector {
     return (isRef(entry) ? entry.ref : entry.text) || entry.id;
   }
 
-  /** The participants a reference can be over, with those it names that are unknown. */
-  protected coverable(ref: InteractionRef): readonly { id: string; name: string }[] {
+  /**
+   * The participants a reference or note can be over, with those it names (`ids`) that are unknown.
+   */
+  protected coverable(ids: readonly string[]): readonly { id: string; name: string }[] {
     const { participants } = this.diagram();
-    const unknown = ref.over.filter((id) => !participants.some((p) => p.id === id));
+    const unknown = [...new Set(ids)].filter((id) => !participants.some((p) => p.id === id));
     return [...participants, ...unknown.map((id) => ({ id, name: `${id} (unknown)` }))];
   }
 
@@ -147,11 +149,28 @@ export class SequenceInspector {
 
   /** The last participant stays: a reference is over at least one. */
   protected setCovered(ref: InteractionRef, end: string, field: HTMLInputElement): void {
-    const over = this.coverable(ref)
+    const over = this.chosen(ref.over, end, field);
+    if (over) this.store.apply((model) => changeInteractionRef(model, ref.id, { over }));
+  }
+
+  /** The last participant stays: a note is at one at least. */
+  protected setNoteParticipant(id: string, note: Note, end: string, field: HTMLInputElement): void {
+    const on = this.chosen(note.on, end, field);
+    if (on) this.setNote(id, { on });
+  }
+
+  /** The list after `end` was checked or unchecked; nothing, with the box kept, for an empty one. */
+  private chosen(
+    ids: readonly string[],
+    end: string,
+    field: HTMLInputElement,
+  ): readonly string[] | undefined {
+    const next = this.coverable(ids)
       .map(({ id }) => id)
-      .filter((id) => (id === end ? field.checked : ref.over.includes(id)));
-    if (over.length === 0) field.checked = true;
-    else this.store.apply((model) => changeInteractionRef(model, ref.id, { over }));
+      .filter((id) => (id === end ? field.checked : ids.includes(id)));
+    if (next.length > 0) return next;
+    field.checked = true;
+    return undefined;
   }
 
   protected setNumbered(numbered: boolean): void {

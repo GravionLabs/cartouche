@@ -60,6 +60,11 @@ describe('sequence inspector', () => {
     element.querySelector<HTMLElement>(selector)!.click();
     await settle();
   };
+  const check = async (id: string, checked: boolean) => {
+    const box = fields('on').find((field) => field.value === id)!;
+    if (box.checked !== checked) box.click();
+    await settle();
+  };
   const fragment = () => model().messages[2];
 
   it('shows the diagram while nothing is selected, and the card names it', async () => {
@@ -174,13 +179,27 @@ describe('sequence inspector', () => {
 
     await change('text', 'keeps');
     await change('text', '');
-    await change('on', 'b');
+    await check('b', true);
+    await check('c', false);
     await change('after', 'first');
 
-    expect(model().notes).toEqual([{ on: 'b', after: 'first', text: 'keeps' }]);
+    expect(model().notes).toEqual([{ on: ['b'], after: 'first', text: 'keeps' }]);
     expect(fields('text')[0]!.value).toBe('keeps');
     await change('after', '');
-    expect(model().notes).toEqual([{ on: 'b', text: 'keeps' }]);
+    expect(model().notes).toEqual([{ on: ['b'], text: 'keeps' }]);
+  });
+
+  it('chooses the participants of a note, of which one stays', async () => {
+    await select('@notes[0]');
+
+    await check('a', true);
+    expect(model().notes![0]!.on).toEqual(['a', 'c']);
+    expect(element.querySelector('[aria-label="Note over Alice, Carl: a store"]')).not.toBeNull();
+    await check('a', false);
+    await check('c', false);
+
+    expect(model().notes![0]!.on).toEqual(['c']);
+    expect(fields('on').map((box) => box.checked)).toEqual([false, false, true]);
   });
 
   it('counts several elements and deletes them', async () => {

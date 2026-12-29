@@ -96,7 +96,11 @@ const diagrams: fc.Arbitrary<SequenceDiagram> = fc
       ids.forEach(id);
       const messages = withUniqueIds(list, id);
       const note = record(
-        { on: reference(ids), after: reference(messageIds(messages)), text: nonEmpty },
+        {
+          on: fc.array(reference(ids), { minLength: 1, maxLength: 3 }),
+          after: reference(messageIds(messages)),
+          text: nonEmpty,
+        },
         ['on', 'text'],
       );
       return record(

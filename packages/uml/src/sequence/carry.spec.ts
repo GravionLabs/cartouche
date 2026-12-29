@@ -25,8 +25,8 @@ const diagram: SequenceDiagram = {
   participants: [{ id: 'a', name: 'A', kind: 'actor' }],
   messages: [message('m1'), { fragment: 'loop', label: 'retry', messages: [message('m2')] }],
   notes: [
-    { on: 'a', text: 'first' },
-    { on: 'a', after: 'm2', text: 'second' },
+    { on: ['a'], text: 'first' },
+    { on: ['a'], after: 'm2', text: 'second' },
   ],
 };
 
@@ -37,7 +37,7 @@ const second = '@notes[1]';
 describe('carry of a sequence diagram', () => {
   it('follows fragments and notes that move', () => {
     let next = addMessage(diagram, { from: 'a', to: 'a', kind: 'sync' }, { index: 0 });
-    next = addNote(next, { on: 'a', text: 'new' });
+    next = addNote(next, { on: ['a'], text: 'new' });
     next = { ...next, notes: [next.notes!.at(-1)!, ...next.notes!.slice(0, -1)] };
 
     expect(carry(diagram, next, 'a', 'm1', fragment, second)).toEqual([
@@ -86,8 +86,8 @@ describe('carry of a sequence diagram', () => {
     const next: SequenceDiagram = {
       ...diagram,
       notes: [
-        { on: 'a', text: 'changed' },
-        { on: 'a', after: 'm1', text: 'first' },
+        { on: ['a'], text: 'changed' },
+        { on: ['a'], after: 'm1', text: 'first' },
       ],
     };
 
@@ -95,7 +95,7 @@ describe('carry of a sequence diagram', () => {
   });
 
   it('keeps one of two equal ones only while both are there', () => {
-    const twice = addNote(diagram, { on: 'a', text: 'first' });
+    const twice = addNote(diagram, { on: ['a'], text: 'first' });
 
     expect(carry(twice, removeNote(twice, second), '@notes[2]')).toEqual([second]);
     expect(carry(twice, removeNote(twice, first), first)).toEqual([]);

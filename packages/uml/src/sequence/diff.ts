@@ -281,10 +281,14 @@ export function matchNotes(from: SequenceDiagram, to: SequenceDiagram): Pairs<No
   const worded = pair(placedAlike.removed, placedAlike.added, ({ on, text }) =>
     content([on, text]),
   );
+  // Then those that only changed their participants, as when one of several is deleted.
+  const moved = pair(worded.removed, worded.added, ({ after, text }) =>
+    content([after ?? '', text]),
+  );
   return {
-    removed: worded.removed,
-    added: worded.added,
-    kept: [...same.kept, ...placedAlike.kept, ...worded.kept],
+    removed: moved.removed,
+    added: moved.added,
+    kept: [...same.kept, ...placedAlike.kept, ...worded.kept, ...moved.kept],
   };
 }
 

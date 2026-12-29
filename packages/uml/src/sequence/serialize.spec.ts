@@ -20,7 +20,7 @@ describe('serializeSequenceDiagram', () => {
 
   it('orders the keys, whatever the order in the model', () => {
     const diagram: SequenceDiagram = {
-      notes: [{ text: 't', after: 'm', on: 'a' }],
+      notes: [{ text: 't', after: 'm', on: ['a'] }],
       messages: [
         {
           else: [{ messages: [], label: 'no' }],
@@ -95,7 +95,7 @@ describe('serializeSequenceDiagram', () => {
             messages: [{ id: `${text}m`, from: text, to: text, text, kind: 'async' }],
           },
         ],
-        notes: [{ on: text, after: text, text }],
+        notes: [{ on: [text], after: text, text }],
       };
       const written = serializeSequenceDiagram(diagram);
       expect(parseSequenceDiagram(written)).toStrictEqual(diagram);

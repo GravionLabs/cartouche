@@ -11,6 +11,7 @@ import {
 
 export type SequenceFindingCode =
   | 'unknown-participant'
+  | 'repeated-participant'
   | 'destroyed-participant'
   | 'created-participant-exists'
   | 'unknown-message'
@@ -195,12 +196,17 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
 
   diagram.notes?.forEach(({ on, after }, i) => {
     const at = ['notes', i];
-    if (!participants.has(on)) {
-      report('error', 'unknown-participant', `A note is on the unknown participant "${on}"`, at, [
-        ...at,
-        'on',
-      ]);
-    }
+    on.forEach((end, j) => {
+      // The file has no list for a single participant.
+      const path = on.length === 1 ? [...at, 'on'] : [...at, 'on', j];
+      if (on.indexOf(end) < j) {
+        const message = `A note names the participant "${end}" more than once`;
+        report('warning', 'repeated-participant', message, at, path);
+      } else if (!participants.has(end)) {
+        const message = `A note is on the unknown participant "${end}"`;
+        report('error', 'unknown-participant', message, at, path);
+      }
+    });
     if (after !== undefined && !messageIds.has(after)) {
       report('error', 'unknown-message', `A note follows the unknown message "${after}"`, at, [
         ...at,

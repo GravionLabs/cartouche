@@ -82,7 +82,7 @@ describe('validateSequenceDiagram', () => {
   });
 
   it('reports a note on an unknown participant', () => {
-    expect(found({ notes: [{ on: 'x', text: 't' }] })).toEqual([
+    expect(found({ notes: [{ on: ['x'], text: 't' }] })).toEqual([
       {
         severity: 'error',
         code: 'unknown-participant',
@@ -94,8 +94,8 @@ describe('validateSequenceDiagram', () => {
 
   it('reports a note after something that is no message', () => {
     const notes = [
-      { on: 'a', after: 'x', text: 't' },
-      { on: 'a', after: 'a', text: 't' },
+      { on: ['a'], after: 'x', text: 't' },
+      { on: ['a'], after: 'a', text: 't' },
     ];
     expect(found({ notes })).toEqual([
       {
@@ -116,8 +116,8 @@ describe('validateSequenceDiagram', () => {
   it('accepts notes after a nested message or before the first', () => {
     const messages = [fragment('alt', [], [fragment('opt', [msg('a', 'b', 'sync', 'deep')])])];
     const notes = [
-      { on: 'a', after: 'deep', text: 't' },
-      { on: 'b', text: 't' },
+      { on: ['a'], after: 'deep', text: 't' },
+      { on: ['b'], text: 't' },
     ];
     expect(found({ messages, notes })).toEqual([]);
   });

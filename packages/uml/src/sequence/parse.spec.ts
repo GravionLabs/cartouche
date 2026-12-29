@@ -72,7 +72,7 @@ describe('parseSequenceDiagram', () => {
       `${HEAD}messages: [${MESSAGE}]\nnotes: [{on: gone, after: lost, text: t}]\n`,
     );
     expect(diagram.messages[0]).toMatchObject({ from: 'a', to: 'b' });
-    expect(diagram.notes![0]).toMatchObject({ on: 'gone', after: 'lost' });
+    expect(diagram.notes![0]).toMatchObject({ on: ['gone'], after: 'lost' });
   });
 
   it.each<[string, string, (string | number)[], RegExp]>([

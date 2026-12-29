@@ -64,8 +64,8 @@ export function changeParticipant(
 }
 
 /**
- * Removes the participant with its messages and notes. A reference stays over its other
- * participants, if it has any.
+ * Removes the participant with its messages. A reference or note stays over its other participants,
+ * if it has any.
  */
 export function removeParticipant(diagram: SequenceDiagram, id: string): SequenceDiagram {
   const participants = diagram.participants.filter((p) => p.id !== id);
@@ -80,7 +80,11 @@ export function removeParticipant(diagram: SequenceDiagram, id: string): Sequenc
     });
     return same(items, next) ? items : next;
   });
-  const notes = diagram.notes?.filter((note) => note.on !== id);
+  const notes = diagram.notes?.flatMap((note): Note[] => {
+    if (!note.on.includes(id)) return [note];
+    const on = note.on.filter((other) => other !== id);
+    return on.length > 0 ? [{ ...note, on }] : [];
+  });
   return reanchored(diagram, { ...diagram, participants, messages }, notes);
 }
 
@@ -162,13 +166,8 @@ export function changeInteractionRef(
       if (!isRef(item) || item.id !== id) return item;
       const { over, ...rest } = changes;
       const result = changed(item, rest, ['ref', 'file'], ['ref']);
-      const listed = over && [...new Set(over)];
-      const fine =
-        listed &&
-        listed.length > 0 &&
-        listed.every((end) => item.over.includes(end) || isParticipant(diagram, end)) &&
-        !same(listed, item.over);
-      return fine ? { ...result, over: listed } : result;
+      const listed = relisted(diagram, item.over, over);
+      return listed ? { ...result, over: listed } : result;
     });
     return same(items, next) ? items : next;
   });
@@ -310,14 +309,22 @@ export function removeBranch(
   return next === diagram ? diagram : reanchored(diagram, next, next.notes);
 }
 
-/** `on` has to be a participant of the diagram, and `after`, if given, a message. */
+/**
+ * Every participant of `on` has to be one of the diagram, there has to be one, and `after`, if given,
+ * has to be a message.
+ */
 export function addNote(diagram: SequenceDiagram, fields: Note): SequenceDiagram {
   const { on, after, text } = fields;
-  if (!text || !isParticipant(diagram, on) || !isAnchor(diagram, after)) return diagram;
-  const added: Note = after ? { on, after, text } : { on, text };
+  const known = on.length > 0 && on.every((id) => isParticipant(diagram, id));
+  if (!text || !known || !isAnchor(diagram, after)) return diagram;
+  const listed = [...new Set(on)];
+  const added: Note = after ? { on: listed, after, text } : { on: listed, text };
   return { ...diagram, notes: [...(diagram.notes ?? []), added] };
 }
 
+/**
+ * A participant that is new in `on` has to be one of the diagram; an empty `on` changes nothing.
+ */
 export function changeNote(
   diagram: SequenceDiagram,
   elementId: string,
@@ -325,12 +332,15 @@ export function changeNote(
 ): SequenceDiagram {
   const index = noteIndex(diagram, elementId);
   if (index === undefined) return diagram;
-  if (changes.on && !isParticipant(diagram, changes.on)) return diagram;
+  const { on, ...rest } = changes;
   if (!isAnchor(diagram, changes.after)) return diagram;
   const before = diagram.notes!;
-  const after = before.map((note, i) =>
-    i === index ? changed(note, changes, ['on', 'after', 'text'], ['on', 'text']) : note,
-  );
+  const after = before.map((note, i) => {
+    if (i !== index) return note;
+    const result = changed(note, rest, ['after', 'text'], ['text']);
+    const listed = relisted(diagram, note.on, on);
+    return listed ? { ...result, on: listed } : result;
+  });
   return same(before, after) ? diagram : { ...diagram, notes: after };
 }
 
@@ -341,6 +351,23 @@ export function removeNote(diagram: SequenceDiagram, elementId: string): Sequenc
     diagram,
     diagram.notes!.filter((_, i) => i !== index),
   );
+}
+
+/**
+ * The list of participants of a reference or note after a change: nothing when it stays as it is,
+ * would be empty, or gains one the diagram does not have.
+ */
+function relisted(
+  diagram: SequenceDiagram,
+  before: readonly string[],
+  given: readonly string[] | undefined,
+): readonly string[] | undefined {
+  const listed = [...new Set(given)];
+  const fine =
+    listed.length > 0 &&
+    listed.every((end) => before.includes(end) || isParticipant(diagram, end)) &&
+    !same(listed, before);
+  return fine ? listed : undefined;
 }
 
 const MESSAGE_FIELDS = ['from', 'to', 'text', 'kind', 'activate'];
@@ -550,7 +577,7 @@ export function takenIds(diagram: SequenceDiagram): Set<string> {
     [
       ...diagram.participants.map(({ id }) => id),
       ...allEntries(diagram.messages).flatMap((entry) => [entry.id, ...participantsOf(entry)]),
-      ...(diagram.notes ?? []).flatMap(({ on, after }) => [on, after]),
+      ...(diagram.notes ?? []).flatMap(({ on, after }) => [...on, after]),
     ].filter((id) => id !== undefined),
   );
 }

@@ -53,7 +53,6 @@ const NOTES = {
   links: 'Links and other details of participants are left out.',
   autonumber: 'All messages are numbered from 1; a start, step or stop of autonumber is left out.',
   settings: 'Settings of Mermaid are left out.',
-  wideNotes: 'Notes over several participants are left out.',
   sides: 'Notes left or right of a participant are read as notes on it.',
   kinds: 'Collections and queues are read as participants.',
   noHead: 'Lines without an arrowhead are drawn with one.',
@@ -139,7 +138,7 @@ class Reader extends MermaidSource {
   private readonly participants = new Map<string, Draft>();
   private readonly messages: DraftItem[] = [];
   private readonly open: Open[] = [];
-  private readonly noted: { on: string; after: DraftMessage | undefined; text: string }[] = [];
+  private readonly noted: { on: string[]; after: DraftMessage | undefined; text: string }[] = [];
   private readonly found = new Set<Left>();
   private readonly creating = new Set<string>();
   private readonly destroying = new Set<string>();
@@ -393,12 +392,8 @@ class Reader extends MermaidSource {
     const text = say(cursor.rest());
     if (!text) cursor.fail('A note needs a text', colon);
     for (const name of names) this.declare(name);
-    if (names.some((name) => name !== names[0])) {
-      this.found.add('wideNotes');
-      return;
-    }
     if (side !== 'over') this.found.add('sides');
-    this.noted.push({ on: names[0]!, after: this.previous, text });
+    this.noted.push({ on: [...new Set(names)], after: this.previous, text });
   }
 
   /** `A->>+B: text`. */
@@ -510,7 +505,7 @@ class Reader extends MermaidSource {
       });
     const messages = items(this.messages);
     const notes: Note[] = this.noted.map(({ on, after, text }) => ({
-      on: participantIds.get(on)!,
+      on: on.map((name) => participantIds.get(name)!),
       ...(after && { after: after.id }),
       text,
     }));
