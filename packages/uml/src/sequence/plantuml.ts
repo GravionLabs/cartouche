@@ -1,5 +1,6 @@
 import { comment, frame, text } from '@gravionlabs/cartouche-drawing/plantuml';
 import {
+  covered,
   type InteractionRef,
   isFragment,
   isRef,
@@ -35,7 +36,8 @@ const ARROWS: Record<MessageKind, string> = {
  * - the description of the diagram
  * - the file of a reference to another interaction
  * - a reference over no known participant, and the unknown participants of any other reference
- * - a message from or to an unknown participant, and a note on one, which would otherwise invent one
+ * - a message from or to an unknown participant, which would otherwise invent one; so would a note on
+ *   one, while a note over several is written over the known ones and names the others
  * - `create` for a participant that already took part, or that creates itself, and a second
  *   `destroy` of a participant; each is written as an ordinary message
  * - `activate` of a `reply` of a participant to itself while an activation of it is open, and of a
@@ -44,8 +46,8 @@ const ARROWS: Record<MessageKind, string> = {
  * `numbered` is written as `autonumber`. A message that is written as a comment has no number there,
  * so those after it are numbered one lower than in the diagram.
  *
- * A note that follows an unknown message is written at the end. A reference over several participants
- * reaches from the first to the last of them. Left out without a comment are the ids. Line breaks
+ * A note that follows an unknown message is written at the end. A reference or note over several
+ * participants reaches from the first to the last of them. Left out without a comment are the ids. Line breaks
  * within a name or text become spaces.
  */
 export function renderSequenceDiagramPlantUml(diagram: SequenceDiagram): string {
@@ -68,14 +70,24 @@ export function renderSequenceDiagramPlantUml(diagram: SequenceDiagram): string 
     active.set(id, open - ended);
   };
 
+  /** `p0`, or `p0, p2` for the first and last of several; all of them take part. */
+  const span = (at: readonly { id: string; alias: string }[]): string => {
+    for (const p of at) seen.add(p.id);
+    const ends = at.length === 1 ? at : [at[0]!, at.at(-1)!];
+    return ends.map((p) => p.alias).join(', ');
+  };
+
   const note = ({ on, text: value }: Note, indent: string) => {
-    const participant = participants.get(on);
-    if (!participant) {
-      body.push(`${indent}${comment(`note on unknown participant ${on}: ${value}`)}`);
+    const at = covered(participants.values(), on);
+    const unknown = on.filter((p) => !participants.has(p)).join(', ');
+    if (at.length === 0) {
+      body.push(`${indent}${comment(`note on unknown participant ${unknown}: ${value}`)}`);
       return;
     }
-    seen.add(on);
-    body.push(`${indent}note over ${participant.alias} : ${text(value)}`);
+    if (unknown) {
+      body.push(`${indent}${comment(`unknown participants of the note below: ${unknown}`)}`);
+    }
+    body.push(`${indent}note over ${span(at)} : ${text(value)}`);
   };
 
   const notes = diagram.notes ?? [];
@@ -124,17 +136,15 @@ export function renderSequenceDiagramPlantUml(diagram: SequenceDiagram): string 
   };
 
   const reference = ({ id, ref, over, file }: InteractionRef, indent: string) => {
-    const covered = [...participants.values()].filter((p) => over.includes(p.id));
+    const at = covered(participants.values(), over);
     if (file) body.push(`${indent}${comment(`file of the reference below: ${file}`)}`);
-    if (covered.length > 0) {
+    if (at.length > 0) {
       const unknown = over.filter((p) => !participants.has(p));
       if (unknown.length > 0) {
         const ids = unknown.join(', ');
         body.push(`${indent}${comment(`unknown participants of the reference below: ${ids}`)}`);
       }
-      for (const p of covered) seen.add(p.id);
-      const ends = covered.length === 1 ? [covered[0]!] : [covered[0]!, covered.at(-1)!];
-      body.push(`${indent}ref over ${ends.map((p) => p.alias).join(', ')} : ${text(ref)}`);
+      body.push(`${indent}ref over ${span(at)} : ${text(ref)}`);
     } else {
       body.push(`${indent}${comment(`reference over no known participant: ${ref}`)}`);
     }

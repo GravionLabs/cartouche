@@ -174,7 +174,7 @@ describe('renderSequenceDiagramSvg', () => {
 
   it('draws the notes with every line of their text', () => {
     const svg = renderSequenceDiagramSvg(
-      aDiagram([message('m', 'a', 'b')], { notes: [{ on: 'a', after: 'm', text: 'one\ntwo' }] }),
+      aDiagram([message('m', 'a', 'b')], { notes: [{ on: ['a'], after: 'm', text: 'one\ntwo' }] }),
     );
     const y = (text: string) => Number(textOf(svg, text)!.getAttribute('y'));
     expect(y('two') - y('one')).toBe(18);
@@ -204,7 +204,7 @@ describe('renderSequenceDiagramSvg', () => {
         {
           name,
           participants: ['a', 'b'].map((id) => ({ id, name, kind: 'actor' })),
-          notes: [{ on: 'a', text: name }],
+          notes: [{ on: ['a'], text: name }],
         },
       ),
     );
@@ -220,8 +220,8 @@ describe('renderSequenceDiagramSvg', () => {
       ...known,
       messages: [...known.messages, message('lost', 'a', 'gone', { kind: 'destroy' })],
       notes: [
-        { on: 'gone', text: 'lost' },
-        { on: 'a', after: 'gone', text: 'lost' },
+        { on: ['gone'], text: 'lost' },
+        { on: ['a'], after: 'gone', text: 'lost' },
       ],
     });
     expect(svg).toBe(renderSequenceDiagramSvg(known));

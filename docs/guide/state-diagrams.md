@@ -10,9 +10,8 @@ Choose **New…**, then **Empty** state diagram or one of the samples: the life 
 
 **Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `stateDiagram-v2` or `stateDiagram`. It becomes a new, unsaved state diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
-States with their names (`state "…" as`, `s : …`) and descriptions, their activities (`entry / …`, `do / …`, `exit / …`), states inside others, starts and ends (`[*]`), transitions with `trigger [guard] / action`, the direction of the diagram, its title and `accDescr` are read, as is the `note right of` that the export writes after a state with others inside. A notice says what was left out:
+States with their names (`state "…" as`, `s : …`) and descriptions, their activities (`entry / …`, `do / …`, `exit / …`), states inside others, choices, forks and joins (`<<choice>>`, `<<fork>>`, `<<join>>`), starts and ends (`[*]`), transitions with `trigger [guard] / action`, the direction of the diagram, its title and `accDescr` are read, as is the `note right of` that the export writes after a state with others inside. A notice says what was left out:
 
-- choices, forks and joins, with their transitions
 - concurrent regions: the `--` is left out, and the states of all regions lie together in their state
 - all other notes
 - styles: `classDef`, `class`, `style`, `linkStyle` and `:::`

@@ -570,9 +570,9 @@ describe('sequence diagram editor', () => {
     await add('thinks');
 
     expect(store.model().notes).toEqual([
-      { on: 'c', text: 'a store' },
-      { on: 'a', after: 'first', text: 'says hello' },
-      { on: 'b', after: 'second', text: 'thinks' },
+      { on: ['c'], text: 'a store' },
+      { on: ['a'], after: 'first', text: 'says hello' },
+      { on: ['b'], after: 'second', text: 'thinks' },
     ]);
     expect(labels()).toContain('Note at Carl: a store');
     expect(all('.note-text').map((e) => e.textContent)).toEqual([
@@ -590,7 +590,7 @@ describe('sequence diagram editor', () => {
     await select('@notes[0]', '@notes[2]');
     await click('[data-action="delete"]');
 
-    expect(store.model().notes).toEqual([{ on: 'a', after: 'first', text: 'says hello' }]);
+    expect(store.model().notes).toEqual([{ on: ['a'], after: 'first', text: 'says hello' }]);
   });
 
   it('offers nothing for an empty selection', async () => {

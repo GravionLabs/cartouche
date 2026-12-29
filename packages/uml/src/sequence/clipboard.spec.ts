@@ -124,7 +124,7 @@ describe('pasteSequenceElements', () => {
     expect(top(next)).toEqual(['first', 'alt', 'last', 'message-1']);
     expect(next.messages.at(-1)).toMatchObject({ from: 'a', to: 'b', text: 'hello' });
     expect(next.participants).toBe(diagram.participants);
-    expect(next.notes?.at(-1)).toEqual({ on: 'b', after: 'message-1', text: 'greeted' });
+    expect(next.notes?.at(-1)).toEqual({ on: ['b'], after: 'message-1', text: 'greeted' });
     expect(added).toEqual(['message-1', '@notes[3]']);
     unique(next);
   });

@@ -60,7 +60,7 @@ export function copySequenceElements(
   const notes = (diagram.notes ?? []).filter(
     ({ after }) => after !== undefined && copied.has(after),
   );
-  const needed = new Set([...messages.flatMap(participantsOf), ...notes.map(({ on }) => on)]);
+  const needed = new Set([...messages.flatMap(participantsOf), ...notes.flatMap(({ on }) => on)]);
   const participants = diagram.participants.filter(({ id }) => selected.has(id) || needed.has(id));
   if (items.length === 0 && participants.length === 0) return undefined;
   return {
@@ -76,7 +76,8 @@ export function copySequenceElements(
 
 /**
  * Removes what {@link copySequenceElements} takes of the selection: fragments with all they hold,
- * messages with their notes, and the selected participants with their messages and notes.
+ * messages with their notes, and the selected participants with their messages and the notes that
+ * stand at them alone.
  */
 export function cutSequenceElements(
   diagram: SequenceDiagram,
@@ -175,7 +176,9 @@ export function pasteSequenceElements(
   const items = renewed(copy.messages);
   const notes: Note[] = (copy.notes ?? []).flatMap(({ on, after, text }) => {
     const anchor = after === undefined ? undefined : messageIds.get(after);
-    return anchor === undefined ? [] : [{ on: ends.get(on) ?? on, after: anchor, text }];
+    return anchor === undefined
+      ? []
+      : [{ on: on.map((end) => ends.get(end) ?? end), after: anchor, text }];
   });
   if (added.length === 0 && items.length === 0) return { diagram, ids: [] };
 

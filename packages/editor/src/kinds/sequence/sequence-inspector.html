@@ -116,7 +116,7 @@
             ></textarea>
           </label>
           <cx-inspector-section title="Over" [count]="r.over.length">
-            @for (p of coverable(r); track p.id) {
+            @for (p of coverable(r.over); track p.id) {
               <label class="check">
                 <input
                   #covered
@@ -219,14 +219,21 @@
               (change)="setNoteText(now.id, text)"
             ></textarea>
           </label>
-          <label class="field">
-            <span>At</span>
-            <select #on name="on" (change)="setNote(now.id, { on: on.value })">
-              @for (p of diagram().participants; track p.id) {
-                <option [value]="p.id" [selected]="n.on === p.id">{{ p.name }}</option>
-              }
-            </select>
-          </label>
+          <cx-inspector-section title="Over" [count]="n.on.length">
+            @for (p of coverable(n.on); track p.id) {
+              <label class="check">
+                <input
+                  #at
+                  type="checkbox"
+                  name="on"
+                  [value]="p.id"
+                  [checked]="n.on.includes(p.id)"
+                  (change)="setNoteParticipant(now.id, n, p.id, at)"
+                />
+                {{ p.name }}
+              </label>
+            }
+          </cx-inspector-section>
           <label class="field">
             <span>After</span>
             <select

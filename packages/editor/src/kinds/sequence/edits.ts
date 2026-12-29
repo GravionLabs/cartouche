@@ -102,7 +102,7 @@ export function notePlace(
   const after = messages[0]?.id;
   const on = participants[0]?.id ?? (messages[0] && participantsOf(messages[0])[0]);
   if (on === undefined || !diagram.participants.some(({ id }) => id === on)) return undefined;
-  return after === undefined ? { on } : { on, after };
+  return after === undefined ? { on: [on] } : { on: [on], after };
 }
 
 /** `addNote` of the core for the selection; the diagram itself without a place or a text. */

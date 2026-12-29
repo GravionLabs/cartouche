@@ -224,7 +224,8 @@ A file `*.mmd` or `*.mermaid` that starts with `stateDiagram` or `stateDiagram-v
 - A state has the name that the text uses for it as its `id`. Its `name` is the text of `state "…" as`, else its first line `s : …` that is no activity, as Mermaid shows it, else that `id`. Further lines are its `description`.
 - A line `entry / …`, `do / …` or `exit / …` is that activity.
 - A state lies in the state in whose block it stands. A block says so before a `state` statement does, and that before a transition does.
-- `[*]` at the start of a transition is the initial state of its block, at the end the final state. There is one of each per block.
+- `[*]` at the start of a transition is the initial state of its block, at the end the final state. There is one of each per block. A `[*]` with no other transition is left out.
+- A choice, fork or join (`state f <<choice>>`, `<<fork>>`, `<<join>>`, also with `[[…]]`) is a state of that type, in the block it stands in, with its texts and its transitions.
 - The text of a transition is split into `trigger [guard] / action`. A text that is not written that way is the trigger as a whole.
 - A note `note right of` right after the `}` of its state gives lines of that state, as the writer writes it. It gives no notice.
 - Comments (`%%`, `#`) are not kept, neither are positions, spacing and colors, which the text does not have.
@@ -233,7 +234,6 @@ The state named `H` that the export writes for a history is read as a state of t
 
 What Cartouche has no place for is left out, and a notice names each kind of thing once; the rest is read. `cartouche convert` prints the notices on standard error.
 
-- Choice, fork and join (`state f <<choice>>`, `<<fork>>`, `<<join>>`, also with `[[…]]`), with every transition that starts or ends at one. A `[*]` with no other transition is left out too.
 - Concurrent regions: the `--` within a state is left out, and the states of all regions lie in that state, with one initial and one final state.
 - Every note but the one of the writer. A state that only a note names is read, as Mermaid shows it.
 - Styles: `classDef`, `class`, `style`, `linkStyle` and `:::`.

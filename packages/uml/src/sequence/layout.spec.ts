@@ -80,7 +80,7 @@ describe('layoutSequenceDiagram', () => {
           message('two', 'a', 'a', { text: 'and\nonce\nmore', activate: true }),
           message('three', 'a', 'b'),
         ],
-        { notes: [{ on: 'a', after: 'one', text: 'a long note about the first one' }] },
+        { notes: [{ on: ['a'], after: 'one', text: 'a long note about the first one' }] },
       ),
     );
     const rects = ['one', '@notes[0]', 'two', 'three'].map((id) => elements.get(id)!);
@@ -318,9 +318,9 @@ describe('layoutSequenceDiagram', () => {
       [message('x', 'a', 'gone'), message('m', 'a', 'b'), message('y', 'gone', 'b')],
       {
         notes: [
-          { on: 'gone', text: 'on nobody' },
-          { on: 'a', after: 'nothing', text: 'after nothing' },
-          { on: 'a', after: 'x', text: 'after a message that is not drawn' },
+          { on: ['gone'], text: 'on nobody' },
+          { on: ['a'], after: 'nothing', text: 'after nothing' },
+          { on: ['a'], after: 'x', text: 'after a message that is not drawn' },
         ],
       },
     );
@@ -371,7 +371,7 @@ describe('layoutSequenceDiagram', () => {
     }));
     const diagram = aDiagram(fragments, {
       participants,
-      notes: messages.map(({ id, to }) => ({ on: to, after: id, text: 'note' })),
+      notes: messages.map(({ id, to }) => ({ on: [to], after: id, text: 'note' })),
     });
     const start = Date.now();
     const { elements } = layoutSequenceDiagram(diagram);

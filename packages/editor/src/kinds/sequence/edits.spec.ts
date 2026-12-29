@@ -111,8 +111,8 @@ describe('frames and notes', () => {
   const noted = {
     ...diagram,
     notes: [
-      { on: 'a', text: 'one' },
-      { on: 'b', after: 'inside', text: 'two' },
+      { on: ['a'], text: 'one' },
+      { on: ['b'], after: 'inside', text: 'two' },
     ],
   };
 

@@ -17,7 +17,7 @@ const base: SequenceDiagram = {
     { id: 'b', name: 'Shop', kind: 'control' },
   ],
   messages: [message('submit'), alt, message('bye')],
-  notes: [{ on: 'b', after: 'submit', text: 'checks' }],
+  notes: [{ on: ['b'], after: 'submit', text: 'checks' }],
 };
 
 describe('diffSequenceDiagrams', () => {
@@ -120,8 +120,8 @@ describe('diffSequenceDiagrams', () => {
       participants: [base.participants[0]!, { id: 'c', name: 'Store', kind: 'database' }],
       messages: [{ ...message('submit'), text: 'order', activate: true }, alt],
       notes: [
-        { on: 'b', after: 'submit', text: 'checks stock' },
-        { on: 'a', text: 'new' },
+        { on: ['b'], after: 'submit', text: 'checks stock' },
+        { on: ['a'], text: 'new' },
       ],
     };
 
