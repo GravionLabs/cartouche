@@ -237,13 +237,38 @@ describe('state diagram editor with the keyboard', () => {
     expect(ids()).toEqual(['open', 'draft', 'ready', 'done']);
   });
 
-  it('draws to a choice with C, and says why a history is not duplicated', async () => {
+  it('draws a transition into a choice with C, the arrows and Enter', async () => {
     document_.store.apply((m) =>
-      addState(addState(m as StateDiagram, { type: 'choice' }), {
-        type: 'history',
-        parent: 'done',
-      }),
+      addState(m as StateDiagram, { type: 'choice', position: { x: 200, y: 500 } }),
     );
+    await settle();
+    await select('done');
+    // jsdom lays nothing out, and the arrows go by where the states are.
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      const id = this.closest('[data-cx-id]')?.getAttribute('data-cx-id');
+      const at = id ? layoutStateDiagram(model()).elements.get(id) : undefined;
+      return new DOMRect(at?.x, at?.y, at?.width, at?.height);
+    });
+
+    await press('c');
+    expect(canvasSaid()).not.toContain('Choice');
+    await press('ArrowDown');
+    await press('ArrowDown');
+    await press('ArrowDown');
+    expect(canvasSaid()).toContain('Choice');
+    await press('Enter');
+    spy.mockRestore();
+
+    const added = model().transitions.at(-1)!;
+    expect(added).toMatchObject({ from: 'done', to: 'choice' });
+    expect(selection().ids()).toEqual([added.id]);
+    expect(said()).toBe('Transition from Done to Choice added');
+  });
+
+  it('says why a history is not duplicated, and cuts and pastes it', async () => {
+    document_.store.apply((m) => addState(m as StateDiagram, { type: 'history', parent: 'done' }));
     await select('history');
     const before = model();
 
