@@ -1,29 +1,11 @@
 // A way around for a line that the shared router leaves running through a node: it cannot go around
 // when both ends are level with each other, as of a line that leads back up a column of nodes.
 
-import type { RectIndex } from '@gravionlabs/cartouche-drawing';
+import { crossedBy, type RectIndex } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
 
 /** How far a way around stays from what it passes. */
 const CLEARANCE = 24;
-
-/** The rectangles that a line of right angles runs through; along a border is not through. */
-function crossed(line: readonly Point[], rects: RectIndex): Set<Rect> {
-  const through = new Set<Rect>();
-  line.slice(1).forEach((b, i) => {
-    const a = line[i]!;
-    rects.collect(
-      {
-        x: Math.min(a.x, b.x),
-        y: Math.min(a.y, b.y),
-        width: Math.abs(a.x - b.x),
-        height: Math.abs(a.y - b.y),
-      },
-      through,
-    );
-  });
-  return through;
-}
 
 /** With `x` and `y` changed round. */
 const turnedPoint = ({ x, y }: Point): Point => ({ x: y, y: x });
@@ -51,7 +33,7 @@ export function around(
   obstacles: RectIndex,
   sideways: boolean,
 ): readonly Point[] {
-  const through = crossed(line, obstacles).size;
+  const through = crossedBy(line, obstacles).size;
   if (through === 0) return line;
   // Worked out for a flowchart that runs up or down; turned round for one that runs sideways.
   const turn = sideways ? turnedPoint : (point: Point) => point;
@@ -68,7 +50,7 @@ export function around(
         { x, y: y1 },
         { x, y: y2 },
       ].map(turn);
-      const inWay = [...crossed(channel, obstacles)].map((r) => (sideways ? turnedRect(r) : r));
+      const inWay = [...crossedBy(channel, obstacles)].map((r) => (sideways ? turnedRect(r) : r));
       if (inWay.length === 0) break;
       x = inWay.reduce(beyond, x);
     }
@@ -81,7 +63,7 @@ export function around(
   };
 
   const [best] = [way(-1), way(1)]
-    .map((points) => ({ points, through: crossed(points, obstacles).size }))
+    .map((points) => ({ points, through: crossedBy(points, obstacles).size }))
     .sort((p, q) => p.through - q.through || length(p.points) - length(q.points));
   return best!.through < through ? best!.points : line;
 }
