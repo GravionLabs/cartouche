@@ -3,11 +3,15 @@ import {
   addFlowchartLine,
   addFlowchartNode,
   alignFlowchartNodes,
+  allowedFlowchartParents,
   changeFlowchartLine,
   changeFlowchartNode,
   distributeFlowchartNodes,
   type Flowchart,
   FLOWCHART_PADDING,
+  type FlowchartLineChanges,
+  type FlowchartNodeChanges,
+  groupFlowchartNodes,
   type FlowchartNode,
   type FlowchartShape,
   flowchartSize,
@@ -18,6 +22,7 @@ import {
   setFlowchartDirection,
   setFlowchartParent,
   setFlowchartSpacing,
+  ungroupFlowchartNodes,
 } from '@gravionlabs/cartouche-flowchart';
 import type { Alignment, Axis, Direction, Spacing } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasRelink } from '../../canvas/canvas-model';
@@ -33,6 +38,8 @@ export const FLOWCHART_NESTING: NestedKind<Flowchart, FlowchartNode> = {
   rects,
   spacing: ({ spacing }) => spacing,
   mayHold: ({ type }) => type === 'group',
+  // Not one that a line would then join with something inside it.
+  allowedParents: allowedFlowchartParents,
   setParent: setFlowchartParent,
   move: (flowchart, id, by) => moveFlowchartNode(flowchart, id, by),
   firstPlace: (group) => ({
@@ -74,6 +81,39 @@ export const renameNode = (flowchart: Flowchart, id: string, text: string): Flow
 /** Removes the lines and nodes; what lies in a removed group moves to its parent. */
 export const removeElements = (flowchart: Flowchart, ids: readonly string[]): Flowchart =>
   ids.reduce((next, id) => removeFlowchartLine(removeFlowchartNode(next, id), id), flowchart);
+
+/** Puts the nodes into a new group with a text no node has; the id is that of the group. */
+export function groupNodes(flowchart: Flowchart, ids: readonly string[]): Added {
+  const texts = new Set(flowchart.nodes.map((n) => n.text));
+  let text = 'Group';
+  for (let n = 2; texts.has(text); n++) text = `Group ${n}`;
+  const next = groupFlowchartNodes(flowchart, ids, { text });
+  return next === flowchart ? { diagram: flowchart } : { diagram: next, id: next.nodes.at(-1)?.id };
+}
+
+/** The groups among `ids`. */
+export const groupsAmong = (
+  { nodes }: Flowchart,
+  ids: readonly string[],
+): readonly FlowchartNode[] => nodes.filter((n) => n.type === 'group' && ids.includes(n.id));
+
+/** Takes the groups among `ids` apart. */
+export const ungroupNodes = (flowchart: Flowchart, ids: readonly string[]): Flowchart =>
+  groupsAmong(flowchart, ids).reduce((next, { id }) => ungroupFlowchartNodes(next, id), flowchart);
+
+/** Changes all these nodes at once. */
+export const changeNodes = (
+  flowchart: Flowchart,
+  ids: readonly string[],
+  changes: FlowchartNodeChanges,
+): Flowchart => ids.reduce((next, id) => changeFlowchartNode(next, id, changes), flowchart);
+
+/** Changes all these lines at once. */
+export const changeLines = (
+  flowchart: Flowchart,
+  ids: readonly string[],
+  changes: FlowchartLineChanges,
+): Flowchart => ids.reduce((next, id) => changeFlowchartLine(next, id, changes), flowchart);
 
 /** A line from the source to the target of a drawn one. */
 export function connect(flowchart: Flowchart, { sourceId, targetId }: CanvasLink): Added {

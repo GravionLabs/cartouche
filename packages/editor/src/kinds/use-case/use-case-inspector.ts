@@ -90,6 +90,7 @@ export class UseCaseInspector {
     store: this.store,
     selection: inject(Selection),
     kind: USE_CASE_NESTING,
+    relations: ({ relations }) => relations,
     relationKinds: USE_CASE_RELATION_KINDS,
     relationTexts: RELATION_TEXTS,
     fitsEnd: (kind, _end, { type }) => fitsUseCaseRelationEnd(kind, type),

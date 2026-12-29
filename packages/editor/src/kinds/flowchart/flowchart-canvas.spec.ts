@@ -15,6 +15,7 @@ import { HOST } from '../../host/host-token';
 import { MemoryHost } from '../../host/memory-host';
 import { DocumentFiles } from '../../shell/document-files';
 import { Shell } from '../../shell/shell';
+import { groupNodes, removeElements } from './flowchart-changes';
 import { flowchartEditor } from './flowchart-editor';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
@@ -218,6 +219,42 @@ describe('flowchart editor', () => {
     expect(said()).toContain('Orders moved');
     document.store.undo();
     expect(model(document)).toBe(before);
+  });
+
+  it('drags a node and a group into a group and out again, each as one undo step', async () => {
+    const document = await open();
+    const parentOf = (id: string) => model(document).nodes.find((n) => n.id === id)?.parent;
+    const drop = async (id: string, at: { x: number; y: number }) => {
+      canvas().moved.emit([{ id, position: at, at }]);
+      await settle();
+    };
+    const inShipping = () => {
+      const { x, y, width, height } = layoutFlowchart(model(document)).elements.get('ship')!;
+      return { x: x + width - 1, y: y + height - 1 };
+    };
+
+    await drop('start', inShipping());
+    expect(parentOf('start')).toBe('ship');
+    expect(said()).toContain('Order received moved into Shipping');
+    await drop('start', { x: 2000, y: 2000 });
+    expect(parentOf('start')).toBeUndefined();
+    document.store.undo();
+    expect(parentOf('start')).toBe('ship');
+
+    document.store.apply((current) => groupNodes(current as Flowchart, ['store']).diagram);
+    await settle();
+    const group = parentOf('store')!;
+    // `near` joins the store with Shipping, which cannot take what holds the store.
+    const before = model(document);
+    await drop(group, inShipping());
+    expect(parentOf(group)).toBeUndefined();
+    document.store.apply((current) => removeElements(current as Flowchart, ['near']));
+    await settle();
+    await drop(group, inShipping());
+    expect(parentOf(group)).toBe('ship');
+    expect(model(document)).not.toBe(before);
+    document.store.undo();
+    expect(parentOf(group)).toBeUndefined();
   });
 
   it('renames a node and a group in place', async () => {

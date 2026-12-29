@@ -3,12 +3,18 @@ import type { Flowchart, FlowchartShape } from '@gravionlabs/cartouche-flowchart
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { announcer } from '../diagram-keys';
-import { addNewNode, removeElements } from './flowchart-changes';
+import {
+  addNewNode,
+  groupNodes,
+  groupsAmong,
+  removeElements,
+  ungroupNodes,
+} from './flowchart-changes';
 import { nodeName } from './flowchart-texts';
 
 /**
- * Adding and deleting, which the canvas and the commands of the toolbar share, and what they tell a
- * screen reader. One per document.
+ * Adding, grouping and deleting, which the canvas, the inspector and the commands of the toolbar
+ * share, and what they tell a screen reader. One per document.
  */
 @Injectable()
 export class FlowchartSpeech {
@@ -35,6 +41,37 @@ export class FlowchartSpeech {
     this.selection.set([node.id]);
     this.announce(`${nodeName(node)} added`);
     return node.id;
+  }
+
+  /** Puts the nodes among `ids` into a new group and selects it. */
+  group(ids: readonly string[]): void {
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = groupNodes(model, ids);
+      added = result.id;
+      return result.diagram;
+    });
+    const group = this.store.model().nodes.find((n) => n.id === added);
+    if (!group) return;
+    this.selection.set([group.id]);
+    this.announce(`${nodeName(group)} added`);
+  }
+
+  /** Takes the groups among `ids` apart and selects what was in them. */
+  ungroup(ids: readonly string[]): void {
+    const before = this.store.model();
+    this.store.apply((model) => ungroupNodes(model, ids));
+    const after = this.store.model();
+    if (after === before) return;
+    const groups = groupsAmong(before, ids);
+    const gone = new Set(groups.map(({ id }) => id));
+    this.selection.set(
+      before.nodes.filter((n) => !gone.has(n.id) && gone.has(n.parent ?? '')).map(({ id }) => id),
+    );
+    const [first, ...more] = groups;
+    this.announce(
+      more.length > 0 ? `${groups.length} groups taken apart` : `${nodeName(first!)} taken apart`,
+    );
   }
 
   /** Removes nodes and lines; nothing is selected then. */
