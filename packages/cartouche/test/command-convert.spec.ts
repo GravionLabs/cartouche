@@ -228,8 +228,8 @@ describe('cartouche convert of a Mermaid sequence diagram', () => {
 
     expect(status).toBe(1);
     expect(stderr).toContain(
-      'Only class, sequence, state and entity-relationship diagrams are read; "classDiagram", ' +
-        '"sequenceDiagram", "stateDiagram-v2", "stateDiagram" or "erDiagram" is expected here',
+      'Only class, sequence, state and entity-relationship diagrams and mind maps are read; "classDiagram", ' +
+        '"sequenceDiagram", "stateDiagram-v2", "stateDiagram", "erDiagram" or "mindmap" is expected here',
     );
   });
 });

@@ -11,6 +11,7 @@ import {
   MermaidSource,
   mermaidKeyword,
 } from '@gravionlabs/cartouche-drawing/mermaid-source';
+import { withoutEmphasis } from './mermaid-emphasis';
 import {
   MAX_BRANCH_LEVELS,
   MIND_MAP_KIND,
@@ -142,7 +143,7 @@ class Reader extends MermaidSource {
     } else {
       if (name === undefined) cursor.fail('A node is expected here', start);
       // A node of only line breaks still needs a text: a space that does not break.
-      text = lines(name) || '\u00a0';
+      text = this.plain(name) || '\u00a0';
     }
     this.end(last);
     this.add(text, indent, new Cursor(this.lines[line - 1]!, line), start);
@@ -153,9 +154,8 @@ class Reader extends MermaidSource {
     const open = 'The node is not closed';
     let found: { text: string; cursor: Cursor };
     let quoted = false;
-    let markdown = false;
     if (cursor.take('"`')) {
-      markdown = true;
+      quoted = true;
       found = this.until(cursor, MARKDOWN_END, start, open);
       if (!found.cursor.take('`"')) found.cursor.fail('The closing `" is expected');
     } else if (cursor.take('"')) {
@@ -172,14 +172,20 @@ class Reader extends MermaidSource {
       // A quoted text may end on a later line than it began, but its shape ends right after it.
       found.cursor.fail('The end of the shape is expected', at);
     }
-    if (markdown) this.found.add('markdown');
-    let text = lines(markdown ? unformatted(raw) : raw);
+    let text = this.plain(raw);
     // A node needs a text; one of only spaces is one that does not break, as the writer has it.
     if (!text) {
-      if (!quoted && !markdown) found.cursor.fail('The text of the node is missing', at);
+      if (!quoted && !lines(raw)) found.cursor.fail('The text of the node is missing', at);
       text = '\u00a0';
     }
     return { text, cursor: found.cursor };
+  }
+
+  /** The text of a node, which Mermaid draws as Markdown with or without quotes and backticks. */
+  private plain(raw: string): string {
+    const text = withoutEmphasis(raw);
+    if (text !== raw) this.found.add('markdown');
+    return lines(text);
   }
 
   /**
@@ -240,41 +246,6 @@ function lines(raw: string): string {
       .map((line) => line.trim())
       .join('\n'),
   );
-}
-
-const WORD = /[\p{L}\p{N}]/u;
-
-/**
- * A Markdown string without the marks of emphasis: a run of `*` or `_` and the next run like it
- * that can close it. Each run is looked at once, so that the time grows linearly.
- */
-function unformatted(value: string): string {
-  const open = new Map<string, number[]>();
-  const marks: { readonly from: number; readonly to: number }[] = [];
-  for (const { 0: run, index } of value.matchAll(/\*+|_+/g)) {
-    const before = value[index - 1] ?? ' ';
-    const after = value[index + run.length] ?? ' ';
-    // `snake_case` is a word, not emphasis.
-    const within = run.startsWith('_') && WORD.test(before) && WORD.test(after);
-    if (within) continue;
-    const waiting = open.get(run) ?? [];
-    if (!/\s/.test(before) && waiting.length > 0) {
-      const from = waiting.pop()!;
-      marks.push({ from, to: from + run.length }, { from: index, to: index + run.length });
-    } else if (!/\s/.test(after)) {
-      waiting.push(index);
-      open.set(run, waiting);
-    }
-  }
-  marks.sort((a, b) => a.from - b.from);
-  const kept: string[] = [];
-  let at = 0;
-  for (const { from, to } of marks) {
-    kept.push(value.slice(at, from));
-    at = to;
-  }
-  kept.push(value.slice(at));
-  return kept.join('');
 }
 
 /**

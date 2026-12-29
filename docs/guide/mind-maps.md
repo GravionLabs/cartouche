@@ -16,7 +16,7 @@ The indentation gives the tree, as in Mermaid: a node hangs below the last one b
 
 - shapes of nodes, also the boxes of an exported mind map
 - icons (`::icon(…)`) and classes (`:::name`)
-- emphasis in a Markdown string
+- the marks of emphasis, such as `**bold**` and `_italic_`, which Mermaid draws as Markdown in every text; the words stay
 - directives and settings, but for the title, which names the mind map (without one the file does)
 
 Comments are not kept, and no notice names them. A second root, or a tree deeper than a mind map can hold, is refused with its line and column. The details are in [the format](../specs/mindmap-format.md#reading-mermaid).

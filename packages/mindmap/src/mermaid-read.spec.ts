@@ -118,6 +118,34 @@ describe('readMindMapMermaid', () => {
     ]);
   });
 
+  it.each([
+    ['Plain **bold** text', 'Plain bold text'],
+    ['a[box *ital*]', 'box ital'],
+    ['b["quoted __strong__"]', 'quoted strong'],
+    ['c["`**bold *both***`"]', 'bold both'],
+    ['***all*** of _it_', 'all of it'],
+    ['*one<br>two*', 'one\ntwo'],
+    ['[*<br>*]', '\u00a0'],
+  ])('leaves out the emphasis of the node %j and says so', (written, expected) => {
+    const { model, notes } = readMindMapMermaid(`mindmap\n  R\n    ${written}\n`);
+    expect(tree(model.root)).toEqual(['R', [expected]]);
+    expect(notes).toContain('Markdown formatting in texts is left out.');
+  });
+
+  it.each([
+    ['snake_case_name', 'snake_case_name'],
+    ['2 * 3 * 4', '2 * 3 * 4'],
+    ['a*.ts b*.js', 'a*.ts b*.js'],
+    ['**open', '**open'],
+    ['#42;a#42; #95;b#95;', '*a* _b_'],
+    ['`*code*` \\*c\\*', '`*code*` \\*c\\*'],
+    ['"`plain`"', '"`plain`"'],
+  ])('keeps the text %j, which has no emphasis, without a notice', (written, expected) => {
+    const { model, notes } = readMindMapMermaid(`mindmap\n  R\n    ${written}\n`);
+    expect(tree(model.root)).toEqual(['R', [expected]]);
+    expect(notes).toEqual([]);
+  });
+
   it('names the mind map after the file, and keeps a text of only spaces as one node', async () => {
     const imported = await mindMapMermaidImporter.import([
       { name: 'ideas.mmd', content: 'mindmap\n  r["  "]\n' },
