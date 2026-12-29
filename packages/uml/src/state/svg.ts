@@ -196,7 +196,7 @@ function holderBox(state: State, box: Rect, theme: SvgTheme, paint?: Paint): Dra
 
 /**
  * A card, or the shape of a pseudostate: a dot, filled for the initial one and in a ring for a final
- * one, the diamond of a choice, or the bar of a fork or join.
+ * one, the diamond of a choice, the bar of a fork or join, or the circle with an H of a history.
  */
 function stateShape(state: State, box: Rect, theme: SvgTheme, paint?: Paint): Drawn {
   const mark = paint?.marks.get(state);
@@ -218,10 +218,19 @@ function stateShape(state: State, box: Rect, theme: SvgTheme, paint?: Paint): Dr
     ? outline(box, outlined) + content(state, box, theme, paint).join('')
     : pseudostate.shape === 'diamond'
       ? `<path d="${diamond(box)}" ${outlined}/>`
-      : pseudostate.shape === 'bar'
-        ? bar(box, filled)
-        : dot(box, filled, theme, pseudostate.shape === 'ring');
+      : pseudostate.shape === 'history'
+        ? history(box, outlined, textColor(theme, state, paint))
+        : pseudostate.shape === 'bar'
+          ? bar(box, filled)
+          : dot(box, filled, theme, pseudostate.shape === 'ring');
   return { svg: `<g>${shape}${sign?.svg ?? ''}</g>`, box: sign?.box ?? box };
+}
+
+function history({ x, y, width, height }: Rect, outlined: string, fill: string): string {
+  const cx = x + width / 2;
+  const cy = y + height / 2;
+  const circle = `<circle cx="${num(cx)}" cy="${num(cy)}" r="${num(width / 2)}" ${outlined}/>`;
+  return circle + textElement('H', cx, cy, { size: 13, weight: 700, anchor: 'middle', fill });
 }
 
 function transitionLine(

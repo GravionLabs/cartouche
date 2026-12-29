@@ -53,6 +53,76 @@ describe('validateStateDiagram', () => {
     ).toEqual([]);
   });
 
+  const history = (id: string, parent?: string): State => ({
+    id,
+    type: 'history',
+    ...(parent ? { parent } : {}),
+  });
+
+  it('finds a history that lies in no state, and a second one of the same state', () => {
+    expect(found([initial('s'), history('h')], [go('s', 'h')])).toEqual([
+      'error history-outside-state h states[1]',
+    ]);
+    expect(
+      found(
+        [initial('s'), state('a'), initial('i', 'a'), history('h', 'a'), history('g', 'a')],
+        [go('s', 'h'), go('s', 'g', { trigger: 'x' })],
+      ),
+    ).toEqual(['error duplicate-history g states[4]']);
+  });
+
+  it('warns of a history with more than one way out', () => {
+    const states = [initial('s'), state('a'), initial('i', 'a'), history('h', 'a'), state('b')];
+    expect(
+      found(states, [go('s', 'h'), go('h', 'b'), go('h', 'i2'), go('i', 'b')]).filter((f) =>
+        f.includes('history'),
+      ),
+    ).toEqual(['warning history-ways-out h states[3]']);
+    expect(found(states, [go('s', 'h'), go('h', 'b'), go('i', 'b')])).toEqual([]);
+  });
+
+  describe('through a history', () => {
+    // `b` and `c` are reached by no transition of their own.
+    const states = [
+      state('a'),
+      initial('i', 'a'),
+      state('first', { parent: 'a' }),
+      state('b', { parent: 'a' }),
+      state('deep', { parent: 'b' }),
+      initial('bi', 'b'),
+      state('c', { parent: 'b' }),
+      { id: 'e', type: 'final', parent: 'a' } as State,
+      history('h', 'a'),
+      state('out'),
+    ];
+    const inside = [go('i', 'first'), go('bi', 'deep'), go('b', 'out')];
+
+    it('reaches the state, its initial state and every state directly inside', () => {
+      const transitions = [go('s', 'h'), ...inside];
+      // `c` lies deeper, and a shallow history enters `b` at its initial state.
+      expect(unreached([initial('s'), ...states], transitions)).toEqual(['c']);
+    });
+
+    it('reaches nothing inside without a way into the history', () => {
+      expect(unreached([initial('s'), ...states], [go('s', 'out'), ...inside])).toEqual([
+        'a',
+        'first',
+        'b',
+        'deep',
+        'c',
+        'e',
+        'h',
+      ]);
+    });
+
+    it('counts it too in a diagram without an initial state', () => {
+      expect(unreached(states, [go('out', 'h'), go('i', 'first'), go('bi', 'deep')])).toEqual([
+        'c',
+        'out',
+      ]);
+    });
+  });
+
   const choice = (id: string): State => ({ id, type: 'choice' });
 
   it('finds the ways out of a choice without a guard, when there are several', () => {

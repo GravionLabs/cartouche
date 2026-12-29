@@ -290,6 +290,20 @@ ${second}`),
     expect(saved).toContain('type: join');
   });
 
+  it('shows a history as a circle with an H, and saving keeps it', async () => {
+    const document = await open(
+      parseStateDiagram(
+        'kind: state-diagram\nversion: 1\nname: A\nstates:\n  - id: a\n    name: A\n  - id: h\n    type: history\n    parent: a\n',
+      ),
+    );
+
+    const circle = element.querySelector<HTMLElement>('.state-history')!;
+    expect(circle.textContent!.trim()).toBe('H');
+    expect([circle.style.width, circle.style.height]).toEqual(['24px', '24px']);
+    expect(element.querySelector('.state-dot')).toBeNull();
+    expect(serializeStateDiagram(model(document))).toContain('type: history');
+  });
+
   it('moves the states inside with a state, as one undo step', async () => {
     const document = await open();
     const before = model(document);

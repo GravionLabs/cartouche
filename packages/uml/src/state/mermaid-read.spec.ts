@@ -607,7 +607,13 @@ function expectReadBack(diagram: StateDiagram): void {
   expect(notes).toEqual([]);
 }
 
-const readable = diagrams;
+// The reader leaves a history out, which the writer writes, and Mermaid has no history: here each is a state.
+const readable = diagrams.map((diagram) => ({
+  ...diagram,
+  states: diagram.states.map((state): State =>
+    state.type === 'history' ? { ...state, type: 'state', name: state.name ?? state.id } : state,
+  ),
+}));
 
 describe('Mermaid state diagrams, property-based', () => {
   it('reads back what the writer wrote', () => {

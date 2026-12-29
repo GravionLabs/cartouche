@@ -65,6 +65,19 @@ cx-state-canvas .state-bar {
   background: var(--accent, var(--h-text-color));
 }
 
+cx-state-canvas .state-history {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--accent, var(--cx-card-border-color));
+  border-radius: 50%;
+  background: var(--h-surface-card);
+  color: var(--h-text-color);
+  font-size: 13px;
+  font-weight: 700;
+}
+
 cx-state-canvas .state-choice svg {
   display: block;
   overflow: visible;
@@ -76,7 +89,9 @@ cx-state-canvas .state-choice path {
   stroke-width: 1.5;
 }
 
-cx-state-canvas .f-node:hover :is(.state-card, .state-dot, .state-bar, .state-choice svg),
+cx-state-canvas
+  .f-node:hover
+  :is(.state-card, .state-dot, .state-bar, .state-history, .state-choice svg),
 cx-state-canvas .f-group:hover > .state-frame {
   outline: 1px solid var(--h-text-muted-color);
   outline-offset: 1.5px;
@@ -84,7 +99,7 @@ cx-state-canvas .f-group:hover > .state-frame {
 
 cx-state-canvas
   .f-node:is(.f-selected, :focus-visible)
-  :is(.state-card, .state-dot, .state-bar, .state-choice svg),
+  :is(.state-card, .state-dot, .state-bar, .state-history, .state-choice svg),
 cx-state-canvas .f-group:is(.f-selected, :focus-visible) > .state-frame {
   outline: 2px solid var(--cx-card-focus-color, var(--h-primary-color));
   outline-offset: 2px;
