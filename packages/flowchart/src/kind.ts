@@ -1,16 +1,15 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { type FlowchartLayout, layoutFlowchart } from './layout';
 import { FLOWCHART_KIND, FLOWCHART_VERSION, type Flowchart } from './model';
 import { parseFlowchart } from './parse';
 import { serializeFlowchart, serializeFlowchartJson } from './serialize';
+import { renderFlowchartSvg } from './svg';
 import { validateFlowchart } from './validate';
 
 const LISTS = ['nodes', 'lines'] as const;
 
-/**
- * What flowcharts offer of their kind so far. Layout and drawing are missing, so no program can
- * register it yet.
- */
-export const flowchartKind: Omit<DiagramKind<Flowchart>, 'layout' | 'svg'> = {
+/** Flowcharts, as a kind of diagram. No program registers it yet. */
+export const flowchartKind: DiagramKind<Flowchart, FlowchartLayout> = {
   id: FLOWCHART_KIND,
   label: 'Flowchart',
   filePatterns: ['*.flow.yaml', '*.flow.json'],
@@ -25,6 +24,8 @@ export const flowchartKind: Omit<DiagramKind<Flowchart>, 'layout' | 'svg'> = {
   parse: (text) => ({ model: parseFlowchart(text), notes: [] }),
   serialize: serializeFlowchart,
   validate: validateFlowchart,
+  layout: layoutFlowchart,
+  svg: renderFlowchartSvg,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {

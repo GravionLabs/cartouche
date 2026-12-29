@@ -2,7 +2,7 @@
 // seen.
 
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
-import type { Ends } from '../route/orthogonal';
+import { crossedBy, type Ends } from '../route/orthogonal';
 import type { RectIndex } from '../route/rect-index';
 import { type Link, PARALLEL_GAP } from '../route/straight';
 
@@ -82,24 +82,6 @@ class Pieces {
   }
 }
 
-/** How many rectangles a line runs through. */
-function crossed(points: readonly Point[], rects: RectIndex): number {
-  const through = new Set<Rect>();
-  points.slice(1).forEach((b, i) => {
-    const a = points[i]!;
-    rects.collect(
-      {
-        x: Math.min(a.x, b.x),
-        y: Math.min(a.y, b.y),
-        width: Math.abs(a.x - b.x),
-        height: Math.abs(a.y - b.y),
-      },
-      through,
-    );
-  });
-  return through.size;
-}
-
 /**
  * The line with the piece from point `index` to the next one moved sideways by `by`; nothing where
  * an end would leave the side of its element or a piece beside it would turn round or get too short.
@@ -157,11 +139,11 @@ export function moveApart(
     const line = { ...lines[index]!, points: result[index]! };
     const { points, obstacles } = line;
     const before = pieces.shared(index, points);
-    const through = crossed(points, obstacles);
+    const through = crossedBy(points, obstacles).size;
     for (const by of SHIFTS) {
       const candidate = moved(line, i, by, rects, ends);
       if (!candidate || pieces.shared(index, candidate) >= before) continue;
-      if (crossed(candidate, obstacles) > through) continue;
+      if (crossedBy(candidate, obstacles).size > through) continue;
       result[index] = candidate;
       pieces.set(index, candidate);
       return true;

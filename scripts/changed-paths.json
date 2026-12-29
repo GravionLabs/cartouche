@@ -114,6 +114,11 @@
       "why": "the files of the releases that the spec reads"
     },
     {
+      "paths": ["testdata/flowchart/"],
+      "tests": ["packages/flowchart"],
+      "why": "fixtures of its tests"
+    },
+    {
       "paths": ["testdata/saga-kind/"],
       "tests": ["packages/format"],
       "why": "the third kind that its tests and its typecheck use"
