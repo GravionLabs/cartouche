@@ -16,7 +16,8 @@ const DIRECTIONS: Record<Direction, string> = {
 
 /**
  * The diagram as a Mermaid `stateDiagram-v2`. States are named `s0`, `s1`, … in the text and labelled
- * with their names; initial and final states are `[*]`; a choice, fork and join have the stereotype of their name.
+ * with their names; initial and final states are `[*]`; a choice, fork and join have the stereotype of their name. Mermaid
+ * has no history: it is a state named `H`, which a comment says.
  * docs/specs/state-diagram-format.md says what Mermaid cannot show and what this text leaves out.
  */
 export function renderStateDiagramMermaid(diagram: StateDiagram): string {
@@ -68,6 +69,12 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
     if (texts.length > 0) {
       comments.push(`  %% text of ${pseudostate.noun} ${safe(state.id)}: ${texts.join('; ')}`);
     }
+    if (pseudostate.mermaid && 'standIn' in pseudostate.mermaid) {
+      comments.push(
+        `  %% Mermaid has no ${pseudostate.noun}: ${safe(state.id)} is written as a state named` +
+          ` ${pseudostate.mermaid.standIn}`,
+      );
+    }
     if (!pseudostate.mermaid && !connected.has(state.id)) {
       comments.push(`  %% not shown: ${pseudostate.noun} ${safe(state.id)} without a transition`);
     }
@@ -84,8 +91,12 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
   const block = (parent: string | undefined, indent: string): string[] => [
     ...(children.get(parent) ?? []).flatMap((state) => {
       const alias = aliases.get(state.id)!;
-      const stereotype = pseudostateOf(state)?.mermaid;
-      if (stereotype) return [`${indent}state ${alias} ${stereotype}`];
+      const form = pseudostateOf(state)?.mermaid;
+      if (form) {
+        return 'standIn' in form
+          ? [`${indent}state "${form.standIn}" as ${alias}`]
+          : [`${indent}state ${alias} ${form.stereotype}`];
+      }
       const head = `${indent}state "${safe(state.name ?? state.id)}" as ${alias}`;
       const texts = linesOf(state);
       const inside = block(state.id, `${indent}  `);

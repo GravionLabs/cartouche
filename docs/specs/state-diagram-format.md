@@ -91,7 +91,7 @@ The fields are written in the order of these tables. An unknown field is an erro
 | Field | Required | Value |
 | :-- | :-- | :-- |
 | `id` | yes | text |
-| `type` | no | `state`, `initial`, `final`, `choice`, `fork` or `join`; `state` is the default and is not written |
+| `type` | no | `state`, `initial`, `final`, `choice`, `fork`, `join` or `history`; `state` is the default and is not written |
 | `name` | for `state` | text |
 | `description` | no | text |
 | `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
@@ -101,7 +101,7 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `do` | no | text, what is done while in the state |
 | `exit` | no | text, what is done on leaving |
 
-`initial` is where a diagram, or a state with others inside, starts; `final` is where it ends. A `choice` is where one of several ways is taken by their guards; a guard `else` is the way taken when no other holds. Like `initial` and `final`, a choice needs no `name`, it is drawn as a small shape (a diamond) without name and activities, its `color` colors that shape, and no state can lie in it. A `fork` splits one way into several that are all taken, and a `join` brings several together into one. Both are like a choice, but drawn as a bar across the direction of the diagram, long enough for the transitions on one side; its `color` fills it.
+`initial` is where a diagram, or a state with others inside, starts; `final` is where it ends. A `choice` is where one of several ways is taken by their guards; a guard `else` is the way taken when no other holds. Like `initial` and `final`, a choice needs no `name`, it is drawn as a small shape (a diamond) without name and activities, its `color` colors that shape, and no state can lie in it. A `fork` splits one way into several that are all taken, and a `join` brings several together into one. Both are like a choice, but drawn as a bar across the direction of the diagram, long enough for the transitions on one side; its `color` fills it. A `history` (shallow history) lies in a state: a way into it enters that state again at the state directly inside that was left last, and its way out, at most one, says where to go when the state was not left before. It is like a choice, but drawn as a circle with an H.
 
 ### States in states
 
@@ -109,7 +109,7 @@ The list of states is flat: a state that lies in another names it in `parent`. T
 
 A state that others lie in has no `position` of its own, because its place and size follow from the states in it. A `position` is always one of the whole diagram, not relative to the parent, so moving a state into or out of another leaves its position as it is.
 
-There are no orthogonal regions and no history states.
+There are no orthogonal regions and no deep history.
 
 ### Transition
 
@@ -143,7 +143,7 @@ A diagram that can be read may still have mistakes. They are findings: they name
 | `from` or `to` names no state | error | `unknown-state` | `transitions[i].from` or `.to` |
 | `parent` names no state | error | `unknown-parent` | `states[i].parent` |
 | states lie in each other in a circle, or a state in itself; once per circle, at its first state | error | `parent-cycle` | `states[i].parent` |
-| `parent` is a pseudostate (`initial`, `final`, `choice`, `fork`, `join`) | error | `pseudostate-parent` | `states[i].parent` |
+| `parent` is a pseudostate (`initial`, `final`, `choice`, `fork`, `join`, `history`) | error | `pseudostate-parent` | `states[i].parent` |
 | a transition leads into an initial state | error | `transition-into-initial` | `transitions[i].to` |
 | a transition leaves a final state | error | `transition-out-of-final` | `transitions[i].from` |
 | a second initial state with the same parent, or a second one of the diagram | error | `duplicate-initial-state` | `states[i]` |
@@ -155,12 +155,16 @@ A diagram that can be read may still have mistakes. They are findings: they name
 | no transition leads to a choice, or none leaves it | warning | `incomplete-choice` | `states[i]` |
 | more than one transition leads to a fork, or fewer than two leave it | warning | `unbalanced-fork` | `states[i]` |
 | fewer than two transitions lead to a join, or more than one leaves it | warning | `unbalanced-join` | `states[i]` |
+| a history without `parent` | error | `history-outside-state` | `states[i]` |
+| a second history with the same parent | error | `duplicate-history` | `states[i]` |
+| more than one transition leaves a history | warning | `history-ways-out` | `states[i]` |
 
 Which states are reached follows from a walk that starts at the initial states of the diagram:
 
 - A transition leads on from a state that is reached to its target.
 - Entering a state, as the target of a transition, enters it at the initial state inside, and from there the transitions of that one lead on.
 - A state that is reached also reaches the states it lies in, and their transitions count for all states in them. Entering a state inside does not enter the others at their initial state.
+- A way into a history is a way into the state it lies in, which is entered at its initial state too, and reaches each state and final state directly inside it, as any of them may have been left last.
 - A diagram without an initial state of its own has no known start: every state that a transition from another state leads to counts as entered.
 
 ## Writing
@@ -192,6 +196,7 @@ The text is a `stateDiagram-v2`:
 - A state is named `s0`, `s1`, … and labelled with its `name`. A state that others lie in is written as a block around them.
 - `initial` and `final` states are `[*]`, in the block of their `parent`. Mermaid draws all initial states of one block as one start, and all final states as one end.
 - A choice, fork or join is `state s2 <<choice>>`, `<<fork>>` or `<<join>>`, in the block of its `parent`.
+- Mermaid has no history. It is written as a state named `H`, `state "H" as s3`, in the block of its `parent`, and a comment says so.
 - `direction` is written for the diagram.
 - A transition has the label `trigger [guard] / action`, with the parts that are set. It is written in the block that both of its states lie in. A `/` of a trigger is written as `#47;`, so that it is not read as the start of the action.
 - The `description` and then `entry / …`, `do / …` and `exit / …` are lines of the state. A description that itself starts like one of these has its first letter written as a code. Mermaid allows no such lines on a state with others inside, so there they are a note next to it.
@@ -203,6 +208,7 @@ Mermaid cannot show the following. Each is written as a comment (`%%`) that name
 - a transition from a final state or to an initial state
 - a transition whose `from` or `to` names no state
 - the `name`, `description` and activities of a pseudostate
+- a history, which is a state named `H` instead
 - an initial or final state without a transition that is shown
 
 Left out without a comment are the ids of states, except in those comments, positions, spacing and colors, and line breaks within a name or text, which become spaces. A `parent` that names no state of the type `state`, or that leads in a circle back to the state itself, leaves the state outside every block.
@@ -223,6 +229,8 @@ A file `*.mmd` or `*.mermaid` that starts with `stateDiagram` or `stateDiagram-v
 - A note `note right of` right after the `}` of its state gives lines of that state, as the writer writes it. It gives no notice.
 - Comments (`%%`, `#`) are not kept, neither are positions, spacing and colors, which the text does not have.
 
+The state named `H` that the export writes for a history is read as a state of that name.
+
 What Cartouche has no place for is left out, and a notice names each kind of thing once; the rest is read. `cartouche convert` prints the notices on standard error.
 
 - Choice, fork and join (`state f <<choice>>`, `<<fork>>`, `<<join>>`, also with `[[…]]`), with every transition that starts or ends at one. A `[*]` with no other transition is left out too.
@@ -241,6 +249,7 @@ The text stands between `@startuml` and `@enduml`, with the name of the diagram 
 
 - A state is named `s0`, `s1`, … and labelled with its `name`. A state that others lie in is written as a block around them.
 - Pseudostates are states of their own with `<<start>>`, `<<end>>`, `<<choice>>`, `<<fork>>` and `<<join>>`, in the block of their `parent`, so a transition can also lead to or from one across the border of a block.
+- A history is `[H]` of the block it lies in, `s1[H]` in a transition, and has no statement of its own.
 - `direction` is written for the diagram.
 - A transition has the label `trigger [guard] / action`, with the parts that are set.
 - The `description` and then `entry / …`, `do / …` and `exit / …` are lines of the state, also of one with others inside.
@@ -252,6 +261,7 @@ PlantUML cannot show the following. Each is written as a comment (`'`):
 - the `name`, `description` and activities of a pseudostate
 - a `parent` that names no state of the type `state`, or that leads in a circle back to the state itself; the state lies outside every block
 - a transition whose `from` or `to` names no state
+- a history that no transition starts or ends at
 
 Left out without a comment are ids, positions, spacing and colors, and line breaks within a name or text, which become spaces. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written.
 
