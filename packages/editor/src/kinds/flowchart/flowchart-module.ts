@@ -24,6 +24,7 @@ import {
   setSpacing,
 } from './flowchart-changes';
 import { FlowchartInspector } from './flowchart-inspector';
+import { searchableFlowchartElements } from './flowchart-search';
 import { FLOWCHART_SHORTCUTS } from './flowchart-shortcuts';
 import { FlowchartSpeech } from './flowchart-speech';
 import { SHAPE_TEXTS } from './flowchart-texts';
@@ -55,6 +56,10 @@ export const flowchartModule: DiagramEditorModule<Flowchart> = {
   providers: [FlowchartSpeech],
   shortcuts: FLOWCHART_SHORTCUTS,
   details: diagramDetails,
+  searchable: () => {
+    const store = inject<DocumentStore<Flowchart>>(DocumentStore);
+    return computed(() => searchableFlowchartElements(store.model()));
+  },
   layout: () => {
     const store = inject<DocumentStore<Flowchart>>(DocumentStore);
     const selection = inject(Selection);
