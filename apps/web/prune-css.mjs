@@ -40,6 +40,8 @@ const SECTIONS = {
   HxDialogFooter: [],
   HxField: ['field'],
   HxInput: ['input'],
+  // The choices of the export menu.
+  HxRadio: ['radio'],
 };
 
 /** Needed by whatever opens an overlay. */
