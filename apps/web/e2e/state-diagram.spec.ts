@@ -326,7 +326,8 @@ states:
 `,
   );
   await page.locator('[data-action="add-choice"]').click();
-  const choice = canvas(page).locator('.f-node[aria-label="Choice"]');
+  // Its label also counts its warnings, until both ways are there.
+  const choice = canvas(page).locator('.f-node[aria-label^="Choice"]');
   const close = () => page.getByRole('button', { name: 'Close', exact: true }).click();
   const field = canvas(page).getByRole('textbox', { name: 'Trigger [guard] / action' });
 
