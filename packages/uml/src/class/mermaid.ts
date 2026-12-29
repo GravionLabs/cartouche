@@ -1,6 +1,6 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
 import { accessibility, escape, text } from '@gravionlabs/cartouche-drawing/mermaid';
-import type { Direction } from '@gravionlabs/cartouche-format';
+import { type Direction, nestingOf } from '@gravionlabs/cartouche-format';
 import { describeClassDiagram } from './describe';
 import type {
   Attribute,
@@ -35,8 +35,8 @@ const DIRECTIONS: Record<Direction, string> = {
 
 /**
  * The diagram as a Mermaid `classDiagram`. Classes are named `c0`, `c1`, … and packages `p0`, `p1`, …
- * in the text and labelled with their names. A package is a namespace; its label needs Mermaid 11.15
- * or later.
+ * in the text and labelled with their names. A package is a namespace, within that of the package it
+ * lies in; its label needs Mermaid 11.15 or later.
  *
  * The name of the diagram is its `accTitle`; the description and a sentence on what is drawn are its
  * `accDescr`.
@@ -47,7 +47,8 @@ const DIRECTIONS: Record<Direction, string> = {
  * - values as such, which are members without a visibility; only those of a class with the
  *   stereotype `enumeration` or `enum` are read back as values
  * - positions, sizes, spacing and colors
- * - the layer and description of a package, and a package without classes
+ * - the layer and description of a package, and a package without classes in it or in a
+ *   package inside it
  * - `abstract` as a style of the name; it is written as the annotation `abstract`, after the
  *   stereotype, and Mermaid may draw both as one annotation
  * - both `static` and `abstract` on one method: Mermaid takes one mark per member, so it gets `$`,
@@ -56,25 +57,40 @@ const DIRECTIONS: Record<Direction, string> = {
  * - a relation whose `from` or `to` names no class, which would otherwise invent one
  * - line breaks within a name or text, which become spaces
  *
- * A `package` that names no package leaves the class outside every namespace.
+ * A `package` that names no package leaves the class outside every namespace. So does a `parent` that
+ * names no package, or that leads in a circle back to the package itself, which a comment says.
  */
 export function renderClassDiagramMermaid(diagram: ClassDiagram): string {
   const lines = ['classDiagram'];
   if (diagram.direction) lines.push(`  direction ${DIRECTIONS[diagram.direction]}`);
 
   const aliases = new Map(diagram.classes.map(({ id }, i) => [id, `c${i}`]));
-  const packageOf = new Map<string, Package>(diagram.packages.map((p) => [p.id, p]));
+  const packageAliases = new Map(diagram.packages.map(({ id }, i) => [id, `p${i}`]));
+  const nesting = nestingOf(diagram.packages);
 
-  diagram.packages.forEach((p, i) => {
-    const members = diagram.classes.filter((c) => c.package === p.id);
+  const namespace = (p: Package, indent: string): string[] => {
+    const body = [
+      ...(nesting.childrenOf.get(p.id) ?? []).flatMap((inner) => namespace(inner, `${indent}  `)),
+      ...diagram.classes
+        .filter((c) => c.package === p.id)
+        .flatMap((c) => classLines(c, aliases.get(c.id)!, `${indent}  `)),
+    ];
     // Mermaid refuses an empty namespace.
-    if (members.length === 0) return;
-    lines.push(`  namespace p${i}["${text(p.name)}"] {`);
-    for (const c of members) lines.push(...classLines(c, aliases.get(c.id)!, '    '));
-    lines.push('  }');
-  });
+    if (body.length === 0) return [];
+    const alias = packageAliases.get(p.id)!;
+    return [
+      ...(p.parent !== undefined && !nesting.parentOf.has(p.id)
+        ? [`${indent}%% parent of ${alias} not shown: ${text(p.parent)}`]
+        : []),
+      `${indent}namespace ${alias}["${text(p.name)}"] {`,
+      ...body,
+      `${indent}}`,
+    ];
+  };
+
+  for (const p of nesting.roots) lines.push(...namespace(p, '  '));
   for (const c of diagram.classes) {
-    if (c.package !== undefined && packageOf.has(c.package)) continue;
+    if (c.package !== undefined && packageAliases.has(c.package)) continue;
     lines.push(...classLines(c, aliases.get(c.id)!, '  '));
   }
 

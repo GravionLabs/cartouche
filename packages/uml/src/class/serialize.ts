@@ -35,10 +35,12 @@ function documentEntry(diagram: ClassDiagram): object {
   });
 }
 
-function packageEntry({ id, name, layer, description, position, size }: Package): object {
+function packageEntry(p: Package): object {
+  const { id, name, parent, layer, description, position, size } = p;
   return omitUnset({
     id,
     name,
+    parent,
     layer,
     description,
     position: position && pointEntry(position),

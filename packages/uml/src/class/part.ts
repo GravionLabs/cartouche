@@ -1,11 +1,11 @@
-import type { Rect } from '@gravionlabs/cartouche-format';
+import { ancestorsOf, nestingOf, type Rect } from '@gravionlabs/cartouche-format';
 import { layoutClassDiagram } from './layout';
 import type { ClassDiagram } from './model';
 
 /**
  * The part of the diagram that `ids` select, to draw it alone, or `undefined` when they name no
- * class or package: the selected classes, and those of a selected package, with the packages around
- * them and the relations between them. Classes and packages have the places and sizes they are drawn
+ * class or package: the selected classes, and the packages and classes inside a selected package,
+ * with the packages around them and the relations between them. Classes and packages have the places and sizes they are drawn
  * with. The description is left out, as it speaks of the whole diagram.
  */
 export function classDiagramPart(
@@ -13,11 +13,20 @@ export function classDiagramPart(
   ids: readonly string[],
 ): ClassDiagram | undefined {
   const selected = new Set(ids);
+  const nesting = nestingOf(diagram.packages);
+  /** The package and those around it. */
+  const outwards = (id: string) => [id, ...ancestorsOf(nesting, id)];
+  const isSelected = (id: string) => outwards(id).some((at) => selected.has(at));
   const classes = diagram.classes.filter(
-    (c) => selected.has(c.id) || (c.package !== undefined && selected.has(c.package)),
+    (c) => selected.has(c.id) || (c.package !== undefined && isSelected(c.package)),
   );
-  const around = new Set(classes.map((c) => c.package));
-  const packages = diagram.packages.filter((p) => selected.has(p.id) || around.has(p.id));
+  const around = new Set(
+    [
+      ...classes.flatMap((c) => c.package ?? []),
+      ...diagram.packages.map((p) => p.id).filter(isSelected),
+    ].flatMap(outwards),
+  );
+  const packages = diagram.packages.filter((p) => around.has(p.id));
   if (classes.length === 0 && packages.length === 0) return undefined;
 
   const { elements } = layoutClassDiagram(diagram);

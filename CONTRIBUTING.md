@@ -131,4 +131,5 @@ Decisions are recorded in [docs/adr](docs/adr/). The number of a new ADR is the 
 - [0569: the schema line at the top of a file is kept](docs/adr/0569-keep-the-schema-line.md)
 - [0809: a note over several participants](docs/adr/0809-notes-over-several-participants.md)
 - [0810: groups of participants in sequence diagrams](docs/adr/0810-groups-of-participants.md)
+- [0812: packages in packages in class diagrams](docs/adr/0812-packages-in-packages.md)
 - [0827: flowcharts](docs/adr/0827-flowcharts.md)

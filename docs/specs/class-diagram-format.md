@@ -72,10 +72,29 @@ The fields are written in the order of these tables. An unknown field is an erro
 | :-- | :-- | :-- |
 | `id` | yes | text |
 | `name` | yes | text |
+| `parent` | no | the `id` of the package this one lies in |
 | `layer` | no | text, e.g. `domain` |
 | `description` | no | text |
 | `position` | no | `x` and `y`, the top-left corner |
 | `size` | no | `width` and `height`, not negative |
+
+The list of packages is flat: a package that lies in another names it in `parent` ([ADR 0812](../adr/0812-packages-in-packages.md)). This can go on over several levels. A class names only the package it lies in directly. A `position` is always one of the whole diagram, not relative to the parent. The picture draws every package beside the others, also one with a `parent`.
+
+```yaml
+kind: class-diagram
+version: 1
+name: Orders
+packages:
+  - id: domain
+    name: Domain
+  - id: orders
+    name: Orders
+    parent: domain
+classes:
+  - id: order
+    name: Order
+    package: orders
+```
 
 ### Class
 
@@ -184,7 +203,7 @@ relations:
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `classes[2].methods[0].visibility`.
 - The `id` of a package, class or relation is unique in the whole document.
-- Whether `package`, `from` and `to` name something that exists is not a matter of the format: such a diagram opens, and validation reports it.
+- Whether `package`, `parent`, `from` and `to` name something that exists is not a matter of the format: such a diagram opens, and validation reports it.
 - An optional text that is empty is the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
@@ -197,10 +216,12 @@ A diagram that can be read may still have mistakes. They are findings: they name
 | :-- | :-- | :-- | :-- |
 | `from` or `to` of a relation is no class | error | `unknown-class` | `relations[i].from` or `.to` |
 | `package` of a class is no package | error | `unknown-package` | `classes[i].package` |
+| `parent` of a package is no package | error | `unknown-parent` | `packages[i].parent` |
+| packages lie in each other in a circle, or a package in itself; reported once, at the first of them | error | `parent-cycle` | `packages[i].parent` |
 | classes inherit from each other in a cycle, or a class from itself | error | `inheritance-cycle` | `relations[i]` |
 | two classes of a package have the same name | warning | `duplicate-class-name` | `classes[i].name` of each but the first |
 | a realization leads to a class without the stereotype `interface` | warning | `realization-of-non-interface` | `relations[i]` |
-| a package has no classes | info | `empty-package` | `packages[i]` |
+| a package has no classes and no packages in it | info | `empty-package` | `packages[i]` |
 | a value appears twice in a class | warning | `duplicate-value` | `classes[i].values[j]` of each but the first |
 | a class has values and its stereotype is not `enumeration` or `enum` | warning | `values-without-enumeration` | `classes[i].values` |
 | a relation that is no association has `navigable` | warning | `navigable-without-association` | `relations[i].navigable` |
@@ -233,7 +254,13 @@ A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 
 
 ## Text exports
 
-The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json). This section says what the PlantUML text shows and leaves out.
+The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json). This section says how packages in packages are written, and what the PlantUML text shows and leaves out.
+
+### Packages in packages
+
+Mermaid nests the namespaces and PlantUML the packages. A `parent` that names no package, or that leads in a circle back to the package itself, is a comment (`%%` or `'`), and the package is written outside every other. Mermaid has no empty namespaces, so a package without classes, in it or in a package inside it, is left out there.
+
+The Markdown page has a table of the packages with what each lies in, if a package has a `parent`. The text alternative of the picture says which packages lie in which.
 
 ### PlantUML
 
@@ -246,6 +273,7 @@ PlantUML cannot show the following. Each is written as a comment (`'`):
 - the layer and description of a package
 - `navigable` on another kind of relation than `association`
 - a `package` that names no package; the class lies outside every package
+- a `parent` that names no package, or that leads in a circle back to the package itself; the package lies outside every other
 - a relation whose `from` or `to` names no class
 
 Left out without a comment are ids, positions, sizes, spacing and colors, and line breaks within a name or text, which become spaces.

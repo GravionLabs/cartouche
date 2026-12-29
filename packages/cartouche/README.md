@@ -147,7 +147,7 @@ package of a class diagram, are listed only with `--positions`.
 | `kind` | `element` | `fields[].field` |
 | :-- | :-- | :-- |
 | `class-diagram` | `diagram` | `name`, `description`, `direction`, `spacing` |
-| | `package` | `name`, `layer`, `description`, `position`, `size` |
+| | `package` | `name`, `parent`, `layer`, `description`, `position`, `size` |
 | | `class` | `name`, `package`, `stereotype`, `abstract`, `values`, `notes`, `color`, `position` |
 | | `attribute` | `visibility`, `static`, `name`, `type` |
 | | `method` | `visibility`, `static`, `abstract`, `name`, `params`, `returns` |

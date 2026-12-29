@@ -7,6 +7,7 @@ import {
   type Alignment,
   type Axis,
   distributedPlaces,
+  nestingOf,
   type Point,
   type Rect,
   roundPoint,
@@ -22,26 +23,37 @@ export type NewClass = Omit<Class, 'id' | 'attributes' | 'methods'> &
   Partial<Pick<Class, 'attributes' | 'methods'>>;
 export type NewRelation = Omit<Relation, 'id'>;
 
+/** A parent has to be a package of the diagram. */
 export function addPackage(diagram: ClassDiagram, fields: NewPackage): ClassDiagram {
-  if (!fields.name) return diagram;
+  if (!fields.name || !knowsPackage(diagram, fields.parent)) return diagram;
   const added = changed<Package>({ id: newId(diagram, 'package'), name: fields.name }, fields);
   return { ...diagram, packages: [...diagram.packages, added] };
 }
 
+/** A new parent has to be a package of the diagram that is not the package itself or one inside it. */
 export function changePackage(
   diagram: ClassDiagram,
   id: string,
   changes: Changes<Package>,
 ): ClassDiagram {
+  const { parent } = changes;
+  if (!knowsPackage(diagram, parent)) return diagram;
+  if (parent && packagesInside(diagram, id).has(parent)) return diagram;
   return update(diagram, 'packages', id, (p) => changed(p, changes));
 }
 
-/** The classes of the package stay, without a package. */
+/**
+ * The classes and packages in the package stay: they go to the package it lies in, or to none when
+ * it lies in none.
+ */
 export function removePackage(diagram: ClassDiagram, id: string): ClassDiagram {
-  const packages = diagram.packages.filter((p) => p.id !== id);
-  if (packages.length === diagram.packages.length) return diagram;
+  const left = diagram.packages.filter((p) => p.id !== id);
+  if (left.length === diagram.packages.length) return diagram;
+  // None for an unknown parent, and for a circle, which so ends with the package.
+  const around = nestingOf(diagram.packages).parentOf.get(id);
+  const packages = left.map((p) => (p.parent === id ? changed(p, { parent: around }) : p));
   const classes = diagram.classes.map((c) =>
-    c.package === id ? changed(c, { package: undefined }) : c,
+    c.package === id ? changed(c, { package: around }) : c,
   );
   return { ...diagram, packages, classes };
 }
@@ -405,9 +417,19 @@ function members<K extends 'attributes' | 'methods'>(
 const isClass = (diagram: ClassDiagram, id: string): boolean =>
   diagram.classes.some((c) => c.id === id);
 
-/** Whether a class may name this package; none, also as empty text, is fine. */
+/** Whether a class or package may name this package; none, also as empty text, is fine. */
 const knowsPackage = (diagram: ClassDiagram, id: string | undefined): boolean =>
   !id || diagram.packages.some((p) => p.id === id);
+
+/** The id and those of all packages that lie in it, however deep; safe for a circle of parents. */
+function packagesInside({ packages }: ClassDiagram, id: string): ReadonlySet<string> {
+  const found = new Set([id]);
+  // A set is iterated including what is added during the loop.
+  for (const holder of found) {
+    for (const p of packages) if (p.parent === holder) found.add(p.id);
+  }
+  return found;
+}
 
 /**
  * An id no package, class or relation has. Ids that are only referred to are taken too, so that a
@@ -416,6 +438,7 @@ const knowsPackage = (diagram: ClassDiagram, id: string | undefined): boolean =>
 function newId({ packages, classes, relations }: ClassDiagram, prefix: string): string {
   const taken = new Set([
     ...[...packages, ...classes, ...relations].map(({ id }) => id),
+    ...packages.map((p) => p.parent),
     ...classes.map((c) => c.package),
     ...relations.flatMap(({ from, to }) => [from, to]),
   ]);

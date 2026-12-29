@@ -13,7 +13,7 @@ export const FIELDS = {
     'classes',
     'relations',
   ],
-  package: ['id', 'name', 'layer', 'description', 'position', 'size'],
+  package: ['id', 'name', 'parent', 'layer', 'description', 'position', 'size'],
   class: [
     'id',
     'name',

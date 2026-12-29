@@ -5,12 +5,12 @@ import type { Attribute, ClassDiagram, Method } from './model';
 
 /**
  * A documentation page of the diagram: its name and description, the picture, a table of the classes
- * and one of the relations.
+ * and one of the relations. If a package lies in another, a table of the packages comes first.
  *
  * The picture is referred to as `<baseName>.svg`, next to the page. This function and the Markdown
  * exporter do not write that file; whoever wants the picture has to draw it there.
  *
- * A relation to an unknown class, or a class in an unknown package, shows the id marked as unknown.
+ * A relation to an unknown class, or a class or package in an unknown package, shows the id marked as unknown.
  */
 export function renderClassDiagramMarkdown(
   diagram: ClassDiagram,
@@ -24,6 +24,19 @@ export function renderClassDiagramMarkdown(
   };
 
   const blocks = heading(diagram, baseName, describeClassDiagram(diagram));
+
+  if (diagram.packages.some((p) => p.parent !== undefined)) {
+    blocks.push('## Packages');
+    blocks.push(
+      table(
+        ['Package', 'Lies in'],
+        diagram.packages.map((p) => [
+          escape(p.name),
+          p.parent === undefined ? '' : named(packageNames, p.parent),
+        ]),
+      ),
+    );
+  }
 
   // A column only for a diagram that has something to put in it.
   const withValues = diagram.classes.some((c) => c.values?.length);

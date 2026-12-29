@@ -43,6 +43,7 @@
       "properties": {
         "id": { "$ref": "#/$defs/requiredText" },
         "name": { "$ref": "#/$defs/requiredText" },
+        "parent": { "type": "string" },
         "layer": { "type": "string" },
         "description": { "type": "string" },
         "position": { "$ref": "#/$defs/point" },

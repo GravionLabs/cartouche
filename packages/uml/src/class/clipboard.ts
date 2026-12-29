@@ -1,27 +1,37 @@
 // Taking a part of a class diagram over into the same or another one, as pure functions.
 
 import {
+  ancestorsOf,
+  nestingOf,
   overlaps,
   placesFor,
   type Point,
   type Rect,
   unionRects as union,
 } from '@gravionlabs/cartouche-format';
-import { addClass, addPackage, addRelation } from './edits';
+import { addClass, addPackage, addRelation, changePackage } from './edits';
 import { layoutClassDiagram, PACKAGE_HEAD, PACKAGE_PADDING } from './layout';
-import { CLASS_DIAGRAM_KIND, CLASS_DIAGRAM_VERSION, type ClassDiagram } from './model';
+import {
+  CLASS_DIAGRAM_KIND,
+  CLASS_DIAGRAM_VERSION,
+  type ClassDiagram,
+  type Package,
+} from './model';
 
 /**
  * The selected classes and packages as a diagram of their own, or `undefined` when there are none:
- * the classes of a selected package come with it, and so do the relations whose two ends are copied.
- * A class whose package is not copied is in none. Each element has the place it is drawn at.
+ * the packages and classes inside a selected package come with it, and so do the relations whose two
+ * ends are copied. A class or package whose package is not copied is in none. Each element has the place it is drawn at.
  */
 export function copyClassElements(
   diagram: ClassDiagram,
   ids: readonly string[],
 ): ClassDiagram | undefined {
   const selected = new Set(ids);
-  const packages = diagram.packages.filter((p) => selected.has(p.id));
+  const nesting = nestingOf(diagram.packages);
+  const packages = diagram.packages.filter(({ id }) =>
+    [id, ...ancestorsOf(nesting, id)].some((at) => selected.has(at)),
+  );
   const within = new Set(packages.map((p) => p.id));
   const classes = diagram.classes.filter(
     (c) => selected.has(c.id) || (c.package !== undefined && within.has(c.package)),
@@ -38,7 +48,15 @@ export function copyClassElements(
     kind: CLASS_DIAGRAM_KIND,
     version: CLASS_DIAGRAM_VERSION,
     name: diagram.name,
-    packages: packages.map((p) => ({ ...p, position: at(p.id) })),
+    packages: packages.map((p) => {
+      const { parent: _, ...fields } = p;
+      const parent = nesting.parentOf.get(p.id);
+      return {
+        ...fields,
+        ...(parent !== undefined && within.has(parent) ? { parent } : {}),
+        position: at(p.id),
+      };
+    }),
     classes: classes.map(({ package: own, ...c }) => ({
       ...c,
       ...(own !== undefined && within.has(own) ? { package: own } : {}),
@@ -80,6 +98,13 @@ export function pasteClassElements(
     const source = diagram.classes.find((e) => e.id === c.id && e.name === c.name);
     if (diagram.packages.some((p) => p.id === source?.package)) joined.set(c.id, source!.package!);
   }
+  const own = nestingOf(copy.packages).parentOf;
+  const there = nestingOf(diagram.packages).parentOf;
+  /** The parent of the original of a copied package, which the copy joins. */
+  const parentOfOriginal = (copied: Package): string | undefined => {
+    const source = diagram.packages.find((p) => p.id === copied.id && p.name === copied.name);
+    return source && there.get(source.id);
+  };
 
   const block = union([...copy.packages, ...copy.classes].map((e) => shape.get(e.id)!));
   const targets = new Set(joined.values());
@@ -110,13 +135,19 @@ export function pasteClassElements(
     const ids: string[] = [];
     const packageIds = new Map<string, string>();
     const classIds = new Map<string, string>();
-    for (const { id, position: _, size, ...fields } of copy.packages) {
+    for (const { id, parent: _parent, position: _, size, ...fields } of copy.packages) {
       next = addPackage(next, {
         ...fields,
         ...(place ? { position: moved(id), ...(size ? { size } : {}) } : {}),
       });
       packageIds.set(id, next.packages.at(-1)!.id);
       ids.push(next.packages.at(-1)!.id);
+    }
+    // Only now, as a parent may follow what lies in it.
+    for (const p of copy.packages) {
+      const inside = own.get(p.id);
+      const parent = inside === undefined ? parentOfOriginal(p) : packageIds.get(inside);
+      if (parent !== undefined) next = changePackage(next, packageIds.get(p.id)!, { parent });
     }
     for (const { id, position: _, package: own, ...fields } of copy.classes) {
       // A package with a given size does not grow: a copy that would stick out of it stays outside.

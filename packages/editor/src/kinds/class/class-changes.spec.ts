@@ -119,6 +119,27 @@ describe('class diagram changes', () => {
     expect(moved.classes[0]!.package).toBe('p');
   });
 
+  it('keeps the package around a package when it is moved, and when the one around is removed', () => {
+    const diagram = {
+      ...empty,
+      packages: [
+        { id: 'a', name: 'A' },
+        { id: 'b', name: 'B', parent: 'a' },
+        { id: 'c', name: 'C', parent: 'b' },
+      ],
+    };
+
+    const moved = moveElements(diagram, [{ id: 'b', position: { x: 900, y: 40 } }]);
+    const saved = classDiagramKind.parse(classDiagramKind.serialize(moved)).model;
+    expect(saved.packages.map((p) => p.parent)).toEqual([undefined, 'a', 'b']);
+
+    const removed = removeElements(moved, ['b']);
+    expect(removed.packages.map(({ id, parent }) => [id, parent])).toEqual([
+      ['a', undefined],
+      ['c', 'a'],
+    ]);
+  });
+
   it('keeps a reference to an unknown package unless the class is dropped into one', () => {
     const diagram = {
       ...empty,
