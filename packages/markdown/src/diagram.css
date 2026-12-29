@@ -1,0 +1,36 @@
+/*
+ * The diagrams of a page of a documentation site: each has a picture for light and one for dark themes.
+ * The page is dark below `data-theme="dark"` (Starlight, Docusaurus) or the class `dark` (VitePress).
+ */
+.cartouche-diagram {
+  display: block;
+  margin: 1em 0;
+  overflow: auto;
+}
+
+.cartouche-diagram img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.cartouche-diagram .cartouche-diagram-dark,
+[data-theme='dark'] .cartouche-diagram .cartouche-diagram-light,
+.dark .cartouche-diagram .cartouche-diagram-light {
+  display: none;
+}
+
+[data-theme='dark'] .cartouche-diagram .cartouche-diagram-dark,
+.dark .cartouche-diagram .cartouche-diagram-dark {
+  display: inline;
+}
+
+.cartouche-diagram-error {
+  color: #b3261e;
+  white-space: pre-wrap;
+}
+
+[data-theme='dark'] .cartouche-diagram-error,
+.dark .cartouche-diagram-error {
+  color: #ffb4ab;
+}

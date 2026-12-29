@@ -1,2 +1,8 @@
 export { fenceLanguages } from './languages';
-export { type MarkdownItOptions, markdownIt } from './markdown-it';
+export {
+  type MarkdownItInstance,
+  type MarkdownItOptions,
+  markdownIt,
+  type OnError,
+} from './markdown-it';
+export { type SiteOptions, siteMarkdownIt } from './site';
