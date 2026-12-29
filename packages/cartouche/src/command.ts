@@ -18,7 +18,7 @@ import { lintDocument, type LocatedFinding } from './lint';
 import type { Reduction } from './png';
 import { RenderError } from './render-error';
 
-const USAGE = `Usage: cartouche lint [--format text|json|github] <files or globs>
+const USAGE = `Usage: cartouche lint [--format text|json|github] [--max-warnings <n>] <files or globs>
        cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--scale <n>] [--force]
        cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>]
                         [--theme light|dark] [--scale <n>] [--force]
@@ -41,6 +41,8 @@ convert also reads a Mermaid class, sequence, state or entity-relationship diagr
 flowchart (*.mmd, *.mermaid, or the one Mermaid block of a *.md file); what it leaves out is named on
 standard error.
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
+--max-warnings <n> also exits 1 when the files have more than n warnings in all; infos do not count. Without it
+warnings do not change the exit code. The option takes a whole number from 0.
 --format github prints each finding as a workflow command, which GitHub Actions shows as an annotation
 at its line; run it in the root of the repository, so that the paths of the files fit.
 export writes one diagram to --out, without it to standard output. --theme is for svg and png.
@@ -72,7 +74,7 @@ Exit codes: 0 no difference, 1 a difference (0 with --exit-zero), 2 error.`;
 
 /** The options each command takes. */
 const OPTIONS = {
-  lint: ['format'],
+  lint: ['format', 'max-warnings'],
   export: ['to', 'out', 'out-dir', 'name', 'theme', 'scale', 'force', 'check'],
   convert: ['to', 'out', 'force'],
   diff: ['format', 'positions', 'exit-zero', 'to', 'out', 'theme', 'force'],
@@ -150,12 +152,13 @@ function ownVersion(): string {
 
 async function lint(
   patterns: readonly string[],
-  { format = 'text' }: Values,
+  { format = 'text', 'max-warnings': maxWarnings }: Values,
   io: CommandIO,
 ): Promise<number> {
   if (format !== 'text' && format !== 'json' && format !== 'github') {
     throw new UsageError(`Unknown format "${format}"; it is "text", "json" or "github".`);
   }
+  const allowed = maxWarnings === undefined ? undefined : wholeNumberOf(maxWarnings);
   if (patterns.length === 0) throw new UsageError('No files.');
 
   // All files are read before the first line of output: a wrong use prints no findings.
@@ -173,7 +176,26 @@ async function lint(
     const print = format === 'github' ? annotation : line;
     for (const finding of findings) io.stdout.print(print(finding));
   }
-  return findings.some(({ severity }) => severity === 'error') ? 1 : 0;
+  // Infos never count; the warnings of all files do.
+  const warnings = findings.filter(({ severity }) => severity === 'warning').length;
+  if (allowed !== undefined && warnings > allowed) {
+    io.stderr.print(
+      `cartouche: ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}, ${allowed} allowed.`,
+    );
+  }
+  const failed =
+    findings.some(({ severity }) => severity === 'error') ||
+    (allowed !== undefined && warnings > allowed);
+  return failed ? 1 : 0;
+}
+
+/** `--max-warnings`: a whole number from 0, written in digits only. */
+function wholeNumberOf(value: string): number {
+  const number = Number(value);
+  if (!/^(0|[1-9][0-9]*)$/.test(value) || !Number.isSafeInteger(number)) {
+    throw new UsageError(`"--max-warnings" is a whole number from 0, not "${value}".`);
+  }
+  return number;
 }
 
 async function diff(files: readonly string[], values: Values, io: CommandIO): Promise<number> {
@@ -568,6 +590,7 @@ function parse(args: string[]) {
       allowPositionals: true,
       options: {
         format: { type: 'string' },
+        'max-warnings': { type: 'string' },
         to: { type: 'string' },
         out: { type: 'string' },
         'out-dir': { type: 'string' },
