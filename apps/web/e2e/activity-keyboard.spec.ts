@@ -82,3 +82,18 @@ test('manage lanes without the mouse', async ({ page }) => {
   await expect(said).toHaveText('Action moved into lane Stock');
   await expect(lane).toBeFocused();
 });
+
+test('start an empty activity diagram without the mouse', async ({ page }) => {
+  const canvas = page.locator('cx-activity-canvas');
+  const nodes = canvas.locator('.f-node');
+
+  await newDiagramByKeyboard(page, 'Activity diagram');
+  await canvas.getByRole('button', { name: 'Add start' }).press('Enter');
+  await expect(nodes).toHaveCount(1);
+  await expect(canvas.locator('f-flow')).toBeFocused();
+
+  // The button is gone, and the keys reach the diagram.
+  await page.keyboard.press('n');
+  await expect(canvas.getByRole('textbox', { name: 'Name' })).toBeFocused();
+  await expect(nodes).toHaveCount(2);
+});

@@ -41,6 +41,7 @@ import { RenameField } from '../rename-field';
 import {
   addNewNode,
   addNodeBeside,
+  addStartNode,
   changeLineText,
   connect,
   FLOWCHART_NESTING,
@@ -127,6 +128,7 @@ export class FlowchartCanvas {
     rename: renameNode,
     remove: removeElements,
     addBeside: addNodeBeside,
+    addStart: () => this.addStart(),
   });
 
   protected readonly markers = FLOWCHART_MARKERS;
@@ -236,8 +238,16 @@ export class FlowchartCanvas {
     );
   }
 
+  protected addStart(): void {
+    this.addFirst(addStartNode);
+  }
+
   protected addProcess(): void {
-    this.nested.addFirst((diagram) => addNewNode(diagram));
+    this.addFirst((diagram) => addNewNode(diagram));
+  }
+
+  private addFirst(add: (diagram: Flowchart) => { diagram: Flowchart; id?: string }): void {
+    this.nested.addFirst(add);
     // The diagram was empty; it stays so when the document takes no change.
     const [node] = this.store.model().nodes;
     if (node) this.speech.announce(`${nodeName(node)} added`);

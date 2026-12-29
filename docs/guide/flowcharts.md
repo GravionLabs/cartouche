@@ -13,7 +13,7 @@ Choose **New…**, then **Empty** flowchart or one of the samples: the triage of
 
 ## Draw
 
-- **Add a node** with the buttons of the toolbar below the canvas, one for each shape: process, decision, terminator, input or output, database, subprocess and circle. `N` adds a process beside the selected node.
+- **Add a node** with the buttons of the toolbar below the canvas, one for each shape: process, decision, terminator, input or output, database, subprocess and circle. `N` adds a process beside the selected node. An empty flowchart offers **Add start** in its middle, a terminator with the text "Start", and **Add process** beside it; `N` there adds the start.
 - **Rename** a node or a group with a double click, with `F2`, or in the inspector.
 - **Draw a line** by dragging from the dot of a node or group to another one, or with `C` and the arrow keys.
 - **Label a line** with a double click on it, or with `Enter` when only it is selected. Drag an end of a selected line to move that end.

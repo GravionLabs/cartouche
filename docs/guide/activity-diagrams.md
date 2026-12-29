@@ -18,6 +18,8 @@ Choose **New…**, then **Empty** activity diagram or one of the samples: an ord
 
 ## Draw
 
+An empty diagram offers **Add start** in its middle, and **Add action** beside it; `N` there adds the start.
+
 - **Add an action** with **Add action** in the toolbar below the canvas, or `N` for one beside the selected node.
 - **Add a start** and an **end** with **Add start** and **Add end**: where the flow begins and where it is over.
 - **Rename** an action or a decision with a double click, with `F2`, or in the inspector.

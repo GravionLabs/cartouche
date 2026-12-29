@@ -200,10 +200,84 @@ describe('activity diagram editor', () => {
     expect(host.readFile('Order.uml.yaml')).toContain('kind: activity-diagram');
   });
 
+  describe('an empty diagram', () => {
+    const buttons = () => [
+      ...element.querySelectorAll<HTMLButtonElement>('cx-activity-canvas .empty-diagram button'),
+    ];
+    const focused = () => document.activeElement?.localName;
+    const pressN = async () => {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }),
+      );
+      await settle();
+    };
+    let opened: OpenDocument;
+
+    beforeEach(async () => {
+      // The focus only works in a page.
+      document.body.appendChild(element);
+      opened = await open(activityDiagramKind.create('Empty'));
+    });
+
+    afterEach(() => element.remove());
+
+    const expectAdded = (added: object, message: string) => {
+      const [only, ...more] = model(opened).nodes;
+      expect(only).toMatchObject(added);
+      expect(more).toEqual([]);
+      expect(opened.injector.get(Selection).ids()).toEqual([only!.id]);
+      expect(said()).toContain(message);
+      expect(focused()).toBe('f-flow');
+    };
+
+    it('offers the start first and emphasized', () => {
+      expect(buttons().map((b) => b.textContent?.trim())).toEqual(['Add start', 'Add action']);
+      expect(buttons().map((b) => b.classList.contains('hx-button-outlined'))).toEqual([
+        false,
+        true,
+      ]);
+    });
+
+    it.each([
+      ['the first button', async () => buttons()[0]!.click()],
+      ['N', pressN],
+    ])('adds the start with %s, in view, as one undo step', async (_, add) => {
+      const fit = vi.spyOn(canvas(), 'fitWhenDrawn');
+
+      await add();
+      await settle();
+
+      expectAdded({ type: 'initial' }, 'Start added');
+      expect(fit).toHaveBeenCalled();
+      opened.store.undo();
+      expect(model(opened).nodes).toEqual([]);
+      expect(opened.store.canUndo()).toBe(false);
+    });
+
+    it('adds the other element with the second button, and takes the focus', async () => {
+      buttons()[1]!.click();
+      await settle();
+
+      expect(buttons()).toEqual([]);
+      expectAdded({ type: 'action', name: 'Action' }, 'Action added');
+    });
+
+    it('changes nothing while locked', async () => {
+      opened.store.lock();
+
+      await pressN();
+      for (const button of buttons()) button.click();
+      await settle();
+
+      expect(model(opened).nodes).toEqual([]);
+      expect(opened.injector.get(Selection).ids()).toEqual([]);
+    });
+  });
+
   it('adds every type of node and deletes one', async () => {
     const document = await open(activityDiagramKind.create('Empty'));
 
-    await click('.empty-diagram button');
+    await click('.empty-diagram button:last-of-type');
     for (const action of ['add-action', 'add-decision', 'add-fork', 'add-start', 'add-end']) {
       await click(`[data-action=${action}]`);
     }

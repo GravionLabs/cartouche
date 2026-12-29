@@ -51,6 +51,7 @@ import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
   addNewState,
+  addStartState,
   addStateBeside,
   changeTransitionLine,
   emptyLine,
@@ -116,6 +117,7 @@ export class StateCanvas {
   private readonly selection = inject(Selection);
   private readonly canvas = viewChild.required(Canvas);
   private readonly grid = inject(GridPreference);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly card = STATE_CARD;
 
@@ -149,6 +151,7 @@ export class StateCanvas {
       () => this.canvas().connecting(),
       (shortcut, event) => {
         if (shortcut === MOVE_SELECTION) this.moveSelected(event.key);
+        else if (this.empty()) this.addStart();
         else this.renaming.addBeside(addStateBeside);
       },
     );
@@ -269,7 +272,7 @@ export class StateCanvas {
 
   protected readonly clipboard = new DiagramClipboard({
     document: inject(DOCUMENT),
-    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    element: this.element,
     locked: () => this.store.locked(),
     busy: () => this.canvas().connecting(),
     copy: () => copyText(this.store.model(), this.selection.ids()),
@@ -386,16 +389,28 @@ export class StateCanvas {
     this.store.apply((model) => moveTransitionEnd(model, change));
   }
 
+  protected addStart(): void {
+    this.addFirst(addStartState);
+  }
+
   protected addState(): void {
+    this.addFirst(addNewState);
+  }
+
+  /** Adds an element to the empty diagram, selects, shows and tells it, and takes the focus. */
+  private addFirst(add: (model: StateDiagram) => { diagram: StateDiagram; id?: string }): void {
     let added: string | undefined;
     this.store.apply((model) => {
-      const result = addNewState(model);
+      const result = add(model);
       added = result.id;
       return result.diagram;
     });
     if (added === undefined) return;
     this.selection.set([added]);
     this.canvas().fitWhenDrawn();
+    this.announce(`${this.nameOf(added)} added`);
+    // The button that had the focus is gone.
+    this.element.querySelector<HTMLElement>('f-flow')?.focus();
   }
 }
 
