@@ -1,0 +1,28 @@
+@startuml
+title Every <U+0022>feature<U+0022>
+' description: What the writer knows.
+' direction: right-left
+left to right direction
+' description of n0: Who buys.
+actor "Buyer" as n0 <<person>>
+rectangle "Shop <U+0022>v2<U+0022>" as n1 <<boundary>> {
+  rectangle "Web <U+003C>app<U+003E>" as n2 <<container: Angular <U+005B>21<U+005D> >>
+  database "Database" as n3 <<container: PostgreSQL>>
+  rectangle "Workers" as n4 <<boundary>> {
+    queue "Jobs" as n5 <<container>>
+  }
+}
+rectangle "Payments" as n6 <<external system>>
+actor "Agent" as n7 <<external person>>
+rectangle "Later" as n8 <<external boundary>>
+' parent of n9 not shown: gone
+rectangle "Lost" as n9 <<system>>
+' parent of n10 not shown: pay
+rectangle "Under" as n10 <<system>>
+n0 --> n2 : Orders <U+0022>goods<U+0022>\n[HTTPS]
+n2 --> n3 : Reads and writes
+n2 --> n5 : <U+005B>AMQP<U+005D>
+n2 --> n6
+' relation from web to nowhere with x [y]: unknown element
+' relation from nothing to web: unknown element
+@enduml

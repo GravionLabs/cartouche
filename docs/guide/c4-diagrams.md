@@ -63,7 +63,7 @@ Elements without a position are placed by the automatic layout; the **layout** m
 
 ## Export
 
-**Export** makes SVG and PNG pictures with the legend, a Mermaid `flowchart`, a Markdown page with a table of the elements and a sentence for each relation, and JSON. There is no PlantUML export, and the Markdown page has no picture.
+**Export** makes SVG and PNG pictures with the legend, a Mermaid `flowchart`, PlantUML, a Markdown page with a table of the elements and a sentence for each relation, and JSON. The Markdown page has no picture.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/c4-export-dark.png">
@@ -78,6 +78,8 @@ cartouche export shop.c4.yaml --to svg --out shop.svg
 ```
 
 The Mermaid text is a flowchart, not the experimental C4 syntax of Mermaid. What it cannot show is listed in [the format](../specs/c4-diagram-format.md#mermaid). Cartouche does not read it back.
+
+The PlantUML text needs no C4 library: it shows the elements as plain PlantUML boxes, actors, databases and queues with a stereotype. See [the format](../specs/c4-diagram-format.md#plantuml).
 
 ## Write it by hand
 

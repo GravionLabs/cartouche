@@ -188,6 +188,7 @@ export {
   parseC4Diagram,
   renderC4DiagramMarkdown,
   renderC4DiagramMermaid,
+  renderC4DiagramPlantUml,
   serializeC4Diagram,
   validateC4Diagram,
   type C4Diagram,

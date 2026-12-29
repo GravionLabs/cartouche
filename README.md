@@ -25,7 +25,7 @@ A diagram editor for UML class, sequence, state, activity, component, use case a
 | Use case diagrams | [file format](docs/specs/use-case-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output; [guide](docs/guide/use-case-diagrams.md) |
 | Deployment diagrams | [file format](docs/specs/deployment-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; [guide](docs/guide/deployment-diagrams.md) |
 | Entity-relationship diagrams | crow's foot notation: [file format](docs/specs/er-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output; [guide](docs/guide/er-diagrams.md) |
-| C4 diagrams | context and container level: [file format](docs/specs/c4-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; [guide](docs/guide/c4-diagrams.md) |
+| C4 diagrams | context and container level: [file format](docs/specs/c4-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output; [guide](docs/guide/c4-diagrams.md) |
 | Mind maps | a topic with branches: [file format](docs/specs/mindmap-format.md), validation, automatic layout; SVG, PNG, Mermaid and Markdown output; web app, desktop app and VS Code extension; [guide](docs/guide/mind-maps.md) |
 | Web app | [online](https://gravionlabs.github.io/cartouche/app/) as a demo, or on your machine: draw and edit every kind, see below |
 | Desktop app | the editor as a [Tauri app](docs/desktop.md) that opens and saves files directly; installers for macOS, Windows and Linux are on the [release](https://github.com/GravionLabs/cartouche/releases/latest) |
@@ -49,7 +49,7 @@ A diagram editor for UML class, sequence, state, activity, component, use case a
 - In entity-relationship diagrams: add and move entities, draw relationships with their cardinalities and edit attributes in the inspector.
 - In C4 diagrams: add persons, systems, containers and boundaries, move, rename and delete them, drag them into and out of boundaries, draw relations between them with their text, move their ends and delete them, and edit elements and relations in the inspector.
 - In mind maps: add children and siblings, rename nodes in place, edit text and color in the inspector, fold branches, search, copy and paste whole branches and delete them; the layout follows the tree.
-- A source panel with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid and Markdown (class, sequence, state, activity, component, use case and entity-relationship diagrams also to PlantUML).
+- A source panel with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid and Markdown (class, sequence, state, activity, component, use case, entity-relationship and C4 diagrams also to PlantUML).
 - Light, dark, high contrast or system theme.
 
 <picture>
