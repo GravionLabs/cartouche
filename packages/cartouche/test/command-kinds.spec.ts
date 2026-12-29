@@ -605,16 +605,26 @@ describe('cartouche and a deployment diagram', () => {
     );
   });
 
-  it('says that it cannot be compared', async () => {
-    const { status, stderr } = await cartouche(
-      'diff',
-      'shop.deployment.uml.yaml',
-      'shop.deployment.uml.yaml',
-    );
+  it('says and draws what changed', async () => {
+    save('new.deployment.uml.yaml', sample.replace('name: Database', 'name: Storage'));
+    const files = ['shop.deployment.uml.yaml', 'new.deployment.uml.yaml'] as const;
 
-    expect(status).toBe(2);
-    expect(stderr).toBe(
-      'cartouche: Diagrams of the kind "deployment-diagram" cannot be compared.\n',
+    const words = await cartouche('diff', ...files);
+    const data = await cartouche('diff', ...files, '--format', 'json');
+    const svg = await cartouche('diff', ...files, '--to', 'svg');
+    const png = await cartouche('diff', ...files, '--to', 'png', '--out', 'deployment.png');
+
+    expect(words).toMatchObject({ status: 1, stderr: '' });
+    expect(words.stdout).toContain('name "Database server" → "Storage server"');
+    expect(JSON.parse(data.stdout)).toMatchObject({ kind: 'deployment-diagram' });
+    expect(svg).toMatchObject({ status: 1, stderr: '' });
+    expect(svg.stdout).toContain('class="mark-changed"');
+    expect(png).toEqual({ status: 1, stdout: '', stderr: '' });
+  });
+
+  it('exits 0 without a difference', async () => {
+    expect(await cartouche('diff', 'shop.deployment.uml.yaml', 'shop.deployment.uml.yaml')).toEqual(
+      { status: 0, stdout: '', stderr: '' },
     );
   });
 

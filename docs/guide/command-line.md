@@ -2,7 +2,7 @@
 
 The command `cartouche` checks diagrams, draws, converts and compares them, without a browser. Use it in CI and in documentation builds.
 
-It handles class, sequence, [state](../specs/state-diagram-format.md), [activity](../specs/activity-diagram-format.md), [component](../specs/component-diagram-format.md), [use case](../specs/use-case-diagram-format.md) and [deployment diagrams](../specs/deployment-diagram-format.md) (`*.uml.yaml`), [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`), [C4 context and container diagrams](../specs/c4-diagram-format.md) (`*.c4.yaml`) and [mind maps](../specs/mindmap-format.md) (`*.mindmap.yaml`). `diff` compares class, sequence, state, activity, component, use case and entity-relationship diagrams, not deployment diagrams, C4 diagrams and mind maps. Every command also takes the JSON form, `*.uml.json`, `*.er.json`, `*.c4.json` or `*.mindmap.json`. A folder is not searched: name files or a glob.
+It handles class, sequence, [state](../specs/state-diagram-format.md), [activity](../specs/activity-diagram-format.md), [component](../specs/component-diagram-format.md), [use case](../specs/use-case-diagram-format.md) and [deployment diagrams](../specs/deployment-diagram-format.md) (`*.uml.yaml`), [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`), [C4 context and container diagrams](../specs/c4-diagram-format.md) (`*.c4.yaml`) and [mind maps](../specs/mindmap-format.md) (`*.mindmap.yaml`). `diff` compares class, sequence, state, activity, component, use case, deployment and entity-relationship diagrams, not C4 diagrams and mind maps. Every command also takes the JSON form, `*.uml.json`, `*.er.json`, `*.c4.json` or `*.mindmap.json`. A folder is not searched: name files or a glob.
 
 ## Standard input
 
@@ -169,7 +169,7 @@ changed attribute "Order.total": type "number" → "Money"
 2 positions changed
 ```
 
-Elements are matched by their id, so a renamed class is one change, and a changed id is a removed and an added element; attributes and methods, which have no id, are matched by their name, and fragments and notes of a sequence diagram by what they hold. The order of participants, messages and fragments of a sequence diagram and of the lanes of an activity diagram counts; no other order does. `--positions` lists changed positions instead of counting them. Class, sequence, state, activity, component, use case and entity-relationship diagrams are compared; deployment diagrams, C4 diagrams and mind maps are not. The elements and fields of each kind and the data of `--format json` are described in the [README of the package](../../packages/cartouche/README.md).
+Elements are matched by their id, so a renamed class is one change, and a changed id is a removed and an added element; attributes and methods, which have no id, are matched by their name, and fragments and notes of a sequence diagram by what they hold. The order of participants, messages and fragments of a sequence diagram and of the lanes of an activity diagram counts; no other order does. `--positions` lists changed positions instead of counting them. Class, sequence, state, activity, component, use case, deployment and entity-relationship diagrams are compared; C4 diagrams and mind maps are not. The elements and fields of each kind and the data of `--format json` are described in the [README of the package](../../packages/cartouche/README.md).
 
 ### As a picture
 

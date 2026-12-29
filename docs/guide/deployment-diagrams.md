@@ -67,7 +67,11 @@ Mermaid has no deployment diagram, so the export is a flowchart. A node with ele
 
 Positions, spacing and colors are left out: see [the format](../specs/deployment-diagram-format.md#mermaid).
 
-Cartouche does not read Mermaid flowcharts, and `cartouche diff` does not compare deployment diagrams.
+Cartouche does not read Mermaid flowcharts.
+
+## Compare two states
+
+[`cartouche diff`](command-line.md#compare) says what changed between two deployment diagrams, and draws it with `--to svg` or `--to png`. Nodes, artifacts and relations are matched by their id: an element that moved into or out of a node is one change of its `parent`, and changed positions are only counted unless `--positions` lists them.
 
 ## Write it by hand
 
