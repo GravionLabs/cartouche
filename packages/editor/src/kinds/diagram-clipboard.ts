@@ -246,13 +246,7 @@ export function clipboardOf<M>(kind: KindClipboard<M>) {
     /** The selection as text; `undefined` when there is nothing to copy. */
     copyText: (model: M, ids: readonly string[]): Copied | undefined => {
       const copy = kind.copy(model, ids);
-      return (
-        copy && {
-          text: kind.serialize(copy),
-          ids: kind.idsOf(copy),
-          what: kind.whatOf(copy),
-        }
-      );
+      return copy && { text: kind.serialize(copy), ids: kind.idsOf(copy), what: kind.whatOf(copy) };
     },
     duplicate: (store: DocumentStore<M>, ids: readonly string[]): Pasted | undefined => {
       const copy = kind.copy(store.model(), ids);
