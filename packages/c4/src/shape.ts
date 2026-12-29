@@ -1,6 +1,6 @@
 // What the outline of a look is made of, for whoever draws it: the SVG and the canvas of the editor.
 
-import { num } from '@gravionlabs/cartouche-drawing';
+import { cylinder, num } from '@gravionlabs/cartouche-drawing';
 import type { Rect } from '@gravionlabs/cartouche-format';
 import { C4_CARD, type C4Look } from './size';
 
@@ -19,18 +19,16 @@ export type C4ShapePart = { readonly role: 'body' | 'second' | 'line' | 'dot' } 
 
 type Geometry = C4ShapePart extends infer P ? (P extends P ? Omit<P, 'role'> : never) : never;
 
+/** How high the ends of a database are; less in a low box. */
+const lidOf = (height: number): number => Math.min(C4_CARD.lid, height / 5);
+
 /** The outline of a look in a box; the measures shrink with a small box. */
 function outline(look: C4Look, box: Rect): Geometry {
   const { x, y, width, height } = box;
   const right = x + width;
   const bottom = y + height;
   if (look === 'database') {
-    const lid = Math.min(C4_CARD.lid, height / 5);
-    const half = num(width / 2);
-    return {
-      type: 'path',
-      d: `M${num(x)} ${num(y + lid)}A${half} ${num(lid)} 0 0 1 ${num(right)} ${num(y + lid)}V${num(bottom - lid)}A${half} ${num(lid)} 0 0 1 ${num(x)} ${num(bottom - lid)}Z`,
-    };
+    return { type: 'path', d: cylinder(box, lidOf(height)).body };
   }
   if (look === 'queue') {
     const cap = Math.min(C4_CARD.cap, width / 5);
@@ -55,12 +53,7 @@ export function c4Shape(look: C4Look, box: Rect, external: boolean): readonly C4
     parts.push({ role: 'second', ...outline(look, inner) });
   }
   const line = (d: string) => parts.push({ role: 'line', type: 'path', d });
-  if (look === 'database') {
-    const lid = Math.min(C4_CARD.lid, height / 5);
-    line(
-      `M${num(x)} ${num(y + lid)}A${num(width / 2)} ${num(lid)} 0 0 0 ${num(x + width)} ${num(y + lid)}`,
-    );
-  }
+  if (look === 'database') line(cylinder(box, lidOf(height)).rim);
   if (look === 'queue') {
     const cap = Math.min(C4_CARD.cap, width / 5);
     line(

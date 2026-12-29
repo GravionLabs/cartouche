@@ -4,6 +4,7 @@ import {
   BADGE,
   badge,
   type Comparison,
+  diamond,
   dot,
   type Drawn,
   FADED,
@@ -202,10 +203,8 @@ function nodeShape(node: ActivityNode, box: Rect, theme: SvgTheme, paint?: Paint
         return dot(box, fill, theme, type === 'final');
       case 'fork':
         return rect(2, `fill="${fill}"`);
-      case 'decision': {
-        const [cx, cy] = [num(x + width / 2), num(y + height / 2)];
-        return `<path d="M${cx} ${num(y)}L${num(x + width)} ${cy}L${cx} ${num(y + height)}L${num(x)} ${cy}Z" ${card}/>`;
-      }
+      case 'decision':
+        return `<path d="${diamond(box)}" ${card}/>`;
       case 'action':
         return rect(RADIUS, card) + actionName(node, box, theme, textColor(theme, node, paint));
     }
