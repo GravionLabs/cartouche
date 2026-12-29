@@ -31,8 +31,9 @@ flowchart (*.flow.yaml, *.flow.json).
 "-" as the file of lint, export or convert reads the diagram from standard input, as YAML or JSON only; a
 Mermaid text needs a file name. Findings name it <stdin>. "export - --to md" needs --out, which names
 the picture of the page. A file that is named "-" is given as ./-.
-convert also reads a Mermaid class, sequence, state or entity-relationship diagram or mind map (*.mmd,
-*.mermaid, or the one Mermaid block of a *.md file); what it leaves out is named on standard error.
+convert also reads a Mermaid class, sequence, state or entity-relationship diagram, mind map or
+flowchart (*.mmd, *.mermaid, or the one Mermaid block of a *.md file); what it leaves out is named on
+standard error.
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
 --format github prints each finding as a workflow command, which GitHub Actions shows as an annotation
 at its line; run it in the root of the repository, so that the paths of the files fit.

@@ -72,6 +72,46 @@ describe('cartouche and a flowchart', () => {
     expect(read('again.flow.json')).toBe(read('copy.flow.json'));
   });
 
+  it('converts a Mermaid flowchart, and names what it leaves out', async () => {
+    save(
+      'steps.mmd',
+      'graph LR\n  a([Start]) --> b{Ready?}\n  b -->|yes| c & d\n  style a fill:#fff\n',
+    );
+
+    expect(
+      await cartouche('convert', 'steps.mmd', '--to', 'yaml', '--out', 'steps.flow.yaml'),
+    ).toEqual({ status: 0, stdout: '', stderr: 'cartouche: Styles are left out.\n' });
+    expect(read('steps.flow.yaml')).toContain('kind: flowchart\nversion: 1\nname: steps\n');
+    expect(await cartouche('lint', 'steps.flow.yaml')).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    });
+  });
+
+  it.each([
+    ['activity', 'order-fulfillment.uml.yaml', { nodes: 11, groups: 0, lines: 11 }],
+    ['component', 'web-shop-services.uml.yaml', { nodes: 8, groups: 0, lines: 8 }],
+    ['use case', 'web-shop-use-cases.uml.yaml', { nodes: 7, groups: 1, lines: 5 }],
+    ['deployment', 'web-app-servers.uml.yaml', { nodes: 5, groups: 4, lines: 4 }],
+    ['C4', 'ticketing-containers.c4.yaml', { nodes: 9, groups: 1, lines: 8 }],
+  ])('reads the Mermaid text of the %s diagram %s as a flowchart', async (_, name, expected) => {
+    const source = fileURLToPath(new URL(`../../../samples/${name}`, import.meta.url));
+    save('other.mmd', (await cartouche('export', source, '--to', 'mermaid')).stdout);
+
+    const { status, stdout } = await cartouche('convert', 'other.mmd', '--to', 'json');
+
+    expect(status).toBe(0);
+    const { kind, nodes, lines } = JSON.parse(stdout) as {
+      kind: string;
+      nodes: { type?: string }[];
+      lines: unknown[];
+    };
+    const groups = nodes.filter(({ type }) => type === 'group').length;
+    expect(kind).toBe('flowchart');
+    expect({ nodes: nodes.length - groups, groups, lines: lines.length }).toEqual(expected);
+  });
+
   it('names its endings in the help', async () => {
     expect((await cartouche('--help')).stdout).toContain('(*.flow.yaml, *.flow.json)');
   });

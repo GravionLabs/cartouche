@@ -103,7 +103,7 @@ writes JSON into a `*.yaml` file or YAML into a `*.json` file. Comments of a YAM
 codes: as for `export`.
 
 `convert` also reads a Mermaid class (`classDiagram`), sequence (`sequenceDiagram`), state (`stateDiagram-v2`,
-`stateDiagram`), entity-relationship diagram (`erDiagram`) or mind map (`mindmap`), from a `*.mmd` or `*.mermaid` file or a `*.md` file with
+`stateDiagram`), entity-relationship diagram (`erDiagram`), mind map (`mindmap`) or flowchart (`flowchart`, `graph`), from a `*.mmd` or `*.mermaid` file or a `*.md` file with
 exactly one Mermaid block:
 
 ```sh
@@ -111,7 +111,7 @@ cartouche convert diagram.mmd --to yaml --out docs/diagram.uml.yaml
 ```
 
 What it leaves out is named on standard error; tell the user, then lint the result. An entity-relationship diagram
-belongs in `<name>.er.yaml`, a mind map in `<name>.mindmap.yaml`, the three others in `<name>.uml.yaml`. Other kinds of Mermaid diagrams are not read.
+belongs in `<name>.er.yaml`, a mind map in `<name>.mindmap.yaml`, a flowchart in `<name>.flow.yaml`, the three others in `<name>.uml.yaml`. Other kinds of Mermaid diagrams are not read.
 
 ### Standard input
 
@@ -769,7 +769,8 @@ flow starts, forks or ends; use an activity diagram when UML rules matter.
 - A line has `id`, `from` and `to` (a node or a group), and may have `text`, `style` (`dotted`, `thick`) and `arrow`
   (`both`, `none`).
 - Leave positions out: the layout places the nodes. Give a `decision` at least two ways out.
-- `convert` does not read Mermaid flowcharts.
+- `convert` reads a Mermaid `flowchart` or `graph`. Styles, classes, clicks, icons, a direction inside a subgraph and
+  lengths of lines are left out, and a shape that is not in the list becomes the nearest one.
 
 ```yaml
 kind: flowchart

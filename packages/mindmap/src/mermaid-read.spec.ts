@@ -163,7 +163,7 @@ describe('readMindMapMermaid', () => {
 
   it.each([
     ['', 'There is no "mindmap"', 1, 1],
-    ['flowchart TD\n', 'A "mindmap" is expected here', 1, 1],
+    ['gantt\n', 'A "mindmap" is expected here', 1, 1],
     ['mindmap\n', 'The mind map has no node', 2, 1],
     ['mindmap R\n', 'Unexpected text', 1, 9],
     ['mindmap\n  R\n  S\n', 'A mind map has one root', 3, 3],
