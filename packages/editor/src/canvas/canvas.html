@@ -39,6 +39,8 @@
         [fReassignableStart]="!!connection.path && !connection.fixedEnds"
         [fReassignDisabled]="!connection.path || !!connection.fixedEnds"
         [class.cx-dashed]="connection.dashed"
+        [class.cx-dotted]="connection.stroke === 'dotted'"
+        [class.cx-thick]="connection.stroke === 'thick'"
         [class.cx-current]="connection.emphasis === 'current'"
         [class.cx-faded]="connection.emphasis === 'faded'"
         [class.cx-routed]="connection.path"

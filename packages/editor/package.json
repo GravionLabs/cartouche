@@ -57,6 +57,7 @@
     "@codemirror/view": "^6.44.3",
     "@gravionlabs/cartouche-c4": "workspace:*",
     "@gravionlabs/cartouche-er": "workspace:*",
+    "@gravionlabs/cartouche-flowchart": "workspace:*",
     "@gravionlabs/cartouche-format": "workspace:*",
     "@gravionlabs/cartouche-mindmap": "workspace:*",
     "@gravionlabs/cartouche-uml": "workspace:*",
