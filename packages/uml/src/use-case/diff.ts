@@ -1,8 +1,8 @@
 // What differs between two use case diagrams: actors, use cases, systems and relations are matched by
 // their id.
 
+import { diffNested, type NestedParts } from '@gravionlabs/cartouche-drawing';
 import type { DiagramDiff, DiffOptions } from '@gravionlabs/cartouche-format';
-import { diffNested, type NestedParts } from '../nested/diff';
 import type { UseCaseDiagram, UseCaseElement, UseCaseRelation } from './model';
 
 export const USE_CASE_PARTS: NestedParts<UseCaseDiagram, UseCaseElement, UseCaseRelation> = {

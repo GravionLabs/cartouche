@@ -1,8 +1,7 @@
-// Two states of a state diagram in one drawing: see `../nested/compare`.
+// Two states of a state diagram in one drawing: see `together` of `@gravionlabs/cartouche-drawing`.
 
 import type { SvgOptions } from '@gravionlabs/cartouche-format';
-import { changeSummary } from '@gravionlabs/cartouche-drawing';
-import { together } from '../nested/compare';
+import { changeSummary, together } from '@gravionlabs/cartouche-drawing';
 import { diffStateDiagrams, STATE_PARTS } from './diff';
 import { layoutStateDiagram, STATE_PADDING } from './layout';
 import type { StateDiagram } from './model';
