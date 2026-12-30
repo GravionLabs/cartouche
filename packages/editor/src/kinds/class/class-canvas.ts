@@ -201,7 +201,7 @@ export class ClassCanvas {
     effect(() => this.addField()?.nativeElement.focus({ preventScroll: true }));
   }
 
-  private readonly layout = computed(() => layoutClassDiagram(this.store.model()));
+  protected readonly layout = computed(() => layoutClassDiagram(this.store.model()));
 
   protected readonly groups = computed(() => packageGroups(this.store.model(), this.layout()));
   protected readonly nodes = computed(() => classNodes(this.store.model(), this.layout()));

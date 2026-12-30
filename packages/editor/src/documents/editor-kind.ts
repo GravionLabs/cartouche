@@ -75,7 +75,8 @@ export interface DiagramEditorModule<T = unknown> {
   layout?(): LayoutContribution;
   /**
    * The elements of a document the user can find by their texts, in the order of the hits; each id
-   * is one of `kind.layout`. A kind without has no search. Called as `commands` is.
+   * is one of `kind.layout`. Notes and frames are added to them. A kind with neither has no search.
+   * Called as `commands` is.
    */
   searchable?(): Signal<readonly SearchableElement[]>;
   /**

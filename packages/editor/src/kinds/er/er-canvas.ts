@@ -43,7 +43,7 @@ import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { ViewMode } from '../../canvas/view-mode';
 import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
-import { accentOf } from '../accent';
+import { accentOf } from '../../canvas/accent';
 import { DiagramClipboard } from '../diagram-clipboard';
 import { moveSelection } from '../move-selection';
 import { announcer, onDiagramKeys } from '../diagram-keys';
@@ -212,7 +212,7 @@ export class ErCanvas {
     });
   }
 
-  private readonly layout = computed(() => layoutErDiagram(this.store.model()));
+  protected readonly layout = computed(() => layoutErDiagram(this.store.model()));
 
   protected readonly nodes = computed<readonly EntityNode[]>(() => {
     const { elements } = this.layout();
