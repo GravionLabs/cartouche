@@ -17,7 +17,10 @@ interface End {
   readonly id: string;
   readonly side: Side;
   readonly point: Point;
-  /** Where the next bend or else the other card is, along the side: the ends are put in this order, so lines cross less. */
+  /**
+   * Where the next bend or else the other card is, along the side: the ends are put in this order, so
+   * lines cross less.
+   */
   readonly towards: number;
   readonly put: (point: Point) => void;
 }
@@ -25,8 +28,8 @@ interface End {
 /**
  * The line of each relationship between known entities, from the border of `from` to the border of
  * `to`. It starts out straight from middle to middle, or over its bends; ends that would share a side
- * of a card move apart. A relationship of an entity to itself is a loop around its top right corner, each further one
- * around the one before.
+ * of a card move apart. A relationship of an entity to itself is a loop around its top right corner,
+ * each further one around the one before.
  */
 export function relationshipRoutes(
   relationships: readonly Relationship[],
