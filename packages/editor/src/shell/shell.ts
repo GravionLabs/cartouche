@@ -16,6 +16,7 @@ import {
 import { HxButton } from '@gravionlabs/helix-ui';
 import { CanvasControls } from '../canvas/canvas-controls';
 import { CoversCanvas } from '../canvas/covers-canvas';
+import { DocumentInspector } from '../inspector/document-inspector';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
 import { SETTINGS_TAB } from '../documents/settings-tab';
 import { DraftStore } from '../documents/draft-store';
@@ -69,6 +70,7 @@ import { EditorToolbar } from './toolbar';
   imports: [
     CoversCanvas,
     DiagramDetails,
+    DocumentInspector,
     DocumentTabs,
     DraftBanner,
     EditorToolbar,

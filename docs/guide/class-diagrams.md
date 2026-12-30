@@ -113,10 +113,17 @@ A click on a note, or on the border or name of a frame, selects it; a press insi
 
 - **Add note** in the toolbar, in the context menu or with `T` adds a note with a line to the selected element. Without one selected element the note is free: it lies where the menu was opened, or in the middle of the view.
 - **Add frame**, also in the menu of an element or with `Shift+F`, adds a frame around the selected elements and needs at least one.
+- **Add to frame**, with one frame and elements outside it selected, adds these to the frame; it is also in the menu of an element.
 - `Delete` or **Delete** removes the selected notes and frames, alone or together with elements; the elements of a deleted frame stay.
 - When an element is deleted, its note stays without a line, a frame loses the element, and a frame without elements goes.
 
-Each of these is one step of undo. In [view mode](shortcuts.md#view-mode) notes and frames are neither added nor deleted. Their texts, names and colors, and what a frame is around, are changed in the source. Component, deployment, use case, C4 and data flow diagrams and flowcharts have notes and frames in the same way.
+Each of these is one step of undo. In [view mode](shortcuts.md#view-mode) notes and frames are neither added nor deleted. Component, deployment, use case, C4 and data flow diagrams and flowcharts have notes and frames in the same way.
+
+The inspector changes a selected note or frame; `Enter` or a double click on a note goes to its text, on a frame to its name.
+
+- A note has its text over several lines, its color and the element it leads to, chosen by name; a note need not lead to one, except in sequence diagrams and mind maps. A text that was emptied comes back.
+- A frame has its name, its color and the list of its elements, each with a button that takes it out, and **Add element**. The last element cannot be taken out; delete the frame instead.
+- Several notes and frames, selected without elements, get one color at once.
 
 ## Packages in packages
 

@@ -47,7 +47,8 @@ import { DocumentStore } from '../documents/document-store';
 import { DocumentFindings } from '../documents/findings';
 import { DocumentView, SHOWN_ELEMENTS, Selection, Viewport } from '../documents/view-state';
 import { isTextEntry } from '../shortcuts/shortcuts';
-import { annotationStep, type ArrowKey, isArrow, stepToAnnotation } from './annotation-steps';
+import { AnnotationInput } from './annotation-input';
+import type { ArrowKey } from './annotation-steps';
 import { CANVAS_A11Y, KeyboardGrab } from './canvas-a11y';
 import { annotationsOf, NO_ANNOTATIONS } from './canvas-annotations';
 import { CanvasControls, ZOOM_LIMITS } from './canvas-controls';
@@ -275,6 +276,17 @@ export class Canvas implements OnDestroy {
   private readonly menuSlot = viewChild.required('menuSlot', { read: ViewContainerRef });
   private readonly grab = inject(KeyboardGrab);
   private readonly lazyMenu = new LazyCanvasMenu(inject(CONTEXT_MENU), () => this.menuSlot());
+  protected readonly annotationInput = new AnnotationInput({
+    element: this.element.nativeElement,
+    selection: this.selection,
+    controls: this.controls,
+    annotations: () => this.annotated(),
+    nodes: () => this.nodes(),
+    connections: () => this.connections(),
+    places: () => this.places(),
+    busy: () => this.grab.active || this.connecting(),
+    doubleClicked: () => this.doubleClicked(),
+  });
   /** Ends what {@link holdOffSystemMenu} has begun for the last menu key. */
   private releaseSystemMenu: (() => void) | undefined;
   /** What f-flow does not know to be in its group while a pointer is down on a node or group. */
@@ -368,40 +380,10 @@ export class Canvas implements OnDestroy {
   private onKey(event: KeyboardEvent): void {
     const counts = this.gesture.key(event.key, event.repeat);
     if (counts && !isTextEntry(event.target)) this.applySelection();
-    if (this.stepsByAnnotation(event)) {
+    if (this.annotationInput.key(event)) {
       event.preventDefault();
       event.stopPropagation();
     } else this.keepFromFlow(event);
-  }
-
-  /** Takes an arrow that leads to a frame, or away from a note or frame, instead of f-flow. */
-  private stepsByAnnotation(event: KeyboardEvent): boolean {
-    const { key, target, altKey, ctrlKey, metaKey, shiftKey } = event;
-    if (!isArrow(key) || altKey || ctrlKey || metaKey || shiftKey) return false;
-    if (!(target as Element).matches('f-flow, .f-node, .f-group')) return false;
-    if (this.grab.active || this.connecting()) return false;
-    return this.step(key, annotationStep);
-  }
-
-  /** Selects the nearest note or frame that way, if there is one, and says whether it did. */
-  stepToAnnotation(key: ArrowKey): boolean {
-    return this.step(key, stepToAnnotation);
-  }
-
-  private step(key: ArrowKey, next: typeof annotationStep): boolean {
-    const annotations = this.annotated();
-    const [from, ...more] = this.selection?.ids() ?? [];
-    if (annotations === NO_ANNOTATIONS || from === undefined || more.length > 0) return false;
-    const [nodes, connections, places] = [this.nodes(), this.connections(), this.places()];
-    const id = next(from, key, { nodes, connections, annotations, places });
-    if (id === undefined) return false;
-    this.selection!.set([id]);
-    // As f-flow does: the focus is on the diagram, which names the element a screen reader is at.
-    const flow = this.element.nativeElement.querySelector<HTMLElement>('f-flow')!;
-    flow.focus({ preventScroll: true });
-    const stop = flow.querySelector(`[data-cx-id="${CSS.escape(id)}"]`);
-    if (stop?.id) flow.setAttribute('aria-activedescendant', stop.id);
-    return true;
   }
 
   private onPress(event: PointerEvent): void {
@@ -553,6 +535,11 @@ export class Canvas implements OnDestroy {
   /** Puts everything where the inputs say, after a move that changed nothing. */
   putBack(): void {
     this.restores.update((n) => n + 1);
+  }
+
+  /** Selects the nearest note or frame that way, if there is one, and says whether it did. */
+  stepToAnnotation(key: ArrowKey): boolean {
+    return this.annotationInput.stepToAnnotation(key);
   }
 
   /** Whether a line is being drawn, by key or pointer, and waits for its end. */

@@ -1,18 +1,21 @@
-import { NgComponentOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   DestroyRef,
   ElementRef,
   inject,
   Injector,
   output,
   afterNextRender,
+  untracked,
 } from '@angular/core';
+import { CanvasControls } from '../canvas/canvas-controls';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
 import { Selection } from '../documents/view-state';
 import { DOCKED_INSPECTOR } from '../inspector/docked-inspector';
+import { DocumentInspector } from '../inspector/document-inspector';
 
 /**
  * The inspector of the active document, docked: a program places it beside a `cx-shell` whose
@@ -20,19 +23,13 @@ import { DOCKED_INSPECTOR } from '../inspector/docked-inspector';
  */
 @Component({
   selector: 'cx-inspector-panel',
-  imports: [NgComponentOutlet],
+  imports: [DocumentInspector],
   template: `
     @for (shown of documents(); track shown.document.id) {
       <p class="nothing" [class.selected]="shown.selection.ids().length > 0">
         Nothing is selected.
       </p>
-      <ng-container
-        *ngComponentOutlet="
-          shown.document.module.inspector;
-          injector: shown.injector;
-          environmentInjector: shown.document.injector
-        "
-      />
+      <cx-document-inspector [document]="shown.document" [injector]="shown.injector" />
     } @empty {
       <p class="nothing">Nothing is selected.</p>
     }
@@ -50,6 +47,9 @@ export class InspectorPanel {
    */
   readonly reading = output<void>();
 
+  /** A field of the inspector is about to be typed in: the program shows it as for {@link reading}. */
+  readonly editing = output<void>();
+
   /** The active document as a list, so that another document gets another inspector. */
   protected readonly documents = computed(() => {
     const active = this.registry.active();
@@ -59,6 +59,10 @@ export class InspectorPanel {
   constructor() {
     const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const destroyed = inject(DestroyRef);
+    effect(() => {
+      const controls = this.registry.active()?.injector.get(CanvasControls);
+      if (controls?.fieldWanted()) untracked(() => this.editing.emit());
+    });
     afterNextRender(() => {
       let read = false;
       const check = () => {
