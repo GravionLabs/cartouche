@@ -1,4 +1,4 @@
-import { DIRECTIONS, SPACINGS } from '@gravionlabs/cartouche-format';
+import { DIRECTIONS, SPACINGS, readAnnotations } from '@gravionlabs/cartouche-format';
 import {
   color,
   compact,
@@ -79,5 +79,6 @@ export function parseActivityDiagram(text: string): ActivityDiagram {
         guard: optional(record['guard'], [...at, 'guard']),
       });
     }),
+    annotations: readAnnotations(file['annotations'], id),
   });
 }

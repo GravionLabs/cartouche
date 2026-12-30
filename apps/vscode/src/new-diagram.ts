@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { baseName } from './export-formats';
 import { kindRegistry } from './kinds';
 import { saveFile } from './save-file';
-import { tabUri } from './tabs';
+import { onDisk, tabUri } from './tabs';
 import type { Views } from './views';
 
 /** The path the diagram is written to: the chosen one, with the ending of its kind. */
@@ -26,7 +26,7 @@ export async function newDiagramCommand(folder: unknown, views: Views): Promise<
     folder instanceof vscode.Uri
       ? folder
       : active
-        ? vscode.Uri.joinPath(active, '..')
+        ? vscode.Uri.joinPath(onDisk(active), '..')
         : vscode.workspace.workspaceFolders?.[0]?.uri;
   const chosen = await vscode.window.showSaveDialog({
     defaultUri: parent && vscode.Uri.joinPath(parent, `diagram${ending}`),

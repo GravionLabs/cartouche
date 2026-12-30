@@ -12,6 +12,7 @@ export const FIELDS = {
     'lanes',
     'nodes',
     'flows',
+    'annotations',
   ],
   lane: ['id', 'name'],
   node: ['id', 'type', 'name', 'description', 'color', 'position', 'lane'],

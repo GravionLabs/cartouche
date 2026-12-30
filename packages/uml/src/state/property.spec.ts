@@ -1,3 +1,4 @@
+import { ANNOTATION_FIELDS } from '@gravionlabs/cartouche-format';
 import {
   STATE_DIAGRAM_KIND,
   STATE_DIAGRAM_VERSION,
@@ -16,18 +17,21 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { itRefusesBadInput, itRoundTrips, nonEmpty, RUNS } from '../testing-arbitraries';
+import { annotated, itRefusesBadInput, itRoundTrips, nonEmpty, RUNS } from '../testing-arbitraries';
 import { diagrams } from './arbitraries';
+import { stateDiagramAnnotations } from './annotations';
 import { FIELDS } from './fields';
 
+const withAnnotations = annotated(diagrams, (diagram) => stateDiagramAnnotations.targets(diagram));
+
 describe('state diagram file, property-based', () => {
-  itRoundTrips(diagrams, parseStateDiagram, serializeStateDiagram);
+  itRoundTrips(withAnnotations, parseStateDiagram, serializeStateDiagram);
   itRefusesBadInput(
-    diagrams,
+    withAnnotations,
     parseStateDiagram,
     serializeStateDiagram,
     { kind: STATE_DIAGRAM_KIND, version: STATE_DIAGRAM_VERSION, name: 'A' },
-    [...new Set(Object.values(FIELDS).flat())],
+    [...new Set([...Object.values(FIELDS), ...Object.values(ANNOTATION_FIELDS)].flat())],
   );
 });
 

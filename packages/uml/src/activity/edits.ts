@@ -4,6 +4,7 @@
 // it would refuse, such as a position that is no number, is not set.
 
 import {
+  annotationIds,
   type Direction,
   isNodeColor,
   type Point,
@@ -295,11 +296,13 @@ const slug = (name: string): string =>
  * `base`, or `base-2`, `base-3` and so on: an id no lane, node or flow has. Ids that are only
  * referred to are taken too, so that a new element does not silently repair a dangling reference.
  */
-function newId({ lanes = [], nodes, flows }: ActivityDiagram, base: string): string {
+function newId(diagram: ActivityDiagram, base: string): string {
+  const { lanes = [], nodes, flows } = diagram;
   const taken = new Set([
     ...[...lanes, ...nodes, ...flows].map(({ id }) => id),
     ...nodes.flatMap(({ lane }) => lane ?? []),
     ...flows.flatMap(({ from, to }) => [from, to]),
+    ...annotationIds(diagram),
   ]);
   let id = base;
   for (let n = 2; taken.has(id); n += 1) id = `${base}-${n}`;

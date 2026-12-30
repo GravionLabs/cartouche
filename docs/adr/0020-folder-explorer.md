@@ -5,6 +5,7 @@
 - Issues: #444, #441
 - Builds on: [ADR 0003](0003-diagram-kind-and-host.md), [ADR 0004](0004-desktop-shell.md), [ADR 0016](0016-application-frame.md)
 - Amends: [ADR 0003](0003-diagram-kind-and-host.md)
+- Amended by: [ADR 1017](1017-open-a-referenced-diagram.md) (Proposed): a path relative to the open file, for the reference of a diagram, passed to the host by the ability `linked-files`
 - Amended: 2026-12-29 (#789): the web app has no explorer (the table of the abilities and section 7)
 
 ## Context

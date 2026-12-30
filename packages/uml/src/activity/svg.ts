@@ -2,6 +2,8 @@ import {
   accentColor,
   bar,
   alternativeText,
+  annotationSentence,
+  drawAnnotations,
   BADGE,
   badge,
   type Comparison,
@@ -74,7 +76,13 @@ export function drawActivityDiagram(
   const nodes = new Map(diagram.nodes.map((node) => [node.id, node]));
   const drawnFlows = new Map(flows.map(({ flow }) => [flow.id, flow]));
 
+  const { annotations } = layout;
+  const { behind = [], front = [] } = annotations
+    ? drawAnnotations(diagram.annotations ?? [], annotations, theme, paint !== undefined)
+    : {};
+
   const drawn: Drawn[] = [
+    ...behind,
     ...(layout.lanes ?? []).map((band, i) => laneShape(band, diagram.lanes![i]!, theme, paint)),
     ...flows.map(({ flow, points }) => flowLine(flow, points, theme, prefix, paint)),
     ...diagram.nodes.map((node) => nodeShape(node, layout.elements.get(node.id)!, theme, paint)),
@@ -91,6 +99,7 @@ export function drawActivityDiagram(
       box,
     })),
     ...(paint ? flowBadges(flows, guards, theme, paint) : []),
+    ...front,
   ];
   let view = viewOf(drawn.map(({ box }) => box));
   if (paint) {
@@ -105,7 +114,13 @@ export function drawActivityDiagram(
   return svgDocument(
     {
       name: diagram.name,
-      alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
+      alternative: [
+        comparison?.summary,
+        alternative,
+        annotations && annotationSentence(annotations),
+      ]
+        .filter(Boolean)
+        .join(' '),
       idPrefix: prefix,
       background: options.background,
     },
