@@ -19,6 +19,16 @@ Choose **New…**, then **Empty** component diagram or one of the samples: the s
   <img src="../images/guide/component-packages-light.png" alt="The packages Presentation, Business and Data of a layered application with their components">
 </picture>
 
+## Drawing with the keyboard
+
+It is drawn with the keyboard like a [class diagram](class-diagrams.md#drawing-with-the-keyboard), and each step is announced to screen readers.
+
+- `N` adds a component beside the selected element (to the right, or where there is room), in the same parent, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the component again.
+- `C` starts a relation from the selected element. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change. Between a component and an interface a dialog asks whether the component provides or requires it: the arrow keys choose, `Enter` adds, `Esc` cancels.
+- With one relation selected, `Enter` or `F2` edits its label on the line; a relation without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
+- A line dragged from the dot of an element and let go on the empty canvas adds an element with a relation to it. Where several types fit, a menu opens with the type of the start chosen already: the arrow keys choose, `Enter` or a click takes it, `Esc` or a click elsewhere adds nothing. Where several relations fit, the dialog follows, and `Esc` adds nothing. The name can be typed right away.
+- `F2` renames the selected element. `Home` and `End` select the first and the last element, `Tab` reaches the elements with others inside. The first component of an empty diagram, packages and interfaces are added with buttons, which `Tab` reaches. An element is put into a package or component, or out of it, with **Parent** in the inspector.
+
 ## Relations
 
 `Alt` with an arrow key moves the selected elements, with what lies inside them, by one step of the grid.

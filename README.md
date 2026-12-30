@@ -41,7 +41,7 @@ A diagram editor for UML class, sequence, state, activity, component, use case a
 
 - New diagrams from empty ones or from [samples](samples/); open and save YAML files, also open their JSON form.
 - Several documents in tabs, each with its own undo and redo; unsaved work is kept as a draft and is open again at the next start.
-- In class diagrams: add, move and delete classes and packages, draw relations, and edit everything in the inspector. A class diagram can be [drawn with the keyboard alone](docs/guide/shortcuts.md#drawing-a-class-diagram).
+- In class diagrams: add, move and delete classes and packages, draw relations, and edit everything in the inspector. A class diagram can be [drawn with the keyboard alone](docs/guide/class-diagrams.md#drawing-with-the-keyboard).
 - In sequence diagrams: add, reorder and delete participants and messages, work with fragments and notes, rename in place and edit in the inspector.
 - In state diagrams: add states, draw transitions, put states into others and edit triggers, guards, actions and activities in the inspector.
 - In activity diagrams: add actions, decisions and forks, draw flows and edit names and guards in the inspector.

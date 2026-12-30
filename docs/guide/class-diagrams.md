@@ -2,6 +2,13 @@
 
 The class diagram editor draws packages, classes and the relations between them. Each change is written into one YAML file, which you can also edit by hand: see [the format of class diagrams](../specs/class-diagram-format.md).
 
+This picture is drawn from [order-domain.uml.yaml](../examples/order-domain.uml.yaml) by the SVG renderer.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/examples/order-domain-dark.svg">
+  <img src="../images/examples/order-domain-light.svg" alt="A class diagram of orders">
+</picture>
+
 ## Start a diagram
 
 Choose **New…**. The dialog lists the kinds of diagram on the left and shows the chosen one on the right: take **Empty** or one of its samples, each shown with a small picture of its diagram. It opens with the kind you last created a diagram of on this device. **Open…** opens a file, and so does dropping it on the page.
@@ -81,6 +88,18 @@ A package is drawn inside its parent, which is as large as what lies in it needs
 
 The Mermaid and PlantUML files nest the packages, and the Markdown page says what each lies in. **Problems** lists a parent that does not exist and packages that lie in each other in a circle.
 
+## Drawing with the keyboard
+
+A class diagram can be drawn with the keyboard alone, and each step is announced to screen readers. The keys below that select, relate and move act while the diagram has the focus.
+
+- `N` adds a class beside the selected one (to the right, or where there is room), in the same package, and starts renaming it. `Enter` confirms the name; one undo removes the class again.
+- `A` adds an attribute and `M` a method to the selected class: an empty field opens on the card. `Enter` adds the line and opens the next one, `Enter` on an empty field or `Esc` ends.
+- `Tab` goes from the diagram to the bar below the selected class, and from its last button on to the packages.
+- With one relation selected, `Enter` or `F2` edits its label on the line; a relation without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
+- `C` starts a relation from the selected class. The arrow keys choose the target, `Enter` opens the choice of the kind, `Esc` ends without a change.
+- A relation dragged from the dot of a class and let go on the empty canvas opens the choice of the kind, then adds a class there with the relation, in the package under the pointer. The name of the class can be typed right away. `Esc` in the choice adds neither, `Esc` while dragging gives the relation up.
+- `Home` and `End` select the first and the last element, `Tab` reaches the packages (with a class selected, after its bar).
+
 ## Copy and paste
 
 `Ctrl+C`, `Ctrl+X` and `Ctrl+V` copy, cut and paste the selected classes and packages, within a diagram, between tabs and between windows. `Ctrl+D` duplicates the selection and leaves the clipboard alone. On macOS, Cmd replaces Ctrl.
@@ -108,7 +127,7 @@ The inspector on the right shows what is selected. In a window of 800 px and mor
 
 ## Arrange
 
-Classes without a position are placed by the automatic layout. The **layout** menu of the toolbar sets the direction and the spacing, and **Lay out anew** removes all positions; one undo brings them back. The **grid** menu shows or hides the grid and can [snap dragged elements to it](getting-started.md#grid); these are settings of your browser, not of the diagram.
+Classes without a position are placed by the automatic layout. The **layout** menu of the toolbar sets the direction and the spacing, and **Lay out anew** removes all positions; one undo brings them back. The **grid** menu shows or hides the grid and can [snap dragged elements to it](editor.md#grid); these are settings of your browser, not of the diagram.
 
 The same **layout** menu brings selected classes into line. With two or more selected, **Align left**, **center**, **right**, **top**, **middle** and **bottom** move them to that edge of the outermost one, or to the middle between the outer edges. With three or more, **Distribute across** and **Distribute down** leave the outer edges where they are and make the gaps between the classes equal. In the menu, the arrow keys move between the entries and `Enter` chooses one.
 
@@ -134,7 +153,7 @@ The same **layout** menu brings selected classes into line. With two or more sel
   <img src="../images/guide/source-panel-light.png" alt="A class diagram next to its YAML in the source panel">
 </picture>
 
-**Save** writes the file. In Chrome and Edge it overwrites the file you opened; other browsers download a copy. Unsaved diagrams are kept in the browser and are [open again at the next start](getting-started.md#unsaved-diagrams). **Export**, after **Save as** in the top bar, opens a menu that makes SVG, PNG, Mermaid, PlantUML, Markdown and JSON files, and **Print…** in it [prints the diagram](getting-started.md#print). The theme is chosen at the right of the top bar.
+**Save** writes the file. In Chrome and Edge it overwrites the file you opened; other browsers download a copy. Unsaved diagrams are kept in the browser and are [open again at the next start](editor.md#unsaved-diagrams). **Export**, after **Save as** in the top bar, opens a menu that makes SVG, PNG, Mermaid, PlantUML, Markdown and JSON files, and **Print…** in it [prints the diagram](editor.md#print). The theme is chosen at the right of the top bar.
 
 **PlantUML** text is a `.puml` file. It leaves out positions, sizes and colors, and writes what it cannot show, such as the description of the diagram or the layer of a package, as a comment (`'`). See [the format](../specs/class-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
