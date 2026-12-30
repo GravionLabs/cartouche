@@ -1,4 +1,4 @@
-import { omitUnset, writeJson, writeYaml } from '@gravionlabs/cartouche-format';
+import { annotationEntries, omitUnset, writeJson, writeYaml } from '@gravionlabs/cartouche-format';
 import type { MindMap, MindMapNode } from './model';
 
 /**
@@ -14,8 +14,10 @@ export function serializeMindMapJson(mindMap: MindMap): string {
   return writeJson(documentEntry(mindMap));
 }
 
-function documentEntry({ kind, version, name, description, root }: MindMap): object {
-  return omitUnset({ kind, version, name, description, root: nodeEntry(root) });
+function documentEntry(mindMap: MindMap): object {
+  const { kind, version, name, description, root } = mindMap;
+  const annotations = annotationEntries(mindMap);
+  return omitUnset({ kind, version, name, description, root: nodeEntry(root), annotations });
 }
 
 function nodeEntry({ id, text, color, children }: MindMapNode): object {

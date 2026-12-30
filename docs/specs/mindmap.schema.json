@@ -12,10 +12,20 @@
     "version": { "const": 1 },
     "name": { "$ref": "#/$defs/requiredText" },
     "description": { "type": "string" },
-    "root": { "$ref": "#/$defs/node" }
+    "root": { "$ref": "#/$defs/node" },
+    "annotations": {
+      "type": "array",
+      "items": { "anyOf": [{ "$ref": "#/$defs/linkedNote" }, { "$ref": "#/$defs/frame" }] }
+    }
   },
   "$defs": {
     "requiredText": { "type": "string", "minLength": 1 },
+    "color": {
+      "anyOf": [
+        { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
+        { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+      ]
+    },
     "node": {
       "type": "object",
       "additionalProperties": false,
@@ -23,13 +33,32 @@
       "properties": {
         "id": { "$ref": "#/$defs/requiredText" },
         "text": { "$ref": "#/$defs/requiredText" },
-        "color": {
-          "anyOf": [
-            { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
-            { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
-          ]
-        },
+        "color": { "$ref": "#/$defs/color" },
         "children": { "type": "array", "items": { "$ref": "#/$defs/node" } }
+      }
+    },
+    "linkedNote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "text", "to"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "type": { "const": "note" },
+        "text": { "$ref": "#/$defs/requiredText" },
+        "to": { "$ref": "#/$defs/requiredText" },
+        "color": { "$ref": "#/$defs/color" }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "around"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "type": { "const": "frame" },
+        "name": { "type": "string" },
+        "color": { "$ref": "#/$defs/color" },
+        "around": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/requiredText" } }
       }
     }
   }

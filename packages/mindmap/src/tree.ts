@@ -1,6 +1,7 @@
 // What the edits and the clipboard need of the tree of a mind map.
 
-import { MAX_BRANCH_LEVELS, type MindMapNode } from './model';
+import { annotationIds } from '@gravionlabs/cartouche-format';
+import { MAX_BRANCH_LEVELS, type MindMap, type MindMapNode } from './model';
 
 export interface Found {
   readonly node: MindMapNode;
@@ -62,6 +63,13 @@ export function allIds(node: MindMapNode, ids = new Set<string>()): Set<string> 
   for (const child of node.children) allIds(child, ids);
   return ids;
 }
+
+/**
+ * The ids that no new node may get: those of the nodes, and those the notes and frames have or name,
+ * so that a new node does not become the target of one.
+ */
+export const takenIds = (mindMap: MindMap): Set<string> =>
+  allIds(mindMap.root, new Set(annotationIds(mindMap)));
 
 /** An id from a text that is not among `taken`: `base`, or `base-2`, `base-3` and so on. */
 export function newId(taken: ReadonlySet<string>, text: string): string {

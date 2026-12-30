@@ -1,7 +1,7 @@
 // The model of a mind map; docs/specs/mindmap-format.md describes its file (ADR 0018). The tree is
 // nested: there are no positions and no relations, and which branches are folded belongs to the view.
 
-import type { NodeColor } from '@gravionlabs/cartouche-format';
+import type { Annotation, NodeColor } from '@gravionlabs/cartouche-format';
 
 export const MIND_MAP_KIND = 'mindmap';
 
@@ -21,6 +21,8 @@ export interface MindMap {
   readonly description?: string;
   /** The topic in the middle; there is exactly one. */
   readonly root: MindMapNode;
+  /** Notes with a line to a topic, and frames; absent rather than empty. */
+  readonly annotations?: readonly Annotation[];
 }
 
 export interface MindMapNode {

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { createKindRegistry, type DiagramKind, readYaml } from '@gravionlabs/cartouche-format';
 import MarkdownIt from 'markdown-it';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { fenceLanguages, markdownIt } from './index';
+import { fenceLanguages, filesInside, markdownIt } from './index';
 
 interface Note {
   readonly name: string;
@@ -51,7 +51,7 @@ afterEach(() => rmSync(folder, { recursive: true, force: true }));
 const render = (text: string) =>
   markdownIt(new MarkdownIt(), {
     registry,
-    folders: () => [folder],
+    files: filesInside(() => [folder]),
     page: (env) => (env as { file: string }).file,
     place: 'the docs',
   }).render(text, { file: join(folder, 'docs', 'page.md') });

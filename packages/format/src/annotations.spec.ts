@@ -81,6 +81,35 @@ describe('readAnnotations', () => {
   });
 });
 
+describe('readAnnotations for a kind with linked notes only', () => {
+  const linked = (value: unknown) => readAnnotations(value, idReader(), { linkedNotesOnly: true });
+
+  it('reads a note with a target and a frame', () => {
+    const list = [{ ...NOTE, to: 'a', color: 'red' }, FRAME];
+    expect(linked(list)).toStrictEqual(list);
+  });
+
+  it.each<[string, object, string]>([
+    [
+      'without a target',
+      NOTE,
+      'annotations[1].to must be the id of an element: every note of this diagram leads to one',
+    ],
+    [
+      'with an empty target',
+      { ...NOTE, to: '' },
+      'annotations[1].to must be the id of an element: every note of this diagram leads to one',
+    ],
+    [
+      'with a position',
+      { ...NOTE, to: 'a', position: { x: 1, y: 2 } },
+      'annotations[1].position must be left out: a note of this diagram is placed automatically beside the element in "to"',
+    ],
+  ])('refuses a note %s and says what to do', (_what, note, message) => {
+    expect(() => linked([FRAME, note])).toThrow(message);
+  });
+});
+
 describe('annotationEntries', () => {
   it('writes the fields in the order of the file and leaves out what is unset', () => {
     const annotations: Annotation[] = [

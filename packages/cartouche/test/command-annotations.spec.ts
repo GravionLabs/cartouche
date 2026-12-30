@@ -21,6 +21,13 @@ const DIAGRAMS: Readonly<Record<string, string>> = {
   'data-flow-diagram':
     'elements:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
     'flows:\n  - id: l\n    from: a\n    to: b\n    text: data\n',
+  'sequence-diagram':
+    'participants:\n  - id: a\n    name: A\n    kind: actor\n  - id: b\n    name: B\n    kind: control\n' +
+    'messages:\n  - id: l\n    from: a\n    to: b\n    kind: sync\n',
+  // It has no lines with an id: a second branch stands for one.
+  mindmap:
+    'root:\n  id: a\n  text: A\n  children:\n' +
+    '    - id: b\n      text: B\n    - id: l\n      text: L\n',
   'state-diagram':
     'states:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
     'transitions:\n  - id: l\n    from: a\n    to: b\n',
@@ -48,6 +55,7 @@ const ANNOTATIONS =
   '  - id: both\n    type: frame\n    name: Phase 1\n    around:\n      - a\n      - b\n';
 
 const annotated = kindRegistry.all().filter((kind) => kind.annotations);
+const linkedOnly = annotated.filter((kind) => kind.annotations!.linkedNotesOnly);
 
 let project: string;
 const cartouche = (...args: string[]) => call(args, { cwd: project });
@@ -60,6 +68,12 @@ beforeAll(() => {
 afterAll(() => rmSync(project, { recursive: true, force: true }));
 
 describe('cartouche and annotations', () => {
+  // A new kind has them too: it calls the shared functions (ADR 0975).
+  it('are in every kind of diagram', () => {
+    const without = kindRegistry.all().filter((kind) => !kind.annotations);
+    expect(without.map(({ id }) => id)).toEqual([]);
+  });
+
   it('covers each kind that has them', () => {
     expect(annotated.map(({ id }) => id).sort()).toEqual(
       Object.keys({ ...DIAGRAMS, ...UML }).sort(),
@@ -116,4 +130,26 @@ describe('cartouche and annotations', () => {
       }
     });
   });
+
+  it('know the kinds that place every note by themselves', () => {
+    expect(linkedOnly.map(({ id }) => id).sort()).toEqual(['mindmap', 'sequence-diagram']);
+  });
+
+  it.each(linkedOnly.map((kind) => [kind.id, kind.filePatterns[0]!.slice(1)] as const))(
+    'of a %s: lint says what to do about a note without a target and one with a position',
+    async (id, ending) => {
+      const text = `kind: ${id}\nversion: 1\nname: A\n${DIAGRAMS[id]}${ANNOTATIONS}`;
+      const file = `linked-${id}${ending}`;
+
+      save(file, text.replace('    text: About A\n    to: a\n', '    text: About A\n'));
+      const free = await cartouche('lint', file);
+      expect(free.status).toBe(1);
+      expect(free.stdout).toContain('error format: annotations[0].to must be the id of an element');
+
+      save(file, text.replace('to: l\n', 'to: l\n    position: { x: 1, y: 2 }\n'));
+      const placed = await cartouche('lint', file);
+      expect(placed.status).toBe(1);
+      expect(placed.stdout).toContain('error format: annotations[1].position must be left out');
+    },
+  );
 });

@@ -111,6 +111,20 @@ describe('the places of notes', () => {
     ]);
   });
 
+  it('crosses no other line where it need not, and goes below all of them', () => {
+    const { notes } = layoutAnnotations([note('n', { to: 'a' }), note('m', { to: 'gone' })], {
+      ...drawing({ a: box(0, 0) }),
+      otherLines: [
+        [
+          { x: 140, y: -500 },
+          { x: 140, y: 500 },
+        ],
+      ],
+    });
+    expect(notes.get('n')).toEqual({ x: -60, y: 15, ...size });
+    expect(notes.get('m')!.y).toBe(524);
+  });
+
   it('wraps a long text', () => {
     const { notes } = layoutAnnotations(
       [note('n', { text: 'word '.repeat(20) })],
@@ -173,6 +187,38 @@ describe('the places of frames', () => {
       box: { x: -10, y: -10, width: 120, height: 98 },
       name: { x: 0, y: 65, width: 24, height: 18 },
     });
+  });
+
+  it('moves its name along the border when both ends of it are taken', () => {
+    const { frames } = layoutAnnotations(
+      [frame('f', ['a', 'b'], { name: 'One' })],
+      drawing(boxes, {}, [box(-20, -30, 340, 20), box(-20, 62, 60, 20)]),
+    );
+    const name = frames.get('f')!.name!;
+    // Free from 40 on.
+    expect(name).toMatchObject({ y: 65, width: 24, height: 18 });
+    expect(name.x).toBeGreaterThanOrEqual(40);
+    expect(name.x).toBeLessThan(55);
+    expect(frames.get('f')!.box).toEqual({ x: -10, y: -10, width: 320, height: 98 });
+  });
+
+  it('has its name in a frame of any width', () => {
+    const { frames } = layoutAnnotations(
+      [frame('f', ['a', 'far'], { name: 'One' })],
+      drawing({ a: box(0, 0), far: box(2 ** 52, 0) }, {}, [
+        box(-20, -30, 340, 20),
+        box(-20, 62, 60, 20),
+      ]),
+    );
+    expect(frames.get('f')!.name!.x).toBeGreaterThan(300);
+  });
+
+  it('keeps its name above, covered, when there is no room at all', () => {
+    const { frames } = layoutAnnotations(
+      [frame('f', ['a'], { name: 'One' })],
+      drawing(boxes, {}, [box(-500, -500, 1000, 1000)]),
+    );
+    expect(frames.get('f')!.name).toEqual({ x: 0, y: -23, width: 24, height: 18 });
   });
 
   it('keeps notes off its name', () => {

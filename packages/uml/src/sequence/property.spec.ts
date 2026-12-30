@@ -1,3 +1,4 @@
+import { ANNOTATION_FIELDS } from '@gravionlabs/cartouche-format';
 import {
   FRAGMENT_KINDS,
   MESSAGE_KINDS,
@@ -14,6 +15,7 @@ import { describe } from 'vitest';
 import {
   itRefusesBadInput,
   itRoundTrips,
+  linkedAnnotations,
   nonEmpty,
   record,
   reference,
@@ -127,7 +129,15 @@ const diagrams: fc.Arbitrary<SequenceDiagram> = fc
           notes: fc.array(note, { minLength: 1, maxLength: 3 }),
         },
         ['kind', 'version', 'name', 'participants', 'messages'],
-      );
+      ).chain((diagram): fc.Arbitrary<SequenceDiagram> => {
+        const elements = [
+          ...ids,
+          ...(diagram.groups ?? []).map((g) => g.id),
+          ...messageIds(messages),
+        ];
+        const list = fc.option(linkedAnnotations(elements), { nil: undefined });
+        return list.map((given) => ({ ...diagram, ...(given && { annotations: given }) }));
+      });
     });
   });
 
@@ -141,6 +151,6 @@ describe('sequence diagram file, property-based', () => {
     parse,
     serialize,
     { kind: SEQUENCE_DIAGRAM_KIND, version: SEQUENCE_DIAGRAM_VERSION, name: 'A' },
-    [...new Set(Object.values(FIELDS).flat())],
+    [...new Set([...Object.values(FIELDS), ...Object.values(ANNOTATION_FIELDS)].flat())],
   );
 });

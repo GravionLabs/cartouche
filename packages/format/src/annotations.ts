@@ -54,9 +54,15 @@ export interface AnnotationSupport<T> {
   replace(model: T, annotations: readonly Annotation[]): T;
   /** The ids that `to` and `around` may name, those of the elements and not of annotations. */
   targets(model: T): readonly string[];
+  /** The rule {@link AnnotationRule.linkedNotesOnly} of the kind; absent where a note may stand alone. */
+  readonly linkedNotesOnly?: boolean;
+}
+
+/** What a kind allows of notes and frames beyond what all kinds share. */
+export interface AnnotationRule {
   /**
-   * Every note leads to an element and is placed automatically: it has `to` and no `position`. Absent
-   * where a note may stand alone.
+   * Every note leads to an element and is placed automatically: it has `to` and no `position`. For a
+   * kind whose elements have no positions either.
    */
   readonly linkedNotesOnly?: boolean;
 }
@@ -90,24 +96,41 @@ export interface AnnotationFinding extends Finding<AnnotationFindingCode> {
 
 /**
  * The value of the field `annotations`, or `undefined` for none. `id` is the reader of ids of the
- * whole document. Whether `to` and `around` name an element is not checked here.
+ * whole document, `rule` what the kind allows. Whether `to` and `around` name an element is not
+ * checked here.
  *
  * @throws DiagramFormatError with the path of the value in the document
  */
 export function readAnnotations(
   value: unknown,
   id: (record: Record<string, unknown>, at: DocumentPath) => string,
+  { linkedNotesOnly = false }: AnnotationRule = {},
 ): readonly Annotation[] | undefined {
   const annotations = list(value, ['annotations'], (item, at): Annotation => {
     // The type first, as it says which fields are known.
     const type = member(mapping(item, at)['type'], TYPES, [...at, 'type']);
     const record = element(item, ANNOTATION_FIELDS[type], at);
     if (type === 'note') {
+      const own = id(record, at);
+      const text = required(record['text'], [...at, 'text']);
+      const to = optional(record['to'], [...at, 'to']);
+      if (linkedNotesOnly && to === undefined) {
+        fail(
+          [...at, 'to'],
+          'must be the id of an element: every note of this diagram leads to one',
+        );
+      }
+      if (linkedNotesOnly && record['position'] !== undefined) {
+        fail(
+          [...at, 'position'],
+          'must be left out: a note of this diagram is placed automatically beside the element in "to"',
+        );
+      }
       return compact<NoteAnnotation>({
-        id: id(record, at),
+        id: own,
         type,
-        text: required(record['text'], [...at, 'text']),
-        to: optional(record['to'], [...at, 'to']),
+        text,
+        to,
         color: color(record['color'], [...at, 'color']),
         position: point(record['position'], [...at, 'position']),
       });

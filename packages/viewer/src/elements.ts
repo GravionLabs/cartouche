@@ -103,9 +103,9 @@ function typeOf(
   list: string,
   { type, kind }: Record<string, unknown>,
 ): string | undefined {
+  if (list === 'annotations') return text(type) || undefined;
   // The path of a node of a mind map ends in `children`, which is no word for one node.
   if (diagramKind === mindMapViewKind.id) return list === 'root' ? 'root' : 'node';
-  if (list === 'annotations') return text(type) || undefined;
   // `use-case` is read as two words.
   if (list === 'elements') return text(type).replaceAll('-', ' ') || undefined;
   const mixed = [

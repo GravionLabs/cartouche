@@ -3,6 +3,7 @@
 import { realpathSync } from 'node:fs';
 import * as path from 'node:path';
 import type { KindRegistry } from '@gravionlabs/cartouche-format';
+import { filesInside } from './files';
 import { type MarkdownItInstance, markdownIt } from './markdown-it';
 import type { OnError, PageOptions } from './page';
 import { type MarkdownFile, type MarkdownNode, remark } from './remark';
@@ -52,7 +53,7 @@ function siteOptions(
   const folders = [folder, realPath(folder)];
   return {
     registry,
-    folders: () => folders,
+    files: filesInside(() => folders),
     page: (file) =>
       typeof file === 'string' && file !== '' ? path.resolve(folder, file) : undefined,
     place: 'the folder of the option root',
