@@ -170,7 +170,8 @@ diagram anew, so do not use `--force` on a diagram that was changed by hand with
 `lint`, `export` and `convert` take `-` as the file and read the diagram from standard input, so a text you hold needs
 no temporary file: `git show main:docs/order.uml.yaml | cartouche lint -`. It is read as YAML or JSON only; a Mermaid
 or PlantUML text or a Compose file needs a file name. Findings name it `<stdin>`, and `export - --to md` needs `--out`, which names the picture of the
-page.
+page. The Markdown page of a diagram with `annotations` ends with a section "Notes and frames": the notes with the
+element each leads to, and the frames with their elements.
 
 ### diff
 
@@ -224,7 +225,7 @@ Lists: `packages`, `classes`, `relations` and `annotations`, all optional.
 - `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the package,
   class or relation it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of a
   package, class or relation), and may have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and one
-  that `around` has twice. The picture shows both and places them by itself; Mermaid, PlantUML and Markdown
+  that `around` has twice. The picture shows both and places them by itself; Mermaid and PlantUML
   do not have them yet.
 - Leave out `position` and `size`: the layout is computed. Keep the ones a file already has.
 
@@ -313,9 +314,8 @@ the layout.
   (participant ids, at least one) and may have `file`, a relative path to another diagram. It has no `from`, `to` or
   `kind`; a note may follow it. Mermaid export writes it as a note. Write `file` relative to the folder of the file
   that holds it, with the ending of a diagram, and inside the same project folder: the entry "Open diagram" of the
-  editor opens nothing else. VS Code opens only the YAML form. The entry is missing where the editor cannot reach the
-  files beside the diagram: in the web app, and so far in the desktop app. The command does not check that the file
-  exists.
+  editor opens nothing else. VS Code opens only the YAML form. The entry is missing in the web app, which cannot reach
+  the files beside the diagram. The command does not check that the file exists.
 - A fragment stands in the list of messages and has no `id`: `fragment` (`alt`, `opt`, `loop`, `par`, `break`, `critical`),
   `label`, `messages`, and for further branches `else` (each with `label` and `messages`). The options of a `critical` are its `else` branches. Fragments nest.
 - A note has `on`, `text`, and may have `after` (a message). `on` is one participant id, or a list of ids for a
@@ -323,8 +323,8 @@ the layout.
 - `annotations` is the last list, for notes with a line and for frames. A note has `id`, `type: note`, `text` and `to`
   (the id of a participant, group, message or reference), and may have `color`; without `to` or with `position` the
   file is refused. A frame has `id`, `type: frame` and `around` (at least one such id), and may have `name` and `color`.
-  A fragment and an entry of `notes` have no id and cannot be named. The picture places both by itself; Mermaid,
-  PlantUML and Markdown do not have them yet.
+  A fragment and an entry of `notes` have no id and cannot be named. The picture places both by itself; Mermaid
+  and PlantUML do not have them yet.
 - `numbered: true` on the diagram (after `description`) shows a number on every message, from 1 in their order, also
   inside fragments; a reference has none. Do not write numbers into the texts. Mermaid and PlantUML export write
   `autonumber`, and reading a Mermaid `autonumber` sets the field.
@@ -426,7 +426,7 @@ orthogonal regions and no deep history.
 - `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the state or transition
   it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of such elements), and may
   have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and one that `around` has twice. The
-  picture shows both and places them by itself; Mermaid, PlantUML and Markdown do not have them yet.
+  picture shows both and places them by itself; Mermaid and PlantUML do not have them yet.
 
 ```yaml
 kind: state-diagram
@@ -499,7 +499,7 @@ participants a sequence diagram.
 - `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the lane, node or flow
   it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of such elements), and may
   have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and one that `around` has twice. The
-  picture shows both and places them by itself; Mermaid, PlantUML and Markdown do not have them yet.
+  picture shows both and places them by itself; Mermaid and PlantUML do not have them yet.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 
 ```yaml
@@ -600,7 +600,7 @@ There are no ports.
 - For what a component with parts offers or needs at its border, leave the interface outside and relate the part
   to it.
 - `annotations` is the last list: notes and frames, with the fields as in class diagrams. `to` of a note and `around`
-  of a frame name elements or relations. The picture places them by itself; Mermaid, PlantUML and Markdown do not
+  of a frame name elements or relations. The picture places them by itself; Mermaid and PlantUML do not
   have them yet.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 - Mermaid export is a flowchart. It writes descriptions, and a relation between an element and something inside it,
@@ -666,7 +666,7 @@ packages or multiplicities.
 - Direction: `include` leads from the use case that includes to the included one, `extend` from the extending use case
   to the extended one, and `generalization` from the special element to the general one (two actors or two use cases).
 - `annotations` is the last list: notes and frames, with the fields as in class diagrams. `to` of a note and `around`
-  of a frame name elements or relations. The picture places them by itself; Mermaid, PlantUML and Markdown do not
+  of a frame name elements or relations. The picture places them by itself; Mermaid and PlantUML do not
   have them yet.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 - Mermaid export is a flowchart with an actor as a circle. It writes descriptions, and a relation between a system and
@@ -742,7 +742,7 @@ A logical model in crow's foot notation, without indexes and SQL. Lists: `entiti
 - `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the entity or relationship
   it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of such elements), and may
   have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and one that `around` has twice. The
-  picture shows both and places them by itself; Mermaid, PlantUML and Markdown do not have them yet.
+  picture shows both and places them by itself; Mermaid and PlantUML do not have them yet.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 
 ```yaml
@@ -793,7 +793,7 @@ Where the parts of a system run: nodes, and the artifacts deployed onto them. Li
 - A relation has `id`, `kind`, `from`, `to`, and may have `label`.
 - `communication-path` connects two nodes, `depends-on` two artifacts.
 - `annotations` is the last list: notes and frames, with the fields as in class diagrams. `to` of a note and `around`
-  of a frame name elements or relations. The picture places them by itself; Mermaid, PlantUML and Markdown do not
+  of a frame name elements or relations. The picture places them by itself; Mermaid and PlantUML do not
   have them yet.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 - Mermaid export is a flowchart, PlantUML export has `node` and `artifact`; what either cannot show is written as comments.
@@ -852,7 +852,7 @@ component level; use a component diagram for that.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 - Mermaid export is a flowchart; the Markdown page has tables and sentences and no picture.
 - `annotations` is the last list, for notes and frames as in [class diagrams](#class-diagrams); `to` and `around`
-  name an element or a relation. The picture shows them; Mermaid, PlantUML and Markdown do not have them yet.
+  name an element or a relation. The picture shows them; Mermaid and PlantUML do not have them yet.
 
 ```yaml
 kind: c4-diagram
@@ -916,7 +916,7 @@ branches.
 - `annotations`, after `root`, is an optional list of notes and frames. A note has `id`, `type: note`, `text` and `to` (the
   id of a node), and may have `color`; without `to` or with `position` the file is refused. A frame has `id`,
   `type: frame` and `around` (at least one id of a node), and may have `name` and `color`. The picture places both by
-  itself; Mermaid, PlantUML and Markdown do not have them yet.
+  itself; Mermaid and PlantUML do not have them yet.
 - Mermaid export is a `mindmap` and PlantUML export a `@startmindmap` with all branches on one side; the Markdown page is a nested list and has no picture.
 
 ```yaml
@@ -967,7 +967,7 @@ flow starts, forks or ends; use an activity diagram when UML rules matter.
 - `convert` reads a Mermaid `flowchart` or `graph`. Styles, classes, clicks, icons, a direction inside a subgraph and
   lengths of lines are left out, and a shape that is not in the list becomes the nearest one.
 - `annotations` is the last list, for notes and frames as in [class diagrams](#class-diagrams); `to` and `around`
-  name a node, a group or a line. The picture shows them; Mermaid, PlantUML and Markdown do not have them yet.
+  name a node, a group or a line. The picture shows them; Mermaid and PlantUML do not have them yet.
 
 ```yaml
 kind: flowchart
@@ -1036,7 +1036,7 @@ the user that a clean diagram is a secure system.
   (`--to md`) lists these flows under "Flows across trust boundaries".
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 - `annotations` is the last list, for notes and frames as in [class diagrams](#class-diagrams); `to` and `around`
-  name an element or a flow. The picture shows them; Mermaid, PlantUML and Markdown do not have them yet.
+  name an element or a flow. The picture shows them; Mermaid and PlantUML do not have them yet.
 
 ```yaml
 kind: data-flow-diagram

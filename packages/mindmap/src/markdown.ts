@@ -1,11 +1,11 @@
-import { escape, paragraph } from '@gravionlabs/cartouche-drawing/markdown';
+import { annotationSection, escape, paragraph } from '@gravionlabs/cartouche-drawing/markdown';
 import type { MindMap, MindMapNode } from './model';
 
 /**
  * A documentation page of the mind map: its name, its description and the tree as a nested list with
  * the root at the top. It has no picture.
  */
-export function renderMindMapMarkdown({ name, description, root }: MindMap): string {
+export function renderMindMapMarkdown({ name, description, root, annotations }: MindMap): string {
   const blocks = [`# ${escape(name)}`];
   if (description) blocks.push(paragraph(description));
 
@@ -14,6 +14,12 @@ export function renderMindMapMarkdown({ name, description, root }: MindMap): str
     ...node.children.flatMap((child) => items(child, `${indent}  `)),
   ];
   blocks.push(items(root, '').join('\n'));
+
+  const topics = (node: MindMapNode): (readonly [string, string])[] => [
+    [node.id, node.text],
+    ...node.children.flatMap(topics),
+  ];
+  blocks.push(...annotationSection(annotations, new Map(topics(root))));
   return `${blocks.join('\n\n')}\n`;
 }
 
