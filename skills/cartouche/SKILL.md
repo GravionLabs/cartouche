@@ -133,6 +133,11 @@ container) and its published ports (`ports`, as written). Left out are paths of 
 `network_mode`, `expose`, the settings of networks and volumes, networks and volumes that no service uses and all other
 settings, so no value of `environment` or `secrets` gets out. `include` and `extends` are not followed.
 
+`convert` also reads the `CREATE TABLE` statements of an SQL file (`*.sql`) of PostgreSQL or SQLite into an
+entity-relationship diagram (`cartouche convert schema.sql --to yaml --out docs/shop.er.yaml`): columns with their
+types, keys, and a relationship per foreign key. Other statements, defaults, checks and the like are left out and named
+on standard error; keys that `ALTER TABLE` adds are not read.
+
 `convert` also reads a PlantUML class or sequence diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and
 `@enduml` (`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`); the content says which of the two it is.
 In a class diagram the class syntax of hand-written text is read, such as `extends`, `Class : member`, `a.b.C` and
