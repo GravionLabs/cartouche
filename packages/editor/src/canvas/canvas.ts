@@ -42,6 +42,7 @@ import {
   takeOne,
 } from '@foblex/flow';
 import type { AnnotationLayout, Rect } from '@gravionlabs/cartouche-format';
+import { deleteWithAnnotations } from '../documents/annotation-commands';
 import { DocumentStore } from '../documents/document-store';
 import { DocumentFindings } from '../documents/findings';
 import { DocumentView, SHOWN_ELEMENTS, Selection, Viewport } from '../documents/view-state';
@@ -113,11 +114,11 @@ import { ViewMode } from './view-mode';
  * With `menu`, a right click, Shift+F10 or the menu key opens the context menu, on an element,
  * which gets selected unless it is, or on the empty canvas. Text fields keep that of the system.
  *
- * The canvas changes nothing itself; it says what was moved and what is to be removed. The same
- * with lines: on a `connectable` canvas, one drawn from the dot of a node to another node (or with
- * the key `c`), or an end of a selected one dragged elsewhere, is only reported. Only there do Ctrl
- * or Cmd with an arrow follow a line; an arrow with Alt is never a step of the canvas. A line that is
- * let go where nothing is, is reported too, with the place.
+ * But for deleting notes and frames, the canvas changes nothing itself; it says what was moved and
+ * what is to be removed. The same with lines: on a `connectable` canvas, one drawn from the dot of a
+ * node to another node (or with the key `c`), or an end of a selected one dragged elsewhere, is only
+ * reported. Only there do Ctrl or Cmd with an arrow follow a line; an arrow with Alt is never a step
+ * of the canvas. A line that is let go where nothing is, is reported too, with the place.
  */
 @Component({
   selector: 'cx-canvas',
@@ -174,7 +175,10 @@ export class Canvas implements OnDestroy {
   readonly lineLetGo = output<CanvasOpenLine>();
   /** An end of a connection was dragged to another node. */
   readonly relinked = output<CanvasRelink>();
-  /** The delete key was pressed; the ids of the selected elements. */
+  /**
+   * The delete key was pressed; the ids of the selected elements. The canvas deletes selected notes
+   * and frames itself, in the same undo step.
+   */
   readonly deleteRequested = output<readonly string[]>();
   /** A text of a line was double-clicked. */
   readonly textDoubleClicked = output<CanvasLineTextClick>();
@@ -982,7 +986,14 @@ export class Canvas implements OnDestroy {
   }
 
   protected onDelete(event: FDeleteSelectedEvent): void {
-    this.deleteRequested.emit([...event.nodeIds, ...event.groupIds, ...event.connectionIds]);
+    const ids = [...event.nodeIds, ...event.groupIds, ...event.connectionIds];
+    const { store, selection, viewMode } = this;
+    if (!store || !selection) this.deleteRequested.emit(ids);
+    else {
+      deleteWithAnnotations({ store, selection, viewMode }, ids, (elements) =>
+        this.deleteRequested.emit(elements),
+      );
+    }
   }
 
   private restore({ position, scale }: Viewport): void {

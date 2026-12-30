@@ -54,6 +54,11 @@ export interface AnnotationSupport<T> {
   replace(model: T, annotations: readonly Annotation[]): T;
   /** The ids that `to` and `around` may name, those of the elements and not of annotations. */
   targets(model: T): readonly string[];
+  /**
+   * Every note leads to an element and is placed automatically: it has `to` and no `position`. Absent
+   * where a note may stand alone.
+   */
+  readonly linkedNotesOnly?: boolean;
 }
 
 /**
@@ -190,18 +195,6 @@ export function annotationFindings(
     });
   });
   return findings;
-}
-
-/**
- * Every id that the notes and frames have or name. A new element must not get one of them: it would
- * clash with an annotation, or become the target of one by accident.
- */
-export function annotationIds({ annotations = [] }: Annotated): readonly string[] {
-  return annotations.flatMap((annotation) =>
-    annotation.type === 'note'
-      ? [annotation.id, ...(annotation.to === undefined ? [] : [annotation.to])]
-      : [annotation.id, ...annotation.around],
-  );
 }
 
 /**

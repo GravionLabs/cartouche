@@ -56,3 +56,66 @@ annotations:
     /f-selected/,
   );
 });
+
+test('a note is added to a class, stays when the class is deleted, and undo brings both back', async ({
+  page,
+}) => {
+  await openFile(
+    page,
+    'add.uml.yaml',
+    `kind: class-diagram
+version: 1
+name: Add
+classes:
+  - { id: order, name: Order, position: { x: 0, y: 0 } }
+  - { id: line, name: Line, position: { x: 400, y: 0 } }
+`,
+  );
+  const note = canvas(page).locator('.cx-note');
+  const line = note.locator('.cx-note-line line');
+  const frame = canvas(page).locator('.cx-frame');
+  const classes = canvas(page).locator('.f-node:not(.cx-note)');
+  const order = canvas(page).locator('.f-node[data-cx-id="order"]');
+  const undo = page.locator('[data-action="undo"]');
+
+  await order.click();
+  await page.locator('[data-action="add-note"]').click();
+  await expect(note).toHaveClass(/f-selected/);
+  await expect(note).toBeInViewport({ ratio: 1 });
+  await expect(line).toHaveCount(1);
+
+  await order.click();
+  await page.keyboard.press('Shift+F');
+  await expect(frame).toHaveClass(/f-selected/);
+  await expect(page.locator('.cx-frame, .cx-note')).toHaveCount(2);
+
+  // The note loses its line, and the frame its only class: one step.
+  await order.click();
+  await page.keyboard.press('Delete');
+  await expect(classes).toHaveCount(1);
+  await expect(note).toHaveCount(1);
+  await expect(line).toHaveCount(0);
+  await expect(frame).toHaveCount(0);
+  await undo.click();
+  await expect(classes).toHaveCount(2);
+  await expect(line).toHaveCount(1);
+  await expect(frame).toHaveCount(1);
+
+  // The note alone, then a free one where the menu is opened.
+  await note.click();
+  await page.keyboard.press('Delete');
+  await expect(note).toHaveCount(0);
+  await expect(classes).toHaveCount(2);
+  const box = (await order.boundingBox())!;
+  const point = { x: box.x + box.width / 2, y: box.y + box.height + 120 };
+  await page.mouse.click(point.x, point.y, { button: 'right' });
+  await page.getByRole('menuitem', { name: 'Add note' }).click();
+  await expect(note).toHaveClass(/f-selected/);
+  await expect(line).toHaveCount(0);
+
+  // The free note, the deleted one, the frame and the first note.
+  for (let step = 0; step < 4; step++) await undo.click();
+  await expect(undo).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('.cx-frame, .cx-note')).toHaveCount(0);
+  await expect(classes).toHaveCount(2);
+});

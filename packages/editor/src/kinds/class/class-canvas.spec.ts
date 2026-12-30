@@ -1446,6 +1446,8 @@ describe('class diagram context menu', () => {
 
   const ELEMENT = [
     'Rename',
+    'Add note',
+    'Add frame',
     'Cut',
     'Copy',
     'Duplicate',
@@ -1453,7 +1455,7 @@ describe('class diagram context menu', () => {
     'Zoom to selection',
     'Copy picture',
   ];
-  const CANVAS = ['Add class', 'Add package', 'Select all', 'Fit', 'Copy picture'];
+  const CANVAS = ['Add class', 'Add package', 'Add note', 'Select all', 'Fit', 'Copy picture'];
 
   it('offers what can be done with an element', async () => {
     await onClass('clock');

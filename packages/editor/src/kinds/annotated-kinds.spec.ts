@@ -1,8 +1,10 @@
-// Every kind whose model has notes and frames (ADR 0975) shows them on its canvas.
+// Every kind whose model has notes and frames (ADR 0975) shows them on its canvas, adds and deletes them.
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import type { NoteAnnotation } from '@gravionlabs/cartouche-format';
 import { DocumentRegistry } from '../documents/document-registry';
 import { type DiagramEditorKind, provideEditorKinds } from '../documents/editor-kind';
+import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { Shell } from '../shell/shell';
@@ -78,4 +80,77 @@ describe('notes and frames on the canvas of every kind that has them', () => {
     expect(label('.cx-note')).not.toContain(`on ${first}:`);
     expect(label('.cx-frame')).toMatch(/^Frame Phase 1, around .+; .+$/);
   });
+
+  it.each(EDITORS.map((editor) => [editor.label, editor] as const))(
+    'are added, and deleted with the key: %s',
+    async (_, editor) => {
+      const { kind } = await editor.load();
+      const support = kind.annotations;
+      if (!support) return;
+      const { model } = kind.parse(await editor.samples![0]!.load());
+      // The last one, as the first may be one that is never deleted.
+      const target = support.targets(model).at(-1)!;
+      TestBed.configureTestingModule({
+        providers: [{ provide: HOST, useValue: new MemoryHost() }, provideEditorKinds(editor)],
+      });
+      element = TestBed.createComponent(Shell).nativeElement as HTMLElement;
+      document.body.append(element);
+      await settle();
+      const opened = await TestBed.inject(DocumentRegistry).open(editor, { model, name: 'Sample' });
+      const { store } = opened;
+      const selection = opened.injector.get(Selection);
+      await vi.waitUntil(() => element!.querySelector('.f-node'), { timeout: 4000 });
+      await settle();
+      const press = async (key: string, init: KeyboardEventInit = {}) => {
+        await settle();
+        element!
+          .querySelector('f-flow')!
+          .dispatchEvent(
+            new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+          );
+        await settle();
+      };
+
+      selection.set([target]);
+      await press('t');
+      expect(support.list(store.model())).toMatchObject([{ type: 'note', to: target }]);
+      const [note] = selection.ids();
+      expect(element.querySelector('.cx-note')!.getAttribute('data-cx-id')).toBe(note);
+      selection.set([target]);
+      await press('F', { shiftKey: true });
+      expect(support.list(store.model())).toMatchObject([
+        { type: 'note', to: target },
+        { type: 'frame', around: [target] },
+      ]);
+      const [frame] = selection.ids();
+      const annotated = store.model();
+
+      // The note stays and its element is gone, with the frame that was around it alone.
+      selection.set([target]);
+      await press('Delete');
+      expect(support.targets(store.model())).not.toContain(target);
+      const left = support.list(store.model());
+      // A linked note goes too where the kind has no others.
+      const { to: _to, ...free } = support.list(annotated)[0] as NoteAnnotation;
+      expect(left).toStrictEqual(support.linkedNotesOnly ? [] : [free]);
+      store.undo();
+      expect(store.model()).toBe(annotated);
+
+      // Together with the element, which is one step.
+      selection.set([target, note!, frame!]);
+      await press('Delete');
+      expect(support.list(store.model())).toEqual([]);
+      expect(support.targets(store.model())).not.toContain(target);
+      store.undo();
+      expect(store.model()).toBe(annotated);
+
+      // Alone.
+      selection.set([note!, frame!]);
+      await press('Backspace');
+      expect(support.list(store.model())).toEqual([]);
+      expect(support.targets(store.model())).toContain(target);
+      store.undo();
+      expect(store.model()).toBe(annotated);
+    },
+  );
 });
