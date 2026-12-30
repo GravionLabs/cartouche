@@ -15,7 +15,7 @@ Choose **New…**, then **Empty** sequence diagram or one of the samples.
 
 ## From Mermaid
 
-**Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `sequenceDiagram`. It becomes a new, unsaved sequence diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
+**Import…** → **Mermaid** takes a `*.mmd` or `*.mermaid` file with a Mermaid `sequenceDiagram`; **Open…** and dropping take it too. It becomes a new, unsaved sequence diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
 Participants and actors with their aliases and kinds, all message arrows, `create` and `destroy`, activations (`activate` and `+`, `-`), notes over one or more participants, a `box` around participants with its name and color, and `alt`, `opt`, `loop`, `par`, `break` and `critical` with their branches are read. A participant that is only used in a message is added where it is used first. Blocks can be nested as deep as [the file](../specs/sequence-diagram-format.md) allows. A notice says what was left out or read differently:
 
@@ -31,7 +31,7 @@ Participants and actors with their aliases and kinds, all message arrows, `creat
 
 ## From PlantUML
 
-**Open…** and dropping also take a `*.puml` or `*.plantuml` file with a PlantUML sequence diagram. It becomes a new, unsaved sequence diagram; the PlantUML file is not changed. [The command line](command-line.md#plantuml) converts such files.
+**Import…** → **PlantUML** takes a `*.puml` or `*.plantuml` file with a PlantUML sequence diagram; **Open…** and dropping take it too. It becomes a new, unsaved sequence diagram; the PlantUML file is not changed. [The command line](command-line.md#plantuml) converts such files.
 
 The text stands between `@startuml` and `@enduml`, one diagram in a file. These are read:
 

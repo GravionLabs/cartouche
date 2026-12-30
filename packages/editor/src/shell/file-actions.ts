@@ -21,6 +21,8 @@ import { HOST } from '../host/host-token';
 import { isMac, keyText, shortcutById } from '../shortcuts/shortcuts';
 import { DocumentFiles } from './document-files';
 import { Icon } from './icon';
+import { importFormats } from './import-formats';
+import { ImportMenu } from './import-menu';
 import { rememberKind } from './last-kind';
 import { LazyPart } from './lazy-part';
 import type { NewChoice } from './new-dialog';
@@ -104,12 +106,12 @@ export class NewDocuments {
 
 /**
  * The actions on files, for the header of a program and for the page without a document: New, which
- * asks for the kind, Open, and, while a document is open, Save and Save as. What the host cannot do is left out.
+ * asks for the kind, Open, Import, which asks for the format of another tool, and, while a document is open, Save and Save as. What the host cannot do is left out.
  * Save is the primary button while the document has changes. The shortcuts are the shell's.
  */
 @Component({
   selector: 'cx-file-actions',
-  imports: [HxButton, Icon, LazyPart],
+  imports: [HxButton, Icon, ImportMenu, LazyPart],
   template: `
     @if (kinds.length > 0) {
       <button
@@ -147,6 +149,9 @@ export class NewDocuments {
         <cx-icon name="open" />
         <span class="cx-label">Open…</span>
       </button>
+      @if (formats.length > 0) {
+        <cx-import-menu [formats]="formats" />
+      }
       @if (active()) {
         <button
           hx-button
@@ -191,6 +196,7 @@ export class NewDocuments {
 })
 export class FileActions {
   protected readonly kinds = inject(EDITOR_KINDS);
+  protected readonly formats = importFormats(this.kinds);
   private readonly documents = inject(NewDocuments);
   protected readonly choosing = signal(false);
   protected readonly newDialog = inject(NEW_DIALOG);

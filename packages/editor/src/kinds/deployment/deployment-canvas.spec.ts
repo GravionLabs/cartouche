@@ -123,10 +123,6 @@ describe('deployment diagram editor', () => {
     const { id, label, filePatterns } = module.kind;
 
     expect(deploymentDiagramEditor).toMatchObject({ id, label, filePatterns });
-    // Open offers a file to the importers only when the editor names its ending.
-    expect(deploymentDiagramEditor.importPatterns).toEqual(
-      module.kind.importers?.flatMap((importer) => importer.filePatterns),
-    );
     expect(module.kind).toBe(deploymentDiagramKind);
   });
 

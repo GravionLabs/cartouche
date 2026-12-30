@@ -30,6 +30,7 @@ export {
   provideEditorKinds,
   type DiagramEditorKind,
   type DiagramEditorModule,
+  type ImportFormat,
   type DiagramSample,
   type DetailsContribution,
   type CommandContribution,

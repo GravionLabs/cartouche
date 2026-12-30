@@ -186,7 +186,13 @@ hx-app-toolbar cx-file-actions {
 @media (width < 1000px) {
   hx-app-toolbar
     ::ng-deep
-    :is([data-file='new'], [data-file='save-as'], [data-action], .source-toggle)
+    :is(
+      [data-file='new'],
+      [data-file='import'],
+      [data-file='save-as'],
+      [data-action],
+      .source-toggle
+    )
     .cx-label {
     position: absolute;
     width: 1px;
@@ -255,6 +261,16 @@ hx-app-toolbar cx-file-actions {
 
   .actions {
     padding-inline-start: var(--h-space-1);
+  }
+
+  /* The buttons of the actions on files have no room for the arrows of their menus. */
+  .actions,
+  hx-app-toolbar cx-file-actions {
+    gap: 0;
+  }
+
+  hx-app-toolbar ::ng-deep :is(cx-import-menu, cx-export-action, cx-export-menu) .arrow {
+    display: none;
   }
 }
 

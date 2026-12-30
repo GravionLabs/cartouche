@@ -10,7 +10,7 @@ A mind map arranges itself. A node has no position of its own, only a parent and
 
 ## From Mermaid
 
-**Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `mindmap`. It becomes a new, unsaved mind map; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
+**Import…** → **Mermaid** takes a `*.mmd` or `*.mermaid` file with a Mermaid `mindmap`; **Open…** and dropping take it too. It becomes a new, unsaved mind map; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
 The indentation gives the tree, as in Mermaid: a node hangs below the last one before it that is indented less. A node in a shape becomes its text. What Cartouche has no place for is left out, and a notice names it once:
 

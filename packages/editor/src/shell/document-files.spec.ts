@@ -5,7 +5,7 @@ import { DocumentRegistry } from '../documents/document-registry';
 import type { DocumentStore } from '../documents/document-store';
 import { provideEditorKinds } from '../documents/editor-kind';
 import { addBox, boxEditor, boxKind, type Boxes } from '../documents/testing-kind';
-import { HOST_ABILITIES, type HostAbility } from '../host/host';
+import { HOST_ABILITIES, type HostAbility, HostError } from '../host/host';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { DocumentFiles } from './document-files';
@@ -51,7 +51,7 @@ const importer: Importer<Boxes> = {
 };
 const editor = {
   ...boxEditor,
-  importPatterns: importer.filePatterns,
+  imports: [{ label: importer.label, patterns: importer.filePatterns }],
   load: async () => ({
     ...(await boxEditor.load()),
     kind: { ...kind, importers: [importer] },
@@ -155,7 +155,7 @@ describe('file actions of the shell', () => {
   /** A kind whose importer shares the ending of its name with diagrams, as `*compose.yaml`. */
   const importingYaml = (accepts?: Importer<Boxes>['accepts']) => ({
     ...editor,
-    importPatterns: ['*stack.yaml'],
+    imports: [{ label: 'Lines', patterns: ['*stack.yaml'] }],
     load: async () => ({
       ...(await boxEditor.load()),
       kind: { ...kind, importers: [{ ...importer, filePatterns: ['*stack.yaml'], accepts }] },
@@ -206,6 +206,51 @@ describe('file actions of the shell', () => {
       'old-stack.yaml',
     ]);
     expect(files.messages()).toEqual([]);
+  });
+
+  const LINES = { label: 'Lines', patterns: ['*.mmd', '*.mermaid'] };
+
+  it('imports the files picked in a dialog for one format, as Open reads them', async () => {
+    await setUp();
+    host.writeFile('a.mmd', 'a');
+    host.writeFile('b.mermaid', 'b');
+    host.pickNext('a.mmd', 'b.mermaid');
+    const open = vi.spyOn(host, 'open');
+
+    await files.importFiles(LINES);
+    await settle();
+
+    expect(open).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filters: [{ description: 'Lines', patterns: ['*.mmd', '*.mermaid'] }],
+        multiple: true,
+      }),
+    );
+    expect(registry.documents().map(({ store }) => [store.name(), store.file()])).toEqual([
+      ['a', null],
+      ['b', null],
+    ]);
+  });
+
+  it('changes nothing when the import is cancelled', async () => {
+    await setUp();
+    host.cancelNextDialog();
+
+    await files.importFiles(LINES);
+
+    expect(registry.documents()).toEqual([]);
+    expect(files.messages()).toEqual([]);
+  });
+
+  it('says why the dialog of an import failed', async () => {
+    await setUp();
+    vi.spyOn(host, 'open').mockRejectedValue(new HostError('other', 'No dialog.'));
+
+    await files.importFiles(LINES);
+
+    expect(files.messages().map(({ text }) => text)).toEqual([
+      'The file could not be opened: No dialog.',
+    ]);
   });
 
   it('says where a file of another tool cannot be read', async () => {

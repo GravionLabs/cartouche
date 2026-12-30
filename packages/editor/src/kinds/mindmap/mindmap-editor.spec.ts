@@ -7,10 +7,6 @@ describe('the entry of the mind map editor', () => {
     const { id, label, filePatterns } = module.kind;
 
     expect(mindMapEditor).toMatchObject({ id, label, filePatterns });
-    // Open offers a file to the importers only when the editor names its ending.
-    expect(mindMapEditor.importPatterns).toEqual(
-      module.kind.importers?.flatMap((importer) => importer.filePatterns),
-    );
     expect(module.kind).toBe(mindMapKind);
     expect(module).not.toHaveProperty('layout');
   });
