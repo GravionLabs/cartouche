@@ -1,5 +1,6 @@
 // What the gestures on the canvas do to a data flow diagram; each is one call of `DocumentStore.apply`.
 import {
+  addDataFlow,
   addDataFlowElement,
   alignDataFlowElements,
   changeDataFlow,
@@ -24,14 +25,16 @@ import {
   setDataFlowSpacing,
 } from '@gravionlabs/cartouche-dfd';
 import type { Alignment, Axis, Direction, Spacing } from '@gravionlabs/cartouche-format';
-import type { CanvasMove } from '../../canvas/canvas-model';
+import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
 import {
   addedBeside,
   addedUnder,
   arrangeableIn,
+  insertedAt,
   movedInDiagram,
   type NestedKind,
 } from '../nested-changes';
+import type { NextRules } from '../next-changes';
 import { elementName, TYPE_TEXTS } from './dfd-texts';
 
 const rectsOf = (diagram: DataFlowDiagram) => layoutDataFlowDiagram(diagram).elements;
@@ -114,6 +117,105 @@ export function addElementBeside(diagram: DataFlowDiagram, beside: string): Adde
     addNewElement(next, type, parent),
   );
 }
+
+/**
+ * A flow from one element to another; nothing changes where one is a boundary or both are the same.
+ */
+export function relate(diagram: DataFlowDiagram, { sourceId, targetId }: CanvasLink): Added {
+  if (sourceId === targetId) return { diagram };
+  const next = addDataFlow(diagram, { from: sourceId, to: targetId });
+  return next === diagram ? { diagram } : { diagram: next, id: next.flows.at(-1)?.id };
+}
+
+/** A flow whose end was dragged elsewhere; not to a boundary, nor to its other end. */
+export function moveFlowEnd(
+  diagram: DataFlowDiagram,
+  { id, sourceId, targetId }: CanvasRelink,
+): DataFlowDiagram {
+  if (sourceId === targetId) return diagram;
+  return changeDataFlow(diagram, id, { from: sourceId, to: targetId });
+}
+
+/** An empty text removes it. */
+export function setFlowText(diagram: DataFlowDiagram, id: string, text: string): DataFlowDiagram {
+  return changeDataFlow(diagram, id, { text: text.trim() || undefined });
+}
+
+/** The types that are an end of a flow, the usual one first. */
+export const FLOW_END_TYPES = ['process', 'store', 'external'] as const;
+export type FlowEndType = (typeof FLOW_END_TYPES)[number];
+
+/**
+ * What may follow an element where a line was let go, also inside a boundary. A process is chosen
+ * already, as a flow needs a process at one end.
+ */
+export const DFD_NEXT: NextRules<DataFlowDiagram, DataFlowElement, FlowEndType, 'flow'> = {
+  nesting: DFD_NESTING,
+  types: FLOW_END_TYPES,
+  usual: 'process',
+  intoGroup: true,
+  typeOf: ({ type }) => type,
+  add: (diagram, type) => addNewElement(diagram, type),
+  ends: (diagram, link) => {
+    const from = diagram.elements.find((e) => e.id === link.sourceId);
+    const to = diagram.elements.find((e) => e.id === link.targetId);
+    if (!from || !to || relate(diagram, link).id === undefined) return undefined;
+    return { from, to, kinds: ['flow'], asks: false };
+  },
+  relate: (diagram, { from, to }) => relate(diagram, { sourceId: from, targetId: to }),
+};
+
+/**
+ * The next element after another one and in its boundary, with the flow to it. It lies ahead in the
+ * direction of the diagram; see {@link addedBeside}.
+ */
+export function addNextElement(
+  diagram: DataFlowDiagram,
+  sourceId: string,
+  type: FlowEndType,
+): Added {
+  return addedBeside(
+    DFD_NESTING,
+    diagram,
+    sourceId,
+    (next, parent) => {
+      const { diagram: added, id } = addNewElement(next, type, parent);
+      if (id === undefined) return { diagram: next };
+      const related = relate(added, { sourceId, targetId: id });
+      return related.id === undefined ? { diagram: next } : { diagram: related.diagram, id };
+    },
+    diagram.direction ?? 'top-bottom',
+  );
+}
+
+/**
+ * A new element in the middle of a flow: the flow, with its text and protocol, now ends at it, and a
+ * second one leads on to where it ended. See {@link insertedAt}.
+ */
+export function insertElement(
+  diagram: DataFlowDiagram,
+  flowId: string,
+  { type, at, gap }: { type: FlowEndType; at: CanvasMove['position']; gap?: number },
+): Added {
+  const flow = diagram.flows.find((f) => f.id === flowId);
+  if (!flow) return { diagram };
+  return insertedAt(
+    DFD_NESTING,
+    diagram,
+    { ends: [flow.from, flow.to], at, gap },
+    (next, parent) => {
+      const { diagram: added, id } = addNewElement(next, type, parent);
+      if (id === undefined) return { diagram: next };
+      const led = changeDataFlow(added, flowId, { to: id });
+      const on = relate(led, { sourceId: id, targetId: flow.to });
+      return led === added || on.id === undefined ? { diagram: next } : { diagram: on.diagram, id };
+    },
+  );
+}
+
+/** Whether a flow begins or ends at the element. */
+export const hasFlow = ({ flows }: DataFlowDiagram, id: string): boolean =>
+  flows.some(({ from, to }) => from === id || to === id);
 
 /** A boundary with something in it keeps its type. */
 export const keepsType = ({ elements }: DataFlowDiagram, { id, type }: DataFlowElement): boolean =>

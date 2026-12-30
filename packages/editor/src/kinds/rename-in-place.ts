@@ -32,6 +32,8 @@ export interface RenameCanvas<M> {
    * tells of it. Without it the element stays, with the name it got.
    */
   drop?(id: string): void;
+  /** Which of the added elements `drop` takes away; without it, all. */
+  drops?(id: string): boolean;
   /** Takes the focus back from a field that is outside the diagram. */
   back?(): HTMLElement | null;
 }
@@ -210,7 +212,7 @@ export class RenameInPlace<M> {
   private escape(id: string): void {
     // Only while nothing else has happened since the element was added.
     const unnamed = this.addedId === id && this.added === this.of.store.model();
-    if (!unnamed || !this.of.drop) {
+    if (!unnamed || !this.of.drop || this.of.drops?.(id) === false) {
       this.cancel(id);
       return;
     }
