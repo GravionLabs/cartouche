@@ -4,6 +4,7 @@ import {
   type Point,
   copyNested,
   type NestedPasting,
+  type PastedPart,
   pasteNested,
 } from '@gravionlabs/cartouche-format';
 import { addUseCaseElement, addUseCaseRelation, setUseCaseParent } from './edits';
@@ -50,16 +51,16 @@ const PASTING: NestedPasting<UseCaseDiagram, UseCaseElement> = {
   setParent: setUseCaseParent,
   addLines: (diagram, copy, idOf) => {
     let next = diagram;
-    const ids: string[] = [];
-    for (const { id: _, from, to, ...fields } of copy.relations) {
+    const lineIds = new Map<string, string>();
+    for (const { id, from, to, ...fields } of copy.relations) {
       const ends = { from: idOf.get(from), to: idOf.get(to) };
       if (ends.from === undefined || ends.to === undefined) continue;
       const added = addUseCaseRelation(next, { ...fields, from: ends.from, to: ends.to });
       if (added === next) continue;
       next = added;
-      ids.push(next.relations.at(-1)!.id);
+      lineIds.set(id, next.relations.at(-1)!.id);
     }
-    return { diagram: next, ids };
+    return { diagram: next, lineIds };
   },
 };
 
@@ -71,6 +72,6 @@ export function pasteUseCaseElements(
   diagram: UseCaseDiagram,
   copy: UseCaseDiagram,
   middle?: Point,
-): { diagram: UseCaseDiagram; ids: readonly string[] } {
+): PastedPart<UseCaseDiagram> {
   return pasteNested(PASTING, diagram, { ...copy, elements: inSystems(copy.elements) }, middle);
 }

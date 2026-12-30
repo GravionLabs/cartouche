@@ -253,13 +253,35 @@ describe.each(CASES.map((c) => [c.kind.id, c] as const))('notes and frames of a 
 
   it('go with the part of the diagram that they are about', () => {
     const part = kind.part!(model, [outer])!;
-    expect(part.annotations!.map(({ id }) => id)).toEqual(['why', 'phase']);
+    expect(part.annotations!.map(({ id }) => id)).toEqual(['why']);
     expect(part.annotations![0]).toHaveProperty('position', {
       x: kind.layout(model).elements.get('why')!.x,
       y: kind.layout(model).elements.get('why')!.y,
     });
-    expect(part.annotations![1]).toHaveProperty('around', [outer]);
     expect(kind.part!(parse(head), [outer])).not.toHaveProperty('annotations');
+    // The relation, with the note on it, and the frame need all that they are about.
+    const both = kind.part!(model, [holder, outer])!;
+    expect(both.annotations!.map(({ id }) => id)).toEqual(['why', 'how', 'phase']);
+    expect(both.annotations![2]).toHaveProperty('around', [holder, outer]);
+  });
+
+  it('are drawn alone when they are selected, a frame with its elements', () => {
+    const ids = (part: Model) => new Set(part.elements.map(({ id }) => id));
+    const framed = kind.part!(model, ['phase'])!;
+    expect(ids(framed)).toEqual(ids(kind.part!(model, [holder, outer])!));
+    expect(framed.annotations!.map(({ id }) => id)).toContain('phase');
+
+    const free = kind.part!(model, ['why'])!;
+    expect(free.elements).toEqual([]);
+    expect(free.annotations![0]).not.toHaveProperty('to');
+    expect(kind.svg(free, {})).toContain('Why this element');
+  });
+
+  it('do not come with an element that is only around the selected one', () => {
+    const inHolder = parse(
+      `${head}annotations:\n  - id: n\n    type: note\n    text: N\n    to: ${holder}\n`,
+    );
+    expect(kind.part!(inHolder, [inner])).not.toHaveProperty('annotations');
   });
 
   it('do not give a removed element a meaning in a comparison', () => {

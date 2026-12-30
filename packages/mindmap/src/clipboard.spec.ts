@@ -100,6 +100,14 @@ describe('copy and paste of branches', () => {
     expect(parseMindMap(serializeMindMap(diagram))).toEqual(diagram);
   });
 
+  it('says the new id of each topic', () => {
+    const { idOf } = pasteMindMapBranches(TRIP, copyMindMapBranches(TRIP, ['book'])!);
+    expect([...idOf]).toEqual([
+      ['book', 'book-2'],
+      ['train', 'train-2'],
+    ]);
+  });
+
   it('does not copy a root whose tree could not be pasted', () => {
     expect(copyMindMapBranches(chain(MAX_BRANCH_LEVELS), ['n0'])).toBeUndefined();
     const copy = copyMindMapBranches(chain(MAX_BRANCH_LEVELS - 1), ['n0'])!;

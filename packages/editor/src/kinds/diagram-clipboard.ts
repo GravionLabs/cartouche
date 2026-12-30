@@ -1,6 +1,17 @@
 // The way of the clipboard, the same for every kind of diagram: the events of the page, Mod+D, what
 // is told about them, and the reading of a pasted text. A kind says what it copies and pastes.
-import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import {
+  type Annotation,
+  type AnnotationSupport,
+  copiedAnnotations,
+  cutAnnotations,
+  type DiagramKind,
+  framedIds,
+  pastedAnnotations,
+  type PastedPart,
+  type Point,
+  type Rect,
+} from '@gravionlabs/cartouche-format';
 import { DiagramFormatError } from '@gravionlabs/cartouche-format/errors';
 import type { DocumentStore } from '../documents/document-store';
 import { isTextEntry, mayRun, OPEN_MODAL, type Shortcut, shortcutOf } from '../shortcuts/shortcuts';
@@ -17,7 +28,11 @@ export interface Copied {
   readonly text: string;
   /** The ids of the elements in it. */
   readonly ids: readonly string[];
-  /** E.g. `2 classes`. */
+  /** The ids of the notes and frames in it. */
+  readonly annotations: readonly string[];
+  /** The selection it was made of. */
+  readonly selected: readonly string[];
+  /** E.g. `2 classes and 1 note`. */
   readonly what: string;
 }
 
@@ -190,10 +205,47 @@ export function pasteDiagramText<M>(
   return pasted;
 }
 
-/** E.g. `1 class and 2 packages`, from the number, singular and plural of each sort. */
-export function countText(
-  ...sorts: readonly (readonly [count: number, one: string, many: string])[]
-): string {
+/** For a kind without notes and frames. */
+const NO_ANNOTATIONS: AnnotationSupport<unknown> = {
+  list: () => [],
+  replace: (model) => model,
+  targets: () => [],
+};
+
+/** The notes and frames of a kind; one without them has none. */
+export const annotationsOf = <M>({
+  annotations,
+}: Pick<DiagramKind<M>, 'annotations'>): AnnotationSupport<M> =>
+  annotations ?? (NO_ANNOTATIONS as AnnotationSupport<M>);
+
+/**
+ * Removes what was copied, in one undo step: the elements with `remove` of the kind, and the notes
+ * and frames that were copied with them.
+ */
+export function cutFrom<M>(
+  store: DocumentStore<M>,
+  { annotations: copied, selected }: Copied,
+  remove: (model: M) => M,
+): void {
+  store.apply((model) =>
+    cutAnnotations(annotationsOf(store.kind), model, remove(model), { copied, selected }),
+  );
+}
+
+/** The number, singular and plural of a sort of elements. */
+export type Counted = readonly [count: number, one: string, many: string];
+
+/** How many notes and frames there are, for {@link countText}. */
+export function countedAnnotations(annotations: readonly Annotation[]): readonly Counted[] {
+  const notes = annotations.filter(({ type }) => type === 'note').length;
+  return [
+    [notes, 'note', 'notes'],
+    [annotations.length - notes, 'frame', 'frames'],
+  ];
+}
+
+/** E.g. `1 class and 2 packages`. */
+export function countText(...sorts: readonly Counted[]): string {
   const parts = sorts
     .filter(([count]) => count > 0)
     .map(([count, one, many]) => `${count} ${count === 1 ? one : many}`);
@@ -214,54 +266,102 @@ export function unionOf(rects: readonly Rect[]): Rect | undefined {
   };
 }
 
+/** Every diagram has a name, which that of a copy is too. */
+export interface NamedDiagram {
+  readonly name: string;
+}
+
 /** How a kind takes elements out of its diagrams and puts them into one. */
 export interface KindClipboard<M> {
+  readonly kind: DiagramKind<M>;
   /** The elements among `ids` as a diagram of their own; `undefined` for none. */
   readonly copy: (model: M, ids: readonly string[]) => M | undefined;
   /** `added` is the part of `copy` that was taken, where that is not all of it. */
-  readonly add: (
-    model: M,
-    copy: M,
-    middle?: Point,
-  ) => { diagram: M; ids: readonly string[]; added?: M };
-  /** The ids of the copied elements that stand for themselves, not lines between them. */
-  readonly idsOf: (copy: M) => readonly string[];
-  /** E.g. `2 classes`. */
-  readonly whatOf: (copy: M) => string;
-  readonly serialize: (model: M) => string;
-  readonly parse: (text: string) => M;
-  /** By id, where the elements of a diagram are drawn. */
-  readonly layout: (model: M) => ReadonlyMap<string, Rect>;
+  readonly add: (model: M, copy: M, middle?: Point) => PastedPart<M> & { readonly added?: M };
+  /** The ids of the elements that stand for themselves, not lines between them. */
+  readonly idsOf: (model: M) => readonly string[];
+  /** E.g. 2 classes and no package. */
+  readonly counted: (copy: M) => readonly Counted[];
 }
 
 /** What the events of the clipboard and Mod+D take from a diagram and put into it. */
-export function clipboardOf<M>(kind: KindClipboard<M>) {
-  /** One undo step; `undefined` when nothing was added. */
-  const paste = (store: DocumentStore<M>, copy: M, middle?: Point): Pasted | undefined => {
-    let ids: readonly string[] = [];
-    let added = copy;
-    store.apply((model) => {
-      const result = kind.add(model, copy, middle);
-      ids = result.ids;
-      added = result.added ?? copy;
-      return result.diagram;
+export function clipboardOf<M extends NamedDiagram>({
+  kind,
+  copy,
+  add,
+  idsOf,
+  counted,
+}: KindClipboard<M>) {
+  const support = annotationsOf(kind);
+  const rects = (model: M) => kind.layout(model).elements;
+
+  /** The selection with its notes and frames as a diagram; `undefined` for nothing to copy. */
+  const copyOf = (model: M, selected: readonly string[]): M | undefined => {
+    const elements = copy(model, framedIds(support, model, selected));
+    // The layout is only needed for the place of a note without its element.
+    const free = support.list(model).some(({ id }) => selected.includes(id));
+    const annotations = copiedAnnotations(support, model, {
+      selected,
+      taken: elements ? support.targets(elements) : [],
+      places: free ? rects(model) : new Map(),
     });
-    const elements = kind.layout(store.model());
-    const area = unionOf(ids.flatMap((id) => elements.get(id) ?? []));
-    return area && { ids, area, what: kind.whatOf(added) };
+    return annotations.length > 0
+      ? support.replace(elements ?? kind.create(model.name), annotations)
+      : elements;
   };
+
+  /** One undo step; `undefined` when nothing was added. */
+  const paste = (store: DocumentStore<M>, copied: M, middle?: Point): Pasted | undefined => {
+    let ids: readonly string[] = [];
+    let what = '';
+    store.apply((model) => {
+      const result = add(model, copied, middle);
+      const annotated = pasteAnnotations(result, copied, middle);
+      ids = [...result.ids, ...annotated.added.map(({ id }) => id)];
+      what = countText(...counted(result.added ?? copied), ...countedAnnotations(annotated.added));
+      return annotated.model;
+    });
+    if (ids.length === 0) return undefined;
+    const elements = rects(store.model());
+    const area = unionOf(ids.flatMap((id) => elements.get(id) ?? []));
+    return area && { ids, area, what };
+  };
+
+  const pasteAnnotations = ({ diagram, idOf }: PastedPart<M>, copied: M, middle?: Point) => {
+    const annotations = support.list(copied);
+    if (annotations.length === 0) return { model: diagram, added: [] };
+    const to = rects(diagram);
+    const present = support.list(diagram).flatMap(({ type, id }) => (type === 'note' ? [id] : []));
+    return pastedAnnotations(support, diagram, annotations, {
+      idOf,
+      from: rects(copied),
+      to,
+      obstacles: [...idsOf(diagram), ...present].flatMap((id) => to.get(id) ?? []),
+      middle,
+    });
+  };
+
   return {
     /** The selection as text; `undefined` when there is nothing to copy. */
-    copyText: (model: M, ids: readonly string[]): Copied | undefined => {
-      const copy = kind.copy(model, ids);
-      return copy && { text: kind.serialize(copy), ids: kind.idsOf(copy), what: kind.whatOf(copy) };
+    copyText: (model: M, selected: readonly string[]): Copied | undefined => {
+      const copied = copyOf(model, selected);
+      if (!copied) return undefined;
+      const annotations = support.list(copied);
+      return {
+        text: kind.serialize(copied),
+        ids: idsOf(copied),
+        annotations: annotations.map(({ id }) => id),
+        selected,
+        what: countText(...counted(copied), ...countedAnnotations(annotations)),
+      };
     },
     duplicate: (store: DocumentStore<M>, ids: readonly string[]): Pasted | undefined => {
-      const copy = kind.copy(store.model(), ids);
-      return copy && paste(store, copy);
+      const copied = copyOf(store.model(), ids);
+      return copied && paste(store, copied);
     },
     pasteText: (store: DocumentStore<M>, text: string, middle: Point): Pasted | undefined => {
-      return pasteDiagramText(store, text, kind.parse, (copy) => paste(store, copy, middle));
+      const parse = (source: string) => kind.parse(source).model;
+      return pasteDiagramText(store, text, parse, (copied) => paste(store, copied, middle));
     },
   };
 }

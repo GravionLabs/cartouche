@@ -1,4 +1,13 @@
 export {
+  copiedAnnotations,
+  cutAnnotations,
+  framedIds,
+  partAnnotations,
+  pastedAnnotations,
+  type PastedElements,
+  type TakenElements,
+} from './annotation-clipboard';
+export {
   addFrame,
   addNote,
   annotationIds,
@@ -15,7 +24,6 @@ export {
   annotationEntries,
   annotationFindings,
   annotationSupport,
-  partAnnotations,
   readAnnotations,
   type Annotated,
   type Annotation,
@@ -83,8 +91,8 @@ export {
   type LayoutOptions,
 } from './layout';
 export { locatePath, pathAt } from './locate';
-export { copyNested, pasteNested, type NestedPasting } from './nested-clipboard';
-export { partNested } from './nested-part';
+export { copyNested, pasteNested, type NestedPasting, type PastedPart } from './nested-clipboard';
+export { partLinked } from './nested-part';
 export {
   ancestorsOf,
   nestingOf,

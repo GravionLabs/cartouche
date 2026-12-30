@@ -50,7 +50,7 @@ import { ViewMode } from '../../canvas/view-mode';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../../canvas/accent';
-import { DiagramClipboard } from '../diagram-clipboard';
+import { cutFrom, DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
 import { LineTextInPlace } from '../line-text-in-place';
 import { moveSelection } from '../move-selection';
@@ -188,8 +188,8 @@ export class C4Canvas {
     locked: () => this.store.locked(),
     busy: () => this.canvas().connecting(),
     copy: () => copyText(this.store.model(), this.selection.ids()),
-    cut: ({ ids }) => {
-      this.store.apply((model) => removeElements(model, ids));
+    cut: (copied) => {
+      cutFrom(this.store, copied, (model) => removeElements(model, copied.ids));
       this.selection.clear();
     },
     paste: (text) => pasteText(this.store, text, this.canvas().viewMiddle()),

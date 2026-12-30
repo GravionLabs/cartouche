@@ -3,6 +3,7 @@
 import {
   copyNested,
   type NestedPasting,
+  type PastedPart,
   pasteNested,
   type Point,
 } from '@gravionlabs/cartouche-format';
@@ -45,16 +46,16 @@ const pasting = (layout: FlowchartRects): NestedPasting<Flowchart, FlowchartNode
   setParent: setFlowchartParent,
   addLines: (flowchart, copy, idOf) => {
     let next = flowchart;
-    const ids: string[] = [];
-    for (const { id: _, from, to, ...fields } of copy.lines) {
+    const lineIds = new Map<string, string>();
+    for (const { id, from, to, ...fields } of copy.lines) {
       const ends = { from: idOf.get(from), to: idOf.get(to) };
       if (ends.from === undefined || ends.to === undefined) continue;
       const added = addFlowchartLine(next, { ...fields, from: ends.from, to: ends.to });
       if (added === next) continue;
       next = added;
-      ids.push(next.lines.at(-1)!.id);
+      lineIds.set(id, next.lines.at(-1)!.id);
     }
-    return { diagram: next, ids };
+    return { diagram: next, lineIds };
   },
 });
 
@@ -68,6 +69,6 @@ export function pasteFlowchartNodes(
   copy: Flowchart,
   layout: FlowchartRects,
   middle?: Point,
-): { diagram: Flowchart; ids: readonly string[] } {
+): PastedPart<Flowchart> {
   return pasteNested(pasting(layout), flowchart, copy, middle);
 }

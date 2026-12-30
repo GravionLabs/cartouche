@@ -1,6 +1,6 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, InjectionToken } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import type { Rect } from '@gravionlabs/cartouche-format';
+import type { DiagramKind, Rect } from '@gravionlabs/cartouche-format';
 import type { Canvas } from '../canvas/canvas';
 import type { DocumentStore } from '../documents/document-store';
 import { Selection } from '../documents/view-state';
@@ -28,6 +28,11 @@ const DRAWING: NestedDrawing<Box, { readonly text: string }> = {
 };
 
 const CLIPBOARD = clipboardOf<Boxes>({
+  kind: {
+    serialize: (model) => JSON.stringify(model),
+    parse: (text) => ({ model: JSON.parse(text) as Boxes, notes: [] }),
+    layout: (model) => ({ bounds: { x: 0, y: 0, width: 0, height: 0 }, elements: rectsOf(model) }),
+  } as Partial<DiagramKind<Boxes>> as DiagramKind<Boxes>,
   copy: (model, ids) => {
     const elements = model.elements.filter(({ id }) => ids.includes(id));
     return elements.length > 0 ? { ...model, elements, relations: [] } : undefined;
@@ -42,13 +47,11 @@ const CLIPBOARD = clipboardOf<Boxes>({
     return {
       diagram: { ...model, elements: [...model.elements, ...added] },
       ids: added.map(({ id }) => id),
+      idOf: new Map(added.map(({ id }, i) => [copy.elements[i]!.id, id])),
     };
   },
   idsOf: ({ elements }) => elements.map(({ id }) => id),
-  whatOf: ({ elements }) => `${elements.length} boxes`,
-  serialize: (model) => JSON.stringify(model),
-  parse: (text) => JSON.parse(text) as Boxes,
-  layout: rectsOf,
+  counted: ({ elements }) => [[elements.length, 'box', 'boxes']],
 });
 
 const addNew = (diagram: Boxes, parent?: string) => ({
@@ -290,7 +293,7 @@ describe('NestedCanvas', () => {
     press('d', { ctrlKey: true });
     expect(selection.ids()).toEqual(['free-copy']);
     expect(element('free-copy')!.name).toBe('Free');
-    expect(nested.announcement()).toBe('Duplicated 1 boxes');
+    expect(nested.announcement()).toBe('Duplicated 1 box');
     expect(inner.revealed).toEqual([{ x: 700, y: 700, width: 100, height: 40 }]);
   });
 
