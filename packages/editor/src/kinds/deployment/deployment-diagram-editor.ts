@@ -11,7 +11,12 @@ export const deploymentDiagramEditor: DiagramEditorKind<DeploymentDiagram> = {
   id: 'deployment-diagram',
   label: 'deployment diagram',
   filePatterns: ['*.uml.yaml', '*.uml.json'],
-  imports: [{ label: 'Docker Compose', patterns: ['*compose.yaml', '*compose.yml'] }],
+  imports: [
+    {
+      label: 'Docker Compose',
+      patterns: ['*compose.yaml', '*compose.yml', '*compose.*.yaml', '*compose.*.yml'],
+    },
+  ],
   load: () => import('./deployment-diagram-module').then((m) => m.deploymentDiagramModule),
   description: 'Nodes and the artifacts deployed onto them.',
   samples: DEPLOYMENT_SAMPLES,

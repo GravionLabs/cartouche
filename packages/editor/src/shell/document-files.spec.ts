@@ -208,6 +208,22 @@ describe('file actions of the shell', () => {
     expect(files.messages()).toEqual([]);
   });
 
+  it('imports a file with any name before the ending when its format was chosen', async () => {
+    await setUp(undefined, [importingYaml(notADiagram)]);
+    host.writeFile('other.yaml', 'a');
+    host.writeFile('old.yaml', text('b'));
+    host.pickNext('other.yaml', 'old.yaml');
+
+    await files.importFiles({ label: 'Lines', patterns: ['*stack.yaml'] });
+    await settle();
+
+    expect(files.messages()).toEqual([]);
+    expect(registry.documents().map(({ store }) => [store.name(), store.file()?.name])).toEqual([
+      ['other', undefined],
+      ['old.yaml', 'old.yaml'],
+    ]);
+  });
+
   const LINES = { label: 'Lines', patterns: ['*.mmd', '*.mermaid'] };
 
   it('imports the files picked in a dialog for one format, as Open reads them', async () => {

@@ -14,7 +14,7 @@ export interface ImportFormat {
   readonly id: string;
   /** For menus and dialogs. */
   readonly label: string;
-  /** `*` and the end of the name. */
+  /** As `Importer.filePatterns`. */
   readonly filePatterns: readonly string[];
 }
 
@@ -50,7 +50,7 @@ export type Import =
 
 /**
  * The diagram of a file, by the rules of `cartouche convert`. With `format`, only an importer of
- * this format reads it.
+ * this format reads it, and only the last ending of the name has to be one of the format.
  *
  * @param path of the file, as problems name it
  * @param name of the file
@@ -63,12 +63,7 @@ export async function importFile(
   registry: KindRegistry = kindRegistry,
 ): Promise<Import> {
   const files = [{ name, content }];
-  const found = chooseImporter(
-    importersOf(files[0]!, registry).filter(
-      ({ importer }) => format === undefined || importer.id === format.id,
-    ),
-    files,
-  );
+  const found = chooseImporter(importersOf(files[0]!, registry, format?.id), files);
   if (!found) {
     const importer = format ? `${format.label} importer` : 'importer';
     return { problem: `${path}: There is no ${importer} for "${name}".` };

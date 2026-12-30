@@ -517,7 +517,10 @@ describe('the importer of Compose files', () => {
 
   it('is one of the kind, for the names of Compose files', () => {
     expect(deploymentDiagramKind.importers).toMatchObject([
-      { id: 'compose', filePatterns: ['*compose.yaml', '*compose.yml'] },
+      {
+        id: 'compose',
+        filePatterns: ['*compose.yaml', '*compose.yml', '*compose.*.yaml', '*compose.*.yml'],
+      },
     ]);
   });
 

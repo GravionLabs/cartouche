@@ -1,0 +1,18 @@
+@startuml
+title Sign in
+actor Member
+participant "Web app" as Web
+participant "Sign-in service" as Auth
+database Accounts
+
+Member -> Web ++ : open the page
+Web -> Auth ++ : check password
+Auth -> Accounts ++ : find account
+return account
+alt password matches
+  Auth --> Web -- : token
+else wrong password
+  Web --> Member : try again
+end
+return page
+@enduml

@@ -1,0 +1,12 @@
+sequenceDiagram
+  actor Customer
+  participant Shop
+  participant Payment
+  Customer->>Shop: place order
+  Shop->>+Payment: charge
+  alt accepted
+    Payment-->>Shop: receipt
+  else refused
+    Payment-->>-Shop: error
+  end
+  Shop-->>Customer: result

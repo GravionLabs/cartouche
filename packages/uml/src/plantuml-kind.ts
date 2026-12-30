@@ -198,7 +198,7 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
     // Only a sequence diagram has these, also one without a message.
     if (SEQUENCE_ONLY.test(line)) isSequence ??= { kind: 'sequence', line: at(cursor) };
     if (word === 'note' || word === 'hnote' || word === 'rnote') {
-      const text = plain.replace(/#[^\s:]*(?::[^\s;]+;?)*(?=\s|$)/g, '');
+      const text = plain.replace(/#[^\s:]*(?::[^\s;]+(?:;:[^\s;]+)*;?)?(?=\s|$)/g, '');
       if (!text.includes(':') && !text.includes('"')) until = /^end ?[hr]?note$/;
       continue;
     }

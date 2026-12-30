@@ -151,6 +151,12 @@ describe('plantUmlKind', () => {
     });
   });
 
+  it('reads a long color of a note in no time', () => {
+    const color = `#:${'!:'.repeat(5000)};;`;
+
+    expect(plantUmlKind(diagram(`note left of A ${color}`, 'class A')).kind).toBe('class');
+  }, 1000);
+
   it('is other for another frame and unknown without one', () => {
     expect(plantUmlKind('@startmindmap\n* a\n@endmindmap').kind).toBe('other');
     expect(plantUmlKind('class A').kind).toBe('unknown');

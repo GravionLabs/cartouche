@@ -104,12 +104,19 @@ export class DocumentFiles {
     await this.pick('Diagrams', patterns);
   }
 
-  /** Like `open`, but the dialog offers the files of one format of another tool only. */
-  async importFiles({ label, patterns }: ImportFormat): Promise<void> {
-    await this.pick(label, patterns);
+  /**
+   * Like `open`, but the dialog offers the files of one format of another tool only, and its
+   * importers read them whatever comes before the last ending of their names.
+   */
+  async importFiles(format: ImportFormat): Promise<void> {
+    await this.pick(format.label, format.patterns, format);
   }
 
-  private async pick(description: string, patterns: readonly string[]): Promise<void> {
+  private async pick(
+    description: string,
+    patterns: readonly string[],
+    format?: ImportFormat,
+  ): Promise<void> {
     if (!this.available) return;
     this.dismiss();
     let files: readonly OpenedFile[] | null;
@@ -123,7 +130,7 @@ export class DocumentFiles {
       this.report(`The file could not be opened: ${reason(error)}`);
       return;
     }
-    if (files) await this.receive(...files);
+    if (files) await this.enqueue(files, format);
   }
 
   /** Opens a file of the recent ones; the host takes one that is gone off its list. */
@@ -148,7 +155,11 @@ export class DocumentFiles {
    * nothing.
    */
   receive(...files: readonly OpenedFile[]): Promise<void> {
-    this.loading = this.loading.then(() => this.loadAll(files));
+    return this.enqueue(files);
+  }
+
+  private enqueue(files: readonly OpenedFile[], format?: ImportFormat): Promise<void> {
+    this.loading = this.loading.then(() => this.loadAll(files, format));
     return this.loading;
   }
 
@@ -244,16 +255,17 @@ export class DocumentFiles {
     await this.recent.refresh();
   }
 
-  private async loadAll(files: readonly OpenedFile[]): Promise<void> {
+  private async loadAll(files: readonly OpenedFile[], format?: ImportFormat): Promise<void> {
     // The host has noted the files as used, whether they are shown or not.
     void this.recent.refresh();
     // A draft of an earlier session may hold one of the files: it is then its one tab.
     await this.drafts.loaded;
     const foreign = files.filter(
       ({ ref }) =>
-        !this.tabOf(ref) && this.kinds.some((kind) => matches(ref.name, importPatterns(kind))),
+        !this.tabOf(ref) &&
+        this.kinds.some((kind) => matches(ref.name, patternsFor(importPatterns(kind), format))),
     );
-    const groups = await this.importGroups(foreign);
+    const groups = await this.importGroups(foreign, format);
     for (const file of files) {
       if (!foreign.includes(file)) await this.load(file);
       else {
@@ -303,10 +315,13 @@ export class DocumentFiles {
    * The documents to make of files of other tools; none, and a message, when the importers cannot be
    * loaded: only they say which files belong together.
    */
-  private async importGroups(files: readonly OpenedFile[]): Promise<readonly ImportGroup[]> {
+  private async importGroups(
+    files: readonly OpenedFile[],
+    format?: ImportFormat,
+  ): Promise<readonly ImportGroup[]> {
     if (files.length === 0) return [];
     const editors = this.kinds.filter((kind) =>
-      files.some(({ ref }) => matches(ref.name, importPatterns(kind))),
+      files.some(({ ref }) => matches(ref.name, patternsFor(importPatterns(kind), format))),
     );
     try {
       const modules = await loadChunk(() => Promise.all(editors.map((editor) => editor.load())));
@@ -315,12 +330,13 @@ export class DocumentFiles {
           module,
           importer,
           reads: (name: string) =>
-            matches(name, importPatterns(editors[at]!)) && matches(name, importer.filePatterns),
+            matches(name, patternsFor(importPatterns(editors[at]!), format)) &&
+            matches(name, patternsFor(importer.filePatterns, format)),
         })),
       );
       return groupImports(files, readers);
     } catch (error) {
-      this.notOpened(files, error);
+      this.notOpened(files, error, format);
       return [];
     }
   }
@@ -339,14 +355,14 @@ export class DocumentFiles {
   }
 
   /** One message for files that were to be opened as one; at least one file. */
-  private notOpened(files: readonly OpenedFile[], error: unknown): void {
+  private notOpened(files: readonly OpenedFile[], error: unknown, format?: ImportFormat): void {
     const others = files.length - 1;
     const names =
       `"${files[0]!.ref.name}"` +
       (others > 0 ? ` and ${others} other ${others === 1 ? 'file' : 'files'}` : '');
     // Of several files, nobody knows which one the place is in.
     const place = others > 0 ? '' : at(error);
-    const retry = error instanceof ChunkError ? () => void this.receive(...files) : undefined;
+    const retry = error instanceof ChunkError ? () => void this.enqueue(files, format) : undefined;
     this.report(`${names} could not be opened: ${place}${reason(error)}`, retry);
   }
 
@@ -478,10 +494,23 @@ function inputFile({ ref, content }: OpenedFile): InputFile {
   return { name: ref.name, content };
 }
 
-/** Whether the name has the ending of one of the patterns, each a `*` and an ending. */
-function matches(name: string, patterns: readonly string[] = []): boolean {
-  const lower = name.toLowerCase();
-  return patterns.some((pattern) => lower.endsWith(pattern.slice(1)));
+/**
+ * The patterns that files have to match. Of a format the user chose, only its own count, each with
+ * its last ending alone: `*compose.yml` → `*.yml`, so that `stack.yml` can be imported.
+ */
+function patternsFor(patterns: readonly string[], format?: ImportFormat): readonly string[] {
+  if (!format) return patterns;
+  return patterns
+    .filter((pattern) => format.patterns.includes(pattern))
+    .map((pattern) => `*${pattern.slice(pattern.lastIndexOf('.'))}`);
+}
+
+/** Whether the name is one of the patterns, in which each `*` stands for any text. */
+function matches(name: string, patterns: readonly string[]): boolean {
+  return patterns.some((pattern) => {
+    const parts = pattern.split('*').map((part) => part.replace(/[.\\+?^${}()|[\]]/g, '\\$&'));
+    return new RegExp(`^${parts.join('.*')}$`, 'is').test(name);
+  });
 }
 
 /** Where in the file the error is, when the reader knows it. */

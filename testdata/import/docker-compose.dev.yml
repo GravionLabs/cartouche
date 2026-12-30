@@ -1,0 +1,28 @@
+name: shop
+services:
+  proxy:
+    image: nginx:1.29
+    ports: ['80:80', '443:443']
+    depends_on: [web, api]
+    networks: [front]
+  web:
+    image: shop/web:2.1
+    networks: [front]
+  api:
+    build: ./api
+    depends_on:
+      db: { condition: service_healthy }
+      cache: { condition: service_started }
+    networks: [front, back]
+  db:
+    image: postgres:18
+    volumes: ['db-data:/var/lib/postgresql/data']
+    networks: [back]
+  cache:
+    image: redis:8
+    networks: [back]
+networks:
+  front:
+  back:
+volumes:
+  db-data:

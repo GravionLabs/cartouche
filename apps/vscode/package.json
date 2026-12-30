@@ -216,7 +216,7 @@
         },
         {
           "command": "cartouche.importFile",
-          "when": "!explorerResourceIsFolder && resourceFilename =~ /(\\.(mmd|mermaid|puml|plantuml|sql|dbml)|compose\\.(yaml|yml))$/i",
+          "when": "!explorerResourceIsFolder && resourceFilename =~ /(\\.(mmd|mermaid|puml|plantuml|sql|dbml)|compose(\\..+)?\\.(yaml|yml))$/i",
           "group": "navigation@104"
         }
       ]
