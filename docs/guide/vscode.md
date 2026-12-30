@@ -22,11 +22,11 @@ To remove it, uninstall "Cartouche" in the Extensions view.
 
 ## Restricted Mode and virtual workspaces
 
-The extension works in full in a folder that you have not trusted ([Restricted Mode](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)), and no setting is restricted there. It runs no code of the folder, starts no process and asks no network. It reads the files you open, the C# files you make a [class diagram](#class-diagram-from-code) from, and the diagram files inside the workspace that a Markdown preview links to, and it writes only what you edit, create or export.
+The extension works in full in a folder that you have not trusted ([Restricted Mode](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)), and no setting is restricted there. It runs no code of the folder, starts no process and asks no network. It reads the files you open, also from a [reference](#follow-a-reference), the C# files you make a [class diagram](#class-diagram-from-code) from, and the diagram files inside the workspace that a Markdown preview links to, and it writes only what you edit, create or export.
 
 In a [virtual workspace](https://code.visualstudio.com/api/extension-guides/virtual-workspaces), whose files are not on a disk, as a repository opened from GitHub without a clone, the support is limited:
 
-- **Works:** diagrams open and can be edited where VS Code can write the file, **New Diagram…**, **Class Diagram from Code…** (the files are read through VS Code), **Export Diagram…**, and fenced diagrams in the Markdown preview.
+- **Works:** diagrams open and can be edited where VS Code can write the file, **New Diagram…**, **Open diagram** of a [reference](#follow-a-reference), **Class Diagram from Code…** (the files are read through VS Code), **Export Diagram…**, and fenced diagrams in the Markdown preview.
 - **Does not work:** the Markdown preview draws no linked diagram file, and the [Problems](#problems) panel lists nothing for the files of the workspace.
 
 ## Edit beside the text
@@ -34,6 +34,17 @@ In a [virtual workspace](https://code.visualstudio.com/api/extension-guides/virt
 Open a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file, or start one with **Cartouche: New Diagram…** (also in the context menu of a folder in the Explorer). The diagram opens first; the buttons at the top right of the editor switch to the text or open it to the side. Diagram and text show the same document: a change in one is in the other at once, and one change in the diagram is one undo step. Draw as in the editor in the browser: see [class diagrams](class-diagrams.md), [sequence diagrams](sequence-diagrams.md), [entity-relationship diagrams](er-diagrams.md), [C4 diagrams](c4-diagrams.md), [mind maps](mind-maps.md), [flowcharts](flowcharts.md), [data flow diagrams](../specs/data-flow-diagram-format.md) and the [keyboard shortcuts](shortcuts.md). The diagram follows the color theme of VS Code.
 
 A document that VS Code cannot write, such as the old side of a change in Source Control or an entry of the Timeline, is only shown: [view mode](shortcuts.md#view-mode) stays on, nothing can be added, moved or removed, and there is no inspector. A sequence diagram can still be [walked through](shortcuts.md#walking-through-a-sequence-diagram).
+
+## Follow a reference
+
+A [reference of a sequence diagram](sequence-diagrams.md#references) can name the file of another diagram. **Open diagram** in the inspector opens it as a diagram in a tab of VS Code, or shows that tab when it is open. It opens only what a reference may lead to:
+
+- The path starts at the folder of the diagram that holds the reference, and is written with `/`.
+- It stays inside the workspace folder that holds the diagram. Without one, the file has to be in the folder of the diagram or below it.
+- It names a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file; the JSON form is not opened.
+- No folder or file on the way from there is a symbolic link.
+
+When the file is missing or refused, a message below the entry names the path and says why. A diagram that was never saved has no entry.
 
 ## Problems
 

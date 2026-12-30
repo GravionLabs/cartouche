@@ -135,8 +135,9 @@ settings, so no value of `environment` or `secrets` gets out. `include` and `ext
 
 `convert` also reads the `CREATE TABLE` statements of an SQL file (`*.sql`) of PostgreSQL or SQLite into an
 entity-relationship diagram (`cartouche convert schema.sql --to yaml --out docs/shop.er.yaml`): columns with their
-types, keys, and a relationship per foreign key. Other statements, defaults, checks and the like are left out and named
-on standard error; keys that `ALTER TABLE` adds are not read.
+types, keys, and a relationship per foreign key, also from a dump of `pg_dump` in the plain format: keys and columns that
+`ALTER TABLE` adds, `CREATE UNIQUE INDEX` and `COMMENT ON TABLE` are read and rows are skipped. Other statements,
+defaults, checks and the like are left out and named on standard error.
 
 `convert` also reads a PlantUML class or sequence diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and
 `@enduml` (`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`); the content says which of the two it is.
@@ -313,8 +314,9 @@ the layout.
   (participant ids, at least one) and may have `file`, a relative path to another diagram. It has no `from`, `to` or
   `kind`; a note may follow it. Mermaid export writes it as a note. Write `file` relative to the folder of the file
   that holds it, with the ending of a diagram, and inside the same project folder: the entry "Open diagram" of the
-  editor opens nothing else. The entry is missing where the editor cannot reach the files beside the diagram: in the
-  web app, and so far in the desktop app and VS Code. The command does not check that the file exists.
+  editor opens nothing else. VS Code opens only the YAML form. The entry is missing where the editor cannot reach the
+  files beside the diagram: in the web app, and so far in the desktop app. The command does not check that the file
+  exists.
 - A fragment stands in the list of messages and has no `id`: `fragment` (`alt`, `opt`, `loop`, `par`, `break`, `critical`),
   `label`, `messages`, and for further branches `else` (each with `label` and `messages`). The options of a `critical` are its `else` branches. Fragments nest.
 - A note has `on`, `text`, and may have `after` (a message). `on` is one participant id, or a list of ids for a

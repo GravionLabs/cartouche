@@ -274,6 +274,8 @@ export interface SessionDocument {
   readonly version: number;
   /** Set when the document cannot be written: the editor only shows it and sends no edit. */
   readonly readOnly?: boolean;
+  /** The file of the document, for `openLinked`; left out when it was never saved. */
+  readonly file?: FileRef;
 }
 
 /** A document the host owns: undo, saving and the unsaved state belong to the host. */
