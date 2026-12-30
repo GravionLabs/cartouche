@@ -251,10 +251,8 @@ describe('readErDiagramSql: what is left out', () => {
       'Tables made from a query, as a partition or of a type are left out.',
       'Tables without columns are left out.',
       'Statements on data, such as INSERT, are left out.',
-      'Indexes are left out.',
       'Views are left out.',
       'Functions and procedures are left out.',
-      'ALTER TABLE is left out; keys and columns that it adds are missing.',
       'Other statements are left out.',
     ]);
     expect(JSON.stringify([model, notes])).not.toContain('secret');
