@@ -15,9 +15,9 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "devDependencies": {
-    "@types/node": "^26.6.0",
+    "@types/node": "^26.6.12",
     "jsdom": "^31.3.0",
-    "markdown-it": "^15.0.0",
+    "markdown-it": "^15.2.1",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   },

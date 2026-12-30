@@ -25,4 +25,4 @@ jobs:
           node-version-file: .nvmrc
       # No install of the repository: the validator is a one-off tool.
       # Renovate raises this version itself (`customManagers` in .github/renovate.json5).
-      - run: npx --yes --package=renovate@45.47.0 -- renovate-config-validator --strict .github/renovate.json5
+      - run: npx --yes --package=renovate@45.49.6 -- renovate-config-validator --strict .github/renovate.json5

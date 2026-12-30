@@ -31,10 +31,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: GravionLabs/ci/node/setup@26e03dbe530e1fea1e1eac00870285804b50b676 # v1.32.0
+      - uses: GravionLabs/ci/node/setup@5678298fca7a36c7201e4e9cac06d3131cf9ce7d # v1.35.0
         with:
           package-manager: pnpm
-      - uses: GravionLabs/ci/rust/setup@26e03dbe530e1fea1e1eac00870285804b50b676 # v1.32.0
+      - uses: GravionLabs/ci/rust/setup@5678298fca7a36c7201e4e9cac06d3131cf9ce7d # v1.35.0
         with:
           workspaces: apps/desktop/src-tauri
           tauri-linux-deps: 'true'

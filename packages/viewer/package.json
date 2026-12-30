@@ -27,13 +27,13 @@
     "@gravionlabs/cartouche-uml": "workspace:*"
   },
   "devDependencies": {
-    "@angular/build": "^22.3.0",
-    "@angular/cli": "^22.3.0",
-    "@angular/common": "^22.3.0",
-    "@angular/compiler": "^22.3.0",
-    "@angular/compiler-cli": "^22.3.0",
-    "@angular/core": "^22.3.0",
-    "@angular/platform-browser": "^22.3.0",
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/compiler-cli": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
@@ -43,7 +43,7 @@
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "@angular/common": "^22.0.0",
-    "@angular/core": "^22.0.0"
+    "@angular/common": "^22.3.4",
+    "@angular/core": "^22.3.4"
   }
 }
