@@ -152,6 +152,62 @@ describe('file actions of the shell', () => {
     );
   });
 
+  /** A kind whose importer shares the ending of its name with diagrams, as `*compose.yaml`. */
+  const importingYaml = (accepts?: Importer<Boxes>['accepts']) => ({
+    ...editor,
+    importPatterns: ['*stack.yaml'],
+    load: async () => ({
+      ...(await boxEditor.load()),
+      kind: { ...kind, importers: [{ ...importer, filePatterns: ['*stack.yaml'], accepts }] },
+    }),
+  });
+  const notADiagram: Importer<Boxes>['accepts'] = ([file]) => !file!.content.startsWith('{"kind"');
+
+  it('imports a file with the name of a diagram when an importer accepts it', async () => {
+    await setUp(undefined, [importingYaml(notADiagram)]);
+
+    await drop('my-stack.yaml', 'a');
+
+    expect(store().name()).toBe('my-stack');
+    expect(store().file()).toBeNull();
+    expect(store().dirty()).toBe(true);
+    host.saveNextAs('shop.boxes');
+    await files.save();
+    expect(host.readFile('my-stack.yaml')).toBe('a');
+  });
+
+  it.each([
+    ['that no importer accepts', notADiagram],
+    ['of an importer that cannot judge the content', undefined],
+  ])('reads a file with the name of a diagram %s as a diagram', async (_, accepts) => {
+    await setUp(undefined, [importingYaml(accepts)]);
+
+    await drop('stack.yaml', text('a'));
+
+    expect(store().name()).toBe('stack.yaml');
+    expect(store().file()?.name).toBe('stack.yaml');
+    expect(store().dirty()).toBe(false);
+    await change();
+    await files.save();
+    expect(host.readFile('stack.yaml')).toBe(text('a', 'b'));
+  });
+
+  it('opens an import and a diagram of such names picked together, in their order', async () => {
+    await setUp(undefined, [importingYaml(notADiagram)]);
+    host.writeFile('stack.yaml', 'x');
+    host.writeFile('old-stack.yaml', text('a'));
+    host.pickNext('stack.yaml', 'old-stack.yaml');
+
+    await files.open();
+    await settle();
+
+    expect(registry.documents().map((document) => document.store.name())).toEqual([
+      'stack',
+      'old-stack.yaml',
+    ]);
+    expect(files.messages()).toEqual([]);
+  });
+
   it('says where a file of another tool cannot be read', async () => {
     await setUp();
 

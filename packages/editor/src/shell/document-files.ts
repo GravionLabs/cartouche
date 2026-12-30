@@ -36,17 +36,23 @@ interface ImportGroup {
   readonly files: readonly OpenedFile[];
   /** Unset when no importer reads them. */
   readonly reader?: ImportReader;
+  /** Set for a file that no importer accepts and that has the name of a diagram. */
+  readonly diagram?: boolean;
 }
 
 const OVERWRITE = 'overwrite';
 const SAVE_AS = 'save-as';
+/** The endings that a diagram can have, so that the name alone does not make a file an import. */
+const DIAGRAM_NAME = /\.(ya?ml|json)$/i;
 
 /**
  * Open, save and save as for documents of every kind, through the `Host`. The kind of a file is
  * taken from its content. A document counts as saved only once the host has written it.
  *
- * A file that a kind imports, told by its name, becomes a new document without a file; the files
- * picked in one go become one document when their importer reads them `together`.
+ * A file that a kind imports becomes a new document without a file; the files picked in one go
+ * become one document when their importer reads them `together`. Such a file is told by its name,
+ * and by its content too when a diagram can have the name as well: then it is imported only when an
+ * importer accepts it, and else read as a diagram, as the command does.
  */
 @Injectable({ providedIn: 'root' })
 export class DocumentFiles {
@@ -226,7 +232,7 @@ export class DocumentFiles {
       else {
         // A group has the place of its first file among the tabs.
         const group = groups.find((candidate) => candidate.files[0] === file);
-        if (group) await this.import(group);
+        if (group) await (group.diagram ? this.load(file) : this.import(group));
       }
     }
   }
@@ -402,7 +408,8 @@ export function suggestedName({ store }: OpenDocument): string {
 
 /**
  * Puts files that are read together into one group and each other file into one of its own. Where
- * several importers read a file, the content decides; else the first of them.
+ * several importers read a file, the content decides; else the first of them, but for a name that a
+ * diagram can have: without an importer that accepts it, such a file is a diagram.
  */
 function groupImports(
   files: readonly OpenedFile[],
@@ -417,20 +424,21 @@ function groupImports(
       return all.length > 0 && importer.accepts?.(all.map(inputFile)) === true;
     }),
   );
-  const groups: { files: OpenedFile[]; reader?: ImportReader }[] = [];
+  const groups: { files: OpenedFile[]; reader?: ImportReader; diagram?: boolean }[] = [];
   for (const file of files) {
     const candidates = readers.filter((candidate) => candidate.reads(file.ref.name));
+    const ambiguous = DIAGRAM_NAME.test(file.ref.name);
     const reader =
       candidates.find((candidate) =>
         candidate.importer.together
           ? acceptsAll.has(candidate)
           : candidate.importer.accepts?.([inputFile(file)]) === true,
-      ) ?? candidates[0];
+      ) ?? (ambiguous ? undefined : candidates[0]);
     const group = reader?.importer.together
       ? groups.find((other) => other.reader === reader)
       : undefined;
     if (group) group.files.push(file);
-    else groups.push({ files: [file], reader });
+    else groups.push({ files: [file], reader, diagram: !reader && ambiguous });
   }
   return groups;
 }
