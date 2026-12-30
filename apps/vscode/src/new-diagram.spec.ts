@@ -55,6 +55,15 @@ describe('diagramPath', () => {
     expect(diagramPath(chosen, '.flow.yaml')).toBe(path);
   });
 
+  it.each([
+    ['/w/a', '/w/a.dfd.yaml'],
+    ['/w/a.dfd', '/w/a.dfd.yaml'],
+    ['/w/a.dfd.yaml', '/w/a.dfd.yaml'],
+    ['/w/a.flow.yaml', '/w/a.dfd.yaml'],
+  ])('turns %s of a data flow diagram into %s', (chosen, path) => {
+    expect(diagramPath(chosen, '.dfd.yaml')).toBe(path);
+  });
+
   it('replaces the ending of a flowchart', () => {
     expect(diagramPath('/w/a.flow.yaml', '.uml.yaml')).toBe('/w/a.uml.yaml');
   });

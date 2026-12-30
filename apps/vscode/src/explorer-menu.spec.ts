@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { exportCommand } from './export-command';
+import { kindRegistry } from './kinds';
 import { Views, VIEW_TYPE } from './views';
 
 /** What the commands ask of VS Code, with another diagram in the active tab than the one clicked. */
@@ -70,7 +71,9 @@ describe('the context menu of the Explorer', () => {
     const [, folder, pattern] = /^(.*) && resourceFilename =~ \/(.*)\/$/.exec(when ?? '') ?? [];
     expect(folder).toBe('!explorerResourceIsFolder');
     const names = new RegExp(pattern!);
-    const diagrams = ['uml', 'er', 'c4', 'mindmap', 'flow'].map((ending) => `shop.${ending}.yaml`);
+    const diagrams = kindRegistry
+      .all()
+      .map(({ filePatterns }) => filePatterns[0]!.replace('*', 'shop'));
     for (const name of diagrams) expect(name).toMatch(names);
     for (const name of ['shop.yaml', 'shop.uml.json', 'shop.er.yaml.bak', 'shopuml.yaml']) {
       expect(name).not.toMatch(names);

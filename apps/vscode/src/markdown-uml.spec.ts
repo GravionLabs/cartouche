@@ -182,6 +182,15 @@ describe('an image link', () => {
     expect(drawings(render('![f](a.flow.yaml)'))).toHaveLength(2);
   });
 
+  it('draws a data flow diagram of a fence and of a linked file', () => {
+    const flow =
+      'kind: data-flow-diagram\nversion: 1\nname: Shop\nelements:\n  - { id: a, name: Order }\n';
+    write(join(workspace, 'docs', 'a.dfd.yaml'), flow);
+
+    expect(drawings(render('```dfd\n' + flow + '```\n'))).toHaveLength(2);
+    expect(drawings(render('![d](a.dfd.yaml)'))).toHaveLength(2);
+  });
+
   it.each(['a.uml.yaml', '/docs/a.uml.yaml'])(
     'whose src VS Code has rewritten is drawn: %s',
     (link) => {

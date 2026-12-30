@@ -32,7 +32,7 @@ export const MINIMUM_VSCODE_VERSION = (
 ).engines.vscode.replace(/^\^/, '');
 
 /** The files the extension opens as a diagram, unless `cartouche.defaultView` says `text`. */
-const DIAGRAM = /\.(uml|er|c4|mindmap|flow)\.yaml$/;
+const DIAGRAM = /\.(uml|er|c4|mindmap|flow|dfd)\.yaml$/;
 
 const samples = fileURLToPath(new URL('../../../samples', import.meta.url));
 
