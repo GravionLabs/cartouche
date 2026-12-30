@@ -1,4 +1,10 @@
-import { escape, paragraph, table } from '@gravionlabs/cartouche-drawing/markdown';
+import {
+  annotationSection,
+  escape,
+  paragraph,
+  table,
+  withLineNames,
+} from '@gravionlabs/cartouche-drawing/markdown';
 import { crossingsOf } from './crossings';
 import type { DataFlow, DataFlowDiagram, DataFlowElementType } from './model';
 import { holdsElements } from './rules';
@@ -65,5 +71,11 @@ export function renderDataFlowDiagramMarkdown(diagram: DataFlowDiagram): string 
       ? 'No flow crosses a trust boundary.'
       : table([...head, 'Boundaries crossed'], across),
   );
+  const names = withLineNames(
+    elements.map((e) => [e.id, e.name] as const),
+    flows,
+    (flow) => flow.text,
+  );
+  blocks.push(...annotationSection(diagram.annotations, names));
   return `${blocks.join('\n\n')}\n`;
 }

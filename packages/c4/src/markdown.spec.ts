@@ -99,3 +99,14 @@ describe('the Markdown and JSON exporters', () => {
     ]);
   });
 });
+
+describe('renderC4DiagramMarkdown with notes', () => {
+  it('names a relation without a text by its sentence', () => {
+    const page = renderC4DiagramMarkdown({
+      ...sample,
+      annotations: [{ id: 'n', type: 'note', text: 'Old', to: '2' }],
+    });
+
+    expect(page).toContain('| Old | Database uses gone (unknown) |');
+  });
+});

@@ -98,7 +98,8 @@ of the diagram is lost, but comments, anchors and `$schema` are not kept. An exi
 flowcharts (`flowchart` or `graph`), from a `*.mmd` or `*.mermaid` file or a `*.md` or `*.markdown` file with exactly
 one Mermaid block. It reads a PlantUML class or sequence diagram from a `*.puml` or `*.plantuml` file, and no other kind of PlantUML.
 It reads the `CREATE TABLE` statements of an SQL file (`*.sql`) of PostgreSQL or SQLite as an entity-relationship
-diagram, with keys and foreign keys as relationships.
+diagram, with keys and foreign keys as relationships. It reads the tables and references of a DBML file (`*.dbml`), the
+language of dbdiagram.io, as such a diagram too.
 What Cartouche has no place for is left out and named on standard error.
 
 It reads a Docker Compose file too, one whose name ends in `compose.yaml` or `compose.yml` and that has no field `kind`
@@ -107,7 +108,7 @@ dependency. The description of a node lists its networks, its named volumes with
 published ports. No other values of the file, such as those of `environment`, get into the diagram, a notice or an error.
 
 `lint`, `export` and `convert` read the diagram from standard input when the file is `-`, as in
-`cartouche export - --to svg < shop.uml.yaml`: YAML or JSON only, a Mermaid, PlantUML or SQL text or a Compose file needs a file name. A finding names it
+`cartouche export - --to svg < shop.uml.yaml`: YAML or JSON only, a Mermaid, PlantUML, SQL or DBML text or a Compose file needs a file name. A finding names it
 `<stdin>`. `export - --to md` needs `--out`, which names the picture of the page. A file that is named `-` is given as
 `./-`.
 
