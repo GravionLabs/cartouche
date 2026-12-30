@@ -15,8 +15,10 @@ import {
   marked,
   num,
   type Paint,
+  rectElement,
   REMOVED_DASH,
   roundedPath,
+  shapeLegend,
   svgDocument,
   type SvgTheme,
   textColor,
@@ -27,7 +29,7 @@ import {
 import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
 import { describeC4Diagram } from './describe';
 import { layoutC4Diagram } from './layout';
-import { type C4Legend, C4_LEGEND } from './legend';
+import type { C4Legend } from './legend';
 import { C4_MARKERS } from './markers';
 import type { C4Diagram, C4Element, C4Relation } from './model';
 import { c4Shape, type C4ShapePart } from './shape';
@@ -157,13 +159,10 @@ function relationLine(
   return `<path d="${roundedPath(points, CORNER)}" fill="none" ${line}${dash}${arrow}/>`;
 }
 
-const rectangle = ({ x, y, width, height }: Rect, radius: number, attributes: string): string =>
-  `<rect x="${num(x)}" y="${num(y)}" width="${num(width)}" height="${num(height)}" rx="${num(radius)}" ${attributes}/>`;
-
 /** A part of a shape as an element of the SVG. */
 function element(part: C4ShapePart, attributes: string): string {
   if (part.type === 'path') return `<path d="${part.d}" ${attributes}/>`;
-  if (part.type === 'rect') return rectangle(part, part.radius, attributes);
+  if (part.type === 'rect') return rectElement(part, part.radius, attributes);
   return `<circle cx="${num(part.cx)}" cy="${num(part.cy)}" r="${num(part.r)}" ${attributes}/>`;
 }
 
@@ -233,21 +232,15 @@ function frame(element: C4Element, box: Rect, color: string, theme: SvgTheme, in
   return `<g>${drawn}${rows.join('')}</g>`;
 }
 
-function legend({ box, entries }: C4Legend, theme: SvgTheme): string {
-  const { padding, row, swatch, gap, title } = C4_LEGEND;
-  const x = box.x + padding;
-  const middle = (index: number) => box.y + padding + (index + 0.5) * row;
-  const rows = entries.map(({ look, external, text }, index) => {
-    const y = middle(index + 1);
-    const sample = shape(
-      look,
-      { x, y: y - swatch.height / 2, ...swatch },
-      { external, color: external ? theme.muted : theme.primary, fill: `fill="${theme.card}"` },
-    );
-    const name = textElement(text, x + swatch.width + gap, y, { size: 12, fill: theme.text });
-    return sample + name;
-  });
-  const frameOf = rectangle(box, 6, `fill="${theme.background}" stroke="${theme.border}"`);
-  const head = textElement(title, x, middle(0), { size: 13, weight: 700, fill: theme.text });
-  return `<g>${frameOf}${head}${rows.join('')}</g>`;
-}
+const legend = ({ box, entries }: C4Legend, theme: SvgTheme): string =>
+  shapeLegend(
+    box,
+    entries,
+    ({ look, external }, room) =>
+      shape(look, room, {
+        external,
+        color: external ? theme.muted : theme.primary,
+        fill: `fill="${theme.card}"`,
+      }),
+    theme,
+  );

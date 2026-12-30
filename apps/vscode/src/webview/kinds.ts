@@ -3,6 +3,7 @@ import {
   c4DiagramEditor,
   classDiagramEditor,
   componentDiagramEditor,
+  dataFlowDiagramEditor,
   deploymentDiagramEditor,
   erDiagramEditor,
   flowchartEditor,
@@ -25,4 +26,5 @@ export const kinds = [
   c4DiagramEditor,
   mindMapEditor,
   flowchartEditor,
+  dataFlowDiagramEditor,
 ];

@@ -18,7 +18,7 @@ import {
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { C4_ELEMENT_TYPES } from './model';
-import { RUNS } from './testing-arbitraries';
+import { RUNS } from '@gravionlabs/cartouche-format/testing/arbitraries';
 import { diagrams } from './testing-diagrams';
 import { boxes } from './testing-layout';
 

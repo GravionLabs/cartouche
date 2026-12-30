@@ -7,6 +7,7 @@ import { isSitePage } from '../src/lib/pages';
 import { guidePages, sidebarOf } from '../src/lib/sidebar';
 
 const repo = fileURLToPath(new URL('../../..', import.meta.url));
+const overview = readFileSync(join(repo, 'docs/guide/README.md'), 'utf8');
 const example = (text: string) => [{ source: 'docs/guide/x.md', line: 10, text }];
 
 describe('the examples of a page', () => {
@@ -95,13 +96,13 @@ describe('the check of the examples', () => {
 describe('the site', () => {
   it('lists the format of C4 diagrams and links it in the sidebar', () => {
     expect(isSitePage('docs/specs/c4-diagram-format.md')).toBe(true);
-    const links = sidebarOf('').flatMap(({ items }) => items.map(({ link }) => link));
+    const links = sidebarOf(overview).flatMap(({ items }) => items.map(({ link }) => link));
     expect(links).toContain('/specs/c4-diagram-format/');
   });
 
   it('lists the format of mind maps and links it in the sidebar', () => {
     expect(isSitePage('docs/specs/mindmap-format.md')).toBe(true);
-    const links = sidebarOf('').flatMap(({ items }) => items.map(({ link }) => link));
+    const links = sidebarOf(overview).flatMap(({ items }) => items.map(({ link }) => link));
     expect(links).toContain('/specs/mindmap-format/');
   });
 });
@@ -109,16 +110,22 @@ describe('the site', () => {
 describe('the site and flowcharts', () => {
   it('lists the format of flowcharts and links it in the sidebar', () => {
     expect(isSitePage('docs/specs/flowchart-format.md')).toBe(true);
-    const links = sidebarOf('').flatMap(({ items }) => items.map(({ link }) => link));
+    const links = sidebarOf(overview).flatMap(({ items }) => items.map(({ link }) => link));
     expect(links).toContain('/specs/flowchart-format/');
   });
 });
 
-describe('the guide', () => {
-  const readme = readFileSync(join(repo, 'docs/guide/README.md'), 'utf8');
+describe('the site and data flow diagrams', () => {
+  it('lists the format of data flow diagrams and links it in the sidebar', () => {
+    expect(isSitePage('docs/specs/data-flow-diagram-format.md')).toBe(true);
+    const links = sidebarOf(overview).flatMap(({ items }) => items.map(({ link }) => link));
+    expect(links).toContain('/specs/data-flow-diagram-format/');
+  });
+});
 
+describe('the guide', () => {
   it('has a page for each kind of diagram, the command line, the keys and accessibility', () => {
-    expect(guidePages(readme).map(({ link }) => link)).toEqual(
+    expect(guidePages(overview).map(({ link }) => link)).toEqual(
       expect.arrayContaining(
         [
           'class-diagrams',
@@ -136,7 +143,7 @@ describe('the guide', () => {
   });
 
   it('shows every picture of the editor in light and dark', () => {
-    for (const { link } of guidePages(readme)) {
+    for (const { link } of guidePages(overview)) {
       const page = readFileSync(join(repo, 'docs', `${link.replace(/^\/|\/$/g, '')}.md`), 'utf8');
       const named = (theme: string) =>
         [...page.matchAll(new RegExp(`images/guide/([\\w-]+)-${theme}\\.png`, 'g'))].map(

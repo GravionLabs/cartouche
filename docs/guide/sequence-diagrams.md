@@ -2,6 +2,13 @@
 
 The sequence diagram editor draws participants, the messages between them, references to other interactions, fragments and notes. The file holds no coordinates: the order of participants and messages is the layout. See [the format of sequence diagrams](../specs/sequence-diagram-format.md).
 
+This picture is drawn from [place-order.uml.yaml](../examples/place-order.uml.yaml) by the SVG renderer.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/examples/place-order-dark.svg">
+  <img src="../images/examples/place-order-light.svg" alt="How an order is placed">
+</picture>
+
 ## Start a diagram
 
 Choose **New…**, then **Empty** sequence diagram or one of the samples.
@@ -126,7 +133,7 @@ In another diagram a participant of a copied message is the one with the same id
 
 **Problems**, **Source**, **Save** and **Export** work as for [class diagrams](class-diagrams.md#check). A sequence diagram has no layout menu.
 
-[**Print…**](getting-started.md#print) puts the whole diagram on one page, also one much longer than a page: it is then scaled down, and its texts with it. To print a long sequence readably, split it with [references](#references).
+[**Print…**](editor.md#print) puts the whole diagram on one page, also one much longer than a page: it is then scaled down, and its texts with it. To print a long sequence readably, split it with [references](#references).
 
 **PlantUML** text is a `.puml` file. What it cannot show, such as the description of the diagram or the file of a reference, is written as a comment (`'`). See [the format](../specs/sequence-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 

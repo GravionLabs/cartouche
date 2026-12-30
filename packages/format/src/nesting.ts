@@ -52,6 +52,22 @@ export function nestingOf<T extends Nestable>(elements: readonly T[]): Nesting<T
   return { parentOf, childrenOf, roots };
 }
 
+/**
+ * The elements for a kind in which only some hold others: a `parent` that names one that does not is
+ * left out, as if it named nothing.
+ */
+export function onlyInHolders<T extends Nestable>(
+  elements: readonly T[],
+  holds: (element: T) => boolean,
+): T[] {
+  const holders = new Set(elements.filter(holds).map(({ id }) => id));
+  return elements.map((element) => {
+    const { parent, ...outside } = element;
+    // Only the optional `parent` is missing.
+    return parent === undefined || holders.has(parent) ? element : (outside as T);
+  });
+}
+
 /** The elements an element lies in, the nearest first. */
 export function ancestorsOf({ parentOf }: Nesting, id: string): string[] {
   const ancestors: string[] = [];

@@ -1,6 +1,6 @@
 // The room an element takes and the texts on it, from the fixed estimate of `textSize`. In pixels.
 
-import { textSize } from '@gravionlabs/cartouche-drawing';
+import { textSize, wrapText } from '@gravionlabs/cartouche-drawing';
 import type { Size } from '@gravionlabs/cartouche-format';
 import type { C4Element, C4ElementType, C4Relation } from './model';
 
@@ -51,28 +51,7 @@ export function insetsOf(look: C4Look): {
   return none;
 }
 
-/** The lines of a text, broken between words so that no row is longer than `length` characters. */
-export function wrap(text: string, length: number = C4_CARD.wrap): string[] {
-  const rows: string[] = [];
-  for (const line of text.split('\n')) {
-    let row: string[] = [];
-    for (const word of line.split(/\s+/).filter(Boolean)) {
-      const characters = Array.from(word);
-      if (row.length > 0 && row.length + 1 + characters.length <= length) {
-        row.push(' ', ...characters);
-        continue;
-      }
-      if (row.length > 0) rows.push(row.join(''));
-      // A word longer than a row is cut into rows.
-      while (characters.length > length) {
-        rows.push(characters.splice(0, length).join(''));
-      }
-      row = characters;
-    }
-    if (row.length > 0) rows.push(row.join(''));
-  }
-  return rows;
-}
+const wrapped = (text: string) => wrapText(text, C4_CARD.wrap);
 
 const TYPES: Readonly<Record<C4ElementType, string>> = {
   person: 'Person',
@@ -92,9 +71,9 @@ export interface C4Texts {
 export function c4Texts(element: C4Element, holds = false): C4Texts {
   const { type, name, technology, description } = element;
   return {
-    name: wrap(name),
-    type: wrap(`[${TYPES[type]}${technology ? `: ${technology}` : ''}]`),
-    description: holds ? [] : wrap(description ?? ''),
+    name: wrapped(name),
+    type: wrapped(`[${TYPES[type]}${technology ? `: ${technology}` : ''}]`),
+    description: holds ? [] : wrapped(description ?? ''),
   };
 }
 
@@ -117,5 +96,5 @@ export function c4Size(element: C4Element, holds = false): Size {
 /** The label of a relation: its text and below it its technology in brackets; empty for neither. */
 export const c4Label = ({ text, technology }: C4Relation): string =>
   [text ?? '', technology ? `[${technology}]` : '']
-    .flatMap((part) => wrap(part, C4_CARD.labelWrap))
+    .flatMap((part) => wrapText(part, C4_CARD.labelWrap))
     .join('\n');

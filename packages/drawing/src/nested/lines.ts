@@ -14,7 +14,7 @@ import {
   type Nesting,
   nestingOf,
 } from '@gravionlabs/cartouche-format';
-import type { moveApart } from './apart';
+import type { MovableLine } from './apart';
 
 /** The room of the border of an element with others inside, which no label is to lie on. */
 const BORDER = 2;
@@ -46,7 +46,19 @@ export interface NestedLines<E extends Nestable, L extends Link> {
    * `moveApart`, for lines of different links not to run on one another. Passed in, so that it is
    * only in the bundles of the kinds that use it.
    */
-  readonly keepApart?: typeof moveApart;
+  readonly keepApart?: (
+    lines: readonly NestedLine[],
+    rects: ReadonlyMap<string, Rect>,
+    ends: Ends,
+  ) => readonly (readonly Point[])[];
+}
+
+/** A line, with how its ends lie in others. */
+export interface NestedLine extends MovableLine {
+  /** The elements that one of its ends lies in. */
+  readonly holders: ReadonlySet<string>;
+  /** Whether it runs between an element and one that holds it, or from one to itself. */
+  readonly inward: boolean;
 }
 
 export interface RoutedLink<L extends Link> {
@@ -127,7 +139,10 @@ export function drawNestedLines<E extends Nestable, L extends Link>(
   });
   if (diagram.keepApart) {
     const apart = diagram.keepApart(
-      lines.map((line) => ({ ...line, obstacles: obstaclesFor(holdersOf(line.link)) })),
+      lines.map((line) => {
+        const holders = holdersOf(line.link);
+        return { ...line, holders, inward: isInward(line.link), obstacles: obstaclesFor(holders) };
+      }),
       rects,
       ends,
     );

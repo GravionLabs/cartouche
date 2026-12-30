@@ -1,12 +1,12 @@
 # @gravionlabs/cartouche
 
 UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams, C4
-context and container diagrams, mind maps and flowcharts in YAML.
+context and container diagrams, mind maps, flowcharts and data flow diagrams in YAML.
 
 A diagram file is `*.uml.yaml`, `*.er.yaml` for an entity-relationship diagram, `*.c4.yaml` for a C4 diagram,
-`*.mindmap.yaml` for a mind map or `*.flow.yaml` for a flowchart. Every command also takes its JSON form, `*.uml.json`, `*.er.json`, `*.c4.json`,
-`*.mindmap.json` or `*.flow.json`, for exchange with APIs and tools. `diff` compares class, sequence, state, activity, component, use case,
-deployment, entity-relationship and C4 diagrams, mind maps and flowcharts.
+`*.mindmap.yaml` for a mind map, `*.flow.yaml` for a flowchart or `*.dfd.yaml` for a data flow diagram. Every command also takes its JSON form, `*.uml.json`, `*.er.json`, `*.c4.json`,
+`*.mindmap.json`, `*.flow.json` or `*.dfd.json`, for exchange with APIs and tools. `diff` compares class, sequence, state, activity, component, use case,
+deployment, entity-relationship, C4 and data flow diagrams, mind maps and flowcharts.
 
 ```sh
 npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download/cartouche.tgz
@@ -44,7 +44,7 @@ codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
   as a Chinese one, is missing in the picture. The longest side is at most 16384 px; a larger diagram is reduced,
   which the command reports on standard error.
 - `plantuml` writes PlantUML text for class, sequence, state, activity, component, use case, deployment,
-  entity-relationship and C4 diagrams, mind maps and flowcharts.
+  entity-relationship, C4 and data flow diagrams, mind maps and flowcharts.
 - `md` is a page that shows the picture as `<name>.svg` next to it, `<name>` being that of `--out`, else of the input.
   Export the SVG under that name.
 - `json` is the JSON copy of the diagram, the same as `convert --to json`.
@@ -56,7 +56,7 @@ cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-di
 
 Writes each diagram directly into the folder, which is made when it is missing; the folders of the inputs are not kept.
 A file is named after its diagram and ends as the target does (`.svg`, `.png`, `.mmd`, `.puml`, `.md`, `.uml.json`, `.er.json`,
-`.c4.json`, `.mindmap.json`, `.flow.json`). `--name` sets the name before the ending, from `{name}` and `{theme}` (`light`, `dark` or `auto` as `--theme` says);
+`.c4.json`, `.mindmap.json`, `.flow.json`, `.dfd.json`). `--name` sets the name before the ending, from `{name}` and `{theme}` (`light`, `dark` or `auto` as `--theme` says);
 `{name}-{theme}` keeps both themes in one folder. A Markdown page names its picture by the same rule. Two diagrams that
 would get one file name, or an existing file without `--force`, are wrong use (`2`) and nothing is written. A diagram
 that cannot be read or drawn is reported like by `lint`, the others are written, and the exit code is `1`.
@@ -100,8 +100,8 @@ Says what changed between two diagrams of one kind, one line per element. `-` re
 `git show main:shop.uml.yaml | cartouche diff - shop.uml.yaml`. Exit codes: `0` no difference, `1` a difference (`0`
 with `--exit-zero`), `2` wrong use, an unreadable diagram or two different kinds.
 
-It compares class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams,
-mind maps and flowcharts.
+It compares class, sequence, state, activity, component, use case, deployment, entity-relationship, C4 and data flow
+diagrams, mind maps and flowcharts.
 
 Elements are matched by id; the attributes and methods of a class and the attributes of an entity, which have none, by
 their name; fragments and notes of a sequence diagram by what they hold. The order of the participants, messages and
@@ -189,8 +189,11 @@ package of a class diagram, are listed only with `--positions`.
 | `flowchart` | `diagram` | `name`, `description`, `direction`, `spacing` |
 | | `node`, `group` | `type`, `shape`, `text`, `color`, `parent`, `position` |
 | | `line` | `from`, `to`, `text`, `style`, `arrow` |
+| `data-flow-diagram` | `diagram` | `name`, `description`, `direction`, `spacing` |
+| | `external`, `process`, `store`, `boundary` | `type`, `name`, `description`, `color`, `parent`, `position` |
+| | `flow` | `from`, `to`, `text`, `protocol`, `crosses` |
 
-A field is one of the file, or `order` (for a lane that moved among the lanes, as `first` or `after <name>`; for a
+A field is one of the file, or `crosses` (the ids of the trust boundaries a flow of a data flow diagram crosses), `order` (for a lane that moved among the lanes, as `first` or `after <name>`; for a
 participant, message, reference or fragment that moved: what it follows among the participants, or in its list of
 messages, as `first` or `after <name>`, counting only those that did not move; `after another <name>` where old and new
 have the same words; for a topic of a mind map that moved among the same siblings, in the same way), `parent` (the id of
@@ -239,6 +242,10 @@ For mind maps it exports `mindMapKind`, `parseMindMap`, `validateMindMap`, `layo
 For flowcharts it exports `flowchartKind`, `parseFlowchart`, `validateFlowchart`, `layoutFlowchart`,
 `serializeFlowchart`, `renderFlowchartMermaid`, `renderFlowchartPlantUml`, `renderFlowchartMarkdown` and the types of the
 model. Their JSON schema is `@gravionlabs/cartouche/flowchart.schema.json`.
+For data flow diagrams it exports `dataFlowDiagramKind`, `parseDataFlowDiagram`, `validateDataFlowDiagram`,
+`layoutDataFlowDiagram`, `serializeDataFlowDiagram`, `renderDataFlowDiagramMermaid`, `renderDataFlowDiagramPlantUml`,
+`renderDataFlowDiagramMarkdown` and the types of the model. Their JSON schema is
+`@gravionlabs/cartouche/data-flow-diagram.schema.json`.
 
 The JSON schemas of class and sequence diagrams are `@gravionlabs/cartouche/class-diagram.schema.json` and
 `@gravionlabs/cartouche/sequence-diagram.schema.json`, and `@gravionlabs/cartouche/uml.schema.json` covers every
@@ -258,8 +265,8 @@ pictures and messages:
 
 They draw, for every kind:
 
-- a fence of the language `uml`, `er`, `c4`, `mindmap` or `flow` that holds the YAML of a diagram;
-- an image link to a file `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml` or `*.flow.yaml`, such as
+- a fence of the language `uml`, `er`, `c4`, `mindmap`, `flow` or `dfd` that holds the YAML of a diagram;
+- an image link to a file `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml`, such as
   `![Orders](models/orders.uml.yaml)`.
 
 ```js

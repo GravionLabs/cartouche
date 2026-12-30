@@ -121,12 +121,22 @@ export interface NestedCanvasOptions<D, E extends NestedElement, C extends objec
   /** Removes elements and relations. */
   remove(diagram: D, ids: readonly string[]): D;
   addBeside(diagram: D, beside: string): Added<D>;
+  /**
+   * Whether Escape in the name of an element that was just added takes it back, with all that was
+   * added with it; without it, the element stays.
+   */
+  takesBack?(diagram: D, id: string): boolean;
   /** What is told of the element that was added so; without it, that it was added beside. */
   told?(name: string, other: string, beside: string): string;
   /** A second key that adds, which asks for the type. */
   readonly choose?: { readonly shortcut: Shortcut; run(): void };
   /** What the key that adds does in an empty diagram, for a kind with a start. */
   addStart?(): void;
+  /**
+   * What the key that adds does for a kind that adds the next element itself; false where nothing
+   * follows the selection, and the element is added beside it.
+   */
+  addNext?(): boolean;
 }
 
 /**
@@ -178,6 +188,14 @@ export class NestedCanvas<D, E extends NestedElement, C extends object> {
       },
       areaOf: (id) => of.rects().get(id)!,
       rename: (diagram, id, name) => of.rename(diagram, id, name),
+      ...(of.takesBack && {
+        drops: (id: string) => of.takesBack!(store.model(), id),
+        drop: () => {
+          selection.clear();
+          store.discard();
+          announce('Nothing added');
+        },
+      }),
     });
 
     this.clipboard = new DiagramClipboard({
@@ -213,7 +231,7 @@ export class NestedCanvas<D, E extends NestedElement, C extends object> {
         if (shortcut === shortcuts.moveSelection) this.moveSelected(event.key);
         else if (shortcut === of.choose?.shortcut) of.choose.run();
         else if (of.addStart && this.empty()) of.addStart();
-        else {
+        else if (!of.addNext?.()) {
           this.renaming.addBeside(
             (diagram, beside) => of.addBeside(diagram, beside),
             of.told && ((name, other, beside) => of.told!(name, other, beside)),

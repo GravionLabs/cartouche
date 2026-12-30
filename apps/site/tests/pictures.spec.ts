@@ -132,6 +132,11 @@ describe('the samples', () => {
     expect(flowcharts.filter(({ text }) => text.includes('type: group'))).toHaveLength(1);
   });
 
+  it('include a checkout and a password reset as data flow diagrams', () => {
+    const dataFlow = samples.filter(({ kind }) => kind === 'data-flow-diagram');
+    expect(dataFlow.map(({ id }) => id)).toEqual(['checkout-data-flow', 'password-reset']);
+  });
+
   it('may be of a deployment diagram', () => {
     const root = mkdtempSync(join(tmpdir(), 'site-deployment-'));
     mkdirSync(join(root, 'samples'));
@@ -192,6 +197,22 @@ describe('the samples', () => {
     expect([...drawSamples(root).keys()]).toEqual([
       'samples/shapes-light.svg',
       'samples/shapes-dark.svg',
+    ]);
+    rmSync(root, { recursive: true });
+  });
+
+  it('may be a data flow diagram', () => {
+    const root = mkdtempSync(join(tmpdir(), 'site-data-flow-'));
+    mkdirSync(join(root, 'samples'));
+    copyFileSync(
+      join(repo, 'testdata/data-flow-diagram/shop.dfd.yaml'),
+      join(root, 'samples/shop.dfd.yaml'),
+    );
+
+    expect(readSamples(root)).toMatchObject([{ id: 'shop', kind: 'data-flow-diagram' }]);
+    expect([...drawSamples(root).keys()]).toEqual([
+      'samples/shop-light.svg',
+      'samples/shop-dark.svg',
     ]);
     rmSync(root, { recursive: true });
   });

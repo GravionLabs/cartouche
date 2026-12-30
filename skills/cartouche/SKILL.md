@@ -1,18 +1,18 @@
 ---
 name: cartouche
-description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams, component diagrams, use case diagrams, deployment diagrams (*.uml.yaml), entity-relationship diagrams (*.er.yaml), C4 context and container diagrams (*.c4.yaml), mind maps (*.mindmap.yaml) and flowcharts (*.flow.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity, component, use case, deployment, entity-relationship or C4 diagram, a mind map or a flowchart kept in git, lint a *.uml.yaml, *.er.yaml, *.c4.yaml, *.mindmap.yaml or *.flow.yaml file, or export one as SVG, PNG, Mermaid, PlantUML or a Markdown page.
+description: Write, check, compare and export UML class diagrams, sequence diagrams, state diagrams, activity diagrams, component diagrams, use case diagrams, deployment diagrams (*.uml.yaml), entity-relationship diagrams (*.er.yaml), C4 context and container diagrams (*.c4.yaml), mind maps (*.mindmap.yaml), flowcharts (*.flow.yaml) and data flow diagrams with trust boundaries (*.dfd.yaml) as YAML files with the cartouche command. Use when the user wants to draw, design, document, review or check a class, sequence, state, activity, component, use case, deployment, entity-relationship, C4 or data flow diagram, a mind map or a flowchart kept in git, lint a *.uml.yaml, *.er.yaml, *.c4.yaml, *.mindmap.yaml, *.flow.yaml or *.dfd.yaml file, or export one as SVG, PNG, Mermaid, PlantUML or a Markdown page.
 license: MIT OR Apache-2.0
 compatibility: Needs the cartouche command (Node 22.17 or later); the skill says how to install it.
 ---
 
-# Cartouche: class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams, mind maps and flowcharts in YAML
+# Cartouche: class, sequence, state, activity, component, use case, deployment, entity-relationship, C4 and data flow diagrams, mind maps and flowcharts in YAML
 
 Cartouche keeps a diagram as a small YAML file next to the code it describes: `*.uml.yaml` for UML, `*.er.yaml` for an
-entity-relationship diagram, `*.c4.yaml` for a C4 context or container diagram, `*.mindmap.yaml` for a mind map, `*.flow.yaml` for a flowchart. One file holds one diagram; its `kind` is `class-diagram`, `sequence-diagram`,
-`state-diagram`, `activity-diagram`, `component-diagram`, `use-case-diagram`, `deployment-diagram`, `er-diagram`, `c4-diagram`, `mindmap` or `flowchart`. The `cartouche` command checks and draws them.
+entity-relationship diagram, `*.c4.yaml` for a C4 context or container diagram, `*.mindmap.yaml` for a mind map, `*.flow.yaml` for a flowchart, `*.dfd.yaml` for a data flow diagram. One file holds one diagram; its `kind` is `class-diagram`, `sequence-diagram`,
+`state-diagram`, `activity-diagram`, `component-diagram`, `use-case-diagram`, `deployment-diagram`, `er-diagram`, `c4-diagram`, `mindmap`, `flowchart` or `data-flow-diagram`. The `cartouche` command checks and draws them.
 
-Use this skill when the user asks for a class, sequence, state, activity, component, use case, deployment, entity-relationship or C4 diagram, a mind map or a flowchart that should live in the
-repository, or has a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml` or `*.flow.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
+Use this skill when the user asks for a class, sequence, state, activity, component, use case, deployment, entity-relationship, C4 or data flow diagram (a threat model starts from one), a mind map or a flowchart that should live in the
+repository, or has a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
 code and write the diagram from it.
 
 ## Before you start
@@ -36,7 +36,8 @@ Inside a clone of the Cartouche repository, `node packages/cartouche/dist/cli.js
 Do all four steps every time you write or change a diagram.
 
 1. **Write** the YAML file, named `<name>.uml.yaml`, `<name>.er.yaml` for an entity-relationship diagram, `<name>.c4.yaml`
-   for a C4 diagram, `<name>.mindmap.yaml` for a mind map, or `<name>.flow.yaml` for a flowchart.
+   for a C4 diagram, `<name>.mindmap.yaml` for a mind map, `<name>.flow.yaml` for a flowchart, or `<name>.dfd.yaml` for a data
+   flow diagram.
 2. **Check** it:
 
    ```sh
@@ -68,7 +69,7 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
 `cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark|auto] [--scale <n>] [--background none] [--force]`
 
 - `plantuml` writes PlantUML text (`.puml`) for class, sequence, state, activity, component, use case,
-  deployment, entity-relationship and C4 diagrams, mind maps and flowcharts. It has no positions, and only that of a mind map has colors; most of what else it cannot show is a `'` comment.
+  deployment, entity-relationship, C4 and data flow diagrams, mind maps and flowcharts. It has no positions, and only that of a mind map has colors; most of what else it cannot show is a `'` comment.
   A C4 diagram is written as plain PlantUML, without the C4 library.
 - Without `--out` the result goes to standard output.
 - `--theme auto` (`svg` only; exit `2` with `png`) writes one picture that is light or dark as the reader's system asks, for
@@ -104,7 +105,7 @@ and `--force`. It does not report a file in the folder that no diagram gives.
 `cartouche convert <file> --to yaml|json [--out <path>] [--force]`
 
 A diagram can be JSON as well, with the same keys and checks; `lint` and `export` take it. Use JSON only to pass a
-diagram to an API or a tool, named `<name>.uml.json`, `<name>.er.json`, `<name>.c4.json`, `<name>.mindmap.json` or `<name>.flow.json`. Keep the file in the repository as YAML: `convert` never
+diagram to an API or a tool, named `<name>.uml.json`, `<name>.er.json`, `<name>.c4.json`, `<name>.mindmap.json`, `<name>.flow.json` or `<name>.dfd.json`. Keep the file in the repository as YAML: `convert` never
 writes JSON into a `*.yaml` file or YAML into a `*.json` file. Comments of a YAML file are lost in the JSON copy. Exit
 codes: as for `export`.
 
@@ -130,8 +131,8 @@ page.
 
 `cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]`
 
-Compares two class, sequence, state, activity, component, use case, deployment, entity-relationship or C4 diagrams,
-mind maps or flowcharts of the same kind. Says which elements were added, removed or changed, one line each;
+Compares two class, sequence, state, activity, component, use case, deployment, entity-relationship, C4 or data flow
+diagrams, mind maps or flowcharts of the same kind. Says which elements were added, removed or changed, one line each;
 use it to tell the user what you changed, or to review a change of a diagram: `git show main:docs/order.uml.yaml |
 cartouche diff - docs/order.uml.yaml`. Changed positions are only counted unless `--positions` is given. Keep the ids of
 elements, as they are what is matched.
@@ -838,3 +839,65 @@ lines:
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/flowchart-format.md>
+
+## Data flow diagrams
+
+Where data comes from, what works on it, where it rests and which trust boundaries it crosses: what a threat model
+starts from. Lists: `elements` and `flows`. `cartouche lint` finds mistakes of the diagram, not threats; do not tell
+the user that a clean diagram is a secure system.
+
+- The diagram has `name`, an optional `description`, `direction` (`top-bottom`, `bottom-top`, `left-right`,
+  `right-left`) and `spacing`.
+- An element has `id` and `name`, and may have `type`, `description`, `color`, `position` and `parent`.
+- `type` is `process` (the default, leave it out), `external` (a person or system outside of what is described),
+  `store` (where data rests) or `boundary` (a trust boundary).
+- An element inside a boundary names it in `parent`; the list is flat and boundaries nest. Only a boundary can be a
+  parent, and one with others inside has no `position`.
+- A flow has `id`, `from`, `to`, and may have `text` (which data) and `protocol` (how it is sent). An answer is a flow
+  of its own. No flow leads from or to a boundary.
+- One end of each flow is a process, and each process has a flow in and a flow out.
+- Which boundaries a flow crosses is not written: it follows from where its ends lie. The Markdown page
+  (`--to md`) lists these flows under "Flows across trust boundaries".
+- Leave out `position`: the layout is computed. Keep the ones a file already has.
+
+```yaml
+kind: data-flow-diagram
+version: 1
+name: Sign in
+elements:
+  - id: user
+    type: external
+    name: User
+  - id: server
+    type: boundary
+    name: Server
+  - id: check
+    name: Check the password
+    parent: server
+  - id: network
+    type: boundary
+    name: Private network
+    parent: server
+  - id: accounts
+    type: store
+    name: Accounts
+    parent: network
+flows:
+  - id: credentials
+    from: user
+    to: check
+    text: email, password
+    protocol: HTTPS
+  - id: lookup
+    from: accounts
+    to: check
+    text: password hash
+    protocol: SQL over TLS
+  - id: session
+    from: check
+    to: user
+    text: session cookie
+    protocol: HTTPS
+```
+
+All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/data-flow-diagram-format.md>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { leaving } from './outline';
+import { cornerDepth, leaving, ontoSide } from './outline';
+import type { Side } from '../svg/shapes';
 
 const rect = { x: 0, y: 0, width: 200, height: 100 };
 const middle = { x: 100, y: 50 };
@@ -27,5 +28,27 @@ describe('leaving', () => {
     expect(leaving('rect', rect, { x: 500, y: 50 }, { x: 400, y: 50 })).toEqual({ x: 200, y: 50 });
     expect(leaving('ellipse', rect, middle, middle)).toEqual(middle);
     expect(leaving('rect', { ...rect, width: 0 }, middle, { x: 9, y: 9 })).toEqual({ x: 0, y: 50 });
+  });
+});
+
+describe('ontoSide', () => {
+  const depth = (side: Side) => ({ top: 10, bottom: 15, left: 20, right: 25 })[side];
+
+  it('moves an end on each side along its last piece, and leaves one elsewhere', () => {
+    const at = (x: number, y: number, dx: number, dy: number) =>
+      ontoSide({ x, y }, { x: x + dx, y: y + dy }, rect, depth);
+    expect(at(50, 0, 0, -30)).toEqual({ x: 50, y: 10 });
+    expect(at(50, 100, 0, 30)).toEqual({ x: 50, y: 85 });
+    expect(at(0, 50, -30, 0)).toEqual({ x: 20, y: 50 });
+    expect(at(200, 50, 30, 0)).toEqual({ x: 175, y: 50 });
+    expect(at(50, 50, 0, 30)).toEqual({ x: 50, y: 50 });
+  });
+});
+
+describe('cornerDepth', () => {
+  it('is the radius at the ends of a side and nothing between its corners', () => {
+    expect([0, 10, 50, 90, 100].map((at) => cornerDepth(10, at, 100))).toEqual([10, 0, 0, 0, 10]);
+    // 3, 4, 5: 4 along the side of a corner of 10 is 2 behind it.
+    expect(cornerDepth(10, 4, 100)).toBeCloseTo(2);
   });
 });

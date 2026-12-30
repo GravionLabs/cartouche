@@ -3,8 +3,8 @@
 // `/plantuml`. So has the shared reader
 // of Mermaid text, `/mermaid-source`.
 
-export { alternativeText, count, sentence } from './alternative';
-export { textSize } from './text';
+export { alternativeText, count, listed, sentence } from './alternative';
+export { textSize, wrapText } from './text';
 export {
   changed,
   content,
@@ -38,6 +38,8 @@ export {
   distance,
   escapeXml,
   num,
+  rectElement,
+  rectPath,
   roundedPath,
   textElement,
   textLines,
@@ -47,6 +49,7 @@ export {
 export { FONT, THEMES, type SvgTheme } from './svg/theme';
 export { accentColor } from './svg/accent';
 export { cut, viewOf } from './svg/frame';
+export { SHAPE_LEGEND, shapeLegend, shapeLegendBox } from './svg/shape-legend';
 export {
   ACTOR_FIGURE,
   bar,
@@ -57,7 +60,7 @@ export {
   type Side,
   socket,
 } from './svg/shapes';
-export { leaving, type Outline } from './route/outline';
+export { cornerDepth, leaving, ontoSide, type Outline } from './route/outline';
 export { barAnchors, barSize, busiestSide, type BarAnchor, type BarEnd } from './route/bar';
 export {
   freeOf,
@@ -82,6 +85,7 @@ export {
   type Placed,
   type RoutedLink,
 } from './nested/lines';
+export { cardIndex, drawDetouredLines } from './nested/detoured';
 export { diffNested, type NestedElement, type NestedLink, type NestedParts } from './nested/diff';
 export { type NestedDrawing, together } from './nested/compare';
 export { lineBadges, marked, textColor } from './nested/paint';

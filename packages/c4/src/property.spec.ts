@@ -12,7 +12,12 @@ import {
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { FIELDS } from './fields';
-import { itRefusesBadInput, itRoundTrips, RUNS, text } from './testing-arbitraries';
+import {
+  itRefusesBadInput,
+  itRoundTrips,
+  RUNS,
+  text,
+} from '@gravionlabs/cartouche-format/testing/arbitraries';
 import { diagrams } from './testing-diagrams';
 import { read } from './testing-mermaid';
 

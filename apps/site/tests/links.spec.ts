@@ -1,9 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { pageId, routeOf, titleOf } from '../src/lib/pages';
+import { runInNewContext } from 'node:vm';
+import { PAGE_PATTERN, pageId, routeOf, titleOf } from '../src/lib/pages';
 import { remarkSite } from '../src/lib/remark-site';
 import { isSchema, repoFilesOnDisk, siteLink } from '../src/lib/repo-links';
-import { baseOf, guidePages, isApp, NAV, sidebarOf } from '../src/lib/sidebar';
+import { baseOf, guidePages, isApp, NAV, OPEN_CURRENT_GROUP, sidebarOf } from '../src/lib/sidebar';
 
 const repo = fileURLToPath(new URL('../../..', import.meta.url));
 const files = repoFilesOnDisk(repo);
@@ -64,11 +65,83 @@ describe('the links of a page', () => {
 describe('the navigation', () => {
   const readme = readFileSync(`${repo}docs/guide/README.md`, 'utf8');
 
-  it('takes the sidebar from the list of the guide', () => {
-    expect(guidePages(readme)[0]).toEqual({
-      text: 'Getting started',
-      link: '/guide/getting-started/',
+  const SAMPLES = 'https://gravionlabs.github.io/cartouche/samples/';
+  const overview = (...lines: string[]) => ['# Guide', 'Text [a](a.md).', ...lines].join('\n');
+
+  it('makes the sidebar from the groups of the overview, in their order', () => {
+    const text = overview(
+      '## Start',
+      '- [Install](install.md): the parts.',
+      '## Empty',
+      '## Reference',
+      `- [Samples](${SAMPLES}): pictures.`,
+      '- [Format](../specs/c4-diagram-format.md#fields): fields.',
+      '- [Elsewhere](https://pnpm.io/): no page.',
+    );
+    expect(sidebarOf(text)).toEqual([
+      {
+        label: 'Start',
+        collapsed: false,
+        items: [
+          { label: 'Overview', link: '/guide/' },
+          { label: 'Install', link: '/guide/install/' },
+        ],
+      },
+      {
+        label: 'Reference',
+        collapsed: true,
+        items: [
+          { label: 'Samples', link: '/samples/' },
+          { label: 'Format', link: '/specs/c4-diagram-format/' },
+        ],
+      },
+    ]);
+    expect(sidebarOf('')).toEqual([]);
+  });
+
+  it('fails on a page in no group, or in two', () => {
+    expect(() => sidebarOf(overview('- [Install](install.md)', '## Start'))).toThrow(
+      '/guide/install/ in no group',
+    );
+    const twice = overview('## Start', '- [A](a.md)', '## Editor', '- [A again](a.md#b)');
+    expect(() => sidebarOf(twice)).toThrow('/guide/a/ twice');
+  });
+
+  it('has every page of the guide and every file format in a group', () => {
+    const pages = readdirSync(`${repo}docs/guide`)
+      .filter((file) => file.endsWith('.md') && file !== 'README.md')
+      .map((file) => routeOf(`guide/${file}`));
+    expect(
+      guidePages(readme)
+        .map(({ link }) => link)
+        .sort(),
+    ).toEqual(pages.sort());
+    const links = sidebarOf(readme).flatMap(({ items }) => items.map(({ link }) => link));
+    const formats = PAGE_PATTERN.filter((page) => page.startsWith('specs/')).map(routeOf);
+    expect(links).toEqual(expect.arrayContaining(formats));
+  });
+
+  it('has the groups of the guide', () => {
+    expect(sidebarOf(readme).map(({ label }) => label)).toEqual([
+      'Start',
+      'Diagrams',
+      'Editor',
+      'Automate',
+      'Reference',
+    ]);
+  });
+
+  it('opens every group around the link of the open page', () => {
+    const outer = { open: false, parentElement: null };
+    const inner = { open: false, parentElement: { closest: () => outer } };
+    const current = { parentElement: { closest: () => inner } };
+    let loaded = () => {};
+    runInNewContext(OPEN_CURRENT_GROUP, {
+      addEventListener: (_: string, listener: () => void) => (loaded = listener),
+      document: { querySelector: () => current },
     });
+    loaded();
+    expect([inner.open, outer.open]).toEqual([true, true]);
   });
 
   // The link check does not see the header and the sidebar.

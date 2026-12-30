@@ -4,6 +4,10 @@
 export const count = (n: number, one: string, many = `${one}s`): string =>
   n === 0 ? '' : `${n} ${n === 1 ? one : many}`;
 
+/** `a, b and c`; empty for none. */
+export const listed = (names: readonly string[]): string =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+
 /**
  * One sentence of what is there and, when there is something, what it is in: `5 classes and 4
  * relations in 2 packages.` Empty parts are left out; without any part it is `undefined`. Without

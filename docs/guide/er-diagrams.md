@@ -36,6 +36,18 @@ A direction within a subgraph and comments (`%%`) are not kept, and no notice na
   <img src="../images/guide/er-inspector-light.png" alt="The data model of a shop with the entity Order selected and its attributes in the inspector">
 </picture>
 
+## Drawing with the keyboard
+
+It is drawn with the keyboard like a [class diagram](class-diagrams.md#drawing-with-the-keyboard), and each step is announced to screen readers.
+
+- `N` adds an entity beside the selected one (to the right, or where there is room) and starts renaming it. `Enter` confirms the name; one undo removes the entity again.
+- `A` adds an attribute to the selected entity: an empty field opens on the card. `Enter` adds the line and opens the next one, `Enter` on an empty field or `Esc` ends.
+- `Tab` goes from the diagram to the attributes of the selected entity and the button below it. The up and down arrow keys move between the attributes, `Enter` or `F2` edits the one with the focus as one line, `Esc` goes back to the diagram.
+- With one relationship selected, `Enter` or `F2` edits its label on the line; a relationship without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
+- `C` starts a relationship from the selected entity. The arrow keys choose the target, `Enter` opens the choice of the cardinalities, `Esc` ends without a change.
+- A relationship dragged from the dot of an entity and let go on the empty canvas opens the choice of the cardinalities, then adds an entity there with the relationship. The name of the entity can be typed right away. `Esc` in the choice adds neither, `Esc` while dragging gives the relationship up.
+- `Home` and `End` select the first and the last element.
+
 ## Attributes
 
 Attributes are added and edited on the card of their entity:

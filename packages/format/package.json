@@ -13,6 +13,9 @@
     "./finding": "./src/finding.ts",
     "./color": "./src/color.ts",
     "./png-size": "./src/png-size.ts",
+    "./checks": "./src/checks.ts",
+    "./nested-edits": "./src/nested-edits.ts",
+    "./testing/arbitraries": "./src/testing/arbitraries.ts",
     "./testing/perf": "./src/testing/perf.ts"
   },
   "scripts": {

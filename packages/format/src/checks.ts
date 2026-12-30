@@ -1,18 +1,10 @@
-// The checks of values of the reader, each failing with its path. The same rules as in
-// packages/uml/src/read.ts, which this package may not import (ADR 0001).
+// The checks of values that the readers of the kinds share, each failing with its path. Imported as
+// `@gravionlabs/cartouche-format/checks`.
 
-import {
-  DiagramFormatError,
-  DiagramVersionError,
-  type DocumentPath,
-  NODE_COLORS,
-  type NodeColor,
-  type Point,
-  formatPath,
-  isNodeColor,
-  readYaml,
-  roundPoint,
-} from '@gravionlabs/cartouche-format';
+import { NODE_COLORS, type NodeColor, isNodeColor } from './color';
+import { DiagramFormatError, DiagramVersionError, type DocumentPath, formatPath } from './errors';
+import { type Point, roundPoint } from './point';
+import { readYaml } from './read';
 
 /**
  * The top mapping of a document of this kind and version, with its fields unchecked but for those

@@ -29,6 +29,7 @@
         "packages/c4",
         "packages/mindmap",
         "packages/flowchart",
+        "packages/dfd",
         "packages/cartouche"
       ],
       "why": "their tests check the rows of the page of the lint rules against the codes and severities of their validators"
@@ -61,6 +62,7 @@
         "packages/c4",
         "packages/mindmap",
         "packages/flowchart",
+        "packages/dfd",
         "packages/cartouche"
       ],
       "why": "their tests compare the formats with the specs and the schemas"
@@ -135,6 +137,11 @@
     {
       "paths": ["testdata/flowchart/"],
       "tests": ["packages/flowchart", "packages/cartouche", "apps/site", "apps/web", "apps/vscode"],
+      "why": "fixtures of their tests"
+    },
+    {
+      "paths": ["testdata/data-flow-diagram/"],
+      "tests": ["packages/dfd", "packages/cartouche", "apps/site", "apps/vscode"],
       "why": "fixtures of their tests"
     },
     {

@@ -7,6 +7,7 @@ import {
   c4DiagramKind,
   classDiagramKind,
   componentDiagramKind,
+  dataFlowDiagramKind,
   deploymentDiagramKind,
   erDiagramKind,
   flowchartKind,
@@ -17,7 +18,7 @@ import {
 } from './kinds';
 
 export interface Sample {
-  /** The name of the file without `.uml.yaml`, `.er.yaml`, `.c4.yaml`, `.mindmap.yaml` or `.flow.yaml`. */
+  /** The name of the file without `.uml.yaml`, `.er.yaml`, `.c4.yaml`, `.mindmap.yaml`, `.flow.yaml` or `.dfd.yaml`. */
   readonly id: string;
   /** The name of the file. */
   readonly file: string;
@@ -40,10 +41,11 @@ const KINDS = [
   c4DiagramKind,
   mindMapKind,
   flowchartKind,
+  dataFlowDiagramKind,
 ];
 
 /** The ending of a diagram file in YAML. */
-export const DIAGRAM_FILE = /\.(uml|er|c4|mindmap|flow)\.yaml$/;
+export const DIAGRAM_FILE = /\.(uml|er|c4|mindmap|flow|dfd)\.yaml$/;
 
 export function readSamples(repoRoot: string): readonly Sample[] {
   const folder = resolve(repoRoot, 'samples');
@@ -66,17 +68,38 @@ export function readSamples(repoRoot: string): readonly Sample[] {
     });
 }
 
-/** The kinds in the order of the page, with the heading of each. */
+/** The kinds in the order of the pages, with the heading and the page of the guide of each. */
 export const SAMPLE_GROUPS = [
-  { kind: classDiagramKind.id, heading: 'Class diagrams' },
-  { kind: sequenceDiagramKind.id, heading: 'Sequence diagrams' },
-  { kind: stateDiagramKind.id, heading: 'State diagrams' },
-  { kind: activityDiagramKind.id, heading: 'Activity diagrams' },
-  { kind: componentDiagramKind.id, heading: 'Component diagrams' },
-  { kind: useCaseDiagramKind.id, heading: 'Use case diagrams' },
-  { kind: deploymentDiagramKind.id, heading: 'Deployment diagrams' },
-  { kind: erDiagramKind.id, heading: 'Entity-relationship diagrams' },
-  { kind: c4DiagramKind.id, heading: 'C4 diagrams' },
-  { kind: mindMapKind.id, heading: 'Mind maps' },
-  { kind: flowchartKind.id, heading: 'Flowcharts' },
+  { kind: classDiagramKind.id, heading: 'Class diagrams', guide: '/guide/class-diagrams/' },
+  {
+    kind: sequenceDiagramKind.id,
+    heading: 'Sequence diagrams',
+    guide: '/guide/sequence-diagrams/',
+  },
+  { kind: stateDiagramKind.id, heading: 'State diagrams', guide: '/guide/state-diagrams/' },
+  {
+    kind: activityDiagramKind.id,
+    heading: 'Activity diagrams',
+    guide: '/guide/activity-diagrams/',
+  },
+  {
+    kind: componentDiagramKind.id,
+    heading: 'Component diagrams',
+    guide: '/guide/component-diagrams/',
+  },
+  { kind: useCaseDiagramKind.id, heading: 'Use case diagrams', guide: '/guide/use-case-diagrams/' },
+  {
+    kind: deploymentDiagramKind.id,
+    heading: 'Deployment diagrams',
+    guide: '/guide/deployment-diagrams/',
+  },
+  { kind: erDiagramKind.id, heading: 'Entity-relationship diagrams', guide: '/guide/er-diagrams/' },
+  { kind: c4DiagramKind.id, heading: 'C4 diagrams', guide: '/guide/c4-diagrams/' },
+  { kind: mindMapKind.id, heading: 'Mind maps', guide: '/guide/mind-maps/' },
+  { kind: flowchartKind.id, heading: 'Flowcharts', guide: '/guide/flowcharts/' },
+  {
+    kind: dataFlowDiagramKind.id,
+    heading: 'Data flow diagrams',
+    guide: '/guide/data-flow-diagrams/',
+  },
 ] as const;

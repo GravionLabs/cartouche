@@ -10,6 +10,7 @@ import { c4DiagramEditor } from './c4/c4-diagram-editor';
 import { classDiagramEditor } from './class/class-diagram-editor';
 import { componentDiagramEditor } from './component/component-diagram-editor';
 import { deploymentDiagramEditor } from './deployment/deployment-diagram-editor';
+import { dataFlowDiagramEditor } from './dfd/dfd-diagram-editor';
 import { erDiagramEditor } from './er/er-diagram-editor';
 import { flowchartEditor } from './flowchart/flowchart-editor';
 import { stateDiagramEditor } from './state/state-diagram-editor';
@@ -129,6 +130,14 @@ nodes:
     editor: c4DiagramEditor,
     command: 'add-container',
     text: nested('c4-diagram', 'type: boundary', 'type: container, '),
+    holder: 'h',
+    field: 'parent',
+    list: 'elements',
+  },
+  {
+    editor: dataFlowDiagramEditor,
+    command: 'add-process',
+    text: nested('data-flow-diagram', 'type: boundary', ''),
     holder: 'h',
     field: 'parent',
     list: 'elements',

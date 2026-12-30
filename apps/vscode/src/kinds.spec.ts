@@ -1,10 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { fenceLanguages } from '@gravionlabs/cartouche-markdown';
+import { baseName } from './export-formats';
 import { diagramEnding, kindRegistry, yamlEnding } from './kinds';
+import { diagramPath } from './new-diagram';
+
+vi.mock('vscode', () => ({}));
 
 describe('kindRegistry', () => {
   it('gives the Markdown preview its fences', () => {
-    expect(fenceLanguages(kindRegistry)).toEqual(['uml', 'er', 'c4', 'mindmap', 'flow']);
+    expect(fenceLanguages(kindRegistry)).toEqual(['uml', 'er', 'c4', 'mindmap', 'flow', 'dfd']);
   });
 });
 
@@ -16,6 +20,7 @@ describe('diagramEnding', () => {
     ['/w/a.c4.json', '.c4.json'],
     ['/w/a.mindmap.json', '.mindmap.json'],
     ['/w/a.flow.json', '.flow.json'],
+    ['/w/a.dfd.json', '.dfd.json'],
     ['/w/a.json', undefined],
     ['/w/package.json', undefined],
     ['/w/a.uml.json.bak', undefined],
@@ -48,6 +53,7 @@ describe('yamlEnding', () => {
     ['/w/a.C4.yaml', '.c4.yaml'],
     ['/w/a.MindMap.yaml', '.mindmap.yaml'],
     ['/w/a.Flow.yaml', '.flow.yaml'],
+    ['/w/a.DFD.yaml', '.dfd.yaml'],
     ['/w/a.er.json', undefined],
     ['/w/a.yaml', undefined],
   ])('of %s is %s', (name, ending) => {
@@ -58,7 +64,14 @@ describe('yamlEnding', () => {
     const { contributes } = JSON.parse(
       readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
     );
-    const patterns = ['*.uml.yaml', '*.er.yaml', '*.c4.yaml', '*.mindmap.yaml', '*.flow.yaml'];
+    const patterns = [
+      '*.uml.yaml',
+      '*.er.yaml',
+      '*.c4.yaml',
+      '*.mindmap.yaml',
+      '*.flow.yaml',
+      '*.dfd.yaml',
+    ];
     // No kind of the registry is left out; the first pattern of a kind is that of its YAML files.
     expect(new Set(kindRegistry.all().map(({ filePatterns }) => filePatterns[0]))).toEqual(
       new Set(patterns),
@@ -76,7 +89,10 @@ describe('yamlEnding', () => {
     const { contributes, activationEvents } = JSON.parse(
       readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
     );
-    const names = ['a.uml.yaml', 'a.er.yaml', 'a.c4.yaml', 'a.mindmap.yaml', 'a.flow.yaml'];
+    // Of the registry, so that a list that misses a kind fails here.
+    const names = kindRegistry
+      .all()
+      .map(({ filePatterns }) => filePatterns[0]!.replaceAll('*', 'a'));
     for (const name of names) {
       expect(activationEvents).toContain(`workspaceContains:**/*${name.slice(1)}`);
     }
@@ -87,5 +103,16 @@ describe('yamlEnding', () => {
     for (const condition of conditions) {
       for (const name of names) expect(name).toMatch(new RegExp(condition));
     }
+  });
+});
+
+describe('the lists of endings in the code', () => {
+  const endings = [
+    ...new Set(kindRegistry.all().map(({ filePatterns }) => filePatterns[0]!.slice(1))),
+  ];
+
+  it.each(endings)('know %s, for the name of an export and of a new diagram', (ending) => {
+    expect(baseName(`/w/shop${ending}`)).toBe('shop');
+    expect(diagramPath(`/w/a${ending}`, '.other.yaml')).toBe('/w/a.other.yaml');
   });
 });

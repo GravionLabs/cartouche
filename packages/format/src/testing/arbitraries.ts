@@ -1,12 +1,12 @@
-// What the property-based spec of the reader and writer needs: awkward text, and input that no writer
-// makes. The same as packages/uml/src/testing-arbitraries.ts, which this package may not import (ADR 0001),
-// adapted from packages/core/src/diagram-yaml.property.spec.ts of Ariadne (https://github.com/GravionLabs/ariadne)
+// What the property-based specs of the readers and writers of the kinds need: awkward text, and input that no
+// writer makes. Imported as `@gravionlabs/cartouche-format/testing/arbitraries`; adapted from
+// packages/core/src/diagram-yaml.property.spec.ts of Ariadne (https://github.com/GravionLabs/ariadne)
 // at commit 58d8016414153d1d95d87b334252690f5e75b6d6.
 
-import { DiagramFormatError } from '@gravionlabs/cartouche-format';
 import * as fc from 'fast-check';
 import { expect, it } from 'vitest';
 import { parse, stringify } from 'yaml';
+import { DiagramFormatError } from '../errors';
 
 /** Random seeds; a failure prints the seed and the smallest example. */
 export const RUNS = { numRuns: 300 };

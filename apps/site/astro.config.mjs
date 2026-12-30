@@ -11,7 +11,7 @@ import { siteAssets } from './src/lib/assets';
 import { lintedExamples } from './src/lib/examples';
 import { remarkPlugins } from './src/lib/remark-plugins';
 import { isSchema, REPO_URL } from './src/lib/repo-links';
-import { baseOf, isApp, NAV, sidebarOf } from './src/lib/sidebar';
+import { baseOf, isApp, NAV, OPEN_CURRENT_GROUP, sidebarOf } from './src/lib/sidebar';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 // `/<repository>/` on GitHub Pages.
@@ -35,12 +35,13 @@ export default defineConfig({
     starlight({
       title: 'Cartouche',
       description:
-        'UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams, C4 diagrams, mind maps and flowcharts as small YAML files, kept in git next to the code they describe.',
+        'Draw diagrams in a visual editor, keep them as YAML files in git and review their changes like code.',
       favicon: '/logo.svg',
       // Starlight writes `twitter:card` (`summary_large_image`) by itself, but names no picture.
       head: [
         { tag: 'meta', attrs: { property: 'og:image', content: SOCIAL_IMAGE } },
         { tag: 'meta', attrs: { name: 'twitter:image', content: SOCIAL_IMAGE } },
+        { tag: 'script', content: OPEN_CURRENT_GROUP },
       ],
       social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
       // Resolved against the path of a page from this folder (`../../docs/…`).

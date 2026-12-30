@@ -55,6 +55,7 @@ The tools for the desktop app are not in the container: the gate says that it sk
 | `packages/c4/` | C4 context and container diagrams; no framework |
 | `packages/mindmap/` | mind maps; no framework |
 | `packages/flowchart/` | flowcharts; no framework |
+| `packages/dfd/` | data flow diagrams with trust boundaries; no framework |
 | `packages/markdown/` | the diagrams of a Markdown page, as plugins of markdown-it and remark; knows no concrete kind; no framework |
 | `packages/editor/` | the editor (Angular) |
 | `packages/editor-protocol/` | messages between the VS Code extension and its webview |
@@ -103,6 +104,7 @@ Two things run in full only before a release, in the gate that the [release work
 - Commits and the pull request title follow [Conventional Commits](https://www.conventionalcommits.org/); they decide the next version.
 - The body of the pull request says `Closes #<PBI>`.
 - `main` only receives the release pull request, made from a commit of `release/next`, as a merge commit. That merge publishes a [release](docs/releasing.md).
+- A release puts the VS Code extension on the Visual Studio Marketplace when the variable `PUBLISH_MARKETPLACE` is `true`, and on Open VSX when the secret `OVSX_PAT` is set; [the first steps by hand](docs/releasing.md#publish-the-extension-to-the-stores).
 
 ## Decisions
 
@@ -129,9 +131,11 @@ Decisions are recorded in [docs/adr](docs/adr/). The number of a new ADR is the 
 - [0019: the copies from Ariadne stay](docs/adr/0019-copies-from-ariadne-stay.md): a fix that matters for both projects is carried over by hand, as an issue in the other repository
 - [0020: the folder explorer](docs/adr/0020-folder-explorer.md)
 - [0021: lanes of activity diagrams](docs/adr/0021-lanes-of-activity-diagrams.md)
+- [0129: the extension in the stores of VS Code](docs/adr/0129-extension-stores.md)
 - [0569: the schema line at the top of a file is kept](docs/adr/0569-keep-the-schema-line.md)
 - [0809: a note over several participants](docs/adr/0809-notes-over-several-participants.md)
 - [0810: groups of participants in sequence diagrams](docs/adr/0810-groups-of-participants.md)
 - [0812: packages in packages in class diagrams](docs/adr/0812-packages-in-packages.md)
 - [0827: flowcharts](docs/adr/0827-flowcharts.md)
 - [0893: Markdown plugins](docs/adr/0893-markdown-plugins.md)
+- [0928: data flow diagrams](docs/adr/0928-data-flow-diagrams.md)

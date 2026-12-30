@@ -134,6 +134,7 @@ mod tests {
             "*.uml.yaml",
             "*.er.yaml",
             "*.c4.yaml",
+            "*.dfd.yaml",
             "*.mindmap.yaml",
             "*.flow.yaml",
         ] {

@@ -10,6 +10,7 @@ import { activityDiagramEditor } from '../kinds/activity/activity-diagram-editor
 import { c4DiagramEditor } from '../kinds/c4/c4-diagram-editor';
 import { classDiagramEditor } from '../kinds/class/class-diagram-editor';
 import { componentDiagramEditor } from '../kinds/component/component-diagram-editor';
+import { dataFlowDiagramEditor } from '../kinds/dfd/dfd-diagram-editor';
 import { erDiagramEditor } from '../kinds/er/er-diagram-editor';
 import { sequenceEditor } from '../kinds/sequence';
 import { WalkthroughStore } from '../kinds/sequence/walkthrough-store';
@@ -50,6 +51,15 @@ elements:
     name: Customer
 `;
 
+const DFD = `kind: data-flow-diagram
+version: 1
+name: Shop
+elements:
+  - id: customer
+    type: external
+    name: Customer
+`;
+
 /** Each kind with the text of a document and the id of one element of it. */
 const KINDS: readonly [DiagramEditorKind, (() => Promise<string>) | string, string][] = [
   [classDiagramEditor, () => classDiagramEditor.samples![0]!.load(), 'classes'],
@@ -60,6 +70,7 @@ const KINDS: readonly [DiagramEditorKind, (() => Promise<string>) | string, stri
   [componentDiagramEditor, () => componentDiagramEditor.samples![0]!.load(), 'elements'],
   [useCaseDiagramEditor, () => useCaseDiagramEditor.samples![0]!.load(), 'elements'],
   [c4DiagramEditor, C4, 'elements'],
+  [dataFlowDiagramEditor, DFD, 'elements'],
 ];
 
 describe('InspectorPanel', () => {

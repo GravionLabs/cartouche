@@ -1,11 +1,12 @@
 ---
 // The home hero: the theme's hero and feature cards, with one wide picture of the editor in a window
-// frame between them, and behind both a backdrop with the dot grid of the editor's canvas. The
+// frame between them, the gallery of the kinds below the cards, and behind the hero and the picture a backdrop with the dot grid of the editor's canvas. The
 // picture is served from `images` under the base of the site, which the front matter cannot know.
 // Follows the showcase hero of GravionLabs/helix#1688, which the used version of the theme does not
 // have yet, and apps/site/src/components/Hero.astro of GravionLabs/ariadne at 58d8016.
 import ThemeHero from '@gravionlabs/helix-starlight/components/Hero.astro';
 import { heroPictures } from '../lib/hero';
+import KindGallery from './KindGallery.astro';
 
 const pictures = heroPictures(import.meta.env.BASE_URL);
 ---
@@ -28,6 +29,8 @@ const pictures = heroPictures(import.meta.env.BASE_URL);
       />
     ))}
   </div>
+
+  <KindGallery />
 </div>
 
 <style>
@@ -89,10 +92,20 @@ const pictures = heroPictures(import.meta.env.BASE_URL);
   .home-hero > :global(.VPFeatures) {
     grid-row: 3;
   }
+  .home-hero > :global(.kinds) {
+    grid-row: 4;
+    justify-self: center;
+    margin-top: 48px;
+  }
+  /* The four cards stand in one row, or two by two. */
   @media (min-width: 960px) {
     .home-hero > :global(.VPFeatures) {
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
     }
+  }
+  /* The line below the gallery, on the start page only. */
+  :global(html:has(.home-hero) .sl-markdown-content) {
+    text-align: center;
   }
   /* Behind the hero and the picture, as wide as the window of the browser. */
   .backdrop {

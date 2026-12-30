@@ -86,6 +86,15 @@ describe('checkDiagramText', () => {
     expect(check(lost)).toContainEqual(expect.objectContaining({ severity: 'error' }));
   });
 
+  it('checks a data flow diagram', () => {
+    const url = new URL('../../../testdata/data-flow-diagram/shop.dfd.yaml', import.meta.url);
+    const text = readFileSync(url, 'utf8');
+    expect(check(text).filter(({ severity }) => severity === 'error')).toEqual([]);
+
+    const lost = `${text}  - { id: lost, from: web, to: nowhere }\n`;
+    expect(check(lost)).toContainEqual(expect.objectContaining({ severity: 'error' }));
+  });
+
   it('checks a state diagram', () => {
     const text = readFileSync(
       new URL('../../../testdata/state-diagram/order.uml.yaml', import.meta.url),

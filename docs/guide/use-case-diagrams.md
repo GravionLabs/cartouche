@@ -45,6 +45,16 @@ There are **no extension points**: an `extend` does not say at which step of the
   <img src="../images/guide/use-case-relations-light.png" alt="Online banking with include, extend and a business customer that is a special customer">
 </picture>
 
+## Drawing with the keyboard
+
+It is drawn with the keyboard like a [class diagram](class-diagrams.md#drawing-with-the-keyboard), and each step is announced to screen readers.
+
+- `N` adds a use case beside the selected element (to the right, or where there is room), in the same system, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the use case again.
+- `C` starts a relation from the selected element. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change. Between two use cases a dialog asks for the kind: the arrow keys choose, `Enter` adds, `Esc` cancels.
+- A line dragged from the dot of an actor or a use case and let go on the empty canvas opens a menu with **Use case** and **Actor**, the type of the start chosen already: the arrow keys choose, `Enter` or a click takes it, `Esc` or a click elsewhere adds nothing. Between two use cases the dialog for the kind follows, and `Esc` adds nothing. The name can be typed right away.
+- With one relation selected, `Enter` or `F2` edits its label on the line; a relation without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
+- `F2` renames the selected element. `Home` and `End` select the first and the last element, `Tab` reaches the systems. Actors and systems, and the first use case of an empty diagram, are added with buttons, which `Tab` reaches. A use case is put into a system, or out of it, with **Parent** in the inspector.
+
 ## Arrange and check
 
 Elements without a position are placed by the automatic layout; the **layout** menu of the toolbar sets the direction and the spacing and has **Lay out anew**. **Problems** lists what is wrong, such as an actor that takes part in nothing; the rules are in [the format](../specs/use-case-diagram-format.md#findings). **Source** and **Save** work as for [class diagrams](class-diagrams.md#the-text-saving-and-exporting).

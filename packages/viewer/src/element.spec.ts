@@ -13,6 +13,7 @@ import {
   classes,
   deployment,
   entities,
+  dataFlow,
   flowchart,
   mindMap,
   sequence,
@@ -83,6 +84,7 @@ describe('loading', () => {
       [c4, 'c4-diagram', 'C4 diagram: Shop'],
       [mindMap, 'mindmap', 'Mind map: Product launch'],
       [flowchart, 'flowchart', 'Flowchart: Order'],
+      [dataFlow, 'data-flow-diagram', 'Data flow diagram: Order'],
     ] as const) {
       const element = create({ source });
       expect(await next(element, 'load')).toEqual({ kind });
@@ -615,6 +617,20 @@ describe('a flowchart', () => {
     expect(hit(element, 'available').querySelector('path')!.getAttribute('d')).toMatch(/^M/);
     expect(hit(element, 'available').getAttribute('aria-label')).toBe(
       'line in stock from In stock? to Pack the goods',
+    );
+  });
+});
+
+describe('a data flow diagram', () => {
+  it('has elements, boundaries and flows that can be picked', async () => {
+    const element = await loaded({ source: dataFlow });
+
+    expect(hit(element, 'customer').getAttribute('aria-label')).toBe('external Customer');
+    expect(hit(element, 'web').getAttribute('aria-label')).toBe('process Take the order');
+    expect(hit(element, 'cloud').getAttribute('aria-label')).toBe('boundary Cloud');
+    expect(hit(element, 'order').querySelector('path')!.getAttribute('d')).toMatch(/^M/);
+    expect(hit(element, 'order').getAttribute('aria-label')).toBe(
+      'flow cart from Customer to Take the order',
     );
   });
 });

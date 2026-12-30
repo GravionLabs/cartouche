@@ -1,0 +1,60 @@
+kind: data-flow-diagram
+version: 1
+name: Shop
+description: What a web shop does with an order.
+direction: left-right
+spacing: spacious
+elements:
+  - id: customer
+    type: external
+    name: Customer
+    position:
+      x: 0
+      y: 120
+  - id: cloud
+    type: boundary
+    name: Cloud
+    color: blue
+  - id: web
+    name: Take the order
+    description: The only process that is open to the internet.
+    position:
+      x: 360
+      y: 120
+    parent: cloud
+  - id: internal
+    type: boundary
+    name: Internal network
+    parent: cloud
+  - id: billing
+    name: Charge the card
+    color: teal
+    parent: internal
+  - id: orders
+    type: store
+    name: Orders
+    description: Kept for ten years.
+    parent: internal
+  - id: partner
+    type: boundary
+    name: Partner
+    position:
+      x: 1200
+      y: -40
+flows:
+  - id: order
+    from: customer
+    to: web
+    text: address, cart
+    protocol: HTTPS
+  - id: confirmation
+    from: web
+    to: customer
+    text: order number
+  - id: keep
+    from: web
+    to: orders
+    protocol: SQL over TLS
+  - id: charge
+    from: orders
+    to: billing

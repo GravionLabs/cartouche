@@ -81,16 +81,22 @@ export class NextElementButton {
   readonly elements = input.required<ReadonlyMap<string, Rect>>();
   readonly lines =
     input.required<readonly { readonly id: string; readonly path?: readonly Point[] }[]>();
-  /** The keys that do the same. */
-  readonly shortcut = input.required<Shortcut>();
+  /** The keys that do the same, where there are any. */
+  readonly shortcut = input<Shortcut>();
   readonly pressed = output<void>();
 
   private readonly viewMode = inject(ViewMode);
   private readonly store = inject(DocumentStore);
 
   protected readonly size = BUTTON_SIZE;
-  protected readonly caps = computed(() => keyCaps(this.shortcut().keys[0]!, isMac()));
-  protected readonly ariaShortcut = computed(() => ariaKeys(this.shortcut(), isMac()));
+  protected readonly caps = computed(() => {
+    const shortcut = this.shortcut();
+    return shortcut ? keyCaps(shortcut.keys[0]!, isMac()) : [];
+  });
+  protected readonly ariaShortcut = computed(() => {
+    const shortcut = this.shortcut();
+    return shortcut ? ariaKeys(shortcut, isMac()) : null;
+  });
 
   protected readonly shown = computed(() => {
     const canvas = this.canvas();
