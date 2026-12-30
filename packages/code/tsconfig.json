@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Neither DOM nor Node: the package runs in a browser, in Node and in an extension host.
+    "lib": ["ES2022"],
+    "types": [],
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts"],
+  // The tests, which load the grammar and the samples through Node, checked by tsconfig.node.json.
+  "exclude": ["src/**/*.spec.ts", "src/testing-parser.ts", "src/testing-samples.ts"]
+}
