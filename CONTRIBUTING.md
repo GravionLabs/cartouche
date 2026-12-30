@@ -56,6 +56,7 @@ The tools for the desktop app are not in the container: the gate says that it sk
 | `packages/mindmap/` | mind maps; no framework |
 | `packages/flowchart/` | flowcharts; no framework |
 | `packages/dfd/` | data flow diagrams with trust boundaries; no framework |
+| `packages/code/` | class diagrams from source code: a reader for each language and the step to the diagram; no framework |
 | `packages/markdown/` | the diagrams of a Markdown page, as plugins of markdown-it and remark; knows no concrete kind; no framework |
 | `packages/editor/` | the editor (Angular) |
 | `packages/editor-protocol/` | messages between the VS Code extension and its webview |

@@ -34,6 +34,7 @@
     {
       "paths": ["docs/guide/lint-rules.md"],
       "tests": [
+        "packages/format",
         "packages/uml",
         "packages/er",
         "packages/c4",
@@ -153,6 +154,11 @@
       "paths": ["testdata/data-flow-diagram/"],
       "tests": ["packages/dfd", "packages/cartouche", "apps/site", "apps/vscode"],
       "why": "fixtures of their tests"
+    },
+    {
+      "paths": ["testdata/code/"],
+      "tests": ["packages/code"],
+      "why": "the source files that its tests read"
     },
     {
       "paths": ["testdata/saga-kind/"],

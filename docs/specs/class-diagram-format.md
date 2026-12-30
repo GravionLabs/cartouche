@@ -65,6 +65,7 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `packages` | no | list of packages |
 | `classes` | no | list of classes |
 | `relations` | no | list of relations |
+| `annotations` | no | list of [notes and frames](#notes-and-frames) |
 
 ### Package
 
@@ -201,11 +202,59 @@ relations:
 
 `from` of an inheritance is the subclass and of a realization the implementing class; `from` of an aggregation or composition is the whole.
 
+### Notes and frames
+
+The list `annotations` holds notes and colored frames around a group of elements ([ADR 0975](../adr/0975-notes-and-frames.md)). They have no meaning for the model.
+
+| Field of a note | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | yes | `note` |
+| `text` | yes | text |
+| `to` | no | the `id` of the package, class or relation its line leads to |
+| `color` | no | as for a class |
+| `position` | no | `x` and `y`, the top-left corner |
+
+| Field of a frame | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | yes | `frame` |
+| `name` | no | text |
+| `color` | no | as for a class |
+| `around` | yes | list of the `id`s of packages, classes and relations, at least one |
+
+A frame has no position and no size: both follow from its elements. A note or frame cannot name another one. The `notes` of a class are something else and stay as they are.
+
+```yaml
+kind: class-diagram
+version: 1
+name: Orders
+classes:
+  - id: order
+    name: Order
+  - id: line
+    name: OrderLine
+annotations:
+  - id: why-events
+    type: note
+    text: Events, because billing may be down.
+    to: order
+  - id: phase-one
+    type: frame
+    name: Phase 1
+    color: teal
+    around:
+      - order
+      - line
+```
+
+The picture, `cartouche diff` and the text exports except [JSON](#json) do not show notes and frames yet; saving a file keeps them.
+
 ## Reading
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `classes[2].methods[0].visibility`.
-- The `id` of a package, class or relation is unique in the whole document.
-- Whether `package`, `parent`, `from` and `to` name something that exists is not a matter of the format: such a diagram opens, and validation reports it.
+- The `id` of a package, class, relation, note or frame is unique in the whole document.
+- Whether `package`, `parent`, `from`, `to` and `around` name something that exists is not a matter of the format: such a diagram opens, and validation reports it.
 - An optional text that is empty is the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
@@ -230,6 +279,9 @@ Each code with its severity and one sentence is on [the lint rules page](../guid
 | a class has values and its stereotype is not `enumeration` or `enum` | warning | `values-without-enumeration` | `classes[i].values` |
 | a relation that is no association has `navigable` | warning | `navigable-without-association` | `relations[i].navigable` |
 | two relations have the same kind, ends and label; for `association` in either direction | warning | `duplicate-relation` | `relations[i]` of the later one |
+| `to` of a note is no package, class or relation | error | `unknown-note-target` | `annotations[i].to` |
+| an entry of `around` of a frame is no package, class or relation | error | `unknown-frame-element` | `annotations[i].around[j]` |
+| a frame names an element more than once | warning | `repeated-frame-element` | `annotations[i].around[j]` of each but the first |
 
 Classes without a `package` are not compared by name. Classes that are all tied into one another by inheritance give one finding, at the first of their relations.
 

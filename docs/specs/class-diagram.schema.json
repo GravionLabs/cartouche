@@ -16,11 +16,21 @@
     "spacing": { "enum": ["compact", "normal", "spacious"] },
     "packages": { "type": "array", "items": { "$ref": "#/$defs/package" } },
     "classes": { "type": "array", "items": { "$ref": "#/$defs/class" } },
-    "relations": { "type": "array", "items": { "$ref": "#/$defs/relation" } }
+    "relations": { "type": "array", "items": { "$ref": "#/$defs/relation" } },
+    "annotations": {
+      "type": "array",
+      "items": { "anyOf": [{ "$ref": "#/$defs/note" }, { "$ref": "#/$defs/frame" }] }
+    }
   },
   "$defs": {
     "requiredText": { "type": "string", "minLength": 1 },
     "visibility": { "enum": ["+", "-", "#", "~"] },
+    "color": {
+      "anyOf": [
+        { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
+        { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+      ]
+    },
     "point": {
       "type": "object",
       "additionalProperties": false,
@@ -64,12 +74,7 @@
         "attributes": { "type": "array", "items": { "$ref": "#/$defs/attribute" } },
         "methods": { "type": "array", "items": { "$ref": "#/$defs/method" } },
         "notes": { "type": "array", "items": { "$ref": "#/$defs/requiredText" } },
-        "color": {
-          "anyOf": [
-            { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
-            { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
-          ]
-        },
+        "color": { "$ref": "#/$defs/color" },
         "position": { "$ref": "#/$defs/point" }
       }
     },
@@ -123,6 +128,31 @@
         "navigable": { "enum": ["to", "from", "both"] },
         "label": { "type": "string" },
         "multiplicity": { "$ref": "#/$defs/multiplicity" }
+      }
+    },
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "text"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "type": { "const": "note" },
+        "text": { "$ref": "#/$defs/requiredText" },
+        "to": { "type": "string" },
+        "color": { "$ref": "#/$defs/color" },
+        "position": { "$ref": "#/$defs/point" }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "around"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "type": { "const": "frame" },
+        "name": { "type": "string" },
+        "color": { "$ref": "#/$defs/color" },
+        "around": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/requiredText" } }
       }
     }
   }

@@ -1,3 +1,4 @@
+import type { AnnotationSupport } from './annotations';
 import type { DocumentPath } from './errors';
 import type { Finding } from './finding';
 import type { Rect } from './point';
@@ -146,6 +147,8 @@ export interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
    * kind whose ids do not all hold across models; without it, an id names the same element in each.
    */
   carry?(from: T, to: T, ids: readonly string[]): readonly string[];
+  /** The notes and frames of a model; absent for a kind that has none. */
+  readonly annotations?: AnnotationSupport<T>;
   /** What differs between two models, the elements matched by their ids. */
   diff?(from: T, to: T, options?: DiffOptions): DiagramDiff;
   /**
