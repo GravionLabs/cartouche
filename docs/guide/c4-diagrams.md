@@ -51,9 +51,21 @@ Add them with the buttons of the toolbar below the canvas, or `N` for one of the
   <img src="../images/guide/c4-inspector-light.png" alt="The containers of the ticket shop, with the database selected and its technology and shape in the inspector">
 </picture>
 
-There is one kind of **relation**, an arrow from one element to another with a text that says what happens, such as "Buys tickets", and a technology that says how, such as `HTTPS`. Draw it by dragging from the dot of an element to another one, or with `C` and the arrow keys; no relation leads from or to a boundary. [Keyboard shortcuts](shortcuts.md#a-c4-diagram) lists all keys.
+There is one kind of **relation**, an arrow from one element to another with a text that says what happens, such as "Buys tickets", and a technology that says how, such as `HTTPS`. Draw it by dragging from the dot of an element to another one, or with `C` and the arrow keys; no relation leads from or to a boundary. [Keyboard shortcuts](shortcuts.md) lists all keys.
 
 **Add the next element** by letting go of a line on the empty canvas. A menu offers **Person**, **System** and **Container**, with the type of the element the line starts at first and chosen already. The element lies where you let go, outside all boundaries, on the grid while **Snap to grid** is on and beside an element it would cover; no other element moves. Type its name; after `Enter` the field for the text of the new relation follows. `Escape` in the name, or a click elsewhere, ends both. One undo takes back element, relation, name and text. `Escape` or a click elsewhere closes the menu and adds nothing, and on a boundary with elements inside no menu opens. In view mode and while the document is locked nothing is added.
+
+## Drawing with the keyboard
+
+A C4 diagram can be drawn with the keyboard alone, and each step is announced to screen readers. The buttons of the bottom toolbar, which `Tab` reaches, add a person, system, container or boundary. `F2` renames the selected element, `Shift+Enter` breaks the line, and `Delete` removes what is selected, also a relation. `Home` and `End` select the first and the last element.
+
+- `N` adds an element of the same type as the selected one beside it (to the right, or where there is room), in the same boundary, and starts renaming it. `Enter` confirms the name; one undo removes the element again. The first element, or one of another type, is added with the buttons.
+- With one relation selected, `Enter`, `F2` or a double click edits its text on the line; a relation without a text gets one. `Enter` keeps what you type, `Escape` keeps the old text, and an empty field removes it. The technology is edited in the inspector.
+- `Ctrl+C`, `Ctrl+X`, `Ctrl+V` and `Ctrl+D` copy, cut, paste and duplicate the selected elements with what lies in them and the relations among them. The copies get new ids.
+- A line dragged from the dot of a person, system or container to another one adds a relation and shows a field for its text: `Enter` or leaving the field keeps the text, `Shift+Enter` breaks the line, `Esc` leaves the relation without one. A boundary is neither start nor target. With the keyboard, `C` starts a relation from the selected element, the arrow keys choose the target, `Enter` adds it and `Esc` ends without a change.
+- Such a line let go on the empty canvas opens a menu of the elements to add there, with the type of the start chosen already: the arrow keys choose **Person**, **System** or **Container**, `Enter` or a click adds it with the relation, `Esc` or a click elsewhere adds nothing. The name can be typed right away, and after `Enter` the text of the relation; `Esc` in the name ends both.
+- Each end of a selected relation can be dragged to another element. `Esc` while a line or an end is dragged changes nothing.
+- A person, system, container or boundary is dragged into a boundary, which is marked, and out of it again; several selected elements go together, and one undo takes it back. `Esc` while dragging changes nothing. Without the mouse, choose **Parent** in the inspector, or for several elements **Inside** and then **Move**.
 
 ## The legend
 
