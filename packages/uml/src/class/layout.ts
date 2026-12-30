@@ -31,8 +31,8 @@ const MIN_PACKAGE: Size = { width: 200, height: 120 };
 
 export interface ClassDiagramLayout extends DiagramLayout {
   /**
-   * The line of each relation by its id, from the border of `from` to the border of `to`. A
-   * relation to an unknown class has none.
+   * The line of each relation by its id, from the border of `from` over its bends to the border of
+   * `to`, not yet at right angles. A relation to an unknown class has none.
    */
   readonly routes: ReadonlyMap<string, readonly Point[]>;
 }

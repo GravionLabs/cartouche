@@ -180,6 +180,7 @@ classes:
 | `navigable` | no | `to`, `from` or `both`: the ends of an `association` that are navigable |
 | `label` | no | text |
 | `multiplicity` | no | `from` and `to`, texts such as `"1"` or `0..*`; a number has to be quoted |
+| `bends` | no | list of points, each with `x` and `y`: where the line passes |
 
 `navigable` says which class knows the other; an open arrowhead stands at each navigable end. `to` is the class at `to`, so `from` knows it, `from` the class at `from`, and `both` both. Without the field nothing is said about the direction, and the line has no arrowhead. Another kind of relation keeps the field but does not show it.
 
@@ -199,6 +200,37 @@ relations:
     to: customer
     navigable: to
 ```
+
+`bends` leads the line by hand ([ADR 1011](../adr/1011-bends-of-lines.md)). The points are in the order from `from` to `to`, in the coordinates of the whole diagram like a `position`, and the two ends are not among them. The line stays at right angles and passes every point; a point inside one of the two classes is skipped. Without the field the line takes its automatic way. A relation of a class to itself keeps the field but is drawn as its usual loop.
+
+```yaml
+kind: class-diagram
+version: 1
+name: Orders
+classes:
+  - id: order
+    name: Order
+    position:
+      x: 0
+      y: 0
+  - id: customer
+    name: Customer
+    position:
+      x: 0
+      y: 300
+relations:
+  - id: order-customer
+    kind: association
+    from: order
+    to: customer
+    bends:
+      - x: 300
+        y: 100
+      - x: 300
+        y: 250
+```
+
+`cartouche diff` does not report a change of `bends` yet.
 
 `from` of an inheritance is the subclass and of a realization the implementing class; `from` of an aggregation or composition is the whole.
 
@@ -291,7 +323,7 @@ Classes without a `package` are not compared by name. Classes that are all tied 
 
 ## Writing
 
-The same diagram always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out. Positions and sizes are whole numbers. Comments, anchors and `$schema` are not kept, except the schema line at the top of a file the editor saves.
+The same diagram always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out. Positions, sizes and bends are whole numbers. Comments, anchors and `$schema` are not kept, except the schema line at the top of a file the editor saves.
 
 ## JSON
 
@@ -314,7 +346,7 @@ A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 
 
 ## Text exports
 
-The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json). This section says how packages in packages are written, and what the PlantUML text shows and leaves out.
+The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json). This section says how packages in packages are written, and what the PlantUML text shows and leaves out. Mermaid and PlantUML have no place for the `bends` of a relation: both leave them out without a comment, and draw the line their own way.
 
 ### Packages in packages
 
@@ -338,4 +370,4 @@ PlantUML cannot show the following. Each is written as a comment (`'`):
 
 The values of a class without the stereotype `enumeration` or `enum` are not shown apart from its attributes.
 
-Left out without a comment are ids, positions, sizes, spacing and colors, and line breaks within a name or text, which become spaces.
+Left out without a comment are ids, positions, sizes, the `bends` of relations, spacing and colors, and line breaks within a name or text, which become spaces.
