@@ -75,7 +75,8 @@ export interface Importer<T> {
   readonly together?: boolean;
   /**
    * Whether the content is what this importer reads; it tells apart importers with the same
-   * `filePatterns`. Without it, only the name of a file counts.
+   * `filePatterns`. Without it, only the name of a file counts, but for a name that a diagram can
+   * have too (`.yaml`, `.yml`, `.json`): there an importer counts only when this says yes.
    */
   accepts?(files: readonly InputFile[]): boolean;
   import(files: readonly InputFile[]): Imported<T> | Promise<Imported<T>>;

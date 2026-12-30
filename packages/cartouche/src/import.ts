@@ -3,6 +3,7 @@
 
 import {
   DiagramFormatError,
+  type InputFile,
   type KindRegistry,
   type SourceRange,
 } from '@gravionlabs/cartouche-format';
@@ -10,9 +11,16 @@ import { kindRegistry } from './kinds';
 
 const MARKDOWN = /\.(md|markdown)$/i;
 
-/** Whether the name is one of a file to import, which is not a diagram of Cartouche. */
-export function isImported(name: string, registry: KindRegistry = kindRegistry): boolean {
-  return MARKDOWN.test(name) || importersOf(name, registry).length > 0;
+/** The endings that a diagram can have as well, so that the content decides. */
+const DIAGRAM = /\.(ya?ml|json)$/i;
+
+/** Whether the file is one to import, which is not a diagram of Cartouche. */
+export function isImported(
+  name: string,
+  content: string,
+  registry: KindRegistry = kindRegistry,
+): boolean {
+  return MARKDOWN.test(name) || importersOf({ name, content }, registry).length > 0;
 }
 
 /** A diagram of Cartouche in YAML, and what the user should know about the reading. */
@@ -22,7 +30,7 @@ export interface ImportedDocument {
 }
 
 /**
- * The diagram of a Mermaid or PlantUML file, or of the Mermaid block of a Markdown file.
+ * The diagram of a file of another tool, or of the Mermaid block of a Markdown file.
  *
  * @throws DiagramFormatError with a range in the file, but for a Markdown file without exactly one
  *   block.
@@ -33,9 +41,12 @@ export async function importDocument(
   registry: KindRegistry = kindRegistry,
 ): Promise<ImportedDocument> {
   const markdown = MARKDOWN.test(name);
-  const candidates = importersOf(markdown ? 'block.mmd' : name, registry);
-  if (candidates.length === 0) throw new DiagramFormatError(`There is no importer for "${name}".`);
   const files = [{ name, content: markdown ? mermaidBlock(content) : content }];
+  const candidates = importersOf(
+    markdown ? { ...files[0]!, name: 'block.mmd' } : files[0]!,
+    registry,
+  );
+  if (candidates.length === 0) throw new DiagramFormatError(`There is no importer for "${name}".`);
   // The content tells apart importers of files with the same names; else the first says why not.
   const found =
     candidates.find(({ importer }) => importer.accepts?.(files) === true) ?? candidates[0]!;
@@ -43,14 +54,16 @@ export async function importDocument(
   return { yaml: found.kind.serialize(model), notes };
 }
 
-function importersOf(name: string, registry: KindRegistry) {
-  const lower = name.toLowerCase();
+function importersOf(file: InputFile, registry: KindRegistry) {
+  const lower = file.name.toLowerCase();
+  const ambiguous = DIAGRAM.test(file.name);
   return registry.all().flatMap((kind) =>
     (kind.importers ?? [])
       // A pattern is `*` and an ending.
       .filter(({ filePatterns }) =>
         filePatterns.some((pattern) => lower.endsWith(pattern.slice(1))),
       )
+      .filter((importer) => !ambiguous || importer.accepts?.([file]) === true)
       .map((importer) => ({ kind, importer })),
   );
 }
