@@ -1,4 +1,10 @@
-import { omitUnset, roundPoint, writeJson, writeYaml } from '@gravionlabs/cartouche-format';
+import {
+  annotationEntries,
+  omitUnset,
+  roundPoint,
+  writeJson,
+  writeYaml,
+} from '@gravionlabs/cartouche-format';
 import {
   type ActivityDiagram,
   type ActivityFlow,
@@ -32,6 +38,7 @@ function documentEntry(diagram: ActivityDiagram): object {
     lanes: diagram.lanes?.map(laneEntry),
     nodes: diagram.nodes.map(nodeEntry),
     flows: diagram.flows.map(flowEntry),
+    annotations: annotationEntries(diagram),
   });
 }
 

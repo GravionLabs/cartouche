@@ -3,7 +3,12 @@
 // adapted from packages/core/src/diagram-yaml.property.spec.ts of Ariadne (https://github.com/GravionLabs/ariadne)
 // at commit 58d8016414153d1d95d87b334252690f5e75b6d6.
 
-import { DiagramFormatError } from '@gravionlabs/cartouche-format';
+import {
+  type Annotation,
+  DiagramFormatError,
+  NODE_COLORS,
+  type NodeColor,
+} from '@gravionlabs/cartouche-format';
 import * as fc from 'fast-check';
 import { expect, it } from 'vitest';
 import { parse, stringify } from 'yaml';
@@ -146,6 +151,55 @@ export function reference(ids: readonly string[]): fc.Arbitrary<string> {
         { weight: 4, arbitrary: fc.constantFrom(...ids) },
         { weight: 1, arbitrary: nonEmpty },
       );
+}
+
+const color: fc.Arbitrary<NodeColor> = fc.oneof(
+  fc.constantFrom(...NODE_COLORS),
+  fc.stringMatching(/^#[0-9a-fA-F]{6}$/).map((value) => value as NodeColor),
+);
+const coordinate = fc.oneof(fc.integer({ min: -2000, max: 2000 }), fc.maxSafeInteger());
+const point = record({ x: coordinate, y: coordinate }, ['x', 'y']);
+
+/** Notes and frames, at least one, of a diagram whose elements have the ids `targets`. */
+export function annotations(targets: readonly string[]): fc.Arbitrary<Annotation[]> {
+  const note = record(
+    {
+      id: nonEmpty,
+      type: fc.constant('note' as const),
+      text: nonEmpty,
+      to: reference(targets),
+      color,
+      position: point,
+    },
+    ['id', 'type', 'text'],
+  );
+  const frame = record(
+    {
+      id: nonEmpty,
+      type: fc.constant('frame' as const),
+      name: nonEmpty,
+      color,
+      around: fc.array(reference(targets), { minLength: 1, maxLength: 3 }),
+    },
+    ['id', 'type', 'around'],
+  );
+  return fc.array(fc.oneof(note, frame), { minLength: 1, maxLength: 3 }).map((items) => {
+    const id = uniquely();
+    targets.forEach(id);
+    return items.map((item) => ({ ...item, id: id(item.id) }));
+  });
+}
+
+/** Each diagram as it is or with notes and frames about the elements that `targets` gives. */
+export function annotated<Model extends object>(
+  models: fc.Arbitrary<Model>,
+  targets: (model: Model) => readonly string[],
+): fc.Arbitrary<Model> {
+  return models.chain((model) =>
+    fc
+      .option(annotations(targets(model)), { nil: undefined })
+      .map((list) => (list ? { ...model, annotations: list } : model)),
+  );
 }
 
 /** Makes ids unique, keeping what is awkward in them. */

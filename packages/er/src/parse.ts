@@ -7,6 +7,7 @@ import {
   SPACINGS,
   isNodeColor,
   roundPoint,
+  readAnnotations,
 } from '@gravionlabs/cartouche-format';
 import { FIELDS } from './fields';
 import {
@@ -79,6 +80,7 @@ export function parseErDiagram(text: string): ErDiagram {
         cardinality: cardinality(record['cardinality'], [...at, 'cardinality']),
       });
     }),
+    annotations: readAnnotations(file['annotations'], id),
   });
 }
 

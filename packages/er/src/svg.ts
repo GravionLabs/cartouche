@@ -1,6 +1,8 @@
 import {
   accentColor,
   alternativeText,
+  annotationSentence,
+  drawAnnotations,
   BADGE,
   badge,
   type Comparison,
@@ -24,8 +26,8 @@ import {
 } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
 import { describeErDiagram } from './describe';
-import { CORNER, layoutErDiagram } from './layout';
-import { erMarkerDefs } from './markers';
+import { layoutErDiagram } from './layout';
+import { CORNER, erMarkerDefs } from './markers';
 import type { Entity, ErDiagram, Relationship } from './model';
 import {
   drawErRelationships,
@@ -64,7 +66,13 @@ export function drawErDiagram(
   const { relationships, signs, texts } = drawErRelationships(diagram, layout);
   const marked = new Map(relationships.map(({ relationship: r }) => [r.id, paint?.marks.get(r)]));
 
+  const { annotations } = layout;
+  const { behind = [], front = [] } = annotations
+    ? drawAnnotations(diagram.annotations ?? [], annotations, theme, paint !== undefined)
+    : {};
+
   const drawn = [
+    ...behind,
     ...relationships.map(({ relationship, points }) =>
       relationshipLine(relationship, points, theme, prefix, paint),
     ),
@@ -73,6 +81,7 @@ export function drawErDiagram(
       label(text, paint && !marked.get(text.relationshipId) ? theme.muted : theme.text, theme),
     ),
     ...(paint ? relationshipBadges(relationships, texts, theme, paint) : []),
+    ...front,
   ];
   let view = viewOf([...drawn.map(({ box }) => box), ...signs]);
   if (paint) {
@@ -85,7 +94,13 @@ export function drawErDiagram(
   return svgDocument(
     {
       name: diagram.name,
-      alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
+      alternative: [
+        comparison?.summary,
+        alternative,
+        annotations && annotationSentence(annotations),
+      ]
+        .filter(Boolean)
+        .join(' '),
       idPrefix: prefix,
       background: options.background,
     },

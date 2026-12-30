@@ -4,6 +4,7 @@
 // which this package may not import (ADR 0001).
 
 import {
+  annotationIds,
   alignedPlaces,
   type Alignment,
   type Axis,
@@ -286,10 +287,12 @@ const slug = (name: string): string =>
  * `base`, or `base-2`, `base-3` and so on: an id no entity or relationship has. Ids that are only
  * referred to are taken too, so that a new element does not silently repair a dangling reference.
  */
-function newId({ entities, relationships }: ErDiagram, base: string): string {
+function newId(diagram: ErDiagram, base: string): string {
+  const { entities, relationships } = diagram;
   const taken = new Set([
     ...[...entities, ...relationships].map(({ id }) => id),
     ...relationships.flatMap(({ from, to }) => [from, to]),
+    ...annotationIds(diagram),
   ]);
   let id = base;
   for (let n = 2; taken.has(id); n += 1) id = `${base}-${n}`;
