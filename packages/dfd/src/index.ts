@@ -23,6 +23,8 @@ export {
 } from './edits';
 export { dataFlowDiagramKind } from './kind';
 export { type DataFlowDiagramLayout, layoutDataFlowDiagram } from './layout';
+export { renderDataFlowDiagramMarkdown } from './markdown';
+export { renderDataFlowDiagramMermaid } from './mermaid';
 export {
   DATA_FLOW_DIAGRAM_KIND,
   DATA_FLOW_DIAGRAM_VERSION,
@@ -33,6 +35,7 @@ export {
   type DataFlowElementType,
 } from './model';
 export { parseDataFlowDiagram } from './parse';
+export { renderDataFlowDiagramPlantUml } from './plantuml';
 export { hasProcess, holdsElements, mayFlow } from './rules';
 export { serializeDataFlowDiagram, serializeDataFlowDiagramJson } from './serialize';
 export { renderDataFlowDiagramSvg } from './svg';
