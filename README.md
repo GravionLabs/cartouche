@@ -28,6 +28,7 @@ A diagram editor for UML class, sequence, state, activity, component, use case a
 | C4 diagrams | context and container level: [file format](docs/specs/c4-diagram-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output, and `diff`; [guide](docs/guide/c4-diagrams.md) |
 | Mind maps | a topic with branches: [file format](docs/specs/mindmap-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output, and `diff`; web app, desktop app and VS Code extension; [guide](docs/guide/mind-maps.md) |
 | Flowcharts | steps, decisions and groups joined by lines: [file format](docs/specs/flowchart-format.md), validation, automatic layout; SVG, PNG, Mermaid, PlantUML and Markdown output, and Mermaid flowcharts are read; web app, desktop app and VS Code extension, with groups and the look of nodes and lines changed on the canvas and in the inspector; [guide](docs/guide/flowcharts.md) |
+| Data flow diagrams | external entities, processes, stores and trust boundaries: [file format](docs/specs/data-flow-diagram-format.md), validation, automatic layout, flows across a boundary marked; SVG and PNG output; web app and desktop app |
 | Web app | [online](https://gravionlabs.github.io/cartouche/app/) as a demo, or on your machine: draw and edit every kind, see below |
 | Desktop app | the editor as a [Tauri app](docs/desktop.md) that opens and saves files directly; installers for macOS, Windows and Linux are on the [release](https://github.com/GravionLabs/cartouche/releases/latest) |
 | VS Code | an extension that edits class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 diagrams, mind maps and flowcharts beside their text; [install it from the release](docs/guide/vscode.md) |
@@ -52,6 +53,7 @@ A diagram editor for UML class, sequence, state, activity, component, use case a
 - In C4 diagrams: add persons, systems, containers and boundaries, move, rename and delete them, drag them into and out of boundaries, draw relations between them with their text, move their ends and delete them, and edit elements and relations in the inspector.
 - In mind maps: add children and siblings, rename nodes in place, edit text and color in the inspector, fold branches, search, copy and paste whole branches and delete them; the layout follows the tree.
 - In flowcharts: add nodes of seven shapes, draw lines, group nodes and set their text, shape and color in the inspector.
+- In data flow diagrams: add external entities, processes, stores and trust boundaries, move, rename and delete them, and see which flows cross a boundary; flows are written in the YAML.
 - A source panel with the YAML next to the diagram, a list of problems, and export to SVG, PNG, Mermaid, Markdown and PlantUML.
 - Light, dark, high contrast or system theme.
 

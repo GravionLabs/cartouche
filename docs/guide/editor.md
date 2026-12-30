@@ -33,7 +33,7 @@ Drag the edge of the sidebar or of the panel, or focus it and use the arrow keys
 
 The **grid** menu of the toolbar shows or hides the grid, switches **Snap to grid** and sets the size of the grid: dense, normal or wide. The [settings](shortcuts.md#settings) have the same. These are settings of your browser, not of the diagram, and are remembered.
 
-**Snap to grid** is off at first. With it on, the element you drag lands with its top left corner on a dot of the grid when you release it, also while the grid is hidden. Elements dragged together move by the same distance, so their distances to each other stay. Hold `Alt` (`Option` on a Mac) when you release to place them freely for that one drag. Snapping applies to drags in class, entity-relationship, state, activity, component, deployment, use case and C4 diagrams and in flowcharts; sequence diagrams and mind maps have no free positions. Moving with the keyboard, aligning and the automatic layout do not snap.
+**Snap to grid** is off at first. With it on, the element you drag lands with its top left corner on a dot of the grid when you release it, also while the grid is hidden. Elements dragged together move by the same distance, so their distances to each other stay. Hold `Alt` (`Option` on a Mac) when you release to place them freely for that one drag. Snapping applies to drags in class, entity-relationship, state, activity, component, deployment, use case, C4 and data flow diagrams and in flowcharts; sequence diagrams and mind maps have no free positions. Moving with the keyboard, aligning and the automatic layout do not snap.
 
 ## Explorer
 

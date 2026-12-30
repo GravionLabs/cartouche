@@ -1,6 +1,6 @@
 // The legend: what the shapes and lines of a diagram mean.
 
-import { shapeLegendBox } from '@gravionlabs/cartouche-drawing';
+import { SHAPE_LEGEND, shapeLegendBox } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
 import type { DataFlowElementType } from './model';
 
@@ -15,6 +15,9 @@ const NAMES = {
 
 /** What the legend tells apart: the types of elements, and flows that cross a boundary or none. */
 export type DataFlowLook = keyof typeof NAMES;
+
+/** The measures and the title of the legend, for whoever draws it. */
+export const DATA_FLOW_LEGEND = SHAPE_LEGEND;
 
 export interface DataFlowLegend {
   /** The room of the whole legend. */

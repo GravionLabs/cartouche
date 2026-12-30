@@ -2,10 +2,8 @@ import {
   accentColor,
   alternativeText,
   lineLabel,
-  type Marker,
   markerAttribute,
   markerDefs,
-  OPEN_ARROW,
   roundedPath,
   shapeLegend,
   svgDocument,
@@ -23,6 +21,7 @@ import {
 } from '@gravionlabs/cartouche-format';
 import { describeDataFlowDiagram } from './describe';
 import { layoutDataFlowDiagram } from './layout';
+import { DATA_FLOW_MARKERS } from './markers';
 import type { DataFlowDiagram, DataFlowElement } from './model';
 import { inBoundaries } from './nesting';
 import { dataFlowShape } from './shape';
@@ -31,19 +30,6 @@ import { DATA_FLOW_CARD, dataFlowTexts } from './size';
 const NAMESPACE = 'dfd';
 /** The radius of the corners of a line. */
 const CORNER = 8;
-
-/** The arrow of a flow that crosses a boundary is filled, and its line thick. */
-const MARKERS = {
-  arrow: OPEN_ARROW,
-  crossing: {
-    width: 14,
-    height: 14,
-    refX: 12,
-    refY: 7,
-    path: 'M1 1 L13 7 L1 13 Z',
-    fill: 'line',
-  },
-} as const satisfies Record<string, Marker>;
 
 /**
  * The diagram as a standalone SVG with a legend, from `layoutDataFlowDiagram`. The same diagram and
@@ -94,7 +80,7 @@ export function renderDataFlowDiagramSvg(
   const colors = { arrow: theme.muted, crossing: theme.text };
   const defs = (['arrow', 'crossing'] as const).map((name) =>
     markerDefs(
-      { [name]: MARKERS[name] },
+      { [name]: DATA_FLOW_MARKERS[name] },
       prefix,
       { line: colors[name], hollow: theme.card },
       NAMESPACE,
@@ -114,7 +100,7 @@ export function renderDataFlowDiagramSvg(
   );
 }
 
-/** The line of a flow with its arrow. */
+/** The line of a flow with its arrow; that of one that crosses a boundary is thick. */
 function flowLine(
   points: readonly Point[],
   crossing: boolean,

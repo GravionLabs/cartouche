@@ -23,7 +23,7 @@ import { dataFlowLabel, dataFlowSize } from './size';
  * Room between the frame of a boundary and what lies in it; below its heading too. A flow of an
  * element to itself fits into it.
  */
-const PADDING = 40;
+export const DATA_FLOW_PADDING = 40;
 /** How long the straight pieces at the ends of a line should be: the last one has the arrow. */
 const ENDS = { start: 4, end: 14 };
 
@@ -57,7 +57,7 @@ export function layoutDataFlowDiagram(diagram: DataFlowDiagram): DataFlowDiagram
     spacing,
     sizeOf: dataFlowSize,
     labelOf: dataFlowLabel,
-    padding: PADDING,
+    padding: DATA_FLOW_PADDING,
   });
   const elements = new Map<string, Rect>(nested.map(({ id }) => [id, placed.elements.get(id)!]));
   const { lines, labels } = drawDetouredLines(

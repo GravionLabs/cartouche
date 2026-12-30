@@ -22,7 +22,9 @@ export {
   type NewDataFlowElement,
 } from './edits';
 export { dataFlowDiagramKind } from './kind';
-export { type DataFlowDiagramLayout, layoutDataFlowDiagram } from './layout';
+export { DATA_FLOW_PADDING, type DataFlowDiagramLayout, layoutDataFlowDiagram } from './layout';
+export { DATA_FLOW_LEGEND, type DataFlowLegend, type DataFlowLook } from './legend';
+export { DATA_FLOW_MARKERS } from './markers';
 export {
   DATA_FLOW_DIAGRAM_KIND,
   DATA_FLOW_DIAGRAM_VERSION,
@@ -32,9 +34,12 @@ export {
   type DataFlowElement,
   type DataFlowElementType,
 } from './model';
+export { inBoundaries } from './nesting';
 export { parseDataFlowDiagram } from './parse';
 export { hasProcess, holdsElements, mayFlow } from './rules';
 export { serializeDataFlowDiagram, serializeDataFlowDiagramJson } from './serialize';
+export { dataFlowOutline } from './shape';
+export { DATA_FLOW_CARD, dataFlowSize, dataFlowTexts } from './size';
 export { renderDataFlowDiagramSvg } from './svg';
 export {
   validateDataFlowDiagram,

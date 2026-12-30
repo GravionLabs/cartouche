@@ -43,6 +43,8 @@ pub fn refuse_json(path: &Path) -> Result<(), Error> {
         "er"
     } else if lower.ends_with(".c4.json") {
         "c4"
+    } else if lower.ends_with(".dfd.json") {
+        "dfd"
     } else if lower.ends_with(".flow.json") {
         "flow"
     } else if lower.ends_with(".mindmap.json") {
@@ -519,6 +521,7 @@ mod tests {
             ("a.uml.json", "*.uml.yaml"),
             ("a.ER.json", "*.er.yaml"),
             ("a.c4.json", "*.c4.yaml"),
+            ("a.dfd.json", "*.dfd.yaml"),
             ("a.mindmap.json", "*.mindmap.yaml"),
             ("a.flow.json", "*.flow.yaml"),
         ] {

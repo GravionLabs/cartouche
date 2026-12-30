@@ -8,11 +8,8 @@ import { validateDataFlowDiagram } from './validate';
 
 const LISTS = ['elements', 'flows'] as const;
 
-/** Data flow diagrams, as a kind of diagram that no program can register: what it omits is missing. */
-export const dataFlowDiagramKind: Omit<
-  DiagramKind<DataFlowDiagram, DataFlowDiagramLayout>,
-  'exporters'
-> = {
+/** Data flow diagrams, as a kind of diagram. */
+export const dataFlowDiagramKind: DiagramKind<DataFlowDiagram, DataFlowDiagramLayout> = {
   id: DATA_FLOW_DIAGRAM_KIND,
   label: 'Data flow diagram',
   filePatterns: ['*.dfd.yaml', '*.dfd.json'],
@@ -28,6 +25,7 @@ export const dataFlowDiagramKind: Omit<
   serialize: serializeDataFlowDiagram,
   layout: layoutDataFlowDiagram,
   svg: renderDataFlowDiagramSvg,
+  exporters: [],
   validate: validateDataFlowDiagram,
 
   pathOf(model, elementId): DocumentPath | undefined {

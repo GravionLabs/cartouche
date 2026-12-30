@@ -1,0 +1,119 @@
+/* The elements of the SVG of the data flow diagram, with its measures: an SVG of the outline below
+   the texts. */
+
+/* The legend goes by the width, see relation-legend.ts. */
+cx-dfd-canvas {
+  container-type: inline-size;
+}
+
+cx-dfd-canvas .element-shape {
+  position: relative;
+  box-sizing: border-box;
+  text-align: center;
+  color: var(--h-text-color);
+}
+
+cx-dfd-canvas .type-boundary {
+  text-align: left;
+}
+
+cx-dfd-canvas .outline {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+cx-dfd-canvas .outline .body {
+  fill: var(--h-surface-card);
+}
+
+cx-dfd-canvas .type-boundary .outline .body {
+  fill: color-mix(in srgb, var(--h-text-muted-color) 6%, transparent);
+}
+
+cx-dfd-canvas .outline .lines {
+  fill: none;
+  stroke: var(--accent, var(--h-primary-color));
+  stroke-width: 1.5px;
+}
+
+cx-dfd-canvas .type-boundary .outline .lines {
+  stroke-dasharray: 12 6;
+}
+
+cx-dfd-canvas .texts {
+  position: relative;
+}
+
+cx-dfd-canvas .name,
+cx-dfd-canvas .description {
+  display: block;
+  white-space: pre;
+}
+
+cx-dfd-canvas .name {
+  min-height: 1lh;
+  font-size: 13px;
+}
+
+cx-dfd-canvas .description {
+  font-size: 12px;
+}
+
+cx-dfd-canvas .cx-line-text {
+  text-align: center;
+}
+
+/* A flow across a boundary: thick and in the color of the text, in every state. The states that have a
+   color of their own keep it. */
+cx-dfd-canvas cx-canvas .cx-thick .f-connection-path {
+  stroke-width: 3px !important;
+}
+
+cx-dfd-canvas
+  .f-flow
+  f-connection.f-connection.cx-routed.cx-thick:not(.f-selected, [data-severity])
+  :is(.f-connection-path, marker path) {
+  stroke: var(--h-text-color);
+}
+
+cx-dfd-canvas
+  .f-flow
+  f-connection.f-connection.cx-routed.cx-thick:not(.f-selected, [data-severity])
+  marker
+  .cx-marker-line
+  path {
+  fill: var(--h-text-color);
+}
+
+/* The samples of the legend in the colors of what they stand for. */
+cx-dfd-canvas
+  cx-relation-legend
+  li:is([data-kind='external'], [data-kind='process'], [data-kind='store'], [data-kind='boundary'])
+  path {
+  stroke: var(--h-primary-color);
+}
+
+cx-dfd-canvas cx-relation-legend li[data-kind='crossing'] path {
+  stroke: var(--h-text-color);
+}
+
+cx-dfd-canvas cx-relation-legend li[data-kind='crossing'] path.line:not(.end) {
+  stroke-width: 3px;
+}
+
+cx-dfd-canvas cx-relation-legend li[data-kind='crossing'] .end.line {
+  fill: var(--h-text-color);
+}
+
+cx-dfd-canvas .f-node:hover .element-shape,
+cx-dfd-canvas .f-group:hover > .element-shape {
+  outline: 1px solid var(--h-text-muted-color);
+  outline-offset: 1.5px;
+}
+
+cx-dfd-canvas .f-node:is(.f-selected, :focus-visible) .element-shape,
+cx-dfd-canvas .f-group:is(.f-selected, :focus-visible) > .element-shape {
+  outline: 2px solid var(--cx-card-focus-color, var(--h-primary-color));
+  outline-offset: 2px;
+}
