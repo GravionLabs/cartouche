@@ -9,7 +9,12 @@ import {
   type C4Diagram,
   type C4Element,
 } from './model';
-import { nonEmpty, record, reference, uniquely } from './testing-arbitraries';
+import {
+  nonEmpty,
+  record,
+  reference,
+  uniquely,
+} from '@gravionlabs/cartouche-format/testing/arbitraries';
 
 const color: fc.Arbitrary<NodeColor> = fc.oneof(
   fc.constantFrom(...NODE_COLORS),

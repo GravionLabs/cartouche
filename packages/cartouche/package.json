@@ -48,7 +48,8 @@
     "./deployment-diagram.schema.json": "./dist/deployment-diagram.schema.json",
     "./c4-diagram.schema.json": "./dist/c4-diagram.schema.json",
     "./mindmap.schema.json": "./dist/mindmap.schema.json",
-    "./flowchart.schema.json": "./dist/flowchart.schema.json"
+    "./flowchart.schema.json": "./dist/flowchart.schema.json",
+    "./data-flow-diagram.schema.json": "./dist/data-flow-diagram.schema.json"
   },
   "files": [
     "dist",

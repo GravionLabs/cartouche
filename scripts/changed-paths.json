@@ -61,6 +61,7 @@
         "packages/c4",
         "packages/mindmap",
         "packages/flowchart",
+        "packages/dfd",
         "packages/cartouche"
       ],
       "why": "their tests compare the formats with the specs and the schemas"
@@ -136,6 +137,11 @@
       "paths": ["testdata/flowchart/"],
       "tests": ["packages/flowchart", "packages/cartouche", "apps/site", "apps/web", "apps/vscode"],
       "why": "fixtures of their tests"
+    },
+    {
+      "paths": ["testdata/data-flow-diagram/"],
+      "tests": ["packages/dfd"],
+      "why": "fixtures of its tests"
     },
     {
       "paths": ["testdata/saga-kind/"],
