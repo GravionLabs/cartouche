@@ -21,7 +21,7 @@ export function diffClassDiagrams(
   { positions = false }: DiffOptions = {},
 ): DiagramDiff {
   let positionsChanged = 0;
-  /** The fields of position and size that differ, when they are to be listed. */
+  /** The fields of position, size and bends that differ, when they are to be listed. */
   const moved = (before: Fields, after: Fields) => {
     const fields = fieldChanges(before, after);
     if (fields.length > 0) positionsChanged++;
@@ -89,12 +89,11 @@ export function diffClassDiagrams(
     ],
   );
   list('relation', byId(from.relations, to.relations), relationName, (old, now) =>
-    changed(
-      'relation',
-      relationName(now),
-      now.id,
-      fieldChanges(relationFields(old), relationFields(now)),
-    ),
+    changed('relation', relationName(now), now.id, [
+      ...fieldChanges(relationFields(old), relationFields(now)),
+      // Where the line runs is a matter of places, not of content.
+      ...moved({ bends: old.bends }, { bends: now.bends }),
+    ]),
   );
 
   return { changes, positionsChanged };
