@@ -51,5 +51,6 @@ Cartouche keeps diagrams as small YAML files in git. Draw them in the editor in 
 - [C4 diagram format](../specs/c4-diagram-format.md): the fields of people, systems, containers and relations.
 - [Mind map format](../specs/mindmap-format.md): the fields of topics and branches.
 - [Flowchart format](../specs/flowchart-format.md): the fields of steps, decisions, groups and connections.
+- [Data flow diagram format](../specs/data-flow-diagram-format.md): the fields of elements, trust boundaries and flows.
 
 For APIs and tools a diagram can also be JSON; the editor opens it and saves YAML.

@@ -115,6 +115,14 @@ describe('the site and flowcharts', () => {
   });
 });
 
+describe('the site and data flow diagrams', () => {
+  it('lists the format of data flow diagrams and links it in the sidebar', () => {
+    expect(isSitePage('docs/specs/data-flow-diagram-format.md')).toBe(true);
+    const links = sidebarOf(overview).flatMap(({ items }) => items.map(({ link }) => link));
+    expect(links).toContain('/specs/data-flow-diagram-format/');
+  });
+});
+
 describe('the guide', () => {
   it('has a page for each kind of diagram, the command line, the keys and accessibility', () => {
     expect(guidePages(overview).map(({ link }) => link)).toEqual(

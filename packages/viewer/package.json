@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@gravionlabs/cartouche-c4": "workspace:*",
+    "@gravionlabs/cartouche-dfd": "workspace:*",
     "@gravionlabs/cartouche-er": "workspace:*",
     "@gravionlabs/cartouche-flowchart": "workspace:*",
     "@gravionlabs/cartouche-format": "workspace:*",

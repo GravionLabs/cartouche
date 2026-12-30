@@ -5,6 +5,7 @@ import {
   activities,
   classes,
   components,
+  dataFlow,
   deployment,
   flowchart,
   mindMap,
@@ -37,6 +38,7 @@ describe('axe', () => {
       deployment,
       mindMap,
       flowchart,
+      dataFlow,
       'not a diagram',
     ];
     const elements = sources.map((source) => {

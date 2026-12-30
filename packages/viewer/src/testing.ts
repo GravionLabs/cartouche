@@ -163,3 +163,14 @@ nodes:
 lines:
   - { id: available, from: check, to: pack, text: in stock }
 `;
+
+export const dataFlow = `kind: data-flow-diagram
+version: 1
+name: Order
+elements:
+  - { id: customer, type: external, name: Customer }
+  - { id: cloud, type: boundary, name: Cloud }
+  - { id: web, name: Take the order, parent: cloud }
+flows:
+  - { id: order, from: customer, to: web, text: cart }
+`;

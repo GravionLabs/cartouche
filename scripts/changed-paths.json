@@ -141,8 +141,8 @@
     },
     {
       "paths": ["testdata/data-flow-diagram/"],
-      "tests": ["packages/dfd"],
-      "why": "fixtures of its tests"
+      "tests": ["packages/dfd", "packages/cartouche", "apps/site"],
+      "why": "fixtures of their tests"
     },
     {
       "paths": ["testdata/saga-kind/"],

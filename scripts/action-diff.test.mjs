@@ -212,9 +212,15 @@ void test('the name of a picture leaves the ending of the kind out', () => {
     write('docs/a.flow.yaml', 'F');
     write('docs/b.flow.json', 'F');
     write('docs/c.mindmap.yaml', 'M');
+    write('docs/d.dfd.yaml', 'F');
   });
   const { pictures } = run(repo, { files: 'docs/*' });
-  assert.deepEqual(pictures, ['001-docs-a.png', '002-docs-b.png', '003-docs-c.png']);
+  assert.deepEqual(pictures, [
+    '001-docs-a.png',
+    '002-docs-b.png',
+    '003-docs-c.png',
+    '004-docs-d.png',
+  ]);
 });
 
 void test('a rename out of the files is only named', () => {

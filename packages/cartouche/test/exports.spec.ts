@@ -40,6 +40,14 @@ const otherValues = [
   'renderFlowchartPlantUml',
   'serializeFlowchart',
   'validateFlowchart',
+  'dataFlowDiagramKind',
+  'layoutDataFlowDiagram',
+  'parseDataFlowDiagram',
+  'renderDataFlowDiagramMarkdown',
+  'renderDataFlowDiagramMermaid',
+  'renderDataFlowDiagramPlantUml',
+  'serializeDataFlowDiagram',
+  'validateDataFlowDiagram',
   'layoutMindMap',
   'mindMapKind',
   'parseMindMap',
@@ -110,6 +118,9 @@ const types = `
 
   Flowchart FlowchartArrow FlowchartFinding FlowchartFindingCode FlowchartLayout FlowchartLine FlowchartLineStyle
   FlowchartNode FlowchartNodeType FlowchartShape
+
+  DataFlow DataFlowDiagram DataFlowDiagramLayout DataFlowElement DataFlowElementType DataFlowFinding
+  DataFlowFindingCode
 `
   .trim()
   .split(/\s+/);

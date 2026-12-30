@@ -15,6 +15,9 @@ Use this skill when the user asks for a class, sequence, state, activity, compon
 repository, or has a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml` or `*.flow.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
 code and write the diagram from it.
 
+The command also checks, exports, converts and compares data flow diagrams with trust boundaries (`*.dfd.yaml`, kind
+`data-flow-diagram`). Their fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/data-flow-diagram-format.md>
+
 ## Before you start
 
 Check that the command is there:
