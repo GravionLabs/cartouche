@@ -34,7 +34,7 @@ and a diagram tab restored after a restart, show the text first.
 ## The .vsix
 
 `pnpm --filter cartouche-vscode package <version>` builds the extension and packs it as
-`vsix/cartouche-vscode-<version>.vsix`; a version 0.x is a pre-release. Without a version it takes the one of
+`vsix/cartouche-vscode-<version>.vsix`; it is never a pre-release, also not as 0.x. Without a version it takes the one of
 `package.json`, which is not changed. [`scripts/package.mjs`](scripts/package.mjs) writes the icon, one `LICENSE` with
 both license texts and the changelog (git-cliff, from the commits that touch the extension and its packages; it is
 complete only in a full clone) just before packing. [`.vscodeignore`](.vscodeignore) says what stays out.

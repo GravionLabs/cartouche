@@ -429,14 +429,7 @@ jobs:
         with:
           name: release-vsix
           path: ${{ runner.temp }}/vsix
-      # The package itself says that a version 0.x is a pre-release (apps/vscode/scripts/package.mjs). vsce wants to hear
-      # it again; ovsx reads it from the package.
-      - run: |
-          channel=()
-          if [ "$MAJOR" = 0 ]; then channel=(--pre-release); fi
-          pnpm --filter cartouche-vscode exec vsce publish --oidc --skip-duplicate "${channel[@]}" --packagePath "$RUNNER_TEMP"/vsix/*.vsix
-        env:
-          MAJOR: ${{ needs.version.outputs.major }}
+      - run: pnpm --filter cartouche-vscode exec vsce publish --oidc --skip-duplicate --packagePath "$RUNNER_TEMP"/vsix/*.vsix
 
   open-vsx:
     name: Publish the extension to Open VSX

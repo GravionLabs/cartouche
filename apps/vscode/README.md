@@ -29,10 +29,10 @@ The setting `cartouche.defaultView` decides whether a file opens as a diagram or
 ## Install
 
 Search for **Cartouche** in the Extensions view, or install `gravionlabs.cartouche-vscode`; it needs VS Code 1.100
-or newer. A version 0.x is a pre-release, so choose **Install Pre-Release Version** or run:
+or newer. Or run:
 
 ```sh
-code --install-extension gravionlabs.cartouche-vscode --pre-release
+code --install-extension gravionlabs.cartouche-vscode
 ```
 
 Where your editor's store does not list it, download `cartouche-vscode-<version>.vsix` from the

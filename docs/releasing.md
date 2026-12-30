@@ -117,7 +117,7 @@ Both stores know the extension as `gravionlabs.cartouche-vscode`. The publisher 
    gh secret set OVSX_PAT --repo GravionLabs/cartouche
    ```
 
-The next release publishes the extension. A version 0.x goes to the pre-release channel. When the Marketplace refuses the first version because it does not know the extension yet, upload the `.vsix` of the release once in the management page; later releases need no such step. A token of Open VSX that has run out makes its job fail: make a new one, set the secret again and re-run the job.
+The next release publishes the extension. Every version, also 0.x, goes to the regular channel. When the Marketplace refuses the first version because it does not know the extension yet, upload the `.vsix` of the release once in the management page; later releases need no such step. A token of Open VSX that has run out makes its job fail: make a new one, set the secret again and re-run the job.
 
 ## Not part of it yet
 

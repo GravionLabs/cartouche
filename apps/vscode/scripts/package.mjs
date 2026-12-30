@@ -3,7 +3,7 @@
 //   pnpm --filter cartouche-vscode package [version] [--no-build] [--out <folder>]
 //
 // The version is major.minor.patch (VS Code takes nothing else); the default is the one in package.json,
-// which is not changed. A 0.x version is packed as a pre-release. `--no-build` packs what is built.
+// which is not changed. `--no-build` packs what is built.
 //
 // Three files of the package are written here and not committed: `icon.png` from the icon of Cartouche,
 // `LICENSE` with both license texts (vsce takes one file) and `CHANGELOG.md`, which git-cliff makes from
@@ -101,7 +101,6 @@ await createVSIX({
   cwd: root,
   packagePath,
   version,
-  preRelease: version.startsWith('0.'),
   // Everything the extension needs is bundled into `dist`: no node_modules.
   dependencies: false,
   updatePackageJson: false,
