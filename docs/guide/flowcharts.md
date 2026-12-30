@@ -23,12 +23,28 @@ Choose **New…**, then **Empty** flowchart or one of the samples: the triage of
 - **Move** a node by dragging it, or with `Alt` and an arrow key. A node without a position is placed by the layout; the layout menu sets the direction and the spacing, aligns and distributes the selected nodes and lays the diagram out anew.
 - **Delete** the selection with `Delete`. `Ctrl+Z` brings it back.
 
-The inspector sets the text, shape, color and group of nodes and the text, style (solid, dotted, thick) and arrow of lines, also of several at once. [Keyboard shortcuts](shortcuts.md#a-flowchart) lists the keys.
+The inspector sets the text, shape, color and group of nodes and the text, style (solid, dotted, thick) and arrow of lines, also of several at once. [Keyboard shortcuts](shortcuts.md) lists the keys.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/flowchart-drawing-dark.png">
   <img src="../images/guide/flowchart-drawing-light.png" alt="The triage of a bug with the decision Reproduced? selected and its shape in the inspector">
 </picture>
+
+## Drawing with the keyboard
+
+A flowchart can be drawn with the keyboard alone, and each step is announced to screen readers. The buttons of the bottom toolbar, which `Tab` reaches, add a node of each shape.
+
+- `N` adds the next process after the selected node or group, in the same group, with the line to it, and starts renaming it. `Enter` confirms the text, `Shift+Enter` breaks the line; one undo removes the process with its line. The new process lies ahead in the direction of the diagram, else where there is room; while no node has a position of its own, the automatic layout places it. From an end, a terminator that a line leads into and none out of, the process is added without a line, which is announced.
+- `Shift+N` opens the menu of the shapes to add after the selected node, as a line let go on the empty canvas does, and adds the chosen one the same way. The **+** beside the selected element does the same.
+- An empty flowchart offers **Add start** and **Add process**, which `Tab` reaches, and `N` there adds the start.
+- `C` starts a line from the selected node or group. The arrow keys choose the target, `Enter` adds it and `Esc` ends without a change.
+- A line dragged from the dot of a node and let go on the empty canvas opens a menu of the shapes to add there: Process is chosen already, the arrow keys choose another one, `Enter` or a click adds it with the line, `Esc` or a click elsewhere adds nothing. The text can be typed right away. `Esc` while dragging gives the line up.
+- One selected line has a **+** on it, and **Insert** in its context menu: both open the menu of the shapes to insert there. The line then leads to the new node and keeps its text and look, a new one leads from it to the old target, and the text can be typed right away. One `Ctrl+Z` takes it all back.
+- With one line selected, `Enter`, `F2` or a double click edits its text on the line; a line without a text gets one. `Enter` keeps what you type, `Escape` keeps the old text, and an empty field removes it.
+- `F2` renames the selected node or group. `Delete` removes what is selected, also a line; what lies in a removed group stays. `Home` and `End` select the first and the last node or group, the arrow keys the nearest node or line, `Ctrl` with an arrow follows a line and `Tab` reaches the groups.
+- `Ctrl+G` puts the selected nodes into a new group and `Ctrl+Shift+G` takes it apart; the context menu and the toolbar do the same.
+- `Ctrl+C`, `Ctrl+X`, `Ctrl+V` and `Ctrl+D` copy, cut, paste and duplicate the selected nodes with what lies in them and the lines among them, also between tabs and windows. The copies get new ids.
+- The inspector changes the text, shape, color and group of nodes and the text, style and arrow of lines, also of several at once. A node or group is also dragged into and out of a group.
 
 ## Groups
 

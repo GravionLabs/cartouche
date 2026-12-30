@@ -63,7 +63,7 @@ The last ten files opened or saved under a new name are kept in the file `recent
 
 ### Folders
 
-A folder is chosen in a dialog of the system ([ADR 0020](adr/0020-folder-explorer.md)), which the view [Explorer](guide/getting-started.md#the-editor) shows. A listing holds the files that match a pattern of a diagram, without regard to case, and the folders that hold one. The patterns the web part may ask for are fixed when the app is built ([`desktop-file-patterns.json`](../apps/web/src/app/host/desktop-file-patterns.json)). Hidden files and folders and folders named `node_modules` or `target` are skipped, and no symbolic link or junction is listed. A file or folder of a listing is reached only while its path still resolves to itself inside the folder; a file the user also chose by itself is reached as above. A listing ends at 8 levels of folders, 5,000 entries or 50,000 entries looked at, and says so. A folder that cannot be read is listed and marked.
+A folder is chosen in a dialog of the system ([ADR 0020](adr/0020-folder-explorer.md)), which the view [Explorer](guide/editor.md#explorer) shows. A listing holds the files that match a pattern of a diagram, without regard to case, and the folders that hold one. The patterns the web part may ask for are fixed when the app is built ([`desktop-file-patterns.json`](../apps/web/src/app/host/desktop-file-patterns.json)). Hidden files and folders and folders named `node_modules` or `target` are skipped, and no symbolic link or junction is listed. A file or folder of a listing is reached only while its path still resolves to itself inside the folder; a file the user also chose by itself is reached as above. A listing ends at 8 levels of folders, 5,000 entries or 50,000 entries looked at, and says so. A folder that cannot be read is listed and marked.
 
 The path of the last folder is kept in the file `last-folder` in the configuration folder of the app and offered again at the next start; one that is gone, or now reached through a link, is forgotten.
 
@@ -142,7 +142,7 @@ The capability [`main.json`](../apps/desktop/src-tauri/capabilities/main.json) g
 | `allow-watch-menu` | hear which command of the menu was chosen |
 | `allow-set-menu` | say which commands the menu shows |
 | `allow-set-title` | set the title of its window |
-| `allow-print-window` | show the print dialog of the system for the window, which prints the [diagram alone](guide/getting-started.md#print) |
+| `allow-print-window` | show the print dialog of the system for the window, which prints the [diagram alone](guide/editor.md#print) |
 | `allow-session-token` | get the token of a file the user chose |
 | `allow-read-session` | list the file tabs of the last session, by token and name |
 | `allow-write-session` | store the file tabs |

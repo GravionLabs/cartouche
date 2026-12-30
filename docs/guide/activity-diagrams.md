@@ -32,6 +32,18 @@ An empty diagram offers **Add start** in its middle, and **Add action** beside i
 
 In the inspector a node has a type, a name, a description and a color. An action needs a name, a decision may have one, and the other types have none.
 
+## Drawing with the keyboard
+
+It is drawn with the keyboard like a [class diagram](class-diagrams.md#drawing-with-the-keyboard), and each step is announced to screen readers.
+
+- `N` adds the next action after the selected node, in the same lane, with the flow to it, and starts renaming it. `Enter` confirms the name; one undo removes the action with its flow. The new action lies ahead in the direction of the diagram, else where there is room; while no node has a position of its own, the automatic layout places it. From an end the action is added without a flow, which is announced.
+- `Shift+N` opens the menu of the nodes to add after the selected one, as a flow let go on the empty canvas does, and adds the chosen one the same way. The **+** beside the selected element does the same.
+- `C` starts a flow from the selected node. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change. A new flow out of a decision opens the field for its guard: `Enter` keeps it, `Esc` leaves the flow without one.
+- A flow dragged from the dot of a node and let go on the empty canvas opens a menu of the nodes to add there: Action is chosen already, the arrow keys choose another one, `Enter` or a click adds it with the flow, `Esc` or a click elsewhere adds nothing. The name of an action or a decision can be typed right away, and after `Enter` the guard of a flow out of a decision; `Esc` in the name ends both. `Esc` while dragging gives the flow up.
+- One selected flow has a **+** on it, and **Insert** in its context menu: both open the menu of the nodes to insert there (Action, Decision or Fork; no End, since nothing follows it). The flow then leads to the new node and keeps its guard, a new one leads from it to the old target, and the name of an action or a decision can be typed right away. One `Ctrl+Z` takes it all back.
+- With one flow selected, `Enter` or `F2` edits its guard on the line, without the square brackets; a flow without a guard gets one. `Enter` keeps what you type, `Escape` keeps the old guard, and an empty field removes it.
+- `Home` and `End` select the first and the last element. `F2` renames an action or a decision: `Enter` confirms the name, `Shift+Enter` breaks the line. An empty diagram offers **Add start** and **Add action**, and `N` there adds the start. These, decisions, forks, further starts and ends are added with buttons, which `Tab` reaches; descriptions are edited in the inspector.
+
 ## Decisions and guards
 
 A **decision**, the diamond, splits the flow into alternatives: add it with **Add decision**. The **guard** of each flow out of it is the condition under which that flow is taken, drawn in square brackets; type it without them. Double-click the guard of a flow, or press `Enter` or `F2` with only the flow selected, and type it where it stands, without the square brackets; a flow without a guard gets one this way. `Enter` or a click elsewhere keeps what you type, `Escape` keeps the old guard, and an empty field removes it. In the inspector, select the decision to edit the guards of all its flows, or select one flow. At most one flow out of a decision may be without a guard.

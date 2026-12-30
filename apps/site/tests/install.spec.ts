@@ -60,7 +60,9 @@ describe('the documents', () => {
   });
 
   it('say where the texts of state diagrams are edited', () => {
-    const [, section = ''] = read('docs/guide/shortcuts.md').split('## Drawing a state diagram');
+    const [, section = ''] = read('docs/guide/state-diagrams.md').split(
+      '## Drawing with the keyboard',
+    );
     const state = section.split('\n## ')[0];
     expect(state).toContain('activities are edited in the inspector');
     expect(state).toContain('`Enter` or `F2` edits its text on the line');

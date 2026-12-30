@@ -24,6 +24,7 @@ Cartouche keeps diagrams as small YAML files in git. Draw them in the editor in 
 
 ## Editor
 
+- [The editor](editor.md): the window, the explorer, the command palette, printing and drafts.
 - [VS Code](vscode.md): edit diagrams beside their text.
 - [Keyboard shortcuts](shortcuts.md): the keys of the editor.
 - [Accessibility](accessibility.md): what is checked and what does not work yet.

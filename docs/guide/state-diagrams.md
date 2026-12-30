@@ -41,6 +41,18 @@ In the inspector a state has a name, a description, a color and its activities. 
   <img src="../images/guide/state-inspector-light.png" alt="The life of an order with the state Paid selected and its activities in the inspector">
 </picture>
 
+## Drawing with the keyboard
+
+It is drawn with the keyboard like a [class diagram](class-diagrams.md#drawing-with-the-keyboard), and each step is announced to screen readers.
+
+- `N` adds the next state after the selected one, in the same parent, with the transition to it, and starts renaming it. `Enter` confirms the name, `Shift+Enter` breaks the line; one undo removes the state with its transition. The new state lies ahead in the direction of the diagram, else where there is room; while no state has a position of its own, the automatic layout places it. From an end the state is added without a transition, which is announced.
+- `Shift+N` opens the menu of the states to add after the selected one, as a transition let go on the empty canvas does, and adds the chosen one the same way. The **+** beside the selected element does the same.
+- `C` starts a transition from the selected state. The arrow keys choose the target, `Enter` adds it, `Esc` ends without a change. A new transition out of a state or a choice opens the field for its text: `Enter` keeps it, `Esc` leaves the transition without one.
+- A transition dragged from the dot of a state and let go on the empty canvas opens a menu of the states to add there: State is chosen already, the arrow keys choose **Choice**, **Fork** or **End**, `Enter` or a click adds it with the transition, `Esc` or a click elsewhere adds nothing. The name of a state can be typed right away, and after `Enter` the text of the transition from a state or a choice; `Esc` in the name ends both. `Esc` while dragging gives the transition up.
+- One selected transition has a **+** on it, and **Insert** in its context menu: both open the menu of the states to insert there (State, **Choice** or **Fork**; no **End**, since nothing follows it). The transition then leads to the new state and keeps its text, a new one leads from it to the old target, and the name can be typed right away. One `Ctrl+Z` takes it all back.
+- With one transition selected, `Enter` or `F2` edits its text on the line as `trigger [guard] / action`; a transition without a text gets one. `Enter` keeps what you type, `Escape` keeps the old text, and an empty field removes it. A line that cannot be read stays in the field with what is wrong.
+- `Home` and `End` select the first and the last element, `Tab` reaches the states with others inside. An empty diagram offers **Add start** and **Add state**, and `N` there adds the start. These, further starts, ends, choices, forks, joins and histories are added with buttons, which `Tab` reaches; a history goes into the selected state; activities are edited in the inspector.
+
 ## Choices, forks, joins and histories
 
 The dispatch of an order has a choice, a fork and a join. The choice takes its way by the guards, here whether the items are in stock, and `else` is the way for the rest. The fork starts packing and invoicing side by side, and the join waits for both before the order is dispatched.
