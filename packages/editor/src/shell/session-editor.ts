@@ -16,6 +16,7 @@ import { HxButton } from '@gravionlabs/helix-ui';
 import { CanvasControls } from '../canvas/canvas-controls';
 import { CoversCanvas } from '../canvas/covers-canvas';
 import { ViewMode } from '../canvas/view-mode';
+import { DocumentInspector } from '../inspector/document-inspector';
 import type { OpenDocument } from '../documents/document-registry';
 import { SessionSync, type TypedText } from '../documents/session-sync';
 import { Selection } from '../documents/view-state';
@@ -57,6 +58,7 @@ const HOSTED = SHORTCUTS.filter(
   imports: [
     CoversCanvas,
     DiagramDetails,
+    DocumentInspector,
     DocumentMessages,
     EditorToolbar,
     Find,

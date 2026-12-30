@@ -1,4 +1,4 @@
-// Adding and deleting notes and frames (ADR 0975), the same for every kind that has them: the commands
+// Adding and deleting notes and frames, and adding to a frame, (ADR 0975), the same for every kind that has them: the commands
 // the registry adds to those of a kind, and the delete key of the canvas.
 import { computed, inject } from '@angular/core';
 import type { AnnotationSupport, Rect } from '@gravionlabs/cartouche-format';
@@ -6,6 +6,7 @@ import {
   addFrame,
   addNote,
   type AnnotationAdded,
+  changeAnnotation,
   placeNote,
   removeAnnotations,
 } from '@gravionlabs/cartouche-format/annotation-edits';
@@ -17,11 +18,14 @@ import { DocumentStore } from './document-store';
 import type { AddPlace, CommandContribution } from './editor-kind';
 import { Selection } from './view-state';
 
-// Material Icons (Apache 2.0): "sticky_note_2" and "crop_din".
-const NOTE_ICON =
+// Material Icons (Apache 2.0): "sticky_note_2", "crop_din" and "library_add".
+export const NOTE_ICON =
   'M19 3H4.99C3.89 3 3 3.9 3 5l.01 14c0 1.1.89 2 1.99 2h10l6-6V5c0-1.1-.9-2-2-2zM7 8h10v2H7V8zm5 6H7v-2h5v2zm2 5.5V14h5.5L14 19.5z';
-const FRAME_ICON =
+export const FRAME_ICON =
   'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z';
+
+const ADD_TO_FRAME_ICON =
+  'M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z';
 
 /** A note cannot be without a text. */
 const NEW_TEXT = 'Note';
@@ -104,6 +108,16 @@ function addingCommands(
       if (viewMode.on()) return 'not in view mode';
       return store.locked() ? undefined : missing;
     });
+  /** The one selected frame and the selected elements it does not have yet. */
+  const growth = computed(() => {
+    const ids = selection.ids();
+    const [frame, ...others] = support
+      .list(store.model())
+      .flatMap((a) => (a.type === 'frame' && ids.includes(a.id) ? [a] : []));
+    if (!frame || others.length > 0) return undefined;
+    const more = targets().filter((id) => !frame.around.includes(id));
+    return more.length > 0 ? { id: frame.id, around: [...frame.around, ...more] } : undefined;
+  });
   return [
     {
       id: ANNOTATION_SHORTCUTS.note.id,
@@ -132,6 +146,22 @@ function addingCommands(
       enabled: canFrame,
       disabledReason: reason('needs a selected element'),
       run: () => add((model) => addFrame(support, model, targets())),
+    },
+    {
+      id: 'add-to-frame',
+      label: 'Add to frame',
+      icon: ADD_TO_FRAME_ICON,
+      group: 'edit',
+      onSelection: true,
+      enabled: computed(() => changeable() && !!growth()),
+      disabledReason: reason('needs a frame and an element outside it'),
+      run: () => {
+        const grown = growth();
+        if (!grown || !changeable()) return;
+        store.apply((model) =>
+          changeAnnotation(support, model, grown.id, { around: grown.around }),
+        );
+      },
     },
   ];
 }

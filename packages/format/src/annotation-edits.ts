@@ -2,6 +2,7 @@
 // Only types of the other files: the editor has this in its first bundle, without YAML and the layout.
 
 import type { Annotated, Annotation, AnnotationSupport, NoteAnnotation } from './annotations';
+import type { NodeColor } from './color';
 import type { DiagramKind } from './kind';
 import type { Point } from './point';
 
@@ -86,6 +87,84 @@ export function removeAnnotations<T>(
   const all = support.list(model);
   const rest = all.filter(({ id }) => !ids.includes(id));
   return rest.length === all.length ? model : support.replace(model, rest);
+}
+
+/**
+ * Fields of a note or frame to set; `to`, `name` and `color` set to `undefined` are removed. Those the
+ * type of the annotation does not have are ignored.
+ */
+export interface AnnotationChanges {
+  readonly color?: NodeColor | undefined;
+  /** Of a note. */
+  readonly text?: string;
+  /** Of a note. */
+  readonly to?: string | undefined;
+  /** Of a frame. */
+  readonly name?: string | undefined;
+  /** Of a frame. */
+  readonly around?: readonly string[];
+}
+
+/**
+ * Changes a note or frame. The same model when nothing changes, for an id that is neither, and where a
+ * part of the change is refused: a text without content, a `to` that is no element, none for a kind
+ * with linked notes only, a frame without elements, or a new element of a frame that the model does
+ * not have.
+ */
+export function changeAnnotation<T>(
+  support: AnnotationSupport<T>,
+  model: T,
+  id: string,
+  changes: AnnotationChanges,
+): T {
+  const all = support.list(model);
+  const before = all.find((annotation) => annotation.id === id);
+  if (!before) return model;
+  const after = changed(support, model, before, changes);
+  return after
+    ? support.replace(
+        model,
+        all.map((annotation) => (annotation === before ? after : annotation)),
+      )
+    : model;
+}
+
+/** `undefined` when the change is refused or changes nothing. */
+function changed<T>(
+  support: AnnotationSupport<T>,
+  model: T,
+  before: Annotation,
+  changes: AnnotationChanges,
+): Annotation | undefined {
+  const fields: readonly (keyof AnnotationChanges)[] =
+    before.type === 'note' ? ['color', 'text', 'to'] : ['color', 'name', 'around'];
+  const next: Record<string, unknown> = { ...before };
+  let differs = false;
+  for (const field of fields) {
+    if (!(field in changes)) continue;
+    const value = changes[field];
+    const old = next[field];
+    if (field === 'text' && !changes.text?.trim()) return undefined;
+    if (field === 'to') {
+      const known = changes.to === undefined ? !support.linkedNotesOnly : isTarget(changes.to);
+      if (changes.to !== old && !known) return undefined;
+    }
+    if (field === 'around') {
+      const around = changes.around ?? [];
+      const held = before.type === 'frame' ? before.around : [];
+      if (around.length === 0) return undefined;
+      if (around.some((name) => !held.includes(name) && !isTarget(name))) return undefined;
+      if (around.length === held.length && around.every((name, i) => name === held[i])) continue;
+    } else if (value === old) continue;
+    differs = true;
+    if (value === undefined) delete next[field];
+    else next[field] = value;
+  }
+  return differs ? (next as unknown as Annotation) : undefined;
+
+  function isTarget(name: string): boolean {
+    return support.targets(model).includes(name);
+  }
 }
 
 /**

@@ -22,6 +22,8 @@ export interface KindView {
   readonly shown: string;
   /** The element whose name is being typed. */
   readonly naming?: string;
+  /** The elements that are selected. */
+  readonly selected?: readonly string[];
 }
 
 /** Describes the tests of the views of a kind; `kinds` is what the tests call its diagrams. */
@@ -55,7 +57,7 @@ export function describeKindA11y(
     shownElement?.remove();
   });
 
-  async function show({ text, shown, naming }: KindView): Promise<void> {
+  async function show({ text, shown, naming, selected }: KindView): Promise<void> {
     TestBed.configureTestingModule({
       providers: [{ provide: HOST, useValue: new MemoryHost() }, provideEditorKinds(editor)],
     });
@@ -75,6 +77,10 @@ export function describeKindA11y(
       name: 'Order',
     });
     await settle();
+    if (selected !== undefined) {
+      opened.injector.get(Selection).set(selected);
+      await settle();
+    }
     if (naming !== undefined) {
       opened.injector.get(Selection).set([naming]);
       await settle();

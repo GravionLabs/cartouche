@@ -90,6 +90,7 @@
         [class.behind]="rightPanel.panel() !== 'inspector'"
         [attr.inert]="rightPanel.panel() === 'inspector' ? null : ''"
         (reading)="rightPanel.reveal()"
+        (editing)="rightPanel.reveal()"
       />
       @if (rightPanel.holdsSource()) {
         <cx-docked-source-panel
