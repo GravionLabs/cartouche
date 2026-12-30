@@ -283,7 +283,9 @@ Milliseconds, set on 2026-12-26 ([#563](https://github.com/GravionLabs/cartouche
 | Action | 200: seen / budget |
 | :-- | --: |
 | open | 953 / **2860** |
-| move | 843 / **2530** |
+| move | 745 / **2240** |
+
+The budget of the move was lowered on 2026-12-30, when class cards lost their contents while zoomed far out ([#1010](https://github.com/GravionLabs/cartouche/issues/1010), below); the number seen is the highest of 12 runs on the developer machine of that section (load average 8 to 18). That of opening is unchanged.
 
 ### Ways to make a move faster
 
@@ -314,3 +316,20 @@ Worth building is a way that takes at least 10 % off the whole move:
 | C | 16 % less | Only its B: A adds nothing to it |
 
 Opening was not compared by these runs, but its median was higher with B (849 ms) and C (924 ms) than before (777 ms), with runs from 744 to 1182 ms: whoever builds B measures it.
+
+### What was built
+
+B is part of the app ([#1010](https://github.com/GravionLabs/cartouche/issues/1010)): below 33 % zoom, where the 12 px text of a card is smaller than 4 px, the rows of a class card are not laid out and its head is not painted; a card with an open text field stays whole. A was not built ([#1009](https://github.com/GravionLabs/cartouche/issues/1009), closed as not planned), so what [#704](https://github.com/GravionLabs/cartouche/issues/704), #1009 and #1010 gained together is what B gained.
+
+Milliseconds, set on 2026-12-30 on the same machine (load average 8 to 18), against the commit before (`16828122`). Each number is the median of 12 runs of the test, each the median of 9 moves; the builds took turns.
+
+| Measured | before | with B |
+| :-- | --: | --: |
+| press | 169 | 132 |
+| first move of the pointer | 146 | 145 |
+| release | 259 | 242 |
+| whole move | 590 | 474 |
+| whole move, lowest to highest of the 12 runs | 466–972 | 398–745 |
+| open | 1017 | 1002 |
+
+The whole move takes 20 % less, mostly by a faster press; opening takes as long as before.

@@ -168,6 +168,25 @@ cx-class-canvas .visibility {
   font-family: ui-monospace, monospace;
 }
 
+/*
+ * Zoomed so far out that the text cannot be read (far-zoom.ts), a card is its outline and color: the
+ * rows are not laid out, and nothing of the head is painted. A card with an open field stays whole.
+ * The name for screen readers is that of the node around the card.
+ */
+@media screen {
+  cx-class-canvas .cx-far .class-card:not(:has(.rename)) {
+    height: var(--cx-card-height);
+  }
+
+  cx-class-canvas .cx-far .class-card:not(:has(.rename)) > .head {
+    visibility: hidden;
+  }
+
+  cx-class-canvas .cx-far .class-card:not(:has(.rename)) > .part:not(.head) {
+    display: none;
+  }
+}
+
 cx-class-canvas .empty-diagram {
   position: absolute;
   top: 50%;
