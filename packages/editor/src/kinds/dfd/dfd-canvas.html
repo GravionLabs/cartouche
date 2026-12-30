@@ -7,7 +7,8 @@
   [connections]="connections()"
   [markers]="markers"
   (showing)="legend()?.arrange()"
-  (moved)="onMoved($event)"
+  (moved)="nested.onMoved($event)"
+  (draggedOver)="nested.onDraggedOver($event)"
   (deleteRequested)="nested.remove($event)"
 >
   <ng-template cxGroup [cxGroupOf]="nested.groups()" let-group>
@@ -21,6 +22,7 @@
   <div
     class="element-shape"
     [class]="'type-' + item.type"
+    [class.drop-target]="nested.target() === item.id"
     [style.--accent]="item.accent"
     [style.width.px]="item.width"
     [style.height.px]="item.height"

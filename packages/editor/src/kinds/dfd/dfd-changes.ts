@@ -2,6 +2,7 @@
 import {
   addDataFlowElement,
   alignDataFlowElements,
+  allowedDataFlowParents,
   changeDataFlowElement,
   DATA_FLOW_PADDING,
   type DataFlowDiagram,
@@ -42,6 +43,8 @@ export const DFD_NESTING: NestedKind<DataFlowDiagram, DataFlowElement> = {
   rects: rectsOf,
   spacing: ({ spacing }) => spacing,
   mayHold: (parent) => holdsElements(parent.type),
+  // By the stored parents, which `setDataFlowParent` goes by, also those that are not shown.
+  allowedParents: allowedDataFlowParents,
   setParent: setDataFlowParent,
   move: (diagram, id, by) => moveDataFlowElement(diagram, id, by),
   firstPlace: (parent) => ({
@@ -67,8 +70,8 @@ function withPositions(
 }
 
 /**
- * Stores where elements were moved to, with those inside them. Each stays in its boundary, which
- * grows or shrinks with it.
+ * Stores where elements were moved to without a pointer, with those inside them. Each stays in its
+ * boundary, which grows or shrinks with it.
  */
 export const moveElements = (
   diagram: DataFlowDiagram,

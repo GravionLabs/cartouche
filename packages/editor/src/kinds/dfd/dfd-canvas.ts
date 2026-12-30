@@ -22,7 +22,7 @@ import {
 import type { Rect } from '@gravionlabs/cartouche-format';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
-import type { CanvasConnection, CanvasMove } from '../../canvas/canvas-model';
+import type { CanvasConnection } from '../../canvas/canvas-model';
 import { CanvasGroupTemplate, CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
@@ -63,7 +63,7 @@ interface Content {
 /**
  * The canvas of a data flow diagram: external entities, processes and stores as cards, trust
  * boundaries as frames that move what they hold, and the flows, with those that cross a boundary
- * marked as in the SVG. A drag moves an element and leaves it in its boundary.
+ * marked as in the SVG. Elements are dragged into and out of the boundaries.
  */
 @Component({
   selector: 'cx-dfd-canvas',
@@ -156,11 +156,6 @@ export class DfdCanvas {
 
   /** The entries of the legend of the SVG, with its samples. */
   protected readonly legendRows = computed(() => legendRowsOf(this.layout().legend));
-
-  /** Without the place of the pointer, which would put the elements into the boundary there. */
-  protected onMoved(moves: readonly CanvasMove[]): void {
-    this.nested.onMoved(moves.map(({ id, position }) => ({ id, position })));
-  }
 
   protected addProcess(): void {
     this.nested.addFirst((diagram) => addNewElement(diagram));
