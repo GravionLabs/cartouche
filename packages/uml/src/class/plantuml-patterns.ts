@@ -31,8 +31,12 @@ export const QUOTED = /"([^"]*)"/y;
 export const STEREOTYPE = /<<((?:<U\+[0-9A-Fa-f]{4,6}>|[^<>])*)>>/y;
 /** The spot of a stereotype, `(C,#FF0000)`, which is a style. */
 export const SPOT = /^\s*\([^()]*\)/;
-/** `#red`, `#back:red;line.dashed`, `##[bold]blue`. A `:` with no value right after it is not part. */
-export const COLOR = /##?(?:\[[a-z]*\])?(?:[\p{L}\p{N}_#;.|/\\-]|:(?=[\p{L}\p{N}_#]))*/uy;
+/**
+ * `#red`, `#back:red;line.dashed`, `##[bold]blue`. As in PlantUML, a `:` is part only after the name
+ * of a colored part and with a value right after it; any other `:` starts the text.
+ */
+export const COLOR =
+  /##?(?:\[[a-z]*\])?(?:[\p{L}\p{N}_#;.|/\\-]|(?<=[#;\]](?:text|back|header|line(?:\.(?:dashed|dotted|bold))?|shadowing)):(?=[\p{L}\p{N}_#]))*/iuy;
 export const LINK = /\[\[(?:[^\]]|\](?!\]))*\]\]/y;
 export const TAG = /\$[\p{L}\p{N}_]+/uy;
 export const QUALIFIER = /\[(?!\[)[^[\]]*\]/y;

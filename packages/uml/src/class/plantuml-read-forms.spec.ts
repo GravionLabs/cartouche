@@ -143,6 +143,17 @@ describe('readClassDiagramPlantUml, arrows', () => {
     expect(model.relations[0]?.label).toBe('label');
     expect(notes).toEqual(['Colors and styles of single elements are left out.']);
   });
+
+  it.each([
+    ['A --> B #red:label', 'label'],
+    ['A --> B #red:label text', 'label text'],
+    ['A --> B #back:red;line:blue : label', 'label'],
+  ])('ends the color of %s before the label', (line, label) => {
+    const { model, notes } = read('class A', 'class B', line);
+
+    expect(model.relations[0]?.label).toBe(label);
+    expect(notes).toEqual(['Colors and styles of single elements are left out.']);
+  });
 });
 
 describe('readClassDiagramPlantUml, relations that are left out', () => {
@@ -191,12 +202,31 @@ describe('readClassDiagramPlantUml, notes', () => {
     expect(notes).toEqual(['Colors and styles of single elements are left out.']);
   });
 
-  it('leaves a note on a link with a color out', () => {
-    const { model: diagram, notes } = read('class A', 'note on link #red: note that is red');
+  it('takes a ":" right after a color, without a space, for the start of the text', () => {
+    const { classes } = model(
+      'class A',
+      'note left of A #red:hello',
+      'class B',
+      'note right of A',
+      'x',
+      'end note',
+    );
 
-    expect(diagram.classes[0]?.notes).toBeUndefined();
-    expect(notes).toEqual(['Colors and styles of single elements are left out.', NOTES]);
+    expect(classes.map(({ name, notes }) => [name, notes])).toEqual([
+      ['A', ['hello', 'x']],
+      ['B', undefined],
+    ]);
   });
+
+  it.each(['note on link #red: note that is red', 'note on link #red:hello'])(
+    'leaves "%s" out',
+    (line) => {
+      const { model: diagram, notes } = read('class A', line);
+
+      expect(diagram.classes[0]?.notes).toBeUndefined();
+      expect(notes).toEqual(['Colors and styles of single elements are left out.', NOTES]);
+    },
+  );
 
   it('gives a note without "of" to the last class', () => {
     const { classes } = model(
