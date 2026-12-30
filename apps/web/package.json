@@ -37,6 +37,7 @@
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
     "@gravionlabs/cartouche-c4": "workspace:*",
+    "@gravionlabs/cartouche-code": "workspace:*",
     "@gravionlabs/cartouche-dfd": "workspace:*",
     "@gravionlabs/cartouche-er": "workspace:*",
     "@gravionlabs/cartouche-flowchart": "workspace:*",

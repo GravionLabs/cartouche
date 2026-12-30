@@ -463,6 +463,9 @@ importers:
       '@gravionlabs/cartouche-c4':
         specifier: workspace:*
         version: link:../../packages/c4
+      '@gravionlabs/cartouche-code':
+        specifier: workspace:*
+        version: link:../../packages/code
       '@gravionlabs/cartouche-dfd':
         specifier: workspace:*
         version: link:../../packages/dfd
