@@ -1,5 +1,6 @@
 import type { DataFlowDiagram } from '@gravionlabs/cartouche-dfd';
 import type { DiagramEditorKind } from '../../documents/editor-kind';
+import { DFD_SAMPLES } from './samples';
 
 /**
  * The editor of data flow diagrams. Its components and the functions of the kind are a chunk that is
@@ -12,4 +13,5 @@ export const dataFlowDiagramEditor: DiagramEditorKind<DataFlowDiagram> = {
   load: () => import('./dfd-diagram-module').then((m) => m.dfdDiagramModule),
   description:
     'Where data comes from, is worked on and rests, and the trust boundaries it crosses.',
+  samples: DFD_SAMPLES,
 };

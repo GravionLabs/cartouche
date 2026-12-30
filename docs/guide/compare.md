@@ -8,7 +8,7 @@ The statements about other tools were checked in December 2026, each against the
 
 - **Visual editing:** yes, in the [browser, the desktop app](getting-started.md#draw-a-diagram) and [VS Code](vscode.md), beside the YAML.
 - **Stored file:** one [YAML file per diagram](getting-started.md#write-a-diagram); positions are optional.
-- **Kinds of diagram:** class, sequence, state, activity, component, use case, deployment, entity-relationship, C4 context and container, mind maps and [flowcharts](flowcharts.md); see the [guide](README.md).
+- **Kinds of diagram:** class, sequence, state, activity, component, use case, deployment, entity-relationship, C4 context and container, [data flow](data-flow-diagrams.md), mind maps and [flowcharts](flowcharts.md); see the [guide](README.md).
 - **Checks:** [`cartouche lint`](command-line.md#check) and the list of problems in the editor.
 - **Comparison of versions:** [`cartouche diff`](command-line.md#compare), in words or as a picture, also [in pull requests](reviews.md).
 - **License:** [MIT](../../LICENSE-MIT) or [Apache-2.0](../../LICENSE-APACHE).

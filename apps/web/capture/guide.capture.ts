@@ -389,7 +389,7 @@ async function openSample(
   page: Page,
   appUrl: string,
   id: string,
-  ending: 'uml.yaml' | 'c4.yaml' | 'mindmap.yaml' | 'flow.yaml' = 'uml.yaml',
+  ending: 'uml.yaml' | 'c4.yaml' | 'mindmap.yaml' | 'flow.yaml' | 'dfd.yaml' = 'uml.yaml',
 ): Promise<void> {
   await openApp(page, appUrl);
   const file = `${id}.${ending}`;
@@ -656,4 +656,24 @@ test('flowchart-export', async ({ page, appUrl }) => {
   await page.locator('[data-export="save"]').first().waitFor();
   await unhover(page);
   await shots(page, 'flowchart-export');
+});
+
+test('dfd-boundaries', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'checkout-data-flow', 'dfd.yaml');
+  await expect(page.locator('cx-dfd-canvas .f-group')).toHaveCount(2);
+  await unhover(page);
+  await shots(page, 'dfd-boundaries');
+});
+
+test('dfd-inspector', async ({ page, appUrl }) => {
+  await openSample(page, appUrl, 'checkout-data-flow', 'dfd.yaml');
+  await page
+    .locator('cx-dfd-canvas')
+    .getByText(/\[HTTPS\]/)
+    .last()
+    .click();
+  const inspector = page.getByRole('complementary', { name: 'Inspector' });
+  await expect(inspector.getByRole('list', { name: 'Crosses trust boundaries' })).toBeVisible();
+  await unhover(page);
+  await shots(page, 'dfd-inspector');
 });

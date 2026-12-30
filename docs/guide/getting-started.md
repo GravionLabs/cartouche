@@ -27,7 +27,7 @@ Open the [online demo](https://gravionlabs.github.io/cartouche/app/) or the desk
 
 ## Write a diagram
 
-One `*.uml.yaml` file holds one UML diagram; an [entity-relationship diagram](er-diagrams.md) is a `*.er.yaml` file, a [C4 diagram](c4-diagrams.md) a `*.c4.yaml` file, a [mind map](mind-maps.md) a `*.mindmap.yaml` file and a [flowchart](flowcharts.md) a `*.flow.yaml` file. Save this as `shop.uml.yaml`:
+One `*.uml.yaml` file holds one UML diagram; an [entity-relationship diagram](er-diagrams.md) is a `*.er.yaml` file, a [C4 diagram](c4-diagrams.md) a `*.c4.yaml` file, a [mind map](mind-maps.md) a `*.mindmap.yaml` file, a [flowchart](flowcharts.md) a `*.flow.yaml` file and a [data flow diagram](data-flow-diagrams.md) a `*.dfd.yaml` file. Save this as `shop.uml.yaml`:
 
 ```yaml
 kind: class-diagram

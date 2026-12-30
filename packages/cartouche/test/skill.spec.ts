@@ -35,6 +35,7 @@ describe('the examples of the skill', () => {
       'c4-diagram',
       'class-diagram',
       'component-diagram',
+      'data-flow-diagram',
       'deployment-diagram',
       'er-diagram',
       'flowchart',
@@ -61,8 +62,13 @@ describe('the examples of the skill', () => {
 
   it.each(examples)('$name: cartouche lint finds nothing', ({ name, text }) => {
     const ending =
-      { 'er-diagram': 'er', 'c4-diagram': 'c4', mindmap: 'mindmap', flowchart: 'flow' }[name] ??
-      'uml';
+      {
+        'er-diagram': 'er',
+        'c4-diagram': 'c4',
+        mindmap: 'mindmap',
+        flowchart: 'flow',
+        'data-flow-diagram': 'dfd',
+      }[name] ?? 'uml';
     const file = `example.${ending}.yaml`;
     writeFileSync(join(folder, file), text);
 

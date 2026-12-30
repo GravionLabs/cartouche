@@ -97,4 +97,9 @@ export const SAMPLE_GROUPS = [
   { kind: c4DiagramKind.id, heading: 'C4 diagrams', guide: '/guide/c4-diagrams/' },
   { kind: mindMapKind.id, heading: 'Mind maps', guide: '/guide/mind-maps/' },
   { kind: flowchartKind.id, heading: 'Flowcharts', guide: '/guide/flowcharts/' },
+  {
+    kind: dataFlowDiagramKind.id,
+    heading: 'Data flow diagrams',
+    guide: '/guide/data-flow-diagrams/',
+  },
 ] as const;

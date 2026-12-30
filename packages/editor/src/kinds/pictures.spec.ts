@@ -10,6 +10,7 @@ import { c4DiagramEditor } from './c4/c4-diagram-editor';
 import { classDiagramEditor } from './class/class-diagram-editor';
 import { componentDiagramEditor } from './component/component-diagram-editor';
 import { deploymentDiagramEditor } from './deployment/deployment-diagram-editor';
+import { dataFlowDiagramEditor } from './dfd/dfd-diagram-editor';
 import { erDiagramEditor } from './er/er-diagram-editor';
 import { flowchartEditor } from './flowchart/flowchart-editor';
 import { mindMapEditor } from './mindmap/mindmap-editor';
@@ -26,6 +27,7 @@ const editors = [
   { folder: 'class', editor: classDiagramEditor },
   { folder: 'component', editor: componentDiagramEditor },
   { folder: 'deployment', editor: deploymentDiagramEditor },
+  { folder: 'dfd', editor: dataFlowDiagramEditor },
   { folder: 'er', editor: erDiagramEditor },
   { folder: 'flowchart', editor: flowchartEditor },
   { folder: 'mindmap', editor: mindMapEditor },

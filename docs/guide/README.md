@@ -21,6 +21,7 @@ Cartouche keeps diagrams as small YAML files in git. Draw them in the editor in 
 - [C4 diagrams](c4-diagrams.md): a system's context and containers, and when to take them.
 - [Mind maps](mind-maps.md): topics and branches, typing, dragging, folding and exports.
 - [Flowcharts](flowcharts.md): steps, decisions and groups, Mermaid, exports, and when to take an activity diagram.
+- [Data flow diagrams](data-flow-diagrams.md): elements, flows and trust boundaries, and when to take a C4 diagram.
 - [Samples](https://gravionlabs.github.io/cartouche/samples/): example diagrams, to look at and to open in the editor.
 
 ## Editor

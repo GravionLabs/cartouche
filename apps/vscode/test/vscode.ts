@@ -200,13 +200,15 @@ async function offered(window: Page, title: string): Promise<void> {
 }
 
 /**
- * Scrolls the explorer down to a file. It only has the rows in view, and the samples are more than it
- * shows.
+ * Scrolls the explorer to a file, above or below what it shows. It only has the rows in view, and the
+ * samples are more than it shows.
  */
 export async function scrollTo(window: Page, entry: Locator): Promise<void> {
   const tree = window.locator('.explorer-viewlet').getByRole('tree');
   await tree.getByRole('treeitem').first().waitFor();
   await tree.hover();
+  // To the top, from where the search only has to go down.
+  if (!(await entry.isVisible())) await window.mouse.wheel(0, -100_000);
   await expect(async () => {
     if (!(await entry.isVisible())) await window.mouse.wheel(0, 200);
     await expect(entry).toBeVisible({ timeout: 500 });
