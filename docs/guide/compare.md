@@ -89,4 +89,4 @@ The statements about other tools were checked in December 2026, each against the
 - Its C4 diagrams stop at context and container level.
 - It reads no D2, LikeC4, Structurizr, draw.io or UMLet files. From other tools it [reads some kinds of Mermaid](command-line.md#mermaid) and, of PlantUML, [class diagrams](command-line.md#plantuml).
 - GitHub does not draw its files by itself; commit the exported picture, and let a [workflow check it](reviews.md).
-- It is not on npm, and its VS Code extension is in no marketplace.
+- It is not on npm.

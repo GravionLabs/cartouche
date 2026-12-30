@@ -12,7 +12,7 @@ entity-relationship diagram, `*.c4.yaml` for a C4 context or container diagram, 
 `state-diagram`, `activity-diagram`, `component-diagram`, `use-case-diagram`, `deployment-diagram`, `er-diagram`, `c4-diagram`, `mindmap`, `flowchart` or `data-flow-diagram`. The `cartouche` command checks and draws them.
 
 Use this skill when the user asks for a class, sequence, state, activity, component, use case, deployment, entity-relationship, C4 or data flow diagram (a threat model starts from one), a mind map or a flowchart that should live in the
-repository, or has a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
+repository, or has a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file to change, check or export. It reads only C# code by itself, with `import` (below): to draw other existing code, or more than the types, read the
 code and write the diagram from it.
 
 ## Before you start
@@ -140,6 +140,18 @@ activations, `alt`, `opt`, `loop`, `par`, `break`, `critical`, one-line notes an
 `title` are read; anything else, also `skinparam` or `++`, is refused at its line. Other kinds of PlantUML diagrams are
 refused.
 
+### import
+
+`cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>] [--force]`
+
+Writes a class diagram of the C# types in the files and folders, with namespaces as packages:
+`cartouche import src/Domain --out docs/domain.uml.yaml`. It has the types and the values of enumerations, but no
+attributes, methods or relations; add what matters from the code, then lint. Folders are read without `bin/`, `obj/`,
+`node_modules/`, hidden folders, `*.g.cs`, `*.Designer.cs` and symbolic links. Above 200 types it writes nothing: choose
+a smaller folder, or raise the limit with `--max-types`. What it leaves out is named on standard error, as
+`path:line: message`; tell the user. Exit codes: `0` written, `1` no type or too many, `2` wrong use. It writes the whole
+diagram anew, so do not use `--force` on a diagram that was changed by hand without asking.
+
 ### Standard input
 
 `lint`, `export` and `convert` take `-` as the file and read the diagram from standard input, so a text you hold needs
@@ -195,7 +207,8 @@ Lists: `packages`, `classes`, `relations` and `annotations`, all optional.
 - `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the package,
   class or relation it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of a
   package, class or relation), and may have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and one
-  that `around` has twice. The picture does not show them yet; use the `notes` of a class for what has to be seen.
+  that `around` has twice. The picture shows both and places them by itself; Mermaid, PlantUML and Markdown
+  do not have them yet.
 - Leave out `position` and `size`: the layout is computed. Keep the ones a file already has.
 
 ```yaml

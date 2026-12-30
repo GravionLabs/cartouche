@@ -157,7 +157,7 @@
     },
     {
       "paths": ["testdata/code/"],
-      "tests": ["packages/code"],
+      "tests": ["packages/code", "packages/cartouche"],
       "why": "the source files that its tests read"
     },
     {

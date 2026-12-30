@@ -1,4 +1,10 @@
-import { ancestorsOf, nestingOf, type Rect } from '@gravionlabs/cartouche-format';
+import {
+  ancestorsOf,
+  type Annotation,
+  type DiagramLayout,
+  nestingOf,
+  type Rect,
+} from '@gravionlabs/cartouche-format';
 import { layoutClassDiagram } from './layout';
 import type { ClassDiagram } from './model';
 
@@ -6,7 +12,8 @@ import type { ClassDiagram } from './model';
  * The part of the diagram that `ids` select, to draw it alone, or `undefined` when they name no
  * class or package: the selected classes, and the packages and classes inside a selected package,
  * with the packages around them and the relations between them. Classes and packages have the places and sizes they are drawn
- * with. The description is left out, as it speaks of the whole diagram.
+ * with. So do the notes that lead to one of them; a frame is drawn around those of its elements that
+ * are in the part. The description is left out, as it speaks of the whole diagram.
  */
 export function classDiagramPart(
   diagram: ClassDiagram,
@@ -29,10 +36,14 @@ export function classDiagramPart(
   const packages = diagram.packages.filter((p) => around.has(p.id));
   if (classes.length === 0 && packages.length === 0) return undefined;
 
-  const { elements } = layoutClassDiagram(diagram);
+  const layout = layoutClassDiagram(diagram);
+  const { elements } = layout;
   const drawn = (id: string): Rect => elements.get(id)!;
   const kept = new Set(classes.map((c) => c.id));
-  const { description: _, ...rest } = diagram;
+  const relations = diagram.relations.filter((r) => kept.has(r.from) && kept.has(r.to));
+  const inPart = new Set([...packages, ...classes, ...relations].map(({ id }) => id));
+  const annotations = annotationsOf(diagram.annotations ?? [], inPart, layout);
+  const { description: _, annotations: __, ...rest } = diagram;
   return {
     ...rest,
     packages: packages.map((p) => {
@@ -43,6 +54,24 @@ export function classDiagramPart(
       const { x, y } = drawn(c.id);
       return { ...c, position: { x, y } };
     }),
-    relations: diagram.relations.filter((r) => kept.has(r.from) && kept.has(r.to)),
+    relations,
+    ...(annotations.length > 0 && { annotations }),
   };
+}
+
+/** The notes and frames of the elements `ids`, the notes where they are drawn. */
+function annotationsOf(
+  annotations: readonly Annotation[],
+  ids: ReadonlySet<string>,
+  { elements }: DiagramLayout,
+): readonly Annotation[] {
+  return annotations.flatMap((annotation): Annotation[] => {
+    if (annotation.type === 'note') {
+      if (annotation.to === undefined || !ids.has(annotation.to)) return [];
+      const { x, y } = elements.get(annotation.id)!;
+      return [{ ...annotation, position: { x, y } }];
+    }
+    const around = annotation.around.filter((id) => ids.has(id));
+    return around.length > 0 ? [{ ...annotation, around }] : [];
+  });
 }
