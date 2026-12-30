@@ -125,7 +125,7 @@ async function installsAndOpens(version: string | undefined): Promise<void> {
   expect(readFileSync(join(installed, 'changelog.md'), 'utf8')).toContain('# Changelog');
   expect(existsSync(join(installed, '.vsixmanifest'))).toBe(true);
   const manifest = readFileSync(join(installed, '.vsixmanifest'), 'utf8');
-  expect(manifest).toContain('Id="Microsoft.VisualStudio.Code.PreRelease" Value="true"');
+  expect(manifest).not.toContain('Microsoft.VisualStudio.Code.PreRelease');
   // What VS Code for the Web and the Marketplace take it for.
   expect(manifest).toContain(
     'Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="workspace,web"',

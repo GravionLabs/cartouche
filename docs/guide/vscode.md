@@ -11,10 +11,10 @@ The VS Code extension opens class, sequence, state, activity, component, use cas
 
 Install [Cartouche from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=gravionlabs.cartouche-vscode), either
 
-- in VS Code: search for **Cartouche** in the Extensions view and choose **Install Pre-Release Version**, or
-- in a terminal: `code --install-extension gravionlabs.cartouche-vscode --pre-release`.
+- in VS Code: search for **Cartouche** in the Extensions view and choose **Install**, or
+- in a terminal: `code --install-extension gravionlabs.cartouche-vscode`.
 
-It needs VS Code 1.100 or newer; a version 0.x is a pre-release. VS Code updates an extension from the Marketplace by itself.
+It needs VS Code 1.100 or newer. VS Code updates an extension from the Marketplace by itself.
 
 Without the Marketplace, download `cartouche-vscode-<version>.vsix` from the [latest release](https://github.com/GravionLabs/cartouche/releases/latest) and run `code --install-extension cartouche-vscode-<version>.vsix`, or choose **Install from VSIX…** in the "…" menu of the Extensions view. A file is not updated by itself: install the newer one over the old one.
 
