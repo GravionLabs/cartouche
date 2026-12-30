@@ -363,6 +363,9 @@ describe('readSequenceDiagramPlantUml, what is left out', () => {
 
   it.each([
     ['A -> B', ' ++'],
+    ['A -> B', ' --++'],
+    ['A -- B', ' --++'],
+    ['A -> B', ' ++--'],
     ['A -', '['],
     ['[', '['],
     ['participant A ', '<<'],

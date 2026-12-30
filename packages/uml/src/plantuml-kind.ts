@@ -31,8 +31,6 @@ const SEQUENCE_ARROW =
   /^(?:[[?][ox]?[-<\\/]|(?:"[^"]*"|[\p{L}\p{N}_.]+)[ \t]*[ox]?(?:-+[\\/]{1,2}|[\\/]{1,2}-+)[ox]?[ \t])/u;
 /** A divider or a delay, whose text may look like anything. */
 const SEPARATOR = /^(?:==(?!=).*==|\.\.\..*)$/;
-/** What a message does to lifelines, after its arrow; `--++` would look like a relation of classes. */
-const LIFELINE = /(?<=[<>\\/].*[ \t])(?:--\+\+|\+\+--)(?=[ \t]*(?:#\w+[ \t]*)?$)/;
 /** The start of a block of a sequence diagram with its label, and the line that ends one. */
 const SEQUENCE_BLOCK = /^(?:alt|opt|loop|par|break|critical|group|else|box)[ \t]/;
 const BLOCK_END = /^end(?:[ \t]+box)?$/;
@@ -109,9 +107,27 @@ const MEMBER = /(?<=[\p{L}\p{N}_"])::(?:"[^"]*"|[\p{L}\p{N}_]+)/gu;
 /** The ends of an association class: `(A, B)`. */
 const PAIR = /^\(\s*[\p{L}\p{N}_."]+\s*,\s*[\p{L}\p{N}_."]+\s*\)/u;
 const CLASS_MARK = /^[-+#~](?=(?:abstract|annotation|class|enum|interface)(?![\p{L}\p{N}_]))/u;
+/** The color that may end a message. */
+const COLOR = /#\w+$/y;
+
 /** The first line of a legend, header, footer or caption of several lines. */
 const BLOCK =
   /^(?:(?:left|right|center)[ \t]+)?(header|footer|caption)$|^(legend)(?:[ \t]+(?:top|bottom|left|right|center))*$/;
+
+/**
+ * A statement without what a message does to lifelines, after its arrow; `--++` would look like a
+ * relation of classes. Only the end of the statement is looked at, so that this takes linear time.
+ */
+function withoutLifelines(statement: string): string {
+  let rest = statement.trimEnd();
+  COLOR.lastIndex = rest.lastIndexOf('#');
+  if (COLOR.lastIndex >= 0 && COLOR.test(rest)) {
+    rest = rest.slice(0, rest.lastIndexOf('#')).trimEnd();
+  }
+  if (!rest.endsWith('--++') && !rest.endsWith('++--')) return statement;
+  const before = rest.slice(0, -4);
+  return /[ \t]$/.test(before) && /[<>\\/]/.test(before) ? before : statement;
+}
 
 export function plantUmlKind(text: string): PlantUmlKind {
   let diagram: PlantUmlDiagram;
@@ -201,7 +217,7 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
     if (word === 'package' || word === 'namespace') continue;
     // What follows a colon is a text.
     const [written = ''] = plain.replace(/"[^"]*"/g, '""').split(':', 1);
-    const statement = written.replace(LIFELINE, '');
+    const statement = withoutLifelines(written);
     if (DIRECTED.test(statement) || (plain !== line && /[-.]/.test(statement))) {
       isClass ??= { kind: 'class', line: at(cursor) };
       continue;
