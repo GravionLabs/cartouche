@@ -23,7 +23,7 @@ import { dataFlowLabel, dataFlowSize } from './size';
  * Room between the frame of a boundary and what lies in it; below its heading too. A flow of an
  * element to itself fits into it.
  */
-const PADDING = 40;
+export const DATA_FLOW_PADDING = 40;
 /** How long the straight pieces at the ends of a line should be: the last one has the arrow. */
 const ENDS = { start: 4, end: 14 };
 
@@ -48,6 +48,17 @@ export interface DataFlowDiagramLayout extends DiagramLayout {
  * Elements without a position are placed in layers, in the direction and spacing of the diagram.
  */
 export function layoutDataFlowDiagram(diagram: DataFlowDiagram): DataFlowDiagramLayout {
+  return layoutWithCrossings(diagram, crossingsOf(diagram));
+}
+
+/**
+ * `layoutDataFlowDiagram` with the flows that cross a boundary given, for a drawing of two states. The
+ * legend follows them.
+ */
+export function layoutWithCrossings(
+  diagram: DataFlowDiagram,
+  crossings: DataFlowDiagramLayout['crossings'],
+): DataFlowDiagramLayout {
   const { flows, direction, spacing } = diagram;
   const nested = inBoundaries(diagram.elements);
   const placed = layoutNested({
@@ -57,7 +68,7 @@ export function layoutDataFlowDiagram(diagram: DataFlowDiagram): DataFlowDiagram
     spacing,
     sizeOf: dataFlowSize,
     labelOf: dataFlowLabel,
-    padding: PADDING,
+    padding: DATA_FLOW_PADDING,
   });
   const elements = new Map<string, Rect>(nested.map(({ id }) => [id, placed.elements.get(id)!]));
   const { lines, labels } = drawDetouredLines(
@@ -86,7 +97,6 @@ export function layoutDataFlowDiagram(diagram: DataFlowDiagram): DataFlowDiagram
       return [link.id, line as readonly Point[]];
     }),
   );
-  const crossings = crossingsOf(diagram);
   if (nested.length === 0) {
     return { bounds: { x: 0, y: 0, width: 0, height: 0 }, elements, routes, labels, crossings };
   }
