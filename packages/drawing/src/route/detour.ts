@@ -1,8 +1,9 @@
 // A way around for a line that the shared router leaves running through a node: it cannot go around
 // when both ends are level with each other, as of a line that leads back up a column of nodes.
 
-import { crossedBy, type RectIndex } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import { crossedBy } from './orthogonal';
+import type { RectIndex } from './rect-index';
 
 /** How far a way around stays from what it passes. */
 const CLEARANCE = 24;
@@ -24,7 +25,7 @@ const length = (line: readonly Point[]): number =>
 /**
  * `line` as it is when it runs through nothing. Else the better of the two ways from a side of
  * `from` past everything in its way to the same side of `to`: left or right of them, or above or
- * below for a flowchart that runs `sideways`. It is taken only when it runs through less.
+ * below for a diagram that runs `sideways`. It is taken only when it runs through less.
  */
 export function around(
   line: readonly Point[],
@@ -35,7 +36,7 @@ export function around(
 ): readonly Point[] {
   const through = crossedBy(line, obstacles).size;
   if (through === 0) return line;
-  // Worked out for a flowchart that runs up or down; turned round for one that runs sideways.
+  // Worked out for a diagram that runs up or down; turned round for one that runs sideways.
   const turn = sideways ? turnedPoint : (point: Point) => point;
   const [a, b] = sideways ? [turnedRect(from), turnedRect(to)] : [from, to];
   const [y1, y2] = [Math.round(a.y + a.height / 2), Math.round(b.y + b.height / 2)];
