@@ -43,7 +43,7 @@ A mind map can be built with the keyboard alone, and each step is announced to s
 - `F2` renames the selected node: `Enter` confirms the name, `Esc` keeps the old name.
 - `Delete` removes the selected node with its branch and selects the sibling below it, else the one above, else the parent. The central topic cannot be deleted.
 - `.` folds the branches of the selected node away and shows them again, as does the button beside a node with children. A folded node shows how many nodes it hides. Folding is part of the view only: it changes no file, no undo step and no export. A search, and a selection of a hidden node, unfold what hides it.
-- `Ctrl+C`, `Ctrl+X` and `Ctrl+D` take whole branches; the copies get new ids. `Ctrl+V` adds them below the selected node, or below the central topic with none selected. `Ctrl+D` puts a copy after each selected node. The central topic is neither cut nor duplicated.
+- `Ctrl+C`, `Ctrl+X` and `Ctrl+D` take whole branches; the copies get new ids. `Ctrl+V` adds them below the selected node, or below the central topic with none selected. `Ctrl+D` puts a copy after each selected node. The central topic is neither cut nor duplicated. [Notes and frames](class-diagrams.md#copy-and-paste) go with their topics.
 - `Tab` adds only while one node is selected. `Esc` ends the selection, and `Tab` then moves on out of the diagram; `Shift+Tab` always moves back.
 - The buttons **Child** and **Sibling** below the selected node are for the pointer; `Enter` and `Tab` do the same.
 

@@ -130,7 +130,7 @@ Entities without a position are placed by the automatic layout; the **layout** m
 
 **PlantUML** text is a `.puml` file. It leaves out positions, spacing and colors, and writes what it cannot show, such as the description of the diagram or of an entity, as a comment (`'`). See [the format](../specs/er-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
-With entities selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected entities and the relationships between them. They are where they are in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
+With entities selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected entities and the relationships between them. The notes and frames that a [copy](class-diagrams.md#copy-and-paste) would take are drawn too. Everything is where it is in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/er-export-dark.png">

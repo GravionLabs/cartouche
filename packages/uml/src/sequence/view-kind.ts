@@ -1,7 +1,6 @@
 import type { DiagramKind } from '@gravionlabs/cartouche-format';
 import { sequenceDiagramAnnotations } from './annotations';
 import { carrySequenceElements } from './carry';
-import { copySequenceElements } from './clipboard';
 import { renderSequenceDiagramDiffSvg } from './compare';
 import { diffSequenceDiagrams } from './diff';
 import { sequenceElements } from './elements';
@@ -10,6 +9,7 @@ import { renderSequenceDiagramMarkdown } from './markdown';
 import { renderSequenceDiagramMermaid } from './mermaid';
 import { SEQUENCE_DIAGRAM_KIND, SEQUENCE_DIAGRAM_VERSION, type SequenceDiagram } from './model';
 import { parseSequenceDiagram } from './parse';
+import { sequenceDiagramPart } from './part';
 import { renderSequenceDiagramPlantUml } from './plantuml';
 import { serializeSequenceDiagram, serializeSequenceDiagramJson } from './serialize';
 import { renderSequenceDiagramSvg } from './svg';
@@ -58,8 +58,7 @@ export const sequenceDiagramViewKind: DiagramKind<SequenceDiagram, SequenceDiagr
   carry: carrySequenceElements,
   diff: diffSequenceDiagrams,
   diffSvg: renderSequenceDiagramDiffSvg,
-  // What a copy takes is what takes part.
-  part: copySequenceElements,
+  part: sequenceDiagramPart,
 
   svg: renderSequenceDiagramSvg,
   exporters: [

@@ -21,8 +21,10 @@ describe('copying a part of a data flow diagram', () => {
 
   it('pastes under new ids and keeps the flows between the copies', () => {
     const copy = copyDataFlowElements(shop, ['datacenter'], boxes)!;
-    const { diagram, ids } = pasteDataFlowElements(shop, copy, boxes);
+    const { diagram, ids, idOf } = pasteDataFlowElements(shop, copy, boxes);
     expect(ids).toEqual(['data-center', 'take-the-order', 'orders-2', 'take-the-order-orders']);
+    expect(idOf.get('checkout')).toBe('take-the-order');
+    expect(idOf.get('save')).toBe('take-the-order-orders');
     expect(diagram.elements.slice(0, shop.elements.length)).toEqual(shop.elements);
     expect(diagram.flows.at(-1)).toEqual({
       id: 'take-the-order-orders',
@@ -36,6 +38,10 @@ describe('copying a part of a data flow diagram', () => {
 
   it('pastes nothing of an empty copy', () => {
     const empty = { ...shop, elements: [], flows: [] };
-    expect(pasteDataFlowElements(shop, empty, boxes)).toEqual({ diagram: shop, ids: [] });
+    expect(pasteDataFlowElements(shop, empty, boxes)).toEqual({
+      diagram: shop,
+      ids: [],
+      idOf: new Map(),
+    });
   });
 });

@@ -46,6 +46,23 @@ test('copy classes from one tab and paste them into another', async ({ page }) =
   await expect(names).toHaveText(['Here', 'Order', 'Line', 'Clock', 'Order', 'Line', 'Clock']);
 });
 
+test('copy a class with its note from one tab into another', async ({ page }) => {
+  const note = '  - { id: why, type: note, text: Kept for a year, to: order }\n';
+  await openFile(page, 'orders.uml.yaml', `${ORDERS}annotations:\n${note}`);
+  const canvas = page.locator('cx-class-canvas');
+  await expect(canvas.locator('.cx-note')).toHaveCount(1);
+  await canvas.locator('.name', { hasText: 'Order' }).click();
+  await page.keyboard.press('ControlOrMeta+c');
+
+  await openFile(page, 'other.uml.yaml', OTHER);
+  await expect(canvas.locator('.name')).toHaveText(['Here']);
+  await expect(canvas.locator('.cx-note')).toHaveCount(0);
+  await page.keyboard.press('ControlOrMeta+v');
+
+  await expect(canvas.locator('.name')).toHaveText(['Here', 'Order']);
+  await expect(canvas.getByLabel('Note on Order: Kept for a year')).toHaveCount(1);
+});
+
 test('copy the picture of the diagram and of the selection', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await openFile(page, 'orders.uml.yaml', ORDERS);

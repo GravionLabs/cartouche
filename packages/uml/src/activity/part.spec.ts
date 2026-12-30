@@ -102,4 +102,23 @@ flows:
     expect(part([])).toBeUndefined();
     expect(part(['take-split', 'sales', 'gone'])).toBeUndefined();
   });
+
+  it('has the notes and frames that go with the selected nodes', () => {
+    const annotated: typeof diagram = {
+      ...diagram,
+      annotations: [
+        { id: 'n', type: 'note', text: 'At once', to: 'take-split' },
+        { id: 'f', type: 'frame', around: ['pick', 'pack'] },
+        { id: 'loose', type: 'note', text: 'Loose' },
+      ],
+    };
+    const of = (ids: string[]) => activityDiagramKind.part!(annotated, ids);
+    const annotations = (ids: string[]) => of(ids)?.annotations?.map(({ id }) => id);
+
+    expect(annotations(['take', 'split'])).toEqual(['n']);
+    expect(annotations(['pick'])).toBeUndefined();
+    expect(annotations(['f'])).toEqual(['f']);
+    expect(of(['f'])!.nodes.map(({ id }) => id)).toEqual(['pick', 'pack']);
+    expect(renderActivityDiagramSvg(of(['loose'])!)).toContain('Loose');
+  });
 });

@@ -69,4 +69,26 @@ describe('the part of a sequence diagram', () => {
     expect(width(svg)).toBeLessThan(width(sequenceDiagramKind.svg(diagram, {})));
     expect(sequenceDiagramKind.serialize(diagram)).toBe(text);
   });
+
+  it('has the notes and frames that go with it, a selected frame with what it is around', () => {
+    const annotated: typeof diagram = {
+      ...diagram,
+      groups: [{ id: 'system', name: 'System', participants: ['app', 'auth'] }],
+      annotations: [
+        { id: 'n', type: 'note', text: 'By hand', to: 'enter' },
+        { id: 'm', type: 'note', text: 'Rotated', to: 'log' },
+        { id: 'f', type: 'frame', around: ['system'] },
+      ],
+    };
+    const of = (ids: string[]) => sequenceDiagramKind.part!(annotated, ids);
+
+    expect(of(['enter'])!.annotations!.map(({ id }) => id)).toEqual(['n', 'f']);
+    // The participant takes part, so its note does too.
+    expect(of(['write'])!.annotations!.map(({ id }) => id)).toEqual(['m', 'f']);
+    expect(of(['user'])).not.toHaveProperty('annotations');
+    const framed = of(['f'])!;
+    expect(framed.participants.map(({ id }) => id)).toEqual(['app', 'auth']);
+    expect(framed.annotations!.map(({ id }) => id)).toEqual(['f']);
+    expect(of(['n'])).toBeUndefined();
+  });
 });

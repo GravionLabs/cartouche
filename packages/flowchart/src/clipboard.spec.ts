@@ -20,7 +20,7 @@ describe('copying a part of a flowchart', () => {
 
   it('pastes under new ids, the lines joining the copies', () => {
     const copy = copyFlowchartNodes(order, ['warehouse'], boxes)!;
-    const { diagram, ids } = pasteFlowchartNodes(order, copy, boxes);
+    const { diagram, ids, idOf } = pasteFlowchartNodes(order, copy, boxes);
     expect(ids).toEqual([
       'warehouse-2',
       'shelf-2',
@@ -28,6 +28,8 @@ describe('copying a part of a flowchart', () => {
       'stock-2',
       'pack-the-goods-stock',
     ]);
+    expect(idOf.get('pack')).toBe('pack-the-goods');
+    expect(idOf.get('books')).toBe('pack-the-goods-stock');
     expect(diagram.nodes.slice(0, order.nodes.length)).toEqual(order.nodes);
     expect(diagram.nodes.find((n) => n.id === 'pack-the-goods')!.parent).toBe('shelf-2');
     expect(diagram.lines.at(-1)).toMatchObject({
@@ -51,6 +53,10 @@ describe('copying a part of a flowchart', () => {
 
   it('pastes nothing of an empty copy', () => {
     const empty = { ...order, nodes: [], lines: [] };
-    expect(pasteFlowchartNodes(order, empty, boxes)).toEqual({ diagram: order, ids: [] });
+    expect(pasteFlowchartNodes(order, empty, boxes)).toEqual({
+      diagram: order,
+      ids: [],
+      idOf: new Map(),
+    });
   });
 });

@@ -1,7 +1,7 @@
 // Taking a part of an entity-relationship diagram over into the same or another one, as pure
 // functions.
 
-import { placesFor, type Point, unionRects } from '@gravionlabs/cartouche-format';
+import { type PastedPart, placesFor, type Point, unionRects } from '@gravionlabs/cartouche-format';
 import { addEntity, addRelationship } from './edits';
 import { layoutErDiagram } from './layout';
 import { ER_DIAGRAM_KIND, ER_DIAGRAM_VERSION, type ErDiagram } from './model';
@@ -42,8 +42,8 @@ export function pasteErElements(
   diagram: ErDiagram,
   copy: ErDiagram,
   middle?: Point,
-): { diagram: ErDiagram; ids: readonly string[] } {
-  if (copy.entities.length === 0) return { diagram, ids: [] };
+): PastedPart<ErDiagram> {
+  if (copy.entities.length === 0) return { diagram, ids: [], idOf: new Map() };
 
   const drawn = layoutErDiagram(diagram).elements;
   const shape = layoutErDiagram(copy).elements;
@@ -61,7 +61,6 @@ export function pasteErElements(
   /** The diagram with the copies, their block at `place`; without one they have no positions. */
   const add = (place: Point | undefined) => {
     let next = diagram;
-    const ids: string[] = [];
     const entityIds = new Map<string, string>();
     for (const { id, position: _, ...fields } of copy.entities) {
       const { x, y } = shape.get(id)!;
@@ -70,15 +69,15 @@ export function pasteErElements(
         ...(place ? { position: { x: x + place.x - block.x, y: y + place.y - block.y } } : {}),
       });
       entityIds.set(id, next.entities.at(-1)!.id);
-      ids.push(next.entities.at(-1)!.id);
     }
-    for (const { id: _, from, to, ...fields } of copy.relationships) {
+    const idOf = new Map(entityIds);
+    for (const { id, from, to, ...fields } of copy.relationships) {
       const ends = { from: entityIds.get(from), to: entityIds.get(to) };
       if (ends.from === undefined || ends.to === undefined) continue;
       next = addRelationship(next, { ...fields, from: ends.from, to: ends.to });
-      ids.push(next.relationships.at(-1)!.id);
+      idOf.set(id, next.relationships.at(-1)!.id);
     }
-    return { diagram: next, ids };
+    return { diagram: next, ids: [...idOf.values()], idOf };
   };
 
   /** Whether all entities that were there are drawn where they were. */

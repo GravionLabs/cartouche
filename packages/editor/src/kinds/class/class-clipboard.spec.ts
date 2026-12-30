@@ -154,6 +154,94 @@ describe('copy and paste of classes', () => {
     expect(selection().ids()).toEqual([model().classes[3]!.id]);
   });
 
+  describe('with notes and frames', () => {
+    const announced = () => element.querySelector('cx-class-canvas .announcement')!.textContent;
+    const annotate = async () => {
+      document_.store.apply((before) => ({
+        ...(before as ClassDiagram),
+        annotations: [
+          { id: 'why', type: 'note', text: 'Why', to: 'order', position: { x: -200, y: 30 } },
+          { id: 'how', type: 'note', text: 'How', to: 'reads' },
+          { id: 'both', type: 'frame', around: ['order', 'line'] },
+          { id: 'loose', type: 'note', text: 'Loose', position: { x: 0, y: 600 } },
+        ],
+      }));
+      await settle();
+    };
+    const annotations = () => model().annotations ?? [];
+    const place = (id: string) => document_.store.kind.layout(model()).elements.get(id)!;
+
+    it('pastes them selected, a placed note as far from its class as the original', async () => {
+      await annotate();
+      await select('order', 'clock');
+      const { text } = await clipboard('copy');
+      expect(announced()).toContain('Copied 2 classes and 2 notes');
+      await clipboard('paste', text);
+
+      expect(announced()).toContain('Pasted 2 classes and 2 notes');
+      const [note, onLine] = annotations().slice(4);
+      const order = model().classes[3]!.id;
+      expect(note).toMatchObject({ type: 'note', text: 'Why', to: order });
+      expect(place(note!.id).x - place(order).x).toBe(-200);
+      expect(place(note!.id).y - place(order).y).toBe(30);
+      expect(onLine).toMatchObject({ text: 'How', to: model().relations[2]!.id });
+      expect(onLine).not.toHaveProperty('position');
+      expect(selection().ids()).toEqual(expect.arrayContaining([order, note!.id, onLine!.id]));
+    });
+
+    it('copies a selected frame with its classes, and cuts all of it in one step', async () => {
+      await annotate();
+      const before = model();
+      await select('both');
+      const { text } = await clipboard('cut');
+
+      expect(announced()).toContain('Cut 2 classes, 1 note and 1 frame');
+      expect(names()).toEqual(['Clock']);
+      // The note on the relation to the clock was not copied, so it stays without a line.
+      expect(annotations().map(({ id }) => id)).toEqual(['how', 'loose']);
+      expect(parseClassDiagram(text).annotations!.map(({ id }) => id)).toEqual(['why', 'both']);
+      document_.store.undo();
+      expect(model()).toBe(before);
+    });
+
+    it('takes a selected note without its class', async () => {
+      await annotate();
+      await select('loose', 'why');
+      const { text } = await clipboard('cut');
+
+      expect(announced()).toContain('Cut 2 notes');
+      expect(names()).toEqual(['Order', 'Line', 'Clock']);
+      expect(annotations().map(({ id }) => id)).toEqual(['how', 'both']);
+      expect(parseClassDiagram(text).annotations![0]).not.toHaveProperty('to');
+
+      await clipboard('paste', text);
+      const [first, second] = annotations().slice(2);
+      expect(selection().ids()).toEqual([first!.id, second!.id]);
+      expect(place(second!.id).x - place(first!.id).x).toBe(200);
+      expect(place(second!.id).y - place(first!.id).y).toBe(570);
+    });
+
+    it('duplicates a note alone beside itself', async () => {
+      await annotate();
+      await select('loose');
+      await key('d');
+
+      expect(announced()).toContain('Duplicated 1 note');
+      const copy = annotations().at(-1)!;
+      expect(place(copy.id).y).toBe(600);
+      expect(place(copy.id).x).toBeGreaterThan(place('loose').x + place('loose').width);
+    });
+
+    it('copies the same text as before where none goes along', async () => {
+      await select('line');
+      const { text } = await clipboard('copy');
+      await annotate();
+      await select('line');
+      expect((await clipboard('copy')).text).toBe(text);
+      expect(text).not.toContain('annotations');
+    });
+  });
+
   it('changes nothing for other text, and says so only for text like Cartouche', async () => {
     const before = model();
     for (const text of ['hello', 'kind: deployment\nname: x', '- a\n- b']) {

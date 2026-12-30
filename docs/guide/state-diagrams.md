@@ -110,7 +110,7 @@ cartouche lint order.uml.yaml
 cartouche export order.uml.yaml --to mermaid --out order.mmd
 ```
 
-With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected states and those inside them, the states around them and the transitions between the selected ones. They are where they are in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
+With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected states and those inside them, the states around them and the transitions between the selected ones. The notes and frames that a [copy](class-diagrams.md#copy-and-paste) would take are drawn too. Everything is where it is in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
 
 **PlantUML** text is a `.puml` file. It leaves out positions, spacing and colors, and writes what it cannot show, such as the description of the diagram or the activities of an initial or final state, as a comment (`'`). See [the format](../specs/state-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
