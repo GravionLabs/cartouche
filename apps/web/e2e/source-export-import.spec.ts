@@ -1,4 +1,4 @@
-// Typing into the source panel, the downloads of the export menu and opening a Mermaid file.
+// Typing into the source panel, the downloads of the export menu and opening files of other tools.
 
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
@@ -32,6 +32,17 @@ const STATE_MERMAID = `stateDiagram-v2
   Still --> Moving : push
   Moving --> [*]
   style Still fill:#f00
+`;
+
+const COMPOSE = `services:
+  web:
+    image: nginx:1.27
+    ports:
+      - '80:80'
+    depends_on:
+      - db
+  db:
+    image: postgres:17
 `;
 
 const names = (page: Page) => page.locator('cx-class-canvas .name');
@@ -118,5 +129,22 @@ test('a Mermaid state diagram opens as a new, unsaved diagram with its notice', 
   );
   const tab = page.locator('cx-document-tabs [role=tab]');
   await expect(tab).toHaveText(/motion/);
+  await expect(tab.locator('.hx-tab-bar-modified')).toBeVisible();
+});
+
+test('a Compose file opens as a new, unsaved deployment diagram with its notice', async ({
+  page,
+}) => {
+  await openFile(page, 'compose.yaml', COMPOSE);
+
+  const canvas = page.locator('cx-deployment-canvas');
+  for (const name of ['web', 'db', 'nginx:1.27', 'postgres:17']) {
+    await expect(canvas.getByText(name, { exact: true })).toBeVisible();
+  }
+  await expect(page.locator('app-notice-toasts .hx-toast-detail')).toHaveText(
+    'Other settings of services, such as ports, networks and volumes, are left out.',
+  );
+  const tab = page.locator('cx-document-tabs [role=tab]');
+  await expect(tab).toHaveText(/compose/);
   await expect(tab.locator('.hx-tab-bar-modified')).toBeVisible();
 });
