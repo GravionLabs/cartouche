@@ -1,7 +1,7 @@
 // Two states of a sequence diagram in one drawing. What was removed is put back into the new diagram,
 // where it stood; it has its place but no effect on activations and lifelines.
 
-import type { SvgOptions } from '@gravionlabs/cartouche-format';
+import { annotationIds, type SvgOptions } from '@gravionlabs/cartouche-format';
 import { changeSummary, type Mark, content, merge, pair } from '@gravionlabs/cartouche-drawing';
 import {
   diffSequenceDiagrams,
@@ -57,10 +57,12 @@ function together(
       changes.filter((c) => c.change === 'changed' && c.element === element).map(({ id }) => id!),
     );
 
-  // An id of something removed may name something else in the new diagram.
+  // An id of something removed may name something else in the new diagram, or be named by a note or
+  // frame there: what is put back must not give that a meaning.
   const taken = new Set([
     ...[...to.participants, ...(to.groups ?? [])].map(({ id }) => id),
     ...messageIds(to.messages),
+    ...annotationIds(to),
   ]);
   const free = (id: string) => {
     let next = id;

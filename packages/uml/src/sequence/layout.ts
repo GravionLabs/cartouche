@@ -7,6 +7,7 @@ import {
   type Rect,
   type Size,
 } from '@gravionlabs/cartouche-format';
+import { withSequenceAnnotations } from './annotated-layout';
 import { sequenceElements } from './elements';
 import {
   type Branch,
@@ -142,6 +143,8 @@ type Row =
  * Places a sequence diagram: the order in the file alone says where everything is. A message or a
  * branch, named by its list of messages, in `ghosts` has its place but no effect: it opens and closes
  * no activation and creates and destroys nobody. A comparison draws with them what is no longer there.
+ *
+ * The notes and frames of `annotations` come last and move nothing.
  */
 export function layoutSequenceDiagram(
   diagram: SequenceDiagram,
@@ -565,7 +568,7 @@ export function layoutSequenceDiagram(
   // Frames reach further left than the first head: move everything so that the diagram starts at 0.
   const dx = -bounds.x;
   const move = (rect: Rect): Rect => ({ ...rect, x: rect.x + dx });
-  return {
+  const layout: SequenceDiagramLayout = {
     bounds: participants.size > 0 || elements.size > 0 ? move(bounds) : union([]),
     // In the order of the file, whatever was placed first.
     elements: new Map(
@@ -583,6 +586,8 @@ export function layoutSequenceDiagram(
     activations: activations.map(({ participant, rect }) => ({ participant, rect: move(rect) })),
     dividers,
   };
+  const { annotations } = diagram;
+  return annotations ? withSequenceAnnotations(layout, diagram, annotations) : layout;
 }
 
 /** The box of a group before its place across is known. */

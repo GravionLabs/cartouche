@@ -1,4 +1,4 @@
-import type { DocumentPath } from '@gravionlabs/cartouche-format';
+import { type DocumentPath, readAnnotations } from '@gravionlabs/cartouche-format';
 import {
   color,
   compact,
@@ -13,6 +13,7 @@ import {
   readDocument,
   required,
 } from '../read';
+import { sequenceDiagramAnnotations } from './annotations';
 import { FIELDS } from './fields';
 import {
   type Branch,
@@ -45,7 +46,7 @@ export function parseSequenceDiagram(text: string): SequenceDiagram {
     'sequence diagram',
     FIELDS.diagram,
   );
-  // Participants, groups and messages share one name space.
+  // Participants, groups, messages, and the notes and frames of `annotations` share one name space.
   const id = idReader();
 
   const item = (value: unknown, at: DocumentPath): SequenceItem => {
@@ -136,6 +137,7 @@ export function parseSequenceDiagram(text: string): SequenceDiagram {
       text: required(record['text'], [...at, 'text']),
     });
   });
+  const annotations = readAnnotations(file['annotations'], id, sequenceDiagramAnnotations);
 
   return compact<SequenceDiagram>({
     kind: SEQUENCE_DIAGRAM_KIND,
@@ -147,5 +149,6 @@ export function parseSequenceDiagram(text: string): SequenceDiagram {
     groups: groups.length > 0 ? groups : undefined,
     messages,
     notes: notes.length > 0 ? notes : undefined,
+    annotations,
   });
 }

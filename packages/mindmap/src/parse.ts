@@ -1,4 +1,5 @@
-import type { DocumentPath } from '@gravionlabs/cartouche-format';
+import { type DocumentPath, readAnnotations } from '@gravionlabs/cartouche-format';
+import { mindMapAnnotations } from './annotations';
 import { FIELDS } from './fields';
 import { MIND_MAP_KIND, MIND_MAP_VERSION, type MindMap, type MindMapNode } from './model';
 import { color, compact, element, idReader, list, optional, readDocument, required } from './read';
@@ -29,5 +30,6 @@ export function parseMindMap(text: string): MindMap {
     name: required(file['name'], ['name']),
     description: optional(file['description'], ['description']),
     root: node(file['root'], ['root']),
+    annotations: readAnnotations(file['annotations'], id, mindMapAnnotations),
   });
 }

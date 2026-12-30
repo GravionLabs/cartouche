@@ -164,7 +164,7 @@ const inside = (outer: Rect, inner: Rect) =>
   inner.y + inner.height <= outer.y + outer.height;
 
 /** The kinds with notes and frames that have a spec of their own for them. */
-const OWN_SPEC = ['class-diagram', 'state-diagram', 'activity-diagram'];
+const OWN_SPEC = ['class-diagram', 'sequence-diagram', 'state-diagram', 'activity-diagram'];
 
 it('are in these kinds and those with a spec of their own', () => {
   const annotated = Object.entries(uml)

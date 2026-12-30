@@ -3,6 +3,8 @@ import {
   ACTOR_FIGURE,
   textSize,
   alternativeText,
+  annotationSentence,
+  drawAnnotations,
   svgDocument,
   type Marker,
   markerAttribute,
@@ -28,9 +30,9 @@ import {
   type Paint,
   REMOVED_DASH,
 } from '@gravionlabs/cartouche-drawing';
-import type { DocumentPath, Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
+import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
 import { describeSequencePicture } from './describe';
-import { sequenceElements } from './elements';
+import { elementValue, sequenceElements } from './elements';
 import { layoutSequenceDiagram, REF_TAB, type SequenceDiagramLayout } from './layout';
 import {
   type Branch,
@@ -141,7 +143,7 @@ export function drawSequenceDiagram(
   for (const { elementId, path } of sequenceElements(diagram)) {
     const box = layout.elements.get(elementId);
     if (!box) continue;
-    const value = valueAt(diagram, path);
+    const value = elementValue(diagram, path);
     if (path[0] === 'participants') {
       heads.push(head(value as Participant, box, theme, paint));
     } else if (path[0] === 'groups') {
@@ -162,7 +164,13 @@ export function drawSequenceDiagram(
     }
   }
 
+  const { annotations } = layout;
+  const { behind = [], front = [] } = annotations
+    ? drawAnnotations(diagram.annotations ?? [], annotations, theme, paint !== undefined)
+    : {};
+
   const parts = [
+    ...behind.map(({ svg }) => svg),
     ...groups,
     ...lifelines(diagram, layout, theme, paint),
     ...activations(layout, theme),
@@ -172,6 +180,7 @@ export function drawSequenceDiagram(
     ...heads,
     ...crosses,
     ...notes,
+    ...front.map(({ svg }) => svg),
   ];
   let view = layout.bounds;
   if (paint) {
@@ -184,7 +193,13 @@ export function drawSequenceDiagram(
   return svgDocument(
     {
       name: diagram.name,
-      alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
+      alternative: [
+        comparison?.summary,
+        alternative,
+        annotations && annotationSentence(annotations),
+      ]
+        .filter(Boolean)
+        .join(' '),
       idPrefix: prefix,
       background: options.background,
     },
@@ -204,9 +219,6 @@ export function drawSequenceDiagram(
     parts,
   );
 }
-
-const valueAt = (diagram: SequenceDiagram, path: DocumentPath): unknown =>
-  path.reduce<unknown>((value, step) => (value as Record<string | number, unknown>)[step], diagram);
 
 const rectElement = ({ x, y, width, height }: Rect, attributes: string): string =>
   `<rect x="${num(x)}" y="${num(y)}" width="${num(width)}" height="${num(height)}"${attributes}/>`;
