@@ -12,8 +12,8 @@ entity-relationship diagram, `*.c4.yaml` for a C4 context or container diagram, 
 `state-diagram`, `activity-diagram`, `component-diagram`, `use-case-diagram`, `deployment-diagram`, `er-diagram`, `c4-diagram`, `mindmap`, `flowchart` or `data-flow-diagram`. The `cartouche` command checks and draws them.
 
 Use this skill when the user asks for a class, sequence, state, activity, component, use case, deployment, entity-relationship, C4 or data flow diagram (a threat model starts from one), a mind map or a flowchart that should live in the
-repository, or has a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file to change, check or export. It reads only C# code by itself, with `import` (below): to draw other existing code, or more than the types, read the
-code and write the diagram from it.
+repository, or has a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file to change, check or export. To draw existing C# code, use `import` (below) and then lint the result and tell the user what it left out. For other
+languages, or for more than the types, read the code and write the diagram from it.
 
 ## Before you start
 
