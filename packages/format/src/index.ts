@@ -95,6 +95,7 @@ export {
   type GraphNode,
   type LayoutOptions,
 } from './layout';
+export { chooseImporter, importersOf, type KindImporter } from './importers';
 export { locatePath, pathAt } from './locate';
 export { copyNested, pasteNested, type NestedPasting, type PastedPart } from './nested-clipboard';
 export { partLinked } from './nested-part';

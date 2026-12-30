@@ -9,10 +9,8 @@ import {
   diagramFromSelection,
   type Selected,
 } from './code-diagram';
-import { VIEW_TYPE, type Views } from './views';
-
-/** A path as the warnings show it: of the disk where there is one, else the whole address. */
-const pathOf = (uri: vscode.Uri): string => (uri.scheme === 'file' ? uri.fsPath : uri.toString());
+import { openUntitled, pathOf, type Report } from './untitled-diagram';
+import type { Views } from './views';
 
 /** Back from {@link pathOf}. A drive letter is no scheme. */
 const uriOf = (path: string): vscode.Uri =>
@@ -34,10 +32,13 @@ const files: CodeFiles = {
   read: async (path) => vscode.workspace.fs.readFile(uriOf(path)),
 };
 
-/** The command, with the output channel of its warnings, which is made when there is one. */
-export function codeDiagramCommand(views: Views, loadParser: LoadParser): vscode.Disposable {
-  let channel: vscode.OutputChannel | undefined;
-  const command = vscode.commands.registerCommand(
+/** The command; its warnings go to `report`. */
+export function codeDiagramCommand(
+  views: Views,
+  loadParser: LoadParser,
+  report: Report,
+): vscode.Disposable {
+  return vscode.commands.registerCommand(
     'cartouche.classDiagramFromCode',
     async (clicked: unknown, selected: unknown) => {
       try {
@@ -47,10 +48,7 @@ export function codeDiagramCommand(views: Views, loadParser: LoadParser): vscode
         const result = await read(selection, loadParser);
         if (!result) return;
         if (result.warnings.length > 0) {
-          channel ??= vscode.window.createOutputChannel('Cartouche');
-          channel.clear();
-          channel.appendLine(result.warnings.join('\n'));
-          channel.show(true);
+          report.list(result.warnings);
           const count = result.warnings.length;
           void vscode.window.showWarningMessage(
             `Reading the code gave ${count} ${count === 1 ? 'warning' : 'warnings'}, listed in the output "Cartouche".`,
@@ -62,14 +60,13 @@ export function codeDiagramCommand(views: Views, loadParser: LoadParser): vscode
         }
         // Beside the code: in the chosen folder, or in that of the first file.
         const folder = selection[0]!.directory ? uris[0]! : vscode.Uri.joinPath(uris[0]!, '..');
-        await open(folder, result.name, result.yaml, views);
+        await openUntitled(folder, result.name, '.uml.yaml', result.yaml, views);
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         void vscode.window.showErrorMessage(`Could not make the class diagram: ${reason}`);
       }
     },
   );
-  return vscode.Disposable.from(command, { dispose: () => channel?.dispose() });
 }
 
 /** What the Explorer gives, or the folder that is asked for when called from the command palette. */
@@ -122,29 +119,4 @@ function read(
       }
     },
   );
-}
-
-/**
- * Opens an untitled `<name>.uml.yaml` in `folder` with the text, as a diagram. Saving it writes it
- * there without a question, so a name that a file or an open document has gets a number.
- */
-async function open(folder: vscode.Uri, name: string, yaml: string, views: Views): Promise<void> {
-  for (let number = 1; ; number++) {
-    const file = vscode.Uri.joinPath(folder, `${name}${number === 1 ? '' : `-${number}`}.uml.yaml`);
-    const untitled = file.with({ scheme: 'untitled' });
-    const taken =
-      vscode.workspace.textDocuments.some(({ uri }) => uri.toString() === untitled.toString()) ||
-      (await vscode.workspace.fs.stat(file).then(
-        () => true,
-        () => false,
-      ));
-    if (taken) continue;
-    await vscode.workspace.openTextDocument(untitled);
-    const edit = new vscode.WorkspaceEdit();
-    edit.insert(untitled, new vscode.Position(0, 0), yaml);
-    if (!(await vscode.workspace.applyEdit(edit))) throw new Error('The text could not be written');
-    views.ask(untitled);
-    await vscode.commands.executeCommand('vscode.openWith', untitled, VIEW_TYPE);
-    return;
-  }
 }

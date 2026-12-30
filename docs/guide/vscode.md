@@ -22,11 +22,11 @@ To remove it, uninstall "Cartouche" in the Extensions view.
 
 ## Restricted Mode and virtual workspaces
 
-The extension works in full in a folder that you have not trusted ([Restricted Mode](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)), and no setting is restricted there. It runs no code of the folder, starts no process and asks no network. It reads the files you open, also from a [reference](#follow-a-reference), the files that the references of an open diagram name, to say in [Problems](#problems) whether they are sequence diagrams (also outside the workspace, if the path leads there), the C# files you make a [class diagram](#class-diagram-from-code) from, and the diagram files inside the workspace that a Markdown preview links to, and it writes only what you edit, create or export.
+The extension works in full in a folder that you have not trusted ([Restricted Mode](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)), and no setting is restricted there. It runs no code of the folder, starts no process and asks no network. It reads the files you open, also from a [reference](#follow-a-reference), the files that the references of an open diagram name, to say in [Problems](#problems) whether they are sequence diagrams (also outside the workspace, if the path leads there), the C# files you make a [class diagram](#class-diagram-from-code) from, the files you [import](#import-files-of-other-tools), and the diagram files inside the workspace that a Markdown preview links to, and it writes only what you edit, create or export.
 
 In a [virtual workspace](https://code.visualstudio.com/api/extension-guides/virtual-workspaces), whose files are not on a disk, as a repository opened from GitHub without a clone, the support is limited:
 
-- **Works:** diagrams open and can be edited where VS Code can write the file, **New Diagram…**, **Open diagram** of a [reference](#follow-a-reference), **Class Diagram from Code…** (the files are read through VS Code), **Export Diagram…**, the [Problems](#problems) panel, and fenced diagrams in the Markdown preview.
+- **Works:** diagrams open and can be edited where VS Code can write the file, **New Diagram…**, **Open diagram** of a [reference](#follow-a-reference), **Class Diagram from Code…** and the [import](#import-files-of-other-tools) of files of other tools (the files are read through VS Code), **Export Diagram…**, the [Problems](#problems) panel, and fenced diagrams in the Markdown preview.
 - **Does not work:** the Markdown preview draws no linked diagram file.
 
 ## Edit beside the text
@@ -59,12 +59,14 @@ For completion and validation against the schema while you edit the text, also i
 
 ## Commands
 
-All are in the Command Palette, under "Cartouche". The context menu of a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file in the Explorer offers **Show as Diagram**, **Show as Text** and **Export Diagram…** for that file.
+All are in the Command Palette, under "Cartouche". The context menu of a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file in the Explorer offers **Show as Diagram**, **Show as Text** and **Export Diagram…** for that file; that of a file of another tool offers [**Import as Diagram**](#import-files-of-other-tools).
 
 | Command | Does |
 | :-- | :-- |
 | **New Diagram…** | asks for the kind and the file, writes an empty diagram and opens it |
 | **Class Diagram from Code…** | opens the class diagram of C# code as a new document, see [Class diagram from code](#class-diagram-from-code) |
+| **Import Diagram…** | asks for the format and then for the files, see [Import files of other tools](#import-files-of-other-tools) |
+| **Import Mermaid…**, **Import PlantUML…**, **Import SQL…**, **Import DBML…**, **Import Docker Compose…** | asks for files of this format and opens each as a new diagram |
 | **Show as Text** | replaces the diagram with the text |
 | **Show as Diagram** | replaces the text with the diagram |
 | **Open Text to the Side** | opens the text beside the diagram |
@@ -82,6 +84,24 @@ All are in the Command Palette, under "Cartouche". The context menu of a `*.uml.
 - The progress notification can cancel the reading.
 
 The code is only read, never run, and stays on your machine.
+
+## Import files of other tools
+
+Cartouche draws a diagram from a file of another tool, by the rules of [`cartouche convert`](command-line.md):
+
+| Format | Files | Becomes |
+| :-- | :-- | :-- |
+| Mermaid | `*.mmd`, `*.mermaid` | by the content: a [class](class-diagrams.md), [sequence](sequence-diagrams.md), [state](state-diagrams.md) or [entity-relationship diagram](er-diagrams.md), a [mind map](mind-maps.md) or a [flowchart](flowcharts.md) |
+| PlantUML | `*.puml`, `*.plantuml` | a class or sequence diagram |
+| SQL | `*.sql` | an [entity-relationship diagram](er-diagrams.md) |
+| DBML | `*.dbml` | an entity-relationship diagram |
+| Docker Compose | names that end in `compose.yaml` or `compose.yml` | a [deployment diagram](deployment-diagrams.md) |
+
+Right-click one or more such files in the Explorer and choose **Import as Diagram**. In the Command Palette, **Cartouche: Import Mermaid…** and the command of each other format ask for the files; **Cartouche: Import Diagram…** asks for the format first. Its list has C# too, which runs [Class Diagram from Code…](#class-diagram-from-code). A Mermaid block in a Markdown file is not read here; `cartouche convert` does that.
+
+- Each file opens as an untitled diagram beside it, named after it with the ending of its kind, as `shop.er.yaml` for `shop.sql`. Nothing is written until you save it, and the file you imported is never changed. If a file or an open document of that name exists, the name gets a number, as `shop-2.er.yaml`.
+- What is left out is listed in the **Output** panel under "Cartouche", with the path of the file.
+- A file that cannot be read gives an error with file, line and column, and a file that no importer reads is named too. The other selected files are still imported.
 
 ## Settings
 

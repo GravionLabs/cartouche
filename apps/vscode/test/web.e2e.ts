@@ -99,6 +99,18 @@ test('makes a class diagram from C# code', async () => {
   expect(code.violations).toEqual([]);
 });
 
+test('imports a Mermaid file in a virtual workspace', async () => {
+  code = await startVsCodeWeb({ 'billing.mmd': 'erDiagram\n  Invoice\n' });
+  const { window } = code;
+  await (await entryOf(window, 'billing.mmd')).click({ button: 'right' });
+  await window.getByRole('menuitem', { name: 'Import as Diagram' }).first().hover();
+  await window.keyboard.press('Enter');
+
+  await expect(diagram(window).locator('cx-er-canvas')).toContainText('Invoice');
+  await expect(window.locator('.tabs-container .tab.dirty')).toHaveCount(1);
+  expect(code.violations).toEqual([]);
+});
+
 test('draws a fenced diagram in the Markdown preview and says that a linked file is not read', async () => {
   code = await startVsCodeWeb({ 'models.md': PAGE, 'observer.uml.yaml': OBSERVER });
   const { window } = code;

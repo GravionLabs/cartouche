@@ -8,7 +8,7 @@ Choose **New…**, then **Empty** deployment diagram or one of the samples: a we
 
 ### From a Compose file
 
-**Import…** → **Docker Compose** in the web app and the desktop app takes a Compose file, and so do **Open…** and dropping, when its name ends in `compose.yaml` or `compose.yml`, as that of `docker-compose.yml` does. It becomes a new, unsaved deployment diagram; the Compose file is not changed. A file with such a name that has the field `kind` at its top is a diagram of Cartouche and opens as that diagram, with its file. The [VS Code extension](vscode.md) does not open Compose files.
+**Import…** → **Docker Compose** in the web app and the desktop app takes a Compose file, and so do **Open…** and dropping, when its name ends in `compose.yaml` or `compose.yml`, as that of `docker-compose.yml` does. It becomes a new, unsaved deployment diagram; the Compose file is not changed. A file with such a name that has the field `kind` at its top is a diagram of Cartouche and opens as that diagram, with its file. The [VS Code extension](vscode.md#import-files-of-other-tools) imports a Compose file with **Import as Diagram** in the Explorer or **Cartouche: Import Docker Compose…**.
 
 [The command line](command-line.md#docker-compose) makes the same diagram:
 

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { exportCommand } from './export-command';
+import { importFormats } from './import-file';
 import { kindRegistry } from './kinds';
 import { Views, VIEW_TYPE } from './views';
 
@@ -63,12 +64,51 @@ beforeEach(() => {
 describe('the context menu of the Explorer', () => {
   const { contributes } = JSON.parse(
     readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
-  ) as { contributes: { menus: Record<string, { command: string; when: string }[]> } };
+  ) as {
+    contributes: {
+      commands: { command: string; title: string; category: string }[];
+      menus: Record<string, { command: string; when: string }[]>;
+    };
+  };
   const entries = contributes.menus['explorer/context']!;
 
   it('offers cartouche.classDiagramFromCode on folders and C# files', () => {
     const when = entries.find(({ command }) => command === 'cartouche.classDiagramFromCode')?.when;
     expect(when).toBe('explorerResourceIsFolder || resourceExtname == .cs');
+  });
+
+  it('has a command for each format of the importers, and no other', () => {
+    const commands = contributes.commands.filter(({ command }) =>
+      command.startsWith('cartouche.import.'),
+    );
+    expect(commands).toEqual(
+      expect.arrayContaining(
+        importFormats().map(({ id, label }) => ({
+          command: `cartouche.import.${id}`,
+          title: `Import ${label}…`,
+          category: 'Cartouche',
+        })),
+      ),
+    );
+    expect(commands).toHaveLength(importFormats().length);
+  });
+
+  it('offers cartouche.importFile on the files of each importer, and on no diagram', () => {
+    const when = entries.find(({ command }) => command === 'cartouche.importFile')?.when;
+    const [, pattern] =
+      /^!explorerResourceIsFolder && resourceFilename =~ \/(.*)\/i$/.exec(when ?? '') ?? [];
+    const names = new RegExp(pattern!, 'i');
+    for (const ending of importFormats().flatMap(({ filePatterns }) => filePatterns)) {
+      // `*.sql` stands for `shop.sql`, `*compose.yaml` for `compose.yaml` and `shop-compose.yaml`.
+      const prefixes = ending.startsWith('*.') ? ['shop'] : ['', 'shop-'];
+      for (const prefix of prefixes) expect(ending.replace('*', prefix)).toMatch(names);
+    }
+    const diagrams = kindRegistry
+      .all()
+      .flatMap(({ filePatterns }) => filePatterns.map((ending) => ending.replace('*', 'shop')));
+    for (const name of [...diagrams, 'shop.cs', 'shop.yaml', 'shop.sql.bak', 'shopsql']) {
+      expect(name).not.toMatch(names);
+    }
   });
 
   it.each(COMMANDS)('offers %s on diagram files only', (command) => {

@@ -26,7 +26,7 @@
     },
     "virtualWorkspaces": {
       "supported": "limited",
-      "description": "Diagrams, New Diagram, Class Diagram from Code, Export and the Problems panel work, and the Markdown preview draws fenced diagrams. It draws no linked diagram file."
+      "description": "Diagrams, New Diagram, Class Diagram from Code, Import, Export and the Problems panel work, and the Markdown preview draws fenced diagrams. It draws no linked diagram file."
     }
   },
   "contributes": {
@@ -69,6 +69,41 @@
         "category": "Cartouche"
       },
       {
+        "command": "cartouche.import.mermaid",
+        "title": "Import Mermaid…",
+        "category": "Cartouche"
+      },
+      {
+        "command": "cartouche.import.plantuml",
+        "title": "Import PlantUML…",
+        "category": "Cartouche"
+      },
+      {
+        "command": "cartouche.import.sql",
+        "title": "Import SQL…",
+        "category": "Cartouche"
+      },
+      {
+        "command": "cartouche.import.dbml",
+        "title": "Import DBML…",
+        "category": "Cartouche"
+      },
+      {
+        "command": "cartouche.import.compose",
+        "title": "Import Docker Compose…",
+        "category": "Cartouche"
+      },
+      {
+        "command": "cartouche.importDiagram",
+        "title": "Import Diagram…",
+        "category": "Cartouche"
+      },
+      {
+        "command": "cartouche.importFile",
+        "title": "Import as Diagram",
+        "category": "Cartouche"
+      },
+      {
         "command": "cartouche.showText",
         "title": "Show as Text",
         "category": "Cartouche",
@@ -101,6 +136,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "cartouche.importFile",
+          "when": "false"
+        },
         {
           "command": "cartouche.showText",
           "when": "activeCustomEditorId == cartouche.diagram"
@@ -174,6 +213,11 @@
           "command": "cartouche.export",
           "when": "!explorerResourceIsFolder && resourceFilename =~ /\\.(uml|er|c4|mindmap|flow|dfd)\\.yaml$/",
           "group": "navigation@103"
+        },
+        {
+          "command": "cartouche.importFile",
+          "when": "!explorerResourceIsFolder && resourceFilename =~ /(\\.(mmd|mermaid|puml|plantuml|sql|dbml)|compose\\.(yaml|yml))$/i",
+          "group": "navigation@104"
         }
       ]
     },

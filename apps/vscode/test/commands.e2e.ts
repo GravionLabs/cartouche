@@ -362,6 +362,31 @@ test('makes a class diagram of the C# files of a folder, which is written only w
   expect(readFileSync(file, 'utf8')).toContain('name: Order');
 });
 
+test('imports a Mermaid file from the Explorer, which writes nothing', async () => {
+  const mermaid = 'erDiagram\n  Customer ||--o{ Invoice : pays\n';
+  const settings = { ...DIALOGS, 'window.menuStyle': 'custom' };
+  code = await startVsCode(FILE, settings, { 'billing.mmd': mermaid });
+  const { window, folder } = code;
+  await expect(nameIn(window)).toBeVisible();
+
+  const item = window
+    .locator('.explorer-viewlet')
+    .getByRole('treeitem', { name: 'billing.mmd', exact: true });
+  await scrollTo(window, item);
+  await item.click({ button: 'right' });
+  const menu = window.locator('.context-view .monaco-menu');
+  await expect(async () => {
+    await menu.getByRole('menuitem', { name: 'Import as Diagram' }).click({ timeout: 1000 });
+    await expect(menu).toBeHidden({ timeout: 1000 });
+  }).toPass();
+
+  await expect(nameIn(window)).toHaveValue('billing');
+  await expect(diagram(window).locator('cx-er-canvas')).toContainText('Invoice');
+  await expect(window.locator('.tabs-container .tab.dirty')).toHaveCount(1);
+  expect(existsSync(join(folder, 'billing.er.yaml'))).toBe(false);
+  expect(read('billing.mmd')).toBe(mermaid);
+});
+
 test('exports the open diagram as SVG and PNG', async () => {
   code = await startVsCode(FILE, DIALOGS);
   const { window } = code;

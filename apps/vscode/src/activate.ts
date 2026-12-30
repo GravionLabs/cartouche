@@ -4,10 +4,12 @@ import * as vscode from 'vscode';
 import { codeDiagramCommand } from './code-diagram-command';
 import { DiagramEditorProvider } from './diagram-editor-provider';
 import { exportCommand } from './export-command';
+import { importCommands } from './import-command';
 import { type MarkdownIt, umlPlugin } from './markdown-uml';
 import { refreshPreviewOnChange } from './markdown-refresh';
 import { newDiagramCommand } from './new-diagram';
 import { createRasteriser } from './png';
+import { createReport } from './untitled-diagram';
 import { VIEW_TYPE, Views } from './views';
 import { YamlProblems } from './yaml-problems';
 
@@ -24,14 +26,17 @@ export function activate(
   const rasterise = createRasteriser((file) =>
     vscode.workspace.fs.readFile(vscode.Uri.joinPath(context.extensionUri, 'dist', file)),
   );
+  const report = createReport();
   context.subscriptions.push(
     views,
+    report,
     new YamlProblems(),
     ...views.register(),
     vscode.commands.registerCommand('cartouche.newDiagram', (folder: unknown) =>
       newDiagramCommand(folder, views),
     ),
-    codeDiagramCommand(views, loadParser),
+    codeDiagramCommand(views, loadParser, report),
+    importCommands(views, report),
     vscode.commands.registerCommand('cartouche.export', (uri: unknown) =>
       exportCommand(uri, rasterise),
     ),
