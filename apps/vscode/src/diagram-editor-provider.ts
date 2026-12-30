@@ -1,9 +1,9 @@
 // Follows Ariadne (https://github.com/GravionLabs/ariadne): apps/vscode/src/saga-editor-provider.ts
 // at commit 58d8016414153d1d95d87b334252690f5e75b6d6.
 
-import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { EditorSession } from './editor-session';
+import { randomHex } from './random';
 import { isShown } from './tabs';
 import { VIEW_TYPE, type Views } from './views';
 import { webviewHtml } from './webview-html';
@@ -93,7 +93,7 @@ export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
     );
     webview.html = webviewHtml(new TextDecoder().decode(index), {
       cspSource: webview.cspSource,
-      nonce: randomBytes(16).toString('base64url'),
+      nonce: randomHex(16),
       baseUri: webview.asWebviewUri(this.webviewRoot).toString(),
     });
   }
