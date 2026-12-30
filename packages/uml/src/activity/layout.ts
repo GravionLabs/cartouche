@@ -1,5 +1,11 @@
-import { busiestSide, straightRoutes, textSize } from '@gravionlabs/cartouche-drawing';
 import {
+  busiestSide,
+  layoutAnnotations,
+  straightRoutes,
+  textSize,
+} from '@gravionlabs/cartouche-drawing';
+import {
+  type Annotation,
   type DiagramLayout,
   type GraphEdge,
   isHorizontal,
@@ -38,8 +44,16 @@ export interface ActivityDiagramLayout extends DiagramLayout {
  * With lanes, the nodes of a lane are then moved across the flow into its band (`moveIntoLanes`),
  * unless the diagram says where its lanes are (`laneSpans`).
  * The bands take part in `bounds`, not in `elements`.
+ *
+ * Notes and frames come last and move nothing: they follow from the places of all the others.
  */
 export function layoutActivityDiagram(diagram: ActivityDiagram): ActivityDiagramLayout {
+  const layout = layoutNodes(diagram);
+  return diagram.annotations ? withAnnotations(layout, diagram, diagram.annotations) : layout;
+}
+
+/** The nodes, the flows and the lanes. */
+function layoutNodes(diagram: ActivityDiagram): ActivityDiagramLayout {
   const options = { direction: diagram.direction, spacing: diagram.spacing };
   const sideways = isHorizontal(diagram.direction ?? 'top-bottom');
   const flowsAt = busiestSide(diagram.flows);
@@ -113,6 +127,44 @@ export function layoutActivityDiagram(diagram: ActivityDiagram): ActivityDiagram
     routes,
     ...bands,
   };
+}
+
+/** The layout with the places of the notes and frames, which leave everything else where it is. */
+function withAnnotations(
+  layout: ActivityDiagramLayout,
+  diagram: ActivityDiagram,
+  annotated: readonly Annotation[],
+): ActivityDiagramLayout {
+  const { flows, names, guards } = drawActivityFlows(diagram, layout);
+  const lines = new Map(flows.map(({ flow, points }) => [flow.id, points]));
+  const bands = layout.lanes ?? [];
+  const boxes = new Map(layout.elements);
+  for (const band of bands) boxes.set(band.id, band);
+  // A flow and a decision as they are drawn, with their texts.
+  for (const [id, points] of lines) {
+    boxes.set(id, unionRects(points.map((point) => ({ ...point, width: 0, height: 0 }))));
+  }
+  for (const { elementId, box } of [...names, ...guards]) {
+    boxes.set(elementId, unionRects([boxes.get(elementId)!, box]));
+  }
+  const annotations = layoutAnnotations(annotated, {
+    boxes,
+    lines,
+    taken: [
+      ...diagram.nodes.map(({ id }) => layout.elements.get(id)!),
+      ...[...names, ...guards].map(({ box }) => box),
+      ...bands.map(({ heading }) => heading),
+    ],
+  });
+  const elements = new Map(layout.elements);
+  for (const [id, { box }] of annotations.frames) elements.set(id, box);
+  for (const [id, box] of annotations.notes) elements.set(id, box);
+  const bounds = unionRects([
+    ...elements.values(),
+    ...bands,
+    ...(layout.outside ? [layout.outside] : []),
+  ]);
+  return { ...layout, bounds, elements, annotations };
 }
 
 /**

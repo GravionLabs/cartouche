@@ -1,4 +1,10 @@
-import { omitUnset, roundPoint, writeJson, writeYaml } from '@gravionlabs/cartouche-format';
+import {
+  annotationEntries,
+  omitUnset,
+  roundPoint,
+  writeJson,
+  writeYaml,
+} from '@gravionlabs/cartouche-format';
 import type { State, StateDiagram, Transition } from './model';
 
 /**
@@ -26,6 +32,7 @@ function documentEntry(diagram: StateDiagram): object {
     spacing,
     states: diagram.states.map((state) => stateEntry(state, parents.has(state.id))),
     transitions: diagram.transitions.map(transitionEntry),
+    annotations: annotationEntries(diagram),
   });
 }
 

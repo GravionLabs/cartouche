@@ -1,5 +1,5 @@
 # What goes into the .vsix: package.json, README, CHANGELOG, LICENSE, the icon, `dist` (the bundle, the webview,
-# the schemas, the fonts and the WebAssembly of the PNG export) and `media`. Everything else stays out.
+# the schemas, the fonts and the WebAssembly of the PNG export and of the C# parser) and `media`. Everything else stays out.
 src/**
 test/**
 capture/**

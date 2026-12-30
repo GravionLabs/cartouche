@@ -44,7 +44,13 @@ async function open(window: Page, file: string): Promise<void> {
 }
 
 async function pick(window: Page, label: string): Promise<void> {
-  await window.locator('.quick-input-list .monaco-list-row', { hasText: label }).first().click();
+  // The whole label: a row the command palette leaves behind, as "Class Diagram from Code…" beside
+  // "New Diagram", is used again by the next picker, and a click on it would pick what it then shows.
+  await window
+    .locator('.quick-input-list .monaco-list-row')
+    .filter({ has: window.locator('.label-name', { hasText: new RegExp(`^${label}$`) }) })
+    .first()
+    .click();
 }
 
 /** Names a file in the dialog for opening or saving. */
@@ -302,6 +308,58 @@ test('creates a diagram of a kind and asks before it replaces one', async () => 
   await question.getByRole('button', { name: 'Cancel' }).click();
   await expect(question).toHaveCount(0);
   expect(read(FILE)).toBe(original);
+});
+
+test('makes a class diagram of the C# files of a folder, which is written only when saved', async () => {
+  code = await startVsCode(FILE, { ...DIALOGS, 'window.menuStyle': 'custom' });
+  const { window, folder } = code;
+  await expect(nameIn(window)).toBeVisible();
+  mkdirSync(join(folder, 'shop'));
+  writeFileSync(
+    join(folder, 'shop', 'Order.cs'),
+    'namespace Shop;\npublic class Order {}\npublic delegate void Changed();\n',
+  );
+  const file = join(folder, 'shop', 'shop.uml.yaml');
+
+  const item = window
+    .locator('.explorer-viewlet')
+    .getByRole('treeitem', { name: 'shop', exact: true });
+  // Folders are listed first, so it is in view once the Explorer has seen it.
+  await expect(item).toBeVisible();
+  await item.click({ button: 'right' });
+  const menu = window.locator('.context-view .monaco-menu');
+  await expect(async () => {
+    await menu.getByRole('menuitem', { name: 'Class Diagram from Code' }).click({ timeout: 1000 });
+    await expect(menu).toBeHidden({ timeout: 1000 });
+  }).toPass();
+
+  await expect(nameIn(window)).toHaveValue('shop');
+  await expect(diagram(window).locator('cx-class-canvas')).toContainText('Order');
+  await expect(window.locator('.tabs-container .tab.dirty')).toHaveCount(1);
+  await expect(
+    window.locator('.notification-toast', { hasText: 'Reading the code' }),
+  ).toContainText('1 warning');
+  await expect(window.locator('.part.panel')).toContainText('Order.cs:3:');
+  expect(existsSync(file)).toBe(false);
+
+  // Closed without saving, it stays closed and nothing is written. That of the sample remains.
+  await expect(tabs(window)).toHaveCount(2);
+  await command(window, 'View: Revert and Close Editor');
+  await expect(tabs(window)).toHaveCount(1);
+  await expect(window.locator('.tabs-container .tab.dirty')).toHaveCount(0);
+  expect(existsSync(file)).toBe(false);
+
+  await command(window, 'Cartouche: Class Diagram from Code');
+  // The dialog for a folder is accepted with its button.
+  await expect(quickInput(window)).toHaveValue(/[\\/]/);
+  await quickInput(window).fill(`${join(folder, 'shop')}/`);
+  await window.locator('.quick-input-widget').getByRole('button', { name: 'Read C# Code' }).click();
+  await expect(nameIn(window)).toHaveValue('shop');
+  // Not one that was closed and came back.
+  await expect(tabs(window)).toHaveCount(2);
+  await command(window, 'File: Save');
+  await expect.poll(() => existsSync(file)).toBe(true);
+  expect(readFileSync(file, 'utf8')).toContain('name: Order');
 });
 
 test('exports the open diagram as SVG and PNG', async () => {

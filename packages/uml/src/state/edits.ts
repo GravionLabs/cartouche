@@ -4,6 +4,7 @@
 // in each other in a circle.
 
 import {
+  annotationIds,
   type Direction,
   type Point,
   type Spacing,
@@ -327,11 +328,13 @@ const slug = (name: string): string =>
  * `base`, or `base-2`, `base-3` and so on: an id no state or transition has. Ids that are only
  * referred to are taken too, so that a new element does not silently repair a dangling reference.
  */
-function newId({ states, transitions }: StateDiagram, base: string): string {
+function newId(diagram: StateDiagram, base: string): string {
+  const { states, transitions } = diagram;
   const taken = new Set([
     ...[...states, ...transitions].map(({ id }) => id),
     ...states.map((s) => s.parent),
     ...transitions.flatMap(({ from, to }) => [from, to]),
+    ...annotationIds(diagram),
   ]);
   let id = base;
   for (let n = 2; taken.has(id); n += 1) id = `${base}-${n}`;

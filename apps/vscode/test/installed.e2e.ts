@@ -108,6 +108,8 @@ async function installsAndOpens(version: string | undefined): Promise<void> {
       'LICENSE.txt',
       'dist/extension.js',
       'dist/resvg.wasm',
+      'dist/web-tree-sitter.wasm',
+      'dist/tree-sitter-c_sharp.wasm',
       'dist/webview/index.html',
     ]),
   );

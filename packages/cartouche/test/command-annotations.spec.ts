@@ -21,6 +21,16 @@ const DIAGRAMS: Readonly<Record<string, string>> = {
   'data-flow-diagram':
     'elements:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
     'flows:\n  - id: l\n    from: a\n    to: b\n    text: data\n',
+  'state-diagram':
+    'states:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
+    'transitions:\n  - id: l\n    from: a\n    to: b\n',
+  'activity-diagram':
+    'nodes:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
+    'flows:\n  - id: l\n    from: a\n    to: b\n',
+  'er-diagram':
+    'entities:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
+    'relationships:\n  - id: l\n    from: a\n    to: b\n' +
+    '    cardinality:\n      from: one\n      to: zero-or-many\n',
 };
 // Those of the other kinds with elements: the lists are the same.
 const elements = (kind: string) =>
@@ -83,12 +93,16 @@ describe('cartouche and annotations', () => {
     });
 
     it('lints them', async () => {
-      save(file, text().replace('to: a\n  - id: on-line', 'to: gone\n  - id: on-line'));
+      const broken = text()
+        .replace('to: a\n  - id: on-line', 'to: gone\n  - id: on-line')
+        .replace('      - b\n', '      - b\n      - gone\n');
+      save(file, broken);
 
       const { status, stdout } = await cartouche('lint', file);
 
       expect(status).toBe(1);
       expect(stdout).toContain(' error unknown-note-target: ');
+      expect(stdout).toContain(' unknown-frame-element: ');
     });
 
     it('draws them', async () => {

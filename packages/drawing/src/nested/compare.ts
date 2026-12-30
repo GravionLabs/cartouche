@@ -49,7 +49,7 @@ export function together<D, E extends NestedElement, L extends NestedLink>(
   const links = byId(oldLinks, newLinks);
 
   // An id of something removed may name something else in the new diagram, also where that refers
-  // to nothing, such as a note or frame: what is put back must not give it a meaning.
+  // to nothing or is a note or frame: what is put back must not give it a meaning.
   const taken = new Set([
     ...[...newElements, ...newLinks].map(({ id }) => id),
     ...newElements.flatMap((e) => e.parent ?? []),
