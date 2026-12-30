@@ -89,4 +89,15 @@ export const CLASS_SAMPLES: readonly DiagramSample[] = [
         with: { loader: 'text' },
       }).then((m) => m.default),
   },
+  {
+    id: 'payment-notes',
+    picture: pictureIn(pictures, 'payment-notes'),
+    name: 'Payment with notes and frames',
+    description:
+      'A checkout pays through a provider that can be exchanged, with notes and frames that explain it.',
+    load: () =>
+      import('../../../../../samples/payment-notes.uml.yaml', { with: { loader: 'text' } }).then(
+        (m) => m.default,
+      ),
+  },
 ];

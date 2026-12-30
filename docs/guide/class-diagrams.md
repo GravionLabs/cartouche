@@ -108,25 +108,9 @@ An association can say which class knows the other: choose **Navigable** in the 
 
 ## Notes and frames
 
-A diagram can have notes and colored frames around elements, in the list [`annotations`](../specs/class-diagram-format.md#notes-and-frames) of its [source](#the-text-saving-and-exporting). The canvas shows them where the exported picture has them: a note as a small card with a line to its element, a frame as a border around its elements.
+A diagram can have notes and colored frames around elements: **Add note** (`T`) and **Add frame** (`Shift+F`). [Notes and frames](notes-and-frames.md) says how to add, change and move them.
 
-A click on a note, or on the border or name of a frame, selects it; a press inside a frame goes to what lies there. The arrow keys reach both, the search finds a note by its text and a frame by its name, and a problem of one is marked on it.
-
-- **Add note** in the toolbar, in the context menu or with `T` adds a note with a line to the selected element. Without one selected element the note is free: it lies where the menu was opened, or in the middle of the view.
-- **Add frame**, also in the menu of an element or with `Shift+F`, adds a frame around the selected elements and needs at least one.
-- **Add to frame**, with one frame and elements outside it selected, adds these to the frame; it is also in the menu of an element.
-- **Move** a note by dragging it; it then stays at its place in the file. A frame is dragged by its border or name and takes its elements along; one around relations only stays. An element dragged out of a frame remains in it, and the frame grows. Notes, frames and elements that are selected together move together, also with the [keyboard](shortcuts.md#moving-with-the-keyboard).
-- `Delete` or **Delete** removes the selected notes and frames, alone or together with elements; the elements of a deleted frame stay.
-- Copying, cutting and pasting take notes and frames along, see [Copy and paste](#copy-and-paste).
-- When an element is deleted, its note stays without a line, a frame loses the element, and a frame without elements goes.
-
-Each of these is one step of undo. In [view mode](shortcuts.md#view-mode) notes and frames are neither added nor deleted. Component, deployment, use case, C4 and data flow diagrams and flowcharts have notes and frames in the same way. In sequence diagrams and mind maps they cannot be moved, as they are placed automatically. The exported Markdown page of every kind lists them in a section **Notes and frames**.
-
-The inspector changes a selected note or frame; `Enter` or a double click on a note goes to its text, on a frame to its name.
-
-- A note has its text over several lines, its color and the element it leads to, chosen by name; a note need not lead to one, except in sequence diagrams and mind maps. A text that was emptied comes back.
-- A frame has its name, its color and the list of its elements, each with a button that takes it out, and **Add element**. The last element cannot be taken out; delete the frame instead.
-- Several notes and frames, selected without elements, get one color at once.
+A class also has notes of its own, the field `notes` of the class. Such a note is a line of text inside the card of its class, added with **More** in the bar below the class, and it goes, moves and is copied with the class. A note of `annotations` is a card beside the diagram with a line to a class, package or relation, or to nothing, with a color and a place of its own. Take a note of the class for what is part of the class, and the other one to explain the diagram.
 
 ## Packages in packages
 
