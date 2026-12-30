@@ -44,7 +44,8 @@ convert also reads a Mermaid class, sequence, state or entity-relationship diagr
 flowchart (*.mmd, *.mermaid, or the one Mermaid block of a *.md file), and a PlantUML class diagram
 (*.puml, *.plantuml); what it leaves out is named on standard error. It reads a Docker Compose file (a name
 that ends in compose.yaml or compose.yml, without a field "kind" at its top) into a deployment diagram:
-services, images and dependencies, no other values.
+services, images, dependencies, networks, named volumes with their paths in the container and published
+ports, no other values.
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
 --max-warnings <n> also exits 1 when the files have more than n warnings in all; infos do not count. Without it
 warnings do not change the exit code. The option takes a whole number from 0.

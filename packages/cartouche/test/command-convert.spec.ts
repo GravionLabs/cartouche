@@ -473,6 +473,15 @@ relations:
     },
   );
 
+  it('is described in the help with all that it writes into the diagram', async () => {
+    const help = (await cartouche('--help')).stdout.replace(/\s+/g, ' ');
+
+    expect(help).toContain(
+      'services, images, dependencies, networks, named volumes with their paths in the container and ' +
+        'published ports, no other values.',
+    );
+  });
+
   it('reads a diagram with such a name as a diagram', async () => {
     save('compose.yaml', VALID);
 
