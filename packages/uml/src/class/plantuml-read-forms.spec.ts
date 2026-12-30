@@ -136,6 +136,13 @@ describe('readClassDiagramPlantUml, arrows', () => {
 
     expect(relation).toMatchObject({ label: 'a #b', multiplicity: { to: '1' } });
   });
+
+  it('takes the ":" right after a color for the start of the label', () => {
+    const { model, notes } = read('class A', 'class B', 'A --> B #red: label');
+
+    expect(model.relations[0]?.label).toBe('label');
+    expect(notes).toEqual(['Colors and styles of single elements are left out.']);
+  });
 });
 
 describe('readClassDiagramPlantUml, relations that are left out', () => {
@@ -175,6 +182,20 @@ describe('readClassDiagramPlantUml, notes', () => {
     );
 
     expect(classes[0]?.notes).toEqual(['one', 'two', 'three\n\nfour\nfive <b>x</b>', 'six : } !x']);
+  });
+
+  it('takes the ":" right after a color for the start of the text', () => {
+    const { model: diagram, notes } = read('class A', 'note left of A #red: hello');
+
+    expect(diagram.classes[0]?.notes).toEqual(['hello']);
+    expect(notes).toEqual(['Colors and styles of single elements are left out.']);
+  });
+
+  it('leaves a note on a link with a color out', () => {
+    const { model: diagram, notes } = read('class A', 'note on link #red: note that is red');
+
+    expect(diagram.classes[0]?.notes).toBeUndefined();
+    expect(notes).toEqual(['Colors and styles of single elements are left out.', NOTES]);
   });
 
   it('gives a note without "of" to the last class', () => {
@@ -225,12 +246,12 @@ describe('readClassDiagramPlantUml, qualified names', () => {
     expect(packages).toEqual([
       { id: 'a', name: 'a' },
       { id: 'a.b', name: 'b', parent: 'a' },
-      { id: 'x', name: 'x' },
+      { id: 'a.b.x', name: 'x', parent: 'a.b' },
     ]);
     expect(classes.map((c) => [c.name, c.package])).toEqual([
       ['C<T>', 'a.b'],
       ['D', 'a.b'],
-      ['E', 'x'],
+      ['E', 'a.b.x'],
       ['Root', undefined],
       ['Shown', 'a'],
     ]);
@@ -250,6 +271,49 @@ describe('readClassDiagramPlantUml, qualified names', () => {
       ['d', undefined],
       ['e', 'd'],
     ]);
+  });
+
+  it('starts a qualified name in the package around it, as namespace does', () => {
+    const lines = [
+      'namespace a {',
+      '  class x.C',
+      '  namespace x {',
+      '    class E',
+      '  }',
+      '  class F extends x.D',
+      '  F --> x.E',
+      '}',
+    ];
+
+    expect(model(...lines).packages.map((p) => p.id)).toEqual(['a', 'a.x']);
+    expect(placed(...lines)).toEqual([
+      ['C', 'a.x'],
+      ['E', 'a.x'],
+      ['F', 'a'],
+      ['D', 'a.x'],
+    ]);
+    expect(relations(...lines)).toEqual(['F inheritance D', 'F association E to']);
+  });
+
+  it.each([
+    ['a package', 'package x {}'],
+    ['a class', 'class x'],
+  ])('starts at the outermost level when the first part is %s there', (_, first) => {
+    const { classes } = model(first, 'package a {', '  class x.C', '}');
+
+    expect(classes.find((c) => c.name === 'C')?.package).toBe('x');
+  });
+
+  it('takes a package that repeats the name of the one around it for the same', () => {
+    const { packages } = model('package a {', 'package a.b {}', '}');
+
+    expect(packages.map((p) => p.id)).toEqual(['a', 'a.b']);
+  });
+
+  it('takes a relation of a qualified package inside a package for one that is not read', () => {
+    expect(() => read('package a {', 'package b.c {}', 'class D', 'D --> b.c', '}')).toThrow(
+      'Relations of a package',
+    );
   });
 
   it('keeps a quoted name of a package whole', () => {

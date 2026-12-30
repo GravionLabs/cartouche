@@ -304,11 +304,10 @@ class Reader {
     const { stereotypes } = this.decorations(cursor);
     if (stereotypes.length > 0) this.found.add('packageStereotypes');
     if (!cursor.take('{')) cursor.fail('A "{" is expected');
-    // A qualified name of a package starts in the package around it, one with a leading `.` not.
-    const rooted = named.within?.[0] === '';
-    const within = (named.within ?? []).filter((part) => part !== '');
-    const around = rooted ? undefined : this.open.at(-1);
-    const namespace = this.namespace(cursor, around, [...within, named.key], named.name);
+    const { around, keys } = named.within
+      ? this.scope([...named.within, named.key])
+      : { around: this.open.at(-1), keys: [named.key] };
+    const namespace = this.namespace(cursor, around, keys, named.name);
     this.packageNames.add(named.key);
     cursor.space();
     if (cursor.take('}')) return this.end(cursor);
@@ -576,13 +575,24 @@ class Reader {
     return draft;
   }
 
-  /** The class of a qualified name, which says its packages from the outermost one on. */
+  /**
+   * Where the parts of a qualified name start, as PlantUML does it: outside of all packages with a
+   * leading separator or a first part that is there already, else in the package around it.
+   */
+  private scope(parts: readonly string[]): { around?: Namespace; keys: string[] } {
+    const keys = parts.filter((part) => part !== '');
+    const first = keys[0] ?? '';
+    const rooted = parts[0] === '' || this.packages.has(first) || this.byPath.has(first);
+    return { around: rooted ? undefined : this.open.at(-1), keys };
+  }
+
+  /** The class of a qualified name, in the packages it says. */
   private qualifiedClass(cursor: Cursor, { key, name, within }: Named): Draft {
-    const keys = within!.filter((part) => part !== '');
-    const found = this.byPath.get([...keys, key].join('.'));
+    const { around, keys } = this.scope([...within!, key]);
+    const found = this.byPath.get(pathOf(around, keys.join('.')));
     if (found) return found;
-    const around = keys.length > 0 ? this.namespace(cursor, undefined, keys) : undefined;
-    return this.add(key, name, around);
+    keys.pop();
+    return this.add(key, name, keys.length > 0 ? this.namespace(cursor, around, keys) : around);
   }
 
   /** The class of a statement of its own, which is in the package around it. */
@@ -651,7 +661,8 @@ class Reader {
 
   /** A name that is of a package and of no class. */
   private isPackage({ key, within }: Named): boolean {
-    const path = [...(within ?? []).filter((part) => part !== ''), key].join('.');
+    const { around, keys } = within ? this.scope([...within, key]) : { keys: [key] };
+    const path = pathOf(around, keys.join('.'));
     if (this.byName.has(key) || this.byPath.has(path)) return false;
     return this.packages.has(path) || (!within && this.packageNames.has(key));
   }
