@@ -4,7 +4,7 @@ import type { DiagramKind, DocumentPath, Point, Rect } from '@gravionlabs/cartou
 import { mindMapViewKind } from '@gravionlabs/cartouche-mindmap';
 import {
   componentDiagramKind,
-  deploymentDiagramKind,
+  deploymentDiagramViewKind,
   useCaseDiagramKind,
 } from '@gravionlabs/cartouche-uml';
 
@@ -100,8 +100,10 @@ function typeOf(
   if (diagramKind === mindMapViewKind.id) return list === 'root' ? 'root' : 'node';
   // `use-case` is read as two words.
   if (list === 'elements') return text(type).replaceAll('-', ' ') || undefined;
-  const mixed = [componentDiagramKind.id, useCaseDiagramKind.id, deploymentDiagramKind.id].includes(
-    diagramKind,
-  );
+  const mixed = [
+    componentDiagramKind.id,
+    useCaseDiagramKind.id,
+    deploymentDiagramViewKind.id,
+  ].includes(diagramKind);
   return list === 'relations' && mixed ? `${text(kind)} relation` : undefined;
 }
