@@ -1,4 +1,10 @@
-import { escape, heading, paragraph, table } from '@gravionlabs/cartouche-drawing/markdown';
+import {
+  annotationSection,
+  escape,
+  heading,
+  paragraph,
+  table,
+} from '@gravionlabs/cartouche-drawing/markdown';
 import type { ExportOptions } from '@gravionlabs/cartouche-format';
 import { describeErDiagram } from './describe';
 import type { Attribute, Cardinality, Entity, ErDiagram, Relationship } from './model';
@@ -36,7 +42,21 @@ export function renderErDiagramMarkdown(diagram: ErDiagram, { baseName }: Export
   blocks.push(
     diagram.relationships.map((r) => `- ${relationshipSentence(r, named)}`).join('\n') || 'None.',
   );
+  blocks.push(...annotationSection(diagram.annotations, annotatable(diagram)));
   return `${blocks.join('\n\n')}\n`;
+}
+
+/**
+ * The names that notes and frames show: of an entity its name, of a relationship its label, or else
+ * the sentence that the page says of it.
+ */
+function annotatable({ entities, relationships }: ErDiagram): Map<string, string> {
+  const names = new Map(entities.map(({ id, name }) => [id, name]));
+  const plain = (id: string) => names.get(id) ?? `${id} (unknown)`;
+  const lines = relationships.map(
+    (r) => [r.id, r.label?.trim() || relationshipSentence(r, plain).replace(/\.$/, '')] as const,
+  );
+  return new Map([...names, ...lines]);
 }
 
 function entityBlocks({ name, description, attributes }: Entity): string[] {

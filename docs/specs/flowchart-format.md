@@ -138,7 +138,7 @@ A line may start or end at a group, may cross its border and may lead back to th
 
 ### Notes and frames
 
-The list `annotations` holds notes and colored frames around a group of elements ([ADR 0975](../adr/0975-notes-and-frames.md)). Its fields, how it is written and how it is drawn are those of [class diagrams](class-diagram-format.md#notes-and-frames); here `to` and `around` name a node, a group or a line. They have no meaning for the model and do not move the elements. The text alternative of the picture says how many notes and frames it shows. [`cartouche diff`](../guide/command-line.md#compare) lists each one that was added, removed or changed, and its picture marks it. The text exports except [JSON](#json) do not list notes and frames yet; saving a file keeps them.
+The list `annotations` holds notes and colored frames around a group of elements ([ADR 0975](../adr/0975-notes-and-frames.md)). Its fields, how it is written and how it is drawn are those of [class diagrams](class-diagram-format.md#notes-and-frames); here `to` and `around` name a node, a group or a line. They have no meaning for the model and do not move the elements. The text alternative of the picture says how many notes and frames it shows. [`cartouche diff`](../guide/command-line.md#compare) lists each one that was added, removed or changed, and its picture marks it. The text exports except [JSON](#json) and [the Markdown page](class-diagram-format.md#notes-and-frames) do not list notes and frames yet; saving a file keeps them.
 
 ## Drawing
 

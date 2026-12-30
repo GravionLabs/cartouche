@@ -1,6 +1,6 @@
 // The notes and frames of every kind that has them, with the commands, without a process.
 
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -79,6 +79,52 @@ describe('cartouche and annotations', () => {
       Object.keys({ ...DIAGRAMS, ...UML }).sort(),
     );
   });
+
+  /** How the Markdown page of each kind names the line `l`. */
+  const LINE_NAMES: Readonly<Record<string, string>> = {
+    'class-diagram': 'A → B',
+    'sequence-diagram': 'message 1',
+    'state-diagram': 'A → B',
+    'activity-diagram': 'A → B',
+    'component-diagram': 'A → B',
+    'use-case-diagram': 'A → B',
+    'deployment-diagram': 'A → B',
+    'er-diagram': 'Exactly one A relates to zero or more B',
+    'c4-diagram': 'calls',
+    mindmap: 'L',
+    flowchart: 'A → B',
+    'data-flow-diagram': 'data',
+  };
+
+  it.each(kindRegistry.all().map((kind) => [kind.id, kind] as const))(
+    'are a section of the Markdown page of a %s',
+    async (id, kind) => {
+      const file = `page-${id}${kind.filePatterns[0]!.slice(1)}`;
+      const page = async (annotations: string) => {
+        save(file, `kind: ${id}\nversion: 1\nname: A\n${DIAGRAMS[id] ?? UML[id]}${annotations}`);
+        const out = `${id}.md`;
+        const { status, stderr } = await cartouche(
+          'export',
+          file,
+          '--to',
+          'md',
+          '--out',
+          out,
+          '--force',
+        );
+        expect([status, stderr]).toEqual([0, '']);
+        return readFileSync(join(project, out), 'utf8');
+      };
+
+      expect(await page('')).not.toContain('## Notes and frames');
+      expect(await page(ANNOTATIONS)).toContain(
+        '\n\n## Notes and frames\n\n' +
+          '| Note | Leads to |\n| :-- | :-- |\n' +
+          `| About A | A |\n| About the line | ${LINE_NAMES[id]} |\n\n` +
+          '| Frame | Elements |\n| :-- | :-- |\n| Phase 1 | A, B |\n',
+      );
+    },
+  );
 
   describe.each(annotated.map((kind) => [kind.id, kind] as const))('of a %s', (id, kind) => {
     const pattern = kind.filePatterns[0]!.slice(1);
