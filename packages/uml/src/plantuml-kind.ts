@@ -24,6 +24,11 @@ export interface PlantUmlKind {
 export const TITLE_ARROW =
   /[ \t]*(?:"[^"]*"[ \t]*)?(?:<\||<|o(?=--|\.\.)|\*)?(?:--|\.\.|[-.]\|?>|<(?!U\+))/y;
 
+const SEQUENCE_ONLY = /^(?:autonumber(?![^ \t])|(?:note|ref)[ \t]+over[ \t])/;
+/** The start of a block of a sequence diagram with its label, and the line that ends one. */
+const BLOCK = /^(?:alt|opt|loop|par|break|critical|else|box)[ \t]/;
+const BLOCK_END = /^end(?:[ \t]+box)?$/;
+
 /** What a line of a `skinparam` statement adds to the depth of the braces of its block. */
 export function skinparamDepth(line: string): number {
   if (line.endsWith('{')) return 1;
@@ -99,6 +104,7 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
   let until: RegExp | undefined;
   /** The open braces of a `skinparam` block, which holds further blocks. */
   let depth = 0;
+  const hasBlocks = body.some((cursor) => BLOCK_END.test(cursor.text.trim()));
   for (const cursor of body) {
     const line = cursor.text.trim();
     if (depth > 0) {
@@ -114,12 +120,16 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
       if (!line.includes('</style>')) until = /<\/style>$/;
       continue;
     }
+    // In a text with blocks, what follows the word of one is its label, whatever it looks like.
+    if (hasBlocks && BLOCK.test(line)) continue;
     TITLE_ARROW.lastIndex = 'title'.length;
     if (/^title[ \t]/.test(line) && !TITLE_ARROW.test(line)) continue;
     WORD.lastIndex = 0;
     let word = WORD.exec(line)?.[0] ?? '';
     ARROW_AHEAD.lastIndex = word.length;
     if (word && ARROW_AHEAD.test(line)) word = '';
+    // Only a sequence diagram has these, also one without a message.
+    if (SEQUENCE_ONLY.test(line)) isSequence ??= { kind: 'sequence', line: at(cursor) };
     if (word === 'note') {
       if (!line.includes(':') && !line.includes('"')) until = /^end ?note$/;
       continue;

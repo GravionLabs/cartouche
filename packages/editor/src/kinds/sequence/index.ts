@@ -11,7 +11,7 @@ export const sequenceEditor: DiagramEditorKind<SequenceDiagram> = {
   id: 'sequence-diagram',
   label: 'sequence diagram',
   filePatterns: ['*.uml.yaml', '*.uml.json'],
-  importPatterns: ['*.mmd', '*.mermaid'],
+  importPatterns: ['*.mmd', '*.mermaid', '*.puml', '*.plantuml'],
   load: async () => (await import('./module')).sequenceModule,
   description: 'Participants and the messages between them, in order.',
   samples: SEQUENCE_SAMPLES,
