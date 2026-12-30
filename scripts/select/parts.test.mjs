@@ -144,7 +144,11 @@ void test('every check of the whole gate is in exactly one part', () => {
   );
   assert.deepEqual(
     parts.filter((part) => installsBrowser(divided[part])),
-    ['browser'],
+    ['browser', 'vscode'],
+  );
+  // VS Code for the Web runs in Chromium.
+  assert.ok(
+    divided.vscode.calls.some((call) => call.endsWith(' playwright install --only-shell chromium')),
   );
   // The key of the cache names the browsers that are installed.
   const installed = divided.browser.calls
