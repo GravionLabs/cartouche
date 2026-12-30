@@ -44,11 +44,13 @@ export {
 } from './errors';
 export { SEVERITIES, type Finding, type Severity } from './finding';
 export type {
+  AnnotationLayout,
   DiagramDiff,
   DiagramKind,
   DiffOptions,
   ElementChange,
   FieldChange,
+  FramePlace,
   DiagramLayout,
   ExportOptions,
   Exporter,

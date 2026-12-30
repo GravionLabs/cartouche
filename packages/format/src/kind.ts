@@ -1,7 +1,7 @@
 import type { AnnotationSupport } from './annotations';
 import type { DocumentPath } from './errors';
 import type { Finding } from './finding';
-import type { Rect } from './point';
+import type { Point, Rect } from './point';
 
 // An element id is whatever a kind calls an element, unique among all elements of a model: nodes and
 // lines share one name space. The shell never looks inside one; it need not be an id of the file.
@@ -12,6 +12,23 @@ export interface DiagramLayout {
   readonly bounds: Rect;
   /** The rectangle of each element, by its id. */
   readonly elements: ReadonlyMap<string, Rect>;
+  /** The places of the notes and frames, whose rectangles are also in `elements`; absent without any. */
+  readonly annotations?: AnnotationLayout;
+}
+
+/** Where the notes and frames of a diagram are drawn, by their ids. */
+export interface AnnotationLayout {
+  /** Those with a known element, in the order of the file. */
+  readonly frames: ReadonlyMap<string, FramePlace>;
+  readonly notes: ReadonlyMap<string, Rect>;
+  /** The line of each note with a known target, from the border of the note to the target. */
+  readonly lines: ReadonlyMap<string, readonly Point[]>;
+}
+
+export interface FramePlace {
+  readonly box: Rect;
+  /** The room of its name, which is cut to it. */
+  readonly name?: Rect;
 }
 
 export interface SvgOptions {

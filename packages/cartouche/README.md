@@ -74,6 +74,15 @@ diagram, `2` wrong use. `png` is refused, since its bytes are not tested to be t
 not go with `--check`. A file in the folder that no diagram gives is not reported.
 
 ```sh
+cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>] [--force]
+```
+
+Writes one class diagram in YAML of the types in C# files and folders, with namespaces as packages, to `--out` or to
+standard output; no attributes, methods or relations. What is not read is named on standard error. Exit codes: `0`
+written, `1` no type or more than the limit of 200 (`--max-types`), `2` wrong use. The
+[guide](https://github.com/GravionLabs/cartouche/blob/main/docs/guide/command-line.md#import-code) has the details.
+
+```sh
 cartouche convert <file> --to yaml|json [--out <path>] [--force]
 ```
 

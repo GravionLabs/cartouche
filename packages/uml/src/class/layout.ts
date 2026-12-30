@@ -1,6 +1,13 @@
-import { byPair, pairOf, straightRoutes, textSize } from '@gravionlabs/cartouche-drawing';
+import {
+  byPair,
+  layoutAnnotations,
+  pairOf,
+  straightRoutes,
+  textSize,
+} from '@gravionlabs/cartouche-drawing';
 import {
   ancestorsOf,
+  type Annotation,
   type DiagramLayout,
   type GraphEdge,
   type Nesting,
@@ -13,6 +20,7 @@ import {
   nestingOf,
 } from '@gravionlabs/cartouche-format';
 import type { ClassDiagram, Package, Relation } from './model';
+import { drawClassRelations } from './relations';
 import { textRoom } from './room';
 import { classSize } from './size';
 
@@ -87,6 +95,8 @@ export const growsWithContent = ({ parentOf, childrenOf }: Nesting, id: string):
  * over its given size and corner. A package with an unknown parent, or in a circle, lies in none.
  *
  * Between two related classes it leaves room for the labels and multiplicities of their relations.
+ *
+ * Notes and frames come last and move nothing: they follow from the places of all the others.
  */
 export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
   const options = { direction: diagram.direction, spacing: diagram.spacing };
@@ -288,7 +298,39 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
   for (const [id, points] of routes) {
     elements.set(id, union(points.map((point) => ({ ...point, width: 0, height: 0 }))));
   }
-  return { bounds: union([...elements.values()]), elements, routes };
+  const layout = { bounds: union([...elements.values()]), elements, routes };
+  return diagram.annotations ? withAnnotations(layout, diagram, diagram.annotations) : layout;
+}
+
+/** The layout with the places of the notes and frames, which leave everything else where it is. */
+function withAnnotations(
+  layout: ClassDiagramLayout,
+  diagram: ClassDiagram,
+  annotated: readonly Annotation[],
+): ClassDiagramLayout {
+  const { relations, texts } = drawClassRelations(diagram, layout);
+  const lines = new Map(relations.map(({ relation, points }) => [relation.id, points]));
+  const boxes = new Map(layout.elements);
+  // A relation as it is drawn, with its texts.
+  for (const [id, points] of lines) {
+    boxes.set(id, union(points.map((point) => ({ ...point, width: 0, height: 0 }))));
+  }
+  for (const { relationId, box } of texts) {
+    boxes.set(relationId, union([boxes.get(relationId)!, box]));
+  }
+  const annotations = layoutAnnotations(annotated, {
+    boxes,
+    lines,
+    taken: [
+      ...diagram.classes.map(({ id }) => boxes.get(id)!),
+      ...diagram.packages.map(({ id }) => ({ ...boxes.get(id)!, height: PACKAGE_HEAD })),
+      ...texts.map(({ box }) => box),
+    ],
+  });
+  const elements = new Map(layout.elements);
+  for (const [id, { box }] of annotations.frames) elements.set(id, box);
+  for (const [id, box] of annotations.notes) elements.set(id, box);
+  return { ...layout, bounds: union([...elements.values()]), elements, annotations };
 }
 
 /** The packages and classes that lie in no package, with what lies in them; and what holds each. */

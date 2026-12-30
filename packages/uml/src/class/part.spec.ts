@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { classDiagramKind } from './kind';
 import { layoutClassDiagram } from './layout';
+import type { ClassDiagram } from './model';
 import { parseClassDiagram } from './parse';
 import { classDiagramPart } from './part';
 
@@ -68,6 +69,26 @@ describe('the part of a class diagram', () => {
     expect(ids(part.classes)).toEqual(['store']);
     expect(ids(part.packages)).toEqual(['infra']);
     expect(part.relations).toEqual([]);
+  });
+
+  it('takes the notes that lead into it where they are drawn, and what a frame has in it', () => {
+    const annotated: ClassDiagram = {
+      ...diagram,
+      annotations: [
+        { id: 'in', type: 'note', text: 'In', to: 'order' },
+        { id: 'out', type: 'note', text: 'Out', to: 'store' },
+        { id: 'loose', type: 'note', text: 'Loose' },
+        { id: 'both', type: 'frame', around: ['order', 'store'] },
+        { id: 'other', type: 'frame', around: ['store'] },
+      ],
+    };
+    const { x, y } = layoutClassDiagram(annotated).elements.get('in')!;
+
+    expect(classDiagramPart(annotated, ['order'])!.annotations).toEqual([
+      { id: 'in', type: 'note', text: 'In', to: 'order', position: { x, y } },
+      { id: 'both', type: 'frame', around: ['order'] },
+    ]);
+    expect(classDiagramPart(annotated, ['clock'])).not.toHaveProperty('annotations');
   });
 
   it('is nothing without a selected class or package', () => {

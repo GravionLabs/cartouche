@@ -12,7 +12,9 @@
     "src/cli.ts",
     "src/command.ts",
     "src/export.ts",
+    "src/import-code.ts",
     "src/markdown-it.ts",
+    "src/output.ts",
     "src/png.ts",
     "src/remark.ts"
   ]
