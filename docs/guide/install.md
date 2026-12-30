@@ -21,7 +21,13 @@ The editor as an app that opens and saves files directly. Download the file for 
 
 ## VS Code extension
 
-The extension is not in a marketplace. Download `cartouche-vscode-<version>.vsix` from the [latest release](https://github.com/GravionLabs/cartouche/releases/latest) and install it; it needs VS Code 1.100 or newer:
+Install [Cartouche from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=gravionlabs.cartouche-vscode); it needs VS Code 1.100 or newer. A version 0.x is a pre-release:
+
+```sh
+code --install-extension gravionlabs.cartouche-vscode --pre-release
+```
+
+Without the Marketplace, download `cartouche-vscode-<version>.vsix` from the [latest release](https://github.com/GravionLabs/cartouche/releases/latest) and install the file:
 
 ```sh
 code --install-extension cartouche-vscode-<version>.vsix
