@@ -1,4 +1,4 @@
-import { fenceLanguages } from '@gravionlabs/cartouche-markdown';
+import { fenceLanguages } from '@gravionlabs/cartouche-markdown/preview';
 import * as vscode from 'vscode';
 import { kindRegistry } from './kinds';
 
@@ -10,7 +10,7 @@ export const DIAGRAM_FILE_GLOB = `**/*.{${fenceLanguages(kindRegistry).join(',')
 
 /** Renders the Markdown previews again when a diagram file was saved, made or removed. */
 export function refreshPreviewOnChange(): vscode.Disposable {
-  let pending: NodeJS.Timeout | undefined;
+  let pending: ReturnType<typeof setTimeout> | undefined;
   const refresh = () => {
     clearTimeout(pending);
     // One save can report several changes.

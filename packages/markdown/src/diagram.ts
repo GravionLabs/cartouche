@@ -42,7 +42,17 @@ export function drawDiagram(text: string, registry: KindRegistry): Pictures | Pr
 }
 
 function dataUri(svg: string): string {
-  return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
+  return `data:image/svg+xml;base64,${base64(new TextEncoder().encode(svg))}`;
+}
+
+/** As `Buffer` writes it, which a browser does not have. */
+function base64(bytes: Uint8Array): string {
+  // In pieces: a call takes only so many arguments.
+  let binary = '';
+  for (let start = 0; start < bytes.length; start += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
+  }
+  return btoa(binary);
 }
 
 /** The name and the description of a drawing, which are escaped in it as an attribute needs them. */

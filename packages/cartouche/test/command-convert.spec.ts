@@ -1,4 +1,4 @@
-// `convert`, of the two forms, of Mermaid, of PlantUML and of Compose files, without a process.
+// `convert`, of the two forms, of Mermaid, of SQL, of PlantUML and of Compose files, without a process.
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -175,6 +175,25 @@ describe('cartouche convert of a Mermaid entity-relationship diagram', () => {
 
     expect(status).toBe(1);
     expect(stderr.startsWith('bad-er.mmd:2:9: error format: ')).toBe(true);
+  });
+});
+
+describe('cartouche convert of SQL', () => {
+  it('finds the reader of *.sql files and prints its notices', async () => {
+    writeFileSync(
+      join(project, 'store.sql'),
+      "CREATE TABLE item (id int PRIMARY KEY);\nINSERT INTO item VALUES ('secret');\n",
+    );
+
+    expect(
+      await cartouche('convert', 'store.sql', '--to', 'yaml', '--out', 'store.er.yaml'),
+    ).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: 'cartouche: Statements on data, such as INSERT, are left out.\n',
+    });
+    expect(readFileSync(join(project, 'store.er.yaml'), 'utf8')).toContain('kind: er-diagram');
+    expect((await cartouche('lint', 'store.er.yaml')).status).toBe(0);
   });
 });
 

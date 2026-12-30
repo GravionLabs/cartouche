@@ -1,4 +1,5 @@
 import type { DiagramKind } from '@gravionlabs/cartouche-format';
+import { sequenceDiagramAnnotations } from './annotations';
 import { carrySequenceElements } from './carry';
 import { copySequenceElements } from './clipboard';
 import { renderSequenceDiagramDiffSvg } from './compare';
@@ -32,10 +33,14 @@ export const sequenceDiagramViewKind: DiagramKind<SequenceDiagram, SequenceDiagr
   validate: validateSequenceDiagram,
   layout: layoutSequenceDiagram,
 
-  pathOf: (model, elementId) =>
-    sequenceElements(model).find((element) => element.elementId === elementId)?.path,
+  pathOf(model, elementId) {
+    const index = model.annotations?.findIndex(({ id }) => id === elementId) ?? -1;
+    if (index >= 0) return ['annotations', index];
+    return sequenceElements(model).find((element) => element.elementId === elementId)?.path;
+  },
   /** The innermost element that holds the value at the path. */
   elementAt(model, path) {
+    if (path[0] === 'annotations') return model.annotations?.[path[1] as number]?.id;
     let innermost: { elementId: string; path: readonly unknown[] } | undefined;
     for (const element of sequenceElements(model)) {
       if (
@@ -47,6 +52,8 @@ export const sequenceDiagramViewKind: DiagramKind<SequenceDiagram, SequenceDiagr
     }
     return innermost?.elementId;
   },
+
+  annotations: sequenceDiagramAnnotations,
 
   carry: carrySequenceElements,
   diff: diffSequenceDiagrams,

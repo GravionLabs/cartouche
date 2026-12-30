@@ -10,9 +10,9 @@ files inside the workspace and draws a changed file once it is saved.
 
 | Part | Where |
 | :-- | :-- |
-| Extension host | `src/*.ts`, bundled by `build.mjs` into `dist/extension.js` |
+| Extension host | `src/*.ts`, bundled by `build.mjs` into `dist/extension.js`. Only the entry, `src/extension.ts`, uses Node: it hands `src/activate.ts` the reader of linked files, and `tsconfig.browser.json` checks the types of everything else without those of Node |
 | Webview | `src/webview/`: the editor of `packages/editor` with `VsCodeHost`, built by `ng build` into `dist/webview` |
-| Markdown preview | [`packages/markdown`](../../packages/markdown/src/markdown-it.ts), a plugin of markdown-it, which `src/markdown-uml.ts` sets up for VS Code; `media/markdown.css` picks the light or dark picture |
+| Markdown preview | [`packages/markdown`](../../packages/markdown/src/markdown-it.ts), a plugin of markdown-it, which `src/markdown-uml.ts` sets up for VS Code through its entry `preview`, which needs no Node; `media/markdown.css` picks the light or dark picture |
 | Messages between them | [`packages/editor-protocol`](../../packages/editor-protocol/src/index.ts) |
 
 ## Problems, schema and commands

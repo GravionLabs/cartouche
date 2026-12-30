@@ -20,7 +20,7 @@ import {
   serializeMindMap,
   serializeMindMapJson,
 } from '@gravionlabs/cartouche-mindmap';
-import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import { ANNOTATION_FIELDS, type Point, type Rect } from '@gravionlabs/cartouche-format';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { FIELDS } from './fields';
@@ -35,7 +35,7 @@ describe('mind map file, property-based', () => {
     parseMindMap,
     serializeMindMap,
     { kind: MIND_MAP_KIND, version: MIND_MAP_VERSION, name: 'A' },
-    [...new Set(Object.values(FIELDS).flat())],
+    [...new Set([...Object.values(FIELDS), ...Object.values(ANNOTATION_FIELDS)].flat())],
   );
 });
 

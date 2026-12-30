@@ -10,13 +10,13 @@
 import { isNodeColor } from '@gravionlabs/cartouche-format';
 import type { MindMap, MindMapNode } from './model';
 import {
-  allIds,
   canHold,
   findNode,
   height,
   insertAt,
   isPlace,
   newId,
+  takenIds,
   withChildren,
   withoutNode,
 } from './tree';
@@ -43,7 +43,7 @@ export function addChild(
   const at = place ?? found.node.children.length;
   if (!isPlace(at, found.node.children.length)) return mindMap;
   const added = changed(
-    { id: newId(allIds(mindMap.root), fields.text), text: '', children: [] },
+    { id: newId(takenIds(mindMap), fields.text), text: '', children: [] },
     fields,
   );
   const root = withChildren(mindMap.root, parentId, (children) => insertAt(children, at, added));

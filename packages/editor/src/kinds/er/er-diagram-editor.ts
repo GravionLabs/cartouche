@@ -11,7 +11,7 @@ export const erDiagramEditor: DiagramEditorKind<ErDiagram> = {
   id: 'er-diagram',
   label: 'entity-relationship diagram',
   filePatterns: ['*.er.yaml', '*.er.json'],
-  importPatterns: ['*.mmd', '*.mermaid'],
+  importPatterns: ['*.mmd', '*.mermaid', '*.sql'],
   load: () => import('./er-diagram-module').then((m) => m.erDiagramModule),
   description: 'Entities, their attributes and the relationships between them.',
   samples: ER_SAMPLES,

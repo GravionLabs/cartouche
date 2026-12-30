@@ -133,6 +133,11 @@ container) and its published ports (`ports`, as written). Left out are paths of 
 `network_mode`, `expose`, the settings of networks and volumes, networks and volumes that no service uses and all other
 settings, so no value of `environment` or `secrets` gets out. `include` and `extends` are not followed.
 
+`convert` also reads the `CREATE TABLE` statements of an SQL file (`*.sql`) of PostgreSQL or SQLite into an
+entity-relationship diagram (`cartouche convert schema.sql --to yaml --out docs/shop.er.yaml`): columns with their
+types, keys, and a relationship per foreign key. Other statements, defaults, checks and the like are left out and named
+on standard error; keys that `ALTER TABLE` adds are not read.
+
 `convert` also reads a PlantUML class or sequence diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and
 `@enduml` (`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`); the content says which of the two it is.
 In a class diagram the class syntax of hand-written text is read, such as `extends`, `Class : member`, `a.b.C` and
@@ -288,7 +293,7 @@ All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/class
 
 ## Sequence diagrams
 
-Lists: `participants` (left to right), `groups` (optional), `messages` (top to bottom) and `notes`. There are no coordinates: the order is
+Lists: `participants` (left to right), `groups` (optional), `messages` (top to bottom), `notes` and `annotations` (optional). There are no coordinates: the order is
 the layout.
 
 - A participant has `id`, `name` and `kind`: `actor`, `participant`, `boundary`, `control`, `entity`, `database`.
@@ -306,6 +311,11 @@ the layout.
   `label`, `messages`, and for further branches `else` (each with `label` and `messages`). The options of a `critical` are its `else` branches. Fragments nest.
 - A note has `on`, `text`, and may have `after` (a message). `on` is one participant id, or a list of ids for a
   note over several, drawn from the leftmost to the rightmost of them. Write one id without a list.
+- `annotations` is the last list, for notes with a line and for frames. A note has `id`, `type: note`, `text` and `to`
+  (the id of a participant, group, message or reference), and may have `color`; without `to` or with `position` the
+  file is refused. A frame has `id`, `type: frame` and `around` (at least one such id), and may have `name` and `color`.
+  A fragment and an entry of `notes` have no id and cannot be named. The picture places both by itself; Mermaid,
+  PlantUML and Markdown do not have them yet.
 - `numbered: true` on the diagram (after `description`) shows a number on every message, from 1 in their order, also
   inside fragments; a reference has none. Do not write numbers into the texts. Mermaid and PlantUML export write
   `autonumber`, and reading a Mermaid `autonumber` sets the field.
@@ -368,6 +378,17 @@ notes:
   - on: shop
     after: submit
     text: Checks the stock.
+annotations:
+  - id: why-first
+    type: note
+    text: Saved before the payment.
+    to: save
+  - id: phase-one
+    type: frame
+    name: Phase 1
+    around:
+      - submit
+      - save
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/sequence-diagram-format.md>
@@ -874,8 +895,8 @@ All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/c4-di
 
 ## Mind maps
 
-A topic in the middle with branches that lie in one another. There are no positions, no relations across branches and
-no lists beside the tree.
+A topic in the middle with branches that lie in one another. There are no positions and no relations across
+branches.
 
 - The diagram has `name`, an optional `description`, and `root`, exactly one node.
 - A node has `id` (unique in the whole file) and `text`, and may have `color` and `children`, a list of nodes in their
@@ -883,6 +904,10 @@ no lists beside the tree.
 - `color` is `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb`; a branch without one has
   that of its parent. Give colors only to set a branch apart.
 - At most 49 levels below the root.
+- `annotations`, after `root`, is an optional list of notes and frames. A note has `id`, `type: note`, `text` and `to` (the
+  id of a node), and may have `color`; without `to` or with `position` the file is refused. A frame has `id`,
+  `type: frame` and `around` (at least one id of a node), and may have `name` and `color`. The picture places both by
+  itself; Mermaid, PlantUML and Markdown do not have them yet.
 - Mermaid export is a `mindmap` and PlantUML export a `@startmindmap` with all branches on one side; the Markdown page is a nested list and has no picture.
 
 ```yaml
@@ -901,6 +926,17 @@ root:
           text: Website
     - id: support
       text: Support
+annotations:
+  - id: who-writes
+    type: note
+    text: Who writes the texts?
+    to: site
+  - id: first-week
+    type: frame
+    name: First week
+    around:
+      - marketing
+      - site
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/mindmap-format.md>

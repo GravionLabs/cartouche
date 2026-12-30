@@ -16,10 +16,20 @@
     "participants": { "type": "array", "items": { "$ref": "#/$defs/participant" } },
     "groups": { "type": "array", "items": { "$ref": "#/$defs/group" } },
     "messages": { "$ref": "#/$defs/messages" },
-    "notes": { "type": "array", "items": { "$ref": "#/$defs/note" } }
+    "notes": { "type": "array", "items": { "$ref": "#/$defs/note" } },
+    "annotations": {
+      "type": "array",
+      "items": { "anyOf": [{ "$ref": "#/$defs/linkedNote" }, { "$ref": "#/$defs/frame" }] }
+    }
   },
   "$defs": {
     "requiredText": { "type": "string", "minLength": 1 },
+    "color": {
+      "anyOf": [
+        { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
+        { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+      ]
+    },
     "messages": {
       "type": "array",
       "items": {
@@ -49,12 +59,7 @@
       "properties": {
         "id": { "$ref": "#/$defs/requiredText" },
         "name": { "$ref": "#/$defs/requiredText" },
-        "color": {
-          "anyOf": [
-            { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
-            { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
-          ]
-        },
+        "color": { "$ref": "#/$defs/color" },
         "participants": { "type": "array", "items": { "$ref": "#/$defs/requiredText" } }
       }
     },
@@ -118,6 +123,30 @@
         },
         "after": { "type": "string" },
         "text": { "$ref": "#/$defs/requiredText" }
+      }
+    },
+    "linkedNote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "text", "to"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "type": { "const": "note" },
+        "text": { "$ref": "#/$defs/requiredText" },
+        "to": { "$ref": "#/$defs/requiredText" },
+        "color": { "$ref": "#/$defs/color" }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "around"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "type": { "const": "frame" },
+        "name": { "type": "string" },
+        "color": { "$ref": "#/$defs/color" },
+        "around": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/requiredText" } }
       }
     }
   }
