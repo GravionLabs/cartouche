@@ -139,6 +139,11 @@ types, keys, and a relationship per foreign key, also from a dump of `pg_dump` i
 `ALTER TABLE` adds, `CREATE UNIQUE INDEX` and `COMMENT ON TABLE` are read and rows are skipped. Other statements,
 defaults, checks and the like are left out and named on standard error.
 
+`convert` also reads a DBML file (`*.dbml`), the language of dbdiagram.io, into an entity-relationship diagram
+(`cartouche convert schema.dbml --to yaml --out docs/shop.er.yaml`): tables with their columns and notes, table
+partials and every form of `Ref`. Enumerations, table groups, records, defaults and the like are left out and named on
+standard error.
+
 `convert` also reads a PlantUML class or sequence diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and
 `@enduml` (`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`); the content says which of the two it is.
 In a class diagram the class syntax of hand-written text is read, such as `extends`, `Class : member`, `a.b.C` and
