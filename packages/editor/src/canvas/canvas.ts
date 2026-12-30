@@ -46,7 +46,7 @@ import {
   takeOne,
   withA11y,
 } from '@foblex/flow';
-import { type Rect, unionRects } from '@gravionlabs/cartouche-format';
+import type { Rect } from '@gravionlabs/cartouche-format';
 import { DocumentStore } from '../documents/document-store';
 import { DocumentFindings } from '../documents/findings';
 import { DocumentView, SHOWN_ELEMENTS, Selection, Viewport } from '../documents/view-state';
@@ -76,8 +76,7 @@ import {
 } from './canvas-node-template';
 import { anchorId, CORNER, drawnLines } from './canvas-lines';
 import { ROUTED, routedBuilder } from './connection-lines';
-import { fitAround, fitPadding, inTheWay } from './fit-padding';
-import { freeArea, nearestFree, shrinkToFree } from './free-area';
+import { CanvasView, whenDrawn } from './canvas-view';
 import {
   DOUBLE_CLICK_TIME,
   Gesture,
@@ -333,9 +332,26 @@ export class Canvas implements OnDestroy {
   private secondClick: ReturnType<typeof setTimeout> | undefined;
   /** Not for the selection the canvas starts with: it keeps the view that was left. */
   private followSelection = false;
-  /** The model f-flow has had the time to draw and measure. */
-  private drawn = this.store?.model();
   private destroyed = false;
+  /** Decides where the view goes; this canvas moves it there. */
+  private readonly framing = new CanvasView({
+    area: () => this.element.nativeElement.getBoundingClientRect(),
+    panels: () => this.controls,
+    transform: () => this.viewport(),
+    zoom: (scale) => (this.canvas().transform.scale = scale),
+    moveTo: (position, animated) => this.moveTo(position, animated),
+    fitToScreen: (padding, animated) => this.canvas().fitToScreen(padding, animated, true, 1),
+    resetZoom: () => this.canvas().resetScale(),
+    corners: () => [...this.nodes(), ...this.groups()].map(({ position }) => position),
+    diagramSize: () => this.diagramSize(),
+    hasDocument: () => !!this.store,
+    model: () => this.store?.model(),
+    places: () => this.places(),
+    selected: () => this.selection?.ids() ?? [],
+    stillWanted: (id) =>
+      !this.destroyed && !!this.store && (this.selection?.ids().includes(id) ?? true),
+    reveal: (rect, animated, shrink, minScale) => this.reveal(rect, animated, shrink, minScale),
+  });
 
   constructor() {
     if (this.view) this.view.live = () => (this.rendered() ? this.viewport() : undefined);
@@ -344,10 +360,7 @@ export class Canvas implements OnDestroy {
       this.controls?.register(this);
       this.controls?.watch(this.element.nativeElement);
     });
-    effect(() => {
-      const model = this.store?.model();
-      if (model !== this.drawn) whenDrawn(() => (this.drawn = model));
-    });
+    effect(() => this.framing.follow(this.store?.model()));
     // Shows a selection that was made elsewhere, or that was left here before.
     effect(() => {
       const ids = this.selection?.ids();
@@ -579,21 +592,7 @@ export class Canvas implements OnDestroy {
 
   /** Shows the whole diagram, at most at 100 %. Without nodes it goes back to the start view. */
   fit(animated = true): void {
-    const move = animated && !prefersReducedMotion();
-    if (this.isEmpty()) {
-      this.reset(move);
-      return;
-    }
-    const area = this.element.nativeElement.getBoundingClientRect();
-    const size = this.diagramSize();
-    const panels = this.panelsInTheWay(area);
-    if (!inTheWay(area, panels)) {
-      this.canvas().fitToScreen(fitPadding(area, size), move, true, 1);
-      return;
-    }
-    const { scale, position } = fitAround(area, { ...this.diagramOrigin(), ...size }, panels);
-    this.canvas().transform.scale = scale;
-    this.moveTo(position, move);
+    this.framing.fit(animated);
   }
 
   /** By id, where the elements of the document are drawn; what the view hides is not among them. */
@@ -607,16 +606,7 @@ export class Canvas implements OnDestroy {
    * selection of elements the layout knows, or while the canvas is not laid out.
    */
   fitSelection(animated = true): void {
-    const ids = this.selection?.ids() ?? [];
-    if (!this.store || ids.length === 0) return;
-    const elements = this.places();
-    const rects = ids.flatMap((id) => elements.get(id) ?? []);
-    const area = this.element.nativeElement.getBoundingClientRect();
-    if (rects.length === 0 || area.width === 0 || area.height === 0) return;
-    const panels = this.panelsAt(area, this.controls?.covered() ?? []);
-    const { scale, position } = fitAround(area, unionRects(rects), panels);
-    this.canvas().transform.scale = scale;
-    this.moveTo(position, animated && !prefersReducedMotion());
+    this.framing.fitSelection(animated);
   }
 
   /** Whether the diagram has been shown, so that {@link showing} comes no more. */
@@ -626,12 +616,7 @@ export class Canvas implements OnDestroy {
 
   /** Whether Fit shows the diagram smaller because of this panel. */
   shrinks(panel: Element): boolean {
-    if (this.isEmpty()) return false;
-    const area = this.element.nativeElement.getBoundingClientRect();
-    const diagram = { ...this.diagramOrigin(), ...this.diagramSize() };
-    const scale = (except?: Element) =>
-      fitAround(area, diagram, this.panelsInTheWay(area, except)).scale;
-    return scale() < scale(panel) - 1e-6;
+    return this.framing.shrinks(panel);
   }
 
   /**
@@ -639,17 +624,7 @@ export class Canvas implements OnDestroy {
    * False while the canvas is not laid out.
    */
   isHidden(rect: Rect): boolean {
-    const view = this.element.nativeElement.getBoundingClientRect();
-    if (view.width === 0 || view.height === 0) return false;
-    const from = this.toView(rect);
-    const to = this.toView({ x: rect.x + rect.width, y: rect.y + rect.height });
-    return (
-      from.x < 0 ||
-      from.y < 0 ||
-      to.x > view.width ||
-      to.y > view.height ||
-      this.panelsAt(view, this.controls?.covered() ?? []).some((p) => overlaps(p, from, to))
-    );
+    return this.framing.isHidden(rect);
   }
 
   /**
@@ -661,33 +636,7 @@ export class Canvas implements OnDestroy {
     at: CanvasPoint,
     taken: readonly Rect[] = [],
   ): CanvasPoint {
-    const view = this.element.nativeElement.getBoundingClientRect();
-    const panels = this.panelsAt(view, this.controls?.covered() ?? []);
-    return nearestFree(view, [...panels, ...taken], size, at);
-  }
-
-  /** The panels Fit keeps clear of, relative to the canvas. */
-  private panelsInTheWay(area: DOMRect, except?: Element): Rect[] {
-    return this.panelsAt(area, this.controls?.keptClear(except) ?? []);
-  }
-
-  /** Panels in the coordinates of the window, relative to the canvas. */
-  private panelsAt(area: DOMRect, panels: readonly DOMRect[]): Rect[] {
-    return panels.map((panel) => ({
-      x: panel.left - area.left,
-      y: panel.top - area.top,
-      width: panel.width,
-      height: panel.height,
-    }));
-  }
-
-  /** The top left corner of the nodes and groups. */
-  private diagramOrigin(): { x: number; y: number } {
-    const positions = [...this.nodes(), ...this.groups()].map(({ position }) => position);
-    return {
-      x: Math.min(...positions.map(({ x }) => x)),
-      y: Math.min(...positions.map(({ y }) => y)),
-    };
+    return this.framing.placeClear(size, at, taken);
   }
 
   /** The point of the diagram under a point of the window. */
@@ -731,13 +680,7 @@ export class Canvas implements OnDestroy {
    * zoomed out further than `minScale` is zoomed in to it.
    */
   revealElement(id: string, minScale = 0): void {
-    const animated = this.store?.model() === this.drawn;
-    whenDrawn(() => {
-      if (this.destroyed || !this.store) return;
-      if (this.selection && !this.selection.ids().includes(id)) return;
-      const rect = this.places().get(id);
-      if (rect) this.reveal(rect, animated, false, minScale);
-    });
+    this.framing.revealElement(id, minScale);
   }
 
   /**
@@ -748,51 +691,7 @@ export class Canvas implements OnDestroy {
    * zoomed in to it first.
    */
   reveal(rect: Rect, animated = true, shrink = false, minScale = 0): void {
-    const canvas = this.canvas();
-    const view = this.element.nativeElement.getBoundingClientRect();
-    // Not laid out: there is nothing to judge by.
-    if (view.width === 0 || view.height === 0) return;
-    const covered = this.controls?.covered() ?? [];
-    const { position, scaledPosition } = canvas.transform;
-    let scale = canvas.getScale();
-    const panels = this.panelsAt(view, covered);
-    const factor = shrink
-      ? shrinkToFree(view, panels, { width: rect.width * scale, height: rect.height * scale })
-      : Math.max(1, minScale / scale);
-    if (factor !== 1) {
-      scale *= factor;
-      canvas.transform.scale = scale;
-    }
-    const width = rect.width * scale;
-    const height = rect.height * scale;
-    const left = position.x + scaledPosition.x + rect.x * scale;
-    const top = position.y + scaledPosition.y + rect.y * scale;
-    const hidden = covered.some(
-      (panel) =>
-        view.left + left < panel.right &&
-        view.left + left + width > panel.left &&
-        view.top + top < panel.bottom &&
-        view.top + top + height > panel.top,
-    );
-    // A new zoom is drawn only by moving.
-    if (
-      factor === 1 &&
-      !hidden &&
-      left >= 0 &&
-      top >= 0 &&
-      left + width <= view.width &&
-      top + height <= view.height
-    ) {
-      return;
-    }
-    const free = freeArea(view, panels, { width, height });
-    this.moveTo(
-      {
-        x: free.x + Math.max((free.width - width) / 2, 0) - rect.x * scale,
-        y: free.y + Math.max((free.height - height) / 2, 0) - rect.y * scale,
-      },
-      animated && !prefersReducedMotion(),
-    );
+    this.framing.reveal(rect, animated, shrink, minScale);
   }
 
   protected severityOf(id: string): string | null {
@@ -864,17 +763,12 @@ export class Canvas implements OnDestroy {
     canvas.emitCanvasChangeEvent();
   }
 
-  /** 100 % at the origin. The reset of f-flow does nothing without nodes. */
-  private reset(animated: boolean): void {
-    this.canvas().resetScale();
-    this.moveTo({ x: 0, y: 0 }, animated);
-  }
-
   protected onRendered(): void {
     this.showing.emit();
     const view = this.view;
     // What an earlier run stored may show nothing of the diagram as it is now.
-    if (view?.earlier && view.viewport && !this.showsDiagram(view.viewport)) view.viewport = null;
+    if (view?.earlier && view.viewport && !this.framing.showsDiagram(view.viewport))
+      view.viewport = null;
     if (view) view.earlier = false;
     if (view?.viewport) this.restore(view.viewport);
     else if (!this.isEmpty()) this.fit(false);
@@ -922,23 +816,11 @@ export class Canvas implements OnDestroy {
     this.stopLettingThrough();
     if (click.dragged || !this.store || !this.selection?.ids().includes(click.id)) return;
     const rect = this.places().get(click.id);
-    if (rect && this.isCoveredBySelection(rect)) this.reveal(rect);
+    if (rect && this.framing.isCoveredBySelection(rect)) this.reveal(rect);
   }
 
   private stopLettingThrough(): void {
     for (const panel of this.through.splice(0)) panel.style.pointerEvents = '';
-  }
-
-  private isCoveredBySelection(rect: Rect): boolean {
-    const view = this.element.nativeElement.getBoundingClientRect();
-    const from = this.toView(rect);
-    const to = this.toView({ x: rect.x + rect.width, y: rect.y + rect.height });
-    const panels = this.panelsAt(view, this.controls?.coveredBySelection() ?? []);
-    if (!panels.some((p) => overlaps(p, from, to))) return false;
-    const all = this.panelsAt(view, this.controls?.covered() ?? []);
-    const size = { width: to.x - from.x, height: to.y - from.y };
-    const free = freeArea(view, all, size);
-    return free.width >= size.width && free.height >= size.height;
   }
 
   /** Follows a selection of one more element; of several, none is the one to look at. */
@@ -1134,24 +1016,6 @@ export class Canvas implements OnDestroy {
     this.deleteRequested.emit([...event.nodeIds, ...event.groupIds, ...event.connectionIds]);
   }
 
-  /** Whether a part of a node or group is in view; true while the canvas is not laid out. */
-  private showsDiagram({ position, scale }: Viewport): boolean {
-    const { width, height } = this.element.nativeElement.getBoundingClientRect();
-    if (width === 0 || height === 0) return true;
-    const rects = this.store
-      ? [...this.places().values()]
-      : [...this.nodes(), ...this.groups()].map(({ position }) => ({
-          ...position,
-          width: 0,
-          height: 0,
-        }));
-    const area = { x: 0, y: 0, width, height };
-    const at = (x: number, y: number) => ({ x: position.x + x * scale, y: position.y + y * scale });
-    return rects.some((rect) =>
-      overlaps(area, at(rect.x, rect.y), at(rect.x + rect.width, rect.y + rect.height)),
-    );
-  }
-
   private restore({ position, scale }: Viewport): void {
     const canvas = this.canvas();
     canvas.transform.position = { ...position };
@@ -1213,18 +1077,4 @@ export class Canvas implements OnDestroy {
 
 const pointOf = ({ clientX, clientY }: MouseEvent): WindowPoint => ({ x: clientX, y: clientY });
 
-function overlaps(panel: Rect, from: CanvasPoint, to: CanvasPoint): boolean {
-  const { x, y, width, height } = panel;
-  return from.x < x + width && to.x > x && from.y < y + height && to.y > y;
-}
-
 const dotId = (nodeId: string): string => `${nodeId}~dot`;
-
-/** Two frames on, when f-flow has drawn and measured what changed. */
-function whenDrawn(then: () => void): void {
-  requestAnimationFrame(() => requestAnimationFrame(then));
-}
-
-function prefersReducedMotion(): boolean {
-  return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-}
