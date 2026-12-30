@@ -53,7 +53,7 @@ Class, state, activity, component, use case, deployment, entity-relationship, C4
 
 ## Frame, package, system or board
 
-- Take a **package**, **system**, **boundary** or **group** when the elements belong together in the model: the classes of a package, the use cases that a system offers, the containers inside a boundary. An element lies in at most one of them, the exports to other formats keep the structure where their language can, and it moves and is deleted as a whole.
+- Take a **package**, **system**, **boundary** or **group** when the elements belong together in the model: the classes of a package, the use cases that a system offers, the containers inside a boundary. An element lies in at most one of them, the exports to other formats keep the structure where their language can, and it moves as a whole.
 - Take a **frame** to point something out to a reader, such as the first phase of a plan or the part that a review is about. It changes nothing in the model, can hold relations too, can cut across packages, and an element can be in several frames.
 - Take an **Elysion board** when you want to draw freely: sketches, strokes, shapes and pictures. Cartouche has none of these; its files stay small YAML that can be read, checked and compared.
 
