@@ -11,7 +11,7 @@ import { siteAssets } from './src/lib/assets';
 import { lintedExamples } from './src/lib/examples';
 import { remarkPlugins } from './src/lib/remark-plugins';
 import { isSchema, REPO_URL } from './src/lib/repo-links';
-import { baseOf, isApp, NAV, sidebarOf } from './src/lib/sidebar';
+import { baseOf, isApp, NAV, OPEN_CURRENT_GROUP, sidebarOf } from './src/lib/sidebar';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 // `/<repository>/` on GitHub Pages.
@@ -41,6 +41,7 @@ export default defineConfig({
       head: [
         { tag: 'meta', attrs: { property: 'og:image', content: SOCIAL_IMAGE } },
         { tag: 'meta', attrs: { name: 'twitter:image', content: SOCIAL_IMAGE } },
+        { tag: 'script', content: OPEN_CURRENT_GROUP },
       ],
       social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
       // Resolved against the path of a page from this folder (`../../docs/…`).
