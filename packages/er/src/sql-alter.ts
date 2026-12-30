@@ -72,7 +72,7 @@ function alterTable(statement: Statement, changes: Changes): void {
     else if (statement.take('ALTER')) alterColumn(statement, draft, changes);
     else {
       // Such as `OWNER TO`, which leaves the columns and keys as they are, is not among these.
-      if (['DROP', 'RENAME', 'INHERIT'].includes(statement.keyword() ?? ''))
+      if (['DROP', 'RENAME', 'INHERIT', 'CHANGE'].includes(statement.keyword() ?? ''))
         draft.incomplete = true;
       leaveOut(statement, changes, 'changes');
     }
@@ -103,6 +103,10 @@ const CONSTRAINTS = new Set(['PRIMARY', 'UNIQUE', 'FOREIGN', 'CHECK', 'EXCLUDE']
 function add(statement: Statement, draft: Draft, changes: Changes): void {
   const column = statement.take('COLUMN');
   const first = statement.keyword() ?? '';
+  if (!column && changes.parts.atIndex(statement)) {
+    changes.parts.element(statement, draft, changes.later);
+    return;
+  }
   if (!column && (first === 'CONSTRAINT' || CONSTRAINTS.has(first))) {
     // Where the kind of the constraint stands: after `CONSTRAINT` comes a name, or none.
     let kind = 0;

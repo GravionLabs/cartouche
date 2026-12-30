@@ -9,7 +9,7 @@ import {
   type Statement,
   type TableName,
 } from './sql-statement';
-import type { SqlWord } from './sql-source';
+import { type SqlWord, stringText } from './sql-source';
 
 /** The words that end the type of a column. */
 const AFTER_TYPE = new Set([
@@ -29,8 +29,57 @@ const AFTER_TYPE = new Set([
   'COMPRESSION',
 ]);
 
+/** The words that start an index in a table of MySQL, when they are no quoted names. */
+const INDEX_WORDS = new Set(['KEY', 'INDEX', 'FULLTEXT', 'SPATIAL']);
+
+/** What `ON UPDATE` of a column of MySQL may set. */
+const NOW = new Set(['CURRENT_TIMESTAMP', 'NOW', 'LOCALTIME', 'LOCALTIMESTAMP']);
+
+/**
+ * Whether a part of a column that only MySQL writes starts here. The types and values of the other
+ * dialects do not have these words in this way, so they are read in every file.
+ */
+function atMysqlPart(statement: Statement): boolean {
+  switch (statement.keyword()) {
+    case 'AUTO_INCREMENT':
+    case 'CHARSET':
+    case 'VISIBLE':
+    case 'INVISIBLE':
+      return true;
+    case 'CHARACTER':
+      return statement.keyword(1) === 'SET';
+    case 'COMMENT':
+      return statement.peek(1)?.kind === 'string';
+    case 'ON':
+      return statement.keyword(1) === 'UPDATE' && NOW.has(statement.keyword(2) ?? '');
+    default:
+      return false;
+  }
+}
+
 export class TableParts {
-  constructor(private readonly found: Set<Note>) {}
+  constructor(
+    private readonly found: Set<Note>,
+    /** Whether the file is of MySQL, where `KEY` and the like start an index. */
+    private readonly mysql: boolean,
+  ) {}
+
+  /** Whether an index, which is no column, starts here. */
+  atIndex(statement: Statement): boolean {
+    return this.mysql && INDEX_WORDS.has(statement.keyword() ?? '');
+  }
+
+  /** One option behind a table: its comment is the description, the rest is left out. */
+  tableOption(statement: Statement, draft: Draft): void {
+    if (!statement.take('COMMENT')) {
+      statement.skip();
+      this.found.add('storage');
+      return;
+    }
+    statement.takeSign('=');
+    if (statement.peek()?.kind !== 'string') statement.fail('A string is expected here');
+    draft.description = stringText(statement.next().raw, this.mysql) || undefined;
+  }
 
   element(statement: Statement, draft: Draft, constraints: (() => void)[]): void {
     let named = false;
@@ -43,10 +92,16 @@ export class TableParts {
     }
     const first = statement.keyword();
     if (statement.take('PRIMARY', 'KEY')) {
+      this.indexType(statement);
       const columns = this.keyColumns(statement);
       constraints.push(columns.resolve(draft, (found) => this.primaryKey(statement, draft, found)));
+    } else if (this.atIndex(statement)) {
+      this.found.add('indexes');
+      while (!atElementEnd(statement)) statement.skip();
+      return;
     } else if (first === 'UNIQUE') {
       statement.next();
+      this.indexName(statement);
       if (statement.take('NULLS')) {
         statement.take('NOT');
         statement.next();
@@ -54,7 +109,9 @@ export class TableParts {
       const columns = this.keyColumns(statement);
       constraints.push(
         columns.resolve(draft, (found) => {
-          if (found.length === 1) found[0]!.unique = true;
+          // Unique is then what an expression gives, and no column.
+          if (columns.expression) this.found.add('indexes');
+          else if (found.length === 1) found[0]!.unique = true;
           else {
             draft.uniqueKeys.push(found.map((column) => column.name));
             this.found.add('uniqueKeys');
@@ -62,6 +119,8 @@ export class TableParts {
         }),
       );
     } else if (statement.take('FOREIGN', 'KEY')) {
+      // MySQL may name the index of the key.
+      if (!statement.is('(') && statement.is('(', 1)) statement.name();
       const columns = this.keyColumns(statement);
       if (!statement.take('REFERENCES')) statement.fail('REFERENCES is expected here');
       const to = this.references(statement);
@@ -94,9 +153,38 @@ export class TableParts {
       if (this.option(statement)) continue;
       if (statement.take('INCLUDE') || statement.take('WITH')) statement.group();
       else if (statement.take('USING', 'INDEX', 'TABLESPACE')) statement.name();
-      else statement.fail('This part of a constraint is not read');
+      else if (!this.mysql || !this.indexOption(statement))
+        statement.fail('This part of a constraint is not read');
       this.found.add('storage');
     }
+  }
+
+  /** What MySQL writes between `UNIQUE` and its columns: `KEY` or `INDEX`, a name and a type. */
+  private indexName(statement: Statement): void {
+    const key = statement.take('KEY') || statement.take('INDEX');
+    if (!key && !this.mysql) return;
+    if (!statement.is('(') && !['USING', 'NULLS'].includes(statement.keyword() ?? '')) {
+      statement.name();
+    }
+    this.indexType(statement);
+  }
+
+  /** `USING BTREE` of MySQL, before the columns of a key. */
+  private indexType(statement: Statement): void {
+    if (this.mysql && statement.take('USING')) {
+      statement.next();
+      this.found.add('storage');
+    }
+  }
+
+  /** Takes what may stand behind a key of MySQL, when it comes next. */
+  private indexOption(statement: Statement): boolean {
+    if (statement.take('USING') || statement.take('COMMENT')) statement.next();
+    else if (statement.take('KEY_BLOCK_SIZE')) {
+      statement.takeSign('=');
+      statement.next();
+    } else return statement.take('VISIBLE') || statement.take('INVISIBLE');
+    return true;
   }
 
   /** Takes an option that every constraint may have, when one comes next. */
@@ -142,7 +230,12 @@ export class TableParts {
     let type = '';
     let depth = 0;
     while (!statement.done()) {
-      if (depth === 0 && (atElementEnd(statement) || AFTER_TYPE.has(statement.keyword() ?? ''))) {
+      if (
+        depth === 0 &&
+        (atElementEnd(statement) ||
+          AFTER_TYPE.has(statement.keyword() ?? '') ||
+          atMysqlPart(statement))
+      ) {
         break;
       }
       if (statement.is('(')) depth++;
@@ -156,6 +249,8 @@ export class TableParts {
   private columnConstraint(statement: Statement, draft: Draft, column: Column): void {
     if (statement.take('CONSTRAINT')) {
       statement.name();
+    } else if (atMysqlPart(statement)) {
+      this.mysqlPart(statement);
     } else if (this.option(statement)) {
       // Noted there.
     } else if (statement.take('NOT', 'NULL')) {
@@ -170,6 +265,7 @@ export class TableParts {
         statement.take('NOT');
         statement.next();
       }
+      statement.take('KEY');
       column.unique = true;
     } else if (statement.take('REFERENCES')) {
       this.foreignKey(draft, [column], this.references(statement));
@@ -206,6 +302,24 @@ export class TableParts {
     }
   }
 
+  /** Takes a part for which `atMysqlPart` holds. */
+  private mysqlPart(statement: Statement): void {
+    if (statement.take('AUTO_INCREMENT')) this.found.add('generated');
+    else if (statement.take('COMMENT')) {
+      statement.next();
+      this.found.add('columnComments');
+    } else if (statement.take('ON', 'UPDATE')) {
+      statement.next();
+      if (statement.is('(')) statement.group();
+      this.found.add('defaults');
+    } else {
+      // `VISIBLE` and `INVISIBLE` are one word; a character set has its name behind `SET`.
+      if (!statement.take('CHARACTER', 'SET')) statement.take('CHARSET');
+      statement.next();
+      this.found.add('storage');
+    }
+  }
+
   private generated(statement: Statement): void {
     statement.group();
     if (!statement.take('STORED')) statement.take('VIRTUAL');
@@ -220,6 +334,7 @@ export class TableParts {
       if (!first && nested === 0) {
         // `ON` starts an option of the constraints around it.
         if (atElementEnd(statement) || AFTER_TYPE.has(keyword) || keyword === 'ON') return;
+        if (atMysqlPart(statement)) return;
       }
       // The `,` of `ARRAY[1, 2]` and the words of `CASE` do not end the value.
       if (keyword === 'CASE' || statement.is('[')) nested++;
@@ -234,7 +349,14 @@ export class TableParts {
   private keyColumns(statement: Statement) {
     statement.expect('(');
     const names: { name: Name; word: SqlWord }[] = [];
+    let expression = false;
     do {
+      // Such as `(lower(email))` in an index of MySQL.
+      if (this.mysql && statement.is('(')) {
+        expression = true;
+        while (!atElementEnd(statement)) statement.skip();
+        continue;
+      }
       const word = statement.peek()!;
       names.push({ name: statement.name(), word });
       // Such as `ASC` or `COLLATE nocase`.
@@ -242,6 +364,7 @@ export class TableParts {
     } while (statement.takeSign(','));
     statement.expect(')');
     return {
+      expression,
       resolve: (draft: Draft, then: (columns: Column[]) => void) => () => {
         const columns = new Set<Column>();
         for (const { name, word } of names) {
