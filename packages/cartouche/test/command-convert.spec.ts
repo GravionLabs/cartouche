@@ -197,6 +197,25 @@ describe('cartouche convert of SQL', () => {
   });
 });
 
+describe('cartouche convert of DBML', () => {
+  it('finds the reader of *.dbml files and prints its notices', async () => {
+    writeFileSync(
+      join(project, 'stock.dbml'),
+      "Table item {\n  id int [pk]\n}\nEnum state {\n  'secret'\n}\n",
+    );
+
+    expect(
+      await cartouche('convert', 'stock.dbml', '--to', 'yaml', '--out', 'stock.er.yaml'),
+    ).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: 'cartouche: Enumerations are left out.\n',
+    });
+    expect(readFileSync(join(project, 'stock.er.yaml'), 'utf8')).toContain('kind: er-diagram');
+    expect((await cartouche('lint', 'stock.er.yaml')).status).toBe(0);
+  });
+});
+
 describe('cartouche convert of a Mermaid sequence diagram', () => {
   const MERMAID = 'sequenceDiagram\n  Alice->>+Bob: hello\n  Bob-->>-Alice: hi\n';
   const save = (name: string, content: string) => writeFileSync(join(project, name), content);
