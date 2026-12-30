@@ -44,6 +44,12 @@ yellowgreen 9acd32
   ].map(([, name, value]) => [name!, value!]),
 );
 
+/** The value of a color by its name in CSS, as PlantUML knows them too. */
+export function cssColor(name: string): NodeColor | undefined {
+  const value = CSS_COLORS.get(name.toLowerCase());
+  return value === undefined ? undefined : `#${value}`;
+}
+
 export interface MermaidBox {
   /** Empty for a box without a name. */
   readonly name: string;
@@ -59,8 +65,8 @@ export function readMermaidBox(value: string): MermaidBox {
   const word = first.toLowerCase();
   const name = rest.trim();
   if (word === 'transparent') return { name, lost: false };
-  const named = CSS_COLORS.get(word);
-  if (named) return { name, color: `#${named}`, lost: false };
+  const named = cssColor(word);
+  if (named) return { name, color: named, lost: false };
   if (!word.endsWith(')')) return { name: text, lost: false };
   const color = word.startsWith('rgb') ? fromRgb(word) : undefined;
   return color ? { name, color, lost: false } : { name, lost: true };
