@@ -76,6 +76,8 @@ PlantUML has no word for the kind of a diagram. A component, use case, state, ac
 
 - **Add the next class** by letting go of a relation on the empty canvas: the dialog asks for the kind, and the class is added there with the relation to it, in the package under the pointer, on the grid while **Snap to grid** is on and beside an element it would cover; no other class or package moves, though the package grows to hold it. Type its name right away. One undo takes back class, relation and name. **Cancel** or `Escape` in the dialog adds neither.
 
+Zoomed out so far that the text of a class would be smaller than 4 px on the screen (a zoom under a third of 100 %), its card shows only its outline and color; zoom in to read it again. A card with an open text field is always shown whole, and exports and print are not affected.
+
 The six kinds are association, dependency, inheritance, aggregation, composition and realization. The **Relations** legend at the top of the canvas shows which line is which. Drag an end of a selected relation to another class to move it.
 
 An association can say which class knows the other: choose **Navigable** in the inspector, and an open arrowhead stands at each navigable end. In the file it is the field `navigable`.

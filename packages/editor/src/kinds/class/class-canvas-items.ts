@@ -17,6 +17,8 @@ type Layout = ReturnType<typeof layoutClassDiagram>;
 export interface ClassNode extends CanvasNode {
   readonly source: Class;
   readonly width: number;
+  /** How high the card is drawn with its contents, for when they are left out. */
+  readonly height: number;
   readonly accent: string;
 }
 
@@ -62,7 +64,11 @@ export function classNodes(diagram: ClassDiagram, layout: Layout): readonly Clas
   const { classes, packages } = diagram;
   const names = new Map(packages.map((p) => [p.id, p.name]));
   return classes.map((c) => {
-    const { x, y, width } = elements.get(c.id)!;
+    const { x, y, width, height } = elements.get(c.id)!;
+    // The layout has no room for the 1 px line between two parts of a card, see class-canvas.css.
+    const lines = [c.values, c.attributes, c.methods, c.notes].filter(
+      (part) => part?.length,
+    ).length;
     const within = c.package === undefined ? undefined : names.get(c.package);
     return {
       id: c.id,
@@ -77,6 +83,7 @@ export function classNodes(diagram: ClassDiagram, layout: Layout): readonly Clas
         .join(', '),
       source: c,
       width,
+      height: height + lines,
       accent: accentOf(c.color),
     };
   });

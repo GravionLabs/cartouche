@@ -53,7 +53,12 @@
     </div>
   </ng-template>
   <ng-template cxNode [cxNodeOf]="nodes()" let-node>
-    <div class="class-card" [style.--accent]="node.accent" [style.min-width.px]="node.width">
+    <div
+      class="class-card"
+      [style.--accent]="node.accent"
+      [style.--cx-card-height]="node.height + 'px'"
+      [style.min-width.px]="node.width"
+    >
       @let adds = addingTo(node.id);
       <div class="part head">
         @if (adds === 'stereotype') {
