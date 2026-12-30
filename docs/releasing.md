@@ -7,7 +7,7 @@
 | What | Where |
 | :-- | :-- |
 | the [desktop app](desktop.md#installers) for macOS, Windows and Linux | GitHub release |
-| the VS Code extension, `cartouche-vscode-<version>.vsix` | GitHub release |
+| the VS Code extension, `cartouche-vscode-<version>.vsix` | GitHub release; the same file on the Visual Studio Marketplace and Open VSX, once [their secrets](#publish-the-extension-to-the-stores) are set |
 | the command, `gravionlabs-cartouche-<version>.tgz`, and the same file as `cartouche.tgz` | GitHub release |
 | `SHA256SUMS`, attested, and the list of the dependencies, `sbom.spdx.json` | GitHub release |
 | the [web app as an image](self-hosting.md), for amd64 and arm64 | `ghcr.io/gravionlabs/cartouche` |
@@ -33,8 +33,9 @@ Each commit is one entry. Its type chooses the group, and the groups are in this
 1. The version is determined, the gate runs with the whole set of its tests (`scripts/verify.sh --whole`: the flow in VS Code for every kind of diagram, axe on every view in every theme), and extension, command, installers and image are built and tested, all of them, whatever changed.
 2. Only when all of that is green, the image is pushed.
 3. The GitHub release is written as a draft with all files and then published. That creates the tag `v<version>`.
+4. The extension of the release goes to the Visual Studio Marketplace and to Open VSX, each in its own job ([ADR 0129](adr/0129-extension-stores.md)). A store without its secret is skipped with a notice.
 
-When something fails, use "Re-run failed jobs": before step 3 there is no release and no tag. A tag cannot be moved or deleted, so a bad release is followed by a new one.
+When something fails, use "Re-run failed jobs": before step 3 there is no release and no tag. When a store fails, the release is out already; the second run publishes only what the store does not have. It takes the file of the first run, which is kept for seven days; after that the next release publishes. A tag cannot be moved or deleted, so a bad release is followed by a new one.
 
 ## Keep the files of the release
 
@@ -86,6 +87,21 @@ Without the secrets the run warns, and the app is not signed. With all six it is
 gh secret set APPLE_CERTIFICATE --repo GravionLabs/cartouche   # asks for the value
 ```
 
+### Publish the extension to the stores
+
+Both stores know the extension as `gravionlabs.cartouche-vscode`. The publisher and the namespace are shared with Ariadne, so they are made once.
+
+1. **Visual Studio Marketplace:** create the publisher `gravionlabs` in the [management page](https://marketplace.visualstudio.com/manage). Under **Trusted Publishing** create a policy with the repository owner `GravionLabs`, the repository `cartouche` and the workflow file `release.yml`, and leave the environment empty. No token is needed.
+2. **Open VSX:** sign in to [open-vsx.org](https://open-vsx.org) with GitHub, sign the publisher agreement in the settings, create an access token there, and with it the namespace: `pnpm --filter cartouche-vscode exec ovsx create-namespace gravionlabs` asks for the token.
+3. Switch the Marketplace on with a variable, and store the token of Open VSX as a secret; the second command asks for the value:
+
+   ```sh
+   gh variable set PUBLISH_MARKETPLACE --body true --repo GravionLabs/cartouche
+   gh secret set OVSX_PAT --repo GravionLabs/cartouche
+   ```
+
+The next release publishes the extension. A version 0.x goes to the pre-release channel. When the Marketplace refuses the first version because it does not know the extension yet, upload the `.vsix` of the release once in the management page; later releases need no such step. A token of Open VSX that has run out makes its job fail: make a new one, set the secret again and re-run the job.
+
 ## Not part of it yet
 
-npm (#89), the marketplaces of VS Code (#129) and updates inside the desktop app (#50).
+npm (#89) and updates inside the desktop app (#50).
