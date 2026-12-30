@@ -35,7 +35,7 @@ In every kind of diagram but a mind map `Space` picks up the selected element, t
 
 ## View mode
 
-`V` or the eye in the bottom toolbar hides the controls that add something, to read a diagram or take a screenshot: the "+" between messages, the dots lines are drawn from, and the bars that appear for a selection. [Notes and frames](class-diagrams.md#notes-and-frames) are neither added nor deleted, nor is a selection that has one. Nothing else changes: you can still select, move, use the inspector and the keyboard; only the inspector of a data flow diagram shows its values without changing them. It holds for all open diagrams until you switch it off or close the editor, which always opens in edit mode. Exports never contain these controls. A [read-only document in VS Code](vscode.md#edit-beside-the-text) is always in view mode and cannot be changed at all.
+`V` or the eye in the bottom toolbar hides the controls that add something, to read a diagram or take a screenshot: the "+" between messages, the dots lines are drawn from, the handles on the bends of a relation, and the bars that appear for a selection. [Notes and frames](class-diagrams.md#notes-and-frames) are neither added nor deleted, nor is a selection that has one. Nothing else changes: you can still select, move, use the inspector and the keyboard; only the inspector of a data flow diagram shows its values without changing them. It holds for all open diagrams until you switch it off or close the editor, which always opens in edit mode. Exports never contain these controls. A [read-only document in VS Code](vscode.md#edit-beside-the-text) is always in view mode and cannot be changed at all.
 
 ## Walking through a sequence diagram
 
@@ -94,6 +94,9 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `A` | Add an attribute to the selected class | Outside fields | Class |
 | `M` | Add a method to the selected class | Outside fields | Class |
 | `Enter` | Edit the label of the selected relation | Outside fields | Class |
+| `Enter` | Add a bend, on a middle handle of the selected relation | Outside fields | Class |
+| `↑`, `↓`, `←`, `→` | Move the bend with the focus by one grid step | Outside fields | Class |
+| `Delete`, `Backspace` | Remove the bend with the focus | Outside fields | Class |
 | `C` | Draw a relation from the selected class | Outside fields | Class |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Class |
 | `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected class by one grid step | Outside fields | Class |

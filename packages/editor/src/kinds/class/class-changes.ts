@@ -10,6 +10,7 @@ import { nextPlaces } from '../next-place';
 import type { Direction, Point, Rect, Spacing } from '@gravionlabs/cartouche-format';
 import {
   addAttribute,
+  addBend,
   addClass,
   addMethod,
   addPackage,
@@ -43,7 +44,13 @@ import {
   setClassPackage,
   type RelationKind,
 } from '@gravionlabs/cartouche-uml';
-import type { CanvasDrag, CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
+import type {
+  CanvasBends,
+  CanvasDrag,
+  CanvasLink,
+  CanvasMove,
+  CanvasRelink,
+} from '../../canvas/canvas-model';
 import {
   changingParentOf,
   dropTargetOf,
@@ -490,6 +497,15 @@ export function nudgeClass(diagram: ClassDiagram, id: string, by: Point): ClassD
   if (!diagram.classes.some((c) => c.id === id)) return diagram;
   const { x, y } = layoutClassDiagram(diagram).elements.get(id)!;
   return moveElements(diagram, [{ id, position: { x: x + by.x, y: y + by.y } }]);
+}
+
+/** The relation with these bends. The first one also stores where the classes are drawn. */
+export function changeBends(diagram: ClassDiagram, { id, bends }: CanvasBends): ClassDiagram {
+  const relation = diagram.relations.find((r) => r.id === id);
+  if (!relation || relation.from === relation.to) return diagram;
+  const [first] = bends;
+  const placed = first && !relation.bends?.length ? addBend(diagram, id, 0, first) : diagram;
+  return changeRelation(placed, id, { bends });
 }
 
 /** An empty package with a name no package has. */

@@ -90,6 +90,7 @@ PlantUML has no word for the kind of a diagram. A component, use case, state, ac
 - **Edit a line on the card** with a double click on an attribute, a method, a note, the stereotype or a value of an enumeration. A member is edited as one line, such as `+total: Money` or `+pay(amount: Money): void`. `Enter` or leaving the field keeps what you type, `Escape` keeps the old text; in a note, `Shift+Enter` starts a new line. An attribute typed as a method moves to the methods, and the other way round. An empty text removes the line, and `Ctrl+Z` brings it back. When a member cannot be read, `Enter` leaves the field open and says why; leaving the field then keeps the old member. Nothing opens while the document is locked.
 - **Move** a class by dragging it, or with `Alt` and an arrow key. A class that is moved into or out of a package changes its package. A package takes everything in it along, and dragged over another package it goes into that one (see [Packages in packages](#packages-in-packages)).
 - **Relate** two classes by dragging from the dot of one to the other, or with `C` and the arrow keys. The editor then asks for the kind.
+- **Lead a relation by hand** with the handles it shows while only it is selected: one on each bend and a smaller one in the middle of each piece. Drag the middle of a piece to add a bend there, drag a bend to move it, and double-click a bend to remove it. The line follows while you drag, and each change is one step to undo; `Esc` while dragging changes nothing. With **Snap to grid** on, a bend goes to the grid, unless `Alt` is held. A relation of a class to itself has no handles, and there are none in view mode or while the document is locked.
 - **Delete** the selection with `Delete`. What lies in a deleted package stays, in the package around it if there is one. `Ctrl+Z` brings it back.
 
 <picture>
@@ -166,9 +167,10 @@ A class diagram can be drawn with the keyboard alone, and each step is announced
 - `A` adds an attribute and `M` a method to the selected class: an empty field opens on the card. `Enter` adds the line and opens the next one, `Enter` on an empty field or `Esc` ends.
 - `Tab` goes from the diagram to the bar below the selected class, and from its last button on to the packages.
 - With one relation selected, `Enter` or `F2` edits its label on the line; a relation without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
+- With one relation selected, `Tab` goes from the diagram to the handles on its line, and from the last one on to the packages. `Enter` on a middle handle adds a bend there, the arrow keys move a bend by one step of the grid, `Delete` removes it, and `Esc` goes back to the diagram.
 - `C` starts a relation from the selected class. The arrow keys choose the target, `Enter` opens the choice of the kind, `Esc` ends without a change.
 - A relation dragged from the dot of a class and let go on the empty canvas opens the choice of the kind, then adds a class there with the relation, in the package under the pointer. The name of the class can be typed right away. `Esc` in the choice adds neither, `Esc` while dragging gives the relation up.
-- `Home` and `End` select the first and the last element, `Tab` reaches the packages (with a class selected, after its bar).
+- `Home` and `End` select the first and the last element, `Tab` reaches the packages (with a class selected, after its bar; with a relation, after its handles).
 
 ## Copy and paste
 
