@@ -3,7 +3,7 @@
 // Participants and messages are named by their id, fragments and notes by their element id
 // (`sequence/elements.ts`), which holds only for the diagram it was made from.
 
-import { formatPath, type DocumentPath } from '@gravionlabs/cartouche-format';
+import { annotationIds, formatPath, type DocumentPath } from '@gravionlabs/cartouche-format';
 import { sequenceElements } from './elements';
 import {
   type Branch,
@@ -717,7 +717,7 @@ const isAnchor = (diagram: SequenceDiagram, id: string | undefined): boolean =>
   !id || allEntries(diagram.messages).some((entry) => entry.id === id);
 
 /**
- * The ids of all participants, groups and messages. Ids that are only referred to are taken too, so that a
+ * The ids of all participants, groups and messages, and of the entries of `annotations`. Ids that are only referred to are taken too, so that a
  * new element does not silently repair a dangling reference.
  */
 export function takenIds(diagram: SequenceDiagram): Set<string> {
@@ -727,6 +727,7 @@ export function takenIds(diagram: SequenceDiagram): Set<string> {
       ...(diagram.groups ?? []).flatMap(({ id, participants }) => [id, ...participants]),
       ...allEntries(diagram.messages).flatMap((entry) => [entry.id, ...participantsOf(entry)]),
       ...(diagram.notes ?? []).flatMap(({ on, after }) => [...on, after]),
+      ...annotationIds(diagram),
     ].filter((id) => id !== undefined),
   );
 }

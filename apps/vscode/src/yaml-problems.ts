@@ -30,7 +30,7 @@ const isAtOrBelow = (uri: vscode.Uri, path: vscode.Uri): boolean =>
 export class YamlProblems implements vscode.Disposable {
   private readonly diagnostics = vscode.languages.createDiagnosticCollection('cartouche');
   private readonly subscriptions: vscode.Disposable[] = [];
-  private readonly timers = new Map<string, NodeJS.Timeout>();
+  private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   /** Files whose tabs are closed; VS Code keeps their documents for a while. */
   private readonly closed = new Set<string>();
   /** Of the open files outside the workspace folders, which the watcher of the workspace misses. */

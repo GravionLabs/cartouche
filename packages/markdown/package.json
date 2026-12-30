@@ -3,11 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT OR Apache-2.0",
-  "description": "Draws the diagrams of a Markdown page, in fences and behind image links, for the kinds that the caller hands over. Runs in Node; no framework.",
+  "description": "Draws the diagrams of a Markdown page, in fences and behind image links, for the kinds that the caller hands over. Runs in Node, the entry `./preview` also without it; no framework.",
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
+    "./preview": "./src/preview.ts",
     "./diagram.css": "./src/diagram.css"
   },
   "scripts": {

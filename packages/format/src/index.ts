@@ -11,6 +11,7 @@ export {
   type Annotation,
   type AnnotationFinding,
   type AnnotationFindingCode,
+  type AnnotationRule,
   type AnnotationSupport,
   type FrameAnnotation,
   type NoteAnnotation,

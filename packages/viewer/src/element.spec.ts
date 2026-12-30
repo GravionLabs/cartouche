@@ -686,6 +686,19 @@ describe('a mind map', () => {
   });
 });
 
+describe('a mind map with a note and a frame', () => {
+  it('has both among what can be picked, by their own names', async () => {
+    const source = `${mindMap}annotations:
+  - { id: why, type: note, text: Because., to: site }
+  - { id: first, type: frame, name: First week, around: [site] }
+`;
+    const element = await loaded({ source });
+
+    expect(hit(element, 'why').getAttribute('aria-label')).toBe('note Because.');
+    expect(hit(element, 'first').getAttribute('aria-label')).toBe('frame First week');
+  });
+});
+
 describe('a deployment diagram', () => {
   it.each(['light', 'dark'])(
     'is drawn %s, and its nodes, artifacts and relations picked',

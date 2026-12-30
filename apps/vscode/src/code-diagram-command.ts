@@ -1,6 +1,7 @@
 // "Class Diagram from Code…": reads the chosen C# code and opens its class diagram as a new, unsaved
 // document. It reads through `vscode.workspace.fs`, so it works in a virtual workspace too.
 
+import type { LoadParser } from '@gravionlabs/cartouche-code';
 import * as vscode from 'vscode';
 import {
   type CodeDiagram,
@@ -8,7 +9,6 @@ import {
   diagramFromSelection,
   type Selected,
 } from './code-diagram';
-import { loadParser } from './code-parser';
 import { VIEW_TYPE, type Views } from './views';
 
 /** A path as the warnings show it: of the disk where there is one, else the whole address. */
@@ -35,7 +35,7 @@ const files: CodeFiles = {
 };
 
 /** The command, with the output channel of its warnings, which is made when there is one. */
-export function codeDiagramCommand(views: Views): vscode.Disposable {
+export function codeDiagramCommand(views: Views, loadParser: LoadParser): vscode.Disposable {
   let channel: vscode.OutputChannel | undefined;
   const command = vscode.commands.registerCommand(
     'cartouche.classDiagramFromCode',
@@ -44,7 +44,7 @@ export function codeDiagramCommand(views: Views): vscode.Disposable {
         const uris = await chosen(clicked, selected);
         if (uris.length === 0) return;
         const selection = await Promise.all(uris.map(describe));
-        const result = await read(selection);
+        const result = await read(selection, loadParser);
         if (!result) return;
         if (result.warnings.length > 0) {
           channel ??= vscode.window.createOutputChannel('Cartouche');
@@ -97,7 +97,10 @@ async function describe(uri: vscode.Uri): Promise<Selected> {
 }
 
 /** Reads with a notification that can cancel it; `undefined` when it was cancelled. */
-function read(selection: readonly Selected[]): Thenable<CodeDiagram | undefined> {
+function read(
+  selection: readonly Selected[],
+  loadParser: LoadParser,
+): Thenable<CodeDiagram | undefined> {
   return vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
@@ -108,7 +111,7 @@ function read(selection: readonly Selected[]): Thenable<CodeDiagram | undefined>
       const cancelled = new Error('cancelled');
       const checkpoint = async () => {
         // Parsing blocks: only now does a click on "Cancel" arrive.
-        await new Promise((resolve) => setImmediate(resolve));
+        await new Promise((resolve) => setTimeout(resolve));
         if (token.isCancellationRequested) throw cancelled;
       };
       try {

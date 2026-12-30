@@ -1,10 +1,13 @@
 import {
+  type AnnotationFindingCode,
+  annotationFindings,
   type DocumentPath,
   type Finding,
   type Severity,
   formatPath,
   isRelativePath,
 } from '@gravionlabs/cartouche-format';
+import { sequenceDiagramAnnotations } from './annotations';
 import { sequenceElements } from './elements';
 import {
   type InteractionRef,
@@ -33,8 +36,8 @@ export const SEQUENCE_FINDING_SEVERITY = {
 
 export type SequenceFindingCode = keyof typeof SEQUENCE_FINDING_SEVERITY;
 
-export interface SequenceFinding extends Finding<SequenceFindingCode> {
-  /** The element id of the group, message, fragment or note the finding is about. */
+export interface SequenceFinding extends Finding<SequenceFindingCode | AnnotationFindingCode> {
+  /** The element id of the group, message, fragment, note or frame the finding is about. */
   readonly elementId: string;
   /** The value in the document the finding is about. */
   readonly path: DocumentPath;
@@ -64,7 +67,8 @@ function add(state: State, other: State): void {
 
 /**
  * The mistakes of a sequence diagram that can be read; docs/specs/sequence-diagram-format.md lists
- * the rules. Groups come first, then messages and fragments, in the order of the file, then notes.
+ * the rules. Groups come first, then messages and fragments, in the order of the file, then notes,
+ * and the notes and frames of `annotations` last.
  */
 export function validateSequenceDiagram(diagram: SequenceDiagram): readonly SequenceFinding[] {
   const participants = new Map(diagram.participants.map(({ id }, i) => [id, i]));
@@ -253,5 +257,6 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
     }
   });
 
+  findings.push(...annotationFindings(diagram, sequenceDiagramAnnotations.targets(diagram)));
   return findings;
 }

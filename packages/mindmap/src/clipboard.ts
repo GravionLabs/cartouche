@@ -2,7 +2,17 @@
 
 import type { MindMap, MindMapNode } from './model';
 import { MAX_BRANCH_LEVELS, MIND_MAP_KIND, MIND_MAP_VERSION } from './model';
-import { allIds, canHold, findNode, height, insertAt, isPlace, newId, withChildren } from './tree';
+import {
+  allIds,
+  canHold,
+  findNode,
+  height,
+  insertAt,
+  isPlace,
+  newId,
+  takenIds,
+  withChildren,
+} from './tree';
 
 /**
  * The branches of the selected nodes as a mind map of their own, or `undefined` when there are none.
@@ -50,7 +60,7 @@ export function pasteMindMapBranches(
   const at = place ?? target.node.children.length;
   if (!isPlace(at, target.node.children.length)) return nothing;
 
-  const taken = allIds(mindMap.root);
+  const taken = takenIds(mindMap);
   const ids: string[] = [];
   const renamed = (node: MindMapNode): MindMapNode => {
     const id = newId(taken, node.text);
