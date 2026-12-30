@@ -71,6 +71,7 @@ describe('every kind', () => {
     'c4-diagram': 'c4',
     mindmap: 'mindmap',
     flowchart: 'flow',
+    'data-flow-diagram': 'dfd',
   };
 
   it('of the registry is in this table', () => {

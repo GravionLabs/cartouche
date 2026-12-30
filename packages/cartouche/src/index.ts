@@ -240,6 +240,23 @@ export {
   type FlowchartShape,
 } from '@gravionlabs/cartouche-flowchart';
 export {
+  dataFlowDiagramKind,
+  layoutDataFlowDiagram,
+  parseDataFlowDiagram,
+  renderDataFlowDiagramMarkdown,
+  renderDataFlowDiagramMermaid,
+  renderDataFlowDiagramPlantUml,
+  serializeDataFlowDiagram,
+  validateDataFlowDiagram,
+  type DataFlow,
+  type DataFlowDiagram,
+  type DataFlowDiagramLayout,
+  type DataFlowElement,
+  type DataFlowElementType,
+  type DataFlowFinding,
+  type DataFlowFindingCode,
+} from '@gravionlabs/cartouche-dfd';
+export {
   diffDocuments,
   DiffError,
   drawDocumentDiff,

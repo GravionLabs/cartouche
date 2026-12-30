@@ -2,6 +2,11 @@
 
 import { c4DiagramKind, type C4Diagram, layoutC4Diagram } from '@gravionlabs/cartouche-c4';
 import {
+  type DataFlowDiagram,
+  dataFlowDiagramKind,
+  layoutDataFlowDiagram,
+} from '@gravionlabs/cartouche-dfd';
+import {
   drawErRelationships,
   type ErDiagram,
   erDiagramViewKind,
@@ -54,6 +59,7 @@ export const kindRegistry: KindRegistry = createKindRegistry([
   c4DiagramKind,
   mindMapViewKind,
   flowchartViewKind,
+  dataFlowDiagramKind,
 ]);
 
 /**
@@ -102,6 +108,9 @@ export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, re
   }
   if (kind === flowchartViewKind.id) {
     return layoutFlowchart(model as Flowchart).routes;
+  }
+  if (kind === dataFlowDiagramKind.id) {
+    return layoutDataFlowDiagram(model as DataFlowDiagram).routes;
   }
   return new Map();
 }

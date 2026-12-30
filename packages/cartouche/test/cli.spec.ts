@@ -232,6 +232,25 @@ describe('the package', () => {
     expect(readFileSync(join(project, 'f.png')).subarray(1, 4).toString()).toBe('PNG');
   });
 
+  it('draws a PNG of a data flow diagram', () => {
+    copyFileSync(
+      fileURLToPath(new URL('../../../testdata/data-flow-diagram/shop.dfd.yaml', import.meta.url)),
+      join(project, 'shop.dfd.yaml'),
+    );
+
+    const { status, stderr } = cartouche(
+      'export',
+      'shop.dfd.yaml',
+      '--to',
+      'png',
+      '--out',
+      'd.png',
+    );
+
+    expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
+    expect(readFileSync(join(project, 'd.png')).subarray(1, 4).toString()).toBe('PNG');
+  });
+
   it('offers its functions to other programs', () => {
     const script = `
       import { openDocument, kindRegistry, lintDocument } from '@gravionlabs/cartouche';

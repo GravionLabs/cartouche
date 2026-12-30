@@ -6,6 +6,6 @@ export type Target = (typeof TARGETS)[number];
 export const FORMS = ['yaml', 'json'] as const;
 export type Form = (typeof FORMS)[number];
 
-/** The name of a file without its ending and the `.uml`, `.er`, `.c4`, `.mindmap` or `.flow` before it. */
+/** The name of a file without its ending and the `.uml`, `.er`, `.c4`, `.mindmap`, `.flow` or `.dfd` before it. */
 export const baseNameOf = (fileName: string): string =>
-  fileName.replace(/(\.(uml|er|c4|mindmap|flow))?\.[^.]*$/, '');
+  fileName.replace(/(\.(uml|er|c4|mindmap|flow|dfd))?\.[^.]*$/, '');

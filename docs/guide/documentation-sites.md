@@ -21,7 +21,7 @@ relations:
 
 ## What is drawn
 
-A page has two ways to show a diagram, a fenced block with the language `uml`, `er`, `c4`, `mindmap` or `flow`, and an image link to a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml` or `*.flow.yaml` file:
+A page has two ways to show a diagram, a fenced block with the language `uml`, `er`, `c4`, `mindmap`, `flow` or `dfd`, and an image link to a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file:
 
 ````markdown
 ```uml

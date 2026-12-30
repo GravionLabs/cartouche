@@ -523,10 +523,14 @@ describe('cartouche and a C4 diagram', () => {
     expect((await cartouche('--help')).stdout).toContain('(*.c4.yaml, *.c4.json)');
     expect(
       (await cartouche('convert', 'shop.c4.yaml', '--to', 'json', '--out', 'other.yaml')).stderr,
-    ).toContain('JSON is named *.uml.json, *.er.json, *.c4.json, *.mindmap.json or *.flow.json.');
+    ).toContain(
+      'JSON is named *.uml.json, *.er.json, *.c4.json, *.mindmap.json, *.flow.json or *.dfd.json.',
+    );
     expect(
       (await cartouche('convert', 'shop.c4.yaml', '--to', 'yaml', '--out', 'other.json')).stderr,
-    ).toContain('YAML is named *.uml.yaml, *.er.yaml, *.c4.yaml, *.mindmap.yaml or *.flow.yaml.');
+    ).toContain(
+      'YAML is named *.uml.yaml, *.er.yaml, *.c4.yaml, *.mindmap.yaml, *.flow.yaml or *.dfd.yaml.',
+    );
   });
 
   it('says and draws what changed', async () => {
@@ -744,11 +748,11 @@ describe('cartouche and a mind map', () => {
     expect(
       (await cartouche('convert', 'launch.mindmap.yaml', '--to', 'json', '--out', 'other.yaml'))
         .stderr,
-    ).toContain('or *.flow.json.');
+    ).toContain('*.flow.json or *.dfd.json.');
     expect(
       (await cartouche('convert', 'launch.mindmap.yaml', '--to', 'yaml', '--out', 'other.json'))
         .stderr,
-    ).toContain('or *.flow.yaml.');
+    ).toContain('*.flow.yaml or *.dfd.yaml.');
   });
 
   it('says what changed between two of them and draws it', async () => {

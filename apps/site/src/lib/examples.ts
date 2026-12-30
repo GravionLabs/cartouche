@@ -78,7 +78,7 @@ function collect(repoRoot: string): Checked[] {
       return examplesOf(read(source)).map((example) => ({ source, ...example }));
     });
   const files = globSync(
-    ['docs/examples/*.{uml,er}.yaml', 'samples/*.{uml,er,c4,mindmap,flow}.yaml'],
+    ['docs/examples/*.{uml,er}.yaml', 'samples/*.{uml,er,c4,mindmap,flow,dfd}.yaml'],
     {
       cwd: repoRoot,
     },

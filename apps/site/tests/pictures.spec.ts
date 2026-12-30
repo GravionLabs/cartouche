@@ -196,6 +196,22 @@ describe('the samples', () => {
     rmSync(root, { recursive: true });
   });
 
+  it('may be a data flow diagram', () => {
+    const root = mkdtempSync(join(tmpdir(), 'site-data-flow-'));
+    mkdirSync(join(root, 'samples'));
+    copyFileSync(
+      join(repo, 'testdata/data-flow-diagram/shop.dfd.yaml'),
+      join(root, 'samples/shop.dfd.yaml'),
+    );
+
+    expect(readSamples(root)).toMatchObject([{ id: 'shop', kind: 'data-flow-diagram' }]);
+    expect([...drawSamples(root).keys()]).toEqual([
+      'samples/shop-light.svg',
+      'samples/shop-dark.svg',
+    ]);
+    rmSync(root, { recursive: true });
+  });
+
   it('are drawn in light and dark', () => {
     expect([...drawSamples(repo).keys()]).toEqual(
       samples.flatMap(({ id }) => [`samples/${id}-light.svg`, `samples/${id}-dark.svg`]),
