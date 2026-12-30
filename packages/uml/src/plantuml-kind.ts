@@ -24,6 +24,7 @@ export interface PlantUmlKind {
 export const TITLE_ARROW =
   /[ \t]*(?:"[^"]*"[ \t]*)?(?:<\||<|o(?=--|\.\.)|\*)?(?:--|\.\.|[-.]\|?>|<(?!U\+))/y;
 
+const SEQUENCE_ONLY = /^(?:autonumber(?![^ \t])|(?:note|ref)[ \t]+over[ \t])/;
 /** The start of a block of a sequence diagram with its label, and the line that ends one. */
 const BLOCK = /^(?:alt|opt|loop|par|break|critical|else|box)[ \t]/;
 const BLOCK_END = /^end(?:[ \t]+box)?$/;
@@ -127,6 +128,8 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
     let word = WORD.exec(line)?.[0] ?? '';
     ARROW_AHEAD.lastIndex = word.length;
     if (word && ARROW_AHEAD.test(line)) word = '';
+    // Only a sequence diagram has these, also one without a message.
+    if (SEQUENCE_ONLY.test(line)) isSequence ??= { kind: 'sequence', line: at(cursor) };
     if (word === 'note') {
       if (!line.includes(':') && !line.includes('"')) until = /^end ?note$/;
       continue;
