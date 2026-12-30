@@ -2,7 +2,11 @@
 import {
   addDataFlowElement,
   alignDataFlowElements,
+  changeDataFlow,
   changeDataFlowElement,
+  crossingsOf,
+  type DataFlowChanges,
+  type DataFlowElementChanges,
   DATA_FLOW_PADDING,
   type DataFlowDiagram,
   type DataFlowElement,
@@ -110,6 +114,28 @@ export function addElementBeside(diagram: DataFlowDiagram, beside: string): Adde
     addNewElement(next, type, parent),
   );
 }
+
+/** A boundary with something in it keeps its type. */
+export const keepsType = ({ elements }: DataFlowDiagram, { id, type }: DataFlowElement): boolean =>
+  holdsElements(type) && elements.some((e) => e.parent === id);
+
+/** Nothing changes for a type the element cannot get; a boundary drops the flows of the element. */
+export const changeElement = (
+  diagram: DataFlowDiagram,
+  id: string,
+  changes: DataFlowElementChanges,
+): DataFlowDiagram => changeDataFlowElement(diagram, id, changes);
+
+/** Nothing changes for an end that is no element or a boundary. */
+export const changeFlow = (
+  diagram: DataFlowDiagram,
+  id: string,
+  changes: DataFlowChanges,
+): DataFlowDiagram => changeDataFlow(diagram, id, changes);
+
+/** The trust boundaries a flow crosses, in the order the data passes them. */
+export const crossedBy = (diagram: DataFlowDiagram, id: string): readonly DataFlowElement[] =>
+  crossingsOf(diagram).get(id) ?? [];
 
 /** Nothing changes for an empty name. */
 export function renameElement(diagram: DataFlowDiagram, id: string, name: string): DataFlowDiagram {
