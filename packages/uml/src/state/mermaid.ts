@@ -1,6 +1,7 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
-import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
-import type { Direction } from '@gravionlabs/cartouche-format';
+import { accessibility, text, mermaidAnnotations } from '@gravionlabs/cartouche-drawing/mermaid';
+import type { Annotation, Direction } from '@gravionlabs/cartouche-format';
+import { stateDiagramNameOf } from './annotations';
 import { describeStateDiagram } from './describe';
 import { stateTexts, transitionLabel } from './labels';
 import type { State, StateDiagram, Transition } from './model';
@@ -18,6 +19,8 @@ const DIRECTIONS: Record<Direction, string> = {
  * The diagram as a Mermaid `stateDiagram-v2`. States are named `s0`, `s1`, … in the text and labelled
  * with their names; initial and final states are `[*]`; a choice, fork and join have the stereotype of their name. Mermaid
  * has no history: it is a state named `H`, which a comment says.
+ * A note of `annotations` to a state is a `note right of`; every other one and every frame is a
+ * comment.
  * docs/specs/state-diagram-format.md says what Mermaid cannot show and what this text leaves out.
  */
 export function renderStateDiagramMermaid(diagram: StateDiagram): string {
@@ -88,6 +91,23 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
     children.set(parent, [...(children.get(parent) ?? []), state]);
   }
 
+  /** The notes of the states, by the state these lie in; the other notes and frames are comments. */
+  const notes = new Map<string | undefined, string[]>();
+  const commented: Annotation[] = [];
+  for (const annotation of diagram.annotations ?? []) {
+    const state = annotation.type === 'note' ? byId.get(annotation.to ?? '') : undefined;
+    const pseudostate = state && pseudostateOf(state);
+    // What is `[*]` has no name a note could be written to.
+    if (annotation.type !== 'note' || !state || (pseudostate && !pseudostate.mermaid)) {
+      commented.push(annotation);
+      continue;
+    }
+    // On one line, which the reader leaves out, where a block after `}` would be texts of the state.
+    const line = `note right of ${aliases.get(state.id)!} : ${safe(annotation.text)}`;
+    const parent = parents.get(state.id);
+    notes.set(parent, [...(notes.get(parent) ?? []), line]);
+  }
+
   const block = (parent: string | undefined, indent: string): string[] => [
     ...(children.get(parent) ?? []).flatMap((state) => {
       const alias = aliases.get(state.id)!;
@@ -116,12 +136,14 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
       return [`${head} {`, ...inside, `${indent}}`, ...note];
     }),
     ...(shown.get(parent) ?? []).map((line) => `${indent}${line}`),
+    ...(notes.get(parent) ?? []).map((line) => `${indent}${line}`),
   ];
 
   const lines = ['stateDiagram-v2'];
   const alternative = alternativeText(diagram, describeStateDiagram(diagram));
   lines.push(...accessibility(diagram.name, alternative).map(withoutDirection));
   if (diagram.direction) lines.push(`  direction ${DIRECTIONS[diagram.direction]}`);
+  comments.push(...mermaidAnnotations(commented, stateDiagramNameOf(diagram)));
   lines.push(...block(undefined, '  '), ...comments);
   return `${lines.join('\n')}\n`;
 }

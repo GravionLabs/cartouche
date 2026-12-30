@@ -1,6 +1,7 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
-import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
+import { accessibility, text, mermaidAnnotations } from '@gravionlabs/cartouche-drawing/mermaid';
 import type { Direction } from '@gravionlabs/cartouche-format';
+import { flowchartNameOf } from './annotations';
 import { describeFlowchart } from './describe';
 import type { Flowchart, FlowchartLine, FlowchartNode, FlowchartShape } from './model';
 import { groupNesting, joinsOwnGroup } from './nesting';
@@ -94,6 +95,7 @@ export function renderFlowchartMermaid(flowchart: Flowchart): string {
       : undefined;
   }
 
+  comments.push(...mermaidAnnotations(flowchart.annotations, flowchartNameOf(flowchart)));
   return `${[...lines, ...comments].join('\n')}\n`;
 }
 

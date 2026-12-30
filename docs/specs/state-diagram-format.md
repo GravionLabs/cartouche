@@ -187,7 +187,7 @@ The picture shows a note as a small card with a line to its element. A note with
 
 A frame is a colored border behind its elements, with its name above them, or below them where another text stands above. A frame whose elements all lie in another frame is drawn inside that one. An unknown id in `around` is left out, and a frame without a known element is not drawn. Notes and frames do not move the elements.
 
-The text alternative of the picture says how many notes and frames it shows. [`cartouche diff`](../guide/command-line.md#compare) lists each one that was added, removed or changed, and its picture marks it. The text exports except [JSON](#json) and [the Markdown page](class-diagram-format.md#notes-and-frames) do not list notes and frames yet; saving a file keeps them.
+The text alternative of the picture says how many notes and frames it shows. [`cartouche diff`](../guide/command-line.md#compare) lists each one that was added, removed or changed, and its picture marks it. In Mermaid and PlantUML text a note to a state is `note right of`, except to an initial or final state in Mermaid, which is `[*]` there, and to a history in PlantUML, which has no statement of its own; those, every other note and every frame are a comment (`%%`, `'`) with its text or name and the names of the elements. [Reading Mermaid](#reading-mermaid) leaves such a note out, with a notice, and does not keep the comments. [The Markdown page](class-diagram-format.md#notes-and-frames) lists them too; saving a file keeps them.
 
 ## Reading
 

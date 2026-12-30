@@ -28,6 +28,7 @@ import {
   formatMethod,
   layoutClassDiagram,
   type Method,
+  moveBendsAlong,
   moveClass,
   type Package,
   PACKAGE_HEAD,
@@ -111,6 +112,7 @@ export const PACKAGE_NESTING: NestedKind<ClassDiagram, PackageMember> = {
   spacing: ({ spacing }) => spacing,
   setParent: (diagram, id, parent) => putIntoPackage(diagram, id, parent),
   move: shifted,
+  settled: moveBendsAlong,
   firstPlace: () => ({ x: PACKAGE_PADDING, y: PACKAGE_HEAD }),
   mayHold: (parent) => parent.isPackage,
   // No package goes into itself or into one that lies in it, also where a file has a circle.
@@ -226,7 +228,8 @@ export function moveElements(diagram: ClassDiagram, moves: readonly CanvasMove[]
       next = putIntoPackage(next, id, drop.parent);
     }
   }
-  return next;
+  // Once for all that moved, as only then both ends of a relation show how far they went.
+  return moveBendsAlong(diagram, next);
 }
 
 /** The package, if any, and those around it, the nearest first. */
@@ -299,9 +302,13 @@ export function setSpacing(diagram: ClassDiagram, spacing: Spacing): ClassDiagra
   return spacing === 'normal' ? without(diagram, 'spacing') : { ...diagram, spacing };
 }
 
-/** Whether a class or package has a given position or size. */
-export function isArranged({ packages, classes }: ClassDiagram): boolean {
-  return packages.some((p) => p.position || p.size) || classes.some((c) => c.position);
+/** Whether a class or package has a given position or size, or a relation has bends. */
+export function isArranged({ packages, classes, relations }: ClassDiagram): boolean {
+  return (
+    packages.some((p) => p.position || p.size) ||
+    classes.some((c) => c.position) ||
+    relations.some((r) => r.bends)
+  );
 }
 
 function without<T extends object, K extends keyof T>(value: T, ...keys: K[]): Omit<T, K> {

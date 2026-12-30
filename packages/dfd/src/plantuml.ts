@@ -1,5 +1,12 @@
-import { comment, frame, stereotype, text } from '@gravionlabs/cartouche-drawing/plantuml';
+import {
+  comment,
+  frame,
+  stereotype,
+  text,
+  plantUmlAnnotations,
+} from '@gravionlabs/cartouche-drawing/plantuml';
 import { type Direction, nestingOf } from '@gravionlabs/cartouche-format';
+import { dataFlowDiagramNameOf } from './annotations';
 import { crossingsOf } from './crossings';
 import type { DataFlow, DataFlowDiagram, DataFlowElement, DataFlowElementType } from './model';
 import { inBoundaries } from './nesting';
@@ -82,6 +89,7 @@ export function renderDataFlowDiagramPlantUml(diagram: DataFlowDiagram): string 
     const label = labelOf(flow);
     lines.push(`${from} ${arrow} ${to}${label && ` : ${label}`}`);
   }
+  lines.push(...plantUmlAnnotations(diagram.annotations, dataFlowDiagramNameOf(diagram)));
   return frame(diagram.name, lines);
 }
 

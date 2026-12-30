@@ -1,3 +1,4 @@
+import { namesOf, type NameOf } from '@gravionlabs/cartouche-drawing';
 import type { AnnotationSupport } from '@gravionlabs/cartouche-format';
 import type { C4Diagram } from './model';
 
@@ -11,3 +12,7 @@ export const c4DiagramAnnotations: AnnotationSupport<C4Diagram> = {
   },
   targets: ({ elements, relations }) => [...elements, ...relations].map(({ id }) => id),
 };
+
+/** What the comments of the text exports call the elements that notes and frames name. */
+export const c4DiagramNameOf = ({ elements, relations }: C4Diagram): NameOf =>
+  namesOf(elements, relations);

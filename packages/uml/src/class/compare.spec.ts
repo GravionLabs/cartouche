@@ -296,3 +296,78 @@ annotations:
     expect(apart(boxOf(svg, 'Gone'), boxOf(svg, 'New'))).toBe(true);
   });
 });
+
+describe('the bends in the picture of a comparison', () => {
+  const state = (classes: string, relations: string) =>
+    diagram(`classes:\n${classes}relations:\n${relations}`);
+  const two = `  - { id: a, name: A, position: { x: 0, y: 0 } }
+  - { id: b, name: B, position: { x: 0, y: 400 } }
+`;
+  const relation = (id: string, x: number) =>
+    `  - { id: ${id}, kind: association, from: a, to: b, bends: [{ x: ${x}, y: 200 }] }\n`;
+  /** Whether a line passes this x, which only a bend leads it to. */
+  const passes = (svg: string, x: number) =>
+    all(svg, 'path').some((path) => new RegExp(`\\b${x}\\b`).test(path.getAttribute('d') ?? ''));
+
+  it('are those of the removed and of the added relation', () => {
+    const svg = renderClassDiagramDiffSvg(
+      state(two, relation('old', 611)),
+      state(two, relation('new', 733)),
+    );
+
+    expect(passes(svg, 611)).toBe(true);
+    expect(passes(svg, 733)).toBe(true);
+  });
+
+  it('move with a removed relation whose classes moved together', () => {
+    const aside = `  - { id: a, name: A, position: { x: 1000, y: 0 } }
+  - { id: b, name: B, position: { x: 1000, y: 400 } }
+`;
+    const svg = renderClassDiagramDiffSvg(
+      state(two, relation('old', 611)),
+      diagram(`classes:\n${aside}`),
+    );
+
+    expect(passes(svg, 1611)).toBe(true);
+    expect(passes(svg, 611)).toBe(false);
+  });
+
+  it('move with a kept relation whose classes a removed one pushes aside', () => {
+    const classes = '  - { id: a, name: A }\n  - { id: b, name: B }\n';
+    const gone = '  - { id: gone, name: Gone, position: { x: 500, y: 0 } }\n';
+
+    const svg = renderClassDiagramDiffSvg(
+      state(classes + gone, relation('r', 611)),
+      state(classes, relation('r', 611)),
+    );
+
+    // The classes go right of the removed one, 740 from where they stand without it.
+    expect(boxOf(svg, 'A').x).toBe(740);
+    expect(passes(svg, 1351)).toBe(true);
+    expect(passes(svg, 611)).toBe(false);
+  });
+
+  it('move on when a card grown by its removed members makes room', () => {
+    const grown = (attributes: number) => {
+      const members = Array.from(
+        { length: attributes },
+        (_, i) => `{ visibility: "-", name: f${i}, type: string }`,
+      );
+      return state(
+        `  - { id: top, name: Top, position: { x: 0, y: 0 }, attributes: [${members.join(', ')}] }
+  - { id: a, name: A, position: { x: 0, y: 150 } }
+  - { id: b, name: B, position: { x: 0, y: 350 } }
+`,
+        relation('r', 611),
+      );
+    };
+
+    const svg = renderClassDiagramDiffSvg(grown(20), grown(0));
+
+    // The classes below move down by 376, and the bend with them, from y 200.
+    expect(boxOf(svg, 'A').y).toBe(526);
+    expect(all(svg, 'path').map((path) => path.getAttribute('d'))).toContainEqual(
+      expect.stringContaining('Q611 576 '),
+    );
+  });
+});

@@ -1,5 +1,6 @@
-import type { Rect } from '@gravionlabs/cartouche-format';
-import { classDiagramKind } from '@gravionlabs/cartouche-uml';
+import { type Rect, SPACING_GAPS } from '@gravionlabs/cartouche-format';
+import { classDiagramKind, clearPositions } from '@gravionlabs/cartouche-uml';
+import { putIntoParent } from '../nested-changes';
 import {
   addClassAt,
   addClassBeside,
@@ -9,6 +10,8 @@ import {
   removeElements,
   markedPackage,
   packageDropText,
+  isArranged,
+  PACKAGE_NESTING,
 } from './class-changes';
 
 describe('class diagram changes', () => {
@@ -426,5 +429,66 @@ describe('class diagram changes', () => {
     const moved = moveElements(diagram, [{ id: 'a', position: { x: 50, y: 50 } }]);
 
     expect(moved.classes[0]).toMatchObject({ package: 'gone', position: { x: 50, y: 50 } });
+  });
+});
+
+describe('the bends of relations in the editor', () => {
+  const bends = [{ x: 500, y: 200 }];
+  const bent = {
+    ...classDiagramKind.create('Bent'),
+    packages: [{ id: 'p', name: 'P' }],
+    classes: ['a', 'b'].map((id, i) => ({
+      id,
+      name: id,
+      package: 'p',
+      position: { x: 40, y: 60 + i * 300 },
+      attributes: [],
+      methods: [],
+    })),
+    relations: [{ id: 'r', kind: 'association' as const, from: 'a', to: 'b', bends }],
+  };
+  const rects = classDiagramKind.layout(bent).elements;
+  const by = (id: string, dx: number) => {
+    const { x, y } = rects.get(id)!;
+    return { id, position: { x: x + dx, y } };
+  };
+
+  it.each([
+    ['a selection', [by('a', 30), by('b', 30)]],
+    ['their package', [by('p', 30)]],
+  ])('move with both ends, moved as %s', (_, moves) => {
+    const after = moveElements(bent, moves);
+
+    expect(after.relations[0]!.bends).toEqual([{ x: 530, y: 200 }]);
+  });
+
+  it('stay when one end is moved', () => {
+    expect(nudgeClass(bent, 'a', { x: 30, y: 0 }).relations[0]!.bends).toEqual(bends);
+  });
+
+  it('move with two classes that are taken out of their package together', () => {
+    // Side by side, as far apart as they are set down, so that both go equally far.
+    const x = 40 + rects.get('a')!.width + SPACING_GAPS.normal.node;
+    const row = {
+      ...bent,
+      classes: [bent.classes[0]!, { ...bent.classes[1]!, position: { x, y: 60 } }],
+    };
+
+    const after = putIntoParent(PACKAGE_NESTING, row, ['a', 'b'], undefined);
+
+    const [a, b] = after.classes.map((c, i) => ({
+      x: c.position!.x - row.classes[i]!.position.x,
+      y: c.position!.y - row.classes[i]!.position.y,
+    }));
+    expect(a).toEqual(b);
+    expect(a).not.toEqual({ x: 0, y: 0 });
+    expect(after.relations[0]!.bends).toEqual([{ x: 500 + a!.x, y: 200 + a!.y }]);
+  });
+
+  it('are reason enough to lay out anew, without any position', () => {
+    const unplaced = clearPositions(bent);
+
+    expect(isArranged(unplaced)).toBe(false);
+    expect(isArranged({ ...unplaced, relations: bent.relations })).toBe(true);
   });
 });

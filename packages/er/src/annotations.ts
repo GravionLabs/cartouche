@@ -1,3 +1,4 @@
+import { namesOf, type NameOf } from '@gravionlabs/cartouche-drawing';
 import type { AnnotationSupport } from '@gravionlabs/cartouche-format';
 import type { ErDiagram } from './model';
 
@@ -11,3 +12,7 @@ export const erDiagramAnnotations: AnnotationSupport<ErDiagram> = {
   },
   targets: ({ entities, relationships }) => [...entities, ...relationships].map(({ id }) => id),
 };
+
+/** What the comments of the text exports call the elements that notes and frames name. */
+export const erDiagramNameOf = ({ entities, relationships }: ErDiagram): NameOf =>
+  namesOf(entities, relationships);

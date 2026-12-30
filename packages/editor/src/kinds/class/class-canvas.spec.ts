@@ -351,9 +351,8 @@ describe('class diagram editor', () => {
     expect(button().getAttribute('aria-disabled')).toBe('true');
 
     selection.set(['order', 'clock']);
-    await settle();
-    expect(node('Order').classList).toContain('f-selected');
-    expect(node('Clock').classList).toContain('f-selected');
+    await until(() => expect(node('Order').classList).toContain('f-selected'));
+    await until(() => expect(node('Clock').classList).toContain('f-selected'));
     await press('Delete');
     expect(model(document).classes.map((c) => c.id)).toEqual(['line']);
     expect(selection.ids()).toEqual([]);
