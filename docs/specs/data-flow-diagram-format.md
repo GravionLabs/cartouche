@@ -1,6 +1,6 @@
 # Format of data flow diagrams, version 1
 
-A data flow diagram shows where data comes from, what works on it, where it rests and which trust boundaries it crosses on the way: the picture a threat model starts from ([ADR 0928](../adr/0928-data-flow-diagrams.md)). It is one YAML file named `*.dfd.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [data-flow-diagram.schema.json](data-flow-diagram.schema.json) describes the same fields for editors. Model, reader, writer, findings, edits, [layout and drawing](#drawing) and [text exports](#text-exports) are in `packages/dfd/`; no program opens these diagrams yet.
+A data flow diagram shows where data comes from, what works on it, where it rests and which trust boundaries it crosses on the way: the picture a threat model starts from ([ADR 0928](../adr/0928-data-flow-diagrams.md)). It is one YAML file named `*.dfd.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [data-flow-diagram.schema.json](data-flow-diagram.schema.json) describes the same fields for editors. Model, reader, writer, findings, edits, [layout and drawing](#drawing), [text exports](#text-exports) and [comparison](#comparing) are in `packages/dfd/`; no program opens these diagrams yet.
 
 ```yaml
 kind: data-flow-diagram
@@ -158,6 +158,14 @@ Left out without a comment are ids, positions, spacing and colors, and line brea
 ### Markdown
 
 The name and the description; a table for each type (external entities, processes, data stores, trust boundaries) with the name, the boundary the element lies in and its description; a table of all flows with from, to, text and protocol; and the section "Flows across trust boundaries" with the same columns and the boundaries crossed, in the order the data passes them. Without such a flow the section says so. There is no picture. A `from`, `to` or `parent` that names no element shows the id marked as unknown.
+
+## Comparing
+
+Two diagrams are compared by the `id` of their elements and flows; the order of the lists is not part of a diagram. Reported is what was added or removed, and for what stayed the fields that differ: `name`, `description`, `direction` and `spacing` of the diagram, `type`, `name`, `description`, `color` and `parent` of an element, `from`, `to`, `text` and `protocol` of a flow. A changed `position` is only counted, and listed on request.
+
+A flow that stayed also has the field `crosses`: the `id`s of the boundaries it [crosses](#drawing), sorted, or nothing. So a flow that crosses other boundaries than before is reported as changed, also when only the `parent` of an element or of a boundary changed.
+
+The picture of a comparison shows both states. What was added, removed and changed is marked with a color and a sign, what was removed is also dashed, and the rest is muted; a second legend explains the marks. A flow keeps the line and arrow of a [crossing](#drawing): a removed one as it crossed before, every other one as it crosses now.
 
 ## Reading
 
