@@ -104,6 +104,8 @@ Set with the layout and drawing ([#213](https://github.com/GravionLabs/cartouche
 
 `packages/uml/src/class/plantuml-read.perf.ts` reads the PlantUML text of 200 and of 1600 classes with `readClassDiagramPlantUml` ([#608](https://github.com/GravionLabs/cartouche/issues/608)); for every fourth class the text also has forms of hand-written text, such as `extends`, qualified names, arrows with a direction and a note of several lines ([#1003](https://github.com/GravionLabs/cartouche/issues/1003)). The larger text has a budget of 120 ms (38 ms seen on a developer machine, one run), and it may take at most 24 times as long as the smaller one.
 
+`packages/uml/src/sequence/plantuml-read.perf.ts` reads the PlantUML text of 500 and of 4000 messages with `readSequenceDiagramPlantUml` ([#1004](https://github.com/GravionLabs/cartouche/issues/1004)). The larger text has a budget of 70 ms (23 ms seen on a developer machine, 16 cores, load average 4 to 6, the highest of six runs), and it may take at most 24 times as long as the smaller one.
+
 ### State diagrams
 
 Set with the layout and drawing ([#292](https://github.com/GravionLabs/cartouche/issues/292)) on a developer machine (load average 5 and higher, the highest of repeated runs). `validate` and the exporters were added later ([#565](https://github.com/GravionLabs/cartouche/issues/565)), on a developer machine (12 cores, load average 40 to 54, the highest of four runs) and on CI (`ubuntu-24.04`, one run).

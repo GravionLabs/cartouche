@@ -131,11 +131,15 @@ Each service is a node with its `image` as an artifact in it, each entry of `dep
 description of a service says what it depends on. Ports, networks, volumes and all other settings are left out, so no
 value of `environment` or `secrets` gets out. `include` and `extends` are not followed.
 
-`convert` also reads a PlantUML class diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and `@enduml`
-(`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`). The class syntax of hand-written text is read,
-such as `extends`, `Class : member`, `a.b.C` and arrows with a direction. What has no place, such as `skinparam`,
-colors, links, `legend`, association classes or `!include`, is left out and named on standard error. Other
-statements, such as `!if`, and other kinds of PlantUML diagrams are refused at their line.
+`convert` also reads a PlantUML class or sequence diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and
+`@enduml` (`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`); the content says which of the two it is.
+In a class diagram the class syntax of hand-written text is read, such as `extends`, `Class : member`, `a.b.C` and
+arrows with a direction. What has no place, such as `skinparam`, colors, links, `legend`, association classes or
+`!include`, is left out and named on standard error; other statements, such as `!if`, are refused at their line. In a
+sequence diagram participants, the arrows `->`, `->>`, `-->`, `-->>` and their mirrored forms, `create`, `destroy`,
+activations, `alt`, `opt`, `loop`, `par`, `break`, `critical`, one-line notes and `ref over`, `box`, `autonumber` and
+`title` are read; anything else, also `skinparam` or `++`, is refused at its line. Other kinds of PlantUML diagrams are
+refused.
 
 ### import
 
