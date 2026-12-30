@@ -1,0 +1,63 @@
+# Skin parameters are left out.
+# The "hide" commands are left out.
+# Separators within classes are left out; their members are kept.
+# Notes that belong to no class, and notes on a relation, are left out.
+kind: class-diagram
+version: 1
+name: Untitled
+classes:
+  - id: Payment
+    name: Payment
+    stereotype: port
+    methods:
+      - visibility: +
+        name: pay
+        params: "amount: Money"
+        returns: Receipt
+  - id: BasePayment
+    name: BasePayment
+    abstract: true
+    attributes:
+      - visibility: "#"
+        name: amount
+        type: Money
+      - visibility: +
+        static: true
+        name: count
+        type: int
+    methods:
+      - visibility: +
+        abstract: true
+        name: settle
+  - id: CardPayment
+    name: CardPayment
+    attributes:
+      - visibility: "-"
+        name: number
+        type: String
+    methods:
+      - visibility: +
+        name: settle
+    notes:
+      - |-
+        Cards are checked first.
+        <b>Never</b> store the number.
+  - id: CashPayment
+    name: CashPayment
+    notes:
+      - |-
+        Rounded
+        to five cents
+relations:
+  - id: BasePayment-Payment
+    kind: realization
+    from: BasePayment
+    to: Payment
+  - id: CardPayment-BasePayment
+    kind: inheritance
+    from: CardPayment
+    to: BasePayment
+  - id: CashPayment-BasePayment
+    kind: inheritance
+    from: CashPayment
+    to: BasePayment

@@ -1,0 +1,16 @@
+@startuml
+left to right direction
+
+class shop.orders.Order
+class shop.orders.OrderLine
+class shop.catalog.Product
+
+namespace shop.billing #EEEEEE {
+  class Invoice
+  shop.orders.Order <-- Invoice
+}
+
+shop.orders.Order *-d- "1..*" shop.orders.OrderLine
+shop.orders.OrderLine --> "1" shop.catalog.Product
+shop.orders.Order::customer --> .Customer::id
+@enduml

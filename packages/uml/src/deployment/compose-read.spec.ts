@@ -25,7 +25,12 @@ const NOTE = {
   extends: 'What "extends" adds to a service is left out: only this file is read.',
   profiles: 'Profiles are left out: the services of all of them are shown.',
   deploy: 'The "deploy" settings of services are left out.',
-  others: 'Other settings of services, such as ports, networks and volumes, are left out.',
+  networkMode: 'The "network_mode" of services is left out.',
+  volumes: 'Paths of the host, tmpfs and anonymous volumes are left out.',
+  expose: 'The "expose" settings of services are left out.',
+  others: 'Other settings of services, such as environment and restart, are left out.',
+  unusedNetworks: 'Networks that no service uses are left out.',
+  unusedVolumes: 'Volumes that no service uses are left out.',
   unknown: 'Dependencies on services that are not in the file are left out.',
   self: 'Dependencies of a service on itself are left out.',
 };
@@ -63,7 +68,7 @@ services:
           type: 'node',
           name: 'api',
           stereotype: 'container',
-          description: 'Built from source. Depends on: cache.',
+          description: 'Built from source.\nDepends on: cache.',
         },
         { id: 'cache', type: 'node', name: 'cache', stereotype: 'container' },
         { id: 'image:cache', type: 'artifact', name: 'redis', parent: 'cache' },
@@ -139,6 +144,111 @@ services:
   });
 });
 
+const descriptionOf = (service: string) =>
+  servicesOf(`services:\n  a: ${service}\n`)[0]?.description;
+
+describe('the description of a service of a Compose file', () => {
+  it('has a line for each fact, in a fixed order', () => {
+    const { model, notes } = read(`services:
+  db: {}
+  a:
+    ports: ["8080:80"]
+    volumes: ["data:/var/lib/postgresql/data"]
+    networks: [front, back]
+    depends_on: [db]
+    build: .
+networks: {front: {driver: bridge}, back: }
+volumes: {data: {}}
+`);
+
+    expect(model.elements[1]?.description).toBe(
+      'Built from source.\nDepends on: db.\nNetworks: front, back.\n' +
+        'Volumes: data → /var/lib/postgresql/data.\nPorts: 8080:80.',
+    );
+    expect(model.elements[0]).not.toHaveProperty('description');
+    expect(notes).toEqual([]);
+    expect(validateDeploymentDiagram(model)).toEqual([]);
+  });
+
+  it.each([
+    ['{networks: [front, back, front]}', 'Networks: front, back.'],
+    ['{networks: {front: , back: {}}}', 'Networks: front, back.'],
+    ['{networks: []}', undefined],
+    ['{volumes: ["data:/data:ro", "data:/data"]}', 'Volumes: data → /data.'],
+    ['{volumes: ["data:${DIR:-/data}:z"]}', 'Volumes: data → ${DIR:-/data}.'],
+    ["{volumes: ['data:C:\\app']}", 'Volumes: data → C:\\app.'],
+    ['{volumes: [{type: volume, source: data, target: /data}]}', 'Volumes: data → /data.'],
+    ['{volumes: []}', undefined],
+    ['{ports: ["8080:80", "8080:80"]}', 'Ports: 8080:80.'],
+    ['{ports: [3000, "6060:60/udp"]}', 'Ports: 3000, 6060:60/udp.'],
+    [
+      '{ports: ["${PORT:-80}:80", "127.0.0.1:1-2:1-2"]}',
+      'Ports: ${PORT:-80}:80, 127.0.0.1:1-2:1-2.',
+    ],
+    ['{ports: [{target: 80, published: "8080", protocol: tcp}]}', 'Ports: 8080:80/tcp.'],
+    ['{ports: [{target: 80, published: 8080}, {target: 443}]}', 'Ports: 8080:80, 443.'],
+    ['{ports: []}', undefined],
+  ])('reads %s', (service, description) => {
+    expect(descriptionOf(service)).toBe(description);
+  });
+
+  it.each([
+    './secret:/a',
+    '../secret:/a',
+    '/srv/secret:/a',
+    '~/secret:/a',
+    '.secret:/a',
+    '\\\\host\\secret:/a',
+    'C:\\secret',
+    'C:\\secret:/a',
+    'c:/secret:/a',
+    'C:secret:/a',
+    '${SECRET}:/a',
+    'x$SECRET:/a',
+    '${SECRET:-/secret}:/a',
+    '/secret',
+    'secret',
+    ':/secret',
+  ])('leaves out the volume %s and says so', (volume) => {
+    const { model, notes } = read(JSON.stringify({ services: { a: { volumes: [volume] } } }));
+
+    expect(model.elements[0]).not.toHaveProperty('description');
+    expect(notes).toEqual([NOTE.volumes]);
+  });
+
+  it.each([
+    '{type: bind, source: /srv/secret, target: /a}',
+    '{type: tmpfs, target: /a}',
+    '{type: volume, target: /a}',
+    '{type: volume, source: /srv/secret, target: /a}',
+    '{source: secret, target: /a}',
+    "{type: volume, source: 'C:\\secret', target: /a}",
+  ])('leaves out the volume %s and says so', (volume) => {
+    const { model, notes } = read(`services: {a: {volumes: [${volume}]}}`);
+
+    expect(model.elements[0]).not.toHaveProperty('description');
+    expect(notes).toEqual([NOTE.volumes]);
+  });
+
+  it('counts a volume and the network "default" as used', () => {
+    const { notes } = read(`services: {a: {volumes: [{type: volume, source: data}]}}
+volumes: {data: {}}
+networks: {default: {}}
+`);
+
+    expect(notes).toEqual([NOTE.volumes]);
+  });
+
+  it('takes networks, volumes and ports from merge keys', () => {
+    const text = `x-a: &a {networks: {<<: {n: }}, ports: [{<<: {target: 80}}]}
+services:
+  a: {<<: *a}
+`;
+
+    expect(servicesOf(text)[0]?.description).toBe('Networks: n.\nPorts: 80.');
+  });
+});
+
 describe('merge keys of a Compose file', () => {
   it('are resolved for one mapping and for a list, and keys of the service win', () => {
     const text = `x-one: &one
@@ -188,7 +298,18 @@ describe('the notices of a Compose file', () => {
     ['extends', 'services: {a: {extends: {service: b}}}'],
     ['profiles', 'services: {a: {profiles: [debug]}}'],
     ['deploy', 'services: {a: {deploy: {replicas: 2}}}'],
-    ['others', 'services: {a: {ports: ["80:80"]}}'],
+    ['others', 'services: {a: {restart: always}}'],
+    ['others', 'services: {a: {networks: {n: {aliases: [b]}}}}'],
+    ['others', 'services: {a: {ports: [{target: 80, host_ip: 127.0.0.1}]}}'],
+    [
+      'others',
+      'services: {a: {volumes: [{type: volume, source: d, target: /d, read_only: true}]}}',
+    ],
+    ['networkMode', 'services: {a: {network_mode: host}}'],
+    ['expose', 'services: {a: {expose: [80]}}'],
+    ['volumes', 'services: {a: {tmpfs: /run}}'],
+    ['unusedNetworks', 'services: {a: {networks: [x]}}\nnetworks: {x: , y: {}}'],
+    ['unusedVolumes', 'services: {a: {}}\nvolumes: {data: }'],
     ['others', 'services: {a: {depends_on: {b: {condition: service_healthy}}}, b: {}}'],
   ] as const)('name what is left out: %s in %s', (key, text) => {
     expect(read(text).notes).toEqual([NOTE[key]]);
@@ -248,6 +369,42 @@ describe('the errors of a Compose file', () => {
       4,
       19,
     ],
+    ...(
+      [
+        ['{networks: n}', 'The "networks" of a service must be a list or a mapping.', 17],
+        ['{networks: [5]}', 'An entry of a "networks" list must be text.', 18],
+        ['{networks: {n: 5}}', 'An entry of a "networks" mapping must be a mapping.', 21],
+        ['{volumes: v}', 'The "volumes" of a service must be a list.', 16],
+        ['{volumes: [5]}', 'An entry of a "volumes" list must be text or a mapping.', 17],
+        ['{volumes: [{type: 5}]}', 'The "type" of a volume must be text.', 24],
+        ['{volumes: [{source: 5}]}', 'The "source" of a volume must be text.', 26],
+        ['{volumes: [{target: 5}]}', 'The "target" of a volume must be text.', 26],
+        ['{ports: 80}', 'The "ports" of a service must be a list.', 14],
+        ['{ports: [8.5]}', 'A port must be text, a whole number or a mapping.', 15],
+        ['{ports: [{}]}', 'A port has no "target".', 15],
+        ['{ports: [{target: [1]}]}', 'The "target" of a port must be text', 24],
+        ['{ports: [{target: 1, published: true}]}', 'The "published" of a port must be', 38],
+        ['{ports: [{target: 1, protocol: 1}]}', 'The "protocol" of a port must be text.', 37],
+      ] as const
+    ).map(
+      ([service, message, column]) =>
+        [service, `services:\n  a: ${service}\n`, message, 2, column] as [
+          string,
+          string,
+          string,
+          number,
+          number,
+        ],
+    ),
+    ['networks of a wrong type', 'services: {}\nnetworks: 5\n', 'The "networks" must be', 2, 11],
+    [
+      'a network of a wrong type',
+      'services: {}\nnetworks: {n: 5}\n',
+      'An entry of "networks"',
+      2,
+      15,
+    ],
+    ['a volume of a wrong type', 'services: {}\nvolumes: {v: 5}\n', 'An entry of "volumes"', 2, 14],
   ])('have line and column: %s', (_what, text, message, line, column) => {
     const error = refusal(text);
 
@@ -286,9 +443,27 @@ services:
     extends: {file: ${MARKER}, service: ${MARKER}}
     ${MARKER}: ${MARKER}
     depends_on: {${MARKER}: {condition: ${MARKER}}}
+    network_mode: ${MARKER}
+    expose: [${MARKER}]
+    tmpfs: /${MARKER}
+    networks: {front: {aliases: [${MARKER}], ipv4_address: ${MARKER}}}
+    volumes:
+      - /home/${MARKER}:/a
+      - ${MARKER}
+      - ./${MARKER}:/b:${MARKER}
+      - data:/c:${MARKER}
+      - {type: bind, source: /${MARKER}, target: /d}
+      - {type: volume, source: data, target: /e, volume: {subpath: ${MARKER}}}
+    ports: [{target: 80, name: ${MARKER}, host_ip: ${MARKER}}]
   api:
     build: https://user:${MARKER}@example.com/api.git
     environment: [PASSWORD=${MARKER}]
+networks:
+  front: {driver: ${MARKER}, driver_opts: {password: ${MARKER}}, labels: [${MARKER}]}
+  unused: {driver_opts: {password: ${MARKER}}, name: ${MARKER}}
+volumes:
+  data: {driver: ${MARKER}, driver_opts: {o: "password=${MARKER}"}, name: ${MARKER}}
+  other: {driver_opts: {device: /${MARKER}}}
 `);
 
     expect(JSON.stringify([model, notes])).not.toContain(MARKER);
@@ -318,6 +493,15 @@ services:
     ['an image that is a list', `services: {a: {image: [${MARKER}]}}\n`],
     ['a name that is a list', `name: [${MARKER}]\nservices: {}\n`],
     ['a merge key that is text', `services: {a: {<<: ${MARKER}}}\n`],
+    ['networks that are text', `services: {a: {networks: ${MARKER}}}\n`],
+    ['settings of a network that are text', `services: {a: {networks: {n: ${MARKER}}}}\n`],
+    ['volumes that are text', `services: {a: {volumes: ${MARKER}}}\n`],
+    ['a volume with a path that is a list', `services: {a: {volumes: [{source: [${MARKER}]}]}}\n`],
+    ['ports that are text', `services: {a: {ports: ${MARKER}}}\n`],
+    ['a port without a target', `services: {a: {ports: [{name: ${MARKER}}]}}\n`],
+    ['a network of the file that is text', `services: {}\nnetworks: {n: ${MARKER}}\n`],
+    ['a volume of the file that is a list', `services: {}\nvolumes: {v: [${MARKER}]}\n`],
+    ['options before a wrong value', `networks: {n: {driver_opts: {p: ${MARKER}}}}\nservices: 5\n`],
   ])('are in no error: %s', (_what, text) => {
     const error = refusal(text);
 

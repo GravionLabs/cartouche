@@ -12,6 +12,7 @@ import {
   type Point,
   type Rect,
   type Spacing,
+  annotationIds,
 } from '@gravionlabs/cartouche-format';
 import {
   allowedNestedParents,
@@ -248,13 +249,15 @@ function flowsWithout({ flows }: DataFlowDiagram, id: string): readonly DataFlow
  * An id no element or flow has. Ids that are only referred to are taken too, so that a new element
  * does not silently repair a dangling reference.
  */
-function newId({ elements, flows }: DataFlowDiagram, base: string): string {
+function newId(diagram: DataFlowDiagram, base: string): string {
+  const { elements, flows } = diagram;
   return freeId(
     base,
     new Set([
       ...[...elements, ...flows].map(({ id }) => id),
       ...elements.map((e) => e.parent),
       ...flows.flatMap(({ from, to }) => [from, to]),
+      ...annotationIds(diagram),
     ]),
   );
 }

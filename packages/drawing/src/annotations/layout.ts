@@ -59,6 +59,47 @@ export interface AnnotatedDrawing {
   readonly taken: readonly Rect[];
 }
 
+/** What a kind with lines between its elements has drawn. */
+export interface LinkedDrawing {
+  /** The room of each element and line, by its id. */
+  readonly elements: ReadonlyMap<string, Rect>;
+  readonly routes: ReadonlyMap<string, readonly Point[]>;
+  readonly labels: readonly { readonly linkId: string; readonly box: Rect }[];
+  /** The ids of the elements that are no lines. */
+  readonly ids: readonly string[];
+  /** The height of the heading of an element that others may stand in; `undefined` for a card. */
+  readonly headingOf: (id: string) => number | undefined;
+}
+
+/**
+ * {@link layoutAnnotations} for such a drawing: a line counts with its label, and a note may stand in
+ * an element with a heading, but not on the heading. The elements come back with the places of the
+ * notes and frames among them; nothing else moves.
+ */
+export function annotateLinked(
+  annotations: readonly Annotation[],
+  { elements, routes, labels, ids, headingOf }: LinkedDrawing,
+): { elements: Map<string, Rect>; annotations: AnnotationLayout } {
+  const boxes = new Map(elements);
+  for (const { linkId, box } of labels) boxes.set(linkId, unionRects([boxes.get(linkId)!, box]));
+  const placed = layoutAnnotations(annotations, {
+    boxes,
+    lines: routes,
+    taken: [
+      ...ids.map((id) => {
+        const box = elements.get(id)!;
+        const heading = headingOf(id);
+        return heading === undefined ? box : { ...box, height: heading };
+      }),
+      ...labels.map(({ box }) => box),
+    ],
+  });
+  const all = new Map(elements);
+  for (const [id, { box }] of placed.frames) all.set(id, box);
+  for (const [id, box] of placed.notes) all.set(id, box);
+  return { elements: all, annotations: placed };
+}
+
 /** The rows of a note as they are drawn. */
 export const noteRows = ({ text }: NoteAnnotation): readonly string[] =>
   wrapText(text, NOTE.length);

@@ -91,6 +91,7 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `spacing` | no | `compact`, `normal`, `spacious` |
 | `nodes` | no | list of nodes and groups |
 | `lines` | no | list of lines |
+| `annotations` | no | list of [notes and frames](#notes-and-frames) |
 
 ### Node
 
@@ -135,6 +136,10 @@ A group that others lie in has no `position` of its own, because its place and s
 
 A line may start or end at a group, may cross its border and may lead back to the node it comes from. A line between a group and something inside it is an [error](#findings).
 
+### Notes and frames
+
+The list `annotations` holds notes and colored frames around a group of elements ([ADR 0975](../adr/0975-notes-and-frames.md)). Its fields, how it is written and how it is drawn are those of [class diagrams](class-diagram-format.md#notes-and-frames); here `to` and `around` name a node, a group or a line. They have no meaning for the model and do not move the elements. The text alternative of the picture says how many notes and frames it shows. The picture of a comparison shows those of the newer diagram without marks. `cartouche diff` and the text exports except [JSON](#json) do not list notes and frames yet; saving a file keeps them.
+
 ## Drawing
 
 A node without a `position` is placed automatically, in layers, in the `direction` and `spacing` of the diagram; a given `position` is kept. A node is as large as its text needs in its shape; a text is not wrapped, only broken where it has a line break. A group, and a node that others lie in (a [finding](#findings)), is a frame with its text at the top left around what lies in it.
@@ -146,10 +151,10 @@ A `dotted` or `thick` line is drawn as such, and an arrow is drawn where `arrow`
 ## Reading
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `nodes[2].position`.
-- The `id` of a node, group or line is unique in the whole document. The JSON Schema cannot say this.
+- The `id` of a node, group, line, note or frame is unique in the whole document. The JSON Schema cannot say this.
 - A `shape` of a group is an error, also `process`.
 - A `position` of a group that others lie in is an error. The JSON Schema cannot say this.
-- What `parent`, `from` and `to` name is not checked while reading: neither that it exists, nor that a parent is a group, nor that groups do not lie in each other in a circle, nor that a line does not lead into its own group. Such a diagram opens and has [findings](#findings).
+- What `parent`, `from`, `to` and `around` name is not checked while reading: neither that it exists, nor that a parent is a group, nor that groups do not lie in each other in a circle, nor that a line does not lead into its own group. Such a diagram opens and has [findings](#findings).
 - An optional text that is empty is the same as an absent one. A required text must not be empty.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
@@ -171,6 +176,9 @@ Each code with its severity and one sentence is on [the lint rules page](../guid
 | the `text` of a node or group is white space only | warning | `node-without-text` | `nodes[i].text` |
 | nothing lies in a group | warning | `empty-group` | `nodes[i]` |
 | fewer than two lines lead away from a `decision`: those from it, and those to it with an `arrow` of `both` | warning | `decision-without-choice` | `nodes[i]` |
+| `to` of a note is no node, group or line | error | `unknown-note-target` | `annotations[i].to` |
+| an entry of `around` of a frame is no node, group or line | error | `unknown-frame-element` | `annotations[i].around[j]` |
+| a frame names an element more than once | warning | `repeated-frame-element` | `annotations[i].around[j]` of each but the first |
 
 ## Writing
 

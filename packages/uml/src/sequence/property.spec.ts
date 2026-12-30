@@ -131,7 +131,8 @@ const diagrams: fc.Arbitrary<SequenceDiagram> = fc
         ['kind', 'version', 'name', 'participants', 'messages'],
       ).chain((diagram): fc.Arbitrary<SequenceDiagram> => {
         const elements = [
-          ...[...ids, ...(diagram.groups ?? []).map((g) => g.id)],
+          ...ids,
+          ...(diagram.groups ?? []).map((g) => g.id),
           ...messageIds(messages),
         ];
         const list = fc.option(linkedAnnotations(elements), { nil: undefined });

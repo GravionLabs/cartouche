@@ -145,6 +145,33 @@ describe('cartouche import', () => {
     expect(readFileSync(join(folder, 'old.uml.yaml'), 'utf8')).toContain('class-diagram');
   });
 
+  it('writes members, and leaves out with --public-only and --without-members', async () => {
+    put('A.cs', 'public class A { public int Open; int hidden; } class B { }');
+
+    const all = await run('A.cs');
+    const open = await run('A.cs', '--public-only');
+    const bare = await run('A.cs', '--without-members');
+
+    expect(all.stdout).toContain('name: hidden');
+    expect(open.stdout).toContain('name: Open');
+    expect(open.stdout).not.toContain('name: hidden');
+    expect(classesOf(open.stdout)).toEqual(['A']);
+    expect(bare.stdout).not.toContain('name: Open');
+    expect(classesOf(bare.stdout)).toEqual(['A', 'B']);
+  });
+
+  it('says that no public type was found with --public-only', async () => {
+    put('A.cs', 'class A { }');
+
+    const result = await run('A.cs', '--public-only');
+
+    expect(result).toEqual({
+      status: 1,
+      stdout: '',
+      stderr: 'cartouche: No public type was found; nothing is written.\n',
+    });
+  });
+
   it.each([
     [[], 'No files or folders.'],
     [['missing'], 'Cannot read "missing"'],

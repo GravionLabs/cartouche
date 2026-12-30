@@ -74,3 +74,19 @@ describe('serializeC4Diagram', () => {
     ]);
   });
 });
+
+/** Elements `a` and `b` in `g`, joined by the line `l`. */
+const ANNOTATED_ELEMENTS =
+  'kind: c4-diagram\nversion: 1\nname: A\nelements:\n  - id: g\n    type: boundary\n    name: Group\n  - id: a\n    name: A\n    parent: g\n  - id: b\n    name: B\n    parent: g\nrelations:\n  - id: l\n    from: a\n    to: b\n    text: goes\n';
+const NOTES =
+  'annotations:\n  - id: on-element\n    type: note\n    text: About A\n    to: a\n  - id: on-line\n    type: note\n    text: About the line\n    to: l\n    color: red\n  - id: both\n    type: frame\n    name: Phase 1\n    around:\n      - a\n      - b\n';
+
+describe('serializeC4Diagram and annotations', () => {
+  it('writes them back as they were read, as YAML and JSON', () => {
+    const text = ANNOTATED_ELEMENTS + NOTES;
+    const model = parseC4Diagram(text);
+
+    expect(serializeC4Diagram(model)).toBe(text);
+    expect(parseC4Diagram(serializeC4DiagramJson(model))).toStrictEqual(model);
+  });
+});

@@ -28,6 +28,10 @@ export interface ImportCodeOptions {
   readonly name: string;
   /** Without it {@link CODE_LIMITS}`.maxTypes`. */
   readonly maxTypes?: number;
+  /** Leaves out the types and members that are not public. */
+  readonly publicOnly?: boolean;
+  /** Leaves out attributes and methods, but not the values of an enumeration. */
+  readonly withoutMembers?: boolean;
 }
 
 export interface ImportedCode {
@@ -50,7 +54,7 @@ export type LoadParser = (language: Language) => Promise<CodeParser>;
  */
 export async function importCode(
   files: readonly CodeFile[],
-  { name, maxTypes = CODE_LIMITS.maxTypes }: ImportCodeOptions,
+  { maxTypes = CODE_LIMITS.maxTypes, ...options }: ImportCodeOptions,
   loadParser: LoadParser,
 ): Promise<ImportedCode> {
   const parsers = new Map<string, CodeParser>();
@@ -81,7 +85,7 @@ export async function importCode(
     warnings.push(...model.notes.map(({ line, message }) => ({ path, line, message })));
   }
 
-  const result = classDiagramOf(read, { name, maxTypes });
+  const result = classDiagramOf(read, { ...options, maxTypes });
   return {
     diagram: result.diagram,
     warnings: [...warnings, ...result.warnings].sort(

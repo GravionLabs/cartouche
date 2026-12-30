@@ -229,7 +229,7 @@ describe('the picture of a sequence diagram with notes and frames', () => {
     );
     const { annotations, elements, activations, dividers } = layoutSequenceDiagram(model);
     const LINE = 18;
-    const covered = [...activations.map(({ rect }) => rect)];
+    const covered = activations.map(({ rect }) => rect);
     for (const [id, rect] of layoutSequenceDiagram(plain).elements) {
       const [list] = kind.pathOf(plain, id)!;
       const isFragment = dividers.has(id);
@@ -243,12 +243,9 @@ describe('the picture of a sequence diagram with notes and frames', () => {
 
     expect(notes).toHaveLength(2 * kind.annotations!.targets(plain).length);
     for (const [id, rect] of notes) {
-      expect(
-        covered.filter((other) => overlap(rect, other)),
-        id,
-      ).toEqual([]);
-      const others = notes.filter(([other, box]) => other !== id && overlap(rect, box));
-      expect(others, id).toEqual([]);
+      const others = notes.flatMap(([other, box]) => (other === id ? [] : [box]));
+      const hidden = [...covered, ...others].filter((other) => overlap(rect, other));
+      expect({ id, hidden }).toEqual({ id, hidden: [] });
       expect(elements.get(id)).toEqual(rect);
     }
   });
@@ -257,9 +254,8 @@ describe('the picture of a sequence diagram with notes and frames', () => {
     const model = parse(TEXT.replace('      - receipt\n', ''));
     const { annotations, elements } = layoutSequenceDiagram(model);
     const name = annotations!.frames.get('phase')!.name!;
-    for (const id of ['shop', 'bank', 'charge', 'receipt', '@notes[0]']) {
-      expect(overlap(name, elements.get(id)!), id).toBe(false);
-    }
+    const others = ['shop', 'bank', 'charge', 'receipt', '@notes[0]'];
+    expect(others.filter((id) => overlap(name, elements.get(id)!))).toEqual([]);
   });
 
   it('draws frames behind and notes in front, and counts both', () => {

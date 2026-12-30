@@ -594,6 +594,37 @@ describe('BrowserHost', () => {
     );
   });
 
+  const patterns = ['*.uml.yaml', '*.mmd', '*compose.yaml', '*compose.yml'];
+  const all = [{ description: 'Diagrams', patterns }];
+
+  it('gives the open picker only endings with a dot, also for a pattern without one', async () => {
+    fake = world(true);
+    const picker = vi.fn<(options: { types?: unknown }) => Promise<unknown[]>>(async () => []);
+    Object.defineProperty(window, 'showOpenFilePicker', { configurable: true, value: picker });
+
+    await TestBed.inject(BrowserHost).open({ filters: all });
+
+    expect(picker.mock.lastCall?.[0].types).toEqual([
+      {
+        description: 'Diagrams',
+        accept: { 'application/yaml': ['.uml.yaml', '.mmd', '.yaml', '.yml'] },
+      },
+    ]);
+  });
+
+  it('lets an upload take the last ending of each pattern', async () => {
+    const host = setUp(false);
+    let accept = '';
+    fake.stub(HTMLInputElement.prototype, 'click', function (this: HTMLInputElement) {
+      accept = this.accept;
+      this.dispatchEvent(new Event('cancel'));
+    });
+
+    await host.open({ filters: all });
+
+    expect(accept).toBe('.yaml,.mmd,.yml');
+  });
+
   it('offers no folders, also in a browser with showDirectoryPicker', () => {
     fake = world(true);
     fake.stub(window, 'showDirectoryPicker', async () => ({}));

@@ -11,6 +11,7 @@ export const FIELDS = {
     'spacing',
     'elements',
     'relations',
+    'annotations',
   ],
   element: [
     'id',

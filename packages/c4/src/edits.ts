@@ -14,6 +14,7 @@ import {
   type Point,
   type Rect,
   type Spacing,
+  annotationIds,
 } from '@gravionlabs/cartouche-format';
 import {
   allowedNestedParents,
@@ -277,13 +278,15 @@ const withoutPositionsOfHolding = (diagram: C4Diagram): C4Diagram =>
  * An id no element or relation has. Ids that are only referred to are taken too, so that a new
  * element does not silently repair a dangling reference.
  */
-function newId({ elements, relations }: C4Diagram, base: string): string {
+function newId(diagram: C4Diagram, base: string): string {
+  const { elements, relations } = diagram;
   return freeId(
     base,
     new Set([
       ...[...elements, ...relations].map(({ id }) => id),
       ...elements.map((e) => e.parent),
       ...relations.flatMap(({ from, to }) => [from, to]),
+      ...annotationIds(diagram),
     ]),
   );
 }

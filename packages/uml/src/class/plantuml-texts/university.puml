@@ -1,0 +1,28 @@
+@startuml
+class Student <<entity>> #back:LightYellow;line:blue [[https://example.org/student]]
+class Course $core
+enum Grade {
+  PASSED
+  FAILED
+}
+together {
+  class Lecturer
+  class Assistant
+}
+
+Student "*" -[#blue,bold]- "*" Course
+(Student, Course) .. Enrollment
+Enrollment --> Grade
+Lecturer -up-> Course : gives
+Assistant .[#gray].> Course
+Gradable ()- Course
+Student -[hidden]- Lecturer
+note on link : hidden from view
+
+legend right
+  A legend
+end legend
+caption Courses and students
+scale 2
+remove Assistant
+@enduml

@@ -66,6 +66,7 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `spacing` | no | `compact`, `normal`, `spacious` |
 | `elements` | no | list of elements |
 | `flows` | no | list of flows |
+| `annotations` | no | list of [notes and frames](#notes-and-frames) |
 
 ### Element
 
@@ -119,6 +120,10 @@ A flow **crosses** each boundary that holds exactly one of its ends, directly or
 
 The picture is a light or a dark SVG with the `name` as its title, and as its text alternative the `description`, how much there is, what lies in each boundary and a sentence for each flow, with the boundaries it crosses.
 
+### Notes and frames
+
+The list `annotations` holds notes and colored frames around a group of elements ([ADR 0975](../adr/0975-notes-and-frames.md)). Its fields, how it is written and how it is drawn are those of [class diagrams](class-diagram-format.md#notes-and-frames); here `to` and `around` name an element or a flow. They have no meaning for the model and do not move the elements. A note never covers the legend: the legend stands below the notes and frames too. The text alternative of the picture says how many notes and frames it shows. The picture of a comparison shows those of the newer diagram without marks. `cartouche diff` and the text exports except [JSON](#json) do not list notes and frames yet; saving a file keeps them.
+
 ## Text exports
 
 The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json) (`<name>.dfd.json`).
@@ -170,9 +175,9 @@ The picture of a comparison shows both states. What was added, removed and chang
 ## Reading
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `elements[2].position`.
-- The `id` of an element or flow is unique in the whole document.
+- The `id` of an element, flow, note or frame is unique in the whole document.
 - A `position` of a boundary that other elements lie in is an error. The JSON Schema cannot say this.
-- Whether `parent`, `from` and `to` name something that exists, and something of a fitting type, is not checked while reading, so that such a diagram can be opened and repaired.
+- Whether `parent`, `from`, `to` and `around` name something that exists, and something of a fitting type, is not checked while reading, so that such a diagram can be opened and repaired.
 - An optional text that is empty is the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
@@ -195,8 +200,11 @@ Each code with its severity and one sentence is on [the lint rules page](../guid
 | no flow leads to a process | warning | `process-without-incoming` | `elements[i]` |
 | no flow leaves a process | warning | `process-without-outgoing` | `elements[i]` |
 | a store or external entity has no flow | warning | `element-without-flow` | `elements[i]` |
+| `to` of a note is no element or flow | error | `unknown-note-target` | `annotations[i].to` |
+| an entry of `around` of a frame is no element or flow | error | `unknown-frame-element` | `annotations[i].around[j]` |
+| a frame names an element more than once | warning | `repeated-frame-element` | `annotations[i].around[j]` of each but the first |
 
-The findings on flows come first, then those on elements.
+The findings on flows come first, then those on elements, then those on notes and frames.
 
 ## Writing
 

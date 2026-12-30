@@ -17,6 +17,7 @@ describe('importCode with the sample files', () => {
     expect(diagram.packages.map(({ name }) => name)).toEqual([
       'Shop',
       'Shop.Broken',
+      'Shop.Members',
       'Shop.Orders',
       'Shop.Values',
     ]);
@@ -30,6 +31,9 @@ describe('importCode with the sample files', () => {
       'Shop.Broken.Before | Before',
       'Shop.Broken.Middle | Middle',
       'Shop.Entity~1 | Entity<TId> | abstract',
+      'Shop.Members.Entry | Entry | record',
+      'Shop.Members.IStore~1 | IStore<T> | interface',
+      'Shop.Members.Store~1 | Store<T> | abstract',
       'Shop.Orders.IPriced | IPriced | interface',
       'Shop.Orders.Order | Order | abstract',
       'Shop.Orders.Order+Discount | Order.Discount',
@@ -51,6 +55,11 @@ describe('importCode with the sample files', () => {
     ]);
     expect(warnings).toEqual([
       { path: 'Broken.cs', line: 7, message: SYNTAX_ERROR },
+      {
+        path: 'Members.cs',
+        line: 10,
+        message: '3 operators, indexers or finalizers of "Store<T>" are left out',
+      },
       {
         path: 'Order.Pricing.cs',
         line: 7,
