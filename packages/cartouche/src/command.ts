@@ -46,7 +46,8 @@ convert also reads a Mermaid class, sequence, state or entity-relationship diagr
 flowchart (*.mmd, *.mermaid, or the one Mermaid block of a *.md file), and a PlantUML class or
 sequence diagram (*.puml, *.plantuml); what it leaves out is named on standard error. It reads a Docker Compose
 file (a name that ends in compose.yaml or compose.yml, without a field "kind" at its top) into a deployment
-diagram: services, images and dependencies, no other values.
+diagram: services, images, dependencies, networks, named volumes with their paths in the container and
+published ports, no other values.
 import reads C# files and writes one class diagram in YAML, to --out or to standard output, with
 namespaces as packages. A folder is read with everything below it, without bin/, obj/, node_modules/,
 folders with a leading dot, *.g.cs, *.Designer.cs and symbolic links; a file that is named is always
