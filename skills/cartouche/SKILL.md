@@ -138,11 +138,13 @@ arrows with a direction, and other kinds of PlantUML diagrams are refused at the
 
 ### import
 
-`cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>] [--force]`
+`cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>] [--public-only]
+[--without-members] [--force]`
 
 Writes a class diagram of the C# types in the files and folders, with namespaces as packages:
-`cartouche import src/Domain --out docs/domain.uml.yaml`. It has the types and the values of enumerations, but no
-attributes, methods or relations; add what matters from the code, then lint. Folders are read without `bin/`, `obj/`,
+`cartouche import src/Domain --out docs/domain.uml.yaml`. It has the types, the values of enumerations,
+attributes and methods, but no relations; add what matters from the code, then lint. `--public-only` leaves out what
+is not public, `--without-members` attributes and methods; use them for a large folder. Folders are read without `bin/`, `obj/`,
 `node_modules/`, hidden folders, `*.g.cs`, `*.Designer.cs` and symbolic links. Above 200 types it writes nothing: choose
 a smaller folder, or raise the limit with `--max-types`. What it leaves out is named on standard error, as
 `path:line: message`; tell the user. Exit codes: `0` written, `1` no type or too many, `2` wrong use. It writes the whole

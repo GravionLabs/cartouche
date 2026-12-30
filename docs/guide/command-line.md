@@ -193,13 +193,17 @@ What is left out is named on standard error; [class diagrams](class-diagrams.md#
 ## Import code
 
 ```sh
-cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>] [--force]
+cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>]
+                 [--public-only] [--without-members] [--force]
 cartouche import src/ --out domain.uml.yaml
 ```
 
 Reads C# files and writes one [class diagram](../specs/class-diagram-format.md) in YAML, to `--out` or to standard output. The code is only read, as text: it is not run or built, needs no installed compiler and does not leave the machine.
 
-- The diagram has the classes, interfaces, structs, records and enums of the files, with namespaces as packages, enumerations with their values, and abstract classes. It has no attributes, methods or relations.
+- The diagram has the classes, interfaces, structs, records and enums of the files, with namespaces as packages, enumerations with their values, and abstract classes. It has no relations.
+- Fields, constants, properties and events are attributes with name and type, and so are the positional parameters of a record. Methods and constructors have their parameters as `name: Type` and what they return; the parameters of a class or struct itself are its constructor. Types are written as in the code. Operators, indexers and finalizers are left out, with one warning per type that counts them. Attributes of the code (`[Obsolete]`), documentation comments and default values are not read.
+- Visibility: `public` is `+`, `private` is `-`, `protected`, `protected internal` and `private protected` are `#`, `internal` is `~`. Without a modifier a member of a class or struct is private, one of an interface public. `static` and `const` members are static; `abstract` methods, and methods of an interface without a body, are abstract.
+- `--public-only` leaves out the types that are not public, with all inside them, and the members that are not public. `--without-members` leaves out attributes and methods, but not the values of an enumeration. Both keep a large diagram readable.
 - A folder is read with everything below it, without `bin/`, `obj/`, `node_modules/`, folders with a leading dot, `*.g.cs` and `*.Designer.cs`. Symbolic links are not followed. A file that is named is always read. After 2,000 files of folders the walk stops with a warning.
 - `--name` sets the name of the diagram; without it, it is the name of the first folder or file that is given.
 - A diagram takes at most 200 types; `--max-types <n>` raises the limit.
