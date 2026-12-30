@@ -3,7 +3,14 @@
 // there; then both are laid out together.
 
 import { annotationIds, type Rect, type SvgOptions } from '@gravionlabs/cartouche-format';
-import { changeSummary, type Mark, merge, pair } from '@gravionlabs/cartouche-drawing';
+import {
+  changeSummary,
+  type Mark,
+  merge,
+  mergeAnnotations,
+  pair,
+  withoutCovering,
+} from '@gravionlabs/cartouche-drawing';
 import { diffActivityDiagrams } from './diff';
 import { layoutActivityDiagram } from './layout';
 import type { ActivityDiagram, ActivityFlow, ActivityLane, ActivityNode } from './model';
@@ -45,12 +52,15 @@ function together(
     ...to.flows.flatMap((f) => [f.from, f.to]),
     ...annotationIds(to),
   ]);
-  const newIds = new Map<string, string>();
-  for (const { id } of [...lanes.removed, ...nodes.removed, ...flows.removed]) {
+  const free = (id: string) => {
     let next = id;
     while (taken.has(next)) next += '~';
     taken.add(next);
-    newIds.set(id, next);
+    return next;
+  };
+  const newIds = new Map<string, string>();
+  for (const { id } of [...lanes.removed, ...nodes.removed, ...flows.removed]) {
+    newIds.set(id, free(id));
   }
   const at = (id: string) => newIds.get(id) ?? id;
 
@@ -118,7 +128,32 @@ function together(
       (flow) => ({ ...flow, id: at(flow.id), from: at(flow.from), to: at(flow.to) }),
     ),
   };
-  return { diagram: withoutCovered(diagram, marks), marks };
+  const clear = withoutCovered(diagram, marks);
+
+  const oldIds = new Set([...oldLanes, ...from.nodes, ...from.flows].map(({ id }) => id));
+  const merged = mergeAnnotations(from.annotations ?? [], to.annotations ?? [], {
+    idOf: free,
+    targetOf: (id) => (oldIds.has(id) ? at(id) : undefined),
+  });
+  for (const [annotation, mark] of merged.marks) marks.set(annotation, mark);
+  if (merged.annotations.length === 0) return { diagram: clear, marks };
+  const both = { ...clear, annotations: merged.annotations };
+  const annotations = withoutCovering(
+    merged.annotations,
+    marks,
+    () => coverable(from),
+    () => coverable(both, (node) => marks.get(node) !== 'removed'),
+  );
+  return { diagram: { ...both, annotations }, marks };
+}
+
+/** What a removed note must not cover: the nodes. */
+function coverable(diagram: ActivityDiagram, stays: (node: ActivityNode) => boolean = () => true) {
+  const { elements, annotations: places } = layoutActivityDiagram(diagram);
+  const cards = new Map(
+    diagram.nodes.filter(stays).map(({ id }) => [id, elements.get(id)!] as const),
+  );
+  return { cards, places };
 }
 
 /**

@@ -1,11 +1,12 @@
 // What differs between two entity-relationship diagrams. Entities and relationships are matched by
 // their id, whatever their order. Attributes have none: they are matched within their entity by their
-// name, those of a repeated name in their order.
+// name, those of a repeated name in their order. Notes and frames follow them.
 
 import type { DiagramDiff, DiffOptions, ElementChange } from '@gravionlabs/cartouche-format';
 import {
   changed,
   content,
+  diffAnnotations,
   fieldChanges,
   type Fields,
   pair,
@@ -75,7 +76,11 @@ export function diffErDiagrams(
     ),
   );
 
-  return { changes, positionsChanged };
+  const annotations = diffAnnotations(from.annotations ?? [], to.annotations ?? [], { positions });
+  return {
+    changes: [...changes, ...annotations.changes],
+    positionsChanged: positionsChanged + annotations.positionsChanged,
+  };
 }
 
 /** The attributes of an entity in its two states, paired by their name. */

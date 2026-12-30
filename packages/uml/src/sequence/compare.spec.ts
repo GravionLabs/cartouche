@@ -248,3 +248,29 @@ messages:
     );
   });
 });
+
+describe('removed notes of a sequence diagram', () => {
+  it('lead to the removed participant and message', () => {
+    const header = 'kind: sequence-diagram\nversion: 1\nname: A\n';
+    const old = parseSequenceDiagram(`${header}participants:
+  - { id: a, name: Ann, kind: actor }
+  - { id: b, name: Bob, kind: control }
+messages:
+  - { id: m, from: a, to: b, kind: sync }
+annotations:
+  - { id: p, type: note, text: About Bob, to: b }
+  - { id: q, type: note, text: About the call, to: m }
+`);
+    const now = parseSequenceDiagram(
+      `${header}participants:\n  - { id: a, name: Ann, kind: actor }\n`,
+    );
+    const svg = renderSequenceDiagramDiffSvg(old, now);
+
+    // The line of each note to what it is about, dashed as what is removed.
+    const lines =
+      /<g><path d="M[^"]+" fill="none" stroke="#c62828" stroke-dasharray="3 3"\/><\/g>/g;
+    expect(svg.match(lines)).toHaveLength(2);
+    expect(svg).toContain('>About Bob<');
+    expect(svg).toContain('>About the call<');
+  });
+});

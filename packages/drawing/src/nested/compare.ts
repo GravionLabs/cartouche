@@ -11,10 +11,9 @@ import {
   type DiagramLayout,
   type ElementChange,
   nestingOf,
-  type NoteAnnotation,
   type Rect,
 } from '@gravionlabs/cartouche-format';
-import { mergeAnnotations } from '../annotations/compare';
+import { type Coverable, mergeAnnotations, withoutCovering } from '../annotations/compare';
 import type { Mark } from '../comparison';
 import { merge, pair } from '../diff';
 import { overlaps } from '../route/rect-index';
@@ -152,63 +151,40 @@ export function together<D extends Annotated, E extends NestedElement, L extends
   for (const [annotation, mark] of merged.marks) marks.set(annotation, mark);
   const annotations =
     merged.annotations.length > 0
-      ? withoutCovering(drawing, parts, from, { ...roomy, annotations: merged.annotations }, marks)
+      ? withoutCovering(
+          merged.annotations,
+          marks,
+          () => coverable(drawing, parts, from),
+          () =>
+            coverable(
+              drawing,
+              parts,
+              { ...roomy, annotations: merged.annotations },
+              (element) => marks.get(element) !== 'removed',
+            ),
+        )
       : undefined;
   return { elements: parts.elements(roomy), links: allLinks, annotations, marks };
 }
 
-/**
- * The notes and frames of a diagram with both states. As a removed element, a removed note gives up
- * its position when it would cover something of the new diagram there that it did not cover before.
- */
-function withoutCovering<D extends Annotated, E extends NestedElement, L extends NestedLink>(
+/** What a removed note must not cover: every element, or the heading of one with others in it. */
+function coverable<D extends Annotated, E extends NestedElement, L extends NestedLink>(
   drawing: NestedDrawing<D, E, L>,
   parts: NestedParts<D, E, L>,
-  from: D,
-  combined: D,
-  marks: Map<object, Mark>,
-): readonly Annotation[] {
-  const annotations = combined.annotations ?? [];
-  const placed = (annotation: Annotation): annotation is NoteAnnotation =>
-    marks.get(annotation) === 'removed' &&
-    annotation.type === 'note' &&
-    annotation.position !== undefined;
-  if (!annotations.some(placed)) return annotations;
-
-  /** What a note covers: a card, the heading of an element with others in it, a note or a name. */
-  const solid = (diagram: D): ReadonlyMap<string, Rect> => {
-    const { elements, annotations: places } = drawing.layout(diagram);
-    const all = parts.elements(diagram);
-    const { childrenOf } = nestingOf(all);
-    return new Map([
-      ...all.map((element) => {
-        const rect = elements.get(element.id)!;
-        const holds = childrenOf.has(element.id);
-        return [
-          element.id,
-          holds ? { ...rect, height: drawing.headingOf(element) } : rect,
-        ] as const;
-      }),
-      ...(places?.notes ?? []),
-      ...[...(places?.frames ?? [])].flatMap(([id, { name }]) =>
-        name ? [[id, name] as const] : [],
-      ),
-    ]);
-  };
-  const [before, now] = [solid(from), solid(combined)];
-  const stay = [...parts.elements(combined), ...annotations].filter(
-    (value) => marks.get(value) !== 'removed',
+  diagram: D,
+  stays: (element: E) => boolean = () => true,
+): Coverable {
+  const { elements, annotations: places } = drawing.layout(diagram);
+  const all = parts.elements(diagram);
+  const { childrenOf } = nestingOf(all);
+  const cards = new Map(
+    all.filter(stays).map((element) => {
+      const rect = elements.get(element.id)!;
+      const holds = childrenOf.has(element.id);
+      return [element.id, holds ? { ...rect, height: drawing.headingOf(element) } : rect] as const;
+    }),
   );
-  const over = (rect: Rect, other: Rect | undefined) => !!other && overlaps(rect, other);
-  return annotations.map((annotation) => {
-    if (!placed(annotation)) return annotation;
-    // With its position it stands exactly where it stood in the old diagram.
-    const rect = now.get(annotation.id)!;
-    const covers = stay.some(({ id }) => over(rect, now.get(id)) && !over(rect, before.get(id)));
-    if (!covers) return annotation;
-    const { position: _, ...rest } = annotation;
-    return replaced(marks, annotation, rest);
-  });
+  return { cards, places };
 }
 
 function withoutPosition<E extends NestedElement>(element: E): E {

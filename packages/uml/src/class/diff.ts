@@ -1,11 +1,12 @@
 // What differs between two class diagrams. Packages, classes and relations are matched by their id,
 // whatever their order. Members have none: they are matched within their class by their name,
-// overloaded methods first by their parameters.
+// overloaded methods first by their parameters. Notes and frames follow them.
 
 import type { DiagramDiff, DiffOptions, ElementChange } from '@gravionlabs/cartouche-format';
 import {
   changed,
   content,
+  diffAnnotations,
   type Fields,
   fieldChanges,
   pair,
@@ -96,7 +97,11 @@ export function diffClassDiagrams(
     ]),
   );
 
-  return { changes, positionsChanged };
+  const annotations = diffAnnotations(from.annotations ?? [], to.annotations ?? [], { positions });
+  return {
+    changes: [...changes, ...annotations.changes],
+    positionsChanged: positionsChanged + annotations.positionsChanged,
+  };
 }
 
 export const attributeSignature = ({ name }: Attribute): string => content(name);
