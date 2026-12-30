@@ -42,6 +42,15 @@ interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
   readonly exporters: readonly Exporter<T>[];
   readonly importers?: readonly Importer<T>[];
 }
+
+interface Importer<T> {
+  readonly id: string;
+  readonly label: string;
+  readonly filePatterns: readonly string[];    // the files it reads, for dialogs
+  readonly together?: boolean;                 // the files picked in one go are one document
+  accepts?(files: readonly InputFile[]): boolean;  // tells apart importers of the same files
+  import(files: readonly InputFile[]): Imported<T> | Promise<Imported<T>>;
+}
 ```
 
 - `T` is immutable. The shell stores it, compares it by identity and never looks inside.
@@ -55,7 +64,7 @@ interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
 - An `Exporter` has an id, a label and a function that returns one or more files, now or later. It gets the base name of the document's file to name them after. Mermaid and Markdown are exporters.
 - An element id is the kind's own name for an element, unique among all elements of a model, whether box or line. It need not be an id of the file.
 - `SvgOptions` has a `theme`, which a kind without a dark drawing ignores, and an `idPrefix` for the ids inside the SVG, so that several drawings can share a page.
-- An `Importer` names the files it reads and returns a model with notes.
+- An `Importer` names the files it reads and returns a model with notes. With `together` it gets all files of one dialog that it reads and makes one model of them, as source code needs it; without, each file becomes a document of its own (#998).
 
 `createKindRegistry(kinds)` holds the kinds of a program. `openDocument(text, registry)` is the only way from a text to a model.
 
