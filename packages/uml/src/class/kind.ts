@@ -1,4 +1,5 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { classDiagramAnnotations } from './annotations';
 import { renderClassDiagramDiffSvg } from './compare';
 import { diffClassDiagrams } from './diff';
 import { type ClassDiagramLayout, layoutClassDiagram } from './layout';
@@ -13,7 +14,7 @@ import { serializeClassDiagram, serializeClassDiagramJson } from './serialize';
 import { renderClassDiagramSvg } from './svg';
 import { validateClassDiagram } from './validate';
 
-const LISTS = ['packages', 'classes', 'relations'] as const;
+const LISTS = ['packages', 'classes', 'relations', 'annotations'] as const;
 
 /** Class diagrams for the registry of a program. */
 export const classDiagramKind: DiagramKind<ClassDiagram, ClassDiagramLayout> = {
@@ -36,15 +37,17 @@ export const classDiagramKind: DiagramKind<ClassDiagram, ClassDiagramLayout> = {
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
-      const index = model[list].findIndex(({ id }) => id === elementId);
+      const index = (model[list] ?? []).findIndex(({ id }) => id === elementId);
       if (index >= 0) return [list, index];
     }
     return undefined;
   },
   elementAt(model, [list, index]) {
     const known = LISTS.find((name) => name === list);
-    return known && typeof index === 'number' ? model[known][index]?.id : undefined;
+    return known && typeof index === 'number' ? model[known]?.[index]?.id : undefined;
   },
+
+  annotations: classDiagramAnnotations,
 
   diff: diffClassDiagrams,
   diffSvg: renderClassDiagramDiffSvg,

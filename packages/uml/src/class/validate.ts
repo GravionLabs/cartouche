@@ -1,9 +1,12 @@
 import {
+  type AnnotationFindingCode,
+  annotationFindings,
   type DocumentPath,
   type Finding,
   parentCyclesOf,
   type Severity,
 } from '@gravionlabs/cartouche-format';
+import { classDiagramAnnotations } from './annotations';
 import { type ClassDiagram, ENUMERATION_STEREOTYPES, type Relation } from './model';
 
 /** The severity of each code; docs/guide/lint-rules.md lists them. */
@@ -24,8 +27,8 @@ export const CLASS_FINDING_SEVERITY = {
 
 export type ClassFindingCode = keyof typeof CLASS_FINDING_SEVERITY;
 
-export interface ClassFinding extends Finding<ClassFindingCode> {
-  /** The id of the relation, class or package the finding is about. */
+export interface ClassFinding extends Finding<ClassFindingCode | AnnotationFindingCode> {
+  /** The id of the relation, class, package, note or frame the finding is about. */
   readonly elementId: string;
   /** The value in the document the finding is about. */
   readonly path: DocumentPath;
@@ -33,7 +36,7 @@ export interface ClassFinding extends Finding<ClassFindingCode> {
 
 /**
  * The mistakes of a class diagram that can be read; docs/specs/class-diagram-format.md lists the
- * rules. Relations come first, then classes, then packages.
+ * rules. Relations come first, then classes, then packages, then notes and frames.
  */
 export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFinding[] {
   const classes = new Map(diagram.classes.map((c) => [c.id, c]));
@@ -155,6 +158,7 @@ export function validateClassDiagram(diagram: ClassDiagram): readonly ClassFindi
     });
   });
 
+  findings.push(...annotationFindings(diagram, classDiagramAnnotations.targets(diagram)));
   return findings;
 }
 

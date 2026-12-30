@@ -1,7 +1,14 @@
 // The model of a class diagram; docs/specs/class-diagram-format.md describes its file.
 // It follows the UML example of f-flow (https://github.com/Foblex/f-flow, apps/example-apps/uml-diagram).
 
-import type { Direction, NodeColor, Point, Size, Spacing } from '@gravionlabs/cartouche-format';
+import type {
+  Annotated,
+  Direction,
+  NodeColor,
+  Point,
+  Size,
+  Spacing,
+} from '@gravionlabs/cartouche-format';
 
 export const CLASS_DIAGRAM_KIND = 'class-diagram';
 
@@ -29,7 +36,7 @@ export type Navigability = (typeof NAVIGABILITIES)[number];
 /** The stereotypes of a class that has values. */
 export const ENUMERATION_STEREOTYPES: readonly string[] = ['enumeration', 'enum'];
 
-export interface ClassDiagram {
+export interface ClassDiagram extends Annotated {
   readonly kind: typeof CLASS_DIAGRAM_KIND;
   readonly version: typeof CLASS_DIAGRAM_VERSION;
   readonly name: string;
