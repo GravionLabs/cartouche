@@ -19,7 +19,7 @@ files inside the workspace and draws a changed file once it is saved.
 
 | What | Where |
 | :-- | :-- |
-| Problems panel: the findings of the open files, YAML and JSON form, as `cartouche lint` has them | `src/yaml-diagnostics.ts`, `src/yaml-problems.ts` |
+| Problems panel: the findings of the open files, YAML and JSON form, as `cartouche lint` has them | `src/yaml-diagnostics.ts`, `src/yaml-problems.ts`, `src/linked-files.ts` |
 | Schemas for `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` and `*.dfd.yaml` (`yamlValidation`) and `*.uml.json`, `*.er.json`, `*.c4.json`, `*.mindmap.json`, `*.flow.json` and `*.dfd.json` (`jsonValidation`), copied from `docs/specs/` by `build.mjs` without their `$id`, so that the `$ref`s stay between these files | `dist/schema/` |
 | New Diagram… | `src/new-diagram.ts` |
 | Class Diagram from Code… | `src/code-diagram.ts`, `src/code-diagram-command.ts`, `src/code-parser.ts` |

@@ -22,7 +22,7 @@ To remove it, uninstall "Cartouche" in the Extensions view.
 
 ## Restricted Mode and virtual workspaces
 
-The extension works in full in a folder that you have not trusted ([Restricted Mode](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)), and no setting is restricted there. It runs no code of the folder, starts no process and asks no network. It reads the files you open, also from a [reference](#follow-a-reference), the C# files you make a [class diagram](#class-diagram-from-code) from, and the diagram files inside the workspace that a Markdown preview links to, and it writes only what you edit, create or export.
+The extension works in full in a folder that you have not trusted ([Restricted Mode](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)), and no setting is restricted there. It runs no code of the folder, starts no process and asks no network. It reads the files you open, also from a [reference](#follow-a-reference), the files that the references of an open diagram name, to say in [Problems](#problems) whether they are sequence diagrams (also outside the workspace, if the path leads there), the C# files you make a [class diagram](#class-diagram-from-code) from, and the diagram files inside the workspace that a Markdown preview links to, and it writes only what you edit, create or export.
 
 In a [virtual workspace](https://code.visualstudio.com/api/extension-guides/virtual-workspaces), whose files are not on a disk, as a repository opened from GitHub without a clone, the support is limited:
 
@@ -48,7 +48,7 @@ When the file is missing or refused, a message below the entry names the path an
 
 ## Problems
 
-The findings of the open files are in the **Problems** panel, on their lines; they are those of [`cartouche lint`](command-line.md#check) but for the two on [the file of a reference](command-line.md#the-file-of-a-reference), and they are checked while you type. A file that cannot be read as a diagram is listed there too. The JSON form of a diagram, `*.uml.json`, `*.er.json`, `*.c4.json`, `*.mindmap.json`, `*.flow.json` and `*.dfd.json`, is listed in the same way while its text is open; it opens as text, not as a diagram.
+The findings of the open files are in the **Problems** panel, on their lines; they are those of [`cartouche lint`](command-line.md#check), and they are checked while you type. Those on [the file of a reference](command-line.md#the-file-of-a-reference) follow when that file is created, changed, renamed or deleted; a diagram that was never saved, or one beside which VS Code cannot read, has none. A file that cannot be read as a diagram is listed there too. The JSON form of a diagram, `*.uml.json`, `*.er.json`, `*.c4.json`, `*.mindmap.json`, `*.flow.json` and `*.dfd.json`, is listed in the same way while its text is open; it opens as text, not as a diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/vscode-problems-dark.png">

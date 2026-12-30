@@ -5,7 +5,7 @@ import { checkDiagramText } from './yaml-diagnostics';
 const sample = (name: string) =>
   readFileSync(new URL(`../../../samples/${name}.uml.yaml`, import.meta.url), 'utf8');
 
-const check = (text: string) => checkDiagramText(text, kindRegistry);
+const check = (text: string) => checkDiagramText(text, kindRegistry).problems;
 
 const CLASSES = `kind: class-diagram
 version: 1
