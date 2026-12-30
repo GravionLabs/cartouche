@@ -75,6 +75,7 @@ import { MemberBar } from './member-bar';
 import { RelationChoice } from '../relation-choice';
 import { RelationLegend } from '../relation-legend';
 import { classNodes, packageGroups, relationConnections } from './class-canvas-items';
+import { TRY } from '../../canvas/try-ways';
 import { RELATION_KIND_TEXTS, RELATION_LEGEND_ROWS, RELATION_OPTIONS } from './relation-kinds';
 
 const RENAME = shortcutById('rename')!;
@@ -139,6 +140,7 @@ export class ClassCanvas {
   protected readonly viewMode = inject(ViewMode);
   private readonly document = inject(DOCUMENT);
   private readonly canvas = viewChild.required(Canvas);
+  protected readonly bare = TRY.bareCards;
   protected readonly legend = viewChild(RelationLegend);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly grid = inject(GridPreference);

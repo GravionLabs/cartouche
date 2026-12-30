@@ -75,6 +75,7 @@ import {
   CanvasNodeTemplate,
 } from './canvas-node-template';
 import { anchorId, CORNER, drawnLines } from './canvas-lines';
+import { TRY } from './try-ways';
 import { ROUTED, routedBuilder } from './connection-lines';
 import { fitAround, fitPadding, inTheWay } from './fit-padding';
 import { freeArea, nearestFree, shrinkToFree } from './free-area';
@@ -239,9 +240,27 @@ export class Canvas implements OnDestroy {
 
   /** The connections with what the template needs of them. */
   protected readonly lines = computed(() => {
-    this.restores();
-    return drawnLines(this.connections(), this.markers(), this.editedText(), this.insertable());
+    const restores = this.restores();
+    const lines = drawnLines(
+      this.connections(),
+      this.markers(),
+      this.editedText(),
+      this.insertable(),
+    );
+    if (!TRY.keepLines) return lines;
+    return lines.map((line) => {
+      const drawn = JSON.stringify([restores, line]);
+      const kept = this.kept.get(line.id);
+      if (kept?.drawn === drawn) return kept.line;
+      this.kept.set(line.id, { drawn, line });
+      return line;
+    });
   });
+  private readonly kept = new Map<
+    string,
+    { drawn: string; line: ReturnType<typeof drawnLines>[number] }
+  >();
+  protected readonly cache = TRY.fCache;
 
   /** What lines can end at. */
   private readonly ends = computed(() => [

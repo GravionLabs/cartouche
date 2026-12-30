@@ -53,168 +53,179 @@
     </div>
   </ng-template>
   <ng-template cxNode [cxNodeOf]="nodes()" let-node>
-    <div class="class-card" [style.--accent]="node.accent" [style.min-width.px]="node.width">
-      @let adds = addingTo(node.id);
-      <div class="part head">
-        @if (adds === 'stereotype') {
-          <ng-container *ngTemplateOutlet="addEditor; context: { $implicit: 'stereotype' }" />
-        }
-        @if (node.source.stereotype; as stereotype) {
-          @if (isEditing(node.id, 'stereotype', 0, stereotype)) {
-            <ng-container *ngTemplateOutlet="lineEditor" />
+    @if (bare && canvas.scale() * 14 < 4) {
+      <div
+        class="class-card"
+        [style.--accent]="node.accent"
+        [style.width.px]="node.width"
+        [style.height.px]="node.height"
+      ></div>
+    } @else {
+      <div class="class-card" [style.--accent]="node.accent" [style.min-width.px]="node.width">
+        @let adds = addingTo(node.id);
+        <div class="part head">
+          @if (adds === 'stereotype') {
+            <ng-container *ngTemplateOutlet="addEditor; context: { $implicit: 'stereotype' }" />
+          }
+          @if (node.source.stereotype; as stereotype) {
+            @if (isEditing(node.id, 'stereotype', 0, stereotype)) {
+              <ng-container *ngTemplateOutlet="lineEditor" />
+            } @else {
+              <span
+                class="stereotype"
+                (dblclick)="
+                  editAt($event, {
+                    classId: node.id,
+                    part: 'stereotype',
+                    index: 0,
+                    original: stereotype,
+                  })
+                "
+                >«{{ stereotype }}»</span
+              >
+            }
+          }
+          @if (renaming() === node.id) {
+            <input
+              #nameField
+              class="rename"
+              aria-label="Name"
+              [value]="node.source.name"
+              (keydown)="onRenameKey($event, node.id)"
+              (blur)="rename(node.id, nameField.value)"
+              data-preview="cxpreview"
+              (cxpreview)="previewRename(node.id, nameField.value)"
+              (pointerdown)="$event.stopPropagation()"
+              (mousedown)="$event.stopPropagation()"
+              (dblclick)="$event.stopPropagation()"
+            />
           } @else {
-            <span
-              class="stereotype"
-              (dblclick)="
-                editAt($event, {
-                  classId: node.id,
-                  part: 'stereotype',
-                  index: 0,
-                  original: stereotype,
-                })
-              "
-              >«{{ stereotype }}»</span
+            <strong
+              class="name"
+              [class.abstract]="node.source.abstract"
+              (dblclick)="renameAt($event, node.id)"
+              >{{ node.source.name }}</strong
             >
           }
+        </div>
+        @if (node.source.values?.length || adds === 'values') {
+          <ul class="part values">
+            @for (value of node.source.values; track $index) {
+              @if (isEditing(node.id, 'values', $index, value)) {
+                <li><ng-container *ngTemplateOutlet="lineEditor" /></li>
+              } @else {
+                <li
+                  (dblclick)="
+                    editAt($event, {
+                      classId: node.id,
+                      part: 'values',
+                      index: $index,
+                      original: value,
+                    })
+                  "
+                >
+                  <span>{{ value }}</span>
+                </li>
+              }
+            }
+            @if (adds === 'values') {
+              <li>
+                <ng-container *ngTemplateOutlet="addEditor; context: { $implicit: 'values' }" />
+              </li>
+            }
+          </ul>
         }
-        @if (renaming() === node.id) {
-          <input
-            #nameField
-            class="rename"
-            aria-label="Name"
-            [value]="node.source.name"
-            (keydown)="onRenameKey($event, node.id)"
-            (blur)="rename(node.id, nameField.value)"
-            data-preview="cxpreview"
-            (cxpreview)="previewRename(node.id, nameField.value)"
-            (pointerdown)="$event.stopPropagation()"
-            (mousedown)="$event.stopPropagation()"
-            (dblclick)="$event.stopPropagation()"
-          />
-        } @else {
-          <strong
-            class="name"
-            [class.abstract]="node.source.abstract"
-            (dblclick)="renameAt($event, node.id)"
-            >{{ node.source.name }}</strong
-          >
+        @if (node.source.attributes.length || adds === 'attributes') {
+          <ul class="part attributes">
+            @for (attribute of node.source.attributes; track $index) {
+              @if (isEditing(node.id, 'attributes', $index, attribute)) {
+                <li><ng-container *ngTemplateOutlet="lineEditor" /></li>
+              } @else {
+                <li
+                  [class.static]="attribute.static"
+                  (dblclick)="
+                    editAt($event, {
+                      classId: node.id,
+                      part: 'attributes',
+                      index: $index,
+                      original: attribute,
+                    })
+                  "
+                >
+                  <span class="visibility">{{ attribute.visibility }}</span>
+                  <span>{{ attribute.name }}{{ attribute.type ? ': ' + attribute.type : '' }}</span>
+                </li>
+              }
+            }
+            @if (adds === 'attributes') {
+              <li>
+                <ng-container *ngTemplateOutlet="addEditor; context: { $implicit: 'attributes' }" />
+              </li>
+            }
+          </ul>
+        }
+        @if (node.source.methods.length || adds === 'methods') {
+          <ul class="part methods">
+            @for (method of node.source.methods; track $index) {
+              @if (isEditing(node.id, 'methods', $index, method)) {
+                <li><ng-container *ngTemplateOutlet="lineEditor" /></li>
+              } @else {
+                <li
+                  [class.static]="method.static"
+                  [class.abstract]="method.abstract"
+                  (dblclick)="
+                    editAt($event, {
+                      classId: node.id,
+                      part: 'methods',
+                      index: $index,
+                      original: method,
+                    })
+                  "
+                >
+                  <span class="visibility">{{ method.visibility }}</span>
+                  <span
+                    >{{ method.name }}({{ method.params }}){{
+                      method.returns ? ': ' + method.returns : ''
+                    }}</span
+                  >
+                </li>
+              }
+            }
+            @if (adds === 'methods') {
+              <li>
+                <ng-container *ngTemplateOutlet="addEditor; context: { $implicit: 'methods' }" />
+              </li>
+            }
+          </ul>
+        }
+        @if (node.source.notes?.length || adds === 'notes') {
+          <ul class="part notes">
+            @for (note of node.source.notes; track $index) {
+              @if (isEditing(node.id, 'notes', $index, note)) {
+                <li><ng-container *ngTemplateOutlet="lineEditor" /></li>
+              } @else {
+                <li
+                  (dblclick)="
+                    editAt($event, {
+                      classId: node.id,
+                      part: 'notes',
+                      index: $index,
+                      original: note,
+                    })
+                  "
+                  [textContent]="note"
+                ></li>
+              }
+            }
+            @if (adds === 'notes') {
+              <li>
+                <ng-container *ngTemplateOutlet="addEditor; context: { $implicit: 'notes' }" />
+              </li>
+            }
+          </ul>
         }
       </div>
-      @if (node.source.values?.length || adds === 'values') {
-        <ul class="part values">
-          @for (value of node.source.values; track $index) {
-            @if (isEditing(node.id, 'values', $index, value)) {
-              <li><ng-container *ngTemplateOutlet="lineEditor" /></li>
-            } @else {
-              <li
-                (dblclick)="
-                  editAt($event, {
-                    classId: node.id,
-                    part: 'values',
-                    index: $index,
-                    original: value,
-                  })
-                "
-              >
-                <span>{{ value }}</span>
-              </li>
-            }
-          }
-          @if (adds === 'values') {
-            <li>
-              <ng-container *ngTemplateOutlet="addEditor; context: { $implicit: 'values' }" />
-            </li>
-          }
-        </ul>
-      }
-      @if (node.source.attributes.length || adds === 'attributes') {
-        <ul class="part attributes">
-          @for (attribute of node.source.attributes; track $index) {
-            @if (isEditing(node.id, 'attributes', $index, attribute)) {
-              <li><ng-container *ngTemplateOutlet="lineEditor" /></li>
-            } @else {
-              <li
-                [class.static]="attribute.static"
-                (dblclick)="
-                  editAt($event, {
-                    classId: node.id,
-                    part: 'attributes',
-                    index: $index,
-                    original: attribute,
-                  })
-                "
-              >
-                <span class="visibility">{{ attribute.visibility }}</span>
-                <span>{{ attribute.name }}{{ attribute.type ? ': ' + attribute.type : '' }}</span>
-              </li>
-            }
-          }
-          @if (adds === 'attributes') {
-            <li>
-              <ng-container *ngTemplateOutlet="addEditor; context: { $implicit: 'attributes' }" />
-            </li>
-          }
-        </ul>
-      }
-      @if (node.source.methods.length || adds === 'methods') {
-        <ul class="part methods">
-          @for (method of node.source.methods; track $index) {
-            @if (isEditing(node.id, 'methods', $index, method)) {
-              <li><ng-container *ngTemplateOutlet="lineEditor" /></li>
-            } @else {
-              <li
-                [class.static]="method.static"
-                [class.abstract]="method.abstract"
-                (dblclick)="
-                  editAt($event, {
-                    classId: node.id,
-                    part: 'methods',
-                    index: $index,
-                    original: method,
-                  })
-                "
-              >
-                <span class="visibility">{{ method.visibility }}</span>
-                <span
-                  >{{ method.name }}({{ method.params }}){{
-                    method.returns ? ': ' + method.returns : ''
-                  }}</span
-                >
-              </li>
-            }
-          }
-          @if (adds === 'methods') {
-            <li>
-              <ng-container *ngTemplateOutlet="addEditor; context: { $implicit: 'methods' }" />
-            </li>
-          }
-        </ul>
-      }
-      @if (node.source.notes?.length || adds === 'notes') {
-        <ul class="part notes">
-          @for (note of node.source.notes; track $index) {
-            @if (isEditing(node.id, 'notes', $index, note)) {
-              <li><ng-container *ngTemplateOutlet="lineEditor" /></li>
-            } @else {
-              <li
-                (dblclick)="
-                  editAt($event, {
-                    classId: node.id,
-                    part: 'notes',
-                    index: $index,
-                    original: note,
-                  })
-                "
-                [textContent]="note"
-              ></li>
-            }
-          }
-          @if (adds === 'notes') {
-            <li><ng-container *ngTemplateOutlet="addEditor; context: { $implicit: 'notes' }" /></li>
-          }
-        </ul>
-      }
-    </div>
+    }
     @if (barClass() === node.id && !canvas.dragging()) {
       <cx-member-bar
         [name]="node.source.name"
