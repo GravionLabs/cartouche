@@ -1,6 +1,6 @@
 # Lint rules
 
-Every rule that `cartouche lint` and the **Problems** list of the editor report, with its code and its severity: `error` is a mistake that must be fixed, `warning` is probably a mistake, and `info` is a hint. [The command line](command-line.md#check) says what each severity does to the exit code. A file that cannot be read as a diagram has one finding with the code `format`, an error. The formats of each kind describe the rules in more detail: [class diagrams](../specs/class-diagram-format.md#validation), [sequence diagrams](../specs/sequence-diagram-format.md#validation), [state diagrams](../specs/state-diagram-format.md#validation), [activity diagrams](../specs/activity-diagram-format.md#findings), [component diagrams](../specs/component-diagram-format.md#findings), [use case diagrams](../specs/use-case-diagram-format.md#findings), [deployment diagrams](../specs/deployment-diagram-format.md#findings), [entity-relationship diagrams](../specs/er-diagram-format.md#validation), [C4 diagrams](../specs/c4-diagram-format.md#findings), [mind maps](../specs/mindmap-format.md#validation) and [flowcharts](../specs/flowchart-format.md#findings).
+Every rule that `cartouche lint` and the **Problems** list of the editor report, with its code and its severity: `error` is a mistake that must be fixed, `warning` is probably a mistake, and `info` is a hint. [The command line](command-line.md#check) says what each severity does to the exit code. A file that cannot be read as a diagram has one finding with the code `format`, an error. The formats of each kind describe the rules in more detail: [class diagrams](../specs/class-diagram-format.md#validation), [sequence diagrams](../specs/sequence-diagram-format.md#validation), [state diagrams](../specs/state-diagram-format.md#validation), [activity diagrams](../specs/activity-diagram-format.md#findings), [component diagrams](../specs/component-diagram-format.md#findings), [use case diagrams](../specs/use-case-diagram-format.md#findings), [deployment diagrams](../specs/deployment-diagram-format.md#findings), [entity-relationship diagrams](../specs/er-diagram-format.md#validation), [C4 diagrams](../specs/c4-diagram-format.md#findings), [data flow diagrams](../specs/data-flow-diagram-format.md#findings), [mind maps](../specs/mindmap-format.md#validation) and [flowcharts](../specs/flowchart-format.md#findings).
 
 ## Class diagrams
 
@@ -153,6 +153,23 @@ Every rule that `cartouche lint` and the **Problems** list of the editor report,
 | `element-without-relation` | warning | An element that can have relations has none, although the diagram has relations. |
 | `duplicate-element-name` | warning | More than one element has the same name. |
 | `empty-boundary` | warning | A boundary holds no element. |
+
+## Data flow diagrams
+
+No program opens these diagrams yet, so neither `cartouche lint` nor the editor reports these rules today. They find mistakes of the diagram, not threats.
+
+| Code | Severity | Rule |
+| :-- | :-- | :-- |
+| `unknown-element` | error | A flow names an element that the diagram does not have. |
+| `boundary-flow` | error | A flow has a trust boundary at one of its ends. |
+| `unknown-parent` | error | An element lies in an element that the diagram does not have. |
+| `parent-not-boundary` | error | An element lies in an element that is no boundary. |
+| `parent-cycle` | error | Boundaries lie in each other in a circle. |
+| `flow-without-process` | warning | A flow has no process at either end, such as one between two stores. |
+| `duplicate-flow` | warning | Two flows have the same ends and text. |
+| `process-without-incoming` | warning | A process has no incoming flow. |
+| `process-without-outgoing` | warning | A process has no outgoing flow. |
+| `element-without-flow` | warning | A store or an external entity has no flow. |
 
 ## Flowcharts
 

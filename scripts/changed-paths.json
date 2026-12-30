@@ -29,6 +29,7 @@
         "packages/c4",
         "packages/mindmap",
         "packages/flowchart",
+        "packages/dfd",
         "packages/cartouche"
       ],
       "why": "their tests check the rows of the page of the lint rules against the codes and severities of their validators"

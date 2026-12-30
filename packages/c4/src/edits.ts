@@ -8,17 +8,26 @@
 import {
   alignedPlaces,
   type Alignment,
-  ancestorsOf,
   type Axis,
   type Direction,
   distributedPlaces,
-  isNodeColor,
-  nestingOf,
   type Point,
   type Rect,
-  roundPoint,
   type Spacing,
 } from '@gravionlabs/cartouche-format';
+import {
+  allowedNestedParents,
+  arrangedNested,
+  changed as changedFields,
+  type FieldRules,
+  freeId,
+  movedNested,
+  sameItems,
+  slug,
+  withoutElement,
+  withoutPositionsOfHolding as withoutPositions,
+  withParent,
+} from '@gravionlabs/cartouche-format/nested-edits';
 import type { C4Diagram, C4Element, C4Relation } from './model';
 import { holdsElements, mayBeRelated } from './rules';
 
@@ -91,7 +100,7 @@ export function changeC4Element(
   return withoutPositionsOfHolding({
     ...diagram,
     elements,
-    relations: same(relations, diagram.relations) ? diagram.relations : relations,
+    relations: sameItems(relations, diagram.relations) ? diagram.relations : relations,
   });
 }
 
@@ -106,18 +115,7 @@ export function moveC4Element(
   by: Point,
   places: ReadonlyMap<string, Point> = new Map(),
 ): C4Diagram {
-  if (!isFinitePoint(by)) return diagram;
-  const offset = roundPoint(by);
-  if (offset.x === 0 && offset.y === 0) return diagram;
-  const moved = withElementsInside(diagram, id);
-  const holding = holdingBoundaries(diagram);
-  const elements = diagram.elements.map((e) => {
-    if (!moved.has(e.id) || holding.has(e.id)) return e;
-    const from = e.position ?? places.get(e.id);
-    if (!from) return e;
-    return changed(e, { position: { x: within(from.x + offset.x), y: within(from.y + offset.y) } });
-  });
-  return same(elements, diagram.elements) ? diagram : { ...diagram, elements };
+  return withElements(diagram, movedNested(diagram.elements, holds, id, by, places));
 }
 
 /**
@@ -130,14 +128,7 @@ export function setC4Parent(
   ids: string | readonly string[],
   parent: string | undefined,
 ): C4Diagram {
-  const moved = outermost(diagram, ids);
-  if (parent && !allowedC4Parents(diagram, ids).some(({ id }) => id === parent)) return diagram;
-  const chosen = new Set(moved.map(({ id }) => id));
-  const elements = diagram.elements.map((e) =>
-    chosen.has(e.id) ? changed(e, { parent: parent || undefined }) : e,
-  );
-  if (same(elements, diagram.elements)) return diagram;
-  return withoutPositionsOfHolding({ ...diagram, elements });
+  return withElements(diagram, withParent(diagram.elements, holds, ids, parent));
 }
 
 /** The boundaries that `setC4Parent` accepts as the parent of these elements, in their order. */
@@ -145,10 +136,7 @@ export function allowedC4Parents(
   diagram: C4Diagram,
   ids: string | readonly string[],
 ): readonly C4Element[] {
-  const moved = outermost(diagram, ids);
-  if (moved.length === 0) return [];
-  const inside = new Set(moved.flatMap(({ id }) => [...withElementsInside(diagram, id)]));
-  return diagram.elements.filter((e) => holdsElements(e.type) && !inside.has(e.id));
+  return allowedNestedParents(diagram.elements, holds, ids);
 }
 
 /**
@@ -176,22 +164,14 @@ export function distributeC4Elements(
 
 /** Removes the element and its relations; what lies in it moves to its parent. */
 export function removeC4Element(diagram: C4Diagram, id: string): C4Diagram {
-  const removed = diagram.elements.find((e) => e.id === id);
-  if (!removed) return diagram;
-  // A parent that was the element itself, where it lay in itself, is gone with it.
-  const outer = removed.parent === id ? undefined : removed.parent;
-  const elements = diagram.elements
-    .filter((e) => e !== removed)
-    .map((e) =>
-      // Not into itself, as where two lie in each other.
-      e.parent === id ? changed(e, { parent: outer === e.id ? undefined : outer }) : e,
-    );
+  const elements = withoutElement(diagram.elements, holds, id);
+  if (elements === diagram.elements) return diagram;
   const relations = diagram.relations.filter((r) => r.from !== id && r.to !== id);
-  return withoutPositionsOfHolding({
+  return {
     ...diagram,
     elements,
-    relations: same(relations, diagram.relations) ? diagram.relations : relations,
-  });
+    relations: sameItems(relations, diagram.relations) ? diagram.relations : relations,
+  };
 }
 
 /** Both ends have to be elements of the diagram and no boundaries. */
@@ -246,7 +226,7 @@ export function removeC4Relation(diagram: C4Diagram, id: string): C4Diagram {
 /** Leaves the place of every element to the automatic layout. */
 export function clearC4Positions(diagram: C4Diagram): C4Diagram {
   const elements = diagram.elements.map((e) => changed(e, { position: undefined }));
-  return same(elements, diagram.elements) ? diagram : { ...diagram, elements };
+  return sameItems(elements, diagram.elements) ? diagram : { ...diagram, elements };
 }
 
 /** `undefined` unsets the direction. */
@@ -259,12 +239,6 @@ export function setC4Spacing(diagram: C4Diagram, spacing: Spacing | undefined): 
   return changed(diagram, { spacing });
 }
 
-/**
- * Moves the elements among `ids` to where `place` puts them, if at least `least` of them lie in none
- * of the others and these all have the same parent; what lies in one goes with it. The automatic
- * layout would arrange the rest anew around what has a position, so a move also stores where every
- * other element is.
- */
 function arrange(
   diagram: C4Diagram,
   ids: readonly string[],
@@ -272,142 +246,44 @@ function arrange(
   layout: C4Layout,
   place: (rects: readonly Rect[]) => readonly Point[],
 ): C4Diagram {
-  const chosen = outermost(diagram, ids);
-  const { parentOf } = nestingOf(diagram.elements);
-  if (chosen.length < least || new Set(chosen.map(({ id }) => parentOf.get(id))).size > 1) {
-    return diagram;
-  }
-  const drawn = layout(diagram);
-  const rects = chosen.map(({ id }) => drawn.get(id)!);
-  const offsets = new Map<string, Point>();
-  place(rects).forEach((point, i) => {
-    const to = roundPoint(point);
-    const by = { x: to.x - rects[i]!.x, y: to.y - rects[i]!.y };
-    if (by.x === 0 && by.y === 0) return;
-    for (const id of withElementsInside(diagram, chosen[i]!.id)) offsets.set(id, by);
-  });
-  if (offsets.size === 0) return diagram;
-
-  const holding = holdingBoundaries(diagram);
-  const elements = diagram.elements.map((e) => {
-    const by = offsets.get(e.id);
-    if (holding.has(e.id) || (!by && e.position)) return e;
-    const { x, y } = drawn.get(e.id)!;
-    return changed(e, { position: { x: x + (by?.x ?? 0), y: y + (by?.y ?? 0) } });
-  });
-  return { ...diagram, elements };
+  const draw = () => layout(diagram);
+  return withElements(diagram, arrangedNested(diagram.elements, holds, ids, least, draw, place));
 }
 
-/** The elements among `ids` that lie in no other of them, in the order of the diagram. */
-function outermost({ elements }: C4Diagram, ids: string | readonly string[]): readonly C4Element[] {
-  const chosen = new Set(typeof ids === 'string' ? [ids] : ids);
-  const nesting = nestingOf(elements);
-  return elements.filter(
-    ({ id }) => chosen.has(id) && !ancestorsOf(nesting, id).some((a) => chosen.has(a)),
-  );
-}
+const withElements = (diagram: C4Diagram, elements: readonly C4Element[]): C4Diagram =>
+  elements === diagram.elements ? diagram : { ...diagram, elements };
 
-/** Without these an element cannot be read again. */
-const REQUIRED: readonly string[] = ['type', 'name', 'from', 'to'];
+const holds = (element: C4Element): boolean => holdsElements(element.type);
 
-/**
- * The element with the changes, in the form the reader gives it (parse.ts): unset rather than empty,
- * `false` or the default shape, whole numbers. The element itself when that changes nothing.
- */
-function changed<T extends object>(element: T, changes: object): T {
-  const result: Record<string, unknown> = { ...(element as Record<string, unknown>) };
-  let differs = false;
-  for (const [key, given] of Object.entries(changes)) {
-    if (key === 'id') continue;
-    if (REQUIRED.includes(key) && !given) continue;
-    if (key === 'color' && given && !isNodeColor(given)) continue;
-    if (key === 'position' && given && !isFinitePoint(given as Point)) continue;
-    const value =
-      given === '' || given === false || (key === 'shape' && given === 'application')
-        ? undefined
-        : key === 'position' && given
-          ? roundPoint(given as Point)
-          : given;
-    if (equal(result[key], value)) continue;
-    differs = true;
-    if (value === undefined) delete result[key];
-    else result[key] = value;
-  }
-  return differs ? (result as T) : element;
-}
+const RULES: FieldRules = {
+  required: ['type', 'name', 'from', 'to'],
+  defaults: { shape: 'application' },
+};
+
+const changed = <T extends object>(element: T, changes: object): T =>
+  changedFields(element, changes, RULES);
 
 /** Unsets what only a container has, on any other type. */
 const onlyOfContainers = (type: C4Element['type']): object =>
   type === 'container' ? {} : { technology: undefined, shape: undefined };
 
-/** The same content; the only objects among the values are points. */
-function equal(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
-  return (a as Point).x === (b as Point).x && (a as Point).y === (b as Point).y;
-}
-
-const isFinitePoint = ({ x, y }: Point): boolean => Number.isFinite(x) && Number.isFinite(y);
-
-/** Keeps a position that was moved far within the numbers that stay exact. */
-const within = (value: number): number =>
-  Math.min(Number.MAX_SAFE_INTEGER, Math.max(-Number.MAX_SAFE_INTEGER, value));
-
-/** Whether two lists hold the same elements, by identity. */
-const same = (a: readonly unknown[], b: readonly unknown[]): boolean =>
-  a.length === b.length && a.every((item, i) => item === b[i]);
-
 const isBoundary = ({ elements }: C4Diagram, id: string): boolean =>
   elements.some((e) => e.id === id && holdsElements(e.type));
 
-/** The id and those of all elements that lie in it, however deep; safe for a circle of parents. */
-function withElementsInside({ elements }: C4Diagram, id: string): ReadonlySet<string> {
-  const found = new Set([id]);
-  // A set is iterated including what is added during the loop.
-  for (const holder of found) {
-    for (const e of elements) if (e.parent === holder) found.add(e.id);
-  }
-  return found;
-}
-
-/** The boundaries that others lie in: the reader refuses a position of one. */
-function holdingBoundaries({ elements }: C4Diagram): ReadonlySet<string> {
-  const parents = new Set(elements.map(({ parent }) => parent));
-  return new Set(
-    elements.filter((e) => holdsElements(e.type) && parents.has(e.id)).map(({ id }) => id),
-  );
-}
-
-function withoutPositionsOfHolding(diagram: C4Diagram): C4Diagram {
-  const holding = holdingBoundaries(diagram);
-  const elements = diagram.elements.map((e) =>
-    holding.has(e.id) ? changed(e, { position: undefined }) : e,
-  );
-  return { ...diagram, elements };
-}
-
-/** A name as part of an id: lower case, letters and digits of any script, words joined by `-`. */
-const slug = (name: string): string =>
-  name
-    .normalize('NFKD')
-    // The accents that NFKD splits off Latin, Greek and Cyrillic letters.
-    .replace(/[\u0300-\u036f]/g, '')
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
-    .replace(/^-|-$/g, '');
+const withoutPositionsOfHolding = (diagram: C4Diagram): C4Diagram =>
+  withElements(diagram, withoutPositions(diagram.elements, holds));
 
 /**
- * `base`, or `base-2`, `base-3` and so on: an id no element or relation has. Ids that are only
- * referred to are taken too, so that a new element does not silently repair a dangling reference.
+ * An id no element or relation has. Ids that are only referred to are taken too, so that a new
+ * element does not silently repair a dangling reference.
  */
 function newId({ elements, relations }: C4Diagram, base: string): string {
-  const taken = new Set([
-    ...[...elements, ...relations].map(({ id }) => id),
-    ...elements.map((e) => e.parent),
-    ...relations.flatMap(({ from, to }) => [from, to]),
-  ]);
-  let id = base;
-  for (let n = 2; taken.has(id); n += 1) id = `${base}-${n}`;
-  return id;
+  return freeId(
+    base,
+    new Set([
+      ...[...elements, ...relations].map(({ id }) => id),
+      ...elements.map((e) => e.parent),
+      ...relations.flatMap(({ from, to }) => [from, to]),
+    ]),
+  );
 }
