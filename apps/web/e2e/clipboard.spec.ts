@@ -60,7 +60,7 @@ test('copy a class with its note from one tab into another', async ({ page }) =>
   await page.keyboard.press('ControlOrMeta+v');
 
   await expect(canvas.locator('.name')).toHaveText(['Here', 'Order']);
-  await expect(canvas.getByLabel('Note on Order: Kept for a year')).toHaveCount(1);
+  await expect(canvas.getByLabel('Note on Class Order: Kept for a year')).toHaveCount(1);
 });
 
 test('copy the picture of the diagram and of the selection', async ({ page, context }) => {
