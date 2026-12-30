@@ -1,6 +1,12 @@
 // The model of a use case diagram; docs/specs/use-case-diagram-format.md describes its file (ADR 0012).
 
-import type { Direction, NodeColor, Point, Spacing } from '@gravionlabs/cartouche-format';
+import type {
+  Annotated,
+  Direction,
+  NodeColor,
+  Point,
+  Spacing,
+} from '@gravionlabs/cartouche-format';
 
 export const USE_CASE_DIAGRAM_KIND = 'use-case-diagram';
 
@@ -23,7 +29,7 @@ export const USE_CASE_RELATION_KINDS = [
 ] as const;
 export type UseCaseRelationKind = (typeof USE_CASE_RELATION_KINDS)[number];
 
-export interface UseCaseDiagram {
+export interface UseCaseDiagram extends Annotated {
   readonly kind: typeof USE_CASE_DIAGRAM_KIND;
   readonly version: typeof USE_CASE_DIAGRAM_VERSION;
   readonly name: string;

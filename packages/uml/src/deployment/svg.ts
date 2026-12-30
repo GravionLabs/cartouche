@@ -1,6 +1,8 @@
 import {
   accentColor,
   alternativeText,
+  annotationSentence,
+  drawAnnotations,
   type Comparison,
   type Drawn,
   FADED,
@@ -78,7 +80,13 @@ export function drawDeploymentDiagram(
     .map((element) => ({ element, depth: ancestorsOf(nesting, element.id).length }))
     .sort((a, b) => a.depth - b.depth)
     .map(({ element }) => element);
+  const { annotations } = layout;
+  const { behind = [], front = [] } = annotations
+    ? drawAnnotations(diagram.annotations ?? [], annotations, theme, paint !== undefined)
+    : {};
+
   const drawn: Drawn[] = [
+    ...behind,
     ...holders.map((element) => shape(element, rect(element.id), theme, true, paint)),
     ...relations.map(({ relation, points }) =>
       relationLine(relation, points, theme, prefix, paint),
@@ -101,6 +109,7 @@ export function drawDeploymentDiagram(
           paint,
         )
       : []),
+    ...front,
   ];
   let view = viewOf(drawn.map(({ box }) => box));
   if (paint) {
@@ -118,7 +127,13 @@ export function drawDeploymentDiagram(
   return svgDocument(
     {
       name: diagram.name,
-      alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
+      alternative: [
+        comparison?.summary,
+        alternative,
+        annotations && annotationSentence(annotations),
+      ]
+        .filter(Boolean)
+        .join(' '),
       idPrefix: prefix,
       background: options.background,
     },

@@ -39,6 +39,7 @@ const COMPOSE = `services:
     image: nginx:1.27
     ports:
       - '80:80'
+    restart: always
     depends_on:
       - db
   db:
@@ -142,7 +143,7 @@ test('a Compose file opens as a new, unsaved deployment diagram with its notice'
     await expect(canvas.getByText(name, { exact: true })).toBeVisible();
   }
   await expect(page.locator('app-notice-toasts .hx-toast-detail')).toHaveText(
-    'Other settings of services, such as ports, networks and volumes, are left out.',
+    'Other settings of services, such as environment and restart, are left out.',
   );
   const tab = page.locator('cx-document-tabs [role=tab]');
   await expect(tab).toHaveText(/compose/);

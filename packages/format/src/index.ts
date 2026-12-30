@@ -4,6 +4,8 @@ export {
   annotationEntries,
   annotationFindings,
   annotationIds,
+  annotationSupport,
+  partAnnotations,
   readAnnotations,
   type Annotated,
   type Annotation,

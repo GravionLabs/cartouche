@@ -1,6 +1,12 @@
 // The model of a component diagram; docs/specs/component-diagram-format.md describes its file (ADR 0011).
 
-import type { Direction, NodeColor, Point, Spacing } from '@gravionlabs/cartouche-format';
+import type {
+  Annotated,
+  Direction,
+  NodeColor,
+  Point,
+  Spacing,
+} from '@gravionlabs/cartouche-format';
 
 export const COMPONENT_DIAGRAM_KIND = 'component-diagram';
 
@@ -15,7 +21,7 @@ export type ComponentElementType = (typeof COMPONENT_ELEMENT_TYPES)[number];
 export const COMPONENT_RELATION_KINDS = ['provides', 'requires', 'depends-on'] as const;
 export type ComponentRelationKind = (typeof COMPONENT_RELATION_KINDS)[number];
 
-export interface ComponentDiagram {
+export interface ComponentDiagram extends Annotated {
   readonly kind: typeof COMPONENT_DIAGRAM_KIND;
   readonly version: typeof COMPONENT_DIAGRAM_VERSION;
   readonly name: string;

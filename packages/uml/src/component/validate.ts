@@ -1,9 +1,12 @@
 import {
+  type AnnotationFindingCode,
+  annotationFindings,
   type DocumentPath,
   type Finding,
   parentCyclesOf,
   type Severity,
 } from '@gravionlabs/cartouche-format';
+import { componentDiagramAnnotations } from './annotations';
 import type { ComponentDiagram } from './model';
 import { fitsRelationEnd, mayLieIn } from './rules';
 
@@ -25,14 +28,14 @@ export const COMPONENT_FINDING_SEVERITY = {
 
 export type ComponentFindingCode = keyof typeof COMPONENT_FINDING_SEVERITY;
 
-export interface ComponentFinding extends Finding<ComponentFindingCode> {
+export interface ComponentFinding extends Finding<ComponentFindingCode | AnnotationFindingCode> {
   /** The value in the document the finding is about. */
   readonly path: DocumentPath;
 }
 
 /**
  * The mistakes of a component diagram that can be read; docs/specs/component-diagram-format.md lists
- * the rules. Relations come first, then elements. An interface that is required and not provided is
+ * the rules. Relations come first, then elements, then notes and frames. An interface that is required and not provided is
  * no finding: its provider may lie outside the diagram.
  */
 export function validateComponentDiagram(diagram: ComponentDiagram): readonly ComponentFinding[] {
@@ -159,5 +162,6 @@ export function validateComponentDiagram(diagram: ComponentDiagram): readonly Co
     names.add(key);
   });
 
+  findings.push(...annotationFindings(diagram, componentDiagramAnnotations.targets(diagram)));
   return findings;
 }
