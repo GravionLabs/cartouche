@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { filesInside } from '@gravionlabs/cartouche-markdown';
 import { classDiagramKind, sequenceDiagramKind } from '@gravionlabs/cartouche-uml';
 import MarkdownIt from 'markdown-it';
 import { type MarkdownIt as PreviewMarkdownIt, umlPlugin } from './markdown-uml';
@@ -86,7 +87,7 @@ afterEach(() => {
 
 const engine = (folders = () => [workspace]) => {
   const md = new MarkdownIt() as unknown as PreviewMarkdownIt;
-  return umlPlugin(md, { folders });
+  return umlPlugin(md, { files: filesInside(folders) });
 };
 const env = () => ({
   currentDocument: { scheme: 'file', fsPath: join(workspace, 'docs', 'page.md') },

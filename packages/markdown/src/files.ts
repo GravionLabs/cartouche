@@ -4,6 +4,7 @@
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import * as path from 'node:path';
 import { YAML_LIMITS } from '@gravionlabs/cartouche-format';
+import type { PageFiles } from './page';
 
 /** Whether `file` is below `folder`; both are absolute and compared as written. */
 function isInside(folder: string, file: string): boolean {
@@ -51,4 +52,16 @@ export function readFileInside(file: string, folders: readonly string[]): string
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The linked files of a page for Node: only those inside one of `folders`, as absolute paths, are
+ * read. `folders` is asked at every link, as the folders of a workspace change.
+ */
+export function filesInside(folders: () => readonly string[]): PageFiles {
+  return (link, page) => {
+    const allowed = folders();
+    const file = resolveLink(link, allowed, page);
+    return file === undefined ? undefined : readFileInside(file, allowed);
+  };
 }
