@@ -101,8 +101,42 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `label` | no | text |
 | `identifying` | no | `true` or `false`; `false` is not written. An identifying relationship is a solid line, any other a dashed one |
 | `cardinality` | yes | `from` and `to`, both required |
+| `bends` | no | list of points, each with `x` and `y`: where the line passes |
 
 Each end of `cardinality` says how many of the entity at that end take part: `one`, `zero-or-one`, `many` (one or more) or `zero-or-many`. In the sample, an order belongs to one customer, and a customer has any number of orders.
+
+`bends` leads the line by hand ([ADR 1011](../adr/1011-bends-of-lines.md)). The points are in the order from `from` to `to`, in the coordinates of the whole diagram like a `position`, and the two ends are not among them. The line stays at right angles and passes every point; a point inside one of the two entities is skipped. Without the field the line takes its automatic way. A relationship of an entity to itself keeps the field but is drawn as its usual loop.
+
+```yaml
+kind: er-diagram
+version: 1
+name: Shop
+entities:
+  - id: customer
+    name: Customer
+    position:
+      x: 0
+      y: 0
+  - id: order
+    name: Order
+    position:
+      x: 0
+      y: 300
+relationships:
+  - id: customer-orders
+    from: customer
+    to: order
+    cardinality:
+      from: one
+      to: zero-or-many
+    bends:
+      - x: 300
+        y: 100
+      - x: 300
+        y: 250
+```
+
+The bends follow the changes of the diagram as [ADR 1011](../adr/1011-bends-of-lines.md) says: they move with the two entities when both move by the same distance, and stay when only one end moves. Putting an end on another entity removes them, and so does **Lay out anew**. Pasted relationships have them moved with the pasted block, and none when the block has no place. `cartouche diff` counts changed `bends` as a changed position, not as changed content, and its picture draws the bends of both versions.
 
 ## Drawing
 
@@ -207,7 +241,7 @@ Names are compared exactly, so `id` and `Id` are two names. The findings of rela
 
 ## Writing
 
-The same diagram always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields and flags that are `false` are left out. Positions are whole numbers. Comments, anchors and `$schema` are not kept, except the schema line at the top of a file the editor saves.
+The same diagram always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields and flags that are `false` are left out. Positions and bends are whole numbers. Comments, anchors and `$schema` are not kept, except the schema line at the top of a file the editor saves.
 
 ## JSON
 
@@ -215,7 +249,7 @@ A diagram can also be passed as JSON ([ADR 0005](../adr/0005-embeddable-viewer-a
 
 ## Text exports
 
-The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json). This section says what the PlantUML text shows and leaves out.
+The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json). This section says what the PlantUML text shows and leaves out. Mermaid and PlantUML have no place for the `bends` of a relationship: both leave them out without a comment, and draw the line their own way.
 
 ### PlantUML
 
@@ -227,4 +261,4 @@ PlantUML cannot show the following. Each is written as a comment (`'`):
 - the directions `bottom-top` and `right-left`; the layout goes down or to the right instead
 - a relationship whose `from` or `to` names no entity
 
-Left out without a comment are ids, positions, spacing and colors, and line breaks within a name or text, which become spaces.
+Left out without a comment are ids, positions, the `bends` of relationships, spacing and colors, and line breaks within a name or text, which become spaces.

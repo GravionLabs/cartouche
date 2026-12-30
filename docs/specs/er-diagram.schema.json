@@ -111,7 +111,8 @@
         "to": { "$ref": "#/$defs/requiredText" },
         "label": { "type": "string" },
         "identifying": { "type": "boolean" },
-        "cardinality": { "$ref": "#/$defs/cardinalities" }
+        "cardinality": { "$ref": "#/$defs/cardinalities" },
+        "bends": { "type": "array", "items": { "$ref": "#/$defs/point" } }
       }
     }
   }

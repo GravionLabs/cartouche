@@ -71,6 +71,8 @@ describe('the JSON Schema of entity-relationship diagrams', () => {
     ['fractional positions', withEntity({ position: { x: -1.5, y: 2 } })],
     ['all flags', withAttribute({ key: true, foreign: true, unique: false, optional: false })],
     ['a relationship', withRelationship({ label: '', identifying: false })],
+    ['bends', withRelationship({ bends: [{ x: 1.5, y: 2 }] })],
+    ['no bends in the list', withRelationship({ bends: [] })],
     ['a free note', { ...HEAD, annotations: [{ id: 'n', type: 'note', text: 'N', color: 'red' }] }],
     ['a frame', { ...HEAD, annotations: [{ id: 'f', type: 'frame', around: ['x'] }] }],
   ])('and the reader both accept %s', (_what, document) => {
@@ -97,6 +99,7 @@ describe('the JSON Schema of entity-relationship diagrams', () => {
     ['half a cardinality', withRelationship({ cardinality: { to: 'one' } })],
     ['an unknown cardinality', withRelationship({ cardinality: { from: 'two', to: 'one' } })],
     ['a text as identifying', withRelationship({ identifying: 'yes' })],
+    ['half a bend', withRelationship({ bends: [{ x: 1 }] })],
     ['a note without text', { ...HEAD, annotations: [{ id: 'n', type: 'note' }] }],
     [
       'a frame without elements',

@@ -143,6 +143,24 @@ describe('diffErDiagrams', () => {
     ]);
   });
 
+  it('counts changed bends as a changed position, not as changed content', () => {
+    const bent: ErDiagram = {
+      ...base,
+      relationships: [{ ...places, bends: [{ x: 1, y: 2 }] }],
+    };
+
+    expect(diffErDiagrams(base, bent)).toEqual({ changes: [], positionsChanged: 1 });
+    expect(diffErDiagrams(base, bent, { positions: true }).changes).toEqual([
+      {
+        change: 'changed',
+        element: 'relationship',
+        name: 'Customer → Order',
+        id: 'places',
+        fields: [{ field: 'bends', old: null, new: [{ x: 1, y: 2 }] }],
+      },
+    ]);
+  });
+
   it('counts positions, and lists them only on request', () => {
     const other: ErDiagram = {
       ...base,

@@ -15,7 +15,7 @@ export const FIELDS = {
   ],
   entity: ['id', 'name', 'description', 'attributes', 'color', 'position'],
   attribute: ['name', 'type', 'key', 'foreign', 'unique', 'optional'],
-  relationship: ['id', 'from', 'to', 'label', 'identifying', 'cardinality'],
+  relationship: ['id', 'from', 'to', 'label', 'identifying', 'cardinality', 'bends'],
   cardinality: ['from', 'to'],
   point: ['x', 'y'],
 } as const;

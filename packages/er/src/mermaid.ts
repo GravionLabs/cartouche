@@ -51,7 +51,7 @@ export const safeWordKey = (value: string): string =>
  * Mermaid cannot express, or this text leaves out:
  *
  * - the ids of elements
- * - positions, spacing and colors
+ * - positions, the bends of relationships, spacing and colors
  * - that an attribute is optional
  * - a relationship whose `from` or `to` names no entity, which would otherwise invent one
  * - line breaks and control characters within a name or text

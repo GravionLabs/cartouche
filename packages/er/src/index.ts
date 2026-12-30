@@ -15,6 +15,7 @@ export {
   clearPositions,
   distributeEntities,
   moveAttribute,
+  moveBendsAlong,
   moveEntity,
   moveRelationship,
   removeAttribute,

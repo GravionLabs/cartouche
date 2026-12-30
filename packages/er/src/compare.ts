@@ -4,6 +4,7 @@
 
 import {
   annotationIds,
+  bendsAfterMove,
   type Point,
   type Rect,
   type SvgOptions,
@@ -68,6 +69,8 @@ function together(
   }
   for (const value of entities.removed) newIds.set(value.id, renamed.get(value)!);
   const at = (id: string) => newIds.get(id) ?? id;
+  /** The removed relationship each one that is put back stands for. */
+  const originals = new Map<Relationship, Relationship>();
 
   const changedIds = (element: string) =>
     new Set(
@@ -128,10 +131,15 @@ function together(
       to.relationships,
       relationships,
       (r) => ({ ...r }),
-      (r) => ({ ...r, id: renamed.get(r)!, from: at(r.from), to: at(r.to) }),
+      (r) => {
+        const ghost = { ...r, id: renamed.get(r)!, from: at(r.from), to: at(r.to) };
+        originals.set(ghost, r);
+        return ghost;
+      },
     ),
   };
-  const room = makeRoom(withoutCovered(diagram, to, marks), to, marks);
+  const clear = withBends(withoutCovered(diagram, to, marks), from, to, originals, marks);
+  const room = makeRoom(clear, to, marks);
 
   const targets = new Map([
     ...[...from.entities, ...from.relationships].map(({ id }) => [id, id] as const),
@@ -160,6 +168,50 @@ function coverable(diagram: ErDiagram, stays: (entity: Entity) => boolean = () =
     diagram.entities.filter(stays).map(({ id }) => [id, elements.get(id)!] as const),
   );
   return { cards, places };
+}
+
+/**
+ * `diagram` with the bends where its lines are drawn: a relationship whose two ends stand elsewhere
+ * than in the diagram it comes from, by the same offset, takes its bends along.
+ */
+function withBends(
+  diagram: ErDiagram,
+  from: ErDiagram,
+  to: ErDiagram,
+  originals: ReadonlyMap<Relationship, Relationship>,
+  marks: Map<object, Mark>,
+): ErDiagram {
+  if (!diagram.relationships.some((r) => r.bends)) return diagram;
+  const drawn = layoutErDiagram(diagram).elements;
+  const old = layoutErDiagram(from).elements;
+  const now = layoutErDiagram(to).elements;
+  return {
+    ...diagram,
+    relationships: diagram.relationships.map((relationship) => {
+      if (!relationship.bends) return relationship;
+      const original = originals.get(relationship);
+      const source = original ?? relationship;
+      const was = original ? old : now;
+      const offset = (id: string, sourceId: string): Point | undefined => {
+        const [a, b] = [was.get(sourceId), drawn.get(id)];
+        return a && b && { x: b.x - a.x, y: b.y - a.y };
+      };
+      const start = offset(relationship.from, source.from);
+      const end = offset(relationship.to, source.to);
+      if (!start || !end) return relationship;
+      const bends = bendsAfterMove(relationship.bends, start, end);
+      return bends === relationship.bends
+        ? relationship
+        : marked(relationship, { ...relationship, bends }, marks);
+    }),
+  };
+}
+
+/** `next`, which takes the place of `value`, with the mark of that. */
+function marked<T extends object>(value: T, next: T, marks: Map<object, Mark>): T {
+  const mark = marks.get(value);
+  if (mark) marks.set(next, mark);
+  return next;
 }
 
 /** The attributes of a kept entity with the removed ones, each marked. */
@@ -211,7 +263,8 @@ function withoutCovered(diagram: ErDiagram, to: ErDiagram, marks: Map<object, Ma
 
 /**
  * `diagram` with nothing covered by a card that shows its removed attributes; `to` has the cards as
- * they were when their places were good. Where one has to move, every entity gets a position.
+ * they were when their places were good. Where one has to move, every entity gets a position, and the
+ * bends of relationships move on in the same way.
  */
 function makeRoom(diagram: ErDiagram, to: ErDiagram, marks: Map<object, Mark>): ErDiagram {
   const layout = layoutErDiagram(diagram);
@@ -231,11 +284,11 @@ function makeRoom(diagram: ErDiagram, to: ErDiagram, marks: Map<object, Mark>): 
   if (!place) return diagram;
   return {
     ...diagram,
-    entities: diagram.entities.map((e) => {
-      const moved = { ...e, position: place(corner(e.id)) };
-      const mark = marks.get(e);
-      if (mark) marks.set(moved, mark);
-      return moved;
-    }),
+    entities: diagram.entities.map((e) =>
+      marked(e, { ...e, position: place(corner(e.id)) }, marks),
+    ),
+    relationships: diagram.relationships.map((r) =>
+      r.bends ? marked(r, { ...r, bends: r.bends.map(place) }, marks) : r,
+    ),
   };
 }

@@ -744,9 +744,12 @@ A logical model in crow's foot notation, without indexes and SQL. Lists: `entiti
 
 - An entity has `id`, `name`, and may have `description`, `attributes` and `color`.
 - An attribute has `name`, and may have `type`, `key`, `foreign`, `unique` and `optional` (each `true` or `false`).
-- A relationship has `id`, `from`, `to`, `cardinality` (`from`, `to`; both required), and may have `label` and
-  `identifying`. A cardinality is `one`, `zero-or-one`, `many` (at least one) or `zero-or-many`; it says how many of
+- A relationship has `id`, `from`, `to`, `cardinality` (`from`, `to`; both required), and may have `label`,
+  `identifying` and `bends`. A cardinality is `one`, `zero-or-one`, `many` (at least one) or `zero-or-many`; it says how many of
   the entity at that end belong to one of the other.
+- `bends` is a list of points (`x`, `y`) that the line of a relationship passes, as for a relation of a class diagram.
+  Leave it out unless the user asks for a certain way, and keep the ones a file already has. Mermaid and PlantUML export
+  leave them out.
 - `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the entity or
   relationship it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of such
   elements), and may have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and one that `around`
