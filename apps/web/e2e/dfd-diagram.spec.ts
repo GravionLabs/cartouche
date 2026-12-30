@@ -54,6 +54,47 @@ test('new, add, rename, move, save and open a data flow diagram', async ({ page 
   await expect(canvas.locator('.f-group')).toHaveCount(1);
 });
 
+test('drop a process into a trust boundary and see its flow marked', async ({ page }) => {
+  const canvas = page.locator('cx-dfd-canvas');
+  await openFile(
+    page,
+    'drop.dfd.yaml',
+    `kind: data-flow-diagram
+version: 1
+name: Drop
+elements:
+  - { id: cloud, type: boundary, name: Cloud, position: { x: 40, y: 80 } }
+  - { id: web, name: Web, position: { x: 420, y: 80 } }
+  - { id: customer, type: external, name: Customer, position: { x: 420, y: 360 } }
+flows:
+  - { id: order, from: customer, to: web }
+`,
+  );
+  // The labels go on with the problems found.
+  const web = canvas.locator('.f-node[aria-label^="Process Web"]');
+  const boundary = canvas.locator('.f-group[aria-label^="Trust boundary Cloud"]');
+  const crossing = canvas.locator(
+    '.f-connection.cx-thick[aria-label*="across the trust boundary"]',
+  );
+  // Waits until they stay where they are: the view is fitted with an animation.
+  await web.click({ trial: true });
+  await boundary.click({ trial: true });
+  await expect(crossing).toHaveCount(0);
+  const from = (await web.boundingBox())!;
+  const to = (await boundary.boundingBox())!;
+
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 });
+  await expect(canvas.locator('.drop-target')).toHaveCount(1);
+  await page.mouse.up();
+
+  await expect(canvas.getByRole('status')).toHaveText('Web moved into Cloud');
+  await expect(crossing).toHaveCount(1);
+  await page.keyboard.press('Control+z');
+  await expect(crossing).toHaveCount(0);
+});
+
 test('draws a flow, and lets a line go on the empty canvas to add a process', async ({ page }) => {
   const canvas = page.locator('cx-dfd-canvas');
   await openFile(

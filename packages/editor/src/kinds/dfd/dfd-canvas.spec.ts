@@ -239,9 +239,8 @@ describe('data flow diagram editor', () => {
     const web = place('web');
     const cloud = place('cloud');
 
-    // Also let go outside, or over another boundary, it stays in its own.
-    const { x, y } = place('later');
-    canvas().moved.emit([{ id: 'web', position: { x: web.x + 40, y: web.y }, at: { x, y } }]);
+    // Without a pointer it stays in its boundary.
+    canvas().moved.emit([{ id: 'web', position: { x: web.x + 40, y: web.y } }]);
     await settle();
     expect(place('web')).toMatchObject({ x: web.x + 40, y: web.y });
     expect(elementOf(document, 'web')?.parent).toBe('cloud');
@@ -251,6 +250,61 @@ describe('data flow diagram editor', () => {
     canvas().moved.emit([{ id: 'cloud', position: { x: cloud.x, y: cloud.y + 500 } }]);
     await settle();
     expect(place('web')).toMatchObject({ x: web.x, y: web.y + 500 });
+    document.store.undo();
+    expect(model(document)).toBe(before);
+  });
+
+  const centerOf = (document: OpenDocument, id: string) => {
+    const { x, y, width, height } = layoutDataFlowDiagram(model(document)).elements.get(id)!;
+    return { x: x + width / 2, y: y + height / 2 };
+  };
+  const drop = async (id: string, at: { x: number; y: number }) => {
+    canvas().moved.emit([{ id, position: at, at }]);
+    await settle();
+  };
+  const marked = () =>
+    [...element.querySelectorAll('cx-dfd-canvas .drop-target .name')].map((name) =>
+      name.textContent?.trim(),
+    );
+  const spoken = () => element.querySelector('cx-dfd-canvas .announcement')!.textContent;
+
+  it('marks the boundary that would take what is dragged, and none in a locked document', async () => {
+    const document = await open();
+    const over = async (id: string, target: string) => {
+      canvas().draggedOver.emit({ ids: [id], at: centerOf(document, target) });
+      await settle();
+      return marked();
+    };
+
+    expect(await over('customer', 'later')).toEqual(['Later']);
+    expect(await over('customer', 'web')).toEqual(['Cloud']);
+    expect(await over('cloud', 'cloud')).toEqual([]);
+    canvas().draggedOver.emit(undefined);
+    await settle();
+    expect(marked()).toEqual([]);
+
+    document.store.lock();
+    expect(await over('customer', 'later')).toEqual([]);
+  });
+
+  it('drops an element into an empty boundary and out again, each as one step of undo', async () => {
+    const document = await open();
+    const before = model(document);
+
+    await drop('orders', centerOf(document, 'later'));
+    expect(elementOf(document, 'orders')?.parent).toBe('later');
+    expect(spoken()).toBe('Orders moved into Later');
+    expect(lineOf('save')).toMatchObject({ stroke: 'thick', endMarker: 'crossing' });
+    document.store.undo();
+    expect(model(document)).toBe(before);
+    await settle();
+    expect(lineOf('save')).toMatchObject({ endMarker: 'arrow' });
+
+    await drop('web', { x: 4000, y: 4000 });
+    expect(elementOf(document, 'web')).not.toHaveProperty('parent');
+    expect(spoken()).toBe('Web moved out of Cloud');
+    expect(lineOf('order')).toMatchObject({ endMarker: 'arrow' });
+    expect(lineOf('save')).toMatchObject({ endMarker: 'crossing' });
     document.store.undo();
     expect(model(document)).toBe(before);
   });

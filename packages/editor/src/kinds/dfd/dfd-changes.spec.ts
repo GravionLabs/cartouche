@@ -8,6 +8,7 @@ import {
   addElementAt,
   addElementBeside,
   addNewElement,
+  DFD_NESTING,
   addNextElement,
   DFD_NEXT,
   insertElement,
@@ -21,6 +22,7 @@ import {
   setFlowText,
   setSpacing,
 } from './dfd-changes';
+import { droppedElements, markedTarget } from '../nested-changes';
 
 const diagram: DataFlowDiagram = parseDataFlowDiagram(`kind: data-flow-diagram
 version: 1
@@ -115,6 +117,83 @@ describe('the changes of a data flow diagram', () => {
     const { diagram: added } = addElementAt(wrong, 'store', { at: { x: 900, y: 900 } });
     expect(added.elements[1]).toBe(wrong.elements[1]);
     expect(added.elements[2]).toMatchObject({ type: 'store' });
+  });
+});
+
+describe('dropping elements of a data flow diagram', () => {
+  const rects = DFD_NESTING.rects(diagram);
+  const middle = (id: string) => {
+    const { x, y, width, height } = rects.get(id)!;
+    return { x: x + width / 2, y: y + height / 2 };
+  };
+  const OUTSIDE = { x: 4000, y: 4000 };
+  const drop = (from: DataFlowDiagram, id: string, at: { x: number; y: number }) =>
+    droppedElements(DFD_NESTING, from, [{ id, position: at, at }]);
+
+  it('puts an element into a boundary, also one in another, and marks it', () => {
+    const at = middle('web');
+
+    expect(markedTarget(DFD_NESTING, diagram, { ids: ['customer'], at })).toBe('zone');
+    const { diagram: next, message } = drop(diagram, 'customer', at);
+
+    expect(elementOf(next, 'customer')?.parent).toBe('zone');
+    expect(message).toBe('Customer moved into Zone');
+    expect(next.flows).toEqual(diagram.flows);
+  });
+
+  it('takes an element out of all boundaries, and fills the emptied one again', () => {
+    const { diagram: out, message } = drop(diagram, 'web', OUTSIDE);
+
+    expect(elementOf(out, 'web')).not.toHaveProperty('parent');
+    expect(message).toBe('Process moved out of Zone');
+
+    const { x, y, width, height } = DFD_NESTING.rects(out).get('zone')!;
+    const back = drop(out, 'web', { x: x + width / 2, y: y + height / 2 });
+    expect(elementOf(back.diagram, 'web')?.parent).toBe('zone');
+    expect(back.message).toBe('Process moved into Zone');
+  });
+
+  it('takes a boundary with its content out of another one, and puts it back', () => {
+    const { diagram: out } = drop(diagram, 'zone', OUTSIDE);
+
+    expect(elementOf(out, 'zone')).not.toHaveProperty('parent');
+    expect(elementOf(out, 'web')?.parent).toBe('zone');
+
+    const { x, y, width, height } = DFD_NESTING.rects(out).get('cloud')!;
+    const back = drop(out, 'zone', { x: x + width / 2, y: y + height / 2 });
+    expect(elementOf(back.diagram, 'zone')?.parent).toBe('cloud');
+    expect(elementOf(back.diagram, 'web')?.parent).toBe('zone');
+    expect(back.message).toBe('Zone moved into Cloud');
+  });
+
+  it.each(['cloud', 'zone', 'web'])('refuses to drop the boundary cloud on %s', (over) => {
+    const at = middle(over);
+
+    expect(markedTarget(DFD_NESTING, diagram, { ids: ['cloud'], at })).toBeUndefined();
+    const { diagram: next, message } = drop(diagram, 'cloud', at);
+    expect(elementOf(next, 'cloud')).not.toHaveProperty('parent');
+    expect(elementOf(next, 'zone')?.parent).toBe('cloud');
+    expect(message).toBeUndefined();
+  });
+
+  it('refuses a boundary that lies in the dropped one by a parent that is not shown', () => {
+    const wrong = parseDataFlowDiagram(`kind: data-flow-diagram
+version: 1
+name: Wrong
+elements:
+  - { id: outer, type: boundary, name: Outer }
+  - { id: step, name: Step, parent: outer }
+  - { id: odd, type: boundary, name: Odd, parent: step }
+`);
+    const { x, y, width, height } = DFD_NESTING.rects(wrong).get('odd')!;
+
+    const { diagram: next, message } = drop(wrong, 'outer', {
+      x: x + width / 2,
+      y: y + height / 2,
+    });
+
+    expect(elementOf(next, 'outer')).not.toHaveProperty('parent');
+    expect(message).toBeUndefined();
   });
 });
 

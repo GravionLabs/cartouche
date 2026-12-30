@@ -26,7 +26,6 @@ import { Canvas } from '../../canvas/canvas';
 import type {
   CanvasConnection,
   CanvasLink,
-  CanvasMove,
   CanvasOpenLine,
   CanvasRelink,
 } from '../../canvas/canvas-model';
@@ -90,7 +89,7 @@ interface Content {
 /**
  * The canvas of a data flow diagram: external entities, processes and stores as cards, trust
  * boundaries as frames that move what they hold, and the flows, with those that cross a boundary
- * marked as in the SVG. A drag moves an element and leaves it in its boundary. A line drawn between
+ * marked as in the SVG. Elements are dragged into and out of the boundaries. A line drawn between
  * two elements is a flow, whose text is typed at once; its ends can be moved. A line let go on the
  * empty canvas, the "+" of the selected element and the "+" of the selected flow add an element with
  * its flow. A boundary is no end of a flow.
@@ -256,11 +255,6 @@ export class DfdCanvas {
 
   /** The entries of the legend of the SVG, with its samples. */
   protected readonly legendRows = computed(() => legendRowsOf(this.layout().legend));
-
-  /** Without the place of the pointer, which would put the elements into the boundary there. */
-  protected onMoved(moves: readonly CanvasMove[]): void {
-    this.nested.onMoved(moves.map(({ id, position }) => ({ id, position })));
-  }
 
   protected onKey(event: KeyboardEvent): void {
     this.nested.onKey(event);
